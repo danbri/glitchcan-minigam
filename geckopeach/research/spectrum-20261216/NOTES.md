@@ -13,3 +13,12 @@ Burg bandwidths, stressed vowels (tools/dyn.py): bdl B1-3 71/150/231, engine man
 
 UTMOS22 screens (30 held-out, d vs base; table.txt): larynx 0.15/0.17 man -0.01, woman +0.02/+0.01; piriform
 sideLen 0.115 -0.02/-0.09; both -0.04/-0.04; flat loss 0.997 +0.00/+0.04, 0.996 -0.09/+0.00.
+
+WORLD envelope diagnostics (tools/wdiag.py, 20 clips, UTMOS22 after WORLD resynthesis: real bdl 3.72, slt 3.89, engine
+man 3.10, woman 2.70): frequency smoothing of the envelope (wider bandwidths) lowers every voice (real -0.25/-0.14,
+engine -0.21/-0.06); peak sharpening +0.04/+0.09 real, -0.03/-0.04 engine; time smoothing or time sharpening lowers
+every voice. No envelope-only edit raises the engine.
+
+Section-dependent boundary-layer loss (ACOUSTIC.viscous, alpha = viscous / r; off by default; time domain equals the
+closed form, tools/eq.mjs spread 0.0000 dB): UTMOS22 man / woman: 0.0011 +0.05/+0.08; 0.003 +0.00/+0.10;
+0.003 with flat loss 0.9985 +0.06/+0.12; 0.006 -0.22/-0.01.
