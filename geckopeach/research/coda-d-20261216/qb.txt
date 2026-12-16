@@ -9,3 +9,9 @@ runs/L15 whisper-small
 runs/L15 moonshine-base
 runs/L15 hubert-large
 runs/L15 mos
+runs/VL3 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/vl3.json
+runs/VL3 parakeet-tdt
+runs/VL3 whisper-small
+runs/VL3 moonshine-base
+runs/VL3 hubert-large
+runs/VL3 mos
