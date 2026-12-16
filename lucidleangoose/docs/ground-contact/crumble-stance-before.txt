@@ -1,0 +1,4 @@
+crumble (spring contacts) standing: trunk 9.1662 m, sag -0.0398 of the leg
+crumble 1.55 m/s: slip 0.601 of the stride (max 0.99), 1 touchdowns a stance, sag -0.0281 of the leg, 0.203 ms a frame, 4 stances
+crumble 3.10 m/s: slip 0.687 of the stride (max 1.066), 1.31 touchdowns a stance, sag -0.0204 of the leg, 0.171 ms a frame, 13 stances
+crumble 4.65 m/s: slip 0.713 of the stride (max 1.185), 1.15 touchdowns a stance, sag -0.0215 of the leg, 0.174 ms a frame, 20 stances

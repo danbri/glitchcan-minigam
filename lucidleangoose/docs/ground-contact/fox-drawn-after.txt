@@ -1,0 +1,10 @@
+size 1 0.5 m/s (trot): slip 0.009 of the stride (max 0.035), 18 stances, 1 touchdowns each, paws down 0.55 of the time, stride 0.547 m, drawn paw from the simulated one 0.038 m (p95 0.08)
+size 1 1.2 m/s (trot): slip 0.005 of the stride (max 0.027), 44 stances, 1 touchdowns each, paws down 0.49 of the time, stride 0.614 m, drawn paw from the simulated one 0.038 m (p95 0.088)
+size 1 3 m/s (gallop): slip 0.001 of the stride (max 0.011), 85 stances, 1 touchdowns each, paws down 0.34 of the time, stride 0.819 m, drawn paw from the simulated one 0.056 m (p95 0.125)
+size 1 4.5 m/s (gallop): slip 0 of the stride (max 0.001), 100 stances, 1 touchdowns each, paws down 0.31 of the time, stride 1.048 m, drawn paw from the simulated one 0.096 m (p95 0.175)
+size 4 1 m/s (trot): slip 0.016 of the stride (max 0.039), 8 stances, 1 touchdowns each, paws down 0.56 of the time, stride 2.186 m, drawn paw from the simulated one 0.149 m (p95 0.321)
+size 4 2.4 m/s (trot): slip 0.005 of the stride (max 0.026), 20 stances, 1 touchdowns each, paws down 0.49 of the time, stride 2.454 m, drawn paw from the simulated one 0.154 m (p95 0.348)
+size 4 6 m/s (gallop): slip 0 of the stride (max 0.001), 42 stances, 1 touchdowns each, paws down 0.34 of the time, stride 3.274 m, drawn paw from the simulated one 0.198 m (p95 0.484)
+size 4 9 m/s (gallop): slip 0 of the stride (max 0.002), 50 stances, 1 touchdowns each, paws down 0.31 of the time, stride 4.19 m, drawn paw from the simulated one 0.337 m (p95 0.662)
+duel (2 foxes, 20 s): slip 0.515 of the stride (p95 1.576), 0.241 m per touch (p95 0.652), 130 touches
+encounter (7 foxes, 20 s): slip 0.372 of the stride (p95 0.879), 1.026 m per touch (p95 2.467), 711 touches

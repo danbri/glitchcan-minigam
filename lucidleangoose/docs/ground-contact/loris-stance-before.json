@@ -1,0 +1,48 @@
+[
+ {
+  "subject": "loris",
+  "contacts": "spring",
+  "standing": true,
+  "trunkY": 0.1355,
+  "sag": 0.03
+ },
+ {
+  "subject": "loris",
+  "contacts": "spring",
+  "speed": 0.05,
+  "stride": 0.132,
+  "stances": 9,
+  "slip": 0.324,
+  "slipMax": 0.483,
+  "touchdowns": 1.56,
+  "trunkY": 0.136,
+  "sag": 0.0271,
+  "msPerFrame": 0.216
+ },
+ {
+  "subject": "loris",
+  "contacts": "spring",
+  "speed": 0.1,
+  "stride": 0.132,
+  "stances": 21,
+  "slip": 0.36,
+  "slipMax": 0.946,
+  "touchdowns": 1.24,
+  "trunkY": 0.1388,
+  "sag": 0.0091,
+  "msPerFrame": 0.237
+ },
+ {
+  "subject": "loris",
+  "contacts": "spring",
+  "speed": 0.15,
+  "stride": 0.132,
+  "stances": 33,
+  "slip": 0.422,
+  "slipMax": 0.989,
+  "touchdowns": 1,
+  "trunkY": 0.0575,
+  "sag": 0.5318,
+  "msPerFrame": 0.232
+ }
+]
