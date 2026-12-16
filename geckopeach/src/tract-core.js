@@ -42,10 +42,11 @@ export const ACOUSTIC = {
   // took vowels 10.6 dB down; this restores their level against the sources
   // that bypass the tube (lip-jet noise, bursts at the lips, the voice bar).
   outGain: 3.4,
-  loss: 0.999, // per step, frequency independent (walls, viscosity); sets B1 and B2
+  loss: 0.999, // per step, frequency independent (walls); with viscous below it sets B1 and B2 (was 0.998 alone until 2026-12-16)
   // Boundary-layer (viscous and thermal) loss that depends on the section: attenuation per cm alpha = viscous / r
   // (r = sqrt(A / pi), cm), so narrow sections (larynx tube, constrictions) lose more than wide ones. Physical
-  // value near 1.5 kHz: about 1.1e-3 (Fant 1970; Flanagan 1972, 3.2). 0 = off (flat loss only).
+  // value near 1.5 kHz for a smooth tube: about 1.1e-3 (Flanagan 1972, 3.2). 0.003 with loss 0.999 raised UTMOS22
+  // (geckopeach skill, "Spectrum and losses"). 0 = off (flat loss only).
   viscous: 0.003,
   viscousMinR: 0.05, // cm: r floor, so a closed section does not divide by zero
 }
