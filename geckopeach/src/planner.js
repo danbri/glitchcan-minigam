@@ -22,7 +22,7 @@ function nextUses(s) {
   const n = s.next
   const c = n && !n.isV && CONS[n.p]
   if (!c || c.manner === 'aspirate') return []
-  if (c.manner === 'approx') return c.lateral ? TIP : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
+  if (c.manner === 'approx') return c.lateral ? (GK.lBodyDeg > 0 ? [...TIP, ...BODY] : TIP) : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
   const keys = Object.keys(constriction(c, 1).on)
   if (c.manner === 'affr' || (c.manner === 'fric' && (c.place === 'postalveolar' || c.teeth))) keys.push(...LIPK)
   return keys
@@ -57,6 +57,11 @@ export const GESTURE_KNOBS = {
   velarRelax: 0.6, // share of the vowel's mode weights the tongue body gives up in a back-vowel velar (pharynx widens)
   lDeg: 0.85, // /l/: tongue tip degree at the alveolar place (0.8 left F1 at 470 Hz, rule 310)
   lReduce: 0.15, // /l/: the dark-l body shape is the AO shape reduced this much towards neutral (was 0.3: F2 1306, rule 1050)
+  // /l/ velarisation and timing (CMU ARCTIC bdl mid-/l/ F2 about 900-970 Hz; skill: "Consonants after the plateau").
+  lBodyDeg: 0, // tongue body constriction degree of /l/ at lBodyPlace (0: none, the old /l/)
+  lBodyPlace: 0.45,
+  lLead: 0.01, // lead of the /l/ gesture when no vowel precedes (s)
+  lDur: 1, // /l/ duration factor
   rTip: 0.73, // /r/: bunched tongue constriction place and degree, with lip rounding (F3 near 1500 Hz, man)
   rDeg: 0.7,
   rLipAp: 0.6,
@@ -80,6 +85,7 @@ export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.55, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5],
+  lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
 const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
@@ -241,6 +247,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (CONS[s.p]?.manner === 'fric') d *= K.fricDur
         if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
         if (CONS[s.p]?.glide) d *= GK.glideDur
+        if (s.p === 'L') d *= GK.lDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
@@ -433,14 +440,15 @@ export function plan(phrases, voice, table, opts = {}) {
       // pressure builds fast, and the release brings frication at the opening
       // and then aspiration. Turbulence follows from areas and pressure in
       // tract-core.js; fricGain is the place's noise efficiency.
+      const wordInit = !s.prev || s.prev.word !== s.word
       add(t0, 2, {
         s: {
-          voicing: c.voiced ? 1 : 0,
+          voicing: c.voiced ? (c.manner === 'stop' && wordInit && !c.flap ? K.vOnsetVoicing : 1) : 0,
           aspiration: 0,
           abduct: c.voiced ? 0 : 1,
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG,
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * (c.voiced && c.manner === 'stop' ? K.vBurst : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? K.vStopExpand : 0,
@@ -470,8 +478,8 @@ export function plan(phrases, voice, table, opts = {}) {
           add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
           add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
-          add(t1, 3, { s: { fricGain: relG * 0.6, abduct: 0 } })
-          add(t1 + 0.015, 3, { s: { fricGain: 0 } })
+          add(t1, 3, { s: { fricGain: relG * K.vRel * (c.manner === 'stop' ? K.vBurst : 1), abduct: 0 } })
+          add(t1 + K.vRelDur, 3, { s: { fricGain: 0 } })
         }
       }
       continue
@@ -526,8 +534,9 @@ export function plan(phrases, voice, table, opts = {}) {
       const aLead = (base) => (pv ? Math.max(base, Math.min(GK.contact * reachTime(aOm, GK.fricReach), shareOf(pv) * pv.dur)) : base)
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       if (c.lateral) {
-        add(t0 - aLead(0.01), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
-        add(t1, 2, { a: rel({ tipDeg: 0 }) })
+        const lb = GK.lBodyDeg > 0 ? { bodyPlace: GK.lBodyPlace, bodyDeg: GK.lBodyDeg } : {}
+        add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
+        add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
       } else if (c.rhotic) {
         // Bunched /r/: the ER shape, a palatal tongue constriction and rounded lips. With the lips of 0.85 cm and
         // no constriction F3 fell only 239 Hz at a vowel onset (rule 553; the ER shape alone gives 1.94 kHz).
