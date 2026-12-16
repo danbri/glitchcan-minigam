@@ -108,8 +108,8 @@ export function personParts(level = 'near') {
   // the android's shell limbs (Drift pedFigure kind 1): lacquer or metal, a lit lamp at the knee
   const shellArm = (s) =>
     near
-      ? smooth(0.01, [at(s + 'Shoulder', blob([0.078, 0.078, 0.078], 'coat', 'shell'), 0), taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'coat', 'shell'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'coat', 'shell'), at(s + 'Hand', blob([0.032, 0.052, 0.042], 'coat', 'shell'))])
-      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'coat', 'shell')
+      ? smooth(0.01, [at(s + 'Shoulder', blob([0.078, 0.078, 0.078], 'coat', 'shell'), 0), taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'coat', 'shell'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'coat', 'shell'), taper(s + 'Wrist', s + 'Hand', 'wWrist', 'wHand', 'coat', 'shell')])
+      : taper(s + 'Shoulder', s + 'Hand', 'wUpper', 'wHand', 'coat', 'shell')
   const shellLeg = (s) =>
     near
       ? union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Ankle', scaled('wKnee', 0.95), 'wAnkle', 'coat', 'shell'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'shell'), at(s + 'Knee', blob([0.06, 0.06, 0.06], 'light', 'lamp'), 0)])
