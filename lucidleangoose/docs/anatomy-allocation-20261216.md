@@ -84,3 +84,45 @@ loris and two 120-second rooftop simulations.
 ```sh
 node --test --test-isolation=none tests/{person-body,people-stance,ground-contact,fox-body,fox-feet,fox-strength,fox-pack-anatomy,loris-grip,crumble-anatomy,anatomy-providers,tetrapod,rooftop-stand}.test.js
 ```
+
+## Segment mass, length and splay
+
+[Raw runs and rejected probes](anatomy-segments-20261216.json).
+The reference is 994a206. Use the commands above, this time running three
+plain and three Inspector processes per actor per checkout. Use the trial
+checkout first on the second repetition. Node v24.22.3. Compare the binary
+motion hash within each actor. The poses have changed since the earlier
+test, so the first table's hashes do not apply to this one.
+
+Read mass, length and splay into the existing joint records during initial
+assembly and at the start of each outer step. The different species and
+segments have different object layouts. The inner loops now read these
+numbers from the same layout. Use each new value for that step's individual
+solver ticks. The test edits all three between frames and checks endpoint
+geometry and the final rod's inertia about its hinge, for both contact
+solvers. Only the data access changes. Keep the order of the arithmetic.
+
+| Fixed workload | Heap delta B/frame | Anatomy sample B/frame | chainLoads sample B/frame | Update ms |
+| --- | ---: | ---: | ---: | ---: |
+| Person | 57,032 → 57,288 | 45,447 → 46,052 | 10,022 → 10,153 | 0.0958 → 0.0940 |
+| Fox | 136,072 → 136,320 | 105,905 → 107,798 | 20,652 → 20,889 | 0.2491 → 0.2115 |
+| Both | 347,800 → 295,384 | 307,892 → 255,815 | 64,975 → 30,854 | 0.5807 → 0.4684 |
+
+Values are medians of three runs. All 12 motion hashes for each workload
+were identical. The mixed case saves 52,416 heap bytes per frame (15.1%).
+Each single actor used about 250 extra bytes. In the mixed sample the
+`limbForward` entry also fell from 52,137 to 34,326 B/frame. Verify with a
+street recording. This microbenchmark cannot predict headset time.
+
+### How the probes differ
+
+The file also records eight single Inspector runs with both actors. In
+`chainLoads`, reading the mass and length from a separate array of two-field
+records built at construction (`mass`) reduced its sample to 31,872 B/frame
+from 64,244. That array would miss later edits. Use the live joint records
+instead. Removing the freeze on the hinge vector (`axis`), reading the three
+axis components once per joint (`components`), doing that for the three pivot
+coordinates in the centre calculation (`pivot`), or starting the abduction
+side vector as a double array (`ab`) did little. Combining the first two
+probes gave 30,443. Making the two cross-product scratch arrays `Float64Array`
+(`scratch`) raised the sample to 91,913. Keep those changes out.

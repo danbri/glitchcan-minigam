@@ -66,3 +66,29 @@ test('the friction cone: a standing fox pushed forward holds its paws under 0.2 
   assert.ok(held < 0.012, `0.2 W: a paw moved ${held.toFixed(4)} m`)
   assert.ok(slid > 1, `2 W (past mu = ${RED_FOX.contact.mu}): the paws moved ${slid.toFixed(2)} m`)
 })
+
+test('A segment edit between frames changes both the endpoint and inertia on the next step', () => {
+  for (const stance of [false, true]) {
+    const body = tetrapodBody(RED_FOX)
+    if (stance) body.contact.solve = { ...FOX_SOLVE }
+    else delete body.contact.solve
+    const sim = createAnatomy(body)
+    sim.step(body.substeps)
+    const l = sim.limbs[0], k = l.segments.length - 1
+    const seg = l.segments[k]
+    seg.length *= 1.2
+    seg.mass *= 2
+    seg.splay = 0.125
+    sim.step(body.substeps)
+    // In the limb plane the last hinge sees one rod. Its inertia about
+    // that hinge is m L²/3. Splay is along the hinge axis.
+    const pts = l.plane ?? l.points
+    const dx = pts[k + 1][0] - pts[k][0]
+    const dy = pts[k + 1][1] - pts[k][1]
+    const dz = pts[k + 1][2] - pts[k][2]
+    assert.ok(Math.abs(dx - seg.splay * seg.length) < 1e-10)
+    assert.ok(Math.abs(Math.hypot(dy, dz) - seg.length) < 1e-10)
+    const inertia = seg.mass * seg.length ** 2 / 3 + (body.armature ?? 0)
+    assert.ok(Math.abs(l.joints[k].inertia - inertia) < 1e-10)
+  }
+})

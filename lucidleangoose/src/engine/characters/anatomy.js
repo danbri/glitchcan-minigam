@@ -94,6 +94,7 @@ export function createAnatomy(body, { soft = null } = {}) {
   function joint(name, rest, limits, limb, k, abduct = false, inertia = 1) {
     return {
       name, angle: rest, rate: 0, rest, lo: limits.lo, hi: limits.hi, inertia, torque: 0, limb, k, abduct, phi: 0,
+      mass: NaN, length: NaN, splay: NaN,
       dA: NaN, dKp: NaN, dKd: 0, dT: 0, want: 0, cap: 0,
       stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0, external: 0, contactDamping: 0,
     }
@@ -155,6 +156,19 @@ export function createAnatomy(body, { soft = null } = {}) {
     rotX(trunk.pitch, p, o)
     return rotZ(trunk.roll, o, o)
   }
+  // The segment records differ by species and joint. Read the dimensions
+  // once per frame so the inner loops use the same layout for every limb.
+  // A change to a segment takes effect at the start of the next step.
+  function readSegments() {
+    for (const limb of limbs) {
+      for (let k = 0; k < limb.segments.length; k++) {
+        const seg = limb.segments[k], j = limb.joints[k]
+        j.mass = seg.mass
+        j.length = seg.length
+        j.splay = seg.splay ?? 0
+      }
+    }
+  }
   // Limb kinematics in the trunk frame: segment k points along
   // (0, -cos phi, sin phi), phi = sum of the joint angles up to k.
   function limbForward(limb) {
@@ -166,14 +180,14 @@ export function createAnatomy(body, { soft = null } = {}) {
     p[1] = limb.attach[1]
     p[2] = limb.attach[2]
     for (let k = 0; k < limb.segments.length; k++) {
-      const seg = limb.segments[k]
-      phi += limb.joints[k].angle
+      const seg = limb.joints[k]
+      phi += seg.angle
       const a = pts[k], b = pts[k + 1]
-      const splay = seg.splay ?? 0
+      const splay = seg.splay
       b[0] = a[0] + splay * seg.length
       b[1] = a[1] - cos(phi) * seg.length
       b[2] = a[2] + sin(phi) * seg.length
-      limb.joints[k].phi = phi
+      seg.phi = phi
     }
     if (limb.ab) {
       const th = limb.side * limb.ab.angle
@@ -254,6 +268,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (const l of limbs) limbForward(l)
     headForward()
   }
+  readSegments()
   placeAll()
   for (const l of limbs) l.end = trunkToActor(l.points[l.segments.length], [0, 0, 0])
   for (const m of muscles) {
@@ -423,8 +438,8 @@ export function createAnatomy(body, { soft = null } = {}) {
         const a = limb.points[s], b = limb.points[s + 1]
         const cy = (a[1] + b[1]) / 2 - J[1],
           cz = (a[2] + b[2]) / 2 - J[2]
-        const m = limb.segments[s].mass
-        I += m * (cy * cy + cz * cz) + (m * limb.segments[s].length ** 2) / 12
+        const m = limb.joints[s].mass
+        I += m * (cy * cy + cz * cz) + (m * limb.joints[s].length ** 2) / 12
         Q += m * (g[1] * cz - g[2] * cy)
       }
       const ey = endR[1] - J[1],
@@ -463,9 +478,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       for (let s = from; s < n; s++) {
         const a = limb.points[s], b = limb.points[s + 1]
         for (let q = 0; q < 3; q++) rc[q] = (a[q] + b[q]) / 2 - J[q]
-        const m = limb.segments[s].mass
+        const m = limb.joints[s].mass
         const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
-        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.segments[s].length ** 2) / 12
+        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.joints[s].length ** 2) / 12
         cross(rc, g, tq)
         Q += m * (tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2])
       }
@@ -547,9 +562,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       for (let s = from; s < n; s++) {
         const a = limb.points[s], b = limb.points[s + 1]
         for (let q = 0; q < 3; q++) rc[q] = (a[q] + b[q]) / 2 - J[q]
-        const m = limb.segments[s].mass
+        const m = limb.joints[s].mass
         const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
-        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.segments[s].length ** 2) / 12
+        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.joints[s].length ** 2) / 12
         cross(rc, g, tq)
         Q += m * (tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2])
       }
@@ -1223,6 +1238,7 @@ export function createAnatomy(body, { soft = null } = {}) {
    */
   function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
     if (!(dt > 0)) return
+    readSegments()
     if (dr)
       for (const j of joints) {
         const a = dr.angle?.[j.name], g = dr.pd?.[j.name]

@@ -1,0 +1,717 @@
+{
+  "reference": "994a2065bee93e0ca1ff0eb74c78eee4220d3f1d",
+  "probes": [
+    {
+      "name": "original",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.8306,
+      "anatomySampleBytesPerFrame": 307872,
+      "functionsBytesPerFrame": {
+        "chainLoads": 64244,
+        "solvedSubstep": 56564,
+        "limbForward": 52441,
+        "motor": 43470,
+        "step": 21384,
+        "segmentPoint": 13100
+      }
+    },
+    {
+      "name": "axis",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.7554,
+      "anatomySampleBytesPerFrame": 307235,
+      "functionsBytesPerFrame": {
+        "chainLoads": 65541,
+        "solvedSubstep": 57672,
+        "limbForward": 51103,
+        "motor": 42714,
+        "step": 21596,
+        "segmentPoint": 13190
+      }
+    },
+    {
+      "name": "mass",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 313352,
+      "medianMs": 0.7187,
+      "anatomySampleBytesPerFrame": 274109,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 57478,
+        "limbForward": 51546,
+        "motor": 43232,
+        "chainLoads": 31872,
+        "step": 21942,
+        "segmentPoint": 13289
+      }
+    },
+    {
+      "name": "components",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347920,
+      "medianMs": 0.8434,
+      "anatomySampleBytesPerFrame": 308136,
+      "functionsBytesPerFrame": {
+        "chainLoads": 65563,
+        "solvedSubstep": 57364,
+        "limbForward": 51809,
+        "motor": 43076,
+        "step": 21441,
+        "segmentPoint": 13125
+      }
+    },
+    {
+      "name": "pivot",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.8298,
+      "anatomySampleBytesPerFrame": 307715,
+      "functionsBytesPerFrame": {
+        "chainLoads": 65639,
+        "solvedSubstep": 56927,
+        "limbForward": 52654,
+        "motor": 43979,
+        "step": 20227,
+        "segmentPoint": 13313
+      }
+    },
+    {
+      "name": "ab",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.7458,
+      "anatomySampleBytesPerFrame": 307978,
+      "functionsBytesPerFrame": {
+        "chainLoads": 63884,
+        "solvedSubstep": 58375,
+        "limbForward": 51907,
+        "motor": 42148,
+        "step": 21704,
+        "segmentPoint": 13535
+      }
+    },
+    {
+      "name": "scratch",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 376584,
+      "medianMs": 0.9196,
+      "anatomySampleBytesPerFrame": 336101,
+      "functionsBytesPerFrame": {
+        "chainLoads": 91913,
+        "solvedSubstep": 56829,
+        "limbForward": 51234,
+        "motor": 43486,
+        "step": 21408,
+        "limbStepSolved": 13617
+      }
+    },
+    {
+      "name": "axis+mass",
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 313352,
+      "medianMs": 0.7542,
+      "anatomySampleBytesPerFrame": 274610,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 58709,
+        "limbForward": 52384,
+        "motor": 43683,
+        "chainLoads": 30443,
+        "step": 20793,
+        "segmentPoint": 13264
+      }
+    }
+  ],
+  "results": [
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.352,
+      "anatomySampleBytesPerFrame": 105905,
+      "functionsBytesPerFrame": {
+        "motor": 24214,
+        "solvedSubstep": 23455,
+        "chainLoads": 20610,
+        "stanceTargets": 8241,
+        "segmentPoint": 7363,
+        "trunkToActor": 6788
+      }
+    },
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.2499
+    },
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347920,
+      "medianMs": 0.9289,
+      "anatomySampleBytesPerFrame": 307892,
+      "functionsBytesPerFrame": {
+        "chainLoads": 64729,
+        "solvedSubstep": 57001,
+        "limbForward": 52137,
+        "motor": 43905,
+        "step": 21925,
+        "segmentPoint": 13322
+      }
+    },
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347800,
+      "medianMs": 0.5807
+    },
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57032,
+      "medianMs": 0.2029,
+      "anatomySampleBytesPerFrame": 45659,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11144,
+        "chainLoads": 10186,
+        "motor": 9940,
+        "trunkToActor": 4334,
+        "limbStepSolved": 4194,
+        "step": 1709
+      }
+    },
+    {
+      "version": "reference",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57032,
+      "medianMs": 0.1282
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.3272,
+      "anatomySampleBytesPerFrame": 104528,
+      "functionsBytesPerFrame": {
+        "motor": 24337,
+        "solvedSubstep": 22822,
+        "chainLoads": 20652,
+        "stanceTargets": 7576,
+        "segmentPoint": 7239,
+        "contactSolve": 6550
+      }
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.2491
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.8292,
+      "anatomySampleBytesPerFrame": 309179,
+      "functionsBytesPerFrame": {
+        "chainLoads": 64975,
+        "solvedSubstep": 57504,
+        "limbForward": 52761,
+        "motor": 43773,
+        "step": 21005,
+        "segmentPoint": 13683
+      }
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.6097
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57032,
+      "medianMs": 0.1413,
+      "anatomySampleBytesPerFrame": 45447,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11548,
+        "chainLoads": 10022,
+        "motor": 9554,
+        "trunkToActor": 4268,
+        "limbStepSolved": 4211,
+        "step": 1947
+      }
+    },
+    {
+      "version": "reference",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57032,
+      "medianMs": 0.0958
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.3078,
+      "anatomySampleBytesPerFrame": 106688,
+      "functionsBytesPerFrame": {
+        "motor": 24361,
+        "solvedSubstep": 22836,
+        "chainLoads": 20733,
+        "stanceTargets": 7798,
+        "segmentPoint": 7707,
+        "contactSolve": 7215
+      }
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136072,
+      "medianMs": 0.23
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347912,
+      "medianMs": 0.8607,
+      "anatomySampleBytesPerFrame": 307144,
+      "functionsBytesPerFrame": {
+        "chainLoads": 66033,
+        "solvedSubstep": 57391,
+        "limbForward": 52129,
+        "motor": 42411,
+        "step": 21326,
+        "segmentPoint": 12911
+      }
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 347800,
+      "medianMs": 0.5552
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57032,
+      "medianMs": 0.1354,
+      "anatomySampleBytesPerFrame": 45163,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11401,
+        "motor": 10079,
+        "chainLoads": 9513,
+        "trunkToActor": 4293,
+        "limbStepSolved": 4071,
+        "step": 1800
+      }
+    },
+    {
+      "version": "reference",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57040,
+      "medianMs": 0.0952
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.3258,
+      "anatomySampleBytesPerFrame": 106910,
+      "functionsBytesPerFrame": {
+        "motor": 24624,
+        "solvedSubstep": 23841,
+        "chainLoads": 20653,
+        "segmentPoint": 7675,
+        "stanceTargets": 7289,
+        "trunkToActor": 6862
+      }
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.2115
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295384,
+      "medianMs": 0.8763,
+      "anatomySampleBytesPerFrame": 255815,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 57341,
+        "motor": 41377,
+        "limbForward": 34515,
+        "chainLoads": 30854,
+        "step": 22516,
+        "segmentPoint": 13880
+      }
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295384,
+      "medianMs": 0.5575
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57280,
+      "medianMs": 0.1696,
+      "anatomySampleBytesPerFrame": 46052,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11185,
+        "motor": 10367,
+        "chainLoads": 10096,
+        "limbStepSolved": 4161,
+        "trunkToActor": 3964,
+        "step": 1767
+      }
+    },
+    {
+      "version": "trial",
+      "run": 1,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 56816,
+      "medianMs": 0.1444
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.2975,
+      "anatomySampleBytesPerFrame": 108078,
+      "functionsBytesPerFrame": {
+        "motor": 25174,
+        "solvedSubstep": 23455,
+        "chainLoads": 20889,
+        "stanceTargets": 8183,
+        "segmentPoint": 8093,
+        "contactSolve": 6484
+      }
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.2164
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295392,
+      "medianMs": 0.6777,
+      "anatomySampleBytesPerFrame": 254820,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 58268,
+        "motor": 42616,
+        "limbForward": 33735,
+        "chainLoads": 30814,
+        "step": 22417,
+        "segmentPoint": 13863
+      }
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295384,
+      "medianMs": 0.4478
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57280,
+      "medianMs": 0.1402,
+      "anatomySampleBytesPerFrame": 45916,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11218,
+        "chainLoads": 10293,
+        "motor": 10153,
+        "limbStepSolved": 4293,
+        "trunkToActor": 3989,
+        "step": 1849
+      }
+    },
+    {
+      "version": "trial",
+      "run": 2,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57288,
+      "medianMs": 0.094
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.3433,
+      "anatomySampleBytesPerFrame": 107798,
+      "functionsBytesPerFrame": {
+        "motor": 24197,
+        "solvedSubstep": 23222,
+        "chainLoads": 21103,
+        "segmentPoint": 7855,
+        "stanceTargets": 7814,
+        "trunkToActor": 6829
+      }
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "fox",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "b33f0326795f5611415f9b547eb277e29ea9a777f71ca809edc9542e1d90a9db",
+      "medianHeapDeltaBytes": 136320,
+      "medianMs": 0.2081
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295384,
+      "medianMs": 0.7429,
+      "anatomySampleBytesPerFrame": 256555,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 58358,
+        "motor": 42214,
+        "limbForward": 34326,
+        "chainLoads": 31248,
+        "step": 22368,
+        "segmentPoint": 13379
+      }
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "mixed",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "685fca69f3fc93a935805e5b97defecceb2cf5434235cac1d360285ba2042e83",
+      "medianHeapDeltaBytes": 295384,
+      "medianMs": 0.4684
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57280,
+      "medianMs": 0.1544,
+      "anatomySampleBytesPerFrame": 46345,
+      "functionsBytesPerFrame": {
+        "solvedSubstep": 11402,
+        "motor": 10268,
+        "chainLoads": 10153,
+        "trunkToActor": 4580,
+        "limbStepSolved": 4301,
+        "step": 1659
+      }
+    },
+    {
+      "version": "trial",
+      "run": 3,
+      "node": "v24.22.3",
+      "actor": "person",
+      "warmup": 500,
+      "frames": 500,
+      "sha256": "c523a9eb95f012a2a5d4802e15bd74983797b9af4416178d162f4758fa788f1a",
+      "medianHeapDeltaBytes": 57296,
+      "medianMs": 0.0927
+    }
+  ]
+}
