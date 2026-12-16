@@ -12,24 +12,38 @@ export const GHOST_FADE = 2.06
 export const PLAIN_LOOK = Object.freeze({ skin: 'solid', layers: Object.freeze([]) })
 const sameLook = (a, b) => a.skin === b.skin && a.layers.length === b.layers.length && a.layers.every((l, i) => l === b.layers[i])
 
-/** A clock for one character: rate (1 normal, below 1 slow motion), paused, and one step while paused. */
-export function characterClock() {
+/**
+ * A clock for one character: rate (1 normal, below 1 slow motion), paused (the person's, from the panel), one step
+ * while paused, held (a function: true while the scene that drives the character is paused, such as the rooftop
+ * stand's own pause) and time (the character's own seconds). Everything that moves the skin (the mind, the soft
+ * layer, the wing model, sines of time) runs on tick(dt) and time, never on the world's time: paused, nothing moves.
+ */
+export function characterClock(time = 0) {
   let pending = 0
   const clock = {
     rate: 1,
     paused: false,
+    held: null,
+    time,
     /** One frame of 1/60 s on the next world step (while paused). */
     stepOnce() {
       pending++
     },
     /** The time step the character takes this frame. */
     scale(dt) {
+      if (clock.held?.()) return 0
       if (pending > 0) {
         pending--
         return dt > 0 ? 1 / 60 : 0
       }
       if (clock.paused) return 0
       return dt * clock.rate
+    },
+    /** scale(dt), and the character's time moves on by it. */
+    tick(dt) {
+      const step = clock.scale(dt)
+      clock.time += step
+      return step
     },
   }
   return clock
@@ -47,7 +61,7 @@ export function characterClock() {
 export function registerAnatomy(world, spec) {
   world.anatomy ??= new Map()
   // a character that runs on a shared clock (a person of the crowd) has no clock of its own: fixed
-  const clock = characterClock()
+  const clock = characterClock(world.time ?? 0)
   if (spec.clock === false) clock.fixed = true
   let look = PLAIN_LOOK,
     inner = null,

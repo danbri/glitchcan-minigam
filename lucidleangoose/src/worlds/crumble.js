@@ -243,7 +243,7 @@ const FAR_BELOW = 300,
  * speed, alert, look, label, hit, heavy }: another model moves him (the encounter of spar-physics.js), not the route.
  * companion: Bramble walks with him (the street worlds). control: { sim, step(dt) -> { x, y, z, yaw, alert, label } }: a
  * controller that steps his body itself (the rooftop stand's whole-body control, worlds/rooftop-stand-sim.js): his
- * anatomy is its sim, and this file only draws it. actor.away: he is elsewhere (that scene): not drawn, not stepped.
+ * anatomy is its sim, and this file only draws it; held() (optional): true while that controller is paused (his clock stops). actor.away: he is elsewhere (that scene): not drawn, not stepped.
  */
 export function startCrumble(world, doc = crumble, portrait, { route, start, contact = null, unit = scale, drive = null, companion = true, control = null } = {}) {
   const path = route ? track(route, start ?? 0) : wharf
@@ -528,7 +528,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     anatomy.visible = !far && !skinHidden
     parent.add(anatomy)
     if (!far) actor.fieldProgram = anatomy.program
-    move(world.time, 0)
+    move(inside?.clock.time ?? world.time, 0)
     world.revision++
   }
   farAnatomy = implicit(crumbleFar)
@@ -565,6 +565,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     soft,
     reach,
   })
+  if (control?.held) inside.clock.held = control.held
   let wasAway = false
   world.animate((t, dt) => {
     // away (he is on the roof of One Canada Square, the rooftop stand): not drawn and not stepped here
@@ -573,7 +574,10 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       parent.visible = !wasAway
       world.revision++
     }
-    if (!actor.away) move(t, inside.clock.scale(dt))
+    // his own clock (the panel's pause, step and rate; held by a scene that drives him and is paused): his time
+    // too, so the look's sway and the soft layer stop with him
+    const step = inside.clock.tick(dt)
+    if (!actor.away) move(inside.clock.time, step)
   })
   if (body) world.cleanup?.(() => contact.remove('crumble'))
   const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)

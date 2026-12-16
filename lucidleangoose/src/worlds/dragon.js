@@ -4,6 +4,7 @@ import { patrolShadow } from './patrol-shadow.js'
 import { dragonMind } from './dragonMind.js'
 import { implicit } from '../engine/implicit.js'
 import { compileField } from '../engine/field-program.js'
+import { characterClock } from '../engine/characters/anatomy-xray.js'
 import { squibbFlightStudio, flightCamera, FLIGHT_VIEWS } from './squibb-flight-studio.js'
 import squibb from '../../public/dragon/squibb.json' with { type: 'json' }
 export { squibb }
@@ -69,9 +70,9 @@ export function dragon(world, source = squibb, view = null) {
     anatomy = next
     lureProgram = field
     world.revision++
-    move(world.time, 0)
+    move(clock?.time ?? world.time, 0)
   }
-  let move = function (t, dt) {
+  const move = function (t, dt) {
     const p = mind.advance(dt)
     Object.assign(signals, mind.signals)
     for (const key of [
@@ -125,13 +126,16 @@ export function dragon(world, source = squibb, view = null) {
   const studio = !patrol && FLIGHT_VIEWS.includes(view) ? squibbFlightStudio(world, { doc: initial, actor, getSkin: () => anatomy, signals }) : null
   // head on, the caldera's spires stand between the camera and the dragon: the front view is against the sky
   if (studio && view === 'flight-front' && landscape) landscape.visible = false
-  if (studio) {
-    // the panel's clock (pause, step, rate) runs the whole dragon in the flight studio
-    const plain = move
-    move = (t, dt) => plain(t, studio.clock.scale(dt))
-  }
+  // One clock runs the whole dragon (the mind, the flight driver, the wing model, the lure's spin): the anatomy
+  // panel's in the flight studio (pause, step, rate), else his own; a flight driver may hold it (the rooftop stand's
+  // pause). Time is the clock's, not the world's: paused, nothing of him moves, and he resumes where he stopped.
+  const clock = studio?.clock ?? characterClock(world.time)
+  if (patrol?.held) clock.held = patrol.held
   setGraph(initial)
-  world.animate((t, dt) => move(t, dt))
+  world.animate((t, dt) => {
+    const step = clock.tick(dt)
+    move(clock.time, step)
+  })
   world.dragon = world.character = {
     mind,
     setGraph,
@@ -141,6 +145,7 @@ export function dragon(world, source = squibb, view = null) {
     },
     mouth,
     flight: studio,
+    clock,
   }
   world.fieldView = () => ({
     environment: patrol ? 'docklands' : 'caldera',

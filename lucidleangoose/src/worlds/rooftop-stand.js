@@ -62,6 +62,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
     companion: false,
     control: {
       sim: ape.sim,
+      held: () => scene.paused,
       step: () => ({ x: ape.origin[0], y: ape.origin[1], z: ape.origin[2], yaw: ape.yaw, alert: ape.roar > 0 ? 1 : scene.mind.action === 'brace' ? 0.6 : 0.2, label: ape.label }),
     },
   })
@@ -74,6 +75,8 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
   const driver = {
     ground: false,
     flight,
+    // the stand's own pause holds Squibb's clock: his mind, breath, tail and wings stop with the simulation
+    held: () => scene.paused,
     step(actor, signals, pose, lure, t) {
       const f = scene.squibb
       attitude(f, att)
