@@ -1,0 +1,4 @@
+B2 parakeet-tdt
+B2 moonshine-base
+B2 hubert-large
+B2 whisper-small
