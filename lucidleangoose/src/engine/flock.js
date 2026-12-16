@@ -66,7 +66,10 @@ export function createFlock({ count = 24, species = GULL, seed = 7, at = [0, 0, 
     phase[i] = r() * 2 * PI
     level[i] = r() - 0.5
   }
-  const flock = { n, p, v, alarm, effort, bank, phase, tumble, level, species, goal, threats: [], time: 0, stats: { ms: 0 } }
+  // a bird with a seek point (not NaN) leaves the goal and flies at it at its top speed: a mobbing pass at an
+  // intruder, a dive at food. The caller sets and clears it (seek[i * 3] = NaN).
+  const seek = new Float32Array(n * 3).fill(NaN)
+  const flock = { n, p, v, alarm, effort, bank, phase, tumble, level, seek, species, goal, threats: [], time: 0, stats: { ms: 0 } }
   const acc = new Float32Array(3),
     tmp = [0, 0, 0],
     air = [0, 0, 0]
@@ -206,7 +209,16 @@ export function createFlock({ count = 24, species = GULL, seed = 7, at = [0, 0, 
         const caught = heardOf > alarm[i] ? alarm[i] + species.contagion * dt * (heardOf - alarm[i]) : 0
         alarm[i] = max(alarm[i] * exp(-dt / species.calm), min(1, caught))
         // the goal (weaker while alarmed: a scared flock leaves the thermal, then comes back to it)
-        if (flock.goal) {
+        if (seek[i3] === seek[i3]) {
+          const dx = seek[i3] - x,
+            dy = seek[i3 + 1] - y,
+            dz = seek[i3 + 2] - z
+          const d = hypot(dx, dy, dz) || 1
+          const s = species.speed[2]
+          acc[0] += ((dx / d) * s - v[i3]) * 1.2
+          acc[1] += ((dy / d) * s - v[i3 + 1]) * 1.2
+          acc[2] += ((dz / d) * s - v[i3 + 2]) * 1.2
+        } else if (flock.goal) {
           if (typeof flock.goal === 'function') flock.goal(i, [x, y, z], tmp)
           else orbit(i, tmp)
           const gw = w.goal * (1 - 0.8 * alarm[i])
@@ -215,7 +227,8 @@ export function createFlock({ count = 24, species = GULL, seed = 7, at = [0, 0, 
           acc[2] += gw * tmp[2]
         }
         // threats: flee from where the threat will be, and be alarmed by it
-        for (const th of threats) {
+        // (a bird on a seek pass is committed to it: it does not shy from the threats until the pass ends)
+        for (const th of seek[i3] === seek[i3] ? [] : threats) {
           const lead = 0.6
           const dx = x - (th.p[0] + th.v[0] * lead),
             dy = y - (th.p[1] + th.v[1] * lead),
@@ -232,7 +245,8 @@ export function createFlock({ count = 24, species = GULL, seed = 7, at = [0, 0, 
         // obstacles: push out along the distance field's normal within a margin that grows with speed
         if (avoid) {
           const sp = hypot(v[i3], v[i3 + 1], v[i3 + 2])
-          const margin = 4 + 0.8 * sp
+          // (a bird on a seek pass keeps a tight margin: it means to come close)
+          const margin = seek[i3] === seek[i3] ? 2.5 + 0.2 * sp : 4 + 0.8 * sp
           const ahead = 0.7
           const d = avoid(x + v[i3] * ahead, y + v[i3 + 1] * ahead, z + v[i3 + 2] * ahead)
           if (d < margin) {

@@ -181,10 +181,42 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     events: [],
     stats: { ape: 0, squibb: 0, flock: 0, contact: 0, minds: 0, crashes: 0, minClear: Infinity },
   }
-  // the gulls keep off him too: his body as a sphere of 8 m round the trunk
+  // the gulls keep off him too: his body as a sphere of 5.5 m round the trunk (it was 9 m, and with the flock's
+  // margin no gull came within 17 m of a hand)
   function apeDistance(x, y, z) {
     const t = ape.toFrame([ape.sim.trunk.x, ape.sim.trunk.y, ape.sim.trunk.z])
-    return max(0, 9 - hypot(x - t[0], y - t[1], z - t[2]))
+    return max(0, 5.5 - hypot(x - t[0], y - t[1], z - t[2]))
+  }
+  // mobbing: herring gulls mob an intruder at their roost - now and then, while the dragon is away, a calm gull
+  // makes a pass at his head (flock.seek: a point 3 m over it and 4 m to one side), and leaves after it or 6 s
+  const mob = { bird: -1, timer: 6, age: 0, side: 1 }
+  function mobStep(dt) {
+    const away = scene.pilot.state === 'hold' || scene.pilot.state === 'flee' || scene.pilot.state === 'extend'
+    const head = ape.toFrame(ape.sim.headFrame.origin)
+    if (mob.bird >= 0) {
+      const i = mob.bird
+      mob.age += dt
+      const at = [head[0] + 4 * mob.side * cos(ape.yaw), head[1] + 3, head[2] - 4 * mob.side * sin(ape.yaw)]
+      flock.seek[i * 3] = at[0]
+      flock.seek[i * 3 + 1] = at[1]
+      flock.seek[i * 3 + 2] = at[2]
+      const d = hypot(flock.p[i * 3] - at[0], flock.p[i * 3 + 1] - at[1], flock.p[i * 3 + 2] - at[2])
+      if (d < 3 || mob.age > 6 || !away || flock.tumble[i] > 0) {
+        flock.seek[i * 3] = NaN
+        mob.bird = -1
+        mob.timer = 4 + 10 * random()
+      }
+      return
+    }
+    mob.timer -= dt
+    if (mob.timer > 0 || !away) return
+    let best = -1
+    for (let i = 0; i < flock.n; i++) if (flock.alarm[i] < 0.1 && flock.tumble[i] <= 0 && (best < 0 || random() < 0.3)) best = i
+    if (best < 0) return
+    mob.bird = best
+    mob.age = 0
+    mob.side = random() < 0.5 ? -1 : 1
+    note('mob', { gull: best })
   }
   function note(kind, data = {}) {
     const e = { t: Math.round(scene.time * 100) / 100, kind, ...data }
@@ -276,13 +308,24 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     }
     return null
   }
-  function nearestGull(name) {
-    const sh = shoulderOf(name)
-    let best = -1,
-      bd = 0.85 * ARM
+  // a gull to bat: the first bird whose place a moment ahead (0.2 .. 0.9 s, its velocity held) is within 0.9 of the
+  // arm and above the roof, at a time the hand can be there (0.22 s plus the way at 26 m/s) - an interception, as
+  // the swat's; a gull seen only where it is now has gone by the time the hand arrives (8 to 15 m misses)
+  function gullIntercept(name) {
+    const sh = shoulderOf(name),
+      hand = handOf(name)
+    let best = null
     for (let i = 0; i < flock.n; i++) {
-      const d = hypot(flock.p[i * 3] - sh[0], flock.p[i * 3 + 1] - sh[1], flock.p[i * 3 + 2] - sh[2])
-      if (d < bd && flock.p[i * 3 + 1] > roofHeight(roof, flock.p[i * 3], flock.p[i * 3 + 2]) + 2) (bd = d), (best = i)
+      if (flock.tumble[i] > 0) continue
+      const x = flock.p[i * 3] - sh[0], y = flock.p[i * 3 + 1] - sh[1], z = flock.p[i * 3 + 2] - sh[2]
+      if (x * x + y * y + z * z > (ARM + 15) ** 2) continue
+      for (let t = 0.2; t <= 0.9; t += 0.05) {
+        const q = [0, 1, 2].map((k) => flock.p[i * 3 + k] + flock.v[i * 3 + k] * t)
+        if (len3(sub3(q, sh)) > 0.9 * ARM || q[1] < roofHeight(roof, q[0], q[2]) + 2) continue
+        const travel = 0.22 + len3(sub3(q, hand)) / 26
+        if (travel <= t && (!best || t < best.t)) best = { gull: i, point: q, t }
+        if (travel <= t) break
+      }
     }
     return best
   }
@@ -369,6 +412,11 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
         const l = len3(r)
         const at = l < 0.95 * ARM ? q : r.map((x, k) => sh[k] + (x * 0.95 * ARM) / l)
         ape.wb.goals.reach[s.name].point = ape.toLocal(at)
+      } else if (s.gull >= 0) {
+        // a bat follows the gull as it dodges: its place a moment ahead (the gull sees the hand and turns)
+        const i = s.gull,
+          u = max(0.05, s.time - s.age)
+        ape.wb.goals.reach[s.name].point = ape.toLocal([0, 1, 2].map((k) => flock.p[i * 3 + k] + flock.v[i * 3 + k] * u))
       }
       Object.assign(ape.wb.goals.reach[s.name], armShape(s.kind, s.age / s.time))
       if (s.age > s.until || s.hit) endSwing()
@@ -399,8 +447,8 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     if (m.roarWant > 0 && dist > 40) U.roar = 0.6
     if (!threat && dist > 60) {
       for (const name of ['foreL', 'foreR']) {
-        const g = nearestGull(name)
-        if (g >= 0) (U.gull = 0.35), (plans.gull = { name, gull: g })
+        const g = gullIntercept(name)
+        if (g) (U.gull = 0.35), (plans.gull = { name, ...g })
       }
     }
     let best = 'watch'
@@ -417,8 +465,8 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     } else if (ape.swing?.kind === 'ready' && best !== 'swat' && best !== 'grab') endSwing()
     if (best === 'swat' || best === 'grab') swing(plans[best].name, plans[best].point, max(0.3, plans[best].t * 0.85), best)
     else if (best === 'gull') {
-      const i = plans.gull.gull
-      swing(plans.gull.name, [flock.p[i * 3] + flock.v[i * 3] * 0.4, flock.p[i * 3 + 1] + flock.v[i * 3 + 1] * 0.4, flock.p[i * 3 + 2] + flock.v[i * 3 + 2] * 0.4], 0.4, 'gull', i)
+      const g = plans.gull
+      swing(g.name, g.point, max(0.25, g.t), 'gull', g.gull)
     } else if (best === 'roar') {
       m.roarWant = 0
       ape.roar = 1.6
@@ -823,6 +871,10 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
       ape.wb.goals.neck = -0.35
       if (ape.roar <= 0) (ape.wb.goals.rear = 0), (ape.wb.goals.neck = null)
     }
+    // the jaw (tetrapod.js: the jaw shape turns about its hinge by sim.jaw): open 0.6 rad in a roar, eased (0.12 s);
+    // no jaw muscles in the anatomy, so this is the one set angle of the body
+    const jawWant = ape.roar > 0 ? 0.6 * min(1, ape.roar / 0.3) : 0
+    ape.sim.jaw = (ape.sim.jaw ?? 0) + (jawWant - (ape.sim.jaw ?? 0)) * (1 - exp(-dt / 0.12))
     // head: look at the dragon (yaw relative to his heading)
     const tr = scene.mind.track
     if (tr) {
@@ -881,7 +933,8 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     if (scene.pilot.fire > 0) scorch(dt)
     t0 = performance.now()
     const threats = [{ p: squibb.p, v: squibb.v, radius: 22, strength: 1 }]
-    if (ape.swing) threats.push({ p: handOf(ape.swing.name), v: hands.find((h) => h.name === ape.swing.name)?.v ?? [0, 0, 0], radius: 8, strength: 0.8 })
+    if (ape.swing) threats.push({ p: handOf(ape.swing.name), v: hands.find((h) => h.name === ape.swing.name)?.v ?? [0, 0, 0], radius: 4, strength: 0.8 })
+    mobStep(dt)
     flock.step(dt, threats)
     scene.stats.flock = performance.now() - t0
     t0 = performance.now()

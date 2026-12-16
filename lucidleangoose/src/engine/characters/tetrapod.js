@@ -388,6 +388,19 @@ export function tetrapodChannels(sim, out = {}, shapes) {
       if (s.a) {
         out[id + '_a'] = at(s.a)
         out[id + '_b'] = at(s.b)
+      } else if (id === 'jaw' && s.kind === 'head' && sim.jaw > 0) {
+        // an open jaw (sim.jaw, rad: a roar, a bite): the jaw shape turns down about a hinge at its back and top
+        // (the temporomandibular joint), in the head frame about its lateral axis
+        const a = sim.jaw,
+          c = Math.cos(a),
+          sn = Math.sin(a)
+        const r = s.radii ?? [1, 1, 1]
+        const h = [s.p[0], s.p[1] + 0.8 * r[1], s.p[2] - 0.8 * r[2]]
+        const dy = s.p[1] - h[1],
+          dz = s.p[2] - h[2]
+        out[id + '_c'] = at([s.p[0], h[1] + dy * c - dz * sn, h[2] + dy * sn + dz * c])
+        const y = [0, 1, 2].map((k) => hf.y[k] * c + hf.z[k] * sn)
+        out[id + '_q'] = eulerFromAxes(y, hf.x)
       } else {
         out[id + '_c'] = at(s.p)
         out[id + '_q'] = s.kind === 'trunk' ? eulerFromAxes(Y, X) : eulerFromAxes(hf.y, hf.x)
