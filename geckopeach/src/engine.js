@@ -33,6 +33,9 @@ export class Engine {
     if (voice.openReflection !== undefined) this.core.openReflection = voice.openReflection
     // Per-voice scale on the LF return phase (voices.js returnScale; larger = steeper source tilt).
     this.core.glottis.returnScale = voice.returnScale ?? 1
+    // The voice's own f0 (SOURCE_KNOBS rdF0 and creak are relative to it) and its creak at low phrase ends (voices.js).
+    this.core.glottis.baseF0 = voice.f0
+    this.core.glottis.creak = voice.creak ?? 0
     // Non-uniform tract scaling (voices.js pharynx; articulators.js tractWarp). Absent: the uniform tract.
     this.geom = voice.pharynx && voice.pharynx !== 1 ? { pharynx: voice.pharynx } : null
     this.art = new Articulators()

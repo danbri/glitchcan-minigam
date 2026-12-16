@@ -204,6 +204,37 @@ export function lfValue(sh, t) {
   return sh.E0 * Math.exp(sh.alpha * t) * Math.sin(sh.omega * t)
 }
 
+// Voice-source knobs (2026-12-16, "computery" sound work; the geckopeach skill, "Voice source"). Every knob at
+// its OFF value gives the old source byte for byte. Read at use time, like the other *_KNOBS tables.
+export const SOURCE_KNOBS = {
+  rdF0: 0, // Rd x (f0 / voice f0)^-rdF0: a higher pitch is tenser, a phrase-final low is laxer (Fant's Rd model)
+  rdLoud: 0, // Rd x voicing^-rdLoud: a louder syllable is tenser, so more high-frequency energy
+  rdOnset: 0, // Rd x (1 + rdOnset) at a voicing onset, decaying over onsetMs (breathy onsets)
+  onsetMs: 60,
+  aspPulse: 0, // 1 = breath noise follows the glottal flow pulse (rises to Tp, falls to Te); 0 = an on/off open-phase gate
+  aspFloor: 0.3, // share of breath noise in the closed phase
+  openR: 0.9, // glottal reflection at the peak of the flow (source-tract interaction); 0.9 = none. A voice's openReflection wins
+  drift: 0, // cents (RMS) of slow 1/f-like f0 drift (three bands at 0.2, 0.8, 3 Hz); 0 = the old damped random walk
+  jitterLow: 0, // extra jitter at low voicing (soft syllables, offsets): jitter x (1 + jitterLow (1 - voicing))
+  creakF0: 0.84, // creak starts below this share of the voice's f0 (only voices with a creak field)
+  rdMin: 0.3,
+}
+export const SOURCE_KNOB_RANGES = {
+  rdF0: [0, 1.5],
+  rdLoud: [0, 1],
+  rdOnset: [0, 1.5],
+  onsetMs: [20, 150],
+  aspPulse: [0, 1],
+  aspFloor: [0, 1],
+  openR: [0.3, 0.9],
+  drift: [0, 40],
+  jitterLow: [0, 3],
+  creakF0: [0.7, 0.95],
+  rdMin: [0.3, 0.6],
+}
+const SK = SOURCE_KNOBS
+const DRIFT_HZ = [0.2, 0.8, 3]
+
 // Glottis: one LF pulse per period. Period-level jitter and shimmer, a slow
 // f0 wander, and aspiration noise gated by the open phase.
 export class Glottis {
@@ -228,21 +259,60 @@ export class Glottis {
     this.target = { f0: 120, Rd: 1.2, voicing: 0, aspiration: 0, turb: 0, jitter: 0.006, shimmer: 0.04, vibratoHz: 0, vibratoDepth: 0 }
     this.vibPhase = 0
     this.returnScale = 1 // per voice (voices.js returnScale), set by engine.js
+    this.baseF0 = 0 // the voice's f0 (engine.js); 0 = the source does not depend on pitch
+    this.creak = 0 // per voice (voices.js creak), set by engine.js
+    this.drifts = [0, 0, 0]
+    this.vSlow = 0
+    this.odd = 0
+    this.flow = 0 // flow-pulse gate, 0..1 (aspPulse, openR)
   }
   newPeriod() {
     const g = this.target
-    const j = 1 + g.jitter * this.rng()
-    this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander))
-    this.periodAmp = 1 + g.shimmer * this.rng()
-    this.shape = lfShape(g.Rd * VOICE_KNOBS.rdScale, VOICE_KNOBS.returnPhase * this.returnScale)
+    let jit = g.jitter
+    if (SK.jitterLow) jit *= 1 + SK.jitterLow * Math.max(0, 1 - Math.min(1, g.voicing))
+    let Rd = g.Rd * VOICE_KNOBS.rdScale
+    let pmul = 1
+    let amul = 1
+    const f0rel = this.baseF0 > 0 ? this.f0 / this.baseF0 : 1
+    if (SK.rdF0 && this.baseF0 > 0) Rd *= Math.pow(f0rel, -SK.rdF0)
+    if (SK.rdLoud) Rd *= Math.pow(Math.min(2, Math.max(0.2, g.voicing)), -SK.rdLoud)
+    if (SK.rdOnset && g.voicing > 0.05) Rd *= 1 + SK.rdOnset * Math.max(0, 1 - this.vSlow / g.voicing)
+    if (this.creak > 0 && this.baseF0 > 0 && f0rel < SK.creakF0) {
+      // Creak (vocal fry) at a low phrase end: alternate long/short, strong/weak periods (diplophonia), a pressed
+      // pulse and more jitter. c rises from 0 at creakF0 to 1 a fifth of the voice's f0 lower.
+      const c = Math.min(1, (SK.creakF0 - f0rel) / 0.2) * this.creak
+      this.odd ^= 1
+      pmul = 1 + (this.odd ? 0.12 : -0.12) * c
+      amul = 1 - (this.odd ? 0.45 : 0) * c
+      Rd *= 1 - 0.35 * c
+      jit *= 1 + 3 * c
+    }
+    const j = 1 + jit * this.rng()
+    if (SK.drift > 0) {
+      // 1/f-like drift: three first-order bands, equal power, updated once per period.
+      const T = 1 / Math.max(30, this.f0)
+      let c = 0
+      for (let i = 0; i < 3; i++) {
+        const a = Math.exp(-2 * Math.PI * DRIFT_HZ[i] * T)
+        this.drifts[i] = a * this.drifts[i] + Math.sqrt(1 - a * a) * 1.732 * this.rng()
+        c += this.drifts[i]
+      }
+      this.periodF0 = Math.max(30, this.f0 * j * pmul * Math.pow(2, (c * SK.drift) / 1.732 / 1200))
+    } else this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander) * pmul)
+    this.periodAmp = (1 + g.shimmer * this.rng()) * amul
+    this.shape = lfShape(Math.max(SK.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale)
+    this.shape.Tp = Math.PI / this.shape.omega
   }
   // Returns the source sample; this.openness is the open-phase gate (0..1).
   step() {
     const g = this.target
-    // Slow wander: a damped random walk, about 1% of f0.
-    this.wanderV += 0.00002 * this.rng() - 0.0005 * this.wanderV
-    this.wander += this.wanderV / this.fs
-    this.wander *= 0.99995
+    if (!SK.drift) {
+      // Slow wander: a damped random walk, about 1% of f0.
+      this.wanderV += 0.00002 * this.rng() - 0.0005 * this.wanderV
+      this.wander += this.wanderV / this.fs
+      this.wander *= 0.99995
+    }
+    if (SK.rdOnset) this.vSlow += (g.voicing - this.vSlow) * (1 - Math.exp(-1000 / (SK.onsetMs * this.fs)))
     this.vibPhase += (2 * Math.PI * g.vibratoHz) / this.fs
     const vib = g.vibratoDepth ? Math.pow(2, (g.vibratoDepth * Math.sin(this.vibPhase)) / 12) : 1
     this.f0 = g.f0 * vib
@@ -251,8 +321,15 @@ export class Glottis {
       this.t -= 1
       this.newPeriod()
     }
-    const v = lfValue(this.shape, this.t) * this.periodAmp * g.voicing
-    this.openness = this.t < this.shape.Te ? 1 : 0.25
+    const sh = this.shape
+    const v = lfValue(sh, this.t) * this.periodAmp * g.voicing
+    this.openness = this.t < sh.Te ? 1 : 0.25
+    if (SK.aspPulse || SK.openR < GLOTTAL_REFLECTION) {
+      // Glottal flow pulse, approximately: rises to its peak at Tp, falls to closure at Te.
+      const t = this.t
+      const Tp = sh.Tp || Math.PI / sh.omega
+      this.flow = t < Tp ? Math.sin((0.5 * Math.PI * t) / Tp) ** 2 : t < sh.Te ? Math.cos((0.5 * Math.PI * (t - Tp)) / (sh.Te - Tp)) ** 2 : 0
+    }
     const w = this.rng()
     const n = this.aspBp.run(w)
     const key = K.aspHz + ',' + K.aspBw + ',' + K.aspLp
@@ -262,7 +339,13 @@ export class Glottis {
       this.turbLp.set(K.aspLp, this.fs)
     }
     const nt = K.aspLp < 19000 ? this.turbLp.run(this.turbBp.run(w)) : this.turbBp.run(w)
-    const asp = (n * g.aspiration + nt * g.turb) * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
+    let asp
+    if (SK.aspPulse) {
+      // Breath noise follows the flow through the vibrating glottis; the jet through an abducted glottis does not.
+      const vv = Math.min(1, g.voicing)
+      const gate = 1 - SK.aspPulse * vv + SK.aspPulse * vv * (SK.aspFloor + (1 - SK.aspFloor) * this.flow)
+      asp = (n * g.aspiration * gate * 1.2 + nt * g.turb * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4))) * 0.6
+    } else asp = (n * g.aspiration + nt * g.turb) * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
     return v + asp
   }
 }
@@ -583,6 +666,7 @@ export class VoiceCore {
     // and the formants widen (/h/ is the following vowel with broad, low-level formants). Without this the /h/
     // noise had sharp formant peaks, 2-8 kHz 6-8 dB over real /h/ (skill: "/h/ onset").
     this.tract.glottalReflection = GLOTTAL_REFLECTION + (K.openGlottisR - GLOTTAL_REFLECTION) * abduct
+    this.closedReflection = this.tract.glottalReflection
     const P = this.oralPressure
     // Voicing needs a transglottal pressure drop (Ohala 1983) and an adducted glottis.
     const drive = Math.max(0, lung - P)
@@ -682,6 +766,9 @@ export class VoiceCore {
       // to it is reflected (per voice, voices.js openReflection; default = the closed value, no coupling).
       if (this.openReflection !== GLOTTAL_REFLECTION)
         tr.glottalReflection = GLOTTAL_REFLECTION - (GLOTTAL_REFLECTION - this.openReflection) * vib * (this.glottis.openness === 1 ? 1 : 0)
+      else if (SK.openR < GLOTTAL_REFLECTION)
+        // Source-tract interaction: the reflection falls with the flow through the glottis (smooth, not on/off).
+        tr.glottalReflection = this.closedReflection - (this.closedReflection - SK.openR) * vib * this.glottis.flow
       // Turbulence source: white noise, low-passed once at the place's corner
       // (the eddy size sets the top of the band), high-passed at 500 Hz.
       // Injected as a pressure source and heard as volume velocity, so it is
