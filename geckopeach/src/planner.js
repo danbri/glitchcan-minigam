@@ -62,6 +62,7 @@ export const GESTURE_KNOBS = {
   lBodyPlace: 0.45,
   lLead: 0.01, // lead of the /l/ gesture when no vowel precedes (s)
   lDur: 1, // /l/ duration factor
+  glideBodyWait: 0, // 1: after /k g/ the body part of a /w y/ gesture starts at the release (the lips still lead)
   rTip: 0.73, // /r/: bunched tongue constriction place and degree, with lip rounding (F3 near 1500 Hz, man)
   rDeg: 0.7,
   rLipAp: 0.6,
@@ -84,7 +85,7 @@ export const GESTURE_KNOBS = {
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
-  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.55, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5],
+  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
@@ -535,7 +536,12 @@ export function plan(phrases, voice, table, opts = {}) {
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       if (c.lateral) {
         const lb = GK.lBodyDeg > 0 ? { bodyPlace: GK.lBodyPlace, bodyDeg: GK.lBodyDeg } : {}
-        add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
+        // After a velar (/gl kl/) the body is still in the closure: its /l/ position waits for the release.
+        const bodyBusy = s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
+        if (bodyBusy && GK.lBodyDeg > 0) {
+          add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg } })
+          add(t0, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
+        } else add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
       } else if (c.rhotic) {
         // Bunched /r/: the ER shape, a palatal tongue constriction and rounded lips. With the lips of 0.85 cm and
@@ -545,7 +551,12 @@ export function plan(phrases, voice, table, opts = {}) {
       } else {
         const tgt = vowelTargets(table, c.glide)
         const extra = c.place === 'labial' ? { lipAp: GK.wLipAp, lipLen: GK.wLipLen, bodyPlace: GK.wBodyPlace, bodyDeg: GK.wBodyDeg } : { bodyPlace: GK.yBodyPlace, bodyDeg: GK.yBodyDeg }
-        add(t0 - aLead(GK.glideLead), 2, { a: { ...tgt, ...extra } })
+        const bodyBusy = GK.glideBodyWait > 0 && s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
+        if (bodyBusy) {
+          // After a velar (/kw gw/) the body moves at the release, the lips lead.
+          add(t0 - aLead(GK.glideLead), 2, { a: pick({ ...tgt, ...extra }, LIPS) })
+          add(t0, 2, { a: pick({ ...tgt, ...extra }, [...Q, ...BODY]) })
+        } else add(t0 - aLead(GK.glideLead), 2, { a: { ...tgt, ...extra } })
         add(t1 - GK.glideRelease * s.dur, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
       }
       continue
