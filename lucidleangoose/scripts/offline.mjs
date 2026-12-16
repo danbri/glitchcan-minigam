@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { build } from 'vite'
 
 const dist = new URL('../dist/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, dist))
@@ -115,7 +116,21 @@ const css = read(html.match(cssTag)[1])
     /url\(\.\/([\w-]+\.woff2)\)/g,
     (_, font) => 'url(' + uri('assets/' + font, 'font/woff2') + ')',
   )
-const js = read(html.match(jsTag)[1]).toString()
+// Keep normal web builds split. For the standalone document Rollup
+// resolves lazy room, audio and benchmark imports (including imports
+// back to the entry) in one module. No second dist tree is written.
+const { output: bundle } = await build({
+  root: fileURLToPath(new URL('../', import.meta.url)),
+  logLevel: 'error',
+  build: {
+    write: false, copyPublicDir: false, modulePreload: false,
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+})
+const chunks = bundle.filter(file => file.type === 'chunk')
+if (chunks.length !== 1 || !chunks[0].isEntry || chunks[0].imports.length || chunks[0].dynamicImports.length)
+  throw Error('Offline JavaScript must be one self-contained module')
+const js = chunks[0].code
 
 // Resolve both the app's relative fetches and Three's Request objects, scoped
 // to our modules. Keep blob: URLs and other user-supplied resources intact.
