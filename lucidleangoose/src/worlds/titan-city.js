@@ -125,6 +125,9 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     signs: true,
     far: true,
     place: q.get('place'),
+    // fly: the view opens on the default start and flies to the place (webmcp-world.js applyShare; a cut with
+    // reduced motion or in a headset). docs/flight-20261215.md, section 10
+    fly: q.has('fly') && q.get('fly') !== '0',
     // a story event on opening (story-world.js): tour.short, tour.full, tour.grand (Drift's landing page "Tour the Saturn system")
     event: q.get('event'),
     wild: true,
@@ -1711,7 +1714,7 @@ export async function titanCity(world, sun) {
     return { label: d.name, id: d.id, destination: true, camera: v.eye.map((x) => x * SCALE), target: v.target.map((x) => x * SCALE), ...near }
   }
   let start = viewpoints[0]
-  const want = options.place ?? options.view
+  const want = options.fly && options.place ? options.view : (options.place ?? options.view)
   if (want) {
     const v = viewpoints.find((v) => v.id === want || v.label.toLowerCase() === String(want).toLowerCase())
     const p = places.find((p) => p.id === want)
@@ -1792,6 +1795,8 @@ export async function titanCity(world, sun) {
     })
     trip = run
     player.flight = run
+    // get_flight reads it after the end (webmcp-world.js)
+    world.lastFlight = run
     return run.plan.T
   }
 

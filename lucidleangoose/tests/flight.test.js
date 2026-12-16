@@ -266,3 +266,20 @@ test("Drift's camera assist (ported): a small view-only turn toward a subject ah
   for (let k = 0; k < 60; k++) out = c.step({ eye, forward: [0, 0, -1], B, subjects, steering: false, on: false, dt: 1 / 60 })
   assert.equal(out.yaw, 0)
 })
+
+test('a link that flies: fly=1 is read, flyLink adds it to a link with a place or position, and leaves others', async () => {
+  const { readShare, shareHash, flyLink } = await import('../src/time-place.js')
+  const s = readShare('#moglob?view=aerial&lon=15.213&lat=38.789&range=6000&fly=1')
+  assert.equal(s.fly, true)
+  assert.equal(s.go.lon, 15.213)
+  assert.equal(readShare('#moglob?lon=1&lat=2&fly=0').fly, undefined)
+  // a share hash of the view keeps no fly of an earlier hash (the view now is where the flight ended)
+  assert.ok(!shareHash({ route: 'moglob', lon: 1, lat: 2 }, '#moglob?fly=1&tiles=x').includes('fly'))
+  assert.ok(shareHash({ route: 'moglob', lon: 1, lat: 2, fly: true }).endsWith('fly=1'))
+  assert.equal(flyLink('#titancity?place=saturn'), '#titancity?place=saturn&fly=1')
+  assert.equal(flyLink('https://x.test/app/#moglob?lon=1&lat=2'), 'https://x.test/app/#moglob?lon=1&lat=2&fly=1')
+  assert.equal(flyLink('#moglob?lon=1&lat=2&fly=1'), '#moglob?lon=1&lat=2&fly=1')
+  // nothing to fly to: a pocket place or an artwork
+  assert.equal(flyLink('#lucid/abc'), '#lucid/abc')
+  assert.equal(flyLink('#london'), '#london')
+})

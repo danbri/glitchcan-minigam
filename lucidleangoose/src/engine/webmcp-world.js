@@ -38,6 +38,17 @@ export const WORLD_API_VERSION = '0.5.0'
 // CRS (crs.js): WGS 84 by default, British National Grid or the scene frame on request. radius_m bounds go_to targets.
 // time_zone: the zone of a wall-clock time without an offset; looks: what
 // set_time can show (time-systems.js lookFromSun).
+// Water the scenic gaze of a flight may glance at (flight.js scenic subjects; docs/flight-20261215.md section 10):
+// the docks and reaches of the Thames round Canary Wharf, WGS 84 (approximate centres, for a glance).
+const WATER_SIGHTS = Object.freeze([
+  { name: 'West India Docks', lon: -0.0205, lat: 51.5052, size_m: 300 },
+  { name: 'Millwall Dock', lon: -0.0185, lat: 51.4957, size_m: 300 },
+  { name: 'the Thames at Limehouse Reach', lon: -0.0300, lat: 51.4990, size_m: 500 },
+  { name: 'the Thames at Greenwich Reach', lon: -0.0110, lat: 51.4855, size_m: 500 },
+  { name: 'the Thames at Blackwall Reach', lon: 0.0050, lat: 51.5040, size_m: 500 },
+  { name: 'Royal Victoria Dock', lon: 0.0215, lat: 51.5075, size_m: 400 },
+])
+
 export const GEO_WORLDS = Object.freeze({
   london: { scale: 0.1, radius_m: 10000, time_zone: 'Europe/London', looks: ['day', 'night'] },
   // globe: go_to takes any lon and lat on Earth and an eye up to alt_max_m (docs/globe-frame-20261214.md).
@@ -1397,8 +1408,10 @@ export function worldTools(host) {
         spec.onEvent?.(type, state)
       },
     })
-    lastFlight = { run, camera: entry.id }
+    lastFlight = { run, camera: entry.id, world: startWorld }
     if (entry.id === 'person' && p) p.flight = run
+    // the person's last flight in this world (get_flight after the end; Drift City's trips set it too)
+    if (entry.id === 'person' && startWorld) startWorld.lastFlight = run
     return run
   }
   // Notable things the scenic gaze may glance at: the world's pins (landmarks), the world's own list
@@ -1407,6 +1420,31 @@ export function worldTools(host) {
     const w = world()
     const out = pins().map((x) => ({ point: x.at, name: x.name, size_m: 60 }))
     for (const x of w?.flightSubjects?.() ?? []) out.push(x)
+    const G = globeOf()
+    if (G && w) {
+      // the docks and the Thames round Canary Wharf (on the body shown: Earth -1 is mirrored)
+      const m = mirrorOf(w.body)
+      for (const x of WATER_SIGHTS) {
+        const p = G.point(m ? m.lon(x.lon) : x.lon, x.lat, 0)
+        out.push({ point: p.map((v) => v * G.scale), name: x.name, size_m: x.size_m })
+      }
+      // the sun near golden hour (from 2 degrees below the horizon to 12 above), at the view's place and instant
+      if (w.sunInstant != null && w.clock?.instant) {
+        try {
+          const place = viewPlace()
+          const sun = solarPosition(w.sunInstant, place.lon, place.lat)
+          if (sun.elevation_deg > -2 && sun.elevation_deg < 12) {
+            const t = G.tangentAt(place.lon, place.lat)
+            const az = (sun.azimuth_deg * Math.PI) / 180,
+              el = (Math.max(0, sun.elevation_deg) * Math.PI) / 180
+            const dir = [0, 1, 2].map((i) => t.north[i] * Math.cos(az) * Math.cos(el) + t.east[i] * Math.sin(az) * Math.cos(el) + t.up[i] * Math.sin(el))
+            out.push({ dir, name: 'the sun', size: 0.3 })
+          }
+        } catch {
+          /* no place under the view yet */
+        }
+      }
+    }
     return out
   }
   const interrupt = () => stopMotion('interrupted', cams.person())
@@ -1557,13 +1595,18 @@ export function worldTools(host) {
     }
     if (!world()) refuse('No world is open. Call go_to with a world id from list_worlds.')
     const p = player()
+    // A cut, not a flight: animate false, the person's reduced-motion preference, or a headset (quest-webxr: no
+    // continuous motion the head did not make; a cut behind a blink)
+    const xr = !!p?.immersive
+    const cut = args.animate === false || reducedMotion() || xr
     if (titan()) {
+      if (xr && args.animate !== false) p?.xr?.blink?.()
       if (args.lon != null) {
         if (outCrs !== 'IAU_2015:60600') refuse('In Drift City lon and lat are IAU_2015:60600 (Titan, longitude east).')
         return tcall('go_to', {
           lat: args.lat,
           lon: args.lon,
-          instant: args.animate === false,
+          instant: cut,
           ...titanFlight(args),
           ...(args.alt_m != null ? { alt_m: args.alt_m } : {}),
         })
@@ -1571,16 +1614,12 @@ export function worldTools(host) {
       if (hasGrid || args.point != null)
         refuse('Drift City is on Titan: give a place, or lon and lat in IAU_2015:60600.')
       if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places) or lon and lat.')
-      return tcall('go_to', { place: args.place, instant: args.animate === false, ...titanFlight(args) })
+      return tcall('go_to', { place: args.place, instant: cut, ...titanFlight(args) })
     }
     // A look camera draws nothing, so it jumps unless a duration is given; a drawn camera flies (go_to: 3 s at
     // least; fly_to: the flight system's own pace unless duration_s or speed_m_s is given). In a headset the
     // camera never flies (quest-webxr: no continuous motion the head did not make): a cut behind a blink.
-    const xr = !!player()?.immersive
-    const seconds =
-      args.animate === false || reducedMotion() || xr
-        ? 0
-        : (args.duration_s ?? (camOf().purpose === 'look' && !args.fly ? 0 : args.fly ? null : 3))
+    const seconds = cut ? 0 : (args.duration_s ?? (camOf().purpose === 'look' && !args.fly ? 0 : args.fly ? null : 3))
     if (xr && args.animate !== false) player()?.xr?.blink?.()
     const spec = await flightSpec(args)
     const g = geo()
@@ -1800,16 +1839,21 @@ export function worldTools(host) {
         if (bad.length) throw new Error(bad.join('; '))
       })
     const thing = s.place ?? s.follow
+    // fly (fly=1): arrive by a flight from where the world opened (its default start), not by a cut; goTo cuts
+    // anyway with reduced motion and in a headset (docs/flight-20261215.md, section 10)
+    const arrive = s.fly ? { fly: true } : { animate: false }
     if (titan()) {
-      // Drift City reads its own time and place from the route (titan-city.js titanCityOptions).
-      if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
+      // Drift City reads its own time and place from the route (titan-city.js titanCityOptions); with fly it opens
+      // on its default start and the place is flown to here.
+      if (s.go) await step('camera', () => goTo({ ...s.go, ...arrive }))
+      else if (s.fly && s.place) await step('place', () => goTo({ place: s.place, ...arrive }))
     } else {
       // A link's position is on the body it names, and a link that names none is on Earth (share links omit
       // body=earth): so a place link opened while Earth -1 shows goes back to Earth, not to the mirrored spot.
       const w = world()
       if (s.go && !s.go.body && w?.setBody && w.body && w.body !== 'earth') s.go = { ...s.go, body: 'earth' }
-      if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
-      else if (thing) await step(s.place ? 'place' : 'follow', () => goTo({ place: thing, ...(s.frame ?? {}), animate: false }))
+      if (s.go) await step('camera', () => goTo({ ...s.go, ...arrive }))
+      else if (thing) await step(s.place ? 'place' : 'follow', () => goTo({ place: thing, ...(s.frame ?? {}), ...(s.follow ? { animate: false } : arrive) }))
       if (s.follow) await step('follow', () => startFollow(s.follow))
       if (s.time && wid !== 'titancity') await step('time', () => setTime({ time: s.time }))
       // Events of placed scenes (a whale chapter, a fox matchup): they fire when the scene shows.
@@ -2595,7 +2639,14 @@ export function worldTools(host) {
       run: () => {
         const e = camOf()
         // the person's flight may be one a world drives itself (Drift City's trips: player.flight)
-        const f = e.motion.flight ?? (e.id === 'person' ? player()?.flight : null) ?? (lastFlight?.camera === e.id ? lastFlight.run : null)
+        // (the last flight of the world open now: a flight of a world left behind is not this world's, and Drift
+        // City's trips are not glides of these tools; get_flight once reported the Stromboli flight's height at
+        // the end of a Titan to Saturn flight)
+        const here = world()
+        const f =
+          e.motion.flight ??
+          (e.id === 'person' ? (player()?.flight ?? here?.lastFlight) : null) ??
+          (lastFlight?.camera === e.id && lastFlight.world === here ? lastFlight.run : null)
         return f ? { camera: e.id, ...f.state() } : { camera: e.id, status: e.motion.status === 'moving' ? 'moving' : 'idle' }
       },
     },

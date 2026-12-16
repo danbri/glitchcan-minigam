@@ -231,7 +231,7 @@ export const shotsOf = (worldId) => SHOTS[worldId] ?? []
 // <route> is the route of the scene (a world id, an alias such as fox, or lucid/<slug>).
 // Keys that the worlds already read (view; Drift City's time and place) keep their meaning.
 // Design: docs/controls-20261215.md (time and place), docs/multiverse-20261215.md (every scene).
-export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'height', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params', 'vars', 'event']
+export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'height', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params', 'vars', 'event', 'fly']
 const NUM = { lon: 6, lat: 6, height: 1, alt: 0, range: 1, heading: 1, pitch: 1 }
 const fix = (v, d) => String(Number(Number(v).toFixed(d)))
 /** A free camera for worlds whose default view follows a character (go_to refuses to move it). */
@@ -302,6 +302,8 @@ export function shareHash(s, keep = '') {
   if (vars) q.set('vars', vars)
   const events = typeof s.events === 'string' ? s.events : formatEvents(s.events)
   if (events) q.set('event', events)
+  // fly: arrive by a flight from the world's default start (docs/flight-20261215.md, section 10)
+  if (s.fly) q.set('fly', '1')
   // Readable: ':', '/', ',' and ';' stay as they are; a flag with no value (?night) stays bare.
   const enc = (v) =>
     encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3B/gi, ';')
@@ -334,6 +336,8 @@ export function readShare(hash) {
     ...(q.get('vars') ? { vars: parseVars(q.get('vars')) } : {}),
     // Only when the link asks for events of placed scenes.
     ...(q.get('event') && parseEvents(q.get('event')).length ? { events: parseEvents(q.get('event')) } : {}),
+    // Only when the link asks to arrive by a flight (fly, fly=1; fly=0 is a cut).
+    ...(q.has('fly') && q.get('fly') !== '0' ? { fly: true } : {}),
     go: null,
     frame: null,
   }
@@ -353,6 +357,21 @@ export function readShare(hash) {
   // lon, lat and heading are in the named body (Earth -1: the mirrored Earth); go_to takes it with them.
   if (out.body) out.go = { ...(out.go ?? {}), body: out.body }
   return out
+}
+
+/**
+ * The same link, arriving by a flight (fly=1) when it has a position or a place to fly to; a link to a scene with
+ * no position (a pocket place, an artwork) is left as it is. docs/flight-20261215.md, section 10.
+ */
+export function flyLink(link) {
+  const t = String(link ?? '')
+  const i = t.indexOf('#')
+  const hash = i >= 0 ? t.slice(i) : '#' + t.replace(/^\/+/, '')
+  const s = readShare(hash)
+  if (!s.route || !(s.go || s.place)) return t
+  const q = new URLSearchParams(hash.split('?')[1] ?? '')
+  if (q.has('fly')) return t
+  return t + (hash.includes('?') ? '&' : '?') + 'fly=1'
 }
 
 /**

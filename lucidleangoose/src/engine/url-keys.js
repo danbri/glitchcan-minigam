@@ -30,6 +30,7 @@ export const URL_KEYS = Object.freeze([
   K('params', 'link', 'hash', '*', 'time-place.js', 'changed parameters of a Lucid scene'),
   K('vars', 'link', 'hash', '*', 'time-place.js', 'story variables (opens gated places)'),
   K('event', 'link', 'hash', ['moglob', 'titancity'], 'time-place.js, placed-scenes.js, titan-city.js', 'events of placed scenes (whale.roll, fox-fight.bout-red); #titancity: tour.short, tour.full, tour.grand (a tour on opening)'),
+  K('fly', 'link', 'hash', '*', 'time-place.js, titan-city.js', "fly=1: arrive at the link's place by a flight from the world's default start, not by a cut (reduced motion and headsets: a cut)"),
   // ---- the deep link: the state of a scene
   K('act', 'link', 'hash', ['patrol', 'london', 'arctic'], 'placed-scenes.js retiredRoute', "a chapter of a retired scene, kept by the redirect: #patrol's as event=squibb-patrol.<id> on #moglob, #arctic's as event=whale.<id>"),
   K('match', 'link', 'hash', ['fox', 'gull'], 'main.js', 'a matchup (#sparring: now event=fox-fight.bout-<id>)'),
