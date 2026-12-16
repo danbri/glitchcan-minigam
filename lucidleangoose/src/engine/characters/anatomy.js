@@ -464,6 +464,18 @@ export function createAnatomy(body, { soft = null } = {}) {
     solveOpts.damping ??= 0.02
     solveOpts.stance ??= true
     solveOpts.clear ??= 0
+    solveOpts.lead ??= 0.1
+    solveOpts.swingClear ??= 0.12
+    solveOpts.peak ??= 0.5
+    solveOpts.lift ??= 0.25
+    solveOpts.liftMin ??= 0.05
+    solveOpts.liftMax ??= 0.25
+    solveOpts.swingReach ??= 0.3
+    // each limb's neutral end (trunk frame, the rest angles): the swing's foothold is half a stance ahead of it
+    for (const l of limbs) {
+      limbForward(l)
+      l.neutral = [...l.points[l.segments.length]]
+    }
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
@@ -521,13 +533,37 @@ export function createAnatomy(body, { soft = null } = {}) {
     stDx[2] = ey * sp + ez * cp - endR[2]
     const cap = o.reach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
     if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
-    // the CPG's angles for the null space: e = dx - J (theta_c - theta)
+    if (o.vmc) stDx[0] = stDx[1] = stDx[2] = 0
+    if (o.press != null) {
+      // a holding end is never asked up off the ground: at most to `press` (of the limb's length) into it
+      trunkDir(stDx, rTmp)
+      const up = rTmp[1] + limb.end[1] - ((limb.radius ?? 0.6) + limb.support - o.press * stanceSpan)
+      if (up > 0) {
+        rTmp[1] -= up
+        rotX(-trunk.pitch, rotZ(-trunk.roll, rTmp, colTmp), stDx)
+      }
+    }
+    if (o.vertical) {
+      // only the vertical part (actor frame): the ground, not the set point, decides where the end goes along it
+      trunkDir(stDx, rTmp)
+      rTmp[0] = rTmp[2] = 0
+      rotX(-trunk.pitch, rotZ(-trunk.roll, rTmp, colTmp), stDx)
+    }
+    chainTargets(limb, share)
+  }
+  // set points that move the end by stDx (trunk frame) with the chain's other freedom toward the CPG's angles (damped
+  // least squares: theta_t = theta_c' + J^T (J J^T + l^2)^-1 (dx - J (theta_c' - theta)), theta_c' = theta + w
+  // (theta_c - theta)); and the feed-forward torque of a force `share` (N) up on the end
+  function chainTargets(limb, share) {
+    const o = solveOpts, list = limb.cj, tc = limb.tcols, nj = list.length
     for (let q = 0; q < 3; q++) stE[q] = stDx[q]
     for (let k = 0; k < nj; k++) {
       const j = list[k]
       const c = j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
-      j.cpg = c
-      const d = c - j.angle
+      // the angle the joint will have when the muscles have answered (o.predict seconds of its rate ahead)
+      const base = j.angle + (o.predict ?? 0) * j.rate
+      const d = base - j.angle + (share > 0 || o.swingNull == null ? o.null ?? 1 : o.swingNull) * (c - base)
+      j.cpg = j.angle + d
       for (let q = 0; q < 3; q++) stE[q] -= tc[k][q] * d
     }
     // J J^T + lambda^2 I (trunk frame), inverted
@@ -831,6 +867,11 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (j.limb) {
         const c = commandAngle(j.limb, j.k, j.limb.phase)
         target = c.target
+        if (solveOpts?.blend && !c.stance && j.held != null) {
+          // the swing starts from where the stance left the limb, not from the CPG's own end of the sweep
+          const s = (j.limb.phase - gait.duty) / (1 - gait.duty) / solveOpts.blend
+          if (s < 1) target = j.held + (target - j.held) * s * s * (3 - 2 * s)
+        }
         if (m.sign * (j.limb.segments[j.k].push ?? 0) > 0 && c.stance) burst = 0.22 * level
         if (m.sign * (j.limb.segments[j.k].push ?? 0) < 0 && !c.stance) burst = 0.12 * level * c.lift
         // the challenge: the fore limbs fold up (flexors fire), then fall for the stomp
@@ -864,7 +905,8 @@ export function createAnatomy(body, { soft = null } = {}) {
       // Threshold length for this target angle (normalised to the optimal length).
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
-      m.u = clamp01(body.tone + burst + body.reflex * stretch + body.reflexRate * m.lv)
+      const st = j.stance != null && solveOpts
+      m.u = clamp01(body.tone + burst + body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
     }
   }
   function muscleForces(h) {
@@ -886,17 +928,81 @@ export function createAnatomy(body, { soft = null } = {}) {
 
   // one substep with the contacts solved as constraints (body.contact.solve): velocities from the forces, then the
   // contact impulses, then the positions (semi-implicit Euler)
+  // The swing (o.swing, a walking body): the end follows a planned path in the actor frame from where it lifted to its
+  // next foothold (half a stance ahead of its neutral place), with the ground's velocity at both ends (no scuff at
+  // lift-off, no skid at touchdown: swing-leg retraction) and a lift of sin(pi u); the set points come from the same
+  // least-squares step as the stance, `lead` of the swing ahead (the muscles lag their set points).
+  const swTarget = [0, 0, 0]
+  function swingTargets(limb, speed) {
+    const o = solveOpts, D = gait.duty
+    const sw = (limb.sw ??= { x: 0, z: 0, on: false })
+    const u0 = clamp01((limb.phase - D) / (1 - D))
+    const u = clamp01(u0 + o.lead * min(1, u0 / max(1e-6, o.lead)))
+    const S = gait.stride * D
+    const T = (1 - D) * gait.stride // ground travel over the swing (m), the end velocity in units of u
+    const v0 = -T * Math.sign(speed || 0)
+    const z0 = sw.z, z1 = trunk.z + limb.neutral[2] + (S / 2) * Math.sign(speed || 0)
+    // the first `swingClear` of the swing lifts the end straight up off the ground (it moves with the ground), then a
+    // cubic Hermite to the foothold with the ground's velocity at both ends
+    const c = o.swingClear
+    let z
+    if (u < c) z = z0 + v0 * u
+    else {
+      const w = (u - c) / (1 - c), w2 = w * w, w3 = w2 * w, m = v0 * (1 - c), p0 = z0 + v0 * c
+      z = (2 * w3 - 3 * w2 + 1) * p0 + (w3 - 2 * w2 + w) * m + (-2 * w3 + 3 * w2) * z1 + (w3 - w2) * m
+    }
+    const u2 = u * u
+    const x = sw.x + (trunk.x + limb.neutral[0] - sw.x) * (u2 * (3 - 2 * u))
+    const H = max(o.liftMin * stanceSpan, min(o.liftMax * stanceSpan, o.lift * S))
+    // the lift: up to H by `peak` of the swing (sin), down again by its end (cos): early, so the end clears first
+    const a = o.peak
+    const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a))))
+    // actor frame to the trunk's (trunkToActor inverted)
+    let ax = x - trunk.x, ay = y - trunk.y, az = z - trunk.z
+    const cr = cos(-trunk.roll), sr = sin(-trunk.roll)
+    const x1 = ax * cr - ay * sr, y1 = ax * sr + ay * cr
+    const cp = cos(-trunk.pitch), sp = sin(-trunk.pitch)
+    swTarget[0] = x1
+    swTarget[1] = y1 * cp - az * sp
+    swTarget[2] = y1 * sp + az * cp
+    const endR = limb.points[limb.segments.length]
+    for (let q = 0; q < 3; q++) stDx[q] = swTarget[q] - endR[q]
+    const cap = o.swingReach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
+    if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
+    chainTargets(limb, 0)
+  }
   function solvedSubstep(h, speed, free, force, lean) {
     let holding = 0
     for (const l of limbs) {
       limbStepSolved(l, h, speed)
-      l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1)
-      if (l.stanceOn) holding++
+      // a touchdown late in the swing is taken: the limb holds from then on (it does not lift again before its stance)
+      const late = l.phase >= gait.duty && (l.phase - gait.duty) / (1 - gait.duty) > (solveOpts.accept ?? 2)
+      l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1 || late)
+      // the limb's share of the weight: equal when standing; in the gait it rises after touchdown and falls before
+      // lift-off (o.profile), so a limb about to lift is not asked to push
+      l.share = !l.stanceOn ? 0 : level < 0.1 || !solveOpts.profile || l.phase >= gait.duty ? 1 : max(0.05, sin((PI * l.phase) / gait.duty)) ** solveOpts.profile
+      holding += l.share
     }
-    const W = max(0, M * G - (force ? force[1] : 0))
+    let W = max(0, M * G - (force ? force[1] : 0))
+    if (solveOpts.vmc && holding) {
+      // the virtual spring and damper on the trunk's height, carried by the holding legs (a push, never a pull)
+      const w = solveOpts.omega ?? 2.5 * sqrt(G / stanceSpan)
+      const h0 = solveOpts.height ?? body.trunk.height
+      W = max(0, W + M * w * w * (h0 - trunk.y) - 2 * (solveOpts.zeta ?? 1) * M * w * trunk.vy)
+    }
     for (const l of limbs) {
-      if (l.stanceOn) stanceTargets(l, l.points[l.segments.length], W / holding, lean)
-      else for (const j of l.cj) j.stance = null
+      if (l.stanceOn) {
+        stanceTargets(l, l.points[l.segments.length], (W * l.share) / holding, lean)
+        for (const j of l.cj) j.held = j.stance
+        l.sw = null
+      } else if (solveOpts.swing && level >= 0.1 && l.phase >= gait.duty) {
+        if (!l.sw) l.sw = { x: l.end[0], z: l.end[2] }
+        swingTargets(l, speed)
+      } else for (const j of l.cj) j.stance = null
+      // a free limb's joints: extra viscosity (o.swingDamping times the joint damping), against the reflex loop's
+      // ringing in the swing
+      const sd = l.contact ? 0 : (solveOpts.swingDamping ?? 0) * body.jointDamping
+      for (const j of l.cj) j.contactDamping = sd * j.inertia
     }
     let Fy = -M * G,
       Fx = 0,
