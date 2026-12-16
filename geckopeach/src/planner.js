@@ -166,6 +166,8 @@ export const VOWEL_KNOBS = {
   durTable: 1, // 0: Hillenbrand h-V-d durations times the VOICE_KNOBS dur* factors (before 2026-12-15); 1: the ARCTIC table (VOWEL_MS)
   durScale: 2, // times VOWEL_MS: bdl reads fast; 1.4 kept the old total vowel time, 1.8 and 2 were better for both judges
   durFloor: 0.04, // s: shortest table vowel before durScale (PocketSphinx cannot place a phone under 30 ms)
+  durUnstr: 1, // times the unstressed content-word vowel (VOWEL_MS column 2); skill "Prosody 3"
+  durFunc: 1, // times the function-word vowel (VOWEL_MS column 3); skill "Prosody 3"
   finalLen: 1.65, // phrase-final vowel lengthening (bdl: 1.5-2.0 by vowel, median 1.7; was 1.45)
   finalLenC: 1.3, // the same for consonants after the phrase's last vowel
   schwa: 0, // reduction target: 0 = the neutral tube (F1 571 Hz, man), 1 = the mean of the IH and UW shapes (458/1559)
@@ -191,7 +193,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], finalLenC: [1, 2.5], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -209,7 +211,7 @@ function tableDur(v, stress, func) {
   const row = VOWEL_MS[v] || VOWEL_MS.AH
   const k = func ? 2 : stress === 0 ? 1 : 0
   const ms = row[k] ?? row[0] * 0.45
-  return Math.max(VK.durFloor, ms / 1000) * VK.durScale
+  return Math.max(VK.durFloor, ms / 1000) * VK.durScale * (k === 2 ? VK.durFunc : k === 1 ? VK.durUnstr : 1)
 }
 const LEAD_VELUM = 0.07
 const PAUSE = { ',': 0.2, '.': 0.38, '!': 0.38, '?': 0.38 }
