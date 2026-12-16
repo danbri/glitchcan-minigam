@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumb · Lucid Goose field studio</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--fg:#f8eddb;--line:#425454;--light:#a1dfcc;--muted:#b4c7c3}
+body{margin:0;background:#111b1e;color:var(--fg);font:1rem/1.5 system-ui,sans-serif}
+a{color:var(--light);text-underline-offset:.2em}
+main{width:min(95%,1140px);margin:auto;padding:1.25rem 0 3rem}
+nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+nav,footer{font-size:.84rem}
+nav{padding-bottom:1rem;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.1em}
+nav a{color:inherit;text-decoration:none}
+section{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:clamp(1.2rem,3vw,3.5rem);padding:1.5rem 0}
+h1{font:normal clamp(2.4rem,5vw,4rem)/1 Georgia,serif;letter-spacing:-.04em;margin:0 0 .85rem}
+p{margin:.5rem 0 1rem;color:var(--muted);font-size:.96rem}
+#status{display:block;min-height:2.5em;font:500 .86rem/1.45 ui-monospace,monospace;color:var(--light);font-variant-numeric:tabular-nums}
+figure{margin:0;min-width:0}
+#still,#display{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#132628;border:1px solid var(--line)}
+canvas{cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+button,select{border:1px solid #718685;font:inherit;font-size:.92rem;border-radius:3px;padding:.48rem .75rem;background:#1a282b;color:inherit;cursor:pointer;min-height:42px}
+button:enabled:hover,select:enabled:hover{border-color:var(--light)}
+:focus-visible{outline:3px solid var(--light);outline-offset:3px}
+#start,#play{background:var(--light);color:#12251e;border:0}
+fieldset{padding:0;border:0;margin:0;min-width:0}
+fieldset:disabled{opacity:.56}
+#controls{margin-top:.55rem}
+#controls .row{margin:.65rem 0}
+label,output{font-size:.9rem}
+input{accent-color:var(--light)}
+input[type=range]{width:100%;margin:0;min-height:28px}
+.caption{font-size:.84rem;margin-top:.42rem;color:var(--muted)}
+aside{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:1rem 0 1.5rem;border-top:1px solid var(--line)}
+aside img{width:100%;display:block;margin-bottom:.25rem}
+aside a{font-size:.88rem}
+footer{padding-top:1rem;border-top:1px solid var(--line)}
+@media(max-width:740px){
+ section{grid-template-columns:1fr;gap:1rem;padding:1rem 0}nav{font-size:.72rem}
+ figure{max-width:480px;margin:auto;width:100%}
+ aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+ h1{font-size:2.35rem}main{width:92%}#status{min-height:1.5em}
+}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../../worklog.html">Lucid Goose</a><a href="./">The greeting ↗</a></nav>
+<section>
+<figure>
+<img id="still" width="720" height="700" src="ape.jpg" alt="Crumb in a knuckle stance">
+<canvas hidden id="display" width="560" height="560" aria-label="Three-dimensional study. Drag to turn or use the controls."></canvas>
+<figcaption class="caption" id="caption">Studio capture · the standing pose</figcaption>
+</figure>
+<div>
+<h1 id="title">Crumb</h1>
+<p id="intro">A street-scale ape on a level treadmill. Watch the shoulders roll over the knuckles. The pace control changes the stride and the time each limb bears weight.</p>
+<button type="button" id="start">Start 3D</button>
+<p id="status" role="status">WebGPU required for live motion</p>
+<fieldset id="controls" disabled>
+<div class="row"><label for="target">Camera</label>
+<select id="target"><option>Whole body</option><option>Face</option><option>Knuckles</option></select></div>
+<label for="orbit">Turn</label><input id="orbit" type="range" min="-180" max="180" value="31">
+<label for="tilt">Elevation</label><input id="tilt" type="range" min="-40" max="65" value="3">
+<div id="movement">
+<div class="row"><label for="speed">Pace</label><output id="request" for="speed">1.5 m/s</output></div>
+<input id="speed" type="range" min="0" max="3.1" step="0.1" value="1.5">
+<div class="row"><button id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button>
+<label><input type="checkbox" id="slow"> ¼ speed</label></div>
+</div>
+</fieldset>
+<p class="caption" id="note">Each step advances 1/72 s. On slower devices the simulation can run behind real time. The 355 kg support mass is a working estimate.</p>
+</div>
+</section>
+<aside id="gallery">
+<a href="ape.jpg"><img src="ape.jpg" alt="Standing, three-quarter view">Stance ↗</a>
+<a href="profile.jpg"><img src="profile.jpg" alt="Head, shoulder and back in profile">Profile ↗</a>
+<a href="face.jpg"><img src="face.jpg" alt="Close view from below">Face ↗</a>
+<a href="stride.jpg"><img src="stride.jpg" alt="A moving pose">Stride at 2.4 m/s ↗</a>
+</aside>
+<footer><a id="download" href="ape.json" download>Download 3D field</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md">Models and measurements</a>
+<a href="./">Compare the four drawings</a></footer>
+</main>
+<script type="module">
+const byId = id => document.getElementById(id)
+const names = { ape: 'Crumb', skeleton: 'Bones', muscle: 'Muscle and tendon', fat: 'Fat pads', surface: 'Surface' }
+const requested = new URLSearchParams(location.search).get('view')
+const name = Object.hasOwn(names, requested) ? requested : 'ape'
+const ape = name === 'ape'
+const start = byId('start')
+if (!ape) {
+  byId('title').textContent = names[name]
+  document.title = names[name] + ' · The greeting'
+  byId('still').src = name + '.png'
+  byId('still').alt = 'Two standing adult figures · ' + names[name]
+  byId('intro').textContent = 'Inspect both adult figures in the field renderer. Turn them to see the depth of the raised hand or the lift of the free heel.'
+  byId('caption').textContent = 'Chalk plate · one pose from four angles'
+  byId('note').textContent = 'The figures use the shared biped lengths. Their joints are posed for this study.'
+  byId('target').options[1].textContent = 'Raised palm'
+  byId('target').options[2].textContent = 'Planted foot'
+  byId('orbit').value = '0'
+  byId('movement').hidden = true
+  byId('download').href = name + '.json'
+  byId('gallery').replaceChildren()
+  for (const id of ['skeleton','muscle','fat','surface']) {
+    const a = document.createElement('a'), img = new Image()
+    img.src = id + '.png'
+    img.alt = names[id] + ' study'
+    a.href = '?view=' + id
+    a.append(img, names[id] + ' ↗')
+    byId('gallery').append(a)
+  }
+}
+for (const [i, opt] of [...byId('target').options].entries()) opt.value = i
+if (!navigator.gpu) {
+  start.hidden = true
+  byId('controls').hidden = true
+  byId('status').textContent = 'WebGPU is unavailable here. Open any study below for a full-size view.'
+  if (!ape) for (const a of byId('gallery').children) a.href = a.querySelector('img').src
+}
+start.onclick = async () => {
+  start.disabled = true
+  byId('status').textContent = 'Loading field and shaders…'
+  try {
+    const room = await import('./room.js')
+    await room.start(name)
+    start.hidden = true
+    if (!byId('display').hidden) byId('caption').textContent = 'Live field · drag to turn'
+  } catch (e) {
+    byId('status').textContent = 'The 3D view could not start. The stills and fields are available below.'
+    start.hidden = true
+    console.error(e)
+  }
+}
+</script>
+</body>
+</html>
