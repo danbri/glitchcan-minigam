@@ -97,6 +97,37 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
   activations through anatomy.js. Crumble on One Canada Square runs on it (the `whole-body` skill,
   `docs/rooftop-stand-20261215.md`). Use it before writing a timed limb curve.
 
+## Surface patterns fixed to the body (hair, rust, suits)
+
+Record: `docs/sdf-materials-20261215.md` section 8. Code: `src/engine/field-rest.js`, `field-shader.js`
+`skinFrame` (mixed in `surfaceAt`), the WebGL2 bake `hairFrameAt`.
+
+- **Never orient a limb by the shortest arc from +y.** `setFromUnitVectors(up, axis)` is near-singular for a limb
+  that hangs down: its roll about the limb turned 130 to 300 degrees in a 2 s walk (Crumble's "drill" arms, owner
+  2026-12-15). Use `boneQuat` (y along the axis, x toward the actor's +x, the hinge axis), also in the GPU
+  skinner (`lucid/core/physics/xpbd-gpu.js`).
+- **A pattern needs rest coordinates, not a frame.** One frame per region (the first primitive's) slides the
+  pattern over every other part of the region. Each framed primitive records its rest frame at compile
+  (`recordRest`); the shader carries the point back to the rest pose through each rigid part and mixes the
+  results with the smooth union's weight. Read `c.rest` (actor rest pose) for anything that must stay on the
+  skin (grime, rust, seams); `c.q` is the same point in the first primitive's rest frame; `c.bend` turns a
+  rest-pose direction (the comb) into the pose now.
+- **Soft parts must not carry the frame.** Muscle bellies and fat (shapes with a `reach` param) lag their
+  bones; with them in the mix the drift was 0.15 m, without them 0.01 to 0.05 m.
+- **A plain `union` node makes one region per primitive** (field-program.js), so each part already has its own
+  frame; only `smoothUnion` regions need the mix.
+- **Check with numbers, not pictures**: `tests/hair-frame.test.js` holds skin points fixed and requires their
+  pattern coordinate to move less than 0.08 m over a walk. A strip of frames shows the fault only if you crop
+  one limb and compare frames side by side.
+- **Mind the cost of the mix.** On SwiftShader, mixing the frame in a separate pass over the parts cost about
+  40 % of the fields pass; folding it into `surfaceAt`'s loop (it has the distances) and a quarter-width join
+  (`FRAME_K`) made the shading part small; the mixed frame inside the march loop cost a further 14 %, so the
+  relief uses the first part's frame only. Measure A and B at the same time (concurrent runs): the machine's load
+  changes the wall time 3x between runs.
+- **One hair finish for all sizes**: the material scales its pattern by the character's height (`env 4` slot 35,
+  `Ctx.species`, 12.7 m = scale 1). The loris coat is the `hair` finish now. Depth x size and frequency x 1/size
+  keep the slope, so the march bound `HAIR_L` = 2.07 stays.
+
 ## Faults found
 
 - **Fat shapes with no radii draw at the default size** (a 1 m blob, and a field pass 100 times slower). The

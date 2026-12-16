@@ -145,7 +145,15 @@ frame); the soft layer at 4 substeps a frame.
 ## 3. Hair
 
 Code: the hair block of [src/engine/field-shader.js](../src/engine/field-shader.js) (finish 9, now `hair`),
-`furDistance`, `turing`, `locks`, `furFrame`.
+`hairRelief` (was `furDistance`), `turing`, `locks`, `skinFrame` (was `furFrame`).
+
+Update 2026-12-15 (the "drill" arms, owner on an iPhone: "Crumble ape arms rotate like drills!"): the pattern was
+computed in a limb frame whose roll swung through up to 300 degrees as the arms passed the vertical (the shortest
+arc from +y), and the whole arm region used the biceps belly's frame. Now the pattern is computed in the rest pose,
+carried by the rigid parts (`src/engine/field-rest.js`, `skinFrame` in `field-shader.js`), so it moves with the skin: drift of fixed skin
+points over a walk 0.01-0.05 m (was 0.18-3.2 m). The hair finish also got a body-fixed comb, a back-light lobe, root
+to tip shading and a soft silhouette, and scales with the character's height (the loris uses it). Details, captures
+and costs: [sdf-materials-20261215.md](sdf-materials-20261215.md) section 8.
 
 - **Turing pattern.** A Gray-Scott run ([scripts/fields/turing-kc.mjs](../scripts/fields/turing-kc.mjs): 96², 8000
   steps, Du 0.16, Dv 0.08, F 0.037, k 0.06) gives the shape of the pattern and its critical wave number (peak ring 8,

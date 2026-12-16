@@ -516,8 +516,15 @@ library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to W
 - **A material edit is global and versioned.** `useMaterials` compiles both languages before it accepts a
   change; `materialVersion()` then increases and both stages rebuild. An unchanged definition does not bump the
   version (otherwise every PUT /source rebuilds every pipeline).
-- **The hair bound.** `furDistance` (WGSL host code) uses `m_turing`, `m_locks`, `m_HAIR_DEPTH` and
+- **The hair bound.** `hairRelief` (WGSL host code, the march) uses `m_turing`, `m_locks`, `m_HAIR_DEPTH` and
   `m_LOCK_DEPTH` from the library. A change to those changes the Lipschitz bound noted in `field-shader.js`.
+  Its depth scales by the character's height and its frequency by the inverse, so the slope and the bound (2.07)
+  do not change with size; a new scale that changes only one of them breaks the bound.
+- **A pattern on a moving body reads `c.rest`, never `c.p`.** `c.p` is actor space: the pattern slides over every
+  animated part (Parkie's rust did). `c.rest` (the point carried back to the rest pose through the rigid parts),
+  `c.q` (the same in the first primitive's rest frame) and `c.bend` (rest pose to now, for a direction such as the
+  comb) are the same on both hosts: `skinFrame` in WGSL and the per-vertex `hairFrameAt` in the WebGL2 bake.
+  Why and how: the `tetrapods` skill, "Surface patterns fixed to the body".
 - **GET /source is paged** (16,000 characters by default): the `(materials ...)` section is at the end of a large
   model. Ask with `limit` up to 2^21 or page with `offset`.
 
