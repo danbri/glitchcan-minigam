@@ -200,3 +200,38 @@ test('street routes keep to the footways: doors on the loop\'s outside, the last
     prev = q
   }
 })
+
+test('street bakes drop only triangles the outfit flags collapse, with a full bake for a mixed crowd', () => {
+  const street = line(60), mixed = line(60)
+  const a = createBodies(street)
+  // A non-street feature must select the full bake even if the other people wear coats.
+  for (const p of mixed.people) p.dress = personLook(p)
+  mixed.people[0].dress.features |= FEATURE.Bubble
+  const b = createBodies(mixed)
+  const c = createBodies(line(20))
+  try {
+    for (const level of ['far', 'dot']) {
+      const mesh = bodies => bodies.root.getObjectByName('Characters · ' + level).geometry
+      const light = mesh(a), full = mesh(b)
+      assert.equal(mesh(c), light, 'shared across districts')
+      assert.ok(light.index.count < full.index.count * 0.8, level)
+      assert.ok(full.attributes.panel.array.some((v, i) => i % 4 === 1 && v === FEATURE.Bubble))
+      const visible = (g, flags) => {
+        const { position, normal, wall, panel } = g.attributes, data = []
+        for (const j of g.index.array) {
+          const bit = panel.getY(j)
+          if (bit && !(flags & bit)) continue
+          for (const a of [position, normal, wall, panel])
+            for (let k = 0; k < a.itemSize; k++) data.push(a.array[j * a.itemSize + k])
+        }
+        return data
+      }
+      const flags = new Set(street.people.map(p => p.dress.features))
+      for (const mask of flags) assert.deepEqual(visible(light, mask), visible(full, mask), level + ' outfit ' + mask)
+    }
+  } finally {
+    a.dispose()
+    b.dispose()
+    c.dispose()
+  }
+})

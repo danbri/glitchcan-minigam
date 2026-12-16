@@ -40,7 +40,7 @@ import { GHOST_FADE, registerAnatomy } from './anatomy-xray.js'
 import { rateMemo } from './anatomy-rig.js'
 import { bodyParams, JOINT_COUNT, lopeWeight, poseInto } from './gait.js'
 import { personAnatomy } from './person-anatomy.js'
-import { BAKE_GROUPS, bakeGroupOf, crowdProgram, dressPerson, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
+import { BAKE_GROUPS, FEATURE, bakeGroupOf, crowdProgram, dressPerson, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
 /** Pixels of the viewport per metre at a metre's distance, for the eye's camera (system.update's pxPerM). Pixels
  * of the page (CSS), not of the canvas: a lowered render resolution does not change the levels. */
@@ -71,10 +71,13 @@ function borrow(level, slots) {
   pool[level].push(c)
   return c
 }
-let bakes = null
-/** The far and dot meshes of each bake group (person-field.js BAKE_GROUPS: 'people', 'robot'), made once a page. */
-function bakeMeshes() {
-  if (bakes) return bakes
+const streetParts = FEATURE.LegL | FEATURE.Torso | FEATURE.Head | FEATURE.Skirt | FEATURE.Hat | FEATURE.Hood | FEATURE.Bag | FEATURE.Box
+const bakes = {}
+/** One smaller shared mesh for ordinary street clothing. Any other feature selects the complete group. */
+function bakeMeshes(g, features) {
+  const street = g === 'people' && !(features & ~streetParts)
+  const key = street ? 'street' : g
+  if (bakes[key]) return bakes[key]
   const mid = personProgram('mid')
   const geo = (t) => {
     const g = new BufferGeometry()
@@ -92,10 +95,11 @@ function bakeMeshes() {
     g.userData.triangles = t.triangles
     return g
   }
-  bakes = {}
-  for (const [g, keep] of Object.entries(BAKE_GROUPS))
-    bakes[g] = { far: geo(tessellatePerson(mid, { sides: 6, rings: 4, keep: keep.far })), dot: geo(tessellatePerson(mid, { sides: 3, rings: 2, keep: keep.dot })) }
-  return bakes
+  const keep = level => part => BAKE_GROUPS[g][level](part) && (!street || !FEATURE[part] || (FEATURE[part] & streetParts))
+  return bakes[key] = {
+    far: geo(tessellatePerson(mid, { sides: 6, rings: 4, keep: keep('far') })),
+    dot: geo(tessellatePerson(mid, { sides: 3, rings: 2, keep: keep('dot') })),
+  }
 }
 
 // ---- the packing of a far or dot person's instance (gpu-mesh.js kind 29 reads it) ----
@@ -180,23 +184,25 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
   }
   const owner = { near: new Array(live.near.slots.length).fill(null), mid: new Array(live.mid.slots.length).fill(null) }
   const n = system.people.length
-  const geos = bakeMeshes()
   const material = new MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true })
   // the vertex stage poses and colours it (gpu-mesh.js kind 29)
   material.userData.crowd = true
   // meshes[level + group]: far and dot of each bake group (people, robot); sized for the people of the group
   const meshes = {}
   const inGroup = { people: 0, robot: 0 }
+  const features = { people: 0, robot: 0 }
   for (const p of system.people) {
     if (!p.dress) dressPerson(p, setting)
-    inGroup[bakeGroupOf(p.dress.outfit)]++
+    const group = bakeGroupOf(p.dress.outfit)
+    inGroup[group]++
+    features[group] |= p.dress.features
   }
   for (const level of ['far', 'dot'])
-    for (const g of Object.keys(geos)) {
+    for (const g of Object.keys(BAKE_GROUPS)) {
       // a group nobody here belongs to (robots on Earth) has no mesh
       if (!inGroup[g]) continue
       const cap = inGroup[g] + 8
-      const m = new InstancedMesh(geos[g][level], material, cap)
+      const m = new InstancedMesh(bakeMeshes(g, features[g])[level], material, cap)
       m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 4), 4)
       m.name = 'Characters · ' + level + (g === 'robot' ? ' · robots' : '')
       m.frustumCulled = false
