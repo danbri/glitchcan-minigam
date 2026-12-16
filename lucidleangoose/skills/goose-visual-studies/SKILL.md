@@ -24,7 +24,9 @@ Give the experiment a specific question that can be answered from a second angle
    view where attachments cross the surface. The first London canopy hid protruding posts from above.
    Check both eyes on a device when available. Report any missing tests.
 5. Count draws, triangles and uploads. For costs in a populated scene use `skills/quest-webxr/SKILL.md`.
-   Keep the studio and game results distinct. Save the evidence, including failures, in
+   Test the populated scene as well as the studio. The first canvas study kept the studio draw count
+   but split two batches in Titan. Run `node --test --test-isolation=none tests/titan-stream.test.js`
+   for the city check. Keep the studio and game results distinct. Save the evidence, including failures, in
    `docs/studies/<number>-<subject>/`. Update the study record, sprint and worklog. State the decision
    and give the next contributor one command and a testable prediction.
 

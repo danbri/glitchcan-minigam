@@ -90,6 +90,13 @@ The user-supplied stills inform the questions above. The generated proposal here
 - Studio counts are 1,514 → 1,646 triangles, five draws including the floor. London adds 132 triangles per stall,
   7,128 for all 54 stalls. Titan keeps 12 triangles per stripe, 144 per roof. No new texture, pass or per-frame
   vertex work on the CPU. The shape is an instanced mesh. Dynamic cloth, micro-weave and transmitted colour remain open.
+- The studio count missed an integration cost. In Titan the old stripes shared boxes with the counters.
+  Separate cloth added two visible batches to the initial city view, taking it from 99 to 101 against 100.
+  At a22d36c the far skyline grid moves half a chunk in X. The city has nine occupied skyline chunks
+  instead of thirteen. Each still covers at most 8 × 8 blocks. The test view now has 97 visible draws.
+  The shift changes which blocks rebuild together. It preserves the buildings and can change the geometry
+  submitted during an update. Measure that on a flight before drawing conclusions about time.
+  Include `tests/titan-stream.test.js` when changing any market geometry.
 - Reproduce in lucidleangoose with `CHROMIUM=/usr/bin/chromium node scripts/awning-study.mjs /workspace/study`
   and `node --test tests/awning.test.js tests/titan-market.test.js`. For a base comparison copy the script and
   `docs/studies/01-canvas/shot.json` to the same paths in a worktree at the source revision and export
