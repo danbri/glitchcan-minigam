@@ -19,7 +19,9 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
   anatomy, actor) and the `#loris` studio.
 - `src/worlds/crumble-c-body.js`: `crumbleChannels` = `tetrapodChannels` + glow; `crumbleSignals` =
   `tetrapodSignals`. `crumbleAuthored` is the body REFERENCE was tuned on (19 m).
-- Tests: `tests/tetrapod.test.js`.
+- `src/worlds/fox-body.js`: `RED_FOX` (the fox species), `createFoxBody(actor)` (the fight's goals in, the fox's
+  channels and the anatomy panel's state out), `writeLimbs`. Used by `src/worlds/sparring.js` (duel and encounter).
+- Tests: `tests/tetrapod.test.js`, `tests/fox-body.test.js`.
 
 ## Add a species
 
@@ -162,6 +164,48 @@ Record: `docs/sdf-materials-20261215.md` section 8. Code: `src/engine/field-rest
 - **One hair finish for all sizes**: the material scales its pattern by the character's height (`env 4` slot 35,
   `Ctx.species`, 12.7 m = scale 1). The loris coat is the `hair` finish now. Depth x size and frequency x 1/size
   keep the slope, so the march bound `HAIR_L` = 2.07 stays.
+
+## The fox (`src/worlds/fox-body.js`, record `docs/fox-body-20261216.md`)
+
+The fight (`spar-physics.js`: point masses, the contact layer between agents, modes) stays the master of where each
+fox is. The fox body is a treadmill simulation under it: the fight's actor gives goals, the simulation gives the
+limb points, the trunk points, the head turn and the anatomy panel's state. Rules learned:
+
+- **Make the species from the field's rest points**, not from new numbers: `chain()` turns the shoulder, elbow, wrist
+  and paw points of `fox.json` into segment lengths and rest angles. Then the simulated limb at rest draws exactly
+  the field's limb, and the channels are offsets from the same rest points (`writeLimbs`).
+- **A canid trunk sags under its own weight with Froude-scaled constants.** Working values for a 0.37 m trunk:
+  muscle force [16, 12, 8], `control.reflex` 40, `trunk.posture` 800, `trunk.rollPosture` 5000. With less the trunk
+  drops to the ground when the fox moves.
+- **Digitigrade hind limb**: rest about 0.75, -1.79, 1.42 rad (hip, stifle, hock); limits [-0.7, 2.0],
+  [-2.7, -0.2], [0.2, 2.7]. The hock must not reach 0 or the limb locks straight and the pelvis bounces.
+- **Gaits are a table blended by speed** (walk, trot, gallop: offsets, duty, stride) written at run time into
+  `limb.offset`, `body.gait` and each first segment's `sweep`. A gait change needs no new body.
+- **The moves are goals, not curves**: crouch, pounce stretch and tumble curl are `pose` blends; the fore-paw reach is
+  a two-link solution toward `actor.contactPoint`, given as a pose; the bite turns the head with `look`; rearing is
+  `alert`; a limp fox has low `body.tone` and `body.reflex`; in the air (leap, held, thrown) the trunk gets an upward
+  force M x g and `limb.support` -1, and a held fox paddles (speed 1.2).
+- **Froude time for size**: the pack fox (size 4) steps its body with dt / sqrt(size) and speed / sqrt(size): the
+  body is simulated at size 1 and drawn at size 4. One body costs 0.14 to 0.21 ms a frame in Node (encounter, duel).
+- **Open fault: the feet skate at speed.** Stance slip (foot travel against the ground over stride) is 0.47 at
+  0.5 m/s and 0.97 at 6 m/s. The reflex controller lags the gait by 0.2 to 0.3 of a cycle, and the implicit contact
+  damping pulls the joint rate toward 0, not toward the ground's speed. These did not help (all reverted): reflex,
+  joint damping and reflex rate changes; bigger lift; a PD servo with phase lead; `stanceDamping` 0.05 to 0.3 in
+  anatomy.js; friction 2.5 and 5. The next try: damp the stance joint rate toward the rate that keeps the foot
+  still on the moving ground.
+
+## Fur that moves with the body (`src/worlds/spar-coat.js`)
+
+- **Upload only the patches that moved.** Each patch keeps a signature of its inputs (attachment shape, pose,
+  colours, coat inputs); a patch inside the tolerance is not combed and not uploaded. `splats.js` `setRange` merges
+  the dirty rows into `records.updateRanges` (floats), and `gpu-splats.js` writes each range alone. Encounter:
+  672 to 323 KB a frame. The duel's fur moves everywhere every frame (705 KB): the tolerance alone does not help it.
+- **`Math.hypot` is slow in V8** (3 to 10 times `Math.sqrt`): the first rewrite was no faster until it was removed.
+- **Closures made per coat make the call sites megamorphic**: V8 then does not inline the helpers, and every double
+  argument and return is a heap number (414 KB a frame for seven coats). Module-level helpers that pass values
+  through a module `Float64Array` scratch allocate nothing.
+- **An object field that once held a non-number is "Tagged"**: every double written to it allocates. This is the
+  rest of the fox's allocation (anatomy.js, about 400 KB a frame for seven foxes); not fixed.
 
 ## Faults found
 
