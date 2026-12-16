@@ -83,6 +83,10 @@ export const ACOUSTIC = {
   // Boundary-layer loss in the piriform branch (2026-12-16, bandwidth work 2): 1 = each fossa (area sideArea / 2)
   // loses as a tract section of that area (sectionLoss), as the main tract does; 0 = flat `loss` only (before).
   sideViscous: 0,
+  // Boundary-layer loss in the nose (2026-12-16, bandwidth work 2): each nasal section loses as sectionLoss of its area
+  // times noseViscous more viscous loss (the nasal passages have far more wall per area than a round tube). 0 = flat
+  // `loss` only (before). The closed form (velum closed) does not see the nose.
+  noseViscous: 0,
 }
 
 // Sections that carry the distributed high-frequency loss (ACOUSTIC.hfVisc), and its shelf for a section of area A:
@@ -593,6 +597,7 @@ export class Tract {
       const d = x < 0.5 ? 0.4 + 1.6 * 2 * x : 0.5 + 1.5 * 2 * (1 - x)
       this.NA[i] = Math.min(1.9, d) ** 2
     }
+    this.NG = new Float64Array(this.nn).fill(this.loss) // per-section loss in the nose (ACOUSTIC.noseViscous)
     this.setNoseJunctions()
     this.velumArea = 0
     this.lipOut = 0
@@ -650,7 +655,14 @@ export class Tract {
       this.subG = this.loss ** m // the trachea's wall loss over a round trip (flat loss per step)
     }
   }
+  noseLoss(A) {
+    const v = ACOUSTIC.noseViscous
+    if (!v) return this.loss
+    const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
+    return this.loss * Math.exp((-ACOUSTIC.viscous * v * sectionLength(this.fs)) / r)
+  }
   setNoseJunctions() {
+    for (let i = 1; i < this.nn; i++) this.NG[i] = this.noseLoss(this.NA[i])
     for (let i = 1; i < this.nn; i++) {
       const a = this.NA[i - 1]
       const b = this.NA[i]
@@ -699,6 +711,7 @@ export class Tract {
     const b = this.NA[1]
     this.nk[1] = (a - b) / (a + b)
     this.nt[1] = Math.sqrt(Math.max(0, 1 - this.nk[1] ** 2))
+    this.NG[0] = this.noseLoss(Math.max(a, 0.05))
   }
   // Linear steps between two points on the unit circle stay inside it, so
   // the interpolated junction is passive too.
@@ -885,9 +898,10 @@ export class Tract {
       nR[i] = nt[i] * a - nk[i] * b
       nL[i] = nk[i] * a + nt[i] * b
     }
+    const NG = this.NG
     for (let i = 0; i < nn; i++) {
-      NR[i] = nR[i] * g
-      NL[i] = nL[i + 1] * g
+      NR[i] = nR[i] * NG[i]
+      NL[i] = nL[i + 1] * NG[i]
     }
     this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
     return (this.lipOut + this.noseOut) * ACOUSTIC.outGain
