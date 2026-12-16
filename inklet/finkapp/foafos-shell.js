@@ -18,6 +18,7 @@ import {
   defaultOps, scopeBus, FoafPods, POD_VERBS, POD_OWNER, BUILTIN_BASE, BUILTIN_PRINCIPAL, BUILTIN_ACL, XmppWs, FoafChat, ToolGrants, PERSON, describeLocation, handlersFor, CHAT_OWNER,
 } from '../../packages/foafos/src/index.mjs';
 import { FoafTools } from '../../packages/foafos/src/tools.mjs';
+import { FoafKeep } from '../../packages/foafos/src/keep.mjs';
 import { makeStoredZip } from '../../packages/foafos/src/zip-write.mjs';
 import { hostApp } from '../../packages/foafos-host-lite/host-lite.mjs';
 import { lwsAgentFetch } from '../../packages/foafos/src/lws-agent.mjs';
@@ -688,6 +689,99 @@ FoafOS.wmblingNode = wmblingNode;
 FoafOS.snapshotNs = 'shell:game-snapshots';
 if (ROOT.capabilities.includes('storage')) store.grant(FoafOS.snapshotNs, ['storage']);
 
+// KEPT STATE (2026-12-16; owner: "Achievements-yes. We should store state in lws pods via
+// foafos."). A world whose registry row names `variables.keep` has those story variables kept
+// between visits: in the person's shared pod (apps/<appId>/kept-state.jsonld, under the world
+// node's own pod:read + pod:write), else in this browser (the snapshot namespace above), else in
+// memory, and the runner's window says which. The story and the world never touch storage.
+// packages/foafos/src/keep.mjs; docs/pod-achievements-20261216.md.
+const keepKey = (appId) => `kept:${appId}`;
+const keeper = new FoafKeep({
+  bus,
+  pod: {
+    async route(appId, holder) {
+      if (!holder || !apps.get(holder) || !apps.can(holder, 'pod:read') || !apps.can(holder, 'pod:write')) return { use: false, reason: 'no-grant' };
+      const id = pods.appsPod();
+      if (!id) return { use: false, reason: 'no-pod' };
+      let p = pods.get(id);
+      // The pod in this page lasts between visits only while secrets are sealed (a passphrase).
+      if (p.carriage === 'builtin' && p.kept !== 'sealed') return { use: false, reason: 'pod-not-kept' };
+      if (['locked', 'needs-ok', 'needs-login'].includes(p.status)) return { use: false, reason: p.status };
+      if (p.status !== 'online' && !['builtin', 'device'].includes(p.carriage)) {
+        try { await pods.connect(id); } catch { /* reported by the pod itself */ }
+        p = pods.get(id);
+        if (p.status !== 'online') return { use: false, reason: ['locked', 'needs-ok', 'needs-login'].includes(p.status) ? p.status : 'offline' };
+      }
+      return { use: true, label: p.label || id };
+    },
+    get: (appId, holder, path) => pods.invoke(appId, 'pod.get', { path }, { holder }),
+    put: (appId, holder, path, body, etag) => pods.invoke(appId, 'pod.put',
+      { path, body, contentType: 'application/ld+json', ...(etag ? { etag } : {}) }, { holder }),
+    delete: (appId, holder, path) => pods.invoke(appId, 'pod.delete', { path }, { holder }),
+  },
+  local: {
+    available: () => store.can(FoafOS.snapshotNs, 'storage'),
+    get: (appId) => store.snapshot(FoafOS.snapshotNs)?.[keepKey(appId)] ?? null,
+    set: (appId, text) => store.set(FoafOS.snapshotNs, keepKey(appId), text),
+    remove: (appId) => store.remove(FoafOS.snapshotNs, keepKey(appId)),
+  },
+});
+FoafOS.keep = keeper;
+/** The names a world's row keeps: on its keep list AND its read and write lists. */
+const keepNamesOf = (entry) => {
+  const v = entry?.variables || {};
+  return (v.keep || []).filter((n) => (v.read || []).includes(n) && (v.write || []).includes(n));
+};
+// The line in the runner's window: where the progress is kept, and why there; SHOW and CLEAR.
+function drawKeep(w) {
+  const win = w?.win;
+  if (!win || !win.isConnected) return;
+  const st = keeper.status(w.game);
+  let bar = win.querySelector('.foafos-keep');
+  if (!st) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.className = 'foafos-keep';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="foafos-keep-line"></span> '
+      + '<button type="button" class="foafos-keep-show" aria-expanded="false">Show</button> '
+      + '<button type="button" class="foafos-keep-clear">Clear</button><pre class="foafos-keep-doc" hidden></pre>';
+    bar.querySelector('.foafos-keep-show').addEventListener('click', (e) => {
+      const pre = bar.querySelector('.foafos-keep-doc');
+      pre.hidden = !pre.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!pre.hidden));
+      pre.textContent = pre.hidden ? '' : (keeper.document(w.game) || '');
+    });
+    bar.querySelector('.foafos-keep-clear').addEventListener('click', () => {
+      keeper.clear(w.game).then(() => drawKeep(w));
+    });
+    win.appendChild(bar);
+  }
+  bar.dataset.where = st.where;
+  bar.querySelector('.foafos-keep-line').textContent = keeper.line(w.game);
+  const pre = bar.querySelector('.foafos-keep-doc');
+  if (!pre.hidden) pre.textContent = keeper.document(w.game) || '';
+}
+// The world's node exists (stage registration): read the kept copy, set it in the story and the
+// world, then take changes. The story's own starting values arrive first and are not saved.
+async function keepWorldOpened(w, entry) {
+  const names = keepNamesOf(entry);
+  if (!names.length || !w.nodeId) return;
+  const got = await keeper.open(w.game, names, { holder: w.nodeId });
+  for (const [name, value] of Object.entries(got.values)) {
+    try { w.frame.contentWindow?.postMessage({ type: 'story.event', event: 'world.var', detail: { name, value } }, '*'); } catch { /* closed */ }
+    if (w.instId) window.FinkMinigames?.sendToInstance?.(w.instId, { type: 'variable-changed', name, value });
+  }
+  bus.publish('keep.restored', { summary: `${w.game}: ${Object.keys(got.values).length} kept values set in the story`,
+    appId: w.game, names: Object.keys(got.values), where: got.where, loaded: got.loaded });
+  // The runner sends the story's values when the world opens; let the restored ones land first.
+  setTimeout(() => { keeper.arm(w.game); drawKeep(w); }, 1500);
+  drawKeep(w);
+}
+bus.subscribe('keep.*', (e) => { for (const w of storyWorlds.values()) if (w.game === e.data?.appId) drawKeep(w); });
+// A change seen in the last moment before the page goes is written now, not after the debounce.
+addEventListener('pagehide', () => { for (const appId of keeper.sessions.keys()) keeper.flush(appId).catch(() => {}); });
+
 // Broker grant tables FOLLOW the tree. An app holds `storage` or `secrets`
 // in a broker exactly while a live node of it holds that capability; the
 // last close revokes it. Every request is also checked against the asking
@@ -1205,7 +1299,7 @@ function stageLaunchCheck(app, win, gameName, sessionName) {
 // never "complete". One per runner. The runner sends each step's lines with
 // the tags it does not handle itself; the world's accepted variable writes go
 // back to the runner, live.
-const storyWorlds = new Map();   // runner node id -> { frame, appId, game, nodeId, instId, reads }
+const storyWorlds = new Map();   // runner node id -> { frame, win, appId, game, nodeId, instId, reads, entry }
 let _pendingWorld = null;        // { type, runnerNodeId } until the stage registers it
 const worldOfInstance = (instId) => [...storyWorlds.values()].find((w) => w.instId === instId) || null;
 // Called by the stage host after the broker accepted a world's write.
@@ -1215,6 +1309,7 @@ FoafOS.worldWrite = (instId, name, value) => {
   try {
     w.frame.contentWindow?.postMessage({ type: 'story.event', event: 'world.var', detail: { name, value } }, '*');
   } catch (err) { return false; }
+  keeper.note(w.game, { [name]: value });   // kept between visits if its row keeps it
   return true;
 };
 // Called by the stage host when a world asks the story to enter the reader's
@@ -1610,6 +1705,8 @@ bus.subscribe('minigame.instance', (e) => {
       const held = w.held || [];
       w.held = null;
       held.forEach((m) => window.FinkMinigames.sendToInstance(id, m));
+      // its kept achievements, from the pod or this browser, back into the story and the world
+      keepWorldOpened(w, w.entry).catch((err) => bus.publish('keep.refused', { summary: `${w.game}: kept state not read (${err?.message || err})`, appId: w.game, reason: 'failed' }));
     }
   }
   if (!node.refused) {
@@ -5344,8 +5441,8 @@ function buildUI() {
                   appId: app.id, game: chk.game, dropped,
                 });
               }
-              storyWorlds.set(runnerNodeId, { frame, appId: app.id, game: chk.game,
-                                              nodeId: null, instId: null, reads });
+              storyWorlds.set(runnerNodeId, { frame, win, appId: app.id, game: chk.game,
+                                              nodeId: null, instId: null, reads, entry: chk.entry });
               _pendingGameParent = { type: chk.game, parentNodeId: chk.parentNodeId };
               _pendingWorld = { type: chk.game, runnerNodeId };
               // `world=1` is the host's word, not the story's: the page learns
@@ -5378,8 +5475,11 @@ function buildUI() {
                 if (!world.reads.includes(name)) continue;
                 if (worldSend(world, { type: 'variable-changed', name, value })) sent += 1;
               }
+              keeper.note(world.game, d.detail?.values || {});   // the row's keep list only
               reply({ ok: true, op, sent });
             } else if (op === 'close') {
+              keeper.flush(world.game).catch(() => {});
+              world.win?.querySelector('.foafos-keep')?.remove();
               storyWorlds.delete(runnerNodeId);
               win.classList.remove('foafos-with-world');
               document.body.classList.toggle('foafos-world-on', storyWorlds.size > 0);

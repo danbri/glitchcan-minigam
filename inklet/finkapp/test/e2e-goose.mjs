@@ -108,7 +108,7 @@ try {
     const n = [...FoafOS.apps.nodes.values()].find((x) => x.appId === 'goose' || x.type === 'goose' || x.game === 'goose');
     return n ? { caps: [...n.capabilities].sort(), args: n.scopes?.args || null } : null;
   });
-  check('the goose node holds story:steer, vars:read and vars:write, and the place argument', node && node.caps.join() === 'story:steer,vars:read,vars:write' && node.args?.place === 'greenland-dock', node);
+  check('the goose node holds pod:read, pod:write, story:steer, vars:read and vars:write, and the place argument', node && node.caps.join() === 'pod:read,pod:write,story:steer,vars:read,vars:write' && node.args?.place === 'greenland-dock', node);
   const ready = await until(() => goose.evaluate(() => !!(window.ready && window.player?.world?.moglob?.placed && window.lucidGoose?.finkWorld?.sdk)), 400000, 1000);
   check('Lucid Goose opens #moglob at Greenland Dock and connects the SDK', ready && /^#moglob\?view=aerial&lon=-0\.03756/.test(await goose.evaluate(() => location.hash)), await goose.evaluate(() => ({ hash: location.hash, fw: window.lucidGoose?.finkWorld && { ...window.lucidGoose.finkWorld, sdk: !!window.lucidGoose.finkWorld.sdk } })));
   const world = () => goose.evaluate(() => {
