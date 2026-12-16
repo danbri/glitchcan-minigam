@@ -132,6 +132,8 @@ export const CONS_KNOBS = {
   vRel: 0.6,
   vRelDur: 0.015,
   vOnsetVoicing: 1,
+  vExpandEnd: 0, // s before a /b d g/ release at which the cavity expansion stops (0: at the release)
+  gBurst: 1, // extra factor on /g/ (transient and release noise; CONS G burst 0.3, release 0.4)
   vStopExpand: 0.8, // (harness run man-judgement16, 2026-12-16; was 0.6) voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
 }
 export const CONS_KNOB_RANGES = {
@@ -203,7 +205,7 @@ export const CONS_KNOB_RANGES = {
   alvStopPkDb: [-12, 18],
   alvStopLp: [2000, 20000],
   velFrontPk: [1500, 6000], velFrontPkDb: [-12, 18], velFrontLp: [1500, 20000],
-  vBurst: [0.5, 4], vRel: [0, 2], vRelDur: [0.005, 0.04], vOnsetVoicing: [0, 1],
+  vBurst: [0.5, 4], vRel: [0, 2], vRelDur: [0.005, 0.04], vOnsetVoicing: [0, 1], gBurst: [0.5, 4], vExpandEnd: [0, 0.05],
 }
 const K = CONS_KNOBS
 // Turbulence source corner (Hz) per place, for a man's tract; voices scale it.
