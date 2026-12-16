@@ -46,7 +46,7 @@
   <h1>Geckopeach</h1>
   <p class="lede">A voice made by simulating the human vocal tract on the audio thread: a glottal pulse model, a 40 to 50 section waveguide tube with a nose, and turbulence at constrictions. No recordings. The vowel shapes are fitted to measured formants of 139 speakers.</p>
 
-  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
+  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#prosody">Prosody from a neural teacher</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
 
   <label for="text" class="visually-hidden">Text to speak</label>
   <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
@@ -80,6 +80,40 @@
     <h2 id="best-h">Best sentences</h2>
     <p class="muted" id="sc-sub">Loading...</p>
     <div class="sc-voices" id="sc"></div>
+  </section>
+
+  <section id="prosody" aria-labelledby="prosody-h">
+    <h2 id="prosody-h">Prosody from a neural teacher</h2>
+    <p>Experiment, 2026-12-15: Kokoro-82M (a neural voice, Apache-2.0) spoke our own phones; its predicted phone durations, pitch contour and loudness drove the Geckopeach planner in place of the rules. The pitch contour keeps its shape and is moved to the voice's own level. Each row: the rules, then the teacher's prosody on Geckopeach, then Kokoro itself for reference.</p>
+    <div class="sc-voices">
+      <div>
+        <h3>Man</h3>
+        <ul>
+          <li><p>"It snowed, rained, and hailed the same morning."</p>
+            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/man-s08-rules.mp3"></audio>
+            <p class="muted">Kokoro prosody: all of it (durations, pitch, loudness)</p><audio controls preload="none" src="bench/prosody/man-s08-kokoro-DFE.mp3"></audio>
+            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/man-s08-teacher.mp3"></audio></li>
+          <li><p>"The wide road shimmered in the hot sun."</p>
+            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/man-s13-rules.mp3"></audio>
+            <p class="muted">Kokoro prosody: pitch contour only</p><audio controls preload="none" src="bench/prosody/man-s13-kokoro-F.mp3"></audio>
+            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/man-s13-teacher.mp3"></audio></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Woman</h3>
+        <ul>
+          <li><p>"The fish twisted and turned on the bent hook."</p>
+            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/woman-s01-rules.mp3"></audio>
+            <p class="muted">Kokoro prosody: all of it (durations, pitch, loudness)</p><audio controls preload="none" src="bench/prosody/woman-s01-kokoro-DFE.mp3"></audio>
+            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/woman-s01-teacher.mp3"></audio></li>
+          <li><p>"The frosty air passed through the coat."</p>
+            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/woman-s20-rules.mp3"></audio>
+            <p class="muted">Kokoro prosody: pitch contour only</p><audio controls preload="none" src="bench/prosody/woman-s20-kokoro-F.mp3"></audio>
+            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/woman-s20-teacher.mp3"></audio></li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted">@@RESULT@@</p>
   </section>
 
   <section id="progress" aria-labelledby="progress-h">

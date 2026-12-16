@@ -193,7 +193,8 @@ function vowelDur(table, v) {
 }
 
 // Flatten phrases into timed segments.
-function segmentsOf(phrases, rate, table) {
+// pros: optional prosody (plan() opts.prosody); pros.dur[k] replaces the rule duration of segment k.
+function segmentsOf(phrases, rate, table, pros = null) {
   const segs = []
   for (let pi = 0; pi < phrases.length; pi++) {
     const ph = phrases[pi]
@@ -238,7 +239,14 @@ function segmentsOf(phrases, rate, table) {
         }
       }
       if (s.vot) s.vot /= rate
-      segs.push({ ...s, isV, dur: d / rate, phrase: pi, end: i === all.length - 1 ? ph.end : null })
+      let dur = d / rate
+      const pd = pros && pros.dur ? pros.dur[segs.length] : null
+      if (pd != null && pd > 0) {
+        // Teacher duration (s): the VOT keeps its rule length, at most half the segment.
+        if (s.vot) s.vot = Math.min(s.vot, 0.5 * pd)
+        dur = pd
+      }
+      segs.push({ ...s, isV, dur, phrase: pi, end: i === all.length - 1 ? ph.end : null })
     })
   }
   for (let i = 0; i < segs.length; i++) {
@@ -248,14 +256,27 @@ function segmentsOf(phrases, rate, table) {
   return segs
 }
 
+// opts.prosody (optional; absent = the rules, unchanged): prosody from a teacher (tools/kokoro-prosody.py), per
+// segment k of the flattened phone list (the order of textToPhrases):
+//   dur:    [s]   segment durations (replace the rule durations; null = rule)
+//   pause:  [s]   pause after a phrase-final segment (replaces PAUSE; null = rule)
+//   breaks: [k]   phrase breaks (as a comma) after word-final segments k, where the teacher paused in a phrase
+//   f0:     { tt: [[t0, t1] per segment, teacher seconds], t: [teacher s], hz: [Hz, 0 = unvoiced], range: 1 }
+//           replaces the rule contour: mapped segment by segment onto this plan's times, unvoiced gaps bridged,
+//           shifted so its voiced median equals the rule contour's median (the shape is kept, the level is the
+//           voice's), excursions in semitones times range
+//   effort: [dB]  per vowel segment: the syllable's vocal effort re an accented syllable (replaces the rule's E)
+// Record: docs/geckopeach-text-to-control-20261215.md, section 9; the geckopeach skill, "Prosody from a teacher".
 export function plan(phrases, voice, table, opts = {}) {
   const rate = opts.rate || 1
+  const pros = opts.prosody || null
+  if (pros && pros.breaks && pros.breaks.length) phrases = splitPhrases(phrases, pros.breaks)
   const base = voice.f0 * (opts.pitch || 1)
   const fs = voice.fricScale || 1
   const asp = voice.aspiration * V.breathiness
   const ev = []
   const add = (t, pri, o) => ev.push({ t: Math.max(0, t), pri, ...o })
-  const segs = segmentsOf(phrases, rate, table)
+  const segs = segmentsOf(phrases, rate, table, pros)
   let t = 0.06
   // Start with the lips set for the first vowel: from nearly closed lips
   // (0.5 cm), an initial /s/ came out 16 dB weaker than a final one.
@@ -270,7 +291,10 @@ export function plan(phrases, voice, table, opts = {}) {
     s.t0 = t
     t += s.dur
     s.t1 = t
-    if (s.end) t += PAUSE[s.end] || 0.3
+    if (s.end) {
+      const pp = pros && pros.pause ? pros.pause[segs.indexOf(s)] : null
+      t += pp != null ? pp : PAUSE[s.end] || 0.3
+    }
   }
   // The lip setting each segment releases to: the next vowel's.
   const nextVowel = (s) => {
@@ -520,7 +544,8 @@ export function plan(phrases, voice, table, opts = {}) {
   // "Prominence". Songs drop these events (planSong skips 'lung').
   for (const s of segs) {
     if (!s.isV) continue
-    const E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
+    let E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
+    if (pros && pros.effort && pros.effort[segs.indexOf(s)] != null) E = pros.effort[segs.indexOf(s)]
     let o = s
     while (o.prev && !o.prev.isV && o.prev.word === s.word) o = o.prev
     add(o.t0 - 0.02, 0, {
@@ -554,6 +579,9 @@ export function plan(phrases, voice, table, opts = {}) {
   // it and sat on a low plateau at the end; the owner judged both unnatural.
   const ST = (x) => Math.pow(2, x / 12)
   const step = 0.01
+  // Rule pitch events are collected and added after the loop (same insertion order as before), or replaced by the
+  // teacher contour (opts.prosody.f0).
+  const f0Ev = []
   for (let p = 0; p < phrases.length; p++) {
     const ps = segs.filter((s) => s.phrase === p)
     const vs = ps.filter((s) => s.isV)
@@ -622,12 +650,80 @@ export function plan(phrases, voice, table, opts = {}) {
       return st
     }
     const lag = V.f0Smooth
-    for (let x = T0 - 0.05; x <= TV + 0.06; x += step) add(x - lag, 0, { f0: base * ST(contour(Math.min(x, TV))) })
+    for (let x = T0 - 0.05; x <= TV + 0.06; x += step) f0Ev.push([x - lag, base * ST(contour(Math.min(x, TV))), x])
   }
+  if (pros && pros.f0) for (const [x, hz] of teacherF0(pros.f0, segs, f0Ev)) add(x, 0, { f0: hz })
+  else for (const [x, hz] of f0Ev) add(x, 0, { f0: hz })
   const total = t + 0.1
   add(total - 0.06, 6, { s: { lung: 0, voicing: 0 } })
   ev.sort((x, y) => x.t - y.t || x.pri - y.pri)
   return { events: ev, duration: total, segments: segs.map((s) => ({ p: s.p, t0: s.t0, t1: s.t1, word: s.word.text })) }
+}
+
+// Phrase breaks after the word-final segments in breaks (flattened segment indices): the phrase is cut there with
+// end ','. The segments and their order do not change.
+function splitPhrases(phrases, breaks) {
+  const at = new Set(breaks)
+  const out = []
+  let k = 0
+  for (const ph of phrases) {
+    let words = []
+    ph.words.forEach((w, wi) => {
+      words.push(w)
+      k += w.phones.length
+      if (at.has(k - 1) && wi < ph.words.length - 1) {
+        out.push({ ...ph, words, end: ',' })
+        words = []
+      }
+    })
+    out.push({ ...ph, words })
+  }
+  return out
+}
+
+// Teacher pitch contour (opts.prosody.f0) on this plan's time line: the same sample times as the rule contour
+// (ruleEv: [event t, Hz, contour t]), each mapped to teacher time through the segment edges (piecewise linear),
+// the teacher F0 read there (voiced frames only; gaps bridged linearly), then shifted in semitones so the teacher's
+// voiced median lands on the rule contour's median.
+function teacherF0(f, segs, ruleEv) {
+  const xs = []
+  const ys = []
+  segs.forEach((s, k) => {
+    const tt = f.tt[k]
+    if (!tt) return
+    xs.push(s.t0, s.t1)
+    ys.push(tt[0], tt[1])
+  })
+  const map = (x) => {
+    if (x <= xs[0]) return ys[0] + (x - xs[0])
+    const n = xs.length - 1
+    if (x >= xs[n]) return ys[n] + (x - xs[n])
+    let i = 1
+    while (xs[i] < x) i++
+    const d = xs[i] - xs[i - 1]
+    return d < 1e-9 ? ys[i] : ys[i - 1] + ((x - xs[i - 1]) / d) * (ys[i] - ys[i - 1])
+  }
+  const vt = []
+  const vh = []
+  f.t.forEach((t, i) => {
+    if (f.hz[i] > 0) vt.push(t), vh.push(f.hz[i])
+  })
+  if (!vt.length || !xs.length) return ruleEv.map(([x, hz]) => [x, hz])
+  const at = (t) => {
+    if (t <= vt[0]) return vh[0]
+    if (t >= vt[vt.length - 1]) return vh[vh.length - 1]
+    let i = 1
+    while (vt[i] < t) i++
+    return vh[i - 1] + ((t - vt[i - 1]) / (vt[i] - vt[i - 1])) * (vh[i] - vh[i - 1])
+  }
+  const med = (a) => {
+    const b = [...a].sort((p, q) => p - q)
+    return b[b.length >> 1]
+  }
+  const ruleMed = med(ruleEv.map((e) => e[1]))
+  const tMed = med(vh)
+  const range = f.range ?? 1
+  return ruleEv.map(([x, , xc]) => [x, ruleMed * Math.pow(at(map(xc)) / tMed, range)])
 }
 
 // Singing: notes [{ lyric, midi, beats }] at bpm. Onset consonants come
