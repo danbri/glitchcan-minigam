@@ -76,7 +76,7 @@ export const ACOUSTIC = {
   // narrow resonances while the oral tract lost viscous / r per cm. Each nasal section now loses as the oral sections
   // do: loss times exp(-viscous noseViscous dx / r), r from its area (the velum port included). 0 = flat only (before).
   // The closed form (velum closed) does not see the nose, so the vowels need no retraining.
-  noseViscous: 0,
+  noseViscous: 1,
 }
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
