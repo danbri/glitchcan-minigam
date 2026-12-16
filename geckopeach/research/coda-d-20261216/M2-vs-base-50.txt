@@ -1,0 +1,5 @@
+== man  mean -0.19  pass  UTMOS22 3.605 -> 3.598 (-0.007 ± 0.005)
+  parakeet clean   6.1 ->   6.1   +0.0 ± 0.0
+  parakeet tel     7.9 ->   7.6   -0.3 ± 0.3
+  moonshin clean  19.6 ->  18.8   -0.8 ± 0.8
+  moonshin tel    26.2 ->  26.5   +0.3 ± 0.6

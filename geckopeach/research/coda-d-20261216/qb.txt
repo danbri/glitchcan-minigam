@@ -40,3 +40,4 @@ runs/M2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a7
 runs/M2 parakeet-tdt
 runs/M2 moonshine-base
 runs/M2 mos
+STOP
