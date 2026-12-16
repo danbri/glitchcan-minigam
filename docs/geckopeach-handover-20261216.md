@@ -114,10 +114,10 @@ Changes on 2026-12-16 (in order):
 
 ## 6. Work running at handover
 
-| work | branch with saved work | state at 17:00 UTC |
+| work | branch with saved work | state at 17:20 UTC |
 |---|---|---|
-| Prosody 3: keep N1's naturalness gain without the WER loss (effortFinal 0, onset-only effort, shorter unstressed vowels; per-voice decisions on the 150-sentence set) | wip/geckopeach-prosody3 | rebased on 1a10f377; screens done; judging |
-| Voiced stops: woman /g/ voice bar 9 to 11 dB louder than CMU ARCTIC slt; "glue", "hogs" | wip/geckopeach-stops2 | woman candidate gBurst 2 + wall 1.0 is being judged; gBurst 2 fixes woman "hogs" |
+| Prosody 3: keep N1's naturalness gain without the WER loss (effortFinal 0, onset-only effort, shorter unstressed vowels; per-voice decisions on the 150-sentence set) | wip/geckopeach-prosody3 | rebased on 1a10f377. A1 (effortFinal 0) against baseline on 150 sentences: woman Parakeet clean is again worse, +1.1 ± 0.4 points. Still judging O1 (onset-only effort) and the vowel durations |
+| Voiced stops: woman /g/ voice bar 9 to 11 dB louder than CMU ARCTIC slt; "glue", "hogs" | wip/geckopeach-stops2 | woman wall 1.0 + gBurst 2 FAILED (Whisper and Moonshine clean worse by more than 2 SE); woman gBurst 2 alone FAILED (four-judge mean +0.35). voices.js is back to master. Now judging man gBurst 0.5 |
 
 If a session ends before these finish, the saved work is on the branches. Continue from them, judge on the
 150-sentence set, and apply the four-judge rule.
