@@ -1691,3 +1691,31 @@ button.foafos-switch-card:hover .ttl { text-decoration: underline; }
   #foafos-ov-closeall.sure { outline: 3px solid Highlight; }
   #foafos-win-menu button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* Kept state (FoafKeep): where a story's progress is saved, under the runner. docs/pod-achievements-20261216.md */
+.foafos-keep {
+    flex-shrink: 0;
+    padding: 0.25em 0.6em;
+    font-size: 0.75em;
+    color: var(--zx-cyan);
+    border-top: 1px solid rgba(0, 229, 255, 0.4);
+    background: rgba(0, 229, 255, 0.06);
+}
+.foafos-keep[data-where="memory"] { color: #ffb36b; }
+.foafos-keep button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    padding: 0 0.4em;
+    margin-left: 0.3em;
+    cursor: pointer;
+}
+.foafos-keep-doc {
+    max-height: 10em;
+    overflow: auto;
+    margin: 0.3em 0 0;
+    white-space: pre-wrap;
+    font-size: 0.95em;
+}

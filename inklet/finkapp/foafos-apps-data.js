@@ -357,7 +357,9 @@ export const APPS = [
       "audio",
       "input",
       "vars:read",
-      "vars:write"
+      "vars:write",
+      "pod:read",
+      "pod:write"
     ],
     "bus": {
       "publish": [
@@ -696,9 +698,11 @@ export const APPS = [
       "place"
     ],
     "capabilities": [
+      "pod:read",
+      "pod:write",
+      "story:steer",
       "vars:read",
-      "vars:write",
-      "story:steer"
+      "vars:write"
     ],
     "variables": {
       "read": [
@@ -716,6 +720,18 @@ export const APPS = [
       "write": [
         "goose_here",
         "goose_body",
+        "ready_for_wizards",
+        "earth1_righted",
+        "earth1_clear",
+        "earth1_calm",
+        "parkie_gate",
+        "saw_breach",
+        "saw_bout",
+        "saw_clash",
+        "woke_squibb",
+        "took_tour"
+      ],
+      "keep": [
         "ready_for_wizards",
         "earth1_righted",
         "earth1_clear",

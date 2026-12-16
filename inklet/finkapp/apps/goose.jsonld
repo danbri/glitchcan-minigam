@@ -18,9 +18,11 @@
     "place"
   ],
   "capabilities": [
+    "pod:read",
+    "pod:write",
+    "story:steer",
     "vars:read",
-    "vars:write",
-    "story:steer"
+    "vars:write"
   ],
   "variables": {
     "read": [
@@ -48,6 +50,18 @@
       "saw_clash",
       "woke_squibb",
       "took_tour"
+    ],
+    "keep": [
+      "ready_for_wizards",
+      "earth1_righted",
+      "earth1_clear",
+      "earth1_calm",
+      "parkie_gate",
+      "saw_breach",
+      "saw_bout",
+      "saw_clash",
+      "woke_squibb",
+      "took_tour"
     ]
   },
   "opens": "storyrunner",
@@ -57,6 +71,7 @@
     "variables.read go into the page's story variables (lucidleangoose/src/engine/story-vars.js), which the world already follows: ready_for_wizards opens the wizard battle at Canary Wharf, and earth1_righted, earth1_clear and earth1_calm turn Earth -1's mirror, glitch look and deranged Parkie back behind a dip to dark. parkie_gate opens the gateway at the cab rank (Parkie 17's card offers the crossing to Earth -1; shut while a story runs until the story sets it; lucidleangoose/src/engine/gateway.js). The saw_* and woke_squibb reads keep the world from reporting again what the story already has.",
     "variables.write: where the person is (goose_here: a story place id or empty; goose_body: earth, earth-1 or titan), an event seen (saw_breach, saw_bout, saw_clash, woke_squibb), and the same achievements and gate when a tool or a link changes them in the world. After an event it asks the story to re-enter the reader's scene (story:steer), as Drift City does with a clue. The two lists are also in story-world.js (GOOSE_READS, GOOSE_WRITES); lucidleangoose/tests/story-world.test.js fails if they differ.",
     "Drift City (#titancity) takes stories too (lucidleangoose/docs/titan-world-20261214.md, section 11.11.3): `# WORLD: goose place=market_1` opens it at a Drift address; its 54 addresses (four of them rooms) and twelve destinations are story places (goose_here); `# goose.event: tour.short` or `tour.full` starts a guided flight, and one heard to its end sets took_tour; a Drift story's own `# place:`, `# fly:` and `# time:` tags work as well.",
-    "No `audio` capability: the page does not obey the master volume yet, so the shell lists it as a sound it cannot turn down. The url is the built app (lucidleangoose/app/), rebuilt by the owner; the adapter is in it after the next rebuild."
+    "No `audio` capability: the page does not obey the master volume yet, so the shell lists it as a sound it cannot turn down. The url is the built app (lucidleangoose/app/), rebuilt by the owner; the adapter is in it after the next rebuild.",
+    "variables.keep (2026-12-16; owner: \"Achievements-yes. We should store state in lws pods via foafos.\"): the shell keeps these between visits (FoafKeep, packages/foafos/src/keep.mjs). The page and the story never touch storage: the shell writes apps/goose/kept-state.jsonld in the person's shared pod under this node's pod:read and pod:write (JSON-LD with an inline @vocab, format packages/foafos/src/kept-state.mjs, SHACL shapes packages/foafos/vocab/kept-state.ttl), else this browser (the shell's snapshot namespace), else memory, and the line under the story says which, with Show and Clear. When the story opens this world again, the kept values are set in the story and sent here. A name is kept only if it is also on the read and write lists. Opened outside foafos, the page keeps the same list in its own localStorage (lucidleangoose/src/engine/kept-vars.js). Design: docs/pod-achievements-20261216.md."
   ]
 }
