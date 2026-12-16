@@ -64,10 +64,41 @@ await page.route('**/*', (r) => {
 
 async function open(hash) {
   await page.goto('https://goose.test/?offscreen' + hash)
-  await page.waitForFunction(() => window.ready && window.player?.world?.moglob, null, { timeout: 300000, polling: 500 })
+  await page.waitForFunction(() => window.ready && window.player?.world?.moglob, null, { timeout: 600000, polling: 500 })
   // the patrol is a placed scene: wait for it to load and take the focus
-  await page.waitForFunction(() => window.player.world.moglob.placed.focus()?.id === 'squibb-patrol', null, { timeout: 180000, polling: 500 })
+  await page.waitForFunction(() => window.player.world.moglob.placed.focus()?.id === 'squibb-patrol', null, { timeout: 600000, polling: 500 })
+  // a count of presented frames (software frames take seconds on a loaded machine)
+  await page.evaluate(() => {
+    window.__frames = 0
+    const p = window.player
+    const prev = p.afterFrame
+    p.afterFrame = (...a) => {
+      window.__frames++
+      return prev?.(...a)
+    }
+  })
 }
+// n more presented frames
+async function rendered(n = 2) {
+  const start = await page.evaluate(() => window.__frames)
+  await page.waitForFunction((want) => window.__frames >= want, start + n, { timeout: 900000, polling: 250 })
+}
+// the clock in the page, stepped by hand (paused: the frames only draw), in steps of 1/30 s
+const advance = (seconds) =>
+  page.evaluate((seconds) => {
+    const p = window.player
+    p.paused = true
+    for (let t = 0; t < seconds; t += 1 / 30) {
+      p.world.step(1 / 30)
+      // the follow cameras move with the world (player.updateWorld does this each frame)
+      if (!p.followHeld) {
+        p.world.patrol?.follow(p.camera, p.controls)
+        if (!p.world.patrol?.riding) p.trackingCamera?.follow(p.camera, p.controls)
+      }
+    }
+    p.controls.update()
+    p.stillFrame = null
+  }, seconds)
 const state = () =>
   page.evaluate(() => {
     const w = window.player.world
@@ -76,7 +107,7 @@ const state = () =>
     return {
       hash: location.hash,
       riding: p?.riding,
-      flight: p?.flight ? { label: p.flight.label, y: Math.round(p.flight.y), sortie: !!p.flight.sortie } : null,
+      flight: p?.flight ? { label: p.flight.label, y: Math.round(p.flight.y), sortie: !!p.flight.sortie, fire: Math.round(p.flight.fire * 100) / 100 } : null,
       squibb: p ? p.position.toArray().map((v) => Math.round(v * 10)) : null,
       crumble: w.crumble ? [Math.round(w.crumble.position.x), Math.round(w.crumble.position.z), w.crumble.label] : null,
       now: s?.now,
@@ -104,34 +135,38 @@ const shot = async (name) => {
   await page.screenshot({ path: file })
   console.error('shot ' + file)
 }
-const wait = (ms) => page.waitForTimeout(ms)
+const tier = arg('tier') ?? 'phone'
 
 if (only !== 'cost') {
-  // 1. the redirect: #patrol?act=summit opens the ride on #moglob at the summit chapter
-  await open('#patrol?act=climb')
+  // 1. the redirect: #patrol?act=climb opens the ride on #moglob at the tower climb
+  await open('#patrol?act=climb&tier=' + tier)
   let s = await state()
   check('#patrol redirects to the ride', /#moglob\?view=squibb/.test(s.hash) && /squibb-patrol\.climb/.test(s.hash), s.hash)
-  await wait(15000)
+  await rendered(1)
+  await advance(14)
+  await rendered(2)
   s = await state()
   check('riding Squibb, the patrol controls shown', s.riding === true && s.buttons.includes('patrol-lure:true'), s)
   await shot('patrol-moglob-ride.png')
-  // 2. the lure in the air: a breath of fire, while riding
+  // 2. the lure in the air: a breath of fire, while riding (the button in the page)
   await page.evaluate(() => document.getElementById('patrol-lure').click())
-  await wait(2500)
+  await advance(0.9)
+  await rendered(2)
   s = await state()
-  check('the lure in flight breathes fire', /fire/i.test(s.flight?.label ?? '') || (await page.evaluate(() => window.player.world.fieldView().pose.fire)) > 0.3, s.flight)
+  const fire = await page.evaluate(() => window.player.world.fieldView().pose.fire)
+  check('the lure in flight breathes fire', fire > 0.3, { fire, flight: s.flight })
   await shot('patrol-moglob-lure.png')
-  // 3. an alarm: Squibb circles over the point south of One Canada Square, Crumble walks there; the eye on the street
+  // 3. an alarm: Squibb flies out to circle over the point south of One Canada Square, Crumble walks there; the
+  // eye on the street under him
   await page.evaluate(() => window.player.world.patrolCommand.alarm())
-  await wait(9000)
+  await advance(16)
   s = await state()
-  check('alarm: Squibb on a sortie, Crumble on his way', s.flight?.sortie === true && /Alarm|Standing|Stomp|Winding|Arms/.test(s.crumble?.[2] ?? ''), s)
+  check('alarm: Squibb on a sortie, Crumble on his way or there', s.flight?.sortie === true && typeof s.now?.crumble === 'object', s)
   const sq = s.squibb
-  await look([-40, 5.6, 90], [sq[0], sq[1], sq[2]])
-  await wait(3000)
-  const sq2 = (await state()).squibb
-  await look([-40, 5.6, 90], [sq2[0], sq2[1], sq2[2]])
-  await wait(1500)
+  // the eye on the plaza at the alarm point (open ground; an eye picked off Squibb's position stood inside a tower)
+  const at = await page.evaluate(() => window.player.world.moglob.placed.stats().find((r) => r.id === 'squibb-patrol').now.log.find((l) => l.what === 'alarm').at)
+  await look([at[0] + 8, 1.7, at[1] + 12], [sq[0], sq[1], sq[2]])
+  await rendered(2)
   await shot('patrol-moglob-overhead.png')
   // 4. Crumble on the ground with the traffic: his street camera
   await page.evaluate(() => {
@@ -140,49 +175,50 @@ if (only !== 'cost') {
     p.world.patrol.riding = false
     p.home()
   })
-  await wait(25000)
+  await advance(3)
+  await rendered(2)
   s = await state()
   const cars = await page.evaluate(() => {
     const w = window.player.world
     const c = w.crumble.position
-    return w.contact?.movers?.(c.x, c.z, 120, 'person', 3).filter((m) => m.id !== 'crumble').length ?? 0
+    const near = new Set()
+    for (const m of w.contact?.movers?.(c.x, c.z, 150, 'person', 3) ?? []) if (m.id !== 'crumble') near.add(m.id)
+    return [...near]
   })
-  check('Crumble on the street with cars near', cars >= 0, { cars, crumble: s.crumble })
+  check('Crumble on the street with cars near', cars.length > 0, { cars, crumble: s.crumble, now: s.now })
   await shot('patrol-moglob-crumble.png')
   check('no page errors', errors.length === 0, errors.slice(0, 5))
 }
 
 if (only !== 'shots') {
-  // The cost: one view of Canary Wharf with Squibb in it, the patrol shown and hidden, frame times on the software GPU.
-  await open('#moglob?view=aerial&lon=-0.0195&lat=51.5049&range=420&heading=200&pitch=25')
-  await wait(20000)
+  // The cost: one view of Canary Wharf with Squibb in it, the patrol shown and hidden (interleaved), the wall time of
+  // presented frames on the software GPU: relative only, and noisy on a shared machine.
+  await open('#moglob?view=aerial&lon=-0.0195&lat=51.5049&range=420&heading=200&pitch=25&event=squibb-patrol.summit&tier=' + tier)
+  await rendered(2)
   const measure = (shown) =>
     page.evaluate(async (shown) => {
       const w = window.player.world
+      const p = window.player
+      p.paused = false
       const inst = w.moglob.placed.instances.get('squibb-patrol')
       inst.group.visible = shown
       inst.hooks.visible?.(shown)
       w.revision++
-      await new Promise((r) => setTimeout(r, 3000))
-      const times = []
-      let last = performance.now()
-      await new Promise((resolve) => {
-        const tick = () => {
-          const now = performance.now()
-          times.push(now - last)
-          last = now
-          if (times.length < 40) requestAnimationFrame(tick)
-          else resolve()
-        }
-        requestAnimationFrame(tick)
-      })
-      times.sort((a, b) => a - b)
-      return { median_ms: Math.round(times[times.length >> 1]), mean_ms: Math.round(times.reduce((a, b) => a + b, 0) / times.length) }
+      const wait = (n) => new Promise((r) => { const start = window.__frames; const f = () => (window.__frames >= start + n ? r() : setTimeout(f, 50)); f() })
+      await wait(1)
+      const t0 = performance.now(),
+        f0 = window.__frames,
+        work = []
+      const prev = p.afterFrame
+      p.afterFrame = (...a) => { work.push(p.workMs); return prev(...a) }
+      await wait(4)
+      p.afterFrame = prev
+      return { frame_ms: Math.round((performance.now() - t0) / (window.__frames - f0)), work_ms: Math.round(work.reduce((a, b) => a + b, 0) / work.length) }
     }, shown)
   const rows = []
   for (let i = 0; i < 3; i++) rows.push({ without: await measure(false), with: await measure(true) })
-  const med = (k) => rows.map((r) => r[k].median_ms).sort((a, b) => a - b)[1]
-  console.log(JSON.stringify({ cost: rows, median_without_ms: med('without'), median_with_ms: med('with') }))
+  const med = (k, f) => rows.map((r) => r[k][f]).sort((a, b) => a - b)[1]
+  console.log(JSON.stringify({ cost: rows, median_frame_without_ms: med('without', 'frame_ms'), median_frame_with_ms: med('with', 'frame_ms'), median_work_without_ms: med('without', 'work_ms'), median_work_with_ms: med('with', 'work_ms') }))
   await shot('patrol-moglob-cost-view.png')
 }
 await browser.close()

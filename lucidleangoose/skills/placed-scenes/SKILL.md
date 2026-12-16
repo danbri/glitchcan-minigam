@@ -184,6 +184,28 @@ Owner rule: delete the old scene only when the placed one shows what it showed, 
 - Browser scripts that opened the old hash keep working through the redirect if they wait for the lent handle
   (`player.world.whaleRun`), not just `window.ready`.
 
+## A place's normal state: the patrol at Canary Wharf (2026-12-15)
+
+Record: `docs/patrol-moglob-20261215.md`. `squibb-patrol` is not an event you visit; it is what Canary Wharf does.
+
+- **A ride is a flag, not a world.** The old `#patrol` made the follow camera the world's identity. Now the lent
+  handle has `riding`; `cameras.js` and `player.js` follow only when it is true (`view=squibb` sets it). A placed
+  scene that lends a follow camera must not take the camera just because it is near.
+- **Two characters, one placed scene.** Squibb's sky route and Crumble's ground route coordinate through small verbs
+  (`sortie(x,z)`, `goTo(x,z,label)`, `release()`) and a shared `patrolCommand` (`spot`, `alarm`, `lure`). Agent
+  cues call the same verbs, so WebMCP and the buttons cannot drift apart.
+- **Yield, do not fight.** Another scene that uses the same characters (the rooftop stand) wins: the patrol checks
+  for a placed record id `^rooftop` or a key in `world.patrolYield` every frame and hides its copies.
+- **Reuse flight physics through a path sampler.** `sortiePath` steps `flyer.js` ahead of time into the same sample
+  objects the keyframed route gives, so the pose, camera and shadow code did not change. The physical flyer could
+  not climb back to a 235 m perch by steering at it (it porpoised): a spiral climb round the tower, then a Hermite
+  glide for the last 70 m, lands it within 0.05 units.
+- **Redirect old query keys to events.** `retiredRoute` handles `#patrol` and `#london?patrol`; `act=` becomes
+  `event=squibb-patrol.<act>`. Check `url-keys.js` and the controls doc table together (`tests/url-keys.test.js`).
+- **Captures under load.** With a load average near 60, one software-GPU frame took about 25 s and `world.time`
+  did not move. Pause, step the world by hand, then wait for N presented frames (`player.afterFrame`) before
+  each screenshot (`scripts/patrol-browser.mjs`). A "Waiting for a frame" banner in a picture means no frame came.
+
 ## Caves and fire (Squibb's home)
 
 Record with measurements: `docs/squibb-chamber-20261215.md`.
