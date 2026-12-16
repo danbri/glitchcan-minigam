@@ -319,3 +319,69 @@ test('A turn across a street grid skips clean spans in a single ordered draw', (
   assert.equal(result.visible, 303948)
   assert.ok(result.bytes < 70000) // single write across the whole changed span was 75273
 })
+
+test('A turn across static opaque boxes keeps the exact visible set after holes, reversals and source edits', (t) => {
+  const { render, camera, scene, water, view, writes, instances } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 19000)
+  mesh.userData.cullInstances = true
+  mesh.geometry.userData.unorderedInstances = true
+  const m = new Matrix4()
+  for (let i = 0; i < mesh.count; i++) {
+    const k = (i * 3337) % mesh.count
+    mesh.setMatrixAt(i, m.makeTranslation(k % 190 - 95, 0, Math.floor(k / 190) - 50))
+  }
+  scene.add(mesh)
+  mesh.geometry.computeBoundingSphere()
+  const s = new Sphere(), f = new Frustum()
+  function check(n, ordered = false) {
+    f.setFromProjectionMatrix(view.vp, WebGPUCoordinateSystem)
+    const expected = [], got = []
+    for (let j = 0; j < mesh.count; j++) {
+      mesh.getMatrixAt(j, m)
+      s.copy(mesh.geometry.boundingSphere).applyMatrix4(m)
+      s.radius = Math.fround(s.radius)
+      if (s.radius > 0 && f.intersectsSphere(s)) expected.push(m.elements[12] + 200 * m.elements[14])
+    }
+    const data = instances[0].buffer.data
+    for (let i = 0; i < n; i++) got.push(data[i * 20 + 12] + 200 * data[i * 20 + 14])
+    if (!ordered) {
+      expected.sort((a, b) => a - b)
+      got.sort((a, b) => a - b)
+    }
+    assert.deepEqual(got, expected)
+  }
+  function turn(verify) {
+    let bytes = 0, calls = 0, visible = 0
+    for (let i = 0; i < 190; i++) {
+      camera.position.x = (i % 120) * 0.01
+      camera.rotation.y = i * 0.001
+      const draws = render(false).filter(([, vertices]) => vertices === 36)
+      assert.equal(draws.length, 1)
+      const n = draws[0][2]
+      visible += n
+      if (verify && i % 17 === 0) check(n)
+      const dirty = writes.filter(w => w.size === mesh.count * 80)
+      for (const w of dirty) bytes += w.count * 4
+      calls += dirty.length
+    }
+    return { bytes: Math.round(bytes / 190), visible, calls }
+  }
+  turn(false)
+  const result = turn(true)
+  t.diagnostic(JSON.stringify(result))
+  assert.equal(result.visible, 303948)
+  for (const yaw of [Math.PI, -0.1, 0.014, 0, 0.8, 0.81]) {
+    camera.rotation.y = yaw
+    check(render(false).find(([, vertices]) => vertices === 36)[2])
+  }
+  mesh.instanceMatrix.array.fill(0, 0, 4000)
+  mesh.instanceMatrix.needsUpdate = true
+  check(render(false).find(([, vertices]) => vertices === 36)[2])
+  camera.rotation.y = 0.79
+  check(render(false).find(([, vertices]) => vertices === 36)[2])
+  mesh.material.transparent = true
+  camera.rotation.y = 0.78
+  check(render(false).find(([, vertices]) => vertices === 36)[2], true)
+  assert.ok(result.bytes < 20000)
+})

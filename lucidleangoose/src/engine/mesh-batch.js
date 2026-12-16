@@ -566,7 +566,7 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
       if (!shown || o.count === 0) continue
       const matrix = toSource(o, new Matrix4()).premultiply(toBatch)
       if (o.isInstancedMesh && mergeable(o)) {
-        const k = geometrySignature(o.geometry) + '#' + materialKey(o.material)
+        const k = geometrySignature(o.geometry) + '#' + materialKey(o.material) + (o.geometry.userData.unorderedInstances ? '#unordered' : '')
         const { count, matrices, colours, colourSize } = mergeInstances([{ mesh: o, matrix }])
         const list = c.instanced.get(k) ?? []
         list.push({ from: o, count, matrices, colours, colourSize, sphere: instanceSphere(o.geometry, matrices, count) })

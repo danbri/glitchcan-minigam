@@ -81,6 +81,7 @@ export function decodeCompact(meta, boxBytes, gridBytes) {
 /** One InstancedMesh of unit boxes for decoded compact boxes, in the tile's glTF frame. */
 export function compactMesh(decoded, material) {
   const geometry = new BufferGeometry()
+  geometry.userData.unorderedInstances = true
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(UNIT_BOX.pos), 3))
   geometry.setIndex(UNIT_BOX.idx)
   const mat =

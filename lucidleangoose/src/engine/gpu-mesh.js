@@ -1061,7 +1061,7 @@ export function createMeshGPU(device, format, depthFormat) {
 
   // A street batch spans the district, so testing its aggregate sphere
   // alone submits every tree, bollard and blade of grass in close-ups.
-  // Keep a single draw and pack visible instances in the original order.
+  // A batch keeps a single draw. Preserve source order unless its geometry permits reordering.
   const localVP = new Matrix4(),
     localFrustum = new Frustum(),
     bound = new Sphere()
@@ -1076,6 +1076,65 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return true
   }
+  // For opaque, interchangeable instances only. Keep the previous visible list dense:
+  // append an arrival and move the last entry into a departing slot. The source data
+  // has not changed, so the only writes are at those slots.
+  function moveView(rec, matrix, count) {
+    const { data, slot, bounds } = rec
+    let n = rec.visibleCount
+    if (!rec.denseReady) {
+      if (rec.dense?.length !== matrix.count) rec.dense = new Uint32Array(matrix.count)
+      for (let i = 0; i < count; i++) if (slot[i]) rec.dense[(slot[i] - 1) / 20] = i
+      rec.denseReady = true
+    }
+    const dense = rec.dense
+    const edits = rec.edits ??= new Uint32Array(8)
+    let changes = 0, first = data.length, end = 0
+    for (let i = 0; i < count; i++) {
+      const old = slot[i]
+      let j, source
+      if (inView(bounds, i * 4)) {
+        if (old) continue
+        j = n++
+        source = i
+      } else {
+        if (!old) continue
+        slot[i] = 0
+        j = (old - 1) / 20
+        n--
+        if (j === n) continue
+        source = dense[n]
+      }
+      dense[j] = source
+      const offset = j * 20
+      slot[source] = offset + 1
+      for (let k = 0; k < 16; k++) data[offset + k] = matrix.array[source * 16 + k]
+      data.fill(1, offset + 16, offset + 20)
+      first = Math.min(first, offset)
+      end = Math.max(end, offset + 20)
+      if (changes < edits.length) edits[changes] = offset
+      changes++
+    }
+    rec.visibleCount = n
+    if (!changes || first >= n * 20) return rec.instance
+    end = Math.min(end, n * 20)
+    if (changes > edits.length || end - first <= 1024) {
+      device.queue.writeBuffer(rec.instance, first * 4, data, first, end - first)
+    } else {
+      edits.fill(data.length, changes)
+      edits.sort()
+      let start = first, stop = first + 20
+      for (let k = 1; k < changes && edits[k] < end; k++) {
+        if (edits[k] - stop >= 1024) {
+          device.queue.writeBuffer(rec.instance, start * 4, data, start, stop - start)
+          start = edits[k]
+        }
+        stop = edits[k] + 20
+      }
+      device.queue.writeBuffer(rec.instance, start * 4, data, start, stop - start)
+    }
+    return rec.instance
+  }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
@@ -1086,12 +1145,14 @@ export function createMeshGPU(device, format, depthFormat) {
     const largeBatch = (view.economy === true || mesh.userData.cullInstances === true) && mesh.count >= 128
     const cull = view.shadowCaster ? mesh.count >= 16 : mesh.frustumCulled && (maxDistance < Infinity || largeBatch)
     if (cull) localVP.multiplyMatrices(view.cullVP ?? view.vp, mesh.matrixWorld)
+    const unordered = cull && !c && maxDistance === Infinity && mesh.geometry.userData.unorderedInstances === true &&
+      !mesh.material.transparent && mesh.material.depthTest && mesh.material.depthWrite
     const sameMatrix = rec.matrix === m && rec.matrixVersion === m.version
     const sameColor = rec.color === c && rec.colorVersion === c?.version
     if (
       rec.instance &&
       sameMatrix && sameColor &&
-      rec.cull === cull && rec.sourceCount === mesh.count &&
+      rec.cull === cull && rec.sourceCount === mesh.count && rec.unordered === unordered &&
       (!cull || (rec.vp.equals(localVP) && rec.maxDistance === maxDistance &&
         (maxDistance === Infinity || rec.eye.equals(view.eye))))
     )
@@ -1109,6 +1170,10 @@ export function createMeshGPU(device, format, depthFormat) {
     let offset = 0
     // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
     const count = Math.min(mesh.count, m.count)
+    if (unordered && rec.unordered && sameMatrix && sameColor && rec.sourceCount === count)
+      return moveView(rec, m, count)
+    rec.unordered = unordered
+    rec.denseReady = false
     // Avoid unpacking thousands of static transforms on each camera move.
     let rebuild = cull && (!rec.cull || !sameMatrix || rec.sourceCount !== count)
     // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.

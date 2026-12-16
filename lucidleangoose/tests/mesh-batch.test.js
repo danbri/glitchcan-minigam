@@ -405,3 +405,20 @@ test('Time-sliced batch chunks keep the replacement rule on the Lean tile vector
   // Same random run: naming the covered chunks takes fewer chunks along per barrier.
   assert.ok(some.forced / some.barriers < all.forced / all.barriers, JSON.stringify({ all, some }))
 })
+
+test('Compact blocks can reuse visible slots without making other geometry order-independent', async () => {
+  const { compactMesh } = await import('../src/worlds/moglob-compact.js')
+  const source = new Group(), tile = new Group()
+  source.add(tile)
+  const data = { drop: 0, boxes: [{ E: 4, N: 10, ground: 0, angle: 0.1, long: 2, h: 4, short: 2 }] }
+  const a = compactMesh(data), b = compactMesh(data), ordered = compactMesh(data)
+  ordered.geometry.userData = {}
+  tile.add(a, b, ordered)
+  const batch = createMeshBatcher({ source, name: 'cells', grid: 2000, budgetMs: Infinity })
+  batch.update()
+  const meshes = batch.root.children.filter(m => m.isInstancedMesh)
+  assert.equal(meshes.length, 2)
+  assert.equal(meshes.find(m => m.geometry.userData.unorderedInstances).count, 2)
+  assert.equal(meshes.find(m => !m.geometry.userData.unorderedInstances).count, 1)
+  batch.dispose()
+})
