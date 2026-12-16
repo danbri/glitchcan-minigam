@@ -60,6 +60,23 @@
       "peakN": 6297214,
       "first20msNs": 49438,
       "totalNs": 3952817,
+      "slides": [
+        {
+          "first": [
+            328,
+            11
+          ],
+          "last": [
+            329,
+            7
+          ],
+          "steps": 9,
+          "impulseNs": 559,
+          "travelMm": 1.32,
+          "peakSpeedMps": 0.223,
+          "impulsePct": 0.014
+        }
+      ],
       "release": [
         346,
         3
@@ -77,6 +94,23 @@
       "peakN": 7262421,
       "first20msNs": 28923,
       "totalNs": 3661812,
+      "slides": [
+        {
+          "first": [
+            451,
+            5
+          ],
+          "last": [
+            452,
+            4
+          ],
+          "steps": 12,
+          "impulseNs": 1015,
+          "travelMm": 2.73,
+          "peakSpeedMps": 0.362,
+          "impulsePct": 0.028
+        }
+      ],
       "release": [
         468,
         9

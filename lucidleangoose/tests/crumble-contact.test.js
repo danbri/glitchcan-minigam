@@ -24,9 +24,9 @@ test('Crumble rolls through loaded knuckle contact at both field resolutions', a
   }
 })
 
-test('the hand rolls without dragging at half and fast pace', async () => {
+test('the hand carries the load through a roll at half and fast pace', async () => {
   for (const [pace, limit] of [[0.5, 2], [1.5, 8]]) {
-    const { hands, plants, speedMps } = await audit(undefined, pace)
+    const { hands, plants, speedMps, ticksPerFrame } = await audit(undefined, pace)
     assert.equal(speedMps, pace * crumbleWalk)
     for (const h of hands) {
       const label = pace + '× ' + h.side
@@ -35,7 +35,17 @@ test('the hand rolls without dragging at half and fast pace', async () => {
       assert.ok(h.near.meanAbsMm < 12 && h.far.meanAbsMm < 12, label)
       assert.ok(plants.some(p => p.side === h.side), label)
     }
-    for (const p of plants) assert.equal(p.loadIntervals, 1)
+    for (const p of plants) {
+      assert.equal(p.loadIntervals, 1)
+      assert.equal(p.sliding, p.slides.reduce((sum, s) => sum + s.steps, 0))
+      assert.ok(p.slides.reduce((sum, s) => sum + s.impulsePct, 0) < 2, 'slide under load')
+      for (const s of p.slides) {
+        const at = ([frame, tick]) => frame * ticksPerFrame + tick
+        assert.equal(at(s.last) - at(s.first) + 1, s.steps)
+        assert.ok(s.peakSpeedMps >= 0 && s.travelMm >= 0)
+        assert.ok(Math.abs(s.impulseNs * 100 / p.totalNs - s.impulsePct) < 0.001)
+      }
+    }
   }
 })
 

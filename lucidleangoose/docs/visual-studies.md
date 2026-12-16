@@ -329,9 +329,19 @@ at 1.5×. The centre travels as the hand rolls. The independent check on the sur
 | Half | 10.20 / 16.18 → 0.70 / 0.78 | [Before](studies/03-hand/rolling/pace-0.5-before.json) · [After](studies/03-hand/rolling/pace-0.5-after.json) |
 | Fast | 21.14 / 21.58 → 3.62 / 6.12 | [Before](studies/03-hand/rolling/pace-1.5-before.json) · [After](studies/03-hand/rolling/pace-1.5-after.json) |
 
-There is residual slide. At half speed the solver marks 50 of 1,608 steps as sliding in
-the right plant starting at frame 336. Check pressure and velocity around that release
-and on a turn before using this contact on a curved branch.
+There is residual slide. The `slides` entries in the reports group consecutive solver
+steps that reach the friction limit. At each such step reconstruct the horizontal velocity
+from the trunk rates and joint columns after the impulse solve. Subtract ground velocity
+and integrate the speed to get a path length. This tracks the solver point, which moved
+from the centre to the tangent. For comparisons between models use the knuckle measure above.
+
+- At half speed all 50 sliding steps of the right plant at frame 336 occur on unloading.
+  Ten steps beginning at 460 step 11 account for 2.79 mm and forty beginning at 462 step 7
+  account for 36.45 mm. Together they carry 0.194% of the plant's upward impulse.
+- At fast pace there is also a brief landing skid. The right hand at frame 365 step 3 has
+  13.22 mm in a single step at 9.516 m/s. That is easy to miss at 60 Hz. Check whether the
+  wrist can slow before touching down without delaying the plant. Keep the test on both hands
+  and repeat on a turn before using this contact on a curved branch.
 
 Three useful failures shaped the decision.
 

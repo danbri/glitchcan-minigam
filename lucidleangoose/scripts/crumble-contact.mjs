@@ -58,6 +58,20 @@ function range(values) {
   }
 }
 
+// Reconstruct endVelocity at the contact Jacobian after the impulse solve.
+// This probe runs on a straight treadmill with a horizontally fixed trunk.
+// Ground velocity is (0, -speed). The solver point is the tangent on the
+// new pad, the centre on the legacy hand. Neither measures rendered hair.
+function surfaceSpeed(limb, trunk, speed) {
+  let x = limb.uP[0] * trunk.vp + limb.uR[0] * trunk.vr
+  let z = limb.uP[2] * trunk.vp + limb.uR[2] * trunk.vr + speed
+  for (let k = 0; k < limb.cj.length; k++) {
+    x += limb.cols[k][0] * limb.cj[k].rate
+    z += limb.cols[k][2] * limb.cj[k].rate
+  }
+  return Math.hypot(x, z)
+}
+
 export async function audit(root = new URL('../', import.meta.url), pace = 1) {
   const load = path => import(new URL(path, root), { with: { type: 'json' } }).then(m => m.default)
   const doc = await load('public/wildlife/crumble.json')
@@ -83,22 +97,42 @@ export async function audit(root = new URL('../', import.meta.url), pace = 1) {
         const p = h.plant
         if (p && p.start[0] >= 180) {
           p.release = [frame, tick]
+          for (const s of p.slides) {
+            s.impulsePct = +(100 * s.impulseNs / p.totalNs).toFixed(3)
+            s.impulseNs = Math.round(s.impulseNs)
+            s.travelMm = +s.travelMm.toFixed(2)
+            s.peakSpeedMps = +s.peakSpeedMps.toFixed(3)
+          }
           for (const key of ['peakN', 'first20msNs', 'totalNs']) p[key] = Math.round(p[key])
           plants.push(p)
         }
         h.plant = null
         h.loaded = false
+        h.slide = null
         continue
       }
       const p = h.plant ??= { side: h.side, start: [frame, tick], steps: 0, sliding: 0, loadIntervals: 0,
-        peakN: 0, first20msNs: 0, totalNs: 0 }
+        peakN: 0, first20msNs: 0, totalNs: 0, slides: [] }
       const force = l.force[1]
       if (force > 0 && !h.loaded) p.loadIntervals++
       h.loaded = force > 0
       p.peakN = Math.max(p.peakN, force)
       p.first20msNs += Math.max(0, Math.min(dt, 0.020 - p.steps * dt)) * force
       p.totalNs += dt * force
-      if (l.sliding) p.sliding++
+      if (l.sliding) {
+        if (!h.slide) {
+          h.slide = { first: [frame, tick], last: [frame, tick], steps: 0, impulseNs: 0, travelMm: 0, peakSpeedMps: 0 }
+          p.slides.push(h.slide)
+        }
+        const s = h.slide, v = surfaceSpeed(l, sim.trunk, speed)
+        s.last[0] = frame
+        s.last[1] = tick
+        s.steps++
+        s.impulseNs += dt * force
+        s.travelMm += 1000 * dt * v
+        s.peakSpeedMps = Math.max(s.peakSpeedMps, v)
+        p.sliding++
+      } else h.slide = null
       p.steps++
     }
   })

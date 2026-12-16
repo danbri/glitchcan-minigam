@@ -60,6 +60,68 @@
       "peakN": 13888845,
       "first20msNs": 98526,
       "totalNs": 1005104,
+      "slides": [
+        {
+          "first": [
+            219,
+            1
+          ],
+          "last": [
+            219,
+            1
+          ],
+          "steps": 1,
+          "impulseNs": 20,
+          "travelMm": 0.18,
+          "peakSpeedMps": 0.13,
+          "impulsePct": 0.002
+        },
+        {
+          "first": [
+            221,
+            4
+          ],
+          "last": [
+            223,
+            2
+          ],
+          "steps": 23,
+          "impulseNs": 3984,
+          "travelMm": 12.47,
+          "peakSpeedMps": 0.919,
+          "impulsePct": 0.396
+        },
+        {
+          "first": [
+            223,
+            4
+          ],
+          "last": [
+            223,
+            8
+          ],
+          "steps": 5,
+          "impulseNs": 1434,
+          "travelMm": 5.1,
+          "peakSpeedMps": 0.876,
+          "impulsePct": 0.143
+        },
+        {
+          "first": [
+            238,
+            11
+          ],
+          "last": [
+            238,
+            11
+          ],
+          "steps": 1,
+          "impulseNs": 76,
+          "travelMm": 0.02,
+          "peakSpeedMps": 0.018,
+          "impulsePct": 0.008
+        }
+      ],
       "release": [
         241,
         1
@@ -77,6 +139,68 @@
       "peakN": 42955716,
       "first20msNs": 107331,
       "totalNs": 1013903,
+      "slides": [
+        {
+          "first": [
+            260,
+            6
+          ],
+          "last": [
+            260,
+            6
+          ],
+          "steps": 1,
+          "impulseNs": 48,
+          "travelMm": 0,
+          "peakSpeedMps": 0.002,
+          "impulsePct": 0.005
+        },
+        {
+          "first": [
+            262,
+            12
+          ],
+          "last": [
+            265,
+            1
+          ],
+          "steps": 26,
+          "impulseNs": 4823,
+          "travelMm": 19.01,
+          "peakSpeedMps": 0.927,
+          "impulsePct": 0.476
+        },
+        {
+          "first": [
+            265,
+            3
+          ],
+          "last": [
+            265,
+            7
+          ],
+          "steps": 5,
+          "impulseNs": 1574,
+          "travelMm": 5.08,
+          "peakSpeedMps": 0.88,
+          "impulsePct": 0.155
+        },
+        {
+          "first": [
+            279,
+            8
+          ],
+          "last": [
+            279,
+            8
+          ],
+          "steps": 1,
+          "impulseNs": 165,
+          "travelMm": 0.02,
+          "peakSpeedMps": 0.011,
+          "impulsePct": 0.016
+        }
+      ],
       "release": [
         281,
         10
@@ -94,6 +218,68 @@
       "peakN": 10516111,
       "first20msNs": 96500,
       "totalNs": 999822,
+      "slides": [
+        {
+          "first": [
+            300,
+            12
+          ],
+          "last": [
+            300,
+            12
+          ],
+          "steps": 1,
+          "impulseNs": 47,
+          "travelMm": 0.05,
+          "peakSpeedMps": 0.035,
+          "impulsePct": 0.005
+        },
+        {
+          "first": [
+            303,
+            5
+          ],
+          "last": [
+            305,
+            4
+          ],
+          "steps": 24,
+          "impulseNs": 4259,
+          "travelMm": 14.79,
+          "peakSpeedMps": 0.834,
+          "impulsePct": 0.426
+        },
+        {
+          "first": [
+            305,
+            6
+          ],
+          "last": [
+            305,
+            6
+          ],
+          "steps": 1,
+          "impulseNs": 251,
+          "travelMm": 1,
+          "peakSpeedMps": 0.717,
+          "impulsePct": 0.025
+        },
+        {
+          "first": [
+            305,
+            8
+          ],
+          "last": [
+            305,
+            11
+          ],
+          "steps": 4,
+          "impulseNs": 1202,
+          "travelMm": 3.7,
+          "peakSpeedMps": 0.75,
+          "impulsePct": 0.12
+        }
+      ],
       "release": [
         322,
         9
@@ -111,6 +297,53 @@
       "peakN": 27071111,
       "first20msNs": 103447,
       "totalNs": 1009209,
+      "slides": [
+        {
+          "first": [
+            344,
+            7
+          ],
+          "last": [
+            346,
+            8
+          ],
+          "steps": 26,
+          "impulseNs": 4762,
+          "travelMm": 18.91,
+          "peakSpeedMps": 0.925,
+          "impulsePct": 0.472
+        },
+        {
+          "first": [
+            346,
+            10
+          ],
+          "last": [
+            347,
+            3
+          ],
+          "steps": 6,
+          "impulseNs": 1972,
+          "travelMm": 6.39,
+          "peakSpeedMps": 0.916,
+          "impulsePct": 0.195
+        },
+        {
+          "first": [
+            361,
+            4
+          ],
+          "last": [
+            361,
+            4
+          ],
+          "steps": 1,
+          "impulseNs": 158,
+          "travelMm": 0.02,
+          "peakSpeedMps": 0.018,
+          "impulsePct": 0.016
+        }
+      ],
       "release": [
         363,
         6
@@ -128,6 +361,68 @@
       "peakN": 42222774,
       "first20msNs": 106909,
       "totalNs": 1000039,
+      "slides": [
+        {
+          "first": [
+            382,
+            9
+          ],
+          "last": [
+            382,
+            9
+          ],
+          "steps": 1,
+          "impulseNs": 53,
+          "travelMm": 0.04,
+          "peakSpeedMps": 0.031,
+          "impulsePct": 0.005
+        },
+        {
+          "first": [
+            384,
+            12
+          ],
+          "last": [
+            386,
+            11
+          ],
+          "steps": 24,
+          "impulseNs": 3989,
+          "travelMm": 13.24,
+          "peakSpeedMps": 0.842,
+          "impulsePct": 0.399
+        },
+        {
+          "first": [
+            387,
+            1
+          ],
+          "last": [
+            387,
+            1
+          ],
+          "steps": 1,
+          "impulseNs": 237,
+          "travelMm": 0.98,
+          "peakSpeedMps": 0.708,
+          "impulsePct": 0.024
+        },
+        {
+          "first": [
+            387,
+            3
+          ],
+          "last": [
+            387,
+            6
+          ],
+          "steps": 4,
+          "impulseNs": 1163,
+          "travelMm": 3.76,
+          "peakSpeedMps": 0.757,
+          "impulsePct": 0.116
+        }
+      ],
       "release": [
         404,
         5
@@ -145,6 +440,68 @@
       "peakN": 43553748,
       "first20msNs": 107498,
       "totalNs": 1008200,
+      "slides": [
+        {
+          "first": [
+            423,
+            9
+          ],
+          "last": [
+            423,
+            9
+          ],
+          "steps": 1,
+          "impulseNs": 28,
+          "travelMm": 0.07,
+          "peakSpeedMps": 0.054,
+          "impulsePct": 0.003
+        },
+        {
+          "first": [
+            426,
+            2
+          ],
+          "last": [
+            428,
+            2
+          ],
+          "steps": 25,
+          "impulseNs": 4546,
+          "travelMm": 16.31,
+          "peakSpeedMps": 0.893,
+          "impulsePct": 0.451
+        },
+        {
+          "first": [
+            428,
+            4
+          ],
+          "last": [
+            428,
+            9
+          ],
+          "steps": 6,
+          "impulseNs": 1916,
+          "travelMm": 6.36,
+          "peakSpeedMps": 0.902,
+          "impulsePct": 0.19
+        },
+        {
+          "first": [
+            442,
+            12
+          ],
+          "last": [
+            442,
+            12
+          ],
+          "steps": 1,
+          "impulseNs": 139,
+          "travelMm": 0.03,
+          "peakSpeedMps": 0.025,
+          "impulsePct": 0.014
+        }
+      ],
       "release": [
         445,
         2
@@ -162,6 +519,68 @@
       "peakN": 24231763,
       "first20msNs": 102413,
       "totalNs": 1000765,
+      "slides": [
+        {
+          "first": [
+            464,
+            5
+          ],
+          "last": [
+            464,
+            5
+          ],
+          "steps": 1,
+          "impulseNs": 8,
+          "travelMm": 0.15,
+          "peakSpeedMps": 0.108,
+          "impulsePct": 0.001
+        },
+        {
+          "first": [
+            466,
+            9
+          ],
+          "last": [
+            468,
+            9
+          ],
+          "steps": 25,
+          "impulseNs": 4441,
+          "travelMm": 15.6,
+          "peakSpeedMps": 0.894,
+          "impulsePct": 0.444
+        },
+        {
+          "first": [
+            468,
+            11
+          ],
+          "last": [
+            469,
+            4
+          ],
+          "steps": 6,
+          "impulseNs": 1887,
+          "travelMm": 6.32,
+          "peakSpeedMps": 0.905,
+          "impulsePct": 0.189
+        },
+        {
+          "first": [
+            483,
+            10
+          ],
+          "last": [
+            483,
+            10
+          ],
+          "steps": 1,
+          "impulseNs": 87,
+          "travelMm": 0.04,
+          "peakSpeedMps": 0.029,
+          "impulsePct": 0.009
+        }
+      ],
       "release": [
         485,
         12
