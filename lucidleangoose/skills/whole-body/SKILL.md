@@ -30,7 +30,12 @@ reaches its commanded point. See `src/worlds/crumb-ape-reach.js` and `scripts/ap
 Check the margin using limbs that actually bear weight and compare it with the
 planner's holds. Check during lift as well as at the end. At low control rates look
 at the ground impulses between samples. Before adding a payload, reconcile the mass
-the ground supports with `wb.mass`. See `docs/studies/05-figures/README.md`.
+the ground supports with `wb.mass`. For models where the solver already supports
+the full mass, pass `totalMass` to `createWholeBody`. It subtracts head and limbs
+when computing the trunk contribution to the centre of mass. Leave the solver's
+mass intact. Older rigs default to adding the masses. The optional bench observer
+`sim.solve.onContactStep(h)` runs after the reaction solve and before integration.
+See `scripts/ape-support.mjs` and `docs/studies/05-figures/README.md`.
 
 ## How a goal becomes motion (no keyed curves)
 

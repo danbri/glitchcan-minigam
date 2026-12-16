@@ -1,16 +1,21 @@
 // Reach with a free trunk. The scene can ask the arm to go to a point.
 // The contact solver and muscles still decide where the limb actually goes.
-import { createWholeBody, withAbduction } from '../engine/characters/whole-body.js'
+import { createWholeBody, minJerk, withAbduction } from '../engine/characters/whole-body.js'
 import { createCrumbleC, CRUMBLE_SOLVE } from './crumble-c-body.js'
 import { streetApeBody } from './crumb-ape-body.js'
 
-export function createApeReach({ hz, mode = 'feedback', side, point, base = streetApeBody() }) {
+export function createApeReach({ hz, mode = 'feedback', side, point, base = streetApeBody(), inclusive = true, lean = 0.025,
+  releaseLean = true, limit = 0.1 }) {
   const body = withAbduction(base)
   const sim = createCrumbleC({ body, settle: 0, solve: { ...CRUMBLE_SOLVE, stance: mode === 'stance' } })
-  const wb = createWholeBody(sim, { stand: 0.88, shift: 0.6, settle: 0.16, margin: 0.04, shiftPeriod: 0.55 })
+  const wb = createWholeBody(sim, { stand: 0.88, shift: 0.6, settle: 0.16, margin: 0.04, shiftPeriod: 0.55,
+    totalMass: inclusive ? body.trunk.mass : null })
   wb.goals.surface = () => 0
   for (const l of sim.limbs) wb.goals.holds[l.name] = [l.side * (l.fore ? 0.366 : 0.221), 0, l.fore ? 0.45 : -0.26]
   wb.settle(3, 1 / hz)
+  // Keep part of the weight on the supporting hand as the other lifts.
+  // 25 mm toward the front edge of the remaining three-point support.
+  wb.goals.lean[1] = lean
   const name = side > 0 ? 'foreL' : 'foreR'
   const command = wb.goals.reach[name] = { point: point.slice(), time: 0.44, wait: 0.9 }
   const weight = 9.81 * body.trunk.mass
@@ -26,12 +31,15 @@ export function createApeReach({ hz, mode = 'feedback', side, point, base = stre
     // the distal segment endpoint in the controller's inverse kinematics.
     sim.segmentPoint(name, 2, 1, offset, pad)
     if (!loaded(hand) && state.going[name]) reachTime += 1 / hz
+    // Clear the temporary shift once the arm has swung up. A permanent
+    // lean makes the elbow fold too tightly for some high, close targets.
+    if (releaseLean) wb.goals.lean[1] = lean * (1 - minJerk((reachTime - 0.75) / 0.5))
     if (mode === 'feedback' && !loaded(hand) && reachTime > 0.65) {
-      // Integrate shortfall into the next target. Limit the correction to
-      // 10 cm per axis. Keep all joint, force and activation limits intact.
+      // Integrate shortfall into the next target (default cap 10 cm per
+      // axis). Keep all joint, force and activation limits intact.
       for (let k = 0; k < 3; k++) {
         const bias = command.point[k] - point[k] + 3 * (point[k] - pad[k]) / hz
-        command.point[k] = point[k] + Math.max(-0.1, Math.min(0.1, bias))
+        command.point[k] = point[k] + Math.max(-limit, Math.min(limit, bias))
       }
     }
   }

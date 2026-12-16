@@ -5,9 +5,11 @@ import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
 
 // Keep the ground contact solve. Compare which controller sets the joint
 // targets on supporting limbs. A third arm adjusts for residual task error.
-export function reachTrial({ hz, mode, point, side }) {
-  const reach = createApeReach({ hz, mode, side, point })
+export function reachTrial({ hz, mode, point, side, inclusive, pace = 0.44, lean, releaseLean, limit }) {
+  const reach = createApeReach({ hz, mode, side, point, inclusive, lean, releaseLean, limit })
   const { sim, wb, name, pad, weight: W } = reach
+  wb.goals.reach[name].time = pace
+  const support = observeSupport(reach)
   let firstLift = null, minMargin = Infinity, lateMargin = Infinity, unsupported = 0, bad = 0, minY = Infinity
   let endGap = 0, maxGap = 0, sumGap = 0, count = 0, share = 0
   const trace = []
@@ -34,8 +36,43 @@ export function reachTrial({ hz, mode, point, side }) {
     }
     if (i % hz === 0) trace.push({ t, pad: pad.slice(), loaded: loaded.map(l => l.name), margin })
   }
-  return { hz, mode, name, point, firstLift, minY, minMargin, lateMargin, unsupported, bad, endGap, maxGap,
+  return { hz, mode, name, point, firstLift, minY, minMargin, lateMargin, unsupported, bad, endGap, maxGap, support,
     meanGap: sumGap / count, oppositeHandBW: share / count, trace }
+}
+
+// The command can span 8–12 solves. Inspect each reaction at the pose that
+// produced it. This observer only runs on the bench, never in the viewer.
+function observeSupport({ sim, wb, loaded, name, weight }) {
+  const s = { mass: wb.mass, steps: 0, lostMs: 0, longestMs: 0, lateLostMs: 0,
+    peakBW: 0, impulseNs: 0, lateImpulseNs: 0, minMargin: null, firstLoss: null }
+  let run = 0, elapsed = 0
+  sim.solve.onContactStep = h => {
+    s.steps++
+    elapsed += h
+    let total = 0
+    for (const l of sim.limbs) total += l.force[1]
+    s.peakBW = Math.max(s.peakBW, total / weight)
+    s.impulseNs += total * h
+    const late = elapsed > 2.5 + 1e-9
+    if (late) s.lateImpulseNs += total * h
+    const limbs = sim.limbs.filter(loaded)
+    const free = !limbs.some(l => l.name === name)
+    let lost = !free && late
+    if (free) {
+      const c = wb.centreOfMass()
+      const margin = supportMargin(hull(limbs.map(l => [l.end[0], l.end[2]])), [c[0], c[2]])
+      if (Number.isFinite(margin)) s.minMargin = Math.min(s.minMargin ?? Infinity, margin)
+      lost = !(margin > 0)
+    }
+    if (lost) {
+      s.firstLoss ??= { time: elapsed, loaded: limbs.map(l => l.name) }
+      run += 1000 * h
+      s.lostMs += 1000 * h
+      s.longestMs = Math.max(run, s.longestMs)
+      if (late) s.lateLostMs += 1000 * h
+    } else run = 0
+  }
+  return s
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {

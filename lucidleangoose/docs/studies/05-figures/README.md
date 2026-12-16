@@ -40,7 +40,9 @@ source that calibrates this particular ape.
   mass for full support. Head mass is 19 kg. Effective upper arm, forearm
   and hand masses are 5.2%, 3.3% and 0.9% of support mass per side. The
   leg entries are 6.8%, 3.1% and 0.9%. They affect joint inertia and
-  gravity. Do not sum them into the support mass a second time.
+  gravity. The reach controller uses `totalMass` to put the remaining
+  192.58 kg at the trunk centre when it balances the body. The ground
+  solver still carries all 355 kg.
   Peak force still scales in proportion to support mass. A physiological
   muscle-area fit and a full body inertia balance remain open.
 * The shoulder and hip joints move inwards. Shortening the neck and
@@ -124,9 +126,9 @@ last half second, with the other three limbs loaded and positive margin.
 
 | Who sets the joint targets | Passes | Median of largest final half-second errors |
 | --- | ---: | ---: |
-| Walking stance overrides the supporting joints | 0/18 | 103.2 mm |
-| Whole-body control | 6/18 | 60.3 mm |
-| Whole-body control with pad feedback | 18/18 | 1.65 mm |
+| Walking stance overrides the supporting joints | 0/18 | 121.9 mm |
+| Whole-body control | 6/18 | 55.7 mm |
+| Whole-body control with pad feedback | 18/18 | 1.59 mm |
 
 All three keep the ground solver. After 0.65 s of unloaded reach the
 third integrates the measured position error at 3/s, limiting the offset
@@ -134,13 +136,44 @@ to 100 mm per axis. It adjusts the next aim. The arm still works through
 its muscles. This tests position feedback. The [internal effort study](../../physical-characters-20261216.md)
 asks a different question.
 
-Four corrected reaches at 90 Hz briefly had negative margin during the
-lift. That alone cannot tell us whether the body will fall. Examine the
-support impulses between control updates. The whole-body controller also
-adds 143.42 kg of limb mass and 19 kg of head mass to 355 kg when computing
-balance, while the ground solver supports 355 kg in total. Resolve the two
-conventions before using the result to size a payload. A working grasp
-still needs an opening thumb, a contact patch and a load path into the arm.
+### The other hand
+
+[Compare balances](ape-support.json) · [Experiment](../../../scripts/ape-support.mjs)
+
+Watch the supporting hand as the reaching arm swings up. Every 1/720 s
+the bench reads the reaction before integration, forms the support hull
+and checks the centre of mass. Count time with a nonpositive margin while
+the reaching hand is unloaded. Count any return to that hand during the
+last half second as a loss too. A moment outside the hull need not cause
+a fall. This measures a particular task of bearing weight on three limbs.
+
+* The first balance calculation added the limbs and head to 355 kg,
+  giving 517.42 kg. Four of 18 trials lost margin. The longest loss was
+  117 ms. Counting the masses once improved the worst final error from
+  17.22 to 3.13 mm, but eight trials lost margin, one for 174 ms.
+  Sampling just at the control rate caught only three of those eight.
+* Increasing the arm servo period from 0.44 to 0.95 s left the long
+  loss. Of six shifts tested for the high reach, the smallest forward
+  shift with continuous support was 25 mm. At eight other locations
+  that fixed shift prevented all 21 observed losses in 48 trials, but
+  final accuracy fell from 47/48 passes to 40/48.
+* The model now eases the shift out over half a second starting 0.75 s
+  after lift. This beat simply increasing the correction cap to 150 mm
+  for the close targets. The 100 mm cap remains. All 18 original targets
+  kept positive margin through the lift (minimum 50.46 mm). Their worst
+  final error was 2.36 mm and peak reaction was 1.301 times weight.
+  Over the final half second the vertical impulse was 1740.76–1741.32 N·s.
+  The static expectation is 1741.28 N·s.
+* The temporary shift passed all 48 trials at the other eight locations
+  (worst error 19.07 mm). At six new positions chosen after the change,
+  all 36 trials passed. The worst error was 23.82 mm, close to the
+  25 mm limit. Both sets maintained support. The [354 rows](ape-support.json)
+  include rejected settings and repeat runs of some targets.
+
+The three-second trial starts from rest on level ground. The shift is
+specific to this stance and these forward targets. Reaching sideways,
+turning and taking weight need separate tests. The hand still needs
+independent thumb motion, a contact patch and a load path into the arm.
 
 ### Repeat
 
@@ -150,6 +183,7 @@ From lucidleangoose with Node 24 and the project dependencies installed.
 node scripts/fields/crumb-ape.mjs
 node scripts/ape-bench.mjs > docs/studies/05-figures/ape-gait.json
 node scripts/ape-reach.mjs > docs/studies/05-figures/ape-reach.json
+node scripts/ape-support.mjs > docs/studies/05-figures/ape-support.json
 node --test --test-isolation=none tests/ape-reach.test.js tests/crumb-ape.test.js tests/effort.test.js tests/greeting.test.js
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/ape-shots.json --out /tmp/ape
 node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
