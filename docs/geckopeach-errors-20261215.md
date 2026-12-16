@@ -1024,3 +1024,7 @@ judges, man + woman, clean + tel), before > after: word substitutions Whisper 29
 wrong for both judges: stops 36 > 40 (K 6 > 8, B 3 > 5), liquid 8 > 10, stressed vowels 20 > 20 (EH 1 > 0), fric 14 >
 15, glide 2 > 1, nasal 6 > 6, affr 7 > 7; total 96 > 102 (the phone alignment moves errors between classes; the word
 counts fell).
+
+Re-check on master 32c27d09 (weak forms on, new woman source), the same three knobs off > on, Whisper and Parakeet:
+man -0.19 (Parakeet clean 5.6 > 4.3, -1.3 ± 1.0; Whisper clean +0.3 ± 0.7), woman -0.64 (Whisper clean 17.6 > 15.5,
+-2.0 ± 1.3; Parakeet clean +0.3 ± 0.2, the largest loss, 1.5 SE); UTMOS22 +0.002 ± 0.003, +0.001 ± 0.003. Pass.

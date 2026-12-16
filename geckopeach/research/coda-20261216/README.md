@@ -65,3 +65,11 @@ ms, ARCTIC); durations are not changed here.
 
 /w/ before the vowel: F2 1117 Hz between vowels (bdl 762), F3 2418 (bdl 2569); the w5 knobs of
 research/w-20261216 (bdl's formants) turned "rail" into "whale" on the probe but did not win earlier; not taken.
+
+## Judged variants and result
+
+All cmp4.py outputs (all 50 and held-out 30): results.txt; error classes: classes-base.txt, classes-g5.txt,
+classes-g8.txt; word counts: words.py. Taken: g8 (`velumBurst` 0, `lVelarGap` 0.02, `preL` 0.5). Man -0.13, woman
+-0.32 WER points over four judges x clean/tel, no cell worse by 2 SE, UTMOS22 level; held-out -0.32 / -0.21. Not
+taken: the glottalised and expanded codas (g4, g5): they match ARCTIC's levels and cost the judges (g4 man +0.89,
+woman UTMOS22 -0.012 ± 0.005). Tables: docs/geckopeach-errors-20261215.md, "Word-final stops and /l/".
