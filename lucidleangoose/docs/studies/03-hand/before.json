@@ -1,0 +1,461 @@
+{
+  "hz": 60,
+  "speedMps": 3.102687007525359,
+  "settleSeconds": 2,
+  "grid": [
+    [
+      0.12,
+      10
+    ],
+    [
+      0.03,
+      4
+    ],
+    [
+      0.0075,
+      4
+    ]
+  ],
+  "samples": [
+    {
+      "frame": 239,
+      "loadN": 2902641,
+      "supportMm": -6,
+      "surfaceMm": 45,
+      "xMm": 3924,
+      "zMm": 17387
+    },
+    {
+      "frame": 240,
+      "loadN": 2843376,
+      "supportMm": -18,
+      "surfaceMm": 39,
+      "xMm": 3924,
+      "zMm": 17382
+    },
+    {
+      "frame": 241,
+      "loadN": 3008619,
+      "supportMm": -27,
+      "surfaceMm": 35,
+      "xMm": 3924,
+      "zMm": 17374
+    },
+    {
+      "frame": 242,
+      "loadN": 2938846,
+      "supportMm": -35,
+      "surfaceMm": 35,
+      "xMm": 3924,
+      "zMm": 17367
+    },
+    {
+      "frame": 243,
+      "loadN": 2477042,
+      "supportMm": -40,
+      "surfaceMm": 38,
+      "xMm": 3924,
+      "zMm": 17359
+    },
+    {
+      "frame": 244,
+      "loadN": 1942953,
+      "supportMm": -41,
+      "surfaceMm": 43,
+      "xMm": 3924,
+      "zMm": 17352
+    },
+    {
+      "frame": 245,
+      "loadN": 1736583,
+      "supportMm": -40,
+      "surfaceMm": 47,
+      "xMm": 3924,
+      "zMm": 17352
+    },
+    {
+      "frame": 246,
+      "loadN": 1684993,
+      "supportMm": -38,
+      "surfaceMm": 48,
+      "xMm": 3924,
+      "zMm": 17352
+    },
+    {
+      "frame": 247,
+      "loadN": 1560695,
+      "supportMm": -37,
+      "surfaceMm": 45,
+      "xMm": 3924,
+      "zMm": 17359
+    },
+    {
+      "frame": 248,
+      "loadN": 1294459,
+      "supportMm": -35,
+      "surfaceMm": 41,
+      "xMm": 3924,
+      "zMm": 17367
+    },
+    {
+      "frame": 249,
+      "loadN": 925620,
+      "supportMm": -32,
+      "surfaceMm": 36,
+      "xMm": 3924,
+      "zMm": 17374
+    },
+    {
+      "frame": 250,
+      "loadN": 518368,
+      "supportMm": -28,
+      "surfaceMm": 30,
+      "xMm": 3924,
+      "zMm": 17382
+    },
+    {
+      "frame": 251,
+      "loadN": 196340,
+      "supportMm": -24,
+      "surfaceMm": 23,
+      "xMm": 3924,
+      "zMm": 17381
+    },
+    {
+      "frame": 253,
+      "loadN": 958568,
+      "supportMm": -12,
+      "surfaceMm": 1,
+      "xMm": 3924,
+      "zMm": 17289
+    },
+    {
+      "frame": 254,
+      "loadN": 899217,
+      "supportMm": -14,
+      "surfaceMm": -5,
+      "xMm": 3924,
+      "zMm": 17294
+    },
+    {
+      "frame": 255,
+      "loadN": 914086,
+      "supportMm": -15,
+      "surfaceMm": -11,
+      "xMm": 3924,
+      "zMm": 17293
+    },
+    {
+      "frame": 256,
+      "loadN": 1008299,
+      "supportMm": -16,
+      "surfaceMm": -18,
+      "xMm": 3924,
+      "zMm": 17293
+    },
+    {
+      "frame": 257,
+      "loadN": 1138015,
+      "supportMm": -17,
+      "surfaceMm": -24,
+      "xMm": 3924,
+      "zMm": 17301
+    },
+    {
+      "frame": 258,
+      "loadN": 1277406,
+      "supportMm": -19,
+      "surfaceMm": -30,
+      "xMm": 3924,
+      "zMm": 17301
+    },
+    {
+      "frame": 259,
+      "loadN": 1414176,
+      "supportMm": -21,
+      "surfaceMm": -36,
+      "xMm": 3924,
+      "zMm": 17301
+    },
+    {
+      "frame": 260,
+      "loadN": 1542012,
+      "supportMm": -23,
+      "surfaceMm": -42,
+      "xMm": 3924,
+      "zMm": 17301
+    },
+    {
+      "frame": 261,
+      "loadN": 1658185,
+      "supportMm": -25,
+      "surfaceMm": -48,
+      "xMm": 3924,
+      "zMm": 17301
+    },
+    {
+      "frame": 262,
+      "loadN": 1764346,
+      "supportMm": -27,
+      "surfaceMm": -53,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 263,
+      "loadN": 1857836,
+      "supportMm": -29,
+      "surfaceMm": -58,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 264,
+      "loadN": 1939064,
+      "supportMm": -31,
+      "surfaceMm": -63,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 265,
+      "loadN": 1982956,
+      "supportMm": -33,
+      "surfaceMm": -67,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 266,
+      "loadN": 2026319,
+      "supportMm": -35,
+      "surfaceMm": -70,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 267,
+      "loadN": 2071289,
+      "supportMm": -36,
+      "surfaceMm": -74,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 268,
+      "loadN": 2106615,
+      "supportMm": -37,
+      "surfaceMm": -76,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 269,
+      "loadN": 2132011,
+      "supportMm": -38,
+      "surfaceMm": -79,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 270,
+      "loadN": 2147003,
+      "supportMm": -39,
+      "surfaceMm": -81,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 271,
+      "loadN": 2153288,
+      "supportMm": -40,
+      "surfaceMm": -83,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 272,
+      "loadN": 2152044,
+      "supportMm": -41,
+      "surfaceMm": -85,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 273,
+      "loadN": 2142029,
+      "supportMm": -41,
+      "surfaceMm": -87,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 274,
+      "loadN": 2122127,
+      "supportMm": -42,
+      "surfaceMm": -88,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 275,
+      "loadN": 2092421,
+      "supportMm": -42,
+      "surfaceMm": -89,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 276,
+      "loadN": 2053775,
+      "supportMm": -42,
+      "surfaceMm": -89,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 277,
+      "loadN": 2007681,
+      "supportMm": -41,
+      "surfaceMm": -90,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 278,
+      "loadN": 1953344,
+      "supportMm": -41,
+      "surfaceMm": -90,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 279,
+      "loadN": 1889112,
+      "supportMm": -40,
+      "surfaceMm": -90,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 280,
+      "loadN": 1816371,
+      "supportMm": -40,
+      "surfaceMm": -89,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 281,
+      "loadN": 1736989,
+      "supportMm": -39,
+      "surfaceMm": -89,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 282,
+      "loadN": 1652890,
+      "supportMm": -38,
+      "surfaceMm": -88,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 283,
+      "loadN": 1566074,
+      "supportMm": -36,
+      "surfaceMm": -87,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 284,
+      "loadN": 1478568,
+      "supportMm": -35,
+      "surfaceMm": -86,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 285,
+      "loadN": 1392425,
+      "supportMm": -33,
+      "surfaceMm": -85,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 286,
+      "loadN": 1309655,
+      "supportMm": -32,
+      "surfaceMm": -84,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 287,
+      "loadN": 1231708,
+      "supportMm": -30,
+      "surfaceMm": -83,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 288,
+      "loadN": 1160452,
+      "supportMm": -29,
+      "surfaceMm": -82,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 289,
+      "loadN": 1098046,
+      "supportMm": -27,
+      "surfaceMm": -81,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 290,
+      "loadN": 1043690,
+      "supportMm": -26,
+      "surfaceMm": -80,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 291,
+      "loadN": 996963,
+      "supportMm": -25,
+      "surfaceMm": -80,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 292,
+      "loadN": 957519,
+      "supportMm": -23,
+      "surfaceMm": -79,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 293,
+      "loadN": 926287,
+      "supportMm": -22,
+      "surfaceMm": -79,
+      "xMm": 3924,
+      "zMm": 17308
+    },
+    {
+      "frame": 294,
+      "loadN": 826666,
+      "supportMm": -21,
+      "surfaceMm": -79,
+      "xMm": 3924,
+      "zMm": 17308
+    }
+  ]
+}
