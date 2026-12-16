@@ -1,0 +1,56 @@
+{
+ "man|whisper-small|clean": [
+  18.32,
+  15.52,
+  -2.8,
+  1.27
+ ],
+ "man|whisper-small|tel": [
+  22.39,
+  20.36,
+  -2.04,
+  2.0
+ ],
+ "man|parakeet-tdt|clean": [
+  7.63,
+  6.62,
+  -1.02,
+  0.8
+ ],
+ "man|parakeet-tdt|tel": [
+  11.96,
+  9.67,
+  -2.29,
+  1.28
+ ],
+ "man|moonshine-base|clean": [
+  23.16,
+  23.16,
+  0.0,
+  2.33
+ ],
+ "man|moonshine-base|tel": [
+  30.79,
+  27.99,
+  -2.8,
+  2.36
+ ],
+ "man|hubert-large|clean": [
+  24.94,
+  27.23,
+  2.29,
+  1.69
+ ],
+ "man|hubert-large|tel": [
+  26.21,
+  27.99,
+  1.78,
+  1.76
+ ],
+ "man|utmos22": [
+  3.429,
+  3.407,
+  -0.022,
+  0.015
+ ]
+}
