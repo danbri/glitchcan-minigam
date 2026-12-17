@@ -360,6 +360,67 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### The weight of a hand
+
+[![Crumb reaches for a suspended yellow parcel](shift.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
+
+[Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
+· [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
+· [All nine films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+
+Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
+with the right hand. The film rewinds and slows the same move down.
+The clock starts at the request to reach. Crumb on the left shifts the
+body from 1.65 to 2.43 s. The right starts earlier and ends later,
+from 1.45 to 2.65 s. At nine seconds of screen time we hold
+[the instant at 2.45 s](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=fast&rule=both&tick=1764#release)
+for an extra second. The left hand carries **30 N** in the first take
+and **172 N** in the second. Mint means the solver sees contact and
+more than 1% of body weight. Amber marks a pad below that test.
+The left fist looks planted in both close views.
+Only the second supplies enough force to count as support.
+
+The 35.5 kg parcel stays suspended until the grip closes at 3 s.
+The last shot follows the longer take through release at 6 s and
+landing. The provisional body mass is 355 kg. Fingers follow the
+hand pose. The load acts at a single point in the handle and the
+model omits finger torque. See [the two regressions](#when-does-the-hand-let-go)
+before adopting this shift.
+
+**How to print another take.** The camera reads the same 114 field
+primitives, 308 shape channels and eight-part test weight as the studio.
+The two seven-second simulations run with a 72 Hz controller and 720 Hz
+contact solves. Each replays the two saved 361-sample windows, checking
+the command, reaching force, pad positions and load flags. The film reads
+left-hand force directly from that solver. The archive stores the flag
+and position for this hand. Its numeric force comes from the replay.
+
+The offline renderer samples the compiled ellipsoids, tapered limbs
+and rounded boxes. At tick 1764 it checks 366 distances in each pose
+against the JavaScript sampler, with a 0.01 mm tolerance. The largest
+difference here was under 0.00016 mm. The moving coat, skyline, lighting,
+ground rings and brushed enamel are a film treatment. The software
+checks say nothing about frame times on a headset.
+
+From `lucidleangoose/` with the usual Node dependencies, a C++17 compiler
+(`g++`), FFmpeg with libx264, DejaVu Sans and Mono, Liberation Serif and
+about 2.1 GiB of scratch space, run
+
+```sh
+npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
+node --test --test-isolation=none tests/weight-film.test.js
+scratch=$(mktemp -d)
+node scripts/weight-film/plates.mjs "$scratch"
+node scripts/weight-film/project.mjs "$scratch" 81 131 216 383
+node scripts/weight-film/project.mjs "$scratch"
+ffprobe -v error -show_streams "$scratch/shift.mp4"
+```
+
+Review the PNGs and movie before copying `shift.jpg` and `shift.mp4`
+to this directory. The silent H.264 print is 384 frames at 1280 × 720
+and 24 fps. Regenerate the [programme thumbnails and ZIP](../../sprint-20261216.md#thursday--south-dock-picture-house).
+Keep the binary poses and uncompressed camera images in scratch space.
+
 ### When does the hand let go?
 
 [Step through the right hand losing load](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=fast&rule=both&tick=164#release)

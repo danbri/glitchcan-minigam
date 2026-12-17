@@ -20,7 +20,7 @@ try {
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname.slice(1)
     if(path==='render')return route.fulfill({contentType:'text/html',body:'<style>body{margin:0}</style><canvas id="display" width="900" height="900"></canvas>'})
-    if(!/^[a-z0-9.-]+\.(html|js|jpg|json|svg)$/.test(path))return route.abort()
+    if(!/^[a-z0-9.-]+\.(html|js|jpg|json|svg|mp4)$/.test(path))return route.abort()
     return route.fulfill({path:fileURLToPath(new URL(path,root))})
   })
   if(capture) {
@@ -52,6 +52,10 @@ try {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       assert.match(await page.textContent('#loaded'),/3 loaded pads/)
       await page.screenshot({path:'/tmp/landing-'+width+'.png'})
+      assert.equal(await page.getAttribute('#shiftFilm','download'),'Crumb-the-weight-of-a-hand.mp4')
+      assert.equal(await page.getAttribute('#compareShift','href'),'plate.html?stop=fast&rule=both&tick=1764#release')
+      assert.equal(await page.getAttribute('#film video','src'),'shift.mp4')
+      await page.locator('#film').screenshot({path:'/tmp/shift-'+width+'.png'})
       await page.locator('#triangle img').evaluate(img=>img.decode())
       await page.locator('#triangle').screenshot({path:'/tmp/triangle-'+width+'.png'})
       await page.locator('#release').scrollIntoViewIfNeeded()

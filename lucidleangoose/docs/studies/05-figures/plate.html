@@ -50,6 +50,12 @@ small,.label{color:var(--dim);font:14px/1.4 monospace;letter-spacing:.05em}
 #weight{color:var(--orange)}
 #share{margin-top:14px;font-size:15px}
 .chart{width:100%;height:176px;display:block}
+#film{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(300px,1fr);align-items:center;gap:clamp(18px,3vw,44px);border-top:1px solid var(--rule);margin-top:24px;padding:26px 0 8px}
+#film video{display:block;width:100%;aspect-ratio:16/9;background:#03141d;border-radius:5px}
+#film h2{margin-top:10px}
+#film p{margin-bottom:14px}
+#shiftFilm{display:inline-block;background:var(--mint);color:#071c27;text-decoration:none;padding:10px 14px;font-weight:600;border-radius:5px}
+#shiftFilm:hover{background:var(--ink)}
 #graph{border-top:1px solid var(--rule);margin-top:18px}
 article{max-width:850px}
 article p{margin:12px 0}
@@ -81,6 +87,7 @@ thead{color:var(--dim)}
 #diagnosis{font-weight:500}
 #decision{margin:18px 0}
 @media(max-width:795px){
+  #film{grid-template-columns:minmax(0,1fr)}
   main{grid-template-columns:1fr;gap:0}
   figure{width:min(100%,66vh);margin:auto}header{padding:15px 0;gap:10px}
   header .row{width:100%}header button{flex:auto}
@@ -121,7 +128,7 @@ thead{color:var(--dim)}
 <button id="flat">Still</button>
 </div>
 <figcaption id="status">The green rings mark pads carrying over 1% of body weight.</figcaption>
-<a href="#release">When does the hand let go? ↓</a>
+<a href="#film">Film · 16 s</a> · <a href="#release">When does the hand let go? ↓</a>
 </figure>
 <section aria-label="Contact measurements">
 <span class="label">Six moments</span>
@@ -139,6 +146,16 @@ thead{color:var(--dim)}
 </div>
 </section>
 </main>
+<section id="film" aria-labelledby="filmTitle">
+<video controls playsinline preload="none" poster="shift.jpg" src="shift.mp4" aria-label="The weight of a hand" aria-describedby="synopsis"></video>
+<div>
+<span class="label">South Dock · 16 s · Silent</span>
+<h2 id="filmTitle">The weight of a hand</h2>
+<p id="synopsis">At 2 m/s, Crumb brakes and reaches with the right hand. Watch the left knuckles. Just before the grip, the short shift leaves them carrying 30 N. Taking 1.20 seconds to shift the body keeps 172 N on the ground.</p>
+<p><a id="compareShift" href="plate.html?stop=fast&amp;rule=both&amp;tick=1764#release">Compare both at 2.45 s</a> · <a href="../picture-house/?film=shift" target="_top">Watch at South Dock</a></p>
+<a id="shiftFilm" href="shift.mp4" download="Crumb-the-weight-of-a-hand.mp4">Download the film (MP4)</a>
+</div>
+</section>
 <section id="graph">
 <h2>First 300 milliseconds</h2>
 <p class="muted">The two lines show total upward force under all four pads during the stop.</p>
