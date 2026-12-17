@@ -1,0 +1,1633 @@
+{
+ "kind": "gate",
+ "date": "2026-12-17T09:01:16.320Z",
+ "commit": "00897345",
+ "browser": "156.0.8078.79",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 24,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "moglob-aerial",
+   "tier": "quest",
+   "route": "#moglob?view=aerial",
+   "quiet_s": 82,
+   "geometry_trace": {
+    "match": "Moglob cells",
+    "frames": 54,
+    "largest": [
+     {
+      "frame": 23,
+      "mesh": 520,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 18,
+       "capacity": 2939328,
+       "base": 84,
+       "version": 15
+      },
+      "floor": 1,
+      "span": 25527,
+      "vertex_bytes": 2859024,
+      "vertex_writes": 1,
+      "index_count": 64614,
+      "index_buffer": 19,
+      "index_capacity": 258456,
+      "index_bytes": 258456,
+      "bytes": 3117480
+     },
+     {
+      "frame": 19,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 12,
+       "capacity": 1163568,
+       "base": 61,
+       "version": 14
+      },
+      "now": {
+       "buffer": 16,
+       "capacity": 3927168,
+       "base": 61,
+       "version": 18
+      },
+      "floor": 1,
+      "span": 25119,
+      "vertex_bytes": 1853712,
+      "vertex_writes": 1,
+      "index_count": 67920,
+      "vertex_copy_bytes": 959616,
+      "vertex_copies": [
+       {
+        "source_buffer": 12,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 959616
+       }
+      ],
+      "index_buffer": 17,
+      "index_capacity": 271680,
+      "index_bytes": 271680,
+      "bytes": 2125392,
+      "copy_bytes": 959616,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 18,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 14
+      },
+      "now": {
+       "buffer": 14,
+       "capacity": 2209872,
+       "base": 38,
+       "version": 16
+      },
+      "floor": 1,
+      "span": 13935,
+      "vertex_bytes": 640752,
+      "vertex_writes": 1,
+      "index_count": 39933,
+      "vertex_copy_bytes": 919968,
+      "vertex_copies": [
+       {
+        "source_buffer": 7,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 919968
+       }
+      ],
+      "index_buffer": 15,
+      "index_capacity": 222672,
+      "index_bytes": 159732,
+      "bytes": 800484,
+      "copy_bytes": 919968,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 8,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 1,
+       "capacity": 654752,
+       "base": 38,
+       "version": 6
+      },
+      "floor": 1,
+      "span": 5580,
+      "vertex_bytes": 624960,
+      "vertex_writes": 1,
+      "index_count": 16494,
+      "index_buffer": 2,
+      "index_capacity": 65976,
+      "index_bytes": 65976,
+      "bytes": 690936
+     },
+     {
+      "frame": 17,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 9,
+       "capacity": 775712,
+       "base": 61,
+       "version": 10
+      },
+      "now": {
+       "buffer": 12,
+       "capacity": 1163568,
+       "base": 61,
+       "version": 14
+      },
+      "floor": 1,
+      "span": 9675,
+      "vertex_bytes": 557088,
+      "vertex_writes": 1,
+      "index_count": 24912,
+      "vertex_copy_bytes": 526512,
+      "vertex_copies": [
+       {
+        "source_buffer": 9,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 526512
+       }
+      ],
+      "index_buffer": 13,
+      "index_capacity": 99648,
+      "index_bytes": 99648,
+      "bytes": 656736,
+      "copy_bytes": 526512,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 23,
+      "mesh": 773,
+      "name": "Moglob cells · named buildings",
+      "before": null,
+      "now": {
+       "buffer": 20,
+       "capacity": 612864,
+       "base": 144,
+       "version": 5
+      },
+      "floor": 1,
+      "span": 4659,
+      "vertex_bytes": 521808,
+      "vertex_writes": 1,
+      "index_count": 13467,
+      "index_buffer": 21,
+      "index_capacity": 53868,
+      "index_bytes": 53868,
+      "bytes": 575676
+     },
+     {
+      "frame": 15,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 5,
+       "capacity": 229824,
+       "base": 61,
+       "version": 6
+      },
+      "now": {
+       "buffer": 9,
+       "capacity": 775712,
+       "base": 61,
+       "version": 10
+      },
+      "floor": 1,
+      "span": 4701,
+      "vertex_bytes": 430752,
+      "vertex_writes": 1,
+      "index_count": 13539,
+      "vertex_copy_bytes": 95760,
+      "vertex_copies": [
+       {
+        "source_buffer": 5,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 95760
+       }
+      ],
+      "index_buffer": 10,
+      "index_capacity": 54156,
+      "index_bytes": 54156,
+      "bytes": 484908,
+      "copy_bytes": 95760,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 14,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 1,
+       "capacity": 654752,
+       "base": 38,
+       "version": 6
+      },
+      "now": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 10
+      },
+      "floor": 1,
+      "span": 7593,
+      "vertex_bytes": 298032,
+      "vertex_writes": 1,
+      "index_count": 22263,
+      "vertex_copy_bytes": 552384,
+      "vertex_copies": [
+       {
+        "source_buffer": 1,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 552384
+       }
+      ],
+      "index_buffer": 8,
+      "index_capacity": 98964,
+      "index_bytes": 89052,
+      "bytes": 387084,
+      "copy_bytes": 552384,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 10,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 5,
+       "capacity": 229824,
+       "base": 61,
+       "version": 6
+      },
+      "floor": 1,
+      "span": 2052,
+      "vertex_bytes": 229824,
+      "vertex_writes": 1,
+      "index_count": 5928,
+      "index_buffer": 6,
+      "index_capacity": 23712,
+      "index_bytes": 23712,
+      "bytes": 253536
+     },
+     {
+      "frame": 16,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 10
+      },
+      "now": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 14
+      },
+      "floor": 1,
+      "span": 8496,
+      "vertex_bytes": 123648,
+      "vertex_writes": 4,
+      "index_count": 24864,
+      "index_buffer": 11,
+      "index_capacity": 148448,
+      "index_bytes": 99456,
+      "bytes": 223104
+     },
+     {
+      "frame": 31,
+      "mesh": 925,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 22,
+       "capacity": 114688,
+       "base": 168,
+       "version": 4
+      },
+      "floor": 1,
+      "span": 732,
+      "vertex_bytes": 81984,
+      "vertex_writes": 1,
+      "index_count": 2160,
+      "index_buffer": 23,
+      "index_capacity": 8640,
+      "index_bytes": 8640,
+      "bytes": 90624
+     },
+     {
+      "frame": 31,
+      "mesh": 928,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 24,
+       "capacity": 114688,
+       "base": 174,
+       "version": 3
+      },
+      "floor": 1,
+      "span": 321,
+      "vertex_bytes": 35952,
+      "vertex_writes": 1,
+      "index_count": 945,
+      "index_buffer": 25,
+      "index_capacity": 4096,
+      "index_bytes": 3780,
+      "bytes": 39732
+     },
+     {
+      "frame": 9,
+      "mesh": 426,
+      "name": "Moglob cells · blocks",
+      "before": null,
+      "now": {
+       "buffer": 3,
+       "capacity": 114688,
+       "base": 51,
+       "version": 2
+      },
+      "floor": 1,
+      "span": 144,
+      "vertex_bytes": 16128,
+      "vertex_writes": 1,
+      "index_count": 420,
+      "index_buffer": 4,
+      "index_capacity": 4096,
+      "index_bytes": 1680,
+      "bytes": 17808
+     }
+    ],
+    "largest_copies": [
+     {
+      "frame": 19,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 12,
+       "capacity": 1163568,
+       "base": 61,
+       "version": 14
+      },
+      "now": {
+       "buffer": 16,
+       "capacity": 3927168,
+       "base": 61,
+       "version": 18
+      },
+      "floor": 1,
+      "span": 25119,
+      "vertex_bytes": 1853712,
+      "vertex_writes": 1,
+      "index_count": 67920,
+      "vertex_copy_bytes": 959616,
+      "vertex_copies": [
+       {
+        "source_buffer": 12,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 959616
+       }
+      ],
+      "index_buffer": 17,
+      "index_capacity": 271680,
+      "index_bytes": 271680,
+      "bytes": 2125392,
+      "copy_bytes": 959616,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 18,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 14
+      },
+      "now": {
+       "buffer": 14,
+       "capacity": 2209872,
+       "base": 38,
+       "version": 16
+      },
+      "floor": 1,
+      "span": 13935,
+      "vertex_bytes": 640752,
+      "vertex_writes": 1,
+      "index_count": 39933,
+      "vertex_copy_bytes": 919968,
+      "vertex_copies": [
+       {
+        "source_buffer": 7,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 919968
+       }
+      ],
+      "index_buffer": 15,
+      "index_capacity": 222672,
+      "index_bytes": 159732,
+      "bytes": 800484,
+      "copy_bytes": 919968,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 14,
+      "mesh": 329,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 1,
+       "capacity": 654752,
+       "base": 38,
+       "version": 6
+      },
+      "now": {
+       "buffer": 7,
+       "capacity": 982128,
+       "base": 38,
+       "version": 10
+      },
+      "floor": 1,
+      "span": 7593,
+      "vertex_bytes": 298032,
+      "vertex_writes": 1,
+      "index_count": 22263,
+      "vertex_copy_bytes": 552384,
+      "vertex_copies": [
+       {
+        "source_buffer": 1,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 552384
+       }
+      ],
+      "index_buffer": 8,
+      "index_capacity": 98964,
+      "index_bytes": 89052,
+      "bytes": 387084,
+      "copy_bytes": 552384,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 17,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 9,
+       "capacity": 775712,
+       "base": 61,
+       "version": 10
+      },
+      "now": {
+       "buffer": 12,
+       "capacity": 1163568,
+       "base": 61,
+       "version": 14
+      },
+      "floor": 1,
+      "span": 9675,
+      "vertex_bytes": 557088,
+      "vertex_writes": 1,
+      "index_count": 24912,
+      "vertex_copy_bytes": 526512,
+      "vertex_copies": [
+       {
+        "source_buffer": 9,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 526512
+       }
+      ],
+      "index_buffer": 13,
+      "index_capacity": 99648,
+      "index_bytes": 99648,
+      "bytes": 656736,
+      "copy_bytes": 526512,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     },
+     {
+      "frame": 15,
+      "mesh": 451,
+      "name": "Moglob cells · blocks",
+      "before": {
+       "buffer": 5,
+       "capacity": 229824,
+       "base": 61,
+       "version": 6
+      },
+      "now": {
+       "buffer": 9,
+       "capacity": 775712,
+       "base": 61,
+       "version": 10
+      },
+      "floor": 1,
+      "span": 4701,
+      "vertex_bytes": 430752,
+      "vertex_writes": 1,
+      "index_count": 13539,
+      "vertex_copy_bytes": 95760,
+      "vertex_copies": [
+       {
+        "source_buffer": 5,
+        "source_offset": 0,
+        "destination_offset": 0,
+        "bytes": 95760
+       }
+      ],
+      "index_buffer": 10,
+      "index_capacity": 54156,
+      "index_bytes": 54156,
+      "bytes": 484908,
+      "copy_bytes": 95760,
+      "index_copy_bytes": 0,
+      "index_copies": []
+     }
+    ]
+   },
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 6,
+     "max": 6
+    },
+    "workgroups": {
+     "median": 11,
+     "max": 11
+    },
+    "draws": {
+     "median": 98,
+     "max": 141
+    },
+    "triangles": {
+     "median": 485993,
+     "max": 692403
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "shadow_mtexels": {
+     "median": 0,
+     "max": 1
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 77,
+     "max": 77
+    },
+    "main_triangles": {
+     "median": 442793,
+     "max": 443300
+    },
+    "upload_bytes": {
+     "median": 365560,
+     "max": 579724
+    },
+    "writes": {
+     "median": 111,
+     "max": 160
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d77 t442793 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t36656",
+     "- 480x300 d14 t6541 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_triangle_pass_list": [
+     "Sun shadow map 1024x1024 depth d43 t206322",
+     "- 480x300 d77 t442881 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t36656",
+     "- 480x300 d14 t6541 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "geometry_frames": [
+     [],
+     [
+      {
+       "frame": 31,
+       "mesh": 925,
+       "name": "Moglob cells · blocks",
+       "before": null,
+       "now": {
+        "buffer": 22,
+        "capacity": 114688,
+        "base": 168,
+        "version": 4
+       },
+       "floor": 1,
+       "span": 732,
+       "vertex_bytes": 81984,
+       "vertex_writes": 1,
+       "index_count": 2160,
+       "index_buffer": 23,
+       "index_capacity": 8640,
+       "index_bytes": 8640,
+       "bytes": 90624
+      },
+      {
+       "frame": 31,
+       "mesh": 928,
+       "name": "Moglob cells · blocks",
+       "before": null,
+       "now": {
+        "buffer": 24,
+        "capacity": 114688,
+        "base": 174,
+        "version": 3
+       },
+       "floor": 1,
+       "span": 321,
+       "vertex_bytes": 35952,
+       "vertex_writes": 1,
+       "index_count": 945,
+       "index_buffer": 25,
+       "index_capacity": 4096,
+       "index_bytes": 3780,
+       "bytes": 39732
+      }
+     ],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     []
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 139.9,
+     "Mesh uniforms": 44,
+     "Mesh instance · Characters · dot": 38.8,
+     "Mesh instance · Traffic · dots": 38.7,
+     "Local Boolean operations": 22.8,
+     "Gaussian records": 8.7,
+     "unlabelled 608 B": 1.2,
+     "Sorted Gaussian IDs": 1.1
+    },
+    "upload_frames": [
+     {
+      "draws": 93,
+      "triangles": 485274,
+      "bytes": 407468,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 42496,
+       "Mesh instance · Street and rooftop fittings": 8012,
+       "Mesh instance · Pedestrian maps": 880,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 13200,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 97,
+      "triangles": 484975,
+      "bytes": 579724,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 44544,
+       "Mesh instance · Street and rooftop fittings": 7560,
+       "Mesh instance · Granite paving": 44240,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · boxes": 4000,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 2080,
+       "Mesh vertex · Moglob cells · blocks": 117936,
+       "Mesh index · Moglob cells · blocks": 12420,
+       "Mesh vertex · Moglob cells · boxes": 1792,
+       "Mesh index · Moglob cells · boxes": 240,
+       "Mesh vertex · Moglob cells · Moglob compact boxes (blocks)": 1792,
+       "Mesh index · Moglob cells · Moglob compact boxes (blocks)": 240,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485733,
+      "bytes": 461036,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 9284,
+       "Mesh instance · Crosswalks and road paint": 55440,
+       "Mesh instance · Pedestrian maps": 800,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 6560,
+       "Mesh vertex · Moglob cells · Moglob compact boxes (blocks)": 896,
+       "Mesh index · Moglob cells · Moglob compact boxes (blocks)": 120,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 97,
+      "triangles": 485739,
+      "bytes": 339528,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 44544,
+       "Mesh instance · Street and rooftop fittings": 7520,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 240,
+       "Mesh instance · Moglob cells · boxes": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485785,
+      "bytes": 342440,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 7520,
+       "Mesh instance · Illuminated panels": 2240,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 800,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485793,
+      "bytes": 441552,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 7592,
+       "Mesh instance · Granite paving": 101680,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485883,
+      "bytes": 332600,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 720,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485919,
+      "bytes": 423284,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 1964,
+       "Mesh instance · Granite paving": 89040,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485903,
+      "bytes": 365560,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Posts and cooling fans": 8480,
+       "Mesh instance · Granite paving": 24960,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 240,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485943,
+      "bytes": 332200,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 320,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485973,
+      "bytes": 332120,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 240,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 485993,
+      "bytes": 332040,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486031,
+      "bytes": 339868,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 7588,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 141,
+      "triangles": 692403,
+      "bytes": 404216,
+      "texture_bytes": 28160,
+      "buffers": {
+       "Mesh uniforms": 67072,
+       "Mesh instance shadow · Characters · dot": 39760,
+       "Mesh instance shadow · Cabs · baked farBody": 80,
+       "Mesh instance shadow · Cabs · baked farLamps": 80,
+       "Mesh instance shadow · Cars · baked farBody": 240,
+       "Mesh instance shadow · Cars · baked farLamps": 240,
+       "Mesh instance shadow · Traffic · dots": 9520,
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486101,
+      "bytes": 332040,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486121,
+      "bytes": 332040,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486117,
+      "bytes": 341080,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Posts and cooling fans": 9040,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486500,
+      "bytes": 331880,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486502,
+      "bytes": 388448,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486480,
+      "bytes": 396064,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Street and rooftop fittings": 7536,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 80,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486480,
+      "bytes": 388448,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486480,
+      "bytes": 388448,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486480,
+      "bytes": 388448,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486480,
+      "bytes": 388448,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     }
+    ],
+    "n": 24
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": "Crumble (far)",
+       "primitives": 25,
+       "instances": 1,
+       "active": 6,
+       "regions": 6,
+       "steps": 138
+      },
+      {
+       "name": "Bramble",
+       "primitives": 207,
+       "instances": 1,
+       "active": 87,
+       "regions": 87,
+       "steps": 4
+      },
+      {
+       "name": "Squibb",
+       "primitives": 1285,
+       "instances": 1,
+       "active": 399,
+       "regions": 399,
+       "steps": 206
+      }
+     ],
+     "regions": 492,
+     "invoked": 81,
+     "hidden": 0,
+     "missed": 54,
+     "hit": 27,
+     "steps": 348,
+     "shape_evals": 1747
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 546,
+    "visible_meshes": 153,
+    "instances": 215865,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 17912
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 163887
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 143746
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1266
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 100763
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 980903
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 6522
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 5018
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 2
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 10
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 56544
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 8720
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1694
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 4474
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 118583
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 44.2,
+     "budget_mb": 320,
+     "peak_mb": 44.2,
+     "vertices": 386201,
+     "vertex_cap": 400000,
+     "pressure": "high",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.2,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.5,
+       "vertices": 78144
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 27.2,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 8.1,
+       "vertices": 213653
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 3754
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 486396,
+     "peak": 603768,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 209.8
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 77.9,
+    "textures": 29,
+    "buffers": 401
+   },
+   "page_errors": [],
+   "wall_s": 327.5,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 98,
+    "main_draws": 77,
+    "triangles": 485993,
+    "main_triangles": 442793,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "shadow_mtexels": 0,
+    "depth_only_passes": 1,
+    "compute_passes": 6,
+    "field_batches": 3,
+    "field_instances": 3,
+    "lucid_fields": 0,
+    "field_fragments_px": 0,
+    "field_steps_px": 0,
+    "shape_evals_px": 0.01,
+    "upload_kb": 357,
+    "readbacks": 1,
+    "governor_mb": 44.2,
+    "heap_mb": 209.8,
+    "texture_mb": 70.9,
+    "buffer_mb": 77.9,
+    "half_fields": true,
+    "cpu_ms": null,
+    "alloc_kb": null
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  }
+ ]
+}

@@ -401,7 +401,9 @@ No headset measurements were made.
 
 Crumble and Squibb rasterise the same ovals and clip the same receiver outlines.
 The old maps held three zero bytes and one opacity byte at each sample.
-Both now use Three's `AlphaFormat`. The mesh renderer sends an `r8unorm` texture.
+The first version used Three's `AlphaFormat`. The [17 December check](mesh-growth-20261216.md#two-contact-shadows-on-webgl2)
+changed the storage to `RedFormat` and marked the data as coverage for both renderers.
+The WebGPU mesh renderer sends an `r8unorm` texture.
 It reconstructs black with the sampled opacity in the colour and cut-out passes.
 The format travels in the second bit of the texture flags. The first bit still
 flips the vertical coordinate. Ordinary red textures keep the old interpretation.

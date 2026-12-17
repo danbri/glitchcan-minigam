@@ -491,9 +491,13 @@ A GPU solver can change the stored value. See the [street trace](../../docs/dock
 Use `--samples --frames 24` with the aerial gate. Inspect
 `gpu.upload_frames[].texture_bytes` as well as the buffer labels. A four-frame
 sample can miss a flying actor's shadow. Check the dimensions and the number of
-channels against the actual masks. For opacity alone use `AlphaFormat` with the
-mesh renderer. Ordinary red textures carry different data. Verify colour and
-depth with `CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs`.
+channels against the actual masks. For a black contact shadow use
+`coverageShadow(bytes, width, height)` in `src/engine/coverage.js`. The red
+channel holds opacity. The coverage marker distinguishes it from ordinary
+red data. Three uses immutable storage in WebGL2, where the old unsized
+`AlphaFormat` fails. Verify both renderers with
+`MERIDIAN_WEBGPU=1 CHROMIUM=/usr/bin/chromium node --test tests/batch-render.test.js`
+and `CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs`.
 See [the paired shadow test](../../docs/docklands-uploads-20261216.md#one-channel-for-the-two-contact-shadows).
 
 ### Streamed building geometry
@@ -507,6 +511,14 @@ frames. Count each write once. A null previous binding means first seen.
 Use [the five changes of buffer](../../docs/mesh-growth-20261216.md#five-observed-changes-of-buffer)
 to check any attempt to keep the old prefix. Keep both passes, holes,
 compaction and re-entry after an expired change log in the recording test.
+
+Compare `geometry_trace.largest_copies` with CPU writes separately. At a
+growth event the old buffer ID must match the copy source, and copied
+bytes plus vertex uploads must cover the used span. A copy uses GPU
+bandwidth and a command submission. Do not claim a frame time saving from
+fewer CPU uploads. WebGL2 manages separate attribute arrays. Check their
+pixels on append and hole reuse, including two edits between draws.
+See [the readback test](../../docs/mesh-growth-20261216.md#reuse-the-unchanged-rows).
 
 ### Count the walkers behind the allocation profile
 

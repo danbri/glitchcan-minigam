@@ -124,3 +124,130 @@ frame rate on a headset.
 The full suite passed 1,200 tests with zero skips on f9147a6. This includes
 the eight optional WebGPU checks. With the three environment variables
 above, run `MERIDIAN_WEBGPU=1 npm test`.
+
+## Reuse the unchanged rows
+
+17 December, engine [f907570b](https://github.com/danbri/glitchcan-minigam/commit/f907570b307ed77968452c278fbd86096718317e).
+If a buffer fills up while the same buildings stay in view, a new allocation
+can keep the first rows on the device. The renderer remembers the span that
+it last uploaded. It stops at the earliest change since that draw, even if
+the batch grew twice while out of view. It fills the rest from the CPU.
+The current index span always comes from the CPU. Its order can change.
+
+Compaction moves rows. Adding an attribute changes what a packed row
+contains. Either change invalidates the old layout. A new renderer,
+an expired change log or a changed attribute version also requires a
+refill. The GPU copies and the queue writes have disjoint destinations.
+The renderer submits all growth copies for one mesh pass together before
+submitting the frame. Only then can it retire the sources. The batch's
+`written` estimate includes both parts of a replacement. The upload gate
+counts the CPU part.
+
+### Same sequence of tiles
+
+Use the recording test at the top of this page. It checks every referenced
+row in the main and mirror passes. The following table gives bytes. The
+copy and the CPU vertex write add up to the old CPU vertex write. The
+amount of storage and the number of triangles stay the same.
+
+| Event | Previous CPU vertices | New CPU vertices | On-device copy | CPU indices |
+| --- | ---: | ---: | ---: | ---: |
+| First draw | 2,072,112 | 2,072,112 | 0 | 171,240 |
+| Growth | 2,273,712 | 201,600 | 2,072,112 | 190,800 |
+| Compact | 325,920 | 325,920 | 0 | 26,520 |
+| Bring first tile back | 2,398,032 | 2,072,112 | 325,920 | 197,760 |
+
+In a second sequence the renderer saw 800 vertices. A middle tile
+disappeared, a smaller one took its place and two more arrived before
+the next draw. Only the first 400 rows were safe to copy. Also run
+
+```sh
+MERIDIAN_WEBGPU=1 CHROMIUM=/usr/bin/chromium node --test tests/batch-render.test.js
+```
+
+In Chromium with SwiftShader, the test read back all 1,200 positions
+from the actual bound WebGPU buffer after submission. The first 900 rows
+came from the old buffer. The next 120 arrived out of view and the final
+180 triggered growth. The device copied 100,800 bytes. All positions matched.
+
+WebGL2 has a different failure mode. Three did not know when the CPU
+changed a position or colour inside the same allocation. In the first
+test two appended squares stayed black and a green square survived after
+a magenta one replaced it elsewhere. A new allocation restored the
+picture until the next append. The batch now marks changed ranges in
+each separate attribute after Three first uploads it. These ranges
+survive between draws. All five pixel checks passed.
+
+### Buildings during aerial loading
+
+[24 frames and the preceding changes](perf-census-20261217/2026-12-17-00897345-gate-growth.json).
+The census recorded checkout HEAD `00897345` before the local changes
+were committed as `f907570b`. The trace covers 54 frames including the
+settling interval. Use the same command as in *Five observed changes of
+buffer*, with `--dist dist` after `npm run build`. The five entries in
+`geometry_trace.largest_copies` all occurred before the counted frames.
+Each source buffer matched the previous binding of that same mesh.
+
+| Trace frame | Mesh | Buffers | Device copy B | CPU vertices B | CPU indices B |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 14 | 329 | 1 → 7 | 552,384 | 298,032 | 89,052 |
+| 15 | 451 | 5 → 9 | 95,760 | 430,752 | 54,156 |
+| 17 | 451 | 9 → 12 | 526,512 | 557,088 | 99,648 |
+| 18 | 329 | 7 → 14 | 919,968 | 640,752 | 159,732 |
+| 19 | 451 | 12 → 16 | 959,616 | 1,853,712 | 271,680 |
+| Total | | | 3,054,240 | 3,780,336 | 674,268 |
+
+Every row in the table satisfies `copy_bytes + vertex_bytes = span × 112`.
+The copies kept 44.7% of the required vertex bytes on the device in
+these five changes. They still consume bandwidth and command submissions.
+A first draw can still require a large upload. The evidence cannot tell
+us what caused the original 4.37 MiB spike on the earlier build.
+
+The 24 counted frames had no building copies. Each had one submission.
+Nine included both shadow maps. Frame 2 reached 579,724 bytes, with
+two first-seen building buffers accounting for 90,624 and 39,732 bytes.
+Only that frame exceeded 512 KiB. The budget applies to the median.
+
+### After settling on the Quest preset
+
+| Sample | Draws median / max | Triangles per eye median / max | Upload bytes median / max |
+| --- | ---: | ---: | ---: |
+| [Street, 4 frames](perf-census-20261217/2026-12-17-00897345-gate-growth-street.json) | 82 / 110 | 456,723 / 598,150 | 330,756 / 416,436 |
+| [Aerial, 24 frames](perf-census-20261217/2026-12-17-00897345-gate-growth.json) | 98 / 141 | 485,993 / 692,403 | 365,560 / 579,724 |
+
+The street test used the same build in `app`. Use `--only cw-street`,
+`--frames 4` and omit the trace flag. Both gates passed on the
+480 × 300 software canvas. A replay with different tile arrival order
+can give different results. These numbers precede the WebGL2 shadow
+fix below. The WebGPU texture size, flags and output stayed the same.
+Check the frame time and the cost of the extra submission during fast
+turns on a Quest 3. Neither measurement is available here.
+
+## Two contact shadows on WebGL2
+
+A full Wharf check found GL errors 1280 and 1282. The previous release
+also reported the invalid internal format on `texStorage2D` and then
+an invalid texture level on update. Three uses immutable storage.
+Its unsized `AlphaFormat` failed that allocation. A tile-only scene
+could not reveal it. The old build lacked the new uploaded-row marker,
+so that comparison ended at the marker timeout after recording the
+two warnings.
+
+In [1173bc83](https://github.com/danbri/glitchcan-minigam/commit/1173bc83cb0df96356065fa4b360d4ba9beb78e3),
+Squibb and Crumble supply an R8 texture with an explicit coverage
+marker. Both shaders turn the red sample into black with that opacity.
+Ordinary red data keeps its usual meaning. The maps still use 84,216
+bytes together. After the fix the Wharf WebGL2 route reported zero
+errors at entry and with streamed buildings in view, and zero missing
+requests. The browser pixel test checks white, grey and black, then
+reverses the data and halves the material opacity.
+
+```sh
+node scripts/check-shadow-masks.mjs /path/to/982137f/lucidleangoose
+CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs
+```
+
+All 701,888 coverage values matched the old four-channel samples on
+17 poses and roof placements. On WebGPU all three representations
+produced identical blended colour and depth, with and without a vertical
+flip. Each comparison covered 4,096 pixels.
