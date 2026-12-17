@@ -30,6 +30,21 @@ try {
     assert.equal(await page.textContent('#rise'), '0.0 cm')
     await page.locator('#index').press('Home')
     assert.equal(await page.textContent('#rise'), '28.7 cm')
+    await page.goto('https://lucid.test/ape-bones.html#balance')
+    await page.waitForSelector('#balance button:enabled')
+    assert.equal(await page.textContent('#before'), '0.0 N')
+    assert.equal(await page.textContent('#after'), '83.6 N')
+    assert.match(await page.textContent('#diagnosis'), /139 steps.*96 ms/)
+    await page.locator('#balance').screenshot({ path: '/tmp/balance-' + width + '.png' })
+    for (const hz of [60, 72, 90]) for (const side of [1, -1]) {
+      await page.click('[data-hz="' + hz + '"]')
+      await page.click('[data-side="' + side + '"]')
+      const note = await page.textContent('#diagnosis')
+      assert.ok(note.includes(side === 1 ? 'right hand' : 'left hand'))
+      assert.ok(note.includes(hz === 90 ? (side === 1 ? '139 steps' : '103 steps') : 'above the cutoff'))
+      assert.ok(parseFloat(await page.textContent('#after')) > 80)
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
     await page.goto('https://lucid.test/shadows.html')
     await page.waitForFunction(() => document.querySelector('main').style.getPropertyValue('--cast'))
     await page.screenshot({ path: '/tmp/shadows-' + width + '.png', fullPage: true })
@@ -52,7 +67,7 @@ try {
     await page.reload()
     await page.waitForSelector('main.lit')
     assert.equal(await page.getAttribute('#sheet', 'href'), 'shadow-surface-turn.png')
-    console.log(width, 'Crumb index, 12 sheets, trace, reload')
+    console.log(width, 'Crumb index, 6 paired force curves, 12 sheets, trace, reload')
   }
   assert.deepEqual(errors, [])
 } finally {

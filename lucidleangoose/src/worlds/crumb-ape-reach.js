@@ -1,18 +1,48 @@
 // Reach with a free trunk. The scene can ask the arm to go to a point.
 // The contact solver and muscles still decide where the limb actually goes.
-import { createWholeBody, minJerk, withAbduction } from '../engine/characters/whole-body.js'
+import { createWholeBody, limbIK, minJerk, withAbduction } from '../engine/characters/whole-body.js'
 import { createCrumbleC, CRUMBLE_SOLVE } from './crumble-c-body.js'
 import { streetApeBody } from './crumb-ape-body.js'
 
+// A standing start for the reach study. Estimate the compression for four
+// equally loaded pads. The ordinary gravity solve then redistributes weight.
+export function apeGroundPose(body, holds) {
+  const sink = body.trunk.mass * 9.81 / (body.limbs.length * body.contact.k * CRUMBLE_SOLVE.soft.k)
+  const angles = {}
+  for (const l of body.limbs) {
+    const [x, y, z] = holds[l.name]
+    // Aim the arm at the point on the folded knuckles. Rotate the last
+    // link and its limits into that frame for IK only, then undo the offset.
+    const pad = l.sole?.[0]
+    const offset = pad?.offset ?? 0
+    let chain = l
+    if (pad) {
+      const [a, b, tip] = l.segments
+      chain = { ...l, segments: [a, b, { ...tip, length: pad.length, splay: 0,
+        rest: tip.rest + offset, lo: tip.lo + offset, hi: tip.hi + offset }] }
+    }
+    const target = [x, y + l.radius - body.trunk.height - sink, z]
+    const q = limbIK(chain, target, null, { wide: false }).angles
+    q[l.name + '2'] -= offset
+    Object.assign(angles, q)
+  }
+  return angles
+}
+
 export function createApeReach({ hz, mode = 'feedback', side, point, base = streetApeBody(), inclusive = true, lean = 0.025,
-  releaseLean = true, limit = 0.1, posture }) {
+  releaseLean = true, limit = 0.1, posture, settleHz = hz, grounded = false }) {
   const body = withAbduction(base)
-  const sim = createCrumbleC({ body, settle: 0, solve: { ...CRUMBLE_SOLVE, stance: mode === 'stance' } })
+  const holds = {}
+  for (const l of body.limbs) holds[l.name] = [l.side * (l.fore ? 0.366 : 0.221), 0, l.fore ? 0.45 : -0.26]
+  const groundPose = grounded ? apeGroundPose(body, holds) : null
+  const sim = createCrumbleC({ body, groundPose, settle: 0, solve: { ...CRUMBLE_SOLVE, stance: mode === 'stance' } })
   const wb = createWholeBody(sim, { stand: 0.88, shift: 0.6, settle: 0.16, margin: 0.04, shiftPeriod: 0.55,
     totalMass: inclusive ? body.trunk.mass : null })
   wb.goals.surface = () => 0
-  for (const l of sim.limbs) wb.goals.holds[l.name] = [l.side * (l.fore ? 0.366 : 0.221), 0, l.fore ? 0.45 : -0.26]
-  wb.settle(3, 1 / hz)
+  wb.goals.holds = holds
+  // The approach can start at a different control rate from the initial stand.
+  if (!(Number.isFinite(settleHz) && settleHz > 0)) throw new RangeError('Invalid settle rate')
+  wb.settle(3, 1 / settleHz)
   // Keep part of the weight on the supporting hand as the other lifts.
   // 25 mm toward the front edge of the remaining three-point support.
   wb.goals.lean[1] = lean

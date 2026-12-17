@@ -136,12 +136,77 @@ The last row kept the hand within 15 mm, yet failed on **both sides at
 90 Hz**. On the right we counted 52 bad support samples on approach and
 51 on release. On the left the counts were 90 on approach, 26 while
 holding and 23 on release. The mass stayed in the grip. The negative
-margin is a value for the current support polygon, not a measurement of
-how far the body moved. Inspect which supports leave the polygon at the
-first failing step. Keep the working rig in the studio.
+margin describes the current support polygon. It does not measure how
+far the body moved. The next experiment isolates the missing support.
 
 ```sh
 node scripts/ape-fit-hold.mjs > docs/studies/05-figures/ape-fit-hold.json
+```
+
+### Starting on four pads
+
+[Compare the force curves](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#balance)
+· [204 trials](ape-balance.json) · [Experiment](../../../scripts/ape-balance.mjs)
+
+Use the revised attachments throughout. Repeat the high hold with each
+hand. Independently choose the rate for the three seconds of settling
+and the rate for the next seven seconds. Each can be 60, 72 or 90 Hz.
+Keep contact physics at 720 Hz. Use the [same verdict](#holding-high)
+on all 5,040 steps from the start of the approach through one second
+after release. For eight other targets, use the same rate for both parts.
+The last two targets come from the original holdout set.
+
+| Start and heel shift | High target | Eight others | Worst error under load across both sets |
+| --- | ---: | ---: | ---: |
+| Rest pose, 55 mm | 12/18 | 26/48 | 14.9 mm |
+| Rest pose, 40 mm | 18/18 | 45/48 | 16.2 mm |
+| Four pads, 55 mm | 18/18 | 48/48 | 14.3 mm |
+
+All six original failures on the high target followed a **90 Hz start**.
+A 60 Hz reach after a 90 Hz start failed. A 90 Hz reach after a 60 Hz
+start passed. The supporting hand still had a contact candidate and its
+requested share was at least 29.9%. Its measured force fell below 1% of
+body weight (34.8255 N). This removed one vertex from the polygon. With
+both clocks at 90 Hz the left-hand lift lost right-hand support for
+139 samples, 85 of them at zero force. The longest continuous dip lasted
+96 ms. During those dips, the centre stayed at least 75 mm inside the
+triangle through the three intended pads. That geometric check cannot
+replace the test of actual forces.
+
+In the original start the rig lands, slips and settles. The supporting
+right hand ended at z = 573, 601 and 619 mm across the three rates.
+In the new start it ended at 472, 473 and 473 mm. The starting hand
+target is 450 mm. With both rates at 90 Hz the minimum right-hand
+force rose from zero to 83.6 N. Across all 66 new trials the minimum
+was 71.5 N and the least margin while loaded was 77.9 mm.
+
+**Mechanics.** Set `grounded: true` on the study reach or hold. Divide
+weight by four times the pad stiffness to estimate 2.24 mm of compression.
+Use IK to aim each pad at that depth. The knuckle contact lies off the
+hand axis, so rotate the last link and its limits for the solve, then
+transform the angle back. The revised rig actually starts with 0.48 mm
+of compression at the hand and 2.24 mm at the foot. Store the actual
+positions as the previous pad locations and friction anchors, with zero
+force. The first physics step solves the load. The optional `groundPose`
+in the shared anatomy accepts one pad per limb on level ground. It
+preserves the neutral gait, the rest angles and muscle strength.
+
+**Rejected alternatives.** The shorter shift passed the high target but
+lost three other holds on support. We also tried easing off the heel
+shift by up to half when pressure fell below 10% of body weight. A
+150 ms filter let the command change gradually. All six matched-rate
+high holds lost support on release. Raising the number of contact
+iterations in a separate diagnostic left losses on approach and release.
+
+The charts store the minimum in each group of 12 solves. The test
+uses unrounded forces before grouping. The studio still uses the
+original body. A standing start belongs at creation only. A moving
+animal must brake and find support from its existing pose.
+
+```sh
+node scripts/ape-balance.mjs > docs/studies/05-figures/ape-balance.json
+node --test --test-isolation=none tests/ape-{balance,bones,hold,reach}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
 ```
 
 ### What changed
