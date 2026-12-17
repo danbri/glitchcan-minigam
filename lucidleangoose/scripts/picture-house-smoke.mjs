@@ -18,6 +18,8 @@ const zip = 'lucid-goose-films.zip'
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const files = new Map(films.map(({ page, file, name }) => [name, new URL(file, new URL(page, studies))]))
 files.set(zip, new URL(`picture-house/${zip}`, studies))
+const tour = 'South-Dock-Picture-House.mp4'
+files.set(tour, new URL('picture-house/south-dock.mp4', studies))
 
 const server = await createServer({
   configFile: false, root, optimizeDeps: { noDiscovery: true },
@@ -106,6 +108,8 @@ try {
 
   await filter('lab')
   await el('#list .row').first().waitFor({ state: 'visible' })
+  await download(el('#list .save'), [tour])
+  console.log('The lab notes download the walkthrough with the original bytes.')
   await filter('studies')
   const firstStudy = el('#list .row').first()
   assert.match(await firstStudy.innerText(), /Taking turns/)
