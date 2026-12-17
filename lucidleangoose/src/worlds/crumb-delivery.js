@@ -11,7 +11,7 @@ import { boxSupport } from '../engine/characters/box-support.js'
 import { testWeightField } from './test-weight.js'
 import { minJerk } from '../engine/characters/whole-body.js'
 import { landingOnPad } from '../engine/characters/landing-pad.js'
-import { deliveryRack } from './delivery-rack.js'
+import { deliveryRack, railFeed } from './delivery-rack.js'
 
 export const delivery = Object.freeze({
   hz:72, mass:2.5, rounds:5, lane:-.33, middle:3.54, travel:1.12,
@@ -39,11 +39,13 @@ function rackPose(tilt){
 // axis of the settled wrist. Move the target and preserve the feedback
 // correction already accumulated by the reach controller.
 const approach=[.037618,.110515,-.137009]
-const capture=.002
+const capture=.002, closure=.25
 const resistRoll={stiffness:34,damping:1.2,maxTorque:5.5}
 const lift=[-.035,.15,-.045]
-export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,carry:carrying=false,
+export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,moving=false,carry:carrying=moving,
   fromRack=carrying, torsion=resistRoll, warmStart=true}={}) {
+  if(moving&&!carrying)throw RangeError('Moving pickup needs a carry')
+  const feed=moving?railFeed():null
   if(fromRack&&!spin)throw RangeError('The rack needs a rigid handle')
   if(carrying&&!fromRack)throw RangeError('Carrying needs a pickup')
   const point=pickup.slice()
@@ -54,14 +56,14 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   // 15-tick swing. The hand takes this time even on a badly timed shot.
   const wind=carrying?41:0
   const arm=wb.goals.reach[name]
-  function moveTarget(fraction,offset=approach){
+  function moveTarget(fraction,offset=approach,along=0){
     for(let k=0;k<3;k++){
-      const next=pickup[k]+offset[k]*fraction
+      const next=pickup[k]+offset[k]*fraction+(k===2?along:0)
       arm.point[k]+=next-point[k]
       point[k]=next
     }
   }
-  if(fromRack)moveTarget(1)
+  if(fromRack)moveTarget(1,approach,feed?feed.z:0)
   for(let i=0;i<3*cfg.hz;i++) ape.tick()
   let parcel, load, oldRadius
   const effort={effort:{}}, aim=[0,0,0], before=[0,0,0]
@@ -69,22 +71,26 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   const oldBot=bot.slice()
   let angle=0, elapsed=0, duration=4.5, tick=0, start=-1, arrival=null
   const results=[]
-  let inputTime=0,reachedAt=0,closingAt=0,liftAt=null
-  const state={ape,bot,results,fromRack,carrying,rounds:fromRack?1:cfg.rounds,
+  let inputTime=0,reachedAt=0,closingAt=null,liftAt=null,originZ,offsetZ
+  const state={ape,bot,results,fromRack,carrying,feed,rounds:fromRack?1:cfg.rounds,
     phase:fromRack?'rack':'ready',tick:0,score:0,shot:0,elapsed:0,angle:0,
-    hand:createBarHand(ape.grip,sim.limb(name).side,cfg.open*dt),
+    // Cup the index around the strut, with room for the little finger
+    // to follow the translating sleeve without brushing it.
+    hand:createBarHand(ape.grip,sim.limb(name).side,cfg.open*dt,moving?[.62,.68,.74,.8]:undefined),
+    get timeLeft(){return feed?feed.centre-closure-feed.time:Infinity},
     get handTime(){return start<0?0:Math.max(0,elapsed-inputTime)},
     get rackTime(){return liftAt===null?state.handTime:elapsed-liftAt},
     get atRack(){return state.grasp!==undefined||state.phase==='lift'},
     get grasp(){
       if(!fromRack||parcel.state!=='ready')return
-      return state.phase==='grasp'||state.phase==='miss'?minJerk(Math.min(1,(elapsed-closingAt)/.25)):0
+      return closingAt===null?0:minJerk(Math.min(1,(elapsed-closingAt)/closure))
     },
     parcel:null,launch:null,arrival:null,lead:0,cue:false,fire,step}
 
   function pickupLoad(){
     if(spin){
       parcel=createHandleGrip({mass:cfg.mass,target:pickup,height:cfg.handle,inertia,support,orientation:rackPose(tilt),
+        captureSpeed:moving ? .025 : undefined,
         capture:fromRack?capture:undefined,torsion:carrying?torsion:undefined})
       const sites=[-1,1].map(sign=>{
         const offset=ape.grip.offset.slice()
@@ -123,6 +129,10 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   pickupLoad()
   if(fromRack){
     state.rack=deliveryRack(parcel.position,rack)
+    if(feed){
+      originZ=parcel.position[2]
+      parcel.position[2]+=feed.z
+    }
     state.touch=createBarContact(state.hand,parts[3])
     feel()
   }
@@ -144,7 +154,7 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   // It cannot change either trajectory or judge a landing.
   function signal(){
     if(state.phase==='reach'){
-      state.cue=parcel.gap<=capture
+      state.cue=parcel.canClose&&state.timeLeft>=0
       return
     }
     state.lead=-cfg.travel*Math.cos(angle+2*Math.PI*((cfg.open+wind)*dt+flight)/duration)
@@ -182,6 +192,15 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   }
   function contact(h){
     moveBot(h)
+    if(feed){
+      // Only the fixture prescribes motion up to confirmation. The
+      // solver inherits this pose and velocity on its next substep.
+      feed.move(feed.time+h)
+      if(parcel.state==='ready'){
+        parcel.position[2]=originZ+feed.z
+        parcel.velocity[2]=feed.speed
+      }
+    }
     if(arrival?.hit){
       parcel.position[2]=bot[2]+arrival.z
       return
@@ -213,8 +232,17 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
   sim.solve.onContactStep=contact
   function step(){
     if(state.phase==='done'||state.phase==='miss')return
-    if(state.phase==='reach')moveTarget(1-minJerk(Math.min(1,(tick-reachedAt+1)/50)))
-    if(state.phase==='lift')moveTarget(minJerk(Math.min(1,(state.rackTime+dt)/.64)),lift)
+    if(state.phase==='reach'||feed&&state.phase==='grasp'){
+      // Faster integral correction during pursuit only. The usual
+      // hold gain returns when both pads take the moving load.
+      if(feed)arm.gain=4.85
+      const u=minJerk(Math.min(1,(tick-reachedAt+1)/50))
+      moveTarget(1-u,approach,feed?feed.z:0)
+    }
+    if(state.phase==='lift'){
+      const u=minJerk(Math.min(1,(state.rackTime+dt)/.64))
+      moveTarget(u,lift,feed?(1-u)*offsetZ:0)
+    }
     const frame=start<0 ? -1 : tick-start
     if(state.phase==='draw'){
       if(frame<0){
@@ -255,14 +283,19 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
     if(fromRack&&(state.phase==='reach'||state.phase==='grasp'||state.phase==='swing'||state.phase==='air'||
       carrying&&parcel.state==='held'))feel()
     if(state.phase==='lift'&&state.rackTime>=1)state.phase='ready'
-    if(state.phase==='grasp'&&elapsed-closingAt>=.25-1e-10){
-      if(parcel.gap<=capture&&state.touch.secure){
+    if(state.phase==='grasp'&&elapsed-closingAt>=closure-1e-10){
+      if(parcel.canClose&&state.touch.secure){
         parcel.close(sim.solve.loads[0].pads)
+        if(feed){
+          arm.gain=undefined
+          offsetZ=point[2]-pickup[2]
+        }
         brace()
         if(carrying)liftAt=elapsed
         state.phase=carrying?'lift':'ready'
       }else state.phase='miss'
     }
+    if(state.phase==='reach'&&state.timeLeft<0)state.phase='miss'
     if(state.phase==='air' && parcel.state==='landed'){
       state.arrival=arrival??{hit:false,time:elapsed,flight:elapsed-state.launch.time}
       if(state.arrival.hit)state.score++

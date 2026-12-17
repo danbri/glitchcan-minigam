@@ -21,3 +21,26 @@ export function deliveryRack(origin, angle) {
     return t*t*(3-2*t)
   }
 }
+
+// Positive Z points out along the quay. Ramp to a constant speed in
+// 400 ms, then brake beyond the transfer zone. Integrate the velocity
+// exactly so the feeding position is independent of sample rate.
+export function railFeed(){
+  const rate=.06,ramp=.4,brake=2.7,centre=2.15
+  const feed={z:0,speed:0,time:0,centre,move}
+  function integral(t){
+    if(t<=0)return 0
+    if(t>=ramp)return t-ramp*.5
+    const u=t/ramp
+    return ramp*u*u*u*(1-u*.5)
+  }
+  function move(t){
+    t=Math.min(brake+ramp,t)
+    const u=Math.min(1,t/ramp),v=Math.min(1,Math.max(0,(t-brake)/ramp))
+    feed.time=t
+    feed.speed=rate*(u*u*(3-2*u)-v*v*(3-2*v))
+    feed.z=rate*(integral(t)-integral(t-brake)+ramp*.5-centre)
+  }
+  move(0)
+  return feed
+}

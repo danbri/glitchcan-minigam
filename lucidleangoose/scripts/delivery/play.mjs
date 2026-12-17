@@ -15,37 +15,43 @@ async function play(){
   const response=await fetch('ape.json')
   if(!response.ok)throw Error('Unable to read ape.json')
   const url=new URL(location.href)
+  function share(){
+    history.replaceState(null,'',url)
+    document.dispatchEvent(new Event('studychange'))
+  }
   const scene=makeScene(canvas,await response.json(),url.searchParams.get('view')==='shadow')
   const {render,sample}=scene
   const bench=new URLSearchParams(location.search).get('bench')==='1'
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
-  const loaded=url.searchParams.get('carry')==='1'
+  const moving=url.searchParams.get('moving')==='1'
+  const loaded=moving||url.searchParams.get('carry')==='1'
   const fromRack=loaded||url.searchParams.get('rack')==='1'
-  const fresh=()=>createDelivery({fromRack,carry:loaded})
+  const fresh=()=>createDelivery({fromRack,carry:loaded,moving})
   let game=fresh(),paused=false,carry=0,then=0,stats,last=''
   const pips=Array.from({length:game.rounds},()=>$('#pips').appendChild(document.createElement('span')))
   const beats=Array.from(document.querySelectorAll('#beats a:not(#mode)'))
   const digits=[]
   if(fromRack){
-    const title=loaded?'Hold the weight':'Off the rack'
+    const title=moving?'On the move':loaded?'Hold the weight':'Off the rack'
     label($('h1'),title)
     document.title=title+' · Lucid Goose'
     label($('#beats .label'),'Replay')
-    label($('#mode'),loaded?'Off the rack':'Five throws')
-    $('#mode').href=loaded?'?rack=1':'delivery.html'
-    label($('#data'),loaded?'Load data ↓':'Grip data ↓')
-    $('#data').href=loaded?'ape-carry.json':'ape-pickup.json'
+    label($('#mode'),moving?'Fixed rack':loaded?'Moving rack':'Five throws')
+    $('#mode').href=moving?'?rack=1&carry=1':loaded?'?moving=1':'delivery.html'
+    label($('#data'),moving?'Rail data ↓':loaded?'Load data ↓':'Grip data ↓')
+    $('#data').href=moving?'ape-feed.json':loaded?'ape-carry.json':'ape-pickup.json'
     for(const name of game.touch.names){
       const digit=$('#digits').appendChild(document.createElement('span'))
       label(digit,name[0].toUpperCase()+name.slice(1))
       digits.push(digit)
     }
     canvas.setAttribute('aria-label','Press Reach. When the hand is in position, press Grip. Then time the throw to the moving bot.')
-    const stops=loaded?[['Close','pickup=125'],['Lift','pickup=178'],['Draw','throw=27'],['Landing','throw=97']]
+    const stops=moving?[['Close','pickup=94'],['Lift','pickup=147'],['Draw','throw=27'],['Landing','throw=100']]
+      :loaded?[['Close','pickup=125'],['Lift','pickup=178'],['Draw','throw=27'],['Landing','throw=97']]
       :[['Reach','pickup=36'],['Close','pickup=125'],['Lift','throw=8'],['Landing','throw=56']]
     beats.forEach((el,i)=>{
       label(el,stops[i][0])
-      el.href='?rack=1'+(loaded?'&carry=1':'')+'&camera='+(i===3||loaded&&i===1?'follow':'hand')+'&'+stops[i][1]
+      el.href=(moving?'?moving=1':loaded?'?rack=1&carry=1':'?rack=1')+'&camera='+(i===3||loaded&&i===1?'follow':'hand')+'&'+stops[i][1]
     })
   }
   const follow=$('#follow'),hand=$('#hand'),step=$('#step')
@@ -90,7 +96,7 @@ async function play(){
       seek()
       url.searchParams.set('camera',close)
       url.searchParams.set(section,String(review))
-      history.replaceState(null,'',url)
+      share()
       draw()
     }
   }
@@ -98,7 +104,7 @@ async function play(){
     if(review===null)return
     review=null
     url.searchParams.delete(section)
-    history.replaceState(null,'',url)
+    share()
   }
   const effort=$('#effort')
   function draw(){
@@ -107,8 +113,12 @@ async function play(){
     const ready=phase==='ready',done=phase==='done'||miss,wait=paused||done
     stats=render(game,close)
     if(loaded){
-      effort.hidden=game.parcel.state!=='held'
-      if(!effort.hidden)label(effort,game.rackTime.toFixed(2)+' s held\n'+game.parcel.coupleNm.toFixed(2)+' N·m grip')
+      const track=moving&&(reach||phase==='grasp')
+      effort.hidden=!track&&game.parcel.state!=='held'
+      if(track){
+        const top=reach?game.timeLeft.toFixed(2)+' s left':Math.round(1000*game.feed.speed)+' mm/s rail'
+        label(effort,top+'\n'+(game.parcel.relativeSpeed*1000).toFixed(1)+' mm/s slip')
+      }else if(!effort.hidden)label(effort,game.rackTime.toFixed(2)+' s held\n'+game.parcel.coupleNm.toFixed(2)+' N·m grip')
     }
     if(ready)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
     const gap=Math.round(1000*game.parcel.gap)
@@ -149,7 +159,9 @@ async function play(){
     pips.forEach((p,i)=>p.className=i<results.length?(results[i].hit?'hit':'miss'):i===results.length?'next':'')
     let title=fromRack?'Handle secured':'Parcel '+(results.length+1)+' of '+rounds, hint='Throw when the marker enters the green zone.'
     if(rack){title='Take the parcel';hint='Reach for the handle. Wait for green before you grip.'}
+    if(rack&&moving){title='Catch the moving handle';hint='Reach starts the rail. Tap Grip on green before time runs out.'}
     if(reach){title=cue?'Grip now':'Reaching';hint=cue?'Press Grip to close the hand.':'Wait until both sides of the hand reach the handle.'}
+    if(reach&&moving)hint=cue?'Close the hand while it matches the rail.':'Tracking the handle · '+gap+' mm to grip'
     if(phase==='grasp'){title='Closing the hand';hint='The thumb closes last. The rack still carries the load.'}
     if(phase==='lift'){title='Taking the weight';hint='The rack pulls away. Watch the grip resist the turn of the case.'}
     if(loaded&&ready){title='Holding 2.5 kg';hint='Throw on green. The hand keeps working as you wait.'}
@@ -166,6 +178,8 @@ async function play(){
     if(miss){
       title=game.grasp?'Incomplete grip':'Too soon'
       hint=game.grasp?'The hand needs all five digits on the bar.':'Wait for the grip signal before closing the hand.'
+      if(moving&&game.grasp)hint='Both pads must match the rail and all five digits must touch.'
+      if(moving&&!game.grasp&&game.timeLeft<0){title='Too late';hint='Grip before the handle passes the transfer zone.'}
       if(dropped){title='Dropped';hint='The handle slipped out of reach.'}
     }
     if(paused){
@@ -204,7 +218,7 @@ async function play(){
     close=close===lens.id?null:lens.id
     if(close)url.searchParams.set('camera',close)
     else url.searchParams.delete('camera')
-    history.replaceState(null,'',url)
+    share()
     then=0
     draw()
   }
@@ -216,7 +230,7 @@ async function play(){
       if(review>=reviewLimit())leaveReview()
       else{
         url.searchParams.set(section,String(++review))
-        history.replaceState(null,'',url)
+        share()
       }
     }
     carry=0
@@ -227,6 +241,11 @@ async function play(){
   function viewLabel(){
     view.disabled=!scene.canSwitch
     label(view,!scene.canSwitch?'Shadow only':scene.flat?'3D view':'Shadow view')
+    const mode=new URL($('#mode').href)
+    if(bench)mode.searchParams.set('bench','1')
+    if(scene.flat)mode.searchParams.set('view','shadow')
+    else mode.searchParams.delete('view')
+    $('#mode').href=mode
     for(const beat of beats){
       const to=new URL(beat.href)
       if(scene.flat)to.searchParams.set('view','shadow')
@@ -240,7 +259,7 @@ async function play(){
     viewLabel()
     if(scene.flat)url.searchParams.set('view','shadow')
     else url.searchParams.delete('view')
-    history.replaceState(null,'',url)
+    share()
     then=0
     draw()
   }

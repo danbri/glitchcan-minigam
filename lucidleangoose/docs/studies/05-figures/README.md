@@ -409,6 +409,71 @@ CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
 CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
 ```
 
+### On the move
+
+[Play](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?moving=1)
+· [Shadow](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?moving=1&view=shadow)
+· [Step through the close](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?moving=1&camera=hand&pickup=94)
+· [Download the trials](ape-feed.json)
+
+In the [Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=carry),
+choose **Moving rack** under *Hold the weight*. Press **Reach** to
+start the rail. Wait for green, then press **Grip** before the timer
+runs out. Let Crumb raise the case. Press **Throw** on the next green.
+Try **Hand · ¼×** to see the thumb close. **Fixed rack** brings you back.
+On a paused replay, **Open page** in the cinema carries the camera,
+projection and tick into the new tab.
+
+#### What changes when the handle moves
+
+The magnetic support starts at rest, 117 mm behind the transfer line.
+It accelerates for 0.4 s, runs at 60 mm/s, then brakes to rest 45 mm
+past the line. The rail continues after handoff. Crumb has to match
+the handle while closing the hand. The case travels 15 mm during that
+quarter second, over seven times the allowed gap.
+
+The slip readout gives the larger of the two relative speeds between
+hand and handle. Each comparison includes the velocity due to rotation
+at that point. Both anchors must be within 2 mm and moving within
+25 mm/s of their pads to start closing. At transfer the same tests
+run again, along with a check that all four fingers and the thumb touch
+the sleeve. The solver inherits the case pose and motion. Its next step
+applies the grip forces, torques and gravity. Finger poses are kinematic.
+This is a guided pickup. Free interception still needs impact response.
+
+| Measurement | First green Grip | Last green Grip |
+| --- | ---: | ---: |
+| Grip tick after Reach at 72 Hz | 85 | 136 |
+| Transfer tick | 103 | 154 |
+| Relative speed at transfer | 1.5495 mm/s | 0.3723 mm/s |
+| Minimum clearance to sleeve before Grip | 0.816 mm | 0.542 mm |
+| Peak grip couple | 5.205 N·m | 5.387 N·m |
+| Landing beyond deck centre along the lane | 409 mm | 346 mm |
+
+Both use the first Throw cue at tick 292. Changing the timing of Grip
+alone shifts the landing. The deck extends 460 mm each way along the
+lane. Scoring uses the case centre when its lowest point reaches deck
+height. No model of a bouncing box or a stable landing follows.
+
+All 52 green Grip times delivered on the first Throw cue. Sixteen
+additional trials varied the starting delay and throw timing, including
+two repeated controls. During loaded steps every trial kept three
+supports and stayed below the 500 N and 5.5 N·m grip limits. Throwing
+at tick 226 missed. Waiting through tick 137 without gripping left the
+case on its support. The trials measure the simulation in solver time.
+
+The geometry tests check the first and last green pickups at 720 Hz.
+The closest approaches to the case and the upright were 3.33 mm and
+2.82 mm. We measure tapered links against the bar and the case, so small
+differences at the blended skin surface are possible.
+
+```sh
+node --no-warnings scripts/ape-feed.mjs | cmp - docs/studies/05-figures/ape-feed.json
+node --test tests/{handle-capture,moving-transfer,pickup-geometry,rack-clearance}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs
+NO_WEBGL=1 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs
+```
+
 ### Hold the weight
 
 [![Crumb lifts the parcel clear of the rack at South Dock](carry.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&view=shadow)

@@ -94,7 +94,7 @@ export function createApeReach(options, stance) {
       // Integrate shortfall into the next target (default cap 10 cm per
       // axis). Keep all joint, force and activation limits intact.
       for (let k = 0; k < 3; k++) {
-        const bias = command.point[k] - point[k] + 3 * (point[k] - pad[k]) / hz
+        const bias = command.point[k] - point[k] + (command.gain ?? 3) * (point[k] - pad[k]) / hz
         command.point[k] = point[k] + Math.max(-limit, Math.min(limit, bias))
       }
     }

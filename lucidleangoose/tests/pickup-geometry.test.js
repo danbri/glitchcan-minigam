@@ -10,7 +10,7 @@ import { basis, clearance, gapToBox } from './helpers/delivery-geometry.js'
 const doc=JSON.parse(readFileSync(new URL('../docs/studies/05-figures/ape.json',import.meta.url)))
 const handle=testWeightField(delivery.handle).root.children.filter(box=>box.transform.translate[1]>.08)
 
-function inspectPickup(t,options){
+function inspectPickup(t,options,gripDelay=0){
   const g=createDelivery(options)
   const {ape,parcel,hand}=g, {sim}=ape
   const {parts,update}=fieldPose(doc)
@@ -84,7 +84,7 @@ function inspectPickup(t,options){
   assert.ok(g.fire())
   const frames=g.carrying?15*delivery.hz:500
   for(let i=0;i<frames&&!g.arrival&&g.phase!=='miss';i++){
-    if(g.cue)assert.ok(g.fire())
+    if(g.cue&&(g.phase!=='reach'||gripDelay--===0))assert.ok(g.fire())
     g.step()
   }
   t.diagnostic(JSON.stringify({counts,minima,early,touches,support,maxError,carryTouch,carryBar,limitedPhases}))
@@ -95,6 +95,10 @@ function inspectPickup(t,options){
   assert.ok(support.peakN>delivery.mass*9.81)
   assert.ok(minima.case.gap>0&&minima.post.gap>0)
   assert.ok(minima.entry.gap>0)
+  if(g.feed){
+    assert.ok(minima.entry.gap>.0005)
+    assert.ok(minima.case.gap>.003&&minima.post.gap>.0025)
+  }
   assert.ok(early.thumb>Math.max(early.index,early.ring,early.little,early.middle))
   assert.ok(minima.bar.gap>=-.003)
   for(const digit of ['index','middle','ring','little','thumb'])assert.equal(touches[digit],counts.grasp,digit)
@@ -111,4 +115,8 @@ test('pickup clears the case, opposes the thumb and takes the load at 720 Hz',t=
 
 test('lift, carry and draw keep the parcel clear of the ape at 720 Hz',t=>{
   inspectPickup(t,{carry:true})
+})
+
+for(const delay of [0,51])test('moving pickup keeps the hand clear at 720 Hz, grip delay '+delay,t=>{
+  inspectPickup(t,{moving:true},delay)
 })

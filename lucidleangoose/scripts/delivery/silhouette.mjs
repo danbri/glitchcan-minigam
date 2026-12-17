@@ -162,11 +162,16 @@ export function silhouette(canvas,doc,trail){
     if(game.rack){
       const {boxes,slide,travel}=game.rack
       const shift=slide(game.rackTime)
+      if(game.feed){
+        const [x,,z]=boxes[4].center
+        box(right(x,z-.04),0,.59,.008,ink)
+        for(let i=-6;i<=4;i++)box(right(x,z+i*.05),.004,.008,i===0?.05:.018,gold)
+      }
       for(const part of boxes){
         const [x,y,z]=part.center,[a,b,d]=part.half
         const t=part.moving?shift:0
         const u=Math.cos(part.angle),v=Math.sin(part.angle)
-        const cx=right(x+t*travel[0],z),cy=y+t*travel[1]
+        const cx=right(x+t*travel[0],z+(game.feed?.z??0)),cy=y+t*travel[1]
         // The side outline is a rectangle swept along the depth axis.
         const side=(i,j,k)=>c.lineTo(cx-sin*(i*a*u-j*b*v)+k*d*cos,cy+i*a*v+j*b*u)
         c.beginPath()

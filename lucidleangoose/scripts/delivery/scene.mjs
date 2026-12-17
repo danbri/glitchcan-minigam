@@ -8,9 +8,9 @@ import { silhouette } from './silhouette.mjs'
 
 const amber=0xffb24c, ivory=0xfff1bd, mint=0x70ffcf, blue=0x50c9ff, ink=0x111825
 
-// One stationary batch and one sliding head. Keep the housing and
+// One base and one sliding head. Keep the housing and
 // bands inside the fixture boxes used by the clearance test.
-function feeder(stage,rack){
+function feeder(stage,rack,feed,shadow){
   const base=scenery('Magnetic rack'), carriage=scenery('Retracting head')
   const [rod,head,housing,post,foot]=rack.boxes
   function solid(part,color,depth=part.half[2]){
@@ -42,9 +42,25 @@ function feeder(stage,rack){
     const d=i*.023
     base.box(a+d*Math.cos(housing.angle),b+d*Math.sin(housing.angle),c+.067,.012,.035,.003,mint,housing.angle, true)
   }
-  const moving=carriage.finish()
-  stage.add(base.finish(),moving)
-  return seconds=>moving.position.fromArray(rack.travel).multiplyScalar(rack.slide(seconds))
+  if(feed){
+    const track=scenery('Feed graduations')
+    for(const sign of [-1,1]){
+      const side=x+sign*.119
+      track.box(side,.001,z-.04,.026,.002,.59,ink)
+      track.box(side,.002,z-.04,.008,.001,.58,blue,0,true)
+      for(let i=-6;i<=4;i++)
+        track.box(side+sign*.04,.002,z+i*.05,i===0?.077:.034,.001,.006,i===0?mint:amber,0,true)
+    }
+    stage.add(track.finish())
+  }
+  const frame=base.finish(),moving=carriage.finish(),spot=shadow(x,z,.56,.56)
+  stage.add(frame,moving)
+  return (seconds,along)=>{
+    frame.position.z=along
+    moving.position.fromArray(rack.travel).multiplyScalar(rack.slide(seconds))
+    moving.position.z+=along
+    spot.position.z=z+along
+  }
 }
 function quay(stage){
   const {box:b,finish}=scenery('Sorting lane')
@@ -217,12 +233,8 @@ function quayside(canvas,doc,trail,context){
   const mirrorAt=new T.Vector3()
   function render(game,follow){
     if(game.rack){
-      if(!fixture){
-        fixture=feeder(stage,game.rack)
-        const [x,,z]=game.rack.boxes[4].center
-        shadow(x,z,.56,.56)
-      }
-      fixture(game.rackTime)
+      if(!fixture)fixture=feeder(stage,game.rack,game.feed,shadow)
+      fixture(game.rackTime,game.feed?.z??0)
       if(!follow&&game.atRack)follow='rack'
     }
     const refresh=w!==canvas.clientWidth||h!==canvas.clientHeight

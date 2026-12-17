@@ -27,10 +27,11 @@ function turn(q,rate,h,out){
 }
 
 export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orientation=[0,0,0,1],
-  capture=.025,release=.075,maxForce=500,stiffness=18000,dampingRatio=.85,support,torsion}){
+  capture=.025,captureSpeed,release=.075,maxForce=500,stiffness=18000,dampingRatio=.85,support,torsion}){
   if(![mass,height,span,capture,maxForce,stiffness,...inertia].every(n=>Number.isFinite(n)&&n>0)
     ||!(release>capture)||inertia.length!==3||typeof support!=='function')throw RangeError('Check handle and inertia')
   if(orientation.length!==4||!(Math.abs(Math.hypot(...orientation)-1)<1e-6))throw RangeError('Check orientation')
+  if(captureSpeed!==undefined&&!(Number.isFinite(captureSpeed)&&captureSpeed>0))throw RangeError('Check capture speed')
   if(torsion&&![torsion.stiffness,torsion.damping,torsion.maxTorque].every(n=>Number.isFinite(n)&&n>=0))
     throw RangeError('Check grip torsion')
   const position=[0,height,0],velocity=[0,0,0]
@@ -41,20 +42,31 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
   const anchors=[[-span,height,0],[span,height,0]],arms=[[0,0,0],[0,0,0]]
   const inverse=1/mass+(span*span+height*height)/Math.min(...inertia)
   const nominal=2*dampingRatio*Math.sqrt(stiffness*mass)
-  const axis=[0,0,0],rest=[0,0,0],spoke=[0,0,0]
+  const axis=[0,0,0],rest=[0,0,0],spoke=[0,0,0],sampleRate=[0,0,0]
   const grip={mass,position,velocity,rotation,angularMomentum,rate,torque,inertia,span,height,
     forceN:0,limited:false,gap:0,state:'ready',radius:support(rotation),floorImpulse:0,
-    squeeze:1,coupleNm:0,deflection:0,
+    squeeze:1,coupleNm:0,deflection:0,relativeSpeed:0,
+    get canClose(){return grip.gap<=capture&&(captureSpeed===undefined||grip.relativeSpeed<=captureSpeed)},
     measure,close,open,step,stop}
 
   function measure(pads){
-    let gap=0
+    let gap=0,speed=0
+    if(captureSpeed!==undefined)omega(rotation,angularMomentum,inertia,sampleRate)
     for(let i=0;i<2;i++){
       const p=pads[i].position,r=arms[i]
       rotate(rotation,anchors[i],r)
       gap=Math.max(gap,Math.hypot(position[0]+r[0]-p[0],position[1]+r[1]-p[1],position[2]+r[2]-p[2]))
+      if(captureSpeed!==undefined){
+        // A stationary centre can still have a fast-moving handle.
+        const v=pads[i].velocity,w=sampleRate
+        speed=Math.max(speed,Math.hypot(
+          velocity[0]+w[1]*r[2]-w[2]*r[1]-v[0],
+          velocity[1]+w[2]*r[0]-w[0]*r[2]-v[1],
+          velocity[2]+w[0]*r[1]-w[1]*r[0]-v[2]))
+      }
     }
     grip.gap=gap
+    grip.relativeSpeed=speed
     return gap
   }
   function close(pads){
@@ -63,7 +75,8 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
       diameter(pads)
       rotate(rotation,axis,rest,-1)
     }
-    grip.state=measure(pads)<=capture?'held':'missed'
+    measure(pads)
+    grip.state=grip.canClose?'held':'missed'
   }
   function open(){
     if(grip.state==='held')grip.state='released'

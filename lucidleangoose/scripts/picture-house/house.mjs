@@ -106,8 +106,18 @@ function inspect(item) {
     frame.title=item.title
     frame.allow='fullscreen'
     // A film's Study link has a page URL but no catalogue id.
-    if(item.url.split('?')[0]==='../05-figures/delivery.html')
-      frame.onload=()=>frame.focus({preventScroll:true})
+    if(item.url.split('?')[0]==='../05-figures/delivery.html'){
+      frame.onload=()=>{
+        // Keep Open page on the selected rack, camera and replay tick.
+        // The study can navigate or update its URL in place while paused.
+        const page=frame.contentDocument
+        if(!page||!frame.isConnected||page.URL==='about:blank')return
+        const sync=()=>{source.href=page.URL}
+        page.addEventListener('studychange',sync)
+        sync()
+        frame.focus({preventScroll:true})
+      }
+    }
     frame.src=item.url
   }
   viewer.showModal()
