@@ -132,6 +132,134 @@ node_modules/.bin/esbuild scripts/picture-house/house.mjs --bundle --supported:t
 node scripts/study-downloads.mjs
 ```
 
+## The first 200 milliseconds
+
+[Open in the Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=landing)
+· [90 ms, before the switch](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/landing.html?mode=middle&tick=54&play=0)
+· [Brake earlier at the same instant](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/landing.html?mode=brake&tick=54&play=0)
+· [Step data](landing.json)
+· [912 runs](transfer.csv)
+
+![The left sole and the two ground reactions at 106.7 ms](landing.jpg)
+
+At 90 ms the left foot is already carrying 2,517 N, with another
+668 N on the right. Advance one step. Only now does the left sole
+switch from the middle to the ball. It returns to the middle at
+106.7 ms, the highest instantaneous reading. Press **Impact** to
+see it or **Play** to run all 120 physics steps in six seconds.
+
+This is figure I, 10 kg, 1× arm force, 1.15 m/s. The plate starts
+4.600 seconds into the simulation including the one-second warm-up.
+The controller updates 60 times per second, with ten solves per update.
+Its clock labels the start of each solve. The knee, ankle and three
+sole points are recorded before integration, projected along the route
+with the virtual belt motion removed. The anatomy around them is an
+illustration. The dots are one contact radius below the pad centres.
+Depth below the ground line measures compression of the soft contact.
+
+### Three replays
+
+| Left foot condition | First positive force in clip | Highest total force | Highest 50 ms mean in clip | Highest 50 ms mean in 4 s |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 88.3 ms | 3,958 N | 1,943 N | 1,943 N |
+| Hold the middle for 65 ms | 88.3 ms | 3,248 N | 1,849 N | 1,849 N |
+| Brake earlier | 148.3 ms | 1,968 N | 1,289 N | 1,391 N |
+
+**Hold the middle** changes only the choice of contact. Both feet
+normally share one set of sole dimensions. The first probe accidentally
+changed the selection preference for both and gave 1,801 N. Discard
+that result. Clone the left sole only and add 100 mm to the middle
+point’s selection preference from 85 ms up to 150 ms. Its actual
+height and rest shape stay put. The generator checks identical
+force histories and the same trunk, joint, muscle and foot state
+through the step immediately preceding the intervention. The early
+burst survives without switching. The later peak changes.
+
+**Brake earlier** changes the planned swing trajectory throughout
+the walk. The original forward target has zero speed relative to
+the walker at the end of swing. During stance it moves backward
+at walking speed. For the last quarter of swing we add a small
+forward offset that returns to zero with the required backward
+speed. If the fraction remaining is `v`, the offset in metres is
+`cycleLength × (1 − duty) × v × (1 − v/0.25)³`. The correction,
+its slope and its acceleration all vanish where it joins the
+original swing. Lift-off uses the opposite sign at the other end.
+The stance target stays unchanged. This intervention changes the
+approach, so the foot arrives in a different state.
+
+### Why the normal force rises again
+
+The fields under `peak.rows` record three passes over the left
+contact at the highest single reading in each clip. The normal
+velocity is vertical and positive upward. Each pass pushes the
+foot up first, then applies friction. The joint geometry couples
+those directions. For the current walk at 106.7 ms the friction
+impulse slows horizontal motion and also drives the contact down
+again. The right foot then contributes before the next pass.
+
+| Pass | Before push (m/s) | After push | After left friction | Accumulated left vertical impulse (N·s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | −0.692 | −0.052 | −0.424 | 3.255 |
+| 2 | −0.410 | −0.174 | −0.343 | 4.454 |
+| 3 | −0.343 | −0.232 | −0.314 | 5.020 |
+
+Divide the last impulse by 1/600 s for 3,012 N on the left.
+The right contributes 946 N at that step. Over the strongest
+50 ms the corresponding means are 1,197 and 747 N, rounded
+independently. Use the total from unrounded samples.
+
+### Timing and transfer
+
+In the same walk, starting the gait a quarter of a control frame
+later reduces the 60 Hz peak mean to 1,467 N. Another test keeps
+the controller rates and uses 720 physics steps per second at all
+three. These are simulation rates, separate from display timing.
+
+| Controller Hz | Normal solver Hz | 50 ms peak at normal rate | 50 ms peak at 720 Hz |
+| ---: | ---: | ---: | ---: |
+| 60 | 600 | 1,943 N | 1,474 N |
+| 72 | 648 | 1,445 N | 1,429 N |
+| 90 | 630 | 1,395 N | 1,398 N |
+
+The fixed rate costs 20% more solves at 60 Hz. Leave the existing
+schedule in place. The data include all four starting offsets, in
+quarters of a control frame, at each pair of rates.
+
+The [transfer sweep](transfer.csv) pairs each control with a
+lift-off change, a landing change and both. The 108 loaded walks
+are nine distinct physical profiles × three rates × four offsets.
+I–IV share one physical profile. The 120 faster, unloaded tracks
+reuse the [84 straight](../../people-ankle-after-20261216.csv)
+and [36 fast and turning](../../people-ankle-turns-20261216.csv)
+cases. Pair by `case_id`. The roll and slip measures sample poses
+at the controller rate. Force, sliding time, sink and gaps use
+every substep. BW is the walker’s weight excluding the hand load.
+Sliding time sums both feet while each carries more than 2% BW.
+The support gap counts combined loads below 2% BW.
+
+**Keep the existing crowd gait.** Braking only on landing lowered
+the combined 50 ms peak in 91/108 loaded cases and 94/120 faster
+tracks. On those faster tracks the median single-foot peak rose
+from 4.29 to 4.71 BW and toe slip at the 95th percentile rose on
+81 tracks. On seed 71, age 42, 1.4× pace, 72 Hz, −0.6 rad/s,
+the combined peak fell from 3.497 to 3.474 BW while toe slip rose
+from 8.5 to 94.2 mm. Keep this turn alongside the 60 Hz landing
+as a counterexample. Neither result is a clinical measurement.
+
+Run from `lucidleangoose/` to regenerate the evidence and plate.
+The last step updates the preview and menu when the image changes.
+
+```sh
+node scripts/carriers/landing.mjs
+node scripts/carriers/transfer.mjs
+node --test tests/carrier-*.test.js
+node_modules/.bin/esbuild scripts/carriers/plate.mjs --bundle --format=esm --minify --outfile=docs/studies/05-figures/landing.js
+CHROMIUM=/usr/bin/chromium node scripts/carriers/plate-smoke.mjs /tmp/landing
+cp /tmp/landing/landing.jpg docs/studies/05-figures/landing.jpg
+node scripts/picture-house/thumbs.mjs
+node_modules/.bin/esbuild scripts/picture-house/house.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/picture-house/house.js
+```
+
 ## Crumb
 
 [Open the street-scale ape](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html)

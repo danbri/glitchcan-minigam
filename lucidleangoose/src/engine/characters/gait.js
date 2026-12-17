@@ -256,6 +256,14 @@ export function poseInto(out, b, s) {
       const u = (p - beta) / (1 - beta)
       swingU[k] = u
       z = front - Lc * beta + Lc * beta * quintic(u)
+      // Opt-in swing experiment. Each width is a fraction of swing.
+      // Match the stance speed at the chosen end, with zero displacement,
+      // velocity and acceleration correction where it rejoins the swing.
+      // Keep off for crowds (longer toe slides in the fast-walk sweep).
+      if (b.swingEdge) {
+        const edge = min(u, 1 - u), width = min(0.5, (u < 0.5 ? b.swingEdge.lift : b.swingEdge.land) ?? 0)
+        if (edge < width) z += (u < 0.5 ? -1 : 1) * Lc * (1 - beta) * edge * (1 - edge / width) ** 3
+      }
       // the ankle's rise peaks a third of the way through the swing (the knee's peak), the foot skims the ground at
       // mid-swing and comes down level (45.56 u^2 (1 - u)^4 has its peak, 1, at u = 1/3)
       lift = 45.5625 * u * u * (1 - u) ** 4 * (b.lift * drift + 0.05 * lk) * b.leg

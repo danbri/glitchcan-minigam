@@ -43,7 +43,16 @@ export function peakMean(values, dt, seconds = 0.05) {
 
 export function trial(
   profile,
-  { kg = 5, strength = 1, hz = 72, speed = 1.15, record = false, seconds = 4, span = spanRatio } = {},
+  {
+    kg = 5,
+    strength = 1,
+    hz = 72,
+    speed = 1.15,
+    record = false,
+    seconds = 4,
+    span = spanRatio,
+    bench,
+  } = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw RangeError('Invalid grip span')
   if (seconds !== 4 && seconds !== 8) throw RangeError('Invalid walk duration')
@@ -57,6 +66,14 @@ export function trial(
   const { sim } = person,
     mass = person.body.trunk.mass,
     dt = 1 / hz
+  // Bench only. The engine ceilings dt / maximum step. Set the cap
+  // inside the requested bin to avoid a floating-point extra step.
+  if (bench?.steps != null) {
+    if (!Number.isInteger(bench.steps) || bench.steps < 1 || bench.steps > 256)
+      throw RangeError('Invalid physics step count')
+    person.body.substeps = dt / (bench.steps - 0.5)
+  }
+  if (!Number.isFinite(bench?.phaseFrames ?? 0)) throw RangeError('Invalid starting phase')
   const pose = new Float32Array(JOINT_COUNT * 3)
   const hands = ['foreL', 'foreR'].map((limb) => createSegmentLoad(sim, { limb, segment: 2, t: 0.5 }))
   sim.solve.loads = hands
@@ -136,7 +153,8 @@ export function trial(
       if (elbows[j].a >= 0.99) saturated++
     }
   }
-  let phase = body.phase0
+  bench?.attach?.({ body, person, h, steps, warm })
+  let phase = body.phase0 + ((bench?.phaseFrames ?? 0) * speed * dt) / stride
   for (let frame = 0; frame < warm + frames; frame++) {
     collect = frame >= warm
     phase += (speed * dt) / stride

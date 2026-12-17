@@ -24,6 +24,7 @@ export const studies=[
   'Two adults',
   ['turns','Taking turns','Two new sitters in both roles, viewed from two angles.','recast.html','recast-front-1.png'],
   ['carriers','The same weight','Compare the same adult with and without downward force on the palms. Choose from twelve adult profiles and set arm strength separately.','carriers.html','carriers.jpg'],
+  ['landing','The first 200 milliseconds','Slow a loaded step down 30 times. Compare the left sole and the force under both feet.','landing.html','landing.jpg'],
   ['shadow','Shadow theatre','Change the light over eight bodies.','shadows.html','shadow-surface-turn.png'],
   ['lead','Who goes first?','Cast the greeting and scrub through the exchange.','shadows.html#reply','reply.jpg'],
   ['anatomy','The life room','Turn the original adult pair and peel back the layers.',studio+'?view=surface','surface.png'],

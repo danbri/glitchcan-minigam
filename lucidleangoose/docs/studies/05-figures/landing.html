@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The first 200 milliseconds · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--ink:#f6eee0;--gray:#b8c2cb;--rule:#3f4c57;--glow:#ffcc7b;--mint:#79dcd0}
+*{box-sizing:border-box}
+body{margin:0;background:#101921;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,95%);margin:22px auto 38px}
+header,.action,nav,footer,.key{display:flex;align-items:center;gap:12px}
+header,footer,.key{justify-content:space-between;flex-wrap:wrap}
+a{color:var(--mint);text-underline-offset:4px}
+header a,.key,time,.cap{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
+header a{text-decoration:none}
+h1{font:normal clamp(30px,4vw,56px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:.2em 0}
+header p{margin:0;color:var(--gray);max-width:60ch;font-size:.95em}
+nav{gap:4px}
+button{min-height:41px;min-width:42px;padding:8px 12px;font:600 14px/1.2 system-ui,sans-serif;border:1px solid #516573;border-radius:4px;color:var(--ink);cursor:pointer;background:#15242f}
+button:hover{border-color:var(--mint)}
+button[aria-pressed=true],#play{color:#102027;background:var(--mint);border-color:var(--mint)}
+#play{min-width:81px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.key{padding:12px 0 7px;color:var(--gray);gap:4px}
+.key b{color:var(--glow)}
+#plate{background:#13202b;display:block;width:100%;height:auto;border-block:1px solid var(--rule);cursor:ew-resize;touch-action:pan-y}
+.action{padding:12px 0;border-bottom:1px solid var(--rule)}
+input{min-width:0;flex:1;margin:0;height:36px;accent-color:var(--glow);cursor:ew-resize}
+time{font-size:14px;min-width:6.6em;color:var(--glow);text-align:right}
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+p{margin:.85em 0}
+p b{color:var(--glow);font-weight:600}
+details{max-width:74ch;margin-bottom:18px}
+summary{cursor:pointer;color:var(--mint)}
+footer{border-top:1px solid var(--rule);padding-top:15px;font-size:14px}
+#alert{color:var(--glow)}
+@media(max-width:790px){main{margin-top:12px}.explain{display:block}.action{gap:6px}button{padding:6px 8px}.key{font-size:10px}body{font-size:14px}}
+@media(max-width:560px){h1{margin-bottom:7px}.key{letter-spacing:0}.key span:last-child{display:none}time{font-size:12px;min-width:5.6em}nav{width:100%}nav button{flex:1}#play{min-width:56px}#back,#forward{min-width:32px}#peak{font-size:12px}.action{gap:4px}header{gap:9px}footer{justify-content:flex-start}}
+</style>
+<main>
+<header>
+  <div>
+    <a href="../picture-house/?study=landing" target="_top">Earth⁻¹ &nbsp; / &nbsp; South Dock Picture House</a>
+    <h1>The first 200 milliseconds</h1>
+    <p>One loaded step at 1/30 speed. Watch the left foot. The other foot still carries weight when the first impact arrives.</p>
+  </div>
+  <nav aria-label="Compare the current walk with a trial">
+    <button id="middle" aria-pressed="true">Hold the middle</button>
+    <button id="brake" aria-pressed="false">Brake earlier</button>
+  </nav>
+</header>
+<div class="key"><span>Figure I &nbsp;·&nbsp; 10 kg &nbsp;·&nbsp; 1.15 m/s</span><b>● Selected sole point</b><span>600 steps/s</span></div>
+<canvas id="plate" width="2240" height="1012" aria-label="Side views of the left foot with forces under both feet. Drag to compare any instant."></canvas>
+<div class="action">
+  <button id="play" disabled>Play</button>
+  <button id="back" aria-label="Previous step">‹</button>
+  <input id="frame" aria-label="Physics step" type="range" min="0" max="119" step="1" value="64">
+  <button id="forward" aria-label="Next step">›</button>
+  <time id="clock">106.7 ms</time>
+  <button id="peak">Impact</button>
+</div>
+<output id="alert">Reading the foot forces…</output>
+<div class="explain">
+  <p id="finding"></p>
+  <p id="numbers"></p>
+</div>
+<details>
+  <summary>How to read the plate</summary>
+  <p>The dots show the heel, middle and ball of the left sole. Gold marks the point chosen for the solve, even when it carries no force. The floor is a spring in this model. A point below the line shows compression. The bones and outline are drawn guides fitted to the measured ankle, shin and sole.</p>
+  <p>Each column in the graph is one physics step. The coloured area shows the left foot’s vertical force. The pale area above it adds the right foot’s force. The top edge gives their sum. The shaded strip covers the strongest 50 ms of the displayed interval. The gold cursor is the selected instant.</p>
+  <p>The walker uses the same skeleton and load as <a href="carriers.html?figure=I&amp;kg=10">The same weight</a>. Here the controller runs at 60 Hz, with ten physics steps per update. The plate begins 4.6 seconds after the simulation starts. Press Impact to return to the highest single reading in the current walk.</p>
+  <p>The replay uses recorded poses from the physics engine. Its speed says nothing about headset frame rate. This experiment leaves the live crowd unchanged.</p>
+</details>
+<footer>
+  <button id="save" disabled>Save plate as PNG</button>
+  <a href="landing.json" download>Forces · JSON ↓</a>
+  <a href="transfer.csv" download>All 912 runs · CSV ↓</a>
+  <a href="carriers.html?figure=I&amp;kg=10">The same weight</a>
+  <a href="../picture-house/?programme=studies" target="_top">All studies</a>
+</footer>
+</main>
+<script type="module" src="landing.js"></script>
+</html>

@@ -920,7 +920,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
         // the normal row first (scalar, lambda_n >= 0), then the two tangential rows inside the friction cone
         const tg = l.target, Kf = l.Kfull, lam = l.lam
         endVelocity(l, free, vEnd)
-        let ln = lam[1] + (tg[1] - vEnd[1] - l.gamma * lam[1]) / (Kf[4] + l.gamma)
+        const vn = vEnd[1]
+        let ln = lam[1] + (tg[1] - vn - l.gamma * lam[1]) / (Kf[4] + l.gamma)
         if (!(ln > 0)) ln = 0
         dl[0] = dl[2] = 0
         dl[1] = ln - lam[1]
@@ -948,6 +949,10 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
         applyImpulse(l, dl, free)
         lam[0] = lx
         lam[2] = lz
+        // Optional bench observer, after this limb's friction projection.
+        // Pass the normal speed before and after the normal row. Read the
+        // accumulated impulse from l.lam now, before the next iteration.
+        o.onContactIteration?.(l, it, vn, vEnd[1])
       }
     }
     let sl = 0
