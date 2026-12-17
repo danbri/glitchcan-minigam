@@ -21,6 +21,7 @@ const files = new Map(films.map(({ page, file, name }) => [name, new URL(file, n
 files.set(zip, new URL(`picture-house/${zip}`, studies))
 const tour = 'South-Dock-Picture-House.mp4'
 files.set(tour, new URL('picture-house/south-dock.mp4', studies))
+files.set('plate-both-4.jpg', new URL('05-figures/plate-both-4.jpg', studies))
 
 const server = await createServer({
   configFile: false, root, optimizeDeps: { noDiscovery: true },
@@ -193,6 +194,15 @@ try {
   await visible('#programme')
   await filter('studies')
   assert.equal(await el('#list .row').count(), programmeStudies.filter(s => s.id).length)
+  await el('#list .row').getByRole('button', { name: /Taking the weight/ }).click()
+  await replay.locator('#results tr').first().waitFor()
+  assert.equal(await replay.locator('#loaded').textContent(), '3 loaded pads')
+  await shot('plate-narrow')
+  await download(replay.locator('#download'), ['plate-both-4.jpg'])
+  await replay.locator('.steps button').nth(1).click()
+  assert.equal(await replay.locator('#total').textContent(), '2,972 N')
+  await replay.locator('[data-take=original]').click()
+  assert.equal(await replay.locator('#total').textContent(), '0 N')
   assert.deepEqual(errors, [], 'Uncaught errors in the Picture House')
   console.log('Verified playback, programme filters, the first study, and the 390 px layout.')
 } finally {

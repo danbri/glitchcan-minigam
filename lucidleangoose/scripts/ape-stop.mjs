@@ -1,15 +1,17 @@
 // From a travelling belt to a free reach. One rig, no resets.
 // node scripts/ape-stop.mjs > docs/studies/05-figures/ape-stop.json
 import { pathToFileURL } from 'node:url'
-import { HOLD_PRESS } from '../src/engine/characters/whole-body.js'
+import { HOLD_PRESS, minJerk } from '../src/engine/characters/whole-body.js'
 import { createApeStance } from '../src/worlds/crumb-ape-reach.js'
 import { highPosture } from '../src/worlds/crumb-ape-hold.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
 import { trialBody } from './ape-fit.mjs'
 import { postureTrial } from './ape-posture.mjs'
 
-export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead, aim, observe, beforeReach }) {
+export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead, aim, observe, beforeReach,
+  ramp = 0, quiet = 0, exact = false, onTransfer }) {
   if (!['height', 'fixed', 'gate', 'press', 'short'].includes(method)) throw new Error('Unknown stop trial')
+  if (![ramp, quiet].every(t => Number.isFinite(t) && t >= 0)) throw RangeError('Invalid transfer interval')
   const stance = createApeStance({ base, mode: 'stance' })
   const { sim, wb } = stance
   if (lead != null) sim.solve.lead = lead
@@ -28,6 +30,7 @@ export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody
       if (l.contact && l.force[1] > 0.01 * wb.weight) count++
     }
     const bw = total / wb.weight
+    if (stage === transfer) onTransfer?.(stance, stage.steps, bw)
     stage.steps++
     if (bw < 0.02) stage.low++
     stage.peakBW = Math.max(bw, stage.peakBW)
@@ -36,6 +39,7 @@ export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody
   for (let i = 0; i < brake + duration; i++) {
     if (i === brake) actualPhase = sim.limb('foreL').phase
     speed = i < brake ? Math.min(top, speed + 2 / hz) : Math.max(0, speed - 2 / hz)
+    if (exact && i === brake + duration - 1) speed = 0
     apePace(sim.body.gait, speed)
     sim.step(1 / hz, { speed })
   }
@@ -51,13 +55,18 @@ export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody
   if (method === 'press' || method === 'short') wb.desired.y = sim.trunk.y - HOLD_PRESS
   const fixed = method === 'fixed' || method === 'height'
   const frames = fixed ? Math.round(hz * 0.4) : Math.ceil(hz * 1.5)
+  let still = 0
+  const need = Math.ceil(quiet * hz)
   for (let i = 0; i < frames; i++) {
-    wb.step(1 / hz)
-    if (!fixed && stable >= 72 && Math.hypot(...wb.state.comV) < 0.08) break
+    const aimWeight = ramp ? minJerk((transfer.steps / 720 + 1 / hz) / ramp) : 1
+    wb.step(1 / hz, { aimWeight })
+    // The first frame has no preceding centre of mass to differentiate.
+    still = i && Math.hypot(...wb.state.comV) < 0.08 ? still + 1 : 0
+    if (!fixed && stable >= 72 && still >= Math.max(1, need)) break
   }
   const delay = transfer.steps / 720
   const comSpeed = Math.hypot(...wb.state.comV)
-  const ready = stable >= 72 && comSpeed < 0.08
+  const ready = stable >= 72 && comSpeed < 0.08 && still >= need
   const before = sim.limbs.map(l => [l.end[0], l.end[2], l.force[1]])
   const start = sim.time
   let firstFree = null, firstLoss = null

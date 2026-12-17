@@ -10,6 +10,7 @@ import { createApeHold, highPosture } from '../src/worlds/crumb-ape-hold.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
 import { createArmLift } from '../src/engine/characters/arm-lift.js'
 import { minJerk } from '../src/engine/characters/whole-body.js'
+import { forcePlate } from './force-plate.mjs'
 
 const el = id => document.getElementById(id)
 const canvas = el('display')
@@ -46,6 +47,12 @@ async function loadField(name) {
   const response = await fetch(name + '.json')
   if (!response.ok) throw Error('Field asset unavailable')
   return response.json()
+}
+
+// A pose from the contact bench can use the same field and calibration
+// weight without a second copy of the solver or a movie of the body.
+export async function openPlate(canvas, onError) {
+  return forcePlate(canvas, implicit(await loadField('ape')), testWeight(), onError)
 }
 
 export async function start(name) {
