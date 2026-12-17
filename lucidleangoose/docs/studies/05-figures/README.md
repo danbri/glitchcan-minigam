@@ -383,6 +383,50 @@ to check the outline. Both views run the live controller. A link with
 `throw=0…144` replays from the first green cue and stops that many
 control ticks after input. Stepping updates the link.
 
+#### Which finger lets go first?
+
+[![The thumb has swung out from under the crossbar](hand.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=hand&throw=15)
+
+[Grip +8](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=hand&throw=8)
+· [Release +15](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=hand&throw=15)
+· [Spin +25](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=follow&throw=25)
+· [Landing +56](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=follow&throw=56)
+
+These four stops appear below the first throw. Each starts the simulation
+again at the first green cue. **Hand** tracks the wrist at quarter speed.
+Tap **Follow** to ride with the parcel from the same instant. **Step +1**
+advances the controller by 1/72 s, including ten contact solves.
+
+The [bar hand](../../../src/engine/characters/bar-hand.js) places the
+knuckles in the wrist frame. Each finger wraps three fixed lengths around
+the bar in its own bending plane. The thumb aims at the lower rear of the
+bar, then swings below the near post. At release the hand retains the
+last measured bar axis and opens independently of the falling load.
+The finger endpoints drive both the 3D field primitives and the ink view.
+In 3D the last two bones orient the nail as the finger curls.
+
+The first pass cleared the box but the little finger entered a post by
+5.735 mm. Moving that knuckle inward and delaying the spread of the fingers
+cleared it. The [hand test](../../../tests/bar-hand.test.js) checks all 24
+tapered parts against the two posts, the metal bar and its rubber sleeve
+at 720 Hz. It minimises the gap from a sphere along each taper in the
+coordinate frame of the case. Five cue-timed throws gave 2,784 samples
+before touchdown. Negative gaps mean overlap of the undeformed surfaces.
+
+| Measurement | Result |
+| --- | ---: |
+| Smallest gap to either post | 2.24 mm |
+| Deepest overlap with the crossbar | 2.03 mm |
+| Thumb last within 1 mm of the bar | Tick 10.6–10.7 |
+| Last finger within 1 mm of the bar | Index, tick 15.3 |
+| Least clearance from the bar from tick 16 to landing | 8.02 mm |
+
+All five digits touch through tick 9. The thumb has over 9 mm of air at
+tick 15 while the four fingers are still within 1 mm. The two contact
+sites below still carry the load. The finger motion is kinematic. The
+overlap tolerance of 3 mm allows for a soft pad, with no local tissue
+simulation or individual finger forces.
+
 #### From a case that hangs to an underhand throw
 
 The first version held the case upright under one point. An abrupt
@@ -407,13 +451,12 @@ until input. Raising the bar from 160 to 174 mm above the centre of
 the case cleared an additional collision with a folded knuckle.
 
 The [clearance test](../../../tests/delivery-clearance.test.js) checks
-the solid case, including the rubber base and straps, against all 114
-primitives at each 72 Hz pose from input to landing. Across five throws
-the smallest separation bound was 8.95 mm at the right knuckle, on the
-last loaded tick of throw five. The corresponding minimum for the right
-arm was 108.65 mm. This check excludes the handle, which deliberately
-touches the hand. It does not cover intermediate poses, hair or
-smoothed field blends.
+the solid case, including the rubber base and straps, against all 132
+primitives at each 72 Hz pose and 2,800 contact steps across five throws.
+The smallest separation bound was 22.80 mm at the right index finger
+on the first throw, one substep after tick 16. The corresponding
+minimum for the right arm was 108.64 mm. This test excludes the handle,
+hair, smoothed field blends and motion between samples.
 
 The new hand command aims at (−0.282, 1.064, 1.250) m, with +Y up and
 +Z along the lane. It opens the grip on tick 15. The first release
@@ -437,8 +480,8 @@ A further 60 throws fired early or late in the cue at simulated
 24, 30, 60, 72, 90 and 120 Hz display cadences all scored.
 
 **Limits.** The settled body waits at pickup. A fresh parcel appears
-at the feed after the empty hand returns. The pads represent points on
-the hand. The four knuckles remain folded. The case has uniform density,
+at the feed after the empty hand returns. Only the throwing hand
+has articulated fingers. The case has uniform density,
 a light handle and a conservative square-edged support hull. A descending
 case scores if its centre is above the deck when its lowest point crosses
 the top. The catch absorbs translation and spin and preserves the landing
@@ -458,7 +501,7 @@ than the blended field in the [anatomy viewer](studio.html). The
 case is one bevelled mesh. Its GLSL uses the same `cell`, `scour`
 and `abrasion` functions as the [wire wool study](../02-metal/).
 The lens shares the cinema sky, office lights and reflected water.
-The main pass costs 19 draws and 126,409 triangles. The longest trail
+The main pass costs 19 draws and 136,489 triangles. The longest trail
 adds one draw and 640 triangles. The separate water reflection updates
 after a resize, camera cut or 10 cm of camera movement. These are
 renderer counts in software Chromium. Headset timing remains open.
@@ -475,11 +518,11 @@ and capture the posters. Then regenerate the [cinema programme](../../sprint-202
 node --no-warnings scripts/ape-delivery.mjs > docs/studies/05-figures/ape-delivery.json
 node --no-warnings scripts/ape-delivery.mjs --point | cmp - docs/studies/05-figures/ape-delivery-point.json
 node --no-warnings scripts/ape-delivery.mjs --old-aim > /tmp/old-aim.json
-node --test --test-isolation=none tests/{crumb-delivery,delivery-clearance,handle-grip,box-support,landing-pad,segment-load}.test.js
+node --test --test-isolation=none tests/{crumb-delivery,delivery-clearance,bar-hand,handle-grip,box-support,landing-pad,segment-load}.test.js
 node_modules/.bin/esbuild scripts/delivery/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/delivery.js
 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/night-delivery
 NO_WEBGL=1 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/shadow-delivery
-cp /tmp/night-delivery/{delivery,spin}.jpg docs/studies/05-figures/
+cp /tmp/night-delivery/{delivery,spin,hand}.jpg docs/studies/05-figures/
 ```
 
 ### Through the floor

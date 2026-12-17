@@ -187,7 +187,8 @@ function quayside(canvas,doc,trail,context){
     const cut=refresh||close!==follow
     close=follow
     if(cut){
-      const lens=follow?Math.max(.37,.82/camera.aspect)/1.92:Math.max(1.36,3.28/camera.aspect)/6.92
+      const lens=follow==='hand'?Math.max(.207,.318/camera.aspect)/.735
+        :follow?Math.max(.37,.82/camera.aspect)/1.92:Math.max(1.36,3.28/camera.aspect)/6.92
       camera.fov=2*Math.atan(lens)*180/Math.PI
       camera.updateProjectionMatrix()
       if(!follow){
@@ -195,7 +196,11 @@ function quayside(canvas,doc,trail,context){
         camera.lookAt(2.52,1.05,0)
       }
     }
-    if(follow){
+    if(follow==='hand'){
+      const [x,y,z]=game.ape.pad
+      camera.position.set(z+.345,y+.16,.65-x)
+      camera.lookAt(z+.046,y+.276,-x)
+    }else if(follow){
       const [x,y,z]=game.parcel.position
       camera.position.set(z+.68,y+.51,1.78-x)
       camera.lookAt(z,y+.25,-x)
@@ -203,7 +208,7 @@ function quayside(canvas,doc,trail,context){
     if(cut||follow){
       camera.updateMatrixWorld()
     }
-    pose(game.ape.sim)
+    pose(game)
     sparks.count=trail.draw(game,dot)
     sparks.visible=sparks.count>0
     if(sparks.visible)sparks.instanceMatrix.needsUpdate=true
