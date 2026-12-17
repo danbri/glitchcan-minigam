@@ -105,7 +105,7 @@ function inspect(item) {
     const frame=element(project,'iframe')
     frame.title=item.title
     frame.allow='fullscreen'
-    if(item.id==='delivery'||item.id==='rack')frame.onload=()=>frame.focus({preventScroll:true})
+    if(['delivery','rack','carry'].includes(item.id))frame.onload=()=>frame.focus({preventScroll:true})
     frame.src=item.url
   }
   viewer.showModal()

@@ -149,7 +149,7 @@ export function silhouette(canvas,doc,trail){
     }else if(follow){
       const k=Math.min(width/1.64,height/.74)
       c.setTransform(k,0,0,-k,width/2-right(x,z)*k,height/2+(y+.015)*k)
-    }else if(game.rack&&game.grasp!==undefined){
+    }else if(game.atRack){
       const k=Math.min(width/2.42,height/2.02)
       c.setTransform(k,0,0,-k,width/2-.39*k,height/2+.73*k)
     }else c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
@@ -161,7 +161,7 @@ export function silhouette(canvas,doc,trail){
     }
     if(game.rack){
       const {boxes,slide,travel}=game.rack
-      const shift=slide(game.handTime)
+      const shift=slide(game.rackTime)
       for(const part of boxes){
         const [x,y,z]=part.center,[a,b,d]=part.half
         const t=part.moving?shift:0

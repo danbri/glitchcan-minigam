@@ -1,5 +1,6 @@
 // A freely rotating load with two compliant contacts. The hand can pull
 // on either side of the handle. A round bar can turn between those points.
+// Optionally a second pair across the bar resists rotation under load.
 // SI units. Quaternion [x,y,z,w] maps principal axes to the actor frame.
 function rotate(q,v,out,sign=1){
   const x=q[0],y=q[1],z=q[2],w=sign*q[3],a=v[0],b=v[1],c=v[2]
@@ -26,10 +27,12 @@ function turn(q,rate,h,out){
 }
 
 export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orientation=[0,0,0,1],
-  capture=.025,release=.075,maxForce=500,stiffness=18000,dampingRatio=.85,support}){
+  capture=.025,release=.075,maxForce=500,stiffness=18000,dampingRatio=.85,support,torsion}){
   if(![mass,height,span,capture,maxForce,stiffness,...inertia].every(n=>Number.isFinite(n)&&n>0)
     ||!(release>capture)||inertia.length!==3||typeof support!=='function')throw RangeError('Check handle and inertia')
   if(orientation.length!==4||!(Math.abs(Math.hypot(...orientation)-1)<1e-6))throw RangeError('Check orientation')
+  if(torsion&&![torsion.stiffness,torsion.damping,torsion.maxTorque].every(n=>Number.isFinite(n)&&n>=0))
+    throw RangeError('Check grip torsion')
   const position=[0,height,0],velocity=[0,0,0]
   const rotation=orientation.slice(),mid=[0,0,0,1]
   rotate(rotation,position,position)
@@ -38,8 +41,10 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
   const anchors=[[-span,height,0],[span,height,0]],arms=[[0,0,0],[0,0,0]]
   const inverse=1/mass+(span*span+height*height)/Math.min(...inertia)
   const nominal=2*dampingRatio*Math.sqrt(stiffness*mass)
+  const axis=[0,0,0],rest=[0,0,0],spoke=[0,0,0]
   const grip={mass,position,velocity,rotation,angularMomentum,rate,torque,inertia,span,height,
     forceN:0,limited:false,gap:0,state:'ready',radius:support(rotation),floorImpulse:0,
+    squeeze:1,coupleNm:0,deflection:0,
     measure,close,open,step,stop}
 
   function measure(pads){
@@ -53,7 +58,12 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
     return gap
   }
   function close(pads){
-    if(grip.state==='ready')grip.state=measure(pads)<=capture?'held':'missed'
+    if(grip.state!=='ready')return
+    if(torsion){
+      diameter(pads)
+      rotate(rotation,axis,rest,-1)
+    }
+    grip.state=measure(pads)<=capture?'held':'missed'
   }
   function open(){
     if(grip.state==='held')grip.state='released'
@@ -89,11 +99,60 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
         torque[k]-=r[a]*f[b]-r[b]*f[a]
       }
     }
+    if(torsion)resist(pads)
+  }
+  // Two opposed points across the thickness of the grip. Their
+  // separation supplies both the wrist reference and the moment arm.
+  function diameter(pads){
+    if(pads.length!==4)throw RangeError('Torsion needs four pads')
+    for(let i=0;i<3;i++)axis[i]=pads[2].position[i]-pads[3].position[i]
+    const length=Math.hypot(axis[0],axis[1],axis[2])
+    if(!(length>1e-6))throw RangeError('Degenerate grip diameter')
+    for(let i=0;i<3;i++)axis[i]/=length
+    return length
+  }
+  function resist(pads){
+    const length=diameter(pads)
+    const a=pads[2],b=pads[3],force=a.force
+    rotate(rotation,rest,spoke)
+    let cosine=0,along=0
+    for(let i=0;i<3;i++){
+      cosine+=axis[i]*spoke[i]
+      along+=axis[i]*(a.velocity[i]-b.velocity[i])
+    }
+    grip.deflection=Math.acos(Math.min(1,Math.max(-1,cosine)))
+    // Elastic energy K (1 - axis · spoke). Tangential relative speed
+    // is (omegaCase - omegaHand) × axis. A common rigid motion damps
+    // nothing. Both forces act through the same segment Jacobians.
+    // Relax the spring and damper together as the wrist softens.
+    // The absolute safety limits still apply to the resulting effort.
+    const squeeze=Math.min(1,Math.max(0,grip.squeeze))
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3,k=(i+2)%3
+      const change=(a.velocity[i]-b.velocity[i]-axis[i]*along)/length
+      const slip=rate[j]*axis[k]-rate[k]*axis[j]-change
+      force[i]=squeeze*(torsion.stiffness*(spoke[i]-cosine*axis[i])+torsion.damping*slip)
+    }
+    const demand=Math.hypot(force[0],force[1],force[2])
+    const budget=Math.max(0,maxForce-grip.forceN)*length*.5
+    const moment=Math.min(demand,torsion.maxTorque,budget)
+    const scale=demand>0?moment/(length*demand):0
+    for(let i=0;i<3;i++){
+      force[i]*=scale
+      b.force[i]=-force[i]
+    }
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3,k=(i+2)%3
+      torque[i]-=length*(axis[j]*force[k]-axis[k]*force[j])
+    }
+    grip.limited||=demand>moment
+    grip.forceN+=2*moment/length
+    grip.coupleNm=moment
   }
   function step(pads,h){
-    pads[0].force.fill(0)
-    pads[1].force.fill(0)
+    for(let i=0;i<pads.length;i++)pads[i].force.fill(0)
     torque.fill(0)
+    grip.coupleNm=grip.deflection=0
     grip.floorImpulse=grip.forceN=0
     grip.limited=false
     if(grip.state==='ready'||grip.state==='landed')return

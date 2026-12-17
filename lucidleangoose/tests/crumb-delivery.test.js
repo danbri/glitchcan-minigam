@@ -122,3 +122,56 @@ test('early and late cue inputs survive six display cadences', () => {
     assert.equal(game.phase,'done')
   }
 })
+
+test('a loaded hand stays active and can throw at both edges of either pass', () => {
+  // Fixed commands at the beginning and end of each green interval.
+  // Wait longer for Grip on the return pass. Leave the last toss off cue.
+  for (const tick of [292, 325, 454, 487, 390]) {
+    const g = createDelivery({ carry: true })
+    const { parcel } = g
+    const height = parcel.position[1]
+    assert.ok(g.fire())
+    until(g, () => g.cue, 'Reach the bar')
+    if (tick >= 454) for (let i = 0; i < 35; i++) g.step()
+    assert.ok(g.cue && g.fire())
+    until(g, () => g.phase === 'lift', 'Take the weight')
+    assert.equal(g.rackTime, 0)
+    until(g, () => g.phase === 'ready', 'Lift')
+    assert.equal(g.rack.slide(g.rackTime), 1)
+    let activeSteps = 0
+    const solve = g.ape.sim.solve, contact = solve.onContactStep
+    const hand = g.ape.sim.limb('foreL'), [x,,z] = hand.end
+    assert.equal(solve.iterations, 3)
+    solve.onContactStep = h => {
+      contact(h)
+      if (g.phase !== 'ready') return
+      activeSteps++
+      assert.ok(g.ape.loaded(hand) && !hand.sliding)
+      assert.ok(Math.hypot(hand.end[0] - x, hand.end[2] - z) < .001, 'Supporting knuckle moves less than 1 mm')
+      assert.ok(parcel.coupleNm > 1 && parcel.coupleNm < 5.5)
+      assert.ok(parcel.forceN < 500 && !parcel.limited)
+    }
+    const wait = tick - g.tick
+    for (let i = 0; i < wait; i++) {
+      assert.equal(g.handTime, 0)
+      assert.ok(g.touch.secure)
+      assert.ok(parcel.position[1] > height + .12 && parcel.position[1] < height + .17)
+      g.step()
+    }
+    assert.equal(activeSteps, wait * contactHz / delivery.hz)
+    assert.equal(g.cue, tick !== 390)
+    assert.ok(g.fire())
+    assert.equal(g.phase, 'draw')
+    assert.equal(g.fire(), false)
+    until(g, () => g.phase === 'air', 'Release after winding up')
+    assert.equal(g.tick, tick + 41 + delivery.open + 1)
+    until(g, () => {
+      if (g.arrival) return true
+      checkFlight(g)
+      assert.equal(parcel.coupleNm, 0)
+      assert.deepEqual(parcel.angularMomentum, g.launch.momentum)
+      return false
+    }, 'Land')
+    assert.equal(g.arrival.hit, tick !== 390)
+  }
+})

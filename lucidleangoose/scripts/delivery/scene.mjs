@@ -222,8 +222,8 @@ function quayside(canvas,doc,trail,context){
         const [x,,z]=game.rack.boxes[4].center
         shadow(x,z,.56,.56)
       }
-      fixture(game.handTime)
-      if(!follow&&game.grasp!==undefined)follow='rack'
+      fixture(game.rackTime)
+      if(!follow&&game.atRack)follow='rack'
     }
     const refresh=w!==canvas.clientWidth||h!==canvas.clientHeight
     if(refresh){
@@ -272,7 +272,7 @@ function quayside(canvas,doc,trail,context){
     light.color.set(landed?(game.arrival.hit?mint:0xff7265):game.cue?mint:amber)
     under.position.z=bot.position.z
     spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
-    spot.visible=!game.rack||game.shot>0
+    spot.visible=!game.rack||game.rackTime>0||game.shot>0
     stage.visible=false
     const reflect=cut||camera.position.distanceToSquared(mirrorAt)>.01
     if(reflect)mirrorAt.copy(camera.position)

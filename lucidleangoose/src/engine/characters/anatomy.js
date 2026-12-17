@@ -110,7 +110,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       points: [], support: 0, ab: null, plane: null, abc: 0, abs: 0, neutral: null,
       pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false, springY: 0, touchdowns: 0,
       cp: null, soleIdx: undefined, cj: null, cols: null, tcols: null, lever: null, uP: null, uR: null,
-      sw: null, lam: null, target: null, Kfull: null,
+      sw: null, lam: null, target: null, Kfull: null, warmContact: null,
     }
     spec.segments.forEach((seg, k) => {
       const j = joint(spec.name + k, seg.rest, seg, limb, k)
@@ -753,6 +753,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       end[q] = endNew[q]
     }
     if (rolled && limb.contact) {
+      limb.warmContact = null
       limb.contact[0] = end[0]
       limb.contact[1] = end[2]
     }
@@ -867,11 +868,21 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     let nc = 0
     for (const l of limbs) {
       const F = (l.force ??= [0, 0, 0])
-      F[0] = F[1] = F[2] = 0
-      if (!l.contact) continue
+      if (!l.contact) {
+        l.warmContact = null
+        F[0] = F[1] = F[2] = 0
+        continue
+      }
       nc++
       const lam = (l.lam ??= [0, 0, 0])
-      lam[0] = lam[1] = lam[2] = 0
+      // A sustained grip can leave a small tangential velocity after
+      // each cold solve. Seed the *accumulated* impulse and rates together.
+      // Scale last step's force by this step's duration. The ordinary
+      // normal and friction projections can remove the entire guess.
+      if (o.warmStart && l.warmContact === l.contact) {
+        for (let k = 0; k < 3; k++) lam[k] = F[k] * h
+        applyImpulse(l, lam, free)
+      } else lam[0] = lam[1] = lam[2] = 0
       // K = J M^-1 J^T over the chain's joints and the trunk
       Kt.fill(0)
       for (let k = 0; k < l.cj.length; k++) addOuter(Kt, l.cols[k], 1 / l.cj[k].inertia)
@@ -946,6 +957,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       F[0] = l.lam[0] / h
       F[1] = l.lam[1] / h
       F[2] = l.lam[2] / h
+      l.warmContact = o.warmStart && !l.sliding ? l.contact : null
       if (l.sliding) sl++
     }
     solveStats.sliding = sl
@@ -1498,6 +1510,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     remapContacts(fn) {
       for (const l of limbs)
         if (l.contact) {
+          l.warmContact = null
           const [x, z] = fn(l.contact[0], l.contact[1])
           l.contact[0] = x
           l.contact[1] = z

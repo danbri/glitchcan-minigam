@@ -30,8 +30,8 @@ function boxGap(a, b) {
   return largest
 }
 
-test('the rack clears the ape and rotating parcel through the first-cue pickup and throw', t => {
-  const game = createDelivery({ fromRack: true })
+function checkRackClearance(t, options) {
+  const game = createDelivery(options)
   const { sim } = game.ape
   const { parts, update } = fieldPose(doc)
   assert.equal(parts.length, 132)
@@ -50,9 +50,9 @@ test('the rack clears the ape and rotating parcel through the first-cue pickup a
   const minima = {}
   let substeps = 0
   function record(kind, box, id, gap) {
-    const key = `${kind}/${box}`
+    const key = `${kind}/${game.phase}`
     if (!Number.isFinite(gap) || gap < (minima[key]?.gap ?? Infinity)) {
-      minima[key] = { gap, id, phase: game.phase, tick: game.tick, substeps, handTime: game.handTime }
+      minima[key] = { gap, box, id, tick: game.tick, substeps, rackTime: game.rackTime }
     }
   }
   function inspect() {
@@ -64,7 +64,7 @@ test('the rack clears the ape and rotating parcel through the first-cue pickup a
       part.axes = parcelAxes
       part.center.copy(part.local).applyQuaternion(rotation).add(parcelCenter)
     }
-    const slide = game.rack.slide(game.handTime)
+    const slide = game.rack.slide(game.rackTime)
     rack.forEach((box, i) => {
       box.center.copy(box.rest).addScaledVector(travel, box.moving ? slide : 0)
       for (const shape of parts) record('ape', i, shape.id, clearance(box.center, box.axes, shape, box.half).gap)
@@ -83,22 +83,34 @@ test('the rack clears the ape and rotating parcel through the first-cue pickup a
   inspect()
   assert.ok(Math.abs(boxGap(rack[1], parcelParts[1])) <= contactTolerance, 'The magnetic head touches the boot')
   assert.ok(game.fire())
-  let contactSamples = 0
-  for (let frame = 0; frame < 8 * delivery.hz && game.phase !== 'done' && game.phase !== 'miss'; frame++) {
+  const contactSamples = {}
+  for (let frame = 0; frame < 15 * delivery.hz && game.phase !== 'done' && game.phase !== 'miss'; frame++) {
     if (game.cue) assert.ok(game.fire(), `Fire on the first ${game.phase} cue`)
-    const active = game.phase !== 'ready'
+    const phase = game.phase
+    const active = game.carrying || phase !== 'ready'
     substeps = 0
     game.step()
     assert.equal(substeps, active ? contactHz / delivery.hz : 0)
-    contactSamples += substeps
+    contactSamples[phase] = (contactSamples[phase] ?? 0) + substeps
     if (active) inspect()
   }
-  t.diagnostic(JSON.stringify({ contactSamples, minima }))
+  t.diagnostic(JSON.stringify({ contactSamples, minima, arrival: game.arrival }))
   assert.equal(game.phase, 'done')
   assert.equal(game.results.length, 1)
-  assert.equal(game.results[0].hit, true)
+  if (game.carrying) {
+    for (const phase of ['lift', 'ready', 'draw']) assert.ok(contactSamples[phase] > 0, `Sample the moving pose during ${phase}`)
+  }
   for (const [pair, row] of Object.entries(minima)) {
     const separated = pair.startsWith('ape/') ? row.gap > 0 : row.gap >= -contactTolerance
     assert.ok(separated, `No separating axis for ${pair}: ${JSON.stringify(row)}`)
   }
+  assert.equal(game.results[0].hit, true, 'The first throw cue delivers the parcel')
+}
+
+test('the rack clears the ape and rotating parcel through the first-cue pickup and throw', t => {
+  checkRackClearance(t, { fromRack: true })
+})
+
+test('the rack clears the ape and rotating parcel through the first-cue pickup, carry and throw', t => {
+  checkRackClearance(t, { carry: true })
 })
