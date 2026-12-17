@@ -208,6 +208,71 @@ node --test --test-isolation=none tests/ape-levers.test.js
 CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
 ```
 
+### How a tendon turns
+
+[Replay the walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/tendons.html)
+· [Measured angles](ape-routes.json) · [Geometry](../../../src/engine/characters/hinge-tendon.js)
+· [Experiment](../../../scripts/ape-routes.mjs)
+
+Keep both attachments on the bones. When the line between them meets
+a round guide, take a tangent from each attachment and follow the arc
+between the two points of contact. Release when the line clears the
+guide. Stay on the selected side through a deep bend. Choosing the
+smaller angle anew would let the tendon jump through the joint.
+The viewer fixes the upper bone and projects along the hinge axis.
+
+| Muscle and most adverse frame | Straight reversals | Of these, beyond the limits | Guided reversals | Guided lever in the intended direction |
+| --- | ---: | ---: | ---: | ---: |
+| [Knee extensor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/tendons.html?part=vas&speed=2.45&take=L72&frame=128) | 2,918 | 0 | 0 | 39.92–39.94 mm |
+| [Wrist flexor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/tendons.html?part=ffl&speed=3.1&take=R72&frame=175) | 2,010 | 1,665 | 0 | 33.63–55.00 mm |
+| [Wrist extensor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/tendons.html?part=fex&speed=3.1&take=L90&frame=79) | 18 | 14 | 0 | 26.82–54.87 mm |
+
+Use the flexor-only hip fit. Repeat the seven speeds and three control
+rates above. Each row covers 9,324 samples on both sides. The 126
+replays include every sample. The red trace gives the straight lever
+and the green trace gives the guided lever. Both are positive when the
+pull turns the joint the intended way. Select **Weakest pull** to find
+the minimum straight lever for one recording. The links in the table
+use the minimum across all recordings. The first version only showed
+the right limb at 72 Hz. It hid all five wrist extensor reversals at
+that rate. They were on the left.
+
+The straight path agrees with the original three-dimensional cross
+product to within 0.000001 mm. To include the lateral displacement
+between anchors, unroll the cylinder. If the two tangent lengths and
+arc in the side view add to S and the lateral offset is X, the full
+length is √(S² + X²). While in contact the magnitude of the moment
+arm is radius × S divided by that length. Otherwise use the straight
+pull. The [tests](../../../tests/hinge-tendon.test.js) check minus the
+length derivative, the direction of force on the insertion, continuity
+at release and the three-dimensional clearance. One rejected pose used
+to leave the sampler at a new endpoint with the previous length. The
+solver now validates both before changing the saved curve.
+
+**Limits.** The hinge has a circular guide of trial radius 40 mm at
+the knee and 33.63 mm at the wrist. These are geometric assumptions.
+The knee guide stands in for the action of the kneecap. It has no
+independent translation or friction. The fixed knee drive assumes
+74.74 mm. The insertion lies only 49.09 mm from the axis. A guide as
+large as the nominal arm would engulf the insertion. Test the smaller
+arm in the drive before making any claim about support.
+
+In 1,679 of 9,324 wrist samples the joint went past a soft limit.
+The lowest angle was −104.6° against a nominal −68.8°. The highest
+was +69.9° against +57.3°. The springs push back after a crossing.
+We kept the excursions in the replay. The wrist still had reversals
+within its range. The knee never exceeded its limits in this sample.
+This experiment leaves the game, the drive, the soft tissue and the
+original inspection model unchanged.
+
+From lucidleangoose run the following commands.
+
+```sh
+node scripts/ape-routes.mjs > docs/studies/05-figures/ape-routes.json
+node --test --test-isolation=none tests/hinge-tendon.test.js tests/ape-levers.test.js
+CHROMIUM=/usr/bin/chromium node scripts/ape-routes-smoke.mjs
+```
+
 ### Starting on four pads
 
 [Compare the force curves](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#balance)
