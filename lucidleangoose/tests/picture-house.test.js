@@ -30,8 +30,9 @@ test('each exhibit, fragment and still resolves from the pier and has a unique k
       if (fragment) assert.ok(readFileSync(path,'utf8').includes('id="' + fragment + '"'), name)
     }
   }
-  assert.equal(films.length, 10)
-  assert.deepEqual(films.slice(0, 3).map(f => f.id), ['reply', 'shift', 'glass'])
+  assert.deepEqual(films.map(f => f.id), [
+    'reply', 'shift', 'glass', 'pressure', 'step', 'catch', 'lamp', 'plant', 'turn', 'lift', 'return',
+  ])
   for (const film of films) {
     assert.ok(existsSync(new URL('../' + film.page, pier)), film.page)
   }

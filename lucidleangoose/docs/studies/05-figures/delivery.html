@@ -64,6 +64,13 @@ kbd{border:1px solid #13233766;border-radius:5px;padding:3px 6px;font-weight:bol
 footer{color:var(--sky);border-top:1px solid #90bad035;padding:14px 0;letter-spacing:.06em}
 footer button{font:inherit;letter-spacing:inherit;text-transform:inherit;padding:7px 10px}
 footer button:disabled{background:none;border-color:transparent;cursor:default;color:inherit}
+.film{justify-content:space-between;border-top:1px solid #90bad035;padding:9px 0}
+.film a{display:flex;gap:7px;align-items:center;min-height:44px;font-size:14px;text-decoration:none}
+.film a:first-child{font:italic 22px Georgia,serif}
+.film .label{color:var(--amber)}
+.film [download]{color:var(--mint);font-weight:600}
+.film a:hover{text-decoration:underline}
+@media(max-width:455px){.film a{font-size:12px}.film a:first-child{font-size:18px}.film .label{display:none}}
 #beats{border-top:1px solid #90bad035;padding:9px 0;justify-content:center;gap:clamp(10px,3vw,40px)}
 #beats[hidden]{display:none}
 #beats .label{color:var(--sky)}
@@ -139,6 +146,10 @@ a:hover{color:var(--mint)}
     <a href="?camera=follow&amp;throw=25">Spin</a>
     <a href="?camera=follow&amp;throw=56">Landing</a>
     <a id="mode" href="?rack=1">Try pickup</a>
+  </nav>
+  <nav class="film" aria-label="Short film">
+    <a target="_top" href="../picture-house/?film=return"><span class="label">▶ &nbsp;12 s</span>On the return</a>
+    <a href="return.mp4" download="Crumb-on-the-return.mp4">Download film · MP4</a>
   </nav>
   <footer><a target="_top" href="../picture-house/?programme=studies">← Picture House</a><button id="view" disabled>Shadow view</button><a id="data" href="ape-delivery.json" download>Flight data ↓</a></footer>
 </main>

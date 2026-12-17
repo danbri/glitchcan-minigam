@@ -246,7 +246,11 @@ function quayside(canvas,doc,trail,context){
         camera.lookAt(2.52,1.05,0)
       }
     }
-    if(follow==='rack'){
+    if(typeof follow==='function'){
+      // An offline take can place the camera without changing time,
+      // the actor, the solver or the dock.
+      follow(camera,game)
+    }else if(follow==='rack'){
       camera.position.set(1.44,1.324,2.23)
       camera.lookAt(.812,1.003,.20)
     }else if(follow==='hand'){
@@ -274,7 +278,7 @@ function quayside(canvas,doc,trail,context){
     spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
     spot.visible=!game.rack||game.rackTime>0||game.shot>0
     stage.visible=false
-    const reflect=cut||camera.position.distanceToSquared(mirrorAt)>.01
+    const reflect=typeof follow==='function'||cut||camera.position.distanceToSquared(mirrorAt)>.01
     if(reflect)mirrorAt.copy(camera.position)
     water(game.elapsed,camera,renderer,reflect)
     stage.visible=true
