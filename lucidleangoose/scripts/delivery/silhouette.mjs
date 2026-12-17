@@ -1,7 +1,7 @@
 // A side projection for browsers without WebGL 2. The two screen axes
 // are orthogonal, so a ball stays circular. For a projected ellipsoid
 // take the eigenvectors and radii of its 2 by 2 shape matrix.
-import { Matrix4, Quaternion } from 'three'
+import { Matrix4, Quaternion, Vector3 } from 'three'
 import { fieldPose } from './coat.mjs'
 import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
 import { testWeightField } from '../../src/worlds/test-weight.js'
@@ -117,6 +117,7 @@ function parcelPrint(c){
 
 export function silhouette(canvas,doc,trail){
   const c=canvas.getContext('2d'),matrix=new Matrix4()
+  const spin=new Quaternion(),axis=new Vector3(),v=new Vector3()
   const {parts,update}=fieldPose(doc)
   const cargo=parcelPrint(c)
   const dot=(i,x,y,z,s)=>{
@@ -142,7 +143,15 @@ export function silhouette(canvas,doc,trail){
     c.resetTransform()
     c.drawImage(picture,0,0)
     const [x,y,z]=game.parcel.position
-    if(follow==='face'){
+    if(game.volley&&follow==='face'){
+      const [px,py,pz]=game.ape.sim.headFrame.origin
+      const k=Math.min(width/2.05,height/.99)
+      c.setTransform(k,0,0,-k,width/2-(right(px,pz)+.62)*k,height/2+(py-.07)*k)
+    }else if(game.volley&&follow==='hand'){
+      const [px,py,pz]=game.ape.pad
+      const k=Math.min(width/1.16,height/.82)
+      c.setTransform(k,0,0,-k,width/2-(right(px,pz)+.035)*k,height/2+(py+.16)*k)
+    }else if(follow==='face'){
       const [px,py,pz]=game.ape.sim.headFrame.origin
       const k=Math.min(width/.76,height/.66)
       c.setTransform(k,0,0,-k,width/2-right(px,pz)*k,height/2+py*k)
@@ -195,7 +204,37 @@ export function silhouette(canvas,doc,trail){
     for(const p of parts)project(c,p,matrix)
     c.fillStyle=sun
     trail.draw(game,dot)
-    cargo(game.parcel)
+    if(game.volley){
+      const {radius,rotation}=game.parcel
+      const a=1-game.amount,b=1/Math.sqrt(a)
+      spin.fromArray(rotation)
+      axis.fromArray(game.axis)
+      const dx=right(axis.x,axis.z),dy=axis.y
+      const u=Math.sqrt(b*b+(a*a-b*b)*(dx*dx+dy*dy))
+      c.beginPath()
+      c.ellipse(right(x,z),y,radius*u,radius*b,Math.atan2(dy,dx),0,2*Math.PI)
+      c.fillStyle=gold
+      c.fill()
+      c.save()
+      c.clip()
+      c.beginPath()
+      let pen=false
+      for(let j=0;j<=64;j++){
+        const t=j*Math.PI/32
+        v.set(Math.cos(t),.29*Math.cos(t*2),Math.sin(t)).normalize().applyQuaternion(spin)
+        const d=v.dot(axis)
+        const front=cos*(v.x+(b/a-1)*d*axis.x)+sin*(v.z+(b/a-1)*d*axis.z)<0
+        v.multiplyScalar(b).addScaledVector(axis,(a-b)*d)
+        const px=right(x,z)+radius*right(v.x,v.z),py=y+radius*v.y
+        if(front&&pen)c.lineTo(px,py)
+        else c.moveTo(px,py)
+        pen=front
+      }
+      c.strokeStyle=ink
+      c.lineWidth=.041
+      c.stroke()
+      c.restore()
+    }else cargo(game.parcel)
     const deck=right(cfg.lane,game.bot[2])
     const end=game.phase==='done'||game.phase==='return'
     const light=end?(game.arrival.hit?'#69ffd5':'#ff7969'):game.cue?'#69ffd5':gold

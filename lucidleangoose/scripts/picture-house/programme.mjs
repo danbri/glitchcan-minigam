@@ -10,7 +10,8 @@ export const films = [
   ['plant','A hand on the paving','Crumble rolls a hand onto the street.','03-hand/index.html','rolling/plant.mp4','rolling/poster.jpg','crumble-hand-plant.mp4','4 s'],
   ['turn','Red enamel','A turntable under a fixed light.','02-metal/index.html','turn.mp4','after-pack.webp','metal-enamel-turntable.mp4','3 s'],
   ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s'],
-  ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s']
+  ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s'],
+  ['strike','Eleven milliseconds','Crumb bats a serve back to the moving bot in one shot. At impact, each frame shows one step of the simulation.','05-figures/delivery.html?volley=1','volley.mp4','volley.jpg','Crumb-eleven-milliseconds.mp4','7 s']
 ].map(([id,title,description,page,file,still,name,time])=>{
   const dir='../'+page.slice(0,page.lastIndexOf('/')+1)
   return {id,title,description,page,file,name,time,url:dir+file,image:dir+still}
@@ -31,6 +32,7 @@ export const studies=[
   ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
   ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
   'Crumb at human scale',
+  ['volley','Return serve','Crumb bats a falling ball back to the moving bot. Serve, then Strike on green.','delivery.html?volley=1','volley.jpg'],
   ['gaze','Line of sight','Watch Crumb follow the case. Compare the first render, the concept and the new face.','gaze.html','gaze/after-three.jpg'],
   ['carry','Hold the weight','Lift a 2.5 kg case and throw to the bot. Try Moving rack to catch the handle on the move.','delivery.html?rack=1&carry=1','carry.jpg'],
   ['rack','Off the rack','Reach for the handle. Grip with five digits. Send a single parcel to the moving bot.','delivery.html?rack=1','rack.jpg'],

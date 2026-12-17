@@ -1,4 +1,5 @@
 import { createDelivery, delivery as cfg } from '../../src/worlds/crumb-delivery.js'
+import { createVolley, volley } from '../../src/worlds/crumb-volley.js'
 import { makeScene } from './scene.mjs'
 import { validShell } from './shell.mjs'
 
@@ -21,19 +22,38 @@ async function play(){
     history.replaceState(null,'',url)
     document.dispatchEvent(new Event('studychange'))
   }
-  const scene=makeScene(canvas,await response.json(),url.searchParams.get('view')==='shadow',validShell(face)?face:null)
+  const serve=url.searchParams.get('volley')==='1'
+  const scene=makeScene(canvas,await response.json(),url.searchParams.get('view')==='shadow',validShell(face)?face:null,
+    serve?volley.radius:undefined)
   const {render,sample}=scene
   const bench=new URLSearchParams(location.search).get('bench')==='1'
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
   const moving=url.searchParams.get('moving')==='1'
   const loaded=moving||url.searchParams.get('carry')==='1'
-  const fromRack=loaded||url.searchParams.get('rack')==='1'
-  const fresh=()=>createDelivery({fromRack,carry:loaded,moving})
+  const fromRack=!serve&&(loaded||url.searchParams.get('rack')==='1')
+  const fresh=serve?createVolley:()=>createDelivery({fromRack,carry:loaded,moving})
   let game=fresh(),paused=false,carry=0,then=0,stats,last=''
   const pips=Array.from({length:game.rounds},()=>$('#pips').appendChild(document.createElement('span')))
   const beats=Array.from(document.querySelectorAll('#beats a:not(#mode)'))
   const digits=[]
-  if(fromRack){
+  if(serve){
+    label($('h1'),'Return serve')
+    document.title='Return serve · Lucid Goose'
+    label($('#beats .label'),'Replay')
+    label($('#mode'),'Parcel')
+    $('#mode').href='?moving=1'
+    canvas.setAttribute('aria-label','Serve the ball. Strike on green to return it to the moving bot.')
+    $('#beats').setAttribute('aria-label','Replay the serve')
+    label($('#aim .label'),'Strike on green')
+    const left=(volley.green-.5)*100/56,right=(volley.last+.5)*100/56
+    $('#bar').style.background='linear-gradient(to right,#23364e '+left+'%,#267a67 '+left+'% '+right+'%,#23364e '+right+'%)'
+    const stops=[['Incoming',26,'face'],['Strike',54,'hand'],['Spin',65,'follow'],['Landing',111,'follow']]
+    beats.forEach((el,i)=>{
+      const [name,t,lens]=stops[i]
+      label(el,name)
+      el.href='?volley=1&camera='+lens+'&serve='+t
+    })
+  }else if(fromRack){
     const title=moving?'On the move':loaded?'Hold the weight':'Off the rack'
     label($('h1'),title)
     document.title=title+' · Lucid Goose'
@@ -61,15 +81,16 @@ async function play(){
   let close=['follow','hand','face'].includes(camera)?camera:null
   // Direct links into the first throw run the ordinary simulation. No
   // poses are loaded from a recording and Resume can play the rest.
-  let section=fromRack&&url.searchParams.has('pickup')?'pickup':'throw'
+  let section=serve?'serve':fromRack&&url.searchParams.has('pickup')?'pickup':'throw'
   let review=url.searchParams.has(section)?Number(url.searchParams.get(section)):null
   function pickupStep(){
+    if(serve&&game.tick===volley.replay)game.fire()
     if(game.phase==='reach'&&game.cue)game.fire()
     game.step()
     sample(game)
   }
   function seek(){
-    if(fromRack)game.fire()
+    if(fromRack||serve)game.fire()
     if(section==='throw'){
       for(let i=0;i<cfg.hz*6&&!(game.cue&&game.phase==='ready');i++)pickupStep()
       if(!game.cue||!game.fire())throw Error('Could not reach a throw cue')
@@ -83,7 +104,7 @@ async function play(){
   else review=null
   for(const beat of beats){
     const target=new URL(beat.href).searchParams
-    const part=target.has('pickup')?'pickup':'throw'
+    const part=serve?'serve':target.has('pickup')?'pickup':'throw'
     beat.dataset.part=part
     beat.dataset.frame='+'+target.get(part).padStart(2,'0')
     beat.setAttribute('aria-label',beat.textContent+' · '+part+' tick '+target.get(part))
@@ -114,7 +135,11 @@ async function play(){
     const rack=phase==='rack',reach=phase==='reach',miss=phase==='miss'
     const ready=phase==='ready',done=phase==='done'||miss,wait=paused||done
     stats=render(game,close)
-    if(loaded){
+    if(serve){
+      effort.hidden=!game.peak
+      if(game.peak)label(effort,Math.round(game.peak)+' N peak\n'+game.spin.toFixed(1)+' rad/s')
+      needle.style.left=Math.min(99,Math.max(1,game.tick*100/56))+'%'
+    }else if(loaded){
       const track=moving&&(reach||phase==='grasp')
       effort.hidden=!track&&game.parcel.state!=='held'
       if(track){
@@ -122,9 +147,9 @@ async function play(){
         label(effort,top+'\n'+(game.parcel.relativeSpeed*1000).toFixed(1)+' mm/s slip')
       }else if(!effort.hidden)label(effort,game.rackTime.toFixed(2)+' s held\n'+game.parcel.coupleNm.toFixed(2)+' N·m grip')
     }
-    if(ready)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
+    if(ready&&!serve)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
     const gap=Math.round(1000*game.parcel.gap)
-    const key=[phase,cue,shot,paused,close,paused?game.tick:0,review,section,reach?gap:0,game.touch?.mask].join()
+    const key=[phase,cue,shot,paused,close,paused?game.tick:0,review,section,reach?gap:0,game.touch?.mask,game.canSwing,game.first].join()
     if(key===last)return
     last=key
     step.hidden=!paused
@@ -137,26 +162,28 @@ async function play(){
     head.setAttribute('aria-pressed',String(close==='face'))
     follow.setAttribute('aria-pressed',String(close==='follow'))
     hand.setAttribute('aria-pressed',String(close==='hand'))
-    const normal=game.atRack?'Rack · 1×':'Wide · 1×'
+    const normal=serve?'Wide · ½×':game.atRack?'Rack · 1×':'Wide · 1×'
     label(follow,close==='follow'?normal:'Follow · ¼×')
     label(hand,close==='hand'?normal:'Hand · ¼×')
     label(head,close==='face'?normal:'Face · ¼×')
     const dropped=game.parcel.state==='slipped'
     if(dropped)message('Lost the grip','Tap to retry.')
     else if(miss)message('Grip missed','The parcel stayed on the rack. Tap to retry.')
+    else if(done&&serve)message(score?'Aboard!':arrival.water?'Over the edge':game.peak?'Off target':'Untouched','Tap to play again')
     else if(done)message(score===rounds?fromRack?'Aboard!':'Perfect run':score+' of '+rounds+' aboard','Tap to play again')
     else $('#screen').hidden=true
     $('main').dataset.cue=String(cue&&!wait)
     const contactView=fromRack&&!done&&(!shot||phase==='draw'||phase==='swing')&&(!ready||paused)
-    $('#timing').style.visibility=ready&&!wait||contactView?'visible':'hidden'
+    $('#timing').style.visibility=(ready||game.canSwing)&&!wait||contactView?'visible':'hidden'
     $('#contacts').hidden=!contactView
     $('#aim').hidden=contactView
     if(contactView){
       label($('#count'),game.touch.count+' / 5 on bar')
       digits.forEach((digit,i)=>digit.classList.toggle('touch',game.touch.gaps[i]<=0))
     }
-    button.setAttribute('aria-disabled',String(!wait&&!ready&&!rack&&!reach))
-    label($('#throw span'),paused?'Resume':done?'Play again':rack?'Reach':reach?'Grip':ready?cue?'Now!':'Throw':'In play')
+    button.setAttribute('aria-disabled',String(!wait&&!ready&&!rack&&!reach&&!game.canSwing))
+    label($('#throw span'),paused?'Resume':done?'Play again':serve?
+      ready?'Serve':game.canSwing?cue?'Now!':'Strike':'In play':rack?'Reach':reach?'Grip':ready?cue?'Now!':'Throw':'In play')
     label(pause,paused?'Resume':'Pause')
     pause.disabled=done
     label($('#score'),reach?gap+' mm to grip':score+' / '+rounds+' aboard')
@@ -172,7 +199,7 @@ async function play(){
     if(ready&&cue)title='Throw now'
     if(phase==='draw'){title='Winding up';hint='The hand lowers the load before the swing.'}
     if(phase==='swing'){title=loaded?'Swinging':'Lifting';hint='Crumb swings the 2.5 kg parcel.'}
-    if(phase==='air'){title='In flight';hint=Math.hypot(...game.launch.rate).toFixed(1)+' rad/s at release · Pause to step through the flight.'}
+    if(phase==='air'&&!serve){title='In flight';hint=Math.hypot(...game.launch.rate).toFixed(1)+' rad/s at release · Pause to step through the flight.'}
     if(phase==='return'||phase==='done'){
       title=arrival.hit?'Delivered':'Missed the deck'
       hint=Math.round(arrival.flight*1000)+' ms in flight · '+Math.round(Math.abs(arrival.z)*100)+' cm from the centre along the lane'
@@ -186,9 +213,17 @@ async function play(){
       if(moving&&!game.grasp&&game.timeLeft<0){title='Too late';hint='Grip before the handle passes the transfer zone.'}
       if(dropped){title='Dropped';hint='The handle slipped out of reach.'}
     }
+    if(serve){
+      title=ready?'Serve from the bot':arrival?score?'Returned to the bot':'Missed the deck':
+        game.peak?'Off the knuckles':game.canSwing?cue?'Strike now':'Incoming':game.swung>=0?'Swinging':'Out of reach'
+      hint=ready?'Tap Serve, then Strike on green. The wide view runs at half speed.':
+        arrival?score?Math.round(1000*(game.last-game.first))+' ms in contact · '+Math.round(100*Math.hypot(arrival.x,arrival.z))+' cm from centre':
+        game.swung<0?'Strike as the ball starts to fall.':game.swung<volley.green?'Try a later swing.':'Try an earlier swing.':
+        game.canSwing?'Strike as the marker enters the green zone.':'Watch where the ball lands.'
+    }
     if(paused){
       title=title+' · paused'
-      const mark=review===null?'Tick '+game.tick:(section==='pickup'?'Reach +':'Throw +')+review
+      const mark=review===null?'Tick '+game.tick:(serve?'Serve +':section==='pickup'?'Reach +':'Throw +')+review
       hint=mark+' · '+(game.grasp!==undefined?gap+' mm to grip · '+Math.round(100*game.grasp)+'% closed':
         Math.hypot(...game.parcel.rate).toFixed(2)+' rad/s · '+Math.round(game.parcel.position[1]*100)+' cm above the quay')
     }
@@ -228,7 +263,7 @@ async function play(){
   }
   step.onclick=()=>{
     if(!paused)return
-    if(review!==null&&section==='pickup')pickupStep()
+    if(review!==null&&section!=='throw')pickupStep()
     else{game.step();sample(game)}
     if(review!==null){
       if(review>=reviewLimit())leaveReview()
@@ -290,7 +325,7 @@ async function play(){
   }
   function frame(t){
     if(!paused&&game.phase!=='done'&&game.phase!=='miss'){
-      if(then)carry+=Math.min(.1,(t-then)*.001)*cfg.hz*(close ? .25 : 1)
+      if(then)carry+=Math.min(.1,(t-then)*.001)*cfg.hz*(close ? .25 : serve ? .5 : 1)
       const steps=Math.floor(carry)
       if(steps)advance(steps)
       carry-=steps

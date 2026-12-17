@@ -360,6 +360,112 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Return serve
+
+[Play in the Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=volley)
+· [At the knuckles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?volley=1&camera=hand&serve=54)
+· [Watch Eleven milliseconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=strike)
+· [Download MP4, 7 s, 2.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/volley.mp4)
+· [Download all twelve films, ZIP, 27.3 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+
+![Crumb meets a striped practice ball above South Dock](volley.jpg)
+
+Press **Serve**, then **Strike** when the moving marker reaches green.
+Space or a tap on the scene also works. Aim for the moving bot. Try
+letting a serve go by to see how close it gets to the hand.
+Wide runs at half speed. The three close views run at quarter speed.
+**Strike** in the replay strip stops the shot under load. Step once
+to see the direction change, then resume to see where the ball lands.
+
+The bot starts a 340 g hollow ball of radius 100 mm on a free arc.
+Crumb holds on three supports. A tap requests a 27-tick arm movement
+towards the same point every time. Timing changes the contact point,
+the velocity there and the angle of the return. The colour cue only
+reports a measured interval. The deck judges the ball centre on
+descent using the same swept crossing as the parcel game.
+
+#### Eight steps in contact
+
+The collision query minimises distance to each tapered finger or palm
+link minus its interpolated radius. Use the deepest of the 24 links
+as a single patch. At that patch, the velocity of the ball surface
+includes spin. The segment Jacobian gives the velocity of the hand.
+The two bodies receive opposite forces through the same point halfway
+across the overlap. The reaction reaches the trunk and joints. The
+normal law in SI units is `24000 × depth × max(0, 1 − 0.152 × normalSpeed)`.
+Sliding friction is limited by both 0.42 times normal force and a
+conservative estimate of the impulse needed to remove slip.
+
+In [57 trials](ape-volley.json), all eight taps from 32 to 39 inclusive
+landed on the deck. Taps 31 and 40 both fell short. Overall 35 went
+to the quay and 14 over the edge, counting the untouched serve. The
+recorded tap at 35 produced a peak normal force of 532 N, a maximum
+combined compression of 16.17 mm and a departure spin of 3.38 rad/s.
+Eight 720 Hz steps gave 11.11 ms of contact. The ball crossed the deck
+1.528 s after launch, 107 mm across and 364 mm along from centre.
+The data file includes every impulse for the recorded strike and a
+summary for each possible input. The sweep checks linear momentum
+at every airborne step, accounting for gravity and hand force.
+
+The separate [clearance check](../../../scripts/ape-volley-clearance.mjs)
+excludes both palms and compares the physical sphere to the body field
+at 5,752 pre-integration poses plus the six landing poses. The nearest
+shape was the reaching forearm throughout. The minimum conservative
+gap was 62.76 mm after allowing for field blends. That covers no swing
+and taps 20, 31, 35, 39 and 50 at solver boundaries. It excludes fur
+and does not bound the gap between samples.
+
+A faster early stroke sent the ball beyond the bot. Giving the arm
+more time also left a problem with passive returns. Moving the waiting
+fist back 13 cm let an untouched ball fall clear. A vertical drop of
+the original tilted case would bring the sleeve down on the back of
+the fingers before the hand could close. That needs a different
+approach path and contact against the posts as well as the bar.
+
+The contact parameters and mass distribution are design values.
+The hand holds a fixed curl. The solver treats it as one moving
+segment with distributed shape and a single resultant force. Do
+not read the peak as a measured load on one little finger. Half the
+overlap drives a volume-preserving squash of the ball. The hand skin
+does not indent. There is no air drag, rolling or bounce on landing.
+The receiving surfaces absorb the ball. A successful landing keeps
+the measured offset on the moving deck. A free catch and a second
+strike remain open.
+
+#### Reproduce the film
+
+The cameras sample one live attempt. The first tap starts the serve
+and the second requests a swing at tick 35. The [shot list](../../../scripts/delivery/strike.mjs)
+counts elapsed 720 Hz physics steps. Film frames 56–87 show steps
+520–551 before integration, including every contact sample. Frame 76
+is the 54th control tick. The shadow projection and the WebGL view
+use the same hand and trajectory. The film omits the gameplay trail.
+
+From `lucidleangoose/` run the following commands with a fresh output
+directory. Add `--board` for three test frames per camera interval.
+
+```sh
+node --no-warnings scripts/ape-volley.mjs > /tmp/volley.json
+cmp /tmp/volley.json docs/studies/05-figures/ape-volley.json
+node --no-warnings scripts/ape-volley-clearance.mjs
+node --test tests/{ball-strike,volley,picture-house}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/delivery/film.mjs /tmp/volley --strike
+ffmpeg -framerate 24 -i /tmp/volley/%04d.jpg -frames:v 168 \
+  -vf scale=in_range=full:out_range=tv:out_color_matrix=bt709 \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:v libx264 -preset slow -pix_fmt yuv420p -crf 21 -maxrate 2700k -bufsize 3800k \
+  -g 48 -keyint_min 8 -force_key_frames 1,2,2.333333,3.666667,4.666667,5.5 \
+  -movflags +faststart docs/studies/05-figures/volley.mp4
+ffmpeg -i /tmp/volley/0076.jpg -q:v 3 -frames:v 1 docs/studies/05-figures/volley.jpg
+node scripts/picture-house/thumbs.mjs
+node scripts/study-downloads.mjs
+node_modules/.bin/esbuild scripts/delivery/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/delivery.js
+node_modules/.bin/esbuild scripts/picture-house/house.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/picture-house/house.js
+CHROMIUM=/usr/bin/chromium node scripts/delivery/volley-smoke.mjs
+CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
+CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
+```
+
 ### On the return
 
 [![The parcel leaves Crumb’s fingers over South Dock](return.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
@@ -367,7 +473,7 @@ ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -
 [Take a seat](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
 · [MP4, 3.7 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/return.mp4)
 · [Play the scene or save the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
-· [Eleven films in one ZIP, 24.8 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Twelve films in one ZIP, 27.3 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 The bot passes once. Crumb waits. Watch the thumb on the way in
 and the case on the way out. The arrows on the label tell you how
@@ -999,7 +1105,7 @@ software contact solver. Headset timing remains unmeasured.
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All eleven films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All twelve films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.

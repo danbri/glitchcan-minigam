@@ -1,0 +1,1448 @@
+{
+  "title": "Return serve",
+  "units": "SI except where indicated",
+  "controlHz": 72,
+  "physicsHz": 720,
+  "ballKg": 0.34,
+  "radiusM": 0.1,
+  "gravity": 9.81,
+  "hits": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "replay": {
+    "strikeTick": 35,
+    "samples": [
+      {
+        "step": 538,
+        "link": "littleProx",
+        "normalN": 44.88093,
+        "handForceN": [
+          1.8651,
+          -44.17163,
+          -20.37176
+        ],
+        "depthMm": 1.00382,
+        "ballVelocityAfter": [
+          -0.00762,
+          -2.74943,
+          -1.8325
+        ],
+        "spinAfter": [
+          1.12785,
+          0.12987,
+          -0.17834
+        ]
+      },
+      {
+        "step": 539,
+        "link": "littleProx",
+        "normalN": 379.45948,
+        "handForceN": [
+          -6.05554,
+          -280.16609,
+          -258.00771
+        ],
+        "depthMm": 8.62206,
+        "ballVelocityAfter": [
+          0.01712,
+          -1.61858,
+          -0.77854
+        ],
+        "spinAfter": [
+          3.0075,
+          0.46363,
+          -0.58488
+        ]
+      },
+      {
+        "step": 540,
+        "link": "littleProx",
+        "normalN": 532.31367,
+        "handForceN": [
+          -16.10199,
+          -361.16329,
+          -390.78512
+        ],
+        "depthMm": 13.97998,
+        "ballVelocityAfter": [
+          0.08289,
+          -0.15687,
+          0.8178
+        ],
+        "spinAfter": [
+          3.25097,
+          0.70656,
+          -0.81943
+        ]
+      },
+      {
+        "step": 541,
+        "link": "littleProx",
+        "normalN": 481.37999,
+        "handForceN": [
+          -17.78885,
+          -323.80161,
+          -355.77766
+        ],
+        "depthMm": 16.17313,
+        "ballVelocityAfter": [
+          0.15556,
+          1.15223,
+          2.27114
+        ],
+        "spinAfter": [
+          3.38035,
+          0.83304,
+          -0.94101
+        ]
+      },
+      {
+        "step": 542,
+        "link": "littleProx",
+        "normalN": 345.44836,
+        "handForceN": [
+          -13.89474,
+          -230.40929,
+          -257.01511
+        ],
+        "depthMm": 15.51264,
+        "ballVelocityAfter": [
+          0.21232,
+          2.07982,
+          3.32104
+        ],
+        "spinAfter": [
+          3.41209,
+          0.90958,
+          -1.01134
+        ]
+      },
+      {
+        "step": 543,
+        "link": "littleProx",
+        "normalN": 216.86246,
+        "handForceN": [
+          -9.42579,
+          -142.99426,
+          -162.77231
+        ],
+        "depthMm": 12.81609,
+        "ballVelocityAfter": [
+          0.25082,
+          2.65032,
+          3.98596
+        ],
+        "spinAfter": [
+          3.35886,
+          0.95057,
+          -1.04427
+        ]
+      },
+      {
+        "step": 544,
+        "link": "littleProx",
+        "normalN": 120.44838,
+        "handForceN": [
+          -5.66466,
+          -77.8562,
+          -91.75378
+        ],
+        "depthMm": 8.85552,
+        "ballVelocityAfter": [
+          0.27396,
+          2.95473,
+          4.36077
+        ],
+        "spinAfter": [
+          3.23466,
+          0.96944,
+          -1.05262
+        ]
+      },
+      {
+        "step": 545,
+        "link": "littleProx",
+        "normalN": 49.67744,
+        "handForceN": [
+          -2.53071,
+          -30.40998,
+          -39.3116
+        ],
+        "depthMm": 4.20942,
+        "ballVelocityAfter": [
+          0.2843,
+          3.06533,
+          4.52136
+        ],
+        "spinAfter": [
+          3.05774,
+          0.97771,
+          -1.04762
+        ]
+      }
+    ]
+  },
+  "trials": [
+    {
+      "strikeTick": null,
+      "green": false,
+      "firstLink": null,
+      "contactSteps": 0,
+      "startMs": null,
+      "peakNormalN": 0,
+      "maxOverlapMm": 0,
+      "impulseNs": [
+        0,
+        0,
+        0
+      ],
+      "spinRadS": 0,
+      "minPads": 3,
+      "deckMs": 895.73307,
+      "offsetMm": [
+        -114,
+        -2483.52973
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 0,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 9,
+      "startMs": 713.88889,
+      "peakNormalN": 163.91123,
+      "maxOverlapMm": 6.30717,
+      "impulseNs": [
+        -0.32698,
+        0.86311,
+        0.65162
+      ],
+      "spinRadS": 3.27216,
+      "minPads": 3,
+      "deckMs": 1063.37833,
+      "offsetMm": [
+        -444.47303,
+        -2401.22293
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 1,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 706.94444,
+      "peakNormalN": 168.86941,
+      "maxOverlapMm": 6.48444,
+      "impulseNs": [
+        -0.3709,
+        0.89784,
+        0.63758
+      ],
+      "spinRadS": 3.24111,
+      "minPads": 3,
+      "deckMs": 1079.7858,
+      "offsetMm": [
+        -515.77209,
+        -2425.9412
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 2,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 700,
+      "peakNormalN": 173.35169,
+      "maxOverlapMm": 6.65311,
+      "impulseNs": [
+        -0.41251,
+        0.93265,
+        0.62656
+      ],
+      "spinRadS": 3.62289,
+      "minPads": 3,
+      "deckMs": 1095.82335,
+      "offsetMm": [
+        -588.60977,
+        -2451.23177
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 3,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 9,
+      "startMs": 693.05556,
+      "peakNormalN": 179.47652,
+      "maxOverlapMm": 6.82452,
+      "impulseNs": [
+        -0.4447,
+        0.96439,
+        0.61646
+      ],
+      "spinRadS": 4.27215,
+      "minPads": 3,
+      "deckMs": 1110.4912,
+      "offsetMm": [
+        -652.19113,
+        -2476.8588
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 4,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 688.88889,
+      "peakNormalN": 177.4424,
+      "maxOverlapMm": 6.73096,
+      "impulseNs": [
+        -0.45342,
+        0.98396,
+        0.60273
+      ],
+      "spinRadS": 5.10412,
+      "minPads": 3,
+      "deckMs": 1120.80653,
+      "offsetMm": [
+        -682.82974,
+        -2502.36161
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 5,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 684.72222,
+      "peakNormalN": 178.53836,
+      "maxOverlapMm": 6.79542,
+      "impulseNs": [
+        -0.45218,
+        1.00357,
+        0.59567
+      ],
+      "spinRadS": 5.77416,
+      "minPads": 3,
+      "deckMs": 1130.83057,
+      "offsetMm": [
+        -700.1463,
+        -2521.05754
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 6,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 680.55556,
+      "peakNormalN": 182.06671,
+      "maxOverlapMm": 6.82158,
+      "impulseNs": [
+        -0.43954,
+        1.01915,
+        0.59207
+      ],
+      "spinRadS": 6.25045,
+      "minPads": 3,
+      "deckMs": 1139.31396,
+      "offsetMm": [
+        -699.69444,
+        -2533.68061
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 7,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 677.77778,
+      "peakNormalN": 182.74566,
+      "maxOverlapMm": 7.00605,
+      "impulseNs": [
+        -0.43437,
+        1.03937,
+        0.59645
+      ],
+      "spinRadS": 6.33692,
+      "minPads": 3,
+      "deckMs": 1149.32774,
+      "offsetMm": [
+        -710.07108,
+        -2538.81189
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 8,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 673.61111,
+      "peakNormalN": 185.76388,
+      "maxOverlapMm": 6.96385,
+      "impulseNs": [
+        -0.43023,
+        1.04537,
+        0.59495
+      ],
+      "spinRadS": 6.30117,
+      "minPads": 3,
+      "deckMs": 1154.13307,
+      "offsetMm": [
+        -714.82623,
+        -2543.34644
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 9,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 670.83333,
+      "peakNormalN": 185.8188,
+      "maxOverlapMm": 6.93368,
+      "impulseNs": [
+        -0.44997,
+        1.05014,
+        0.59354
+      ],
+      "spinRadS": 6.07926,
+      "minPads": 3,
+      "deckMs": 1158.20808,
+      "offsetMm": [
+        -751.80179,
+        -2547.20108
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 10,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 9,
+      "startMs": 668.05556,
+      "peakNormalN": 187.76179,
+      "maxOverlapMm": 7.03716,
+      "impulseNs": [
+        -0.4868,
+        1.04264,
+        0.58479
+      ],
+      "spinRadS": 5.94304,
+      "minPads": 3,
+      "deckMs": 1157.50709,
+      "offsetMm": [
+        -806.86813,
+        -2553.91998
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 11,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 666.66667,
+      "peakNormalN": 183.84628,
+      "maxOverlapMm": 7.06349,
+      "impulseNs": [
+        -0.53641,
+        1.02522,
+        0.5716
+      ],
+      "spinRadS": 6.03238,
+      "minPads": 3,
+      "deckMs": 1152.88029,
+      "offsetMm": [
+        -873.70798,
+        -2560.65416
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 12,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 9,
+      "startMs": 663.88889,
+      "peakNormalN": 182.43208,
+      "maxOverlapMm": 6.86542,
+      "impulseNs": [
+        -0.57164,
+        0.98597,
+        0.54607
+      ],
+      "spinRadS": 6.46018,
+      "minPads": 3,
+      "deckMs": 1140.25931,
+      "offsetMm": [
+        -905.73083,
+        -2570.0376
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 13,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 662.5,
+      "peakNormalN": 175.58504,
+      "maxOverlapMm": 6.65601,
+      "impulseNs": [
+        -0.59267,
+        0.95014,
+        0.52422
+      ],
+      "spinRadS": 7.22379,
+      "minPads": 3,
+      "deckMs": 1128.90016,
+      "offsetMm": [
+        -917.96035,
+        -2575.63176
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 14,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 661.11111,
+      "peakNormalN": 171.94833,
+      "maxOverlapMm": 6.58934,
+      "impulseNs": [
+        -0.59368,
+        0.93261,
+        0.51244
+      ],
+      "spinRadS": 8.26564,
+      "minPads": 3,
+      "deckMs": 1123.90671,
+      "offsetMm": [
+        -913.10487,
+        -2579.46607
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 15,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 659.72222,
+      "peakNormalN": 175.38513,
+      "maxOverlapMm": 6.62759,
+      "impulseNs": [
+        -0.57805,
+        0.95181,
+        0.51739
+      ],
+      "spinRadS": 9.50028,
+      "minPads": 3,
+      "deckMs": 1131.50722,
+      "offsetMm": [
+        -906.96731,
+        -2585.79521
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 16,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 659.72222,
+      "peakNormalN": 186.91744,
+      "maxOverlapMm": 7.1252,
+      "impulseNs": [
+        -0.56615,
+        1.02673,
+        0.54674
+      ],
+      "spinRadS": 10.59184,
+      "minPads": 3,
+      "deckMs": 1158.96763,
+      "offsetMm": [
+        -937.14966,
+        -2595.78046
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 17,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 659.72222,
+      "peakNormalN": 204.46528,
+      "maxOverlapMm": 7.76237,
+      "impulseNs": [
+        -0.55186,
+        1.15914,
+        0.59559
+      ],
+      "spinRadS": 11.62768,
+      "minPads": 3,
+      "deckMs": 1209.24518,
+      "offsetMm": [
+        -997.20923,
+        -2611.71402
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 18,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 661.11111,
+      "peakNormalN": 237.23423,
+      "maxOverlapMm": 8.69921,
+      "impulseNs": [
+        -0.53841,
+        1.34043,
+        0.65689
+      ],
+      "spinRadS": 12.3726,
+      "minPads": 3,
+      "deckMs": 1282.4529,
+      "offsetMm": [
+        -1088.86943,
+        -2627.93242
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 19,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 663.88889,
+      "peakNormalN": 269.46926,
+      "maxOverlapMm": 9.7533,
+      "impulseNs": [
+        -0.51234,
+        1.54171,
+        0.71745
+      ],
+      "spinRadS": 12.73286,
+      "minPads": 3,
+      "deckMs": 1368.97377,
+      "offsetMm": [
+        -1167.63494,
+        -2636.70576
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 20,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 668.05556,
+      "peakNormalN": 308.29502,
+      "maxOverlapMm": 10.76394,
+      "impulseNs": [
+        -0.46872,
+        1.734,
+        0.7654
+      ],
+      "spinRadS": 12.68418,
+      "minPads": 3,
+      "deckMs": 1455.56301,
+      "offsetMm": [
+        -1192.04092,
+        -2641.36783
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 21,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 672.22222,
+      "peakNormalN": 338.80934,
+      "maxOverlapMm": 11.62541,
+      "impulseNs": [
+        -0.40799,
+        1.91148,
+        0.80824
+      ],
+      "spinRadS": 12.76692,
+      "minPads": 3,
+      "deckMs": 1537.917,
+      "offsetMm": [
+        -1145.75928,
+        -2626.50559
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 22,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 677.77778,
+      "peakNormalN": 368.4241,
+      "maxOverlapMm": 12.32039,
+      "impulseNs": [
+        -0.33554,
+        2.0545,
+        0.84753
+      ],
+      "spinRadS": 13.06857,
+      "minPads": 3,
+      "deckMs": 1604.82409,
+      "offsetMm": [
+        -1023.68659,
+        -2585.1966
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 23,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 681.94444,
+      "peakNormalN": 389.26794,
+      "maxOverlapMm": 12.96481,
+      "impulseNs": [
+        -0.26471,
+        2.17383,
+        0.87922
+      ],
+      "spinRadS": 13.08263,
+      "minPads": 3,
+      "deckMs": 1660.4588,
+      "offsetMm": [
+        -870.79246,
+        -2541.00267
+      ],
+      "result": "water"
+    },
+    {
+      "strikeTick": 24,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 687.5,
+      "peakNormalN": 407.57273,
+      "maxOverlapMm": 13.32751,
+      "impulseNs": [
+        -0.19113,
+        2.24438,
+        0.91362
+      ],
+      "spinRadS": 13.11392,
+      "minPads": 3,
+      "deckMs": 1691.12982,
+      "offsetMm": [
+        -674.5032,
+        -2467.22711
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 25,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 693.05556,
+      "peakNormalN": 419.92553,
+      "maxOverlapMm": 13.57554,
+      "impulseNs": [
+        -0.12727,
+        2.28599,
+        0.95706
+      ],
+      "spinRadS": 13.06036,
+      "minPads": 3,
+      "deckMs": 1706.67158,
+      "offsetMm": [
+        -490.88916,
+        -2357.34377
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 26,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 698.61111,
+      "peakNormalN": 428.07849,
+      "maxOverlapMm": 13.75922,
+      "impulseNs": [
+        -0.07626,
+        2.30788,
+        1.0193
+      ],
+      "spinRadS": 13.06208,
+      "minPads": 3,
+      "deckMs": 1711.82759,
+      "offsetMm": [
+        -339.67216,
+        -2188.50713
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 27,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 704.16667,
+      "peakNormalN": 434.03863,
+      "maxOverlapMm": 13.94203,
+      "impulseNs": [
+        -0.0376,
+        2.32213,
+        1.10283
+      ],
+      "spinRadS": 12.84186,
+      "minPads": 3,
+      "deckMs": 1712.94583,
+      "offsetMm": [
+        -224.67354,
+        -1957.48302
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 28,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 7,
+      "startMs": 709.72222,
+      "peakNormalN": 450.17426,
+      "maxOverlapMm": 14.40247,
+      "impulseNs": [
+        -0.00992,
+        2.34167,
+        1.20999
+      ],
+      "spinRadS": 12.21147,
+      "minPads": 3,
+      "deckMs": 1716.84663,
+      "offsetMm": [
+        -142.96608,
+        -1657.18181
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 29,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 713.88889,
+      "peakNormalN": 464.3992,
+      "maxOverlapMm": 14.63029,
+      "impulseNs": [
+        0.01191,
+        2.33824,
+        1.32784
+      ],
+      "spinRadS": 10.91354,
+      "minPads": 3,
+      "deckMs": 1708.57534,
+      "offsetMm": [
+        -79.14315,
+        -1337.07622
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 30,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 719.44444,
+      "peakNormalN": 472.39501,
+      "maxOverlapMm": 14.83139,
+      "impulseNs": [
+        0.0269,
+        2.32907,
+        1.46309
+      ],
+      "spinRadS": 9.27342,
+      "minPads": 3,
+      "deckMs": 1697.2058,
+      "offsetMm": [
+        -36.90833,
+        -980.32226
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 31,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 725,
+      "peakNormalN": 478.66298,
+      "maxOverlapMm": 15.07931,
+      "impulseNs": [
+        0.03761,
+        2.31237,
+        1.6163
+      ],
+      "spinRadS": 7.50118,
+      "minPads": 3,
+      "deckMs": 1681.7403,
+      "offsetMm": [
+        -8.58425,
+        -593.40108
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 32,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 730.55556,
+      "peakNormalN": 498.38609,
+      "maxOverlapMm": 15.50236,
+      "impulseNs": [
+        0.04865,
+        2.28629,
+        1.77478
+      ],
+      "spinRadS": 5.45029,
+      "minPads": 3,
+      "deckMs": 1661.19761,
+      "offsetMm": [
+        18.63472,
+        -221.88323
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 33,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 734.72222,
+      "peakNormalN": 519.69677,
+      "maxOverlapMm": 15.91284,
+      "impulseNs": [
+        0.06112,
+        2.23711,
+        1.92868
+      ],
+      "spinRadS": 3.08478,
+      "minPads": 3,
+      "deckMs": 1628.41833,
+      "offsetMm": [
+        45.77435,
+        82.28264
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 34,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 740.27778,
+      "peakNormalN": 526.92098,
+      "maxOverlapMm": 16.05853,
+      "impulseNs": [
+        0.07716,
+        2.16441,
+        2.06433
+      ],
+      "spinRadS": 1.49278,
+      "minPads": 3,
+      "deckMs": 1583.48972,
+      "offsetMm": [
+        76.22288,
+        271.8476
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 35,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 745.83333,
+      "peakNormalN": 532.31367,
+      "maxOverlapMm": 16.17313,
+      "impulseNs": [
+        0.09666,
+        2.07079,
+        2.1886
+      ],
+      "spinRadS": 3.37686,
+      "minPads": 3,
+      "deckMs": 1528.16879,
+      "offsetMm": [
+        107.02378,
+        363.61974
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 36,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 751.38889,
+      "peakNormalN": 535.10995,
+      "maxOverlapMm": 16.23317,
+      "impulseNs": [
+        0.11803,
+        1.95596,
+        2.2939
+      ],
+      "spinRadS": 6.24511,
+      "minPads": 3,
+      "deckMs": 1463.02836,
+      "offsetMm": [
+        131.30942,
+        340.12749
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 37,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 7,
+      "startMs": 758.33333,
+      "peakNormalN": 527.02742,
+      "maxOverlapMm": 16.08672,
+      "impulseNs": [
+        0.14066,
+        1.82118,
+        2.36887
+      ],
+      "spinRadS": 9.30993,
+      "minPads": 3,
+      "deckMs": 1389.87139,
+      "offsetMm": [
+        145.70587,
+        191.00971
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 38,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 763.88889,
+      "peakNormalN": 497.76566,
+      "maxOverlapMm": 15.5956,
+      "impulseNs": [
+        0.16055,
+        1.65978,
+        2.41115
+      ],
+      "spinRadS": 12.23506,
+      "minPads": 3,
+      "deckMs": 1307.47283,
+      "offsetMm": [
+        140.80425,
+        -75.64666
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 39,
+      "green": true,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 769.44444,
+      "peakNormalN": 491.18428,
+      "maxOverlapMm": 15.30336,
+      "impulseNs": [
+        0.17818,
+        1.48468,
+        2.42299
+      ],
+      "spinRadS": 15.15651,
+      "minPads": 3,
+      "deckMs": 1224.62692,
+      "offsetMm": [
+        122.31081,
+        -402.98738
+      ],
+      "result": "bot"
+    },
+    {
+      "strikeTick": 40,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 775,
+      "peakNormalN": 476.79634,
+      "maxOverlapMm": 14.90861,
+      "impulseNs": [
+        0.20412,
+        1.33355,
+        2.39996
+      ],
+      "spinRadS": 19.32454,
+      "minPads": 3,
+      "deckMs": 1158.18846,
+      "offsetMm": [
+        113.11272,
+        -713.20954
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 41,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 9,
+      "startMs": 780.55556,
+      "peakNormalN": 450.54494,
+      "maxOverlapMm": 14.39125,
+      "impulseNs": [
+        0.25185,
+        1.2296,
+        2.40412
+      ],
+      "spinRadS": 22.5635,
+      "minPads": 3,
+      "deckMs": 1114.13204,
+      "offsetMm": [
+        128.99268,
+        -909.47602
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 42,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 787.5,
+      "peakNormalN": 430.14235,
+      "maxOverlapMm": 13.95929,
+      "impulseNs": [
+        0.13081,
+        1.27388,
+        2.45187
+      ],
+      "spinRadS": 22.82953,
+      "minPads": 3,
+      "deckMs": 1120.87094,
+      "offsetMm": [
+        13.49175,
+        -882.52684
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 43,
+      "green": false,
+      "firstLink": "littleProx",
+      "contactSteps": 8,
+      "startMs": 793.05556,
+      "peakNormalN": 450.82358,
+      "maxOverlapMm": 14.45445,
+      "impulseNs": [
+        -0.00813,
+        1.32482,
+        2.4686
+      ],
+      "spinRadS": 20.35692,
+      "minPads": 3,
+      "deckMs": 1130.29983,
+      "offsetMm": [
+        -121.59686,
+        -874.70145
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 44,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 9,
+      "startMs": 798.61111,
+      "peakNormalN": 459.29902,
+      "maxOverlapMm": 14.70403,
+      "impulseNs": [
+        -0.0476,
+        1.29655,
+        2.47228
+      ],
+      "spinRadS": 20.24344,
+      "minPads": 3,
+      "deckMs": 1112.44894,
+      "offsetMm": [
+        -157.59316,
+        -982.07587
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 45,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 8,
+      "startMs": 805.55556,
+      "peakNormalN": 441.71974,
+      "maxOverlapMm": 14.29087,
+      "impulseNs": [
+        0.01483,
+        1.20353,
+        2.44836
+      ],
+      "spinRadS": 21.0149,
+      "minPads": 3,
+      "deckMs": 1074.78209,
+      "offsetMm": [
+        -102.93142,
+        -1186.19435
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 46,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 8,
+      "startMs": 811.11111,
+      "peakNormalN": 427.55885,
+      "maxOverlapMm": 13.88641,
+      "impulseNs": [
+        0.06083,
+        1.08222,
+        2.39381
+      ],
+      "spinRadS": 21.19401,
+      "minPads": 3,
+      "deckMs": 1033.91074,
+      "offsetMm": [
+        -75.35776,
+        -1415.58807
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 47,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 8,
+      "startMs": 816.66667,
+      "peakNormalN": 406.87935,
+      "maxOverlapMm": 13.33586,
+      "impulseNs": [
+        0.0844,
+        0.9225,
+        2.29117
+      ],
+      "spinRadS": 22.59186,
+      "minPads": 3,
+      "deckMs": 992.10753,
+      "offsetMm": [
+        -71.94745,
+        -1657.56872
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 48,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 8,
+      "startMs": 822.22222,
+      "peakNormalN": 361.72209,
+      "maxOverlapMm": 12.22024,
+      "impulseNs": [
+        0.04917,
+        0.72806,
+        2.12349
+      ],
+      "spinRadS": 25.77994,
+      "minPads": 3,
+      "deckMs": 955.35634,
+      "offsetMm": [
+        -95.22308,
+        -1880.94459
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 49,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 8,
+      "startMs": 827.77778,
+      "peakNormalN": 299.85568,
+      "maxOverlapMm": 10.60944,
+      "impulseNs": [
+        -0.141,
+        0.60283,
+        1.94921
+      ],
+      "spinRadS": 28.43373,
+      "minPads": 3,
+      "deckMs": 936.3302,
+      "offsetMm": [
+        -155.94259,
+        -2024.96012
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 50,
+      "green": false,
+      "firstLink": "ringMid",
+      "contactSteps": 7,
+      "startMs": 834.72222,
+      "peakNormalN": 272.21155,
+      "maxOverlapMm": 9.59829,
+      "impulseNs": [
+        -0.24936,
+        0.47141,
+        1.68046
+      ],
+      "spinRadS": 28.80484,
+      "minPads": 3,
+      "deckMs": 921.47448,
+      "offsetMm": [
+        -174.69649,
+        -2159.24588
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 51,
+      "green": false,
+      "firstLink": "middleMid",
+      "contactSteps": 7,
+      "startMs": 840.27778,
+      "peakNormalN": 198.76429,
+      "maxOverlapMm": 7.34605,
+      "impulseNs": [
+        -0.20553,
+        0.17811,
+        1.21002
+      ],
+      "spinRadS": 20.654,
+      "minPads": 3,
+      "deckMs": 902.86387,
+      "offsetMm": [
+        -149.58667,
+        -2297.80797
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 52,
+      "green": false,
+      "firstLink": "middleMid",
+      "contactSteps": 6,
+      "startMs": 847.22222,
+      "peakNormalN": 107.61177,
+      "maxOverlapMm": 4.29657,
+      "impulseNs": [
+        -0.10456,
+        -0.00782,
+        0.58932
+      ],
+      "spinRadS": 10.0863,
+      "minPads": 3,
+      "deckMs": 895.55208,
+      "offsetMm": [
+        -128.01332,
+        -2403.77997
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 53,
+      "green": false,
+      "firstLink": null,
+      "contactSteps": 0,
+      "startMs": null,
+      "peakNormalN": 0,
+      "maxOverlapMm": 0,
+      "impulseNs": [
+        0,
+        0,
+        0
+      ],
+      "spinRadS": 0,
+      "minPads": 3,
+      "deckMs": 895.73307,
+      "offsetMm": [
+        -114,
+        -2483.52973
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 54,
+      "green": false,
+      "firstLink": null,
+      "contactSteps": 0,
+      "startMs": null,
+      "peakNormalN": 0,
+      "maxOverlapMm": 0,
+      "impulseNs": [
+        0,
+        0,
+        0
+      ],
+      "spinRadS": 0,
+      "minPads": 3,
+      "deckMs": 895.73307,
+      "offsetMm": [
+        -114,
+        -2483.52973
+      ],
+      "result": "quay"
+    },
+    {
+      "strikeTick": 55,
+      "green": false,
+      "firstLink": null,
+      "contactSteps": 0,
+      "startMs": null,
+      "peakNormalN": 0,
+      "maxOverlapMm": 0,
+      "impulseNs": [
+        0,
+        0,
+        0
+      ],
+      "spinRadS": 0,
+      "minPads": 3,
+      "deckMs": 895.73307,
+      "offsetMm": [
+        -114,
+        -2483.52973
+      ],
+      "result": "quay"
+    }
+  ]
+}

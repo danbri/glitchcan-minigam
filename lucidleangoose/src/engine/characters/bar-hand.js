@@ -109,7 +109,7 @@ export function createBarHand(site,side,releaseAt=15/72,entry=[.5,.5,.5,.5]){
   link('thumbProx',thumb[1],thumb[2],.024,.019,skin)
   link('thumbTip',thumb[2],thumb[3],.0184,.017,pad)
   const hand={fingers,thumb,links,channels,definition:{type:'smoothUnion',k:.006,children},
-    opening:0,opposition:0,pose,release}
+    opening:0,opposition:0,pose,release,offsetAt}
   function point(sim,out,k=-1,delta=0){
     if(k>=0)off[k]+=delta
     sim.segmentPoint(site.limb,site.segment,site.t??1,off,sample)
@@ -122,6 +122,14 @@ export function createBarHand(site,side,releaseAt=15/72,entry=[.5,.5,.5,.5]){
   }
   function world(p,out){
     v.copy(o).addScaledVector(x,p.x).addScaledVector(y,p.y).addScaledVector(z,p.z).toArray(out)
+  }
+  // Recover a segment-load offset from a point on the current hand.
+  // This is the inverse of the three signed frame samples in pose().
+  function offsetAt(p,out){
+    v.fromArray(p).sub(o)
+    out[0]=site.offset[0]-v.dot(x)
+    out[1]=site.offset[1]-v.dot(z)
+    out[2]=site.offset[2]+v.dot(y)
   }
   // During acquisition each finger starts partly open. A straight
   // finger would hit the case. Keep the index as the opening readout.

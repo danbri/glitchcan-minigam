@@ -3,6 +3,7 @@ import { scenery } from '../../src/worlds/picture-house.js'
 import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
 import { dock } from '../picture-house/dock.mjs'
 import { cargo } from './cargo.mjs'
+import { trainingBall } from './ball.mjs'
 import { coat } from './coat.mjs'
 import { silhouette } from './silhouette.mjs'
 import { portrait } from './portrait.mjs'
@@ -183,7 +184,7 @@ function trace(){
   return {sample,draw}
 }
 
-export function makeScene(canvas,doc,startFlat=false,face){
+export function makeScene(canvas,doc,startFlat=false,face,ballRadius){
   const trail=trace(),views=new Map()
   let current,canSwitch=true
   function select(flat){
@@ -197,7 +198,7 @@ export function makeScene(canvas,doc,startFlat=false,face){
       }
       next.dataset.view=name
       next.dataset.face=flat?'shadow':face?'surface':'primitives'
-      const view=flat?silhouette(next,doc,trail):quayside(next,doc,trail,context,face)
+      const view=flat?silhouette(next,doc,trail):quayside(next,doc,trail,context,face,ballRadius)
       views.set(name,{canvas:next,render:view.render})
     }
     current=views.get(name)
@@ -210,7 +211,7 @@ export function makeScene(canvas,doc,startFlat=false,face){
     switchView(){select(!this.flat)}}
 }
 
-function quayside(canvas,doc,trail,context,face){
+function quayside(canvas,doc,trail,context,face,ballRadius){
   const renderer=new T.WebGLRenderer({canvas,context})
   const camera=new T.PerspectiveCamera(30,1,.05,1080)
   const world=new T.Scene(),stage=new T.Group()
@@ -219,7 +220,8 @@ function quayside(canvas,doc,trail,context,face){
   const water=dock(world,{skylineOnly:true})
   world.add(stage)
   quay(stage)
-  const pose=coat(stage,doc,face),{bot,light}=trolley(stage),mass=cargo(stage)
+  const pose=coat(stage,doc,face),{bot,light}=trolley(stage)
+  const mass=ballRadius?trainingBall(stage,ballRadius):cargo(stage)
   const sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
     new T.MeshBasicMaterial({color:0xffe2a6}),8)
   const matrix=new T.Matrix4()
@@ -253,7 +255,9 @@ function quayside(canvas,doc,trail,context,face){
       const lens=follow==='rack'?Math.max(.91,1.07/camera.aspect)/2.12
         :follow==='hand'?Math.max(.207,.318/camera.aspect)/.735
         :follow?Math.max(.37,.82/camera.aspect)/1.92:Math.max(1.36,3.28/camera.aspect)/6.92
-      camera.fov=2*Math.atan(lens)*180/Math.PI
+      const field=game.volley&&follow==='hand'?Math.max(.372,.52/camera.aspect)
+        :game.volley&&follow==='face'?Math.max(.306,.63/camera.aspect):lens
+      camera.fov=2*Math.atan(field)*180/Math.PI
       camera.updateProjectionMatrix()
       if(!follow){
         camera.position.set(4.89,1.46,6.42)
@@ -264,6 +268,14 @@ function quayside(canvas,doc,trail,context,face){
       // An offline take can place the camera without changing time,
       // the actor, the solver or the dock.
       follow(camera,game)
+    }else if(game.volley&&follow==='face'){
+      const [x,y,z]=game.ape.sim.headFrame.origin
+      camera.position.set(z+1.02,y+.21,1.85-x)
+      camera.lookAt(z+.46,y+.176,.35-x)
+    }else if(game.volley&&follow==='hand'){
+      const [x,y,z]=game.ape.pad
+      camera.position.set(z+.24,y+.396,1.01-x)
+      camera.lookAt(z+.035,y+.39,-x)
     }else if(follow==='face'){
       portrait(camera,game)
     }else if(follow==='rack'){
@@ -288,11 +300,15 @@ function quayside(canvas,doc,trail,context,face){
     bot.position.fromArray(game.bot)
     mass.position.fromArray(game.parcel.position)
     mass.quaternion.fromArray(game.parcel.rotation)
+    if(game.volley){
+      mass.userData.axis=game.axis
+      mass.userData.amount=game.amount
+    }
     const landed=game.phase==='return'||game.phase==='done'
     light.color.set(landed?(game.arrival.hit?mint:0xff7265):game.cue?mint:amber)
     under.position.z=bot.position.z
     spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
-    spot.visible=!game.rack||game.rackTime>0||game.shot>0
+    spot.visible=(!game.rack||game.rackTime>0||game.shot>0)&&!game.arrival?.water
     stage.visible=false
     const reflect=typeof follow==='function'||cut||camera.position.distanceToSquared(mirrorAt)>.01
     if(reflect)mirrorAt.copy(camera.position)

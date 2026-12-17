@@ -153,7 +153,21 @@ a:hover{color:var(--mint)}
     <a target="_top" href="../picture-house/?film=return"><span class="label">▶ &nbsp;12 s</span>On the return</a>
     <a href="return.mp4" download="Crumb-on-the-return.mp4">Download film · MP4</a>
   </nav>
+  <noscript><a href="volley.mp4" download="Crumb-eleven-milliseconds.mp4">Download Eleven milliseconds · MP4</a></noscript>
   <footer><a target="_top" href="../picture-house/?programme=studies">← Picture House</a><button id="view" disabled>Shadow view</button><a id="data" href="ape-delivery.json" download>Flight data ↓</a></footer>
 </main>
+<script>
+// Keep the selected film and measurements available while the 3D scene loads.
+if(new URLSearchParams(location.search).get('volley')==='1'){
+  const movie=document.querySelector('.film a'),download=document.querySelector('.film [download]')
+  movie.href='../picture-house/?film=strike'
+  movie.querySelector('span').textContent='▶ 7 s'
+  movie.lastChild.textContent='Eleven milliseconds'
+  download.href='volley.mp4'
+  download.download='Crumb-eleven-milliseconds.mp4'
+  document.querySelector('#data').href='ape-volley.json'
+  document.querySelector('#data').textContent='Ball data ↓'
+}
+</script>
 <script type="module" src="delivery.js"></script>
 </html>
