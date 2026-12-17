@@ -1,9 +1,10 @@
 // A side projection for browsers without WebGL 2. The two screen axes
 // are orthogonal, so a ball stays circular. For a projected ellipsoid
 // take the eigenvectors and radii of its 2 by 2 shape matrix.
-import { Matrix4 } from 'three'
+import { Matrix4, Quaternion } from 'three'
 import { fieldPose } from './coat.mjs'
 import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
+import { testWeightField } from '../../src/worlds/test-weight.js'
 
 const sin=.19,cos=Math.sqrt(1-sin*sin)
 const right=(x,z)=>cos*z-sin*x
@@ -73,9 +74,51 @@ function project(c,part,matrix){
   c.fill()
 }
 
+// Project the same rotating bar, struts and case as the 3D camera.
+// The ink print needs only the convex outline of each box.
+function parcelPrint(c){
+  const matrix=new Matrix4(),rotation=new Quaternion()
+  const shapes=testWeightField(cfg.handle).root.children.map(({params,transform,material})=>{
+    const corners=[]
+    for(let i=0;i<8;i++)corners.push(params.size.map((size,k)=>transform.translate[k]+(i&(1<<k)?size:-size)))
+    const color=material.color[0]
+    return {corners,center:transform.translate,depth:0,ink:color>.9?'#ff891f':color>.5?sun:ink}
+  })
+  const m=matrix.elements
+  return p=>{
+    const [x,y,z]=p.position
+    matrix.makeRotationFromQuaternion(rotation.fromArray(p.rotation))
+    // The back strap should disappear behind the case as it turns.
+    for(const shape of shapes){
+      shape.depth=0
+      for(let j=0;j<3;j++)shape.depth+=shape.center[j]*(m[4*j]*cos+m[4*j+2]*sin)
+    }
+    shapes.sort((a,b)=>b.depth-a.depth)
+    for(const shape of shapes){
+      c.beginPath()
+      for(let f=0;f<3;f++){
+        const a=1<<f,b=1<<((f+1)%3),d=1<<((f+2)%3)
+        const face=m[f*4]*cos+m[f*4+2]*sin<0?a:0
+        for(let i=0;i<4;i++){
+          const v=shape.corners[face|(i===1||i===2?b:0)|(i>=2?d:0)]
+          const u=x+m[0]*v[0]+m[4]*v[1]+m[8]*v[2]
+          const h=y+m[1]*v[0]+m[5]*v[1]+m[9]*v[2]
+          const w=z+m[2]*v[0]+m[6]*v[1]+m[10]*v[2]
+          if(i===0)c.moveTo(right(u,w),h)
+          else c.lineTo(right(u,w),h)
+        }
+        c.closePath()
+      }
+      c.fillStyle=shape.ink
+      c.fill()
+    }
+  }
+}
+
 export function silhouette(canvas,doc,trail){
   const c=canvas.getContext('2d'),matrix=new Matrix4()
   const {parts,update}=fieldPose(doc)
+  const cargo=parcelPrint(c)
   const dot=(i,x,y,z,s)=>{
     c.beginPath()
     c.arc(right(x,z),y,s,0,2*Math.PI)
@@ -87,7 +130,7 @@ export function silhouette(canvas,doc,trail){
   }
   let picture,s
   const stats={calls:0,triangles:0}
-  function render(game){
+  function render(game,follow){
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio,1750/w)
     const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
     if(!picture||width!==canvas.width||height!==canvas.height){
@@ -98,7 +141,11 @@ export function silhouette(canvas,doc,trail){
     }
     c.resetTransform()
     c.drawImage(picture,0,0)
-    c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
+    const [x,y,z]=game.parcel.position
+    if(follow){
+      const k=Math.min(width/1.64,height/.74)
+      c.setTransform(k,0,0,-k,width/2-right(x,z)*k,height/2+(y+.015)*k)
+    }else c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
     box(2,-.119,10,.24,ink)
     box(2,-.064,10,.012,gold)
     for(let x=-2;x<7;x+=.96){
@@ -110,11 +157,7 @@ export function silhouette(canvas,doc,trail){
     for(const p of parts)project(c,p,matrix)
     c.fillStyle=sun
     trail.draw(game,dot)
-    const [x,y,z]=game.parcel.position,q=right(x,z)
-    box(q,y,.19,.16,'#ff861d')
-    box(q,y,.102,.09,sun)
-    for(const k of [-1,1])box(q+k*.066,y+.109,.022,.106,ink)
-    box(q,y+.16,.144,.024,ink)
+    cargo(game.parcel)
     const deck=right(cfg.lane,game.bot[2])
     const end=game.phase==='done'||game.phase==='return'
     const light=end?(game.arrival.hit?'#69ffd5':'#ff7969'):game.cue?'#69ffd5':gold

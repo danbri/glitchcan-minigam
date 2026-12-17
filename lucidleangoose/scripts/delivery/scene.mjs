@@ -2,7 +2,7 @@ import * as T from 'three'
 import { scenery } from '../../src/worlds/picture-house.js'
 import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
 import { dock } from '../picture-house/dock.mjs'
-import { testWeightField } from '../fields/test-weight.mjs'
+import { cargo } from './cargo.mjs'
 import { coat } from './coat.mjs'
 import { silhouette } from './silhouette.mjs'
 
@@ -88,16 +88,6 @@ function trolley(stage){
   return {bot,light}
 }
 
-function cargo(stage){
-  const {box:b,finish}=scenery('2.5 kg')
-  for(const {params,transform,material} of testWeightField().root.children){
-    b(...transform.translate,...params.size.map(x=>x*2),new T.Color(...material.color))
-  }
-  b(-.115,0,0,.006,.066,.075,ivory,0,true)
-  const mass=finish()
-  stage.add(mass)
-  return mass
-}
 
 function pool(stage){
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
@@ -157,7 +147,7 @@ export function makeScene(canvas,doc,startFlat=false){
     canvas=current.canvas
   }
   select(startFlat)
-  return {sample:trail.sample,render:game=>current.render(game),
+  return {sample:trail.sample,render:(game,follow)=>current.render(game,follow),
     get flat(){return canvas.dataset.view==='silhouette'},get canSwitch(){return canSwitch},
     switchView(){select(!this.flat)}}
 }
@@ -183,8 +173,9 @@ function quayside(canvas,doc,trail,context){
   shadow(.366,.45,.45,.49)
   shadow(-.221,-.26,.45,.59)
   shadow(.221,-.26,.45,.59)
-  let w=0,h=0
-  function render(game){
+  let w=0,h=0,close=false
+  const mirrorAt=new T.Vector3()
+  function render(game,follow){
     const refresh=w!==canvas.clientWidth||h!==canvas.clientHeight
     if(refresh){
       w=canvas.clientWidth||1
@@ -192,10 +183,24 @@ function quayside(canvas,doc,trail,context){
       renderer.setPixelRatio(Math.min(2,window.devicePixelRatio,1750/w))
       renderer.setSize(w,h,false)
       camera.aspect=w/h
-      camera.position.set(4.89,1.46,6.42)
-      camera.lookAt(2.52,1.05,0)
-      camera.fov=2*Math.atan(Math.max(1.36,3.28/camera.aspect)/6.92)*180/Math.PI
+    }
+    const cut=refresh||close!==follow
+    close=follow
+    if(cut){
+      const lens=follow?Math.max(.37,.82/camera.aspect)/1.92:Math.max(1.36,3.28/camera.aspect)/6.92
+      camera.fov=2*Math.atan(lens)*180/Math.PI
       camera.updateProjectionMatrix()
+      if(!follow){
+        camera.position.set(4.89,1.46,6.42)
+        camera.lookAt(2.52,1.05,0)
+      }
+    }
+    if(follow){
+      const [x,y,z]=game.parcel.position
+      camera.position.set(z+.68,y+.51,1.78-x)
+      camera.lookAt(z,y+.25,-x)
+    }
+    if(cut||follow){
       camera.updateMatrixWorld()
     }
     pose(game.ape.sim)
@@ -204,12 +209,15 @@ function quayside(canvas,doc,trail,context){
     if(sparks.visible)sparks.instanceMatrix.needsUpdate=true
     bot.position.fromArray(game.bot)
     mass.position.fromArray(game.parcel.position)
+    mass.quaternion.fromArray(game.parcel.rotation)
     const landed=game.phase==='return'||game.phase==='done'
     light.color.set(landed?(game.arrival.hit?mint:0xff7265):game.cue?mint:amber)
     under.position.z=bot.position.z
     spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
     stage.visible=false
-    water(game.elapsed,camera,renderer,refresh)
+    const reflect=cut||camera.position.distanceToSquared(mirrorAt)>.01
+    if(reflect)mirrorAt.copy(camera.position)
+    water(game.elapsed,camera,renderer,reflect)
     stage.visible=true
     renderer.render(world,camera)
     return renderer.info.render
