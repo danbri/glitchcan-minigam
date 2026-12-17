@@ -63,7 +63,8 @@ export function landmarks({ build, raised, frame, pose }) {
     ankle[0] += s * (pose.spread ?? 0)
     ankle[2] += s * (pose.stride ?? 0)
     const knee = bend(hip, ankle, [s * 0.12, 0, 1], L.thigh, L.shin)
-    const shoulder = plus(neck, [s * frame.shoulders / 2, -0.006 - s * (raised ? 0.011 : 0.007), 0])
+    const shoulderY = pose.shoulderY?.[s < 0 ? 0 : 1] ?? (-0.006 - s * (raised ? 0.011 : 0.007))
+    const shoulder = plus(neck, [s * frame.shoulders / 2, shoulderY, 0])
     const gesture = pose.arms?.[s < 0 ? 0 : 1]
     const upper = up ? [-0.85, -0.47, 0.17] : [s * (pose.reach ?? (shift ? 0.20 : 0.13)), -1, free ? -0.19 : -0.095]
     const lower = up ? [-0.05, 1, 0.34] : free ? [-0.18, -1, 0.60] : [s * (shift ? 0.14 : 0.065), -1, 0.31]

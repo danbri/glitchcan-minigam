@@ -746,6 +746,82 @@ node --test --test-isolation=none tests/ape-bones.test.js tests/cast.test.js
 CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
 ```
 
+### Who waves first?
+
+[Cast two people at Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html#reply)
+· [Watch all eight in 19 seconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/reply.mp4)
+· [Read each fit](cast-motion.json)
+
+[![VII raises a hand to V across the sunset at Canary Wharf](reply.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html#reply)
+
+1. [Let VII lead](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html#reply).
+   Choose **Swap lead** to give the first line to V. Neither person has
+   to change shape or place to take the other role.
+2. [Start I and II together](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html?cast=I,II&cue=together&tick=80#reply).
+   Move the slider slowly. They have the same bones. The upper arm on
+   II stays farther out at rest. The two hands reach the same height.
+3. Pause and copy **Link to this frame** into a review. It records left
+   and right, who leads and time in hundredths of a second. Describe
+   the contour you want to change. Compare the bones and tissue in the
+   fixed views above it. Keep the link for the next render.
+
+The [fitter](../../../scripts/cast-motion.mjs) gives the right arm of
+each adult the original greeting. It preserves the opposite shoulder
+height, gesture, head, leg positions and tissue settings. A shared
+motion forced the arm into two bodies. Three shoulder blades also
+failed the rib check. Both problems occurred at the low end of the
+gesture. Keep the high pose. First reduce forward collar rotation in
+one-degree steps until the rib test gives at least 2 mm. Then reduce
+arm lowering until the elbow test gives at least +4 mm. Construct a fresh
+rig at each new lowering angle. The roll of the upper arm depends on
+that reference pose.
+
+| Adults | Collar forward | Arm lowering | Original problem |
+| --- | ---: | ---: | --- |
+| I, III, IV, VI | 8° | 50° | None detected |
+| II | 8° | 43° | Elbow |
+| V | 5° | 50° | Shoulder blade |
+| VII | 6° | 37° | Both |
+| VIII | 3° | 50° | Shoulder blade |
+
+Check all 49 poses on each body. Sample the right ribs at intervals
+of at most 1 mm. Subtract the larger end radius from the distance to
+the blade. The lowest result after fitting is +2.61 mm. At the elbow
+sample the fields of the arm and adjacent body on a 6 mm grid. Take
+the larger value at each point and retain the lowest of those values.
+A negative value identifies a point inside both. On VII this changed
+from −13.57 to +4.41 mm. This value is a local indicator. It does
+not measure a physical gap. Bone surface samples on the blade and
+arm remained inside the skin by at least 9.21 mm and 1.55 mm
+respectively. These probes cannot rule out contact elsewhere.
+
+The [projector](../../../scripts/cast-frames.mjs) uses a 26° parallel
+view and 2.16 m per 400 pixels for everyone. The first crop cut into
+the broad figures. Moving the origin sideways left room for the hand.
+The [player](reply.js) selects from 49 projections of each moving
+3D field. The left figure is seen from the back of its shadow screen.
+The screen stays still and the feet stay on a common line. The film
+cuts from VII and V to III and II, then I and IV. VI and VIII finish
+together. The cuts use the same stage and timing as the player.
+
+The [tests](../../../tests/cast-motion.test.js) check link lengths, the
+opposite arm, face, legs, pose count and lower pixels. A fixed trunk
+makes these comparisons easy. It also makes the performance stiff.
+Try a glance, a delayed hand opening and a small shift of weight next.
+Check the new support forces before taking that motion into the street.
+These are posed fields and baked shadows. They do not measure muscle
+effort, active balance or headset performance.
+
+Rebuild from lucidleangoose with Chromium, Playwright and FFmpeg.
+
+```sh
+node scripts/cast-motion.mjs > docs/studies/05-figures/cast-motion.json
+printf '%s\n' I II III IV V VI VII VIII | xargs -P 3 -n 1 node scripts/cast-frames.mjs
+node --test --test-isolation=none tests/cast-motion.test.js tests/cast.test.js
+CHROMIUM=/usr/bin/chromium node scripts/cast-film.mjs
+CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
+```
+
 ### Follow a joint through the layers
 
 Open the [bent knee](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=knee),
