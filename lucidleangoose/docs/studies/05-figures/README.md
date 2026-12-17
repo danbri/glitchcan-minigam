@@ -360,6 +360,117 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Forty-six millimetres
+
+[Stop at the catch](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/grip.html?b=track&frame=90)
+· [Download the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/grip.mp4)
+· [240 runs](ape-grip.json) · [Bench](../../../scripts/ape-grip.mjs)
+
+![The right arm as the parcel support lets go](grip.jpg)
+
+Crumb has stopped with both feet too far forward for the planned stance.
+In the filmed run the average rear pad is 156 mm ahead of its target.
+When the grip closes, the hand is 46.0 mm low. The inverse kinematics
+asks for an elbow angle of 2.20 rad and a wrist angle of −1.20 rad.
+Both are at their limits. The actual elbow reaches 1.95 rad. The parcel
+falls. Increasing the position correction cap from 100 to 150 mm in a
+pilot recovered none of the three misses. A separate attempt to step
+back one foot at a time lost support on the other limbs. Keep the same
+walk, stop and pad anchors for all four comparisons below.
+
+Give the hand another way to face the handle. Request a wrist angle of
++0.55 rad relative to the forearm for the entire reach. In the final take
+the elbow now reaches 1.69 rad. The pad closes 2.01 mm from the handle.
+The hand stays within 13.6 mm of the original target during three seconds
+under load. This is one solution for this handle and this rig. A general
+grasp planner still needs hand clearance, orientation and finger contact.
+
+| Command | Held all 3 s | Trials at force cap | Full pass | Largest gap at close | Arm corrections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free wrist | 45 | 2 | 33 | 46.2 mm | 1,772,208 |
+| Turn wrist | 48 | 8 | 33 | 5.1 mm | 710,367 |
+| Fine aim | 48 | 0 | 40 | 2.4 mm | 1,174,085 |
+| Turn and follow | 48 | 0 | 40 | 2.7 mm | 21,487 |
+
+Each row uses the same 48 Ease down stops as [The last step](#the-last-step).
+Both hands, 60, 72 and 90 Hz control, 1.5 and 1.9 m/s and four offsets
+per speed. The offsets delay braking by a fraction of a stride rounded
+to controller frames. Compare `actualPhase` across rows with the same
+speed, side, offset and rate. Equal offsets at different rates can give
+different phases. There is no pose reset. The 355 kg body, mass distribution,
+posture, muscles, turn limits, point grip, release at 6 s and 35.5 kg
+parcel stay fixed. The handle is at (±0.27, 0.80, 0.88) metres. The
+25 mm capture radius, 500 N cap and the full stop and lift verdict are
+unchanged. A catch alone cannot pass the test.
+
+**Where the work went.** Turning the wrist caught every parcel but hit
+the force cap eight times. The fine solve lowers the stopping tolerance
+from 20 to 0.25 mm for both position and the weighted orientation residual
+in the damped least squares iteration. It keeps the same 12 iterations
+per seed. A stopping tolerance is not a guarantee of final accuracy.
+The optional `reach.track` tries the previous command first. It copies
+only this chain and clips each target to the current limits. It accepts
+that branch if the position error and weighted angle error both fall
+below 0.002 in solver units. Otherwise it tries the usual seeds. The
+ordinary walk, hold and reach keep their previous settings.
+
+All 23,837 reaching arm commands in the last row could use the previous
+command as a starting point. The last column counts Jacobian corrections
+over all seeds of that arm only, including failed attempts. It excludes
+contact, supporting limbs, drawing and allocations. This gives a
+reproducible work count. Measure frame time separately on the headset.
+
+**What remains.** Six approaches lose three-pad support or a positive
+margin at some point. Four transfers briefly go below 2% of body
+weight. Two trials have both faults. On 24 extra stops at 1.3 and
+1.7 m/s, offsets 1/16 and 9/16, both the original and final solve
+pass the same 16. The final arm holds every load with no force clipping.
+Check individual support forces through the weight shift before trying
+this in the street. The first free sample can have a positive margin
+even when a later sample fails.
+
+**A rejected timing change.** [Explore the 72 paired trials](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/grip.html#balance).
+The [diagnostic](../../../scripts/ape-transfer.mjs) repeats the tracked
+arm with and without a 300 ms minimum-jerk blend of the horizontal
+balance target from the four-pad centre to the three-pad centre plus
+the usual lean. It changes only the reach phase. The original reach
+gate stays in place. [Times in the data](ape-transfer.json) are zero-based
+contact ticks at 720 Hz. `go` is the first command to reach, `free` the
+first unloading of the reaching hand, `both` the first sample with both
+hands unloaded. Each pad must carry more than 1% of body weight.
+`doubleLoss`, `bad` and `low` are counts of samples.
+
+Of 72 starts, 12 lost pressure on both hands during the reach.
+In nine that loss began before the reach command. At 1.5 m/s, 72 Hz,
+right hand and ¾-stride delay, the two hands first unloaded together at
+tick 177. The reach began at tick 210. The slower shift removed every
+double loss, yet six approaches still failed. It raised total passes
+from 56 to 58 by recovering seven and losing five. Both versions kept
+all 72 parcels. Check the actual support triangle through the shift and
+the earlier brake transfer separately before changing the controller.
+
+**Reading the trace.** `first` and `close` compare the controller's planned
+margin with the body centre over the remaining loaded pads at the observed
+substep. The controller's plan is sampled at the start of its control
+frame. During the loaded interval the verdict also accounts for the
+parcel mass. Only the filmed case retains the 30 Hz trace. Each row has
+six XYZ points in millimetres, grip force in newtons and parcel state.
+The points are shoulder, elbow, wrist, distal tip, grip pad and parcel
+centre. Each starts a 24-substep interval. Force can peak between frames.
+The upper cross in the replay follows the handle. It sits 160 mm above
+the parcel centre. The case and the arm contours are schematic.
+
+```sh
+node scripts/ape-grip.mjs > /tmp/ape-grip.json
+cmp /tmp/ape-grip.json docs/studies/05-figures/ape-grip.json
+node scripts/ape-transfer.mjs > /tmp/ape-transfer.json
+cmp /tmp/ape-transfer.json docs/studies/05-figures/ape-transfer.json
+node --test --test-isolation=none tests/{limb-precision,ape-grip,ape-transfer,ape-stop,ape-swing,picture-house}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/ape-grip-smoke.mjs --frames /tmp/catch
+ffmpeg -framerate 24 -i /tmp/catch/%04d.jpg -vf scale=in_range=full:out_range=tv -c:v libx264 -pix_fmt yuv420p -crf 19 -movflags +faststart docs/studies/05-figures/grip.mp4
+ffmpeg -ss 4 -i docs/studies/05-figures/grip.mp4 -vf 'crop=800:660:800:110' -frames:v 1 -q:v 3 docs/studies/05-figures/grip.jpg
+```
+
 ### The last step
 
 [Compare five stops](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/swing.html)

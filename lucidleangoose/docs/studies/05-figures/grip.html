@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forty-six millimetres · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#f6efdb;--jade:#81efd3;--brass:#ffc074;--line:#3a575f;color-scheme:dark}
+body{background:#06151d;color:var(--ink);font:16px/1.55 system-ui,sans-serif;margin:auto;max-width:1350px;padding:0 clamp(12px,3vw,48px) 54px}
+nav,footer,header,.controls,.pair,.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+nav,footer{padding:16px 0;border-bottom:1px solid var(--line);font-size:15px}
+header{padding:24px 0}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(37px,5.5vw,78px)/1.04 Georgia,serif;letter-spacing:-.035em}
+h2{font-size:clamp(29px,4vw,43px);margin:32px 0 14px}
+p{max-width:76ch;margin:12px 0}
+header p{margin:9px 0 0;color:#c2d6d3}
+a{color:var(--jade);text-underline-offset:.25em}
+button,select,.save{color:inherit;font:inherit;background:#102932;padding:8px 13px;border:1px solid #477178;border-radius:5px;cursor:pointer}
+select{max-width:100%}
+button:hover,select:hover{border-color:var(--jade)}
+.save,#play{background:var(--jade);border-color:var(--jade);color:#06232c;text-decoration:none;font-weight:650}
+.pair{gap:2px}
+figure{flex:1;min-width:0;margin:0}
+canvas{width:100%;height:auto;display:block}
+.controls{padding:14px 0;border-bottom:1px solid var(--line)}
+#play{min-width:86px}
+#frame{accent-color:var(--jade);min-width:96px;flex:1;height:32px}
+output{font:18px monospace}
+#desc{color:var(--brass);font-size:18px;min-height:1.6em}
+article{max-width:900px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:11px 2px}
+th:first-child,td:first-child{text-align:left}
+thead,small{font-size:14px;color:#b0cdce}
+tbody tr:last-child{color:var(--jade)}
+footer{margin-top:35px;border-top:1px solid var(--line);border-bottom:0}
+#matrix{display:grid;grid-template-columns:4.3em repeat(12,1fr);align-items:center;gap:3px;font:15px monospace;text-align:center}
+#matrix button{min-width:0;height:40px;border:0;background:#133139;padding:0;font-size:21px}
+#matrix button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+#matrix .speed{border-top:1px solid var(--line);padding-top:6px}
+#matrix .same{color:#91b8ba}
+#matrix .lost{background:#702f29}
+#matrix .gain{background:var(--jade);color:#051920}
+#matrix .fail{background:#4f402e;color:var(--brass)}
+#result{color:var(--jade);font:16px/1.5 system-ui,sans-serif;display:block;min-height:5em;padding:14px 0}
+@media(max-width:650px){#matrix{font-size:12px;gap:1px}#matrix button{font-size:17px;height:38px}}
+@media(max-width:790px){.actions{width:100%}.actions>*{flex:auto}.actions{gap:6px}.save{font-size:14px}header{padding:14px 0}}
+@media(max-width:650px){.pair{flex-direction:column}figure{width:min(100%,48vh)}.controls,.actions{gap:7px}.actions{font-size:14px}.actions>*{padding:8px 5px}nav,footer{font-size:13px}th,td{font-size:13px;line-height:1.3}thead th{font-size:12px}header p{font-size:15px}}
+</style>
+<nav><a href="../picture-house/?film=catch" target="_top">← South Dock Picture House</a><a href="swing.html">The last step</a></nav>
+<main>
+<header><div><h1>Forty-six millimetres</h1><p>One arm, one stop, one chance to catch 35.5 kg.</p></div>
+<a class="save" id="film" href="grip.mp4" download="Crumb-forty-six-millimetres.mp4">↓ Download film · MP4</a></header>
+<div class="pair">
+<figure><canvas id="a" width="1280" height="1056" aria-label="Side view of the right arm with the original wrist command"></canvas></figure>
+<figure><canvas id="b" width="1280" height="1056" aria-label="Side view of the right arm with the selected wrist command"></canvas></figure>
+</div>
+<div class="controls">
+<button id="play" disabled>Play</button>
+<input id="frame" type="range" min="0" max="209" value="90" disabled aria-label="Time from start of reach">
+<output for="frame" id="time">3.00 s</output>
+<div class="actions">
+<button id="close">Catch</button><button id="release">Release</button>
+<select id="choice" aria-label="Choose arm B" disabled></select>
+<a id="pin" href="grip.html" target="_blank" rel="noopener">Frame link</a>
+</div></div>
+<p id="desc">Loading the arm study…</p>
+<article>
+<p>The cross marks the handle. The dot marks the grip point between the folded fingers. The ring shows the 25 mm capture radius from the side. The distance includes depth. The graph shows grip force up to the 500 N limit.</p>
+<h2>Why the first hand falls short</h2>
+<p>Both feet stopped well forward. The parcel is now close to the shoulder. The first controller asks the elbow to bend to its limit and the hand points down. At three seconds the support under the parcel disappears. The grip closes 46 mm low.</p>
+<p>In the second take the wrist turns until the fingers point up. The elbow can open. Choose <strong>Turn wrist</strong> to see what happened before we improved the aim. Crumb catches the parcel but the force jumps. Select <strong>Fine aim</strong> to refine each pose or <strong>Turn and follow</strong> to start from the previous command.</p>
+<h2>What held up across 48 stops?</h2>
+<table><thead><tr><th>Arm</th><th>Held</th><th>Hit force<br>limit</th><th>Full<br>pass</th><th>Solver<br>steps</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<p><small>Each row uses both hands at two approach speeds, three control rates and four braking offsets. The last column counts corrections in the reaching arm’s inverse kinematics. It measures one part of the computation. We have no headset timings for this study.</small></p>
+<p>Eight stops still lost support. In 24 more trials at two other speeds, the original and revised arms each passed 16 complete lifts. Every parcel stayed in the revised hand until release.</p>
+<section id="balance" hidden>
+<h2>Can a slower shift help?</h2>
+<p>Keep the turned wrist. Take 300 ms to move the balance target from four pads to three. Seven stops improve and five get worse. Select a square to compare support during the approach. Columns show different braking offsets at each speed in m/s.</p>
+<p><small>+ Recovered &nbsp; × Lost &nbsp; · Both passed &nbsp; − Both failed &nbsp; R and L give the reaching hand.</small></p>
+<div id="matrix"></div>
+<output id="result" aria-live="polite"></output>
+<p><small>The approach fails a sample if Crumb lifts the reaching hand without three loaded pads and the centre of mass inside their triangle. A pad must carry over 1% of body weight. The earlier transfer fails if total support falls below 2% of body weight. The two arms above replay the original shift at 1.5 m/s, 60 Hz and a ¾-stride delay.</small></p>
+<a href="ape-transfer.json" download>Download 72 paired stops · JSON</a>
+</section>
+<p><small>The drawing follows one 60 Hz trial at 1.5 m/s. It shows one of every 24 contact samples. The bones and box are symbols for the measured links and a point load. The grip has no finger collision or torque. The film pauses at contact and runs in slow motion.</small></p>
+</article>
+</main>
+<footer><a href="ape-grip.json" download>240 arm trials · JSON</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#forty-six-millimetres">Method and controls</a>
+<a href="drive.html">The other hand</a></footer>
+<script type="module">
+import { names, plate } from './grip-plate.js'
+const el=id=>document.getElementById(id)
+const query=new URLSearchParams(location.search)
+const play=el('play'), frame=el('frame'), choice=el('choice')
+function mount(data) {
+  const takes={}
+  for(const [id,name] of Object.entries(names)){
+    const rows=data.filter(r=>r.id===id && (r.top===1.5 || r.top===1.9))
+    takes[id]=rows.find(r=>r.trace)
+    if(id!=='free') choice.add(new Option('B · '+name,id))
+    const tr=el('rows').insertRow()
+    for(const v of [name,rows.filter(r=>r.held).length,rows.filter(r=>r.limited).length,rows.filter(r=>r.ok).length,
+      rows.reduce((n,r)=>n+r.work.iterations,0).toLocaleString('en-GB')]) tr.insertCell().textContent=v
+  }
+  choice.value=['fine','wrist'].includes(query.get('b'))?query.get('b'):'track'
+  if(/^\d+$/.test(query.get('frame')))frame.value=query.get('frame')
+  let timer=0, fresh=!query.has('frame')
+  function paint(){
+    const tick=+frame.value, b=takes[choice.value]
+    plate(el('a').getContext('2d'),takes.free,tick,false)
+    plate(el('b').getContext('2d'),b,tick,true)
+    el('pin').href='grip.html?b='+choice.value+'&frame='+tick
+    el('time').value=(tick/30).toFixed(2)+' s'
+    el('desc').textContent=tick<90?'Watch the direction of the hand as the elbow bends.':
+      tick<101?'A misses by 46.2 mm. B closes '+(1000*b.initialPad).toFixed(1)+' mm from the handle.':
+      tick<180?'The parcel in A is on the ground. B is carrying the weight.':
+      tick<190?'B opens. The parcel keeps its own velocity.':'Both parcels have landed.'
+  }
+  function pause(){cancelAnimationFrame(timer);timer=0;play.textContent='Play'}
+  function go(i){fresh=false;pause();frame.value=i;paint()}
+  el('close').onclick=()=>go(90)
+  el('release').onclick=()=>go(180)
+  frame.oninput=choice.onchange=()=>go(frame.value)
+  play.onclick=()=>{
+    if(timer)return pause()
+    if(+frame.value===209 || fresh)frame.value=0
+    fresh=false
+    const start=performance.now(), from=+frame.value
+    play.textContent='Pause'
+    function next(now){
+      frame.value=from+Math.floor((now-start)*.015)
+      paint()
+      if(+frame.value===209)pause()
+      else timer=requestAnimationFrame(next)
+    }
+    timer=requestAnimationFrame(next)
+  }
+  paint()
+  play.disabled=frame.disabled=choice.disabled=false
+}
+function balance(rows) {
+  const grid=el('matrix'),speeds=[1.3,1.5,1.7,1.9]
+  const add=(value,tag='span')=>{const node=document.createElement(tag);node.textContent=value;grid.append(node);return node}
+  add('Hz')
+  for(const speed of speeds){
+    const t=add(String(speed))
+    t.className='speed'
+    t.style.gridColumn='span '+rows.filter(r=>r.top===speed && r.hz===60 && r.side===1).length
+  }
+  const ms=t=>(t/720*1000).toFixed(1)
+  const describe=r=> (r.ok?'Pass':'Fail')+' with '+ms(r.bad)+' ms of poor support, including '+ms(r.doubleLoss)+' ms with both hands unloaded.'
+  let active
+  for(const hz of [60,72,90])for(const side of [-1,1]){
+    const hand=side>0?'L':'R'
+    add(hz+' '+hand)
+    for(const top of speeds)for(const r of rows.filter(k=>k.hz===hz && k.side===side && k.top===top)){
+      const [icon,css]=r.start.ok?(r.ramp.ok?['·','same']:['×','lost']):(r.ramp.ok?['+','gain']:['−','fail'])
+      const b=add(icon,'button')
+      const label=hz+' Hz · '+(hand==='L'?'left':'right')+' · '+top+' m/s · delay '+r.phase+' stride'
+      const detail=label+'. Original shift — '+describe(r.start)+' Slower shift — '+describe(r.ramp)+
+        (r.start.low?' Both lose support for '+ms(r.start.low)+' ms in the earlier transfer.':'')
+      b.className=css
+      b.setAttribute('aria-label',detail)
+      b.setAttribute('aria-pressed','false')
+      b.onclick=()=>{
+        active?.setAttribute('aria-pressed','false')
+        b.setAttribute('aria-pressed','true')
+        active=b
+        el('result').textContent=detail
+      }
+    }
+  }
+  el('balance').hidden=false
+  grid.querySelector('.gain').click()
+  if(location.hash==='#balance')el('balance').scrollIntoView()
+}
+fetch('ape-grip.json').then(r=>r.json()).then(mount).catch(()=>{el('desc').textContent='Replay unavailable. You can download the film above.'})
+fetch('ape-transfer.json').then(r=>r.json()).then(balance).catch(()=>{el('balance').hidden=true})
+</script>
+</html>
