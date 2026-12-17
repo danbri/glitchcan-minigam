@@ -337,8 +337,9 @@ export const minJerk = (s) => {
  * reach.damping scales the velocity gain of the reach servo (default 1).
  * reach.fine requests a more precise solve. reach.track also tries the last command first.
  * reach.onAim(ik) can observe the resulting target angles before the muscles respond.
- * step(dt, { force, effort }) accepts a trunk-centre force (N) and optional
- * extra muscle torque requests by joint name (N m). Returns controller state.
+ * step(dt, { force, effort, aimWeight }) accepts a trunk-centre force (N),
+ * extra muscle torque requests by joint name (N m), and an optional weight
+ * on limb angle errors during takeover (0..1). Returns controller state.
  */
 export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25, margin: minMargin = 0.35, shiftPeriod = 1.6, totalMass = null } = {}) {
   const body = sim.body
@@ -381,8 +382,9 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
   /** Is the limb holding now (its end on its hold)? */
   const holding = (l) => !!l.contact
 
-  function step(dt, { force = null, effort = null } = {}) {
+  function step(dt, { force = null, effort = null, aimWeight = 1 } = {}) {
     if (!(dt > 0)) return state
+    if (!(aimWeight >= 0 && aimWeight <= 1 && Number.isFinite(aimWeight))) throw RangeError('Invalid aim weight')
     // 1. balance: support polygon of the limbs that hold and will keep holding
     const com = centreOfMass()
     if (lastCom) for (let i = 0; i < 3; i++) state.comV[i] = (com[i] - lastCom[i]) / dt
@@ -513,6 +515,15 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
     drive.angle.yaw = goals.look
     if (goals.neck != null) drive.angle.neck = goals.neck
     else delete drive.angle.neck
+    // Start near the measured angle when another controller lets go.
+    // Keep the weight-bearing torque and the velocity feedback throughout.
+    if (aimWeight < 1) {
+      for (const j of sim.joints) {
+        if (!j.limb) continue
+        const a = drive.angle[j.name]
+        if (a != null) drive.angle[j.name] += (j.angle - a) * (1 - aimWeight)
+      }
+    }
     sim.step(dt, { drive, free: true, force })
     return state
   }
