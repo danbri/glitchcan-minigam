@@ -91,7 +91,7 @@ export function walk(id, speed, hz) {
 // Record only the 72 Hz left reach. Each frame is the position before
 // integration at the start of a 1/30 s interval. Force bins in balanceTrial
 // instead retain the minimum over each 1/60 s interval.
-function pose({sim, parcel}) {
+export function pose({sim, parcel}) {
   const row = []
   function point(p) { for (const x of p) row.push(Math.round(x * 1000)) }
   for (const name of ['hindR','foreR','hindL','foreL']) {
@@ -101,7 +101,7 @@ function pose({sim, parcel}) {
   }
   point(sim.headFrame.origin)
   point(sim.headPoint([0,0,.16]))
-  point(parcel.position)
+  if (parcel) point(parcel.position)
   return row
 }
 // Position of the left knee tendon. Sample the two straight sections at

@@ -13,6 +13,7 @@
 // lucid/skills/lucid-rigging-and-physics, section "Muscle-driven characters".
 import { SoftXpbd } from './xpbd.js'
 import { createHingeTendon, hingeAnchors } from './hinge-tendon.js'
+import { createSwingLimit, limitSwing } from './swing-limit.js'
 import { compileSoft, TISSUES } from '../../../../lucid/core/physics/soft-model.js'
 
 const { sin, cos, exp, max, min, hypot, PI, sqrt, abs, atan2 } = Math
@@ -116,6 +117,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       limb.joints.push(j)
       joints.push(j)
     })
+    if (spec.swingLimit) limb.swingLimit = createSwingLimit(spec.swingLimit, limb.joints)
     for (let k = 0; k <= spec.segments.length; k++) limb.points.push([0, 0, 0])
     // abduction (spec.abduct { rest, lo, hi }, radians, + away from the midline): the limb's plane turns about the
     // trunk's forward axis at the root, so a hand can reach out to the side (a swat) and a foot can push sideways
@@ -158,6 +160,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
   }
   // CPG: one phase oscillator per limb, coupled to keep the walk's offsets.
   const gait = body.gait
+  if (gait.slowLift != null && !(gait.slowLift > 0 && Number.isFinite(gait.slowLift)))
+    throw new RangeError('Expected a positive swing taper speed in metres per second')
   let level = 0 // walking amplitude 0..1, follows speed
 
   // Bone frames: the trunk, each limb segment, the head. Points in a frame are
@@ -828,6 +832,16 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     }
     return o
   }
+  // Bench hook. Pad speed relative to the solver's moving surface,
+  // immediately before and after the contact impulses, at the same pose.
+  function observePads(speed, free, before) {
+    for (const l of limbs) {
+      if (!l.contact) continue
+      endVelocity(l, free, vEnd)
+      const gv = groundVel(l.end[0], l.end[2], speed, !!l.ab)
+      solveOpts.onPadVelocity(l, before, vEnd[0] - gv[0], vEnd[1], vEnd[2] - gv[1])
+    }
+  }
   function applyImpulse(limb, d, free) {
     const list = limb.cj
     for (let k = 0; k < list.length; k++) {
@@ -1147,7 +1161,10 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     }
     const u2 = u * u
     const x = sw.x + (swTarget[0] - sw.x) * (u2 * (3 - 2 * u))
-    const H = max(o.liftMin * stanceSpan, min(o.liftMax * stanceSpan, o.lift * S))
+    // Near rest a frozen phase can hold the pad aloft. Optionally
+    // attenuate even the minimum lift below gait.slowLift (m/s).
+    const H = max(o.liftMin * stanceSpan, min(o.liftMax * stanceSpan, o.lift * S)) *
+      (gait.slowLift ? min(1, abs(speed) / gait.slowLift) : 1)
     // the lift: up to H by `peak` of the swing (sin), down again by its end (cos): early, so the end clears first
     const a = o.peak
     const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a))))
@@ -1168,6 +1185,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     const since = u0 * T / max(abs(speed), 0.01)
     const pulse = o.liftForce && o.liftTime && since < o.liftTime ? (1 - since / o.liftTime) * o.liftForce : 0
     chainTargets(limb, -pulse * M * G)
+    if (limb.swingLimit) limitSwing(limb.swingLimit, limb.cj, limb.tcols, JJi)
   }
   // the share of the gait cycle in which at least one limb is in its stance (union of [offset, offset + duty) mod 1)
   const cover = new Uint8Array(100)
@@ -1187,6 +1205,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     let holding = 0
     for (const l of limbs) {
       limbStepSolved(l, h, speed)
+      if (l.swingLimit) l.swingLimit.request = NaN
       // a touchdown late in the swing is taken: the limb holds from then on (it does not lift again before its stance)
       const late = l.phase >= gait.duty && (l.phase - gait.duty) / (1 - gait.duty) > (solveOpts.accept ?? 2)
       l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1 || late)
@@ -1270,7 +1289,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     motor(h)
     muscleForces(h)
     for (const j of joints) jointRate(j, h)
+    if (solveOpts.onPadVelocity) observePads(speed, free, true)
     contactSolve(h, speed, free)
+    if (solveOpts.onPadVelocity) observePads(speed, free, false)
     // Optional bench observer. Read the reactions and pose before integration.
     solveOpts.onContactStep?.(h)
     if (solveOpts.release && level >= 0.1)
@@ -1330,6 +1351,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       breath = sin(t * 1.3)
       const target = clamp01(abs(speed) / gait.walk)
       level += (target - level) * min(1, h * 1.2)
+      // At a complete belt stop the oscillator no longer advances.
+      // Drop its remaining lift command. Pad forces still move the joints.
+      if (gait.plantOnStop && !speed && !gTurn && !gDx && !gDz) level = 0
       // CPG: frequency from the speed and the stride, Kuramoto coupling to the offsets.
       const f = (abs(speed) / gait.stride) * (level > 0.02 ? 1 : 0)
       for (let a = 0; a < limbs.length; a++) phases[a] = limbs[a].phase
