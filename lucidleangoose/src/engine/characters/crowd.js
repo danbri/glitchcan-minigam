@@ -9,6 +9,7 @@
 import { StaticField } from '../contact.js'
 
 const out = {}
+const RELEASE = .02 // metres of clear air before another impact
 
 export class Crowd {
   /** statics: a StaticField (engine/contact.js) shared with the world's other bodies; a private one by default. */
@@ -102,6 +103,7 @@ export class Crowd {
     for (let it = 0; it < iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
         const a = bodies[i]
+        if (it === 0 && a.touchingPerson && (!person || !a.active)) a.touchingPerson = false
         if (!a.active && !a.out) continue
         const ka = a.active ? this.cellOf[i] : -1
         if (ka >= 0) {
@@ -142,16 +144,35 @@ export class Crowd {
           }
         }
         // the person: infinite mass
-        if (person) {
+        if (person && a.active) {
           const ex = a.x - person.x, ez = a.z - person.z
-          const rr = a.r + person.r
+          const parcel = a.carry && a.parcel
+          const rr = (parcel ? (a.rKind ?? a.r) : a.r) + person.r
           const d2 = ex * ex + ez * ez
-          if (d2 < rr * rr) {
-            const d = Math.sqrt(d2) || 1e-6
-            const nx = d2 ? ex / d : 1, nz = d2 ? ez / d : 0
-            a.x += nx * (rr - d)
-            a.z += nz * (rr - d)
-            if (it === 0) events.push({ a: i, b: 'person', speed: Math.max(0.3, Math.hypot(person.vx ?? 0, person.vz ?? 0)), nx: -nx, nz: -nz })
+          let gap = RELEASE, nx = 1, nz = 0
+          if (d2 < (rr + RELEASE) ** 2) {
+            const d = Math.sqrt(d2)
+            gap = d - rr
+            if (d) { nx = ex / d; nz = ez / d }
+          }
+          if (parcel && d2 < (person.r + parcel.reach + RELEASE) ** 2) {
+            const s = Math.sin(a.heading), c = Math.cos(a.heading)
+            const hit = StaticField.push(parcel, s * ez - c * ex, -s * ex - c * ez, person.r + RELEASE, out)
+            if (hit && RELEASE - hit.depth < gap) {
+              gap = RELEASE - hit.depth
+              nx = -c * hit.nx - s * hit.nz
+              nz = s * hit.nx - c * hit.nz
+            }
+          }
+          if (a.touchingPerson && gap >= RELEASE) a.touchingPerson = false
+          if (gap < 0) {
+            a.x -= nx * gap
+            a.z -= nz * gap
+            if (!a.touchingPerson) {
+              const speed = ((person.vx ?? 0) - a.vx) * nx + ((person.vz ?? 0) - a.vz) * nz
+              if (speed > 0) events.push({ a: i, b: 'person', speed, nx: -nx, nz: -nz })
+              a.touchingPerson = true
+            }
           }
         }
         for (const s of this.staticsNear(a.x, a.z)) {

@@ -180,7 +180,7 @@ export function trial(
       bank = drive(pose, dt, (frameL - frameR) / (mass * 9.81))
     }
     frameL = frameR = 0
-    person.update(pose, { dt, x: 0, z: frame * speed * dt, heading: 0, phase, speed })
+    person.update(pose, { dt, x: 0, z: frame * speed * dt, heading: 0, phase, speed, freeArms: free ? 1 : 0 })
     tissue?.step(pose, dt)
     if (!collect) continue
     shoulderY += pose[3 * J.lShoulder + 1] + pose[3 * J.rShoulder + 1]

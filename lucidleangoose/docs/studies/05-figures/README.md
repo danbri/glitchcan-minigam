@@ -11,7 +11,7 @@ below record the starting ideas on 16 December 2026.
 
 [Free walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=free)
 · [Play the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=inertia)
-· [MP4, 18 seconds, 6.1 MB](after-step.mp4) · [38 walk records](after-step.json).
+· [MP4, 18 seconds, 6.0 MB](after-step.mp4) · [38 walk records](after-step.json).
 
 Look at the heel as it comes down. Follow the shift across the pelvis, then the
 return of the abdomen. Use Closer or Half speed to see the motion. The film shows
@@ -26,6 +26,18 @@ under the left foot, divided by body weight, drives the tilt of the shoulder lin
 The target stops at ±0.053 radians. A damped response at 16 rad/s moves the arm
 sockets and targets before the next solve. The hips still follow the gait planner.
 No motion of the skin feeds back into the foot placement.
+
+The early free walk measured too little elbow bend. The outward and
+forward biases lengthened the arm, and shoulder motion could put the
+wrist target beyond reach. Set direction first, scale it to the chosen
+elbow bend and swing the free wrist about the live shoulder. Carrying
+retains both external wrist targets. In Figure II at 1.15 m/s and 72 Hz,
+the left elbow was under 10° for 176 of 288 frames and the right for
+200. After the change, neither arm dropped below 10°. Median flexion
+went from 4.03° and 4.00° to 25.97° and 24.11°. These are angles measured
+at the solved joint centres. The half-speed film uses the new motion.
+The [market trials](../../people-body/aisle.md) also test what happens
+when someone crosses the walker's path.
 
 ### What the two images share
 
@@ -52,9 +64,9 @@ Keep the original samples. The slider still reaches every frame.
 
 The 12 adult profiles at 0.90, 1.15 and 1.40 m/s completed four seconds each at
 72 Hz without a fall. Figure II at 1.15 m/s adds 60 and 90 Hz runs. At 72 Hz
-its pelvis travelled 78.58 mm sideways, its left wrist travelled 466.1 mm fore
+its pelvis travelled 78.58 mm sideways, its left wrist travelled 472.84 mm fore
 and aft and the shoulder drive covered 5.79 degrees. Values are peak to peak.
-The largest error at the replay join across these 38 recordings was 33.44 mm
+The largest error at the replay join across these 38 recordings was 27.71 mm
 relative to the next measured sample. Some motion at the seam remains.
 
 | Site on figure II | Axis | Local travel, mm | Base RMS acceleration, m/s² | Response RMS acceleration, m/s² |
@@ -63,8 +75,8 @@ relative to the next measured sample. Some motion at the seam remains.
 | Rib cage | vertical | 16.02 | 2.46 | 2.19 |
 | Left thigh | forward | 28.05 | 4.57 | 3.29 |
 | Left calf | forward | 23.74 | 10.58 | 8.83 |
-| Left upper arm | forward | 26.44 | 3.77 | 3.33 |
-| Left forearm | forward | 20.70 | 6.94 | 6.48 |
+| Left upper arm | forward | 10.60 | 1.54 | 1.33 |
+| Left forearm | forward | 10.31 | 3.03 | 3.16 |
 
 These are software results at the response centres before blending the skin.
 RMS uses second differences at ±4 ticks of the 72 Hz recording. The browser

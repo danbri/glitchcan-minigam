@@ -11,7 +11,7 @@ import { walkerSurface } from './walker-surface.js'
 import { Crowd } from './crowd.js'
 import { Xpbd } from './xpbd.js'
 import { BROWSE_GAP, browseSlots, identity, Mind, dutyAt } from './mind.js'
-import { CAPE_LENGTH, capeTop, HEAD_YAW } from './person-field.js'
+import { CAPE_LENGTH, capeTop, HEAD_YAW, planParcel } from './person-field.js'
 
 const { sin, cos, atan2, hypot, min, max, abs, exp, PI } = Math
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
@@ -992,7 +992,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         const q = people[j]
         const rx = q.x - p.x, rz = q.z - p.z
         const cross = sw * rz - cw * rx
-        steer += (cross > 0 ? -1 : 1) * 0.35 * clamp(1.6 - hypot(rx, rz))
+        steer += (cross > 0 ? 1 : -1) * 0.35 * clamp(1.6 - hypot(rx, rz))
       }, p.k)
       // held up face to face: both keep to their right and pass (each turns right, so the two go round each other)
       if ((p.heldFor ?? 0) > 0.6) steer -= 0.7
@@ -1015,9 +1015,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       if (person) {
         const rx = person.x - p.x, rz = person.z - p.z
         const d = hypot(rx, rz)
-        if (d < 2.2) {
+        if (d < 2.2 && (p.touchingPerson || rx * sin(wantDir) + rz * cos(wantDir) > -person.r)) {
           const cross = sin(wantDir) * rz - cos(wantDir) * rx
-          wantDir += (cross > 0 ? -1 : 1) * 0.6 * clamp(2.2 - d)
+          wantDir += (cross > 0 ? 1 : -1) * 0.6 * clamp(2.2 - d)
         }
       }
       for (const m of movers) {
@@ -1025,7 +1025,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         const d = hypot(rx, rz), reach = m.r + 2.5
         if (d < reach && rx * sin(wantDir) + rz * cos(wantDir) > -m.r) {
           const cross = sin(wantDir) * rz - cos(wantDir) * rx
-          wantDir += (cross > 0 ? -1 : 1) * 1.1 * clamp((reach - d) / 2.5)
+          wantDir += (cross > 0 ? 1 : -1) * 1.1 * clamp((reach - d) / 2.5)
         }
       }
     }
@@ -1130,6 +1130,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       }
     }
     poseInto(p.pose, p.body, s)
+    if (p.carry) planParcel(p.parcel ??= { type: 'box' }, p.pose, p.body, p.carry)
     const L2 = p.pose, W = p.world
     for (let j = 0; j < JOINT_COUNT; j++) {
       const lx = L2[j * 3], ly = L2[j * 3 + 1], lz = L2[j * 3 + 2]
@@ -1190,6 +1191,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     const pf = (p.planFeet ??= new Float32Array(JOINT_COUNT * 3))
     for (const j of [J.lAnkle, J.rAnkle]) for (let q = 0; q < 3; q++) pf[j * 3 + q] = p.pose[j * 3 + q]
     const surface = p.nearBody.surface
+    u.freeArms = u.walk * (1 - u.sit) * (1 - p.w.talk) * (1 - p.w.browse) * max(0, 1 - 2 * (p.w.carry ?? 0))
     surface?.prepare(p.pose, frameDt, u.walk * (1 - u.sit) * (1 - (p.w.carry ?? 0)))
     p.headYaw = p.nearBody.update(p.pose, u)
     const L2 = p.pose, W = p.world

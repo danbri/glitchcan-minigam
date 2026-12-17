@@ -21,6 +21,29 @@ import { indoorPalette, kindFinishes, kindOf, kindPalette, kindParts, KINDS, PRE
 /** The crowd radius of a kind, against the person's own (system.js r). */
 const RADIUS_OF = Object.freeze({ casual: 1, coat: 1.05, loper: 1.2, glider: 1, exo: 1.3, android: 1.15 })
 
+const HAND = .085, HALF_WIDTH = .17, HALF_DEPTH = .15
+
+// Ground footprint of the box over the planned palms, in actor axes.
+export function planParcel(out, pose, body, carry) {
+  const height = body.girthH ?? body.H
+  const scale = height / 1.7 * carry
+  let x = 0, z = 0
+  for (let side = 0; side < 2; side++) {
+    const w = 3 * (side ? J.rWrist : J.lWrist)
+    const e = 3 * (side ? J.rElbow : J.lElbow)
+    const dx = pose[w] - pose[e], dy = pose[w+1] - pose[e+1], dz = pose[w+2] - pose[e+2]
+    const q = .5 * HAND * height / (Math.sqrt(dx*dx + dy*dy + dz*dz) || 1)
+    x += .5 * (pose[w] + q*dx)
+    z += .5 * (pose[w+2] + q*dz)
+  }
+  out.x0 = x - HALF_WIDTH * scale
+  out.x1 = x + HALF_WIDTH * scale
+  out.z0 = z - HALF_DEPTH * scale
+  out.z1 = z + HALF_DEPTH * scale
+  out.reach = Math.sqrt((Math.abs(x) + HALF_WIDTH * scale)**2 + (Math.abs(z) + HALF_DEPTH * scale)**2)
+  return out
+}
+
 /** Parts (regions of the field), with the part code the baked mesh's vertex stage reads (1, 2 legs and 3, 4 arms
  * swing about the hips and shoulders; 5 the coat's skirt and the cape). */
 export const PART = Object.freeze({
@@ -428,7 +451,7 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
       wr = out[sd + 'Wrist']
     const dx = wr[0] - e[0], dy = wr[1] - e[1], dz = wr[2] - e[2]
     const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
-    const h = 0.085 * Hg
+    const h = HAND * Hg
     put(V(out, sd + 'Hand'), wr[0] + (dx / L) * h, wr[1] + (dy / L) * h, wr[2] + (dz / L) * h)
     // the heel: under and behind the ankle (the shoe from heel to toe)
     const a = out[sd + 'Ankle'],
@@ -525,7 +548,7 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     const hy = 0.13 * s * k
     const lag = 0.008 * s * Math.sin(4 * Math.PI * phase - 2.2)
     put(V(out, 'boxAt'), (lw[0] + rw[0] + lh[0] + rh[0]) / 4, Math.max(lh[1], rh[1], lw[1], rw[1]) + hy + 0.022 * s + lag, (lw[2] + rw[2] + lh[2] + rh[2]) / 4)
-    put(V(out, 'boxSize'), 0.17 * s * k, hy, 0.15 * s * k)
+    put(V(out, 'boxSize'), HALF_WIDTH * s * k, hy, HALF_DEPTH * s * k)
   }
   const hr = b.headR
   put(V(out, 'headR'), hr, hr, hr)

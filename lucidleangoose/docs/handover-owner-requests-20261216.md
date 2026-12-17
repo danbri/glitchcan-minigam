@@ -51,8 +51,9 @@ older sizing and material notes.
   [measurements](studies/05-figures/after-step.json) and
   [half-speed film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/after-step.mp4).
   The offsets do not push back on the joints. The [Aisle view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle)
-  carries this into nearby WebGPU walkers. [48 paired tests](people-body/aisle.md) agree
-  on feet and reactions. Hard crossings still trigger stance recovery, particularly with a box.
+  carries this into nearby WebGPU walkers. The revised walk keeps the elbows bent as
+  the shoulders turn. [72 paired tests](people-body/aisle.md) cover both crossing
+  directions and clear paths. All stayed upright. Initial overlap can still cause a jump.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
   exposes an unusually long arm. Fit both limb pairs and the trunk together.

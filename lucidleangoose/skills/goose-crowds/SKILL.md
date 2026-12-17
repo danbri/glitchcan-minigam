@@ -331,6 +331,22 @@ figures. A hand entering a neighbour's pane can look like a very large shift.
 Run the [paired crossing and stop trials](../../docs/people-body/aisle.md)
 before changing the pivot point of a turn or the width allowance for a load.
 
+## Crossing the aisle · 17 December 2026
+
+Separate overlaps on every step. Excite the stumble, coat, bag and memory
+once when contact begins. Measure relative speed along the contact normal.
+Test a grazing pass, a player who first appears in overlap and a sustained
+push in both directions. Keep avoidance active during contact. An object
+to the left of the forward axis has positive local X and calls for a
+negative change in heading. See the [two crossing directions](../../docs/people-body/aisle.md#one-impact-for-one-crossing).
+
+For a free arm, check flexion at the solved joints. Outward and forward
+offsets change reach if added after setting the arm length. A wrist
+anchored in the planner's frame can straighten the elbow as the shoulder
+moves. Preserve the intended shoulder-to-wrist vector at the live socket.
+Keep external hand targets for grip trials. Check the elbow distribution
+and wrist excursion together with `node scripts/carriers/measure-tissue.mjs`.
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and

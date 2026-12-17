@@ -395,6 +395,15 @@ export function poseInto(out, b, s) {
     let hx = sx + sd * (b.armOut + 0.22 * lk) * L * 0.5
     let hy = sy - reachD * cos(swing)
     let hz = sz + reachD * sin(swing) + 0.03
+    // The outward and forward biases set the swing direction. Keep the
+    // shoulder-to-wrist length specified by the elbow bend.
+    if (m > 0 && !(s.carry >= 1)) {
+      const dx = hx - sx, dy = hy - sy, dz = hz - sz
+      const q = 1 + m * (reachD / sqrt(dx*dx + dy*dy + dz*dz) - 1)
+      hx = sx + dx * q
+      hy = sy + dy * q
+      hz = sz + dz * q
+    }
     // talking: hands come up and move with the words (one side more)
     const tg = talk * (k === 0 ? 1 : 0.55) * (0.6 + 0.4 * (s.gesture ?? 0))
     const wob = sin(t * (3.1 + k) + b.seed) * 0.06

@@ -430,11 +430,17 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       const l = limbs[i]
       l.attach[0] = l.side * (l.fore ? sx : hx)
       l.attach[2] = l.side * (l.fore ? sz : hz)
-      const [, , iEnd, iTip] = OUT[l.name]
+      const [iBase, , iEnd, iTip] = OUT[l.name]
       // a standing leg with no contact reaches REACH (of the leg) down: a foot left 7 mm over the ground by a rolled
       // pelvis never touched and carried nothing (in the walk the swing sets the foot down; reaching there made it slide)
       const down = standing && !walking && !l.fore && !l.contact && l.phase < sh.beta ? REACH * b.leg : 0
       const e = toTrunk(tr, at(iEnd, 0) - ox, at(iEnd, 1) - down, at(iEnd, 2) - oz, tmpP)
+      if (l.fore && s.freeArms > 0) {
+        // A free hand swings about the moving shoulder. Grips and other
+        // external targets stay in the planner's frame.
+        const base = toTrunk(tr, at(iBase, 0) - ox, at(iBase, 1), at(iBase, 2) - oz, tmpQ)
+        for (let k=0; k<3; k++) e[k] += (l.attach[k] - base[k]) * s.freeArms
+      }
       let end = null
       if (iTip >= 0) {
         // the foot's line (ankle to toe) as an angle in the limb's plane, less the toe's offset: the sole's segment

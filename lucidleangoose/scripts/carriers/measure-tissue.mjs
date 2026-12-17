@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { trial } from './stride.mjs'
 import { loopWindow } from './loop.mjs'
+import { elbowMotion } from './elbows.mjs'
 import { J } from '../../src/engine/characters/gait.js'
 import { tissueSites } from '../../src/engine/characters/tissue-response.js'
 
@@ -24,6 +25,8 @@ function measure(profile,speed,hz) {
     strides:round(series[last].phase-series[first].phase),
     pelvisMm:mm(f=>f.joints[3*J.pelvis]),
     wristMm:mm(f=>f.joints[3*J.lWrist+2]),
+    leftElbow:elbowMotion(series,J.lShoulder,J.lElbow,J.lWrist),
+    rightElbow:elbowMotion(series,J.rShoulder,J.rElbow,J.rWrist),
     bankDeg:round(span(series.map(f=>f.bank))*180/Math.PI),
     bellyMm:mm(f=>f.offset[1]),
     thighMm:mm(f=>f.offset[11]),

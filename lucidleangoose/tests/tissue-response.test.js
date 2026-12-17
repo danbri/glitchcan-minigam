@@ -5,6 +5,7 @@ import { J, JOINT_COUNT } from '../src/engine/characters/gait.js'
 import { tissueResponse } from '../src/engine/characters/tissue-response.js'
 import { trial } from '../scripts/carriers/stride.mjs'
 import { loopWindow } from '../scripts/carriers/loop.mjs'
+import { elbowMotion } from '../scripts/carriers/elbows.mjs'
 
 const cast = JSON.parse(readFileSync(new URL('../docs/studies/05-figures/walk/cast.json', import.meta.url)))
 const range = a => Math.max(...a) - Math.min(...a)
@@ -53,6 +54,10 @@ test('free arm swing and shoulder transfer cover the adult cast at three speeds'
     const span = (joint, axis) => range(series.map(f=>f.joints[joint*3+axis]))
     assert.ok(span(J.pelvis,0)>.055 && span(J.pelvis,0)<.10,name)
     assert.ok(span(J.lWrist,2)>.23 && span(J.rWrist,2)>.23,name)
+    for (const side of ['l','r']) {
+      const bend = elbowMotion(series,J[side+'Shoulder'],J[side+'Elbow'],J[side+'Wrist'])
+      assert.ok(bend.median>16 && bend.median<34 && bend.under10<.1*bend.frames,name+' '+side)
+    }
     assert.ok(range(series.map(f=>f.bank))>.07,name)
     assert.ok(range(series.map(f=>f.offset[1]))>.008,name)
     assert.ok(series.every(f=>f.offset.every(x=>Math.abs(x)<.035)),name)

@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { StaticField } from '../src/engine/contact.js'
+import { Crowd } from '../src/engine/characters/crowd.js'
+import { bodyParams, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
+import { FEATURE, personSignals, planParcel } from '../src/engine/characters/person-field.js'
+import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
+
+const walker = extra => ({ active: true, x: 0, z: 0, r: 0.25, vx: 0, vz: 0, mass: 70, ...extra })
+const personAt = (x, z, vx = 0, vz = 0) => ({ x, z, r: 0.3, vx, vz })
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} vs ${expected}`)
+
+test('a sustained overlap corrects position without repeating the bump until contact re-arms', () => {
+  const crowd = new Crowd(), body = walker()
+  const person = personAt(0, 0, 1)
+  const boundary = body.r + person.r
+  const at = x => { body.x = x; return crowd.solve([body], person) }
+  const bump = () => assert.equal(at(boundary - 0.07).length, 1)
+  bump()
+  for (let i = 0; i < 20; i++) {
+    assert.deepEqual(at(boundary - 0.07), [])
+    near(body.x, boundary)
+  }
+  assert.deepEqual(at(boundary + 0.019), [])
+  assert.deepEqual(at(boundary - 0.07), [])
+  assert.deepEqual(at(boundary + 0.021), [])
+  bump()
+  crowd.solve([body], null)
+  bump()
+  body.active = false
+  crowd.solve([body], person)
+  body.active = true
+  bump()
+  assert.deepEqual(person, personAt(0, 0, 1), 'the player is not moved')
+})
+
+test('only positive relative normal speed reports a bump, even on existing deep overlaps', () => {
+  for (const [vx, speed] of [[1.3, 0.9], [0.4, 0], [0, 0]]) {
+    const body = walker({ x: 0.4, vx: 0.4 })
+    const person = personAt(0, 0, vx, 10)
+    const events = new Crowd().solve([body], person)
+    near(body.x, body.r + person.r)
+    near(body.z, 0)
+    assert.equal(events.length, speed > 0 ? 1 : 0)
+    if (speed > 0) {
+      assert.equal(events[0].b, 'person')
+      near(events[0].speed, speed)
+      near(events[0].nx, -1)
+      near(events[0].nz, 0)
+    }
+  }
+  const coincident = walker()
+  const still = personAt(0, 0)
+  assert.deepEqual(new Crowd().solve([coincident], still), [])
+  near(Math.hypot(coincident.x, coincident.z), coincident.r + still.r)
+})
+
+test('the rotated planned parcel hits a stationary person in front and leaves room behind', () => {
+  const body = bodyParams(42, { height: 1.7, build: 0.5 })
+  const pose = new Float32Array(JOINT_COUNT * 3)
+  poseInto(pose, body, { speed: 1.1, walk: 1, carry: 1, phase: 0.28 })
+  const parcel = planParcel({ type: 'box' }, pose, body, 1)
+  const palette = Object.fromEntries(['skin', 'upper', 'lower', 'hair', 'shoe', 'coat', 'hat', 'glass', 'card'].map(n => [n, [0.5, 0.5, 0.5]]))
+  const rendered = personSignals({}, pose, body, { carry: 1, look: { outfit: 'casual', features: FEATURE.Box }, palette })
+  near(parcel.x0, rendered.boxAt[0] - rendered.boxSize[0])
+  near(parcel.z1, rendered.boxAt[2] + rendered.boxSize[2])
+
+  const yaw = 0.74, c = Math.cos(yaw), s = Math.sin(yaw)
+  const makeCarrier = () => walker({ r: 0.5, rKind: 0.25, carry: 1, heading: yaw, parcel, vx: s, vz: c })
+  const fromLocal = (x, z) => personAt(c * x + s * z, -s * x + c * z)
+  const centreX = (parcel.x0 + parcel.x1) / 2
+  const front = fromLocal(centreX, parcel.z1 + 0.25)
+  const carrier = makeCarrier()
+  assert.ok(Math.hypot(front.x, front.z) > carrier.rKind + front.r)
+  const [event] = new Crowd().solve([carrier], front)
+  near(event.speed, 1)
+  near(event.nx, s)
+  near(event.nz, c)
+  near(carrier.x * s + carrier.z * c, -0.05)
+
+  const deep = fromLocal(centreX, (parcel.z0 + parcel.z1) / 2)
+  const recovery = makeCarrier()
+  new Crowd().solve([recovery], deep)
+  const dx = deep.x - recovery.x, dz = deep.z - recovery.z
+  assert.ok(Math.hypot(dx, dz) >= recovery.rKind + deep.r - 1e-10)
+  assert.ok((StaticField.push(parcel, c * dx - s * dz, s * dx + c * dz, deep.r)?.depth ?? 0) < 1e-10)
+
+  const back = fromLocal(0, -0.63), passing = makeCarrier()
+  assert.ok(Math.hypot(back.x, back.z) < passing.r + back.r)
+  assert.deepEqual(new Crowd().solve([passing], back), [])
+  assert.deepEqual([passing.x, passing.z], [0, 0])
+})
+
+test('real walkers steer away from a nearby player on either side before touching', () => {
+  for (const side of [-1, 1]) {
+    const places = placeIndex([{ id: 'home:test', kind: 'home', x: 0, z: 0 }],
+      { x0: -10, x1: 10, z0: -10, z1: 10 })
+    const system = createCharacters({ count: 1, seed: 9, brain: 'agent', hoursPerSecond: 0, places, lod: { bodies: 0 } })
+    const body = system.people[0]
+    Object.assign(body, { indoors: false, x: 0, z: 0, heading: 0, carry: 0 })
+    const personBody = personAt(side * 0.45, 1.65)
+    const behind = personAt(side * 0.45, -1.65)
+    system.steer(body.id, { move: [0, 1], duration_s: 1 })
+    for (let i=0; i<8; i++) system.update(1/72, { personBody:behind })
+    near(body.heading, 0)
+    for (let i = 0; i < 30; i++) {
+      system.update(1 / 72, { personBody })
+      assert.equal(system.stats.bumps, 0)
+    }
+    assert.ok(side * body.heading < -0.05)
+    assert.ok(side * body.x < -0.01)
+    assert.ok(body.z > 0)
+    system.dispose()
+  }
+})

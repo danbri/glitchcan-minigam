@@ -1,4 +1,5 @@
 {
+  "direction": "0 clear, -1 crossing towards negative X, +1 towards positive X",
   "span": [
     "pelvis lateral mm",
     "bank degrees",
@@ -13,53 +14,88 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78.01,
         5.79,
         38.84,
         17.27,
         28.88,
-        25.65
+        11.46
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01925252377986908
+      "wristDeltaM": 0.009210824966430664
     },
     {
       "hz": 60,
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78.01,
         5.79,
         38.84,
         17.27,
         28.88,
-        25.65
+        11.46
       ],
-      "bumps": 46,
+      "bumps": 1,
+      "peakStumbleMm": 30.1,
+      "peakCorrectionMm": 52,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.012635111808776855
+      "wristDeltaM": 0.009210824966430664
+    },
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        78.01,
+        5.79,
+        38.84,
+        17.27,
+        28.88,
+        11.46
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 30.9,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00928419828414917
     },
     {
       "hz": 60,
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78.01,
         0.01,
@@ -69,6 +105,10 @@
         6.49
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -82,7 +122,7 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78.01,
         0.01,
@@ -91,10 +131,41 @@
         28.88,
         6.49
       ],
-      "bumps": 55,
+      "bumps": 1,
+      "peakStumbleMm": 30.1,
+      "peakCorrectionMm": 52,
+      "minimumBoxGapMm": 170.2,
+      "minimumBodyGapMm": 0,
       "falls": [
-        2,
-        2
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005996227264404297
+    },
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        78.01,
+        0.01,
+        38.84,
+        17.27,
+        28.88,
+        6.49
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 30.9,
+      "minimumBoxGapMm": 82.5,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -105,53 +176,88 @@
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.85,
         5.65,
         43.95,
         21.23,
         28.83,
-        31.63
+        9.63
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.011906445026397705
+      "wristDeltaM": 0.009726464748382568
     },
     {
       "hz": 60,
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.85,
         5.65,
         43.95,
         21.23,
         28.83,
-        31.63
+        9.63
       ],
-      "bumps": 49,
+      "bumps": 1,
+      "peakStumbleMm": 30.8,
+      "peakCorrectionMm": 104.1,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.012454509735107422
+      "wristDeltaM": 0.009402036666870117
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        41.85,
+        5.65,
+        43.95,
+        21.23,
+        28.83,
+        9.63
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 26.5,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009671151638031006
     },
     {
       "hz": 60,
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.85,
         0.01,
@@ -161,6 +267,10 @@
         7.5
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -174,7 +284,7 @@
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.85,
         0.01,
@@ -183,10 +293,41 @@
         28.83,
         7.5
       ],
-      "bumps": 56,
+      "bumps": 1,
+      "peakStumbleMm": 30.8,
+      "peakCorrectionMm": 104.1,
+      "minimumBoxGapMm": 176.5,
+      "minimumBodyGapMm": 0,
       "falls": [
-        2,
-        2
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000028133392333984375
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        41.85,
+        0.01,
+        43.95,
+        21.23,
+        28.83,
+        7.5
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 26.5,
+      "minimumBoxGapMm": 153.4,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -197,53 +338,88 @@
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.67,
         5.79,
         29.15,
         19.58,
         30.22,
-        28.8
+        12.78
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.014266669750213623
+      "wristDeltaM": 0.009850859642028809
     },
     {
       "hz": 60,
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.67,
         5.79,
         29.15,
         19.58,
         30.22,
-        28.8
+        12.78
       ],
-      "bumps": 34,
+      "bumps": 1,
+      "peakStumbleMm": 28.8,
+      "peakCorrectionMm": 98,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.014266669750213623
+      "wristDeltaM": 0.00985729694366455
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        53.67,
+        5.79,
+        29.15,
+        19.58,
+        30.22,
+        12.78
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 28,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.010181128978729248
     },
     {
       "hz": 60,
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.67,
         0.02,
@@ -253,6 +429,10 @@
         6.46
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -266,7 +446,7 @@
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.67,
         0.02,
@@ -275,7 +455,38 @@
         30.22,
         6.46
       ],
-      "bumps": 46,
+      "bumps": 1,
+      "peakStumbleMm": 28.8,
+      "peakCorrectionMm": 98,
+      "minimumBoxGapMm": 258.3,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000059485435485839844
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        53.67,
+        0.02,
+        29.15,
+        19.58,
+        30.22,
+        6.46
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 28,
+      "minimumBoxGapMm": 228.2,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
@@ -289,53 +500,88 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.62,
         5.66,
         42.33,
         18.75,
         32.11,
-        24.68
+        14.27
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01228034496307373
+      "wristDeltaM": 0.009353876113891602
     },
     {
       "hz": 60,
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.62,
         5.66,
         42.33,
         18.75,
         32.11,
-        24.68
+        14.27
       ],
-      "bumps": 30,
+      "bumps": 1,
+      "peakStumbleMm": 29,
+      "peakCorrectionMm": 119,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
-        2,
-        2
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01228034496307373
+      "wristDeltaM": 0.009588956832885742
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        38.62,
+        5.66,
+        42.33,
+        18.75,
+        32.11,
+        14.27
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 32.6,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009353876113891602
     },
     {
       "hz": 60,
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.62,
         0.01,
@@ -345,6 +591,10 @@
         6.68
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -358,7 +608,7 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.62,
         0.01,
@@ -367,10 +617,41 @@
         32.11,
         6.68
       ],
-      "bumps": 41,
+      "bumps": 1,
+      "peakStumbleMm": 29,
+      "peakCorrectionMm": 119,
+      "minimumBoxGapMm": 286.4,
+      "minimumBodyGapMm": 0,
       "falls": [
-        2,
-        2
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006687641143798828
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        38.62,
+        0.01,
+        42.33,
+        18.75,
+        32.11,
+        6.68
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 47.8,
+      "peakCorrectionMm": 32.6,
+      "minimumBoxGapMm": 132.1,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -381,53 +662,88 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78,
         5.77,
         39.2,
         17.49,
         29.19,
-        21.12
+        11.56
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.011158645153045654
+      "wristDeltaM": 0.009221553802490234
     },
     {
       "hz": 72,
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78,
         5.77,
         39.2,
         17.49,
         29.19,
-        21.12
+        11.56
       ],
-      "bumps": 48,
+      "bumps": 1,
+      "peakStumbleMm": 31.5,
+      "peakCorrectionMm": 54.3,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.0123920738697052
+      "wristDeltaM": 0.009221553802490234
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        78,
+        5.77,
+        39.2,
+        17.49,
+        29.19,
+        11.56
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 26,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009281277656555176
     },
     {
       "hz": 72,
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78,
         0.01,
@@ -437,6 +753,10 @@
         6.38
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -450,7 +770,7 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78,
         0.01,
@@ -459,10 +779,41 @@
         29.19,
         6.38
       ],
-      "bumps": 60,
+      "bumps": 1,
+      "peakStumbleMm": 31.5,
+      "peakCorrectionMm": 54.3,
+      "minimumBoxGapMm": 173.1,
+      "minimumBodyGapMm": 0,
       "falls": [
-        3,
-        3
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006008148193359375
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        78,
+        0.01,
+        39.2,
+        17.49,
+        29.19,
+        6.38
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 26,
+      "minimumBoxGapMm": 81.2,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -473,53 +824,88 @@
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.86,
         5.64,
         44.29,
         21.1,
         29.53,
-        30.39
+        9.73
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.011359691619873047
+      "wristDeltaM": 0.009711027145385742
     },
     {
       "hz": 72,
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.86,
         5.64,
         44.29,
         21.1,
         29.53,
-        30.39
+        9.73
       ],
-      "bumps": 51,
+      "bumps": 1,
+      "peakStumbleMm": 32.2,
+      "peakCorrectionMm": 107.2,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.010634303092956543
+      "wristDeltaM": 0.009482026100158691
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        41.86,
+        5.64,
+        44.29,
+        21.1,
+        29.53,
+        9.73
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 22,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009664475917816162
     },
     {
       "hz": 72,
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.86,
         0.01,
@@ -529,20 +915,24 @@
         7.29
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00002384185791015625
+      "wristDeltaM": 0.00002372264862060547
     },
     {
       "hz": 72,
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.86,
         0.01,
@@ -551,67 +941,133 @@
         29.53,
         7.29
       ],
-      "bumps": 61,
+      "bumps": 1,
+      "peakStumbleMm": 32.2,
+      "peakCorrectionMm": 107.2,
+      "minimumBoxGapMm": 174.2,
+      "minimumBodyGapMm": 0,
       "falls": [
-        3,
-        3
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00002384185791015625
+      "wristDeltaM": 0.00002372264862060547
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        41.86,
+        0.01,
+        44.29,
+        21.1,
+        29.53,
+        7.29
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 22,
+      "minimumBoxGapMm": 142.4,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00002372264862060547
     },
     {
       "hz": 72,
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.69,
         5.8,
         33.95,
         20.54,
         30.47,
-        27.6
+        12.62
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.027674600481987
+      "wristDeltaM": 0.009861588478088379
     },
     {
       "hz": 72,
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.69,
         5.8,
         33.95,
         20.54,
         30.47,
-        27.6
+        12.62
       ],
-      "bumps": 39,
+      "bumps": 1,
+      "peakStumbleMm": 30.1,
+      "peakCorrectionMm": 100.6,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.027674600481987
+      "wristDeltaM": 0.009873151779174805
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        53.69,
+        5.8,
+        33.95,
+        20.54,
+        30.47,
+        12.62
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 25,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01018744707107544
     },
     {
       "hz": 72,
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.69,
         0.02,
@@ -621,6 +1077,10 @@
         6.28
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -634,7 +1094,7 @@
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.69,
         0.02,
@@ -643,7 +1103,38 @@
         30.47,
         6.28
       ],
-      "bumps": 50,
+      "bumps": 1,
+      "peakStumbleMm": 30.1,
+      "peakCorrectionMm": 100.6,
+      "minimumBoxGapMm": 256.8,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006031990051269531
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        53.69,
+        0.02,
+        33.95,
+        20.54,
+        30.47,
+        6.28
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 25,
+      "minimumBoxGapMm": 226.4,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
@@ -657,62 +1148,101 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.63,
         5.7,
         43.54,
         18.63,
         31.78,
-        26.18
+        14.97
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.028142809867858887
+      "wristDeltaM": 0.00933694839477539
     },
     {
       "hz": 72,
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.63,
         5.7,
         43.54,
         18.63,
         31.78,
-        26.18
+        14.97
       ],
-      "bumps": 34,
+      "bumps": 1,
+      "peakStumbleMm": 30.3,
+      "peakCorrectionMm": 122.4,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
-        2,
-        2
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.028142809867858887
+      "wristDeltaM": 0.009641766548156738
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        38.63,
+        5.7,
+        43.54,
+        18.63,
+        31.78,
+        14.97
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 26.3,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00933694839477539
     },
     {
       "hz": 72,
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.63,
         0.01,
         43.54,
         18.63,
         31.78,
-        6.68
+        6.67
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -726,19 +1256,50 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.63,
         0.01,
         43.54,
         18.63,
         31.78,
-        6.68
+        6.67
       ],
-      "bumps": 45,
+      "bumps": 1,
+      "peakStumbleMm": 30.3,
+      "peakCorrectionMm": 122.4,
+      "minimumBoxGapMm": 287.7,
+      "minimumBodyGapMm": 0,
       "falls": [
-        3,
-        3
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007641315460205078
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        38.63,
+        0.01,
+        43.54,
+        18.63,
+        31.78,
+        6.67
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 50.2,
+      "peakCorrectionMm": 26.3,
+      "minimumBoxGapMm": 125.2,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -749,53 +1310,88 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78,
         5.76,
         39,
         17.58,
         29.04,
-        22.02
+        11.52
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01401662826538086
+      "wristDeltaM": 0.00923013687133789
     },
     {
       "hz": 90,
       "seed": 9,
       "outfit": "casual",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78,
         5.76,
         39,
         17.58,
         29.04,
-        22.02
+        11.52
       ],
-      "bumps": 38,
+      "bumps": 1,
+      "peakStumbleMm": 32.9,
+      "peakCorrectionMm": 56.7,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01401662826538086
+      "wristDeltaM": 0.00923013687133789
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        78,
+        5.76,
+        39,
+        17.58,
+        29.04,
+        11.52
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 20.7,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009280204772949219
     },
     {
       "hz": 90,
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         78,
         0.01,
@@ -805,6 +1401,10 @@
         6.27
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -818,7 +1418,7 @@
       "seed": 9,
       "outfit": "casual",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         78,
         0.01,
@@ -827,7 +1427,38 @@
         29.04,
         6.27
       ],
-      "bumps": 55,
+      "bumps": 1,
+      "peakStumbleMm": 32.9,
+      "peakCorrectionMm": 56.7,
+      "minimumBoxGapMm": 173,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005829334259033203
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        78,
+        0.01,
+        39,
+        17.58,
+        29.04,
+        6.27
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 20.7,
+      "minimumBoxGapMm": 89.7,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
@@ -841,53 +1472,88 @@
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.86,
         5.66,
         44.01,
         20.49,
         29.33,
-        31.07
+        9.46
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.01783745363354683
+      "wristDeltaM": 0.009740352630615234
     },
     {
       "hz": 90,
       "seed": 12,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.86,
         5.66,
         44.01,
         20.49,
         29.33,
-        31.07
+        9.46
       ],
-      "bumps": 40,
+      "bumps": 1,
+      "peakStumbleMm": 33.7,
+      "peakCorrectionMm": 110.3,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009871900081634521
+      "wristDeltaM": 0.009412765502929688
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        41.86,
+        5.66,
+        44.01,
+        20.49,
+        29.33,
+        9.46
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 18.5,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00967031717300415
     },
     {
       "hz": 90,
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         41.86,
         0.01,
@@ -897,20 +1563,24 @@
         7.17
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000024199485778808594
+      "wristDeltaM": 0.000024080276489257812
     },
     {
       "hz": 90,
       "seed": 12,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         41.86,
         0.01,
@@ -919,67 +1589,133 @@
         29.33,
         7.17
       ],
-      "bumps": 55,
+      "bumps": 1,
+      "peakStumbleMm": 33.7,
+      "peakCorrectionMm": 110.3,
+      "minimumBoxGapMm": 181.6,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000024199485778808594
+      "wristDeltaM": 0.000024080276489257812
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        41.86,
+        0.01,
+        44.01,
+        20.49,
+        29.33,
+        7.17
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 18.5,
+      "minimumBoxGapMm": 132.7,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000024080276489257812
     },
     {
       "hz": 90,
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.69,
         5.79,
         33.35,
         20.97,
         30.74,
-        26.83
+        12.84
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.026227131485939026
+      "wristDeltaM": 0.009860217571258545
     },
     {
       "hz": 90,
       "seed": 23,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.69,
         5.79,
         33.35,
         20.97,
         30.74,
-        26.83
+        12.84
       ],
-      "bumps": 39,
+      "bumps": 1,
+      "peakStumbleMm": 31.5,
+      "peakCorrectionMm": 103.1,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.026227131485939026
+      "wristDeltaM": 0.009851634502410889
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        53.69,
+        5.79,
+        33.35,
+        20.97,
+        30.74,
+        12.84
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 20.3,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.010194182395935059
     },
     {
       "hz": 90,
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         53.69,
         0.02,
@@ -989,6 +1725,10 @@
         6.31
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -1002,7 +1742,7 @@
       "seed": 23,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         53.69,
         0.02,
@@ -1011,10 +1751,41 @@
         30.74,
         6.31
       ],
-      "bumps": 50,
+      "bumps": 1,
+      "peakStumbleMm": 31.5,
+      "peakCorrectionMm": 103.1,
+      "minimumBoxGapMm": 266.9,
+      "minimumBodyGapMm": 0,
       "falls": [
-        1,
-        1
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006091594696044922
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        53.69,
+        0.02,
+        33.35,
+        20.97,
+        30.74,
+        6.31
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 20.3,
+      "minimumBoxGapMm": 225.2,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
@@ -1025,62 +1796,101 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.63,
         5.73,
         43.28,
         19.05,
         31.96,
-        25.43
+        14.68
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.011716306209564209
+      "wristDeltaM": 0.00934755802154541
     },
     {
       "hz": 90,
       "seed": 41,
       "outfit": "coat",
       "carry": 0,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.63,
         5.73,
         43.28,
         19.05,
         31.96,
-        25.43
+        14.68
       ],
-      "bumps": 32,
+      "bumps": 1,
+      "peakStumbleMm": 31.7,
+      "peakCorrectionMm": 125.9,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.011716306209564209
+      "wristDeltaM": 0.009606778621673584
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "direction": 1,
+      "span": [
+        38.63,
+        5.73,
+        43.28,
+        19.05,
+        31.96,
+        14.68
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 21.6,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00934755802154541
     },
     {
       "hz": 90,
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": false,
+      "direction": 0,
       "span": [
         38.63,
         0.01,
         43.28,
         19.05,
         31.96,
-        6.79
+        6.78
       ],
       "bumps": 0,
+      "peakStumbleMm": 0,
+      "peakCorrectionMm": 0,
+      "minimumBoxGapMm": null,
+      "minimumBodyGapMm": null,
       "falls": [
         0,
         0
@@ -1094,16 +1904,47 @@
       "seed": 41,
       "outfit": "coat",
       "carry": 1,
-      "crossing": true,
+      "direction": -1,
       "span": [
         38.63,
         0.01,
         43.28,
         19.05,
         31.96,
-        6.79
+        6.78
       ],
-      "bumps": 43,
+      "bumps": 1,
+      "peakStumbleMm": 31.7,
+      "peakCorrectionMm": 125.9,
+      "minimumBoxGapMm": 294.1,
+      "minimumBodyGapMm": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007510185241699219
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "direction": 1,
+      "span": [
+        38.63,
+        0.01,
+        43.28,
+        19.05,
+        31.96,
+        6.78
+      ],
+      "bumps": 1,
+      "peakStumbleMm": 52.8,
+      "peakCorrectionMm": 21.6,
+      "minimumBoxGapMm": 125.2,
+      "minimumBodyGapMm": 0,
       "falls": [
         0,
         0
