@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taking turns · Figure studies</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f9f4e9;
+      --ink: #27231e;
+      --muted: #61554a;
+      --line: #c9bba8;
+      --dark: #382d25;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+      line-height: 1.55;
+    }
+    main {
+      width: min(100% - 2.5rem, 74rem);
+      margin: 0 auto;
+      padding: 2.5rem 0 3rem;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 0.2em;
+    }
+    header {
+      padding: 1.6rem 0 1.9rem;
+      border-bottom: 1px solid var(--line);
+    }
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+      font-weight: 400;
+      line-height: 1.05;
+    }
+    h1 {
+      font-size: clamp(3rem, 8vw, 6.3rem);
+      letter-spacing: -0.045em;
+      margin: 0 0 0.7rem;
+    }
+    h2 {
+      font-size: 1.9rem;
+      margin: 0 0 1rem;
+    }
+    p {
+      max-width: 60ch;
+      margin: 0.6rem 0;
+    }
+    header p {
+      font-size: 1.1rem;
+    }
+    .back,
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      margin: 1.2rem 0;
+    }
+    .controls[hidden] {
+      display: none;
+    }
+    button {
+      border: 1px solid var(--line);
+      border-radius: 0;
+      padding: 0.55rem 0.85rem;
+      font: inherit;
+      cursor: pointer;
+      background: transparent;
+      color: inherit;
+    }
+    button[aria-pressed='true'] {
+      background: var(--dark);
+      border-color: var(--dark);
+      color: var(--paper);
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #81531b;
+      outline-offset: 4px;
+    }
+    .plates {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(0.7rem, 2vw, 1.5rem);
+    }
+    figure {
+      margin: 0;
+      border-top: 1px solid var(--line);
+    }
+    figcaption {
+      padding: 0.55rem 0.1rem;
+      font-weight: 600;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-block: 1px solid var(--line);
+    }
+    .names {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      text-align: center;
+      padding: 0.45rem 0.1rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .note {
+      margin-top: 1.75rem;
+      border-top: 1px solid var(--line);
+      padding-top: 1.25rem;
+    }
+    @media (max-width: 640px) {
+      .plates {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding-top: 1.5rem;
+      }
+      .names {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+  <main>
+    <a class="back" href="index.html">Figure studies</a>
+    <header>
+      <h1>Taking turns</h1>
+      <p>
+        The original greeting paired a raised hand with one gendered design and a resting pose with
+        another. Here both sitters take both roles.
+      </p>
+    </header>
+    <div class="controls" role="group" aria-label="Projection angle" hidden>
+      <button type="button" data-view="front" aria-pressed="true">Front</button>
+      <button type="button" data-view="oblique" aria-pressed="false">Oblique</button>
+    </div>
+    <section class="plates" aria-label="Two moments in the greeting">
+      <figure>
+        <figcaption>A raises an open hand. B rests.</figcaption>
+        <img
+          data-moment="1"
+          src="recast-front-1.png"
+          width="614"
+          height="512"
+          alt="A stands on the left with the right palm raised. B stands on the right with both arms down."
+        />
+        <div class="names"><span>A · 1.66 m</span><span>B · 1.79 m</span></div>
+      </figure>
+      <figure>
+        <figcaption>B raises an open hand. A rests.</figcaption>
+        <img
+          data-moment="2"
+          src="recast-front-2.png"
+          width="614"
+          height="512"
+          alt="A stands on the left with both arms down. B stands on the right with the right palm raised."
+        />
+        <div class="names"><span>A · 1.66 m</span><span>B · 1.79 m</span></div>
+      </figure>
+    </section>
+    <section class="note">
+      <h2>On the plate</h2>
+      <p>
+        A has broader shoulders and a fuller chest. B has a narrower frame and fuller upper arms. The
+        heads take up more of the standing height than in the first greeting, leaving less exposed neck.
+        Each wrist follows its forearm.
+      </p>
+      <p>
+        Both moments have the same scale, ground line, and camera angle. The proportions are sculpting
+        choices. <a href="recast-plates.json">Plate measurements</a>
+      </p>
+    </section>
+  </main>
+  <script>
+    const controls = document.querySelector('.controls')
+    const buttons = [...controls.querySelectorAll('button')]
+    const plates = document.querySelectorAll('[data-moment]')
+    controls.hidden = false
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const candidate of buttons) candidate.setAttribute('aria-pressed', candidate === button)
+        for (const plate of plates)
+          plate.src = `recast-${button.dataset.view}-${plate.dataset.moment}.png`
+      })
+    }
+  </script>
+</html>

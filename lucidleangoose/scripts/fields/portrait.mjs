@@ -25,14 +25,16 @@ export function frontOf(root, channels = {}) {
 }
 
 export function portrait({ profile, turn, pivot, body, bonePaint, fat, bare, pads, skeleton, add }) {
-  const { jaw, nose, hairStyle, brow } = profile
+  const { jaw, nose, hairStyle, brow, headScale = 1 } = profile
+  if (!Number.isFinite(headScale) || headScale <= 0) throw new RangeError('Expected a positive head scale')
   const q = new Quaternion().setFromEuler(new Euler(...turn.map((v) => (v * Math.PI) / 180), 'YXZ'))
   const local = (u, v, w) =>
     new Vector3(u, v, w)
+      .multiplyScalar(headScale)
       .applyQuaternion(q)
       .add(new Vector3(...pivot))
       .toArray()
-  const region = (label, k, shapes) => add(label, xf(smooth(k, ...shapes), pivot, turn))
+  const region = (label, k, shapes) => add(label, xf(smooth(k, ...shapes), pivot, turn, headScale))
   const skull = [
     egg([0, 0.012, -0.009], [0.04, 0.049, 0.051], bonePaint, [8, 0, 0]),
     egg([0, -0.008, 0.016], [0.035, 0.037, 0.031], bonePaint),
