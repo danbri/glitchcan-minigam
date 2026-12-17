@@ -38,6 +38,9 @@ varying vec3 wp;
 ${noise}
 void main(){
   vec3 ray=normalize(wp-cameraPosition);
+  #ifdef NIGHT
+    ray.y*=3.2;
+  #endif
   float h=max(0.,ray.y);
   float sun=length(ray.xy-vec2(-.48,.048));
   vec3 c=mix(vec3(.93,.31,.145),vec3(.18,.205,.41),smoothstep(-.04,.24,h));
@@ -51,6 +54,10 @@ void main(){
   vec2 g=ray.xy*340.;
   float star=step(.994,hash(floor(g)))*max(0.,1.-3.5*length(fract(g)-.5));
   c+=star*smoothstep(.12,.43,h);
+  #ifdef NIGHT
+    c*=vec3(.57,.49,.84);
+    c+=vec3(.08,.05,.17)*exp(-abs(h-.23)*9.);
+  #endif
   c+=.0012*(hash(gl_FragCoord.xy)-.5);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
@@ -64,6 +71,11 @@ void main(){
   float depth=length(wp.xz);
   float h=wp.y;
   float coord=n.x*wp.z+n.z*wp.x;
+  #ifdef NIGHT
+    coord*=1.32;
+    h*=1.68;
+    depth*=.32;
+  #endif
   float wall=floor(n.x*wp.x+n.z*wp.z);
   float block=hash(vec2(wall,23.));
   vec2 uv=vec2(coord/(1.9+.9*block),h/(3.3+.65*block));
@@ -111,15 +123,17 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-export function dock(scene){
+export function dock(scene,{skylineOnly=false}={}){
   const random=rng(51)
-  const dome=new T.Mesh(new T.SphereGeometry(860,32,24),new T.ShaderMaterial({vertexShader:vertex,fragmentShader:sky,side:T.BackSide,depthWrite:false}))
+  const defines=skylineOnly?{NIGHT:1}:{}
+  const dome=new T.Mesh(new T.SphereGeometry(860,32,24),new T.ShaderMaterial({defines,vertexShader:vertex,fragmentShader:sky,side:T.BackSide,depthWrite:false}))
   dome.renderOrder=-2
   scene.add(dome)
   const {box:B,rail,finish}=scenery('Quayside')
   const buildings=[],flares=[]
   // Reserve a band of evening sky around the crown.
   const city=(x,z,w,h,d)=>{
+    if(skylineOnly&&z>0)return
     const centre=z<0&&Math.abs(x/z)<.36
     const height=centre?Math.min(h,(-z+25)*(.10+.15*Math.abs(Math.sin(x)))):h
     buildings.push([x,height/2,z,w,height,d])
@@ -150,7 +164,12 @@ export function dock(scene){
   city(-155,-237,39,167,45)
   city(-117,-229,26,104,30)
   city(89,-179,24,108,37)
-  const windows=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({vertexShader:vertex,fragmentShader:offices}),buildings.length)
+  if(skylineOnly){
+    for(let i=0;i<15;i++)city(-472-i*34,-200-random()*50,28,50+random()*97,41)
+    city(-657,-259,66,222,51)
+    city(-494,-230,46,136,41)
+  }
+  const windows=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({defines,vertexShader:vertex,fragmentShader:offices}),buildings.length)
   const mat=new T.Matrix4()
   for (const [i,[x,y,z,w,h,d]] of buildings.entries()){
     windows.setMatrixAt(i,mat.makeScale(w,h,d).setPosition(x,y,z))
@@ -160,6 +179,7 @@ export function dock(scene){
     }
   }
   scene.add(windows)
+  if(!skylineOnly){
   const glow=(x,y,z,colour,size)=>flares.push([x,y,z,colour,size])
   const gold=0xffc878,brass=0xb17747,edge=0x384956,dark=0x132331
   for(const s of [-1,1]) {
@@ -217,7 +237,17 @@ export function dock(scene){
       B(x+s*.318,y+.18,z,.059,.16,.64,brass)
     }
   }
-  scene.add(finish())
+  }
+  const quay=finish()
+  if(skylineOnly){
+    // The cargo lane looks lengthwise along the water through a much
+    // narrower lens. Move the set across the basin to clear the throw.
+    const skyline=new T.Group()
+    skyline.add(quay,windows,cap)
+    skyline.position.set(-50,0,-365)
+    skyline.scale.set(.45,.253,.45)
+    scene.add(skyline)
+  }else scene.add(quay)
   // Camera-facing halos, one additive draw for every lamp.
   const halo=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -227,7 +257,7 @@ export function dock(scene){
     halo.setMatrixAt(i,mat.makeScale(s,s,s).setPosition(x,y,z))
     halo.setColorAt(i,new T.Color(c))
   }
-  scene.add(halo)
+  if(flares.length)scene.add(halo)
   const reflected=new T.PerspectiveCamera()
   const target=new T.WebGLRenderTarget(720,384,{type:T.UnsignedByteType})
   const uniforms={time:{value:0},reflection:{value:target.texture},mirrorProjection:{value:new T.Matrix4()},xr:{value:0}}
