@@ -24,7 +24,7 @@ export const shot = f => {
   return {take:['long'],tick:2196+(f-288)*29}
 }
 
-function records(actor,box,centre,sim,loaded) {
+export function records(actor,box,centre,sim,loaded) {
   const data=sim.limbs.flatMap(l=>[...l.end,+loaded(l)])
   const groups=[...actor.groups,{op:'union',k:0,shapes:box.groups.flatMap(g=>g.shapes)}]
   data.push(groups.length)

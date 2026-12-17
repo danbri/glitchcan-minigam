@@ -139,7 +139,8 @@ function sit(index,autoplay=true){
   get('arrival').hidden=true
   get('onstage').hidden=false
   get('title').textContent=item.title
-  get('billing').textContent='Film 0'+(current+1)+' / 0'+films.length+' · '+item.time+' · Loop'
+  const number=n=>String(n).padStart(2,'0')
+  get('billing').textContent='Film '+number(current+1)+' / '+number(films.length)+' · '+item.time+' · Loop'
   save(get('mp4'),item)
   get('view').dataset.projection='loading'
   video.src=item.url

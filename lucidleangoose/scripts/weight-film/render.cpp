@@ -340,8 +340,32 @@ void coat(const View& cam,std::vector<V>& rgb){
     }
   }
 }
+// Orthographic view up through a glass contact plate. Leave the readings
+// to the compositor. A fine metric grid stays fixed in the floor plane.
+void glass(View& cam, std::vector<V>& rgb){
+  for(int y=0;y<cam.h;y++)for(int x=0;x<cam.w;x++){
+    int index=y*cam.w+x;
+    V ray=cam.pixel(x,y);
+    V p=ray-cam.n*(ray.y/cam.n.y);
+    float u=p.x,v=p.z;
+    float g=min(fabsf(fract(10*u+.5f)-.5f),fabsf(fract(10*v+.5f)-.5f));
+    float m=max(fabsf(fract(5*u+.5f)-.5f),fabsf(fract(5*v+.5f)-.5f));
+    float tick=.09f*line(g,.003f,12*cam.unit)+.19f*line(m,.011f,6*cam.unit);
+    float streak=.5f+.5f*cosf(5.3f*u-2.1f*v+.2f);
+    V tint=V{.021f,.098f,.134f}*(.10f+.13f*streak+tick);
+    V c=rgb[index];
+    if(cam.hits[index].id>=0) {
+      float height=(ray+cam.n*cam.hits[index].depth).y;
+      float far=sat((height-.1f)*1.6f);
+      c=c*(1.26f-.93f*far);
+    }
+    rgb[index]=c+tint;
+  }
+}
 void paint(View& cam){
   View light(296,296,{0,.65f,.12f},{-.9f,1.35f,.71f},2.9f);
+  bool below=cam.n.y<0;
+  if(below)light=View(296,296,{0,.65f,.12f},{-.83f,-.94f,1.11f},2.9f);
   light.cast();cam.cast();
   std::vector<V> rgb(cam.w*cam.h);
   for(int y=0;y<cam.h;y++){
@@ -349,7 +373,8 @@ void paint(View& cam){
       V origin=cam.pixel(x,y);
       const Hit hit=cam.hits[y*cam.w+x];
       V c, p=origin+cam.n*hit.depth;
-      if(hit.id>=0 && p.y>=0)c=surface(cam,light,p,hit.id);
+      if(below)c=hit.id>=0 ? surface(cam,light,p,hit.id) : V{.001f,.006f,.013f};
+      else if(hit.id>=0 && p.y>=0)c=surface(cam,light,p,hit.id);
       else{
         V floor=origin-cam.n*(origin.y/cam.n.y);
         float r=sqrtf(sq(floor.x)+sq(floor.z-.1f));
@@ -376,6 +401,7 @@ void paint(View& cam){
     }
   }
   coat(cam,rgb);
+  if(below)glass(cam,rgb);
   std::vector<unsigned char> row(cam.w*4);
   for(int y=0;y<cam.h;y++){
     for(int x=0;x<cam.w;x++){

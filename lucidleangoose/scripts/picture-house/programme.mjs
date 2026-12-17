@@ -2,6 +2,7 @@
 export const films = [
   ['reply','The reply','Eight early silhouettes exchange a greeting.','05-figures/shadows.html','reply.mp4','reply.jpg','figures-reply.mp4','19 s'],
   ['shift','The weight of a hand','Crumb leans back to lift a 35.5 kg parcel. Compare a 0.78 s shift with a 1.20 s shift.','05-figures/plate.html','shift.mp4','shift.jpg','Crumb-the-weight-of-a-hand.mp4','16 s'],
+  ['glass','Through the floor','Look up through glass as Crumb presses down in four pairs of reaches. One ends in a new failure.','05-figures/press.html','press.mp4','press.jpg','Crumb-through-the-floor.mp4','24 s'],
   ['pressure','The other hand','One lift, two knee guides. Follow the pressure under the knuckles.','05-figures/drive.html','drive.mp4','drive.jpg','Crumb-the-other-hand.mp4','12 s'],
   ['step','The last step','The ground stops moving. Why does the hand keep rising?','05-figures/swing.html','swing.mp4','swing.jpg','Crumb-the-last-step.mp4','12 s'],
   ['catch','Forty-six millimetres','Two arms reach for the same weight. Only one catches it.','05-figures/grip.html','grip.mp4','grip.jpg','Crumb-forty-six-millimetres.mp4','12 s'],
@@ -29,6 +30,7 @@ export const studies=[
   ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
   ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
   'Crumb at human scale',
+  ['press','Through the floor','Compare four pairs of reaches and see how Crumb presses into the floor.','press.html','press.jpg'],
   ['plate','Taking the weight','Turn the 3D ape and see which pads carry the load.','plate.html','plate-both-4.jpg'],
   ['crumb','The knuckle walk','Start the treadmill and orbit the ape.',studio,'ape.jpg'],
   ['reach','The reach','Move a hand off the ground.',studio+'?task=reach','stride.jpg'],

@@ -20,17 +20,22 @@ const samples = 7 * clock
 const mm = v => Math.round(v * 1000)
 const limbs = ['foreL','foreR','hindL','hindR']
 
-export function pressTrial({top,phase,side,hz}, press, capture = false) {
+export function pressTrial({top,phase,side,hz}, press, capture = false, onPose) {
   const aim = { ...aims.track, support: 'both' }
   if (press) aim.press = pressFraction
   let tick = 0, firstFree = null, go = null, bothLow = 0, otherLow = 0
   let peakRequest = 0, requestSum = 0, peakNormal = 0, minimum = Infinity
   let least = Infinity, leastTick = 0, firstGap = null, outside = 0
+  // Secondary diagnostic added after viewing the reserve miss. The
+  // original verdict allows a loaded reaching hand until 2.5 seconds.
+  const waiting = { ticks:0, sparse:0, outside:0, first:null, worst:0 }
   const trace = capture ? [] : undefined
   const otherName = side > 0 ? 'foreR' : 'foreL'
   const result = stopTrial({top,phase,side,hz,method:'short',base:bodyFor('ease'),
     lead:choices.ease.lead, ...variants.both, shift:shifts.long, aim,
-    observe({wb,sim,name,loaded,parcel}, stage) {
+    observe(ape, stage) {
+      const {wb,sim,name,loaded,parcel} = ape
+      onPose?.(tick, ape)
       const hand = sim.limb(name), other = sim.limb(otherName)
       if (wb.state.going[name]) go ??= tick
       if (!loaded(other)) otherLow++
@@ -49,7 +54,8 @@ export function pressTrial({top,phase,side,hz}, press, capture = false) {
       }
       // Match the combined projection in holdTrial. During reach and
       // release only Crumb contributes. Two pads give no support triangle.
-      if (free || trace) {
+      const unscored = stage === 'reach' && tick < 1800 && !free
+      if (free || trace || unscored) {
         const c = wb.centreOfMass()
         if (stage === 'loaded' && parcel.state === 'held') {
           const ratio = parcel.mass / (wb.mass + parcel.mass)
@@ -58,6 +64,15 @@ export function pressTrial({top,phase,side,hz}, press, capture = false) {
         const planted = sim.limbs.filter(loaded)
         const margin = planted.length < 3 ? null :
           supportMargin(hull(planted.map(l => [l.end[0],l.end[2]])), [c[0],c[2]])
+        if (unscored) {
+          waiting.ticks++
+          if (margin === null) waiting.sparse++
+          else if (margin <= 0) {
+            waiting.outside++
+            waiting.worst = Math.min(waiting.worst, margin)
+          }
+          if (margin === null || margin <= 0) waiting.first ??= tick
+        }
         if (free && margin !== null) {
           if (margin <= 0) outside++
           if (margin < least) {
@@ -83,21 +98,23 @@ export function pressTrial({top,phase,side,hz}, press, capture = false) {
   assert.ok(bothLow + outside <= bad[0] + bad[1] + bad[2])
   return { actualPhase, ready, delay, low:transfer.low, firstFree, go, otherLow, bothLow, firstGap,
     outside, least, leastTick, minimum, peakNormal, peakRequest, requestNs:requestSum / clock,
-    held, limited, initialPad, peakPad, bad, ok, trace }
+    held, limited, initialPad, peakPad, bad, ok, waiting, trace }
 }
 
 export function pair(row) {
   const { top, phase, side, hz } = row
-  // Three stops from the tuning set. Keep one second of every solve.
+  // Three tuning examples. After scoring, also keep the one reserve
+  // regression for inspection. Only capture changes, never the command.
   const scene = top === 2 && phase === 3/16 && side === 1 && hz === 60 ? 'reach' :
     top === 1.3 && phase === 9/16 && side === 1 && hz === 60 ? 'hold' :
-    top === 1.55 && phase === 13/16 && side === -1 && hz === 90 ? 'release' : null
+    top === 1.55 && phase === 13/16 && side === -1 && hz === 90 ? 'release' :
+    top === 1.42 && phase === 25/32 && side === -1 && hz === 60 ? 'reserve' : null
   const plain = pressTrial(row, false, !!scene)
   const press = pressTrial(row, true, !!scene)
   for (const key of ['actualPhase','ready','delay','low']) assert.equal(plain[key], press[key])
   const result = { top, phase, side, hz, plain, press }
   if (scene) {
-    const focus = plain.firstGap ?? plain.leastTick
+    const focus = plain.firstGap ?? press.firstGap ?? plain.leastTick
     const start = Math.min(samples - clock - 1, Math.max(0, focus - clock / 2))
     for (const take of [plain, press]) take.trace = take.trace.slice(start, start + clock + 1)
     Object.assign(result, { scene, focus, start })

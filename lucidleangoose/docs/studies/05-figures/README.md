@@ -360,13 +360,112 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Through the floor
+
+[![Two views looking up through the contact plate](press.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html)
+
+[Inspect the new stride at 300 ms](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html?scene=reserve&tick=216)
+· [Film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=glass)
+· [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.mp4)
+· [All 480 runs](ape-press.json).
+
+The two takes use the same longer shift. On the right, the arm supporting
+Crumb can ask for more downward force. Watch the right hand on the
+[initial reach](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html?scene=reach&tick=182).
+At the same instant the readings are 0 and 1,668 N. The controller can
+request at most 418 N of extra effort at the pad. The figures on screen
+are the resulting ground reactions, which include the body in motion.
+
+**Keep the correction experimental.** We used nine stops that had
+failed with one or both previous timings to try pressure targets. A
+first pass using the end of the last segment applied the wrong lever
+arm. We moved the calculation to the folded knuckles. With 6.5% or 9%
+of body weight, support still failed after release at 1.55 m/s and 90 Hz.
+At 12% that example passed. Cutting the gain in half lost it again.
+This search used the original stops, so we tested fresh ones separately.
+
+| Paired set | Longer shift | With extra press | Gained | Lost | Failed both ways |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original 168 | 163 | 167 | 4 | 0 | 1 |
+| New 72 | 68 | 67 | 0 | 1 | 4 |
+
+[The pre-test commit](https://github.com/danbri/glitchcan-minigam/commit/30c964d3e394b7ae06df20a1bf1472c88ba02809)
+fixes the 12% setting, original scoring and reserve cases. Speeds were
+1.20, 1.42, 1.64 and 1.86 m/s. Brake delays of 3/32, 7/16 and 25/32
+of a stride gave distinct rounded frames at 60, 72 and 90 Hz. We tested
+both hands. The target, level floor and test body stayed the same.
+Each pair starts from the same approach and uses the same control rate.
+All 480 runs kept the 35.5 kg parcel in a single-point grip. A failed
+lift here broke a support criterion. There was no dropped parcel.
+
+* At [3.543 s under load](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html?scene=hold&tick=2551)
+  the combined centre is 2.30 mm outside the triangle on the left and
+  3.24 mm outside on the right. The duration outside grows from 242 to
+  410 solver steps. Across the original 168 stops, total failed samples
+  rise from 375 to 410 even as more individual lifts pass.
+* The fourth chapter was selected after scoring. In that new right-hand
+  reach the hand falls below threshold at tick 216 instead of 231. Both
+  hands are below threshold for seven steps. The first go command is
+  still at tick 240. The corrected take needs the other hand sooner.
+* The glass view exposed a blind spot. The original test permits the
+  reaching hand to stay loaded for up to 2.5 s. While it is loaded, the
+  test skips the triangle check. We added a separate `waiting` count and
+  repeated every run. All prior scores and replay samples matched.
+  In 66 of the 68 new passes without extra pressure, the projected
+  centre was on or beyond an edge at least once during that interval.
+  The figure with pressure was 64 of 67. In both groups 37 passes
+  also spent time with fewer than three loaded pads. These events can
+  overlap within a run. A static projection cannot decide whether a
+  moving body will recover. Compare horizontal momentum, contact
+  impulse and slip before extending the pass criterion.
+
+**Implementation.** `createPadPress` reads the last contact's vertical
+reaction, using zero for a missing contact. It converts a positive
+shortfall into joint torque via the point Jacobian at the sole. It
+adds only to the muscle request. The activation, strength and contact
+limits remain in force. The shared controller skips this request if
+the limb has no hold or has a pending reach. Only the comparison sets
+`aim.press`. The helper currently assumes one pad and a level floor.
+
+Each trace gives 721 samples in an inclusive one-second window, starting
+at `start`. Each row stores a loaded bit mask, extra request in newtons,
+signed margin in hundredths of a millimetre (null below three contacts),
+the projected centre in mm (x,z), then (x mm, z mm, vertical N) for the
+left hand, right hand, left foot and right foot, in that bit order.
+The count uses unrounded reactions above 1% of body weight and contact.
+The 10 cm glass grid, rings and lines annotate point measurements.
+They do not measure the pressure distribution across skin.
+
+The print uses the [previous film's tools](#the-weight-of-a-hand).
+Run from `lucidleangoose/` with about 2 GiB free. The first command
+simulates all 240 pairs. The print independently replays the eight
+featured takes and checks every stored value before drawing them.
+
+```sh
+node scripts/ape-press.mjs > /tmp/ape-press.json
+cmp /tmp/ape-press.json docs/studies/05-figures/ape-press.json
+node --test --test-isolation=none tests/{pad-press,ape-reserve,ape-press}.test.js
+scratch=$(mktemp -d)
+node scripts/weight-film/glass.mjs "$scratch"
+node scripts/weight-film/glass.mjs "$scratch" --check
+node scripts/weight-film/floor-print.mjs "$scratch" 31 204 348 470
+node scripts/weight-film/floor-print.mjs "$scratch"
+CHROMIUM=/usr/bin/chromium node scripts/ape-press-smoke.mjs
+```
+
+The silent 24 s film contains four chapters. A chapter slows one
+second to five, with a one-second pause at the selected step. The
+numbers in the player can move one 720 Hz step at a time. The film
+uses the closest sampled pose. These are offline images with a
+software contact solver. Headset timing remains unmeasured.
+
 ### The weight of a hand
 
 [![Crumb reaches for a suspended yellow parcel](shift.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All nine films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All ten films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.
