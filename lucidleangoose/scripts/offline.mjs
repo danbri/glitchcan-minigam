@@ -20,6 +20,13 @@ const resources = {
   'london/rgb2008.jpg': 'image/jpeg',
   'london/context.json': 'application/json',
   'london/map.json': 'application/json',
+  'london/night-use.json': 'application/json',
+  // The globe needs its local index before it can open even a single placed
+  // scene. The remote city tiles and the screening room still load online.
+  'moglob/cells.json': 'application/json',
+  'moglob/greens.json': 'application/json',
+  'terrain/geoid-egm96-1deg.bin': 'application/octet-stream',
+  'terrain/world-relief-1024x512.bin': 'application/octet-stream',
   'london/credits.txt': 'text/plain;charset=utf-8',
   'third-party.txt': 'text/plain;charset=utf-8',
 }
@@ -102,7 +109,7 @@ const assets = Object.entries(resources).map(([name, mime]) => {
     bytes = Buffer.from(notices.map((file) => read(file).toString()).join('\n\n'))
   // The shared LAM skin and large text tables compress well. Leave packed
   // offsets, media and the already-gzipped London tile streams byte-exact.
-  if (bytes.length > 100000 && /\.(js|mjs|json|geojson|glb)$/.test(name)) {
+  if ((bytes.length > 100000 && /\.(js|mjs|json|geojson|glb)$/.test(name)) || name.startsWith('terrain/')) {
     const gzip = gzipSync(bytes, { level: 9 })
     if (gzip.length < bytes.length * 0.9) return [name, dataURL(gzip, 'application/gzip'), mime]
   }

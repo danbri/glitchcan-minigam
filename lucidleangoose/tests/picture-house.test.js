@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { buildPictureHouse, screen } from '../src/worlds/picture-house.js'
 import { PLACED, placedLink } from '../src/engine/placed-scenes.js'
-import { films, lab, studies } from '../scripts/picture-house/programme.mjs'
+import { films, lab, studies, thumbnail } from '../scripts/picture-house/programme.mjs'
 
 const pier = new URL('../docs/studies/picture-house/', import.meta.url)
 const venue = readFileSync(new URL('index.html', pier), 'utf8')
@@ -32,6 +32,14 @@ test('each exhibit, fragment and still resolves from the pier and has a unique k
   }
   assert.equal(films.length, 5)
   assert.equal(new Set(films.map(f => f.name)).size, films.length)
+})
+
+test('programme previews together fit under 256 KiB and leave the full plates in the studies', () => {
+  let bytes = 0
+  for (const item of [...films, ...studies]) {
+    if (item.image) bytes += statSync(new URL(thumbnail(item), pier)).size
+  }
+  assert.ok(bytes > 0 && bytes < 256 * 1024, bytes + ' bytes')
 })
 
 test('the house fits its globe reservation and leaves the projector unobstructed', () => {

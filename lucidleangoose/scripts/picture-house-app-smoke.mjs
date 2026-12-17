@@ -1,5 +1,5 @@
 // CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat \
-//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick]
+//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick] [--packed]
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -14,6 +14,7 @@ const { values } = parseArgs({
     dist: { type: 'string' },
     out: { type: 'string' },
     pick: { type: 'boolean' },
+    packed: { type: 'boolean' },
   },
 })
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -23,15 +24,16 @@ const dist = resolve(buildDir)
 const out = values.out ? resolve(values.out) : mkdtempSync(join(tmpdir(), 'picture-house-app-'))
 const moglob = resolve(process.env.MOGLOB_DIR ?? '/workspace/moglob')
 const londat = resolve(process.env.LONDAT_DIR ?? '/workspace/londat')
-assert.ok(existsSync(join(dist, 'index.html')), 'No index.html in the production bundle')
+assert.ok(existsSync(join(dist, values.packed ? 'Lucid-Goose.html' : 'index.html')), 'No entry point in the production bundle')
 assert.ok(existsSync(join(moglob, 'moglob-1.1')), 'MOGLOB_DIR should contain the moglob-1.1 repository')
 assert.ok(existsSync(join(londat, 'cwplans')), 'LONDAT_DIR should contain the londat repository')
 mkdirSync(out, { recursive: true })
 
 const origin = 'https://goose.test'
-const app = origin + '/app/?offscreen'
+const app = origin + (values.packed ? '/Lucid-Goose.html' : '/app/') + '?offscreen'
 const theaterPath = '/docs/studies/picture-house/'
-const theaterUrl = origin + theaterPath
+const publicSite = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose'
+const theaterUrl = (values.packed ? publicSite : origin) + theaterPath
 const house = PLACED.find((entry) => entry.id === 'picture-house')
 const exterior = app + placedLink(house)
 const originalEarth = app + placedLink(house, { body: 'earth' })
@@ -70,7 +72,9 @@ try {
     if (url.hostname === 'moglob.github.io') file = join(moglob, pathname)
     else if ((url.origin === origin || url.hostname === 'danbri.github.io') && pathname.startsWith('/londat/'))
       file = join(londat, pathname.slice('/londat/'.length))
-    else if (url.origin === origin && pathname.startsWith('/app/')) file = join(dist, pathname.slice('/app/'.length))
+    else if (values.packed && url.href === app) file = join(dist, 'Lucid-Goose.html')
+    else if (values.packed && url.href.startsWith(publicSite + '/docs/')) file = join(root, pathname.slice(new URL(publicSite).pathname.length))
+    else if (!values.packed && url.origin === origin && pathname.startsWith('/app/')) file = join(dist, pathname.slice('/app/'.length))
     else if (url.origin === origin && pathname.startsWith('/docs/')) file = join(root, pathname)
     if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
     if (file && existsSync(file)) return route.fulfill({ path: file })
@@ -117,78 +121,91 @@ try {
     await waitForExterior()
   }
 
-  await page.goto(exterior, { waitUntil: 'domcontentloaded' })
-  await waitForExterior()
-  await screenshot('picture-house-exterior-desktop')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await screenshot('picture-house-exterior-narrow')
-  await page.setViewportSize({ width: 1180, height: 760 })
+  if (values.packed) {
+    // No neighbouring app assets. The local manifest is required even if all
+    // the optional remote map layers are absent.
+    await page.goto(exterior, { waitUntil: 'domcontentloaded' })
+    await waitForExterior()
+    assert.equal(await page.evaluate(() => typeof window.meridianResource), 'function')
+    await button.click()
+    await page.waitForURL(theaterUrl, { waitUntil: 'domcontentloaded' })
+    await page.locator('#view[data-projection="poster"]').waitFor()
+    assert.deepEqual(errors, [])
+    console.log('The standalone opened the hosted screen from Earth -1.')
+  } else {
+    await page.goto(exterior, { waitUntil: 'domcontentloaded' })
+    await waitForExterior()
+    await screenshot('picture-house-exterior-desktop')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await screenshot('picture-house-exterior-narrow')
+    await page.setViewportSize({ width: 1180, height: 760 })
 
-  // Space activates the native button without a separate keyboard handler.
-  await button.focus()
-  await button.press('Space')
-  await verifyTheaterAndBack()
-  console.log('Keyboard entrance opened the theater in the same tab and Back restored the exterior.')
-
-  if (values.pick) {
-    await screenshot('picture-house-back')
-    const point = await page.evaluate((id) => {
-      const { camera, canvas, world } = window.player
-      const group = world.moglob.placed.instances.get(id).group
-      const rect = canvas.getBoundingClientRect()
-      const marked = (hit) => {
-        for (const root of [hit?.object, hit?.owner])
-          for (let object = root; object; object = object.parent)
-            if (object.userData?.pictureHouse) return true
-        return false
-      }
-      let found = null
-      group.updateWorldMatrix(true, true)
-      group.traverseVisible((object) => {
-        if (found || !object.isMesh) return
-        object.geometry.computeBoundingBox()
-        const center = object.geometry.boundingBox.getCenter(object.position.clone()).applyMatrix4(object.matrixWorld).project(camera)
-        if (center.z < -1 || center.z > 1) return
-        for (const [dx, dy] of [[0, 0], [0, -22], [0, 22], [-22, 0], [22, 0], [0, 64], [0, -64]]) {
-          const x = (center.x + 1) * rect.width / 2 + dx
-          const y = (1 - center.y) * rect.height / 2 + dy
-          if (document.elementFromPoint(rect.left + x, rect.top + y) !== canvas) continue
-          if (marked(window.lucidGoose.navigation.pickAt(x, y))) {
-            found = { x: rect.left + x, y: rect.top + y }
-            return
-          }
-        }
-      })
-      return found
-    }, house.id)
-    assert.ok(point, 'No unobstructed canvas pixel picked the actual Picture House')
-    await page.mouse.click(point.x, point.y)
+    // Space activates the native button without a separate keyboard handler.
+    await button.focus()
+    await button.press('Space')
     await verifyTheaterAndBack()
-    console.log('A camera ray picked the Picture House entrance and the canvas click opened the theater.')
+    console.log('Keyboard entrance opened the theater in the same tab and Back restored the exterior.')
+
+    if (values.pick) {
+      await screenshot('picture-house-back')
+      const point = await page.evaluate((id) => {
+        const { camera, canvas, world } = window.player
+        const group = world.moglob.placed.instances.get(id).group
+        const rect = canvas.getBoundingClientRect()
+        const marked = (hit) => {
+          for (const root of [hit?.object, hit?.owner])
+            for (let object = root; object; object = object.parent)
+              if (object.userData?.pictureHouse) return true
+          return false
+        }
+        let found = null
+        group.updateWorldMatrix(true, true)
+        group.traverseVisible((object) => {
+          if (found || !object.isMesh) return
+          object.geometry.computeBoundingBox()
+          const center = object.geometry.boundingBox.getCenter(object.position.clone()).applyMatrix4(object.matrixWorld).project(camera)
+          if (center.z < -1 || center.z > 1) return
+          for (const [dx, dy] of [[0, 0], [0, -22], [0, 22], [-22, 0], [22, 0], [0, 64], [0, -64]]) {
+            const x = (center.x + 1) * rect.width / 2 + dx
+            const y = (1 - center.y) * rect.height / 2 + dy
+            if (document.elementFromPoint(rect.left + x, rect.top + y) !== canvas) continue
+            if (marked(window.lucidGoose.navigation.pickAt(x, y))) {
+              found = { x: rect.left + x, y: rect.top + y }
+              return
+            }
+          }
+        })
+        return found
+      }, house.id)
+      assert.ok(point, 'No unobstructed canvas pixel picked the actual Picture House')
+      await page.mouse.click(point.x, point.y)
+      await verifyTheaterAndBack()
+      console.log('A camera ray picked the Picture House entrance and the canvas click opened the theater.')
+    }
+
+    await page.goto(exterior + '&panel=cinema', { waitUntil: 'commit' })
+    await verifyTheaterAndBack()
+    console.log('The direct cinema link opened the theater and removed the redirect on Back.')
+
+    await page.goto(originalEarth, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction((id) => {
+      const { world, controls } = window.player ?? {}
+      const placed = world?.moglob?.placed
+      const anchor = placed?.anchorOf(id)
+      if (!window.ready || world?.body !== 'earth' || world.mirror?.on || !anchor) return false
+      const target = controls.target
+      const scale = world.globe.scale
+      return Math.hypot(target.x / scale - anchor[0], target.z / scale - anchor[2]) < 6
+    }, house.id, { polling, timeout })
+    assert.equal(await button.count(), 0, 'The entrance button must stay hidden on Earth')
+    const earthPlacement = await page.evaluate((id) => {
+      const { instances, states } = window.player.world.moglob.placed
+      return { exists: instances.has(id), state: states.get(id)?.state }
+    }, house.id)
+    assert.deepEqual(earthPlacement, { exists: false, state: 'away' }, 'The Picture House must stay off Earth')
+    assert.deepEqual(errors, [], 'The app and theater should produce no page errors')
+    console.log('The Picture House stayed away at the same South Dock anchor on Earth.')
   }
-
-  await page.goto(exterior + '&panel=cinema', { waitUntil: 'commit' })
-  await verifyTheaterAndBack()
-  console.log('The direct cinema link opened the theater and removed the redirect on Back.')
-
-  await page.goto(originalEarth, { waitUntil: 'domcontentloaded' })
-  await page.waitForFunction((id) => {
-    const { world, controls } = window.player ?? {}
-    const placed = world?.moglob?.placed
-    const anchor = placed?.anchorOf(id)
-    if (!window.ready || world?.body !== 'earth' || world.mirror?.on || !anchor) return false
-    const target = controls.target
-    const scale = world.globe.scale
-    return Math.hypot(target.x / scale - anchor[0], target.z / scale - anchor[2]) < 6
-  }, house.id, { polling, timeout })
-  assert.equal(await button.count(), 0, 'The entrance button must stay hidden on Earth')
-  const earthPlacement = await page.evaluate((id) => {
-    const { instances, states } = window.player.world.moglob.placed
-    return { exists: instances.has(id), state: states.get(id)?.state }
-  }, house.id)
-  assert.deepEqual(earthPlacement, { exists: false, state: 'away' }, 'The Picture House must stay off Earth')
-  assert.deepEqual(errors, [], 'The app and theater should produce no page errors')
-  console.log('The Picture House stayed away at the same South Dock anchor on Earth.')
 } finally {
   await browser.close()
 }
