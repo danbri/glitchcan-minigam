@@ -2,15 +2,13 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { films as programme } from './picture-house/programme.mjs'
 
 export const studies = new URL('../docs/studies/', import.meta.url)
-export const films = [
-  { page: '02-metal/index.html', file: 'lamp.mp4', name: 'metal-moving-light.mp4' },
-  { page: '02-metal/index.html', file: 'turn.mp4', name: 'metal-enamel-turntable.mp4' },
-  { page: '03-hand/index.html', file: 'rolling/plant.mp4', name: 'crumble-hand-plant.mp4' },
-  { page: '05-figures/index.html', file: 'lift.mp4', name: 'figures-arm-lift.mp4' },
-  { page: '05-figures/shadows.html', file: 'reply.mp4', name: 'figures-reply.mp4' },
-]
+// Keep archive order and bytes stable when the running order changes.
+export const films = programme.map(({page,file,name})=>({page,file,name})).sort(
+  (a,b) => a.page.localeCompare(b.page) || a.file.localeCompare(b.file)
+)
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   execFileSync('python3', ['-c', `

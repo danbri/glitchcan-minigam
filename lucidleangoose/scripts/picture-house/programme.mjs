@@ -1,0 +1,65 @@
+// Every visitor sees this running order. The same list builds the downloadable print.
+export const films = [
+  ['reply','The reply','Eight early silhouettes exchange a greeting.','05-figures/shadows.html','reply.mp4','reply.jpg','figures-reply.mp4','19 s'],
+  ['lamp','Wire wool','A light passes over the scratches.','02-metal/index.html','lamp.mp4','lamp.webp','metal-moving-light.mp4','2 s'],
+  ['plant','A hand on the paving','Crumble rolls a hand onto the street.','03-hand/index.html','rolling/plant.mp4','rolling/poster.jpg','crumble-hand-plant.mp4','4 s'],
+  ['turn','Red enamel','A turntable under a fixed light.','02-metal/index.html','turn.mp4','after-pack.webp','metal-enamel-turntable.mp4','3 s'],
+  ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s']
+].map(([id,title,description,page,file,still,name,time])=>{
+  const dir='../'+page.slice(0,page.lastIndexOf('/')+1)
+  return {id,title,description,page,file,name,time,url:dir+file,image:dir+still}
+})
+
+const studio='studio.html'
+const ape='ape-bones.html'
+export const studies=[
+  'Two adults',
+  ['turns','Taking turns','Two new sitters in both roles, viewed from two angles.','recast.html','recast-front-1.png'],
+  ['shadow','Shadow theatre','Change the light over eight bodies.','shadows.html','shadow-surface-turn.png'],
+  ['lead','Who goes first?','Cast the greeting and scrub through the exchange.','shadows.html#reply','reply.jpg'],
+  ['anatomy','The life room','Turn the original adult pair and peel back the layers.',studio+'?view=surface','surface.png'],
+  ['shoulder','Under the shoulder blade','Turn to the back and follow the muscles.',studio+'?view=muscle&focus=back','back-muscle.png'],
+  ['first','The first plates','Compare bones, muscle, fat and surface.','./','greeting.png'],
+  ['build','Proportions','Compare the early variations at the same scale.','./#proportions','proportions.png'],
+  ['arm','The moving shoulder','Trace the arm lift.','./#lift','lift.png'],
+  ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
+  ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
+  'Crumb at human scale',
+  ['crumb','The knuckle walk','Start the treadmill and orbit the ape.',studio,'ape.jpg'],
+  ['reach','The reach','Move a hand off the ground.',studio+'?task=reach','stride.jpg'],
+  ['hold','A high hold','Inspect the weight shift before the reach.',studio+'?task=hold&posture=high','high-shift.jpg'],
+  ['bones','Gorilla or giant?','Change the length of the arm.',ape,'ape-bones.png'],
+  ['support','The supporting hand','Compare three speeds.',ape+'#support','profile.jpg'],
+  ['balance','The balance test','See where the load falls.',ape+'#balance','hold.jpg'],
+  ['brake','Stopping distance','Compare what happens when the belt stops.',ape+'#braking','high-neutral.jpg'],
+  ['hip','Hip flexion','Move the muscle attachments.',ape+'#hip','hip-flexor.svg'],
+  ['tendons','A guide at the hinge','Replay the wrist and knee. Watch the direction of pull.','tendons.html','hip-roots.svg'],
+  'The giant in Docklands',
+  ['hand','A hand on the paving','Look under the palm at street level.','../03-hand/','../03-hand/rolling/paving-277.jpg'],
+  ['stomp','The missing 0.8 seconds','Scrub from first contact to the dust cloud.','../03-hand/stomp.html','../03-hand/street-246.jpg'],
+  ['ankle','The early footfall','Compare the original and revised step.','../04-ankle/','../03-hand/rolling/street-277.jpg'],
+  'Cloth, light and metal',
+  ['canvas','Under canvas','From a painted market stall to a moving awning.','../01-canvas/','../01-canvas/concept.jpg'],
+  ['metal','Hard wear','Inspect the cuts in the topcoat.','../02-metal/','../02-metal/after-pack-rake.webp'],
+  ['distance','One red pack','Compare the scratches at different distances.','../02-metal/distance/','../02-metal/phone-pack.webp'],
+  ['fade','The fade','Follow a highlight as the camera moves.','../02-metal/distance/fade/','../02-metal/wire-shell.webp']
+].map(item=>{
+  if(typeof item==='string')return item
+  const [id,title,description,page,still]=item
+  return {id,title,description,url:'../05-figures/'+page,image:'../05-figures/'+still}
+})
+const git='https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/'
+export const lab=[
+  'Lucid Goose',
+  {id:'log',title:'In the workshop',description:'The full worklog, earlier scenes and playable routes.',url:'../../../worklog.html'},
+  'On GitHub',
+  ...[
+    ['The physical character','Bones, joints, soft tissue and internal signals.','physical-characters-20261216'],
+    ['From the screen and back','How a generated still becomes a test in the engine.','visual-studies'],
+    ['Inside the sprint','Decisions, measurements and open questions.','sprint-20261216'],
+    ['A shared body','The people in the Canary Wharf crowd.','people-body-20261216'],
+    ['Four points of contact','The fox in stance and flight.','fox-body-20261216'],
+    ['Scenes within scenes','How the compositor works.','compositor-20261215'],
+    ['The headset','Performance and WebXR on Quest.','quest-webxr-20261214']
+  ].map(([title,description,file])=>({title,description,url:git+file+'.md',external:true}))
+]

@@ -35,9 +35,9 @@ test('Placed scenes: the map and list_places give them as places on their Earth'
   const rows = all.places.filter((p) => p.kind === 'placed')
   // The wizard battle and the rooftop stand are gated (tests/one-earth.test.js): not listed while their variables do
   // not hold. The patrol is on both Earths: a row on each.
-  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight', 'placed/squibb-patrol', 'placed/squibb-patrol@earth-1', 'placed/squibb-hearth', 'placed/jellyfish'])
+  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight', 'placed/squibb-patrol', 'placed/squibb-patrol@earth-1', 'placed/squibb-hearth', 'placed/jellyfish', 'placed/picture-house'])
   const bodies = Object.fromEntries(rows.map((r) => [r.id, r.body]))
-  assert.deepEqual(bodies, { 'placed/whale': 'earth', 'placed/fox-fight': 'earth', 'placed/squibb-patrol': 'earth', 'placed/squibb-patrol@earth-1': 'earth-1', 'placed/squibb-hearth': 'earth-1', 'placed/jellyfish': 'earth' })
+  assert.deepEqual(bodies, { 'placed/whale': 'earth', 'placed/fox-fight': 'earth', 'placed/squibb-patrol': 'earth', 'placed/squibb-patrol@earth-1': 'earth-1', 'placed/squibb-hearth': 'earth-1', 'placed/jellyfish': 'earth', 'placed/picture-house': 'earth-1' })
   for (const r of rows) {
     assert.equal(r.crs, 'EPSG:4326')
     assert.equal(r.route, 'moglob')
@@ -50,6 +50,13 @@ test('Placed scenes: the map and list_places give them as places on their Earth'
   assert.equal(hearth.site, 'stromboli-1')
   assert.equal(hearth.link, '#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=200&pitch=35')
   assert.equal(hearth.events.find((e) => e.id === 'breathe').link, hearth.link + '&event=squibb-hearth.breathe')
+  const pictureHouse = rows.find((r) => r.id === 'placed/picture-house')
+  assert.equal(pictureHouse.name, 'Lucid Goose Picture House')
+  assert.equal(pictureHouse.site, 'south-dock-1')
+  assert.equal(pictureHouse.link, '#moglob?view=aerial&lon=0.020843&lat=51.502137&body=earth-1&height=6.5&range=46&heading=334&pitch=20')
+  assert.equal(pictureHouse.lon, SITES['south-dock-1'].lon)
+  assert.equal(pictureHouse.lat, SITES['south-dock-1'].lat)
+  assert.equal(byId('picture-house').anchor.on, 'water')
   // the patrol's Earth row keeps its link (the #moglob testbed); its Earth -1 row is the same view in the mirror
   assert.equal(rows.find((r) => r.id === 'placed/squibb-patrol').link, '#moglob?view=aerial&lon=-0.019498&lat=51.504902&range=420&heading=200&pitch=25')
   assert.equal(rows.find((r) => r.id === 'placed/squibb-patrol@earth-1').link, '#moglob?view=aerial&lon=0.019498&lat=51.504902&body=earth-1&range=420&heading=160&pitch=25')
@@ -361,6 +368,7 @@ test('Section 0h (accepted 2026-12-16): which Earth each placed scene is on, and
     'rooftop-stand': ['earth-1'],
     'squibb-hearth': ['earth-1'],
     jellyfish: ['earth'],
+    'picture-house': ['earth-1'],
   })
   assert.equal(placedOn(byId('whale'), 'earth-1'), false)
   assert.equal(placedOn(byId('squibb-hearth'), 'earth'), false)

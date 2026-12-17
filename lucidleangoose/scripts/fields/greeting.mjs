@@ -125,11 +125,13 @@ function bindArm(motion) {
 
 // Keep the knuckles the same distance apart as the hand turns. Project
 // the thumb direction onto the plane perpendicular to the middle finger.
-export function handFrame(wrist, side, up, free) {
+export function handFrame(wrist, side, up, free, forearm) {
   const angle = free ? 0.93 : 0.42
-  const y = up ? new Vector3(0, 1, 0.08) : new Vector3(side * (free ? 0.19 : 0.024), -1, free ? 0.35 : 0.16)
+  const y = forearm ? new Vector3(...forearm) : up ? new Vector3(0, 1, 0.08) : new Vector3(side * (free ? 0.19 : 0.024), -1, free ? 0.35 : 0.16)
+  if (y.lengthSq() < 1e-12) throw new RangeError('Missing hand axis')
   y.normalize()
   const x = up ? new Vector3(1, 0, 0) : new Vector3(side * Math.sin(angle), 0, Math.cos(angle))
+  if (Math.abs(x.dot(y)) > 0.9999) x.set(0, 1, 0)
   x.addScaledVector(y, -x.dot(y)).normalize()
   const z = new Vector3().crossVectors(x, y).multiplyScalar(up ? 1 : -side)
   return (lateral, distal, palm) => new Vector3(...wrist)
@@ -162,7 +164,8 @@ function figure(spec, view, defs, motion) {
     add(label, space ? xf(part, space + 'Shift', space + 'Turn') : part)
   }
   const fat = bare ? clay : padPaint
-  const face = portrait({ profile, turn: pose.turn, pivot: [cx, 0.934 - (pose.sink ?? 0), 0.012],
+  const crownShift = ((profile.headScale ?? 1) - 1) * 0.061
+  const face = portrait({ profile, turn: pose.turn, pivot: [cx, 0.934 - (pose.sink ?? 0) - crownShift, 0.012],
     body, bonePaint, fat, bare, pads, skeleton, add })
   const torso = [], back = [], abdominal = [], pelvis = []
   // Skin over the iliac crest has a minimum thickness even on the
@@ -406,7 +409,7 @@ function figure(spec, view, defs, motion) {
     region('Leg' + side, bare ? 0.011 : 0.003, legParts)
     // Four rays and an opposed thumb. The open hand's lateral axis is X.
     // At rest the fingers point down, with the palm turned towards the thigh.
-    const hand = handFrame(wrist, s, up, free)
+    const hand = handFrame(wrist, s, up, free, pose.alignHands ? diff(wrist, elbow) : undefined)
     const palm = []
     if (!skeleton) {
       const bridge = bone(fore(0.89), hand(0, 0.026, 0), 0.012 * vol, 0.011, body)

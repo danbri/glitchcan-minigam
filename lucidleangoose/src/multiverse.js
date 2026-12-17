@@ -37,6 +37,7 @@ export const SITES = Object.freeze({
   'earth-orbit': { name: 'Earth from orbit', body: 'earth', orbit: true, lon: -0.0195, lat: 51.5049 },
   // Canary Wharf on Earth -1 is at 0.0195 E (longitude negated).
   'canary-wharf-1': { name: 'Canary Wharf, Earth -1', body: 'earth-1', lon: 0.0195, lat: 51.5049 },
+  'south-dock-1': { name: 'South Dock, Earth -1', body: 'earth-1', lon: 0.0208428140711, lat: 51.5021371227 },
   // Squibb's home of fire is on Earth -1 (section 0h): Stromboli at 15.211 W there.
   'stromboli-1': { name: 'Stromboli, Earth -1', body: 'earth-1', lon: -15.211, lat: 38.7937, approximate: true },
   'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },

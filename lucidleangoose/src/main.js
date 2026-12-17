@@ -21,6 +21,7 @@ import { compositorTools } from './compositor-tools.js'
 import { anatomyPanel } from './anatomy-panel.js'
 import { installNavigation } from './navigation.js'
 import { installGateway } from './gateway-ui.js'
+import { installPictureHouseEntry } from './picture-house-entry.js'
 import { ENTRY_ROUTE } from './engine/gateway.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
@@ -462,6 +463,11 @@ function flyHere(hit) {
 // docs/multiverse-20261215.md section 0h
 const gateway = installGateway({ player, nav: () => nav })
 window.lucidGoose.gateway = gateway
+const pictureHouseEntry = installPictureHouseEntry({
+  player,
+  container: $('.scene-heading'),
+  rememberRoute: (hash) => { sceneHash = hash },
+})
 // Touch, mouse, trackpad and keys for the person's camera: docs/navigation-20261215.md
 const nav = installNavigation(player, {
   unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
@@ -471,12 +477,13 @@ const nav = installNavigation(player, {
   cardActions: (hit) => {
     const f = followableOf(hit)
     const follow = f ? [{ label: 'Follow', title: 'The camera follows ' + f.name, run: f.follow }] : []
-    return [...follow, ...gateway.cardActions(hit), ...flyHere(hit), ...(anatomyUI.cardActions(hit) ?? [])]
+    return [...pictureHouseEntry.cardActions(hit), ...follow, ...gateway.cardActions(hit), ...flyHere(hit), ...(anatomyUI.cardActions(hit) ?? [])]
   },
   cardName: (hit) => anatomyUI.cardName(hit),
   cardLines: (hit) => gateway.cardLines(hit),
-  // a tap on a fox or Crumble in the fox encounter follows it (worlds/sparring.js followable)
+  // A tap enters the Picture House or follows a character in the fox encounter.
   tapFollow: (hit) => {
+    if (pictureHouseEntry.tap(hit)) return true
     const f = followableOf(hit)
     if (f) f.follow()
     return !!f
@@ -908,6 +915,7 @@ function placedFocus(world) {
   if (player.world !== world) return
   world.placedActors?.()
   const focus = world.moglob.placed.focus()
+  pictureHouseEntry.setFocus(focus)
   // a placed scene's characters, with where each is in the page's frame (list_characters; the fox encounter)
   const actors = () =>
     focus && world.controls ? registerActors(world.controls, focus.sub, { locate: focus.sub.sparring ? (id) => world.sparring?.locate?.(id) : null }) : null
@@ -1085,6 +1093,7 @@ function openMap() {
 let request = 0
 async function load(w, file, entry, edited, studio = false, fromAPI = false) {
   closeScenes()
+  pictureHouseEntry.setFocus(null)
   setClearView(false)
   gallery.hide()
   player.suspended = false
@@ -1160,6 +1169,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       world.controls = attachAgentControls(world)
     // A placed scene the person is in lends its handles to the world (worlds/placed.js focus): bind the panels again.
     world.moglob?.placed?.onFocus(() => placedFocus(world))
+    pictureHouseEntry.setFocus(world.moglob?.placed?.focus())
     const ids = world.controls?.list() ?? []
     agentId = giant
       ? giant.camera.companion
@@ -1390,10 +1400,15 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     window.ready = true
     sceneHash = location.hash
     mapUI.arrived()
-    timePlace.worldLoaded()
+    const shareReady = timePlace.worldLoaded()
     compositor.worldLoaded()
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
+    if (w.id === 'moglob' && viewOptions.get('body') === 'earth-1' && viewOptions.get('panel') === 'cinema') {
+      await shareReady
+      if (request !== token) return
+      if (pictureHouseEntry.enter()) return world
+    }
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     live.api.refresh()
