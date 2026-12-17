@@ -360,6 +360,113 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### The last step
+
+[Compare five stops](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/swing.html)
+· [Watch the split screen](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/swing.mp4)
+· [522 trials](ape-swing.json) · [Bench](../../../scripts/ape-swing.mjs)
+
+![Crumb’s raised hand after the belt has stopped](swing.jpg)
+
+**Decision.** Keep the change off by default. The previous experiment
+showed 20,415 wrist samples past a soft stop. All occurred while the hand
+was off the ground. The new swing and stop controls can remove those
+excursions. The load on the elbows and the following reach still need work.
+
+**147 straight trials.** Start each run with the larger knee guide,
+the lower insertion and the guided wrists from the previous study.
+The 21 runs per controller include standing and six speeds from 0.8 to
+3.1 m/s, each at 60, 72 and 90 Hz. Keep three seconds after a two second
+start. Both wrists give 90,720 samples per controller. Peak load is the
+largest total upward ground force in multiples of body weight.
+
+| Change from Free target | Wrist samples past a stop | Largest excess | Peak load | Runs below 0.9 m trunk height |
+| --- | ---: | ---: | ---: | ---: |
+| Free target | 20,415 | 30.0° | 3.14 | 0 |
+| Reduce lift fraction from 0.25 to 0.15 | 15,045 | 26.3° | 4.62 | 0 |
+| Limit wrist command | 8,053 | 7.8° | 6.54 | 0 |
+| Limit and redistribute | 9,361 | 17.4° | 6.16 | 3 |
+| Limit with 0.18 rad margin | 2,708 | 10.3° | 5.47 | 3 |
+| Aim 6% ahead in the swing | 21,066 | 27.9° | 3.14 | 0 |
+| Room and timing, margin and lead together | 0 | 0° | 3.46 | 0 |
+
+An optional `limb.swingLimit` specifies one hinge index and an inward
+margin in radians. It changes the motor target only during the planned
+swing. `redistribute: 0` leaves the other commands unchanged. A value of
+1 solves again with the limited hinge held at the bound. The solver uses
+a rank-one update of the existing inverse. The [tests](../../../tests/swing-limit.test.js)
+compare it with an independent joint-space solution. This improves the
+local fit to the target. In motion it put the trunk as low as 0.20 m.
+We rejected it. Rest angles, forces and soft limits stay the same.
+
+**135 changes of speed.** Each of five controllers gets 27 twelve-second
+runs. Accelerate at 2 m/s² to 1.5, 2.4 or 3.1 m/s. From seconds four to
+six, turn at −0.5, 0 or +0.5 rad/s. Brake from second eight. Use all
+three rates. Log the first four seconds, turn, exit and braking separately.
+Observe pad speed relative to the moving ground before and after impulses.
+The belt solver omits lateral yaw for arms without abduction. The slip
+below measures motion relative to that belt. It is not world-space drift.
+
+The step frequency goes to zero with forward speed. Walking amplitude
+can take seconds to decay. In the [72 Hz straight run](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/swing.html?a=timed&b=ease&frame=200),
+the belt stops 1.55 s into the brake. With Room and timing, the right arm
+keeps lifting while the clock stays in swing. At 3.33 s its knuckle pad
+is 68.4 cm above the ground. With Ease down the hand carries 794 N.
+
+* Plant at rest resets the remaining walking command at a full stop.
+  It leaves the pose and velocity to the muscles and the contact solver.
+* Reduce lift scales the requested swing height down linearly below
+  0.5 m/s. It acts on all four limbs, including the minimum lift.
+* Ease down combines the two options. All three start from Room and timing.
+
+| Controller | Max gap under either hand after stop | Max force after stop | Longest wait for four loaded pads | Hand slip over all 27 runs | Lift passes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free target | 12.9 cm | 5.04 | 2.23 s | 9.56 m | 39/48 |
+| Room and timing | 68.5 cm | 5.25 | 2.16 s | 4.32 m | 37/48 |
+| Plant at rest | 10.7 cm | 5.91 | 0.24 s | 4.72 m | 31/48 |
+| Reduce lift | 4.4 cm | 1.90 | 0.43 s | 4.89 m | 35/48 |
+| Ease down | 4.4 cm | 2.98 | 0.42 s | 4.06 m | 33/48 |
+
+The wait ends after 100 ms with every pad carrying over 1% of body weight.
+A later loss is possible. With Reduce lift, one pad lost pressure as late
+as 2.28 s after the stop. With Ease down the last loss was at 0.32 s.
+The replay shows the right hand in one run. The table takes the worst
+stop over all 27. The poses and reactions come from the same 60 samples
+per second. The solver records the verdict on all 720 steps per second.
+
+Count a landing at the first loaded sample after at least eight solves
+away from contact. Use downward and tangential pad speed just before
+the impulse. Integrate the tangential speed after impulses over all
+loaded samples for slip. From Free target to Ease down the landing
+count changed from 1,037 to 1,035. Mean closing speed fell from 1.27
+to 1.12 m/s and tangential speed from 4.01 to 2.98 m/s.
+Wrist crossings fell from 107,984 to zero over 466,560 samples.
+Elbow crossings rose from 168,687 to 183,752. Total force fell below
+2% of body weight on 294 steps, up from 17. These are totals over all
+27 runs, including acceleration, turning and braking.
+
+**240 lifts after braking.** Use the existing short heel shift, the
+rig with abduction, 1.5 and 1.9 m/s approaches, four braking phases,
+both hands and three rates. Transfer to whole-body control on the
+stopped belt without a reset. Each run must regain support, pass the
+transfer and pass the high hold. All 48 Ease down trials reached the
+ready state. Only 45 kept the load, and 33 passed all tests. All three
+grip failures were at 60 Hz. Start with the right hand at 1.5 m/s and
+phase offset 0.75, then both hands at 1.9 m/s and offset 0.375.
+The hold test uses a different controller after the stop. The faster
+settling on the belt does not predict a successful handover.
+
+From lucidleangoose run
+
+```sh
+node scripts/ape-swing.mjs > /tmp/ape-swing.json
+cmp /tmp/ape-swing.json docs/studies/05-figures/ape-swing.json
+node --test --test-isolation=none tests/{swing-limit,ape-swing,ape-drive,ape-stop}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/ape-swing-smoke.mjs --frames /tmp/step
+ffmpeg -framerate 24 -i /tmp/step/%04d.jpg -vf scale=in_range=full:out_range=tv -c:v libx264 -pix_fmt yuv420p -crf 19 -movflags +faststart docs/studies/05-figures/swing.mp4
+ffmpeg -ss 9 -i docs/studies/05-figures/swing.mp4 -vf 'crop=800:570:0:100' -frames:v 1 -q:v 3 docs/studies/05-figures/swing.jpg
+```
+
 ### Starting on four pads
 
 [Compare the force curves](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#balance)

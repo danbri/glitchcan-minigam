@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The last step · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{--sea:#8ee7cd;--ink:#f4ebd8;--amber:#ffbf72;--night:#071821;--rule:#36535d}
+body{margin:auto;background:var(--night);color:var(--ink);font:16px/1.5 system-ui,sans-serif;max-width:1320px;padding:0 clamp(14px,3vw,50px) 50px}
+h1,h2,p{margin:0}
+h1,h2,output,.number{font:normal clamp(45px,6vw,82px)/1.05 Georgia,serif;letter-spacing:-.035em}
+h2{font-size:clamp(28px,3.5vw,44px);margin:28px 0 12px}
+nav,footer,.title,.controls,.actions,.pair,.choice{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+nav,footer{padding:16px 0;border-bottom:1px solid var(--rule);font-size:15px}
+footer{border-top:1px solid var(--rule);border-bottom:0;margin-top:30px}
+a{color:var(--sea);text-underline-offset:4px}
+.tag,small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+.tag{color:var(--amber)}
+.title{margin:18px 0 20px;align-items:end}
+.title p{max-width:32em;padding-bottom:3px}
+button,select,#film{padding:9px 14px;background:#11303b;border:1px solid #537783;color:var(--ink);font:inherit;cursor:pointer;border-radius:5px}
+button:hover,select:hover{border-color:var(--sea)}
+#film,#play{background:var(--sea);color:var(--night);text-decoration:none;border-color:var(--sea);font-weight:600}
+#play{min-width:92px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+section{background:#0a1923;min-width:0}
+canvas{display:block;width:100%;aspect-ratio:80/57}
+.choice{padding:10px 18px;border-bottom:1px solid var(--rule)}
+.choice small{color:var(--amber)}
+#rightLabel{color:var(--sea)}
+select{min-width:0;max-width:100%}
+.sort{font:14px ui-monospace,monospace;padding:0 20px 13px;text-align:center}
+#chart{aspect-ratio:9;cursor:crosshair}
+.controls{margin:14px 0 4px}
+.controls input{min-width:68px;flex:1;accent-color:var(--sea);cursor:pointer;height:32px}
+output{font-size:24px;min-width:4em;text-align:center}
+#desc{color:#c8dbda;min-height:1.5em;margin-top:6px}
+.actions{gap:7px}
+.actions button{padding:9px 12px}
+article{max-width:840px;margin:34px auto 0;border-top:1px solid var(--rule)}
+p+p{margin-top:12px}
+table{width:100%;margin:18px 0 12px;text-align:right;font-size:15px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:11px 6px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td button{background:none;padding:0;border:0;text-decoration:underline;text-underline-offset:4px}
+tr[data-picked="left"] td, tr[data-picked="left"] button{color:var(--amber)}
+tr[data-picked="right"] td, tr[data-picked="right"] button{color:var(--sea)}
+.note{color:#b1c9cc;font-size:14px;margin:12px 0}
+@media(max-width:810px){
+nav .tag{display:none}
+.title{gap:8px;margin:14px 0}
+.title p{max-width:100%}
+.choice{padding:6px;gap:4px}
+.choice select{width:100%;font-size:14px;padding:7px 3px}
+.sort{font:13px/1.35 ui-monospace,monospace;padding:2px 0 8px}
+.controls{gap:6px}
+.actions{order:4;width:100%}
+#play{min-width:70px}
+#chart{aspect-ratio:5}
+td,th{font-size:13px;padding:9px 3px}
+}
+@media(max-width:500px){
+body{font-size:15px}
+nav,button,#film{font-size:14px}
+nav{gap:6px}
+#film{padding:8px}
+table{table-layout:fixed}
+th:first-child{width:29%}
+thead th{font-size:12px;line-height:1.2}
+td,th{overflow-wrap:anywhere}
+#play{padding:9px 6px}
+}
+</style>
+<nav>
+<a href="../picture-house/?programme=studies" target="_top">← Picture House</a>
+<span class="tag">Lucid Goose &nbsp; / &nbsp; Movement</span>
+<a id="film" href="swing.mp4" download="Crumb-the-last-step.mp4">↓ Download film · MP4</a>
+</nav>
+<main>
+<div class="title">
+<div><div class="tag">Crumb &nbsp; / &nbsp; 3.1 m/s</div><h1>The last step</h1></div>
+<p>The belt stops. One hand keeps rising. Compare the same four seconds with two different instructions for the last step.</p>
+</div>
+<div class="pair">
+<section>
+<div class="choice"><small>Take A</small><select id="left" aria-label="Choose take A" disabled></select></div>
+<canvas id="first" width="1120" height="798" aria-label="Side view of Crumb slowing down in take A"></canvas>
+<div class="sort" id="firstValue"></div>
+</section>
+<section>
+<div class="choice"><small id="rightLabel">Take B</small><select id="right" aria-label="Choose take B" disabled></select></div>
+<canvas id="second" width="1120" height="798" aria-label="Side view of Crumb slowing down in take B"></canvas>
+<div class="sort" id="secondValue"></div>
+</section>
+</div>
+<div class="controls">
+<button id="play" disabled>Play</button>
+<input id="frame" type="range" min="0" max="239" value="200" disabled aria-label="Time since braking started">
+<output id="time" for="frame"></output>
+<div class="actions"><button id="halt">Belt stops</button><button id="peak">Peak A</button><a id="pin" href="swing.html" target="_blank" rel="noopener">Frame link</a></div>
+</div>
+<canvas id="chart" width="1800" height="200" aria-label="Right hand clearance over four seconds. A is amber and B is green."></canvas>
+<p id="desc">Loading both takes…</p>
+<article>
+<h2>Why the hand rises</h2>
+<p>The walking rhythm follows belt speed. At zero speed, the clock can freeze between steps while the muscles still try to lift the hand. <strong>Free target</strong> uses the larger knee guide and guided wrists from <a href="drive.html">The other hand</a>.</p>
+<p><strong>Room and timing</strong> limits the wrist command and starts aiming for the landing earlier. The shoulder keeps lifting. <strong>Plant at rest</strong> ends the walking command when the belt stops. <strong>Reduce lift</strong> asks for a lower swing below 0.5 m/s.</p>
+<p><strong>Ease down</strong> combines those last two changes. Gravity, muscle forces and the floor still move the arm. The highlighted line follows the right arm. The graph shows the gap between its knuckles and the ground.</p>
+<h2>Then ask for a lift</h2>
+<p>Select a row for take A. The first three measurements cover 27 runs per setting, including left and right turns. They start when the belt reaches zero. The final column tests whether Crumb can stop and lift 35.5 kg in a separate set of 48 trials.</p>
+<table>
+<thead><tr><th>Controller</th><th>Highest<br>hand</th><th>All pads<br>loaded</th><th>Peak<br>force</th><th>Lift<br>passes</th></tr></thead>
+<tbody id="results"></tbody>
+</table>
+<p class="note">The first three columns of measurements show the worst result across the stops. “All pads loaded” gives the time until all four pads have carried weight for 100 ms. Peak force is the total upward force in multiples of body weight. The film shows one straight run at 72 Hz.</p>
+<p>The revised stop brings the hand down earlier. It still passes fewer lifts than the original drive. The separate lift test transfers control to a balance controller as soon as the belt stops. It tests both hands at four points in the step and two approach speeds.</p>
+<h2>How the wrist changed</h2>
+<p>In 21 straight trials, Free target took the wrist beyond its soft stops in 20,415 of 90,720 samples. Limiting the command alone cut that count to 8,053. Peak ground force more than doubled. Asking the other joints to take the remaining motion made Crumb fall in three runs.</p>
+<p>Leaving 0.18 radians of room inside both stops and aiming 6% ahead in the swing removed all wrist crossings in those walks. The elbows spent more time beyond their own stops. We kept the new settings in the experiment.</p>
+<p class="note">The bones follow positions from the simulation. The outlines are schematic. The solver runs at 720 Hz. This page shows every twelfth sample at half speed. The film slows down further and holds one frame to compare the two hands.</p>
+</article>
+</main>
+<footer>
+<a href="drive.html">The other hand</a>
+<a href="ape-bones.html#braking">Which foot was down?</a>
+<a href="ape-swing.json" download>All 522 trials · JSON</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#the-last-step">Method and controls</a>
+</footer>
+<script type="module" src="swing.js"></script>
+</html>
