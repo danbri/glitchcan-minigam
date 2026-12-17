@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 382 460" role="img" aria-labelledby="title desc">
+<title id="title">Old attachment. Hip flexor lever -14.2 mm.</title>
+<desc id="desc">Side view of the right thigh at rest. Forward is to the right. The solid arrow pulls towards the anchor. The dotted line extends that pull past the hip.</desc>
+<defs>
+  <marker id="point" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M0 0 L14 7 L0 14 L3 7 Z" fill="#a33722"/>
+  </marker>
+  <pattern id="paper" width="42" height="42" patternUnits="userSpaceOnUse" x="75" y="108">
+    <path d="M0 42V0H42" fill="none" stroke="#d8cbb5" stroke-width="1.2"/>
+  </pattern>
+</defs>
+<rect width="382" height="460" fill="#f5ecdb"/>
+<rect width="382" height="460" fill="url(#paper)"/>
+<g fill="#443126" font-family="Georgia,serif">
+  <text x="18" y="31" font-size="21">Old attachment</text>
+  <text x="364" y="31" text-anchor="end" font-size="21" fill="#a33722">−14.2 mm</text>
+  <path d="M18 43H364" stroke="#beab91"/>
+  <g transform="translate(75 108) rotate(-33.81)">
+    <path d="M-22 8Q-38 -9 -15 -23Q5 -36 21 -18C36 -2 9 25 12 62L13 285Q13 307 23 329C32 350 17 372 0 363C-19 370 -35 348 -23 330Q-13 309 -13 284L-12 54Q-11 19 -22 8Z" fill="#dbc39e" stroke="#9e7759" stroke-width="2"/>
+    <path d="M-17 -10Q3 -21 10 -8M-6 56L-6 291Q-7 309 -16 332" fill="none" stroke="#fffae6" stroke-width="5"/>
+  </g>
+  <path d="M125.22 172.41 L125.22 76.61" stroke="#675547" stroke-dasharray="3 5" stroke-width="1.5"/>
+  <circle cx="125.22" cy="76.61" r="4" fill="#f5ecdb" stroke="#8b7763" stroke-width="1.8"/>
+  <path d="M125.22 172.41 L16.61 68.92" stroke="#a33722" stroke-dasharray="5 4" stroke-width="2.5"/>
+  <path d="M75 108 L66.73 116.68" stroke="#39241d" stroke-width="2.5"/>
+  <path d="M272.65 312.87 L230.92 340.82" stroke="#8b7763" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <path d="M272.65 312.87 L125.22 172.41" stroke="#a33722" stroke-width="4"/>
+  <path d="M216.63 259.5 L185.67 230" stroke="#a33722" stroke-width="3" marker-end="url(#point)"/>
+  <circle cx="125.22" cy="172.41" r="5" fill="#a33722" stroke="#a33722" stroke-width="1.8"/>
+  <circle cx="272.65" cy="312.87" r="5" fill="#a33722" stroke="#a33722" stroke-width="1.8"/>
+  <circle cx="75" cy="108" r="5" fill="#fffae6" stroke="#483528" stroke-width="1.8"/>
+  <circle cx="269.9" cy="399.02" r="5" fill="#fffae6" stroke="#483528" stroke-width="1.8"/>
+  <g font-family="system-ui,sans-serif" font-size="16">
+    <text x="14" y="114">Hip</text>
+    <text x="306.9" y="405.02">Knee</text>
+    <text x="140.22" y="169.41">Anchor</text>
+    <text x="286.65" y="315.87">Thigh</text>
+    <text x="18" y="428" font-size="14">50 mm</text>
+    <path d="M18 435v7m0 -4h42m0 -3v7" stroke="#483528" stroke-width="2"/>
+    <text x="364" y="441" text-anchor="end" font-size="14">Forward →</text>
+  </g>
+</g>
+</svg>
