@@ -13,8 +13,10 @@ try {
   })
   await page.route('**/*', (route) => {
     const path = new URL(route.request().url()).pathname
-    if (!/^\/[a-z-]+\.(html|png|json|js)$/.test(path)) return route.abort()
-    return route.fulfill({ path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)) })
+    if (!/^\/[a-zIV-]+\.(html|png|json|js)$/.test(path)) return route.abort()
+    return route.fulfill({
+      path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)),
+    })
   })
   for (const width of [390, 1160]) {
     await page.setViewportSize({ width, height: 900 })
@@ -36,19 +38,26 @@ try {
     assert.equal(await page.textContent('#after'), '83.6 N')
     assert.match(await page.textContent('#diagnosis'), /139 steps.*96 ms/)
     await page.locator('#balance').screenshot({ path: '/tmp/balance-' + width + '.png' })
-    for (const hz of [60, 72, 90]) for (const side of [1, -1]) {
-      await page.click('[data-hz="' + hz + '"]')
-      await page.click('[data-side="' + side + '"]')
-      const note = await page.textContent('#diagnosis')
-      assert.ok(note.includes(side === 1 ? 'right hand' : 'left hand'))
-      assert.ok(note.includes(hz === 90 ? (side === 1 ? '139 steps' : '103 steps') : 'above the cutoff'))
-      assert.ok(parseFloat(await page.textContent('#after')) > 80)
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    }
+    for (const hz of [60, 72, 90])
+      for (const side of [1, -1]) {
+        await page.click('[data-hz="' + hz + '"]')
+        await page.click('[data-side="' + side + '"]')
+        const note = await page.textContent('#diagnosis')
+        assert.ok(note.includes(side === 1 ? 'right hand' : 'left hand'))
+        assert.ok(
+          note.includes(hz === 90 ? (side === 1 ? '139 steps' : '103 steps') : 'above the cutoff'),
+        )
+        assert.ok(parseFloat(await page.textContent('#after')) > 80)
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
     await page.goto('https://lucid.test/ape-bones.html#braking')
     await page.waitForSelector('#grid button')
     await page.locator('#braking').screenshot({ path: '/tmp/braking-' + width + '.png' })
-    for (const [speed, count] of [[1.1, 17], [1.5, 20], [1.9, 15]]) {
+    for (const [speed, count] of [
+      [1.1, 17],
+      [1.5, 20],
+      [1.9, 15],
+    ]) {
       await page.click('[data-speed="' + speed + '"]')
       for (const rule of ['fixed', 'short']) {
         await page.click('[data-rule="' + rule + '"]')
@@ -84,7 +93,64 @@ try {
     await page.reload()
     await page.waitForSelector('main.lit')
     assert.equal(await page.getAttribute('#sheet', 'href'), 'shadow-surface-turn.png')
-    console.log(width, 'Crumb index, 6 force pairs, 6 braking grids, 12 sheets, trace, reload')
+    await page.goto('https://lucid.test/shadows.html#reply')
+    const stage = page.locator('#stage')
+    const ready = (ids) => page.waitForSelector('#stage[data-cast="' + ids + '"]')
+    await ready('VII,V')
+    await page.locator('#reply').screenshot({ path: '/tmp/duet-' + width + '.png' })
+    assert.equal(await stage.getAttribute('data-poses'), '48,0')
+    await page.click('#swap')
+    assert.equal(await stage.getAttribute('data-poses'), '0,48')
+    const link = await page.locator('#still').evaluate((a) => a.href)
+    await page.goto(link)
+    await ready('VII,V')
+    assert.equal(await stage.getAttribute('data-poses'), '0,48')
+    assert.equal(await page.inputValue('#clock'), '140')
+    await page.click('#sync')
+    const [a, b] = (await stage.getAttribute('data-poses')).split(',')
+    assert.equal(a, b)
+    assert.ok(+a > 0 && +a < 48)
+    await page.click('#play')
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#clock').valueAsNumber > 155 &&
+        document.querySelector('#play').textContent === 'Pause',
+    )
+    assert.equal(await page.locator('#still').isVisible(), false)
+    await page.locator('#clock').press('Home')
+    assert.equal(await page.textContent('#play'), 'Play')
+    assert.equal(await stage.getAttribute('data-poses'), '0,0')
+    await page.locator('#clock').press('End')
+    assert.equal(await stage.getAttribute('data-poses'), '0,0')
+    await page.selectOption('#right', 'I')
+    await ready('VII,I')
+    for (const id of ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']) {
+      await page.selectOption('#left', id)
+      await ready(id + ',I')
+    }
+    await page.evaluate(() => {
+      const target = document.querySelector('#right')
+      for (const value of ['II', 'IV', 'VII']) {
+        target.value = value
+        target.dispatchEvent(new Event('change'))
+      }
+    })
+    await ready('VIII,VII')
+    await page.click('#reply .caption a[href^="?cast="]')
+    await ready('I,II')
+    assert.equal(await page.inputValue('#clock'), '80')
+    assert.equal(await page.getAttribute('#sync', 'aria-pressed'), 'true')
+    assert.equal(await stage.getAttribute('data-poses'), '0,0')
+    await page.locator('#reply').screenshot({ path: '/tmp/duet-compare-' + width + '.png' })
+    await page.goto('https://lucid.test/shadows.html?cast=XXX,V&tick=999#reply')
+    await ready('VII,V')
+    assert.equal(await stage.getAttribute('data-poses'), '48,0')
+    assert.equal(await page.locator('#still').isVisible(), true)
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    console.log(
+      width,
+      'Crumb index, 6 force pairs, 6 braking grids, 12 sheets, trace, reload, 8 moving shadows',
+    )
   }
   assert.deepEqual(errors, [])
 } finally {

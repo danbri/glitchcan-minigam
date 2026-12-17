@@ -81,11 +81,13 @@ function armSamples(skeleton, adult, origin) {
   })
 }
 
-function benchmark(profile = original) {
+export function benchmark(profile = original, angles = {}) {
   const adult = { ...profile, raised: true }
   const origin = new Vector3(adult.x, 0, 0)
   const actors = [adult]
   const skeletonDoc = greeting('skeleton', actors), skinDoc = greeting('surface', actors)
+  Object.assign(skeletonDoc.armLift.angles, angles)
+  Object.assign(skinDoc.armLift.angles, angles)
   const skeleton = compileField(skeletonDoc), skin = compileField(skinDoc)
   const rig = createArmLift(skeletonDoc.armLift), skinRig = createArmLift(skinDoc.armLift)
   const clearance = ribClearanceProbe(skeleton, adult.name)

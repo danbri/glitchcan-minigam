@@ -1,0 +1,386 @@
+[
+  {
+    "actor": "I",
+    "height": 1.77,
+    "original": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 40.8709,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 8,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 40.8709,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1324,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 4.8924,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 9.2192,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 1.5592,
+        "minAtLift": 0.9792
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "II",
+    "height": 1.77,
+    "original": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": -7.9277,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 8,
+      "lower": 43
+    },
+    "fitted": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 5.1874,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1324,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 4.8924,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 11.724,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 3.5251,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 20.5287,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "III",
+    "height": 1.77,
+    "original": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 29.75,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 8,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 29.75,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1324,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 4.8924,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 14.1833,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 7.2522,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "IV",
+    "height": 1.77,
+    "original": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 4.8149,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 8,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 4.8924,
+      "bladeAt": 0,
+      "elbowMm": 4.8149,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1324,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 4.8924,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 14.1833,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 6.8206,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "V",
+    "height": 1.93,
+    "original": {
+      "bladeMm": -7.9655,
+      "bladeAt": 0,
+      "elbowMm": 63.6372,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 5,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 2.61,
+      "bladeAt": 0,
+      "elbowMm": 58.9254,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1912,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 2.61,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 15.5508,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 8.0397,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "VI",
+    "height": 1.86,
+    "original": {
+      "bladeMm": 13.8066,
+      "bladeAt": 0,
+      "elbowMm": 43.9696,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 8,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 13.8066,
+      "bladeAt": 0,
+      "elbowMm": 43.9696,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1400,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 13.8066,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 9.732,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 1.6385,
+        "minAtLift": 0.9792
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "VII",
+    "height": 1.57,
+    "original": {
+      "bladeMm": -1.0987,
+      "bladeAt": 0,
+      "elbowMm": -13.5689,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 6,
+      "lower": 37
+    },
+    "fitted": {
+      "bladeMm": 3.0277,
+      "bladeAt": 0,
+      "elbowMm": 4.4095,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1098,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 3.0277,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 12.0708,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 5.5476,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 25.9146,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  },
+  {
+    "actor": "VIII",
+    "height": 1.61,
+    "original": {
+      "bladeMm": -10.1354,
+      "bladeAt": 1,
+      "elbowMm": 36.1894,
+      "elbowAt": 0
+    },
+    "angles": {
+      "forward": 3,
+      "lower": 50
+    },
+    "fitted": {
+      "bladeMm": 5.0508,
+      "bladeAt": 0,
+      "elbowMm": 26.9602,
+      "elbowAt": 0
+    },
+    "coverage": {
+      "bladeSurfaceSamples": 1438,
+      "armSurfaceSamples": 5376,
+      "ribToBladeMm": {
+        "min": 5.0508,
+        "minAtLift": 0
+      },
+      "bladeToSkinMm": {
+        "min": 13.9121,
+        "minAtLift": 0
+      },
+      "armToSkinMm": {
+        "min": 7.4045,
+        "minAtLift": 1
+      },
+      "armElevationDeg": {
+        "min": 14.8207,
+        "minAtLift": 0,
+        "max": 61.5333,
+        "maxAtLift": 1
+      },
+      "elbowFlexionDeg": {
+        "min": 15,
+        "minAtLift": 0,
+        "max": 110.7674,
+        "maxAtLift": 1
+      }
+    }
+  }
+]

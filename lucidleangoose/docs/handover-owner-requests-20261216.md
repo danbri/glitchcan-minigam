@@ -35,9 +35,17 @@ older sizing and material notes.
   proportions much further. Try superhero conventions and reverse them.
   [Shadow theatre](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html)
   tests eight adult examples. Keep roles and hunger independent of build.
+  [Who waves first?](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html#reply)
+  gives each person either role. Four builds needed a change to the
+  greeting to make room for the moving arm or shoulder blade. Try an
+  action with a load and a change of footing next.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
   exposes an unusually long arm. Fit both limb pairs and the trunk together.
+  The [revised links and four-pad start](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#balance)
+  passed the stationary checks. The [walking start](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#braking)
+  still loses support or grip position on some trials. Fit the visible trunk
+  and check free braking before a street trial.
 * **Research.** Review physical models for games, effects, XR and
   telepresence, including bones, joints, muscle, fat, skin and internal
   sensations. Choose abstractions that work across characters. See the

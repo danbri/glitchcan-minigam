@@ -47,6 +47,27 @@ radial-gradient(ellipse at 54% 40%,#ffedc4 3%,#f4b187 61%,#bc5f55 119%)}
 .key b{display:block;color:var(--rust);font:italic 1.24rem Georgia,serif;margin-bottom:.15rem}
 .foot{color:#604a41;gap:1rem;border-top:1px solid var(--rule);padding-top:1rem}
 footer{border-top:1px solid var(--rule);margin-top:1.3rem;padding-top:1rem}
+#reply{border-top:1px solid var(--rule);padding-top:1.4rem;scroll-margin-top:1rem}
+#duet{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(1rem,3vw,2.6rem)}
+#stage{display:block;width:100%;height:auto;background:#ebbc87;box-shadow:0 1px 4px #4425212e}
+#desk{align-self:center}
+#reply .cast-controls,#reply .timing,#reply .readout,#reply .loading{font:500 .875rem/1.45 system-ui,sans-serif}
+#reply .cast-controls{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.3rem 0 .9rem}
+#reply .cast-controls label{display:grid;gap:.3rem}
+#reply .readout{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}
+#reply select{min-width:0;width:100%;font:inherit;color:var(--ink);padding:.6rem .4rem;border:1px solid var(--rule);background:var(--paper);border-radius:2px}
+#reply input{accent-color:var(--ink);display:block;width:100%;margin:.3rem 0;min-height:36px}
+#reply :is(select,input):focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+#reply button:disabled{opacity:.5;cursor:default}
+#play{min-width:6rem;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#reply .timing{padding-top:.85rem;margin-top:1rem;border-top:1px solid var(--rule)}
+#reply .loading{margin:.6rem 0;color:var(--rust);min-height:1.25rem}
+#reply .links{margin:.7rem 0;display:flex;justify-content:space-between;font:.84rem/1.45 system-ui,sans-serif}
+#reply .links a:last-child{margin-left:auto}
+#reply .loading:empty{display:none}
+#reply .caption{font-style:italic;font-size:.96rem;line-height:1.4;margin:.75rem 0 0}
+#pair{display:block;margin-bottom:.42rem;font:italic 1.18rem Georgia,serif;color:var(--rust)}
+@media(max-width:820px){#duet{grid-template-columns:1fr}#desk{display:contents}#duet figure{grid-row:2}#duet .intro{grid-row:1}#duet .intro p{margin-bottom:0}#reply .cast-controls{margin-top:0}}
 @media(max-width:820px){header{display:block}header p{margin-top:.8rem;max-width:48ch}.tools{justify-content:flex-start}}
 @media(max-width:640px){main{padding-top:.9rem}nav,.tools,.key{font-size:.74rem}button{padding:.44rem .5rem;min-height:36px}
 header{padding:1.1rem 0 .9rem}header p{font-size:1rem}.key b{font-size:1rem}section{margin:1.2rem 0 1.45rem}
@@ -55,8 +76,9 @@ section p{font-size:.96rem}.tools{gap:5px}.switches[aria-label="Anatomy"]{order:
 </head>
 <body>
 <main>
-<nav><a href="./">The greeting</a><span>Lucid Goose &nbsp; / &nbsp; Study 05</span></nav>
+<nav><a href="./">The greeting</a><a href="#reply">Play the duet ↓</a><span>Lucid Goose &nbsp; / &nbsp; Study 05</span></nav>
 <header><h1>Shadow theatre</h1><p>Eight adults under one light. Turn it sideways to see what a front view hides.</p></header>
+<div id="plates">
 <div class="tools">
 <div class="switches" role="group" aria-label="Light direction">
 <button data-light="front" aria-pressed="true">Front</button>
@@ -95,6 +117,40 @@ section p{font-size:.96rem}.tools{gap:5px}.switches[aria-label="Anatomy"]{order:
 <p id="status" aria-live="polite">Front light · Whole figure</p>
 <a href="shadow-surface-front.png" id="sheet">Open full-size shadow sheet</a>
 </div>
+</div>
+<section id="reply" aria-labelledby="duet-title">
+<div id="duet">
+<figure>
+<canvas id="stage" width="1360" height="960" role="img" aria-label="Two adults exchange a greeting by the water at dusk"></canvas>
+<figcaption class="caption">Watch how much space the elbow needs as the arm comes down. <a href="reply.mp4">See all eight in the short film</a> (19 s, silent) or <a href="reply.jpg">open the still</a>.</figcaption>
+</figure>
+<div id="desk">
+<div class="intro">
+<span id="pair">Canary Wharf at dusk</span>
+<h2 id="duet-title">Who waves first?</h2>
+<p>Cast any two of the eight adults. Change who leads while both keep their place. Try the same person twice to compare the timing.</p>
+</div>
+<div>
+<div class="cast-controls">
+<label>On the left<select id="left"></select></label>
+<label>On the right<select id="right"></select></label>
+</div>
+<div class="timing">
+<label class="readout" for="clock"><span id="cue">Left leads</span><output id="seconds" for="clock">0.0 s</output></label>
+<input id="clock" type="range" min="0" max="480" step="1" value="140" disabled>
+<div class="switches">
+<button id="play" disabled>Play</button>
+<button id="swap" disabled>Swap lead</button>
+<button id="sync" aria-pressed="false" disabled>Together</button>
+</div>
+<p class="loading" id="loading" role="status">Preparing the stage…</p>
+<div class="links"><a id="still" hidden>Link to this frame</a><a href="cast-motion.json">Measurements</a></div>
+</div>
+<p class="caption">Each body has 49 poses. <a href="?cast=I,II&amp;cue=together&amp;tick=80#reply">Compare I and II together</a>. Their bones match, but the elbow of II stays farther out.</p>
+</div>
+</div>
+</div>
+</section>
 <footer>
 <a href="./#proportions">Four adults in chalk</a>
 <a href="ape-bones.html">Crumb’s bones</a>
@@ -105,7 +161,7 @@ section p{font-size:.96rem}.tools{gap:5px}.switches[aria-label="Anatomy"]{order:
 const main = document.querySelector('main')
 const byId = id => document.getElementById(id)
 const trace = byId('trace')
-const controls = [...document.querySelectorAll('button')]
+const controls = [...document.querySelectorAll('.tools button')]
 let generation = 0
 function update() {
   const current = ++generation
@@ -143,5 +199,6 @@ for (const button of controls) button.addEventListener('click', () => {
 })
 update()
 </script>
+<script type="module" src="./reply.js"></script>
 </body>
 </html>
