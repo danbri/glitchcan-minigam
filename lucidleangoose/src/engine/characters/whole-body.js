@@ -18,6 +18,8 @@ import { forceLength } from './anatomy.js'
 
 const { sin, cos, atan2, hypot, acos, max, min, abs, sqrt, PI } = Math
 const G = 9.81
+// Distance below a hold used by the balance controller's IK target (m).
+export const HOLD_PRESS = 0.1
 const clamp = (x, a, b) => max(a, min(b, x))
 
 /**
@@ -452,7 +454,7 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
         end = reach.end ?? null
       } else if (hold) {
         // the pad's centre on the hold, pressed a little into it (the contact's sink carries the weight)
-        target = toTrunk(l.contact ? desired : actual, [hold[0], hold[1] + l.radius - 0.1, hold[2]])
+        target = toTrunk(l.contact ? desired : actual, [hold[0], hold[1] + l.radius - HOLD_PRESS, hold[2]])
       } else target = null
       // the height a hand or foot meets: its hold's top, or (reaching, free) the surface under it, or nothing
       const endNow = sim.trunkPoint(l.points[l.segments.length])

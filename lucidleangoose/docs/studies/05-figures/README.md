@@ -209,6 +209,79 @@ node --test --test-isolation=none tests/ape-{balance,bones,hold,reach}.test.js
 CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
 ```
 
+### Walking into the reach
+
+[Inspect the footprints](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#braking)
+· [216 trials](ape-stop.json) · [Rebuild](../../../scripts/ape-stop.mjs)
+
+Use the revised attachments, shoulder fibres for climbing and abduction
+on all four limbs. Keep one `createApeStance` instance throughout. The
+3D studio still loads separate studies when the user changes motions.
+
+1. Settle for three seconds. Accelerate the belt at 2 m/s². Brake at
+   the same rate after eight seconds plus a fraction of a stride at
+   speed. Round the extra time to a whole control tick. The plotted
+   fraction is the extra distance as a share of stride length. The
+   record also gives the actual left arm phase at braking.
+2. At zero belt speed disable both gait stance and swing targets. Keep
+   contact physics running. The controller aims for the same four
+   nominal holds as in the standing test. The pads can slip. Preserve
+   joint angles and rates, activations, friction anchors, trunk state
+   and the simulation clock.
+3. Try the 35.5 kg high hold with each hand at 60, 72 and 90 Hz. Record
+   the pad positions and forces just before the command, then the first
+   loss of load on another limb while the reaching hand is free. Measure
+   parcel flight from the actual release time.
+
+**Two verdicts.** The task alone uses the previous seven-second checks,
+including support margin. The combined result also requires all four
+pads above 1% body weight for the last 100 ms, centre of mass speed
+below 8 cm/s at the latest controller sample and no total force below
+2% body weight from belt stop to command. The speed check uses one
+sample. Run the task even on timeout so we can see where a later
+success could hide an early fault.
+
+| At 1.5 m/s · four stride offsets | Task alone | Ready at command | Transfer and task |
+| --- | ---: | ---: | ---: |
+| Copy trunk height, wait 0.4 s | 0/24 | 0/24 | 0/24 |
+| Usual controller height, wait 0.4 s | 12/24 | 0/24 | 0/24 |
+| Usual height, wait for support | 15/24 | 24/24 | 14/24 |
+| Allow for pad pressure, wait for support | 17/24 | 24/24 | 17/24 |
+| Also reduce heel shift from 55 to 25 mm | 20/24 | 24/24 | 20/24 |
+
+The whole-body controller aims each holding limb 100 mm below its pad
+centre to press against the ground. Copying the actual trunk height
+into its target added this extension on top of the measured posture.
+The last two rows subtract the same 100 mm from the initial height
+request. Only the requested pose changes at the instant of transfer.
+
+With the last rule the wait was 0.46 to 1.01 s. Two approaches at
+60 Hz lost another support. At 72 Hz with a quarter-stride offset
+both hands took the weight within 2 mm of the target. The weight stayed
+attached, but the hands then missed the 25 mm limit under load. Peak
+errors were 55.6 mm and 53.8 mm. The largest transfer force was 5.74
+times body weight. The pass rule has no upper limit on force.
+
+| Held-out speeds · offsets ⅛, ⅜, ⅝ and ⅞ | Task alone, fixed wait | Task alone, last rule | Transfer and task, last rule |
+| --- | ---: | ---: | ---: |
+| 1.1 m/s | 9/24 | 19/24 | 17/24 |
+| 1.9 m/s | 8/24 | 15/24 | 15/24 |
+
+At both additional speeds every fixed wait failed readiness. The last
+rule timed out at 1.5 s twice at 1.1 m/s and four times at 1.9 m/s.
+The largest transfer force reached 5.87 body weights. The worst error
+at 1.9 m/s was 114.9 mm. The belt dictates the deceleration. Walking
+and braking share one load record and lie outside the combined score.
+We still need to test a street stop with forward momentum. Reduce
+transfer impulses and check whether the other three pads can take
+the load before committing to a reach.
+
+```sh
+node scripts/ape-stop.mjs > docs/studies/05-figures/ape-stop.json
+node --test --test-isolation=none tests/ape-{balance,hold,reach,stop}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
+```
+
 ### What changed
 
 The [new body](../../../src/worlds/crumb-ape-body.js) and

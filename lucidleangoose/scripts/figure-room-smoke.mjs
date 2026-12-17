@@ -49,6 +49,8 @@ async function plates(width) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
   await page.click('[data-layer="fat"]')
+  // hashchange selects the new layer and resets its slider asynchronously.
+  await page.waitForSelector('[data-layer="fat"][aria-pressed="true"]')
   await page.locator('#range').press('End')
   assert.equal(await page.textContent('output[for="range"]'), '100%')
   assert.equal(await page.textContent('#backNumber'), '0%')

@@ -13,7 +13,7 @@ try {
   })
   await page.route('**/*', (route) => {
     const path = new URL(route.request().url()).pathname
-    if (!/^\/[a-z-]+\.(html|png|json)$/.test(path)) return route.abort()
+    if (!/^\/[a-z-]+\.(html|png|json|js)$/.test(path)) return route.abort()
     return route.fulfill({ path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)) })
   })
   for (const width of [390, 1160]) {
@@ -45,6 +45,23 @@ try {
       assert.ok(parseFloat(await page.textContent('#after')) > 80)
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     }
+    await page.goto('https://lucid.test/ape-bones.html#braking')
+    await page.waitForSelector('#grid button')
+    await page.locator('#braking').screenshot({ path: '/tmp/braking-' + width + '.png' })
+    for (const [speed, count] of [[1.1, 17], [1.5, 20], [1.9, 15]]) {
+      await page.click('[data-speed="' + speed + '"]')
+      for (const rule of ['fixed', 'short']) {
+        await page.click('[data-rule="' + rule + '"]')
+        assert.equal(await page.locator('#grid button').count(), 24)
+        assert.equal(await page.locator('#grid [data-ok="true"]').count(), rule === 'fixed' ? 0 : count)
+        await page.locator('#grid button').first().click()
+        const first = await page.getAttribute('#feet', 'aria-label')
+        await page.locator('#grid button').last().click()
+        assert.notEqual(await page.getAttribute('#feet', 'aria-label'), first)
+        assert.match(await page.textContent('#outcome'), /90 Hz · left hand/)
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
     await page.goto('https://lucid.test/shadows.html')
     await page.waitForFunction(() => document.querySelector('main').style.getPropertyValue('--cast'))
     await page.screenshot({ path: '/tmp/shadows-' + width + '.png', fullPage: true })
@@ -67,7 +84,7 @@ try {
     await page.reload()
     await page.waitForSelector('main.lit')
     assert.equal(await page.getAttribute('#sheet', 'href'), 'shadow-surface-turn.png')
-    console.log(width, 'Crumb index, 6 paired force curves, 12 sheets, trace, reload')
+    console.log(width, 'Crumb index, 6 force pairs, 6 braking grids, 12 sheets, trace, reload')
   }
   assert.deepEqual(errors, [])
 } finally {
