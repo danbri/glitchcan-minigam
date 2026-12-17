@@ -9,7 +9,7 @@ import { trialBody } from './ape-fit.mjs'
 import { postureTrial } from './ape-posture.mjs'
 
 export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead, aim, observe, beforeReach,
-  ramp = 0, quiet = 0, exact = false, onTransfer }) {
+  ramp = 0, quiet = 0, exact = false, onTransfer, shift }) {
   if (!['height', 'fixed', 'gate', 'press', 'short'].includes(method)) throw new Error('Unknown stop trial')
   if (![ramp, quiet].every(t => Number.isFinite(t) && t >= 0)) throw RangeError('Invalid transfer interval')
   const stance = createApeStance({ base, mode: 'stance' })
@@ -72,6 +72,12 @@ export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody
   let firstFree = null, firstLoss = null
   const heelOffset = (before[0][1] + before[2][1]) / 2 - wb.goals.holds.hindL[2]
   const posture = method === 'short' ? { ...highPosture, back: 0.025 } : highPosture
+  if (shift) {
+    if (method !== 'short' || !(Number.isFinite(shift.start) && shift.start>=0 &&
+      Number.isFinite(shift.duration) && shift.duration>0)) throw RangeError('Invalid posture timing')
+    posture.start=shift.start
+    posture.duration=shift.duration
+  }
   beforeReach?.(stance)
   // Test the reach even on a timeout. Keep its verdict separate from
   // readiness so a successful catch cannot erase an unsupported transfer.

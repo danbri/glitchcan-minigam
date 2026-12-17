@@ -360,6 +360,91 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### When does the hand let go?
+
+[Step through the right hand losing load](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=fast&rule=both&tick=164#release)
+at 2 m/s and 72 Hz. The hand has just reached 0 N. Its contact flag
+stays on for another 60 ticks. The command to reach follows six ticks
+after that. A contact candidate allows a small gap between the pad and
+the surface. A loaded pad has to supply over 1% of body weight as well.
+
+[Jump to 2.45 seconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=fast&rule=both&tick=1764#release).
+The left hand unloads here. Neither hand carries enough for the next
+160 ticks (222 ms). Use the two replay windows to separate the first
+event from this later loss. The clock starts at the request to reach.
+Each step is 1/720 s. The feet remain on the ground.
+
+The controller normally checks the body's projected centre of mass
+against the triangle of intended holds. It can now also check the
+remaining contacts. Each needs to carry load. For this body we ask for
+40 mm inside each tested triangle. A hand already clear of contact
+can go immediately. A 0.9 s timeout can also start a reach. No first
+command in these trials needed the timeout.
+
+| Rule | First 72 | Next 48 | New 48 | Unloaded before command | Contact flag already off at command |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plan | 67 | 44 | 46 | 152 | 111 |
+| Pads | 68 | 41 | 42 | 132 | 8 |
+| Both | 71 | 44 | 46 | 167 | 116 |
+| Both, once | 71 | 44 | 46 | 167 | 116 |
+
+Each rule uses the eased angles, extra wait and wrist tracking from
+[Taking the weight](#taking-the-weight). The first three columns count
+complete lifts. The last two count events across all 168 trials per rule.
+The new cases use 1.35, 1.55, 1.75 and 1.95 m/s, a delay of 5/16 or
+13/16 of a stride, both hands and 60, 72 and 90 Hz. These are software
+control rates. All 672 trials held the same 35.5 kg parcel.
+
+* Measured pads alone recovered four lifts and lost ten. Reject that
+  rule on its own. Requiring both tests recovered four and lost none.
+  Keeping permission once granted made no difference for the combined
+  test. It never withdrew permission. Leave the street defaults alone.
+* [The 1.3 m/s left reach](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=left&rule=both&tick=220#release)
+  at 72 Hz now waits 220 ticks. Load had already dropped at tick 203.
+  At 60 Hz the loaded hold still spends 241 ticks outside, by at most
+  2.4 mm, with all three pads carrying weight. Keep that failure.
+* All six other failures on the combined rule lose support from both
+  hands during approach. Two start within the first 300 ms. The other
+  four start after 2.4 s, near the end of the posture change. A
+  contact test by itself cannot control either shift.
+
+**Posture timing.** [Try the longer shift at 2.45 s](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?stop=fast&rule=both&tick=1764&shift=long#release).
+Toggle **Longer shift** to see the same instant with and without the
+other hand carrying weight. Its load completes the support triangle
+and the projected centre sits 86 mm inside. The posture still ends
+25 mm back and pitched by 0.04 rad. The grip still closes at 3 s.
+
+We screened three alternatives on the seven failures from **Both**.
+The original shift ran from 1.65 to 2.43 s. Starting 0.20 s sooner
+recovered one. Ending 0.20 s later instead recovered three. Moving
+both ends to 1.45 and 2.65 s recovered all four late misses. We then
+ran this last timing on the other 161 stops. Two right-hand trials
+regressed at 1.55 m/s and a delay of 13/16. At 60 Hz one approach
+tick failed. At 90 Hz 20 release ticks failed. The new total was
+163/168 (71, 47, 45). All 168 parcels stayed gripped. This comparison
+reuses the data that suggested the timing. Reserve new cases for the
+next test. [All 182 posture trials](ape-shift.json).
+
+[Download all four runs](ape-release.json). Each `gaps` pair gives
+the first tick with neither hand loaded and the first tick after it.
+`release` records the state for the first go decision. The two replay
+windows start at ticks 0 and 1620. Each frame records the command,
+contact flag, load flag, hand force in newtons, signed margin in mm,
+projected centre in mm, three pad centres in mm and a bit mask of
+loaded pads. The hand force is rounded after testing the unrounded
+value. A null margin means at least one of the three pads lacks load.
+The diagram uses contact samples. The controller evaluates its
+separate support tests only at the slower command rate.
+
+```sh
+node scripts/ape-release.mjs > /tmp/ape-release.json
+cmp /tmp/ape-release.json docs/studies/05-figures/ape-release.json
+node scripts/ape-shift.mjs > /tmp/ape-shift.json
+cmp /tmp/ape-shift.json docs/studies/05-figures/ape-shift.json
+node --test --test-isolation=none tests/reach-support.test.js tests/ape-release.test.js
+CHROMIUM=/usr/bin/chromium node scripts/ape-handover-smoke.mjs
+```
+
 ### Taking the weight
 
 [Open the force plate in South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=plate)

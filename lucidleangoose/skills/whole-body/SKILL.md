@@ -37,6 +37,24 @@ mass intact. Older rigs default to adding the masses. The optional bench observe
 `sim.solve.onContactStep(h)` runs after the reaction solve and before integration.
 See `scripts/ape-support.mjs` and `docs/studies/05-figures/README.md`.
 
+## Which hand is supporting the body?
+
+Record three separate events. A hand can unload before the contact
+solver clears its candidate and before the controller asks it to move.
+For the Crumb trials, count a pad as loaded when it has a contact and
+its vertical reaction exceeds 1% of body weight. Check at each contact
+tick. Do not infer the load from the distance to the ground.
+
+The default reach checks the margin inside the planned holds. Set
+`reach.support` to `'measured'` to check the remaining loaded pads or
+`'both'` to require both tests. The latter recovered four stopped lifts
+in the study. It does not keep a hand planted during a shift. The
+controller can still start the reach when the hand leaves contact or
+the wait expires. Optional `reach.commit` keeps the first go decision
+until the reach object changes or disappears. Reuse that object while
+adjusting its target. See `scripts/ape-release.mjs` and the
+[contact timeline](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html#release).
+
 ## A force at the hand
 
 For a stance solve, bind `createSegmentLoad(sim, { limb, segment, t, offset }, evaluate)`

@@ -59,8 +59,8 @@ export function createApeReach(options, stance) {
   const name = side > 0 ? 'foreL' : 'foreR'
   const command = wb.goals.reach[name] = { point: point.slice(), time: 0.44, wait: 0.9 }
   if (aim) {
-    const { wrist, fine, track, onAim } = aim
-    Object.assign(command, { wrist, fine, track, onAim })
+    const { wrist, fine, track, onAim, support, commit } = aim
+    Object.assign(command, { wrist, fine, track, onAim, support, commit })
   }
   const weight = 9.81 * sim.body.trunk.mass
   const hand = sim.limb(name)

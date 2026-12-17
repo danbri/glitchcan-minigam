@@ -337,6 +337,11 @@ export const minJerk = (s) => {
  * reach.damping scales the velocity gain of the reach servo (default 1).
  * reach.fine requests a more precise solve. reach.track also tries the last command first.
  * reach.onAim(ik) can observe the resulting target angles before the muscles respond.
+ * reach.support selects 'planned' (default), 'measured' or 'both' for the
+ * release decision. The measured test requires every remaining pad to
+ * carry over 1% of body weight and uses their current centres. A free
+ * limb and a timeout still bypass these tests. reach.commit holds a go
+ * decision for the lifetime of that reach command.
  * step(dt, { force, effort, aimWeight }) accepts a trunk-centre force (N),
  * extra muscle torque requests by joint name (N m), and an optional weight
  * on limb angle errors during takeover (0..1). Returns controller state.
@@ -356,6 +361,7 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
   const drive = { angle: {}, torque: {}, pd: {} }
   // a reach waits on its hold while the weight shifts off it (anticipatory postural adjustment), at most `wait` s
   const waiting = {}
+  const committed = {}
   const state = { com: [0, 0, 0], comV: [0, 0, 0], margin: 0, capture: 0, support: [], shares: {}, shifted: true, ready: {} }
   let lastCom = null
   const limbs = sim.limbs
@@ -393,23 +399,41 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
     const keep = limbs.filter((l) => goals.holds[l.name] && !goals.reach[l.name])
     const keepPoly = hull(keep.map((l) => [goals.holds[l.name][0], goals.holds[l.name][2]]))
     const keepMargin = supportMargin(keepPoly, [com[0], com[2]])
+    let measured
     // which reaches may go now: the limb is free, or the others hold the weight with a margin, or it waited enough
     const going = {}
     for (const l of limbs) {
       const r = goals.reach[l.name]
       if (!r) {
         delete waiting[l.name]
+        if (committed[l.name]) delete committed[l.name]
         continue
       }
+      const policy = r.support ?? 'planned'
+      if (policy !== 'planned' && policy !== 'measured' && policy !== 'both') throw RangeError('Unknown reach support')
+      if (committed[l.name] && (!r.commit || committed[l.name] !== r)) {
+        delete committed[l.name]
+        delete waiting[l.name]
+      }
       waiting[l.name] = (waiting[l.name] ?? 0) + dt
-      going[l.name] = !l.contact || !goals.holds[l.name] || keepMargin >= minMargin || waiting[l.name] >= (r.wait ?? 0.6)
+      let go = committed[l.name] === r || !l.contact || !goals.holds[l.name] || waiting[l.name] >= (r.wait ?? 0.6)
+      if (!go && (policy === 'measured' || keepMargin >= minMargin)) {
+        if (policy === 'planned') go = true
+        else {
+          // One measured polygon suffices for simultaneous reach requests.
+          measured ??= keep.every(p => p.contact && p.force[1] > 0.01 * W) &&
+            supportMargin(hull(keep.map(p => [p.end[0], p.end[2]])), [com[0], com[2]]) >= minMargin
+          go = measured
+        }
+      }
+      if (r.commit && go) committed[l.name] = r
+      going[l.name] = go
     }
     state.going = going
     const supportNow = limbs.filter((l) => goals.holds[l.name] && holding(l))
-    const pts = keep.map((l) => [goals.holds[l.name][0], goals.holds[l.name][2]])
-    const poly = hull(pts)
+    const poly = keepPoly
     state.support = poly
-    state.margin = supportMargin(poly, [com[0], com[2]])
+    state.margin = keepMargin
     // the capture point: where the centre of mass would come to rest over a point support (x + v / omega)
     const cp = [com[0] + state.comV[0] / omega, com[2] + state.comV[2] / omega]
     state.capture = supportMargin(poly, cp)

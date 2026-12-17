@@ -8,12 +8,12 @@ import { aims } from './ape-grip.mjs'
 import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 import { apeMass } from '../src/worlds/crumb-ape-body.js'
 
-export function diagnose(id, sample = {top:1.3, hz:72, phase:9/16, side:1}) {
+export function diagnose(id, sample = {top:1.3, hz:72, phase:9/16, side:1}, aim = aims.track) {
   let tick = 0, start, free, caught
   const masks = {}
   let recontact = 0, missing = 0, outside = 0, min = Infinity, max = -Infinity
   const result = stopTrial({
-    ...sample, method:'short', base:bodyFor('ease'), lead:choices.ease.lead, aim:aims.track, ...variants[id],
+    ...sample, method:'short', base:bodyFor('ease'), lead:choices.ease.lead, aim, ...variants[id],
     observe({sim, wb, loaded, name, parcel}, phase) {
       const planted = sim.limbs.filter(loaded)
       const reaching = loaded(sim.limb(name))
