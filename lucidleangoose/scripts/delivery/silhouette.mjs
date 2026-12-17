@@ -149,12 +149,37 @@ export function silhouette(canvas,doc,trail){
     }else if(follow){
       const k=Math.min(width/1.64,height/.74)
       c.setTransform(k,0,0,-k,width/2-right(x,z)*k,height/2+(y+.015)*k)
+    }else if(game.rack&&game.grasp!==undefined){
+      const k=Math.min(width/2.42,height/2.02)
+      c.setTransform(k,0,0,-k,width/2-.39*k,height/2+.73*k)
     }else c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
     box(2,-.119,10,.24,ink)
     box(2,-.064,10,.012,gold)
     for(let x=-2;x<7;x+=.96){
       box(x,.091,.042,.2,ink)
       box(x,.198,.058,.042,sun)
+    }
+    if(game.rack){
+      const {boxes,slide,travel}=game.rack
+      const shift=slide(game.handTime)
+      for(const part of boxes){
+        const [x,y,z]=part.center,[a,b,d]=part.half
+        const t=part.moving?shift:0
+        const u=Math.cos(part.angle),v=Math.sin(part.angle)
+        const cx=right(x+t*travel[0],z),cy=y+t*travel[1]
+        // The side outline is a rectangle swept along the depth axis.
+        const side=(i,j,k)=>c.lineTo(cx-sin*(i*a*u-j*b*v)+k*d*cos,cy+i*a*v+j*b*u)
+        c.beginPath()
+        side(1,-1,1)
+        side(1,-1,-1)
+        side(1,1,-1)
+        side(-1,1,-1)
+        side(-1,1,1)
+        side(-1,-1,1)
+        c.closePath()
+        c.fillStyle=part.moving?sun:'#262942'
+        c.fill()
+      }
     }
     update(game.ape.sim,game)
     c.fillStyle=ink

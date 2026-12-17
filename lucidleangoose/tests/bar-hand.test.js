@@ -3,31 +3,11 @@ import assert from 'node:assert/strict'
 import { Quaternion, Vector3 } from 'three'
 import { createDelivery, delivery } from '../src/worlds/crumb-delivery.js'
 import { testWeightField } from '../src/worlds/test-weight.js'
+import { gapToBox } from './helpers/delivery-geometry.js'
 
 const contactHz = 720
 const substeps = contactHz / delivery.hz
 const digits = ['index', 'middle', 'ring', 'little', 'thumb']
-
-// A taper is the union of balls with interpolated centres and radii.
-// The rounded-box SDF minus the ball radius is convex along that segment.
-function gapToBox(a, b, r1, r2, { params: { size, round }, transform: { translate } }) {
-  const [cx, cy, cz] = translate
-  const [hx, hy, hz] = size
-  function gap(t) {
-    const x = Math.abs(a.x + (b.x - a.x) * t - cx) - hx + round
-    const y = Math.abs(a.y + (b.y - a.y) * t - cy) - hy + round
-    const z = Math.abs(a.z + (b.z - a.z) * t - cz) - hz + round
-    return Math.hypot(Math.max(0, x), Math.max(0, y), Math.max(0, z)) +
-      Math.min(0, Math.max(x, y, z)) - round - (r1 + (r2 - r1) * t)
-  }
-  let lo = 0, hi = 1
-  for (let i = 0; i < 32; i++) {
-    const u = (2 * lo + hi) / 3, v = (lo + 2 * hi) / 3
-    if (gap(u) <= gap(v)) hi = v
-    else lo = u
-  }
-  return Math.min(gap(0), gap(1), gap((lo + hi) / 2))
-}
 
 const range = () => [Infinity, -Infinity]
 function include(bounds, value) {

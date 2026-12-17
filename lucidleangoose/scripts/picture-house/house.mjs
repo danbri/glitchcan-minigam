@@ -25,6 +25,9 @@ function closeDrawer(){
   previous?.focus({preventScroll:true})
 }
 function programme(tab) {
+  // The projector can change the return tab while the previous
+  // programme rows are still cached in the drawer.
+  filter=tab
   if(drawer.hidden)previous=document.activeElement
   drawer.hidden=false
   get('browse').setAttribute('aria-expanded','true')
@@ -102,7 +105,7 @@ function inspect(item) {
     const frame=element(project,'iframe')
     frame.title=item.title
     frame.allow='fullscreen'
-    if(item.id==='delivery')frame.onload=()=>frame.focus({preventScroll:true})
+    if(item.id==='delivery'||item.id==='rack')frame.onload=()=>frame.focus({preventScroll:true})
     frame.src=item.url
   }
   viewer.showModal()

@@ -360,6 +360,85 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Off the rack
+
+[![Crumb reaches for a parcel held above the quay](rack.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1)
+
+[Play at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=rack)
+· [Play directly](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1)
+· [Shadow view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&view=shadow)
+· [Download the contact trace](ape-pickup.json)
+
+Start with **Reach**. The number above Crumb is the larger of two gaps
+between the wrist's load sites and the bar. When both are within 2 mm,
+**Grip** turns green. Tap too early and the case stays on the rack.
+After the hand closes, time **Throw** to the moving bot. Tap the picture,
+press Space or use the same button for all three actions.
+
+#### Watch the thumb
+
+[Pause halfway through closure](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&camera=hand&pickup=125).
+Four fingers are touching. Step six times to see
+[the thumb arrive](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&camera=hand&pickup=131).
+The five lights use the signed distance from each digit to the rubber
+sleeve. They show contact. The two springs still carry the force.
+
+| First-cue replay at 72 Hz | Tick |
+| --- | ---: |
+| Reach begins 180 mm from the handle | 0 |
+| Both sites within 2 mm, grip commanded | 116 |
+| Little finger touches | 117 |
+| Ring finger touches | 122 |
+| Middle and index fingers touch | 123 |
+| Thumb touches | 131 |
+| Closure finishes, contact check passes | 134 |
+| Throw starts and the fixture retracts | 171 |
+| First frame in free flight | 187 |
+| Parcel aboard | 227 |
+
+The [arm controller](../../../src/worlds/crumb-delivery.js) moves its
+target over 50 ticks and keeps the feedback correction as the target
+moves. The first attempt reversed the open-hand pose at the bar and
+put the index fingertip 30 mm into the case. A straight approach that
+overwrote the feedback correction also hit the grip. Crumb now starts
+half open, above and behind the bar, 46° from the back of the wrist.
+The fingers follow its measured position progressively during a 250 ms
+closure. At the end all five digits have to touch, with at most 3 mm
+of overlap and both sites still aligned. Recessing the thumb pad by
+4 mm in a test leaves four contacts and prevents attachment.
+
+The [contact reader](../../../src/engine/characters/bar-contact.js) tests
+15 moving tapers against the rounded sleeve. It bisects the slope of the
+gap along each link. A separate ternary search gave the same contact
+decisions and differed by less than 0.0005 mm in the first-cue test.
+This is numerical agreement on the same shapes. Skin and finger forces
+remain open modelling problems.
+
+The [pickup test](../../../tests/pickup-geometry.test.js) sampled 1,900
+contact steps through landing at 720 Hz. The smallest separation bounds
+were 8.87 mm to the solid case and 2.56 mm to a handle post. Grip overlap
+peaked at 2.02 mm. At least three supporting pads carried over 1% of body
+weight each. The two spring forces peaked at a combined 175.79 N.
+The [rack check](../../../tests/rack-clearance.test.js) continues through
+the return, covering 2,790 steps. Five boxes enclose the fixture. The
+magnetic head touches the rubber boot at rest and travels 105 mm in
+120 ms on release. The smallest bound from the ape to the rack was
+54.02 mm. Checks cover sampled primitives and omit hair and field blends.
+
+The rack is a fixed support. The arm holds its pose between grip and
+throw while the bot runs. The magnetic force and friction at each
+finger are unmodelled. Once the throw starts, the same grip, body,
+flight and landing solvers drive both games. The first cue scored after
+waiting 0, 30, 100 or 235 ticks to grip. The off-cue throw missed.
+
+From `lucidleangoose/` regenerate the reference trace and run the tests.
+The build and browser checks below cover both modes.
+
+```sh
+node --no-warnings scripts/ape-pickup.mjs | cmp - docs/studies/05-figures/ape-pickup.json
+node --test --test-isolation=none tests/{delivery-rack,pickup-geometry,rack-clearance}.test.js
+```
+
 ### Night delivery
 
 [![The case rolls out of Crumb’s hand](spin.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=follow&throw=25)
@@ -501,7 +580,8 @@ than the blended field in the [anatomy viewer](studio.html). The
 case is one bevelled mesh. Its GLSL uses the same `cell`, `scour`
 and `abrasion` functions as the [wire wool study](../02-metal/).
 The lens shares the cinema sky, office lights and reflected water.
-The main pass costs 19 draws and 136,489 triangles. The longest trail
+The wide view costs 19 draws and 136,453 triangles. The opening rack
+view costs 21 draws and 136,873 triangles. The longest trail
 adds one draw and 640 triangles. The separate water reflection updates
 after a resize, camera cut or 10 cm of camera movement. These are
 renderer counts in software Chromium. Headset timing remains open.
@@ -522,7 +602,7 @@ node --test --test-isolation=none tests/{crumb-delivery,delivery-clearance,bar-h
 node_modules/.bin/esbuild scripts/delivery/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/delivery.js
 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/night-delivery
 NO_WEBGL=1 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/shadow-delivery
-cp /tmp/night-delivery/{delivery,spin,hand}.jpg docs/studies/05-figures/
+cp /tmp/night-delivery/{delivery,spin,hand,rack}.jpg docs/studies/05-figures/
 ```
 
 ### Through the floor
