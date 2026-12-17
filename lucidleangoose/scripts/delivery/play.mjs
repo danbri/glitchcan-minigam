@@ -19,30 +19,33 @@ async function play(){
   const {render,sample}=scene
   const bench=new URLSearchParams(location.search).get('bench')==='1'
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
-  const fromRack=url.searchParams.get('rack')==='1'
-  const fresh=()=>createDelivery({fromRack})
+  const loaded=url.searchParams.get('carry')==='1'
+  const fromRack=loaded||url.searchParams.get('rack')==='1'
+  const fresh=()=>createDelivery({fromRack,carry:loaded})
   let game=fresh(),paused=false,carry=0,then=0,stats,last=''
   const pips=Array.from({length:game.rounds},()=>$('#pips').appendChild(document.createElement('span')))
   const beats=Array.from(document.querySelectorAll('#beats a:not(#mode)'))
   const digits=[]
   if(fromRack){
-    label($('h1'),'Off the rack')
-    document.title='Off the rack · Lucid Goose'
+    const title=loaded?'Hold the weight':'Off the rack'
+    label($('h1'),title)
+    document.title=title+' · Lucid Goose'
     label($('#beats .label'),'Replay')
-    label($('#mode'),'Five throws')
-    $('#mode').href='delivery.html'
-    label($('#data'),'Grip data ↓')
-    $('#data').href='ape-pickup.json'
+    label($('#mode'),loaded?'Off the rack':'Five throws')
+    $('#mode').href=loaded?'?rack=1':'delivery.html'
+    label($('#data'),loaded?'Load data ↓':'Grip data ↓')
+    $('#data').href=loaded?'ape-carry.json':'ape-pickup.json'
     for(const name of game.touch.names){
       const digit=$('#digits').appendChild(document.createElement('span'))
       label(digit,name[0].toUpperCase()+name.slice(1))
       digits.push(digit)
     }
     canvas.setAttribute('aria-label','Press Reach. When the hand is in position, press Grip. Then time the throw to the moving bot.')
-    const stops=[['Reach','pickup=36'],['Close','pickup=125'],['Lift','throw=8'],['Landing','throw=56']]
+    const stops=loaded?[['Close','pickup=125'],['Lift','pickup=178'],['Draw','throw=27'],['Landing','throw=97']]
+      :[['Reach','pickup=36'],['Close','pickup=125'],['Lift','throw=8'],['Landing','throw=56']]
     beats.forEach((el,i)=>{
       label(el,stops[i][0])
-      el.href='?rack=1&camera='+(i===3?'follow':'hand')+'&'+stops[i][1]
+      el.href='?rack=1'+(loaded?'&carry=1':'')+'&camera='+(i===3||loaded&&i===1?'follow':'hand')+'&'+stops[i][1]
     })
   }
   const follow=$('#follow'),hand=$('#hand'),step=$('#step')
@@ -67,13 +70,15 @@ async function play(){
     paused=true
     carry=then=0
   }
-  if(Number.isInteger(review)&&review>=0&&review<=144)seek()
+  const reviewLimit=()=>loaded&&section==='pickup'?288:144
+  if(Number.isInteger(review)&&review>=0&&review<=reviewLimit())seek()
   else review=null
   for(const beat of beats){
     const target=new URL(beat.href).searchParams
     const part=target.has('pickup')?'pickup':'throw'
     beat.dataset.part=part
     beat.dataset.frame='+'+target.get(part).padStart(2,'0')
+    beat.setAttribute('aria-label',beat.textContent+' · '+part+' tick '+target.get(part))
     beat.onclick=e=>{
       if(e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return
       e.preventDefault()
@@ -95,11 +100,16 @@ async function play(){
     url.searchParams.delete(section)
     history.replaceState(null,'',url)
   }
+  const effort=$('#effort')
   function draw(){
     const {phase,cue,shot,results,score,arrival,rounds}=game
     const rack=phase==='rack',reach=phase==='reach',miss=phase==='miss'
     const ready=phase==='ready',done=phase==='done'||miss,wait=paused||done
     stats=render(game,close)
+    if(loaded){
+      effort.hidden=game.parcel.state!=='held'
+      if(!effort.hidden)label(effort,game.rackTime.toFixed(2)+' s held\n'+game.parcel.coupleNm.toFixed(2)+' N·m grip')
+    }
     if(ready)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
     const gap=Math.round(1000*game.parcel.gap)
     const key=[phase,cue,shot,paused,close,paused?game.tick:0,review,section,reach?gap:0,game.touch?.mask].join()
@@ -114,14 +124,16 @@ async function play(){
     follow.hidden=hand.hidden=done
     follow.setAttribute('aria-pressed',String(close==='follow'))
     hand.setAttribute('aria-pressed',String(close==='hand'))
-    const normal=game.grasp!==undefined?'Rack · 1×':'Wide · 1×'
+    const normal=game.atRack?'Rack · 1×':'Wide · 1×'
     label(follow,close==='follow'?normal:'Follow · ¼×')
     label(hand,close==='hand'?normal:'Hand · ¼×')
-    if(miss)message('Grip missed','The parcel stayed on the rack. Tap to retry.')
+    const dropped=game.parcel.state==='slipped'
+    if(dropped)message('Lost the grip','Tap to retry.')
+    else if(miss)message('Grip missed','The parcel stayed on the rack. Tap to retry.')
     else if(done)message(score===rounds?fromRack?'Aboard!':'Perfect run':score+' of '+rounds+' aboard','Tap to play again')
     else $('#screen').hidden=true
     $('main').dataset.cue=String(cue&&!wait)
-    const contactView=fromRack&&!done&&(!shot||phase==='swing')&&(!ready||paused)
+    const contactView=fromRack&&!done&&(!shot||phase==='draw'||phase==='swing')&&(!ready||paused)
     $('#timing').style.visibility=ready&&!wait||contactView?'visible':'hidden'
     $('#contacts').hidden=!contactView
     $('#aim').hidden=contactView
@@ -139,8 +151,11 @@ async function play(){
     if(rack){title='Take the parcel';hint='Reach for the handle. Wait for green before you grip.'}
     if(reach){title=cue?'Grip now':'Reaching';hint=cue?'Press Grip to close the hand.':'Wait until both sides of the hand reach the handle.'}
     if(phase==='grasp'){title='Closing the hand';hint='The thumb closes last. The rack still carries the load.'}
+    if(phase==='lift'){title='Taking the weight';hint='The rack pulls away. Watch the grip resist the turn of the case.'}
+    if(loaded&&ready){title='Holding 2.5 kg';hint='Throw on green. The hand keeps working as you wait.'}
     if(ready&&cue)title='Throw now'
-    if(phase==='swing'){title='Lifting';hint='Crumb swings the 2.5 kg parcel.'}
+    if(phase==='draw'){title='Winding up';hint='The hand lowers the load before the swing.'}
+    if(phase==='swing'){title=loaded?'Swinging':'Lifting';hint='Crumb swings the 2.5 kg parcel.'}
     if(phase==='air'){title='In flight';hint=Math.hypot(...game.launch.rate).toFixed(1)+' rad/s at release · Pause to step through the flight.'}
     if(phase==='return'||phase==='done'){
       title=arrival.hit?'Delivered':'Missed the deck'
@@ -151,6 +166,7 @@ async function play(){
     if(miss){
       title=game.grasp?'Incomplete grip':'Too soon'
       hint=game.grasp?'The hand needs all five digits on the bar.':'Wait for the grip signal before closing the hand.'
+      if(dropped){title='Dropped';hint='The handle slipped out of reach.'}
     }
     if(paused){
       title=title+' · paused'
@@ -197,7 +213,7 @@ async function play(){
     if(review!==null&&section==='pickup')pickupStep()
     else{game.step();sample(game)}
     if(review!==null){
-      if(review>=144)leaveReview()
+      if(review>=reviewLimit())leaveReview()
       else{
         url.searchParams.set(section,String(++review))
         history.replaceState(null,'',url)

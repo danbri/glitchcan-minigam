@@ -27,6 +27,9 @@ canvas{cursor:pointer;width:100%;height:clamp(270px,min(60svh,49vw),658px);displ
 #pips .hit{background:var(--mint);border-color:var(--mint)}
 #pips .miss{background:linear-gradient(45deg,transparent 39%,#ff9069 40% 58%,transparent 59%);border-color:#ff9069}
 #pips .next{border-color:var(--amber);box-shadow:0 0 5px #ffb4558c}
+#effort{color:var(--mint);font:600 12px/1.5 ui-monospace,monospace;white-space:pre}
+.score:has(#effort:not([hidden])){border-radius:10px}
+.score:has(#effort:not([hidden])) :is(#score,#pips){display:none}
 #screen{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#07132295;backdrop-filter:blur(3px);padding:10px;cursor:pointer}
 #screen[hidden]{display:none}
 #stage button{position:absolute;right:12px;top:12px;padding:9px 14px;background:#061223e8;color:var(--paper);font:600 13px system-ui,sans-serif}
@@ -115,7 +118,7 @@ a:hover{color:var(--mint)}
   </header>
   <div id="stage">
     <canvas aria-label="Crumb faces a moving cargo bot on the quay. Use the Throw button when the timing marker is in the middle."></canvas>
-    <div class="score"><div id="pips" aria-hidden="true"></div><b class="label" id="score">0 / 5 aboard</b></div>
+    <div class="score"><div id="pips" aria-hidden="true"></div><b class="label" id="score">0 / 5 aboard</b><span id="effort" hidden></span></div>
     <div id="screen"><strong>South Dock</strong><small>Bringing Crumb to the quay…</small></div>
     <button id="follow" disabled aria-pressed="false">Follow · ¼×</button>
     <button id="hand" disabled aria-pressed="false">Hand · ¼×</button>

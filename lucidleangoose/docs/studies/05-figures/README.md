@@ -360,6 +360,70 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Hold the weight
+
+[![Crumb lifts the parcel clear of the rack at South Dock](carry.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&view=shadow)
+
+[Play at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=carry)
+· [3D](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
+· [Shadow](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&view=shadow)
+· [Download both trials](ape-carry.json)
+
+Press **Reach**, then **Grip** on green. The support pulls away as soon
+as the hand closes. Let the first **Throw** cue go by. The bot will
+come back. Keep an eye on the elapsed time and the torque in the grip.
+Pause to see which fingers are touching. **Step +1** advances 1/72 s.
+You can also jump straight to [the lift](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&camera=follow&pickup=178),
+[the wind-up](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&camera=hand&throw=27)
+or [the landing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&camera=follow&throw=97).
+
+#### Why the case rolls
+
+Two compliant points along the bar allow the parcel to turn about
+their common axis. Under gravity the tilted case swings back towards
+the wrist. In the free-roll comparison the centre falls 230 mm during
+the lift. The case can pass through the arm. We rejected that motion.
+
+The [handle solver](../../../src/engine/characters/handle-grip.js)
+now accepts an optional second pair of sites across the 32 mm grip.
+When the hand closes, it records that diameter in the case frame.
+As the two frames turn apart, a spring and damper oppose the relative
+turn. Equal and opposite forces on the hand transmit the couple through
+the arm. The case receives the opposite torque. The spring has an
+angular stiffness of 34 N·m/rad near rest, damping of 1.2 N·m·s/rad and
+a 5.5 N·m cap. All four forces share a 500 N budget on their magnitudes.
+These are controller settings. The 409 N peak includes the two opposing
+forces, so it cannot be read as weight or an animal strength measurement.
+
+#### What survived the test
+
+On the first green cues the handler takes 2.5 kg at tick 134. The
+case dips 18.6 mm, then rises about 14 cm above the pickup. The grip
+couple peaks at 5.44 N·m and settles near 2.6 N·m. During lift, hold
+and wind-up the five digits touch on all 1,990 sampled contact steps.
+Three supports stay loaded. Across pickup through landing, the smallest
+separation bounds are 8.87 mm to the case and 3.88 mm to the posts.
+The deepest overlap with the sleeve is 1.94 mm, rounded up.
+
+Throwing directly from the raised hand fell short. Lowering the hand
+over 41 ticks gives the stroke room. The grip softens over the first
+five swing ticks. Release preserves linear and angular momentum. The
+bot's cue accounts for the extra time. The first flight takes 558 ms.
+Both ends of each of the first two green windows score. A throw between
+them misses. Nothing adjusts the case to help it land.
+
+The fingers are still posed around the bar. The torque is an aggregate
+reaction. There is no individual finger friction, fatigue, active
+regrasp, or collision response between the case and forearm. Clearance
+checks sample the field primitives, excluding fur and smooth blends.
+The old [supported pickup](#off-the-rack) and [five throws](#night-delivery)
+remain separate controls with their original timing.
+
+```sh
+node --no-warnings scripts/ape-carry.mjs | cmp - docs/studies/05-figures/ape-carry.json
+node --test --test-isolation=none tests/{handle-torsion,crumb-delivery,pickup-geometry,rack-clearance}.test.js
+```
+
 ### Off the rack
 
 [![Crumb reaches for a parcel held above the quay](rack.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1)
