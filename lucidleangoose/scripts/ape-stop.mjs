@@ -8,10 +8,11 @@ import { apePace } from '../src/worlds/crumb-ape-body.js'
 import { trialBody } from './ape-fit.mjs'
 import { postureTrial } from './ape-posture.mjs'
 
-export function stopTrial({ method, hz, side, phase, top = 1.5 }) {
+export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead }) {
   if (!['height', 'fixed', 'gate', 'press', 'short'].includes(method)) throw new Error('Unknown stop trial')
-  const stance = createApeStance({ base: trialBody('roots'), mode: 'stance' })
+  const stance = createApeStance({ base, mode: 'stance' })
   const { sim, wb } = stance
+  if (lead != null) sim.solve.lead = lead
   sim.settle(3)
   const stride = apePace(sim.body.gait, top).stride
   const extra = Math.round(phase * hz * stride / top)

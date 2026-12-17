@@ -1,11 +1,15 @@
 // Orthographic study built from the four recorded chains, head and load.
 // Coordinates in the file are millimetres. The contours are illustration.
 // No controller or interpolation of the support forces runs here.
-export function illustrate(ctx, row, tick, view, label) {
+export function illustrate(ctx, row, tick, view, label, small=false) {
   const ink='#e9e1c9', dim='#74979a', aqua='#6fe6c1', warm='#ffb267', red='#ff7657'
-  const u=tick/2, f=Math.floor(u), force=row.force[tick]
+  const braking=!!row.belt
+  const u=braking?tick:tick/2, f=Math.floor(u), force=row.force[tick]
   const cos=Math.cos(view), sin=Math.sin(view), tilt=.175
-  const pos=(x,y,z)=>[338+(z*cos-x*sin)*320,488+((x*cos+z*sin)*tilt-y*Math.sqrt(1-tilt*tilt))*320]
+  // For the stop, draw from the other side and mirror the horizontal
+  // projection so forward remains to the right. The near arm is now R.
+  const side=braking?-1:1
+  const pos=(x,y,z)=>[(braking?369:338)+(z*cos-side*x*sin)*320,488+((side*x*cos+z*sin)*tilt-y*Math.sqrt(1-tilt*tilt))*320]
   function project(frames) {
     const a=frames[f], b=frames[f+1]??a, points=[]
     for(let i=0;i<a.length;i+=3) {
@@ -75,12 +79,13 @@ export function illustrate(ctx, row, tick, view, label) {
     line(colour,1,pos(-6,0,d),pos(6,0,d))
   }
   ctx.restore()
-  for(let i=0;i<=14;i++){
+  for(let i=0;!small&&i<=14;i++){
     const y=pos(0,i/10,0)[1]
     line('#91bac584',1,[33,y],[i%5===0?52:39,y])
     if(i%5===0)text((i/10).toFixed(1)+' m',47,y-7,dim,'13px monospace')
   }
-  const active=row.loss[tick]?red:force<=.01*355*9.81?dim:aqua
+  const loaded=force>.01*355*9.81
+  const active=braking?(loaded?aqua:warm):row.loss[tick]?red:loaded?aqua:dim
   const hip=midpoint(p[0],p[10]), shoulder=midpoint(p[5],p[15])
   const far='#84a5a9', back='#183742e8', tone='#34616c96'
   function chain(k,fore,near){
@@ -109,11 +114,11 @@ export function illustrate(ctx, row, tick, view, label) {
       for(const end of [points[0],points[8]])oval(end,4,4,warm,'#381d21')
     }
   }
-  // The right arm is on the far side. The left arm takes the weight.
-  chain(0,false,false)
-  chain(5,true,false)
+  const front=braking?0:10, distant=10-front
+  chain(distant,false,false)
+  chain(distant+5,true,false)
   const brace=p[9]
-  oval(add(brace,0,17),39,9,active+'26',active)
+  if(!braking)oval(add(brace,0,17),39,9,active+'26',active)
   tissue(hip,shoulder,70,95,'#1e414bd6','#77a2aa98')
   tissue(shoulder,p[20],52,40,'#2b5760cc','#8fb2af8a')
   for(let i=0;i<7;i++){
@@ -150,8 +155,40 @@ export function illustrate(ctx, row, tick, view, label) {
   oval(add(face,-14,-12),8,5,'#081721','#a9c7bd')
   oval(add(face,-12,-12),2.3,2.3,warm)
   line('#99b0a8',8,add(face,-30,-21),add(face,-19,-23),add(face,-3,-18),add(face,8,-21))
-  chain(10,false,true)
-  chain(15,true,true)
+  chain(front,false,true)
+  chain(front+5,true,true)
+  if(braking){
+    // Highlight the right arm. Follow the centre of the round knuckle pad
+    // and measure clearance from its lower edge to the floor.
+    const height=Math.max(0,row.height[tick])
+    const frame=row.poses[tick]
+    const floor=pos(frame[27]/1000,0,frame[29]/1000)
+    const trace=[]
+    for(let n=Math.max(0,tick-32);n<=tick;n++){
+      const a=row.poses[n]
+      trace.push(pos(a[27]/1000,a[28]/1000,a[29]/1000))
+    }
+    line(active+'91',3,...trace)
+    line('#102832',9,p[5],p[6],p[7],brace)
+    line(active,4,p[5],p[6],p[7],brace)
+    for(const joint of [p[5],p[6],p[7]])oval(joint,6,6,active,'#081d28')
+    oval(brace,20,20,active+'2a',active)
+    oval(brace,4,4,active)
+    oval(floor,36,8,active+'2a',active)
+    if(height>.02) {
+      ctx.setLineDash([4,5])
+      line(active,2,add(brace,0,21),floor)
+      ctx.setLineDash([])
+    }
+    if(small){ctx.restore();return}
+    text(label,32,38,ink,'26px Georgia')
+    text(row.belt[tick]===0?'BELT STOPPED':row.belt[tick].toFixed(2)+' m/s',766,39,row.belt[tick]===0?warm:ink,'bold 18px monospace','right')
+    text('RIGHT HAND',34,67,active,'bold 15px monospace')
+    text(Math.round(height*100)+' cm',34,107,ink,'33px Georgia')
+    text(Math.round(force)+' N',34,132,active,'16px monospace')
+    ctx.restore()
+    return
+  }
   const box=p[22],handle=add(box,0,-50)
   if(tick<180){
     ctx.setLineDash([5,6])
