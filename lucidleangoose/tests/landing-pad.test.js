@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import { landingOnPad } from '../src/engine/characters/landing-pad.js'
 
 const pad = [0, 0, 0]
+
+test('a rotating bottom can reach a deck even as the centre rises', () => {
+  const hit = landingOnPad([0,.10,0],[0,.12,0],.14,pad,pad,1,.5,.08)
+  assert.ok(hit.hit)
+  assert.ok(Math.abs(hit.fraction-.5)<1e-12)
+  assert.equal(landingOnPad([0,.12,0],[0,.10,0],.08,pad,pad,1,.5,.14),null)
+})
 const onFixedPad = (from, to) => landingOnPad(from, to, 0.25, pad, pad, 1, 0.5)
 
 test('a landing can occur during the step or at either endpoint', () => {

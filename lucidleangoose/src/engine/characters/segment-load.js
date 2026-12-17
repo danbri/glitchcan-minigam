@@ -26,7 +26,7 @@ export function createSegmentLoad(sim, { limb, segment, t = 1, offset = [0, 0, 0
   const torque = new Float64Array(joints.length)
   const trunk = sim.trunk
   const load = { position, velocity, force, torque, joints, pitchTorque: 0, rollTorque: 0,
-    sample, step, inverseMassBound, counterWeight }
+    sample, step, apply, inverseMassBound, counterWeight }
 
   // Ask the muscles to oppose an expected weight at this pose.
   function counterWeight(newtons, effort) {
@@ -80,6 +80,10 @@ export function createSegmentLoad(sim, { limb, segment, t = 1, offset = [0, 0, 0
   function step(h, free) {
     sample(free)
     if (evaluate) evaluate(load, h)
+    apply()
+  }
+
+  function apply() {
     load.pitchTorque = dot(pitch, force)
     load.rollTorque = dot(roll, force)
     for (let i = 0; i < joints.length; i++) {
@@ -88,4 +92,29 @@ export function createSegmentLoad(sim, { limb, segment, t = 1, offset = [0, 0, 0
     }
   }
   return load
+}
+
+// A single object can touch several segments at once. Sample all points
+// at the same instant before advancing its state and applying each force.
+export function createLoadGroup(sim, sites, evaluate) {
+  const pads = sites.map(site => createSegmentLoad(sim, site))
+  const force = [0, 0, 0]
+  const group = { pads, force, pitchTorque: 0, rollTorque: 0, sample, step }
+  function sample(free) {
+    for (let i = 0; i < pads.length; i++) pads[i].sample(free)
+  }
+  function step(h, free) {
+    sample(free)
+    evaluate(pads, h)
+    force.fill(0)
+    group.pitchTorque = group.rollTorque = 0
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i]
+      p.apply()
+      for (let k = 0; k < 3; k++) force[k] += p.force[k]
+      group.pitchTorque += p.pitchTorque
+      group.rollTorque += p.rollTorque
+    }
+  }
+  return group
 }
