@@ -1,0 +1,3514 @@
+{
+  "modes": [
+    "current",
+    "roots",
+    "both",
+    "flexor"
+  ],
+  "speeds": [
+    0,
+    0.8,
+    1.1,
+    1.5,
+    1.9,
+    2.45,
+    3.1
+  ],
+  "rates": [
+    60,
+    72,
+    90
+  ],
+  "audit": {
+    "current": {
+      "delt": {
+        "samples": 9324,
+        "direct": {
+          "min": -5.3225,
+          "max": 72.2144,
+          "reversed": 34
+        },
+        "belly": {
+          "min": -2.9483,
+          "max": 78.3666,
+          "reversed": 23
+        }
+      },
+      "lat": {
+        "samples": 9324,
+        "direct": {
+          "min": 53.0454,
+          "max": 161.3758,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 51.207,
+          "max": 162.8011,
+          "reversed": 0
+        }
+      },
+      "bic": {
+        "samples": 9324,
+        "direct": {
+          "min": 38.6957,
+          "max": 85.7946,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 33.9155,
+          "max": 85.7971,
+          "reversed": 0
+        }
+      },
+      "tri": {
+        "samples": 9324,
+        "direct": {
+          "min": 46.9924,
+          "max": 65.3609,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 43.4279,
+          "max": 65.3643,
+          "reversed": 0
+        }
+      },
+      "ffl": {
+        "samples": 9324,
+        "direct": {
+          "min": -43.2408,
+          "max": 54.9748,
+          "reversed": 2014
+        },
+        "belly": {
+          "min": -45.2381,
+          "max": 55.0013,
+          "reversed": 2017
+        }
+      },
+      "fex": {
+        "samples": 9324,
+        "direct": {
+          "min": 3.0828,
+          "max": 54.8999,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 2.4116,
+          "max": 54.9142,
+          "reversed": 0
+        }
+      },
+      "glu": {
+        "samples": 9324,
+        "direct": {
+          "min": -5.3413,
+          "max": 92.7953,
+          "reversed": 252
+        },
+        "belly": {
+          "min": -4.8098,
+          "max": 98.3669,
+          "reversed": 236
+        }
+      },
+      "hfl": {
+        "samples": 9324,
+        "direct": {
+          "min": 50.9789,
+          "max": 70.4124,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.0196,
+          "max": 84.3896,
+          "reversed": 0
+        }
+      },
+      "vas": {
+        "samples": 9324,
+        "direct": {
+          "min": -29.3158,
+          "max": 25.9208,
+          "reversed": 2739
+        },
+        "belly": {
+          "min": -31.209,
+          "max": 28.3415,
+          "reversed": 2611
+        }
+      },
+      "ham": {
+        "samples": 9324,
+        "direct": {
+          "min": 6.9165,
+          "max": 70.9495,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 3.4739,
+          "max": 70.9494,
+          "reversed": 0
+        }
+      },
+      "calf": {
+        "samples": 9324,
+        "direct": {
+          "min": 44.1383,
+          "max": 56.5503,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.0944,
+          "max": 56.7849,
+          "reversed": 0
+        }
+      },
+      "tib": {
+        "samples": 9324,
+        "direct": {
+          "min": 39.7452,
+          "max": 53.9245,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 37.7498,
+          "max": 54.084,
+          "reversed": 0
+        }
+      }
+    },
+    "roots": {
+      "delt": {
+        "samples": 9324,
+        "direct": {
+          "min": -25.9487,
+          "max": 94.3945,
+          "reversed": 426
+        },
+        "belly": {
+          "min": -25.0588,
+          "max": 97.5065,
+          "reversed": 418
+        }
+      },
+      "lat": {
+        "samples": 9324,
+        "direct": {
+          "min": 90.4146,
+          "max": 144.75,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 88.9879,
+          "max": 145.9668,
+          "reversed": 0
+        }
+      },
+      "bic": {
+        "samples": 9324,
+        "direct": {
+          "min": 39.3049,
+          "max": 79.2021,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 34.6068,
+          "max": 79.2062,
+          "reversed": 0
+        }
+      },
+      "tri": {
+        "samples": 9324,
+        "direct": {
+          "min": 46.1527,
+          "max": 65.3652,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.1757,
+          "max": 65.3674,
+          "reversed": 0
+        }
+      },
+      "ffl": {
+        "samples": 9324,
+        "direct": {
+          "min": -41.6033,
+          "max": 55.0014,
+          "reversed": 2010
+        },
+        "belly": {
+          "min": -43.3893,
+          "max": 55.0012,
+          "reversed": 2013
+        }
+      },
+      "fex": {
+        "samples": 9324,
+        "direct": {
+          "min": -17.0359,
+          "max": 54.8741,
+          "reversed": 18
+        },
+        "belly": {
+          "min": -20.0165,
+          "max": 54.8797,
+          "reversed": 20
+        }
+      },
+      "glu": {
+        "samples": 9324,
+        "direct": {
+          "min": 51.91,
+          "max": 123.9087,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 51.1941,
+          "max": 128.0476,
+          "reversed": 0
+        }
+      },
+      "hfl": {
+        "samples": 9324,
+        "direct": {
+          "min": -79.3546,
+          "max": 26.0305,
+          "reversed": 7980
+        },
+        "belly": {
+          "min": -93.4305,
+          "max": 28.9994,
+          "reversed": 8127
+        }
+      },
+      "vas": {
+        "samples": 9324,
+        "direct": {
+          "min": -28.8213,
+          "max": 23.9659,
+          "reversed": 2918
+        },
+        "belly": {
+          "min": -30.9908,
+          "max": 26.5309,
+          "reversed": 2730
+        }
+      },
+      "ham": {
+        "samples": 9324,
+        "direct": {
+          "min": 28.915,
+          "max": 78.0779,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 25.4809,
+          "max": 78.0779,
+          "reversed": 0
+        }
+      },
+      "calf": {
+        "samples": 9324,
+        "direct": {
+          "min": 47.4222,
+          "max": 56.5263,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 45.456,
+          "max": 56.7708,
+          "reversed": 0
+        }
+      },
+      "tib": {
+        "samples": 9324,
+        "direct": {
+          "min": 43.9852,
+          "max": 53.8798,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.0592,
+          "max": 54.0571,
+          "reversed": 0
+        }
+      }
+    },
+    "both": {
+      "delt": {
+        "samples": 9324,
+        "direct": {
+          "min": -25.9487,
+          "max": 94.3945,
+          "reversed": 426
+        },
+        "belly": {
+          "min": -25.0588,
+          "max": 97.5065,
+          "reversed": 418
+        }
+      },
+      "lat": {
+        "samples": 9324,
+        "direct": {
+          "min": 90.4146,
+          "max": 144.75,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 88.9879,
+          "max": 145.9668,
+          "reversed": 0
+        }
+      },
+      "bic": {
+        "samples": 9324,
+        "direct": {
+          "min": 39.3049,
+          "max": 79.2021,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 34.6068,
+          "max": 79.2062,
+          "reversed": 0
+        }
+      },
+      "tri": {
+        "samples": 9324,
+        "direct": {
+          "min": 46.1527,
+          "max": 65.3652,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.1757,
+          "max": 65.3674,
+          "reversed": 0
+        }
+      },
+      "ffl": {
+        "samples": 9324,
+        "direct": {
+          "min": -41.6033,
+          "max": 55.0014,
+          "reversed": 2010
+        },
+        "belly": {
+          "min": -43.3893,
+          "max": 55.0012,
+          "reversed": 2013
+        }
+      },
+      "fex": {
+        "samples": 9324,
+        "direct": {
+          "min": -17.0359,
+          "max": 54.8741,
+          "reversed": 18
+        },
+        "belly": {
+          "min": -20.0165,
+          "max": 54.8797,
+          "reversed": 20
+        }
+      },
+      "glu": {
+        "samples": 9324,
+        "direct": {
+          "min": -1.3521,
+          "max": 91.8574,
+          "reversed": 62
+        },
+        "belly": {
+          "min": -1.2513,
+          "max": 94.37,
+          "reversed": 23
+        }
+      },
+      "hfl": {
+        "samples": 9324,
+        "direct": {
+          "min": 55.6954,
+          "max": 70.4371,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 43.572,
+          "max": 88.0112,
+          "reversed": 0
+        }
+      },
+      "vas": {
+        "samples": 9324,
+        "direct": {
+          "min": -28.8213,
+          "max": 23.9659,
+          "reversed": 2918
+        },
+        "belly": {
+          "min": -30.9908,
+          "max": 26.5309,
+          "reversed": 2730
+        }
+      },
+      "ham": {
+        "samples": 9324,
+        "direct": {
+          "min": 28.915,
+          "max": 78.0779,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 25.4809,
+          "max": 78.0779,
+          "reversed": 0
+        }
+      },
+      "calf": {
+        "samples": 9324,
+        "direct": {
+          "min": 47.4222,
+          "max": 56.5263,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 45.456,
+          "max": 56.7708,
+          "reversed": 0
+        }
+      },
+      "tib": {
+        "samples": 9324,
+        "direct": {
+          "min": 43.9852,
+          "max": 53.8798,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.0592,
+          "max": 54.0571,
+          "reversed": 0
+        }
+      }
+    },
+    "flexor": {
+      "delt": {
+        "samples": 9324,
+        "direct": {
+          "min": -25.9487,
+          "max": 94.3945,
+          "reversed": 426
+        },
+        "belly": {
+          "min": -25.0588,
+          "max": 97.5065,
+          "reversed": 418
+        }
+      },
+      "lat": {
+        "samples": 9324,
+        "direct": {
+          "min": 90.4146,
+          "max": 144.75,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 88.9879,
+          "max": 145.9668,
+          "reversed": 0
+        }
+      },
+      "bic": {
+        "samples": 9324,
+        "direct": {
+          "min": 39.3049,
+          "max": 79.2021,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 34.6068,
+          "max": 79.2062,
+          "reversed": 0
+        }
+      },
+      "tri": {
+        "samples": 9324,
+        "direct": {
+          "min": 46.1527,
+          "max": 65.3652,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.1757,
+          "max": 65.3674,
+          "reversed": 0
+        }
+      },
+      "ffl": {
+        "samples": 9324,
+        "direct": {
+          "min": -41.6033,
+          "max": 55.0014,
+          "reversed": 2010
+        },
+        "belly": {
+          "min": -43.3893,
+          "max": 55.0012,
+          "reversed": 2013
+        }
+      },
+      "fex": {
+        "samples": 9324,
+        "direct": {
+          "min": -17.0359,
+          "max": 54.8741,
+          "reversed": 18
+        },
+        "belly": {
+          "min": -20.0165,
+          "max": 54.8797,
+          "reversed": 20
+        }
+      },
+      "glu": {
+        "samples": 9324,
+        "direct": {
+          "min": 51.91,
+          "max": 123.9087,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 51.1941,
+          "max": 128.0476,
+          "reversed": 0
+        }
+      },
+      "hfl": {
+        "samples": 9324,
+        "direct": {
+          "min": 55.6954,
+          "max": 70.4371,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 43.572,
+          "max": 88.0112,
+          "reversed": 0
+        }
+      },
+      "vas": {
+        "samples": 9324,
+        "direct": {
+          "min": -28.8213,
+          "max": 23.9659,
+          "reversed": 2918
+        },
+        "belly": {
+          "min": -30.9908,
+          "max": 26.5309,
+          "reversed": 2730
+        }
+      },
+      "ham": {
+        "samples": 9324,
+        "direct": {
+          "min": 28.915,
+          "max": 78.0779,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 25.4809,
+          "max": 78.0779,
+          "reversed": 0
+        }
+      },
+      "calf": {
+        "samples": 9324,
+        "direct": {
+          "min": 47.4222,
+          "max": 56.5263,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 45.456,
+          "max": 56.7708,
+          "reversed": 0
+        }
+      },
+      "tib": {
+        "samples": 9324,
+        "direct": {
+          "min": 43.9852,
+          "max": 53.8798,
+          "reversed": 0
+        },
+        "belly": {
+          "min": 42.0592,
+          "max": 54.0571,
+          "reversed": 0
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4116,
+            "max": 70.4118,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.8033,
+            "max": 65.8083,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 61.3424,
+            "max": 61.3832,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 64.0979,
+            "max": 64.1447,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "a711c2697095c5535d917787a70f50f483ad7dcfb577306c4edb3da2124bbcdd"
+    },
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4116,
+            "max": 70.4118,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.8367,
+            "max": 65.8403,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 61.3424,
+            "max": 61.3833,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 64.0795,
+            "max": 64.1259,
+            "reversed": 0
+          }
+        }
+      },
+      "model": {
+        "origin": [
+          59.7895,
+          -37.3684
+        ],
+        "insertion": [
+          211.3054,
+          203.1939
+        ],
+        "belly": [
+          133.6136,
+          84.1375
+        ],
+        "knee": [
+          202.4307,
+          296.1654
+        ],
+        "direct": 70.4118,
+        "bellyArm": 65.8372,
+        "motor": 89.6842
+      },
+      "trajectory": "5925c168040ee97df28921255753c38ebaf764bf79aff60b55551ed126188134"
+    },
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4116,
+            "max": 70.4118,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.8912,
+            "max": 65.8969,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 61.3424,
+            "max": 61.3833,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 64.0477,
+            "max": 64.0937,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "23ef825ab9034492a707896ac00fb581a7c3161e3e19c0686ff8a6bf031cd17a"
+    },
+    {
+      "mode": "current",
+      "speed": 0.8,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 60.7252,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 50.6639,
+            "max": 78.5488,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 13.9882,
+            "max": 91.679,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 15.2329,
+            "max": 94.4052,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "9f8c8bc143acd3406b7d65e9202c30eefc5e8e8a3c83f805622a48f5dd17b2e6"
+    },
+    {
+      "mode": "current",
+      "speed": 0.8,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 60.7819,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 50.7829,
+            "max": 78.9482,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 14.1252,
+            "max": 91.6955,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 15.1179,
+            "max": 94.4663,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "4513b37f0354add63bb0e9a0474004cba4ecc470fdceb9593bca7f12ee1b3f89"
+    },
+    {
+      "mode": "current",
+      "speed": 0.8,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 60.7681,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.2119,
+            "max": 78.9934,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 14.0919,
+            "max": 91.679,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 14.9061,
+            "max": 94.4086,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "a6b62d808983fa390e8c36523518d53059d5478cf34119adc279abf9818fa8d6"
+    },
+    {
+      "mode": "current",
+      "speed": 1.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 58.9985,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.2133,
+            "max": 80.9055,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 10.0019,
+            "max": 88.2226,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 11.011,
+            "max": 92.0919,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "b3348faa7cf199b4b0a0b8119946ae62a1d73d5bad4661a535b0b0dc805aa20f"
+    },
+    {
+      "mode": "current",
+      "speed": 1.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.001,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.3204,
+            "max": 81.2368,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 10.0073,
+            "max": 88.2658,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 10.6667,
+            "max": 92.3022,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0bba926fda6d75f0b3f766d619ed470ffc8bbe5e546784d2f0f5963d3473c68c"
+    },
+    {
+      "mode": "current",
+      "speed": 1.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 58.9423,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.857,
+            "max": 81.2235,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 9.8775,
+            "max": 88.2312,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 10.4915,
+            "max": 92.2994,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "5cd829963f50d512dd18834b3b657d2cf881ada5b39700ced9015effc650d6f9"
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.8353,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 46.5067,
+            "max": 81.3243,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 3.4388,
+            "max": 86.7237,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 4.2273,
+            "max": 89.5658,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "ef95b9a47898c5588b3f324d026f5d8f2cc39bd27b1340b84ec3a65ac98787fa"
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.8353,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 46.5254,
+            "max": 81.5222,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 3.4388,
+            "max": 86.7121,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 3.8336,
+            "max": 89.6502,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "2e5742f3c7329c1749007d935662bfd683d1dfc5c873eb3237124bc81293d424"
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.8832,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.0165,
+            "max": 81.5892,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 3.5323,
+            "max": 86.7237,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 3.4982,
+            "max": 89.5238,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "acaa8dfc1d912728d2c6022f9499c8294e373e83ea4ff71fa8a2bdba655e72bc"
+    },
+    {
+      "mode": "current",
+      "speed": 1.9,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 51.4046,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 42.7248,
+            "max": 83.3087,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -4.6203,
+            "max": 92.7953,
+            "reversed": 11
+          },
+          "belly": {
+            "min": -3.3021,
+            "max": 98.0158,
+            "reversed": 7
+          }
+        }
+      },
+      "trajectory": "b5120a0f34ca3310289af69265216b5248ded6f066b64419edfbe16fb633f5e9"
+    },
+    {
+      "mode": "current",
+      "speed": 1.9,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 51.7262,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.0176,
+            "max": 83.3604,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -4.07,
+            "max": 91.8548,
+            "reversed": 15
+          },
+          "belly": {
+            "min": -3.3571,
+            "max": 97.2501,
+            "reversed": 11
+          }
+        }
+      },
+      "trajectory": "d607f0213ec025f99ae47b13707cf0a535d1d93ac5d6ca195d3de33ecfa39ade"
+    },
+    {
+      "mode": "current",
+      "speed": 1.9,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 51.0822,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 42.5684,
+            "max": 82.9675,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -5.1672,
+            "max": 92.7953,
+            "reversed": 18
+          },
+          "belly": {
+            "min": -4.1943,
+            "max": 98.3669,
+            "reversed": 15
+          }
+        }
+      },
+      "trajectory": "ef4c0855cc6d306c7403711adb4f6e9542b3f33e2c868ade5682363667aef55f"
+    },
+    {
+      "mode": "current",
+      "speed": 2.45,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 50.9789,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.2891,
+            "max": 82.8171,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -5.3413,
+            "max": 85.471,
+            "reversed": 28
+          },
+          "belly": {
+            "min": -3.7646,
+            "max": 89.2849,
+            "reversed": 28
+          }
+        }
+      },
+      "trajectory": "f5250f9d7b094bfac085055b6097529f223dfe31711a7590b3f3604b2f1cdb30"
+    },
+    {
+      "mode": "current",
+      "speed": 2.45,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 50.9789,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.0309,
+            "max": 83.7643,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -5.3413,
+            "max": 85.8071,
+            "reversed": 35
+          },
+          "belly": {
+            "min": -4.2573,
+            "max": 89.7875,
+            "reversed": 37
+          }
+        }
+      },
+      "trajectory": "26610570dd87030cc0ab876d00bfc1b477a79f3a29b1fcad99a3d0c8570e1b7b"
+    },
+    {
+      "mode": "current",
+      "speed": 2.45,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 50.9791,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.3228,
+            "max": 84.3896,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -5.341,
+            "max": 85.6871,
+            "reversed": 43
+          },
+          "belly": {
+            "min": -4.8098,
+            "max": 90.078,
+            "reversed": 47
+          }
+        }
+      },
+      "trajectory": "5a29a1d4d1187b552227fd0a74de3be7530c04d4134f8f6cb786bca9250bf2ae"
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 52.0027,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 42.6469,
+            "max": 82.8083,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -3.5931,
+            "max": 76.6919,
+            "reversed": 29
+          },
+          "belly": {
+            "min": -2.0165,
+            "max": 80.6186,
+            "reversed": 19
+          }
+        }
+      },
+      "trajectory": "f61bf0806251e0ffa17fbc713b84037c0f50218046416be6edbfe03e4355090b"
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 51.6677,
+            "max": 70.4123,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 42.0196,
+            "max": 83.4456,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -4.1705,
+            "max": 75.8312,
+            "reversed": 31
+          },
+          "belly": {
+            "min": -3.33,
+            "max": 80.0904,
+            "reversed": 27
+          }
+        }
+      },
+      "trajectory": "e586391f13c557fbe7ee2d12ce9358baab111ad72d8bf1ec7065815c8b271e71"
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 51.7529,
+            "max": 70.4124,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 42.3493,
+            "max": 84.3873,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -4.0241,
+            "max": 76.9545,
+            "reversed": 42
+          },
+          "belly": {
+            "min": -3.308,
+            "max": 80.6562,
+            "reversed": 45
+          }
+        }
+      },
+      "trajectory": "0c1e655a3dffb6fc98c61b372a73b54662bafc516c2af59ac9936f29b3e00905"
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -14.2415,
+            "max": -14.2131,
+            "reversed": 360
+          },
+          "belly": {
+            "min": -23.59,
+            "max": -23.5585,
+            "reversed": 360
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.2844,
+            "max": 107.3018,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "5bc8950b8c474feeb3ddc4c0d52bf9f3b75f14ab62c82919a1c81bbf84799e24"
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -14.2415,
+            "max": -14.2131,
+            "reversed": 432
+          },
+          "belly": {
+            "min": -23.425,
+            "max": -23.3899,
+            "reversed": 432
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.2227,
+            "max": 107.241,
+            "reversed": 0
+          }
+        }
+      },
+      "model": {
+        "origin": [
+          59.7895,
+          76.6745
+        ],
+        "insertion": [
+          235.2946,
+          243.8954
+        ],
+        "belly": [
+          145.2945,
+          162.6925
+        ],
+        "knee": [
+          232.0205,
+          346.456
+        ],
+        "direct": -14.2415,
+        "bellyArm": -23.4232,
+        "motor": 89.6842
+      },
+      "trajectory": "4803964ac25901d4306dc9696e08fd1f90e94e3a5a125f59347f277ef105a978"
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -14.2415,
+            "max": -14.2131,
+            "reversed": 540
+          },
+          "belly": {
+            "min": -23.1545,
+            "max": -23.1221,
+            "reversed": 540
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.1214,
+            "max": 107.1404,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "87249b0afb4c068321f00c0654a5d1b9c3db7d83d9c762c30d9c6f8fea2f21a0"
+    },
+    {
+      "mode": "roots",
+      "speed": 0.8,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -64.6946,
+            "max": 26.0305,
+            "reversed": 258
+          },
+          "belly": {
+            "min": -78.2841,
+            "max": 27.9172,
+            "reversed": 274
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.9274,
+            "max": 123.9087,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 69.6339,
+            "max": 128.0263,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "fe35e5d00c641616bc4c9a62902d72c661b0348c263afba3c5e24007e26c8ac3"
+    },
+    {
+      "mode": "roots",
+      "speed": 0.8,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -64.6411,
+            "max": 25.9174,
+            "reversed": 310
+          },
+          "belly": {
+            "min": -77.8709,
+            "max": 28.166,
+            "reversed": 327
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.977,
+            "max": 123.8522,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 69.2673,
+            "max": 128.0476,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0f4c825fc1c672d99e6af7bc40b5a9f4b7202c77c357d061fd42e655a6a17d14"
+    },
+    {
+      "mode": "roots",
+      "speed": 0.8,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -64.6946,
+            "max": 26.0305,
+            "reversed": 389
+          },
+          "belly": {
+            "min": -77.0204,
+            "max": 28.9994,
+            "reversed": 406
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.9274,
+            "max": 123.9087,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 68.8201,
+            "max": 128.0327,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "b166511e3526b388466d6d0a347b12d7bbe5f432094801b026e7547032c516da"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -68.6994,
+            "max": 17.5502,
+            "reversed": 279
+          },
+          "belly": {
+            "min": -82.5937,
+            "max": 16.5939,
+            "reversed": 295
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 64.0683,
+            "max": 119.6549,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 66.1063,
+            "max": 125.3861,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "77ba1046f6c3fad428d9cb5a3c5ecb03d09ef4af636f1837ffc543b6978061c4"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -68.782,
+            "max": 17.5109,
+            "reversed": 337
+          },
+          "belly": {
+            "min": -82.6164,
+            "max": 17.6721,
+            "reversed": 353
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 63.9855,
+            "max": 119.6351,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.6904,
+            "max": 125.4177,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "bb6b60d2ffc74da253bab7a0289c458eeaa3b52dfda996f9d275b641c42af1ba"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -68.782,
+            "max": 17.5502,
+            "reversed": 417
+          },
+          "belly": {
+            "min": -81.4097,
+            "max": 18.0945,
+            "reversed": 443
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 63.9855,
+            "max": 119.6549,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.1321,
+            "max": 125.3231,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "8cd849c8971ab90eed7185549134ee80b343fc49c2286040fc0c2a3454577bc4"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -73.6789,
+            "max": 14.268,
+            "reversed": 293
+          },
+          "belly": {
+            "min": -87.1758,
+            "max": 18.8067,
+            "reversed": 304
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.7957,
+            "max": 117.9942,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 60.214,
+            "max": 123.6165,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "121ed51c89690d7d72553690353df51492056da6732e6eeea845aa6dad6011e9"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -73.6961,
+            "max": 14.268,
+            "reversed": 352
+          },
+          "belly": {
+            "min": -86.5304,
+            "max": 19.7889,
+            "reversed": 364
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.7764,
+            "max": 117.9942,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 59.6637,
+            "max": 123.7584,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "9e1cfa1f61edf1ea30c5662709f587688afbe258b650c79d0be5d7295b7e6e5d"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -73.5738,
+            "max": 14.2842,
+            "reversed": 440
+          },
+          "belly": {
+            "min": -85.5555,
+            "max": 20.264,
+            "reversed": 455
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.9134,
+            "max": 118.0024,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 59.0386,
+            "max": 123.761,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "10c5633604abb48edb84a32951fa5fbefc87de0828e1f0f09abda494427ab5bc"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.9,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.9764,
+            "max": 17.3378,
+            "reversed": 289
+          },
+          "belly": {
+            "min": -92.5653,
+            "max": 25.4486,
+            "reversed": 294
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.4058,
+            "max": 119.5478,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 54.1676,
+            "max": 126.411,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "96b1a629046fd2a82c9a3fa77d518a3b79e5b4197bfeb75c5900ae73b267a823"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.9,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.6738,
+            "max": 17.4952,
+            "reversed": 345
+          },
+          "belly": {
+            "min": -92.1402,
+            "max": 24.9654,
+            "reversed": 349
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.7981,
+            "max": 119.6272,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 53.286,
+            "max": 126.7236,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0835ee1689e4c0075200a4dfdb06941d05695840df95090b456a7516da7175cd"
+    },
+    {
+      "mode": "roots",
+      "speed": 1.9,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.9764,
+            "max": 17.3378,
+            "reversed": 435
+          },
+          "belly": {
+            "min": -91.321,
+            "max": 26.0034,
+            "reversed": 437
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.4058,
+            "max": 119.5478,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.0762,
+            "max": 126.8961,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "8384ee1171465fe61ecc812ed7c9e01d0fc48659ec3ec4cc011d70e39ed76784"
+    },
+    {
+      "mode": "roots",
+      "speed": 2.45,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -79.3546,
+            "max": 8.259,
+            "reversed": 317
+          },
+          "belly": {
+            "min": -92.8027,
+            "max": 15.6133,
+            "reversed": 314
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.91,
+            "max": 114.9245,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.6077,
+            "max": 117.3335,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "dffa4eb288849963e2058b9fd3d518d4ce72bcc907cc9c80eb62ae8ce1c17de3"
+    },
+    {
+      "mode": "roots",
+      "speed": 2.45,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -79.3299,
+            "max": 8.0787,
+            "reversed": 380
+          },
+          "belly": {
+            "min": -92.4191,
+            "max": 16.4348,
+            "reversed": 379
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.9427,
+            "max": 114.8317,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7725,
+            "max": 117.4402,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "33f314ac86557b94ae293996ade99256bfacbc4b2a883102fe5ba6c425afcf75"
+    },
+    {
+      "mode": "roots",
+      "speed": 2.45,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -79.3495,
+            "max": 8.2072,
+            "reversed": 475
+          },
+          "belly": {
+            "min": -91.5037,
+            "max": 16.8091,
+            "reversed": 469
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.9169,
+            "max": 114.8978,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.1941,
+            "max": 117.48,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "c9d46c229d975e9a7ec5f1fc581720023b3ff56f8e4834f7e50d30375020685c"
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.656,
+            "max": -0.8047,
+            "reversed": 360
+          },
+          "belly": {
+            "min": -93.4305,
+            "max": -5.2014,
+            "reversed": 360
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.821,
+            "max": 110.1991,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 53.8173,
+            "max": 115.6491,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "ffc2080efca983bd3eff4d80bf7efacec4e12ee61f7ab0925a541c6747bffadd"
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.665,
+            "max": -0.9723,
+            "reversed": 432
+          },
+          "belly": {
+            "min": -93.0903,
+            "max": -4.9405,
+            "reversed": 432
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.8095,
+            "max": 110.1104,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.7283,
+            "max": 115.3739,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "238062819aae73f04cbde5253645e6c9046a9a680b357761b2d3bef75a9808e3"
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": -78.6433,
+            "max": -0.7808,
+            "reversed": 540
+          },
+          "belly": {
+            "min": -92.465,
+            "max": -4.167,
+            "reversed": 540
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.8374,
+            "max": 110.2117,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7909,
+            "max": 115.1158,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "a92fab49e415b84e44c029a206122e881bc503ecc0634e3d83bc0021f60fff9d"
+    },
+    {
+      "mode": "both",
+      "speed": 0,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.7863,
+            "max": 65.7887,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 62.5554,
+            "max": 62.5767,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.5648,
+            "max": 65.5879,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "5bc8950b8c474feeb3ddc4c0d52bf9f3b75f14ab62c82919a1c81bbf84799e24"
+    },
+    {
+      "mode": "both",
+      "speed": 0,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.81,
+            "max": 65.8126,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 62.5554,
+            "max": 62.5767,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.546,
+            "max": 65.5705,
+            "reversed": 0
+          }
+        }
+      },
+      "model": {
+        "origin": [
+          59.7895,
+          -37.3684
+        ],
+        "insertion": [
+          235.2946,
+          243.8954
+        ],
+        "belly": [
+          145.5796,
+          104.4941
+        ],
+        "knee": [
+          232.0205,
+          346.456
+        ],
+        "direct": 70.4371,
+        "bellyArm": 65.811,
+        "motor": 89.6842
+      },
+      "trajectory": "4803964ac25901d4306dc9696e08fd1f90e94e3a5a125f59347f277ef105a978"
+    },
+    {
+      "mode": "both",
+      "speed": 0,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.8543,
+            "max": 65.8569,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 62.5554,
+            "max": 62.5767,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.5149,
+            "max": 65.5393,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "87249b0afb4c068321f00c0654a5d1b9c3db7d83d9c762c30d9c6f8fea2f21a0"
+    },
+    {
+      "mode": "both",
+      "speed": 0.8,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3352,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7284,
+            "max": 80.5917,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 17.9428,
+            "max": 91.8574,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 19.3181,
+            "max": 94.37,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "fe35e5d00c641616bc4c9a62902d72c661b0348c263afba3c5e24007e26c8ac3"
+    },
+    {
+      "mode": "both",
+      "speed": 0.8,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3548,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7194,
+            "max": 81.3066,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 18.0036,
+            "max": 91.7747,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 18.9883,
+            "max": 94.3398,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0f4c825fc1c672d99e6af7bc40b5a9f4b7202c77c357d061fd42e655a6a17d14"
+    },
+    {
+      "mode": "both",
+      "speed": 0.8,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3352,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.0339,
+            "max": 81.4067,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 17.9428,
+            "max": 91.8574,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 18.7686,
+            "max": 94.3043,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "b166511e3526b388466d6d0a347b12d7bbe5f432094801b026e7547032c516da"
+    },
+    {
+      "mode": "both",
+      "speed": 1.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.7321,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.4796,
+            "max": 83.9619,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 13.2381,
+            "max": 85.7022,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 14.6519,
+            "max": 89.5387,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "77ba1046f6c3fad428d9cb5a3c5ecb03d09ef4af636f1837ffc543b6978061c4"
+    },
+    {
+      "mode": "both",
+      "speed": 1.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.696,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.567,
+            "max": 84.1218,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 13.1375,
+            "max": 85.6739,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 14.3165,
+            "max": 89.6074,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "bb6b60d2ffc74da253bab7a0289c458eeaa3b52dfda996f9d275b641c42af1ba"
+    },
+    {
+      "mode": "both",
+      "speed": 1.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.696,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 49.1855,
+            "max": 83.6193,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 13.1375,
+            "max": 85.7022,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 14.0085,
+            "max": 89.6093,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "8cd849c8971ab90eed7185549134ee80b343fc49c2286040fc0c2a3454577bc4"
+    },
+    {
+      "mode": "both",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.2952,
+            "max": 70.4369,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.6125,
+            "max": 85.1118,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 6.8687,
+            "max": 83.3353,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 8.1176,
+            "max": 86.3631,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "121ed51c89690d7d72553690353df51492056da6732e6eeea845aa6dad6011e9"
+    },
+    {
+      "mode": "both",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.2857,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.5389,
+            "max": 85.2427,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 6.8455,
+            "max": 83.3353,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 7.665,
+            "max": 86.4922,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "9e1cfa1f61edf1ea30c5662709f587688afbe258b650c79d0be5d7295b7e6e5d"
+    },
+    {
+      "mode": "both",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.3526,
+            "max": 70.437,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.9165,
+            "max": 84.6586,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 7.0102,
+            "max": 83.3469,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 7.2189,
+            "max": 86.5633,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "10c5633604abb48edb84a32951fa5fbefc87de0828e1f0f09abda494427ab5bc"
+    },
+    {
+      "mode": "both",
+      "speed": 1.9,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.97,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.2009,
+            "max": 87.8803,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.7638,
+            "max": 85.5489,
+            "reversed": 1
+          },
+          "belly": {
+            "min": 0.7936,
+            "max": 89.7192,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "96b1a629046fd2a82c9a3fa77d518a3b79e5b4197bfeb75c5900ae73b267a823"
+    },
+    {
+      "mode": "both",
+      "speed": 1.9,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1856,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.5151,
+            "max": 88.0112,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.2978,
+            "max": 85.6625,
+            "reversed": 1
+          },
+          "belly": {
+            "min": 0.958,
+            "max": 89.9557,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0835ee1689e4c0075200a4dfdb06941d05695840df95090b456a7516da7175cd"
+    },
+    {
+      "mode": "both",
+      "speed": 1.9,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.97,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.1202,
+            "max": 87.6157,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.7638,
+            "max": 85.5489,
+            "reversed": 1
+          },
+          "belly": {
+            "min": -0.3716,
+            "max": 90.1738,
+            "reversed": 1
+          }
+        }
+      },
+      "trajectory": "8384ee1171465fe61ecc812ed7c9e01d0fc48659ec3ec4cc011d70e39ed76784"
+    },
+    {
+      "mode": "both",
+      "speed": 2.45,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.6954,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.7251,
+            "max": 86.2096,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -1.3521,
+            "max": 79.008,
+            "reversed": 15
+          },
+          "belly": {
+            "min": -0.0108,
+            "max": 80.3037,
+            "reversed": 1
+          }
+        }
+      },
+      "trajectory": "dffa4eb288849963e2058b9fd3d518d4ce72bcc907cc9c80eb62ae8ce1c17de3"
+    },
+    {
+      "mode": "both",
+      "speed": 2.45,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.7135,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.3586,
+            "max": 86.258,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -1.3134,
+            "max": 78.8781,
+            "reversed": 17
+          },
+          "belly": {
+            "min": -0.6111,
+            "max": 80.2061,
+            "reversed": 5
+          }
+        }
+      },
+      "trajectory": "33f314ac86557b94ae293996ade99256bfacbc4b2a883102fe5ba6c425afcf75"
+    },
+    {
+      "mode": "both",
+      "speed": 2.45,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.6991,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.4245,
+            "max": 86.3307,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -1.344,
+            "max": 78.9707,
+            "reversed": 20
+          },
+          "belly": {
+            "min": -1.2513,
+            "max": 80.1332,
+            "reversed": 15
+          }
+        }
+      },
+      "trajectory": "c9d46c229d975e9a7ec5f1fc581720023b3ff56f8e4834f7e50d30375020685c"
+    },
+    {
+      "mode": "both",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1982,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.012,
+            "max": 87.5817,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.2706,
+            "max": 72.4569,
+            "reversed": 2
+          },
+          "belly": {
+            "min": 1.4273,
+            "max": 76.105,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "ffc2080efca983bd3eff4d80bf7efacec4e12ee61f7ab0925a541c6747bffadd"
+    },
+    {
+      "mode": "both",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1918,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.572,
+            "max": 87.7541,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.2843,
+            "max": 72.3351,
+            "reversed": 3
+          },
+          "belly": {
+            "min": 0.7346,
+            "max": 75.8757,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "238062819aae73f04cbde5253645e6c9046a9a680b357761b2d3bef75a9808e3"
+    },
+    {
+      "mode": "both",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.2071,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.5877,
+            "max": 87.2541,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": -0.2511,
+            "max": 72.4742,
+            "reversed": 2
+          },
+          "belly": {
+            "min": -0.1762,
+            "max": 75.9359,
+            "reversed": 1
+          }
+        }
+      },
+      "trajectory": "a92fab49e415b84e44c029a206122e881bc503ecc0634e3d83bc0021f60fff9d"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.7863,
+            "max": 65.7887,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.2844,
+            "max": 107.3018,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "5bc8950b8c474feeb3ddc4c0d52bf9f3b75f14ab62c82919a1c81bbf84799e24"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.81,
+            "max": 65.8126,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.2227,
+            "max": 107.241,
+            "reversed": 0
+          }
+        }
+      },
+      "model": {
+        "origin": [
+          59.7895,
+          -37.3684
+        ],
+        "insertion": [
+          235.2946,
+          243.8954
+        ],
+        "belly": [
+          145.5796,
+          104.4941
+        ],
+        "knee": [
+          232.0205,
+          346.456
+        ],
+        "direct": 70.4371,
+        "bellyArm": 65.811,
+        "motor": 89.6842
+      },
+      "trajectory": "4803964ac25901d4306dc9696e08fd1f90e94e3a5a125f59347f277ef105a978"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 70.4371,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.8543,
+            "max": 65.8569,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 102.893,
+            "max": 102.9089,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 107.1214,
+            "max": 107.1404,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "87249b0afb4c068321f00c0654a5d1b9c3db7d83d9c762c30d9c6f8fea2f21a0"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0.8,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3352,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7284,
+            "max": 80.5917,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.9274,
+            "max": 123.9087,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 69.6339,
+            "max": 128.0263,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "fe35e5d00c641616bc4c9a62902d72c661b0348c263afba3c5e24007e26c8ac3"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0.8,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3548,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7194,
+            "max": 81.3066,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.977,
+            "max": 123.8522,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 69.2673,
+            "max": 128.0476,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0f4c825fc1c672d99e6af7bc40b5a9f4b7202c77c357d061fd42e655a6a17d14"
+    },
+    {
+      "mode": "flexor",
+      "speed": 0.8,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 63.3352,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.0339,
+            "max": 81.4067,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 67.9274,
+            "max": 123.9087,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 68.8201,
+            "max": 128.0327,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "b166511e3526b388466d6d0a347b12d7bbe5f432094801b026e7547032c516da"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.7321,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.4796,
+            "max": 83.9619,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 64.0683,
+            "max": 119.6549,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 66.1063,
+            "max": 125.3861,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "77ba1046f6c3fad428d9cb5a3c5ecb03d09ef4af636f1837ffc543b6978061c4"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.696,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 48.567,
+            "max": 84.1218,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 63.9855,
+            "max": 119.6351,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.6904,
+            "max": 125.4177,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "bb6b60d2ffc74da253bab7a0289c458eeaa3b52dfda996f9d275b641c42af1ba"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 61.696,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 49.1855,
+            "max": 83.6193,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 63.9855,
+            "max": 119.6549,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 65.1321,
+            "max": 125.3231,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "8cd849c8971ab90eed7185549134ee80b343fc49c2286040fc0c2a3454577bc4"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.2952,
+            "max": 70.4369,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.6125,
+            "max": 85.1118,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.7957,
+            "max": 117.9942,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 60.214,
+            "max": 123.6165,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "121ed51c89690d7d72553690353df51492056da6732e6eeea845aa6dad6011e9"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.2857,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.5389,
+            "max": 85.2427,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.7764,
+            "max": 117.9942,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 59.6637,
+            "max": 123.7584,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "9e1cfa1f61edf1ea30c5662709f587688afbe258b650c79d0be5d7295b7e6e5d"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 59.3526,
+            "max": 70.437,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 47.9165,
+            "max": 84.6586,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 58.9134,
+            "max": 118.0024,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 59.0386,
+            "max": 123.761,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "10c5633604abb48edb84a32951fa5fbefc87de0828e1f0f09abda494427ab5bc"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.9,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.97,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.2009,
+            "max": 87.8803,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.4058,
+            "max": 119.5478,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 54.1676,
+            "max": 126.411,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "96b1a629046fd2a82c9a3fa77d518a3b79e5b4197bfeb75c5900ae73b267a823"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.9,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1856,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.5151,
+            "max": 88.0112,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.7981,
+            "max": 119.6272,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 53.286,
+            "max": 126.7236,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "0835ee1689e4c0075200a4dfdb06941d05695840df95090b456a7516da7175cd"
+    },
+    {
+      "mode": "flexor",
+      "speed": 1.9,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.97,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.1202,
+            "max": 87.6157,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.4058,
+            "max": 119.5478,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.0762,
+            "max": 126.8961,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "8384ee1171465fe61ecc812ed7c9e01d0fc48659ec3ec4cc011d70e39ed76784"
+    },
+    {
+      "mode": "flexor",
+      "speed": 2.45,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.6954,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.7251,
+            "max": 86.2096,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.91,
+            "max": 114.9245,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.6077,
+            "max": 117.3335,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "dffa4eb288849963e2058b9fd3d518d4ce72bcc907cc9c80eb62ae8ce1c17de3"
+    },
+    {
+      "mode": "flexor",
+      "speed": 2.45,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.7135,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.3586,
+            "max": 86.258,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.9427,
+            "max": 114.8317,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7725,
+            "max": 117.4402,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "33f314ac86557b94ae293996ade99256bfacbc4b2a883102fe5ba6c425afcf75"
+    },
+    {
+      "mode": "flexor",
+      "speed": 2.45,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 55.6991,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.4245,
+            "max": 86.3307,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 51.9169,
+            "max": 114.8978,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.1941,
+            "max": 117.48,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "c9d46c229d975e9a7ec5f1fc581720023b3ff56f8e4834f7e50d30375020685c"
+    },
+    {
+      "mode": "flexor",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 360,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1982,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 44.012,
+            "max": 87.5817,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.821,
+            "max": 110.1991,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 53.8173,
+            "max": 115.6491,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "ffc2080efca983bd3eff4d80bf7efacec4e12ee61f7ab0925a541c6747bffadd"
+    },
+    {
+      "mode": "flexor",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 432,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.1918,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.572,
+            "max": 87.7541,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.8095,
+            "max": 110.1104,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 52.7283,
+            "max": 115.3739,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "238062819aae73f04cbde5253645e6c9046a9a680b357761b2d3bef75a9808e3"
+    },
+    {
+      "mode": "flexor",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 540,
+      "hip": {
+        "hfl": {
+          "direct": {
+            "min": 56.2071,
+            "max": 70.4371,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 43.5877,
+            "max": 87.2541,
+            "reversed": 0
+          }
+        },
+        "glu": {
+          "direct": {
+            "min": 52.8374,
+            "max": 110.2117,
+            "reversed": 0
+          },
+          "belly": {
+            "min": 51.7909,
+            "max": 115.1158,
+            "reversed": 0
+          }
+        }
+      },
+      "trajectory": "a92fab49e415b84e44c029a206122e881bc503ecc0634e3d83bc0021f60fff9d"
+    }
+  ]
+}

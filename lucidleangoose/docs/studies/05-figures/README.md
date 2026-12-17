@@ -143,6 +143,71 @@ far the body moved. The next experiment isolates the missing support.
 node scripts/ape-fit-hold.mjs > docs/studies/05-figures/ape-fit-hold.json
 ```
 
+### Which way does the muscle pull?
+
+[Compare the right hip](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#hip)
+· [84 trials](ape-levers.json) · [Experiment](../../../scripts/ape-levers.mjs)
+· [Lever drawings](../../../scripts/ape-hip.mjs)
+
+Crumb can stand and still have a muscle on the wrong side of a joint.
+The revised rig raises the hip 114 mm. The hip flexor keeps its old
+attachment on the trunk. With the thigh bent in stance the line of pull
+passes behind the hip. It would swing the thigh backwards.
+
+| Old attachment | Flexor moved up 114 mm |
+| --- | --- |
+| ![A pull behind the hip](hip-roots.svg) | ![A pull in front of the hip](hip-flexor.svg) |
+
+Measure the right hip after settling, then two seconds at 72 Hz. The
+straight line gives a moment arm of −14.2 mm. Use the pull from the
+thigh to the simulated muscle belly and it gives −23.4 mm. Raise the
+flexor origin with the hip. The two values become +70.4 and +65.8 mm.
+The shaded bone outlines are schematic. The markers come from the
+anatomy and the calculation uses all three coordinates.
+
+Repeat at 60, 72 and 90 control steps per second on the treadmill.
+Test 0, 0.8, 1.1, 1.5, 1.9, 2.45 and 3.1 m/s. Let the speed settle for
+two seconds and measure both sides for three more. Each muscle pair gives
+9,324 samples per fit. Adjacent frames are related. The counts describe
+these traces, not the probability of a slip or injury.
+
+| Attachment choice | Flexor, straight / belly | Gluteal, straight / belly |
+| --- | ---: | ---: |
+| Earlier long arms | 0 / 0 | 252 / 236 |
+| Revised limbs and roots | 7,980 / 8,127 | 0 / 0 |
+| Move both origins with the hip | 0 / 0 | 62 / 23 |
+| Move only the flexor | 0 / 0 | 0 / 0 |
+
+Count a sample if the turning effect is zero or opposite to the drive.
+Cross the vector from the joint to the insertion with a unit pull at
+the insertion. Project onto the axis of increasing angle. The plain
+leg hinges turn towards +Z about the trunk’s negative X axis. For the
+straight path, [check the sign independently](../../../tests/ape-levers.test.js)
+from minus the change of endpoint distance per radian at ±0.00001 rad.
+Use the coordinates. The reported fibre length already uses the drive’s
+assumed lever. The action through the belly measures the direction of
+the lower tendon of the CPU soft layer. A GPU guide can differ.
+
+The hip drive still uses +89.7 mm for the flexor at every angle.
+For every speed and rate the three revised bodies have identical traces
+of trunk state, joint angles and rates, contact anchors and forces at the
+sampled times. Moving the origin repairs the direction in the drawing.
+It does not improve the controller. The experiment does not include
+abduction, an external load or a moving pelvis within the trunk.
+
+Four other straight paths still reverse in the last fit. The counts
+are 2,918 at the knee extensor, 2,010 at the wrist flexor, 18 at the
+wrist extensor and 426 at the deltoid. Check a tendon path over the
+kneecap and around the wrist before using these lengths to drive torque.
+Keep this change in the experiment until the surface and contacts agree.
+
+```sh
+node scripts/ape-levers.mjs > docs/studies/05-figures/ape-levers.json
+node scripts/ape-hip.mjs
+node --test --test-isolation=none tests/ape-levers.test.js
+CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
+```
+
 ### Starting on four pads
 
 [Compare the force curves](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#balance)

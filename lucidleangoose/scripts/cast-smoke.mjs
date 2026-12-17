@@ -13,7 +13,7 @@ try {
   })
   await page.route('**/*', (route) => {
     const path = new URL(route.request().url()).pathname
-    if (!/^\/[a-zIV-]+\.(html|png|json|js)$/.test(path)) return route.abort()
+    if (!/^\/[a-zIV-]+\.(html|png|svg|json|js)$/.test(path)) return route.abort()
     return route.fulfill({
       path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)),
     })
@@ -71,6 +71,12 @@ try {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       }
     }
+    await page.goto('https://lucid.test/ape-bones.html#hip')
+    const hips = page.locator('#hip img')
+    assert.equal(await hips.count(), 2)
+    await hips.evaluateAll((images) => Promise.all(images.map((image) => image.decode())))
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.locator('#hip').screenshot({ path: '/tmp/hip-' + width + '.png' })
     await page.goto('https://lucid.test/shadows.html')
     await page.waitForFunction(() => document.querySelector('main').style.getPropertyValue('--cast'))
     await page.screenshot({ path: '/tmp/shadows-' + width + '.png', fullPage: true })

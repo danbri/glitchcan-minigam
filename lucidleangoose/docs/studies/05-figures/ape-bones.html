@@ -52,6 +52,16 @@
     .sources { color: var(--muted); font: .87rem/1.5 system-ui, sans-serif }
     #support, #balance, #braking { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
     #support p, #balance p, #braking p { max-width: 68ch }
+    #hip { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
+    #hip figure { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem }
+    #hip img { border: 1px solid var(--line) }
+    #hip figcaption { grid-column: 1 / -1; font-style: italic; color: var(--muted) }
+    #hip .study { margin-top: 1rem }
+    #hip .study p { max-width: 62ch }
+    @media (max-width: 550px) {
+      #hip figure { grid-template-columns: 1fr }
+      #hip img { max-width: 391px; margin: auto }
+    }
     #balance .study { margin: 1.2rem 0 }
     #force { display: block; width: 100%; height: 244px }
     #balance .legend { margin-top: 0 }
@@ -202,6 +212,22 @@
       <p>Both rules must pass the same checks. All four pads must bear weight for 0.1 s and the centre of mass must slow below 8 cm/s before the command. A fixed wait sometimes let Crumb catch the weight, but never passed that readiness check.</p>
       <p>The second rule waits up to 1.5 s for support. It also changes how the legs press down and reduces the shift towards the heels. The belt controls the stop. We still need to measure how Crumb slows down on a street.</p>
       <p class="sources"><a href="ape-stop.json">216 trials</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#walking-into-the-reach">Method and limits</a></p>
+    </section>
+    <section id="hip" aria-labelledby="hip-title">
+      <h2 id="hip-title">Which way does the muscle pull?</h2>
+      <div class="study">
+        <figure>
+          <a href="hip-roots.svg"><img src="hip-roots.svg" alt="The old hip flexor passes behind the raised hip. Its lever is minus 14.2 mm."></a>
+          <a href="hip-flexor.svg"><img src="hip-flexor.svg" alt="Lifting the attachment 114 mm puts the pull in front of the hip. Its lever is plus 70.4 mm."></a>
+          <figcaption>The same right thigh in both views. Follow the arrow past the anchor. The black line from the hip to the dotted line shows the leverage in this view. The outline of the bone is schematic.</figcaption>
+        </figure>
+        <div>
+          <p>Crumb needs to swing a thigh forward. We raised the hip 114 mm to fit longer legs. The hip flexor still pulled towards its old attachment on the trunk. At rest, that pull would take the thigh backwards.</p>
+          <p>Moving both muscle attachments up fixed the flexor but sometimes reversed the pull of its partner. Moving just the flexor kept both pulling the right way over seven speeds. We checked each muscle 9,324 times across both hips.</p>
+          <p>The simulation gives the flexor a fixed lever of +89.7 mm. The joints moved identically with all three attachment choices on the revised body. The anatomy still disagrees with the simulated pull at the shoulder, wrist and knee.</p>
+          <p class="sources"><a href="ape-levers.json">84 trials</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#which-way-does-the-muscle-pull">Calculations and limits</a></p>
+        </div>
+      </div>
     </section>
   </main>
   <script type="module">
