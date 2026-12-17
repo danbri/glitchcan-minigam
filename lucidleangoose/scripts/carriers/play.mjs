@@ -1,5 +1,6 @@
 import { bindFigure, stage } from './skin.mjs'
 import { trial } from './stride.mjs'
+import { loopWindow } from './loop.mjs'
 import { J } from '../../src/engine/characters/gait.js'
 
 const $ = (id) => document.getElementById(id)
@@ -9,6 +10,7 @@ const grid = $('grid').getContext('2d'),
 const body = $('body'),
   paper = $('paper')
 const args = new URLSearchParams(location.search)
+const free = args.get('walk') === 'free'
 const load = async (url) => {
   const r = await fetch(url)
   if (!r.ok) throw Error(r.status + ' ' + url)
@@ -26,7 +28,9 @@ let cast,
   sequence = 0
 let at = +scrub.value,
   start = 0
-const controls = ['figure', 'kg', 'strength', 'angle']
+const controls = free ? ['figure', 'speed', 'compliance', 'angle'] : ['figure', 'kg', 'strength', 'angle']
+let loop = { first: 0, last: 287 }
+const rate = () => $('slow').getAttribute('aria-pressed') === 'true' ? 36 : 72
 const caption = () => profile.name + '   ·   ' + round(profile.height * 100) + ' cm'
 const lines = (ctx, pts, color, width = 1) => {
   ctx.strokeStyle = color
@@ -60,8 +64,9 @@ function draw() {
   ink.clearRect(0, 0, W, H)
   const a = (+$('angle').value * Math.PI) / 180
   const pitch = +$('angle').value === 58 ? 0.098 : 0
-  const S = min(W * 0.74, (H - 55) * 0.92)
-  const foot = (H + S) / 2 + 8
+  const detail = free && $('detail').getAttribute('aria-pressed') === 'true'
+  const S = detail ? min(W * (W < 640 ? .97 : 1.14), (H - 55) * 1.82) : min(W * 0.74, (H - 55) * 0.92)
+  const foot = H / 2 + (detail ? .605 : .5) * S + 8
   const rot = [
     cos(a),
     sin(a) * sin(pitch),
@@ -122,7 +127,8 @@ function draw() {
     const point = (j) => frame.joints.subarray(j * 3, j * 3 + 3)
     const pose = (j) => toScreen(point(j))
     const mid = (a, b) => a.map((v, k) => (v + b[k]) * 0.5)
-    scene?.draw(side, skin(frame), (2 * S) / W, (2 * S) / H, (2 * x0) / W - 1, 1 - (2 * foot) / H)
+    const offset = free && side === 0 ? null : frame.offset
+    scene?.draw(free ? 1 : side, skin(frame), (2 * S) / W, (2 * S) / H, (2 * x0) / W - 1, 1 - (2 * foot) / H, offset, profile.height)
     for (const left of [true, false]) {
       const k = left ? 'l' : 'r'
       const joint = (name) => J[k + name]
@@ -172,6 +178,7 @@ function draw() {
           }
         }
       }
+      if (free) continue
       if (side) {
         const end = y + S * 0.011 * walks[side].report.kg
         lines(
@@ -213,11 +220,12 @@ function draw() {
 function setPlay(on) {
   playing = on
   play.textContent = on ? 'Pause' : 'Play'
-  start = performance.now() - (at * 1000) / 72
+  start = performance.now() - (at * 1000) / rate()
 }
 function tick(now) {
-  if (playing && !document.hidden) {
-    const frame = Math.floor(max(0, now - start) * 0.072) % 288
+  if (playing && walks && !document.hidden) {
+    const t = Math.floor(max(0, now - start) * rate() / 1000)
+    const frame = t <= loop.last ? t : loop.first + (t - loop.first) % (loop.last - loop.first + 1)
     if (at !== frame) {
       at = frame
       draw()
@@ -231,6 +239,8 @@ function bookmark() {
   url.searchParams.set('frame', at)
   url.searchParams.set('bones', bones.getAttribute('aria-pressed') === 'true' ? '1' : '0')
   url.searchParams.set('play', playing ? '1' : '0')
+  url.searchParams.set('slow', rate() === 36 ? '1' : '0')
+  if (free) url.searchParams.set('detail', $('detail').getAttribute('aria-pressed') === 'true' ? '1' : '0')
   history.replaceState(null, '', url)
   document.dispatchEvent(new Event('studychange'))
 }
@@ -254,11 +264,23 @@ async function setup() {
   }
   // The film match-cuts four shared frames across a continuous eight
   // seconds. Its annotation still describes the four-second experiment.
-  walks = [0, kg].map((load) => trial(profile, { kg: load, strength, record: true }))
-  if (args.has('film') && ['I', 'II', 'III', 'IV'].includes(profile.name)) {
+  if (free) {
+    const double = $('compliance').value === 'double'
+    const compliance = double ? 1.65 : +$('compliance').value
+    const take = trial(profile, { kg: 0, speed: +$('speed').value, compliance, record: true, free })
+    if (double) for (const frame of take.series) {
+      for (let i=0; i<frame.offset.length; i++) frame.offset[i] *= 2
+    }
+    walks = [take, take]
+  } else walks = [0, kg].map((load) => trial(profile, { kg: load, strength, record: true }))
+  if (!free && args.has('film') && ['I', 'II', 'III', 'IV'].includes(profile.name)) {
     for (const w of walks)
       w.series = trial(profile, { kg: w.report.kg, strength, record: true, seconds: 8 }).series
   }
+  loop = loopWindow(walks[0].series.map(({ joints, tips, phase }, i) => {
+    const compare = walks[1].series[i]
+    return { joints: [...joints, ...compare.joints], tips: [...tips, ...compare.tips], phase }
+  }))
   const [empty, carried] = walks.map((x) => x.report)
   const delta = (empty.handHeight - carried.handHeight) * 1000
   $('sag').textContent = (Math.abs(delta) < 10 ? delta.toFixed(1) : round(delta)) + ' mm'
@@ -276,12 +298,21 @@ async function setup() {
     ' N to ' +
     round(carried.groundN) +
     ' N.'
+  if (free) {
+    const frames = walks[0].series
+    const range = values => round(1000 * (max(...values) - min(...values))) + ' mm'
+    $('sag').textContent = range(frames.map(f => f.joints[3 * J.pelvis]))
+    $('limit').textContent = range(frames.map(f => f.offset[1]))
+    $('peak').textContent = range(frames.map(f => f.offset[11]))
+    $('caption').textContent = $('compliance').value === 'double' ? '2× tissue lag' : 'Tissue lag'
+    $('note').textContent = caption() + ' · ' + $('speed').value + ' m/s. Both sides use one joint recording. The first number is the total sideways motion of the pelvis. The other two measure the range of the local response vertically at the abdomen and fore and aft at the left thigh. The skin blends these displacements down to zero near the joints.'
+  }
   $('message').textContent = ''
   $('save').disabled = play.disabled = false
-  start = performance.now() - (at * 1000) / 72
+  setPlay(playing)
   draw()
   if (scene === null) $('note').textContent += ' Showing joints only because WebGL 2 is unavailable.'
-  paper.dataset.take = [profile.name, kg, strength].join('-')
+  paper.dataset.take = free ? [profile.name, 'free', $('speed').value, $('compliance').value].join('-') : [profile.name, kg, strength].join('-')
 }
 function plate(film = false) {
   const canvas = document.createElement('canvas')
@@ -297,26 +328,28 @@ function plate(film = false) {
   c.textAlign = 'center'
   c.fillStyle = '#322718'
   c.font = 'italic ' + W * 0.034 + 'px Georgia,serif'
+  const close = free && $('detail').getAttribute('aria-pressed') === 'true'
   c.fillText(
-    (film ? 'Twelve walks' : 'The same weight') +
+    (free ? 'After the step' : film ? 'Twelve walks' : 'The same weight') +
       '   /   ' +
       caption() +
       '   /   ' +
-      walks[1].report.strength +
-      '×',
+      (free ? $('speed').value + ' m/s' : walks[1].report.strength + '×'),
     W * 0.5,
-    bar * 0.64,
+    bar * (close ? .42 : .64),
   )
   c.font = W * 0.024 + 'px Georgia,serif'
   c.fillStyle = '#215760'
-  c.fillText('Empty hands', W * 0.25, bar + W * 0.038)
+  const baseline = close ? bar * .85 : bar + W * 0.038
+  c.fillText($('reference').textContent, W * 0.25, baseline)
   c.fillStyle = '#993e20'
-  c.fillText($('caption').textContent, W * 0.75, bar + W * 0.038)
+  c.fillText($('caption').textContent, W * 0.75, baseline)
   c.fillStyle = '#322718'
   c.font = W * 0.021 + 'px monospace'
   const tag = film ? '1.15 m/s' : $('clock').textContent
   c.fillText(
-    'Lucid Goose   ·   ' + tag + '   ·   mean hand drop ' + $('sag').textContent,
+    free ? 'Lucid Goose   ·   pelvis travel ' + $('sag').textContent + '   ·   ' + (film ? '½ speed' : tag)
+      : 'Lucid Goose   ·   ' + tag + '   ·   mean hand drop ' + $('sag').textContent,
     W * 0.5,
     H + bar * 1.61,
   )
@@ -329,10 +362,35 @@ function save() {
   link.click()
 }
 async function init() {
+  $(free ? 'free' : 'compare').setAttribute('aria-current', 'page')
+  if (free) {
+    document.title = 'After the step · Lucid Goose'
+    document.querySelector('h1').textContent = 'After the step'
+    for (const id of ['kg', 'strength', 'speed', 'compliance']) $(id).parentElement.hidden = !controls.includes(id)
+    $('reference').textContent = 'Bone driven'
+    $('detail').hidden = false
+    $('detail').setAttribute('aria-pressed', String(args.get('detail') === '1'))
+    $('detail').onclick = () => {
+      $('detail').setAttribute('aria-pressed', String($('detail').getAttribute('aria-pressed') !== 'true'))
+      draw()
+      bookmark()
+    }
+    $('loadNotes').hidden = true
+    $('guide').textContent = 'Watch a heel land, then follow the belly and thighs. Gold marks the supporting foot. Speed is in metres per second. Use 2× soft to exaggerate the displacement for a small screen.'
+    const labels = ['Pelvis sway', 'Belly response', 'Thigh response']
+    document.querySelectorAll('.metrics span').forEach((node, i) => { node.textContent = labels[i] })
+    $('angle').value = '25'
+  }
+  $('slow').setAttribute('aria-pressed', String(args.get('slow') === '1'))
+  $('slow').onclick = () => {
+    $('slow').setAttribute('aria-pressed', String(rate() !== 36))
+    setPlay(playing)
+    bookmark()
+  }
   cast = await (await load('walk/cast.json')).json()
   for (const { name, height } of cast)
     $('figure').add(new Option(name + ' · ' + round(height * 100) + ' cm', name))
-  $('figure').value = 'A'
+  $('figure').value = free ? 'II' : 'A'
   for (const id of controls) {
     if (Array.from($(id).options).some((o) => o.value === args.get(id))) $(id).value = args.get(id)
     $(id).onchange = () => {

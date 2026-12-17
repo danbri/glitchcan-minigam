@@ -7,13 +7,95 @@ below record the starting ideas on 16 December 2026.
 
 [Scale, internal feedback and the physical character study](../../physical-characters-20261216.md)
 
+## After the step
+
+[Free walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=free)
+· [Play the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=inertia)
+· [MP4, 18 seconds, 6.1 MB](after-step.mp4) · [38 walk records](after-step.json).
+
+Look at the heel as it comes down. Follow the shift across the pelvis, then the
+return of the abdomen. Use Closer or Half speed to see the motion. The film shows
+the same adult twice in the same colour and at the same time. Only the right surface
+has an independent response. Both sides of the interactive Carry trial include
+that response. The original Twelve walks film preserves the earlier surface.
+
+The early film used the same palm targets with and without weight. That comparison
+hid normal arm swing. In the Free walk trial the palms have neither a parcel target nor
+a load. At each update, the average vertical force under the right foot minus that
+under the left foot, divided by body weight, drives the tilt of the shoulder line.
+The target stops at ±0.053 radians. A damped response at 16 rad/s moves the arm
+sockets and targets before the next solve. The hips still follow the gait planner.
+No motion of the skin feeds back into the foot placement.
+
+### What the two images share
+
+Each of the eleven sites takes its acceleration from two nearby joints.
+In metres and seconds the displacement relative to that moving base satisfies
+`x″ + 2 ζ ω x′ + ω² x = −a` on each axis. Integrate at the control rate with
+implicit midpoint. The rest shape includes gravity. Damping ratio is 0.48.
+At the middle setting the abdomen uses 2.45 Hz, the ribs 3.9 Hz and the forearms
+6.6 Hz. Firm and Soft vary compliance. The separate 2× soft setting doubles the
+visible displacement for inspection. The film uses Soft, with no extra gain.
+The parameters are art controls and have no dependency on sex, perceived health
+or strength. This is a one-way response to motion. It does not solve internal
+pressures, volume conservation or tissue contact. Skin can still intersect.
+
+The shader adds eleven vectors per figure (132 bytes) and the inverse height to
+the existing joint transforms. Weight falls off towards the joints. The hands
+and feet get no local displacement. The mesh and index buffers stay fixed.
+Both views share one recording. Scrubbing jumps to an already integrated state.
+For replay, compare every joint and both hand tips near matching stride phases.
+Minimise the difference in position and two-frame travel across the join.
+Keep the original samples. The slider still reaches every frame.
+
+### Measurements
+
+The 12 adult profiles at 0.90, 1.15 and 1.40 m/s completed four seconds each at
+72 Hz without a fall. Figure II at 1.15 m/s adds 60 and 90 Hz runs. At 72 Hz
+its pelvis travelled 78.58 mm sideways, its left wrist travelled 466.1 mm fore
+and aft and the shoulder drive covered 5.79 degrees. Values are peak to peak.
+The largest error at the replay join across these 38 recordings was 33.44 mm
+relative to the next measured sample. Some motion at the seam remains.
+
+| Site on figure II | Axis | Local travel, mm | Base RMS acceleration, m/s² | Response RMS acceleration, m/s² |
+| --- | --- | ---: | ---: | ---: |
+| Abdomen | vertical | 26.04 | 2.45 | 1.65 |
+| Rib cage | vertical | 16.02 | 2.46 | 2.19 |
+| Left thigh | forward | 28.05 | 4.57 | 3.29 |
+| Left calf | forward | 23.74 | 10.58 | 8.83 |
+| Left upper arm | forward | 26.44 | 3.77 | 3.33 |
+| Left forearm | forward | 20.70 | 6.94 | 6.48 |
+
+These are software results at the response centres before blending the skin.
+RMS uses second differences at ±4 ticks of the 72 Hz recording. The browser
+test separately reads the rendered outline in each half of the same WebGL
+canvas and checks for differences across a series of steps. The tissue tests
+check settling and identical contact forces and joint paths across two settings.
+Hardware timing and validation against human motion capture remain open.
+
+### Reproduce
+
+Run from `lucidleangoose/`. Use a fresh output directory for the film.
+
+```sh
+node scripts/carriers/measure-tissue.mjs > docs/studies/05-figures/after-step.json
+node --test tests/carrier-*.test.js tests/tissue-response.test.js
+node_modules/.bin/esbuild scripts/carriers/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/carriers.js
+CHROMIUM=/usr/bin/chromium node scripts/carriers/film.mjs /tmp/step-frames --free
+ffmpeg -framerate 36 -i /tmp/step-frames/%04d.jpg -frames:v 648 -c:v libx264 -threads 3 -preset medium -crf 17 -pix_fmt yuv420p -movflags +faststart docs/studies/05-figures/after-step.mp4
+cp /tmp/step-frames/0126.jpg docs/studies/05-figures/after-step.jpg
+CHROMIUM=/usr/bin/chromium node scripts/carriers/smoke.mjs /tmp/step-check
+```
+
+Then rebuild the programme thumbnails, cinema, ZIP, app and standalone file.
+
 ## The same weight
 
 [Compare the walks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=carriers)
 · [Film on the pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=weight)
 · [Twelve walks, MP4, 24 s, 7.2 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.mp4)
 · [156 trials](carriers.json)
-· [All thirteen films, ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All fourteen films, ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Pause on [frame 152 of VII](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?figure=VII&frame=152&play=0&bones=1).
 Try the front and side views. The two figures are the same adult.
@@ -619,7 +701,7 @@ ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -
 · [At the knuckles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?volley=1&camera=hand&serve=54)
 · [Watch Eleven milliseconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=strike)
 · [Download MP4, 7 s, 2.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/volley.mp4)
-· [Download all thirteen films, ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Download all fourteen films, ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 ![Crumb meets a striped practice ball above South Dock](volley.jpg)
 
@@ -726,7 +808,7 @@ CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
 [Take a seat](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
 · [MP4, 3.7 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/return.mp4)
 · [Play the scene or save the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
-· [Thirteen films in one ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Fourteen films in one ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 The bot passes once. Crumb waits. Watch the thumb on the way in
 and the case on the way out. The arrows on the label tell you how
@@ -1358,7 +1440,7 @@ software contact solver. Headset timing remains unmeasured.
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All thirteen films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All fourteen films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.

@@ -32,6 +32,8 @@ export function bindFigure(profile) {
   const across = new Vector3(),
     up = new Vector3(),
     front = new Vector3()
+  const roll = new Matrix4()
+  const pivot = limbs[0].shoulder[1]
   function trunk(id, left, right) {
     bones[id] = (frame) => {
       const { joints } = frame
@@ -45,7 +47,13 @@ export function bindFigure(profile) {
       across.crossVectors(up, front)
       m.makeBasis(across, up, front)
       offset.fromArray(root).applyMatrix4(m).negate().add(a)
-      m.setPosition(offset).toArray(transforms, id * 16)
+      m.setPosition(offset)
+      if (id === 1 && frame.bank) {
+        const angle = frame.bank
+        roll.makeRotationZ(angle).setPosition(pivot*Math.sin(angle), pivot*(1-Math.cos(angle)), 0)
+        m.multiply(roll)
+      }
+      m.toArray(transforms, id * 16)
     }
   }
   trunk(0, J.lHip, J.rHip)
@@ -80,14 +88,42 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 joint;
 uniform mat4 bone[14];
+uniform vec3 response[11];
+uniform float inverseHeight;
 uniform vec4 view; // viewport scale xy, offset xy
 uniform mat3 rotate;
 out vec3 n;
 out vec3 world;
+out vec3 rest;
+// The samples are in actor axes. Ease off at joints, hands and soles.
+float band(float x,float a,float b,float c){
+  return smoothstep(a,b,x)*(1.-smoothstep(b,c,x));
+}
+vec3 tissue(int id, vec3 p) {
+  if(id<2){
+    float front=smoothstep(-.048,.052,p.z);
+    float middle=1.-smoothstep(.065,.145,abs(p.x));
+    float hip=band(p.y,.415,.52,.625);
+    float waist=band(p.y,.50,.614,.729);
+    float rib=band(p.y,.627,.727,.808);
+    return response[0]*waist*(.28+.72*front)*middle
+          +response[1]*rib*(.30+.55*front)*middle
+          +response[2]*hip*(.85-.58*front);
+  }
+  int side=id>=8?1:0;
+  int part=id-2-6*side;
+  if(part==0)return response[3+side]*.72*band(p.y,.29,.405,.53);
+  if(part==1)return response[5+side]*.63*band(p.y,.064,.197,.286);
+  if(part==3)return response[7+side]*.74*band(p.y,.621,.696,.798);
+  if(part==4)return response[9+side]*.55*band(p.z,.006,.073,.148);
+  return vec3(0.);
+}
 void main(){
   float w=joint.z/255.;
   mat4 skin=bone[int(joint.x)]*(1.-w)+bone[int(joint.y)]*w;
-  world=(skin*vec4(position/20000.,1.)).xyz;
+  rest=position/20000.;
+  vec3 shift=mix(tissue(int(joint.x),rest),tissue(int(joint.y),rest),w);
+  world=(skin*vec4(rest,1.)).xyz+shift*inverseHeight;
   vec3 p=rotate*world;
   gl_Position=vec4(p.xy*view.xy+view.zw,-p.z,1.);
   n=rotate*mat3(skin)*normal;
@@ -96,6 +132,7 @@ const pixel = `#version 300 es
 precision highp float;
 in vec3 n;
 in vec3 world;
+in vec3 rest;
 uniform bool loaded;
 out vec4 color;
 void main(){
@@ -110,9 +147,11 @@ void main(){
   c+=vec3(.29,.21,.12)*pow(max(key,0.),7.);
   c+=vec3(.36,.36,.25)*fill*fill;
   c=mix(c,vec3(.13,.08,.081),rim*.85);
-  // Two dry hatch directions. Keep strokes fixed to the plate.
-  float hatch=sin((gl_FragCoord.x+.45*gl_FragCoord.y)*1.78);
-  float crosshatch=sin((gl_FragCoord.y-.6*gl_FragCoord.x)*1.59);
+  // Pigment moves with the surface, even at a stationary silhouette.
+  float s=dot(rest,vec3(432.,198.,305.));
+  float t=dot(rest,vec3(-280.,353.,226.));
+  float hatch=sin(s)*(1.-smoothstep(1.5,3.,fwidth(s)));
+  float crosshatch=sin(t)*(1.-smoothstep(1.5,3.,fwidth(t)));
   c-=.056*(1.-ink)*(smoothstep(.46,.84,hatch)+(1.-ink)*smoothstep(.52,.87,crosshatch));
   color=vec4(c,1.);
 }`
@@ -137,6 +176,8 @@ export function stage(canvas) {
   const view = uniform('view'),
     rotate = uniform('rotate'),
     bone = uniform('bone[0]'),
+    response = uniform('response[0]'),
+    inverseHeight = uniform('inverseHeight'),
     loaded = uniform('loaded')
   gl.useProgram(program)
   gl.enable(gl.DEPTH_TEST)
@@ -166,8 +207,10 @@ export function stage(canvas) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.uniformMatrix3fv(rotate, false, rotation)
     },
-    draw(index, transforms, sx, sy, dx, dy) {
+    draw(index, transforms, sx, sy, dx, dy, offset, height) {
       gl.uniformMatrix4fv(bone, false, transforms)
+      if (offset) gl.uniform3fv(response, offset)
+      gl.uniform1f(inverseHeight, offset ? 1 / height : 0)
       gl.uniform4f(view, sx, sy, dx, dy)
       gl.uniform1i(loaded, index)
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)

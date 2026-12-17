@@ -6,6 +6,12 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+.switch{display:flex;align-items:center;gap:6px;margin-top:10px}
+.switch a,.switch button{min-height:40px;display:flex;align-items:center;justify-content:center;padding:6px 12px;border:1px solid var(--rule);border-radius:5px;text-decoration:none;font:600 13px system-ui}
+.switch a[aria-current=page]{background:var(--blue);color:#fff}
+.switch #slow{margin-left:auto}
+@media (max-width:440px){.switch a,.switch button{padding:5px 7px;font-size:12px}.switch{gap:4px}}
 :root{color:#25282a;background:#f6f0df;--rule:#bcb6a7;--red:#993e20;--blue:#215760}
 body{margin:0;font:15px/1.45 system-ui,sans-serif}
 main{width:min(1060px,96vw);margin:auto;padding:1rem 0 2.2rem}
@@ -27,6 +33,12 @@ canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 .side{position:absolute;top:12px;left:2%;color:var(--blue);pointer-events:none}
 .side b{display:block;font:italic 24px/1.2 Georgia,serif;letter-spacing:-.5px;text-transform:none}
 .side:nth-of-type(2){left:52%;color:var(--red)}
+main:has(#free[aria-current]) #paper{margin-top:46px;overflow:visible}
+main:has(#free[aria-current]) .side{top:-36px;display:flex;align-items:baseline;gap:8px}
+@media(max-width:600px){
+  main:has(#detail[aria-pressed="true"]) #paper{height:clamp(310px,86vw,436px)}
+  main:has(#free[aria-current]) .side{top:-30px}
+}
 #message{position:absolute;inset:auto 0 42%;display:block;text-align:center;background:#fff7e3e8;line-height:2}
 #message:empty{display:none}
 .time{margin:10px 0}
@@ -74,12 +86,15 @@ body{font-size:14px}
     <label>Figure<select id="figure" aria-label="Adult profile"></select></label>
     <label>Load<select id="kg"><option value="5">5 kg</option><option value="10" selected>10 kg</option></select></label>
     <label>Arm force<select id="strength"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
-    <label>View<select id="angle"><option value="58">Oblique</option><option value="90">Side</option><option value="0">Front</option><option value="180">Back</option></select></label>
+    <label hidden>Speed<select id="speed" aria-label="Speed in metres per second"><option value="0.9">0.90</option><option value="1.15" selected>1.15</option><option value="1.4">1.40</option></select></label>
+    <label hidden>Tissue<select id="compliance"><option value="0.55">Firm</option><option value="1" selected>Mid</option><option value="1.65">Soft</option><option value="double">2× soft</option></select></label>
+    <label>View<select id="angle"><option value="58">Oblique</option><option value="25">Turn</option><option value="90">Side</option><option value="0">Front</option><option value="180">Back</option></select></label>
   </nav>
 </header>
+<div class="switch"><a href="carriers.html" id="compare">Carry</a><a href="carriers.html?walk=free" id="free">Free walk</a><button id="slow" aria-pressed="false">Half speed</button><button id="detail" aria-pressed="false" hidden>Closer</button></div>
 <section id="paper" aria-label="Two views of one walker at the same point in the stride">
   <canvas id="grid"></canvas><canvas id="body"></canvas><canvas id="marks"></canvas>
-  <div class="side">I <b>Empty hands</b></div>
+  <div class="side">I <b id="reference">Empty hands</b></div>
   <div class="side">II <b id="caption">10 kg</b></div>
   <output id="message">Preparing the two walks…</output>
 </section>
@@ -94,18 +109,24 @@ body{font-size:14px}
   <div><span>Elbow at limit</span><b id="limit">—</b></div>
   <div><span>Peak support · 50 ms</span><b id="peak">—</b></div>
 </div>
-<p><span class="symbol"></span>Arrows show the pull on each palm. Gold under a foot shows how much it pushes against the ground. Try doubling arm force, then change figures with the frame paused.</p>
+<p id="guide"><span class="symbol"></span>Arrows show the pull on each palm. Gold under a foot shows how much it pushes against the ground. Try doubling arm force, then change figures with the frame paused.</p>
 <p><a href="landing.html">Slow a landing down 30 times</a> and compare the force under each foot.</p>
 <details>
   <summary>What changes in the experiment?</summary>
   <p id="note"></p>
+  <p>Eleven regions of the surface respond to acceleration between joints. Each has its own return rate and a travel limit. This is a one-way approximation. Skin motion cannot push a hand or foot out of position. Tissue settings are animation controls. You can use any setting on any adult.</p>
+  <div id="loadNotes">
   <p>Both walks use the same aiming gesture and track at 1.15 m/s. The wrists aim for a gap of 46% of the figure’s height, wide enough for the elbows to pass the waist. Gravity, muscles and foot contact set the height and tilt of the trunk. We prescribe the forward route and apply half the indicated weight to each palm. There’s no box holding the hands together.</p>
   <p>The hand drop compares the two walks, averaged over both hands and four seconds. A negative value means a small rise. The other figures describe the loaded walk. Elbow at limit counts the share of flexor samples at 99% activation or more. Peak support is the highest combined force under both feet averaged over 50 ms. It depends on the simulation rate.</p>
   <p>Figures I–IV share one skeleton. Surface shape and muscle capacity are separate choices. Each figure uses the same mass index for the simulation. The painted surfaces follow the joints and can intersect. These are models for animation, with no medical or lifting advice implied.</p>
-  <p>Walks update at 72 Hz with nine physics steps per update. The four seconds repeat from a cut. At 60 Hz, the 10 kg run for figure I reached 1,943 N of peak support, up from 1,445 N at 72 Hz. Treat that peak as a check on the simulation.</p>
+  <p>Walks update at 72 Hz with nine physics steps per update. At 60 Hz, the 10 kg run for figure I reached 1,943 N of peak support, up from 1,445 N at 72 Hz. Treat that peak as a check on the simulation.</p>
+  </div>
+  <p>The slider covers all four recorded seconds. Continuous playback repeats whole strides within that interval.</p>
 </details>
 <footer>
 <button id="save" disabled>Save plate as PNG</button>
+<a href="after-step.mp4" download="Lucid-Goose-after-the-step.mp4">Download After the step · MP4</a>
+<a href="after-step.json" download>38 free walks · JSON ↓</a>
 <a href="carriers.mp4" download="Lucid-Goose-twelve-walks.mp4">Twelve walks · 24 s MP4 ↓</a>
 <a href="carriers.json" download>156 trials · JSON ↓</a>
 <a href="recast.html">The two sitters</a>

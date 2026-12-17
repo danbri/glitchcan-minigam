@@ -4,6 +4,7 @@
 import { bodyParams, cycleLength, J, JOINT_COUNT, poseInto } from '../../src/engine/characters/gait.js'
 import { createPersonBody } from '../../src/engine/characters/person-body.js'
 import { createSegmentLoad } from '../../src/engine/characters/segment-load.js'
+import { tissueResponse } from '../../src/engine/characters/tissue-response.js'
 
 // The default crowd box is too narrow for the adult fields. Separate
 // the two hand targets by the same fraction of stature on every frame.
@@ -49,20 +50,29 @@ export function trial(
     hz = 72,
     speed = 1.15,
     record = false,
+    free = false,
+    compliance = 1,
     seconds = 4,
     span = spanRatio,
     bench,
   } = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw RangeError('Invalid grip span')
+  if (free && kg) throw RangeError('Use empty hands for a free walk')
   if (seconds !== 4 && seconds !== 8) throw RangeError('Invalid walk duration')
   if (
     ![60, 72, 90].includes(hz) ||
     !(Number.isFinite(kg) && kg >= 0 && Number.isFinite(speed) && speed > 0)
   )
     throw RangeError('Invalid walk')
-  const body = frameBody(profile, strength),
-    person = createPersonBody(body)
+  const body = frameBody(profile, strength)
+  if (free) {
+    body.sway = Math.min(.045, body.hipW*.20)
+    body.armOut = Math.max(body.armOut, .28)
+    body.armSwing = .42
+  }
+  const tissue = record ? tissueResponse({ compliance }) : null
+  const person = createPersonBody(body)
   const { sim } = person,
     mass = person.body.trunk.mass,
     dt = 1 / hz
@@ -78,6 +88,9 @@ export function trial(
   const hands = ['foreL', 'foreR'].map((limb) => createSegmentLoad(sim, { limb, segment: 2, t: 0.5 }))
   sim.solve.loads = hands
   const legs = ['hindL', 'hindR'].map((l) => sim.limb(l))
+  const arms = ['foreL', 'foreR'].map(l => sim.limb(l))
+  const socketY = arms[0].attach[1]
+  let bank = 0, bankRate = 0
   const elbows = ['bicL', 'bicR'].map((name) => sim.muscles.find((m) => m.name === name))
   const warm = hz,
     frames = seconds * hz,
@@ -125,16 +138,16 @@ export function trial(
     advance(seconds, input)
   }
   sim.solve.onContactStep = (duration) => {
-    if (!collect) return
     if (Math.abs(duration - h) > 1e-10) throw Error('Unexpected solver rate')
     const l = legs[0].contact ? legs[0].force[1] : 0,
       r = legs[1].contact ? legs[1].force[1] : 0
+    frameL += l / steps
+    frameR += r / steps
+    if (!collect) return
     net[samples++] = l + r
     peak = Math.max(peak, l + r)
     left += l * h
     right += r * h
-    frameL += l / steps
-    frameR += r / steps
     damping -= drag * vy * h
     gravity -= 9.81 * mass * h
     other += inputY * h
@@ -158,11 +171,27 @@ export function trial(
   for (let frame = 0; frame < warm + frames; frame++) {
     collect = frame >= warm
     phase += (speed * dt) / stride
-    frameL = frameR = 0
     const load = -kg * 9.81 * 0.5 * Math.min(1, (frame * dt) / 0.5)
     for (const hand of hands) hand.force[1] = load
-    poseInto(pose, body, { phase, speed, walk: 1, carry: 1, carrySpan: span * body.H, t: frame * dt })
+    poseInto(pose, body, { phase, speed, walk: 1, carry: free ? 0 : 1, carrySpan: span * body.H, t: frame * dt })
+    if (free) {
+      // Load on the left sole lowers the left end of the shoulder line.
+      // Drive both arm sockets and their targets from the last contact interval.
+      const share = Math.max(-1, Math.min(1, (frameL - frameR) / (mass * 9.81)))
+      const target = -.053 * share
+      const w = 16
+      bankRate += (w*w*(target-bank) - 1.55*w*bankRate) * dt
+      bank += bankRate * dt
+      for (const arm of arms) {
+        const rise = arm.side * .5 * body.shoulderW * Math.sin(bank)
+        arm.attach[1] = socketY + rise
+        const start = arm.side > 0 ? J.lShoulder : J.rShoulder
+        for (let j = start; j <= start + 2; j++) pose[3*j + 1] += rise
+      }
+    }
+    frameL = frameR = 0
     person.update(pose, { dt, x: 0, z: frame * speed * dt, heading: 0, phase, speed })
+    tissue?.step(pose, dt)
     if (!collect) continue
     shoulderY += pose[3 * J.lShoulder + 1] + pose[3 * J.rShoulder + 1]
     if (record) {
@@ -174,6 +203,8 @@ export function trial(
       })
       series.push({
         joints: pose.slice(),
+        offset: tissue.offset.slice(),
+        bank,
         tips,
         left: frameL,
         right: frameR,

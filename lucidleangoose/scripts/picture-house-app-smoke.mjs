@@ -220,6 +220,9 @@ try {
 
     const strikeExterior = exterior + '&show=strike'
     const previous = previews.getByRole('button', { name: 'Previous film', exact: true })
+    await previous.click()
+    await page.locator('#dock-films[data-ready="inertia"]').waitFor()
+    assert.equal(page.url(), exterior + '&show=inertia')
     let resume
     const delayed = new Promise(resolve => { resume = resolve })
     const late = '**/thumbs/weight.webp'
@@ -246,6 +249,7 @@ try {
     await page.locator('#dock-films[data-ready="strike"]').waitFor()
     assert.equal(page.url(), strikeExterior)
     const next = previews.getByRole('button', { name: 'Next film', exact: true })
+    await next.click()
     await next.click()
     await next.click()
     await page.locator('#dock-films[data-ready="reply"]').waitFor()

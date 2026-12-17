@@ -1,3 +1,5 @@
+const freeWalk='carriers.html?walk=free&figure=II&angle=0&compliance=1.65'
+
 // Every visitor sees this running order. The same list builds the downloadable print.
 export const films = [
   ['reply','The reply','Eight early silhouettes exchange a greeting.','05-figures/shadows.html','reply.mp4','reply.jpg','figures-reply.mp4','19 s'],
@@ -12,7 +14,8 @@ export const films = [
   ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s'],
   ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s'],
   ['strike','Eleven milliseconds','Crumb bats a serve back to the moving bot in one shot. At impact, each frame shows one step of the simulation.','05-figures/delivery.html?volley=1','volley.mp4','volley.jpg','Crumb-eleven-milliseconds.mp4','7 s'],
-  ['weight','Twelve walks','Twelve adults walk twice in step. Compare empty hands with ten kilograms split between them.','05-figures/carriers.html','carriers.mp4','carriers.jpg','Lucid-Goose-twelve-walks.mp4','24 s']
+  ['weight','Twelve walks','Twelve adults walk twice in step. Compare empty hands with ten kilograms split between them.','05-figures/carriers.html','carriers.mp4','carriers.jpg','Lucid-Goose-twelve-walks.mp4','24 s'],
+  ['inertia','After the step','Two views show the same walk at half speed. On the right, the skin moves locally and settles after each step.','05-figures/'+freeWalk,'after-step.mp4','after-step.jpg','Lucid-Goose-after-the-step.mp4','18 s']
 ].map(([id,title,description,page,file,still,name,time])=>{
   const dir='../'+page.slice(0,page.lastIndexOf('/')+1)
   return {id,title,description,page,file,name,time,url:dir+file,image:dir+still}
@@ -22,6 +25,7 @@ const studio='studio.html'
 const ape='ape-bones.html'
 export const studies=[
   'Two adults',
+  ['free','Free walk','Compare the same joint movement in both views. Watch the free arm swing and the shoulder tilt as each foot takes weight.',freeWalk,'after-step.jpg'],
   ['turns','Taking turns','Two new sitters in both roles, viewed from two angles.','recast.html','recast-front-1.png'],
   ['carriers','The same weight','Compare the same adult with and without downward force on the palms. Choose from twelve adult profiles and set arm strength separately.','carriers.html','carriers.jpg'],
   ['landing','The first 200 milliseconds','Slow a loaded step down 30 times. Compare the left sole and the force under both feet.','landing.html','landing.jpg'],

@@ -91,6 +91,67 @@ try {
     } else assert.ok(bytes.equals(readFileSync(new URL('carriers.' + file.split('.').at(-1), base))))
     console.log(file, bytes.length)
   }
+  await page.setViewportSize({ width:390, height:844 })
+  await page.goto(new URL('carriers.html?walk=free&play=0&angle=0&figure=II&compliance=1.65', url).href)
+  await take('II-free-1.15-1.65')
+  assert.ok(await fits())
+  await page.locator('#detail').tap()
+  await page.locator('#slow').tap()
+  await page.locator('#scrub').fill('32')
+  await page.reload()
+  await take('II-free-1.15-1.65')
+  for (const id of ['slow','detail']) assert.equal(await page.locator('#'+id).getAttribute('aria-pressed'),'true')
+  if (out) await page.screenshot({ path: out + '/free.png', fullPage: true })
+  const pixels = await page.evaluate(() => {
+    const canvas = document.querySelector('#body')
+    const gl = canvas.getContext('webgl2')
+    const { width:w, height:h } = canvas
+    if (w % 2) throw Error('Use an even pixel width for the matched pair')
+    const data = new Uint8Array(w*h*4)
+    const at = document.querySelector('#scrub')
+    let changed = 0, rows = 0, edge = 0
+    for (let f=24; f<=84; f+=4) {
+      at.value = String(f)
+      at.dispatchEvent(new Event('input'))
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data)
+      let n = 0
+      for (let y = Math.ceil(.25*h); y < .70*h; y++) {
+        let l=-1,r=-1
+        for(let x=0;x<w/2;x++){
+          const p = (w*y+x)*4+3
+          const a = data[p]>127, b = data[p+w*2]>127
+          if (a !== b) n++
+          if (a && l<0) l=x
+          if (b && r<0) r=x
+        }
+        if (l>=0 && r>=0 && l!==r) {
+          rows++
+          edge=Math.max(edge,Math.abs(r-l))
+        }
+      }
+      changed = Math.max(n,changed)
+    }
+    return { w,h,changed,rows,edge }
+  })
+  console.log('Matched surface check',pixels)
+  assert.ok(pixels.changed > 60 && pixels.rows > 50 && pixels.edge >= 2)
+  const pelvis = await page.locator('#sag').innerText()
+  const belly = parseFloat(await page.locator('#limit').innerText())
+  await page.selectOption('#compliance','double')
+  await take('II-free-1.15-double')
+  assert.equal(await page.locator('#sag').innerText(),pelvis)
+  assert.ok(Math.abs(parseFloat(await page.locator('#limit').innerText())-2*belly)<=1)
+  for(const ext of ['mp4','json']){
+    const f = 'after-step.'+ext
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('a[href="'+f+'"]').tap()])
+    assert.ok(readFileSync(await dl.path()).equals(readFileSync(new URL(f,base))))
+    console.log('Matched',dl.suggestedFilename())
+  }
+  await page.selectOption('#speed','1.4')
+  await page.selectOption('#compliance','0.55')
+  await take('II-free-1.4-0.55')
+  await page.setViewportSize({ width: 320, height: 680 })
+  assert.ok(await fits())
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...opts) {

@@ -44,6 +44,13 @@ older sizing and material notes.
   [Twelve walks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.mp4)
   tests alternating support with a load. The next step is to vary
   footing and test contact with an object when the walker turns.
+* **Weight and rhythm.** Dan asked for sway, changes in acceleration and a visible response
+  in the belly and limbs. [Free walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=free)
+  shows one skeleton twice. Each shoulder responds to the transfer of weight.
+  Only the right figure has local tissue motion. Compare the
+  [measurements](studies/05-figures/after-step.json) and
+  [half-speed film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/after-step.mp4).
+  The offsets do not push back on the joints. The street crowd still needs a separate test.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
   exposes an unusually long arm. Fit both limb pairs and the trunk together.
