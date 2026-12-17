@@ -6,6 +6,8 @@ Keep the source, the proposal and the result together. The viewer must be able t
 [Study 01 · Under canvas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/01-canvas/)
 · [Study 02 · Hard wear](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
 · [Study 03 · A hand on the paving](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/)
+· [Study 04 · The early footfall](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/04-ankle/)
+· [Study 05 · Through the floor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html)
 · [London](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market)
 · [Titan](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
 
@@ -699,3 +701,31 @@ projected contact point against the solver and replays the contact
 benchmark for all 154 samples per side. Substep numbers start at one.
 This diagram is a motion diagnostic. It adds no scene geometry.
 Next inspect the ground force and the flexible toe together on a turn.
+
+## Study 05 · Through the floor
+
+The [side view of Crumb](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
+leaves the supporting fist in almost the same silhouette at 30 N and
+172 N. What can a viewer infer from the outline alone? Try changing the
+camera before adding a new tissue model.
+
+[Look up through glass](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html?scene=reserve&tick=216).
+Keep the two simulations independent. Use the same floor plane, clock
+and scale. Draw the supports, actual ground reactions and projected
+centre from each solve. The 3D fur and grid are an offline treatment of
+the studio fields. Each glowing disc marks a single solved point. The
+model has no pressure map of individual fingers.
+
+The unexpected detail was the amber triangle in the passing take.
+The white dot has already moved beyond its edge. That led us to count
+the part of a reach that the original score overlooks. We repeated all
+480 simulations with that extra observation. The [scores, steps and
+print recipe](studies/05-figures/README.md#through-the-floor) record the
+result and the failed intervention. Keep the new camera available for
+other support tests. Leave the extra effort off in the street.
+
+For the next experiment, keep a predeclared set of strides unseen.
+At the same instants compare body velocity, the ground impulse and
+the position of the planted pads. Check whether the body returns
+over the loaded area without a catch step. Record the scene cost
+separately if this view moves into realtime.

@@ -342,6 +342,8 @@ export const minJerk = (s) => {
  * carry over 1% of body weight and uses their current centres. A free
  * limb and a timeout still bypass these tests. reach.commit holds a go
  * decision for the lifetime of that reach command.
+ * goals.press can hold one createPadPress controller. It runs only on
+ * a named hold with no reach pending for that limb.
  * step(dt, { force, effort, aimWeight }) accepts a trunk-centre force (N),
  * extra muscle torque requests by joint name (N m), and an optional weight
  * on limb angle errors during takeover (0..1). Returns controller state.
@@ -532,6 +534,11 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
       const share = supportNow.includes(l) ? shares[supportNow.indexOf(l)] : 0
       const on = supportNow.includes(l) ? 1 / supportNow.length : 0
       feedForward(l, [Fh[0] * on, share * 0.85, Fh[1] * on], ff)
+    }
+    const press = goals.press
+    if (press) {
+      if (goals.holds[press.limb] && !goals.reach[press.limb]) press.addTo(ff)
+      else press.requestN = 0
     }
     // Extra requested muscle torques (N m), subject to the same activation
     // delay and force limits as the weight carried by the supporting limbs.

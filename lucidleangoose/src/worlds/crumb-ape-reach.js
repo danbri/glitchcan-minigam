@@ -3,6 +3,7 @@
 import { createWholeBody, limbIK, minJerk, withAbduction } from '../engine/characters/whole-body.js'
 import { createCrumbleC, CRUMBLE_SOLVE } from './crumble-c-body.js'
 import { streetApeBody } from './crumb-ape-body.js'
+import { createPadPress } from '../engine/characters/pad-press.js'
 
 // A standing start for the reach study. Estimate the compression for four
 // equally loaded pads. The ordinary gravity solve then redistributes weight.
@@ -63,6 +64,9 @@ export function createApeReach(options, stance) {
     Object.assign(command, { wrist, fine, track, onAim, support, commit })
   }
   const weight = 9.81 * sim.body.trunk.mass
+  // Optional target in fractions of body weight for the other knuckle.
+  wb.goals.press = aim?.press == null ? null :
+    createPadPress(sim, side > 0 ? 'foreR' : 'foreL', aim.press * weight)
   const hand = sim.limb(name)
   const offset = [0, 0.006, 0.027]
   const grip = { limb: name, segment: 2, t: 1, offset }
