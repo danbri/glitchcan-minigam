@@ -1,6 +1,7 @@
 // Every visitor sees this running order. The same list builds the downloadable print.
 export const films = [
   ['reply','The reply','Eight early silhouettes exchange a greeting.','05-figures/shadows.html','reply.mp4','reply.jpg','figures-reply.mp4','19 s'],
+  ['shift','The weight of a hand','Crumb leans back to lift a 35.5 kg parcel. Compare a 0.78 s shift with a 1.20 s shift.','05-figures/plate.html','shift.mp4','shift.jpg','Crumb-the-weight-of-a-hand.mp4','16 s'],
   ['pressure','The other hand','One lift, two knee guides. Follow the pressure under the knuckles.','05-figures/drive.html','drive.mp4','drive.jpg','Crumb-the-other-hand.mp4','12 s'],
   ['step','The last step','The ground stops moving. Why does the hand keep rising?','05-figures/swing.html','swing.mp4','swing.jpg','Crumb-the-last-step.mp4','12 s'],
   ['catch','Forty-six millimetres','Two arms reach for the same weight. Only one catches it.','05-figures/grip.html','grip.mp4','grip.jpg','Crumb-forty-six-millimetres.mp4','12 s'],

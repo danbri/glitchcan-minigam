@@ -25,7 +25,19 @@ try {
     const source = new URL(film.file, new URL(film.page, studies))
     await page.goto(pageUrl.href, { waitUntil: 'domcontentloaded' })
     const link = page.locator(`a[href="${film.file}"][download="${film.name}"]`)
-    assert.match(await link.innerText(), /^download .* \(mp4\)$/i)
+    assert.match(await link.innerText(), /^(?:↓ )?download .+ (?:\(mp4\)|· mp4)$/i)
+    if (film.file === 'shift.mp4') {
+      // Exercise seeking over HTTP with byte ranges, including the freeze on the two forces.
+      const video = page.locator('#film video')
+      await video.evaluate(v => { v.preload = 'auto'; v.load() })
+      await page.waitForFunction(() => document.querySelector('#film video').readyState >= 1)
+      await video.evaluate(v => { v.currentTime = 9 })
+      await page.waitForFunction(() => {
+        const v = document.querySelector('#film video')
+        return v.paused && !v.seeking && Math.abs(v.currentTime - 9) < .01 && v.readyState >= 2
+      })
+      assert.deepEqual(await video.evaluate(v => [v.videoWidth, v.videoHeight, v.duration]), [1280, 720, 16])
+    }
     const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
     assert.equal(download.url(), new URL(film.file, pageUrl).href)
     assert.equal(download.suggestedFilename(), film.name)
