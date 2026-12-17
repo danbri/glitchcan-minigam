@@ -360,6 +360,55 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### On the return
+
+[![The parcel leaves Crumb’s fingers over South Dock](return.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
+
+[Take a seat](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
+· [MP4, 3.7 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/return.mp4)
+· [Play the scene or save the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
+· [Eleven films in one ZIP, 24.8 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+
+The bot passes once. Crumb waits. Watch the thumb on the way in
+and the case on the way out. The arrows on the label tell you how
+far it turns. At the cinema select **Full film** for the video controls
+and **Study** to try the same throw. On the study page choose
+**Download film · MP4** to keep a copy.
+
+The silent short samples one live attempt. Reach, Grip and Throw land
+on control ticks 0, 116 and 470. The hand lets go at tick 526.
+Each cut in [the shot list](../../../scripts/delivery/return.mjs) is
+an instruction to move the camera. The actor and case keep their
+state. At 24 frames per second, advancing three control ticks per
+frame gives real time. A single tick shows the grip and flight at
+one third speed. Every intermediate tick still feeds the trail.
+
+An early wide view cut off the incoming bot. Moving behind the shoulder
+shows the missed opportunity, but exposes a limit in the set. At the
+end of the pier the water extends to an empty horizon. The maker's
+next pass should try the same angles against the placed Canary Wharf
+scene and check how much extra city geometry the street budget allows.
+
+From `lucidleangoose/`, add `--board` to the first command for three
+frames per shot at half resolution. Use a separate directory for that
+preview. The full capture makes 288 frames.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/delivery/film.mjs /tmp/return
+ffmpeg -framerate 24 -i /tmp/return/%04d.jpg -frames:v 288 \
+  -vf scale=in_range=full:out_range=tv:out_color_matrix=bt709 \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:v libx264 -preset slow -pix_fmt yuv420p -crf 22 -maxrate 2400k -bufsize 3600k \
+  -g 48 -keyint_min 12 -force_key_frames 1.5,2.75,4.25,7.166667,8.416667,9.333333 \
+  -movflags +faststart docs/studies/05-figures/return.mp4
+ffmpeg -i /tmp/return/0222.jpg -q:v 3 -frames:v 1 docs/studies/05-figures/return.jpg
+node scripts/picture-house/thumbs.mjs
+node scripts/study-downloads.mjs
+node --test tests/{return-film,picture-house}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
+CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
+```
+
 ### Hold the weight
 
 [![Crumb lifts the parcel clear of the rack at South Dock](carry.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1&view=shadow)
@@ -796,7 +845,7 @@ software contact solver. Headset timing remains unmeasured.
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All ten films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All eleven films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.

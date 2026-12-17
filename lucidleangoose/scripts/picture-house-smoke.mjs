@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { films, studies } from './study-downloads.mjs'
-import { studies as programmeStudies } from './picture-house/programme.mjs'
+import { films as programmeFilms, studies as programmeStudies } from './picture-house/programme.mjs'
 
 const { values: { out } } = parseArgs({ options: { out: { type: 'string' } } })
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -87,7 +87,7 @@ try {
   await page.waitForTimeout(500)
   const seatedFilm = await el('#mp4').getAttribute('download')
   assert.equal(seatedFilm, 'figures-reply.mp4')
-  assert.match(await el('#billing').textContent(), /^Film 01 \/ 10 ·/)
+  assert.match(await el('#billing').textContent(), /^Film 01 \/ 11 ·/)
   await shot('seated')
   await el('#toggle').click()
   await visible('#toggle:text-is("Play")')
@@ -123,15 +123,21 @@ try {
   await el('#exit').click()
   await hidden('#viewer')
   await visible('#onstage')
-  const projected = new Set([seatedFilm])
-  for (let n = 1; n < films.length; ++n) {
+  const projected = [seatedFilm]
+  for (let n = 1; n < programmeFilms.length; ++n) {
     await el('#next').click()
     await visible('#view[data-projection="film"]')
     await visible('#toggle:text-is("Pause")')
-    projected.add(await el('#mp4').getAttribute('download'))
+    projected.push(await el('#mp4').getAttribute('download'))
   }
-  assert.deepEqual([...projected].sort(), names)
-  assert.match(await el('#billing').textContent(), /^Film 10 \/ 10 ·/)
+  assert.deepEqual(projected, programmeFilms.map(({ name }) => name))
+  assert.match(await el('#billing').textContent(), /^Film 11 \/ 11 ·/)
+  await el('#next').click()
+  assert.equal(await el('#mp4').getAttribute('download'), seatedFilm)
+  assert.match(await el('#billing').textContent(), /^Film 01 \/ 11 ·/)
+  await el('#prev').click()
+  assert.equal(await el('#mp4').getAttribute('download'), 'Crumb-on-the-return.mp4')
+  assert.match(await el('#billing').textContent(), /^Film 11 \/ 11 ·/)
   console.log('All', films.length, 'films reached the WebGL screen.')
   await el('#leave').click()
   await visible('#arrival')
@@ -241,6 +247,19 @@ try {
   await visible('#project iframe[src="../05-figures/press.html"]')
   await replay.getByRole('heading', { name: 'Through the floor', exact: true }).waitFor()
   await download(replay.locator('#pressFilm'), ['Crumb-through-the-floor.mp4'])
+  await el('#back').click()
+  await visible('#programme')
+  await el('#list .row').getByRole('button', { name: /On the return/ }).click()
+  await visible('#project video[src="../05-figures/return.mp4"]')
+  await download(el('#source'), ['Crumb-on-the-return.mp4'])
+  await el('#study').click()
+  await visible('#project iframe[src="../05-figures/delivery.html?rack=1&carry=1"]')
+  await replay.getByRole('heading', { name: 'Hold the weight', exact: true }).waitFor()
+  await replay.locator('#throw:enabled').waitFor()
+  await shot('return-download')
+  await page.keyboard.press('Space')
+  await replay.locator('main[data-cue=true]').waitFor()
+  await download(replay.locator('a[href="return.mp4"][download="Crumb-on-the-return.mp4"]'), ['Crumb-on-the-return.mp4'])
   await el('#back').click()
   await visible('#programme')
   await filter('studies')

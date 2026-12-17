@@ -9,7 +9,8 @@ export const films = [
   ['lamp','Wire wool','A light passes over the scratches.','02-metal/index.html','lamp.mp4','lamp.webp','metal-moving-light.mp4','2 s'],
   ['plant','A hand on the paving','Crumble rolls a hand onto the street.','03-hand/index.html','rolling/plant.mp4','rolling/poster.jpg','crumble-hand-plant.mp4','4 s'],
   ['turn','Red enamel','A turntable under a fixed light.','02-metal/index.html','turn.mp4','after-pack.webp','metal-enamel-turntable.mp4','3 s'],
-  ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s']
+  ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s'],
+  ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s']
 ].map(([id,title,description,page,file,still,name,time])=>{
   const dir='../'+page.slice(0,page.lastIndexOf('/')+1)
   return {id,title,description,page,file,name,time,url:dir+file,image:dir+still}

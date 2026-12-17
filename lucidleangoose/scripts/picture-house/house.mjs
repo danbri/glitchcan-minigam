@@ -105,7 +105,9 @@ function inspect(item) {
     const frame=element(project,'iframe')
     frame.title=item.title
     frame.allow='fullscreen'
-    if(['delivery','rack','carry'].includes(item.id))frame.onload=()=>frame.focus({preventScroll:true})
+    // A film's Study link has a page URL but no catalogue id.
+    if(item.url.split('?')[0]==='../05-figures/delivery.html')
+      frame.onload=()=>frame.focus({preventScroll:true})
     frame.src=item.url
   }
   viewer.showModal()
