@@ -88,7 +88,20 @@ export function createHingeTendon({ origin, insertion, radius, sign }) {
     }
     return out
   }
-  return { solve, point }
+  // A stance reflex may request a virtual equilibrium outside the single
+  // winding. Its attainable length saturates at the nearest end of the
+  // winding. Keep solve() strict for measured angles and leave point()
+  // on the actual path when evaluating the command.
+  function targetLength(angle) {
+    if (!Number.isFinite(angle)) throw new RangeError('Expected a finite tendon target')
+    const sweep = Math.max(0, Math.min(tau, zero - sign * angle))
+    const arc = sweep - alpha - beta
+    if (arc <= 0)
+      return Math.sqrt(dx * dx + (a - b) ** 2 + 2 * a * b * (1 - Math.cos(sweep)))
+    return Math.sqrt((ta + r * arc + tb) ** 2 + dx * dx)
+  }
+  return { solve, point, targetLength, minAngle: sign > 0 ? zero - tau : -zero,
+    maxAngle: sign > 0 ? zero : tau - zero }
 }
 
 // Same offsets and splay as segmentPoint in anatomy.js. A root joint

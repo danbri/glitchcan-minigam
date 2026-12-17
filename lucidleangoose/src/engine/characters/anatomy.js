@@ -12,6 +12,7 @@
 // +Y up, +Z forward. Docs: docs/crumble-c-anatomy-20261215.md; the skill
 // lucid/skills/lucid-rigging-and-physics, section "Muscle-driven characters".
 import { SoftXpbd } from './xpbd.js'
+import { createHingeTendon, hingeAnchors } from './hinge-tendon.js'
 import { compileSoft, TISSUES } from '../../../../lucid/core/physics/soft-model.js'
 
 const { sin, cos, exp, max, min, hypot, PI, sqrt, abs, atan2 } = Math
@@ -132,13 +133,29 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
   joints.push(neck, yaw)
   const jointByName = Object.fromEntries(joints.map((j) => [j.name, j]))
 
-  // Muscles: one joint each, a constant moment arm r and sign s; muscle-tendon
-  // length L(theta) = L0 - s r (theta - theta_rest). Fibre length = L - tendon slack.
+  // Muscle-tendon length is L0 at rest. Usually L = L0 - s r (theta - theta_rest).
+  // An optional wrapRadius replaces that excursion and lever with a routed path.
   const muscles = body.muscles.map((m) => {
     const j = jointByName[m.joint]
     const L0 = m.fibre + m.slack
-    return { ...m, j, L0, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius, gain: m.gain ?? 1 }
+    return { ...m, j, L0, arm: m.sign * m.r, route: null, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius, gain: m.gain ?? 1 }
   })
+  const guided = muscles.filter(m => m.wrapRadius != null)
+  // Calibrate at the authored rest pose, including after a live limb resize.
+  // Restrict this drive to a single hinge and a single winding of the guide.
+  function fitGuide(m) {
+    const j = m.j, limb = j.limb
+    if (!limb || j.abduct || j.k < 1) throw Error('A guide needs an internal hinge')
+    const parent = limb.joints[j.k - 1], old = m.route
+    if (old && old.a === parent.length && old.b === j.length && old.s === parent.splay && old.t === j.splay) return
+    const path = createHingeTendon({ ...hingeAnchors(limb, m), radius: m.wrapRadius })
+    path.solve(j.lo)
+    path.solve(j.hi)
+    const rest = path.solve(j.rest)
+    m.arm = rest.arm
+    m.route = { path, rest: rest.length, length: m.L0, angle: j.rest, rate: 0, target: j.rest,
+      a: parent.length, b: j.length, s: parent.splay, t: j.splay }
+  }
   // CPG: one phase oscillator per limb, coupled to keep the walk's offsets.
   const gait = body.gait
   let level = 0 // walking amplitude 0..1, follows speed
@@ -170,6 +187,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
         j.splay = seg.splay ?? 0
       }
     }
+    for (let n = 0; n < guided.length; n++) fitGuide(guided[n])
   }
   // Limb kinematics in the trunk frame: segment k points along
   // (0, -cos phi, sin phi), phi = sum of the joint angles up to k.
@@ -979,12 +997,21 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
   // drive.pd { name: [kp, kd] } (1/s^2, 1/s): a fast move (a swat) adds a joint-space servo toward the target angle,
   // per substep, scaled by the joint's inertia, to the feed-forward torque: the muscles still give it
   function motor(h) {
+    // Save the scalar force sample before integration. solve() returns shared scratch.
+    for (let n = 0; n < guided.length; n++) {
+      const m = guided[n], r = m.route, j = m.j
+      const p = r.path.solve(j.angle)
+      r.angle = j.angle
+      r.rate = j.rate
+      r.length = m.L0 + (p.length - r.rest)
+      m.arm = p.arm
+    }
     if (solveOpts) {
       for (const j of joints) (j.ffCap = 0), (j.ffCapN = 0)
       for (const m of muscles) {
         const j = m.j
         if (!(j.stance === j.stance)) continue
-        if (m.sign * j.ff > 0) j.ffCap += m.r * m.fmax * max(0.05, forceLength(m.lnorm))
+        if (m.arm * j.ff > 0) j.ffCap += abs(m.arm) * m.fmax * max(0.05, forceLength(m.lnorm))
       }
     }
     if (drive) {
@@ -1001,8 +1028,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       }
       for (const m of muscles) {
         const want = m.j.want
-        if (!want || m.sign * want <= 0) continue
-        m.j.cap += m.r * m.fmax * max(0.05, forceLength(m.lnorm))
+        if (!want || m.arm * want <= 0) continue
+        m.j.cap += abs(m.arm) * m.fmax * max(0.05, forceLength(m.lnorm))
       }
     }
     for (const m of muscles) {
@@ -1012,7 +1039,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       if (solveOpts && j.stance === j.stance) {
         // a holding limb (the stance controller above): its set point and the feed-forward of its share of the weight
         target = j.stance
-        if (m.sign * j.ff > 0) burst = abs(j.ff) / (j.ffCap || 1)
+        if (m.arm * j.ff > 0) burst = abs(j.ff) / (j.ffCap || 1)
         // the challenge lifts a holding fore limb as it lifts a swinging one (below)
         const up = j.limb?.fore && !j.abduct ? j.limb.segments[j.k].raise : null
         if (up != null && alert > 0) {
@@ -1058,10 +1085,13 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
           burst = 0
         }
         const want = j.want
-        if (want && m.sign * want > 0) burst += abs(want) / (j.cap || 1)
+        if (want && m.arm * want > 0) burst += abs(want) / (j.cap || 1)
       }
       // Threshold length for this target angle (normalised to the optimal length).
-      const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
+      // Both drives use the last force sample for reflex feedback.
+      if (m.route) m.route.target = target
+      const wanted = m.route ? m.L0 + (m.route.path.targetLength(target) - m.route.rest) : m.L0 - m.arm * (target - j.rest)
+      const lambda = (wanted - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
       const st = solveOpts && j.stance === j.stance
       // m.gain (optional, default 1): this muscle's tone and reflexes in activation, so that a stronger muscle can keep
@@ -1074,16 +1104,16 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     for (const j of joints) j.torque = 0
     for (const m of muscles) {
       const j = m.j
-      const L = m.L0 - m.sign * m.r * (j.angle - j.rest)
+      const L = m.route ? m.route.length : m.L0 - m.arm * (j.angle - j.rest)
       const lnorm = (L - m.slack) / m.optimal
-      const rate = (-m.sign * m.r * j.rate) / (m.vmax * m.optimal)
+      const rate = (-m.arm * j.rate) / (m.vmax * m.optimal)
       m.lnorm = lnorm
       m.lv = rate
       // activation dynamics, faster to rise than to fall
       const tau = m.u > m.a ? body.activation : body.deactivation
       m.a += ((m.u - m.a) * h) / tau
       m.force = m.fmax * hill(m.a, lnorm, rate)
-      j.torque += m.sign * m.r * m.force
+      j.torque += m.arm * m.force
     }
   }
 
@@ -1464,6 +1494,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
    *   joints:  [{ id, kind:'joint', socket:'hinge', centre, axis, angle, rate, rest, lo, hi, torque }]
    *   muscles: [{ id, kind:'muscle', joint, origin, insertion, belly, radius, activation, excitation, force,
    *              direction (unit: the pull on the insertion), length, rest, fibre (normalised), span, drawn }]
+   *   Routed muscles also report the current guide path and the pre-integration force sample separately.
+   *   The soft-layer lines below still attach to the belly, independent of the drive.
    *   tendons: [{ id, kind:'tendon', muscle, a, b }]   (drawn muscles: origin to belly, belly to insertion)
    *   fat:     [{ id, kind:'fat', home, position, radii, mass, lag }]
    *   soft:    'cpu' | 'gpu' (on the GPU the bellies and fat read as their guides and homes: no readback)
@@ -1478,7 +1510,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
         const a = trunkPoint(limb.points[k], [0, 0, 0]),
           b = trunkPoint(limb.points[k + 1], [0, 0, 0])
         bones.push({ id: j.name, kind: 'bone', limb: limb.name, a, b, joint: j.name })
-        joints.push({ id: j.name, kind: 'joint', socket: 'hinge', centre: a, axis: lateral, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
+        const axis = limb.ab ? trunkDir([limb.abc, limb.abs, 0], [0, 0, 0]) : lateral
+        joints.push({ id: j.name, kind: 'joint', socket: 'hinge', centre: a, axis, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
       })
     const head = (name, j, axis) => ({ id: name, kind: 'joint', socket: 'hinge', centre: copy(headFrame.origin), axis, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
     joints.push(head('neck', neck, copy(headFrame.x)), head('yaw', yaw, copy(headFrame.y)))
@@ -1490,7 +1523,21 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     const tendons = []
     const out = muscles.map((m) => {
       const belly = m.shape ? (softOn === 'cpu' ? xp.get(m.belly, [0, 0, 0]) : copy(m.guide)) : null
-      const d = [m.o[0] - m.i[0], m.o[1] - m.i[1], m.o[2] - m.i[2]]
+      let toward = m.o, length = m.L0 - m.arm * (m.j.angle - m.j.rest), route
+      if (m.route) {
+        const { path, rest, angle, rate } = m.route
+        const p = path.solve(m.j.angle)
+        length = m.L0 + (p.length - rest)
+        if (p.arc) {
+          const limb = m.j.limb, off = path.point(p.exit, [0, 0, 0])
+          // The guide uses physical lateral metres. segmentPoint mirrors an authored offset.
+          off[0] *= limb.side
+          toward = segmentPoint(limb, m.j.k - 1, 1, off, [0, 0, 0])
+        }
+        route = { arm: p.arm, arc: p.arc, length: p.length, speed: -p.arm * m.j.rate,
+          forceSample: { angle, rate, length: m.route.length, arm: m.arm, torque: m.arm * m.force } }
+      }
+      const d = [toward[0] - m.i[0], toward[1] - m.i[1], toward[2] - m.i[2]]
       const l = hypot(d[0], d[1], d[2]) || 1
       if (belly)
         tendons.push(
@@ -1509,9 +1556,10 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
         excitation: m.u,
         force: m.force,
         direction: m.shape ? [d[0] / l, d[1] / l, d[2] / l] : null,
-        length: m.L0 - m.sign * m.r * (m.j.angle - m.j.rest),
+        length,
         rest: m.L0,
-        fibre: m.lnorm,
+        fibre: route ? (length - m.slack) / m.optimal : m.lnorm,
+        ...(route && { route }),
         span: m.span ?? null,
         drawn: !!m.shape,
       }
