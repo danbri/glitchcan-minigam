@@ -3,9 +3,9 @@ import { createApeHold } from '../src/worlds/crumb-ape-hold.js'
 import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 import { apeMass } from '../src/worlds/crumb-ape-body.js'
 
-export function holdTrial(options, observe) {
+export function holdTrial(options, observe, stance) {
   const { hz, mass, side, point } = options
-  const a = createApeHold(options)
+  const a = createApeHold(options, stance)
   const { sim, parcel, wb, load } = a
   const W = a.weight, total = W + mass * 9.81, other = sim.limb(side > 0 ? 'foreR' : 'foreL')
   const drag = sim.solve.trunkDamping * sim.body.trunk.damping * apeMass
@@ -69,13 +69,14 @@ export function holdTrial(options, observe) {
   for (let i = 0; i < 3 * hz; i++) a.tick()
   const momentumError = apeMass * (sim.trunk.vy - startVy) + mass * (parcel?.velocity[1] ?? 0) - external
   const released = parcel?.velocity.slice()
+  const releaseTime = sim.time
   let releaseError = null, landingTime = null
   sim.solve.onContactStep = h => {
     observe?.(a, 'release', h)
     if (parcel?.state === 'released' && releaseError === null) {
       releaseError = Math.hypot(...parcel.velocity.map((v, i) => v - released[i] + (i === 1 ? 9.81 * h : 0)))
     }
-    if (parcel?.state === 'landed' && landingTime === null && held) landingTime = sim.time - 9
+    if (parcel?.state === 'landed' && landingTime === null && held) landingTime = sim.time - releaseTime
   }
   for (let i = 0; i < hz; i++) a.tick()
   return { ...options, steps, held, bad, limited, minMargin, minY, initialPad, peakPad, latePad, peakGap, drift,

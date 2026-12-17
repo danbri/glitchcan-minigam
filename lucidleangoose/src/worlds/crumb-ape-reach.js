@@ -29,8 +29,8 @@ export function apeGroundPose(body, holds) {
   return angles
 }
 
-export function createApeReach({ hz, mode = 'feedback', side, point, base = streetApeBody(), inclusive = true, lean = 0.025,
-  releaseLean = true, limit = 0.1, posture, settleHz = hz, grounded = false }) {
+// A single rig for walking and reaching. Construct once, before settling.
+export function createApeStance({ base = streetApeBody(), inclusive = true, grounded = false, mode = 'feedback' } = {}) {
   const body = withAbduction(base)
   const holds = {}
   for (const l of body.limbs) holds[l.name] = [l.side * (l.fore ? 0.366 : 0.221), 0, l.fore ? 0.45 : -0.26]
@@ -40,15 +40,25 @@ export function createApeReach({ hz, mode = 'feedback', side, point, base = stre
     totalMass: inclusive ? body.trunk.mass : null })
   wb.goals.surface = () => 0
   wb.goals.holds = holds
-  // The approach can start at a different control rate from the initial stand.
-  if (!(Number.isFinite(settleHz) && settleHz > 0)) throw new RangeError('Invalid settle rate')
-  wb.settle(3, 1 / settleHz)
+  return { sim, wb }
+}
+
+// An existing stance carries all contacts, velocities and muscle state.
+// Only a new body gets the three-second settle.
+export function createApeReach(options, stance) {
+  const { hz, mode = 'feedback', side, point, lean = 0.025,
+    releaseLean = true, limit = 0.1, posture, settleHz = hz } = options
+  const { sim, wb } = stance ?? createApeStance(options)
+  if (!stance) {
+    if (!(Number.isFinite(settleHz) && settleHz > 0)) throw new RangeError('Invalid settle rate')
+    wb.settle(3, 1 / settleHz)
+  }
   // Keep part of the weight on the supporting hand as the other lifts.
   // 25 mm toward the front edge of the remaining three-point support.
   wb.goals.lean[1] = lean
   const name = side > 0 ? 'foreL' : 'foreR'
   const command = wb.goals.reach[name] = { point: point.slice(), time: 0.44, wait: 0.9 }
-  const weight = 9.81 * body.trunk.mass
+  const weight = 9.81 * sim.body.trunk.mass
   const hand = sim.limb(name)
   const offset = [0, 0.006, 0.027]
   const grip = { limb: name, segment: 2, t: 1, offset }

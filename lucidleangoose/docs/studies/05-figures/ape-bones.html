@@ -50,8 +50,8 @@
     .reading { display: block }
     output { display: block; margin-bottom: .12rem; font: normal 1.65rem/1.05 Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums }
     .sources { color: var(--muted); font: .87rem/1.5 system-ui, sans-serif }
-    #support, #balance { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
-    #support p, #balance p { max-width: 68ch }
+    #support, #balance, #braking { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
+    #support p, #balance p, #braking p { max-width: 68ch }
     #balance .study { margin: 1.2rem 0 }
     #force { display: block; width: 100%; height: 244px }
     #balance .legend { margin-top: 0 }
@@ -62,6 +62,17 @@
     #before { color: var(--arm) }
     #after { color: var(--leg) }
     #balance #diagnosis { margin-top: .65rem }
+    #braking .study { grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); column-gap: 5% }
+    #braking figure { max-width: 440px; justify-self: center }
+    #feet { width: 100%; height: auto; display: block }
+    #braking .presets { margin-bottom: 1rem }
+    #braking p.sources { margin-top: .6rem }
+    #grid { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: .3rem; align-items: center; margin: 1rem 0;
+      font: 500 .83rem system-ui, sans-serif; font-variant-numeric: tabular-nums }
+    #grid span { text-align: center }
+    #grid button { font: bold 1.05rem system-ui, sans-serif; min-height: 40px; padding: .3rem }
+    #grid button[aria-pressed=false][data-ok=true] { color: var(--leg); background: #e1ebe0 }
+    #grid button[aria-pressed=false][data-ok=false] { color: var(--arm); background: #f4e3d7 }
     table { border-collapse: collapse; margin-bottom: 1rem; width: min(100%, 43rem); font: .92rem/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
     th,td { padding: .55rem .35rem; text-align: right; border-bottom: 1px solid var(--line) }
     :is(th,td):first-child { text-align: left }
@@ -69,7 +80,7 @@
     @media (max-width: 720px) {
       main { padding-top: .85rem }
       nav { font-size: .73rem }
-      .study { grid-template-columns: 1fr }
+      .study, #braking .study { grid-template-columns: 1fr }
     }
   </style>
 </head>
@@ -164,8 +175,33 @@
         </div>
       </div>
       <p>The first pose matters. When Crumb started in the rig’s rest pose, the hands and feet slipped as they landed. The supporting hand came to rest about 46 mm farther forward at 90 Hz than at 60 Hz. Starting on all four pads cut that difference to less than 2 mm.</p>
-      <p>With the new start the revised body passed all 18 high holds and all 48 trials at eight other targets. Muscle strength, grip and balance commands stayed the same. We still need to try the reach as Crumb stops walking.</p>
+      <p>With the new start the revised body passed all 18 high holds and all 48 trials at eight other targets. Muscle strength, grip and balance commands stayed the same. <a href="#braking">What happens after a walk?</a></p>
       <p class="sources"><a href="ape-balance.json">204 trials and force traces</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#starting-on-four-pads">Method and rejected alternatives</a> · <a href="#support">Back to the standing loads</a></p>
+    </section>
+    <section id="braking" aria-labelledby="stop-title">
+      <h2 id="stop-title">Which foot was down?</h2>
+      <p>Crumb walks on a moving belt. Stop the belt at four points in a stride, then try the same high hold. Choose a speed and a starting rule. Select a square to inspect the stance just before the reach command.</p>
+      <div class="study">
+        <div>
+          <div class="presets" role="group" aria-label="Walking speed">
+            <button data-speed="1.1">1.1 m/s</button><button data-speed="1.5">1.5 m/s</button><button data-speed="1.9">1.9 m/s</button>
+          </div>
+          <div class="presets" role="group" aria-label="When to reach">
+            <button data-rule="fixed">Wait 0.4 s</button><button data-rule="short">Check support + shift less</button>
+          </div>
+          <p class="sources">Each row names the control rate and the lifting hand. The columns show how much longer Crumb walked before braking, in fractions of a stride.</p>
+          <div id="grid"></div>
+          <p class="sources">✓ Passed &nbsp; × Failed &nbsp; · &nbsp; <strong id="total"></strong></p>
+          <p id="outcome" aria-live="polite">Reading the trials…</p>
+        </div>
+        <figure>
+          <canvas id="feet" width="800" height="720" role="img" aria-label="Footprints seen from above"></canvas>
+          <figcaption class="sources">Seen from above, facing the weight. Circle area shows force on the ground. The triangle joins the three pads that should stay down. The diamond marks the weight, 80 cm above the floor.</figcaption>
+        </figure>
+      </div>
+      <p>Both rules must pass the same checks. All four pads must bear weight for 0.1 s and the centre of mass must slow below 8 cm/s before the command. A fixed wait sometimes let Crumb catch the weight, but never passed that readiness check.</p>
+      <p>The second rule waits up to 1.5 s for support. It also changes how the legs press down and reduces the shift towards the heels. The belt controls the stop. We still need to measure how Crumb slows down on a street.</p>
+      <p class="sources"><a href="ape-stop.json">216 trials</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#walking-into-the-reach">Method and limits</a></p>
     </section>
   </main>
   <script type="module">
@@ -338,6 +374,9 @@
       for (const fieldset of document.querySelectorAll('#balance fieldset')) fieldset.disabled = false
     }
     balance().catch(() => { document.querySelector('#diagnosis').textContent = 'Could not load the support measurements.' })
+    import('./braking.js').then(module => module.start()).catch(() => {
+      document.querySelector('#outcome').textContent = 'Could not load the walking trials.'
+    })
   </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 
 // Include the approach and the first second after opening. During the
 // hold, holdTrial already inspects the combined body and parcel centre.
-export function postureTrial(options, observe) {
+export function postureTrial(options, observe, stance) {
   const phases = {}
   for (const name of ['reach', 'release']) phases[name] = { steps: 0, free: 0, bad: 0, minMargin: Infinity }
   let transfer
@@ -30,7 +30,7 @@ export function postureTrial(options, observe) {
     const margin = supportMargin(hull(planted.map(l => [l.end[0], l.end[2]])), [c[0], c[2]])
     if (Number.isFinite(margin)) part.minMargin = Math.min(part.minMargin, margin)
     if (planted.length !== 3 || !(margin > 0)) part.bad++
-  })
+  }, stance)
   const { side, hz, point, mass, held, bad, limited, peakPad, latePad, initialPad, peak, minMargin, effort, releaseError, landingTime } = r
   const support = !bad && !phases.reach.bad && !phases.release.bad && phases.reach.free > 0
   const pass = support && held && !limited && initialPad <= 0.025 && peakPad <= 0.025 &&
