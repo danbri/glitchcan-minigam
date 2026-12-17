@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The other hand · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112f39;--teal:#066861;--clay:#9c3a22;--rule:#c4c6b5}
+body{margin:auto;max-width:1230px;padding:0 clamp(16px,3vw,40px) 36px;background:#f5f1e5;color:var(--ink);font:16px/1.46 system-ui,sans-serif}
+nav,footer,.title,.pair,.transport,.read{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+nav,footer{padding:16px 0;border-bottom:1px solid var(--rule);font-size:14px}
+footer{border-top:1px solid var(--rule);border-bottom:0;margin-top:24px}
+a{color:var(--teal);text-underline-offset:3px}
+b,.tag{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.tag{color:var(--clay)}
+h1,h2,p{margin:0}
+h1,h2,output{font:normal clamp(42px,6.1vw,78px)/1.08 Georgia,serif;letter-spacing:-.038em}
+h2{font-size:clamp(28px,3vw,39px);margin:24px 0 10px}
+.title{margin:22px 0 18px;align-items:end}
+.title p{max-width:33em;padding-bottom:4px}
+#film,button,select{border:1px solid var(--ink);border-radius:4px;font:inherit;background:transparent;color:inherit;padding:9px 12px;cursor:pointer}
+#film,#play,.pair [aria-pressed=true]{text-decoration:none;background:var(--ink);color:#fcf5e4}
+#film{padding:7px 12px}
+button:hover,select:hover,#film:hover,#play:hover{box-shadow:0 0 0 2px #317f7977}
+:focus-visible{outline:3px solid #d78429;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(325px,1fr);gap:clamp(16px,3vw,40px)}
+canvas{width:100%;display:block}
+#plate{background:#0a1923;aspect-ratio:80/57;border-radius:3px}
+.transport{margin-top:12px}
+.transport input{flex:1;min-width:70px}
+#play{min-width:76px}
+input{accent-color:var(--teal);cursor:pointer;margin:0;height:32px}
+.pair{flex-wrap:nowrap;margin:9px 0}
+.pair button{flex:1;padding:8px}
+select{width:100%;font-size:15px}
+.read{margin:16px 0 8px;align-items:baseline;gap:.3rem}
+output{font-size:40px;font-variant-numeric:tabular-nums}
+#status[data-loss=true],#pressure[data-loss=true]{color:var(--clay)}
+#chart{cursor:crosshair;aspect-ratio:3}
+#explain{margin-top:10px}
+.label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;color:var(--teal);font-size:14px}
+.label input{min-width:0;flex:1;max-width:44%}
+small,.note{display:block;font-size:14px;color:#4b6262;line-height:1.5}
+.note{margin:7px 0}
+article{max-width:54em;margin:24px auto 0}
+p+p{margin-top:10px}
+table{font:15px/1.35 system-ui;width:100%;text-align:right;border-collapse:collapse;margin:15px 0 10px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--rule);padding:8px 5px}
+th:first-child,td:first-child{text-align:left}
+tr[data-active=true]{background:#dbe7dc}
+td button{padding:3px 0;color:var(--teal);border:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
+@media(max-width:820px){
+.layout{grid-template-columns:1fr}
+.title{margin-top:14px}
+.title p{max-width:100%}
+#chart{max-width:455px;margin:auto}
+}
+@media(max-width:560px){
+body{font-size:15px}
+nav{gap:4px;font-size:13px}
+nav b{display:none}
+.title{gap:6px;margin-bottom:10px}
+table{font-size:13px}
+th,td{padding:8px 3px}
+#film{padding:6px}
+.transport{gap:7px}
+#play{min-width:63px}
+#dip{padding:9px 7px}
+}
+</style>
+<nav>
+<a href="../picture-house/?programme=studies" target="_top">← Picture House</a>
+<b>Lucid Goose &nbsp; / &nbsp; Motion studies</b>
+<a id="film" href="drive.mp4" download="Crumb-the-other-hand.mp4">↓ Download film · MP4</a>
+</nav>
+<main>
+<div class="title">
+<div><div class="tag">Crumb &nbsp; / &nbsp; 355 kg</div><h1>The other hand</h1></div>
+<p>Crumb reaches for 35.5 kg with the left hand. Watch the right. A change at the knee decides whether that hand can still support the body.</p>
+</div>
+<div class="layout">
+<section aria-label="Replay">
+<canvas width="1440" height="1026" id="plate" aria-label="Crumb reaching, holding and releasing the weight. The arrow shows force under the right hand."></canvas>
+<div class="transport">
+<button id="play" disabled>Play</button>
+<input type="range" id="frame" min="0" max="419" value="15" aria-label="Replay position" disabled>
+<button id="dip" disabled>First dip</button>
+</div>
+<div class="label"><label for="orbit">Turn the view</label><input type="range" id="orbit" min="20" max="65" value="48"><a id="link" href="drive.html" target="_blank" rel="noopener">Link to this frame</a></div>
+</section>
+<section aria-label="Drive comparison">
+<b>Change the knee guide</b>
+<div class="pair">
+<button data-key="lower">40 mm</button>
+<button data-key="refit">55 mm</button>
+</div>
+<select id="model" aria-label="All eight drives" disabled></select>
+<div class="read"><output id="pressure">…</output><b id="status"></b></div>
+<canvas width="900" height="300" id="chart" aria-label="Minimum upward force on the right hand. The dotted curve shows the other knee guide."></canvas>
+<small id="legend"></small>
+<p id="explain" role="status">Loading the recorded poses…</p>
+</section>
+</div>
+<article>
+<h2>Contact without support</h2>
+<p>At 0.242 seconds, the 40 mm knee guide and guided wrists leave the right knuckles on the floor with zero upward force. For 62.5 milliseconds, both hands contribute too little. The large guide keeps pressure on the right hand through that transfer.</p>
+<p>Both buttons use the lower attachment. Moving the insertion 20 mm down the shin makes room for the 55 mm guide. That move alone leaves the smaller guide with the same failures. The larger guide gives the knee extensor more leverage. Muscle strength stays the same.</p>
+<h2>Eight ways to make the lift</h2>
+<p>Choose a row to replay its left reach at 72 Hz. We tested each hand at three control rates, with three independent rates for the initial stance. Three drives also went through eight other reaches per side at matching rates.</p>
+<table>
+<thead><tr><th>Drive</th><th>High<br>lifts</th><th>Extra<br>reaches</th><th>Lift<br>activation</th><th>Wrist<br>outside</th></tr></thead>
+<tbody id="results"></tbody>
+</table>
+<small>A dash means we did not run the extra reaches. Activation is the average of the 18 lifts’ root mean square muscle activations across both knee extensors and four wrist muscles. It is a measure of muscle drive. It does not measure energy.</small>
+<h2>The cost of the change</h2>
+<p>During the walking tests, the larger guide with guided wrists reduced peak ground force from 4.52 to 3.14 times body weight compared with the original drive. The wrists spent more time beyond their soft limits, even though the largest excursion fell from 36° to 30°. The table counts the fraction of wrist samples outside the limits across seven speeds and three rates.</p>
+<p class="note">The drawing uses recorded joint positions and a schematic outline. The amber line follows the left knee tendon where a guide is fitted. The simulation takes 720 steps per second. The replay interpolates 30 poses per second and shows the lowest force in each 1/60 second interval. Red marks a failed support sample while the reaching hand is free. The first half second plays at one quarter speed.</p>
+<p class="note">These are experimental drives on a model of a large ape. The guides are design choices. We have no measurements for a living gorilla or a headset in this test.</p>
+</article>
+</main>
+<footer>
+<a href="tendons.html">How a tendon turns</a>
+<a href="ape-bones.html#balance">The balance test</a>
+<a href="ape-drive.json" download>Save the data · JSON</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/scripts/ape-drive.mjs">Run the experiment</a>
+</footer>
+<script type="module" src="drive.js"></script>
+</html>
