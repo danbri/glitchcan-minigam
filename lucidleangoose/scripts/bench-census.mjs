@@ -433,32 +433,50 @@ export function traceAnatomy() {
   }
 }
 
-// Match uploaded vertex and index buffers to the slab that actually draws.
+// Match uploaded or copied vertex and index buffers to the slab that actually draws.
 // Track the previous bind across warmup, culling, and individual frame counts.
 export function traceGeometry(match) {
   const C = window.__census, world = window.player.world
-  const Q = GPUQueue.prototype, P = GPURenderPassEncoder.prototype
-  const write = Q.writeBuffer, vertex = P.setVertexBuffer, index = P.setIndexBuffer
+  const Q = GPUQueue.prototype, E = GPUCommandEncoder.prototype, P = GPURenderPassEncoder.prototype
+  const write = Q.writeBuffer, copy = E.copyBufferToBuffer, vertex = P.setVertexBuffer, index = P.setIndexBuffer
   const log = world.drawLog, next = C.next
   const ids = new WeakMap(), previous = new WeakMap(), pending = new WeakMap()
   let serial = 0, frame = 0, source, row
-  const largest = []
+  const largest = [], largestCopies = []
   function id(buffer) {
     if (!ids.has(buffer)) ids.set(buffer, ++serial)
     return ids.get(buffer)
   }
+  function transfer(buffer) {
+    if (!buffer?.label?.includes(match) || !/^Mesh (vertex|index) · /.test(buffer.label)) return
+    let rec = pending.get(buffer)
+    if (rec?.frame !== frame) {
+      rec = { frame, bytes: 0, writes: 0 }
+      pending.set(buffer, rec)
+    }
+    return rec
+  }
+  function take(buffer) {
+    const rec = pending.get(buffer)
+    pending.delete(buffer)
+    return rec?.frame === frame ? rec : undefined
+  }
   Q.writeBuffer = function (buffer, offset, data, start = 0, size) {
-    if (buffer.label?.includes(match) && /^Mesh (vertex|index) · /.test(buffer.label)) {
+    const rec = transfer(buffer)
+    if (rec) {
       const stride = data.BYTES_PER_ELEMENT ?? 1
-      let rec = pending.get(buffer)
-      if (rec?.frame !== frame) {
-        rec = { frame, bytes: 0, writes: 0 }
-        pending.set(buffer, rec)
-      }
       rec.bytes += size == null ? data.byteLength - start * stride : size * stride
       rec.writes++
     }
     return write.apply(this, arguments)
+  }
+  E.copyBufferToBuffer = function (from, fromOffset, to, toOffset, bytes) {
+    const rec = bytes > 0 ? transfer(to) : undefined
+    if (rec) {
+      rec.copyBytes = (rec.copyBytes ?? 0) + bytes
+      ;(rec.copies ??= []).push({ source_buffer: id(from), source_offset: fromOffset, destination_offset: toOffset, bytes })
+    }
+    return copy.apply(this, arguments)
   }
   world.drawLog = function (mesh, mirrored, shadow) {
     log?.call(this, mesh, mirrored, shadow)
@@ -472,12 +490,15 @@ export function traceGeometry(match) {
         const before = previous.get(g)
         const now = { buffer: id(buffer), capacity: buffer.size, base: p.base, version: p.version }
         previous.set(g, now)
-        const v = pending.get(buffer)
-        pending.delete(buffer)
+        const v = take(buffer)
         row = { frame, mesh: source.id, name: buffer.label.slice('Mesh vertex · '.length),
           before: before ?? null, now, floor: p.floor, span: p.vertexCount ?? null,
-          vertex_bytes: v?.frame === frame ? v.bytes : 0, vertex_writes: v?.frame === frame ? v.writes : 0,
+          vertex_bytes: v?.bytes ?? 0, vertex_writes: v?.writes ?? 0,
           index_count: p.indexCount }
+        if (v?.copyBytes) {
+          row.vertex_copy_bytes = v.copyBytes
+          row.vertex_copies = v.copies
+        }
       }
       source = null
     }
@@ -485,22 +506,32 @@ export function traceGeometry(match) {
   }
   P.setIndexBuffer = function (buffer) {
     if (row) {
-      const i = pending.get(buffer)
-      pending.delete(buffer)
+      const i = take(buffer)
       row.index_buffer = id(buffer)
       row.index_capacity = buffer.size
-      row.index_bytes = i?.frame === frame ? i.bytes : 0
+      row.index_bytes = i?.bytes ?? 0
       row.bytes = row.vertex_bytes + row.index_bytes
-      if (row.bytes) (C.frame.geometry ??= []).push(row)
+      const copyBytes = (row.vertex_copy_bytes ?? 0) + (i?.copyBytes ?? 0)
+      if (copyBytes) {
+        row.copy_bytes = copyBytes
+        row.index_copy_bytes = i?.copyBytes ?? 0
+        row.index_copies = i?.copies ?? []
+        row.vertex_copy_bytes ??= 0
+        row.vertex_copies ??= []
+      }
+      if (row.bytes || row.copy_bytes) (C.frame.geometry ??= []).push(row)
       row = null
     }
     return index.apply(this, arguments)
   }
   C.next = () => {
     if (C.frame.geometry) {
-      largest.push(...C.frame.geometry)
+      largest.push(...C.frame.geometry.filter((r) => r.bytes))
       largest.sort((a, b) => b.bytes - a.bytes)
       if (largest.length > 16) largest.length = 16
+      largestCopies.push(...C.frame.geometry.filter((r) => r.copy_bytes))
+      largestCopies.sort((a, b) => b.copy_bytes - a.copy_bytes)
+      if (largestCopies.length > 16) largestCopies.length = 16
     }
     frame++
     next()
@@ -508,11 +539,12 @@ export function traceGeometry(match) {
   C.stopGeometry = () => {
     world.drawLog = log
     Q.writeBuffer = write
+    E.copyBufferToBuffer = copy
     P.setVertexBuffer = vertex
     P.setIndexBuffer = index
     C.next = next
     delete C.stopGeometry
-    return { match, frames: frame, largest }
+    return { match, frames: frame, largest, ...(largestCopies.length && { largest_copies: largestCopies }) }
   }
 }
 

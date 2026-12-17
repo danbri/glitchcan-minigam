@@ -262,10 +262,10 @@ function createSlab(names, material, from, anchor, label) {
   return slab
 }
 
-// New arrays of capacity cap (vertices); the live ranges are copied. New
-// attribute objects require uploading all rows up to the last live vertex.
+// Only ordinary growth preserves both row numbers and the packed layout.
 function resizeSlab(slab, cap, compact) {
   const old = slab.geometry.attributes
+  const grow = slab.cap > 0 && cap > slab.cap && !compact
   const arrays = {}
   for (const a of slab.names) arrays[a] = new Float32Array(cap * SIZE[a]).fill(DEFAULT[a])
   if (compact) {
@@ -280,11 +280,18 @@ function resizeSlab(slab, cap, compact) {
     slab.free = []
   } else for (const a of slab.names) if (old[a]) arrays[a].set(old[a].array.subarray(0, Math.min(old[a].array.length, cap * SIZE[a])))
   for (const a of slab.names) slab.geometry.setAttribute(a, new BufferAttribute(arrays[a], SIZE[a]))
+  // Three's WebGL renderer owns separate attribute buffers. Start tracking
+  // their edits only after it has uploaded these arrays. The WebGPU stage
+  // reads the slab log directly and never calls BufferAttribute.onUpload.
+  slab.glUploaded = false
+  slab.geometry.attributes.position.onUpload(() => { slab.glUploaded = true })
   slab.cap = cap
   slab.refill = true
-  slab.partial.base = ++slabBase
-  slab.partial.log = []
-  slab.partial.floor = ++slab.partial.version
+  if (!grow) {
+    slab.partial.base = ++slabBase
+    slab.partial.log = []
+    slab.partial.floor = ++slab.partial.version
+  }
 }
 
 function allocRange(slab, n) {
@@ -336,6 +343,16 @@ function slabAdd(slab, item, list) {
         size = SIZE[a]
       if (g.attributes[a]) dst.set(g.attributes[a].array, start * size)
       else dst.fill(DEFAULT[a], start * size, (start + n) * size)
+      if (slab.glUploaded) {
+        const attr = attrs[a]
+        // A culled slab can change many times between draws. Keep pending
+        // edits until Three consumes them, bounding the list while hidden.
+        if (attr.updateRanges.length >= LOG_MAX) {
+          attr.clearUpdateRanges()
+          attr.addUpdateRange(0, slab.top * size)
+        } else attr.addUpdateRange(start * size, n * size)
+        attr.needsUpdate = true
+      }
     }
     const p = slab.partial
     p.log.push({ v: ++p.version, start, count: n })

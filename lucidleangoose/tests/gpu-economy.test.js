@@ -26,14 +26,14 @@ import { createWorldGPU } from '../src/engine/gpu-world.js'
 function recording(t) {
   for (const name of ['GPUBufferUsage', 'GPUShaderStage', 'GPUTextureUsage']) {
     if (name in globalThis) continue
-    globalThis[name] = {}
+    globalThis[name] = name === 'GPUBufferUsage' ? { VERTEX: 32, COPY_SRC: 4, COPY_DST: 8 } : {}
     t.after(() => {
       delete globalThis[name]
     })
   }
   const calls = []
   const writes = []
-  const textures = [], mapFlags = [], meshWrites = [], meshDraws = []
+  const textures = [], mapFlags = [], meshWrites = [], meshDraws = [], copies = []
   const instances = []
   const tableWrites = []
   const noop = () => {}
@@ -73,7 +73,17 @@ function recording(t) {
   const device = {
     limits: { maxStorageBufferBindingSize: 1 << 26 },
     queue: {
-      submit: noop,
+      submit(commands) {
+        for (const ops of commands) for (const op of ops ?? []) {
+          const { src, from, dst, at, bytes } = op
+          assert.ok(!src.destroyed && !dst.destroyed)
+          assert.ok(src.usage & GPUBufferUsage.COPY_SRC)
+          assert.ok(dst.usage & GPUBufferUsage.COPY_DST)
+          assert.ok(bytes > 0 && from + bytes <= src.size && at + bytes <= dst.size)
+          dst.data.set(src.data.subarray(from / 4, (from + bytes) / 4), at / 4)
+          copies.push(op)
+        }
+      },
       writeTexture({ texture }, data, layout) {
         textures.push([texture.format, data.byteLength, layout.bytesPerRow])
       },
@@ -86,7 +96,14 @@ function recording(t) {
         if (data instanceof Float32Array) buffer.data.set(data.subarray(from, from + count), offset / 4)
       },
     },
-    createCommandEncoder: () => encoder,
+    createCommandEncoder() {
+      const ops = []
+      return {
+        ...encoder,
+        copyBufferToBuffer(src, from, dst, at, bytes) { ops.push({ src, from, dst, at, bytes }) },
+        finish: () => ops,
+      }
+    },
     createRenderPipeline: pipeline,
     createComputePipeline: pipeline,
     createTexture: ({ size: [width, height], format }) => ({
@@ -96,7 +113,9 @@ function recording(t) {
       createView: () => ({}),
       destroy: noop,
     }),
-    createBuffer: ({ size, label }) => ({ size, label, data: new Float32Array(size / 4), destroy: noop }),
+    createBuffer: ({ size, label, usage }) => ({
+      size, label, usage, data: new Float32Array(size / 4), destroy() { this.destroyed = true },
+    }),
     createSampler: noop,
     createBindGroup: noop,
     createBindGroupLayout: noop,
@@ -123,7 +142,7 @@ function recording(t) {
   }
   function render(economy) {
     calls.length = writes.length = instances.length = tableWrites.length = 0
-    textures.length = mapFlags.length = meshWrites.length = meshDraws.length = 0
+    textures.length = mapFlags.length = meshWrites.length = meshDraws.length = copies.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -132,7 +151,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags, meshWrites, meshDraws }
+  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags, meshWrites, meshDraws, copies }
 }
 test('Alpha masks use one byte per texel and keep flip Y independent of ordinary red textures', (t) => {
   const { render, water, scene, textures, mapFlags } = recording(t)
@@ -583,7 +602,7 @@ test('Compact slabs retain GPU instances across tile streaming, camera motion, a
 })
 
 function buildingBatch(t) {
-  const { render, view, scene, meshWrites, meshDraws } = recording(t)
+  const { render, view, scene, meshWrites, meshDraws, copies } = recording(t)
   view.world.revision = 0
   const source = new Group(), material = new MeshBasicMaterial()
   material.name = 'blocks'
@@ -610,7 +629,7 @@ function buildingBatch(t) {
   }
 
   let vertex, index
-  function frame(label, vertexBytes, indexBytes) {
+  function frame(label, vertexBytes, indexBytes, copyBytes = 0) {
     const rebuilt = batch.update()
     view.world.revision++
     render(false)
@@ -625,7 +644,14 @@ function buildingBatch(t) {
       }
     }
     assert.deepEqual([vb, ib], [vertexBytes, indexBytes], label)
-    if (rebuilt) assert.equal(batch.stats.written, vb + ib, label)
+    assert.deepEqual(copies.map(c => c.bytes), copyBytes ? [copyBytes] : [], label)
+    for (const c of copies) {
+      assert.ok(c.src.destroyed && !c.dst.destroyed)
+      assert.equal(c.dst, vertex)
+      assert.equal(c.from + c.at, 0)
+      for (const w of meshWrites) if (w.buffer === c.dst) assert.ok(w.offset >= c.bytes)
+    }
+    if (rebuilt) assert.equal(batch.stats.written, vb + ib + copyBytes, label)
     assert.deepEqual(meshDraws.map(d => d.mirrored), [true, false], label)
     let geometry
     batch.root.traverse(m => {
@@ -646,6 +672,9 @@ function buildingBatch(t) {
       // Every referenced vertex must still be present, including older rows after a hole.
       for (const id of ids) {
         for (let j = 0; j < 3; j++) assert.equal(vertex.data[28 * id + j], g.attributes.position.array[3 * id + j])
+        for (let j = 0; j < 3; j++) assert.equal(vertex.data[28 * id + j + 3], g.attributes.normal.array[3 * id + j])
+        for (let j = 6; j < 10; j++) assert.equal(vertex.data[28 * id + j], 1)
+        for (let j = g.attributes.uv ? 12 : 10; j < 28; j++) assert.equal(vertex.data[28 * id + j], 0)
       }
       if (g.attributes.uv) {
         for (const id of ids) {
@@ -661,13 +690,13 @@ function buildingBatch(t) {
   return { frame, tile, batch }
 }
 
-test('Streamed buildings reserve spare space but send only the used span on growth and compaction', (t) => {
+test('Streamed buildings copy the resident prefix on growth and refill the used span on compaction', (t) => {
   const { frame, tile } = buildingBatch(t)
   const start = tile(18501, 42810)
   frame('cold', 2072112, 171240)
   frame('still', 0, 0)
   const added = tile(1800, 4890)
-  frame('grow', 2273712, 190800)
+  frame('grow', 201600, 190800, 2072112)
   tile(2010, 4500)
   frame('append', 225120, 208800)
   added.visible = false
@@ -678,7 +707,46 @@ test('Streamed buildings reserve spare space but send only the used span on grow
   frame('compact', 325920, 26520)
   frame('still after compaction', 0, 0)
   start.visible = true
-  frame('return', 2398032, 197760)
+  frame('return', 2072112, 197760, 325920)
+})
+
+test('Two unseen grows retain only the rows before the earliest hidden hole reuse', (t) => {
+  const { frame, tile, batch } = buildingBatch(t)
+  tile(400, 1200, true)
+  const middle = tile(200, 600, true)
+  tile(200, 600, true)
+  const cold = frame('cold', 800 * 112, 800 * 12)
+  middle.visible = false
+  batch.update()
+  tile(180, 540)
+  batch.update()
+  tile(350, 1050, true)
+  batch.update()
+  tile(500, 1500, true)
+  batch.update()
+  const warm = frame('resumed', 1250 * 112, 1630 * 12, 400 * 112)
+  assert.equal(warm.base, cold.base)
+  assert.equal(warm.vertex.size, 2304 * 112)
+  assert.ok(cold.vertex.destroyed)
+  frame('unchanged', 0, 0)
+})
+
+test('A new UV field, hidden compaction or expired edit log invalidates the prefix across growth', (t) => {
+  const { frame, tile, batch } = buildingBatch(t)
+  const first = tile(4200, 12600)
+  frame('cold', 4200 * 112, 4200 * 12)
+  tile(600, 1800, true)
+  const changed = frame('new attributes', 4800 * 112, 4800 * 12)
+  first.visible = false
+  batch.update()
+  tile(5800, 17400, true)
+  const compact = frame('compacted out of view', 6400 * 112, 6400 * 12)
+  assert.notEqual(compact.base, changed.base)
+  for (let i = 0; i < 257; i++) tile(3, 9)
+  batch.update()
+  const expired = frame('expired while growing', 7171 * 112, 7171 * 12)
+  assert.equal(expired.base, compact.base)
+  assert.ok(expired.floor > compact.version)
 })
 
 test('A cold slab, new attribute and expired edits refill both views without sending unused capacity', (t) => {

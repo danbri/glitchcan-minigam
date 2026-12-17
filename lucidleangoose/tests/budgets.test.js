@@ -215,12 +215,13 @@ test('field trace compares row contents per buffer with byte offsets and float s
 
 test('slab trace associates writes with bound buffers and retains the previous base through gaps', () => {
   class GPUQueue { writeBuffer() {} }
+  class GPUCommandEncoder { copyBufferToBuffer() {} }
   class GPURenderPassEncoder { setVertexBuffer() {} setIndexBuffer() {} }
   const world = { drawLog() {} }, prior = world.drawLog, write = GPUQueue.prototype.writeBuffer
   const frames = [], C = { frame: frame(1, 1), next: () => { frames.push(C.frame); C.frame = frame(1, 1) } }
   const next = C.next, vertex = GPURenderPassEncoder.prototype.setVertexBuffer
   runInNewContext('(' + traceGeometry + ')("blocks")', {
-    GPUQueue, GPURenderPassEncoder, window: { __census: C, player: { world } },
+    GPUQueue, GPUCommandEncoder, GPURenderPassEncoder, window: { __census: C, player: { world } },
   })
   const q = new GPUQueue(), pass = new GPURenderPassEncoder(), data = new Float32Array(512)
   const a = { label: 'Mesh vertex · blocks', size: 2240 }, b = { ...a }
@@ -267,6 +268,71 @@ test('slab trace associates writes with bound buffers and retains the previous b
   assert.equal(C.next, next)
   assert.equal(GPUQueue.prototype.writeBuffer, write)
   assert.equal(GPURenderPassEncoder.prototype.setVertexBuffer, vertex)
+})
+
+test('slab trace separates GPU copy bytes from uploads and identifies their source buffers', () => {
+  const calls = []
+  class GPUQueue { writeBuffer() {} }
+  class GPUCommandEncoder { copyBufferToBuffer(...args) { calls.push(args) } }
+  class GPURenderPassEncoder { setVertexBuffer() {} setIndexBuffer() {} }
+  const world = { drawLog() {} }
+  const frames = [], C = { frame: frame(1, 1), next: () => { frames.push(C.frame); C.frame = frame(1, 1) } }
+  const copy = GPUCommandEncoder.prototype.copyBufferToBuffer
+  runInNewContext('(' + traceGeometry + ')("blocks")', {
+    GPUQueue, GPUCommandEncoder, GPURenderPassEncoder, window: { __census: C, player: { world } },
+  })
+  const q = new GPUQueue(), encoder = new GPUCommandEncoder(), pass = new GPURenderPassEncoder()
+  const v = { label: 'Mesh vertex · blocks', size: 320 }, i = { label: 'Mesh index · blocks', size: 80 }
+  const v2 = { ...v, size: 640 }, i2 = { ...i, size: 160 }, v3 = { ...v2, size: 1280 }
+  const mesh = { id: 15, geometry: { userData: { partial: { base: 1, version: 1, indexCount: 12 } } } }
+  function draw(vertex, index) {
+    world.drawLog(mesh)
+    pass.setVertexBuffer(0, vertex)
+    pass.setIndexBuffer(index)
+  }
+  q.writeBuffer(v, 0, new Uint8Array(48))
+  draw(v, i)
+  C.next()
+
+  encoder.copyBufferToBuffer(v, 0, v2, 0, 144)
+  encoder.copyBufferToBuffer(v, 160, v2, 200, 48)
+  encoder.copyBufferToBuffer(i, 4, i2, 0, 20)
+  encoder.copyBufferToBuffer(v, 0, { label: 'Mesh vertex · traffic' }, 0, 100)
+  q.writeBuffer(v2, 240, new Uint8Array(32))
+  draw(v2, i2)
+  draw(v2, i2)
+  C.next()
+
+  encoder.copyBufferToBuffer(v2, 0, v3, 0, 240)
+  draw(v3, i2)
+  C.next()
+  const { largest, largest_copies } = C.stopGeometry()
+  const summary = frameSummary(frames, 80, 80)
+  const [[old], [updated], [copyOnly]] = JSON.parse(JSON.stringify(summary.geometry_frames))
+  assert.equal(frames[1].geometry.length, 1)
+  assert.equal(updated.before.buffer, old.now.buffer)
+  assert.equal(updated.bytes, 32)
+  assert.equal(updated.copy_bytes, 212)
+  assert.equal(updated.vertex_copy_bytes, 192)
+  assert.equal(updated.index_copy_bytes, 20)
+  assert.deepEqual(updated.vertex_copies, [
+    { source_buffer: old.now.buffer, source_offset: 0, destination_offset: 0, bytes: 144 },
+    { source_buffer: old.now.buffer, source_offset: 160, destination_offset: 200, bytes: 48 },
+  ])
+  assert.deepEqual(updated.index_copies, [
+    { source_buffer: old.index_buffer, source_offset: 4, destination_offset: 0, bytes: 20 },
+  ])
+  assert.equal(copyOnly.bytes, 0)
+  assert.equal(copyOnly.copy_bytes, 240)
+  assert.equal(copyOnly.vertex_copies[0].source_buffer, updated.now.buffer)
+  assert.equal(largest.length, 2)
+  assert.equal(largest[0].bytes, 48)
+  assert.equal(largest_copies.length, 2)
+  assert.equal(largest_copies[0].copy_bytes, 240)
+  assert.equal(summary.upload_bytes.median, 2048)
+  assert.equal(calls.length, 5)
+  assert.deepEqual(calls[2], [i, 4, i2, 0, 20])
+  assert.equal(GPUCommandEncoder.prototype.copyBufferToBuffer, copy)
 })
 
 test('Anatomy samples separate active walkers, new solvers, paused bodies and re-entry', () => {

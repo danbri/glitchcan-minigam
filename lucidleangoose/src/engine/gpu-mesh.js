@@ -1066,6 +1066,20 @@ export function createMeshGPU(device, format, depthFormat) {
     for (let i = 0; i < 8; i++) if (rec.fields[i] !== fields[i] || rec.version[i] !== versionOf(fields[i])) return false
     return true
   }
+  // Batches can grow several times while culled. Reuse only the prefix
+  // actually uploaded by this renderer, stopping at the earliest edit.
+  function retainedRows(rec, fields, partial, size) {
+    if (!rec.vertex || rec.vertex.size >= size || rec.partialBase !== partial.base ||
+        rec.partialVersion < partial.floor || !rec.partialCount || !holds(rec, rec.fields)) return 0
+    for (let i = 0; i < fields.length; i++) {
+      if (fields[i]?.itemSize !== rec.fields[i]?.itemSize || versionOf(fields[i])) return 0
+    }
+    let rows = Math.min(rec.partialCount, partial.vertexCount)
+    for (const edit of partial.log) if (edit.v > rec.partialVersion) rows = Math.min(rows, edit.start)
+    return rows
+  }
+  let growth = null
+  const retired = []
   function geometry(g, mesh) {
     const rec = cache(g)
     const a = g.attributes
@@ -1082,13 +1096,26 @@ export function createMeshGPU(device, format, depthFormat) {
         rec.partialVersion = partial.version
       }
     } else if (!rec.vertex || partial || !holds(rec, fields)) {
-      const vertices = interleave(fields, a, 0, partial?.vertexCount ?? a.position.count)
-      upload(rec, 'vertex', GPUBufferUsage.VERTEX, vertices, mesh, '', vertices.length, a.position.count * buffers[0].arrayStride)
+      const stride = buffers[0].arrayStride, size = a.position.count * stride
+      const keep = partial ? retainedRows(rec, fields, partial, size) : 0
+      const vertices = interleave(fields, a, keep, (partial?.vertexCount ?? a.position.count) - keep)
+      const usage = partial ? GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC : GPUBufferUsage.VERTEX
+      if (keep) {
+        const old = rec.vertex, offset = keep * stride
+        rec.vertex = buffer(rec, usage, vertices, old.label, 0, size)
+        growth ??= device.createCommandEncoder({ label: 'Mesh growth' })
+        growth.copyBufferToBuffer(old, 0, rec.vertex, 0, offset)
+        // Queue writes run before the pending copy. Keep them disjoint.
+        if (vertices.length) device.queue.writeBuffer(rec.vertex, offset, vertices)
+        rec.objects.delete(old)
+        retired.push(old)
+      } else upload(rec, 'vertex', usage, vertices, mesh, '', vertices.length, size)
       rec.fields = fields.slice()
       rec.version = fields.map(versionOf)
       rec.partialBase = partial?.base
       rec.partialVersion = partial?.version
     }
+    if (partial) rec.partialCount = partial.vertexCount
     if (g.index && (g.index !== rec.indices || rec.indexVersion !== g.index.version)) {
       // A batch's index has spare capacity past its draw range: send the drawn part.
       if (partial && g.index === rec.indices && rec.index?.size === g.index.array.byteLength) {
@@ -1760,6 +1787,14 @@ export function createMeshGPU(device, format, depthFormat) {
       } else pass.draw(count, n, first)
       made++
       triangles += (count / 3) * n
+    }
+    // One submission for all growing batches in this pass, ahead of the
+    // frame submission. The source buffers must live until this submit.
+    if (growth) {
+      device.queue.submit([growth.finish()])
+      growth = null
+      for (const old of retired) old.destroy()
+      retired.length = 0
     }
     // Let the pooled entries go of the meshes (streamed tiles are freed).
     for (let i = 0; i < queued; i++) queue[i].mesh = queue[i].m = queue[i].g = null
