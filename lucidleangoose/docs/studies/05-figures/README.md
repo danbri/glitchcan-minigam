@@ -408,7 +408,7 @@ The deepest overlap with the sleeve is 1.94 mm, rounded up.
 Throwing directly from the raised hand fell short. Lowering the hand
 over 41 ticks gives the stroke room. The grip softens over the first
 five swing ticks. Release preserves linear and angular momentum. The
-bot's cue accounts for the extra time. The first flight takes 558 ms.
+bot's cue accounts for the extra time. The first flight takes 557 ms.
 Both ends of each of the first two green windows score. A throw between
 them misses. Nothing adjusts the case to help it land.
 
@@ -419,9 +419,31 @@ checks sample the field primitives, excluding fur and smooth blends.
 The old [supported pickup](#off-the-rack) and [five throws](#night-delivery)
 remain separate controls with their original timing.
 
+#### A minute on the other hand
+
+Each run starts when Throw becomes available and ends with a successful
+delivery. The first run scored even though the supporting hand had
+crept across the quay. Friction stayed below its limit. The repeated
+error came from leaving a small tangential velocity after each solve.
+
+| Starting impulse | Passes | Wait | Peak movement of knuckle centre | Travel at skin |
+| --- | ---: | ---: | ---: | ---: |
+| Zero | 3 | 60 s | 82.464 mm | 87.695 mm |
+| Zero | 12 | 5 s | 0.069 mm | 0.034 mm |
+| Previous force × step duration | 3 | 60 s | 0.494 mm | 0.008 mm |
+
+The centre can move a little as the knuckle rolls. The last column
+integrates the magnitude of the contact point's horizontal speed after
+each solve. During the 43,200 steps of the long hold the solver still
+projects onto the normal and friction limits every pass. It discards
+the prior reaction after separation, a change of sole point, remapping
+or sliding. Only the loaded wait opts in. Compare both approaches and
+the short twelve-pass reference with [ape-wait.mjs](../../../scripts/ape-wait.mjs).
+
 ```sh
 node --no-warnings scripts/ape-carry.mjs | cmp - docs/studies/05-figures/ape-carry.json
-node --test --test-isolation=none tests/{handle-torsion,crumb-delivery,pickup-geometry,rack-clearance}.test.js
+node --no-warnings scripts/ape-wait.mjs
+node --test --test-isolation=none tests/{handle-torsion,contact-warm-start,crumb-delivery,pickup-geometry,rack-clearance}.test.js
 ```
 
 ### Off the rack

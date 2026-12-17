@@ -140,10 +140,14 @@ test('a loaded hand stays active and can throw at both edges of either pass', ()
     assert.equal(g.rack.slide(g.rackTime), 1)
     let activeSteps = 0
     const solve = g.ape.sim.solve, contact = solve.onContactStep
+    const hand = g.ape.sim.limb('foreL'), [x,,z] = hand.end
+    assert.equal(solve.iterations, 3)
     solve.onContactStep = h => {
       contact(h)
       if (g.phase !== 'ready') return
       activeSteps++
+      assert.ok(g.ape.loaded(hand) && !hand.sliding)
+      assert.ok(Math.hypot(hand.end[0] - x, hand.end[2] - z) < .001, 'Supporting knuckle moves less than 1 mm')
       assert.ok(parcel.coupleNm > 1 && parcel.coupleNm < 5.5)
       assert.ok(parcel.forceN < 500 && !parcel.limited)
     }

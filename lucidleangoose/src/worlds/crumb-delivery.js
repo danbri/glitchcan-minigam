@@ -43,7 +43,7 @@ const capture=.002
 const resistRoll={stiffness:34,damping:1.2,maxTorque:5.5}
 const lift=[-.035,.15,-.045]
 export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,carry:carrying=false,
-  fromRack=carrying, torsion=resistRoll}={}) {
+  fromRack=carrying, torsion=resistRoll, warmStart=true}={}) {
   if(fromRack&&!spin)throw RangeError('The rack needs a rigid handle')
   if(carrying&&!fromRack)throw RangeError('Carrying needs a pickup')
   const point=pickup.slice()
@@ -245,7 +245,11 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,car
     // and the muscles carrying it keep evolving until the throw.
     if(carrying&&state.phase==='swing')parcel.squeeze=1-minJerk(Math.min(1,(frame+1)/5))
     if((state.phase==='ready'&&!carrying)||state.phase==='rack')moveBot(dt)
-    else if(parcel.state==='held')carry()
+    else if(parcel.state==='held'){
+      // Only the indefinite hold needs a persistent ground reaction.
+      if(carrying)sim.solve.warmStart=warmStart&&state.phase==='ready'
+      carry()
+    }
     else ape.tick()
     if(carrying&&parcel.state==='slipped')state.phase='miss'
     if(fromRack&&(state.phase==='reach'||state.phase==='grasp'||state.phase==='swing'||state.phase==='air'||
