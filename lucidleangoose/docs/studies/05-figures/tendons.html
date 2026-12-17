@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How a tendon turns · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#faf5eb;--ink:#35261e;--muted:#675748;--line:#cbbca8;--red:#a33722;--sea:#086660}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.5 Georgia,serif}
+main{width:min(94%,1120px);margin:auto;padding:1.25rem 0 2.6rem}
+a{color:#8b391e;text-underline-offset:.22em}
+nav,footer,.buttons,.legend,.labels,.times{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center}
+nav,footer,.buttons,.legend,.labels,.times,button,select,th,.small{font:500 .86rem/1.4 system-ui,sans-serif}
+nav,footer,.labels,.times{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.1em;padding-bottom:1rem}
+nav a{color:inherit}
+h1,h2,p,figure{margin:0}
+header{display:grid;grid-template-columns:1fr minmax(17rem,36%);align-items:end;gap:.8rem;padding:1.5rem 0 1.2rem}
+h1,h2{font-weight:400;letter-spacing:-.042em;line-height:1.05}
+h1{font-size:clamp(2.2rem,5.6vw,4.55rem)}
+h2{font-size:clamp(1.75rem,3.4vw,2.55rem);margin-bottom:.5rem}
+header p{font-style:italic;font-size:1.08rem}
+#bench{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);column-gap:clamp(1rem,3.3vw,2.8rem);row-gap:1.1rem}
+#joints{grid-column:1/-1;display:flex;justify-content:space-between;gap:.4rem;align-items:center;flex-wrap:wrap;border-block:1px solid var(--line);padding:.75rem 0}
+.buttons{gap:.36rem}
+button,select{cursor:pointer;background:var(--paper);color:inherit;min-height:40px;padding:.45rem .75rem;border:1px solid var(--line);border-radius:3px}
+button[aria-pressed=true],#play{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:hover,select:hover{border-color:var(--red)}
+:is(button,select,a,input):focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#play{min-width:5.75rem}
+#plate{display:block;width:100%;background:#f1e4ca;border:1px solid var(--line);box-shadow:0 1px 3px #58362826}
+.legend{margin-top:.75rem;color:var(--muted);font-size:.8rem;gap:.4rem 1.05rem}
+.legend span{display:inline-flex;gap:.38rem;align-items:center}
+.legend span:before{display:inline-block;content:'';width:1.16rem;border-top:3px solid var(--sea)}
+.legend .old:before{border-top:2px dashed var(--red)}
+.legend .outside:before{width:.8rem;height:.8rem;border:1px solid #aa7322;background:#efd7a6}
+#desk{align-self:center;min-width:0}
+.labels{color:var(--muted);font-variant-numeric:tabular-nums;gap:.1rem}
+#flag[data-beyond=true]{color:#884613}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;border-block:1px solid var(--line);margin:.72rem 0 .5rem;padding:.65rem 0 .85rem}
+#numbers div+div{border-left:1px solid var(--line);padding-left:1.1rem}
+#numbers output{display:block;font:normal clamp(1.5rem,2.75vw,2.2rem)/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+#straight{color:var(--red)}
+#guided{color:var(--sea)}
+#explain{font-size:.98rem;line-height:1.4;min-height:3.1em;margin-bottom:.55rem}
+#graph{display:block;width:100%;height:115px}
+#frame{display:block;width:100%;margin:0;min-height:31px;accent-color:var(--ink);cursor:pointer}
+.times{font-size:.81rem;color:var(--muted);margin-bottom:.75rem;font-variant-numeric:tabular-nums}
+#status:empty{display:none}
+#status{margin:1rem 0}
+#pin{margin-left:auto;font-size:.82rem}
+#pin[hidden]{display:inline;visibility:hidden}
+#record{display:grid;grid-template-columns:1fr 1fr;gap:2.6rem;border-top:1px solid var(--line);padding-top:1.5rem;margin-top:1.6rem}
+#record p{max-width:61ch;margin:.65rem 0 0}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:.47rem 0 .47rem .35rem;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td strong{font-weight:normal;color:var(--sea)}
+footer{border-top:1px solid var(--line);padding-top:1rem;margin-top:1.6rem}
+@media(max-width:850px){#bench,header,#record{grid-template-columns:1fr}#record{gap:1.3rem}#explain{min-height:0}header p{max-width:52ch}main{max-width:650px}#joints{gap:.6rem}}
+@media(max-width:520px){main{padding-top:.95rem}nav,.small,button,select,.legend{font-size:.76rem}nav{letter-spacing:.05em}header{padding:1.15rem 0 .95rem}header p{font-size:.97rem}.buttons{gap:.24rem}button,select{padding:.4rem .46rem;min-height:37px}#bench{row-gap:.8rem}#graph{height:94px}.legend{gap:.35rem .65rem}.legend span:before{width:.92rem}#pin{font-size:.78rem}#play{min-width:4.3rem}#numbers div+div{padding-left:.8rem}#numbers{margin-top:.5rem}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="ape-bones.html#hip">← Crumb’s hip</a><span>Lucid Goose &nbsp; / &nbsp; Study 05</span></nav>
+<header><h1>How a tendon turns</h1><p>Follow Crumb’s knee and wrist through three seconds on a treadmill. The upper bone stays still in this view.</p></header>
+<section id="bench" aria-label="Tendon paths">
+<div id="joints">
+<div class="buttons" role="group" aria-label="Muscle">
+<button data-part="vas" aria-pressed="true">Knee extensor</button>
+<button data-part="ffl" aria-pressed="false">Wrist flexor</button>
+<button data-part="fex" aria-pressed="false">Wrist extensor</button>
+</div>
+<div class="buttons">
+<label class="buttons">Belt <select id="speed"></select></label>
+<label class="buttons">Side <select id="take" aria-label="Side and control rate"></select></label>
+</div>
+</div>
+<figure>
+<svg id="plate" role="img" aria-labelledby="plate-title plate-desc" viewBox="0 0 612 446" xmlns="http://www.w3.org/2000/svg">
+<title id="plate-title">The path around the joint</title>
+<desc id="plate-desc">The straight path can cross the joint. The curved path follows a circular guide on one side of the hinge.</desc>
+<defs>
+  <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse" x="306" y="223">
+    <path d="M0 44V0H44" fill="none" stroke="#c0a878" stroke-width=".7"/>
+  </pattern>
+  <linearGradient id="shaft">
+    <stop stop-color="#866145"/><stop stop-color="#c9a274" offset=".13"/><stop stop-color="#ebcc99" offset=".35"/>
+    <stop stop-color="#fff0c9" offset=".62"/><stop stop-color="#e9c79a" offset=".85"/><stop stop-color="#aa7652" offset="1"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#765734"/><stop stop-color="#d7b686" offset=".37"/><stop stop-color="#fff3cf" offset="1"/></linearGradient>
+  <radialGradient id="wash"><stop stop-color="#fff8e4"/><stop stop-color="#eee0c6" offset="1"/></radialGradient>
+  <pattern id="hatch" width="4" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+    <path d="M0 0V3" fill="none" stroke="#8f5c32" stroke-width=".6"/>
+  </pattern>
+  <g id="bone" stroke-linejoin="round">
+    <path d="M-15 -460L-14 -122Q-11 -70 -25 -50C-43 -30 -39 -7 -23 -3Q-13 1 -4 -4Q1 -8 7 -4C25 4 43 -14 30 -40Q17 -64 17 -116L17 -460Z" fill="url(#shaft)" stroke="#794c32" stroke-width=".9"/>
+    <path d="M-13 -420L-13 -121C-8 -42 -36 -55 -35 -25Q-38 -10 -23 -5L-17 -14C-23 -36 -9 -32 -9 -112L-8 -420Z" fill="url(#hatch)" opacity=".8"/>
+    <path d="M-16 -7C-17 -31 -3 -38 2 -15C10 -43 25 -37 28 -16M-10 -103Q-5 -65 -13 -40M-6 -72Q-4 -56 -9 -42" fill="none" stroke="#886343" stroke-width=".75" opacity=".7"/>
+    <path d="M3 -450L5 -120C6 -70 8 -55 16 -44M8 -43Q13 -29 23 -37" fill="none" stroke="#fff7d9" stroke-width="1.4" opacity=".9"/>
+    <path d="M-31 -9Q-19 1 -5 -7Q0 -10 8 -7Q21 -2 31 -14C23 3 10 0 4 -2Q0 -4 -8 -1Q-25 6 -31 -9" fill="url(#edge)" stroke="#805631" stroke-width=".6"/>
+  </g>
+  <marker id="arrow" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0L4 2L0 4L1 2Z" fill="#086660"/></marker>
+</defs>
+<rect width="612" height="446" fill="url(#wash)"/><rect width="612" height="446" fill="url(#grid)"/>
+<g transform="translate(306 223) scale(2.2)">
+  <use href="#bone" id="upper"/>
+  <g id="lower"><use href="#bone" transform="rotate(180)"/><path id="peg" stroke="#7c583b" stroke-width="1.1" stroke-dasharray="2 2"/></g>
+  <circle id="guide" r="40" stroke="#9d7248" stroke-width=".85" fill="#ebc087" fill-opacity=".3"/>
+  <circle r="6" stroke="#503324" stroke-width="1.1" fill="#f8eed7"/>
+  <path d="M-3 0H3M0 -3V3" stroke="#503324" stroke-width=".9"/>
+  <path id="chord" fill="none" stroke="#a33722" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>
+  <path id="contact" fill="none" stroke="#fffbde" stroke-width="5" stroke-linejoin="round"/>
+  <path id="route" fill="none" stroke="#086660" stroke-width="3.2" stroke-linejoin="round"/>
+  <path id="pull" stroke="#086660" stroke-width="3" marker-end="url(#arrow)"/>
+  <circle id="tip" r="3.8" fill="#086660" stroke="#fff4db" stroke-width="1.4"/>
+</g>
+<g font-family="Georgia,serif" font-size="21" fill="#493222">
+  <text id="part" x="22" y="35">Knee</text>
+  <text x="590" y="35" text-anchor="end">Forward →</text>
+</g>
+<path d="M24 408v9m0 -5h44m0 -4v9" fill="none" stroke="#553d2d" stroke-width="2"/>
+<text x="23" y="398" font-family="system-ui,sans-serif" font-size="16" fill="#553d2d">20 mm</text>
+</svg>
+<figcaption class="legend"><span class="old">Straight</span><span>Guided</span><span class="outside">Past the joint limit</span></figcaption>
+</figure>
+<div id="desk">
+<div class="labels"><span id="angle"></span><span id="flag"></span></div>
+<div id="numbers" class="small">
+<div>Straight pull<output id="straight"></output></div>
+<div>Guided pull<output id="guided"></output></div>
+</div>
+<p id="explain"></p>
+<canvas id="graph" aria-label="Leverage in millimetres across three seconds. Amber bands mark excursions past the soft limit."></canvas>
+<input type="range" id="frame" aria-label="Replay frame" min="0" max="215" value="123" disabled>
+<div class="times"><span id="time">0.00 s</span><span>3.00 s</span></div>
+<div class="buttons">
+<button id="play" disabled>Play</button><button id="worst" disabled>Weakest pull</button>
+<a id="pin" href="#">Link to frame</a>
+</div>
+</div>
+</section>
+<p id="status" role="status">Loading the recorded stride…</p>
+<section id="record">
+<div>
+<h2>Where the pull reversed</h2>
+<table>
+<thead><tr><th>Muscle</th><th>Straight</th><th>Guided</th></tr></thead>
+<tbody id="counts"></tbody>
+</table>
+<p>Each row covers 9,324 measurements on the two sides. We checked seven speeds at 60, 72 and 90 control steps per second. Choose a muscle in the table to see its worst straight pull.</p>
+</div>
+<div>
+<h2>Why the guide matters</h2>
+<p>A positive number means the muscle turns the joint the intended way. A negative number means it pulls backwards. The number measures the turning effect of a unit pull, in millimetres.</p>
+<p>The knee motor assumes a lever of 74.7 mm. Its attachment is only 49.1 mm from the axis. A guide can change the direction of pull. That attachment still cannot deliver the leverage the motor expects.</p>
+<p>The circles are trial guides. The bone outlines are schematic. The animation uses recorded joint angles. The muscles that drove the walk still use their original leverage.</p>
+</div>
+</section>
+<footer><a href="ape-bones.html#braking">Walk into a lift</a><a href="ape-routes.json">Measurements</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#how-a-tendon-turns">Geometry and tests</a></footer>
+</main>
+<script type="module" src="./tendons.js"></script>
+</body>
+</html>
