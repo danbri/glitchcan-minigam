@@ -39,6 +39,25 @@ at the solved joint centres. The half-speed film uses the new motion.
 The [market trials](../../people-body/aisle.md) also test what happens
 when someone crosses the walker's path.
 
+### Turn the empty hand
+
+[Pause on Figure A](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?walk=free&figure=A&angle=25&speed=1.15&compliance=1.65&frame=74&slow=1&play=0)
+and look at the hand on the right of each image. The carry mesh starts
+with palms up. Aligning the hand with the solved wrist and fingertip left
+the roll around that axis unspecified. At frame 126 of the film, the
+walker's left palm pointed up and forward, as if still offering the parcel.
+
+For free walks, project an inward direction with a small rearward bias
+onto the plane across the hand. Rotate about the wrist-to-tip axis to
+face that way. Give the forearm half its own corresponding roll to ease
+the transition at the wrist. This is an art choice for the study mesh.
+It leaves the joint solution, loaded carry and street hands alone.
+
+In actor axes (+X left, +Y up, +Z forward), the left palm normal at
+that frame changed from (0.033, 0.695, 0.718) to (−0.990, −0.138, 0.012).
+The thumb now points forward. Test both hands, the loop join and
+the original loaded grip with [the skin transforms](../../../tests/walker-palms.test.js).
+
 ### What the two images share
 
 Each of the eleven sites takes its acceleration from two nearby joints.
@@ -91,7 +110,7 @@ Run from `lucidleangoose/`. Use a fresh output directory for the film.
 
 ```sh
 node scripts/carriers/measure-tissue.mjs > docs/studies/05-figures/after-step.json
-node --test tests/carrier-*.test.js tests/tissue-response.test.js
+node --test tests/carrier-*.test.js tests/tissue-response.test.js tests/walker-palms.test.js
 node_modules/.bin/esbuild scripts/carriers/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/carriers.js
 CHROMIUM=/usr/bin/chromium node scripts/carriers/film.mjs /tmp/step-frames --free
 ffmpeg -framerate 36 -i /tmp/step-frames/%04d.jpg -frames:v 648 -c:v libx264 -threads 3 -preset medium -crf 17 -pix_fmt yuv420p -movflags +faststart docs/studies/05-figures/after-step.mp4

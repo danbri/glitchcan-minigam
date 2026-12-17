@@ -260,7 +260,7 @@ async function setup() {
     if (token !== sequence) return
     scene?.install(bytes)
     profile = next
-    skin = bindFigure(profile)
+    skin = bindFigure(profile, { free })
   }
   // The film match-cuts four shared frames across a continuous eight
   // seconds. Its annotation still describes the four-second experiment.

@@ -2,8 +2,8 @@ import { Vector3, Matrix4, Quaternion } from 'three'
 import { J } from '../../src/engine/characters/gait.js'
 
 // Canonical unit-stature space for both the baked surface and the rig.
-// Fit the rest axis to the measured axis without introducing limb twist.
-export function bindFigure(profile) {
+// A single axis fixes the swing but leaves one degree of freedom for roll.
+export function bindFigure(profile, { free = false } = {}) {
   const { root, height: H, limbs } = profile
   const transforms = new Float32Array(14 * 16)
   const m = new Matrix4(),
@@ -12,7 +12,9 @@ export function bindFigure(profile) {
     b = new Vector3(),
     offset = new Vector3()
   const bones = []
-  function bone(id, start, end, source, target) {
+  const normal = new Vector3(), inward = new Vector3(), cross = new Vector3()
+  const twist = new Quaternion()
+  function bone(id, start, end, source, target, side = 0, fraction = 0) {
     const x = new Vector3(...start)
     const axis = new Vector3(...end).sub(x).normalize()
     bones[id] = (frame) => {
@@ -21,6 +23,15 @@ export function bindFigure(profile) {
       else b.fromArray(frame.joints, 3 * target)
       b.divideScalar(H).sub(a).normalize()
       q.setFromUnitVectors(axis, b)
+      if (free && side) {
+        // In the carry bake both palms face +Y. On a free swing turn
+        // the palm inward and slightly back. Turn around the solved
+        // axis so the elbow, wrist and fingertip keep their positions.
+        normal.set(0, 1, 0).applyQuaternion(q)
+        inward.set(-side, 0, -.12)
+        const angle = Math.atan2(b.dot(cross.crossVectors(normal, inward)), normal.dot(inward))
+        q.premultiply(twist.setFromAxisAngle(b, fraction * angle))
+      }
       offset.copy(x).applyQuaternion(q).negate().add(a)
       m.makeRotationFromQuaternion(q)
         .setPosition(offset)
@@ -66,13 +77,17 @@ export function bindFigure(profile) {
     bone(i + 1, knee, ankle, j('Knee'), j('Ankle'))
     bone(i + 2, ankle, [ankle[0], 0.01 / H, ankle[2] + 0.85 * 0.13], j('Ankle'), j('Toe'))
     bone(i + 3, shoulder, elbow, j('Shoulder'), j('Elbow'))
-    bone(i + 4, elbow, wrist, j('Elbow'), j('Wrist'))
+    // Split the roll across the forearm and hand. Putting the whole
+    // rotation at the wrist pinches the blended skin around the joint.
+    bone(i + 4, elbow, wrist, j('Elbow'), j('Wrist'), s, .5)
     bone(
       i + 5,
       wrist,
       wrist.map((v, k) => v + v - elbow[k]),
       j('Wrist'),
       s > 0 ? -1 : -2,
+      s,
+      1,
     )
   }
   return (frame) => {
