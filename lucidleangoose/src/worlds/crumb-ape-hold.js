@@ -9,8 +9,8 @@ import { createApeReach } from './crumb-ape-reach.js'
 export const highPosture = Object.freeze({ start: 1.65, duration: 0.78, back: 0.055, pitch: 0.04 })
 
 export function createApeHold({ hz, side, point, mass, base, mode = 'feedback', maxForce, method, posture,
-  gain = 1, period = 0.44, damping }) {
-  const reach = createApeReach({ hz, side, point, base, mode, posture })
+  gain = 1, period = 0.44, damping, settleHz, grounded }) {
+  const reach = createApeReach({ hz, side, point, base, mode, posture, settleHz, grounded })
   const parcel = mass ? createPointGrip({ mass, target: point, maxForce, method }) : null
   const load = createSegmentLoad(reach.sim, reach.grip, parcel?.step)
   reach.sim.solve.loads = [load]

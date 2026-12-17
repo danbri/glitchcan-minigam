@@ -5,11 +5,13 @@ import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 
 // Include the approach and the first second after opening. During the
 // hold, holdTrial already inspects the combined body and parcel centre.
-export function postureTrial(options) {
+export function postureTrial(options, observe) {
   const phases = {}
   for (const name of ['reach', 'release']) phases[name] = { steps: 0, free: 0, bad: 0, minMargin: Infinity }
   let transfer
-  const r = holdTrial(options, ({ sim, wb, name, loaded }, phase) => {
+  const r = holdTrial(options, (ape, phase, h) => {
+    observe?.(ape, phase, h)
+    const { sim, wb, name, loaded } = ape
     if (phase === 'loaded') {
       // The observer runs before integration. The first loaded step
       // samples the pose at transfer, exactly three seconds in.

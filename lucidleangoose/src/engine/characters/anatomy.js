@@ -80,8 +80,10 @@ const rotZ = (a, p, o) => {
  *          muscles:[...], fat:[...], gait:{ stride, duty, offsets } }
  * In a scene this is physics.anatomy. soft: the soft layer's model section (physics.soft); derived from the
  * body when not given (softLayer below).
+ * groundPose: optional initial joint angles (radians) for a flat floor
+ * and one support point per limb. Rest lengths and the gait stay the same.
  */
-export function createAnatomy(body, { soft = null } = {}) {
+export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
   // x, z: the trunk's horizontal place in the actor frame; it moves only in free mode (step's free: the ground
   // forces move the body, as on a perch), else it stays 0 and the route moves the actor (the treadmill)
   const trunk = { y: body.trunk.height, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, x: 0, z: 0, vx: 0, vz: 0 }
@@ -270,7 +272,30 @@ export function createAnatomy(body, { soft = null } = {}) {
   }
   readSegments()
   placeAll()
-  for (const l of limbs) l.end = trunkToActor(l.points[l.segments.length], [0, 0, 0])
+  const solePt = [0, 0, 0]
+  // Record neutral footholds before changing the starting pose. The swing
+  // planner still uses the authored rest angles, even after a posed start.
+  function padPoint(l) {
+    return l.sole?.length === 1 ? solePoint(l, 0, [0, 0, 0]) : [...l.points[l.segments.length]]
+  }
+  if (body.contact.solve) for (const l of limbs) l.neutral = padPoint(l)
+  if (groundPose) {
+    if (!body.contact.solve || limbs.some(l => l.sole?.length > 1)) throw new RangeError('Ground pose needs a single solved pad per limb')
+    for (const [name, angle] of Object.entries(groundPose)) {
+      const j = jointByName[name]
+      if (!Object.hasOwn(jointByName, name) || !Number.isFinite(angle) || angle < j.lo || angle > j.hi) {
+        throw new RangeError('Invalid ground pose for ' + name)
+      }
+      j.angle = angle
+    }
+    placeAll()
+  }
+  for (const l of limbs) {
+    // Seed the previous position and friction anchor from actual FK. The
+    // solver alone decides the first normal impulse and whether a pad slips.
+    trunkToActor(groundPose ? padPoint(l) : l.points[l.segments.length], l.end)
+    if (groundPose && l.end[1] <= l.radius) l.contact = [l.end[0], l.end[2]]
+  }
   for (const m of muscles) {
     if (!m.shape) continue
     attachPoint(m.origin, m.o)
@@ -519,7 +544,6 @@ export function createAnatomy(body, { soft = null } = {}) {
       })()
     : null
   const AXIS_HINGE = Object.freeze([-1, 0, 0])
-  const solePt = [0, 0, 0]
   const stanceSpan = limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.length, 0), 0) / max(1, limbs.length)
   if (solveOpts) {
     solveOpts.reach ??= 0.06
@@ -533,11 +557,6 @@ export function createAnatomy(body, { soft = null } = {}) {
     solveOpts.liftMin ??= 0.05
     solveOpts.liftMax ??= 0.25
     solveOpts.swingReach ??= 0.3
-    // each limb's neutral end (trunk frame, the rest angles): the swing's foothold is half a stance ahead of it
-    for (const l of limbs) {
-      limbForward(l)
-      l.neutral = l.sole?.length === 1 ? solePoint(l, 0, [0, 0, 0]) : [...l.points[l.segments.length]]
-    }
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]

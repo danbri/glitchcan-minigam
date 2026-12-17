@@ -29,7 +29,7 @@
     figure { margin: 0 }
     .plate { position: relative; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 2px 4px #4522001c }
     img { display: block; width: 100%; height: auto }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+    .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
     .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .65rem; color: var(--muted) }
     .legend span { display: inline-flex; align-items: center; gap: .38rem }
     .legend span::before { content: ''; width: 1.1rem; border-top: 3px solid }
@@ -50,8 +50,18 @@
     .reading { display: block }
     output { display: block; margin-bottom: .12rem; font: normal 1.65rem/1.05 Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums }
     .sources { color: var(--muted); font: .87rem/1.5 system-ui, sans-serif }
-    #support { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
-    #support p { max-width: 68ch }
+    #support, #balance { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
+    #support p, #balance p { max-width: 68ch }
+    #balance .study { margin: 1.2rem 0 }
+    #force { display: block; width: 100%; height: 244px }
+    #balance .legend { margin-top: 0 }
+    #balance .arm::before { border-top-style: dashed }
+    #balance fieldset { padding: 0; border: none; margin: 0 0 .9rem }
+    #balance legend { padding: 0; margin-bottom: .35rem; font: 600 .82rem system-ui, sans-serif }
+    #balance .readings { border-top: 1px solid var(--line); padding-top: .9rem }
+    #before { color: var(--arm) }
+    #after { color: var(--leg) }
+    #balance #diagnosis { margin-top: .65rem }
     table { border-collapse: collapse; margin-bottom: 1rem; width: min(100%, 43rem); font: .92rem/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
     th,td { padding: .55rem .35rem; text-align: right; border-bottom: 1px solid var(--line) }
     :is(th,td):first-child { text-align: left }
@@ -121,8 +131,41 @@
       </table>
       <p>The last two trials keep the combined length of the four long links constant. Moving the shoulders down 11.4 cm and the hips up 11.4 cm restored support. Both hands took weight at every step of the standing measurement.</p>
       <p>We then tried five treadmill speeds and 18 reaches on this last body. The worst reach error in the final half-second was 1.91 mm. The smallest late balance margin fell from 101 mm to 90 mm. The studio still shows the original body.</p>
-      <p><strong>The heavy hold exposed a fault.</strong> With 35.5 kg held high, the revised body kept the hand within 15 mm of its target in the adjusted pose. At 90 Hz it still lost stable support on both sides. The current body passed all six adjusted trials.</p>
+      <p><strong>The heavy hold exposed a fault.</strong> With 35.5 kg held high, the revised body kept the hand within 15 mm of its target in the adjusted pose. At 90 Hz it still lost stable support on both sides. The current body passed all six adjusted trials. <a href="#balance">See what changed under the other hand.</a></p>
       <p class="sources"><a href="ape-fit.json">78 standing, walking and reach trials</a> · <a href="ape-fit-hold.json">24 loaded trials</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#support-after-the-change">Method and limits</a></p>
+    </section>
+    <section id="balance" aria-labelledby="balance-title">
+      <h2 id="balance-title">What holds Crumb up?</h2>
+      <p>Watch the hand on the ground while the other hand takes 35.5 kg. At three seconds the weight transfers to Crumb. At six seconds Crumb lets go.</p>
+      <div class="study">
+        <figure>
+          <div class="legend"><span class="arm">Original start</span><span class="leg">Feet and knuckles on the floor</span></div>
+          <canvas id="force" role="img" aria-label="Upward force on the supporting hand during the high reach" aria-describedby="diagnosis"></canvas>
+          <figcaption class="sources">Each point shows the lowest force in 1/60 second. The dotted line marks the 34.8 N cutoff for a loaded support. The test checks all 5,040 steps, including the early approach.</figcaption>
+        </figure>
+        <div>
+          <fieldset disabled>
+            <legend>Control rate</legend>
+            <div class="presets">
+              <button data-hz="60">60 Hz</button><button data-hz="72">72 Hz</button><button data-hz="90">90 Hz</button>
+            </div>
+          </fieldset>
+          <fieldset disabled>
+            <legend>Hand taking the weight</legend>
+            <div class="presets">
+              <button data-side="1">Left hand</button><button data-side="-1">Right hand</button>
+            </div>
+          </fieldset>
+          <div class="readings">
+            <span><output id="before">—</output>Original minimum</span>
+            <span><output id="after">—</output>New minimum</span>
+          </div>
+          <p id="diagnosis" class="sources" aria-live="polite"></p>
+        </div>
+      </div>
+      <p>The first pose matters. When Crumb started in the rig’s rest pose, the hands and feet slipped as they landed. The supporting hand came to rest about 46 mm farther forward at 90 Hz than at 60 Hz. Starting on all four pads cut that difference to less than 2 mm.</p>
+      <p>With the new start the revised body passed all 18 high holds and all 48 trials at eight other targets. Muscle strength, grip and balance commands stayed the same. We still need to try the reach as Crumb stops walking.</p>
+      <p class="sources"><a href="ape-balance.json">204 trials and force traces</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#starting-on-four-pads">Method and rejected alternatives</a> · <a href="#support">Back to the standing loads</a></p>
     </section>
   </main>
   <script type="module">
@@ -216,6 +259,85 @@
     }
 
     load().catch(() => { document.querySelector('#error').hidden = false })
+
+    async function balance() {
+      const response = await fetch('./ape-balance.json')
+      if (!response.ok) throw new Error('Missing support measurements')
+      const { rows } = await response.json()
+      const plot = document.querySelector('#force')
+      const note = document.querySelector('#diagnosis')
+      const controls = document.querySelectorAll('#balance button')
+      let hz = 90, side = 1
+      const find = method => rows.find(r => r.force && r.method === method && r.hz === hz && r.side === side)
+
+      function draw() {
+        const before = find('original'), after = find('grounded')
+        const w = plot.clientWidth, h = plot.clientHeight
+        const ratio = window.devicePixelRatio || 1
+        plot.width = w * ratio
+        plot.height = h * ratio
+        const ctx = plot.getContext('2d')
+        ctx.scale(ratio, ratio)
+        const x = t => 47 + (w - 64) * (t - 1.5) / 5.5
+        const y = f => h - 30 - (h - 64) * f / 900
+        const ink = colours.getPropertyValue('--muted')
+        const grid = colours.getPropertyValue('--line')
+        ctx.fillStyle = '#eee6d8'
+        ctx.fillRect(x(3), y(900), x(6) - x(3), y(0) - y(900))
+        ctx.font = '12px system-ui, sans-serif'
+        ctx.fillStyle = ink
+        ctx.textAlign = 'center'
+        for (const [t, label] of [[2.25, 'Reach'], [4.5, 'Hold'], [6.5, 'Release']]) ctx.fillText(label, x(t), 23)
+        for (let t = 2; t <= 7; t++) ctx.fillText(t + ' s', x(t), h - 10)
+        ctx.textAlign = 'right'
+        for (const f of [0, 200, 400, 600, 800]) {
+          ctx.fillText(f + ' N', 41, y(f) + 4)
+          ctx.fillStyle = grid
+          ctx.fillRect(47, y(f), w - 64, 1)
+          ctx.fillStyle = ink
+        }
+        ctx.beginPath()
+        ctx.setLineDash([2, 3])
+        ctx.moveTo(x(1.5), y(34.8255))
+        ctx.lineTo(x(7), y(34.8255))
+        ctx.strokeStyle = ink
+        ctx.stroke()
+        for (const [row, colour, dash] of [[after, legInk, []], [before, armInk, [6, 3]]]) {
+          ctx.beginPath()
+          ctx.lineWidth = 2.2
+          ctx.lineJoin = 'round'
+          ctx.strokeStyle = colour
+          ctx.setLineDash(dash)
+          for (let i = 90; i < row.force.length; i++) ctx.lineTo(x((i + 0.5) / 60), y(row.force[i]))
+          ctx.stroke()
+        }
+      }
+
+      function select() {
+        for (const button of controls) {
+          const on = button.dataset.hz ? +button.dataset.hz === hz : +button.dataset.side === side
+          button.setAttribute('aria-pressed', on)
+        }
+        const before = find('original'), after = find('grounded')
+        document.querySelector('#before').value = before.minN.toFixed(1) + ' N'
+        document.querySelector('#after').value = after.minN.toFixed(1) + ' N'
+        const brace = side === 1 ? 'right' : 'left'
+        note.textContent = before.low
+          ? 'The ' + brace + ' hand fell below the cutoff on ' + before.low + ' steps. The longest dip lasted ' +
+            Math.round(before.longest * 1000) + ' ms. The new start kept the hand loaded throughout.'
+          : 'The ' + brace + ' hand stayed above the cutoff in both trials.'
+        draw()
+      }
+      controls.forEach(button => button.addEventListener('click', () => {
+        if (button.dataset.side) side = +button.dataset.side
+        if (button.dataset.hz) hz = +button.dataset.hz
+        select()
+      }))
+      select()
+      new ResizeObserver(draw).observe(plot)
+      for (const fieldset of document.querySelectorAll('#balance fieldset')) fieldset.disabled = false
+    }
+    balance().catch(() => { document.querySelector('#diagnosis').textContent = 'Could not load the support measurements.' })
   </script>
 </body>
 </html>

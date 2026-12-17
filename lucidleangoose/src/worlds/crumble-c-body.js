@@ -223,9 +223,9 @@ export const CRUMBLE_SOLVE = Object.freeze({
 })
 
 /** A simulated Crumble, settled on four limbs. body and soft: a scene's physics.anatomy and physics.soft. */
-export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null, solve = CRUMBLE_SOLVE } = {}) {
+export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null, solve = CRUMBLE_SOLVE, groundPose } = {}) {
   if (solve) body = { ...body, contact: { ...body.contact, solve: solve === true ? {} : { ...solve, soft: solve.soft && { ...solve.soft } } } }
-  const sim = createAnatomy(body, { soft })
+  const sim = createAnatomy(body, { soft, groundPose })
   if (settle) sim.settle(settle)
   return sim
 }
