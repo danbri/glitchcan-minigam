@@ -1,15 +1,12 @@
 import {
-  AlphaFormat,
-  DataTexture,
-  LinearFilter,
   MathUtils,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
 } from 'three'
+import { coverageShadow } from '../engine/coverage.js'
 
 // Composite all projected footprints into one plane. Maximum coverage keeps
 // the intersections of the hundreds of overlapping fields from going black.
@@ -65,12 +62,8 @@ const ascending = (a, b) => a - b
 
 export function patrolShadow(actor) {
   const coverage = new Uint8Array(width * height)
-  const map = new DataTexture(coverage, width, height, AlphaFormat)
-  map.magFilter = map.minFilter = LinearFilter
-  const ground = new Mesh(
-    new PlaneGeometry(width / density, height / density),
-    new MeshBasicMaterial({ map, transparent: true, depthTest: true, depthWrite: false, fog: false }),
-  )
+  const ground = new Mesh(new PlaneGeometry(width / density, height / density), coverageShadow(coverage, width, height))
+  const map = ground.material.map
   ground.name = 'Squibb · contact and sunlight'
   ground.renderOrder = -2
   ground.visible = false

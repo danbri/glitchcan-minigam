@@ -1,4 +1,4 @@
-// Compare black RGBA against AlphaFormat in the actual mesh and cut-out shader.
+// Compare black RGBA against both forms of single-channel coverage.
 // Run with CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs.
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +29,7 @@ try {
   const frames = await page.evaluate(async () => {
     const T = await import('three')
     const { createMeshGPU } = await import('/src/engine/gpu-mesh.js')
+    const { coverageShadow } = await import('/src/engine/coverage.js')
     const { DEPTH_CLEAR, DEPTH_FORMAT, reverseDepth } = await import('/src/engine/depth.js')
     const adapter = await navigator.gpu?.requestAdapter()
     if (!adapter) throw new Error('A WebGPU adapter is required')
@@ -45,7 +46,8 @@ try {
     scene.add(mesh)
     const alpha = new Uint8Array(17 * 13), rgba = new Uint8Array(alpha.length * 4)
     for (let i = 0; i < alpha.length; i++) rgba[i * 4 + 3] = alpha[i] = (37 * i + 7) % 256
-    const maps = [new T.DataTexture(rgba, 17, 13), new T.DataTexture(alpha, 17, 13, T.AlphaFormat)]
+    const maps = [new T.DataTexture(rgba, 17, 13), new T.DataTexture(alpha, 17, 13, T.AlphaFormat),
+      coverageShadow(alpha, 17, 13).map]
     for (const map of maps) map.minFilter = map.magFilter = T.LinearFilter
     const camera = new T.PerspectiveCamera(50, 1, 0.1, 100)
     camera.coordinateSystem = T.WebGPUCoordinateSystem
@@ -113,10 +115,13 @@ try {
       for (const shadow of [false, true]) {
         let previous
         for (const flip of [false, true]) {
-          const a = await draw(maps[0], flip, shadow), b = await draw(maps[1], flip, shadow)
+          const a = await draw(maps[0], flip, shadow)
           const path = (shadow ? 'Depth' : 'Blended colour') + (flip ? ', flipped' : '')
-          const mismatch = a.findIndex((pixel, i) => pixel !== b[i])
-          if (mismatch !== -1) throw Error(path + ' differs at pixel ' + mismatch)
+          for (const mask of maps.slice(1)) {
+            const b = await draw(mask, flip, shadow)
+            const mismatch = a.findIndex((pixel, i) => pixel !== b[i])
+            if (mismatch !== -1) throw Error(path + ' format ' + mask.format + ' differs at pixel ' + mismatch)
+          }
           const colours = new Set(a).size
           if (colours < (shadow ? 2 : 100)) throw Error(path + ' lacks coverage variation')
           if (previous && previous.every((v, i) => v === a[i])) throw Error('Flipping must change the image')

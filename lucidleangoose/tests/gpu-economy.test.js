@@ -20,6 +20,7 @@ import {
   WebGPUCoordinateSystem,
 } from 'three'
 import { createMeshBatcher } from '../src/engine/mesh-batch.js'
+import { coverageShadow } from '../src/engine/coverage.js'
 import { createWorldGPU } from '../src/engine/gpu-world.js'
 
 // Record encoded WebGPU work without requiring an adapter in the test process.
@@ -160,8 +161,9 @@ test('Alpha masks use one byte per texel and keep flip Y independent of ordinary
   const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial({ transparent: true }), 1)
   mesh.position.z = -4
   scene.add(mesh)
-  for (const [format, width, height, flag] of [[AlphaFormat, 308, 182, 2], [AlphaFormat, 320, 88, 2], [RedFormat, 4, 2, 0]]) {
-    const map = new DataTexture(new Uint8Array(width * height), width, height, format)
+  for (const [format, width, height, flag] of [[null, 308, 182, 2], [null, 320, 88, 2], [AlphaFormat, 3, 4, 2], [RedFormat, 4, 2, 0]]) {
+    const data = new Uint8Array(width * height)
+    const map = format ? new DataTexture(data, width, height, format) : coverageShadow(data, width, height).map
     mesh.material.map = map
     for (const flip of [false, true]) {
       map.flipY = flip

@@ -1707,7 +1707,8 @@ export function createMeshGPU(device, format, depthFormat) {
       values[54] = mesh.isSkinnedMesh ? 1 : 0
       values[55] = m.fog ? 1 : 0
       values[56] = m.vertexColors ? 1 : 0
-      values[57] = (!customMap && map?.flipY ? 1 : 0) + (map?.format === AlphaFormat ? 2 : 0)
+      const coverage = map?.format === AlphaFormat || map?.userData?.coverage
+      values[57] = (!customMap && map?.flipY ? 1 : 0) + (coverage ? 2 : 0)
       values[59] = m.alphaTest || 0
       if (kind === 21) {
         u.haze.value.toArray(values, 72)

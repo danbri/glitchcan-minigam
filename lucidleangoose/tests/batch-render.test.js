@@ -91,7 +91,7 @@ async function runInChromium(check) {
   try {
     const page = await browser.newPage()
     const modules = new Set(['/node_modules/three/build/three.module.js', '/node_modules/three/build/three.core.js'])
-    for (const file of ['mesh-batch', 'gpu-mesh', 'gpu-facade', 'scene-output', 'emissive', 'depth',
+    for (const file of ['mesh-batch', 'coverage', 'gpu-mesh', 'gpu-facade', 'scene-output', 'emissive', 'depth',
       'floating-origin', 'night-windows']) modules.add('/src/engine/' + file + '.js')
     await page.route('**/*', async route => {
       const path = new URL(route.request().url()).pathname
@@ -199,4 +199,42 @@ test('WebGPU reads back the copied positions and the new tail after a submitted 
     return { cold, grown, copies, error: error?.message ?? null }
   })
   assert.deepEqual(result, { cold: 900, grown: 1200, copies: [900 * 112], error: null })
+})
+
+test('WebGL2 reads one coverage byte per pixel as black shadow opacity', {
+  skip: !process.env.MERIDIAN_WEBGPU && !process.env.MERIDIAN_WEBGL2,
+}, async () => {
+  const samples = await runInChromium(async () => {
+    const T = await import('three')
+    const { coverageShadow } = await import('/src/engine/coverage.js')
+    const renderer = new T.WebGLRenderer()
+    renderer.setSize(3, 1, false)
+    renderer.setClearColor(0xffffff)
+    const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 5)
+    camera.position.z = 1
+    const bytes = new Uint8Array([0, 128, 255])
+    const material = coverageShadow(bytes, 3, 1)
+    scene.add(new T.Mesh(new T.PlaneGeometry(2, 2), material))
+    const gl = renderer.getContext(), data = new Uint8Array(12)
+    function sample() {
+      renderer.render(scene, camera)
+      gl.readPixels(0, 0, 3, 1, gl.RGBA, gl.UNSIGNED_BYTE, data)
+      return { pixels: [...data], error: gl.getError() }
+    }
+    const first = sample()
+    bytes.reverse()
+    material.opacity = 0.5
+    material.map.needsUpdate = true
+    const last = sample()
+    renderer.dispose()
+    return [first, last]
+  })
+  for (const [i, row] of samples.entries()) {
+    assert.equal(row.error, 0)
+    const expected = i ? [128, 191, 255] : [255, 127, 0]
+    for (let n = 0; n < 3; n++) {
+      for (let c = 0; c < 3; c++) assert.ok(Math.abs(row.pixels[n * 4 + c] - expected[n]) <= 1, JSON.stringify(row))
+      assert.equal(row.pixels[n * 4 + 3], 255)
+    }
+  }
 })

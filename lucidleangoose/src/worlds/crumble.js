@@ -1,11 +1,9 @@
 import { addStreetBramble } from './street-bramble.js'
+import { coverageShadow } from '../engine/coverage.js'
 import {
   Group,
   Vector3,
   MathUtils,
-  AlphaFormat,
-  DataTexture,
-  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -116,12 +114,8 @@ function footprints(root) {
   const w = 320,
     h = 88,
     coverage = new Uint8Array(w * h)
-  const map = new DataTexture(coverage, w, h, AlphaFormat)
-  map.magFilter = map.minFilter = LinearFilter
-  const ground = new Mesh(
-    new PlaneGeometry(80, 22),
-    new MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false }),
-  )
+  const ground = new Mesh(new PlaneGeometry(80, 22), coverageShadow(coverage, w, h))
+  const map = ground.material.map
   ground.renderOrder = -2
   ground.name = 'Crumble · footprint'
   root.add(ground)
