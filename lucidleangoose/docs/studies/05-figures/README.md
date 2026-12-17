@@ -254,8 +254,8 @@ the knee and 33.63 mm at the wrist. These are geometric assumptions.
 The knee guide stands in for the action of the kneecap. It has no
 independent translation or friction. The fixed knee drive assumes
 74.74 mm. The insertion lies only 49.09 mm from the axis. A guide as
-large as the nominal arm would engulf the insertion. Test the smaller
-arm in the drive before making any claim about support.
+large as the nominal arm would engulf the insertion. The next experiment
+tests how much support the smaller arm can give.
 
 In 1,679 of 9,324 wrist samples the joint went past a soft limit.
 The lowest angle was −104.6° against a nominal −68.8°. The highest
@@ -271,6 +271,93 @@ From lucidleangoose run the following commands.
 node scripts/ape-routes.mjs > docs/studies/05-figures/ape-routes.json
 node --test --test-isolation=none tests/hinge-tendon.test.js tests/ape-levers.test.js
 CHROMIUM=/usr/bin/chromium node scripts/ape-routes-smoke.mjs
+```
+
+### Driving the lift
+
+[Replay The other hand](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/drive.html)
+· [Split screen film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/drive.mp4)
+· [456 trials](ape-drive.json) · [Script](../../../scripts/ape-drive.mjs)
+
+![The weight hangs from the left hand. The arrow shows the reaction at the right hand.](drive.jpg)
+
+The shared muscle solver accepts an optional `wrapRadius` in metres for a
+muscle across adjacent segments at a hinge. The authored fibre length and
+slack still give the length at rest. Add the change in path length since
+rest. Use the signed moment arm from the same path for torque sharing,
+shortening speed and joint torque. A change to segment length or splay
+requires new tangents. Inspection reports the current direction at the
+insertion and keeps the force sample before integration separate.
+The visible soft tissue still attaches to the muscle belly.
+
+One early run failed when a virtual wrist target passed the end of a
+single winding. The target length now stops at the end of that winding.
+A physical angle can go past the joint's soft stops. The path still
+rejects an actual crossing of the winding seam. With the larger guide
+and guided wrists, 87 muscle commands reached this boundary during
+walk starts. None did in the measured three seconds or the lifts.
+These counts are per muscle per solve. No physical angle reached the seam.
+
+Every drive uses the same 355 kg body with the revised hip flexor. Each
+lift starts on four pads. Settle and task rates each take 60, 72 and
+90 Hz. Test all nine pairs on both sides with a suspended mass of 35.5 kg.
+The hand has three seconds to reach the handle, three to carry the load
+and one to release it. Check support on all 5,040 steps of each trial.
+When the reaching hand is free the other three pads must each carry over
+1% of body weight and the centre must stay inside their support triangle.
+Require a grip without force limiting, at most 25 mm error at transfer
+and under load, a clean release and a landing.
+
+| Knee extensor | Wrist pair | High lifts | Eight other targets |
+| --- | --- | ---: | ---: |
+| Original fixed 74.7 mm | Fixed | 18/18 | 48/48 |
+| Fixed 40 mm | Fixed | 6/18 | — |
+| Guide 40 mm | Fixed | 6/18 | — |
+| Original fixed 74.7 mm | Guided | 18/18 | 48/48 |
+| Guide 40 mm | Guided | 9/18 | — |
+| Guide 40 mm, lower insertion | Guided | 9/18 | — |
+| Guide 55 mm, lower insertion | Fixed | 18/18 | — |
+| Guide 55 mm, lower insertion | Guided | 18/18 | 48/48 |
+
+A dash means untested. The extra reaches use matching rates. All failures
+in the table occurred on approach. Shortening the fixed arm reproduced
+the loss of support. Moving the insertion from 20 to 40 mm down the shin
+increased its distance from the axis from 49.1 to 60.1 mm. That made the
+55 mm guide possible. Moving the insertion alone did not fix the 40 mm
+guide. Leave strength unchanged.
+
+With the lower insertion and guided wrists the [small guide](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/drive.html?drive=lower&frame=15)
+lost all force under the right hand for 45 steps from step 174 of the
+72 Hz left reach. The pad stayed in contact. At the [same instant](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/drive.html?drive=refit&frame=15)
+the large guide kept the hand loaded. In its 18 high lifts the worst
+minimum was 103.9 N and the largest error under load was 13.1 mm.
+The replay draws 30 poses per second, in millimetres, with samples along
+the left knee tendon. The graph keeps the lowest force in each group of
+12 solves. Only the red intervals contain a support failure. A low force
+while the reaching hand is still loaded need not fail.
+
+Each of 168 treadmill tests uses a two second start and a three second
+sample at 720 Hz. Both wrists give 90,720 readings per drive. The original
+drive had 16,317 readings outside a soft stop. The large guide with guided
+wrists had 20,415. The largest overshoot fell from 35.9° to 30.0° and
+peak upward force from 4.52 to 3.14 times body weight. Wrist guides alone
+gave 3.25. Take the root mean square activation over six muscles in each
+lift. The mean over the 18 lifts rose from 10.6% to 12.6%. This is a control
+signal. It does not estimate metabolic cost.
+
+These are test dimensions. They do not establish a gorilla's anatomy.
+The new drive stays off by default. Check the wrist stops, turns and
+braking into the reach before trying it in the street.
+
+From lucidleangoose run
+
+```sh
+node scripts/ape-drive.mjs > /tmp/ape-drive.json
+cmp /tmp/ape-drive.json docs/studies/05-figures/ape-drive.json
+node --test --test-isolation=none tests/hinge-{drive,tendon}.test.js tests/ape-drive.test.js
+CHROMIUM=/usr/bin/chromium node scripts/ape-drive-smoke.mjs --frames /tmp/other-hand
+ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_range=tv -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart docs/studies/05-figures/drive.mp4
+ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
 ### Starting on four pads

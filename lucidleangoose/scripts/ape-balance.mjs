@@ -7,24 +7,25 @@ import { highPosture } from '../src/worlds/crumb-ape-hold.js'
 import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 
 const high = [0.27, 0.8, 0.88]
-const other = [
+export const other = [
   [0.36, 0.6, 0.74], [0.36, 0.6, 0.91], [0.41, 0.68, 0.95],
   [0.26, 0.77, 0.84], [0.31, 0.75, 0.85], [0.34, 0.8, 0.87],
   [0.3, 0.79, 0.9], [0.29, 0.81, 0.86],
 ]
 
-export function balanceTrial({ side, hz, settleHz = hz, goal = high, method, trace = false }) {
+export function balanceTrial({ side, hz, settleHz = hz, goal = high, method, trace = false, base = trialBody('roots') }, observe) {
   const [x, y, z] = goal
   const point = [side * x, y, z]
   const posture = { ...highPosture }
   if (method === 'short') posture.back = 0.04
   else if (!['original', 'pressure', 'grounded'].includes(method)) throw Error('Unknown balance trial')
-  const base = trialBody('roots'), mass = 35.5
+  const mass = 35.5
   let samples = 0, run = 0, longest = 0, missing = 0, low = 0, zero = 0, relief = 0
   let start, minN = Infinity, minTriangle = Infinity, minShare = Infinity
   const force = trace ? [] : undefined
   const grounded = method === 'grounded'
   const result = postureTrial({ hz, side, settleHz, base, point, mass, posture, grounded }, (a, phase, h) => {
+    observe?.(a, phase, h)
     const { sim, name, loaded, wb, weight, parcel } = a
     const brace = sim.limb(side > 0 ? 'foreR' : 'foreL')
     start ??= { handZ: brace.end[2], trunkZ: sim.trunk.z }

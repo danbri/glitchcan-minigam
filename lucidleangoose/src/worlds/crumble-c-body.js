@@ -171,6 +171,7 @@ export function similar(b, L) {
     muscles: b.muscles.map((m) => ({
       ...m,
       r: m.r * L,
+      ...(m.wrapRadius != null ? { wrapRadius: m.wrapRadius * L } : {}),
       fmax: m.fmax * L ** 3,
       fibre: m.fibre * L,
       optimal: m.optimal * L,

@@ -30,7 +30,10 @@ test('each exhibit, fragment and still resolves from the pier and has a unique k
       if (fragment) assert.ok(readFileSync(path,'utf8').includes('id="' + fragment + '"'), name)
     }
   }
-  assert.equal(films.length, 5)
+  assert.equal(films.length, 6)
+  for (const film of films) {
+    assert.ok(existsSync(new URL('../' + film.page, pier)), film.page)
+  }
   assert.equal(new Set(films.map(f => f.name)).size, films.length)
 })
 

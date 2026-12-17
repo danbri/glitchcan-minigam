@@ -84,15 +84,21 @@ function inspect(item) {
   const source=get('source'), project=get('project')
   get('viewer-title').textContent=item.title
   source.href=item.url
+  const study=get('study')
+  study.hidden=!item.page
   if(item.name){
     save(source,item)
+    study.onclick=()=>{
+      dismiss()
+      inspect({title:item.title+' · Study',url:'../'+item.page})
+    }
     const reel=element(project,'video')
     Object.assign(reel,{controls:true,muted:true,autoplay:true,loop:true,playsInline:true,poster:item.image,src:item.url})
     if(video.currentTime)reel.currentTime=video.currentTime
   }else{
     source.removeAttribute('download')
     source.removeAttribute('aria-label')
-    source.textContent='Open page ↗'
+    source.textContent='Open page'
     const frame=element(project,'iframe')
     frame.title=item.title
     frame.allow='fullscreen'

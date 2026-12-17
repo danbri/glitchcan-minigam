@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { films, studies } from './study-downloads.mjs'
+import { studies as programmeStudies } from './picture-house/programme.mjs'
 
 const { values: { out } } = parseArgs({ options: { out: { type: 'string' } } })
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -104,7 +105,7 @@ try {
   for (const link of await saves.all()) downloaded.push(await download(link, names))
   assert.deepEqual(downloaded.sort(), names.sort())
   await download(el('#programme .zip'), [zip])
-  console.log('Verified six programme downloads and the viewer film against local SHA-256 hashes.')
+  console.log('Verified all programme downloads and the viewer film against local SHA-256 hashes.')
 
   await filter('lab')
   await el('#list .row').first().waitFor({ state: 'visible' })
@@ -127,7 +128,7 @@ try {
     projected.add(await el('#mp4').getAttribute('download'))
   }
   assert.deepEqual([...projected].sort(), names)
-  console.log('All five films reached the WebGL screen.')
+  console.log('All', films.length, 'films reached the WebGL screen.')
   await el('#leave').click()
   await visible('#arrival')
   await hidden('#onstage')
@@ -157,9 +158,23 @@ try {
   await el('#enter').click()
   await visible('#project video')
   await el('#back').click()
+  await el('#list .row').getByRole('button', { name: /The other hand/ }).click()
+  await visible('#project video')
+  await visible('#study')
+  assert.ok(await page.evaluate(() => document.querySelector('#viewer').scrollWidth <= innerWidth))
+  await el('#study').click()
+  await hidden('#study')
+  const replay = page.frameLocator('#project > iframe')
+  await replay.locator('#frame:enabled').waitFor()
+  assert.equal(await replay.locator('#pressure').textContent(), '0 N')
+  await replay.locator('[data-key=refit]').click()
+  assert.equal(await replay.locator('#pressure').textContent(), '1601 N')
+  await download(replay.locator('#film'), ['Crumb-the-other-hand.mp4'])
+  await shot('study-narrow')
+  await el('#back').click()
   await visible('#programme')
   await filter('studies')
-  assert.equal(await el('#list .row').count(), 26)
+  assert.equal(await el('#list .row').count(), programmeStudies.filter(s => s.id).length)
   assert.deepEqual(errors, [], 'Uncaught errors in the Picture House')
   console.log('Verified playback, programme filters, the first study, and the 390 px layout.')
 } finally {
