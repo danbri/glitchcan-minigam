@@ -142,7 +142,11 @@ export function silhouette(canvas,doc,trail){
     c.resetTransform()
     c.drawImage(picture,0,0)
     const [x,y,z]=game.parcel.position
-    if(follow==='hand'){
+    if(follow==='face'){
+      const [px,py,pz]=game.ape.sim.headFrame.origin
+      const k=Math.min(width/.76,height/.66)
+      c.setTransform(k,0,0,-k,width/2-right(px,pz)*k,height/2+py*k)
+    }else if(follow==='hand'){
       const [px,py,pz]=game.ape.pad
       const k=Math.min(width/.636,height/.414)
       c.setTransform(k,0,0,-k,width/2-(right(px,pz)+.046)*k,height/2+(py+.046)*k)

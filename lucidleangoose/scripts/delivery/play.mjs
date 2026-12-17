@@ -1,5 +1,6 @@
 import { createDelivery, delivery as cfg } from '../../src/worlds/crumb-delivery.js'
 import { makeScene } from './scene.mjs'
+import { validShell } from './shell.mjs'
 
 const $=s=>document.querySelector(s)
 function label(el,t){
@@ -12,14 +13,15 @@ function message(title,detail){
 }
 async function play(){
   const canvas=$('canvas')
-  const response=await fetch('ape.json')
+  const [response,face]=await Promise.all([fetch('ape.json'),fetch('ape-face.bin')
+    .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)])
   if(!response.ok)throw Error('Unable to read ape.json')
   const url=new URL(location.href)
   function share(){
     history.replaceState(null,'',url)
     document.dispatchEvent(new Event('studychange'))
   }
-  const scene=makeScene(canvas,await response.json(),url.searchParams.get('view')==='shadow')
+  const scene=makeScene(canvas,await response.json(),url.searchParams.get('view')==='shadow',validShell(face)?face:null)
   const {render,sample}=scene
   const bench=new URLSearchParams(location.search).get('bench')==='1'
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
@@ -54,9 +56,9 @@ async function play(){
       el.href=(moving?'?moving=1':loaded?'?rack=1&carry=1':'?rack=1')+'&camera='+(i===3||loaded&&i===1?'follow':'hand')+'&'+stops[i][1]
     })
   }
-  const follow=$('#follow'),hand=$('#hand'),step=$('#step')
+  const follow=$('#follow'),hand=$('#hand'),head=$('#face'),step=$('#step')
   const camera=url.searchParams.get('camera')
-  let close=camera==='follow'||camera==='hand'?camera:null
+  let close=['follow','hand','face'].includes(camera)?camera:null
   // Direct links into the first throw run the ordinary simulation. No
   // poses are loaded from a recording and Resume can play the rest.
   let section=fromRack&&url.searchParams.has('pickup')?'pickup':'throw'
@@ -131,12 +133,14 @@ async function play(){
       if(review!==null&&beat.dataset.part===section&&Number(beat.dataset.frame)===review)beat.setAttribute('aria-current','step')
       else beat.removeAttribute('aria-current')
     }
-    follow.hidden=hand.hidden=done
+    follow.hidden=hand.hidden=head.hidden=done
+    head.setAttribute('aria-pressed',String(close==='face'))
     follow.setAttribute('aria-pressed',String(close==='follow'))
     hand.setAttribute('aria-pressed',String(close==='hand'))
     const normal=game.atRack?'Rack · 1×':'Wide · 1×'
     label(follow,close==='follow'?normal:'Follow · ¼×')
     label(hand,close==='hand'?normal:'Hand · ¼×')
+    label(head,close==='face'?normal:'Face · ¼×')
     const dropped=game.parcel.state==='slipped'
     if(dropped)message('Lost the grip','Tap to retry.')
     else if(miss)message('Grip missed','The parcel stayed on the rack. Tap to retry.')
@@ -211,10 +215,10 @@ async function play(){
     else if(game.phase==='done'||game.phase==='miss')reset()
     else if(game.fire())draw()
   }
-  for(const el of [button,pause,restart,follow,hand])el.disabled=false
+  for(const el of [button,pause,restart,follow,hand,head])el.disabled=false
   button.onclick=fire
   $('#stage').onclick=e=>{if(!e.target.closest('button'))fire()}
-  for(const lens of [follow,hand])lens.onclick=()=>{
+  for(const lens of [follow,hand,head])lens.onclick=()=>{
     close=close===lens.id?null:lens.id
     if(close)url.searchParams.set('camera',close)
     else url.searchParams.delete('camera')

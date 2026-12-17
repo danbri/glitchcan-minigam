@@ -409,6 +409,95 @@ CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
 CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
 ```
 
+### Line of sight
+
+[Compare the five cameras](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=gaze)
+· [See the generated target](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/gaze.html?view=release&plate=art)
+· [Play with the face camera](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?carry=1&camera=face&pickup=192)
+
+Can we see where Crumb is looking as the parcel leaves the hand?
+Drag the divider across the eyes. **Concept** jumps to the release
+frame. **After** shows that moment with the new skin. Pick **Reverse**
+to inspect the same head from the other side. **Play in 3D** opens a
+paused game. Choose **Resume** and throw on green. **Face** toggles
+the quarter-speed portrait camera in all the delivery games.
+
+| Original frame 222 | ImageGen proposal | New realtime render |
+| --- | --- | --- |
+| [![Original release](gaze/before-release.jpg)](gaze/before-release.jpg) | [![Generated study](gaze/concept.png)](gaze/concept.png) | [![Revised release](gaze/after-release.jpg)](gaze/after-release.jpg) |
+
+The [source movie](return.mp4) remains available with its original
+rendering. We gave ImageGen a single JPEG from the original sequence,
+frame 222, with this [brief](gaze/prompt.txt).
+The artist's version changes the forearm, the thickness of the grip,
+the placement of the eyes and the lighting. We took the joined brow,
+dark skin around the eyes and tapered hairline back to the renderer.
+The camera, finger positions and case still come from the simulation.
+The concept is shown separately. The live game never loads its pixels.
+
+| Lift at tick 192 | After |
+| --- | --- |
+| ![Earlier brow and cheek](gaze/before-three.jpg) | ![Blended skin and moving eyes](gaze/after-three.jpg) |
+
+#### How the face moves
+
+The [offline sculpt](../../../scripts/delivery/sculpt.mjs) uses the
+same skull and muzzle regions as the [street ape](ape.json). The
+surface-net grid samples more densely near the muzzle. We recompute
+normals in metres after mapping vertices back to the head frame.
+The skin covers the eye rims, brow, nose and chin. We left the
+corneas and dark mouth line separate. The pose still comes from the
+ordinary head frame. The two simulated cheek pads each offset their
+part of the surface from its settled position. The lower jaw follows
+the hinge when driven. Delivery keeps it closed.
+
+We build 6,100 short locks once from a fixed seed. A triangle's area and
+hair mask determine how many roots it carries. The locks share the
+skin draw and cheek displacement. Iris positions follow the parcel
+in head coordinates, with horizontal travel capped at 8 mm and vertical
+travel at 4 mm. The two eyes share an aim. There is no blink, attention
+model or independent convergence yet. The portrait shadow uses the
+original outline. The previous 3D shapes also serve as fallback if
+the [baked geometry](ape-face.bin) is unavailable.
+
+#### Measurements and rejected versions
+
+The first pass fused the skull but left bright separate cheeks, protruding
+eyes and old hair roots sticking through the forehead. Rebinding the
+skin and hair to the cheeks removed the seams. A deeper nostril cut
+put four faces on each of two edges. Reducing the cut depth from 19
+to 14 mm and widening its short radius from 9 to 10.5 mm restored
+paired edges on the closed surface. The test checks every edge.
+
+| Software WebGL at 1280 × 720 | Before | After |
+| --- | ---: | ---: |
+| Front and three-quarter lift, triangles | 133,463 | 131,644 |
+| Release, triangles | 136,377 | 134,558 |
+| Release, draw calls | 19 | 20 |
+| Turn and reverse, triangles | 131,887 | 130,068 |
+| Dynamic instance attributes per updated pose, bytes | 11,220 | 9,000 |
+
+The new file costs 239,668 bytes. The indexed surface and hair use
+642,256 bytes of static geometry buffers. Four updated instance arrays
+carry 15 floats per instance, down from 132 skin and 55 hair instances
+to 100 and 50. These counts exclude uniforms, driver traffic and the
+initial static upload. They cannot predict Quest frame time.
+
+The [capture record](gaze/capture.json) gives both cameras and measured
+poses for each pair. Play the fixed rack with Reach at 0, Grip at 116,
+Throw at 470. At tick 530 the case has been free for four ticks.
+The release image from the previous renderer reproduced the source
+JPEG byte for byte on this system. Another GPU can differ. The two renders
+must agree on the camera, simulated head, hand and case in every view.
+
+```sh
+node --no-warnings scripts/delivery/sculpt.mjs /tmp/ape-face.bin
+cmp /tmp/ape-face.bin docs/studies/05-figures/ape-face.bin
+CHROMIUM=/usr/bin/chromium node scripts/delivery/gaze.mjs /tmp/line-of-sight
+node --test tests/{face-shell,gaze-study,picture-house}.test.js
+CHROMIUM=/usr/bin/chromium node scripts/delivery/gaze-smoke.mjs
+```
+
 ### On the move
 
 [Play](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?moving=1)

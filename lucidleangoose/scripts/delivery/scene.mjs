@@ -5,6 +5,7 @@ import { dock } from '../picture-house/dock.mjs'
 import { cargo } from './cargo.mjs'
 import { coat } from './coat.mjs'
 import { silhouette } from './silhouette.mjs'
+import { portrait } from './portrait.mjs'
 
 const amber=0xffb24c, ivory=0xfff1bd, mint=0x70ffcf, blue=0x50c9ff, ink=0x111825
 
@@ -182,7 +183,7 @@ function trace(){
   return {sample,draw}
 }
 
-export function makeScene(canvas,doc,startFlat=false){
+export function makeScene(canvas,doc,startFlat=false,face){
   const trail=trace(),views=new Map()
   let current,canSwitch=true
   function select(flat){
@@ -195,7 +196,8 @@ export function makeScene(canvas,doc,startFlat=false){
         return select(true)
       }
       next.dataset.view=name
-      const view=flat?silhouette(next,doc,trail):quayside(next,doc,trail,context)
+      next.dataset.face=flat?'shadow':face?'surface':'primitives'
+      const view=flat?silhouette(next,doc,trail):quayside(next,doc,trail,context,face)
       views.set(name,{canvas:next,render:view.render})
     }
     current=views.get(name)
@@ -208,7 +210,7 @@ export function makeScene(canvas,doc,startFlat=false){
     switchView(){select(!this.flat)}}
 }
 
-function quayside(canvas,doc,trail,context){
+function quayside(canvas,doc,trail,context,face){
   const renderer=new T.WebGLRenderer({canvas,context})
   const camera=new T.PerspectiveCamera(30,1,.05,1080)
   const world=new T.Scene(),stage=new T.Group()
@@ -217,7 +219,7 @@ function quayside(canvas,doc,trail,context){
   const water=dock(world,{skylineOnly:true})
   world.add(stage)
   quay(stage)
-  const pose=coat(stage,doc),{bot,light}=trolley(stage),mass=cargo(stage)
+  const pose=coat(stage,doc,face),{bot,light}=trolley(stage),mass=cargo(stage)
   const sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
     new T.MeshBasicMaterial({color:0xffe2a6}),8)
   const matrix=new T.Matrix4()
@@ -262,6 +264,8 @@ function quayside(canvas,doc,trail,context){
       // An offline take can place the camera without changing time,
       // the actor, the solver or the dock.
       follow(camera,game)
+    }else if(follow==='face'){
+      portrait(camera,game)
     }else if(follow==='rack'){
       camera.position.set(1.44,1.324,2.23)
       camera.lookAt(.812,1.003,.20)

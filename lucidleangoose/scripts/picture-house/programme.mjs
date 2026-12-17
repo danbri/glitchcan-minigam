@@ -31,6 +31,7 @@ export const studies=[
   ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
   ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
   'Crumb at human scale',
+  ['gaze','Line of sight','Watch Crumb follow the case. Compare the first render, the concept and the new face.','gaze.html','gaze/after-three.jpg'],
   ['carry','Hold the weight','Lift a 2.5 kg case and throw to the bot. Try Moving rack to catch the handle on the move.','delivery.html?rack=1&carry=1','carry.jpg'],
   ['rack','Off the rack','Reach for the handle. Grip with five digits. Send a single parcel to the moving bot.','delivery.html?rack=1','rack.jpg'],
   ['delivery','Night delivery','Play as Crumb. Time a throw to a moving cargo bot.','delivery.html','delivery.jpg'],

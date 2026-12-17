@@ -8,6 +8,7 @@ Keep the source, the proposal and the result together. The viewer must be able t
 · [Study 03 · A hand on the paving](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/)
 · [Study 04 · The early footfall](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/04-ankle/)
 · [Study 05 · Through the floor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html)
+· [A face study · Line of sight](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=gaze)
 · [London](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market)
 · [Titan](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
 
@@ -17,6 +18,18 @@ from the stall centre at ground level, with +Y up and +Z towards the lane. The s
 directly. Each run also writes a [capture record](studies/01-canvas/capture.json) beside the two PNGs with the commit, relevant local changes,
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
+
+## From one film frame to a moving face
+
+[Line of sight](studies/05-figures/README.md#line-of-sight) uses frame 222 of
+*On the return* to ask where Crumb is looking. The generated study made
+the broken line of the brow easy to see. The first technical fix was to
+preserve the existing smooth joins when displaying the field as a mesh.
+We could then use the reverse angle to catch detached cheek shapes and
+the lift to check the pupils as the hand rose. The five pairs in the
+[record](studies/05-figures/gaze/capture.json) share exact poses and
+cameras. The [art brief](studies/05-figures/gaze/prompt.txt) and target
+stay separate from the game. The release, grip and scoring rules are unchanged.
 
 ## One study per change
 

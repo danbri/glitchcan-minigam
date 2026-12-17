@@ -36,9 +36,10 @@ canvas{cursor:pointer;width:100%;height:clamp(270px,min(60svh,49vw),658px);displ
 #stage button[aria-pressed=true]{color:var(--mint)}
 #stage #step,#stage #hand{top:auto;bottom:12px}
 #stage #hand{left:12px;right:auto}
+#stage #face{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:12px}
 @media(max-width:480px){
  #stage button{font-size:12px;right:7px;min-height:38px;padding:7px 11px;top:6px}
- #stage #hand{left:7px} #stage #hand,#stage #step{bottom:7px}
+ #stage #hand{left:7px} #stage #hand,#stage #step,#stage #face{bottom:7px}
 }
 #screen strong{font:italic clamp(34px,6vw,72px)/1.2 Georgia,serif}
 #screen small{font-size:15px;margin-top:7px}
@@ -129,6 +130,7 @@ a:hover{color:var(--mint)}
     <div id="screen"><strong>South Dock</strong><small>Bringing Crumb to the quay…</small></div>
     <button id="follow" disabled aria-pressed="false">Follow · ¼×</button>
     <button id="hand" disabled aria-pressed="false">Hand · ¼×</button>
+    <button id="face" disabled aria-pressed="false">Face · ¼×</button>
     <button id="step" hidden>Step +1</button>
   </div>
   <div class="controls">

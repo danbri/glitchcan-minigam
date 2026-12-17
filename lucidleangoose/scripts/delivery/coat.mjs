@@ -1,9 +1,10 @@
-// Draw Crumb's field primitives at the live pose. This lower detail view
-// preserves the bone frames and finishes, but omits smooth SDF blending.
+// Draw Crumb's field at the live pose. The head can use an offline
+// surface with live cheek and jaw weights. Limbs stay independent.
 import * as T from 'three'
 import { compileField } from '../../src/engine/field-program.js'
 import { crumbleChannels } from '../../src/worlds/crumble-c-body.js'
 import { createBarHand } from '../../src/engine/characters/bar-hand.js'
+import { skull, shellIds } from './shell.mjs'
 
 const vertexShader=`
 attribute vec3 origin;
@@ -62,6 +63,17 @@ void main(){
   c*=1.+.20*hairs*fur;
   c+=(.046+.94*eye-.039*fur)*pow(max(0.,dot(n,normalize(key+v))),20.+eye*35.);
   #ifndef TUFT
+  if(segment.z<-.5){
+    // Cornea and iris share the same surface, including under the lid.
+    vec2 q=local.xy-ink.xy;
+    float r=length(q),dw=clamp(fwidth(r),.00015,.0025);
+    float iris=smoothstep(.003-dw,.003+dw,r)*(1.-smoothstep(.007-dw,.007+dw,r));
+    c=vec3(.002,.001,.001)+vec3(.16,.063,.018)*iris*(.56-.36*clamp(q.y/.007,-1.,1.));
+    c+=vec3(.037,.048,.08)*max(0.,n.y);
+    c+=vec3(1.,.89,.72)*pow(max(0.,dot(n,normalize(key+v))),140.);
+    float highlight=length(q-vec2(-.002,.003));
+    c+=vec3(.98,.79,.5)*(1.-smoothstep(.00042,.0015+dw,highlight));
+  }
   if(segment.z>1.5){
     // Local coordinates in metres keep the folds on the moving skin.
     float axial=segment.x-local.y;
@@ -107,7 +119,7 @@ function tufts(){
   geometry.setAttribute('strand',new T.Float32BufferAttribute(st,3))
   return geometry
 }
-function batch(stage,parts,hair){
+function batch(stage,parts,hair,aim){
   const base=hair?tufts():new T.SphereGeometry(1,20,15)
   const g=new T.InstancedBufferGeometry()
   for(const k of Object.keys(base.attributes))g.setAttribute(k,base.attributes[k])
@@ -125,7 +137,7 @@ function batch(stage,parts,hair){
   stage.add(mesh)
   const frame=new T.Matrix4(),rotation=new T.Quaternion()
   const along=new T.Vector3(),across=new T.Vector3(),back=new T.Vector3()
-  const kinds=parts.map(p=>p.type!=='taper'?0:p.layerId!=='/PalmR'?1:p.id.endsWith('Tip')?3:2)
+  const kinds=parts.map(p=>aim&&/^eye[LR]$/.test(p.id)?-1:p.type!=='taper'?0:p.layerId!=='/PalmR'?1:p.id.endsWith('Tip')?3:2)
   const parents=parts.map((p,i)=>kinds[i]===3?parts.find(s=>s.id===p.id.replace(/Tip$/,p.id==='thumbTip'?'Prox':'Mid')):null)
   return ()=>{
     for(let i=0;i<parts.length;i++){
@@ -147,7 +159,8 @@ function batch(stage,parts,hair){
       }
       rot.setXYZW(i,q.x,q.y,q.z,q.w)
       size.setXYZW(i,d.x,d.y,d.z,kinds[i])
-      ink.setXYZW(i,color.x,color.y,color.z,finish)
+      if(kinds[i]===-1)ink.setXYZW(i,aim.x,aim.y,0,0)
+      else ink.setXYZW(i,color.x,color.y,color.z,finish)
     }
     xyz.needsUpdate=rot.needsUpdate=size.needsUpdate=ink.needsUpdate=true
   }
@@ -171,12 +184,32 @@ export function fieldPose(doc){
   return {parts,update}
 }
 
-export function coat(stage,doc){
+export function coat(stage,doc,face){
   const {parts,update}=fieldPose(doc)
-  const skin=batch(stage,parts,false),hair=batch(stage,parts.filter(p=>p.finish===9),true)
+  const head=face&&skull(stage,face,doc)
+  const left=parts.find(p=>p.id==='cheekL'),right=parts.find(p=>p.id==='cheekR')
+  const baked=head?shellIds(doc):new Set()
+  const aim=head&&new T.Vector2()
+  const skin=batch(stage,parts.filter(p=>!baked.has(p.id)&&!(head&&/^(iris|pupil|nostril|lip)/.test(p.id))),false,aim)
+  const hair=batch(stage,parts.filter(p=>p.finish===9&&!baked.has(p.id)),true)
   return game=>{
     if(!update(game.ape.sim,game))return
+    if(head){
+      const frame=game.ape.sim.headFrame
+      head(game.ape.sim,left.center,right.center)
+      lookAt(frame,game.parcel.position,aim)
+    }
     skin()
     hair()
   }
+}
+
+// Project the target from the midpoint of the authored eyes into the
+// head frame. The corneas share a gaze direction with limited travel.
+export function lookAt({origin,x,y,z},target,aim){
+  const a=target[0]-origin[0],b=target[1]-origin[1],c=target[2]-origin[2]
+  const f=Math.max(.2,a*z[0]+b*z[1]+c*z[2]-.185)
+  const l=a*x[0]+b*x[1]+c*x[2],u=a*y[0]+b*y[1]+c*y[2]-.028
+  const s=.012/Math.hypot(f,l,u)
+  aim.set(Math.max(-.008,Math.min(.008,l*s)),Math.max(-.004,Math.min(.004,u*s)))
 }

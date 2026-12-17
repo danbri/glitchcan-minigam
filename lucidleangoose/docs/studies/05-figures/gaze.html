@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line of sight · Lucid Goose</title>
+<style>
+:root{color-scheme:dark;--ink:#081321;--text:#f8f4ea;--quiet:#b6c4d5;--mint:#8fe6ce;--gold:#ffbe6a;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 75% 0%,#202841 0,transparent 62%),var(--ink);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
+main{margin:auto;width:min(1100px,calc(100% - 56px),108vh);padding:24px 0 28px}
+header,nav,.notes,footer,.actions{display:flex;gap:16px;align-items:center;justify-content:space-between}
+h1{margin:5px 0 0;font:italic clamp(34px,5.2vw,58px)/1 Georgia,serif;letter-spacing:-.04em}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline}
+button,input{cursor:pointer}
+button{background:none;color:var(--quiet);border:none;font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header{margin-bottom:20px}
+small,.tag,#readout{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+small{color:var(--gold)}
+header a{background:var(--mint);color:#10232b;font-weight:650;padding:12px 20px;border-radius:24px}
+#picture{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:13px;background:#162233;--split:59%}
+#picture img,#slide{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#slide{opacity:0;margin:0;touch-action:pan-y;cursor:ew-resize}
+#picture:has(:focus-visible){box-shadow:0 0 0 3px var(--gold)}
+#seam{position:absolute;inset:0 auto 0 var(--split);width:2px;background:#fff9e9;box-shadow:0 0 8px #132034a6;pointer-events:none}
+#seam span{position:absolute;top:88%;display:grid;place-items:center;font-size:21px;background:#fff9e9;color:var(--ink);border-radius:50%;width:36px;height:36px;transform:translate(-50%,-50%);box-shadow:0 2px 10px #020b1777}
+.tag{position:absolute;top:14px;pointer-events:none;padding:6px 10px;background:#071326df;border-radius:7px}
+#first{left:14px;color:var(--gold)}
+#second{right:14px;color:var(--mint)}
+[hidden]{display:none!important}
+#plates{background:#162338;padding:4px;border-radius:30px;margin:14px auto;width:min(100%,510px);gap:4px}
+#plates button{flex:1;white-space:nowrap;font-weight:600;font-size:14px;padding:8px 6px;border-radius:22px;min-height:40px}
+#plates [aria-pressed=true]{color:#071326;background:var(--text)}
+#angles{gap:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:18px 0 14px}
+#angles button{padding:0;position:relative;isolation:isolate;border-radius:9px;overflow:hidden;aspect-ratio:2.55;box-shadow:inset 0 0 0 1px #8dadd044;color:white;display:flex;align-items:end}
+#angles img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-1}
+#angles span{display:block;flex:1;text-align:left;font-weight:600;padding:18px 10px 8px;font-size:14px;background:linear-gradient(transparent,#061226ef)}
+#angles [aria-pressed=true]{outline:2px solid var(--mint);outline-offset:2px}
+#angles [aria-pressed=true] span{color:var(--mint)}
+nav button:hover{filter:brightness(1.26);color:#fff}
+#readout{color:var(--gold);white-space:nowrap;text-align:right}
+.notes{padding:8px 0 19px;gap:24px}
+p{margin:0;color:var(--quiet);max-width:55ch}
+footer{flex-wrap:wrap;font-size:14px;gap:12px;border-top:1px solid var(--line);padding:16px 0}
+footer a{display:block;min-height:34px}
+@media(max-width:675px){
+ main{width:calc(100% - 28px);padding:16px 0}
+ header{margin-bottom:14px;gap:7px}
+ header a{font-size:13px;white-space:nowrap;padding:11px 13px}
+ small,#readout,.tag{font-size:10px}
+ #plates{margin:11px 0}
+ #plates button{font-size:12px;padding:6px 3px}
+ #angles{gap:7px;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0}
+ #angles button{aspect-ratio:.89}
+ #angles span{text-align:center;padding:22px 0 6px;font-size:11px}
+ .notes{display:block;padding:0 0 14px}
+ #readout{margin-top:10px;text-align:left}
+ #picture{border-radius:9px}
+ #first{top:8px;left:8px}
+ #second{top:8px;right:8px}
+ #seam span{width:29px;height:29px}
+ .tag{padding:4px 7px}
+ footer{font-size:13px;display:grid;grid-template-columns:auto auto;gap:7px}
+ footer a:nth-child(even){text-align:right}
+}
+@media(max-height:490px) and (min-width:676px){main{width:min(88vw,760px)}}
+</style>
+<main>
+  <header>
+    <div><small>Earth ⁻¹ / South Dock</small><h1>Line of sight</h1></div>
+    <a href="delivery.html?carry=1&amp;camera=face&amp;pickup=192" id="live">Play in 3D →</a>
+  </header>
+  <div id="picture">
+    <img id="right" src="gaze/after-three.jpg" alt="Crumb lifting the case, seen from three quarters">
+    <img id="left" src="gaze/before-three.jpg" alt="The earlier version of the same pose">
+    <div id="seam"><span>↔</span></div>
+    <div id="first" class="tag">Before</div>
+    <div id="second" class="tag">After</div>
+    <input id="slide" type="range" min="0" max="100" value="59" aria-label="Reveal the previous render">
+  </div>
+  <nav id="plates" aria-label="Comparison">
+    <button data-plate="split">Compare</button>
+    <button data-plate="before">Before</button>
+    <button data-plate="art">Concept</button>
+    <button data-plate="after">After</button>
+  </nav>
+  <nav id="angles" aria-label="Camera"></nav>
+  <div class="notes"><p id="note" aria-live="polite">Drag across the face. The skin now runs from the brow to the nose, and the eyes turn with the case.</p><div id="readout"></div></div>
+  <footer>
+    <a target="_top" href="../picture-house/?programme=studies">← Picture House</a>
+    <a href="gaze/after-three.jpg" id="save" download>Save still ↓</a>
+    <a href="gaze/capture.json" download>Camera data ↓</a>
+    <a href="return.mp4" download="Crumb-on-the-return.mp4">Original film · MP4 ↓</a>
+    <a href="gaze/prompt.txt">Art brief →</a>
+    <a href="gaze/concept.png" download="Crumb-line-of-sight.png">Concept · PNG ↓</a>
+  </footer>
+</main>
+<script type="module" src="gaze/view.js"></script>
+</html>
