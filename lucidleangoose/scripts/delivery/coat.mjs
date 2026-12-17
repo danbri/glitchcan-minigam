@@ -3,12 +3,14 @@
 import * as T from 'three'
 import { compileField } from '../../src/engine/field-program.js'
 import { crumbleChannels } from '../../src/worlds/crumble-c-body.js'
+import { createBarHand } from '../../src/engine/characters/bar-hand.js'
 
 const vertexShader=`
 attribute vec3 origin;
 attribute vec4 rotation, dims, pigment;
 varying vec3 N, P, local;
 varying vec4 ink;
+varying vec3 segment;
 #ifdef TUFT
 attribute vec3 strand;
 #endif
@@ -25,6 +27,7 @@ void main(){
     p=n*mix(d.x,d.z,t)+vec3(0.,(t*2.-1.)*d.y,0.);
   }
   local=p;
+  segment=dims.yzw;
   N=normalize(mat3(modelMatrix)*turn(n));
   ink=pigment;
   #ifdef TUFT
@@ -43,6 +46,7 @@ void main(){
 const fragmentShader=`
 varying vec3 N,P,local;
 varying vec4 ink;
+varying vec3 segment;
 void main(){
   vec3 n=normalize(N),v=normalize(cameraPosition-P);
   vec3 key=normalize(vec3(.83,.64,.48)), edge=normalize(vec3(-.9,.42,-.62));
@@ -50,13 +54,36 @@ void main(){
   float rim=pow(1.-max(0.,dot(n,v)),3.);
   float fur=step(8.,ink.w);
   float eye=step(5.,ink.w)*(1.-fur);
-  vec3 cell=floor(local*vec3(290.,57.,290.));
+  vec3 cell=floor(local*vec3(670.,153.,670.));
   float hairs=fract(sin(dot(cell,vec3(18.43,73.12,34.26)))*3203.)*2.-1.;
   vec3 c=ink.rgb*(vec3(.41,.5,.81)+sun*vec3(2.86,1.9,1.2)+vec3(.55,.65,.87)*n.y);
   c+=vec3(.14,.63,.81)*max(0.,dot(n,edge))*(rim+.11)*(.34+.47*fur);
   c+=vec3(1.3,.49,.17)*rim*(sun+.05)*(.4+.26*fur);
-  c*=1.+.29*hairs*fur;
+  c*=1.+.20*hairs*fur;
   c+=(.046+.94*eye-.039*fur)*pow(max(0.,dot(n,normalize(key+v))),20.+eye*35.);
+  #ifndef TUFT
+  if(segment.z>1.5){
+    // Local coordinates in metres keep the folds on the moving skin.
+    float axial=segment.x-local.y;
+    float width=max(fwidth(axial),.00024);
+    float bend=.0015*sin(local.x*242.)+.00038*sin(local.z*850.);
+    float ridge=abs(fract((axial+bend)*414.)-.5);
+    float folds=(1.-smoothstep(.03,.23,ridge))*exp(-abs(axial-.004)*105.)
+                 *(1.-smoothstep(.001,.003,width));
+    c*=1.-.38*folds+.098*hairs;
+    if(segment.z>2.5&&local.z>0.){
+      // A shallow, dark nail plate on the back of each distal pad.
+      vec2 uv=vec2(local.x,axial-.001)/segment.y;
+      float d=length(max(abs(uv)-vec2(.24,.34),0.))-.39;
+      float edge=max(.025,width/segment.y);
+      float nail=1.-smoothstep(-edge,edge,d);
+      vec3 shell=c*.45+vec3(.024,.018,.018);
+      shell+=vec3(.33,.23,.15)*pow(max(0.,dot(n,normalize(key+v))),47.);
+      shell+=.08*(1.-smoothstep(-.64,-.54,uv.y));
+      c=mix(c*(1.-.55*exp(-abs(d)*12.)),shell,nail);
+    }
+  }
+  #endif
   c*=.57+.43*smoothstep(.20,.72,P.y);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
@@ -96,12 +123,30 @@ function batch(stage,parts,hair){
     defines:hair?{TUFT:1}:{},side:hair?T.DoubleSide:T.FrontSide}))
   mesh.frustumCulled=false
   stage.add(mesh)
+  const frame=new T.Matrix4(),rotation=new T.Quaternion()
+  const along=new T.Vector3(),across=new T.Vector3(),back=new T.Vector3()
+  const kinds=parts.map(p=>p.type!=='taper'?0:p.layerId!=='/PalmR'?1:p.id.endsWith('Tip')?3:2)
+  const parents=parts.map((p,i)=>kinds[i]===3?parts.find(s=>s.id===p.id.replace(/Tip$/,p.id==='thumbTip'?'Prox':'Mid')):null)
   return ()=>{
     for(let i=0;i<parts.length;i++){
-      const {center,quat,size:d,color,type,finish}=parts[i]
+      const {center,quat,size:d,color,finish,a,b}=parts[i]
       xyz.setXYZ(i,center.x,center.y,center.z)
-      rot.setXYZW(i,quat.x,quat.y,quat.z,quat.w)
-      size.setXYZW(i,d.x,d.y,d.z,type==='taper'?1:0)
+      // Roll around the tip axis is irrelevant for a plain taper.
+      // For a nail, use the bend plane of the two last phalanges.
+      const parent=parents[i]
+      let q=quat
+      if(parent){
+        along.subVectors(b,a).normalize()
+        back.subVectors(parent.b,parent.a)
+        across.crossVectors(along,back)
+        if(across.lengthSq()>1e-12){
+          across.normalize()
+          back.crossVectors(across,along)
+          q=rotation.setFromRotationMatrix(frame.makeBasis(across,along,back))
+        }
+      }
+      rot.setXYZW(i,q.x,q.y,q.z,q.w)
+      size.setXYZW(i,d.x,d.y,d.z,kinds[i])
       ink.setXYZW(i,color.x,color.y,color.z,finish)
     }
     xyz.needsUpdate=rot.needsUpdate=size.needsUpdate=ink.needsUpdate=true
@@ -109,12 +154,16 @@ function batch(stage,parts,hair){
 }
 
 export function fieldPose(doc){
-  const actor=compileField(doc),channels={}
+  const hand=createBarHand({offset:[0,0,0]},-1)
+  const actor=compileField({...doc,defs:{...doc.defs,PalmR:hand.definition},
+    channels:{...doc.channels,...hand.channels}}),channels={}
   const parts=actor.groups.flatMap(g=>g.shapes)
   let prior=null,time=-1
-  function update(sim){
-    if(sim===prior&&sim.time===time)return false
-    actor.update(crumbleChannels(sim,channels,doc.physics.channels.shapes))
+  function update(sim,game,force=false){
+    if(!force&&sim===prior&&sim.time===time)return false
+    crumbleChannels(sim,channels,doc.physics.channels.shapes)
+    Object.assign(channels,game.hand.pose(sim,game.parcel,game.handTime))
+    actor.update(channels)
     time=sim.time
     prior=sim
     return true
@@ -125,8 +174,8 @@ export function fieldPose(doc){
 export function coat(stage,doc){
   const {parts,update}=fieldPose(doc)
   const skin=batch(stage,parts,false),hair=batch(stage,parts.filter(p=>p.finish===9),true)
-  return sim=>{
-    if(!update(sim))return
+  return game=>{
+    if(!update(game.ape.sim,game))return
     skin()
     hair()
   }

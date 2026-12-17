@@ -29,10 +29,14 @@ canvas{cursor:pointer;width:100%;height:clamp(270px,min(60svh,49vw),658px);displ
 #pips .next{border-color:var(--amber);box-shadow:0 0 5px #ffb4558c}
 #screen{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#07132295;backdrop-filter:blur(3px);padding:10px;cursor:pointer}
 #screen[hidden]{display:none}
-#follow,#step{position:absolute;right:12px;top:12px;padding:9px 14px;background:#061223e8;color:var(--paper);font:600 13px system-ui,sans-serif}
-#follow[aria-pressed=true]{color:var(--mint)}
-#step{top:auto;bottom:12px}
-@media(max-width:480px){#follow,#step{font-size:12px;right:7px;min-height:38px;padding:7px 11px}#follow{top:6px}}
+#stage button{position:absolute;right:12px;top:12px;padding:9px 14px;background:#061223e8;color:var(--paper);font:600 13px system-ui,sans-serif}
+#stage button[aria-pressed=true]{color:var(--mint)}
+#stage #step,#stage #hand{top:auto;bottom:12px}
+#stage #hand{left:12px;right:auto}
+@media(max-width:480px){
+ #stage button{font-size:12px;right:7px;min-height:38px;padding:7px 11px;top:6px}
+ #stage #hand{left:7px} #stage #hand,#stage #step{bottom:7px}
+}
 #screen strong{font:italic clamp(34px,6vw,72px)/1.2 Georgia,serif}
 #screen small{font-size:15px;margin-top:7px}
 .controls{padding:22px 0;gap:clamp(20px,4vw,64px);position:relative}
@@ -52,9 +56,18 @@ kbd{border:1px solid #13233766;border-radius:5px;padding:3px 6px;font-weight:bol
 footer{color:var(--sky);border-top:1px solid #90bad035;padding:14px 0;letter-spacing:.06em}
 footer button{font:inherit;letter-spacing:inherit;text-transform:inherit;padding:7px 10px}
 footer button:disabled{background:none;border-color:transparent;cursor:default;color:inherit}
+#beats{border-top:1px solid #90bad035;padding:9px 0;justify-content:center;gap:clamp(10px,3vw,40px)}
+#beats[hidden]{display:none}
+#beats .label{color:var(--sky)}
+#beats a{font-size:14px;font-weight:600;line-height:44px;text-decoration:none}
+#beats a[aria-current]{color:var(--mint);text-decoration:underline;text-underline-offset:6px}
+#beats a::before{content:attr(data-frame);font:11px ui-monospace,monospace;color:var(--amber);margin-right:7px}
 a{text-underline-offset:4px}
 a:hover{color:var(--mint)}
 @media(max-width:720px){
+  #beats{justify-content:space-between;padding:2px 0}
+  #beats a{font-size:13px}
+  #beats a::before{display:none}
   main{padding:14px}
   header{gap:5px}nav{gap:6px}nav button{padding:9px 11px;font-size:13px}
   .kicker,footer,.label{font-size:10px}
@@ -68,6 +81,7 @@ a:hover{color:var(--mint)}
   #stage{margin-top:12px}
 }
 @media(max-width:382px){
+ #beats .label{display:none}
  h1{font-size:28px} .kicker{font-size:9px;letter-spacing:.04em} nav button{padding:6px 8px}
 }
 @media(max-height:510px) and (orientation:landscape){
@@ -95,6 +109,7 @@ a:hover{color:var(--mint)}
     <div class="score"><div id="pips" aria-hidden="true"></div><b class="label" id="score">0 / 5 aboard</b></div>
     <div id="screen"><strong>South Dock</strong><small>Bringing Crumb to the quay…</small></div>
     <button id="follow" disabled aria-pressed="false">Follow · ¼×</button>
+    <button id="hand" disabled aria-pressed="false">Hand · ¼×</button>
     <button id="step" hidden>Step +1</button>
   </div>
   <div class="controls">
@@ -102,6 +117,13 @@ a:hover{color:var(--mint)}
     <div id="timing"><div class="label">Timing</div><div id="bar"><i id="needle"></i></div></div>
     <button id="throw" disabled><span>Throw</span><kbd aria-hidden="true">Space</kbd></button>
   </div>
+  <nav id="beats" aria-label="Inspect the first throw" hidden>
+    <span class="label">First throw</span>
+    <a href="?camera=hand&amp;throw=8">Grip</a>
+    <a href="?camera=hand&amp;throw=15">Release</a>
+    <a href="?camera=follow&amp;throw=25">Spin</a>
+    <a href="?camera=follow&amp;throw=56">Landing</a>
+  </nav>
   <footer><a target="_top" href="../picture-house/?programme=studies">← Picture House</a><button id="view" disabled>Shadow view</button><a href="ape-delivery.json" download>Flight data ↓</a></footer>
 </main>
 <script type="module" src="delivery.js"></script>

@@ -21,17 +21,38 @@ async function play(){
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
   const pips=Array.from({length:cfg.rounds},()=>$('#pips').appendChild(document.createElement('span')))
   let game=createDelivery(),paused=false,carry=0,then=0,stats,last=''
-  const follow=$('#follow'),step=$('#step')
-  let close=url.searchParams.get('camera')==='follow'
+  const follow=$('#follow'),hand=$('#hand'),step=$('#step')
+  const camera=url.searchParams.get('camera')
+  let close=camera==='follow'||camera==='hand'?camera:null
   // Direct links into the first throw run the ordinary simulation. No
   // poses are loaded from a recording and Resume can play the rest.
   let review=url.searchParams.has('throw')?Number(url.searchParams.get('throw')):null
-  if(Number.isInteger(review)&&review>=0&&review<=144){
+  function seek(){
     while(!game.cue)game.step()
     game.fire()
     for(let i=0;i<review;i++){game.step();sample(game)}
     paused=true
-  }else review=null
+    carry=then=0
+  }
+  if(Number.isInteger(review)&&review>=0&&review<=144)seek()
+  else review=null
+  const beats=Array.from(document.querySelectorAll('#beats a'))
+  for(const beat of beats){
+    const target=new URL(beat.href).searchParams
+    beat.dataset.frame='+'+target.get('throw').padStart(2,'0')
+    beat.onclick=e=>{
+      if(e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return
+      e.preventDefault()
+      close=target.get('camera')
+      review=Number(target.get('throw'))
+      game=createDelivery()
+      seek()
+      url.searchParams.set('camera',close)
+      url.searchParams.set('throw',String(review))
+      history.replaceState(null,'',url)
+      draw()
+    }
+  }
   function leaveReview(){
     if(review===null)return
     review=null
@@ -43,13 +64,20 @@ async function play(){
     const ready=phase==='ready',done=phase==='done',wait=paused||done
     stats=render(game,close)
     if(ready)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
-    const key=[phase,cue,shot,paused,close,paused?game.tick:0].join()
+    const key=[phase,cue,shot,paused,close,paused?game.tick:0,review].join()
     if(key===last)return
     last=key
     step.hidden=!paused
-    follow.hidden=done
-    follow.setAttribute('aria-pressed',String(close))
-    label(follow,close?'Wide · 1×':'Follow · ¼×')
+    $('#beats').hidden=review===null&&!(ready&&shot===0)&&!done
+    for(const beat of beats){
+      if(review!==null&&Number(beat.dataset.frame)===review)beat.setAttribute('aria-current','step')
+      else beat.removeAttribute('aria-current')
+    }
+    follow.hidden=hand.hidden=done
+    follow.setAttribute('aria-pressed',String(close==='follow'))
+    hand.setAttribute('aria-pressed',String(close==='hand'))
+    label(follow,close==='follow'?'Wide · 1×':'Follow · ¼×')
+    label(hand,close==='hand'?'Wide · 1×':'Hand · ¼×')
     if(done)message(score===cfg.rounds?'Perfect run':score+' of '+cfg.rounds+' aboard','Tap to play again')
     else $('#screen').hidden=true
     $('main').dataset.cue=String(cue&&!wait)
@@ -97,12 +125,12 @@ async function play(){
     else if(game.phase==='done')reset()
     else if(game.fire())draw()
   }
-  for(const el of [button,pause,restart,follow])el.disabled=false
+  for(const el of [button,pause,restart,follow,hand])el.disabled=false
   button.onclick=fire
   $('#stage').onclick=e=>{if(!e.target.closest('button'))fire()}
-  follow.onclick=()=>{
-    close=!close
-    if(close)url.searchParams.set('camera','follow')
+  for(const lens of [follow,hand])lens.onclick=()=>{
+    close=close===lens.id?null:lens.id
+    if(close)url.searchParams.set('camera',close)
     else url.searchParams.delete('camera')
     history.replaceState(null,'',url)
     then=0
@@ -127,6 +155,12 @@ async function play(){
   function viewLabel(){
     view.disabled=!scene.canSwitch
     label(view,!scene.canSwitch?'Shadow only':scene.flat?'3D view':'Shadow view')
+    for(const beat of beats){
+      const to=new URL(beat.href)
+      if(scene.flat)to.searchParams.set('view','shadow')
+      else to.searchParams.delete('view')
+      beat.href=to
+    }
   }
   viewLabel()
   view.onclick=()=>{

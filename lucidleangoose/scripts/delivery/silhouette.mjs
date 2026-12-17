@@ -142,7 +142,11 @@ export function silhouette(canvas,doc,trail){
     c.resetTransform()
     c.drawImage(picture,0,0)
     const [x,y,z]=game.parcel.position
-    if(follow){
+    if(follow==='hand'){
+      const [px,py,pz]=game.ape.pad
+      const k=Math.min(width/.636,height/.414)
+      c.setTransform(k,0,0,-k,width/2-(right(px,pz)+.046)*k,height/2+(py+.046)*k)
+    }else if(follow){
       const k=Math.min(width/1.64,height/.74)
       c.setTransform(k,0,0,-k,width/2-right(x,z)*k,height/2+(y+.015)*k)
     }else c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
@@ -152,7 +156,7 @@ export function silhouette(canvas,doc,trail){
       box(x,.091,.042,.2,ink)
       box(x,.198,.058,.042,sun)
     }
-    update(game.ape.sim)
+    update(game.ape.sim,game)
     c.fillStyle=ink
     for(const p of parts)project(c,p,matrix)
     c.fillStyle=sun

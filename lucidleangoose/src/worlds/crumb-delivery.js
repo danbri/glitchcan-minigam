@@ -5,6 +5,7 @@ import { createApeReach } from './crumb-ape-reach.js'
 import { createPointGrip } from '../engine/characters/point-grip.js'
 import { createLoadGroup, createSegmentLoad } from '../engine/characters/segment-load.js'
 import { createHandleGrip } from '../engine/characters/handle-grip.js'
+import { createBarHand } from '../engine/characters/bar-hand.js'
 import { boxSupport } from '../engine/characters/box-support.js'
 import { testWeightField } from './test-weight.js'
 import { minJerk } from '../engine/characters/whole-body.js'
@@ -44,7 +45,10 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
   const oldBot=bot.slice()
   let angle=0, elapsed=0, duration=4.5, tick=0, start=-1, arrival=null
   const results=[]
+  let inputTime=0
   const state={ape,bot,results,phase:'ready',tick:0,score:0,shot:0,elapsed:0,angle:0,
+    hand:createBarHand(ape.grip,sim.limb(name).side,cfg.open*dt),
+    get handTime(){return start<0?0:elapsed-inputTime},
     parcel:null,launch:null,arrival:null,lead:0,cue:false,fire,step}
 
   function pickupLoad(){
@@ -90,6 +94,7 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
   function fire(){
     if(state.phase!=='ready'||parcel.state!=='held') return false
     start=tick
+    inputTime=elapsed
     state.shot++
     state.phase='swing'
     state.cue=false
@@ -142,6 +147,7 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
       const p=parcel
       state.launch={time:elapsed,position:p.position.slice(),velocity:p.velocity.slice(),gap:p.gap}
       if(spin)Object.assign(state.launch,{rotation:p.rotation.slice(),rate:p.rate.slice(),momentum:p.angularMomentum.slice()})
+      if(spin)state.hand.release(sim,p,state.handTime)
       p.open()
       oldRadius=p.radius
       for(let k=0;k<3;k++)before[k]=p.position[k]
