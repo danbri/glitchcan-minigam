@@ -1,0 +1,533 @@
+{
+  "contactHz": 720,
+  "matches": {
+    "onCue": {
+      "score": 5,
+      "elapsedS": 14.875,
+      "shots": [
+        {
+          "round": 1,
+          "fireS": 0,
+          "fireBotZ": 2.42,
+          "grip": {
+            "peakN": 328.2818,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 0.2083,
+            "position": [
+              -0.6422,
+              0.7533,
+              1.1368
+            ],
+            "velocity": [
+              0.3487,
+              3.8193,
+              2.743
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8758,
+            "x": -0.0068,
+            "z": 0.0629
+          }
+        },
+        {
+          "round": 2,
+          "fireS": 2.3333,
+          "fireBotZ": 4.6473,
+          "grip": {
+            "peakN": 328.2186,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 2.5417,
+            "position": [
+              -0.6418,
+              0.7538,
+              1.1373
+            ],
+            "velocity": [
+              0.3584,
+              3.8209,
+              2.7424
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8762,
+            "x": 0.0022,
+            "z": 0.2335
+          }
+        },
+        {
+          "round": 3,
+          "fireS": 5.9444,
+          "fireBotZ": 4.5199,
+          "grip": {
+            "peakN": 327.365,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 6.1528,
+            "position": [
+              -0.6404,
+              0.7555,
+              1.1388
+            ],
+            "velocity": [
+              0.3881,
+              3.8213,
+              2.7464
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8766,
+            "x": 0.0299,
+            "z": -0.3356
+          }
+        },
+        {
+          "round": 4,
+          "fireS": 9.5556,
+          "fireBotZ": 4.4139,
+          "grip": {
+            "peakN": 327.2231,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.9411,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 9.7639,
+            "position": [
+              -0.6403,
+              0.7556,
+              1.1388
+            ],
+            "velocity": [
+              0.387,
+              3.8204,
+              2.7462
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8765,
+            "x": 0.0289,
+            "z": -0.3476
+          }
+        },
+        {
+          "round": 5,
+          "fireS": 12.8611,
+          "fireBotZ": 4.2673,
+          "grip": {
+            "peakN": 327.0521,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 13.0694,
+            "position": [
+              -0.6401,
+              0.7558,
+              1.1389
+            ],
+            "velocity": [
+              0.3888,
+              3.8203,
+              2.7467
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8765,
+            "x": 0.0306,
+            "z": -0.3437
+          }
+        }
+      ]
+    },
+    "offCue": {
+      "score": 0,
+      "elapsedS": 18.5694,
+      "shots": [
+        {
+          "round": 1,
+          "fireS": 1.0972,
+          "fireBotZ": 3.4966,
+          "grip": {
+            "peakN": 328.2818,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 1.3056,
+            "position": [
+              -0.6422,
+              0.7533,
+              1.1368
+            ],
+            "velocity": [
+              0.3487,
+              3.8193,
+              2.743
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8758,
+            "x": -0.0068,
+            "z": -1.1158
+          }
+        },
+        {
+          "round": 2,
+          "fireS": 5.4306,
+          "fireBotZ": 3.5136,
+          "grip": {
+            "peakN": 328.2186,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 5.6389,
+            "position": [
+              -0.6418,
+              0.7538,
+              1.1373
+            ],
+            "velocity": [
+              0.3584,
+              3.8209,
+              2.7424
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8762,
+            "x": 0.0022,
+            "z": -1.1192
+          }
+        },
+        {
+          "round": 3,
+          "fireS": 9.4444,
+          "fireBotZ": 3.5131,
+          "grip": {
+            "peakN": 327.365,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 9.6528,
+            "position": [
+              -0.6404,
+              0.7555,
+              1.1388
+            ],
+            "velocity": [
+              0.3881,
+              3.8213,
+              2.7464
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8766,
+            "x": 0.0299,
+            "z": -1.0972
+          }
+        },
+        {
+          "round": 4,
+          "fireS": 13.1528,
+          "fireBotZ": 3.5158,
+          "grip": {
+            "peakN": 327.2231,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.9411,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 13.3611,
+            "position": [
+              -0.6403,
+              0.7556,
+              1.1388
+            ],
+            "velocity": [
+              0.387,
+              3.8204,
+              2.7462
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8765,
+            "x": 0.0289,
+            "z": -1.0527
+          }
+        },
+        {
+          "round": 5,
+          "fireS": 16.5556,
+          "fireBotZ": 3.5174,
+          "grip": {
+            "peakN": 327.0521,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 16.7639,
+            "position": [
+              -0.6401,
+              0.7558,
+              1.1389
+            ],
+            "velocity": [
+              0.3888,
+              3.8203,
+              2.7467
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8765,
+            "x": 0.0306,
+            "z": -0.9622
+          }
+        }
+      ]
+    },
+    "fast": {
+      "score": 3,
+      "elapsedS": 11.3472,
+      "shots": [
+        {
+          "round": 1,
+          "fireS": 0,
+          "fireBotZ": 2.42,
+          "grip": {
+            "peakN": 328.2818,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 0.2083,
+            "position": [
+              -0.6422,
+              0.7533,
+              1.1368
+            ],
+            "velocity": [
+              0.3487,
+              3.8193,
+              2.743
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8758,
+            "x": -0.0068,
+            "z": 0.0629
+          }
+        },
+        {
+          "round": 2,
+          "fireS": 2.3333,
+          "fireBotZ": 4.6473,
+          "grip": {
+            "peakN": 328.2186,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.9399,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 2.5417,
+            "position": [
+              -0.6418,
+              0.7538,
+              1.1373
+            ],
+            "velocity": [
+              0.3584,
+              3.8209,
+              2.7424
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8762,
+            "x": 0.0022,
+            "z": 0.2335
+          }
+        },
+        {
+          "round": 3,
+          "fireS": 4.6667,
+          "fireBotZ": 2.5887,
+          "grip": {
+            "peakN": 327.365,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 4.875,
+            "position": [
+              -0.6404,
+              0.7555,
+              1.1388
+            ],
+            "velocity": [
+              0.3881,
+              3.8213,
+              2.7464
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8766,
+            "x": 0.0299,
+            "z": -0.7582
+          }
+        },
+        {
+          "round": 4,
+          "fireS": 7,
+          "fireBotZ": 3.8829,
+          "grip": {
+            "peakN": 327.2231,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 820,
+            "minPads": 3,
+            "minBW": 0.9411,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 7.2083,
+            "position": [
+              -0.6403,
+              0.7556,
+              1.1388
+            ],
+            "velocity": [
+              0.387,
+              3.8204,
+              2.7462
+            ]
+          },
+          "landing": {
+            "hit": false,
+            "flightS": 0.8765,
+            "x": 0.0289,
+            "z": 1.1247
+          }
+        },
+        {
+          "round": 5,
+          "fireS": 9.3333,
+          "fireBotZ": 4.2994,
+          "grip": {
+            "peakN": 327.0521,
+            "peakGapM": 0.0114
+          },
+          "support": {
+            "ticks": 790,
+            "minPads": 3,
+            "minBW": 0.941,
+            "belowThreeTicks": 0
+          },
+          "launch": {
+            "timeS": 9.5417,
+            "position": [
+              -0.6401,
+              0.7558,
+              1.1389
+            ],
+            "velocity": [
+              0.3888,
+              3.8203,
+              2.7467
+            ]
+          },
+          "landing": {
+            "hit": true,
+            "flightS": 0.8765,
+            "x": 0.0306,
+            "z": -0.3028
+          }
+        }
+      ]
+    }
+  }
+}
