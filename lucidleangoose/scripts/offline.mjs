@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
+import { films, thumbnail } from './picture-house/programme.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, dist))
@@ -115,6 +116,10 @@ const assets = Object.entries(resources).map(([name, mime]) => {
   }
   return [name, dataURL(bytes, mime)]
 })
+for (const film of films) {
+  const name = 'docs/studies/picture-house/' + thumbnail(film)
+  assets.push([name, dataURL(readFileSync(new URL('../' + name, import.meta.url)), 'image/webp')])
+}
 const jsTag = /<script type="module"[^>]* src="([^"]+)"><\/script>/
 const cssTag = /<link rel="stylesheet"[^>]* href="([^"]+)">/
 const css = read(html.match(cssTag)[1])

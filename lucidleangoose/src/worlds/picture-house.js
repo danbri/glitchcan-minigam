@@ -1,7 +1,10 @@
 // South Dock on Earth -1. One float, metres, +Z faces the audience.
 // The globe and the close camera share this model. The projection is
 // replaceable, so no films or external textures stream into the street.
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three'
+import {
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, LinearFilter,
+  Mesh, MeshBasicMaterial, SRGBColorSpace, Uint8BufferAttribute,
+} from 'three'
 
 export const screen = { width:12.8,height:7.2,y:5.54,z:1.33 }
 
@@ -24,14 +27,29 @@ export function scenery(name) {
   function rail(x,y,X,Y,z,width,depth,col,lit=false){
     box((x+X)/2,(y+Y)/2,z,Math.hypot(X-x,Y-y)+width*.36,width,depth,col,Math.atan2(Y-y,X-x),lit)
   }
-  function finish(){
+  function finish(poster=null,reverse=false){
     geo.dispose()
     const g=new BufferGeometry()
+    if (poster) {
+      const first=positions.length/3, {width,height,y,z}=screen
+      // All other faces sample the white corner. V starts at the top of the canvas.
+      const uv=new Uint8BufferAttribute((first+4)*2,2,true)
+      for(const [x,h] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const index=positions.length/3
+        positions.push(x*width/2,y+h*height/2,z)
+        axes.push(0,0,1)
+        colours.push(1,1,1)
+        uv.array[index*2]=(reverse ? -x : x)>0 ? 250 : 5
+        uv.array[index*2+1]=h>0 ? 8 : 247
+      }
+      indices.push(first,first+1,first+2,first,first+2,first+3)
+      g.setAttribute('uv',uv)
+    }
     g.setAttribute('position',new Float32BufferAttribute(positions,3))
     g.setAttribute('normal',new Float32BufferAttribute(axes,3))
     g.setAttribute('color',new Float32BufferAttribute(colours,3))
     g.setIndex(indices)
-    const mat=new MeshBasicMaterial({vertexColors:true,toneMapped:false})
+    const mat=new MeshBasicMaterial({vertexColors:true,toneMapped:false,map:poster})
     const mesh=new Mesh(g,mat)
     mesh.name=name
     return mesh
@@ -50,7 +68,7 @@ const letters={
  S:['01111','10000','10000','01110','00001','00001','11110'],
  E:['1111','1000','1000','1110','1000','1000','1111'],
 }
-export function buildPictureHouse({reverseSign=false, projection=false}={}) {
+export function buildPictureHouse({reverseSign=false, projection=false, poster=null}={}) {
   const root=new Group()
   root.name='Lucid Goose Picture House'
   root.userData.pictureHouse=true
@@ -128,7 +146,7 @@ export function buildPictureHouse({reverseSign=false, projection=false}={}) {
     }
   }
   // Visible at globe distance even with no video decoder.
-  if (!projection){
+  if (!projection && !poster){
     B(0,screen.y,1.32,screen.width,screen.height,.02,0x20364c)
     for(const side of [-1,1]){
       for(let i=0;i<3;i++){
@@ -138,13 +156,68 @@ export function buildPictureHouse({reverseSign=false, projection=false}={}) {
     }
     for(let i=0;i<3;i++)lamp(0,3.83-i*.3,1.41,4.6-i*1.23,.066,.12,gold)
   }
-  const mesh=finish()
+  const mesh=finish(projection ? null : poster,reverseSign)
   mesh.userData.pictureHouse=true
   root.add(mesh)
   return root
 }
 
-export function pictureHouseContent(sub) {
-  sub.add('picture-house',buildPictureHouse({reverseSign:true}))
+function makePoster() {
+  if (typeof document === 'undefined') return null
+  const canvas=document.createElement('canvas')
+  canvas.width=224
+  canvas.height=128
+  const ctx=canvas.getContext('2d',{alpha:false})
+  if (!ctx) return null
+  ctx.fillStyle='#fff'
+  ctx.fillRect(0,0,224,128)
+  const map=new CanvasTexture(canvas)
+  map.colorSpace=SRGBColorSpace
+  map.flipY=false
+  map.generateMipmaps=false
+  map.minFilter=LinearFilter
+  function paint(image) {
+    ctx.fillStyle='#142638'
+    ctx.fillRect(2,2,220,124)
+    if (image) {
+      // Keep the complete composition, including both subjects in comparison films.
+      const scale=Math.min(220/image.naturalWidth,124/image.naturalHeight)
+      const w=image.naturalWidth*scale,h=image.naturalHeight*scale
+      ctx.drawImage(image,112-w/2,64-h/2,w,h)
+    } else {
+      ctx.lineWidth=3
+      for(const [i,colour] of ['#ffebbc','#adfff0','#24d4c4'].entries()){
+        ctx.strokeStyle=colour
+        const top=39+i*8
+        ctx.beginPath()
+        ctx.moveTo(36,top)
+        ctx.lineTo(84,top+6)
+        ctx.lineTo(112,top+28)
+        ctx.lineTo(140,top+6)
+        ctx.lineTo(188,top)
+        ctx.stroke()
+      }
+    }
+    map.needsUpdate=true
+  }
+  paint(null)
+  return {map,paint}
+}
+
+export function pictureHouseContent(sub,{host}={}) {
+  const poster=makePoster()
+  const house=sub.add('picture-house',buildPictureHouse({reverseSign:true,poster:poster?.map}))
+  if (host?.mirror) {
+    const orient=()=>{ house.scale.x=host.mirror.on ? 1 : -1 }
+    orient()
+    sub.animate(orient)
+  }
+  if (poster) {
+    sub.projectPoster=(image)=>{
+      poster.paint(image)
+      sub.revision++
+    }
+    sub.cleanup(()=>{ sub.projectPoster=null })
+  }
   return {}
 }

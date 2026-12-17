@@ -1,5 +1,5 @@
 // CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat \
-//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick] [--packed]
+//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick] [--packed] [--close]
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { PLACED, placedLink } from '../src/engine/placed-scenes.js'
+import { films, studies } from './picture-house/programme.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -15,6 +16,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     pick: { type: 'boolean' },
     packed: { type: 'boolean' },
+    close: { type: 'boolean' },
   },
 })
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -30,7 +32,7 @@ assert.ok(existsSync(join(londat, 'cwplans')), 'LONDAT_DIR should contain the lo
 mkdirSync(out, { recursive: true })
 
 const origin = 'https://goose.test'
-const app = origin + (values.packed ? '/Lucid-Goose.html' : '/app/') + '?offscreen'
+const app = origin + (values.packed ? '/Lucid-Goose.html' : '/app/') + (values.close ? '?renderer=webgl2' : '?offscreen')
 const theaterPath = '/docs/studies/picture-house/'
 const publicSite = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose'
 const theaterUrl = (values.packed ? publicSite : origin) + theaterPath
@@ -59,6 +61,20 @@ try {
   const page = await context.newPage()
   page.setDefaultTimeout(timeout)
   const errors = []
+  const globeVideos = []
+  const packedExternalThumbnails = []
+  const appPath = new URL(app).pathname
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) return
+    const url = new URL(request.url())
+    const video = /\.(mp4|m4v|webm|mov|ogv)$/i.test(url.pathname)
+    const externalThumbnail = values.packed && url.origin !== origin && url.pathname.includes(theaterPath + 'thumbs/')
+    if (!video && !externalThumbnail) return
+    const frame = new URL(request.frame().url())
+    if (frame.origin !== origin || frame.pathname !== appPath) return
+    if (video) globeVideos.push(url.href)
+    if (externalThumbnail) packedExternalThumbnails.push(url.href)
+  })
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
     if (msg.type() === 'warning' && msg.text().includes('placed: picture-house failed')) errors.push(msg.text())
@@ -82,6 +98,7 @@ try {
   })
 
   const button = page.getByRole('button', { name: 'Enter Picture House', exact: true })
+  const previews = page.locator('#dock-films')
   async function waitForExterior() {
     await page.waitForFunction((id) => {
       const world = window.player?.world
@@ -121,23 +138,95 @@ try {
     await waitForExterior()
   }
 
-  if (values.packed) {
+  if (values.close) {
+    // A second camera on the same house. Use browser motion preferences so
+    // the colour shift ends after six seconds on the software renderer.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    const close = placedLink({ ...house, view: { ...house.view, range: 34, heading: 14, pitch: 7 } })
+    await page.goto(app + close + '&show=strike', { waitUntil: 'domcontentloaded' })
+    await waitForExterior()
+    await page.locator('#dock-films[data-ready="strike"]').waitFor()
+    await page.waitForFunction(() => performance.now() - window.player.world.earth1Since > 6100)
+    await screenshot('picture-house-close')
+    for (const size of [{ width: 320, height: 568 }, { width: 740, height: 360 }]) {
+      await page.setViewportSize(size)
+      await screenshot('picture-house-' + size.width)
+      const usable = await previews.locator('button').evaluateAll(buttons => buttons.every(button => {
+        const r = button.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth
+          && r.top >= 0 && r.bottom <= innerHeight && button.scrollWidth <= button.clientWidth
+          && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      }))
+      assert.ok(usable, 'Dock controls fit at ' + size.width)
+    }
+    const start = films.findIndex(f => f.id === 'strike')
+    for (let step = 1; step <= films.length; step++) {
+      const film = films[(start + step) % films.length]
+      await previews.getByRole('button', { name: 'Next film' }).click()
+      await page.locator('#dock-films[data-ready="' + film.id + '"]').waitFor()
+      assert.equal(await page.locator('#dock-play strong').textContent(), film.title)
+    }
+    await page.locator('[data-programme="studies"]').click()
+    await page.waitForURL(theaterUrl + '?programme=studies', { waitUntil: 'domcontentloaded' })
+    await page.locator('#filters [data-filter="studies"][aria-pressed="true"]').waitFor()
+    assert.equal(await page.locator('#programme .row').count(), studies.filter(s => s.id).length)
+    assert.deepEqual(errors, [])
+    console.log('The close view opened all film previews and the studies programme.')
+  } else if (values.packed) {
     // No neighbouring app assets. The local manifest is required even if all
     // the optional remote map layers are absent.
     await page.goto(exterior, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
+    await page.locator('#dock-films[data-ready="reply"]').waitFor()
     assert.equal(await page.evaluate(() => typeof window.meridianResource), 'function')
     await button.click()
     await page.waitForURL(theaterUrl, { waitUntil: 'domcontentloaded' })
     await page.locator('#view[data-projection="poster"]').waitFor()
+    assert.deepEqual(packedExternalThumbnails, [], 'The packed globe should use bundled preview thumbnails')
     assert.deepEqual(errors, [])
     console.log('The standalone opened the hosted screen from Earth -1.')
   } else {
     await page.goto(exterior, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
+    await page.locator('#dock-films[data-ready="reply"]').waitFor()
     await screenshot('picture-house-exterior-desktop')
     await page.setViewportSize({ width: 390, height: 844 })
     await screenshot('picture-house-exterior-narrow')
+
+    const strikeExterior = exterior + '&show=strike'
+    const previous = previews.getByRole('button', { name: 'Previous film', exact: true })
+    let resume
+    const delayed = new Promise(resolve => { resume = resolve })
+    const late = '**/thumbs/weight.webp'
+    await page.route(late, async route => {
+      await delayed
+      await route.fallback()
+    }, { times: 1 })
+    const requested = page.waitForRequest(late)
+    await previous.click()
+    await requested
+    await previous.click()
+    await page.locator('#dock-films[data-ready="strike"]').waitFor()
+    const finished = page.waitForEvent('requestfinished', req => req.url().endsWith('weight.webp'))
+    resume()
+    await finished
+    assert.equal(page.url(), strikeExterior)
+    await screenshot('picture-house-strike')
+    assert.equal(await previews.getAttribute('data-ready'), 'strike', 'An older poster must never replace the selection')
+    await page.locator('#dock-play').click()
+    await page.waitForURL(theaterUrl + '?film=strike', { waitUntil: 'domcontentloaded' })
+    await page.locator('#title:text-is("Eleven milliseconds"), #viewer-title:text-is("Eleven milliseconds")').filter({ visible: true }).waitFor()
+    await page.goBack({ waitUntil: 'domcontentloaded' })
+    await waitForExterior()
+    await page.locator('#dock-films[data-ready="strike"]').waitFor()
+    assert.equal(page.url(), strikeExterior)
+    const next = previews.getByRole('button', { name: 'Next film', exact: true })
+    await next.click()
+    await next.click()
+    await page.locator('#dock-films[data-ready="reply"]').waitFor()
+    assert.equal(page.url(), exterior)
+
     await page.setViewportSize({ width: 1180, height: 760 })
 
     // Space activates the native button without a separate keyboard handler.
@@ -198,6 +287,7 @@ try {
       return Math.hypot(target.x / scale - anchor[0], target.z / scale - anchor[2]) < 6
     }, house.id, { polling, timeout })
     assert.equal(await button.count(), 0, 'The entrance button must stay hidden on Earth')
+    await previews.waitFor({ state: 'hidden' })
     const earthPlacement = await page.evaluate((id) => {
       const { instances, states } = window.player.world.moglob.placed
       return { exists: instances.has(id), state: states.get(id)?.state }
@@ -206,6 +296,7 @@ try {
     assert.deepEqual(errors, [], 'The app and theater should produce no page errors')
     console.log('The Picture House stayed away at the same South Dock anchor on Earth.')
   }
+  assert.deepEqual(globeVideos, [], 'The globe should not request video files')
 } finally {
   await browser.close()
 }

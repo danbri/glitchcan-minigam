@@ -1,6 +1,137 @@
-#enter-picture-house {
+.scene-heading:has(#dock-films:not([hidden])) {
+  width: min(372px, 100%);
+}
+#dock-films {
+  margin-top: 10px;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #1d3343f7, #0c1524f5 76%);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 4px 20px #0003;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+#dock-films button {
   min-height: 44px;
-  margin-top: 8px;
-  padding: 0 14px;
-  border-radius: 22px;
+  border-radius: 14px;
+}
+#dock-films button:focus-visible {
+  outline-offset: -2px;
+}
+#dock-films button:hover {
+  background: #ffffff0e;
+}
+#dock-films .dock-reel {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  padding-block: 4px;
+}
+#dock-films .dock-reel button:not(#dock-play)::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid #ffda98;
+  border-width: 0 2px 2px 0;
+  transform: rotate(135deg);
+}
+#dock-films .dock-reel button:last-child::before {
+  transform: rotate(-45deg);
+}
+#dock-films #dock-play {
+  display: flex;
+  justify-content: start;
+  gap: 12px;
+  min-height: 54px;
+}
+#dock-play .dock-frame {
+  width: 76px;
+  height: 44px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: #122130;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#dock-play img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#dock-play .dock-frame::before, #dock-play .dock-frame::after {
+  content: '';
+  grid-area: 1 / 1;
+  z-index: 1;
+}
+#dock-play .dock-frame::before {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #071020bb;
+  border: 1px solid #fff7;
+}
+#dock-play .dock-frame::after {
+  margin-left: 3px;
+  border: solid transparent;
+  border-width: 6px 0 6px 9px;
+  border-left-color: white;
+}
+#dock-play .dock-caption {
+  text-align: left;
+}
+#dock-play small {
+  font: 11px/1.4 Plex, monospace;
+  color: #ffda98;
+  white-space: pre;
+}
+#dock-play strong {
+  display: block;
+  margin-top: 2px;
+  font: 580 15px/1.18 Inter, sans-serif;
+}
+#dock-films .dock-links {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr 1.15fr;
+  border-top: 1px solid #ffffff20;
+}
+#dock-films .dock-links button {
+  font-size: 12px;
+}
+#dock-films .dock-links button + button {
+  position: relative;
+}
+#dock-films .dock-links button + button::before {
+  position: absolute;
+  left: 0;
+  height: 13px;
+  content: '';
+  border-left: 1px solid var(--hairline);
+}
+#enter-picture-house {
+  color: var(--mint);
+  font-weight: 600;
+}
+@media (max-width: 370px), (max-height: 570px) {
+  #dock-play .dock-frame {
+    width: 44px;
+  }
+  #dock-play small {
+    white-space: normal;
+  }
+  #dock-play strong {
+    font-size: 13px;
+  }
+  #dock-films .dock-links button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 570px) {
+  .scene-heading:has(#dock-films:not([hidden])) :is(.eyebrow,h1) {
+    display: none;
+  }
+  #dock-films {
+    margin: 0;
+  }
 }
