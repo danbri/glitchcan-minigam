@@ -116,10 +116,11 @@ export function limbFK(limb, angles, out = [0, 0, 0]) {
  * frame. end: the last segment's absolute angle (the hand's or foot's attitude), or null for its rest.
  * opts: wide (try raised-arm seeds), bend (the least flexion of the middle joint, rad: an elbow that is never locked
  * straight; the joint's own limits still hold), wrist (a target angle of the last joint, in place of `end`: a cocked
- * or snapped wrist relative to the forearm).
- * Returns { angles: { name: rad }, error (m), reach (0..1 of the chain), clamped (error over 0.25 m) }.
+ * or snapped wrist relative to the forearm). fine tightens the refinement stop for a precise grip.
+ * previous is an optional map of joint targets. Reuse it only if both new tasks converge closely.
+ * Returns the angles, position error (m), reach, clamped (error over 0.25 m), and counts of work.
  */
-export function limbIK(limb, target, end = null, { wide = true, bend = null, wrist = null } = {}) {
+export function limbIK(limb, target, end = null, { wide = true, bend = null, wrist = null, fine = false, previous = null } = {}) {
   const r = limb.attach
   const dx = target[0] - r[0],
     dy = target[1] - r[1],
@@ -159,6 +160,22 @@ export function limbIK(limb, target, end = null, { wide = true, bend = null, wri
     limbFK(limb, q, e)
     return hypot(target[0] - e[0], target[1] - e[1], target[2] - e[2])
   }
+  const L = L1 + L2 + L3
+  const w = end == null && wrist == null ? 0.15 : 0.6
+  const p = [0, 0, 0], d = [0, 0, 0]
+  const tolerance = fine ? 0.00025 : 0.02
+  let iterations = 0
+  const attitude = q => w * (wrist != null ? wrist - q[names[2]] : phi3 - (q[names[0]] + q[names[1]] + q[names[2]]))
+  // Copy only this chain. A new bend constraint can exclude the old pose.
+  // If the target moved out of this branch, try the ordinary seeds below.
+  if (previous && names.every(n => Number.isFinite(previous[n]))) {
+    const q = {}
+    names.forEach((n, i) => { q[n] = clamp(previous[n], lo[i], hi[i]) })
+    refine(q)
+    const error = err(q)
+    if (error < 0.002 && abs(attitude(q)) < 0.002)
+      return { angles: q, error, reach: hypot(dx, dy, dz) / L, clamped: false, iterations, reused: true }
+  }
   const th0 = atan2(dx, -dy)
   const seeds = [seed(th0)]
   if (spec) {
@@ -167,8 +184,6 @@ export function limbIK(limb, target, end = null, { wide = true, bend = null, wri
     if (dy > -0.3 * (L1 + L2) && wide) for (const a of [-0.9, -0.4, 0.2, 0.7, 1.2]) seeds.push(seed(limb.side * a))
   }
   // damped least squares on position (3 rows) and the end's attitude (1 row, weight w)
-  const w = end == null && wrist == null ? 0.15 : 0.6
-  const p = [0, 0, 0], d = [0, 0, 0]
   let best = null,
     bestErr = Infinity
   for (const q of seeds) {
@@ -176,13 +191,13 @@ export function limbIK(limb, target, end = null, { wide = true, bend = null, wri
     const e2 = err(q)
     if (e2 < bestErr) (best = q), (bestErr = e2)
   }
-  const L = L1 + L2 + L3
-  return { angles: best, error: bestErr, reach: hypot(dx, dy, dz) / L, clamped: bestErr > 0.25 }
+  return { angles: best, error: bestErr, reach: hypot(dx, dy, dz) / L, clamped: bestErr > 0.25, iterations, reused: false }
   function refine(q) {
   for (let it = 0; it < 12; it++) {
     limbFK(limb, q, p)
-    const res = [target[0] - p[0], target[1] - p[1], target[2] - p[2], w * (wrist != null ? wrist - q[names[2]] : phi3 - (q[names[0]] + q[names[1]] + q[names[2]]))]
-    if (hypot(res[0], res[1], res[2]) < 0.02 && abs(res[3]) < 0.02) break
+    const res = [target[0] - p[0], target[1] - p[1], target[2] - p[2], attitude(q)]
+    if (hypot(res[0], res[1], res[2]) < tolerance && abs(res[3]) < tolerance) break
+    iterations++
     // Jacobian by finite differences
     const J = names.map((n) => {
       const v = q[n]
@@ -320,6 +335,8 @@ export const minJerk = (s) => {
  *   look:   head yaw target (radians), neck: neck pitch target (radians, absolute) or null
  *   surface: (x, z) -> the height a free hand or foot meets there (actor frame; a roof under a swat), or null
  * reach.damping scales the velocity gain of the reach servo (default 1).
+ * reach.fine requests a more precise solve. reach.track also tries the last command first.
+ * reach.onAim(ik) can observe the resulting target angles before the muscles respond.
  * step(dt, { force, effort }) accepts a trunk-centre force (N) and optional
  * extra muscle torque requests by joint name (N m). Returns controller state.
  */
@@ -461,8 +478,10 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
       l.support = hold && !reach ? hold[1] : goals.surface ? goals.surface(endNow[0], endNow[2]) : -1e3
       for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) delete drive.pd[j.name]
       if (target) {
-        const ik = limbIK(l, target, end, { wide: !!reach, bend: reach?.bend ?? null, wrist: reach?.wrist ?? null })
+        const ik = limbIK(l, target, end, { wide: !!reach, bend: reach?.bend ?? null, wrist: reach?.wrist ?? null,
+          fine: reach?.fine || reach?.track, previous: reach?.track ? drive.angle : null })
         Object.assign(drive.angle, ik.angles)
+        reach?.onAim?.(ik)
         state.ready[l.name] = !ik.clamped
         // a fast reach (a swat: reach.time seconds) servos its joints to the target at that pace; so does a limb
         // that should hold and has not got there (placing a hand: 0.6 s)

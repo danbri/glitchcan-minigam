@@ -8,7 +8,7 @@ import { apePace } from '../src/worlds/crumb-ape-body.js'
 import { trialBody } from './ape-fit.mjs'
 import { postureTrial } from './ape-posture.mjs'
 
-export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead }) {
+export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody('roots'), lead, aim, observe, beforeReach }) {
   if (!['height', 'fixed', 'gate', 'press', 'short'].includes(method)) throw new Error('Unknown stop trial')
   const stance = createApeStance({ base, mode: 'stance' })
   const { sim, wb } = stance
@@ -63,10 +63,12 @@ export function stopTrial({ method, hz, side, phase, top = 1.5, base = trialBody
   let firstFree = null, firstLoss = null
   const heelOffset = (before[0][1] + before[2][1]) / 2 - wb.goals.holds.hindL[2]
   const posture = method === 'short' ? { ...highPosture, back: 0.025 } : highPosture
+  beforeReach?.(stance)
   // Test the reach even on a timeout. Keep its verdict separate from
   // readiness so a successful catch cannot erase an unsupported transfer.
-  const trial = postureTrial({ side, hz, mass: 35.5, point: [side * 0.27, 0.8, 0.88], posture },
+  const trial = postureTrial({ side, hz, mass: 35.5, point: [side * 0.27, 0.8, 0.88], posture, aim },
     (a, phase) => {
+      observe?.(a, phase)
       if (!a.loaded(sim.limb(a.name))) {
         if (firstFree === null) firstFree = sim.time - start
         if (!firstLoss && sim.limbs.some(l => l.name !== a.name && !a.loaded(l))) {

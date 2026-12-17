@@ -47,7 +47,7 @@ export function createApeStance({ base = streetApeBody(), inclusive = true, grou
 // Only a new body gets the three-second settle.
 export function createApeReach(options, stance) {
   const { hz, mode = 'feedback', side, point, lean = 0.025,
-    releaseLean = true, limit = 0.1, posture, settleHz = hz } = options
+    releaseLean = true, limit = 0.1, posture, aim, settleHz = hz } = options
   const { sim, wb } = stance ?? createApeStance(options)
   if (!stance) {
     if (!(Number.isFinite(settleHz) && settleHz > 0)) throw new RangeError('Invalid settle rate')
@@ -58,6 +58,10 @@ export function createApeReach(options, stance) {
   wb.goals.lean[1] = lean
   const name = side > 0 ? 'foreL' : 'foreR'
   const command = wb.goals.reach[name] = { point: point.slice(), time: 0.44, wait: 0.9 }
+  if (aim) {
+    const { wrist, fine, track, onAim } = aim
+    Object.assign(command, { wrist, fine, track, onAim })
+  }
   const weight = 9.81 * sim.body.trunk.mass
   const hand = sim.limb(name)
   const offset = [0, 0.006, 0.027]
