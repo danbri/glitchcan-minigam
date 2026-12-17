@@ -102,45 +102,55 @@ try {
   await take('II-free-1.15-1.65')
   for (const id of ['slow','detail']) assert.equal(await page.locator('#'+id).getAttribute('aria-pressed'),'true')
   if (out) await page.screenshot({ path: out + '/free.png', fullPage: true })
-  const pixels = await page.evaluate(() => {
+  const silhouette = () => page.evaluate(() => {
     const canvas = document.querySelector('#body')
     const gl = canvas.getContext('webgl2')
     const { width:w, height:h } = canvas
     if (w % 2) throw Error('Use an even pixel width for the matched pair')
     const data = new Uint8Array(w*h*4)
     const at = document.querySelector('#scrub')
-    let changed = 0, rows = 0, edge = 0
+    let changed = 0, rows = 0, edge = 0, total = 0, margin = w
     for (let f=24; f<=84; f+=4) {
       at.value = String(f)
       at.dispatchEvent(new Event('input'))
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data)
       let n = 0
       for (let y = Math.ceil(.25*h); y < .70*h; y++) {
-        let l=-1,r=-1
+        let l=-1,r=-1,ll=-1,rr=-1
         for(let x=0;x<w/2;x++){
           const p = (w*y+x)*4+3
           const a = data[p]>127, b = data[p+w*2]>127
           if (a !== b) n++
           if (a && l<0) l=x
           if (b && r<0) r=x
+          if (a) ll=x
+          if (b) rr=x
         }
-        if (l>=0 && r>=0 && l!==r) {
-          rows++
-          edge=Math.max(edge,Math.abs(r-l))
+        if (l>=0 && r>=0) {
+          margin=Math.min(margin,l,r,w/2-1-ll,w/2-1-rr)
+          if (l!==r || ll!==rr) rows++
+          edge=Math.max(edge,Math.abs(r-l),Math.abs(rr-ll))
         }
       }
+      total += n
       changed = Math.max(n,changed)
     }
-    return { w,h,changed,rows,edge }
+    return { w,h,changed,rows,edge,total,margin }
   })
-  console.log('Matched surface check',pixels)
-  assert.ok(pixels.changed > 60 && pixels.rows > 50 && pixels.edge >= 2)
+  const pixels = await silhouette()
   const pelvis = await page.locator('#sag').innerText()
   const belly = parseFloat(await page.locator('#limit').innerText())
   await page.selectOption('#compliance','double')
   await take('II-free-1.15-double')
   assert.equal(await page.locator('#sag').innerText(),pelvis)
   assert.ok(Math.abs(parseFloat(await page.locator('#limit').innerText())-2*belly)<=1)
+  const exaggerated = await silhouette()
+  console.log('Matched surface check',pixels,exaggerated)
+  // Compare both outlines across the stride. A hand crossing the gutter
+  // must not be counted as a large displacement of the opposite figure.
+  assert.ok(pixels.margin > 0 && exaggerated.margin > 0)
+  assert.ok(pixels.changed > 60 && pixels.rows > 50 && pixels.edge >= 2)
+  assert.ok(exaggerated.total > 1.5*pixels.total && exaggerated.edge >= pixels.edge)
   for(const ext of ['mp4','json']){
     const f = 'after-step.'+ext
     const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('a[href="'+f+'"]').tap()])

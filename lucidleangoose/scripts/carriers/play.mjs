@@ -65,7 +65,7 @@ function draw() {
   const a = (+$('angle').value * Math.PI) / 180
   const pitch = +$('angle').value === 58 ? 0.098 : 0
   const detail = free && $('detail').getAttribute('aria-pressed') === 'true'
-  const S = detail ? min(W * (W < 640 ? .97 : 1.14), (H - 55) * 1.82) : min(W * 0.74, (H - 55) * 0.92)
+  const S = detail ? min(W * (W < 640 ? 1.02 : 1.14), (H - 55) * 1.82) : min(W * 0.74, (H - 55) * 0.92)
   const foot = H / 2 + (detail ? .605 : .5) * S + 8
   const rot = [
     cos(a),
