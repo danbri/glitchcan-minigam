@@ -6,7 +6,7 @@ import * as T from 'three'
 import { bakeSurface, fieldSurfaceMaterial, setFieldState } from './field-material-gl.js'
 import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
 import { emitterFrame } from './emissive.js'
-import { skyCube } from './nature.js'
+import { dockWater, skyCube } from './nature.js'
 
 // What the WebGL2 path does not draw (reported in get_view.renderer.missing and the stats line).
 export const GL_MISSING = [
@@ -60,6 +60,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
   const info = s.gl.getExtension('WEBGL_debug_renderer_info')
   const adapter = info ? String(s.gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'WebGL2'
   const software = /swiftshader|llvmpipe|software|basic render/i.test(adapter)
+  let basin = null
   let active = null,
     rig = null
   const bakes = new Map()
@@ -183,6 +184,8 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
   function render(world, camera, economy = false, xrSurface = null) {
     if (xrSurface || lost) return
     if (active !== world) {
+      basin?.dispose()
+      basin = dockWater(world)
       active = world
       rig = null
       bakes.clear()
@@ -205,6 +208,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
     // a world with a sky preset (colours, sun, a planet, its rings and moons: #titancity's space view) gets the
     // WebGPU sky bake's picture, baked again when the preset's sky changes (a new time of day)
     const cube = !world.scene.background && preset?.top && preset?.sun ? skyFor(preset) : null
+    basin?.update(cube?.texture)
     if (!world.scene.background && !cube) {
       background.set(preset?.night ? 0x060a14 : world.titanCity || world.expedition ? 0xa77a45 : 0x2c4f63)
       renderer.setClearColor(background, 1)
@@ -253,6 +257,8 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
         b.mesh.material.dispose()
       }
       bakes.clear()
+      basin?.dispose()
+      basin = null
       sky?.dispose()
       renderer.dispose()
       s.overlay?.remove()

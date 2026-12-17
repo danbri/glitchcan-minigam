@@ -426,3 +426,120 @@ export function ocean({
   }
   return water
 }
+
+// A single pass over the holes in the district's land mesh. A lit rectangular
+// surface can lend its image to the water without a second view of the scene.
+export function dockWater(world) {
+  const layer = world.objects?.get('water')
+  const district = world.londonMap
+  if (!layer || !district?.bounds) return null
+  const { scale, bounds: { x0, x1, z0, z1 } } = district
+  const n = world.globe ? 12 : 1
+  const geometry = new T.PlaneGeometry(x1 - x0, z1 - z0, n, n)
+  const p = geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + (x0 + x1) / 2
+    const z = -p.getY(i) + (z0 + z1) / 2
+    const y = world.globe?.seaY(x, z) ?? 0
+    p.setXYZ(i, x * scale, y * scale, z * scale)
+  }
+  geometry.deleteAttribute('normal')
+  geometry.deleteAttribute('uv')
+  const uniforms = {
+    ...T.UniformsUtils.clone(T.UniformsLib.fog),
+    mapNoise: { value: noiseMap() },
+    sky: { value: null },
+    deep: { value: new T.Color() },
+    sun: { value: new T.Vector3() },
+    time: { value: 0 },
+    panel: { value: null },
+    lit: { value: false },
+    toPanel: { value: new T.Matrix4() },
+  }
+  const material = new T.ShaderMaterial({
+    uniforms,
+    fog: true,
+    toneMapped: false,
+    vertexShader: `
+      #include <fog_pars_vertex>
+      varying vec3 wp;
+      void main(){
+        wp=(modelMatrix*vec4(position,1.)).xyz;
+        vec4 mvPosition=viewMatrix*vec4(wp,1.);
+        gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      uniform samplerCube sky;
+      uniform sampler2D panel;
+      uniform mat4 toPanel;
+      uniform bool lit;
+      uniform vec3 sun,deep;
+      uniform float time;
+      varying vec3 wp;
+      ${noise}
+      void main(){
+        vec3 eye=cameraPosition-wp;
+        vec3 viewDir=normalize(eye);
+        float wave=1.-smoothstep(15.,100.,length(eye));
+        vec2 q=wp.xz*vec2(2.4,5.8);
+        float t=.55*time;
+        vec2 n=vec2(noise(q+vec2(t,0.)),noise(q.yx+vec2(-t,0.)))-.5;
+        n+=.55*(vec2(noise(q*2.4-t),noise(q*2.1+t))-.5);
+        vec3 normal=normalize(vec3(.09*n.x*wave,1.,.14*n.y*wave));
+        vec3 ray=reflect(-viewDir,normal);
+        float f=.12+.65*pow(1.-clamp(dot(viewDir,normal),0.,1.),4.);
+        vec3 light=textureCube(sky,ray).rgb*vec3(.6,.73,.86);
+        if(lit){
+          vec3 origin=(toPanel*vec4(wp,1.)).xyz;
+          vec3 dir=(toPanel*vec4(ray,0.)).xyz;
+          if(origin.z>0. && dir.z<-.0001){
+            vec2 uv=origin.xy-dir.xy*(origin.z/dir.z);
+            if(all(lessThan(abs(uv-.5),vec2(.5))))light=texture2D(panel,mix(vec2(.035),vec2(.965),uv)).rgb;
+          }
+        }
+        float s=clamp(dot(ray,sun),0.,1.);
+        vec3 rgb=mix(deep,light,f)+vec3(1.,.74,.41)*pow(s,650.);
+        gl_FragColor=vec4(rgb,1.);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  })
+  const mesh = new T.Mesh(geometry, material)
+  mesh.name = 'Dock water'
+  mesh.userData.glFallback = true
+  mesh.raycast = () => {}
+  layer.add(mesh)
+  const inverse = new T.Matrix4()
+  return {
+    update(sky) {
+      const { preset, waterPanel: panel } = world
+      mesh.visible = !!sky && preset.water !== false
+      uniforms.sky.value = sky
+      uniforms.panel.value = panel?.map ?? null
+      uniforms.lit.value = !!panel
+      if (!mesh.visible || !layer.visible) return
+      uniforms.deep.value.set(preset.deep)
+      uniforms.sun.value.fromArray(preset.sun).normalize()
+      uniforms.time.value = world.time
+      if (panel) {
+        const { object, reverse, width, height, y, z } = panel
+        object.updateWorldMatrix(true, false)
+        inverse.copy(object.matrixWorld).invert()
+        uniforms.toPanel.value.set(
+          (reverse ? -1 : 1) / width, 0, 0, .5,
+          0, -1 / height, 0, .5 + y / height,
+          0, 0, 1, -z,
+          0, 0, 0, 1,
+        ).multiply(inverse)
+      }
+    },
+    dispose() {
+      mesh.removeFromParent()
+      geometry.dispose()
+      material.dispose()
+      uniforms.mapNoise.value.dispose()
+    },
+  }
+}

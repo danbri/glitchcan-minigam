@@ -123,6 +123,27 @@ Spec source read for this: https://github.com/webmachinelearning/webmcp (index.b
 | `#expedition` | Drift City draws only with its own WebGPU passes; under WebGL2 the page opens `#titancity` (the same city on the engine) and says so in the console. Since 2026-12-15 `#titancity` registers the `titan_*` tools from its own api. |
 | any | XR headset output, GPU timing, the inset camera picture, splat baking and the node-editor preview (they need a WebGPU device). |
 
+### 17 December · South Dock
+
+The table records the earlier gaps. The lower half of the sky cube used to show through the holes
+in the Docklands land mesh. From the [Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.020843&lat=51.502137&body=earth-1&height=6.5&range=34&heading=346&pitch=7&show=strike)
+this looked like a flat grey floor. WebGL2 now draws one water mesh in the same bounds as
+the London extract. It uses two triangles for London and 288 for the curved globe. Its parent
+is the existing water layer. It follows the scene reflection on Earth −1 and takes no pointer hits.
+
+The fragment shader samples the existing sky cube, with a moving normal from a 64 KiB noise map.
+When a placed scene lends a `waterPanel`, transform the reflected ray to its frame. A hit on the
+front of the rectangle samples its image. South Dock uses the same texture for the billboard
+and its reflection. This approximation omits intervening objects, the rest of the building,
+underwater optics and water beyond the district. It costs no second city render.
+WebGPU retains its own ocean and planar reflection.
+
+Use `node scripts/picture-house-app-smoke.mjs --dist app --close` with the map fixtures in the
+script header. At 390 × 844 the pixel below the screen was RGB (49, 79, 89) on SwiftShader.
+The test also checks the active texture and the number of triangles. The precise RGB will vary
+with time, waves and device. `tests/webgl2-fallback.test.js` checks the surface height,
+panel transformation through a mirror, detach and release. Hardware costs remain unmeasured.
+
 ## 5. Measurements
 
 Method: `vite build` of this commit and of the base (`67f9468b`, before) into scratch folders (not `app/`),

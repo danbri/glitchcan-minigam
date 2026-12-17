@@ -2,6 +2,8 @@
 // world tools' renderer report and refusal. docs/webgl2-fallback-20261215.md.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Group, Texture, Vector3 } from 'three'
+import { dockWater } from '../src/engine/nature.js'
 import { createRendererStatus, rendererPreference, startStage } from '../src/engine/renderer-choice.js'
 import { GL_MISSING } from '../src/engine/gl-stage.js'
 import { bakeSurface } from '../src/engine/field-material-gl.js'
@@ -10,6 +12,49 @@ import { worldTools } from '../src/engine/webmcp-world.js'
 
 const gpuStage = { kind: 'webgpu', adapter: 'swiftshader', software: true }
 const glStageStub = async () => ({ kind: 'webgl2', adapter: 'WebGL2 · stub', missing: GL_MISSING })
+
+test('WebGL2 fills only the district, follows sea level and releases the surface on exit', () => {
+  const layer = new Group()
+  const world = { objects: new Map([['water', layer]]), preset: { sun: [1,1,0], deep: '#345154' }, time: 0 }
+  assert.equal(dockWater(world), null)
+  world.londonMap = { bounds: { x0: -200, x1: 400, z0: -200, z1: 100 }, scale: .1 }
+  for (const globe of [null, { seaY: (x, z) => -(x*x + z*z) / 1e7 }]) {
+    world.globe = globe
+    const basin = dockWater(world)
+    const [mesh] = layer.children
+    const { position } = mesh.geometry.attributes
+    assert.equal(mesh.geometry.index.count / 3, globe ? 288 : 2)
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), z = position.getZ(i)
+      assert.ok(x >= -20 && x <= 40 && z >= -20 && z <= 10)
+      assert.ok(Math.abs(position.getY(i) - (globe?.seaY(x*10, z*10) ?? 0) / 10) < 1e-6)
+    }
+    const sky = new Texture()
+    basin.update(sky)
+    assert.ok(mesh.visible)
+    const slots = mesh.material.uniforms
+    const image = new Texture()
+    const object = new Group()
+    object.scale.set(-.1, .1, .1)
+    object.position.set(12, -1, 10)
+    object.rotation.y = .4
+    world.waterPanel = { object, map: image, width: 12, height: 6, y: 5, z: 1, reverse: true }
+    basin.update(sky)
+    assert.equal(slots.panel.value, image)
+    const corner = new Vector3(6, 8, 1).applyMatrix4(object.matrixWorld).applyMatrix4(slots.toPanel.value)
+    assert.ok(corner.length() < 1e-6, 'the reflected top left tracks the rotated and mirrored panel')
+    delete world.waterPanel
+    basin.update(null)
+    assert.equal(slots.panel.value, null)
+    assert.equal(mesh.visible, false)
+    let released = 0
+    for (const item of [mesh.geometry, mesh.material, slots.mapNoise.value, image, sky])
+      item.addEventListener('dispose', () => released++)
+    basin.dispose()
+    assert.equal(layer.children.length, 0)
+    assert.equal(released, 3)
+  }
+})
 
 test('rendererPreference reads ?renderer= from the query or the route hash', () => {
   assert.equal(rendererPreference('', ''), 'auto')

@@ -10,7 +10,7 @@ import { globeCamera } from '../engine/globe-camera.js'
 import { globeSky, lookOf } from '../engine/sun-sky.js'
 import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
-import { london } from './london.js'
+import { london, LONDON_HOLE } from './london.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
 import { moglobStatics, mountContact, routeField } from './moglob-contact.js'
 import { planRoute, SHAPES } from '../engine/contact.js'
@@ -59,7 +59,7 @@ const WATER_REACH = 15000
 const ROAD_LIFT = 0.18 // metres: roads above the terrain outside the London extract
 // The London world's extract (its land, water and quays): the terrain leaves it
 // to that world, dropping its own vertices there to y (under the quays and water).
-export const LONDON_HOLE = Object.freeze({ x0: -3000, x1: 2350, z0: -2000, z1: 2700, y: -2, ground: 3.8 })
+export { LONDON_HOLE }
 
 /**
  * Options from the route hash: ?tiles=<root or repo URL>&sse=<px>&budget=<vertices>

@@ -218,6 +218,7 @@ export function pictureHouseContent(sub,{host}={}) {
       sub.revision++
     }
     sub.cleanup(()=>{ sub.projectPoster=null })
+    return {lend:{waterPanel:{object:house,map:poster.map,...screen,reverse:true}}}
   }
   return {}
 }

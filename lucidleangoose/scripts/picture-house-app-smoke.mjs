@@ -38,6 +38,7 @@ const publicSite = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose'
 const theaterUrl = (values.packed ? publicSite : origin) + theaterPath
 const house = PLACED.find((entry) => entry.id === 'picture-house')
 const exterior = app + placedLink(house)
+const closeView = app + placedLink({ ...house, view: { ...house.view, range: 34, heading: 14, pitch: 7 } }) + '&show=strike'
 const originalEarth = app + placedLink(house, { body: 'earth' })
 const timeout = 180_000
 const polling = 250
@@ -78,6 +79,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
     if (msg.type() === 'warning' && msg.text().includes('placed: picture-house failed')) errors.push(msg.text())
+    if (msg.type() === 'error' && /shader error|shader failed|validate_status/i.test(msg.text())) errors.push(msg.text())
   })
 
   await page.route('**/*', (route) => {
@@ -143,12 +145,27 @@ try {
     // the colour shift ends after six seconds on the software renderer.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 390, height: 844 })
-    const close = placedLink({ ...house, view: { ...house.view, range: 34, heading: 14, pitch: 7 } })
-    await page.goto(app + close + '&show=strike', { waitUntil: 'domcontentloaded' })
+    await page.goto(closeView, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
     await page.locator('#dock-films[data-ready="strike"]').waitFor()
     await page.waitForFunction(() => performance.now() - window.player.world.earth1Since > 6100)
     await screenshot('picture-house-close')
+    const water = await page.evaluate(() => {
+      const { world, stage } = window.player
+      const surface = world.objects.get('water').children.find(child => child.userData.glFallback)
+      const gl = stage.renderer.getContext()
+      const pixel = new Uint8Array(4)
+      gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight * .31),
+        1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      return {
+        rgb: Array.from(pixel.slice(0, 3)), triangles: surface.geometry.index.count / 3,
+        lit: surface.material.uniforms.lit.value,
+        projected: surface.material.uniforms.panel.value === world.waterPanel.map,
+      }
+    })
+    assert.ok(water.lit && water.projected && water.triangles === 288)
+    assert.ok(water.rgb[2] > water.rgb[0], 'Water below the screen must cover the grey lower sky')
+    console.log('Dock water', water)
     for (const size of [{ width: 320, height: 568 }, { width: 740, height: 360 }]) {
       await page.setViewportSize(size)
       await screenshot('picture-house-' + size.width)
@@ -159,6 +176,8 @@ try {
           && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       }))
       assert.ok(usable, 'Dock controls fit at ' + size.width)
+      assert.ok(await page.locator('#scene-header .tools').evaluate(row => row.getBoundingClientRect().right <= innerWidth),
+        'Scene tools fit at ' + size.width)
     }
     const start = films.findIndex(f => f.id === 'strike')
     for (let step = 1; step <= films.length; step++) {
@@ -176,13 +195,18 @@ try {
   } else if (values.packed) {
     // No neighbouring app assets. The local manifest is required even if all
     // the optional remote map layers are absent.
-    await page.goto(exterior, { waitUntil: 'domcontentloaded' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(closeView, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
-    await page.locator('#dock-films[data-ready="reply"]').waitFor()
+    await page.locator('#dock-films[data-ready="strike"]').waitFor()
+    await page.waitForFunction(() => performance.now() - window.player.world.earth1Since > 6100)
+    await screenshot('picture-house-packed')
     assert.equal(await page.evaluate(() => typeof window.meridianResource), 'function')
-    await button.click()
-    await page.waitForURL(theaterUrl, { waitUntil: 'domcontentloaded' })
-    await page.locator('#view[data-projection="poster"]').waitFor()
+    await page.locator('[data-programme="films"]').click()
+    await page.waitForURL(theaterUrl + '?programme=films', { waitUntil: 'domcontentloaded' })
+    await page.locator('#filters [data-filter="films"][aria-pressed="true"]').waitFor()
+    assert.equal(await page.locator('#programme .row').count(), films.length)
     assert.deepEqual(packedExternalThumbnails, [], 'The packed globe should use bundled preview thumbnails')
     assert.deepEqual(errors, [])
     console.log('The standalone opened the hosted screen from Earth -1.')

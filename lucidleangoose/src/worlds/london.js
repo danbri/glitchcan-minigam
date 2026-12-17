@@ -14,6 +14,7 @@ import { PODIUM, nightTable } from '../engine/night-windows.js'
 
 const SCALE = 0.1 // world units per metre
 const QUAY = 3.8
+export const LONDON_HOLE = Object.freeze({ x0: -3000, x1: 2350, z0: -2000, z1: 2700, y: -2, ground: QUAY })
 
 /** The londat local approximation to OSGB36, valid only within the district. */
 export function projectLondon(geo, longitude, latitude, altitude = 0) {
@@ -355,7 +356,7 @@ export async function london(
   const nightUseTable = nightTable(nightUse)
   // The footprints the world draws, for the knowledge graph (engine/kg-world.js),
   // and the night-use table (features_at reports floors and use from it).
-  world.londonMap = { data, context, night: nightUseTable }
+  world.londonMap = { data, context, night: nightUseTable, bounds: LONDON_HOLE, scale: SCALE }
   aerial.flipY = false
   aerial.colorSpace = THREE.SRGBColorSpace
   aerial.userData.aerial = true
