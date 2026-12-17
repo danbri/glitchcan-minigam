@@ -163,7 +163,12 @@ export function bipedBody(b, { solve = PERSON_SOLVE } = {}) {
     foot.armature = foot.mass * foot.length ** 2
   }
   // arm muscles at the arm's strength (limbMuscles reads spec.muscle.force for the limb it builds)
-  const armSpec = { ...spec, muscle: { ...spec.muscle, force: BIPED.muscle.arm } }
+  // Optional actor parameter. Change peak actuator forces without changing
+  // the person's frame, drawn tissue, joint limits or support mass.
+  const strength = b.armStrength ?? 1
+  if (!Number.isFinite(strength) || strength <= 0) throw RangeError('Invalid arm strength')
+  const force = strength === 1 ? BIPED.muscle.arm : BIPED.muscle.arm.map(value => value * strength)
+  const armSpec = { ...spec, muscle: { ...spec.muscle, force } }
   const base = [0, t.torso + t.neck, 0]
   const headMass = 1060 * (4 / 3) * PI * spec.head.radius ** 3
   // muscles are not drawn (the clothes hide them): no soft layer, no shapes

@@ -7,6 +7,131 @@ below record the starting ideas on 16 December 2026.
 
 [Scale, internal feedback and the physical character study](../../physical-characters-20261216.md)
 
+## The same weight
+
+[Compare the walks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=carriers)
+· [Film on the pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=weight)
+· [Twelve walks, MP4, 24 s, 7.2 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.mp4)
+· [156 trials](carriers.json)
+· [All thirteen films, ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+
+Pause on [frame 152 of VII](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?figure=VII&frame=152&play=0&bones=1).
+Try the front and side views. The two figures are the same adult.
+The arrows mark equal downward forces on the two hands. The length of the
+gold bar under each foot follows the frame’s mean vertical ground reaction.
+The bar sits under the foot for legibility and does not locate a pressure centre.
+Choose **Save plate as PNG** for the current view. A standalone URL records
+the settings and paused frame. WebGL 2 draws the surface. A device without
+it can still show joint motion and the measured forces.
+
+### One skeleton, four surfaces
+
+At 8 s in the film, profiles I–IV share an uninterrupted eight-second
+take. Each stays on screen for two seconds. The new surface arrives in
+mid-stride. Every joint and muscle sample in the standard four-second
+test is identical across those four profiles. The eight other adults
+also take both roles. The same controls work on all twelve.
+
+The crowd’s biped supplies segment lengths, joint limits, muscles and
+stance contact. Stature and the widths between shoulders and hips come
+from the sitter. Age 34, gait seed 57 and build 0.5 hold style and mass
+index fixed across the comparison. Support mass varies with stature.
+The tissue volumes are deliberately absent from this mass estimate.
+Arm force scales peak sagittal muscle forces. We assign no strength,
+personality or health status from appearance. This is an animation
+experiment with uncalibrated actuators.
+
+The actor follows a horizontal route at 1.15 m/s. The controller aims
+for the same underhand gesture on both sides of the plate. Half of
+the load acts down at the midpoint of each hand segment. Its moment
+enters the corresponding joints. The hands remain unconstrained, so
+this tests a force and the response of the body. A box, its inertia
+and a grasp would need additional contacts. Height, roll and pitch
+respond to gravity and the ground. The plate centres each actor on
+the route. The four-second replay has a cut on repeat.
+
+### Elbow clearance
+
+The crowd box’s 0.13-stature grip put elbows through the abdomen.
+Widening to 0.36 put the centre lines clear while the outer surfaces
+still crossed. We now choose 0.46 for everyone. This changes leverage,
+so all published numbers use the final gesture.
+
+The clearance script tests the deformed mesh near the elbow and
+forearm against the torso field. It inverts the blended trunk pose
+iteratively at each query. Values are signed field estimates in mm.
+For VII at 10 kg and 1× we checked all 3,010 selected vertices on all
+288 frames. The closest approach was on frame 152.
+
+| Wrist gap / stature | Minimum mm | Frames with overlap |
+| ---: | ---: | ---: |
+| 0.36 | −29.34 | 288 |
+| 0.42 | −4.22 | 10 |
+| 0.44 | +3.51 | 0 |
+| 0.46 | +10.86 | 0 |
+
+Across all twelve at 0.46 the cheaper check sampled every fifth frame
+and every fourth selected vertex. None of those samples overlapped.
+The same coarse test missed the failure at 0.42. This is a local
+diagnostic. The skin has no full self-collision or tissue compression.
+
+### What the load changed
+
+Each take warms up for one second, including a half-second force ramp.
+Measure the next four seconds at 72 Hz with nine physics steps per frame.
+The experiment crosses twelve profiles with 0, 5 and 10 kg at three
+arm settings. Repeat the 0 and 10 kg trials at 1× at both 60 and 90 Hz.
+Pair each loaded trial with its own empty control. Read a negative drop
+as a small rise. The film annotations refer to these four-second means.
+
+| Arm force | Mean drop range, 10 kg | Flexor samples at ≥99% activation |
+| --- | ---: | ---: |
+| 1× | 0.27 to 111.95 mm | 10.5 to 100% |
+| 1.5× | −1.92 to 18.54 mm | 0 to 80.4% |
+| 2× | −1.88 to −1.01 mm | 0 to 1.5% |
+
+All 156 finished without a fall, vertical reset or balance assist.
+Seven had brief intervals with neither foot above 1% body weight,
+at most 6.35 ms total in one walk. The worst absolute discrepancy
+between vertical impulse and change in momentum was below 3 × 10⁻¹⁰ N·s.
+The ledger includes both feet, both hands, gravity, trunk damping,
+direct vertical force and resets.
+
+At 1× the 10 kg hand drop differed by at most 0.42 mm when changing
+the update rate. Foot impact is less stable. The maximum combined
+support averaged over any 50 ms on I was 1,943 / 1,445 / 1,395 N
+at 60 / 72 / 90 Hz. The rolling window integrates fractional end
+samples. The raw 72 Hz substep peak was 3,775 N. Keep that value as
+a solver diagnostic. Check touchdown speed and the target update
+before treating these peaks as calibrated ground forces.
+
+### Reproduce
+
+Run from `lucidleangoose/` with the repository dependencies installed.
+The first command bakes the same surface fields used in the static
+studies. The rest pose aligns each palm with the forearm. A 14-transform
+palette drives the packed skin. The page loads only the selected surface
+(about 0.54–0.85 MB) and submits it twice without streaming a new vertex
+buffer. The most detailed pair uses 140,920 triangles. The page solves
+both takes on a settings change and plays the recorded joint frames.
+These are software checks on the study page, with no Quest timings.
+
+```sh
+node scripts/carriers/bake.mjs
+node scripts/carriers/measure.mjs
+node scripts/carriers/clearance.mjs
+node scripts/carriers/clearance.mjs .36,.42,.44,.46 VII 1 1 1
+node --test tests/carrier-*.test.js
+node_modules/.bin/esbuild scripts/carriers/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/carriers.js
+CHROMIUM=/usr/bin/chromium node scripts/carriers/smoke.mjs /tmp/walk-review
+CHROMIUM=/usr/bin/chromium node scripts/carriers/film.mjs /tmp/walk-film
+cp /tmp/walk-film/0024.jpg docs/studies/05-figures/carriers.jpg
+ffmpeg -v error -y -framerate 24 -i /tmp/walk-film/%04d.jpg -frames:v 576 -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -movflags +faststart -threads 3 docs/studies/05-figures/carriers.mp4
+node scripts/picture-house/thumbs.mjs
+node_modules/.bin/esbuild scripts/picture-house/house.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/picture-house/house.js
+node scripts/study-downloads.mjs
+```
+
 ## Crumb
 
 [Open the street-scale ape](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html)
@@ -366,7 +491,7 @@ ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -
 · [At the knuckles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?volley=1&camera=hand&serve=54)
 · [Watch Eleven milliseconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=strike)
 · [Download MP4, 7 s, 2.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/volley.mp4)
-· [Download all twelve films, ZIP, 27.3 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Download all thirteen films, ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 ![Crumb meets a striped practice ball above South Dock](volley.jpg)
 
@@ -473,7 +598,7 @@ CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
 [Take a seat](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
 · [MP4, 3.7 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/return.mp4)
 · [Play the scene or save the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
-· [Twelve films in one ZIP, 27.3 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Thirteen films in one ZIP, 34.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 The bot passes once. Crumb waits. Watch the thumb on the way in
 and the case on the way out. The arrows on the label tell you how
@@ -1105,7 +1230,7 @@ software contact solver. Headset timing remains unmeasured.
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All twelve films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All thirteen films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.

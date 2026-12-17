@@ -29,7 +29,10 @@ older sizing and material notes.
   and kinds of beauty. See the [revised pair](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#surface)
   and [four more adults](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#proportions).
   Keep appearance, strength, mobility and physiological state independent.
-  Age, expression, movement under load and a wider range of builds remain open.
+  [The same weight](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=carriers)
+  gives all twelve adult profiles a loaded walk and a separately adjustable
+  arm force. Age, expression, handling an actual object and a wider
+  range of builds remain open.
 * **Shadows and exaggeration.** Support very lean, fat, muscular and
   combined builds in the underlying models. Let popular art push the
   proportions much further. Try superhero conventions and reverse them.
@@ -37,8 +40,10 @@ older sizing and material notes.
   tests eight adult examples. Keep roles and hunger independent of build.
   [Who waves first?](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html#reply)
   gives each person either role. Four builds needed a change to the
-  greeting to make room for the moving arm or shoulder blade. Try an
-  action with a load and a change of footing next.
+  greeting to make room for the moving arm or shoulder blade.
+  [Twelve walks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.mp4)
+  tests alternating support with a load. The next step is to vary
+  footing and test contact with an object when the walker turns.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
   exposes an unusually long arm. Fit both limb pairs and the trunk together.

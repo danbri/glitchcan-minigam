@@ -1,0 +1,176 @@
+import { Vector3, Matrix4, Quaternion } from 'three'
+import { J } from '../../src/engine/characters/gait.js'
+
+// Canonical unit-stature space for both the baked surface and the rig.
+// Fit the rest axis to the measured axis without introducing limb twist.
+export function bindFigure(profile) {
+  const { root, height: H, limbs } = profile
+  const transforms = new Float32Array(14 * 16)
+  const m = new Matrix4(),
+    q = new Quaternion()
+  const a = new Vector3(),
+    b = new Vector3(),
+    offset = new Vector3()
+  const bones = []
+  function bone(id, start, end, source, target) {
+    const x = new Vector3(...start)
+    const axis = new Vector3(...end).sub(x).normalize()
+    bones[id] = (frame) => {
+      a.fromArray(frame.joints, 3 * source).divideScalar(H)
+      if (target < 0) b.fromArray(frame.tips[-target - 1])
+      else b.fromArray(frame.joints, 3 * target)
+      b.divideScalar(H).sub(a).normalize()
+      q.setFromUnitVectors(axis, b)
+      offset.copy(x).applyQuaternion(q).negate().add(a)
+      m.makeRotationFromQuaternion(q)
+        .setPosition(offset)
+        .toArray(transforms, id * 16)
+    }
+  }
+  // Both trunk regions follow the trunk inclination. Rotate the two
+  // crossbars about it independently, including counter-rotation at hips.
+  const across = new Vector3(),
+    up = new Vector3(),
+    front = new Vector3()
+  function trunk(id, left, right) {
+    bones[id] = (frame) => {
+      const { joints } = frame
+      a.fromArray(joints, 3 * J.pelvis).divideScalar(H)
+      up.fromArray(joints, 3 * J.chest)
+        .divideScalar(H)
+        .sub(a)
+        .normalize()
+      across.fromArray(joints, 3 * left).sub(b.fromArray(joints, 3 * right))
+      front.crossVectors(across, up).normalize()
+      across.crossVectors(up, front)
+      m.makeBasis(across, up, front)
+      offset.fromArray(root).applyMatrix4(m).negate().add(a)
+      m.setPosition(offset).toArray(transforms, id * 16)
+    }
+  }
+  trunk(0, J.lHip, J.rHip)
+  trunk(1, J.lShoulder, J.rShoulder)
+  for (const { s, hip, knee, ankle, shoulder, elbow, wrist } of limbs) {
+    const i = s > 0 ? 2 : 8,
+      side = s > 0 ? 'l' : 'r'
+    const j = (part) => J[side + part]
+    bone(i, hip, knee, j('Hip'), j('Knee'))
+    bone(i + 1, knee, ankle, j('Knee'), j('Ankle'))
+    bone(i + 2, ankle, [ankle[0], 0.01 / H, ankle[2] + 0.85 * 0.13], j('Ankle'), j('Toe'))
+    bone(i + 3, shoulder, elbow, j('Shoulder'), j('Elbow'))
+    bone(i + 4, elbow, wrist, j('Elbow'), j('Wrist'))
+    bone(
+      i + 5,
+      wrist,
+      wrist.map((v, k) => v + v - elbow[k]),
+      j('Wrist'),
+      s > 0 ? -1 : -2,
+    )
+  }
+  return (frame) => {
+    for (const fn of bones) fn(frame)
+    return transforms
+  }
+}
+
+// Two draws, no per-frame vertex upload. 12 bytes per vertex and two
+// unsigned bytes per index. Positions are signed in 1/20000 stature.
+const vertex = `#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 joint;
+uniform mat4 bone[14];
+uniform vec4 view; // viewport scale xy, offset xy
+uniform mat3 rotate;
+out vec3 n;
+out vec3 world;
+void main(){
+  float w=joint.z/255.;
+  mat4 skin=bone[int(joint.x)]*(1.-w)+bone[int(joint.y)]*w;
+  world=(skin*vec4(position/20000.,1.)).xyz;
+  vec3 p=rotate*world;
+  gl_Position=vec4(p.xy*view.xy+view.zw,-p.z,1.);
+  n=rotate*mat3(skin)*normal;
+}`
+const pixel = `#version 300 es
+precision highp float;
+in vec3 n;
+in vec3 world;
+uniform bool loaded;
+out vec4 color;
+void main(){
+  vec3 N=normalize(n);
+  float key=dot(N,normalize(vec3(.55,.75,.42)));
+  float fill=max(0.,dot(N,normalize(vec3(-.85,.4,-.12))));
+  float rim=pow(1.-max(0.,N.z),3.);
+  float ink=smoothstep(-.68,.94,key);
+  vec3 dark=loaded?vec3(.19,.075,.088):vec3(.04,.115,.145);
+  vec3 light=loaded?vec3(.92,.472,.254):vec3(.37,.608,.624);
+  vec3 c=mix(dark,light,ink)*(.75+.25*smoothstep(0.,.8,world.y));
+  c+=vec3(.29,.21,.12)*pow(max(key,0.),7.);
+  c+=vec3(.36,.36,.25)*fill*fill;
+  c=mix(c,vec3(.13,.08,.081),rim*.85);
+  // Two dry hatch directions. Keep strokes fixed to the plate.
+  float hatch=sin((gl_FragCoord.x+.45*gl_FragCoord.y)*1.78);
+  float crosshatch=sin((gl_FragCoord.y-.6*gl_FragCoord.x)*1.59);
+  c-=.056*(1.-ink)*(smoothstep(.46,.84,hatch)+(1.-ink)*smoothstep(.52,.87,crosshatch));
+  color=vec4(c,1.);
+}`
+
+export function stage(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true })
+  if (!gl) return null
+  const program = gl.createProgram()
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, pixel],
+  ]) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program, shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  const uniform = (name) => gl.getUniformLocation(program, name)
+  const view = uniform('view'),
+    rotate = uniform('rotate'),
+    bone = uniform('bone[0]'),
+    loaded = uniform('loaded')
+  gl.useProgram(program)
+  gl.enable(gl.DEPTH_TEST)
+  const vb = gl.createBuffer(),
+    eb = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb)
+  function field(id, type, normal, offset) {
+    gl.enableVertexAttribArray(id)
+    gl.vertexAttribPointer(id, 3, type, normal, 12, offset)
+  }
+  field(0, gl.SHORT, false, 0)
+  field(1, gl.BYTE, true, 6)
+  field(2, gl.UNSIGNED_BYTE, false, 9)
+  let count = 0
+  return {
+    install(data) {
+      const bytes = new DataView(data)
+      if (bytes.getUint32(0) !== 0x4c475731) throw Error('Missing LGW1 surface')
+      const size = bytes.getUint32(4, true) * 12
+      gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 8, size), gl.STATIC_DRAW)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data, 8 + size), gl.STATIC_DRAW)
+      count = (data.byteLength - 8 - size) / 2
+    },
+    start(rotation) {
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      gl.uniformMatrix3fv(rotate, false, rotation)
+    },
+    draw(index, transforms, sx, sy, dx, dy) {
+      gl.uniformMatrix4fv(bone, false, transforms)
+      gl.uniform4f(view, sx, sy, dx, dy)
+      gl.uniform1i(loaded, index)
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
+    },
+  }
+}

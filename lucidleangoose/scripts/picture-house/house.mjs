@@ -106,7 +106,7 @@ function inspect(item) {
     frame.title=item.title
     frame.allow='fullscreen'
     // A film's Study link has a page URL but no catalogue id.
-    if(['../05-figures/delivery.html','../05-figures/gaze.html'].includes(item.url.split('?')[0])){
+    if(['../05-figures/delivery.html','../05-figures/gaze.html','../05-figures/carriers.html'].includes(item.url.split('?')[0])){
       frame.onload=()=>{
         // Keep Open page on the selected study view, camera and replay tick.
         // The study can navigate or update its URL in place while paused.

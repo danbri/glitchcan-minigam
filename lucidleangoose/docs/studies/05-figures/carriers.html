@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The same weight · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color:#25282a;background:#f6f0df;--rule:#bcb6a7;--red:#993e20;--blue:#215760}
+body{margin:0;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1060px,96vw);margin:auto;padding:1rem 0 2.2rem}
+a{color:inherit;text-underline-offset:.18em}
+header,nav,.time,.metrics,footer{display:flex;align-items:center;gap:14px}
+header,footer{justify-content:space-between}
+h1{font:normal clamp(33px,4vw,54px)/1 Georgia,serif;letter-spacing:-1.7px;margin:8px 0}
+.eyebrow,.side,.metrics span,label,time,footer{font:600 11px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+.eyebrow{color:var(--red)}
+label{display:flex;flex-direction:column;gap:4px}
+select,button,.save{background:#fbf7eb;font:500 15px/1.3 system-ui;color:inherit;border:1px solid var(--rule);border-radius:4px;padding:7px 10px;min-height:39px;cursor:pointer}
+button:hover,select:hover,.save:hover{border-color:currentColor}
+button:disabled{opacity:.5}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #116477}
+#play,button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+#play{min-width:84px}
+#paper{position:relative;height:clamp(260px,min(55vh,57vw),610px);margin:14px 0 0;background:#eee4cc;border-block:1px solid #999281;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.side{position:absolute;top:12px;left:2%;color:var(--blue);pointer-events:none}
+.side b{display:block;font:italic 24px/1.2 Georgia,serif;letter-spacing:-.5px;text-transform:none}
+.side:nth-of-type(2){left:52%;color:var(--red)}
+#message{position:absolute;inset:auto 0 42%;display:block;text-align:center;background:#fff7e3e8;line-height:2}
+#message:empty{display:none}
+.time{margin:10px 0}
+input{width:100%;min-width:40px;accent-color:var(--blue);cursor:ew-resize;padding:0;margin:0;height:34px}
+time{white-space:nowrap;min-width:6.6em}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:baseline;border-block:1px solid var(--rule);padding:10px 0;gap:0}
+.metrics div{text-align:center}
+.metrics div+div{border-left:1px solid var(--rule)}
+.metrics b{display:block;font:normal clamp(21px,3vw,31px)/1.2 Georgia,serif;color:var(--red);font-variant-numeric:tabular-nums}
+.symbol{display:inline-block;width:1.4em;height:4px;background:#b7771d;vertical-align:middle;margin-right:.4em}
+p{margin:.7rem 0}
+details{margin-top:15px;max-width:78ch}
+summary{cursor:pointer;font-weight:600}
+footer{border-top:1px solid var(--rule);margin-top:18px;padding-top:16px;flex-wrap:wrap;letter-spacing:.03em}
+#save{font-size:14px}
+@media(max-width:840px){
+header{display:block}
+nav{display:grid;grid-template-columns:1.8fr 1fr 1.1fr 1.25fr;gap:6px}
+select{padding:6px 4px;width:100%;min-width:0}
+main{padding-top:10px}
+}
+@media(max-width:580px){
+#paper{height:clamp(256px,70vw,358px);margin-top:8px}
+.side{top:6px;line-height:1}
+.side b{font-size:17px}
+nav{grid-template-columns:1.65fr 1.08fr 1fr 1.12fr;gap:4px}
+label{min-width:0}
+.time{gap:7px}
+button,select{font-size:13px;padding:4px}
+#play{min-width:60px}
+.metrics span,.side,label,time{font-size:10px;letter-spacing:0}
+.metrics div{padding:0 3px}
+.metrics span{display:inline-block;min-height:2.8em;max-width:12ch}
+.metrics b{font-size:20px}
+body{font-size:14px}
+}
+</style>
+<main>
+<header>
+  <div>
+    <a class="eyebrow" href="../picture-house/?study=carriers" target="_top">Lucid Goose &nbsp; / &nbsp; Earth⁻¹ &nbsp; / &nbsp; South Dock</a>
+    <h1>The same weight</h1>
+  </div>
+  <nav aria-label="Walk settings">
+    <label>Figure<select id="figure" aria-label="Adult profile"></select></label>
+    <label>Load<select id="kg"><option value="5">5 kg</option><option value="10" selected>10 kg</option></select></label>
+    <label>Arm force<select id="strength"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+    <label>View<select id="angle"><option value="58">Oblique</option><option value="90">Side</option><option value="0">Front</option><option value="180">Back</option></select></label>
+  </nav>
+</header>
+<section id="paper" aria-label="Two views of one walker at the same point in the stride">
+  <canvas id="grid"></canvas><canvas id="body"></canvas><canvas id="marks"></canvas>
+  <div class="side">I <b>Empty hands</b></div>
+  <div class="side">II <b id="caption">10 kg</b></div>
+  <output id="message">Preparing the two walks…</output>
+</section>
+<div class="time">
+  <button id="play" disabled>Play</button>
+  <input type="range" min="0" max="287" step="1" value="40" id="scrub" aria-label="Walk frame">
+  <time id="clock">0.56 / 4 s</time>
+  <button id="bones" aria-pressed="false">Joints</button>
+</div>
+<div class="metrics" aria-label="Averages and peak over the four-second walk">
+  <div><span>Mean hand drop</span><b id="sag">—</b></div>
+  <div><span>Elbow at limit</span><b id="limit">—</b></div>
+  <div><span>Peak support · 50 ms</span><b id="peak">—</b></div>
+</div>
+<p><span class="symbol"></span>Arrows show the pull on each palm. Gold under a foot shows how much it pushes against the ground. Try doubling arm force, then change figures with the frame paused.</p>
+<details>
+  <summary>What changes in the experiment?</summary>
+  <p id="note"></p>
+  <p>Both walks use the same aiming gesture and track at 1.15 m/s. The wrists aim for a gap of 46% of the figure’s height, wide enough for the elbows to pass the waist. Gravity, muscles and foot contact set the height and tilt of the trunk. We prescribe the forward route and apply half the indicated weight to each palm. There’s no box holding the hands together.</p>
+  <p>The hand drop compares the two walks, averaged over both hands and four seconds. A negative value means a small rise. The other figures describe the loaded walk. Elbow at limit counts the share of flexor samples at 99% activation or more. Peak support is the highest combined force under both feet averaged over 50 ms. It depends on the simulation rate.</p>
+  <p>Figures I–IV share one skeleton. Surface shape and muscle capacity are separate choices. Each figure uses the same mass index for the simulation. The painted surfaces follow the joints and can intersect. These are models for animation, with no medical or lifting advice implied.</p>
+  <p>Walks update at 72 Hz with nine physics steps per update. The four seconds repeat from a cut. At 60 Hz, the 10 kg run for figure I reached 1,943 N of peak support, up from 1,445 N at 72 Hz. Treat that peak as a check on the simulation.</p>
+</details>
+<footer>
+<button id="save" disabled>Save plate as PNG</button>
+<a href="carriers.mp4" download="Lucid-Goose-twelve-walks.mp4">Twelve walks · 24 s MP4 ↓</a>
+<a href="carriers.json" download>156 trials · JSON ↓</a>
+<a href="recast.html">The two sitters</a>
+<a href="shadows.html">Shadow theatre</a>
+<a href="../picture-house/" target="_top">All studies</a>
+</footer>
+</main>
+<script type="module" src="carriers.js"></script>
+</html>

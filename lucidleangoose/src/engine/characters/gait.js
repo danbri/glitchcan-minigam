@@ -64,11 +64,12 @@ export function hash01(a, b = 0, c = 0) {
  * age: years; build: 0 slight .. 1 heavy; mood: -1 low .. 1 bright; hurry: 0..1.
  * Every field is plain data, so an author or an agent may override any of it.
  */
-export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, indoors = false } = {}) {
+export function bodyParams(seed, { age = 35, build, height, mood = 0, gravity = 9.81, indoors = false } = {}) {
   const r = (k) => hash01(seed, k, 7001)
   const child = age < 14
   const elder = age > 64
-  const H = child ? 1.05 + 0.03 * (age - 6) + 0.08 * r(1) : 1.52 + 0.36 * r(1) - (elder ? 0.04 : 0)
+  const H = height ?? (child ? 1.05 + 0.03 * (age - 6) + 0.08 * r(1) : 1.52 + 0.36 * r(1) - (elder ? 0.04 : 0))
+  if (!Number.isFinite(H) || H <= 0) throw RangeError('Invalid stature')
   const weight = build ?? clamp(0.15 + 0.7 * r(2) + (elder ? 0.1 : 0))
   const lengths = bipedLengths(H, weight)
   const leg = lengths.leg
@@ -401,7 +402,8 @@ export function poseInto(out, b, s) {
     // elbows bent about 90 degrees (the swing gone). The box rests on the hands (person-field.js boxAt); the hands
     // were at its sides before, and the forearms went into it
     const cr = clamp(s.carry ?? 0) * (1 - sit)
-    hx = mix(hx, cx + sd * 0.065 * b.H, cr)
+    // Optional full wrist separation in metres for a wider load.
+    hx = mix(hx, cx + sd * (s.carrySpan == null ? 0.065 * b.H : 0.5 * s.carrySpan), cr)
     hy = mix(hy, sy - 0.5 * L + 0.01 * sin(TAU * phase * 2 - 0.6), cr)
     hz = mix(hz, sz + 0.44 * L, cr)
     // sitting: hands on the thighs

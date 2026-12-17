@@ -11,7 +11,8 @@ export const films = [
   ['turn','Red enamel','A turntable under a fixed light.','02-metal/index.html','turn.mp4','after-pack.webp','metal-enamel-turntable.mp4','3 s'],
   ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s'],
   ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s'],
-  ['strike','Eleven milliseconds','Crumb bats a serve back to the moving bot in one shot. At impact, each frame shows one step of the simulation.','05-figures/delivery.html?volley=1','volley.mp4','volley.jpg','Crumb-eleven-milliseconds.mp4','7 s']
+  ['strike','Eleven milliseconds','Crumb bats a serve back to the moving bot in one shot. At impact, each frame shows one step of the simulation.','05-figures/delivery.html?volley=1','volley.mp4','volley.jpg','Crumb-eleven-milliseconds.mp4','7 s'],
+  ['weight','Twelve walks','Twelve adults walk twice in step. Compare empty hands with ten kilograms split between them.','05-figures/carriers.html','carriers.mp4','carriers.jpg','Lucid-Goose-twelve-walks.mp4','24 s']
 ].map(([id,title,description,page,file,still,name,time])=>{
   const dir='../'+page.slice(0,page.lastIndexOf('/')+1)
   return {id,title,description,page,file,name,time,url:dir+file,image:dir+still}
@@ -22,6 +23,7 @@ const ape='ape-bones.html'
 export const studies=[
   'Two adults',
   ['turns','Taking turns','Two new sitters in both roles, viewed from two angles.','recast.html','recast-front-1.png'],
+  ['carriers','The same weight','Compare the same adult with and without downward force on the palms. Choose from twelve adult profiles and set arm strength separately.','carriers.html','carriers.jpg'],
   ['shadow','Shadow theatre','Change the light over eight bodies.','shadows.html','shadow-surface-turn.png'],
   ['lead','Who goes first?','Cast the greeting and scrub through the exchange.','shadows.html#reply','reply.jpg'],
   ['anatomy','The life room','Turn the original adult pair and peel back the layers.',studio+'?view=surface','surface.png'],
