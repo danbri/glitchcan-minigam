@@ -1,4 +1,4 @@
-import { films, studies, lab } from './programme.mjs'
+import { films, studies, lab, thumbnail } from './programme.mjs'
 import { stage } from './stage.mjs'
 
 const get=id=>document.getElementById(id)
@@ -54,7 +54,7 @@ function populate(tab){
       const img=element(row,'img')
       img.alt=''
       img.loading='lazy'
-      img.src=item.image
+      img.src=thumbnail(item)
     }
     const link=element(row,item.external?'a':'button')
     row.onclick=e=>{

@@ -49,7 +49,7 @@ h1,h2{font:normal clamp(3rem,6.3vw,7.4rem)/1.04 Georgia,serif;letter-spacing:-.0
 .row:hover b{color:var(--sea)}
 .map span{display:inline-block;font-family:var(--mono)}
 body:has(#onstage:not([hidden])) header{background:linear-gradient(#071320ec,#071320ab 61%,transparent);padding:max(25px,env(safe-area-inset-top)) var(--space) 22px;inset:0 0 auto 0}
-.row img{width:103px;height:73px;object-fit:cover;background:#1b2c3a;border-radius:2px}
+.row img{width:103px;height:73px;object-fit:contain;background:#112132;border-radius:2px}
 .row button,.row>a:not(.save){text-align:left;flex:1}
 .row b{display:block;font-weight:550;margin-bottom:3px}
 .row small{font-size:.79rem;color:#b7c4ce;display:block;line-height:1.4}

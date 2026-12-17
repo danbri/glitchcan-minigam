@@ -63,3 +63,7 @@ export const lab=[
     ['The headset','Performance and WebXR on Quest.','quest-webxr-20261214']
   ].map(([title,description,file])=>({title,description,url:git+file+'.md',external:true}))
 ]
+
+export function thumbnail(item) {
+  return item.image.endsWith('.svg') ? item.image : 'thumbs/' + item.id + '.webp'
+}
