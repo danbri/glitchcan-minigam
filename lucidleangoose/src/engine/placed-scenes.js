@@ -229,6 +229,24 @@ export const PLACED = Object.freeze([
     approximate: true,
     source: 'Approximate: 105 m along the dock (bearing 73) from the centroid of OSM way 259674282, on the drawn water',
   }),
+  Object.freeze({
+    id: 'picture-house',
+    name: 'Lucid Goose Picture House',
+    place: 'South Dock, Canary Wharf',
+    site: 'south-dock-1',
+    body: 'earth-1',
+    content: 'picture-house',
+    // Docklands frame [-85, 0, 310] m is in the open dock, 36 m from the closest quay in land[5][0].
+    // Heading 90 puts the model's +X east and its +Z entrance south.
+    anchor: Object.freeze({ lon: -0.0208428140711, lat: 51.5021371227, on: 'water', heading_deg: 90, scale: 1 }),
+    radius_m: Object.freeze({ enter: 220, leave: 285 }),
+    look: Object.freeze({ inner_m: 25, outer_m: 70, fog: '#9aa7b4', strength: 0 }),
+    events: Object.freeze([]),
+    focus_m: 65,
+    gate: null,
+    view: Object.freeze({ height: 6.5, range: 46, heading: 26, pitch: 20 }),
+    source: 'South Dock water in the Docklands extract (public/london/map.json), from OpenStreetMap contributors via danbri/londat',
+  }),
 ])
 
 const D2R = Math.PI / 180
@@ -316,6 +334,7 @@ export function placedLink(p, { gate = false, body = p.body ?? 'earth' } = {}) {
       : ['view=aerial', 'lon=' + r(onBody(body, p.anchor.lon), 6), 'lat=' + r(p.anchor.lat, 6)]
   if (mirror && p.anchor.point) keys.push('height=' + r(p.anchor.point[1], 2))
   if (body !== 'earth') keys.push('body=' + body)
+  if (!p.anchor.point && Number.isFinite(p.view?.height)) keys.push('height=' + r(p.view.height, 2))
   if (p.view) keys.push('range=' + r(p.view.range, 1), 'heading=' + r(headingOn(body, p.view.heading), 1), 'pitch=' + r(p.view.pitch, 1))
   // gate: the link opens the scene's gate (vars=<name>:true), for a person who is ready (a story's link, a test).
   if (gate && p.gate) keys.push('vars=' + p.gate.var + ':' + ('equals' in p.gate ? p.gate.equals : true))
