@@ -466,18 +466,18 @@
       "seamErrorMm": 2.99,
       "strides": 1.99,
       "pelvisMm": 78.59,
-      "wristMm": 424.22,
+      "wristMm": 408.35,
       "leftElbow": {
-        "p05": 14.97,
-        "median": 25.07,
-        "p95": 34.71,
+        "p05": 21.24,
+        "median": 29.32,
+        "p95": 37.98,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 14.97,
-        "median": 25.03,
-        "p95": 34.71,
+        "p05": 21.23,
+        "median": 29.29,
+        "p95": 37.98,
         "under10": 0,
         "frames": 288
       },
@@ -496,18 +496,18 @@
       "seamErrorMm": 4.23,
       "strides": 2.99,
       "pelvisMm": 78.59,
-      "wristMm": 473.1,
+      "wristMm": 455.5,
       "leftElbow": {
-        "p05": 15.05,
-        "median": 25.85,
-        "p95": 34.73,
+        "p05": 21.29,
+        "median": 30,
+        "p95": 37.99,
         "under10": 0,
         "frames": 240
       },
       "rightElbow": {
-        "p05": 14.97,
-        "median": 24.14,
-        "p95": 34.66,
+        "p05": 21.23,
+        "median": 28.53,
+        "p95": 37.93,
         "under10": 0,
         "frames": 240
       },
@@ -567,30 +567,30 @@
         {
           "name": "armL",
           "axis": "z",
-          "offsetMm": 10.46,
-          "baseRms": 1.6,
-          "responseRms": 1.31
+          "offsetMm": 10.82,
+          "baseRms": 1.65,
+          "responseRms": 1.36
         },
         {
           "name": "armR",
           "axis": "z",
-          "offsetMm": 10.21,
-          "baseRms": 1.55,
-          "responseRms": 1.24
+          "offsetMm": 10.39,
+          "baseRms": 1.6,
+          "responseRms": 1.3
         },
         {
           "name": "foreL",
           "axis": "z",
-          "offsetMm": 10.61,
-          "baseRms": 3.08,
-          "responseRms": 3.17
+          "offsetMm": 10.53,
+          "baseRms": 3.11,
+          "responseRms": 3.2
         },
         {
           "name": "foreR",
           "axis": "z",
-          "offsetMm": 10.24,
-          "baseRms": 3.09,
-          "responseRms": 3.18
+          "offsetMm": 10.26,
+          "baseRms": 3.12,
+          "responseRms": 3.21
         }
       ]
     },
@@ -605,18 +605,18 @@
       "seamErrorMm": 21.76,
       "strides": 2.99,
       "pelvisMm": 78.58,
-      "wristMm": 472.84,
+      "wristMm": 455.25,
       "leftElbow": {
-        "p05": 15.03,
-        "median": 25.97,
-        "p95": 34.71,
+        "p05": 21.27,
+        "median": 30.11,
+        "p95": 37.98,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 14.96,
-        "median": 24.11,
-        "p95": 34.66,
+        "p05": 21.23,
+        "median": 28.5,
+        "p95": 37.93,
         "under10": 0,
         "frames": 288
       },
@@ -676,30 +676,30 @@
         {
           "name": "armL",
           "axis": "z",
-          "offsetMm": 10.6,
-          "baseRms": 1.54,
-          "responseRms": 1.33
+          "offsetMm": 10.81,
+          "baseRms": 1.59,
+          "responseRms": 1.38
         },
         {
           "name": "armR",
           "axis": "z",
-          "offsetMm": 10.67,
-          "baseRms": 1.5,
-          "responseRms": 1.28
+          "offsetMm": 10.86,
+          "baseRms": 1.55,
+          "responseRms": 1.34
         },
         {
           "name": "foreL",
           "axis": "z",
-          "offsetMm": 10.31,
-          "baseRms": 3.03,
-          "responseRms": 3.16
+          "offsetMm": 10.26,
+          "baseRms": 3.06,
+          "responseRms": 3.19
         },
         {
           "name": "foreR",
           "axis": "z",
-          "offsetMm": 10.41,
-          "baseRms": 3.04,
-          "responseRms": 3.17
+          "offsetMm": 10.44,
+          "baseRms": 3.07,
+          "responseRms": 3.21
         }
       ]
     },
@@ -714,18 +714,18 @@
       "seamErrorMm": 13.07,
       "strides": 2.99,
       "pelvisMm": 78.59,
-      "wristMm": 473.1,
+      "wristMm": 455.52,
       "leftElbow": {
-        "p05": 15.08,
-        "median": 25.85,
-        "p95": 34.71,
+        "p05": 21.31,
+        "median": 30,
+        "p95": 37.98,
         "under10": 0,
         "frames": 360
       },
       "rightElbow": {
-        "p05": 14.98,
-        "median": 23.99,
-        "p95": 34.68,
+        "p05": 21.24,
+        "median": 28.4,
+        "p95": 37.94,
         "under10": 0,
         "frames": 360
       },
@@ -785,30 +785,30 @@
         {
           "name": "armL",
           "axis": "z",
-          "offsetMm": 11.38,
-          "baseRms": 1.53,
-          "responseRms": 1.38
+          "offsetMm": 11.61,
+          "baseRms": 1.58,
+          "responseRms": 1.43
         },
         {
           "name": "armR",
           "axis": "z",
-          "offsetMm": 12.02,
-          "baseRms": 1.5,
-          "responseRms": 1.36
+          "offsetMm": 12.26,
+          "baseRms": 1.55,
+          "responseRms": 1.42
         },
         {
           "name": "foreL",
           "axis": "z",
-          "offsetMm": 10.78,
-          "baseRms": 3.02,
-          "responseRms": 3.14
+          "offsetMm": 10.7,
+          "baseRms": 3.05,
+          "responseRms": 3.18
         },
         {
           "name": "foreR",
           "axis": "z",
-          "offsetMm": 11.28,
-          "baseRms": 3.05,
-          "responseRms": 3.2
+          "offsetMm": 11.29,
+          "baseRms": 3.08,
+          "responseRms": 3.24
         }
       ]
     },
@@ -818,23 +818,23 @@
       "hz": 72,
       "falls": 0,
       "assist": 0,
-      "first": 36,
-      "last": 255,
-      "seamErrorMm": 9.37,
+      "first": 47,
+      "last": 266,
+      "seamErrorMm": 4.5,
       "strides": 2.98,
       "pelvisMm": 78.59,
-      "wristMm": 533.26,
+      "wristMm": 513.6,
       "leftElbow": {
-        "p05": 15.02,
-        "median": 24.67,
-        "p95": 34.6,
+        "p05": 21.26,
+        "median": 28.99,
+        "p95": 37.87,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 15.11,
-        "median": 25.27,
-        "p95": 34.67,
+        "p05": 21.33,
+        "median": 29.5,
+        "p95": 37.94,
         "under10": 0,
         "frames": 288
       },
@@ -943,18 +943,18 @@
       "seamErrorMm": 2.99,
       "strides": 1.99,
       "pelvisMm": 78.59,
-      "wristMm": 424.22,
+      "wristMm": 418.02,
       "leftElbow": {
-        "p05": 14.97,
-        "median": 25.07,
-        "p95": 34.71,
+        "p05": 16.14,
+        "median": 25.8,
+        "p95": 35.26,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 14.97,
-        "median": 25.03,
-        "p95": 34.71,
+        "p05": 16.13,
+        "median": 25.76,
+        "p95": 35.25,
         "under10": 0,
         "frames": 288
       },
@@ -973,18 +973,18 @@
       "seamErrorMm": 21.76,
       "strides": 2.99,
       "pelvisMm": 78.58,
-      "wristMm": 472.84,
+      "wristMm": 465.97,
       "leftElbow": {
-        "p05": 15.03,
-        "median": 25.97,
-        "p95": 34.71,
+        "p05": 16.19,
+        "median": 26.68,
+        "p95": 35.26,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 14.96,
-        "median": 24.11,
-        "p95": 34.66,
+        "p05": 16.13,
+        "median": 24.87,
+        "p95": 35.2,
         "under10": 0,
         "frames": 288
       },
@@ -998,23 +998,23 @@
       "hz": 72,
       "falls": 0,
       "assist": 0,
-      "first": 36,
-      "last": 255,
-      "seamErrorMm": 9.37,
+      "first": 47,
+      "last": 266,
+      "seamErrorMm": 4.5,
       "strides": 2.98,
       "pelvisMm": 78.59,
-      "wristMm": 533.26,
+      "wristMm": 525.58,
       "leftElbow": {
-        "p05": 15.02,
-        "median": 24.67,
-        "p95": 34.6,
+        "p05": 16.18,
+        "median": 25.41,
+        "p95": 35.14,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 15.11,
-        "median": 25.27,
-        "p95": 34.67,
+        "p05": 16.26,
+        "median": 25.99,
+        "p95": 35.21,
         "under10": 0,
         "frames": 288
       },
@@ -1210,21 +1210,21 @@
       "assist": 0,
       "first": 25,
       "last": 285,
-      "seamErrorMm": 1.4,
+      "seamErrorMm": 1.37,
       "strides": 2.99,
       "pelvisMm": 89.98,
-      "wristMm": 374.33,
+      "wristMm": 352.1,
       "leftElbow": {
-        "p05": 14.98,
-        "median": 26.52,
-        "p95": 34.73,
+        "p05": 21.96,
+        "median": 31.1,
+        "p95": 38.42,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 14.93,
-        "median": 23.3,
-        "p95": 34.69,
+        "p05": 21.92,
+        "median": 28.37,
+        "p95": 38.38,
         "under10": 0,
         "frames": 288
       },
@@ -1243,18 +1243,18 @@
       "seamErrorMm": 3.1,
       "strides": 2.99,
       "pelvisMm": 90,
-      "wristMm": 428.36,
+      "wristMm": 403.17,
       "leftElbow": {
-        "p05": 14.99,
-        "median": 24.65,
-        "p95": 34.6,
+        "p05": 21.97,
+        "median": 29.51,
+        "p95": 38.29,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 15.08,
-        "median": 25.37,
-        "p95": 34.67,
+        "p05": 22.03,
+        "median": 30.12,
+        "p95": 38.36,
         "under10": 0,
         "frames": 288
       },
@@ -1273,18 +1273,18 @@
       "seamErrorMm": 18.96,
       "strides": 3.98,
       "pelvisMm": 89.99,
-      "wristMm": 471.15,
+      "wristMm": 443.59,
       "leftElbow": {
-        "p05": 14.97,
-        "median": 24.05,
-        "p95": 34.64,
+        "p05": 21.95,
+        "median": 29,
+        "p95": 38.34,
         "under10": 0,
         "frames": 288
       },
       "rightElbow": {
-        "p05": 15.02,
-        "median": 25.81,
-        "p95": 34.69,
+        "p05": 21.99,
+        "median": 30.5,
+        "p95": 38.38,
         "under10": 0,
         "frames": 288
       },

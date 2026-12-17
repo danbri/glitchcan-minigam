@@ -35,7 +35,7 @@ retains both external wrist targets. In Figure II at 1.15 m/s and 72 Hz,
 the left elbow was under 10° for 176 of 288 frames and the right for
 200. After the change, neither arm dropped below 10°. Median flexion
 went from 4.03° and 4.00° to 25.97° and 24.11°. These are angles measured
-at the solved joint centres. The half-speed film uses the new motion.
+at the solved joint centres before the clearance fit below.
 The [market trials](../../people-body/aisle.md) also test what happens
 when someone crosses the walker's path.
 
@@ -57,6 +57,75 @@ In actor axes (+X left, +Y up, +Z forward), the left palm normal at
 that frame changed from (0.033, 0.695, 0.718) to (−0.990, −0.138, 0.012).
 The thumb now points forward. Test both hands, the loop join and
 the original loaded grip with [the skin transforms](../../../tests/walker-palms.test.js).
+
+### Elbow room
+
+[Play Figure VII at half speed](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?walk=free&compare=arms&figure=VII&angle=0&compliance=1.65&frame=156&slow=1&speed=1.15&play=1)
+· [Pause at the waist](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?walk=free&compare=arms&figure=VII&angle=0&compliance=1.65&frame=156&slow=1&speed=1.15&play=0)
+· [36 comparisons](arm-clearance.json).
+
+Select **Elbows** in Free walk. On the left the forearm can disappear into
+the body. On the right the elbow comes out to pass the waist and the wrist
+swings back towards the hip. The tissue setting applies to both. Select
+**Joints** to see the path through the surface. Try III, where the elbow
+moves up to 18 mm sideways but the wrist follows exactly the old path.
+Eight figures needed no change. Turn Elbows off to compare tissue response
+on the fitted walk. The film uses that view.
+
+The free arms previously shared one gesture, including on four figures
+with the same skeleton and different surfaces. We found overlap on four
+of the twelve profiles. Turning off surface motion still left the forearm
+inside the torso. Widening only the wrist targets could clear the samples,
+but it held the hands too far away from the thighs. On VII that test used
+an outward setting of 1.10. The fitted walk uses 0.68.
+
+The [fit](../../../scripts/carriers/fit-arms.mjs) runs once when the mesh
+is baked. At 1.15 m/s it checks every sixth frame and every fourth vertex
+in four arm regions. The target margin along X is 0.4% of standing height.
+The search first tries elbow rotation, then adds outward wrist aim and
+some extra bend. It keeps a passing upper bound. A different motion can
+have a different best fit. The three numbers stay with the mesh in
+`walk/cast.json`. No strength, mass or gait timing is inferred from appearance.
+
+Before the muscle solve, the [swing adjustment](../../../src/engine/characters/arm-clearance.js)
+shortens the target by subtracting the squared reach lost to a small bend
+from the squared shoulder-to-wrist distance. After the solve the forearm
+and elbow turn together around that same line. This last rotation preserves
+both segment lengths, flexion and wrist position. It is kinematic. The
+muscle solver has no independent shoulder swivel and feels no new torque.
+The surface response samples the adjusted pose. This fit is confined to
+the Free walk study. Loaded trials and street walkers keep their existing poses.
+
+Minimum signed lateral clearance in mm across both arms at 0.90, 1.15
+and 1.40 m/s follows. The two outer speeds were held out of fitting.
+
+| Figure | Original, slow | Fitted, slow | Original, middle | Fitted, middle | Original, fast | Fitted, fast |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| II | −66.4 | 6.5 | −66.4 | 7.5 | −65.8 | 9.5 |
+| III | −2.5 | 9.2 | −3.4 | 8.6 | −5.1 | 5.7 |
+| IV | −39.8 | 10.9 | −39.0 | 10.9 | −39.1 | 10.3 |
+| VII | −85.3 | 6.4 | −84.6 | 7.3 | −85.7 | 7.2 |
+
+The [check](../../../scripts/carriers/free-clearance.mjs) reconstructs the
+two-bone skin blend and local offsets on the CPU. For each selected arm
+vertex a ray through the moving torso along X finds the nearest crossing
+and uses parity to test for overlap. Ambiguous rays are skipped. A negative
+value means inside. This is lateral distance, which can exceed the distance
+to the nearest surface. We tested every vertex in the elbow and middle
+forearm regions on all 288 frames of each fitted walk with Soft response.
+The lowest clearance across the twelve figures was 4.8 mm on V at 1.40 m/s.
+The check can miss intersections between vertices or frames. Upper arms
+and tissue compression are outside this test.
+
+An additional pass takes the palm and fingers beyond the wrist and tests
+them against the closed mesh of the leg on the same side. At 1.15 m/s,
+using all selected hand vertices every eighth frame, both hands cleared
+on all twelve figures. The smallest lateral gap was 18.0 mm at Rest's
+right hand. Faster walks and intervening frames remain to be checked.
+
+The phone check also caught a hand crossing the dividing line in Closer.
+Both views now fit the projected arms over the whole recording with one
+scale. This keeps the camera still during a stride.
 
 ### What the two images share
 
@@ -83,8 +152,9 @@ Keep the original samples. The slider still reaches every frame.
 
 The 12 adult profiles at 0.90, 1.15 and 1.40 m/s completed four seconds each at
 72 Hz without a fall. Figure II at 1.15 m/s adds 60 and 90 Hz runs. At 72 Hz
-its pelvis travelled 78.58 mm sideways, its left wrist travelled 472.84 mm fore
+its pelvis travelled 78.58 mm sideways, its left wrist travelled 455.25 mm fore
 and aft and the shoulder drive covered 5.79 degrees. Values are peak to peak.
+The fitted elbow medians were 30.11° on the left and 28.50° on the right.
 The largest error at the replay join across these 38 recordings was 27.71 mm
 relative to the next measured sample. Some motion at the seam remains.
 
@@ -94,8 +164,8 @@ relative to the next measured sample. Some motion at the seam remains.
 | Rib cage | vertical | 16.02 | 2.46 | 2.19 |
 | Left thigh | forward | 28.05 | 4.57 | 3.29 |
 | Left calf | forward | 23.74 | 10.58 | 8.83 |
-| Left upper arm | forward | 10.60 | 1.54 | 1.33 |
-| Left forearm | forward | 10.31 | 3.03 | 3.16 |
+| Left upper arm | forward | 10.81 | 1.59 | 1.38 |
+| Left forearm | forward | 10.26 | 3.06 | 3.19 |
 
 These are software results at the response centres before blending the skin.
 RMS uses second differences at ±4 ticks of the 72 Hz recording. The browser
@@ -109,8 +179,11 @@ Hardware timing and validation against human motion capture remain open.
 Run from `lucidleangoose/`. Use a fresh output directory for the film.
 
 ```sh
+node scripts/carriers/fit-arms.mjs
+node scripts/carriers/free-clearance.mjs all 8 1 --hands
+node scripts/carriers/measure-fit.mjs > docs/studies/05-figures/arm-clearance.json
 node scripts/carriers/measure-tissue.mjs > docs/studies/05-figures/after-step.json
-node --test tests/carrier-*.test.js tests/tissue-response.test.js tests/walker-palms.test.js
+node --test tests/carrier-*.test.js tests/tissue-response.test.js tests/walker-*.test.js
 node_modules/.bin/esbuild scripts/carriers/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/carriers.js
 CHROMIUM=/usr/bin/chromium node scripts/carriers/film.mjs /tmp/step-frames --free
 ffmpeg -framerate 36 -i /tmp/step-frames/%04d.jpg -frames:v 648 -c:v libx264 -threads 3 -preset medium -crf 17 -pix_fmt yuv420p -movflags +faststart docs/studies/05-figures/after-step.mp4
@@ -118,7 +191,10 @@ cp /tmp/step-frames/0126.jpg docs/studies/05-figures/after-step.jpg
 CHROMIUM=/usr/bin/chromium node scripts/carriers/smoke.mjs /tmp/step-check
 ```
 
-Then rebuild the programme thumbnails, cinema, ZIP, app and standalone file.
+Use `node scripts/study-downloads.mjs` to refresh the ZIP and check every
+entry against the original MP4. If the poster changes, regenerate the
+programme thumbnails and the standalone copy. Frame 126 is still Figure A
+and reproduced the previous poster byte for byte in this pass.
 
 ## The same weight
 

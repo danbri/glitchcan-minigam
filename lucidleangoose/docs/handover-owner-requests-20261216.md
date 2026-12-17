@@ -54,6 +54,10 @@ older sizing and material notes.
   carries this into nearby WebGPU walkers. The revised walk keeps the elbows bent as
   the shoulders turn. [72 paired tests](people-body/aisle.md) cover both crossing
   directions and clear paths. All stayed upright. Initial overlap can still cause a jump.
+  [Elbow room](studies/05-figures/README.md#elbow-room) fits the unloaded arm path to
+  each adult surface. The closer camera keeps both sets of hands inside the comparison.
+  Sampled palms cleared the legs at the middle speed. Upper arm contact, compressible
+  skin and real gait calibration remain open.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
   exposes an unusually long arm. Fit both limb pairs and the trunk together.

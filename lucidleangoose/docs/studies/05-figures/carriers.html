@@ -7,11 +7,12 @@
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-.switch{display:flex;align-items:center;gap:6px;margin-top:10px}
+.switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
 .switch a,.switch button{min-height:40px;display:flex;align-items:center;justify-content:center;padding:6px 12px;border:1px solid var(--rule);border-radius:5px;text-decoration:none;font:600 13px system-ui}
 .switch a[aria-current=page]{background:var(--blue);color:#fff}
 .switch #slow{margin-left:auto}
 @media (max-width:440px){.switch a,.switch button{padding:5px 7px;font-size:12px}.switch{gap:4px}}
+@media (max-width:365px){.switch a,.switch button{padding:5px 4px;font-size:11px}.switch{gap:3px}}
 :root{color:#25282a;background:#f6f0df;--rule:#bcb6a7;--red:#993e20;--blue:#215760}
 body{margin:0;font:15px/1.45 system-ui,sans-serif}
 main{width:min(1060px,96vw);margin:auto;padding:1rem 0 2.2rem}
@@ -91,7 +92,7 @@ body{font-size:14px}
     <label>View<select id="angle"><option value="58">Oblique</option><option value="25">Turn</option><option value="90">Side</option><option value="0">Front</option><option value="180">Back</option></select></label>
   </nav>
 </header>
-<div class="switch"><a href="carriers.html" id="compare">Carry</a><a href="carriers.html?walk=free" id="free">Free walk</a><button id="slow" aria-pressed="false">Half speed</button><button id="detail" aria-pressed="false" hidden>Closer</button></div>
+<div class="switch"><a href="carriers.html" id="compare">Carry</a><a href="carriers.html?walk=free" id="free">Free walk</a><button id="arms" aria-pressed="false" hidden>Elbows</button><button id="slow" aria-pressed="false">Half speed</button><button id="detail" aria-pressed="false" hidden>Closer</button></div>
 <section id="paper" aria-label="Two views of one walker at the same point in the stride">
   <canvas id="grid"></canvas><canvas id="body"></canvas><canvas id="marks"></canvas>
   <div class="side">I <b id="reference">Empty hands</b></div>
@@ -127,6 +128,7 @@ body{font-size:14px}
 <button id="save" disabled>Save plate as PNG</button>
 <a href="after-step.mp4" download="Lucid-Goose-after-the-step.mp4">Download After the step · MP4</a>
 <a href="after-step.json" download>38 free walks · JSON ↓</a>
+<a href="arm-clearance.json" download>36 elbow comparisons · JSON ↓</a>
 <a href="carriers.mp4" download="Lucid-Goose-twelve-walks.mp4">Twelve walks · 24 s MP4 ↓</a>
 <a href="carriers.json" download>156 trials · JSON ↓</a>
 <a href="recast.html">The two sitters</a>

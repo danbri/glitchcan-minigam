@@ -151,6 +151,28 @@ try {
   assert.ok(pixels.margin > 0 && exaggerated.margin > 0)
   assert.ok(pixels.changed > 60 && pixels.rows > 50 && pixels.edge >= 2)
   assert.ok(exaggerated.total > 1.5*pixels.total && exaggerated.edge >= pixels.edge)
+  await page.locator('#scrub').fill('32')
+  await page.locator('#arms').tap()
+  await take('II-arms-1.15-double')
+  assert.equal(new URL(page.url()).searchParams.get('compare'), 'arms')
+  await page.reload()
+  await take('II-arms-1.15-double')
+  assert.equal(await page.locator('#scrub').inputValue(), '32')
+  assert.equal(await page.locator('#caption').innerText(), 'Fitted swing')
+  assert.ok(parseFloat(await page.locator('#limit').innerText()) > 60)
+  assert.ok(await fits())
+  if (out) await page.screenshot({ path: out + '/arms.png', fullPage: true })
+  await page.selectOption('#figure', 'A')
+  await take('A-arms-1.15-double')
+  assert.equal(await page.locator('#limit').innerText(), '0 mm')
+  await page.selectOption('#figure', 'VII')
+  await take('VII-arms-1.15-double')
+  if (out) await page.screenshot({ path: out + '/arms-VII.png', fullPage: true })
+  await page.selectOption('#figure', 'II')
+  await take('II-arms-1.15-double')
+  await page.locator('#arms').tap()
+  await take('II-free-1.15-double')
+  assert.equal(new URL(page.url()).searchParams.has('compare'), false)
   for(const ext of ['mp4','json']){
     const f = 'after-step.'+ext
     const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('a[href="'+f+'"]').tap()])
@@ -162,6 +184,7 @@ try {
   await take('II-free-1.4-0.55')
   await page.setViewportSize({ width: 320, height: 680 })
   assert.ok(await fits())
+  if (out) await page.screenshot({ path: out + '/narrow.png', fullPage: true })
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...opts) {

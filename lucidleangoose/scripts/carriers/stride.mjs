@@ -6,6 +6,7 @@ import { createPersonBody } from '../../src/engine/characters/person-body.js'
 import { createSegmentLoad } from '../../src/engine/characters/segment-load.js'
 import { tissueResponse } from '../../src/engine/characters/tissue-response.js'
 import { shoulderDrive } from '../../src/engine/characters/walker-surface.js'
+import { reserveBend, swivelArm } from '../../src/engine/characters/arm-clearance.js'
 
 // The default crowd box is too narrow for the adult fields. Separate
 // the two hand targets by the same fraction of stature on every frame.
@@ -67,9 +68,10 @@ export function trial(
   )
     throw RangeError('Invalid walk')
   const body = frameBody(profile, strength)
+  const fit = free && profile.swingFit
   if (free) {
     body.sway = Math.min(.045, body.hipW*.20)
-    body.armOut = Math.max(body.armOut, .28)
+    body.armOut = Math.max(body.armOut, fit ? fit.armOut : .28)
     body.armSwing = .42
   }
   const tissue = record ? tissueResponse({ compliance }) : null
@@ -175,22 +177,29 @@ export function trial(
     for (const hand of hands) hand.force[1] = load
     poseInto(pose, body, { phase, speed, walk: 1, carry: free ? 0 : 1, carrySpan: span * body.H, t: frame * dt })
     if (free) {
+      if (fit) reserveBend(pose, body, fit.reserve)
       // Load on the left sole lowers the left end of the shoulder line.
       // Drive both arm sockets and their targets from the last contact interval.
       bank = drive(pose, dt, (frameL - frameR) / (mass * 9.81))
     }
     frameL = frameR = 0
     person.update(pose, { dt, x: 0, z: frame * speed * dt, heading: 0, phase, speed, freeArms: free ? 1 : 0 })
+    const tips = record && collect ? hands.map((hand, i) => {
+      const end = sim.segmentPoint(i ? 'foreR' : 'foreL', 2, 1, [0, 0, 0])
+      end[0] += pose[0] - sim.trunk.x
+      end[2] += pose[2] - sim.trunk.z
+      return end
+    }) : null
+    // The four-angle biped has no independent swivel. Orient the free
+    // elbow about the solved reach before sampling regional acceleration.
+    if (fit) {
+      swivelArm(pose, tips?.[0], 1, fit.swivel)
+      swivelArm(pose, tips?.[1], -1, fit.swivel)
+    }
     tissue?.step(pose, dt)
     if (!collect) continue
     shoulderY += pose[3 * J.lShoulder + 1] + pose[3 * J.rShoulder + 1]
     if (record) {
-      const tips = hands.map((hand, i) => {
-        const end = sim.segmentPoint(i ? 'foreR' : 'foreL', 2, 1, [0, 0, 0])
-        end[0] += pose[0] - sim.trunk.x
-        end[2] += pose[2] - sim.trunk.z
-        return end
-      })
       series.push({
         joints: pose.slice(),
         offset: tissue.offset.slice(),

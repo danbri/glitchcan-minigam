@@ -5,6 +5,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { Box3, Vector3, MathUtils } from 'three'
 import { meshSDF } from '../../src/engine/sdf-mesh.js'
 import { sampleField } from '../../src/engine/field-sample.js'
+import { fitFreeArms } from './fit-arms.mjs'
 
 // One mesh per art profile. Keep separate touching volumes apart when
 // extracting the field, so e.g. a thigh has no triangles pinned to its
@@ -98,5 +99,5 @@ function bake(spec) {
     })),
   }
 }
-const castList = all.map((p) => bake(posed(p)))
+const castList = all.map((p) => fitFreeArms(bake(posed(p))))
 writeFileSync(path + 'cast.json', JSON.stringify(castList) + '\n')

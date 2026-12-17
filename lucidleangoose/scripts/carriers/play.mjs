@@ -11,6 +11,7 @@ const body = $('body'),
   paper = $('paper')
 const args = new URLSearchParams(location.search)
 const free = args.get('walk') === 'free'
+let compareArms = free && args.get('compare') === 'arms'
 const load = async (url) => {
   const r = await fetch(url)
   if (!r.ok) throw Error(r.status + ' ' + url)
@@ -45,6 +46,23 @@ function dot(ctx, [x, y], radius, color) {
   ctx.arc(x, y, radius, 0, 2 * Math.PI)
   ctx.fill()
 }
+// Frame the widest point of the whole take. Both sides keep one fixed
+// scale as the arms swing, including the unfitted comparison.
+let framed, viewAngle, armExtent
+function armScale(a) {
+  if (framed === walks && viewAngle === a) return armExtent
+  const c = cos(a) / profile.height, s = sin(a) / profile.height
+  const x = (p, i) => Math.abs(p[i] * c + p[i+2] * s - .051 * sin(a))
+  armExtent = 0
+  for (const take of new Set(walks)) for (const { joints, tips } of take.series) {
+    armExtent = max(armExtent,
+      .044 + max(x(joints, 3*J.lElbow), x(joints, 3*J.rElbow)),
+      .031 + max(x(joints, 3*J.lWrist), x(joints, 3*J.rWrist), x(tips[0], 0), x(tips[1], 0)))
+  }
+  framed = walks
+  viewAngle = a
+  return armExtent
+}
 function draw() {
   if (!walks) return
   const W = paper.clientWidth,
@@ -65,7 +83,7 @@ function draw() {
   const a = (+$('angle').value * Math.PI) / 180
   const pitch = +$('angle').value === 58 ? 0.098 : 0
   const detail = free && $('detail').getAttribute('aria-pressed') === 'true'
-  const S = detail ? min(W * (W < 640 ? 1.02 : 1.14), (H - 55) * 1.82) : min(W * 0.74, (H - 55) * 0.92)
+  const S = detail ? min(W * (W < 640 ? 1.02 : 1.14), W * .24 / armScale(a), (H - 55) * 1.82) : min(W * 0.74, (H - 55) * 0.92)
   const foot = H / 2 + (detail ? .605 : .5) * S + 8
   const rot = [
     cos(a),
@@ -127,7 +145,7 @@ function draw() {
     const point = (j) => frame.joints.subarray(j * 3, j * 3 + 3)
     const pose = (j) => toScreen(point(j))
     const mid = (a, b) => a.map((v, k) => (v + b[k]) * 0.5)
-    const offset = free && side === 0 ? null : frame.offset
+    const offset = free && !compareArms && side === 0 ? null : frame.offset
     scene?.draw(free ? 1 : side, skin(frame), (2 * S) / W, (2 * S) / H, (2 * x0) / W - 1, 1 - (2 * foot) / H, offset, profile.height)
     for (const left of [true, false]) {
       const k = left ? 'l' : 'r'
@@ -241,6 +259,8 @@ function bookmark() {
   url.searchParams.set('play', playing ? '1' : '0')
   url.searchParams.set('slow', rate() === 36 ? '1' : '0')
   if (free) url.searchParams.set('detail', $('detail').getAttribute('aria-pressed') === 'true' ? '1' : '0')
+  if (compareArms) url.searchParams.set('compare', 'arms')
+  else url.searchParams.delete('compare')
   history.replaceState(null, '', url)
   document.dispatchEvent(new Event('studychange'))
 }
@@ -267,11 +287,16 @@ async function setup() {
   if (free) {
     const double = $('compliance').value === 'double'
     const compliance = double ? 1.65 : +$('compliance').value
-    const take = trial(profile, { kg: 0, speed: +$('speed').value, compliance, record: true, free })
-    if (double) for (const frame of take.series) {
-      for (let i=0; i<frame.offset.length; i++) frame.offset[i] *= 2
+    const run = shape => {
+      const take = trial(shape, { kg: 0, speed: +$('speed').value, compliance, record: true, free })
+      if (double) for (const frame of take.series) {
+        for (let i=0; i<frame.offset.length; i++) frame.offset[i] *= 2
+      }
+      return take
     }
-    walks = [take, take]
+    const take = run(profile)
+    const before = compareArms && profile.swingFit ? run({ ...profile, swingFit: null }) : take
+    walks = [before, take]
   } else walks = [0, kg].map((load) => trial(profile, { kg: load, strength, record: true }))
   if (!free && args.has('film') && ['I', 'II', 'III', 'IV'].includes(profile.name)) {
     for (const w of walks)
@@ -299,20 +324,37 @@ async function setup() {
     round(carried.groundN) +
     ' N.'
   if (free) {
-    const frames = walks[0].series
+    const frames = walks[1].series
+    const labels = compareArms ? ['Pelvis sway', 'Elbow shift', 'Wrist shift'] : ['Pelvis sway', 'Belly response', 'Thigh response']
+    document.querySelectorAll('.metrics span').forEach((node, i) => { node.textContent = labels[i] })
+    $('reference').textContent = compareArms ? 'Original swing' : 'Bone driven'
+    $('guide').textContent = 'Watch a heel land, then follow the belly and thighs. Select Elbows to compare arm paths. Use 2× soft to exaggerate the displacement for a small screen.'
     const range = values => round(1000 * (max(...values) - min(...values))) + ' mm'
     $('sag').textContent = range(frames.map(f => f.joints[3 * J.pelvis]))
     $('limit').textContent = range(frames.map(f => f.offset[1]))
     $('peak').textContent = range(frames.map(f => f.offset[11]))
     $('caption').textContent = $('compliance').value === 'double' ? '2× tissue lag' : 'Tissue lag'
     $('note').textContent = caption() + ' · ' + $('speed').value + ' m/s. Both sides use one joint recording. The first number is the total sideways motion of the pelvis. The other two measure the range of the local response vertically at the abdomen and fore and aft at the left thigh. The skin blends these displacements down to zero near the joints.'
+    if (compareArms) {
+      const shift = (left, right) => round(1000 * max(...frames.map(({ joints }, i) => {
+        const before = walks[0].series[i].joints
+        return max(Math.abs(joints[3*left] - before[3*left]), Math.abs(joints[3*right] - before[3*right]))
+      }))) + ' mm'
+      $('limit').textContent = shift(J.lElbow, J.rElbow)
+      $('peak').textContent = shift(J.lWrist, J.rWrist)
+      $('caption').textContent = 'Fitted swing'
+      $('guide').textContent = profile.swingFit
+        ? 'Follow the elbow as it passes the waist. Both figures have the same tissue setting. Turn on Joints to see the change in the arm path.'
+        : 'The original swing cleared this torso, so the paths match. Try II, III, IV or VII to see the elbow turn.'
+      $('note').textContent = caption() + ' · The two shifts are the largest sideways differences between the two walks at a matching instant, counting both arms. The fit tests the skin near the elbow and middle of the forearm. The wrist still swings freely. Select Elbows again to compare tissue motion.'
+    }
   }
   $('message').textContent = ''
   $('save').disabled = play.disabled = false
   setPlay(playing)
   draw()
   if (scene === null) $('note').textContent += ' Showing joints only because WebGL 2 is unavailable.'
-  paper.dataset.take = free ? [profile.name, 'free', $('speed').value, $('compliance').value].join('-') : [profile.name, kg, strength].join('-')
+  paper.dataset.take = free ? [profile.name, compareArms ? 'arms' : 'free', $('speed').value, $('compliance').value].join('-') : [profile.name, kg, strength].join('-')
 }
 function plate(film = false) {
   const canvas = document.createElement('canvas')
@@ -330,7 +372,7 @@ function plate(film = false) {
   c.font = 'italic ' + W * 0.034 + 'px Georgia,serif'
   const close = free && $('detail').getAttribute('aria-pressed') === 'true'
   c.fillText(
-    (free ? 'After the step' : film ? 'Twelve walks' : 'The same weight') +
+    (compareArms ? 'Elbow room' : free ? 'After the step' : film ? 'Twelve walks' : 'The same weight') +
       '   /   ' +
       caption() +
       '   /   ' +
@@ -367,7 +409,14 @@ async function init() {
     document.title = 'After the step · Lucid Goose'
     document.querySelector('h1').textContent = 'After the step'
     for (const id of ['kg', 'strength', 'speed', 'compliance']) $(id).parentElement.hidden = !controls.includes(id)
-    $('reference').textContent = 'Bone driven'
+    $('arms').hidden = false
+    $('arms').setAttribute('aria-pressed', String(compareArms))
+    $('arms').onclick = () => {
+      compareArms = !compareArms
+      $('arms').setAttribute('aria-pressed', String(compareArms))
+      setup().catch(failure)
+      bookmark()
+    }
     $('detail').hidden = false
     $('detail').setAttribute('aria-pressed', String(args.get('detail') === '1'))
     $('detail').onclick = () => {
@@ -376,9 +425,6 @@ async function init() {
       bookmark()
     }
     $('loadNotes').hidden = true
-    $('guide').textContent = 'Watch a heel land, then follow the belly and thighs. Gold marks the supporting foot. Speed is in metres per second. Use 2× soft to exaggerate the displacement for a small screen.'
-    const labels = ['Pelvis sway', 'Belly response', 'Thigh response']
-    document.querySelectorAll('.metrics span').forEach((node, i) => { node.textContent = labels[i] })
     $('angle').value = '25'
   }
   $('slow').setAttribute('aria-pressed', String(args.get('slow') === '1'))
