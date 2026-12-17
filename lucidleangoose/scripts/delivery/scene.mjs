@@ -1,0 +1,218 @@
+import * as T from 'three'
+import { scenery } from '../../src/worlds/picture-house.js'
+import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
+import { dock } from '../picture-house/dock.mjs'
+import { testWeightField } from '../fields/test-weight.mjs'
+import { coat } from './coat.mjs'
+import { silhouette } from './silhouette.mjs'
+
+const amber=0xffb24c, ivory=0xfff1bd, mint=0x70ffcf, blue=0x50c9ff, ink=0x111825
+function quay(stage){
+  const {box:b,finish}=scenery('Sorting lane')
+  const front=-1.18,back=1.05
+  b(-.065,-.129,2,back-front,.24,8.8,0x192634)
+  b(front,-.105,2,.032,.045,8.8,0x275169)
+  b(front-.002,-.078,2,.033,.012,8.8,blue,0,true)
+  for(let i=-4;i<12;i++){
+    const z=i*.6
+    b(front+.08,-.002,z,.16,.012,.585,0x424f62)
+    b(front-.017,-.114,z,.025,.118,.082,0x2f4255)
+    b(front-.03,-.103,z,.01,.034,.04,ivory,0,true)
+    b(back,.043,z,.065,.11,.576,0x2e3c4d)
+    b(back-.038,.065,z,.012,.025,.56,amber,0,true)
+    for(const x of [-.81,.15])if(z>1.4&&z<5.5){
+      b(x,.003,z,.017,.005,.49,0xacc5cd)
+      b(x,.003,z+.26,.047,.005,.014,0xafc3dc)
+    }
+    if(i%4===0){
+      b(back,.139,z,.116,.28,.103,0x24323c)
+      b(back,.27,z,.122,.067,.109,ivory,0,true)
+      b(back,.313,z,.13,.022,.122,0x425662)
+    }
+  }
+  for(const z of [cfg.middle-.054,cfg.middle+.054])b(-.33,.006,z,1.086,.007,.022,amber)
+  for(const z of [1.76,5.39])for(let i=0;i<9;i++)
+    b(-.775+i*.113,.002,z,.06,.005,.098,0xec9632)
+  stage.add(finish())
+  const floor=new T.Mesh(new T.PlaneGeometry(back-front,8.8),new T.ShaderMaterial({
+    vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;
+    float hash(vec2 p){vec3 a=fract(p.xyx*.1047);a+=dot(a,a.zxy+25.);return fract((a.x+a.y)*a.z);}
+    void main(){
+      float grit=hash(floor(p*633.)),sweep=hash(floor(p*vec2(9.,738.)));
+      vec2 tile=fract(p*vec2(1.4,1.66667)+vec2(.65,.333));
+      float groove=smoothstep(.0,.009,min(tile.x,tile.y));
+      vec3 c=mix(vec3(.017,.038,.067),vec3(.075,.122,.177),.45+.31*p.x);
+      float sheen=pow(max(0.,.5+.5*cos((p.y+p.x*.25+grit*.055)*12.)),9.);
+      c+=vec3(.07,.086,.094)*sheen;
+      c+=vec3(.53,.17,.025)*exp(-5.*(1.12-p.x));
+      c+=vec3(.008,.065,.085)*exp(-8.*(p.x+1.12));
+      gl_FragColor=vec4(c*(.74+.35*grit+.21*sweep)*(.54+.46*groove),1.);
+      #include <colorspace_fragment>
+    }`
+  }))
+  floor.rotation.x=-Math.PI/2
+  floor.position.set(-.065,0,2)
+  stage.add(floor)
+}
+
+function trolley(stage){
+  const {box:b,finish}=scenery('Quay runner')
+  const a=cfg.halfWidth,d=cfg.halfDepth
+  b(0,-.024,0,2*a,.048,2*d,0x617789)
+  b(0,-.088,0,.748,.108,.81,0xe87b18)
+  b(0,-.159,0,.694,.057,.743,0x222839)
+  for(const s of [-1,1]){
+    b(0,-.079,s*.409,.724,.102,.046,ink)
+    b(s*.379,-.086,0,.026,.087,.466,ink)
+    for(const end of [-1,1]){
+      b(s*.329,-.182,end*.317,.146,.136,.183,ink)
+      b(s*.403,-.177,end*.317,.018,.087,.102,0x465c75)
+      b(s*.415,-.177,end*.317,.009,.034,.04,0xff971b)
+      b(s*.323,.001,end*.424,.121,.004,.055,amber)
+      b(s*.386,-.091,end*.074,.023,.036,.039,0xeaeeff,0,true)
+      b(s*.222,-.079,end*.44,.118,.03,.012,ivory,0,true)
+    }
+    for(let i=-2;i<=2;i++)b(s*.298,.001,i*.15,.028,.004,.11,ink)
+  }
+  const bot=finish()
+  stage.add(bot)
+  const light=new T.MeshBasicMaterial({color:mint})
+  const strip=new T.Mesh(new T.BoxGeometry(.016,.029,.772),light)
+  strip.position.set(-a,-.022,0)
+  bot.add(strip)
+  const ring=new T.Mesh(new T.RingGeometry(.155,.172,36),light)
+  ring.rotation.x=-Math.PI/2
+  ring.position.y=.004
+  bot.add(ring)
+  return {bot,light}
+}
+
+function cargo(stage){
+  const {box:b,finish}=scenery('2.5 kg')
+  for(const {params,transform,material} of testWeightField().root.children){
+    b(...transform.translate,...params.size.map(x=>x*2),new T.Color(...material.color))
+  }
+  b(-.115,0,0,.006,.066,.075,ivory,0,true)
+  const mass=finish()
+  stage.add(mass)
+  return mass
+}
+
+function pool(stage){
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;void main(){gl_FragColor=vec4(.002,.007,.014,.89*pow(max(0.,1.-dot(p,p)*4.),2.));}`})
+  const g=new T.PlaneGeometry()
+  return (x,z,w,d)=>{
+    const shadow=new T.Mesh(g,mat)
+    shadow.rotation.x=-Math.PI/2
+    shadow.position.set(x,.009,z)
+    shadow.scale.set(w,d,1)
+    stage.add(shadow)
+    return shadow
+  }
+}
+
+// Sample the actual parcel at control ticks. At slow display rates several
+// physics ticks may pass between images. Never draw a predicted trajectory.
+function trace(){
+  const n=27, points=new Float32Array(n*3)
+  let count=0
+  function sample(game){
+    if(game.phase!=='air'){count=0;return}
+    points.copyWithin(3,0,-3)
+    points.set(game.parcel.position)
+    count=Math.min(n,count+1)
+  }
+  function draw(game,dot){
+    const size=game.phase==='air'?Math.max(0,Math.floor((count-1)/3)):0
+    for(let i=0;i<size;i++){
+      const k=(i+1)*9,s=.022-i*.002
+      dot(i,points[k],points[k+1],points[k+2],s)
+    }
+    return size
+  }
+  return {sample,draw}
+}
+
+export function makeScene(canvas,doc,startFlat=false){
+  const trail=trace(),views=new Map()
+  let current,canSwitch=true
+  function select(flat){
+    const name=flat?'silhouette':'quay'
+    if(!views.has(name)){
+      const next=current?canvas.cloneNode(false):canvas
+      const context=!flat&&next.getContext('webgl2',{antialias:true,alpha:false})
+      if(!flat&&!context){
+        canSwitch=false
+        return select(true)
+      }
+      next.dataset.view=name
+      const view=flat?silhouette(next,doc,trail):quayside(next,doc,trail,context)
+      views.set(name,{canvas:next,render:view.render})
+    }
+    current=views.get(name)
+    if(canvas!==current.canvas)canvas.replaceWith(current.canvas)
+    canvas=current.canvas
+  }
+  select(startFlat)
+  return {sample:trail.sample,render:game=>current.render(game),
+    get flat(){return canvas.dataset.view==='silhouette'},get canSwitch(){return canSwitch},
+    switchView(){select(!this.flat)}}
+}
+
+function quayside(canvas,doc,trail,context){
+  const renderer=new T.WebGLRenderer({canvas,context})
+  const camera=new T.PerspectiveCamera(30,1,.05,1080)
+  const world=new T.Scene(),stage=new T.Group()
+  stage.rotation.y=Math.PI/2
+  stage.position.y=.23
+  const water=dock(world,{skylineOnly:true})
+  world.add(stage)
+  quay(stage)
+  const pose=coat(stage,doc),{bot,light}=trolley(stage),mass=cargo(stage)
+  const sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
+    new T.MeshBasicMaterial({color:0xffe2a6}),8)
+  const matrix=new T.Matrix4()
+  sparks.frustumCulled=false
+  stage.add(sparks)
+  const dot=(i,x,y,z,s)=>sparks.setMatrixAt(i,matrix.makeScale(s,s,s).setPosition(x,y,z))
+  const shadow=pool(stage),under=shadow(cfg.lane,0,1.38,1.51),spot=shadow(0,0,.62,.52)
+  shadow(.02,.04,1.59,2.06)
+  shadow(.366,.45,.45,.49)
+  shadow(-.221,-.26,.45,.59)
+  shadow(.221,-.26,.45,.59)
+  let w=0,h=0
+  function render(game){
+    const refresh=w!==canvas.clientWidth||h!==canvas.clientHeight
+    if(refresh){
+      w=canvas.clientWidth||1
+      h=canvas.clientHeight||1
+      renderer.setPixelRatio(Math.min(2,window.devicePixelRatio,1750/w))
+      renderer.setSize(w,h,false)
+      camera.aspect=w/h
+      camera.position.set(4.89,1.46,6.42)
+      camera.lookAt(2.52,1.05,0)
+      camera.fov=2*Math.atan(Math.max(1.36,3.28/camera.aspect)/6.92)*180/Math.PI
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+    }
+    pose(game.ape.sim)
+    sparks.count=trail.draw(game,dot)
+    sparks.visible=sparks.count>0
+    if(sparks.visible)sparks.instanceMatrix.needsUpdate=true
+    bot.position.fromArray(game.bot)
+    mass.position.fromArray(game.parcel.position)
+    const landed=game.phase==='return'||game.phase==='done'
+    light.color.set(landed?(game.arrival.hit?mint:0xff7265):game.cue?mint:amber)
+    under.position.z=bot.position.z
+    spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
+    stage.visible=false
+    water(game.elapsed,camera,renderer,refresh)
+    stage.visible=true
+    renderer.render(world,camera)
+    return renderer.info.render
+  }
+  return {render}
+}

@@ -30,6 +30,7 @@ export const studies=[
   ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
   ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
   'Crumb at human scale',
+  ['delivery','Night delivery','Play as Crumb. Time a throw to a moving cargo bot.','delivery.html','delivery.jpg'],
   ['press','Through the floor','Compare four pairs of reaches and see how Crumb presses into the floor.','press.html','press.jpg'],
   ['plate','Taking the weight','Turn the 3D ape and see which pads carry the load.','plate.html','plate-both-4.jpg'],
   ['crumb','The knuckle walk','Start the treadmill and orbit the ape.',studio,'ape.jpg'],

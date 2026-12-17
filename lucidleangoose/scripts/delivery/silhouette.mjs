@@ -1,0 +1,130 @@
+// A side projection for browsers without WebGL 2. The two screen axes
+// are orthogonal, so a ball stays circular. For a projected ellipsoid
+// take the eigenvectors and radii of its 2 by 2 shape matrix.
+import { Matrix4 } from 'three'
+import { fieldPose } from './coat.mjs'
+import { delivery as cfg } from '../../src/worlds/crumb-delivery.js'
+
+const sin=.19,cos=Math.sqrt(1-sin*sin)
+const right=(x,z)=>cos*z-sin*x
+const ink='#101226',gold='#ffc779',sun='#fff2c9'
+function city(width,height,s){
+  const sky=document.createElement('canvas')
+  sky.width=width
+  sky.height=height
+  const c=sky.getContext('2d')
+  const g=c.createLinearGradient(0,0,0,height)
+  for(const [h,col] of [[0,'#181c42'],[.22,'#894689'],[.55,'#ff9167'],[.61,'#ffd380'],[.98,'#251936']])g.addColorStop(h,col)
+  c.fillStyle=g
+  c.fillRect(0,0,width,height)
+  let seed=2
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const horizon=height*.59,x=width*.655
+  c.fillStyle=sun
+  for(let i=0;i<116;i++)c.fillRect(random()*width,height*.3*random(),1,1)
+  c.beginPath()
+  c.arc(x,horizon-.38*s,.539*s,0,2*Math.PI)
+  c.fill()
+  for(let layer=0;layer<2;layer++){
+    const shade=layer?'#261d3a':'#673551'
+    for(let i=-.2;i<width/s;){
+      const w=.075+random()*.25,h=(.11+random()**2*.78)*(layer ? .48 : 1)
+      c.fillStyle=shade
+      c.fillRect(i*s,horizon-h*s,w*s,h*s+1)
+      c.fillStyle='#ffcb879c'
+      for(let j=.028;j<h;j+=.037)for(let k=.018;k<w-.01;k+=.026)
+        if(random()>.77)c.fillRect((i+k)*s,horizon-(h-j)*s,.013*s,.01*s)
+      i+=w+.045*random()
+    }
+  }
+  c.fillStyle='#3f2c51'
+  c.fillRect(0,horizon,width,height-horizon)
+  for(let i=0;i<980;i++){
+    const d=random()*width
+    c.fillStyle=Math.abs(d-x)<s*random()*.47?'#ffd59799':random()>.4?'#fe986437':'#10122660'
+    c.fillRect(d,horizon+random()*(height-horizon),s*random()*.21,random()*.008*s)
+  }
+  return sky
+}
+
+function project(c,part,matrix){
+  const {center:p,quat,size:d,type}=part
+  c.beginPath()
+  if(type==='ellipsoid'){
+    const m=matrix.makeRotationFromQuaternion(quat).elements
+    const x=right(m[0],m[2])*d.x,y=right(m[4],m[6])*d.y,z=right(m[8],m[10])*d.z
+    const a=m[1]*d.x,b=m[5]*d.y,e=m[9]*d.z
+    const u=x*x+y*y+z*z,v=a*a+b*b+e*e,w=x*a+y*b+z*e
+    const delta=Math.hypot(u-v,2*w)
+    c.ellipse(right(p.x,p.z),p.y,Math.sqrt((u+v+delta)/2),
+      Math.sqrt(Math.max(0,(u+v-delta)/2)),.5*Math.atan2(2*w,u-v),0,2*Math.PI)
+  }else{
+    const {a,b}=part
+    const x=right(a.x,a.z),X=right(b.x,b.z),h=b.y-a.y,l=Math.hypot(X-x,h)
+    if(l<=Math.abs(d.z-d.x)){
+      if(d.z>d.x)c.arc(X,b.y,d.z,0,2*Math.PI)
+      else c.arc(x,a.y,d.x,0,2*Math.PI)
+    }else{
+      const t=Math.atan2(h,X-x),s=Math.acos((d.x-d.z)/l)
+      c.arc(x,a.y,d.x,t+s,t-s)
+      c.arc(X,b.y,d.z,t-s,t+s)
+    }
+  }
+  c.fill()
+}
+
+export function silhouette(canvas,doc,trail){
+  const c=canvas.getContext('2d'),matrix=new Matrix4()
+  const {parts,update}=fieldPose(doc)
+  const dot=(i,x,y,z,s)=>{
+    c.beginPath()
+    c.arc(right(x,z),y,s,0,2*Math.PI)
+    c.fill()
+  }
+  function box(x,y,w,h,col){
+    c.fillStyle=col
+    c.fillRect(x-w/2,y-h/2,w,h)
+  }
+  let picture,s
+  const stats={calls:0,triangles:0}
+  function render(game){
+    const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio,1750/w)
+    const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
+    if(!picture||width!==canvas.width||height!==canvas.height){
+      canvas.width=width
+      canvas.height=height
+      s=Math.min(width/6.25,height/2.69)
+      picture=city(width,height,s)
+    }
+    c.resetTransform()
+    c.drawImage(picture,0,0)
+    c.setTransform(s,0,0,-s,width*.169,height/2+s*.919)
+    box(2,-.119,10,.24,ink)
+    box(2,-.064,10,.012,gold)
+    for(let x=-2;x<7;x+=.96){
+      box(x,.091,.042,.2,ink)
+      box(x,.198,.058,.042,sun)
+    }
+    update(game.ape.sim)
+    c.fillStyle=ink
+    for(const p of parts)project(c,p,matrix)
+    c.fillStyle=sun
+    trail.draw(game,dot)
+    const [x,y,z]=game.parcel.position,q=right(x,z)
+    box(q,y,.19,.16,'#ff861d')
+    box(q,y,.102,.09,sun)
+    for(const k of [-1,1])box(q+k*.066,y+.109,.022,.106,ink)
+    box(q,y+.16,.144,.024,ink)
+    const deck=right(cfg.lane,game.bot[2])
+    const end=game.phase==='done'||game.phase==='return'
+    const light=end?(game.arrival.hit?'#69ffd5':'#ff7969'):game.cue?'#69ffd5':gold
+    box(deck,.16,2*cfg.halfDepth*cos,.17,ink)
+    box(deck,cfg.deck-.014,2*cfg.halfDepth*cos,.028,light)
+    for(const k of [-1,1]){
+      box(deck+k*.32,.06,.15,.12,ink)
+      box(deck+k*.071,.147,.04,.042,sun)
+    }
+    return stats
+  }
+  return {render}
+}

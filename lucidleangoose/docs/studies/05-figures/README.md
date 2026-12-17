@@ -360,6 +360,77 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Night delivery
+
+[![Crumb throws from South Dock at dusk](delivery.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html)
+
+[Play inside the Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=delivery)
+· [Play directly](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html)
+· [Play in silhouette](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?view=shadow)
+· [Read the three runs](ape-delivery.json)
+
+Throw five 2.5 kg parcels to a moving cargo bot. Tap the scene, use
+the button or press Space. P pauses. Each parcel makes the bot a little
+faster. The marker estimates where the bot will be when the parcel
+comes down. Aim for the middle of the bar. Try throwing when the bot
+itself reaches the two gold stripes instead.
+
+The same ape stays on the quay for all five throws. At rest the settled
+body waits while the bot moves. A throw asks the right arm to lift over
+12 control ticks. The grip opens at tick 15. On the first throw the
+hand has accelerated the parcel to (0.349, 3.819, 2.743) m/s. Gravity
+then acts alone. The trail samples past positions at 1/24 s intervals.
+The cue assumes a 0.876 s flight after release. Only the intersection
+of the descending parcel and moving deck decides the score.
+
+The arm command runs at 72 Hz, contact at 720 Hz. The first abrupt
+4.5 kg attempt reached the 500 N grip limit and went wide. With the
+slower command and lighter load, peak grip force was 328.28 N and the
+largest handle separation was 11.4 mm between input and landing.
+All 12,060 substeps in those intervals kept three pads above 1% of
+body weight each. Minimum total normal force was 0.94 body weights.
+
+| When to throw | Parcels aboard | Simulated time |
+| --- | ---: | ---: |
+| First green cue | 5 of 5 | 14.88 s |
+| Bot near lane centre, outside cue | 0 of 5 | 18.57 s |
+| As soon as possible | 3 of 5 | 11.35 s |
+
+All three runs use the same motion commands. These are deterministic
+timing checks. They say little about catching different objects. The
+grip has one point and the parcel stays upright. The bot absorbs the
+impact if the parcel centre is over the deck when its base crosses the
+top. The offset survives the catch. There are no side collisions. A new
+parcel appears at the pickup point once the empty hand returns within
+25 mm. Next try an off-centre handle and measure wrist torque and spin.
+
+The WebGL 2 view reads the 114 shapes and bone frames of [the street
+ape](ape.json). One draw places the ellipsoids and tapered limbs.
+Another adds tufts rooted in the local frames. The joins are harder
+than the blended field in the [anatomy viewer](studio.html). The cargo
+uses the calibration weight's dimensions with square edges. The camera
+shares the cinema's sky, offices and reflected water. The reflection
+refreshes with the camera size. A normal view costs 19 draws and
+124,117 triangles. The longest trail adds one draw and 640 triangles.
+These are renderer counts in software Chromium, without headset timing.
+
+Pause in flight and select **Shadow view** to see the same tick from
+the side. The silhouette projects the live ellipsoid axes and the
+tangent outlines of the tapered limbs. It also runs on Canvas 2D when
+WebGL 2 is unavailable. Both views draw from the same parcel history.
+
+From `lucidleangoose/` rebuild the game, regenerate the measurements
+and capture the poster. Then regenerate the [cinema programme](../../sprint-20261216.md).
+
+```sh
+node --no-warnings scripts/ape-delivery.mjs > docs/studies/05-figures/ape-delivery.json
+node --test --test-isolation=none tests/crumb-delivery.test.js tests/landing-pad.test.js
+node_modules/.bin/esbuild scripts/delivery/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/delivery.js
+CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/night-delivery
+NO_WEBGL=1 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/shadow-delivery
+cp /tmp/night-delivery/delivery.jpg docs/studies/05-figures/
+```
+
 ### Through the floor
 
 [![Two views looking up through the contact plate](press.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/press.html)
