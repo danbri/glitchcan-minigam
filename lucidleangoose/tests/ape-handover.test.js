@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { handover, encode } from '../scripts/ape-handover.mjs'
+import { diagnose, drawTriangle } from '../scripts/ape-triangle.mjs'
 import { createApeStance } from '../src/worlds/crumb-ape-reach.js'
 
 const read = name => JSON.parse(readFileSync(new URL('../docs/studies/05-figures/ape-' + name + '.json',import.meta.url)))
@@ -57,7 +58,25 @@ test('the paired readings at all four original speeds retain the previous lift c
     assert.equal(b.filter((r,i)=>!r.ok && a[i].ok).length,known?4:3)
     if(known) for(const id of ['ease','still'])assert.deepEqual(list(batch(id,true)),list(a))
   }
-  assert.equal(batch('zero',true).length,8)
+  const zero=batch('zero',true)
+  const selected=batch('both',true).filter(r=>r.top===1.5 && r.hz===72)
+  assert.equal(zero.length,8)
+  assert.deepEqual(zero.map(key),selected.map(key))
+  assert.ok([...zero,...selected].every(r=>r.ok))
+})
+
+test('three loaded pads can still put the mass outside their triangle', () => {
+  const failed=diagnose('both'), passed=diagnose('still')
+  assert.equal(failed.start.tick,0)
+  assert.deepEqual(failed.start.centre,failed.start.aim)
+  assert.equal(Math.round(failed.start.planned*1000),41)
+  assert.equal(Math.round(failed.start.measured*1000),-98)
+  assert.deepEqual(failed.masks,{'hindL+hindR+foreR':2160})
+  assert.equal(failed.outside,2160)
+  assert.equal(failed.ok,false)
+  assert.ok(passed.start.measured>0 && passed.ok && !passed.outside)
+  const svg=readFileSync(new URL('../docs/studies/05-figures/triangle.svg',import.meta.url),'utf8')
+  assert.equal(drawTriangle(failed)+'\n',svg)
 })
 
 test('the six 3D plates come from the recorded rig and the contact clock', () => {

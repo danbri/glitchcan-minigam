@@ -28,6 +28,7 @@ export const studies=[
   ['blades','The scapula','Compare the back in three layers.','./#shoulders','back-skeleton.png'],
   ['heel','Heel lift','Locate the pivot under the forefoot.','./#heels','heel-raised.png'],
   'Crumb at human scale',
+  ['plate','Taking the weight','Turn the 3D ape and see which pads carry the load.','plate.html','plate-both-4.jpg'],
   ['crumb','The knuckle walk','Start the treadmill and orbit the ape.',studio,'ape.jpg'],
   ['reach','The reach','Move a hand off the ground.',studio+'?task=reach','stride.jpg'],
   ['hold','A high hold','Inspect the weight shift before the reach.',studio+'?task=hold&posture=high','high-shift.jpg'],

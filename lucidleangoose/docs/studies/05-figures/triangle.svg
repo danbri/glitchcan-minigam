@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 426" text-anchor="middle" font-family="system-ui,sans-serif" fill="#f7edd6">
+<title>Support at the start of the left-hand reach, viewed from above</title>
+<desc>The white dot is the body centre. The vertices are the right hand and both feet. All three are farther back than planned.</desc>
+<g transform="translate(0,0)">
+<rect x="4" y="4" width="332" height="418" rx="10" fill="#102d36"/>
+<text x="170" y="42" font-size="25">Planned</text>
+<path stroke="#33515c" d="M22 236h295 M138 65v301"/>
+
+<polygon points="261,85 212,323 64,323" stroke="#7af1cd" stroke-width="3" fill="#7af1cd" fill-opacity=".15"/>
+<circle cx="261" cy="85" r="8" fill="#7af1cd"/>
+<circle cx="212" cy="323" r="8" fill="#7af1cd"/>
+<circle cx="64" cy="323" r="8" fill="#7af1cd"/>
+<circle cx="142" cy="251" r="10" fill="#fff4d7" stroke="#081921" stroke-width="4"/>
+<text x="170" y="409" font-size="23" fill="#7af1cd">41 mm inside</text>
+</g>
+<g transform="translate(340,0)">
+<rect x="4" y="4" width="332" height="418" rx="10" fill="#102d36"/>
+<text x="170" y="42" font-size="25">Measured</text>
+<path stroke="#33515c" d="M22 236h295 M138 65v301"/>
+<polygon fill="none" stroke-dasharray="6 6" stroke="#8daaad" stroke-width="2" points="261,85 212,323 64,323"/>
+<polygon points="69,376 216,372 277,155" stroke="#ffc483" stroke-width="3" fill="#ffc483" fill-opacity=".15"/>
+<circle cx="69" cy="376" r="8" fill="#ffc483"/>
+<circle cx="216" cy="372" r="8" fill="#ffc483"/>
+<circle cx="277" cy="155" r="8" fill="#ffc483"/>
+<circle cx="142" cy="251" r="10" fill="#fff4d7" stroke="#081921" stroke-width="4"/>
+<text x="170" y="409" font-size="23" fill="#ffc483">98 mm outside</text>
+</g>
+</svg>

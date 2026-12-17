@@ -360,6 +360,87 @@ ffmpeg -framerate 30 -i /tmp/other-hand/%04d.jpg -vf scale=in_range=full:out_ran
 ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -frames:v 1 -q:v 3 docs/studies/05-figures/drive.jpg
 ```
 
+### Taking the weight
+
+[Open the force plate in South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=plate)
+or compare [the original stop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?take=original&pose=1)
+with [the revised stop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html?take=both&pose=1).
+At 98.6 ms the simulated ground supplies 0 N in one and 2,972 N in the
+other. In the second, the right hand and left foot are taking the load.
+The two poses look similar. A pad can be very close to the floor and
+carry no weight.
+
+![Crumb holding the 35.5 kg parcel above the force plate](plate-both-4.jpg)
+
+The right-hand example uses 1.5 m/s, a delay of three quarters of a
+stride before braking and 72 control updates a second. The first two
+poses use the stop clock. The next four use the start of the reach.
+The revised controller waits 819 ms here, the original 347 ms. The
+plot shows the first 216 samples at 720 Hz, with each force rounded to
+the nearest newton. The large readout rounds the sum. A ring lights
+above 1% of body weight. The body mass of 355 kg is provisional.
+
+**Protocol.** Use the [same 72 stops](ape-transfer.json), including both
+hands, 60, 72 and 90 Hz control and speeds of 1.3, 1.5, 1.7 and 1.9 m/s.
+Use the turned wrist and precise arm tracking throughout. Release the
+trunk on the same step in every paired run. Keep pad anchors, muscle
+activation and actual angles. Ease the limb angle error from zero to
+full strength over 160 ms with a minimum-jerk curve. Apply support
+torque and velocity feedback from the start. The separate wait test
+requires at least 100 ms of consecutive centre-of-mass speeds below
+0.08 m/s. All cases require four loaded pads for 72 contact ticks and
+time out after 1.5 s. The trial continues after a timeout and records a
+failure. The [392 rows](ape-handover.json) keep the outcomes separate.
+
+| Change | Complete lifts | Low support before reach | Both hands unloaded during approach | Peak transfer force / body weight | Mean wait |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 56/72 | 8 | 12 | 4.06 | 633 ms |
+| Wait | 61/72 | 8 | 6 | 4.06 | 724 ms |
+| Ease angles | 60/72 | 0 | 7 | 2.85 | 510 ms |
+| Both | 67/72 | 0 | 2 | 3.04 | 649 ms |
+
+Low support means total vertical force below 2% of body weight on any
+transfer tick. The complete lift also checks readiness, support through
+approach, hold and release, the 25 mm error limit, grip, force limit,
+free fall and landing. All 392 trials held the parcel without reaching
+the 500 N limit. Each grip uses a single point. The visible fingers
+and toes have no individual contact solver.
+
+Both changes together recovered 15 lifts and lost four. On 48 fresh
+stops at 1.4, 1.6, 1.8 and 2 m/s with delays of 3/16 and 11/16 of a
+stride, they recovered five lifts and lost three (42 to 44 passes).
+All four remaining failures came at 2 m/s. The last eight rows force
+the final belt speed to exactly zero at 1.5 m/s and 72 Hz. All eight
+passed with or without that change. In these files, `phase` sets a
+delay. Use `actualPhase` to check the recorded gait at braking.
+
+**A persistent miss.** [View the support triangles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/plate.html#triangle).
+At 1.3 m/s, 72 Hz, 9/16 delay and a left reach, the combined controller
+lets the hand go at tick zero. The projected centre is 41 mm inside the
+target triangle and 98 mm outside the triangle under the other pads.
+The other three stay loaded for all 2,160 hold samples. The combined
+body and parcel centre stays 3.6 to 49.1 mm outside. Waiting alone
+delays permission by 250 ms. The hold then has 35.0 to 45.2 mm of
+positive margin. This is a static support check. It does not predict
+a fall. Test a release decision based on measured pads next.
+
+Rebuild from `lucidleangoose/` with the local Chromium path. Compare
+the JSON byte for byte. The twelve stills use the same 308 rig channels
+per pose as **Turn in 3D**. Raster output can differ across GPUs.
+
+```sh
+node scripts/ape-handover.mjs > /tmp/ape-handover.json
+cmp /tmp/ape-handover.json docs/studies/05-figures/ape-handover.json
+node scripts/ape-triangle.mjs
+node scripts/ape-triangle.mjs --svg > docs/studies/05-figures/triangle.svg
+node --test tests/ape-handover.test.js
+node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
+export CHROMIUM=/usr/bin/chromium
+node scripts/ape-handover-smoke.mjs --capture /tmp/plate
+node scripts/ape-handover-smoke.mjs
+node scripts/picture-house-smoke.mjs
+```
+
 ### Forty-six millimetres
 
 [Stop at the catch](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/grip.html?b=track&frame=90)
