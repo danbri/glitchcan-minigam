@@ -1,0 +1,1116 @@
+{
+  "span": [
+    "pelvis lateral mm",
+    "bank degrees",
+    "abdomen vertical mm",
+    "ribs vertical mm",
+    "left thigh world z mm",
+    "left arm world z mm"
+  ],
+  "runs": [
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        78.01,
+        5.79,
+        38.84,
+        17.27,
+        28.88,
+        25.65
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01925252377986908
+    },
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        78.01,
+        5.79,
+        38.84,
+        17.27,
+        28.88,
+        25.65
+      ],
+      "bumps": 46,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.012635111808776855
+    },
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        78.01,
+        0.01,
+        38.84,
+        17.27,
+        28.88,
+        6.49
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005996227264404297
+    },
+    {
+      "hz": 60,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        78.01,
+        0.01,
+        38.84,
+        17.27,
+        28.88,
+        6.49
+      ],
+      "bumps": 55,
+      "falls": [
+        2,
+        2
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005996227264404297
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        41.85,
+        5.65,
+        43.95,
+        21.23,
+        28.83,
+        31.63
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.011906445026397705
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        41.85,
+        5.65,
+        43.95,
+        21.23,
+        28.83,
+        31.63
+      ],
+      "bumps": 49,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.012454509735107422
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        41.85,
+        0.01,
+        43.95,
+        21.23,
+        28.83,
+        7.5
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000028133392333984375
+    },
+    {
+      "hz": 60,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        41.85,
+        0.01,
+        43.95,
+        21.23,
+        28.83,
+        7.5
+      ],
+      "bumps": 56,
+      "falls": [
+        2,
+        2
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000028133392333984375
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        53.67,
+        5.79,
+        29.15,
+        19.58,
+        30.22,
+        28.8
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.014266669750213623
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        53.67,
+        5.79,
+        29.15,
+        19.58,
+        30.22,
+        28.8
+      ],
+      "bumps": 34,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.014266669750213623
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        53.67,
+        0.02,
+        29.15,
+        19.58,
+        30.22,
+        6.46
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000059485435485839844
+    },
+    {
+      "hz": 60,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        53.67,
+        0.02,
+        29.15,
+        19.58,
+        30.22,
+        6.46
+      ],
+      "bumps": 46,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000059485435485839844
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        38.62,
+        5.66,
+        42.33,
+        18.75,
+        32.11,
+        24.68
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01228034496307373
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        38.62,
+        5.66,
+        42.33,
+        18.75,
+        32.11,
+        24.68
+      ],
+      "bumps": 30,
+      "falls": [
+        2,
+        2
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01228034496307373
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        38.62,
+        0.01,
+        42.33,
+        18.75,
+        32.11,
+        6.68
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006687641143798828
+    },
+    {
+      "hz": 60,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        38.62,
+        0.01,
+        42.33,
+        18.75,
+        32.11,
+        6.68
+      ],
+      "bumps": 41,
+      "falls": [
+        2,
+        2
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006687641143798828
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        78,
+        5.77,
+        39.2,
+        17.49,
+        29.19,
+        21.12
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.011158645153045654
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        78,
+        5.77,
+        39.2,
+        17.49,
+        29.19,
+        21.12
+      ],
+      "bumps": 48,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.0123920738697052
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        78,
+        0.01,
+        39.2,
+        17.49,
+        29.19,
+        6.38
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006008148193359375
+    },
+    {
+      "hz": 72,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        78,
+        0.01,
+        39.2,
+        17.49,
+        29.19,
+        6.38
+      ],
+      "bumps": 60,
+      "falls": [
+        3,
+        3
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006008148193359375
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        41.86,
+        5.64,
+        44.29,
+        21.1,
+        29.53,
+        30.39
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.011359691619873047
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        41.86,
+        5.64,
+        44.29,
+        21.1,
+        29.53,
+        30.39
+      ],
+      "bumps": 51,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.010634303092956543
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        41.86,
+        0.01,
+        44.29,
+        21.1,
+        29.53,
+        7.29
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00002384185791015625
+    },
+    {
+      "hz": 72,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        41.86,
+        0.01,
+        44.29,
+        21.1,
+        29.53,
+        7.29
+      ],
+      "bumps": 61,
+      "falls": [
+        3,
+        3
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00002384185791015625
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        53.69,
+        5.8,
+        33.95,
+        20.54,
+        30.47,
+        27.6
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.027674600481987
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        53.69,
+        5.8,
+        33.95,
+        20.54,
+        30.47,
+        27.6
+      ],
+      "bumps": 39,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.027674600481987
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        53.69,
+        0.02,
+        33.95,
+        20.54,
+        30.47,
+        6.28
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006031990051269531
+    },
+    {
+      "hz": 72,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        53.69,
+        0.02,
+        33.95,
+        20.54,
+        30.47,
+        6.28
+      ],
+      "bumps": 50,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006031990051269531
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        38.63,
+        5.7,
+        43.54,
+        18.63,
+        31.78,
+        26.18
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.028142809867858887
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        38.63,
+        5.7,
+        43.54,
+        18.63,
+        31.78,
+        26.18
+      ],
+      "bumps": 34,
+      "falls": [
+        2,
+        2
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.028142809867858887
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        38.63,
+        0.01,
+        43.54,
+        18.63,
+        31.78,
+        6.68
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007641315460205078
+    },
+    {
+      "hz": 72,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        38.63,
+        0.01,
+        43.54,
+        18.63,
+        31.78,
+        6.68
+      ],
+      "bumps": 45,
+      "falls": [
+        3,
+        3
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007641315460205078
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        78,
+        5.76,
+        39,
+        17.58,
+        29.04,
+        22.02
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01401662826538086
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        78,
+        5.76,
+        39,
+        17.58,
+        29.04,
+        22.02
+      ],
+      "bumps": 38,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01401662826538086
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        78,
+        0.01,
+        39,
+        17.58,
+        29.04,
+        6.27
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005829334259033203
+    },
+    {
+      "hz": 90,
+      "seed": 9,
+      "outfit": "casual",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        78,
+        0.01,
+        39,
+        17.58,
+        29.04,
+        6.27
+      ],
+      "bumps": 55,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00005829334259033203
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        41.86,
+        5.66,
+        44.01,
+        20.49,
+        29.33,
+        31.07
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.01783745363354683
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        41.86,
+        5.66,
+        44.01,
+        20.49,
+        29.33,
+        31.07
+      ],
+      "bumps": 40,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.009871900081634521
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        41.86,
+        0.01,
+        44.01,
+        20.49,
+        29.33,
+        7.17
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000024199485778808594
+    },
+    {
+      "hz": 90,
+      "seed": 12,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        41.86,
+        0.01,
+        44.01,
+        20.49,
+        29.33,
+        7.17
+      ],
+      "bumps": 55,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.000024199485778808594
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        53.69,
+        5.79,
+        33.35,
+        20.97,
+        30.74,
+        26.83
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.026227131485939026
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        53.69,
+        5.79,
+        33.35,
+        20.97,
+        30.74,
+        26.83
+      ],
+      "bumps": 39,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.026227131485939026
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        53.69,
+        0.02,
+        33.35,
+        20.97,
+        30.74,
+        6.31
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006091594696044922
+    },
+    {
+      "hz": 90,
+      "seed": 23,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        53.69,
+        0.02,
+        33.35,
+        20.97,
+        30.74,
+        6.31
+      ],
+      "bumps": 50,
+      "falls": [
+        1,
+        1
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00006091594696044922
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": false,
+      "span": [
+        38.63,
+        5.73,
+        43.28,
+        19.05,
+        31.96,
+        25.43
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.011716306209564209
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 0,
+      "crossing": true,
+      "span": [
+        38.63,
+        5.73,
+        43.28,
+        19.05,
+        31.96,
+        25.43
+      ],
+      "bumps": 32,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.011716306209564209
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": false,
+      "span": [
+        38.63,
+        0.01,
+        43.28,
+        19.05,
+        31.96,
+        6.79
+      ],
+      "bumps": 0,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007510185241699219
+    },
+    {
+      "hz": 90,
+      "seed": 41,
+      "outfit": "coat",
+      "carry": 1,
+      "crossing": true,
+      "span": [
+        38.63,
+        0.01,
+        43.28,
+        19.05,
+        31.96,
+        6.79
+      ],
+      "bumps": 43,
+      "falls": [
+        0,
+        0
+      ],
+      "footDeltaM": 0,
+      "reactionDeltaN": 0,
+      "wristDeltaM": 0.00007510185241699219
+    }
+  ]
+}

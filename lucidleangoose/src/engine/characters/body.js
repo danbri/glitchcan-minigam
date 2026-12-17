@@ -40,6 +40,7 @@ import { GHOST_FADE, registerAnatomy } from './anatomy-xray.js'
 import { rateMemo } from './anatomy-rig.js'
 import { bodyParams, JOINT_COUNT, lopeWeight, poseInto } from './gait.js'
 import { personAnatomy } from './person-anatomy.js'
+import { displaceWalker } from './walker-surface.js'
 import { BAKE_GROUPS, FEATURE, bakeGroupOf, crowdProgram, dressPerson, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
 /** Pixels of the viewport per metre at a metre's distance, for the eye's camera (system.update's pxPerM). Pixels
@@ -168,6 +169,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
   // screen, one at a time; nothing is read while the panel and the look are off.
   const anatomy = world ? crowdAnatomy(world, system, root) : null
   const caps = sdfSlots(tier)
+  // The world may be built before the first frame selects a renderer.
+  if (system.lod && world) system.lod.liveFields = world.renderedBy === 'webgpu'
   // the people on the shared body engine (system.js nearBody) are at most those drawn near and live
   if (system.lod) system.lod.bodies = Math.min(system.lod.bodies ?? caps.near, caps.near)
   const live = { near: borrow('near', caps.near), mid: borrow('mid', caps.mid) }
@@ -348,6 +351,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const dt = view.dt ?? (lastT == null ? 0 : Math.max(0, t - lastT))
     lastT = t
     const gl = world?.renderedBy === 'webgl2'
+    if (system.lod && world) system.lod.liveFields = world.renderedBy === 'webgpu'
     // the eye's frustum in the people's frame (no culling in a headset: both eyes see more than the camera)
     const cam = globalThis.player?.camera
     const xr = !!globalThis.player?.renderer?.xr?.isPresenting
@@ -567,6 +571,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     look.outfit = p.dress.outfit
     look.features = s.features
     personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.nearBody ? p.headYaw : p.look.yaw, look, palette: p.palette, hem, bag, cape: p.cape ?? null, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
+    if (level === 'near' && p.nearBody?.surface) displaceWalker(out, p.nearBody.surface.offset)
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 

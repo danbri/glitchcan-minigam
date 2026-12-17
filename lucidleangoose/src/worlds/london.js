@@ -415,7 +415,10 @@ export async function london(
   viewpoints.push({ ...pierView(data), label: 'Greenland Pier' })
   // The shared characters in a lantern market in Jubilee Park: ?chars=<n> (docs/characters-20261215.md)
   const market = !rooftops && marketOptions()
-  if (market) viewpoints.push(mountLanternMarket(world, market).viewpoint)
+  if (market) {
+    const { viewpoint, aisle } = mountLanternMarket(world, market)
+    viewpoints.push(viewpoint, aisle)
+  }
   const kind = !rooftops && londonSplatKind(globalThis.location?.hash)
   if (kind) {
     const index = await loadFile('splats/index.json')

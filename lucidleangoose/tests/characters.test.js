@@ -236,6 +236,8 @@ test('level of detail and the CPU budget: the size thresholds grow under a tiny 
 
 test('the lantern market: options, stalls inside the open part of the park, no stall overlaps another', () => {
   assert.equal(marketOptions('#london'), null)
+  assert.equal(marketOptions('#london?view=aisle').count, 150)
+  assert.equal(marketOptions('#london?view=aisle&chars=0').count, 0)
   assert.deepEqual(marketOptions('#london?chars=150&view=market'), { count: 150, brain: 'rules', hour: 19, rate: 1 })
   assert.equal(marketOptions('#london?chars=5000').count, 600)
   assert.equal(marketOptions('#london?chars=0').count, 0)

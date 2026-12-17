@@ -22,7 +22,7 @@ export const MARKET = Object.freeze({ x0: 27, z0: 137, x1: 103, z1: 185 })
 /** Options from a hash like '#london?chars=150&charbrain=agent'. Null when the market is off. */
 export function marketOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(String(hash).split('?')[1] ?? '')
-  if (!q.has('chars')) return null
+  if (!q.has('chars') && q.get('view') !== 'aisle') return null
   const n = Math.round(Number(q.get('chars') || 150))
   if (!(n >= 0)) return null // chars=0: the market with nobody in it (the bench's baseline)
   return {
@@ -307,6 +307,19 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
     mz = (MARKET.z0 + MARKET.z1) / 2
   return {
     system,
+    // West along the southern lane, just off the line of approaching
+    // walkers. The eye stands in the same collision space as the crowd.
+    aisle: {
+      label: 'Aisle',
+      camera: toWorld([47, ground + 1.4, 172.665]),
+      target: toWorld([39.09, ground + .61, 171.469]),
+      min: .12,
+      max: 120,
+      near: .01,
+      ground: (ground + .3) * scale,
+      fov: 44,
+      portraitZoom: 12,
+    },
     viewpoint: {
       label: 'Market',
       camera: [(mx - 26) * scale, (ground + 9) * scale, (MARKET.z1 + 14) * scale],

@@ -5,6 +5,7 @@ import { bodyParams, cycleLength, J, JOINT_COUNT, poseInto } from '../../src/eng
 import { createPersonBody } from '../../src/engine/characters/person-body.js'
 import { createSegmentLoad } from '../../src/engine/characters/segment-load.js'
 import { tissueResponse } from '../../src/engine/characters/tissue-response.js'
+import { shoulderDrive } from '../../src/engine/characters/walker-surface.js'
 
 // The default crowd box is too narrow for the adult fields. Separate
 // the two hand targets by the same fraction of stature on every frame.
@@ -88,9 +89,8 @@ export function trial(
   const hands = ['foreL', 'foreR'].map((limb) => createSegmentLoad(sim, { limb, segment: 2, t: 0.5 }))
   sim.solve.loads = hands
   const legs = ['hindL', 'hindR'].map((l) => sim.limb(l))
-  const arms = ['foreL', 'foreR'].map(l => sim.limb(l))
-  const socketY = arms[0].attach[1]
-  let bank = 0, bankRate = 0
+  const drive = free ? shoulderDrive(sim, body.shoulderW) : null
+  let bank = 0
   const elbows = ['bicL', 'bicR'].map((name) => sim.muscles.find((m) => m.name === name))
   const warm = hz,
     frames = seconds * hz,
@@ -177,17 +177,7 @@ export function trial(
     if (free) {
       // Load on the left sole lowers the left end of the shoulder line.
       // Drive both arm sockets and their targets from the last contact interval.
-      const share = Math.max(-1, Math.min(1, (frameL - frameR) / (mass * 9.81)))
-      const target = -.053 * share
-      const w = 16
-      bankRate += (w*w*(target-bank) - 1.55*w*bankRate) * dt
-      bank += bankRate * dt
-      for (const arm of arms) {
-        const rise = arm.side * .5 * body.shoulderW * Math.sin(bank)
-        arm.attach[1] = socketY + rise
-        const start = arm.side > 0 ? J.lShoulder : J.rShoulder
-        for (let j = start; j <= start + 2; j++) pose[3*j + 1] += rise
-      }
+      bank = drive(pose, dt, (frameL - frameR) / (mass * 9.81))
     }
     frameL = frameR = 0
     person.update(pose, { dt, x: 0, z: frame * speed * dt, heading: 0, phase, speed })

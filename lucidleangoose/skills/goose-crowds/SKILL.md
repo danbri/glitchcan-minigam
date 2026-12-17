@@ -318,6 +318,19 @@ Test: `tests/person-body.test.js`.
 - **The head turn is a joint now**: the neck's yaw joint has the biped's limit (55 degrees standing, 30 walking) and
   the field draws `p.headYaw` (the joint's angle) for people with a body.
 
+## Shoulder transfer and surface motion · 17 December 2026
+
+Use `#london?view=aisle` for the moving crowd and `--surface` with
+`scripts/people-body-browser.mjs` for a single walker. The renderer can be
+undecided when the world is mounted. Check it again during the first updates.
+Only a solved near casual or coat walker needs the live response. Keep the
+state with the anatomy and clear it on a direct jump to hidden. Never step
+the response during a draw. Stereo views and redraws share the same solve.
+Compare both edges of the silhouette and check there is space between
+figures. A hand entering a neighbour's pane can look like a very large shift.
+Run the [paired crossing and stop trials](../../docs/people-body/aisle.md)
+before changing the pivot point of a turn or the width allowance for a load.
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and

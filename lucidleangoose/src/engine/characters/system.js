@@ -7,6 +7,7 @@
 // Docs: docs/characters-20261215.md.
 import { bodyParams, cycleLength, gaitShape, hash01, J, JOINT_COUNT, poseInto } from './gait.js'
 import { createPersonBody } from './person-body.js'
+import { walkerSurface } from './walker-surface.js'
 import { Crowd } from './crowd.js'
 import { Xpbd } from './xpbd.js'
 import { BROWSE_GAP, browseSlots, identity, Mind, dutyAt } from './mind.js'
@@ -639,6 +640,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       if (p.indoors) {
         if (p.slot >= 0) release(p)
         p.lod = 'hidden'
+        p.nearBody = null
         stats.indoors++
         continue
       }
@@ -663,6 +665,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       if ((p.lod === 'far' && !p.posed) || p.lod === 'dot' || p.lod === 'hidden') {
         // the cheap levels: the gait phase (a dot's bob) and the ground when they moved; no weights, gaze or pose
         if (p.slot >= 0) release(p)
+        p.nearBody = null
         p.phase += (p.speed * dt) / (1.35 * p.body.H)
         if (p.moved) p.y = groundAt(p.x, p.z)
         continue
@@ -1156,12 +1159,19 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       return
     }
     const tb = performance.now()
+    // A renderer switch can leave an anatomy with an attached shoulder
+    // controller. Drop it with its contact observer on the baked path.
+    if (p.nearBody?.surface && L.liveFields === false) p.nearBody = null
     if (!p.nearBody) {
       if (bodiesMade >= 2 || !(frameDt > 0)) return
       bodiesMade++
       stats.bodiesMade++
       p.nearBody = createPersonBody(p.body)
     }
+    const outfit = p.dress?.outfit
+    if (!p.nearBody.surface && L.liveFields !== false && L.walkerSurface !== false &&
+        (outfit === 'casual' || outfit === 'coat'))
+      p.nearBody.surface = walkerSurface(p.nearBody, p.body.shoulderW)
     const s = poseState
     // (the root's place and heading: how the local frame moved over the ground; the planner's clock and ground)
     const u = (p.bodyInput ??= { dt: 0, speed: 0, lookYaw: 0, lookPitch: 0, phase: 0, walk: 0, sit: 0, x: 0, z: 0, heading: 0, groundL: 0, groundR: 0 })
@@ -1179,6 +1189,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     u.groundR = s.groundR
     const pf = (p.planFeet ??= new Float32Array(JOINT_COUNT * 3))
     for (const j of [J.lAnkle, J.rAnkle]) for (let q = 0; q < 3; q++) pf[j * 3 + q] = p.pose[j * 3 + q]
+    const surface = p.nearBody.surface
+    surface?.prepare(p.pose, frameDt, u.walk * (1 - u.sit) * (1 - (p.w.carry ?? 0)))
     p.headYaw = p.nearBody.update(p.pose, u)
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
@@ -1188,6 +1200,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       W[j * 3 + 1] = p.y + ly
       W[j * 3 + 2] = p.z - lx * hx + lz * hz
     }
+    // Sample in world axes so starts, turns and braking contribute too.
+    if (surface && frameDt > 0) surface.step(W, frameDt)
     stats.bodyMs += performance.now() - tb
   }
 

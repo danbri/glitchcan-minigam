@@ -2,6 +2,7 @@
 // of 8 crops: the drawn figure of the near people on the shared body engine (docs/people-body-20261216.md), after
 // scripts/stride-strip-browser.mjs. The world is paused and stepped by an eighth of the walker's cycle between frames.
 //   --view side|front|quarter, --scale 1|2 (deviceScaleFactor), --kind casual|coat|... (the walker's outfit, if one walks)
+//   --surface also checks the live near field of an Earth walker and records shoulder tilt and vertical responses
 // vite build into a scratch folder (never app/), Chromium headless shell with WebGPU on Dawn's SwiftShader.
 //   node scripts/people-body-browser.mjs --dist <built app> --out <file.jpg> [--hash '#titancity?place=market_1&tier=phone']
 //        [--dist2 <built app> --label before,after] [--side 2.6] (m from the walker; 9 shows the middle level)
@@ -21,6 +22,7 @@ const side = Number(arg('side', '2.6'))
 const view = arg('view', 'side')
 const dpr = Number(arg('scale', '1'))
 const kind = arg('kind', null)
+const surface = process.argv.includes('--surface')
 const labels = (arg('label', '') || '').split(',')
 const N = 8
 function findChromium() {
@@ -142,10 +144,29 @@ for (const dist of dists) {
     console.error(await page.evaluate((id) => { const cs = window.lucidGoose.world.characterSystem; const p = cs.find(id); return JSON.stringify({ cam: window.player.camera.position.toArray(), head: cs.head(id), p: [p.x, p.y, p.z, p.heading, p.lod, p.activity, p.body.H] }) }, id))
   }
   const crops = []
+  const samples = []
   for (let k = 0; k < N; k++) {
     await page.evaluate((s) => window.__step(s), T.T / N)
     await frame()
-    crops.push(await page.screenshot({ type: 'png', clip: { x: 95, y: 200, width: 200, height: 470 } }))
+    if (surface) samples.push(await page.evaluate((id) => {
+      const cs = window.lucidGoose.world.characterSystem
+      const p = cs.find(id), state = p.nearBody?.surface
+      if (!state || p.sdf.near < 0) throw Error('Expected a solved near walker with a live field')
+      const { signals } = cs.bodies.programs.near
+      const pelvis = signals['p' + p.sdf.near + '_pelvisAt']
+      const y = signals['p' + p.sdf.near + '_pelvis'][1]
+      const offset = state.offset
+      const delta = pelvis[1] - y - .08 * (p.body.girthH ?? p.body.H) / 1.7
+      if (Math.abs(delta - .74*offset[1] - .26*offset[7]) > 1e-5) throw Error('Stale pelvis in the live field')
+      return [state.bank * 180 / Math.PI, offset[1]*1000, offset[4]*1000, delta*1000].map(x => Math.round(x*100)/100)
+    }, id))
+    // Keep the shoulder line and both shoes when measuring the whole stride.
+    crops.push(await page.screenshot({ type: 'png', clip: surface ? undefined : { x: 95, y: 200, width: 200, height: 470 } }))
+  }
+  if (surface) {
+    console.error('Shoulder degrees, abdomen mm, ribs mm, lower torso field mm', JSON.stringify(samples))
+    if (samples.some(row => !row.every(Number.isFinite)) || new Set(samples.map(row => row[3])).size < 3)
+      throw Error('No varying surface response')
   }
   rows.push({ crops, meta: T })
   await context.close()
@@ -153,9 +174,10 @@ for (const dist of dists) {
 await browser.close()
 // the strip: one row a build, N crops side by side (composed in a page, no native image tools)
 const b2 = await chromium.launch({ executablePath: findChromium() })
-const pg = await b2.newPage({ viewport: { width: 200 * N, height: 470 * rows.length }, deviceScaleFactor: dpr })
+const pg = await b2.newPage({ viewport: { width: (surface ? 280 : 200) * N, height: (surface ? 606 : 470) * rows.length }, deviceScaleFactor: dpr })
 const imgs = rows.map((r) => r.crops.map((c) => 'data:image/png;base64,' + c.toString('base64')))
 await pg.setContent('<body style="margin:0;background:#000">' + imgs.map((r) => '<div style="display:flex;position:relative">' + r.map((s) => `<img src="${s}" width=200 height=470>`).join('') + `<span style="position:absolute;left:6px;top:4px;color:#fff;font:bold 15px sans-serif;text-shadow:0 0 3px #000">${labels[imgs.indexOf(r)] ?? ''}</span></div>`).join('') + '</body>')
-await pg.screenshot({ path: out, type: 'jpeg', quality: 72, fullPage: true })
+if (surface) await pg.addStyleTag({ content: 'img {width:280px;height:606px}' })
+await pg.screenshot({ path: out, type: 'jpeg', quality: surface ? 90 : 72, fullPage: true })
 await b2.close()
 console.error('wrote', out, JSON.stringify(rows.map((r) => r.meta)))

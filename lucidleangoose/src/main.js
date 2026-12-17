@@ -1778,9 +1778,18 @@ frameCanvas.addEventListener('pointerup', (event) => {
 })
 function districtAddress() {
   const view = player.view.label === 'Greenland Pier' ? 'pier' : player.view.label.toLowerCase()
+  // Keep the market when cycling views, including a shared aisle link
+  // which mounted it with the default count.
+  const crowd = new URLSearchParams(location.hash.split('?')[1])
+  const market = new URLSearchParams()
+  if (crowd.has('chars') || crowd.get('view') === 'aisle') {
+    market.set('chars', crowd.get('chars') || '150')
+    for (const k of ['charbrain', 'charhour', 'charrate']) if (crowd.has(k)) market.set(k, crowd.get(k))
+  }
   const hash =
     '#london?view=' +
     view +
+    (market.size ? '&' + market : '') +
     (player.world.preset.night ? '&time=night' : '') +
     (player.world.splatTiles ? '&splats=' + player.world.splatTiles.kind : '')
   history.replaceState(null, '', hash)
