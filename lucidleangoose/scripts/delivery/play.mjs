@@ -19,36 +19,72 @@ async function play(){
   const {render,sample}=scene
   const bench=new URLSearchParams(location.search).get('bench')==='1'
   const button=$('#throw'), pause=$('#pause'), restart=$('#restart'), needle=$('#needle')
-  const pips=Array.from({length:cfg.rounds},()=>$('#pips').appendChild(document.createElement('span')))
-  let game=createDelivery(),paused=false,carry=0,then=0,stats,last=''
+  const fromRack=url.searchParams.get('rack')==='1'
+  const fresh=()=>createDelivery({fromRack})
+  let game=fresh(),paused=false,carry=0,then=0,stats,last=''
+  const pips=Array.from({length:game.rounds},()=>$('#pips').appendChild(document.createElement('span')))
+  const beats=Array.from(document.querySelectorAll('#beats a:not(#mode)'))
+  const digits=[]
+  if(fromRack){
+    label($('h1'),'Off the rack')
+    document.title='Off the rack · Lucid Goose'
+    label($('#beats .label'),'Replay')
+    label($('#mode'),'Five throws')
+    $('#mode').href='delivery.html'
+    label($('#data'),'Grip data ↓')
+    $('#data').href='ape-pickup.json'
+    for(const name of game.touch.names){
+      const digit=$('#digits').appendChild(document.createElement('span'))
+      label(digit,name[0].toUpperCase()+name.slice(1))
+      digits.push(digit)
+    }
+    canvas.setAttribute('aria-label','Press Reach. When the hand is in position, press Grip. Then time the throw to the moving bot.')
+    const stops=[['Reach','pickup=36'],['Close','pickup=125'],['Lift','throw=8'],['Landing','throw=56']]
+    beats.forEach((el,i)=>{
+      label(el,stops[i][0])
+      el.href='?rack=1&camera='+(i===3?'follow':'hand')+'&'+stops[i][1]
+    })
+  }
   const follow=$('#follow'),hand=$('#hand'),step=$('#step')
   const camera=url.searchParams.get('camera')
   let close=camera==='follow'||camera==='hand'?camera:null
   // Direct links into the first throw run the ordinary simulation. No
   // poses are loaded from a recording and Resume can play the rest.
-  let review=url.searchParams.has('throw')?Number(url.searchParams.get('throw')):null
+  let section=fromRack&&url.searchParams.has('pickup')?'pickup':'throw'
+  let review=url.searchParams.has(section)?Number(url.searchParams.get(section)):null
+  function pickupStep(){
+    if(game.phase==='reach'&&game.cue)game.fire()
+    game.step()
+    sample(game)
+  }
   function seek(){
-    while(!game.cue)game.step()
-    game.fire()
-    for(let i=0;i<review;i++){game.step();sample(game)}
+    if(fromRack)game.fire()
+    if(section==='throw'){
+      for(let i=0;i<cfg.hz*6&&!(game.cue&&game.phase==='ready');i++)pickupStep()
+      if(!game.cue||!game.fire())throw Error('Could not reach a throw cue')
+    }
+    for(let i=0;i<review;i++)pickupStep()
     paused=true
     carry=then=0
   }
   if(Number.isInteger(review)&&review>=0&&review<=144)seek()
   else review=null
-  const beats=Array.from(document.querySelectorAll('#beats a'))
   for(const beat of beats){
     const target=new URL(beat.href).searchParams
-    beat.dataset.frame='+'+target.get('throw').padStart(2,'0')
+    const part=target.has('pickup')?'pickup':'throw'
+    beat.dataset.part=part
+    beat.dataset.frame='+'+target.get(part).padStart(2,'0')
     beat.onclick=e=>{
       if(e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return
       e.preventDefault()
       close=target.get('camera')
-      review=Number(target.get('throw'))
-      game=createDelivery()
+      url.searchParams.delete(section)
+      section=part
+      review=Number(target.get(part))
+      game=fresh()
       seek()
       url.searchParams.set('camera',close)
-      url.searchParams.set('throw',String(review))
+      url.searchParams.set(section,String(review))
       history.replaceState(null,'',url)
       draw()
     }
@@ -56,65 +92,85 @@ async function play(){
   function leaveReview(){
     if(review===null)return
     review=null
-    url.searchParams.delete('throw')
+    url.searchParams.delete(section)
     history.replaceState(null,'',url)
   }
   function draw(){
-    const {phase,cue,shot,results,score,arrival}=game
-    const ready=phase==='ready',done=phase==='done',wait=paused||done
+    const {phase,cue,shot,results,score,arrival,rounds}=game
+    const rack=phase==='rack',reach=phase==='reach',miss=phase==='miss'
+    const ready=phase==='ready',done=phase==='done'||miss,wait=paused||done
     stats=render(game,close)
     if(ready)needle.style.left=(50+49*game.lead/cfg.travel)+'%'
-    const key=[phase,cue,shot,paused,close,paused?game.tick:0,review].join()
+    const gap=Math.round(1000*game.parcel.gap)
+    const key=[phase,cue,shot,paused,close,paused?game.tick:0,review,section,reach?gap:0,game.touch?.mask].join()
     if(key===last)return
     last=key
     step.hidden=!paused
-    $('#beats').hidden=review===null&&!(ready&&shot===0)&&!done
+    $('#beats').hidden=review===null&&!(fromRack?rack:ready&&shot===0)&&!done
     for(const beat of beats){
-      if(review!==null&&Number(beat.dataset.frame)===review)beat.setAttribute('aria-current','step')
+      if(review!==null&&beat.dataset.part===section&&Number(beat.dataset.frame)===review)beat.setAttribute('aria-current','step')
       else beat.removeAttribute('aria-current')
     }
     follow.hidden=hand.hidden=done
     follow.setAttribute('aria-pressed',String(close==='follow'))
     hand.setAttribute('aria-pressed',String(close==='hand'))
-    label(follow,close==='follow'?'Wide · 1×':'Follow · ¼×')
-    label(hand,close==='hand'?'Wide · 1×':'Hand · ¼×')
-    if(done)message(score===cfg.rounds?'Perfect run':score+' of '+cfg.rounds+' aboard','Tap to play again')
+    const normal=game.grasp!==undefined?'Rack · 1×':'Wide · 1×'
+    label(follow,close==='follow'?normal:'Follow · ¼×')
+    label(hand,close==='hand'?normal:'Hand · ¼×')
+    if(miss)message('Grip missed','The parcel stayed on the rack. Tap to retry.')
+    else if(done)message(score===rounds?fromRack?'Aboard!':'Perfect run':score+' of '+rounds+' aboard','Tap to play again')
     else $('#screen').hidden=true
     $('main').dataset.cue=String(cue&&!wait)
-    $('#timing').style.visibility=ready&&!wait?'visible':'hidden'
-    button.setAttribute('aria-disabled',String(!wait&&!ready))
-    label($('#throw span'),paused?'Resume':done?'Play again':ready?cue?'Now!':'Throw':'In play')
+    const contactView=fromRack&&!done&&(!shot||phase==='swing')&&(!ready||paused)
+    $('#timing').style.visibility=ready&&!wait||contactView?'visible':'hidden'
+    $('#contacts').hidden=!contactView
+    $('#aim').hidden=contactView
+    if(contactView){
+      label($('#count'),game.touch.count+' / 5 on bar')
+      digits.forEach((digit,i)=>digit.classList.toggle('touch',game.touch.gaps[i]<=0))
+    }
+    button.setAttribute('aria-disabled',String(!wait&&!ready&&!rack&&!reach))
+    label($('#throw span'),paused?'Resume':done?'Play again':rack?'Reach':reach?'Grip':ready?cue?'Now!':'Throw':'In play')
     label(pause,paused?'Resume':'Pause')
     pause.disabled=done
-    label($('#score'),score+' / '+cfg.rounds+' aboard')
+    label($('#score'),reach?gap+' mm to grip':score+' / '+rounds+' aboard')
     pips.forEach((p,i)=>p.className=i<results.length?(results[i].hit?'hit':'miss'):i===results.length?'next':'')
-    let title='Parcel '+(results.length+1)+' of '+cfg.rounds, hint='Throw when the marker enters the green zone.'
+    let title=fromRack?'Handle secured':'Parcel '+(results.length+1)+' of '+rounds, hint='Throw when the marker enters the green zone.'
+    if(rack){title='Take the parcel';hint='Reach for the handle. Wait for green before you grip.'}
+    if(reach){title=cue?'Grip now':'Reaching';hint=cue?'Press Grip to close the hand.':'Wait until both sides of the hand reach the handle.'}
+    if(phase==='grasp'){title='Closing the hand';hint='The thumb closes last. The rack still carries the load.'}
     if(ready&&cue)title='Throw now'
     if(phase==='swing'){title='Lifting';hint='Crumb swings the 2.5 kg parcel.'}
     if(phase==='air'){title='In flight';hint=Math.hypot(...game.launch.rate).toFixed(1)+' rad/s at release · Pause to step through the flight.'}
-    if(phase==='return'||done){
+    if(phase==='return'||phase==='done'){
       title=arrival.hit?'Delivered':'Missed the deck'
       hint=Math.round(arrival.flight*1000)+' ms in flight · '+Math.round(Math.abs(arrival.z)*100)+' cm from the centre along the lane'
     }
     if(phase==='loading'){title='Next parcel';hint='Watch the marker.'}
-    if(done){title=score+' of '+cfg.rounds+' delivered';hint='The bot gets faster with each throw.'}
+    if(done&&!fromRack){title=score+' of '+rounds+' delivered';hint='The bot gets faster with each throw.'}
+    if(miss){
+      title=game.grasp?'Incomplete grip':'Too soon'
+      hint=game.grasp?'The hand needs all five digits on the bar.':'Wait for the grip signal before closing the hand.'
+    }
     if(paused){
       title=title+' · paused'
-      hint=(review===null?'Tick '+game.tick:'Throw +'+review)+' · '+Math.hypot(...game.parcel.rate).toFixed(2)+' rad/s · '+Math.round(game.parcel.position[1]*100)+' cm above the quay'
+      const mark=review===null?'Tick '+game.tick:(section==='pickup'?'Reach +':'Throw +')+review
+      hint=mark+' · '+(game.grasp!==undefined?gap+' mm to grip · '+Math.round(100*game.grasp)+'% closed':
+        Math.hypot(...game.parcel.rate).toFixed(2)+' rad/s · '+Math.round(game.parcel.position[1]*100)+' cm above the quay')
     }
     label($('#status'),title)
     label($('#hint'),hint)
   }
   function reset(){
     leaveReview()
-    game=createDelivery()
+    game=fresh()
     carry=then=0
     last=''
     paused=false
     draw()
   }
   function toggle(){
-    if(game.phase==='done')return
+    if(game.phase==='done'||game.phase==='miss')return
     leaveReview()
     paused=!paused
     then=0
@@ -122,7 +178,7 @@ async function play(){
   }
   function fire(){
     if(paused)toggle()
-    else if(game.phase==='done')reset()
+    else if(game.phase==='done'||game.phase==='miss')reset()
     else if(game.fire())draw()
   }
   for(const el of [button,pause,restart,follow,hand])el.disabled=false
@@ -138,12 +194,12 @@ async function play(){
   }
   step.onclick=()=>{
     if(!paused)return
-    game.step()
-    sample(game)
+    if(review!==null&&section==='pickup')pickupStep()
+    else{game.step();sample(game)}
     if(review!==null){
       if(review>=144)leaveReview()
       else{
-        url.searchParams.set('throw',String(++review))
+        url.searchParams.set(section,String(++review))
         history.replaceState(null,'',url)
       }
     }
@@ -194,7 +250,7 @@ async function play(){
     draw()
   }
   function frame(t){
-    if(!paused&&game.phase!=='done'){
+    if(!paused&&game.phase!=='done'&&game.phase!=='miss'){
       if(then)carry+=Math.min(.1,(t-then)*.001)*cfg.hz*(close ? .25 : 1)
       const steps=Math.floor(carry)
       if(steps)advance(steps)

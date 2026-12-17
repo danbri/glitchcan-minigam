@@ -123,7 +123,9 @@ export function createBarHand(site,side,releaseAt=15/72){
   function world(p,out){
     v.copy(o).addScaledVector(x,p.x).addScaledVector(y,p.y).addScaledVector(z,p.z).toArray(out)
   }
-  function pose(sim,parcel,seconds){
+  // During acquisition the hand starts half open. An outstretched
+  // finger would hit the case. Engage the measured bar progressively.
+  function pose(sim,parcel,seconds,grasp){
     point(sim,o)
     point(sim,x,0,-1)
     point(sim,y,2,1)
@@ -131,12 +133,17 @@ export function createBarHand(site,side,releaseAt=15/72){
     // Author the gesture in 1/72 s intervals around the release.
     // It is sampled in seconds independently of the render rate.
     const t=15+(seconds-releaseAt)*72
-    if(parcel?.rotation&&parcel.state==='held'){
+    if(parcel?.rotation&&(grasp!==undefined||parcel.state==='held')){
       q.fromArray(parcel.rotation)
       centre.set(0,parcel.height,0).applyQuaternion(q).add(v.fromArray(parcel.position)).sub(o)
       axis.set(-side,0,0).applyQuaternion(q)
       local(centre)
       local(axis)
+      if(grasp!==undefined){
+        centre.multiplyScalar(grasp)
+        axis.multiplyScalar(grasp)
+        axis.x+=1-grasp
+      }
     }else{
       const u=smooth((t-15)/6)
       centre.copy(exitPoint).multiplyScalar(1-u)
@@ -144,8 +151,8 @@ export function createBarHand(site,side,releaseAt=15/72){
       axis.x+=u
     }
     const returnCurl=1-.62*smooth((t-29)/33)-.38*smooth((t-144)/23)
-    hand.opening=smooth((t-11)/10)*returnCurl
-    hand.opposition=smooth((t-9)/8)*returnCurl
+    hand.opening=grasp===undefined?smooth((t-11)/10)*returnCurl:.5*(1-grasp)
+    hand.opposition=grasp===undefined?smooth((t-9)/8)*returnCurl:.96*(1-smooth((grasp-.25)/.75))
     for(let i=0;i<fingers.length;i++)wrap(fingers[i],centre,axis,hand.opening)
     oppose(thumb,centre,axis,hand.opposition,dir,pole)
     for(let i=0;i<links.length;i++){

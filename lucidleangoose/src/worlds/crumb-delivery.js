@@ -6,10 +6,12 @@ import { createPointGrip } from '../engine/characters/point-grip.js'
 import { createLoadGroup, createSegmentLoad } from '../engine/characters/segment-load.js'
 import { createHandleGrip } from '../engine/characters/handle-grip.js'
 import { createBarHand } from '../engine/characters/bar-hand.js'
+import { createBarContact } from '../engine/characters/bar-contact.js'
 import { boxSupport } from '../engine/characters/box-support.js'
 import { testWeightField } from './test-weight.js'
 import { minJerk } from '../engine/characters/whole-body.js'
 import { landingOnPad } from '../engine/characters/landing-pad.js'
+import { deliveryRack } from './delivery-rack.js'
 
 export const delivery = Object.freeze({
   hz:72, mass:2.5, rounds:5, lane:-.33, middle:3.54, travel:1.12,
@@ -18,7 +20,8 @@ export const delivery = Object.freeze({
 const cfg=delivery, dt=1/cfg.hz
 const pickup=[-.43,.56,.73], oldAim=[-.43,1.1,1.24], high=[-.282,1.064,1.25]
 
-const support=boxSupport(testWeightField(cfg.handle).root.children.map(box=>({
+const parts=testWeightField(cfg.handle).root.children
+const support=boxSupport(parts.map(box=>({
   center:box.transform.translate,half:box.params.size
 })))
 // The mass is uniformly distributed in the case. Treat the handle as
@@ -32,12 +35,26 @@ function rackPose(tilt){
   return [Math.sin(a)*Math.cos(b),Math.sin(a)*Math.sin(b),Math.cos(a)*Math.sin(b),Math.cos(a)*Math.cos(b)]
 }
 
-// Keep the original single point for the measured A/B comparison.
-export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}) {
-  const ape = createApeReach({hz:cfg.hz, side:-1, point:pickup, aim:{wrist:.55,track:true,support:'both'}})
+// Start 18 cm above and behind the bar, 46 degrees from the dorsal
+// axis of the settled wrist. Move the target and preserve the feedback
+// correction already accumulated by the reach controller.
+const approach=[.037618,.110515,-.137009]
+const capture=.002
+export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135,fromRack=false}={}) {
+  if(fromRack&&!spin)throw RangeError('The rack needs a rigid handle')
+  const point=pickup.slice()
+  const ape = createApeReach({hz:cfg.hz, side:-1, point, aim:{wrist:.55,track:true,support:'both'}})
   const {sim,wb,name}=ape
   const flight=spin?cfg.flight:.876
   const arm=wb.goals.reach[name]
+  function moveTarget(fraction){
+    for(let k=0;k<3;k++){
+      const next=pickup[k]+approach[k]*fraction
+      arm.point[k]+=next-point[k]
+      point[k]=next
+    }
+  }
+  if(fromRack)moveTarget(1)
   for(let i=0;i<3*cfg.hz;i++) ape.tick()
   let parcel, load, oldRadius
   const effort={effort:{}}, aim=[0,0,0], before=[0,0,0]
@@ -45,15 +62,21 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
   const oldBot=bot.slice()
   let angle=0, elapsed=0, duration=4.5, tick=0, start=-1, arrival=null
   const results=[]
-  let inputTime=0
-  const state={ape,bot,results,phase:'ready',tick:0,score:0,shot:0,elapsed:0,angle:0,
+  let inputTime=0,reachedAt=0,closingAt=0
+  const state={ape,bot,results,fromRack,rounds:fromRack?1:cfg.rounds,
+    phase:fromRack?'rack':'ready',tick:0,score:0,shot:0,elapsed:0,angle:0,
     hand:createBarHand(ape.grip,sim.limb(name).side,cfg.open*dt),
     get handTime(){return start<0?0:elapsed-inputTime},
+    get grasp(){
+      if(!fromRack||parcel.state!=='ready')return
+      return state.phase==='grasp'||state.phase==='miss'?minJerk(Math.min(1,(elapsed-closingAt)/.25)):0
+    },
     parcel:null,launch:null,arrival:null,lead:0,cue:false,fire,step}
 
   function pickupLoad(){
     if(spin){
-      parcel=createHandleGrip({mass:cfg.mass,target:pickup,height:cfg.handle,inertia,support,orientation:rackPose(tilt)})
+      parcel=createHandleGrip({mass:cfg.mass,target:pickup,height:cfg.handle,inertia,support,orientation:rackPose(tilt),
+        capture:fromRack?capture:undefined})
       const sites=[-1,1].map(sign=>{
         const offset=ape.grip.offset.slice()
         offset[0]+=sign*parcel.span*sim.limb(name).side
@@ -61,7 +84,8 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
       })
       const pair=createLoadGroup(sim,sites,parcel.step)
       pair.sample()
-      parcel.close(pair.pads)
+      if(fromRack)parcel.measure(pair.pads)
+      else parcel.close(pair.pads)
       sim.solve.loads=[pair]
       load=createSegmentLoad(sim,ape.grip)
     }else{
@@ -71,6 +95,10 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
       parcel.close(ape.pad)
     }
     state.parcel=parcel
+    if(fromRack)return
+    brace()
+  }
+  function brace(){
     arm.time=.44
     arm.damping=1+100*cfg.mass/sim.body.trunk.mass
   }
@@ -79,7 +107,21 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
     ape.tick(effort)
   }
   pickupLoad()
-  if(parcel.state!=='held') throw Error('Hand outside pickup range')
+  if(fromRack){
+    state.rack=deliveryRack(parcel.position,rack)
+    state.touch=createBarContact(state.hand,parts[3])
+    feel()
+  }
+  function feel(){
+    // The spring step samples before integration. Compare the new hand
+    // and bar at the same instant, including while the rack supports it.
+    const group=sim.solve.loads[0]
+    group.sample()
+    parcel.measure(group.pads)
+    state.hand.pose(sim,parcel,state.handTime,state.grasp)
+    state.touch.sample(parcel)
+  }
+  if(!fromRack&&parcel.state!=='held') throw Error('Hand outside pickup range')
   // The rack supports the tilted load until input. Only the original
   // hanging test weight needs to settle below the hand.
   if(!spin)for(let i=0;i<36;i++)carry()
@@ -87,11 +129,26 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
   // little less than the full deck to allow for variation in the arm.
   // It cannot change either trajectory or judge a landing.
   function signal(){
+    if(state.phase==='reach'){
+      state.cue=parcel.gap<=capture
+      return
+    }
     state.lead=-cfg.travel*Math.cos(angle+2*Math.PI*(cfg.open*dt+flight)/duration)
     state.cue=state.phase==='ready' && Math.abs(state.lead)<cfg.halfDepth-.105
   }
   signal()
   function fire(){
+    if(state.phase==='rack'){
+      reachedAt=tick
+      state.phase='reach'
+      return true
+    }
+    if(state.phase==='reach'){
+      closingAt=elapsed
+      state.phase=state.cue?'grasp':'miss'
+      state.cue=false
+      return true
+    }
     if(state.phase!=='ready'||parcel.state!=='held') return false
     start=tick
     inputTime=elapsed
@@ -141,7 +198,8 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
   }
   sim.solve.onContactStep=contact
   function step(){
-    if(state.phase==='done')return
+    if(state.phase==='done'||state.phase==='miss')return
+    if(state.phase==='reach')moveTarget(1-minJerk(Math.min(1,(tick-reachedAt+1)/50)))
     const frame=start<0 ? -1 : tick-start
     if(state.phase==='swing'&&frame===cfg.open){
       const p=parcel
@@ -162,9 +220,17 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
     }
     // A ready pose can last indefinitely. Keep its settled state intact
     // and the bot moving. Resume the same muscles and grip on input.
-    if(state.phase==='ready')moveBot(dt)
+    if(state.phase==='ready'||state.phase==='rack')moveBot(dt)
     else if(parcel.state==='held')carry()
     else ape.tick()
+    if(fromRack&&(state.phase==='reach'||state.phase==='grasp'||state.phase==='swing'||state.phase==='air'))feel()
+    if(state.phase==='grasp'&&elapsed-closingAt>=.25-1e-10){
+      if(parcel.gap<=capture&&state.touch.secure){
+        parcel.close(sim.solve.loads[0].pads)
+        brace()
+        state.phase='ready'
+      }else state.phase='miss'
+    }
     if(state.phase==='air' && parcel.state==='landed'){
       state.arrival=arrival??{hit:false,time:elapsed,flight:elapsed-state.launch.time}
       if(state.arrival.hit)state.score++
@@ -172,7 +238,7 @@ export function createDelivery({spin=true,aimHigh=spin?high:oldAim,tilt=-135}={}
       state.phase='return'
     }
     if(state.phase==='return' && frame>=144){
-      if(state.shot===cfg.rounds)state.phase='done'
+      if(state.shot===state.rounds)state.phase='done'
       else if((!spin||frame>=167)&&ape.error()<=.025){
         arrival=null
         pickupLoad()

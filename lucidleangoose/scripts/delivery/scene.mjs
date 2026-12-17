@@ -7,6 +7,45 @@ import { coat } from './coat.mjs'
 import { silhouette } from './silhouette.mjs'
 
 const amber=0xffb24c, ivory=0xfff1bd, mint=0x70ffcf, blue=0x50c9ff, ink=0x111825
+
+// One stationary batch and one sliding head. Keep the housing and
+// bands inside the fixture boxes used by the clearance test.
+function feeder(stage,rack){
+  const base=scenery('Magnetic rack'), carriage=scenery('Retracting head')
+  const [rod,head,housing,post,foot]=rack.boxes
+  function solid(part,color,depth=part.half[2]){
+    const {center,half,angle,moving}=part
+    const group=moving?carriage:base
+    group.box(...center,2*half[0],2*half[1],2*depth,color,angle)
+  }
+  solid(foot,ink)
+  base.box(...post.center,.104,2*post.half[1],.108,0x394658)
+  solid(housing,0x24324a,.062)
+  solid(rod,0xc3ced9)
+  solid(head,amber)
+  const [x,y,z]=post.center
+  const stripe=0x88cfff
+  base.box(x-.0525,y,z,.001,y*1.6,.064,ink)
+  for(const sign of [-1,1])base.box(x-.0534,y,z+sign*.026,.0012,y*1.46,.005,stripe,0,true)
+  for(let j=0;j<6;j++)base.box(x-.0535,.13+j*.031,z,.001,.014,.032,j<3?amber:ivory,0,true)
+  for(const sign of [-1,1]){
+    base.box(x,y,z+sign*.052,.034,y*1.8,.006,ink)
+    base.box(x,y*1.15,z+sign*.056,.008,y*1.03,.002,stripe,0,true)
+    base.box(x,.042,z+sign*.111,.205,.002,.016,amber)
+    base.box(x,.082,z+sign*.05,.097,.047,.014,ink)
+    for(let i=0;i<3;i++)base.box(x+.018,.163+i*.028,z+sign*.056,.05,.009,.002,amber)
+  }
+  const [a,b,c]=housing.center
+  base.box(a,b,c+.06,.154,.094,.006,0x465772,housing.angle)
+  base.box(a,b,c+.064,.131,.062,.004,ink,housing.angle)
+  for(let i=-2;i<=2;i++){
+    const d=i*.023
+    base.box(a+d*Math.cos(housing.angle),b+d*Math.sin(housing.angle),c+.067,.012,.035,.003,mint,housing.angle, true)
+  }
+  const moving=carriage.finish()
+  stage.add(base.finish(),moving)
+  return seconds=>moving.position.fromArray(rack.travel).multiplyScalar(rack.slide(seconds))
+}
 function quay(stage){
   const {box:b,finish}=scenery('Sorting lane')
   const front=-1.18,back=1.05
@@ -24,7 +63,8 @@ function quay(stage){
       b(x,.003,z,.017,.005,.49,0xacc5cd)
       b(x,.003,z+.26,.047,.005,.014,0xafc3dc)
     }
-    if(i%4===0){
+    // Leave the pickup bay clear behind the throwing hand.
+    if(i%4===0&&i!==0){
       b(back,.139,z,.116,.28,.103,0x24323c)
       b(back,.27,z,.122,.067,.109,ivory,0,true)
       b(back,.313,z,.13,.022,.122,0x425662)
@@ -173,9 +213,18 @@ function quayside(canvas,doc,trail,context){
   shadow(.366,.45,.45,.49)
   shadow(-.221,-.26,.45,.59)
   shadow(.221,-.26,.45,.59)
-  let w=0,h=0,close=false
+  let w=0,h=0,close=false,fixture
   const mirrorAt=new T.Vector3()
   function render(game,follow){
+    if(game.rack){
+      if(!fixture){
+        fixture=feeder(stage,game.rack)
+        const [x,,z]=game.rack.boxes[4].center
+        shadow(x,z,.56,.56)
+      }
+      fixture(game.handTime)
+      if(!follow&&game.grasp!==undefined)follow='rack'
+    }
     const refresh=w!==canvas.clientWidth||h!==canvas.clientHeight
     if(refresh){
       w=canvas.clientWidth||1
@@ -187,7 +236,8 @@ function quayside(canvas,doc,trail,context){
     const cut=refresh||close!==follow
     close=follow
     if(cut){
-      const lens=follow==='hand'?Math.max(.207,.318/camera.aspect)/.735
+      const lens=follow==='rack'?Math.max(.91,1.07/camera.aspect)/2.12
+        :follow==='hand'?Math.max(.207,.318/camera.aspect)/.735
         :follow?Math.max(.37,.82/camera.aspect)/1.92:Math.max(1.36,3.28/camera.aspect)/6.92
       camera.fov=2*Math.atan(lens)*180/Math.PI
       camera.updateProjectionMatrix()
@@ -196,7 +246,10 @@ function quayside(canvas,doc,trail,context){
         camera.lookAt(2.52,1.05,0)
       }
     }
-    if(follow==='hand'){
+    if(follow==='rack'){
+      camera.position.set(1.44,1.324,2.23)
+      camera.lookAt(.812,1.003,.20)
+    }else if(follow==='hand'){
       const [x,y,z]=game.ape.pad
       camera.position.set(z+.345,y+.16,.65-x)
       camera.lookAt(z+.046,y+.276,-x)
@@ -219,6 +272,7 @@ function quayside(canvas,doc,trail,context){
     light.color.set(landed?(game.arrival.hit?mint:0xff7265):game.cue?mint:amber)
     under.position.z=bot.position.z
     spot.position.set(mass.position.x,landed&&game.arrival.hit?cfg.deck+.008:.011,mass.position.z)
+    spot.visible=!game.rack||game.shot>0
     stage.visible=false
     const reflect=cut||camera.position.distanceToSquared(mirrorAt)>.01
     if(reflect)mirrorAt.copy(camera.position)

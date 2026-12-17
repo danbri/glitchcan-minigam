@@ -4,53 +4,10 @@ import { readFileSync } from 'node:fs'
 import { Quaternion, Vector3 } from 'three'
 import { fieldPose } from '../scripts/delivery/coat.mjs'
 import { createDelivery, delivery } from '../src/worlds/crumb-delivery.js'
+import { basis, clearance } from './helpers/delivery-geometry.js'
 
 const doc = JSON.parse(readFileSync(new URL('../docs/studies/05-figures/ape.json', import.meta.url)))
 const contactHz = 720
-const half = [0.115, 0.08, 0.076]
-const basis = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
-
-function clearance(center, axes, shape) {
-  const { a, b, size, quat } = shape
-  const offset = shape.center.clone().sub(center)
-  const inverse = quat.clone().invert()
-  const local = new Vector3()
-  function gap(axis) {
-    const box = axes.reduce((depth, edge, i) => depth + half[i] * Math.abs(edge.dot(axis)), 0)
-    if (shape.type === 'taper') {
-      const start = a.dot(axis) - center.dot(axis), end = b.dot(axis) - center.dot(axis)
-      return Math.max(Math.min(start - size.x, end - size.z), -Math.max(start + size.x, end + size.z)) - box
-    }
-    local.copy(axis).applyQuaternion(inverse).multiply(size)
-    return Math.abs(offset.dot(axis)) - local.length() - box
-  }
-
-  let best = Math.max(...axes.map(gap))
-  if (best > 0) return { gap: best }
-  const clamp = (x, i) => Math.max(-half[i], Math.min(half[i], x))
-  const at = axes.map((edge, i) => clamp(offset.dot(edge), i))
-  const direction = offset.clone()
-  axes.forEach((edge, i) => direction.addScaledVector(edge, -at[i]))
-  if (direction.lengthSq() > 0) best = Math.max(best, gap(direction.normalize()))
-  if (best > 0 || shape.type !== 'ellipsoid') return { gap: best }
-
-  // Scale into the ellipsoid's unit ball and minimize distance to that
-  // centre on the transformed case, one clamped case coordinate at a time.
-  const point = offset.clone().negate().applyQuaternion(inverse).divide(size)
-  const edges = axes.map(edge => edge.clone().applyQuaternion(inverse).divide(size))
-  edges.forEach((edge, i) => point.addScaledVector(edge, at[i]))
-  for (let step = 0; step < 32; step++) {
-    edges.forEach((edge, i) => {
-      const next = clamp(at[i] - point.dot(edge) / edge.lengthSq(), i)
-      point.addScaledVector(edge, next - at[i])
-      at[i] = next
-    })
-  }
-  const radius = point.length()
-  if (radius < 1 - 1e-12) return { gap: best, witness: { casePoint: at, ellipsoidRadius: radius } }
-  const normal = point.divide(size).applyQuaternion(quat).normalize()
-  return { gap: Math.max(best, gap(normal)) }
-}
 
 test('the spinning case clears live actor primitives at control and contact ticks', t => {
   const game = createDelivery()

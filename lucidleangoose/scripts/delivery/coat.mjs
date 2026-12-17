@@ -162,7 +162,7 @@ export function fieldPose(doc){
   function update(sim,game,force=false){
     if(!force&&sim===prior&&sim.time===time)return false
     crumbleChannels(sim,channels,doc.physics.channels.shapes)
-    Object.assign(channels,game.hand.pose(sim,game.parcel,game.handTime))
+    Object.assign(channels,game.hand.pose(sim,game.parcel,game.handTime,game.grasp))
     actor.update(channels)
     time=sim.time
     prior=sim

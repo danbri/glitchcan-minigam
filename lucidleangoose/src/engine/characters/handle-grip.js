@@ -40,7 +40,7 @@ export function createHandleGrip({mass,target,inertia,height=.16,span=.044,orien
   const nominal=2*dampingRatio*Math.sqrt(stiffness*mass)
   const grip={mass,position,velocity,rotation,angularMomentum,rate,torque,inertia,span,height,
     forceN:0,limited:false,gap:0,state:'ready',radius:support(rotation),floorImpulse:0,
-    close,open,step,stop}
+    measure,close,open,step,stop}
 
   function measure(pads){
     let gap=0

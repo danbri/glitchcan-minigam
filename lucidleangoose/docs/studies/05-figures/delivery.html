@@ -44,6 +44,11 @@ canvas{cursor:pointer;width:100%;height:clamp(270px,min(60svh,49vw),658px);displ
 #status{font-size:clamp(18px,2.2vw,26px);font-weight:600;letter-spacing:-.035em}
 #hint{font-size:14px;color:#c2d2df;margin-top:4px}
 #timing{flex:.72;text-align:center;color:var(--sky)}
+#contacts .label{color:var(--sky)}
+#digits{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+#digits span{color:var(--sky);font-size:11px;line-height:1.5;border-top:5px solid #293d55;padding-top:3px}
+#digits .touch{color:var(--mint);border-color:var(--mint)}
+@media(max-width:480px){#digits{gap:3px} #digits span{font-size:9px}}
 #bar{height:10px;border-radius:6px;background:linear-gradient(to right,#23364e 34.15%,#267a67 34.15% 65.85%,#23364e 65.85%);margin:14px 0 9px;position:relative}
 #needle{position:absolute;top:-5px;height:20px;width:5px;border-radius:3px;background:var(--paper);box-shadow:0 1px 6px black;transform:translateX(-50%)}
 #throw{display:flex;align-items:center;justify-content:center;gap:16px;color:#0d1726;background:var(--amber);border:none;min-width:190px;border-radius:32px;padding:16px 24px;font-size:20px;font-weight:750;line-height:1.35}
@@ -62,11 +67,15 @@ footer button:disabled{background:none;border-color:transparent;cursor:default;c
 #beats a{font-size:14px;font-weight:600;line-height:44px;text-decoration:none}
 #beats a[aria-current]{color:var(--mint);text-decoration:underline;text-underline-offset:6px}
 #beats a::before{content:attr(data-frame);font:11px ui-monospace,monospace;color:var(--amber);margin-right:7px}
+#mode{color:var(--mint);border-radius:18px;border:1px solid #70ffcf60;padding:0 14px}
+#beats #mode::before{display:none}
 a{text-underline-offset:4px}
 a:hover{color:var(--mint)}
 @media(max-width:720px){
   #beats{justify-content:space-between;padding:2px 0}
-  #beats a{font-size:13px}
+  #beats a{font-size:12px}
+  #beats .label{display:none}
+  #mode{padding:0 8px}
   #beats a::before{display:none}
   main{padding:14px}
   header{gap:5px}nav{gap:6px}nav button{padding:9px 11px;font-size:13px}
@@ -114,7 +123,10 @@ a:hover{color:var(--mint)}
   </div>
   <div class="controls">
     <div id="prompt" role="status"><div id="status">Five parcels to deliver</div><div id="hint">Throw when the marker enters the green zone.</div></div>
-    <div id="timing"><div class="label">Timing</div><div id="bar"><i id="needle"></i></div></div>
+    <div id="timing">
+      <div id="aim"><div class="label">Timing</div><div id="bar"><i id="needle"></i></div></div>
+      <div id="contacts" hidden><div class="label" id="count"></div><div id="digits"></div></div>
+    </div>
     <button id="throw" disabled><span>Throw</span><kbd aria-hidden="true">Space</kbd></button>
   </div>
   <nav id="beats" aria-label="Inspect the first throw" hidden>
@@ -123,8 +135,9 @@ a:hover{color:var(--mint)}
     <a href="?camera=hand&amp;throw=15">Release</a>
     <a href="?camera=follow&amp;throw=25">Spin</a>
     <a href="?camera=follow&amp;throw=56">Landing</a>
+    <a id="mode" href="?rack=1">Try pickup</a>
   </nav>
-  <footer><a target="_top" href="../picture-house/?programme=studies">← Picture House</a><button id="view" disabled>Shadow view</button><a href="ape-delivery.json" download>Flight data ↓</a></footer>
+  <footer><a target="_top" href="../picture-house/?programme=studies">← Picture House</a><button id="view" disabled>Shadow view</button><a id="data" href="ape-delivery.json" download>Flight data ↓</a></footer>
 </main>
 <script type="module" src="delivery.js"></script>
 </html>
