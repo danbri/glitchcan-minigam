@@ -1,0 +1,39 @@
+// CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { films, studies } from './study-downloads.mjs'
+
+const server = await createServer({
+  configFile: false,
+  root: fileURLToPath(studies),
+  optimizeDeps: { noDiscovery: true },
+  server: { host: '127.0.0.1', port: 0 },
+})
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+let browser
+try {
+  await server.listen()
+  const origin = server.resolvedUrls.local[0]
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+  const page = await browser.newPage({ acceptDownloads: true })
+  for (const film of films) {
+    const pageUrl = new URL(film.page, origin)
+    const source = new URL(film.file, new URL(film.page, studies))
+    await page.goto(pageUrl.href, { waitUntil: 'domcontentloaded' })
+    const link = page.locator(`a[href="${film.file}"][download="${film.name}"]`)
+    assert.match(await link.innerText(), /^download .* \(mp4\)$/i)
+    const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+    assert.equal(download.url(), new URL(film.file, pageUrl).href)
+    assert.equal(download.suggestedFilename(), film.name)
+    const expected = sha256(await readFile(source))
+    assert.equal(sha256(await readFile(await download.path())), expected, film.name)
+    console.log(`${film.name} SHA-256 ${expected}`)
+  }
+} finally {
+  await browser?.close()
+  await server.close()
+}
