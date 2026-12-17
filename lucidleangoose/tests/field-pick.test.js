@@ -19,6 +19,28 @@ const actor = (program, name = 'actor') => {
 }
 const ray = (o, d) => new Ray(new Vector3(...o), new Vector3(...d).normalize())
 
+// Scheduler delays during the broad phase can exceed an interactive frame's
+// budget. Check geometry independently and test that deadline with a clock.
+const pickGeometry = (targets, ray, options) => pickFields(targets, ray, { ...options, budgetMs: Infinity })
+
+test('the default 4 ms picking budget includes the broad phase', t => {
+  const scene = new Group()
+  scene.add(actor(ball(1)))
+  scene.updateMatrixWorld(true)
+  const targets = fieldTargets(scene), r = ray([0, 0, -10], [0, 0, 1])
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  // Charge the traversal once, independently of how many clock reads follow.
+  function* candidates(elapsed) {
+    now += elapsed
+    yield* targets
+  }
+  assert.ok(pickFields(candidates(3.9), r))
+  const stats = {}
+  assert.equal(pickFields(candidates(4.1), r, { stats }), null)
+  assert.equal(stats.marched, 0)
+})
+
 test('a field is hit at its surface, through its world matrix (scale and place)', () => {
   const scene = new Group()
   const a = actor(ball(1))
@@ -26,12 +48,12 @@ test('a field is hit at its surface, through its world matrix (scale and place)'
   a.scale.setScalar(0.1) // a character in a world of 0.1 units a metre
   scene.add(a)
   scene.updateMatrixWorld(true)
-  const hit = pickFields(fieldTargets(scene), ray([0, 0, 0], [1, 0, 0]))
+  const hit = pickGeometry(fieldTargets(scene), ray([0, 0, 0], [1, 0, 0]))
   assert.ok(hit, 'hit')
   assert.equal(hit.object, a)
   assert.ok(Math.abs(hit.distance - 9.9) < 5e-4, 'surface at 9.9: ' + hit.distance)
   assert.ok(hit.point.distanceTo(new Vector3(9.9, 0, 0)) < 5e-4)
-  assert.equal(pickFields(fieldTargets(scene), ray([0, 0, 0], [1, 0.2, 0])), null, 'a ray that passes by misses')
+  assert.equal(pickGeometry(fieldTargets(scene), ray([0, 0, 0], [1, 0.2, 0])), null, 'a ray that passes by misses')
 })
 
 test('the hit follows the posed channels (program.update), as the GPU draws them', () => {
@@ -41,11 +63,11 @@ test('the hit follows the posed channels (program.update), as the GPU draws them
   scene.add(a)
   scene.updateMatrixWorld(true)
   const r = ray([0, 0, -10], [0, 0, 1])
-  assert.ok(Math.abs(pickFields(fieldTargets(scene), r).distance - 9) < 5e-3)
+  assert.ok(Math.abs(pickGeometry(fieldTargets(scene), r).distance - 9) < 5e-3)
   // the body steps 3 to the side: the old place is empty, the new one is hit
   p.update({ at: [3, 0, 0] })
-  assert.equal(pickFields(fieldTargets(scene), r), null, 'nothing where it stood')
-  const moved = pickFields(fieldTargets(scene), ray([3, 0, -10], [0, 0, 1]))
+  assert.equal(pickGeometry(fieldTargets(scene), r), null, 'nothing where it stood')
+  const moved = pickGeometry(fieldTargets(scene), ray([3, 0, -10], [0, 0, 1]))
   assert.ok(moved && Math.abs(moved.distance - 9) < 5e-3)
 })
 
@@ -73,10 +95,10 @@ test('only what the renderer draws: hidden up the chain, an empty program, a fle
   const targets = fieldTargets(scene)
   assert.deepEqual(targets.map((t) => [t.object.name, t.instance, t.water]), [['fleet', 0, false], ['fleet', 1, false], ['jelly', -1, true]])
   // the nearest instance of the fleet wins; the one past the count is not there
-  const hit = pickFields(targets, ray([0, 0, -10], [0, 0, 1]))
+  const hit = pickGeometry(targets, ray([0, 0, -10], [0, 0, 1]))
   assert.equal(hit.instance, 0)
   assert.ok(Math.abs(hit.distance - 14) < 5e-3)
-  assert.equal(pickFields(targets, ray([0, -5, -10], [0, 0, 1])).water, true)
+  assert.equal(pickGeometry(targets, ray([0, -5, -10], [0, 0, 1])).water, true)
 })
 
 test('nearest first, and the far limit (a building in front) cuts what is behind it', () => {
@@ -88,10 +110,10 @@ test('nearest first, and the far limit (a building in front) cuts what is behind
   scene.add(far, near)
   scene.updateMatrixWorld(true)
   const r = ray([0, 0, 0], [0, 0, 1])
-  assert.equal(pickFields(fieldTargets(scene), r).object.name, 'near')
-  assert.equal(pickFields(fieldTargets(scene), r, { far: 3 }), null)
+  assert.equal(pickGeometry(fieldTargets(scene), r).object.name, 'near')
+  assert.equal(pickGeometry(fieldTargets(scene), r, { far: 3 }), null)
   const stats = {}
-  pickFields(fieldTargets(scene), r, { stats })
+  pickGeometry(fieldTargets(scene), r, { stats })
   assert.equal(stats.marched, 1, 'the far field, whose box starts past the near hit, is not marched')
 })
 
@@ -101,9 +123,9 @@ test('the tolerance: a ray within pixel x distance of the surface hits it (a fin
   scene.updateMatrixWorld(true)
   // passes 0.1 beside the sphere at about 10 along the ray
   const r = ray([1.1, 0, -10], [0, 0, 1])
-  assert.equal(pickFields(fieldTargets(scene), r), null)
-  assert.ok(pickFields(fieldTargets(scene), r, { pixel: 0.02 }), '0.02 x 10 = 0.2 > 0.1')
-  assert.equal(pickFields(fieldTargets(scene), r, { pixel: 0.005 }), null, '0.05 < 0.1')
+  assert.equal(pickGeometry(fieldTargets(scene), r), null)
+  assert.ok(pickGeometry(fieldTargets(scene), r, { pixel: 0.02 }), '0.02 x 10 = 0.2 > 0.1')
+  assert.equal(pickGeometry(fieldTargets(scene), r, { pixel: 0.005 }), null, '0.05 < 0.1')
 })
 
 test('the pick march steps over no surface: the same first hit as intersectField on random scenes', () => {
@@ -125,7 +147,7 @@ test('the pick march steps over no surface: the same first hit as intersectField
     const scene = new Group()
     scene.add(actor(program))
     scene.updateMatrixWorld(true)
-    const got = pickFields(fieldTargets(scene), new Ray(origin, dir), { far: 60, steps: 400, budgetMs: 1000 })
+    const got = pickGeometry(fieldTargets(scene), new Ray(origin, dir), { far: 60, steps: 400 })
     if (!ref) {
       // a miss may still be a graze within the 1/1000 tolerance
       if (got) assert.ok(Math.abs(sampleField(program, got.point)) < 0.02, 'case ' + n + ': a hit where intersectField found none (' + sampleField(program, got.point) + ')')
@@ -172,5 +194,5 @@ test('pickOwner: a fleet names its unit frame (Parkie, the crowd); otherwise the
   flat.scale.set(1, 0, 1)
   scene.add(flat)
   scene.updateMatrixWorld(true)
-  assert.equal(pickFields(fieldTargets(scene), ray([0, 5, 0], [0, -1, 0])), null)
+  assert.equal(pickGeometry(fieldTargets(scene), ray([0, 5, 0], [0, -1, 0])), null)
 })
