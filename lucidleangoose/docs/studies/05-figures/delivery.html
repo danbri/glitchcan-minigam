@@ -29,6 +29,10 @@ canvas{cursor:pointer;width:100%;height:clamp(270px,min(60svh,49vw),658px);displ
 #pips .next{border-color:var(--amber);box-shadow:0 0 5px #ffb4558c}
 #screen{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#07132295;backdrop-filter:blur(3px);padding:10px;cursor:pointer}
 #screen[hidden]{display:none}
+#follow,#step{position:absolute;right:12px;top:12px;padding:9px 14px;background:#061223e8;color:var(--paper);font:600 13px system-ui,sans-serif}
+#follow[aria-pressed=true]{color:var(--mint)}
+#step{top:auto;bottom:12px}
+@media(max-width:480px){#follow,#step{font-size:12px;right:7px;min-height:38px;padding:7px 11px}#follow{top:6px}}
 #screen strong{font:italic clamp(34px,6vw,72px)/1.2 Georgia,serif}
 #screen small{font-size:15px;margin-top:7px}
 .controls{padding:22px 0;gap:clamp(20px,4vw,64px);position:relative}
@@ -90,6 +94,8 @@ a:hover{color:var(--mint)}
     <canvas aria-label="Crumb faces a moving cargo bot on the quay. Use the Throw button when the timing marker is in the middle."></canvas>
     <div class="score"><div id="pips" aria-hidden="true"></div><b class="label" id="score">0 / 5 aboard</b></div>
     <div id="screen"><strong>South Dock</strong><small>Bringing Crumb to the quay…</small></div>
+    <button id="follow" disabled aria-pressed="false">Follow · ¼×</button>
+    <button id="step" hidden>Step +1</button>
   </div>
   <div class="controls">
     <div id="prompt" role="status"><div id="status">Five parcels to deliver</div><div id="hint">Throw when the marker enters the green zone.</div></div>

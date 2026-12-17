@@ -362,73 +362,124 @@ ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -
 
 ### Night delivery
 
-[![Crumb throws from South Dock at dusk](delivery.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html)
+[![The case rolls out of Crumb’s hand](spin.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=follow&throw=25)
 
 [Play inside the Picture House](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=delivery)
 · [Play directly](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html)
 · [Play in silhouette](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?view=shadow)
-· [Read the three runs](ape-delivery.json)
+· [Read the flight data](ape-delivery.json)
 
 Throw five 2.5 kg parcels to a moving cargo bot. Tap the scene, use
 the button or press Space. P pauses. Each parcel makes the bot a little
 faster. The marker estimates where the bot will be when the parcel
-comes down. Aim for the middle of the bar. Try throwing when the bot
-itself reaches the two gold stripes instead.
+comes down. Aim for the middle of the bar.
 
-The same ape stays on the quay for all five throws. At rest the settled
-body waits while the bot moves. A throw asks the right arm to lift over
-12 control ticks. The grip opens at tick 15. On the first throw the
-hand has accelerated the parcel to (0.349, 3.819, 2.743) m/s. Gravity
-then acts alone. The trail samples past positions at 1/24 s intervals.
-The cue assumes a 0.876 s flight after release. Only the intersection
-of the descending parcel and moving deck decides the score.
+**Inspect a throw.** [Start on the last loaded tick](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?camera=follow&throw=15).
+Press **Step +1** to let go. The case already has a velocity and a spin.
+Step again to see the bar turn away. Resume at ¼ speed or select
+**Wide** to play at normal speed. Switch to
+[Shadow view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?view=shadow&camera=follow&throw=25)
+to check the outline. Both views run the live controller. A link with
+`throw=0…144` replays from the first green cue and stops that many
+control ticks after input. Stepping updates the link.
 
-The arm command runs at 72 Hz, contact at 720 Hz. The first abrupt
-4.5 kg attempt reached the 500 N grip limit and went wide. With the
-slower command and lighter load, peak grip force was 328.28 N and the
-largest handle separation was 11.4 mm between input and landing.
-All 12,060 substeps in those intervals kept three pads above 1% of
-body weight each. Minimum total normal force was 0.94 body weights.
+#### From a case that hangs to an underhand throw
 
-| When to throw | Parcels aboard | Simulated time |
-| --- | ---: | ---: |
-| First green cue | 5 of 5 | 14.88 s |
-| Bot near lane centre, outside cue | 0 of 5 | 18.57 s |
-| As soon as possible | 3 of 5 | 11.35 s |
+The first version held the case upright under one point. An abrupt
+4.5 kg attempt reached the 500 N grip limit and went wide. A lighter
+2.5 kg case and a 12-tick swing worked. The [original benchmark](ape-delivery-point.json)
+survives as `--point`. Its first throw travelled for 876 ms.
 
-All three runs use the same motion commands. These are deterministic
-timing checks. They say little about catching different objects. The
-grip has one point and the parcel stays upright. The bot absorbs the
-impact if the parcel centre is over the deck when its base crosses the
-top. The offset survives the catch. There are no side collisions. A new
-parcel appears at the pickup point once the empty hand returns within
-25 mm. Next try an off-centre handle and measure wrist torque and spin.
+Two grip points 88 mm apart let the bar roll. Each contact takes half
+the spring stiffness. The sum of the two force magnitudes is limited
+to 500 N, so a pure turning couple still costs effort. The stance
+solver samples both pads before advancing the object once. Each hand
+reaction acts back through the limb's joint Jacobian. The opposite
+forces change the case velocity and angular momentum. In free flight
+the world angular momentum stays constant. The angular velocity varies
+with the orientation of the three unequal principal moments of inertia.
 
-The WebGL 2 view reads the 114 shapes and bone frames of [the street
+A close camera rejected a promising 5/5 throw. The hanging case swung
+back through the forearm. A tapered arm check found roughly 13 cm of
+overlap. The new feed holds the centre of the bar at a fixed location,
+19° across the tilted hand. The case tips 135° forward over the palm
+until input. Raising the bar from 160 to 174 mm above the centre of
+the case cleared an additional collision with a folded knuckle.
+
+The [clearance test](../../../tests/delivery-clearance.test.js) checks
+the solid case, including the rubber base and straps, against all 114
+primitives at each 72 Hz pose from input to landing. Across five throws
+the smallest separation bound was 8.95 mm at the right knuckle, on the
+last loaded tick of throw five. The corresponding minimum for the right
+arm was 108.65 mm. This check excludes the handle, which deliberately
+touches the hand. It does not cover intermediate poses, hair or
+smoothed field blends.
+
+The new hand command aims at (−0.282, 1.064, 1.250) m, with +Y up and
++Z along the lane. It opens the grip on tick 15. The first release
+velocity is (0.154, 1.962, 4.014) m/s. Only gravity acts on the centre
+during flight. The dots sample past positions every 1/24 s. The cue
+assumes a 563 ms flight. The moving bot never consults the parcel.
+
+| When to throw | Original point | Two contacts, original aim | Two contacts, new aim |
+| --- | ---: | ---: | ---: |
+| First green cue | 5/5 | 0/5 | 5/5 |
+| Bot near the lane centre, outside cue | 0/5 | 0/5 | 0/5 |
+| As soon as possible | 3/5 | 0/5 | 2/5 |
+
+With the new aim the case reached deck height after 563–568 ms.
+Release spin ranged from 13.63 to 13.86 rad/s. The peak combined
+grip force was 180.91 N, peak moment 6.07 N m and largest handle
+separation 15.7 mm. No step hit the force limit. All 8,800 contact
+substeps between input and landing kept three pads above 1% of body
+weight each. Minimum total normal force was 0.946 body weights.
+A further 60 throws fired early or late in the cue at simulated
+24, 30, 60, 72, 90 and 120 Hz display cadences all scored.
+
+**Limits.** The settled body waits at pickup. A fresh parcel appears
+at the feed after the empty hand returns. The pads represent points on
+the hand. The four knuckles remain folded. The case has uniform density,
+a light handle and a conservative square-edged support hull. A descending
+case scores if its centre is above the deck when its lowest point crosses
+the top. The catch absorbs translation and spin and preserves the landing
+offset. There is no bounce, side collision or transfer of momentum to
+the motorised bot. In the JSON, flight time and offsets refer to the
+deck crossing. Impact orientation and support depth refer to the first
+surface actually struck, including the ground on a miss.
+
+#### Live rendering and replay
+
+[![The wide view across the quay](delivery.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html)
+
+The WebGL 2 view reads the shapes and bone frames of [the street
 ape](ape.json). One draw places the ellipsoids and tapered limbs.
 Another adds tufts rooted in the local frames. The joins are harder
-than the blended field in the [anatomy viewer](studio.html). The cargo
-uses the calibration weight's dimensions with square edges. The camera
-shares the cinema's sky, offices and reflected water. The reflection
-refreshes with the camera size. A normal view costs 19 draws and
-124,117 triangles. The longest trail adds one draw and 640 triangles.
-These are renderer counts in software Chromium, without headset timing.
+than the blended field in the [anatomy viewer](studio.html). The
+case is one bevelled mesh. Its GLSL uses the same `cell`, `scour`
+and `abrasion` functions as the [wire wool study](../02-metal/).
+The lens shares the cinema sky, office lights and reflected water.
+The main pass costs 19 draws and 126,409 triangles. The longest trail
+adds one draw and 640 triangles. The separate water reflection updates
+after a resize, camera cut or 10 cm of camera movement. These are
+renderer counts in software Chromium. Headset timing remains open.
 
-Pause in flight and select **Shadow view** to see the same tick from
-the side. The silhouette projects the live ellipsoid axes and the
-tangent outlines of the tapered limbs. It also runs on Canvas 2D when
-WebGL 2 is unavailable. Both views draw from the same parcel history.
+The silhouette projects the ellipsoid axes, tangent outlines of the
+tapered limbs and the rotating boxes of the parcel. It also runs on
+Canvas 2D when WebGL 2 is unavailable. Both views draw from the same
+parcel history.
 
 From `lucidleangoose/` rebuild the game, regenerate the measurements
-and capture the poster. Then regenerate the [cinema programme](../../sprint-20261216.md).
+and capture the posters. Then regenerate the [cinema programme](../../sprint-20261216.md).
 
 ```sh
 node --no-warnings scripts/ape-delivery.mjs > docs/studies/05-figures/ape-delivery.json
-node --test --test-isolation=none tests/crumb-delivery.test.js tests/landing-pad.test.js
+node --no-warnings scripts/ape-delivery.mjs --point | cmp - docs/studies/05-figures/ape-delivery-point.json
+node --no-warnings scripts/ape-delivery.mjs --old-aim > /tmp/old-aim.json
+node --test --test-isolation=none tests/{crumb-delivery,delivery-clearance,handle-grip,box-support,landing-pad,segment-load}.test.js
 node_modules/.bin/esbuild scripts/delivery/play.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/delivery.js
 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/night-delivery
 NO_WEBGL=1 CHROMIUM=/usr/bin/chromium node scripts/delivery/smoke.mjs /tmp/shadow-delivery
-cp /tmp/night-delivery/delivery.jpg docs/studies/05-figures/
+cp /tmp/night-delivery/{delivery,spin}.jpg docs/studies/05-figures/
 ```
 
 ### Through the floor

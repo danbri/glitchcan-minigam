@@ -3,358 +3,618 @@
   "matches": {
     "onCue": {
       "score": 5,
-      "elapsedS": 14.875,
+      "elapsedS": 15.3611,
       "shots": [
         {
           "round": 1,
-          "fireS": 0,
-          "fireBotZ": 2.42,
+          "fireS": 0.125,
+          "fireBotZ": 2.437,
           "grip": {
-            "peakN": 328.2818,
-            "peakGapM": 0.0114
+            "peakN": 176.1027,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.036,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9458,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 0.2083,
+            "timeS": 0.3333,
             "position": [
-              -0.6422,
-              0.7533,
-              1.1368
+              -0.3527,
+              0.8631,
+              1.2905
             ],
             "velocity": [
-              0.3487,
-              3.8193,
-              2.743
-            ]
+              0.1537,
+              1.9618,
+              4.0138
+            ],
+            "rotation": [
+              -0.8223,
+              0.2955,
+              -0.0892,
+              0.4781
+            ],
+            "angularMomentum": [
+              0.0936,
+              -0.1024,
+              -0.0203
+            ],
+            "spinRadS": [
+              9.8614,
+              -9.2019,
+              -1.9687
+            ],
+            "spinSpeedRadS": 13.6308
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8758,
-            "x": -0.0068,
-            "z": 0.0629
+            "flightS": 0.565,
+            "x": 0.0641,
+            "z": 0.367,
+            "rotation": [
+              0.2436,
+              -0.2787,
+              0.2955,
+              -0.8807
+            ],
+            "supportDepthM": 0.1516
           }
         },
         {
           "round": 2,
-          "fireS": 2.3333,
-          "fireBotZ": 4.6473,
+          "fireS": 2.4583,
+          "fireBotZ": 4.6129,
           "grip": {
-            "peakN": 328.2186,
-            "peakGapM": 0.0114
+            "peakN": 176.2214,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0501,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9461,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 2.5417,
+            "timeS": 2.6667,
             "position": [
-              -0.6418,
-              0.7538,
-              1.1373
+              -0.3531,
+              0.8623,
+              1.2912
             ],
             "velocity": [
-              0.3584,
-              3.8209,
-              2.7424
-            ]
+              0.1435,
+              1.9457,
+              4.0145
+            ],
+            "rotation": [
+              -0.8204,
+              0.2952,
+              -0.0897,
+              0.4814
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.103,
+              -0.0208
+            ],
+            "spinRadS": [
+              9.9453,
+              -9.2564,
+              -2.0063
+            ],
+            "spinSpeedRadS": 13.7337
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8762,
-            "x": 0.0022,
-            "z": 0.2335
+            "flightS": 0.5626,
+            "x": 0.0577,
+            "z": -0.1257,
+            "rotation": [
+              0.2237,
+              -0.2703,
+              0.2989,
+              -0.8874
+            ],
+            "supportDepthM": 0.15
           }
         },
         {
           "round": 3,
-          "fireS": 5.9444,
-          "fireBotZ": 4.5199,
+          "fireS": 6.3194,
+          "fireBotZ": 4.66,
           "grip": {
-            "peakN": 327.365,
-            "peakGapM": 0.0114
+            "peakN": 176.6237,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0511,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9463,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 6.1528,
+            "timeS": 6.5278,
             "position": [
-              -0.6404,
-              0.7555,
-              1.1388
+              -0.353,
+              0.8625,
+              1.2916
             ],
             "velocity": [
-              0.3881,
-              3.8213,
-              2.7464
-            ]
+              0.1414,
+              1.9458,
+              4.0164
+            ],
+            "rotation": [
+              -0.8198,
+              0.2956,
+              -0.0898,
+              0.4821
+            ],
+            "angularMomentum": [
+              0.0946,
+              -0.1033,
+              -0.0209
+            ],
+            "spinRadS": [
+              9.9585,
+              -9.2842,
+              -2.0199
+            ],
+            "spinSpeedRadS": 13.764
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8766,
-            "x": 0.0299,
-            "z": -0.3356
+            "flightS": 0.5629,
+            "x": 0.0566,
+            "z": -0.3331,
+            "rotation": [
+              0.2152,
+              -0.2673,
+              0.3008,
+              -0.8898
+            ],
+            "supportDepthM": 0.1493
           }
         },
         {
           "round": 4,
-          "fireS": 9.5556,
-          "fireBotZ": 4.4139,
+          "fireS": 9.9861,
+          "fireBotZ": 4.6524,
           "grip": {
-            "peakN": 327.2231,
-            "peakGapM": 0.0114
+            "peakN": 176.9967,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0529,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.9411,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 9.7639,
+            "timeS": 10.1944,
             "position": [
-              -0.6403,
-              0.7556,
-              1.1388
+              -0.3529,
+              0.8629,
+              1.2918
             ],
             "velocity": [
-              0.387,
-              3.8204,
-              2.7462
-            ]
+              0.141,
+              1.9477,
+              4.0167
+            ],
+            "rotation": [
+              -0.8195,
+              0.2963,
+              -0.0899,
+              0.4822
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.1034,
+              -0.0212
+            ],
+            "spinRadS": [
+              9.948,
+              -9.3001,
+              -2.0431
+            ],
+            "spinSpeedRadS": 13.7706
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8765,
-            "x": 0.0289,
-            "z": -0.3476
+            "flightS": 0.5634,
+            "x": 0.0565,
+            "z": -0.3349,
+            "rotation": [
+              0.2132,
+              -0.2673,
+              0.3008,
+              -0.8903
+            ],
+            "supportDepthM": 0.1491
           }
         },
         {
           "round": 5,
-          "fireS": 12.8611,
-          "fireBotZ": 4.2673,
+          "fireS": 13.3472,
+          "fireBotZ": 4.6244,
           "grip": {
-            "peakN": 327.0521,
-            "peakGapM": 0.0114
+            "peakN": 180.9073,
+            "peakGapM": 0.0157,
+            "peakTorqueNm": 6.0651,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 13.0694,
+            "timeS": 13.5556,
             "position": [
-              -0.6401,
-              0.7558,
-              1.1389
+              -0.3528,
+              0.8646,
+              1.2934
             ],
             "velocity": [
-              0.3888,
-              3.8203,
-              2.7467
-            ]
+              0.133,
+              1.9644,
+              4.0264
+            ],
+            "rotation": [
+              -0.8169,
+              0.3018,
+              -0.0911,
+              0.4831
+            ],
+            "angularMomentum": [
+              0.0937,
+              -0.1051,
+              -0.0228
+            ],
+            "spinRadS": [
+              9.8886,
+              -9.4673,
+              -2.1695
+            ],
+            "spinSpeedRadS": 13.8607
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8765,
-            "x": 0.0306,
-            "z": -0.3437
+            "flightS": 0.5679,
+            "x": 0.0527,
+            "z": -0.3004,
+            "rotation": [
+              0.1616,
+              -0.2504,
+              0.3112,
+              -0.9024
+            ],
+            "supportDepthM": 0.1443
           }
         }
       ]
     },
     "offCue": {
       "score": 0,
-      "elapsedS": 18.5694,
+      "elapsedS": 18.6667,
       "shots": [
         {
           "round": 1,
           "fireS": 1.0972,
           "fireBotZ": 3.4966,
           "grip": {
-            "peakN": 328.2818,
-            "peakGapM": 0.0114
+            "peakN": 176.1027,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.036,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9458,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 1.3056,
             "position": [
-              -0.6422,
-              0.7533,
-              1.1368
+              -0.3527,
+              0.8631,
+              1.2905
             ],
             "velocity": [
-              0.3487,
-              3.8193,
-              2.743
-            ]
+              0.1537,
+              1.9618,
+              4.0138
+            ],
+            "rotation": [
+              -0.8223,
+              0.2955,
+              -0.0892,
+              0.4781
+            ],
+            "angularMomentum": [
+              0.0936,
+              -0.1024,
+              -0.0203
+            ],
+            "spinRadS": [
+              9.8614,
+              -9.2019,
+              -1.9687
+            ],
+            "spinSpeedRadS": 13.6308
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8758,
-            "x": -0.0068,
-            "z": -1.1158
+            "flightS": 0.565,
+            "x": 0.0641,
+            "z": -0.948,
+            "rotation": [
+              -0.146,
+              -0.1023,
+              0.3382,
+              -0.924
+            ],
+            "supportDepthM": 0.1518
           }
         },
         {
           "round": 2,
-          "fireS": 5.4306,
-          "fireBotZ": 3.5136,
+          "fireS": 5.4444,
+          "fireBotZ": 3.4988,
           "grip": {
-            "peakN": 328.2186,
-            "peakGapM": 0.0114
+            "peakN": 176.2214,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0501,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9461,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 5.6389,
+            "timeS": 5.6528,
             "position": [
-              -0.6418,
-              0.7538,
-              1.1373
+              -0.3531,
+              0.8623,
+              1.2912
             ],
             "velocity": [
-              0.3584,
-              3.8209,
-              2.7424
-            ]
+              0.1435,
+              1.9457,
+              4.0145
+            ],
+            "rotation": [
+              -0.8204,
+              0.2952,
+              -0.0897,
+              0.4814
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.103,
+              -0.0208
+            ],
+            "spinRadS": [
+              9.9453,
+              -9.2564,
+              -2.0063
+            ],
+            "spinSpeedRadS": 13.7337
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8762,
-            "x": 0.0022,
-            "z": -1.1192
+            "flightS": 0.5626,
+            "x": 0.0577,
+            "z": -0.9995,
+            "rotation": [
+              -0.1612,
+              -0.0959,
+              0.3381,
+              -0.9222
+            ],
+            "supportDepthM": 0.1525
           }
         },
         {
           "round": 3,
-          "fireS": 9.4444,
-          "fireBotZ": 3.5131,
+          "fireS": 9.4861,
+          "fireBotZ": 3.5043,
           "grip": {
-            "peakN": 327.365,
-            "peakGapM": 0.0114
+            "peakN": 176.6237,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0511,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9463,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 9.6528,
+            "timeS": 9.6944,
             "position": [
-              -0.6404,
-              0.7555,
-              1.1388
+              -0.353,
+              0.8625,
+              1.2916
             ],
             "velocity": [
-              0.3881,
-              3.8213,
-              2.7464
-            ]
+              0.1414,
+              1.9458,
+              4.0164
+            ],
+            "rotation": [
+              -0.8198,
+              0.2956,
+              -0.0898,
+              0.4821
+            ],
+            "angularMomentum": [
+              0.0946,
+              -0.1033,
+              -0.0209
+            ],
+            "spinRadS": [
+              9.9585,
+              -9.2842,
+              -2.0199
+            ],
+            "spinSpeedRadS": 13.764
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8766,
-            "x": 0.0299,
-            "z": -1.0972
+            "flightS": 0.5629,
+            "x": 0.0566,
+            "z": -1.0408,
+            "rotation": [
+              -0.1707,
+              -0.0918,
+              0.3386,
+              -0.9208
+            ],
+            "supportDepthM": 0.153
           }
         },
         {
           "round": 4,
-          "fireS": 13.1528,
-          "fireBotZ": 3.5158,
+          "fireS": 13.2222,
+          "fireBotZ": 3.5096,
           "grip": {
-            "peakN": 327.2231,
-            "peakGapM": 0.0114
+            "peakN": 176.9967,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0529,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.9411,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 13.3611,
+            "timeS": 13.4306,
             "position": [
-              -0.6403,
-              0.7556,
-              1.1388
+              -0.3529,
+              0.8629,
+              1.2918
             ],
             "velocity": [
-              0.387,
-              3.8204,
-              2.7462
-            ]
+              0.141,
+              1.9477,
+              4.0167
+            ],
+            "rotation": [
+              -0.8195,
+              0.2963,
+              -0.0899,
+              0.4822
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.1034,
+              -0.0212
+            ],
+            "spinRadS": [
+              9.948,
+              -9.3001,
+              -2.0431
+            ],
+            "spinSpeedRadS": 13.7706
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8765,
-            "x": 0.0289,
-            "z": -1.0527
+            "flightS": 0.5634,
+            "x": 0.0565,
+            "z": -1.0761,
+            "rotation": [
+              -0.1814,
+              -0.0873,
+              0.3388,
+              -0.9191
+            ],
+            "supportDepthM": 0.1534
           }
         },
         {
           "round": 5,
-          "fireS": 16.5556,
-          "fireBotZ": 3.5174,
+          "fireS": 16.6528,
+          "fireBotZ": 3.5088,
           "grip": {
-            "peakN": 327.0521,
-            "peakGapM": 0.0114
+            "peakN": 180.9073,
+            "peakGapM": 0.0157,
+            "peakTorqueNm": 6.0651,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
-            "timeS": 16.7639,
+            "timeS": 16.8611,
             "position": [
-              -0.6401,
-              0.7558,
-              1.1389
+              -0.3528,
+              0.8646,
+              1.2934
             ],
             "velocity": [
-              0.3888,
-              3.8203,
-              2.7467
-            ]
+              0.133,
+              1.9644,
+              4.0264
+            ],
+            "rotation": [
+              -0.8169,
+              0.3018,
+              -0.0911,
+              0.4831
+            ],
+            "angularMomentum": [
+              0.0937,
+              -0.1051,
+              -0.0228
+            ],
+            "spinRadS": [
+              9.8886,
+              -9.4673,
+              -2.1695
+            ],
+            "spinSpeedRadS": 13.8607
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8765,
-            "x": 0.0306,
-            "z": -0.9622
+            "flightS": 0.5679,
+            "x": 0.0527,
+            "z": -1.076,
+            "rotation": [
+              -0.2179,
+              -0.0726,
+              0.3424,
+              -0.9111
+            ],
+            "supportDepthM": 0.1548
           }
         }
       ]
     },
     "fast": {
-      "score": 3,
+      "score": 2,
       "elapsedS": 11.3472,
       "shots": [
         {
@@ -362,169 +622,299 @@
           "fireS": 0,
           "fireBotZ": 2.42,
           "grip": {
-            "peakN": 328.2818,
-            "peakGapM": 0.0114
+            "peakN": 176.1027,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.036,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9458,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 0.2083,
             "position": [
-              -0.6422,
-              0.7533,
-              1.1368
+              -0.3527,
+              0.8631,
+              1.2905
             ],
             "velocity": [
-              0.3487,
-              3.8193,
-              2.743
-            ]
+              0.1537,
+              1.9618,
+              4.0138
+            ],
+            "rotation": [
+              -0.8223,
+              0.2955,
+              -0.0892,
+              0.4781
+            ],
+            "angularMomentum": [
+              0.0936,
+              -0.1024,
+              -0.0203
+            ],
+            "spinRadS": [
+              9.8614,
+              -9.2019,
+              -1.9687
+            ],
+            "spinSpeedRadS": 13.6308
           },
           "landing": {
-            "hit": true,
-            "flightS": 0.8758,
-            "x": -0.0068,
-            "z": 0.0629
+            "hit": false,
+            "flightS": 0.565,
+            "x": 0.0641,
+            "z": 0.5465,
+            "rotation": [
+              -0.146,
+              -0.1023,
+              0.3382,
+              -0.924
+            ],
+            "supportDepthM": 0.1518
           }
         },
         {
           "round": 2,
           "fireS": 2.3333,
-          "fireBotZ": 4.6473,
+          "fireBotZ": 4.6524,
           "grip": {
-            "peakN": 328.2186,
-            "peakGapM": 0.0114
+            "peakN": 176.2214,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0501,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.9399,
+            "minBW": 0.9461,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 2.5417,
             "position": [
-              -0.6418,
-              0.7538,
-              1.1373
+              -0.3531,
+              0.8623,
+              1.2912
             ],
             "velocity": [
-              0.3584,
-              3.8209,
-              2.7424
-            ]
+              0.1435,
+              1.9457,
+              4.0145
+            ],
+            "rotation": [
+              -0.8204,
+              0.2952,
+              -0.0897,
+              0.4814
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.103,
+              -0.0208
+            ],
+            "spinRadS": [
+              9.9453,
+              -9.2564,
+              -2.0063
+            ],
+            "spinSpeedRadS": 13.7337
           },
           "landing": {
             "hit": true,
-            "flightS": 0.8762,
-            "x": 0.0022,
-            "z": 0.2335
+            "flightS": 0.5626,
+            "x": 0.0577,
+            "z": -0.3167,
+            "rotation": [
+              0.2237,
+              -0.2703,
+              0.2989,
+              -0.8874
+            ],
+            "supportDepthM": 0.15
           }
         },
         {
           "round": 3,
           "fireS": 4.6667,
-          "fireBotZ": 2.5887,
+          "fireBotZ": 2.5477,
           "grip": {
-            "peakN": 327.365,
-            "peakGapM": 0.0114
+            "peakN": 176.6237,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0511,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 560,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9463,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 4.875,
             "position": [
-              -0.6404,
-              0.7555,
-              1.1388
+              -0.353,
+              0.8625,
+              1.2916
             ],
             "velocity": [
-              0.3881,
-              3.8213,
-              2.7464
-            ]
+              0.1414,
+              1.9458,
+              4.0164
+            ],
+            "rotation": [
+              -0.8198,
+              0.2956,
+              -0.0898,
+              0.4821
+            ],
+            "angularMomentum": [
+              0.0946,
+              -0.1033,
+              -0.0209
+            ],
+            "spinRadS": [
+              9.9585,
+              -9.2842,
+              -2.0199
+            ],
+            "spinSpeedRadS": 13.764
           },
           "landing": {
-            "hit": false,
-            "flightS": 0.8766,
-            "x": 0.0299,
-            "z": -0.7582
+            "hit": true,
+            "flightS": 0.5629,
+            "x": 0.0566,
+            "z": -0.1735,
+            "rotation": [
+              0.2152,
+              -0.2673,
+              0.3008,
+              -0.8898
+            ],
+            "supportDepthM": 0.1493
           }
         },
         {
           "round": 4,
           "fireS": 7,
-          "fireBotZ": 3.8829,
+          "fireBotZ": 4.0091,
           "grip": {
-            "peakN": 327.2231,
-            "peakGapM": 0.0114
+            "peakN": 176.9967,
+            "peakGapM": 0.0156,
+            "peakTorqueNm": 6.0529,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 820,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.9411,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 7.2083,
             "position": [
-              -0.6403,
-              0.7556,
-              1.1388
+              -0.3529,
+              0.8629,
+              1.2918
             ],
             "velocity": [
-              0.387,
-              3.8204,
-              2.7462
-            ]
+              0.141,
+              1.9477,
+              4.0167
+            ],
+            "rotation": [
+              -0.8195,
+              0.2963,
+              -0.0899,
+              0.4822
+            ],
+            "angularMomentum": [
+              0.0945,
+              -0.1034,
+              -0.0212
+            ],
+            "spinRadS": [
+              9.948,
+              -9.3001,
+              -2.0431
+            ],
+            "spinSpeedRadS": 13.7706
           },
           "landing": {
             "hit": false,
-            "flightS": 0.8765,
-            "x": 0.0289,
-            "z": 1.1247
+            "flightS": 0.5634,
+            "x": 0.0565,
+            "z": 0.9177,
+            "rotation": [
+              -0.1814,
+              -0.0873,
+              0.3388,
+              -0.9191
+            ],
+            "supportDepthM": 0.1534
           }
         },
         {
           "round": 5,
           "fireS": 9.3333,
-          "fireBotZ": 4.2994,
+          "fireBotZ": 4.1422,
           "grip": {
-            "peakN": 327.0521,
-            "peakGapM": 0.0114
+            "peakN": 180.9073,
+            "peakGapM": 0.0157,
+            "peakTorqueNm": 6.0651,
+            "limitedTicks": 0
           },
           "support": {
-            "ticks": 790,
+            "ticks": 610,
             "minPads": 3,
-            "minBW": 0.941,
+            "minBW": 0.9456,
             "belowThreeTicks": 0
           },
           "launch": {
             "timeS": 9.5417,
             "position": [
-              -0.6401,
-              0.7558,
-              1.1389
+              -0.3528,
+              0.8646,
+              1.2934
             ],
             "velocity": [
-              0.3888,
-              3.8203,
-              2.7467
-            ]
+              0.133,
+              1.9644,
+              4.0264
+            ],
+            "rotation": [
+              -0.8169,
+              0.3018,
+              -0.0911,
+              0.4831
+            ],
+            "angularMomentum": [
+              0.0937,
+              -0.1051,
+              -0.0228
+            ],
+            "spinRadS": [
+              9.8886,
+              -9.4673,
+              -2.1695
+            ],
+            "spinSpeedRadS": 13.8607
           },
           "landing": {
-            "hit": true,
-            "flightS": 0.8765,
-            "x": 0.0306,
-            "z": -0.3028
+            "hit": false,
+            "flightS": 0.5679,
+            "x": 0.0527,
+            "z": -0.9365,
+            "rotation": [
+              -0.2179,
+              -0.0726,
+              0.3424,
+              -0.9111
+            ],
+            "supportDepthM": 0.1548
           }
         }
       ]

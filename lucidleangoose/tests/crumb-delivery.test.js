@@ -66,6 +66,9 @@ function playMatch(hit) {
     const { time, position, velocity } = game.launch
     assert.deepEqual({ time, position, velocity }, beforeRelease)
     assert.equal(game.fire(), false)
+    assert.ok(Math.hypot(...game.launch.rate)>1)
+    assert.deepEqual(game.parcel.angularMomentum,game.launch.momentum)
+    assert.notDeepEqual(game.parcel.rotation,game.launch.rotation)
 
     for (let frame = 0; frame < 3; frame++) {
       assert.equal(game.phase, 'air')
@@ -76,7 +79,14 @@ function playMatch(hit) {
       game.step()
     }
 
-    until(game, () => game.results.length === round, 'Waiting for the delivery verdict')
+    until(game, () => {
+      if(game.results.length===round)return true
+      assert.deepEqual(parcel.angularMomentum,game.launch.momentum)
+      checkFlight(game)
+      return false
+    }, 'Waiting for the delivery verdict')
+    assert.deepEqual(parcel.angularMomentum,[0,0,0])
+    assert.ok(Math.abs(parcel.position[1]-parcel.radius-(hit?delivery.deck:0))<1e-9)
     assert.equal(game.results.at(-1).hit, hit)
     assert.equal(game.score, hit ? round : 0)
     until(game, () => game.phase === (round === delivery.rounds ? 'done' : 'ready'), 'Waiting for the next round or match end')
@@ -96,3 +106,19 @@ function playMatch(hit) {
 
 test('following the cue delivers all five parcels in one match', () => playMatch(true))
 test('firing off cue misses all five parcels in one match', () => playMatch(false))
+
+test('early and late cue inputs survive six display cadences', () => {
+  for(const hz of [24,30,60,72,90,120])for(const late of [false,true]){
+    const game=createDelivery()
+    let prior=0
+    for(let frame=0;frame<40*hz&&game.phase!=='done';frame++){
+      const tick=Math.floor(frame*delivery.hz/hz)
+      while(game.tick<tick&&game.phase!=='done')game.step()
+      const offset=Math.abs(game.lead)
+      if(game.cue&&(!late||(offset>prior&&offset>.244)))game.fire()
+      prior=offset
+    }
+    assert.equal(game.score,5,hz+' Hz '+(late?'late':'early'))
+    assert.equal(game.phase,'done')
+  }
+})

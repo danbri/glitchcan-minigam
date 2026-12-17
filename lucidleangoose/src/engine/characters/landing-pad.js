@@ -1,6 +1,6 @@
 // Sweep the bottom of a parcel against a moving, horizontal pad over one step.
-export function landingOnPad(from, to, radius, start, end, halfWidth, halfDepth) {
-  const before = from[1] - start[1] - radius
+export function landingOnPad(from, to, radius, start, end, halfWidth, halfDepth, oldRadius = radius) {
+  const before = from[1] - start[1] - oldRadius
   const after = to[1] - end[1] - radius
   if (!(before >= 0 && after <= 0 && before > after)) return null
 

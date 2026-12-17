@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createCrumbleC } from '../src/worlds/crumble-c-body.js'
 import { streetApeBody } from '../src/worlds/crumb-ape-body.js'
 import { withAbduction } from '../src/engine/characters/whole-body.js'
-import { createSegmentLoad } from '../src/engine/characters/segment-load.js'
+import { createLoadGroup, createSegmentLoad } from '../src/engine/characters/segment-load.js'
 
 const h = 1 / 720
 const loadForce = [31, -127, 46]
@@ -11,6 +11,41 @@ const dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0)
 function near(a, b, label) {
   assert.ok(Math.abs(a - b) < 1e-6, label + ' ' + a + ' vs ' + b)
 }
+
+test('opposed hand loads create a joint reaction without pushing the trunk sideways', () => {
+  const sim = createCrumbleC({body:withAbduction(streetApeBody()),settle:0,solve:{stance:false}})
+  const sites = [-.044,.044].map(x => ({limb:'foreR',segment:2,offset:[x,.006,.027]}))
+  const separate = sites.map(site => createSegmentLoad(sim,site))
+  let calls = 0
+  const pair = createLoadGroup(sim,sites,(pads,dt)=>{
+    assert.equal(dt,h)
+    calls++
+    for(let i=0;i<2;i++){
+      assert.deepEqual(pads[i].position,separate[i].position)
+      assert.deepEqual(pads[i].velocity,separate[i].velocity)
+      pads[i].force[1]=i===0?45:-45
+    }
+  })
+  sim.trunk.vx=2
+  sim.trunk.vr=.7
+  for(const free of [true,false]){
+    for(let i=0;i<2;i++){
+      separate[i].force[1]=i===0?45:-45
+      separate[i].step(h,free)
+    }
+    const joints=separate[0].joints
+    const expected=joints.map(j=>j.external)
+    for(const j of joints)j.external=0
+    pair.step(h,free)
+    assert.deepEqual(pair.force,[0,0,0])
+    near(pair.rollTorque,separate[0].rollTorque+separate[1].rollTorque,'roll')
+    assert.ok(Math.abs(pair.rollTorque)>1)
+    assert.ok(expected.some(v=>Math.abs(v)>1))
+    assert.deepEqual(joints.map(j=>j.external),expected)
+    for(const j of joints)j.external=0
+  }
+  assert.equal(calls,2)
+})
 
 // Virtual work. Perturb one coordinate and measure the point directly.
 // Compare F·dp/dq with inertia times the actual change in rate per second.
