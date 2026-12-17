@@ -62,7 +62,11 @@ function populate(tab){
     }
     element(link,'b',item.title)
     element(link,'small',item.description)
-    if(tab==='films'){
+    if(tab==='lab'&&item.name){
+      const download=element(row,'a','','save')
+      save(download,item)
+      link.onclick=()=>download.click()
+    }else if(tab==='films'){
       element(link,'span','Play · '+item.time,'tag')
       save(element(row,'a','','save'),item)
       link.onclick=()=>sit(i)

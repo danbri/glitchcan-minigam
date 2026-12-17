@@ -29,20 +29,20 @@ export const studies=[
   ['reach','The reach','Move a hand off the ground.',studio+'?task=reach','stride.jpg'],
   ['hold','A high hold','Inspect the weight shift before the reach.',studio+'?task=hold&posture=high','high-shift.jpg'],
   ['bones','Gorilla or giant?','Change the length of the arm.',ape,'ape-bones.png'],
-  ['support','The supporting hand','Compare three speeds.',ape+'#support','profile.jpg'],
-  ['balance','The balance test','See where the load falls.',ape+'#balance','hold.jpg'],
-  ['brake','Stopping distance','Compare what happens when the belt stops.',ape+'#braking','high-neutral.jpg'],
-  ['hip','Hip flexion','Move the muscle attachments.',ape+'#hip','hip-flexor.svg'],
+  ['support','Under gravity','Compare hand support across four body plans.',ape+'#support','profile.jpg'],
+  ['balance','The supporting hand','Follow a 35.5 kg lift at three control rates.',ape+'#balance','hold.jpg'],
+  ['brake','Which foot was down?','Stop the belt at four points in a stride.',ape+'#braking','high-neutral.jpg'],
+  ['hip','Hip flexion','Compare the pull before and after moving an attachment.',ape+'#hip','hip-flexor.svg'],
   ['tendons','A guide at the hinge','Replay the wrist and knee. Watch the direction of pull.','tendons.html','hip-roots.svg'],
   'The giant in Docklands',
   ['hand','A hand on the paving','Look under the palm at street level.','../03-hand/','../03-hand/rolling/paving-277.jpg'],
   ['stomp','The missing 0.8 seconds','Scrub from first contact to the dust cloud.','../03-hand/stomp.html','../03-hand/street-246.jpg'],
   ['ankle','The early footfall','Compare the original and revised step.','../04-ankle/','../03-hand/rolling/street-277.jpg'],
   'Cloth, light and metal',
-  ['canvas','Under canvas','From a painted market stall to a moving awning.','../01-canvas/','../01-canvas/concept.jpg'],
+  ['canvas','Under canvas','Follow the sag between seams from concept to game.','../01-canvas/','../01-canvas/concept.jpg'],
   ['metal','Hard wear','Inspect the cuts in the topcoat.','../02-metal/','../02-metal/after-pack-rake.webp'],
-  ['distance','One red pack','Compare the scratches at different distances.','../02-metal/distance/','../02-metal/phone-pack.webp'],
-  ['fade','The fade','Follow a highlight as the camera moves.','../02-metal/distance/fade/','../02-metal/wire-shell.webp']
+  ['distance','One red pack','Compare outlines in each eye at two distances.','../02-metal/distance/','../02-metal/phone-pack.webp'],
+  ['fade','One frame too soon','Watch the collar flash as detail fades in.','../02-metal/distance/fade/','../02-metal/wire-shell.webp']
 ].map(item=>{
   if(typeof item==='string')return item
   const [id,title,description,page,still]=item
@@ -51,6 +51,7 @@ export const studies=[
 const git='https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/'
 export const lab=[
   'Lucid Goose',
+  {id:'tour',title:'South Dock walkthrough',description:'Save the 12-second tour of the pier and programme.',url:'south-dock.mp4',name:'South-Dock-Picture-House.mp4'},
   {id:'log',title:'In the workshop',description:'The full worklog, earlier scenes and playable routes.',url:'../../../worklog.html'},
   'On GitHub',
   ...[
