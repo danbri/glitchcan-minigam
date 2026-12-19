@@ -742,3 +742,20 @@ At the same instants compare body velocity, the ground impulse and
 the position of the planted pads. Check whether the body returns
 over the loaded area without a catch step. Record the scene cost
 separately if this view moves into realtime.
+
+## The coat in the street
+
+[Step through the stride](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/coat.html?frame=4)
+· [Method and limits](people-body/aisle.md#room-for-a-coat).
+
+Take one cue from the first supplied still. Even at a similar value to
+the body of the coat, the sleeve has an edge you can follow. Frame 4
+of the first London walk lost half a hand. Keep the lighting and colours
+fixed. Use the coat dimensions to guide the wrist and elbow. Check both
+hands as they move past the waist. Keep the same support impulses.
+
+The front and 45° renders agree on the arm path. Accept this change for
+free walking. Leave garment shape open. In frame 3 a purple knee breaks
+the front contour. The hem is round where the reference cloth hangs in a
+line. Fit the cut to the moving legs, then rerun the arm checks. Widening
+a single sphere would put the hands back inside the coat.

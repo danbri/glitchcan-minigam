@@ -118,10 +118,14 @@ The check can miss intersections between vertices or frames. Upper arms
 and tissue compression are outside this test.
 
 An additional pass takes the palm and fingers beyond the wrist and tests
-them against the closed mesh of the leg on the same side. At 1.15 m/s,
-using all selected hand vertices every eighth frame, both hands cleared
-on all twelve figures. The smallest lateral gap was 18.0 mm at Rest's
-right hand. Faster walks and intervening frames remain to be checked.
+them against the closed mesh of the leg on the same side. Sampling every
+eighth frame at 1.15 m/s gave 18.0 mm. We then checked every selected
+hand vertex on all 288 frames of all twelve figures at three speeds.
+The minimum lateral gaps at 0.90, 1.15 and 1.40 m/s were 17.4, 17.0 and
+16.3 mm. The smallest was at Rest's right hand in frame 71. No sampled
+hand vertex was inside the corresponding leg in the 10,368 frames.
+Repeat with `node scripts/carriers/free-clearance.mjs all 1 1 1.4 --hands`,
+substituting 0.9 and 1.15 for the other two speeds.
 
 The phone check also caught a hand crossing the dividing line in Closer.
 Both views now fit the projected arms over the whole recording with one

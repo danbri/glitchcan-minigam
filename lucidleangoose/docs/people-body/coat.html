@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room for a coat · Lucid Goose</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f5f2e8; color:#242823; font:17px/1.5 system-ui,sans-serif }
+main { width:min(92%,1120px); margin:auto; padding:1.3rem 0 3rem }
+header,footer,figcaption,.controls { display:flex; align-items:center; justify-content:space-between; gap:1em; flex-wrap:wrap }
+header,footer,figcaption,.controls,button { font:600 .78rem/1.4 ui-monospace,monospace; letter-spacing:.035em; text-transform:uppercase }
+header,footer { padding:.9rem 0; border-block:1px solid }
+a { color:#802647; text-underline-offset:.25em }
+h1 { font:normal clamp(3.2rem,6.5vw,6rem)/.98 Georgia,serif; letter-spacing:-.055em; margin:0 }
+p { margin:1.2em 0; max-width:36em }
+article { display:grid; grid-template-columns: 1fr min(62%,76vh); gap:3%; align-items:center; margin:2rem 0 }
+.plate { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+figure { margin:0 }
+.image { aspect-ratio:280/606; background:#d9dbcf url(coat-front.jpg) var(--step,0%) 0% / 800% 200% no-repeat }
+#after .image { background-position-y:100% }
+#turn .image { background-image:url(coat-quarter.jpg); background-size:800% 100% }
+figcaption { padding:.55rem .1rem; font-size:.72rem; color:#42524c }
+#frames { display:grid; grid-template-columns:repeat(8,1fr); margin-top:.6rem; border-block:1px solid }
+button { color:inherit; min-height:46px; padding:0; border:none; background:transparent; cursor:pointer; font-size:.9rem }
+button:hover { background:#e4dfcd }
+button[aria-pressed=true] { color:white; background:#125755 }
+:focus-visible { outline:3px solid #c8592b; outline-offset:2px }
+#angle { display:none; padding:0 .65rem; font-size:.78rem; border:1px solid }
+footer { justify-content:flex-start; gap:.9rem 1.6rem }
+.note { font-size:.93rem; color:#4d534e }
+@media (max-width:900px) {
+  article { display:flex; flex-direction:column; align-items:stretch; gap:1rem; margin:1.4rem 0 }
+  .plate { width:min(100%,69vh); margin:auto }
+  p { margin:.7em 0 }
+  .note { margin-bottom:0 }
+}
+@media (max-width:600px) {
+  main { padding-top:.7rem }
+  header,footer { font-size:.7rem }
+  h1 { font-size:clamp(2.45rem,11vw,4rem) }
+  body { font-size:15px }
+  .plate { grid-template-columns:1fr 1fr; width:min(100%,50vh) }
+  #turn,.angled #after { display:none }
+  .angled #turn { display:block }
+  #angle { display:block }
+  .note { display:none }
+  .controls { gap:.25rem }
+  #frames { margin-top:.3rem }
+}
+</style>
+<main>
+<header><a href="../../worklog.html">Lucid Goose</a><span>Jubilee Park · London</span></header>
+<article>
+<section>
+<h1>Room for a coat</h1>
+<p>In frame 4 the coat hides half the hand on the left. With the new swing, you can see the whole cuff.</p>
+<div class="controls"><span id="count" aria-live="polite"></span><button id="angle" aria-pressed="false">Turn view</button></div>
+<div id="frames" role="group" aria-label="Choose a point in the stride"></div>
+<p class="note">Eight moments from one stride at 1.44 m/s. Use the numbers or arrow keys to step through the renders. Frame 3 shows the next problem. The knee still cuts through the hem.</p>
+</section>
+<div class="plate">
+<figure><div class="image" role="img" aria-label="Original coat, seen from the front"></div><figcaption>Before</figcaption></figure>
+<figure id="after"><div class="image" role="img" aria-label="Revised swing, seen from the front"></div><figcaption>Fitted</figcaption></figure>
+<figure id="turn"><div class="image" role="img" aria-label="Revised swing, seen at 45 degrees"></div><figcaption>Fitted · 45°</figcaption></figure>
+</div>
+</article>
+<footer>
+<a href="../../app/#london?view=aisle">Walk the aisle ↗</a>
+<a href="coat-front.jpg" download>Front pair ↓ JPG</a>
+<a href="coat-quarter.jpg" download>45° view ↓ JPG</a>
+<a href="coat-clearance.json" download>Data ↓ JSON</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/aisle.md#room-for-a-coat">Field checks</a>
+</footer>
+</main>
+<script type="module">
+const frames = document.querySelector('#frames')
+const angle = document.querySelector('#angle')
+const url = new URL(location.href)
+let frame
+function show(n) {
+  frame = (n + 8) % 8
+  document.querySelector('.plate').style.setProperty('--step', frame * 100 / 7 + '%')
+  document.querySelector('#count').textContent = 'Frame ' + (frame+1) + ' / 8'
+  Array.from(frames.children).forEach((b,i) => b.setAttribute('aria-pressed', String(i === frame)))
+  url.searchParams.set('frame', frame+1)
+  history.replaceState(null, '', url)
+}
+for (let i = 0; i < 8; i++) {
+  const button = document.createElement('button')
+  button.textContent = i+1
+  button.onclick = () => show(i)
+  frames.append(button)
+}
+angle.onclick = () => {
+  const turned = document.body.classList.toggle('angled')
+  angle.setAttribute('aria-pressed', String(turned))
+  angle.textContent = turned ? 'Front view' : 'Turn view'
+}
+window.addEventListener('keydown', e => {
+  if (e.altKey || e.metaKey || e.ctrlKey) return
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  show(frame + (e.key === 'ArrowLeft' ? -1 : 1))
+  if (frames.contains(document.activeElement)) frames.children[frame].focus()
+})
+const n = Number(url.searchParams.get('frame'))
+show(Number.isInteger(n) && n >= 1 && n <= 8 ? n-1 : 3)
+</script>
+</html>

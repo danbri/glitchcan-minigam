@@ -144,3 +144,106 @@ Copy the current `scripts/walker-response.mjs` there and run it against the
 old engine. Direction −1 is west, +1 east and 0 clear. The first eight
 measurements on the page predate the elbow change. To inspect the new
 flexion measurements, see [After the step](../studies/05-figures/README.md#after-the-step).
+
+## Room for a coat
+
+[Compare the cuffs at frame 4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/coat.html?frame=4)
+· [Watch the market aisle](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle)
+· [Before and after measurements](coat-clearance.json)
+· [The walking study](../studies/05-figures/README.md#elbow-room)
+
+The pedestrian in the burgundy coat in Dan's first still has a clear sleeve
+silhouette all the way to the cuff. Watch our walker face on. The coat used
+to swallow the inside of the forearm as the hand passed the waist. Turning
+the elbow alone by 45° still left 487 affected frames out of 864 in the
+first test. That test sampled the elbow to three quarters of the forearm,
+using 32 directions at 99% radius. It did not include the hand.
+
+The [front pair](coat-front.jpg) and [45° view](coat-quarter.jpg) show
+person 55 on the same stride. At the eight sampled instants, the shoulder
+angle, abdominal height response, rib response and lower torso shift matched
+between views and builds to the recorded precision. Frame 4 shows the
+exposed cuff. In [frame 3](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/coat.html?frame=3)
+the knee cuts through the front of the garment in both builds. Keep this
+failure for the next test of the hem shape.
+
+Use the `app` directory at `616a001c` as `OLD` and the one at `a8bdf623` as
+`NEW`. The camera follows a walker in the 150-person market and hides the rest.
+Check the same id, outfit and stride duration in all three rows. Our stride
+was 0.908 s at 1.438 m/s.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/people-body-browser.mjs --dist "$OLD" --dist2 "$NEW" --label Before,After \
+  --kind coat --view front --side 2.8 --surface --hash '#london?chars=150&view=market' --out /tmp/coat-front.jpg
+node scripts/people-body-browser.mjs --dist "$NEW" --kind coat --view quarter --side 2.8 \
+  --surface --hash '#london?chars=150&view=market' --out /tmp/coat-quarter.jpg
+```
+
+### Fit
+
+Compute the wrist path from the same hem and hand radii as the field. Let
+the wrist come in as it passes the front or back of the coat. For forward
+offset z from the chest and clearance R the minimum lateral aim is
+`R / sqrt(1 + (0.65 z / R)²)`. Add the prior frame's sideways hem movement
+on the outside of a turn. Preserve the planned bend by rescaling the reach.
+The mid and near planners both use this path. A solved near body also turns
+the elbow plane outward by up to 0.4 rad about the shoulder to wrist line
+before the surface samples acceleration. This uses the study's rotation.
+It preserves the wrist, flexion and bone lengths and adds no muscle torque.
+These two constants are animation choices.
+
+Keep the free wrist relative to the moving socket even when the walk weight
+drops to zero. Otherwise one frame of a straight stop at 90 Hz still crossed
+the threshold. The correction fades out for sitting, talking, browsing and
+lifting a box. A settled grip keeps both external targets. The baked WebGL2
+crowd has no live arm fit. No extra field primitives or draw calls.
+
+### What the checks cover
+
+The comparisons below use the same code for measurement on `a43a2ad1` and
+`e387d102`. Run the commands in the Lucid Goose directory. For the control,
+copy [the measuring script](../../scripts/coat-clearance.mjs) into the old
+checkout. It runs the real crowd and field compiler in Node. No GPU is needed.
+
+```sh
+node scripts/coat-clearance.mjs
+node scripts/coat-clearance.mjs --turn
+node scripts/coat-clearance.mjs --stop
+node scripts/coat-clearance.mjs --turn --stop
+node scripts/coat-clearance.mjs --range
+node scripts/coat-clearance.mjs --range --turn
+node --test tests/coat-clearance.test.js tests/walker-surface.test.js
+```
+
+Six walkers took the same route at 60, 72 and 90 Hz. A turn starts at
+1.5 s. Walking samples run from 1 to 3 s. Stop samples start at the stop
+command at 2 s and continue to 5 s. Count a frame once if any pair on
+either side gives a negative gap. The lowest signed estimate covers all
+four queries. The last two rows give 48 builds the same coat style at
+72 Hz. These rows include the original six walkers.
+
+| Route | Frames | Frames below zero before | After | Lowest estimate before → after, mm |
+| --- | ---: | ---: | ---: | ---: |
+| Straight | 2,664 | 2,032 | 0 | −47.96 → 6.28 |
+| Turn | 2,664 | 2,454 | 0 | −70.64 → 3.33 |
+| Straight then stop | 3,996 | 3,929 | 0 | −46.59 → 7.73 |
+| Turn then stop | 3,996 | 3,996 | 0 | −56.17 → 11.32 |
+| 48 builds, straight | 6,912 | 5,651 | 0 | −53.59 → 5.27 |
+| 48 builds, turn | 6,912 | 6,421 | 0 | −77.81 → 2.38 |
+
+After all surface offsets, sample nine spheres along each forearm and hand
+taper. Subtract the local radius from the other region's distance at each
+centre. Compare the sleeve with torso and coat, and the hand with coat.
+Also sample 49 spheres along the coat against the complete arm. The last
+check includes the smooth joins. With a 0.26 rad swivel, the first three
+checks passed but the reverse query flagged 23 frames in the turn.
+The field at a smooth union is a distance estimate. A negative value is a
+warning of possible intersection. Gaps between samples, the bag, the upper
+arm against the chest and cloth compression are outside this check.
+
+Repeated the 72 crossing and clear-path pairs. No resets. The foot points,
+reactions and minimum box clearance still match the earlier results. The
+largest wrist difference between the two loaded controls was 0.077 mm.
+The solver still has no feedback from pressure on a sleeve. Quest timing
+and the visual change at the boundary with the baked crowd need a device.

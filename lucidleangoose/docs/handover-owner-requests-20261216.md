@@ -56,7 +56,9 @@ older sizing and material notes.
   directions and clear paths. All stayed upright. Initial overlap can still cause a jump.
   [Elbow room](studies/05-figures/README.md#elbow-room) fits the unloaded arm path to
   each adult surface. The closer camera keeps both sets of hands inside the comparison.
-  Sampled palms cleared the legs at the middle speed. Upper arm contact, compressible
+  Sampled palms cleared the legs at all three speeds. The
+  [street coat check](people-body/aisle.md#room-for-a-coat) tests a different surface,
+  including the swing of the hem. Upper arm contact on the study mesh, compressible
   skin and real gait calibration remain open.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)

@@ -347,6 +347,18 @@ moves. Preserve the intended shoulder-to-wrist vector at the live socket.
 Keep external hand targets for grip trials. Check the elbow distribution
 and wrist excursion together with `node scripts/carriers/measure-tissue.mjs`.
 
+### Check the sleeves from both surfaces
+
+Run `node scripts/coat-clearance.mjs` with `--turn`, `--stop`, both or neither.
+Use `--range` for 48 builds at 72 Hz. Check the actual near field after the
+surface response. The sleeve and hand tapers both cleared the coat in one trial,
+but sampling the coat axis against the whole arm exposed the rounded elbow join.
+Reverse the query when the other region contains a smooth union. Treat the
+signed values as estimates. Include the frame when the walker stops. A free
+arm still needs room when the step weight drops to zero. Keep the shoulder
+and wrist coupled then, and ease the correction out for external targets.
+See [the fit and the limitations](../../docs/people-body/aisle.md#room-for-a-coat).
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and
