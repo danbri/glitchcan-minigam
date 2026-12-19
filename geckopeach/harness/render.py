@@ -35,7 +35,7 @@ def git_sha():
 
 
 def knob_hash(knobs):
-    return hashlib.sha256(json.dumps({k: round(float(v), 9) for k, v in sorted(knobs.items())}).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps({k: round(float(v), 9) if isinstance(v, (int, float)) and not isinstance(v, bool) else v for k, v in sorted(knobs.items())}).encode()).hexdigest()[:16]
 
 
 def cache_key(knobs, text, voice, eng):
