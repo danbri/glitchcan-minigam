@@ -21,6 +21,14 @@ import { indoorPalette, kindFinishes, kindOf, kindPalette, kindParts, KINDS, PRE
 /** The crowd radius of a kind, against the person's own (system.js r). */
 const RADIUS_OF = Object.freeze({ casual: 1, coat: 1.05, loper: 1.2, glider: 1, exo: 1.3, android: 1.15 })
 
+const standingHem = b => .125 * (b.girthH ?? b.H) * (.9 + .5 * b.weight)
+const handRadius = b => .022 * (b.girthH ?? b.H)
+
+/** Distance from the midline for the centre of a hand passing the standing hem. */
+export function coatClearance(b) {
+  return standingHem(b) + handRadius(b)
+}
+
 const HAND = .085, HALF_WIDTH = .17, HALF_DEPTH = .15
 
 // Ground footprint of the box over the planned palms, in actor axes.
@@ -565,14 +573,14 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   // the upper arm tapers to the elbow (0.03 to 0.021 H)
   out.wElbow = 0.021 * Hg * (0.9 + 0.3 * wt) * bulk
   out.wWrist = 0.02 * Hg * bulk
-  out.wHand = (kind === 'loper' ? 0.026 : 0.022) * Hg
+  out.wHand = kind === 'loper' ? 0.026 * Hg : handRadius(b)
   out.wThigh = 0.046 * Hg * g * lb
   out.wKnee = 0.034 * Hg * (0.9 + 0.3 * wt) * lb
   out.wAnkle = 0.025 * Hg * (kind === 'loper' ? 1.25 : 1)
   out.wShoe = (kind === 'loper' ? 0.036 : 0.03) * Hg
   out.wWaist = 0.095 * Hg * g
   // seated, the coat's hem spans the two thighs, not a standing coat's flare
-  out.wHem = (seated ? 0.055 : 0.125) * Hg * g
+  out.wHem = seated ? 0.055 * Hg * g : standingHem(b)
   out.wStrap = 0.007 * Hg
   if (kind === 'android') {
     // Drift's android shell, x 1.12 (pedFigure kind 1)

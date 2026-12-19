@@ -183,7 +183,7 @@
         43.95,
         21.23,
         28.83,
-        9.63
+        9.65
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -196,7 +196,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009726464748382568
+      "wristDeltaM": 0.009723961353302002
     },
     {
       "hz": 60,
@@ -210,7 +210,7 @@
         43.95,
         21.23,
         28.83,
-        9.63
+        9.65
       ],
       "bumps": 1,
       "peakStumbleMm": 30.8,
@@ -237,7 +237,7 @@
         43.95,
         21.23,
         28.83,
-        9.63
+        9.65
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
@@ -250,7 +250,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009671151638031006
+      "wristDeltaM": 0.009671211242675781
     },
     {
       "hz": 60,
@@ -345,7 +345,7 @@
         29.15,
         19.58,
         30.22,
-        12.78
+        12.8
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -372,7 +372,7 @@
         29.15,
         19.58,
         30.22,
-        12.78
+        12.8
       ],
       "bumps": 1,
       "peakStumbleMm": 28.8,
@@ -399,7 +399,7 @@
         29.15,
         19.58,
         30.22,
-        12.78
+        12.8
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
@@ -412,7 +412,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.010181128978729248
+      "wristDeltaM": 0.010181069374084473
     },
     {
       "hz": 60,
@@ -439,7 +439,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000059485435485839844
+      "wristDeltaM": 0.000059604644775390625
     },
     {
       "hz": 60,
@@ -466,7 +466,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000059485435485839844
+      "wristDeltaM": 0.000059604644775390625
     },
     {
       "hz": 60,
@@ -493,7 +493,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000059485435485839844
+      "wristDeltaM": 0.000059604644775390625
     },
     {
       "hz": 60,
@@ -507,7 +507,7 @@
         42.33,
         18.75,
         32.11,
-        14.27
+        14.34
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -534,7 +534,7 @@
         42.33,
         18.75,
         32.11,
-        14.27
+        14.34
       ],
       "bumps": 1,
       "peakStumbleMm": 29,
@@ -561,7 +561,7 @@
         42.33,
         18.75,
         32.11,
-        14.27
+        14.34
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
@@ -588,7 +588,7 @@
         42.33,
         18.75,
         32.11,
-        6.68
+        6.67
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -601,7 +601,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006687641143798828
+      "wristDeltaM": 0.00006699562072753906
     },
     {
       "hz": 60,
@@ -615,7 +615,7 @@
         42.33,
         18.75,
         32.11,
-        6.68
+        6.67
       ],
       "bumps": 1,
       "peakStumbleMm": 29,
@@ -628,7 +628,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006687641143798828
+      "wristDeltaM": 0.00006699562072753906
     },
     {
       "hz": 60,
@@ -642,7 +642,7 @@
         42.33,
         18.75,
         32.11,
-        6.68
+        6.67
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
@@ -655,7 +655,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006687641143798828
+      "wristDeltaM": 0.00006699562072753906
     },
     {
       "hz": 72,
@@ -831,7 +831,7 @@
         44.29,
         21.1,
         29.53,
-        9.73
+        9.72
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -844,7 +844,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009711027145385742
+      "wristDeltaM": 0.009707927703857422
     },
     {
       "hz": 72,
@@ -858,7 +858,7 @@
         44.29,
         21.1,
         29.53,
-        9.73
+        9.72
       ],
       "bumps": 1,
       "peakStumbleMm": 32.2,
@@ -871,7 +871,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009482026100158691
+      "wristDeltaM": 0.009481966495513916
     },
     {
       "hz": 72,
@@ -885,7 +885,7 @@
         44.29,
         21.1,
         29.53,
-        9.73
+        9.72
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
@@ -993,7 +993,7 @@
         33.95,
         20.54,
         30.47,
-        12.62
+        12.65
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -1020,7 +1020,7 @@
         33.95,
         20.54,
         30.47,
-        12.62
+        12.65
       ],
       "bumps": 1,
       "peakStumbleMm": 30.1,
@@ -1047,7 +1047,7 @@
         33.95,
         20.54,
         30.47,
-        12.62
+        12.65
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
@@ -1155,7 +1155,7 @@
         43.54,
         18.63,
         31.78,
-        14.97
+        15.04
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -1168,7 +1168,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00933694839477539
+      "wristDeltaM": 0.009337007999420166
     },
     {
       "hz": 72,
@@ -1182,7 +1182,7 @@
         43.54,
         18.63,
         31.78,
-        14.97
+        15.04
       ],
       "bumps": 1,
       "peakStumbleMm": 30.3,
@@ -1195,7 +1195,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009641766548156738
+      "wristDeltaM": 0.009641706943511963
     },
     {
       "hz": 72,
@@ -1209,7 +1209,7 @@
         43.54,
         18.63,
         31.78,
-        14.97
+        15.04
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
@@ -1222,7 +1222,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00933694839477539
+      "wristDeltaM": 0.009337007999420166
     },
     {
       "hz": 72,
@@ -1479,7 +1479,7 @@
         44.01,
         20.49,
         29.33,
-        9.46
+        9.47
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -1492,7 +1492,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009740352630615234
+      "wristDeltaM": 0.009736895561218262
     },
     {
       "hz": 90,
@@ -1506,7 +1506,7 @@
         44.01,
         20.49,
         29.33,
-        9.46
+        9.47
       ],
       "bumps": 1,
       "peakStumbleMm": 33.7,
@@ -1533,7 +1533,7 @@
         44.01,
         20.49,
         29.33,
-        9.46
+        9.47
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
@@ -1573,7 +1573,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000024080276489257812
+      "wristDeltaM": 0.000024199485778808594
     },
     {
       "hz": 90,
@@ -1600,7 +1600,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000024080276489257812
+      "wristDeltaM": 0.000024199485778808594
     },
     {
       "hz": 90,
@@ -1627,7 +1627,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.000024080276489257812
+      "wristDeltaM": 0.000024199485778808594
     },
     {
       "hz": 90,
@@ -1641,7 +1641,7 @@
         33.35,
         20.97,
         30.74,
-        12.84
+        12.88
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -1668,7 +1668,7 @@
         33.35,
         20.97,
         30.74,
-        12.84
+        12.88
       ],
       "bumps": 1,
       "peakStumbleMm": 31.5,
@@ -1681,7 +1681,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.009851634502410889
+      "wristDeltaM": 0.009851694107055664
     },
     {
       "hz": 90,
@@ -1695,7 +1695,7 @@
         33.35,
         20.97,
         30.74,
-        12.84
+        12.88
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
@@ -1735,7 +1735,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006091594696044922
+      "wristDeltaM": 0.00006103515625
     },
     {
       "hz": 90,
@@ -1762,7 +1762,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006091594696044922
+      "wristDeltaM": 0.00006103515625
     },
     {
       "hz": 90,
@@ -1789,7 +1789,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00006091594696044922
+      "wristDeltaM": 0.00006103515625
     },
     {
       "hz": 90,
@@ -1803,7 +1803,7 @@
         43.28,
         19.05,
         31.96,
-        14.68
+        14.73
       ],
       "bumps": 0,
       "peakStumbleMm": 0,
@@ -1816,7 +1816,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00934755802154541
+      "wristDeltaM": 0.009347498416900635
     },
     {
       "hz": 90,
@@ -1830,7 +1830,7 @@
         43.28,
         19.05,
         31.96,
-        14.68
+        14.73
       ],
       "bumps": 1,
       "peakStumbleMm": 31.7,
@@ -1857,7 +1857,7 @@
         43.28,
         19.05,
         31.96,
-        14.68
+        14.73
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
@@ -1870,7 +1870,7 @@
       ],
       "footDeltaM": 0,
       "reactionDeltaN": 0,
-      "wristDeltaM": 0.00934755802154541
+      "wristDeltaM": 0.009347498416900635
     },
     {
       "hz": 90,

@@ -196,7 +196,8 @@ function swingKnee(u) {
  *      lookYaw, lookPitch (rad), lean (rad, sideways, into a turn), surge (rad, forward, from
  *      acceleration), stumble [x, z] (m, a push the body is recovering from), t (s, clock for breath
  *      and idle), gesture (0..1 envelope), nod (0..1), seat (m, seat height), groundL, groundR
- *      (m, ground under each foot relative to the root) }
+ *      (m, ground under each foot relative to the root), handClearance (m from the midline),
+ *      hemSide (m along local +X), freeHands (0..1 share of free swing) }
  * The planted foot of the walk moves back at exactly the walking speed while walk = 1.
  */
 export function poseInto(out, b, s) {
@@ -395,11 +396,20 @@ export function poseInto(out, b, s) {
     let hx = sx + sd * (b.armOut + 0.22 * lk) * L * 0.5
     let hy = sy - reachD * cos(swing)
     let hz = sz + reachD * sin(swing) + 0.03
+    const fit = s.handClearance > 0 ? (s.freeHands ?? 1) : 0
+    if (fit > 0) {
+      // The wrist can come back in as it swings past the coat.
+      // Leave space for the forearm still passing the waist.
+      const slope = .65 * (hz - cz) / s.handClearance
+      const width = s.handClearance / sqrt(1 + slope * slope)
+      const room = width + max(0, sd * (s.hemSide ?? 0)) - sd * (hx - cx)
+      hx += sd * fit * max(0, room)
+    }
     // The outward and forward biases set the swing direction. Keep the
     // shoulder-to-wrist length specified by the elbow bend.
-    if (m > 0 && !(s.carry >= 1)) {
+    if ((m > 0 || fit > 0) && !(s.carry >= 1)) {
       const dx = hx - sx, dy = hy - sy, dz = hz - sz
-      const q = 1 + m * (reachD / sqrt(dx*dx + dy*dy + dz*dz) - 1)
+      const q = 1 + max(m, fit) * (reachD / sqrt(dx*dx + dy*dy + dz*dz) - 1)
       hx = sx + dx * q
       hy = sy + dy * q
       hz = sz + dz * q

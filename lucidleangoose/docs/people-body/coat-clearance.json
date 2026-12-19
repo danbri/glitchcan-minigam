@@ -1,0 +1,234 @@
+{
+  "control": "a43a2ad1",
+  "script": "node scripts/coat-clearance.mjs",
+  "pairs": [
+    "sleeve/torso",
+    "sleeve/coat",
+    "hand/coat",
+    "coat/arm"
+  ],
+  "runs": [
+    {
+      "flags": "",
+      "cases": 18,
+      "frames": 2664,
+      "before": {
+        "overlaps": 2032,
+        "hits": [
+          593,
+          1843,
+          1648,
+          2032
+        ],
+        "minMm": [
+          -17.75,
+          -42.63,
+          -43.32,
+          -47.96
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          35.04,
+          13.27,
+          21.62,
+          6.28
+        ],
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--turn",
+      "cases": 18,
+      "frames": 2664,
+      "before": {
+        "overlaps": 2454,
+        "hits": [
+          818,
+          2275,
+          1841,
+          2454
+        ],
+        "minMm": [
+          -22.42,
+          -61.73,
+          -70.64,
+          -70.59
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          35.41,
+          10.24,
+          21.62,
+          3.33
+        ],
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--stop",
+      "cases": 18,
+      "frames": 3996,
+      "before": {
+        "overlaps": 3929,
+        "hits": [
+          884,
+          3909,
+          3745,
+          3929
+        ],
+        "minMm": [
+          -17.91,
+          -41.26,
+          -41.95,
+          -46.59
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          37.52,
+          14.78,
+          24.56,
+          7.73
+        ],
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--turn --stop",
+      "cases": 18,
+      "frames": 3996,
+      "before": {
+        "overlaps": 3996,
+        "hits": [
+          1109,
+          3996,
+          3939,
+          3996
+        ],
+        "minMm": [
+          -20.97,
+          -50.55,
+          -56.17,
+          -56.13
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          39.96,
+          18.06,
+          25.15,
+          11.32
+        ],
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--range",
+      "cases": 48,
+      "frames": 6912,
+      "before": {
+        "overlaps": 5651,
+        "hits": [
+          1737,
+          5305,
+          4780,
+          5651
+        ],
+        "minMm": [
+          -17.71,
+          -48.27,
+          -49.01,
+          -53.59
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          20.58,
+          12.34,
+          14.35,
+          5.27
+        ],
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--range --turn",
+      "cases": 48,
+      "frames": 6912,
+      "before": {
+        "overlaps": 6421,
+        "hits": [
+          2429,
+          6162,
+          5183,
+          6421
+        ],
+        "minMm": [
+          -29.13,
+          -68.3,
+          -77.81,
+          -77.76
+        ],
+        "falls": 0
+      },
+      "after": {
+        "overlaps": 0,
+        "hits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "minMm": [
+          20.53,
+          8.44,
+          14.35,
+          2.38
+        ],
+        "falls": 0
+      }
+    }
+  ]
+}

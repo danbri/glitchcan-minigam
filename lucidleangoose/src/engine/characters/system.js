@@ -8,10 +8,11 @@
 import { bodyParams, cycleLength, gaitShape, hash01, J, JOINT_COUNT, poseInto } from './gait.js'
 import { createPersonBody } from './person-body.js'
 import { walkerSurface } from './walker-surface.js'
+import { swivelArm } from './arm-clearance.js'
 import { Crowd } from './crowd.js'
 import { Xpbd } from './xpbd.js'
 import { BROWSE_GAP, browseSlots, identity, Mind, dutyAt } from './mind.js'
-import { CAPE_LENGTH, capeTop, HEAD_YAW, planParcel } from './person-field.js'
+import { CAPE_LENGTH, capeTop, coatClearance, HEAD_YAW, planParcel } from './person-field.js'
 
 const { sin, cos, atan2, hypot, min, max, abs, exp, PI } = Math
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
@@ -1106,6 +1107,10 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     s.browse = p.w.browse
     // the carry pose blends in and out (a box bought or put down: the arms move to it over about half a second)
     s.carry = p.w.carry ?? (p.carry ? 1 : 0)
+    s.freeHands = (1 - s.sit) * (1 - s.talk) * (1 - s.browse) * max(0, 1 - 2 * s.carry)
+    s.handClearance = L.liveFields !== false && p.dress?.outfit === 'coat' ? coatClearance(p.body) : 0
+    // The next hem step follows this pose. Ignore history from outside the live band.
+    s.hemSide = p.hemFrame === frame - 1 ? p.hem[1] : 0
     s.lookYaw = clamp(p.look.yaw, -HEAD_YAW, HEAD_YAW)
     s.lookPitch = p.look.pitch
     s.lean = p.lean
@@ -1191,9 +1196,16 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     const pf = (p.planFeet ??= new Float32Array(JOINT_COUNT * 3))
     for (const j of [J.lAnkle, J.rAnkle]) for (let q = 0; q < 3; q++) pf[j * 3 + q] = p.pose[j * 3 + q]
     const surface = p.nearBody.surface
-    u.freeArms = u.walk * (1 - u.sit) * (1 - p.w.talk) * (1 - p.w.browse) * max(0, 1 - 2 * (p.w.carry ?? 0))
+    // A coat still needs the shoulder-relative wrist aim as the walker stops.
+    u.freeArms = (s.handClearance > 0 ? 1 : u.walk) * s.freeHands
     surface?.prepare(p.pose, frameDt, u.walk * (1 - u.sit) * (1 - (p.w.carry ?? 0)))
     p.headYaw = p.nearBody.update(p.pose, u)
+    if (s.handClearance > 0 && s.freeHands > 0) {
+      // Turn the elbow plane about the solved wrist line, including at rest.
+      const angle = .4 * s.freeHands
+      swivelArm(p.pose, null, 1, angle)
+      swivelArm(p.pose, null, -1, angle)
+    }
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
     for (let j = 0; j < JOINT_COUNT; j++) {
