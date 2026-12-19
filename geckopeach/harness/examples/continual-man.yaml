@@ -1,0 +1,15 @@
+name: continual-man
+voices: [man]
+knobs:
+  include: [CONS_KNOBS, VOICE_KNOBS]
+  init: geckopeach/data/knobs-man.json
+sentences: {train: train, heldout: heldout, final: heldout2, batch: 6}
+judges: {whisper-small.en: 1.0, parakeet: 1.0, moonshine: 1.0, hubert: 1.0}
+augments: {clean: 1.0, phone: 1.0}
+score: {wer_cap: 1.0}
+search: {method: es, generations: 20, group: 4, sigma: 0.03, lr: 0.25, sigma_decay: 0.98}
+heldout: {every: 1, min_gain: 0.0}
+safety: {mode: reject, checks: [stability], crest_limit: 19, margin: 1.0}
+workers: {render: 2, judge: 4, threads: 1}   # best of 1x4, 2x2, 4x1 on 4 shared cores (bench-split)
+naturalness: {mode: guard, judges: {utmos22: 1.0}, augment: clean, max_drop: 0.1}
+seed: 1
