@@ -77,6 +77,14 @@ export const ACOUSTIC = {
   // do: loss times exp(-viscous noseViscous dx / r), r from its area (the velum port included). 0 = flat only (before).
   // The closed form (velum closed) does not see the nose, so the vowels need no retraining.
   noseViscous: 1,
+  // Lateral channel (2026-12-20; the geckopeach skill, "Lateral channel"): during /l/ the tongue tip touches the ridge in
+  // the midline and the air goes round its sides, so the cavity behind and above the contact is a closed side pocket
+  // (Fant 1960; Zhang and Espy-Wilson 2004, JASA 115:1274). Modelled as a second closed uniform side tube (as the
+  // piriform branch) joined at latAt, latLen long (fractions of the tract), whose port area is a control value per block
+  // (VoiceCore.setControl c.lateral, cm^2; planner CONS_KNOBS latArea, 0 = off). With the port area 0 the branch does
+  // nothing and costs nothing. Geometry from the closed-form fit (docs/geckopeach-lateral-20261220.md).
+  latAt: 0.8,
+  latLen: 0.16,
 }
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
@@ -146,6 +154,16 @@ export function lipFilter(A, F, out = new Float64Array(3)) {
 // Side branch geometry in sections for an n-section tract.
 export const sideJunction = (n) => Math.max(2, Math.round(n * ACOUSTIC.sideAt))
 export const sideSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.sideLen))
+// Lateral branch junction (ACOUSTIC.latAt), moved forward off a wall, velum or piriform junction; and its length.
+export function latJunction(n) {
+  const w = wallJunctions(n)
+  const v = Math.round(n * 0.4)
+  const sp = ACOUSTIC.sideArea > 0 ? sideJunction(n) : -1
+  let j = Math.max(2, Math.min(n - 2, Math.round(n * ACOUSTIC.latAt)))
+  while ((w.includes(j) || j === v || j === sp) && j < n - 2) j++
+  return j
+}
+export const latSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.latLen))
 export const sectionsFor = (tractCm, fs) => Math.max(16, Math.round(tractCm / sectionLength(fs)))
 
 // xorshift32: deterministic noise, so renders and tests repeat.
@@ -550,6 +568,13 @@ export class Tract {
     this.ns = sideSections(n)
     this.SR = new Float64Array(this.ns)
     this.SL = new Float64Array(this.ns)
+    // Lateral branch (ACOUSTIC.latAt, latLen): port area set per block by setAreas (0 = off).
+    this.latArea = 0
+    this.latAt = latJunction(n)
+    this.nl = latSections(n)
+    this.LR = new Float64Array(this.nl)
+    this.LL = new Float64Array(this.nl)
+    this.latLive = false
     // Velum at 40% of the tract from the glottis; nose length scaled with the tract.
     this.velumAt = Math.round(n * 0.4)
     this.nn = Math.max(8, Math.round(n * 0.64))
@@ -626,8 +651,9 @@ export class Tract {
       this.nt[i] = Math.sqrt(Math.max(0, 1 - k * k))
     }
   }
-  // Set a new area function (cm^2 per section) and velum port area (cm^2).
-  setAreas(A, velumArea) {
+  // Set a new area function (cm^2 per section), velum port area and lateral branch port area (cm^2).
+  setAreas(A, velumArea, latArea = 0) {
+    this.latArea = latArea > 0 ? latArea : 0
     this.kOld.set(this.k)
     this.tOld.set(this.t)
     for (let i = 0; i < this.n; i++) {
@@ -775,6 +801,31 @@ export class Tract {
       SR[0] = sIn * g0
       for (let j = 0; j < ns - 1; j++) SL[j] = SL[j + 1] * g0
       SL[ns - 1] = end * g0
+    }
+    // Lateral branch (ACOUSTIC.latAt): the same three-port junction and closed uniform tube, port area latArea.
+    if (this.latArea > 0) {
+      const p = this.latAt
+      const LR = this.LR
+      const LL = this.LL
+      const nl = this.nl
+      const s1 = this.sA[p - 1]
+      const s2 = this.sA[p]
+      const sl = Math.sqrt(this.latArea)
+      const pj = (2 * (s1 * R[p - 1] + s2 * L[p] + sl * LL[0])) / (this.A[p - 1] + this.A[p] + this.latArea)
+      oR[p] = s2 * pj - L[p]
+      oL[p] = s1 * pj - R[p - 1]
+      const g0 = this.loss
+      const end = LR[nl - 1]
+      for (let j = nl - 1; j > 0; j--) LR[j] = LR[j - 1] * g0
+      LR[0] = (sl * pj - LL[0]) * g0
+      for (let j = 0; j < nl - 1; j++) LL[j] = LL[j + 1] * g0
+      LL[nl - 1] = end * g0
+      this.latLive = true
+    } else if (this.latLive) {
+      // Port closed: the pocket's waves are lost (the tongue sides seal it).
+      this.LR.fill(0)
+      this.LL.fill(0)
+      this.latLive = false
     }
     if (noise) {
       const s = this.sA[noiseAt] * 0.5 * noise
@@ -1028,7 +1079,7 @@ export class VoiceCore {
         if (a > K.teethArea) areas[i] = a + (K.teethArea - a) * w
       }
     }
-    this.tract.setAreas(areas, c.velum)
+    this.tract.setAreas(areas, c.velum, c.lateral || 0)
   }
   // Render frames into out (Float32Array); onBlock(i) is called at each block start.
   render(out, offset, count, onBlock) {

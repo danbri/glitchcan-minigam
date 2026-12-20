@@ -12,7 +12,7 @@
 // fitting a voice to a recording, and rendering many voices offline.
 
 import { BOUNDS, W } from './fit.js'
-import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, wallJunctions, RHO_C } from './tract-core.js'
+import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, latJunction, latSections, wallJunctions, RHO_C } from './tract-core.js'
 import { LARYNX, PHARYNX_U } from './articulators.js'
 export { BOUNDS }
 
@@ -27,7 +27,8 @@ const warpWgsl = (geom) => {
 fn warp(x: f32) -> f32 { if (x < PF) { return x * PU / PF; } return PU + (x - PF) * (1.0 - PU) / (1.0 - PF); }
 const WARPED: bool = true;`
 }
-export const wgslSource = (n, geom = null) => /* wgsl */ `
+// lat: lateral branch port area (cm^2; transfer.js o.lat), a constant of the kernel; 0 = shut (vowels).
+export const wgslSource = (n, geom = null, lat = 0) => /* wgsl */ `
 struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: f32, loss: f32, lipSmall: f32, lipLarge: f32, lipArea: f32 };
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read> cand: array<f32>;
@@ -44,6 +45,10 @@ const RAD_L: f32 = ${(ACOUSTIC.radScale * 8) / (3 * Math.PI ** 1.5 * SOUND_SPEED
 const SIDE_A: f32 = ${ACOUSTIC.sideArea};
 const SIDE_AT: u32 = ${sideJunction(n)}u;
 const SIDE_M2: f32 = ${2 * sideSections(n)};
+// Lateral branch (tract-core.js latJunction, latSections; transfer.js o.lat).
+const LAT_A: f32 = ${+lat > 0 ? +lat : 0};
+const LAT_AT: u32 = ${latJunction(n)}u;
+const LAT_M2: f32 = ${2 * latSections(n)};
 const VISC: f32 = ${ACOUSTIC.viscous || 0};
 const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
 const HF_D: f32 = ${ACOUSTIC.hfLoss || 0};
@@ -129,6 +134,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     let gm = pow(g, SIDE_M2);
     let Gr0 = gm * cos(SIDE_M2 * th); let Gi0 = -gm * sin(SIDE_M2 * th);
+    let lm = pow(g, LAT_M2);
+    let Lgr = lm * cos(LAT_M2 * th); let Lgi = -lm * sin(LAT_M2 * th);
     // Wall port reflection W = G(w) / w, G = (b0 + b1/w) / (1 + a1/w), c = fs mass / res.
     var Wr = 0.0; var Wi = 0.0;
     if (WALL > 0.0) {
@@ -151,9 +158,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       let zRi = (zr * Ri + zi * Rr) / gc;
       var pr: f32; var pi: f32; var tr: f32; var ti: f32;
       let wall = isWall(i);
-      if ((SIDE_A > 0.0 && i == SIDE_AT) || wall) {
+      let latj = LAT_A > 0.0 && i == LAT_AT;
+      if ((SIDE_A > 0.0 && i == SIDE_AT) || wall || latj) {
         var Gr = Gr0; var Gi = Gi0; var SA = SIDE_A;
-        if (wall) {
+        if (latj) {
+          Gr = Lgr; Gi = Lgi; SA = LAT_A;
+        } else if (wall) {
           Gr = Wr; Gi = Wi;
           SA = WALL_K * 2.0 * sqrt(PI * max(WALL_MIN_A, (a + bb) / 2.0)) / P.fs;
         }
@@ -222,10 +232,10 @@ export async function getDevice(gpu = globalThis.navigator?.gpu) {
 export async function createFormantKernel(device) {
   // One pipeline per section count (the side branch place and length depend on n).
   const pipes = new Map()
-  async function pipelineFor(n, geom) {
-    const key = n + '/' + (geom?.pharynx ?? 1)
+  async function pipelineFor(n, geom, lat = 0) {
+    const key = n + '/' + (geom?.pharynx ?? 1) + '/' + lat
     if (pipes.has(key)) return pipes.get(key)
-    const module = device.createShaderModule({ code: wgslSource(n, geom) })
+    const module = device.createShaderModule({ code: wgslSource(n, geom, lat) })
     const info = await module.getCompilationInfo?.()
     const errs = info ? info.messages.filter((m) => m.type === 'error') : []
     if (errs.length) throw new Error('WGSL: ' + errs.map((m) => `${m.lineNum}:${m.message}`).join('; '))
@@ -236,7 +246,7 @@ export async function createFormantKernel(device) {
   return {
     async run(params, n, fs, o = {}) {
       if (n > 96) throw new Error('n > 96 sections')
-      const pipeline = await pipelineFor(n, o.geom)
+      const pipeline = await pipelineFor(n, o.geom, o.lat || 0)
       const m = params.length / 6
       const ub = new ArrayBuffer(44)
       const u32 = new Uint32Array(ub)

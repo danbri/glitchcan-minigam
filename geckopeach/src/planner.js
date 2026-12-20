@@ -719,6 +719,12 @@ function planRules(phrases, voice, table, opts = {}) {
           add(t0 + GK.lVelarGap, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         } else add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
+        // Lateral channel (CONS_KNOBS latArea): the side pocket opens with the tip gesture and shuts at its release.
+        if (K.latArea > 0) {
+          const coda = !(s.next && s.next.isV && s.next.word === s.word)
+          add(t0 - aLead(GK.lLead), 2, { s: { lateral: K.latArea * (coda ? K.latCoda : 1) } })
+          add(t1, 2, { s: { lateral: 0 } })
+        }
       } else if (c.rhotic) {
         // Bunched /r/: the ER shape, a palatal tongue constriction and rounded lips. With the lips of 0.85 cm and
         // no constriction F3 fell only 239 Hz at a vowel onset (rule 553; the ER shape alone gives 1.94 kHz).
@@ -733,6 +739,10 @@ function planRules(phrases, voice, table, opts = {}) {
         const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
         add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { a: rT })
         add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
+        if (K.latR > 0) {
+          add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { s: { lateral: K.latR } })
+          add(t1, 2, { s: { lateral: 0 } })
+        }
       } else {
         const tgt = vowelTargets(table, c.glide)
         const extra = c.place === 'labial' ? { lipAp: GK.wLipAp, lipLen: GK.wLipLen, bodyPlace: GK.wBodyPlace, bodyDeg: GK.wBodyDeg } : { bodyPlace: GK.yBodyPlace, bodyDeg: GK.yBodyDeg }

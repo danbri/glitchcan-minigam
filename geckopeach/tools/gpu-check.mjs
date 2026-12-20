@@ -8,7 +8,7 @@
 import { fileURLToPath } from 'node:url'
 import { createFormantKernel, searchVowel, BOUNDS } from '../src/gpu-fit.js'
 import { shapeDiameters, diametersToAreas } from '../src/articulators.js'
-import { formantsCPU } from '../src/transfer.js'
+import { formantsCPU, DEFAULTS } from '../src/transfer.js'
 import { paramsToState } from './train-vowels.mjs'
 import { sectionsFor } from '../src/tract-core.js'
 
@@ -72,6 +72,18 @@ async function main() {
     }
     console.log(`GPU vs CPU, warped tract (pharynx 0.9, ${nw} sections): max |dF| ${ww.toFixed(2)} Hz`)
     worst = Math.max(worst, ww)
+  }
+  // The same with the lateral branch open (tract-core.js ACOUSTIC latAt, latLen; transfer.js o.lat).
+  {
+    const lat = 0.3
+    const Fl = await k.run(p, n, fs, { lat })
+    let wl = 0
+    for (let i = 0; i < m; i++) {
+      const c = formantsCPU(diametersToAreas(shapeDiameters(paramsToState(Array.from(p.subarray(i * 6, i * 6 + 6))), n)), fs, 3, { ...DEFAULTS, lat })
+      for (let j = 0; j < 3; j++) wl = Math.max(wl, Math.abs(Fl[i * 3 + j] - c[j]))
+    }
+    console.log(`GPU vs CPU, lateral branch ${lat} cm^2: max |dF| ${wl.toFixed(2)} Hz`)
+    worst = Math.max(worst, wl)
   }
   for (const count of [4096, 16384]) {
     const q = new Float32Array(count * 6).map((_, i) => BOUNDS[i % 6][0] + (BOUNDS[i % 6][1] - BOUNDS[i % 6][0]) * Math.random())

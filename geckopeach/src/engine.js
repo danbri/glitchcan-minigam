@@ -6,7 +6,7 @@ import { VOICE_KNOBS } from './voices.js'
 import { FormantCore, HybridCore } from './formant.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
 
-const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
+const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15, lateral: 0.012 }
 
 export class Engine {
   // backend: 'tube' (default, the waveguide), 'formant' (Klatt cascade/parallel,
@@ -49,7 +49,7 @@ export class Engine {
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
-    this.src = { expand: 0, gclose: 0, effort: 1, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
+    this.src = { expand: 0, gclose: 0, effort: 1, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0, lateral: 0 }
     this.srcT = { ...this.src, fricFreq: 5000, pkHz: 4000, pkDb: 0, lpHz: 20000, burstGain: 1, teeth: 0, lips: 0, jaw: 0, vibratoHz: 5.6 }
     this.f0 = voice.f0
     this.f0T = voice.f0
@@ -118,6 +118,8 @@ export class Engine {
       gclose: Math.max(0, this.src.gclose),
       vibratoHz: this.srcT.vibratoHz,
       vibratoDepth: this.src.vibratoDepth,
+      // Lateral branch port area, cm^2 (planner, CONS_KNOBS latArea; tract-core.js ACOUSTIC latAt). Under 1e-4: shut.
+      lateral: this.src.lateral > 1e-4 ? this.src.lateral : 0,
     })
     this.time += dt
     if (this.playing && this.time > this.endAt && this.ei >= this.events.length) this.playing = false

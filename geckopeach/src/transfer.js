@@ -12,10 +12,11 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, latJunction, latSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
-// filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
+// filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss. lat: port area
+// (cm^2) of the lateral branch (tract-core.js ACOUSTIC latAt, latLen; Tract.setAreas latArea); absent or 0 = shut.
 export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: null }
 
 const lipC = new Float64Array(3)
@@ -58,6 +59,17 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     Gr0 = mag * Math.cos(m2 * th)
     Gi0 = -mag * Math.sin(m2 * th)
   }
+  // Lateral branch (ACOUSTIC.latAt): closed uniform tube, flat loss, as the piriform branch.
+  const la = o.lat > 0 ? o.lat : 0
+  const lp = la > 0 ? latJunction(n) : -1
+  let Lgr = 0
+  let Lgi = 0
+  if (la > 0) {
+    const m2 = 2 * latSections(n)
+    const mag = g ** m2
+    Lgr = mag * Math.cos(m2 * th)
+    Lgi = -mag * Math.sin(m2 * th)
+  }
   // Wall ports (ACOUSTIC.wall): reflection seen from the junction W = G(w) / w, w = z^2 (one sample delay).
   const wj = wallJunctions(n)
   const wset = wj.length ? new Set(wj) : null
@@ -92,13 +104,14 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     const zRi = (zr * Ri + zi * Rr) / gc
     let pr, pi, tr, ti
     const isWall = wset && wset.has(i)
-    if (i === sp || isWall) {
+    if (i === sp || isWall || i === lp) {
       // Three-port: pj = oR + L; side in = pj G / (1 + G);
       // a R[i-1] = pj (a + b + sa) / 2 - b L - sa sideIn; oL = pj - R[i-1].
       // The same for a wall port (port area wallPortArea, reflection W).
-      const Gr = isWall ? Wr : Gr0
-      const Gi = isWall ? Wi : Gi0
-      const sa = isWall ? wallPortArea(a, b, fs) : sa0
+      const isLat = i === lp
+      const Gr = isLat ? Lgr : isWall ? Wr : Gr0
+      const Gi = isLat ? Lgi : isWall ? Wi : Gi0
+      const sa = isLat ? la : isWall ? wallPortArea(a, b, fs) : sa0
       const jr = zRr + Lr
       const ji = zRi + Li
       const er = 1 + Gr

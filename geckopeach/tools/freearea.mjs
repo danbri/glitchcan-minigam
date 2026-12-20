@@ -28,7 +28,7 @@ const HOP = 0.01
 const N_MEL = 40
 export const AMIN = 0.1
 export const AMAX = 10
-const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
+const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15, lateral: 0.012 }
 const OV_TAU = 0.008 // s, smoothing of the free-area and source overrides between knots
 
 const basisCache = new Map()
@@ -123,6 +123,7 @@ export class FreeEngine extends Engine {
       gclose: Math.max(0, this.src.gclose),
       vibratoHz: this.srcT.vibratoHz,
       vibratoDepth: this.src.vibratoDepth,
+      lateral: this.src.lateral > 1e-4 ? this.src.lateral : 0,
     })
     this.time += dt
     if (this.playing && this.time > this.endAt && this.ei >= this.events.length) this.playing = false

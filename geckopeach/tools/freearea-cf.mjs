@@ -19,8 +19,8 @@ import { readWav16, norm07 } from './copysynth.mjs'
 import { writeWav } from './analysis.mjs'
 import { FreeEngine, FCLASS } from './freearea.mjs'
 import { VOICES, VOICE_KNOBS } from '../src/voices.js'
-import { responseAt } from '../src/transfer.js'
-import { Tract, sectionsFor, lfShape, lfValue, wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, SOURCE_KNOBS } from '../src/tract-core.js'
+import { responseAt, DEFAULTS } from '../src/transfer.js'
+import { Tract, sectionsFor, lfShape, lfValue, wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, latJunction, latSections, SOURCE_KNOBS } from '../src/tract-core.js'
 import { shapeDiameters, diametersToAreas, ART } from '../src/articulators.js'
 
 const VOICE = VOICES.man
@@ -322,26 +322,31 @@ function resample(A, n2) {
     return A[a] * (1 - w) + A[b] * w
   })
 }
+const LAT_U = (process.env.LAT_U || '0.7,0.75,0.8,0.84').split(',').map(Number)
+const LAT_LEN = (process.env.LAT_LEN || '1.5,2.5,3.5,4.5').split(',').map(Number)
 const SHAPE_LO = [-3, -3, -3, -3, 0.05, 0.01, 0.7, 0, 0.4, 0]
 const SHAPE_HI = [3, 3, 3, 3, 4, 0.2, 1, 0.95, 0.85, 0.95]
 
 export function makeParam(stage, fr, n) {
   const kind = stage.match(/^[a-z]+/)[0]
   const J = +(stage.match(/\d+$/)?.[0] ?? 12)
-  if (kind === 'shape') {
-    const p0 = [...fr.x.slice(0, 10), Math.log(fr.Rd)]
-    const sc = [0.2, 0.2, 0.2, 0.2, 0.2, 0.02, 0.03, 0.1, 0.03, 0.1, 0.2]
+  if (kind === 'shape' || kind === 'shapelat') {
+    // shapelat: the shape model + a closed side branch of fitted area at a fixed place and length (lateral channel test)
+    const lat = kind === 'shapelat'
+    const p0 = [...fr.x.slice(0, 10), Math.log(fr.Rd), ...(lat ? [Math.log(0.3)] : [])]
+    const sc = [0.2, 0.2, 0.2, 0.2, 0.2, 0.02, 0.03, 0.1, 0.03, 0.1, 0.2, ...(lat ? [0.3] : [])]
     const d = new Float64Array(n)
     const A = new Float64Array(n)
     return {
       p0, sc,
-      map(p) {
+      map(p, ext) {
         const x = Float64Array.from(fr.x)
         for (let j = 0; j < 10; j++) x[j] = Math.max(SHAPE_LO[j], Math.min(SHAPE_HI[j], p[j]))
         shapeDiameters(x, n, d)
         diametersToAreas(d, A)
         for (let i = 0; i < n; i++) A[i] = Math.max(A[i], 0.02)
-        return { A, src: { Rd: Math.max(0.3, Math.min(2.7, Math.exp(p[10]))), f0: fr.f0 } }
+        const e = lat && ext ? { at: ext.at, m: ext.m, area: Math.max(0.005, Math.min(3, Math.exp(p[11]))) } : null
+        return { A, src: { Rd: Math.max(0.3, Math.min(2.7, Math.exp(p[10]))), f0: fr.f0 }, ext: e }
       },
     }
   }
@@ -492,6 +497,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       w = Math.max(w, Math.abs(d - off))
     }
     console.log('Tract (tract-core.js) impulse response vs transfer.js, max dB (offset removed):', w)
+    // Lateral branch (ACOUSTIC latAt, latLen; Tract.setAreas latArea; transfer.js o.lat): the same two checks, branch open.
+    for (const la of [0.05, 0.3, 1]) {
+      const o = { ...DEFAULTS, lat: la }
+      const ext = { at: latJunction(n), m: latSections(n), area: la }
+      let mx = 0
+      for (let f = 50; f < 8000; f += 37) mx = Math.max(mx, Math.abs(20 * Math.log10(respX(A, f, FS, ext) / responseAt(A, f, FS, o))))
+      const t2 = new Tract(n, FS)
+      t2.setAreas(A, 0, la); t2.interpolate(1); t2.setAreas(A, 0, la); t2.interpolate(1)
+      const y2 = new Float64Array(N)
+      for (let s = 0; s < N; s++) y2[s] = t2.step(s === 0 ? 1 : 0, 0, 0)
+      let off2 = null
+      let w2 = 0
+      let zero = 0
+      for (let f = 100; f <= 7600; f += 50) {
+        let re = 0, im = 0
+        const th = (2 * Math.PI * f) / (2 * FS)
+        for (let s = 0; s < N; s++) { re += y2[s] * Math.cos(th * s); im -= y2[s] * Math.sin(th * s) }
+        const d = 20 * Math.log10(Math.hypot(re, im) / responseAt(A, f, FS, o))
+        if (off2 === null) off2 = d
+        w2 = Math.max(w2, Math.abs(d - off2))
+        zero = Math.min(zero, 20 * Math.log10(responseAt(A, f, FS, o) / responseAt(A, f, FS)))
+      }
+      console.log(`lateral ${la} cm^2 (junction ${ext.at}, ${ext.m} sections): respX vs transfer.js ${mx.toExponential(2)} dB; Tract vs transfer.js ${w2.toExponential(2)} dB; deepest dip vs shut ${zero.toFixed(1)} dB`)
+    }
   } else if (cmd === 'framedist') {
     // Render vs recording on the closed-form fit's frames (voiced vowels and sonorants, no closure, every 20 ms):
     // 40-band log-mel, per-frame mean removed, one static offset per band (mean over the class's frames) removed.
@@ -682,6 +711,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (bi >= 0) bias = Float64Array.from(JSON.parse(readFileSync(args[bi + 1], 'utf8')).bias)
     const passes = flag('passes', 1)
     const fit1 = (fr) => {
+      if (stage === 'shapelat') {
+        // fixed-geometry grid: every (place, length) fitted on every frame; per-geometry dB kept (fr.grid)
+        const grid = []
+        let best = null
+        for (const u of LAT_U) for (const len of LAT_LEN) {
+          let at = Math.round(u * n)
+          if (wallJunctions(n).includes(at) || at === sideJunction(n)) at++
+          const m = Math.max(1, Math.round(len / (VOICE.tractCm / n)))
+          const r = fitFrame(fr, makeParam(stage, fr, n), ana16, bias, iters, { at, m })
+          grid.push([u, len, +r.dB.toFixed(3), +Math.exp(r.p[11]).toFixed(3)])
+          if (!best || r.dB < best.dB) best = { ...r, ext: { u, len } }
+        }
+        best.grid = grid
+        return best
+      }
       if (stage.startsWith('lat')) {
         // grid over branch place and length; the area is fitted
         let best = null
@@ -700,7 +744,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (let pass = 0; pass < passes; pass++) {
       out = frames.map((fr) => {
         const r = fit1(fr)
-        return { id: fr.id, f: fr.f, p: fr.p, cl: fr.cl, dB: r.dB, res: r.res, ext: r.ext, par: r.p.map((v) => +v.toFixed(3)) }
+        return { id: fr.id, f: fr.f, p: fr.p, cl: fr.cl, dB: r.dB, res: r.res, ext: r.ext, grid: r.grid, par: r.p.map((v) => +v.toFixed(3)) }
       })
       if (pass < passes - 1) {
         // update the static offset: mean residual (model - target) over vowel frames

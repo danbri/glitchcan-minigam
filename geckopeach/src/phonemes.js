@@ -170,8 +170,15 @@ export const CONS_KNOBS = {
   // the 1-8 kHz level near the vowel's for the whole VOT; the engine's fell 10-15 dB from 12 ms on.
   votAbduct: -1,
   votCR: 0, // VOT factor of a voiceless stop before /r l w y/ + vowel (0: no VOT there, the old rule)
+  // Lateral channel (2026-12-20; skill "Lateral channel"): port area (cm^2) of the closed side pocket that /l/ opens in the
+  // tract (tract-core.js ACOUSTIC latAt, latLen). 0 = off, the old /l/. latCoda: factor on it for a coda /l/ (no vowel
+  // after it in the word: the dark /l/). latR: port area for /r/ (the sublingual space; 0 = none).
+  latArea: 0,
+  latCoda: 1,
+  latR: 0,
 }
 export const CONS_KNOB_RANGES = {
+  latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5],
   tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],
