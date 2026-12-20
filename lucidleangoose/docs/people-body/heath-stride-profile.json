@@ -1,0 +1,138 @@
+[
+  {
+    "rightKneePeaks": [
+      472,
+      736,
+      1003
+    ],
+    "meanAbsoluteKneeErrorDeg": 13.1351,
+    "meanAbsoluteHeightErrorMm": 55.3837,
+    "rightUpperArmSpanDeg": 28.0257,
+    "armFootCorrelation": -0.9267,
+    "samples": [
+      {
+        "percent": 0,
+        "kneeDeg": 72.7962,
+        "hipMm": 895.5685
+      },
+      {
+        "percent": 10,
+        "kneeDeg": 49.1333,
+        "hipMm": 903.14
+      },
+      {
+        "percent": 20,
+        "kneeDeg": 24.5454,
+        "hipMm": 894.8207
+      },
+      {
+        "percent": 30,
+        "kneeDeg": 44.4773,
+        "hipMm": 881.3069
+      },
+      {
+        "percent": 40,
+        "kneeDeg": 51.0563,
+        "hipMm": 879.2431
+      },
+      {
+        "percent": 50,
+        "kneeDeg": 46.8405,
+        "hipMm": 893.5636
+      },
+      {
+        "percent": 60,
+        "kneeDeg": 39.9156,
+        "hipMm": 899.8821
+      },
+      {
+        "percent": 70,
+        "kneeDeg": 41.6284,
+        "hipMm": 891.9101
+      },
+      {
+        "percent": 80,
+        "kneeDeg": 49.2191,
+        "hipMm": 879.1336
+      },
+      {
+        "percent": 90,
+        "kneeDeg": 48.391,
+        "hipMm": 878.3141
+      },
+      {
+        "percent": 100,
+        "kneeDeg": 72.026,
+        "hipMm": 895.2366
+      }
+    ]
+  },
+  {
+    "rightKneePeaks": [
+      461,
+      715,
+      972
+    ],
+    "meanAbsoluteKneeErrorDeg": 8.481,
+    "meanAbsoluteHeightErrorMm": 26.8018,
+    "rightUpperArmSpanDeg": 31.3967,
+    "armFootCorrelation": -0.9811,
+    "samples": [
+      {
+        "percent": 0,
+        "kneeDeg": 65.0141,
+        "hipMm": 934.7684
+      },
+      {
+        "percent": 10,
+        "kneeDeg": 41.9066,
+        "hipMm": 944.1446
+      },
+      {
+        "percent": 20,
+        "kneeDeg": 16.8452,
+        "hipMm": 922.3544
+      },
+      {
+        "percent": 30,
+        "kneeDeg": 33.7733,
+        "hipMm": 896.3422
+      },
+      {
+        "percent": 40,
+        "kneeDeg": 44.1855,
+        "hipMm": 894.2577
+      },
+      {
+        "percent": 50,
+        "kneeDeg": 31.2085,
+        "hipMm": 932.4026
+      },
+      {
+        "percent": 60,
+        "kneeDeg": 17.9339,
+        "hipMm": 941.3401
+      },
+      {
+        "percent": 70,
+        "kneeDeg": 21.1619,
+        "hipMm": 921.6964
+      },
+      {
+        "percent": 80,
+        "kneeDeg": 38.5345,
+        "hipMm": 898.9835
+      },
+      {
+        "percent": 90,
+        "kneeDeg": 49.6946,
+        "hipMm": 899.0718
+      },
+      {
+        "percent": 100,
+        "kneeDeg": 64.3763,
+        "hipMm": 936.1903
+      }
+    ]
+  }
+]

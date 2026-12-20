@@ -11,7 +11,7 @@ const DURATION=f32(PERIOD)/240.;
 const DUTY=select(.61,.416,RUN);
 const SPEED=select(1.04,1.96,RUN);
 const FWD=select(.284,.258,RUN);
-const MID=select(.897,.873,RUN);
+const RUN_HEIGHT=.873;
 const LEAN=select(.079,.171,RUN);
 // Lower mass concentrated at the hip. Upper COM and central inertia
 // match the standing rig. About the whole COM use the parallel-axis rule.
@@ -176,10 +176,15 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
     let init=-G*DURATION*(.5-DUTY)*.5;
     let ballisticY=init*DURATION*age+G*DURATION*DURATION*(.25*(age-DUTY/3.14159*sin(3.14159*age/DUTY))-.5*age*age);
     let ballisticV=init+G*DURATION*(.25*(1.-cos(3.14159*age/DUTY))-age);
-    let desired=MID+ground+select(-.036*pow(abs(2.*age/DUTY-1.),2.),ballisticY,RUN)-.058*s.guard.y;
+    // Walk over the supporting ankle. The load request peaks in height
+    // 3 cm ahead of it. Ask for part of the climb rate to limit overshoot.
+    let stepX=hip.x-pt.x-.03;
+    let vault=.933-.42*stepX*stepX;
+    let climb=-.57*stepX*vel.x;
+    let desired=ground+select(vault,RUN_HEIGHT+ballisticY,RUN)-.058*s.guard.y;
     // Keep an extensor preload under an impact. A request to crouch
     // cannot switch off the entire supporting leg at heel strike.
-    let lift=clamp(G+182.*(desired-hip.y)-16.*(vel.y-select(0.,ballisticV,RUN)),.22*G,24.);
+    let lift=clamp(G+182.*(desired-hip.y)-16.*(vel.y-select(climb,ballisticV,RUN)),.22*G,24.);
     // Steer the ground reaction near the mass centre. Correct forward
     // tilt through extra propulsive effort, never by injecting a torque.
     let px=pt.x+rot(old,vec2f(cop,-FLOOR)).x;
@@ -201,7 +206,7 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
     let adjust=clamp(select(.46,.36,RUN)*(massVelocity(s).x-SPEED),-.18,.11);
     let reach=FWD+adjust+SPEED*DURATION*(smoothstep(0.,1.,u)-select(1.+p,p,swing));
     let terminal=smoothstep(.52,.86,u);
-    let biasY=.019-select(.020,.006,RUN)*terminal;
+    let biasY=.019-select(.014,.006,RUN)*terminal;
     let aim=vec2f(hip.x+reach,clearance(hip.x+reach,z,pitch)+lift*rise-biasY);
     let speed=vec2f(SPEED*DURATION*6.*u*(1.-u)/time,3.14159265*lift*cos(3.14159265*u)/time);
     // Brake terminal extension while the knee is still flexed. This
@@ -209,7 +214,9 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
     let rod=pt-hip;
     let axis=normalize(rod);
     let outward=dot(v-vel,axis);
-    let brake=smoothstep(.825,.867,length(rod))*max(0.,58.*outward+1450.*(length(rod)-.86));
+    let radius=length(rod);
+    let guard=select(smoothstep(.845,.869,radius),0.,RUN);
+    let brake=smoothstep(.825,.867,radius)*max(0.,(58.+24.*guard)*outward+(1450.+1300.*guard)*(radius-.86));
     // Predict time to the nearest pad, then arrest *its* horizontal
     // velocity. An ankle braking to rest still drags a rotating heel.
     let gap=max(0.,pt.y-max(pads.x,pads.y));
@@ -217,7 +224,7 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
     let stop=clamp(-(v.x+omega*c.y)/max(.012,t),-65.,35.);
     var accel=1100.*(aim-pt)+56.*(speed-v)-brake*axis;
     let lowering=smoothstep(.74,.9,u)*(1.-smoothstep(.018,.085,t));
-    accel.x=mix(accel.x,stop,lowering);
+    accel.x=mix(accel.x,stop-brake*axis.x,lowering);
     force=-mass*(accel+vec2f(0,G));
   }
   let gain=contract(result,momentsFor(s,force,torque),cmd.drive);

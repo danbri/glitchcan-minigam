@@ -12,7 +12,7 @@ const kg=+(process.env.KG||74)
 const replay=process.env.GAIT_REPLAY
 const trace=replay?JSON.parse(readFileSync(replay,'utf8')):null
 if(replay)assert.ok(Array.isArray(trace)&&trace.length===2,'Expected walk and run traces')
-const duration=trace?(trace[0].length-1)/stanceHz:Number(process.env.GAIT_SECONDS||10)
+const duration=Number(process.env.GAIT_SECONDS||(trace?(trace[0].length-1)/stanceHz:10))
 assert.ok(Number.isInteger(duration)&&duration>=10&&duration<=120)
 const limit=process.env.GAIT_MAX_SCRAPE_MM??'0.05'
 assert.ok(limit.trim()&&Number.isFinite(+limit)&&+limit>=0,'Expected a non-negative GAIT_MAX_SCRAPE_MM')
@@ -71,7 +71,7 @@ const browser=trace?null:await chromium.launch({executablePath:process.env.CHROM
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
   '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
 try {
-  const pass=trace??await capture(browser)
+  const pass=trace?trace.map(rows=>rows.slice(0,1+duration*stanceHz)):await capture(browser)
   if(!trace&&process.env.GAIT_TRACE)writeFileSync(process.env.GAIT_TRACE,JSON.stringify(pass))
   const trials=pass.map(audit)
   console.log(JSON.stringify({adapter:trace?'Offline replay':'Chromium SwiftShader',kg,hz:stanceHz,sampleHz:stanceHz,trials},
@@ -85,6 +85,11 @@ try {
     assert.ok(t.maxLoadedPadGapMm<=3+.05,'Loaded pad above the 3 mm compliance zone')
     assert.ok(t.scrape.maxMm<=+limit,
       t.motion+' first-touch scrape '+t.scrape.maxMm.toFixed(3)+' mm exceeds '+limit+' mm')
+    if(!replay||!process.env.GAIT_MAX_SCRAPE_MM){
+      assert.equal(t.scrape.unobserved,0,'Loaded before physical touch')
+      assert.ok(t.scrape.peakArrivalMps<.35,'Excess horizontal speed at first touch')
+      assert.ok(t.scrape.maxDelayMs<=3000/stanceHz,'Weight transfer lagged behind touch')
+    }
     assert.ok(t.steady.pitchSpanDeg>0&&t.steady.stepsPerMinute>0)
     assert.ok(t.rebounds===2&&t.firstLoad>5&&t.secondLoad>5)
   }
