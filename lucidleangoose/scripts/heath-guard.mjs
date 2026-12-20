@@ -18,7 +18,7 @@ try{
       body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
   const {adapter,trials}=await page.evaluate(async ({kg,hz})=>{
-    const {makeStance,stateFloats,ballStart}=await import('/reflex-balance.js')
+    const {makeStance,stateFloats,ballStart,clothStart}=await import('/reflex-balance.js')
     const {gaitCode}=await import('/heath-gait.js')
     const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice()
     const trials=[]
@@ -45,6 +45,7 @@ try{
         const part=(a,n)=>Array.from(s.subarray(a,a+n))
         return {same,q:s[6],w:s[10],x:s[44],y:s[45],vx:s[36],vy:s[37],top:part(46,2),
           ball:part(ballStart,8),guard:part(ballStart+20,4),arms:[0,stateFloats].map(a=>part(a+ballStart+12,4)),
+          cloth:part(clothStart,16),knees:[s[50],s[stateFloats+50]],
           feet:[0,stateFloats].map(a=>[s[a],s[a+4],...part(a+32,4)])}
       })))
       log.unmap();log.destroy();world.destroy()
@@ -61,6 +62,8 @@ try{
     assert.ok(t.guardDelayTicks===12&&t.peakGuard>.1&&t.endGuard<.03)
     assert.ok(t.elbowFlexionGainDeg>5&&t.pitchChangeDeg>1&&t.hipDropMm>1&&t.cadenceDropPercent>.1)
     assert.ok(t.angularErrorNms<.0001&&t.maxTickErrorNms<.0001&&t.linearErrorNs<.0001)
+    assert.ok(t.maxHemLagMm>5&&t.maxHemLagMm<45.01&&t.hemChangeMm>.1)
+    assert.ok(t.bagChangeMm>.1&&t.capeChangeDeg>.05)
   }
   writeFileSync('docs/people-body/heath-guard.json',json+'\n')
 }finally{await browser.close()}
@@ -116,10 +119,14 @@ function audit(control,rows,motion,ball){
   const maxTickErrorNms=peak((a,_,k)=>k===0?0:
     Math.abs(spin(a)-spin(rows[k-1])-groundImpulse(rows[k-1],a)-(k===i?spinImpulse:0)))
   const degrees=180/Math.PI
+  const change=idx=>peak((a,c)=>Math.hypot(a.cloth[idx]-c.cloth[idx],a.cloth[idx+1]-c.cloth[idx+1]))
   return {motion,ball,impactMs:i*1000/hz,guardDelayTicks:onset-i,
     peakGuard:peak(a=>a.guard[1]),endGuard:rows.at(-1).guard[1],
     elbowFlexionGainDeg:degrees*peak((a,c)=>Math.max(...a.arms.map((r,j)=>c.arms[j][1]-r[1]))),
     pitchChangeDeg:degrees*peak((a,c)=>Math.abs(a.q-c.q)),hipDropMm:1000*peak((a,c)=>c.y-a.y),
     cadenceDropPercent:100*peak((a,c)=>1-a.guard[3]/c.guard[3]),
+    maxHemLagMm:1000*peak(a=>Math.max(...a.knees.map((x,j)=>Math.abs(.5*(x-a.x)-a.cloth[j])))),
+    hemChangeMm:1000*change(0),bagChangeMm:1000*change(4),packChangeMm:1000*change(8),
+    capeChangeDeg:degrees*change(12),
     impulseNs:[jx,jy],spinImpulseNms:spinImpulse,angularErrorNms,maxTickErrorNms,linearErrorNs}
 }

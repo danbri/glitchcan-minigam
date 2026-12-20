@@ -1,4 +1,5 @@
 import {ballCode} from './heath-ball.js'
+import {clothCode} from './heath-cloth.js'
 import {tissueCode,tissueFloats,sites,regionIds} from './reflex-tissue.js'
 import {lateralLayout,lateralDynamics,lateralFloats} from './reflex-lateral.js'
 
@@ -11,7 +12,8 @@ export const delayTicks = 12
 export const tissueStart = 68 + 6*delayTicks
 export const sideStart = tissueStart + regionIds.length*tissueFloats
 export const ballStart = sideStart + lateralFloats(delayTicks)
-export const stateFloats = ballStart + 24
+export const clothStart = ballStart + 24
+export const stateFloats = clothStart + 16
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const sole=[-.055,.160]
@@ -50,7 +52,7 @@ export function guide({from,to,via,wrap}){
 }
 const guides=paths.map(guide)
 const table=rows=>'array<vec4f,6>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
-export const stanceLayout = tissueCode+ballCode+lateralLayout(delayTicks)+/* wgsl */`
+export const stanceLayout = tissueCode+ballCode+clothCode+lateralLayout(delayTicks)+/* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
   angle: vec4f,       // foot, leg, trunk, integrated ticks
@@ -80,6 +82,7 @@ struct Body {
   arms:vec4f,      // shoulder and elbow angles and rates
   supportPoint:vec4f,
   guard:vec4f,     // delayed touch, protective recruitment, stride phase, cadence ratio
+  cloth:Garment,
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 // One orthogonal rotation for both endpoints. Native WGSL sin and cos
@@ -461,6 +464,9 @@ fn step(old:Body,cmd:Command,kick:f32,shot:u32)->Body{
   s.calfTissue=stepColumn(old.calfTissue,
     layerCoeff(MUSCLE,.031,.192,s.activation.x),layerCoeff(FAT,SITE_DEPTH[1]*cmd.depth[1],.192,s.activation.x),vec3f(dv.zw,deltaZ.x),H);
   let pelvicDelta=pelvisRate(s)-pelvisRate(old);
+  let shoulderDelta=pelvicDelta.x+SHOULDER*(s.rate.z*cos(s.angle.z)-old.rate.z*cos(old.angle.z));
+  s.cloth=dressStep(old.cloth,vec2f(pelvicDelta.x,deltaZ.z),vec2f(shoulderDelta,deltaZ.z),
+    vec2f(.5*(knee.x-pelvis.x)),pelvisRate(s).x,H);
   for(var i=0u;i<5u;i++){
     let site=siteCoord[i];
     let localDelta=pelvicDelta+s.rate.z*cw(rot(s.angle.z,site.xy))-old.rate.z*cw(rot(old.angle.z,site.xy));

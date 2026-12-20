@@ -16,6 +16,11 @@
       "pitchChangeDeg": 3.530243,
       "hipDropMm": 57.43676,
       "cadenceDropPercent": 5.106324,
+      "maxHemLagMm": 45,
+      "hemChangeMm": 31.08393,
+      "bagChangeMm": 6.111721,
+      "packChangeMm": 2.395018,
+      "capeChangeDeg": 2.981094,
       "impulseNs": [
         -5.379364,
         0.4417133
@@ -36,6 +41,11 @@
       "pitchChangeDeg": 1.542227,
       "hipDropMm": 27.78584,
       "cadenceDropPercent": 2.568328,
+      "maxHemLagMm": 45,
+      "hemChangeMm": 16.76475,
+      "bagChangeMm": 3.416873,
+      "packChangeMm": 1.273593,
+      "capeChangeDeg": 1.510399,
       "impulseNs": [
         -2.408413,
         0.1688499
@@ -56,6 +66,11 @@
       "pitchChangeDeg": 6.449944,
       "hipDropMm": 60.24557,
       "cadenceDropPercent": 4.166405,
+      "maxHemLagMm": 45,
+      "hemChangeMm": 34.82039,
+      "bagChangeMm": 8.530918,
+      "packChangeMm": 3.057822,
+      "capeChangeDeg": 3.100641,
       "impulseNs": [
         -5.566092,
         0.9743086
@@ -76,6 +91,11 @@
       "pitchChangeDeg": 3.540229,
       "hipDropMm": 23.31883,
       "cadenceDropPercent": 2.149174,
+      "maxHemLagMm": 45,
+      "hemChangeMm": 16.87581,
+      "bagChangeMm": 3.797959,
+      "packChangeMm": 1.341468,
+      "capeChangeDeg": 2.116368,
       "impulseNs": [
         -2.424887,
         0.4277142

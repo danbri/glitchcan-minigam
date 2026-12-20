@@ -102,24 +102,33 @@ fn anchor(id:i32,radius:f32)->vec4f{
   switch id {
     case 2:{u.y=.455;}
     case 3:{u.y=.576;}
-    case 4,5:{u=vec3f(.025,.681,0.);}
+    case 4,5:{
+      u=vec3f(.025,.681,0.);
+      if(id==4){lag=.28*s.upperTissue[3].outer.displacement.xyz;}
+    }
     case 6:{u.y=.083;lag=s.upperTissue[2].outer.displacement.xyz;}
     case 7:{u=vec3f(.01,.387,0);lag=s.upperTissue[4].outer.displacement.xyz;}
     case 8:{u.y=.112;lag=s.upperTissue[1].outer.displacement.xyz;}
     case 9:{
       let knees=.5*(s.knee.zw+pose[arrayLength(&pose)-1u].knee.zw);
-      return vec4f(p+vec3f(.5*(knees-hip),0.),q);
+      return vec4f(p+vec3f(.5*(s.cloth.hem.x+s.cloth.hem.y),.5*(knees.y-hip.y),0.),q);
     }
-    case 10:{u=vec3f(-.147,.118,.164);}
-    case 11:{u=vec3f(-.198,.267,0);}
+    case 10:{
+      let swing=s.cloth.bag.xy;
+      u=vec3f(-.192,.118,.098);
+      lag=vec3f(min(swing.x,.021),dot(swing,swing)/.76,swing.y);
+      turn-=swing.x/.38;
+    }
+    case 11:{u=vec3f(-.198,.267,0);lag=vec3f(s.cloth.pack.x,0.,s.cloth.pack.y);}
     case 12:{u.y=.56;}
     case 13:{u.y=.10;}
     case 14:{u=vec3f(.215,.383,0);}
     case 15:{u.y=.316;}
     case 16:{
-      let slope=.12+.21*clamp(s.locomotion.z,0.,2.);
-      let cape=rot(q,vec2f(-.105,.507))+rot(slope,vec2f(0.,-radius));
-      return vec4f(p+vec3f(cape,0),1.5707963+slope);
+      let slope=max(q+.16,.19+s.cloth.cape.x);
+      let hinge=vec3f(rot(q,vec2f(-.105,.507)),0.);
+      let swing=rot(slope,vec2f(0.,-radius*cos(s.cloth.cape.y)));
+      return vec4f(p+hinge+vec3f(swing,radius*sin(s.cloth.cape.y)),1.5707963+slope);
     }
     default:{}
   }
@@ -152,13 +161,25 @@ fn piece(d:SourcePiece)->Record{
   // coupled to the tissue columns. Rigid fittings retain authored sizes.
   let joint=abs(i32(d.a.w));
   let s=pose[select(0u,1u,d.a.w<0.&&arrayLength(&pose)>1u)];
+  if(joint==16){pick=product(pick,axisAngle(vec3f(0,1,0),-s.cloth.cape.y));}
+  if(joint==8&&t==2u){
+    // Keep local +X forward, +Y down the skirt and +Z towards the left.
+    // Opposing thighs bias their own halves of the hem, never the waist.
+    let axis=pos-a.xyz;
+    pick=product(axisAngle(vec3f(0,0,1),atan2(axis.x,-axis.y)),vec4f(1,0,0,0));
+    dims.w=clamp((s.cloth.hem.x-s.cloth.hem.y)/.31,-.48,.48);
+    dims.x+=.012*(fit[11]-1.)-.012;
+    dims.z+=.011*(fit[8]-1.);
+  }
   if(d.paint.w>=1.&&d.paint.w<=3.){
     if(t==0u&&joint==7){dims.z+=.014*(fit[14]-1.);}
     if(t==0u&&joint==6){dims.z+=.015*(fit[12]-1.);}
     if(t==0u&&joint==41){let g=1.+.12*(fit[9]-1.);dims.x*=g;dims.z*=g;}
     if(t==1u&&joint==6){dims.x+=.018*(fit[11]-1.);pos+=s.upperTissue[1].outer.displacement.xyz;}
     if(t==1u&&joint==32){dims.x+=.011*(fit[8]-1.);pos+=s.thighTissue.outer.displacement.xyz*.55;}
-    if(t==1u&&joint==37){dims.x+=.011*(fit[10]-1.);pos+=s.upperTissue[0].outer.displacement.xyz*.55;}
+    if(t==1u&&joint==37&&abs(i32(d.b.w))==38){
+      dims.x+=.011*(fit[10]-1.);pos+=s.upperTissue[0].outer.displacement.xyz*.55;
+    }
   }
   return Record(vec4f(pos,d.kind.x),pick,dims,d.paint);
 }
@@ -174,6 +195,7 @@ fn fitOutfit(@builtin(global_invocation_id) gid:vec3u){
     let t=u32(r.center.w);let u=r.sigma.xyz;
     var size=u;
     if(t>=1u&&t<=3u){size=vec3f(max(u.x,u.z))+vec3f(0,u.y,0);}
+    if(t==2u){size.x+=abs(r.sigma.w)*u.z+.01;}
     if(t==5u){size=vec3f(u.x+u.y,u.y,u.x+u.y);}
     let box=abs(turnPoint(r.rotation,vec3f(size.x,0,0)))+
       abs(turnPoint(r.rotation,vec3f(0,size.y,0)))+
@@ -244,7 +266,14 @@ fn shapeDistance(r:Record,p:vec3f)->f32{
     let d=abs(u)-size+vec3f(r.sigma.w);
     return length(max(d,vec3f(0)))+min(max(d.x,max(d.y,d.z)),0.)-r.sigma.w;
   }
-  let d=vec2f(length(u.xz),u.y);
+  var d=vec2f(length(u.xz),u.y);
+  if(kind==2u){
+    let fall=clamp(.5+.5*u.y/size.y,0.,1.);
+    let across=vec2f(u.x+r.sigma.w*fall*u.z,u.z);
+    // Shallow flutes running from the fitted waist to the free edge.
+    let fold=cos(12.*atan2(across.y,across.x)+2.*r.sigma.w*fall);
+    d.x=length(across)-.005*fall*fall*fold;
+  }
   if(kind==5u){return length(d-vec2f(size.x,0))-size.y;}
   let ba=vec2f(size.z-size.x,2.*size.y);
   let uv=d+vec2f(0.,size.y);
@@ -259,7 +288,8 @@ fn shapeDistance(r:Record,p:vec3f)->f32{
   let corner=vec2f(size.z,size.y);
   let edge=d-corner+ba*clamp(dot(corner-d,ba)/max(dot(ba,ba),1e-9),0.,1.);
   let signD=select(1.,-1.,edge.x<0.&&cap.y<0.);
-  return signD*sqrt(min(dot(cap,cap),dot(edge,edge)));
+  // Conservative step for the sheared coat.
+  return signD*sqrt(min(dot(cap,cap),dot(edge,edge)))*select(1.,.58,kind==2u);
 }
 fn partAt(g:Record,x:vec3f)->vec2f{
   let start=u32(g.center.w);let end=start+u32(g.sigma.w);
@@ -289,6 +319,11 @@ fn surfacePaint(r:Record,n:vec3f,p:vec3f)->vec3f{
     return .84*base+sky*.19+(.36*key+.27*bar+.19*rim)*vec3f(1.,.96,.86);
   }
   let localP=local(r.rotation,p-r.center.xyz);
+  if(u32(r.center.w)==2u){
+    let edge=r.sigma.y-localP.y;
+    let seam=1.-smoothstep(.001,.005,abs(edge-.018));
+    return base*(1.-.19*seam)+.045*rim;
+  }
   if(f==2u||f==3u){
     let seam=abs(fract(localP.y*12.)-.5);
     return base*(.87+.13*smoothstep(.01,.065,seam))+.15*rim;

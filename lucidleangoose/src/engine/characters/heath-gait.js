@@ -332,8 +332,13 @@ fn travel(){
     let rate=prev.y+H*clamp(torque/LEG,-grip,grip)/(MASS*LEG);
     let q=prev.x+H*rate;
     let r=vec4f(q,rate,sin(q),cos(q)-1.);
+    let dz=hip.y*rate-a.posture.y*prev.y;
+    let shoulderDelta=v.x-va.x+SHOULDER*(rateQ*cos(angle)-a.rate.z*cos(a.angle.z));
     a=finishLeg(first,a,hip,v,cmd,r);
     b=finishLeg(other,b,hip,v,cmd,r);
+    let thigh=.5*(vec2f(a.knee.z,b.knee.z)-hip.x);
+    a.cloth=dressStep(a.cloth,vec2f(v.x-va.x,dz),vec2f(shoulderDelta,dz),thigh,v.x,H);
+    b.cloth=a.cloth;
     a.ball=shot.ball;
     a.side.support=vec4f(fb.y,fa.y,0,0);
     b.side.support=a.side.support;
