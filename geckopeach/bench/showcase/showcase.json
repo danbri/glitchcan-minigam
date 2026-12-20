@@ -1,5 +1,5 @@
 {
- "engine": "02056feb",
+ "engine": "aadaa687",
  "date": "2026-12-20",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -72,7 +72,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 8,
+   "right": 7,
    "sentences": [
     {
      "i": 5,
@@ -85,24 +85,19 @@
      "src": "bench/showcase/woman-06.mp3"
     },
     {
-     "i": 9,
-     "text": "Read verse out loud for pleasure.",
-     "src": "bench/showcase/woman-09.mp3"
+     "i": 17,
+     "text": "Hop over the fence and plunge in.",
+     "src": "bench/showcase/woman-17.mp3"
+    },
+    {
+     "i": 19,
+     "text": "Mesh wire keeps chicks inside.",
+     "src": "bench/showcase/woman-19.mp3"
     },
     {
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/woman-23.mp3"
-    },
-    {
-     "i": 24,
-     "text": "A saw is a tool used for making boards.",
-     "src": "bench/showcase/woman-24.mp3"
-    },
-    {
-     "i": 25,
-     "text": "The wagon moved on well oiled wheels.",
-     "src": "bench/showcase/woman-25.mp3"
     },
     {
      "i": 26,
