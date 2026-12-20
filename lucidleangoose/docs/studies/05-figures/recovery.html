@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>After the stop · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1190px,94vw);background:#142932;color:#f6f1e5;font:17px/1.5 system-ui,sans-serif}
+header,footer{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;padding:1.2em 0}
+header{font:500 .8rem/1.5 monospace;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid #4c6062}
+a{color:#a2dacb;text-underline-offset:.24em}
+main{display:grid;grid-template-columns:1fr 20rem;gap:2rem;align-items:start;margin:2rem 0}
+h1{margin:.1em 0 .4em;font:normal clamp(2.4rem,4vw,3.2rem)/1.05 Georgia,serif}
+p{margin:1em 0}
+video{display:block;background:#f6f1e5;width:100%;aspect-ratio:1.44}
+.actions{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.actions button,.save{border:1px solid #86acaa;background:transparent;color:inherit;border-radius:4px;cursor:pointer;font:inherit;font-size:15px;padding:.6em .75em}
+.actions button:hover,.actions button:focus-visible,.save{background:#b1e1ce;color:#142932}
+.save{display:inline-block;font-weight:650;text-decoration:none}
+small,footer{font-size:.88rem;color:#c0d1d1}
+footer{border-top:1px solid #4c6062}
+nav{margin-top:1.2em}
+@media(max-width:930px){main{grid-template-columns:1fr;gap:1em;margin:1rem auto}header,footer{gap:.5em}h1{font-size:2.25rem}}
+</style>
+<header><span>Lucid Goose &nbsp; / &nbsp; Docklands</span><a href="../picture-house/?film=recovery">Picture House ↗</a></header>
+<main>
+  <section aria-label="Film and frame controls">
+    <video controls playsinline poster="recovery.jpg" preload="metadata" src="recovery.mp4" aria-label="After the stop. The left figure trails a foot, the right takes a recovery step."></video>
+    <nav class="actions" aria-label="Pause at a frame">
+      <button data-frame="89">Before reset</button><button data-frame="90">Reset</button>
+      <button data-frame="233">Turn 60°</button><button data-frame="378">Walker 41</button>
+      <button data-frame="522">Walker 41 at 60°</button>
+    </nav>
+    <p><small>Two seconds of motion per view. Each film frame shows one sample from the 72 Hz run. The player is outside the drawing. The stop and release marks are half a second apart.</small></p>
+  </section>
+  <article>
+    <h1>After the stop</h1>
+    <p>The walker gets a stop order. The player keeps pushing. Watch the trail of the left ankle.</p>
+    <p>On the left, the feet slow with the planned walk. At step 377 the pelvis is 95.4 mm below its target. One step later the simulation resets the body.</p>
+    <p>On the right, short steps carry the walker forward. The drop at 377 is 22.3 mm. Try walker 41 to see the remaining foot slide.</p>
+    <a class="save" href="recovery.mp4" download="Lucid-Goose-after-the-stop.mp4">↓ Download After the stop · MP4</a>
+    <p><small>24 seconds · 4.5 MB · Silent<br>Joint study drawn from the crowd solver.</small></p>
+  </article>
+</main>
+<footer><a href="../../../app/#london?view=aisle">Walk the aisle</a>
+<a href="../../people-body/arrival.json" download>Download the 672 comparisons</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/arrival.md">Read the experiment</a></footer>
+<script>
+const film = document.querySelector('video')
+for (const button of document.querySelectorAll('button[data-frame]')) {
+  button.onclick = () => {
+    film.pause()
+    film.currentTime = (Number(button.dataset.frame) + .5) / 24
+  }
+}
+</script>
+</html>

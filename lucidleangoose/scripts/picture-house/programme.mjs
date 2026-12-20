@@ -13,6 +13,7 @@ export const films = [
   ['turn','Red enamel','A turntable under a fixed light.','02-metal/index.html','turn.mp4','after-pack.webp','metal-enamel-turntable.mp4','3 s'],
   ['lift','The arm rises','An early shoulder study in three layers.','05-figures/index.html','lift.mp4','lift.png','figures-arm-lift.mp4','5 s'],
   ['return','On the return','Crumb lets the bot go by. Watch the hand as the bot comes back.','05-figures/delivery.html?rack=1&carry=1','return.mp4','return.jpg','Crumb-on-the-return.mp4','12 s'],
+  ['recovery','After the stop','The player keeps pushing as the walker brakes. Follow the trail of the left ankle from two angles.','05-figures/recovery.html','recovery.mp4','recovery.jpg','Lucid-Goose-after-the-stop.mp4','24 s'],
   ['strike','Eleven milliseconds','Crumb bats a serve back to the moving bot in one shot. At impact, each frame shows one step of the simulation.','05-figures/delivery.html?volley=1','volley.mp4','volley.jpg','Crumb-eleven-milliseconds.mp4','7 s'],
   ['weight','Twelve walks','Twelve adults walk twice in step. Compare empty hands with ten kilograms split between them.','05-figures/carriers.html','carriers.mp4','carriers.jpg','Lucid-Goose-twelve-walks.mp4','24 s'],
   ['inertia','After the step','Two views show the same walk at half speed. On the right, the skin moves locally and settles after each step.','05-figures/'+freeWalk,'after-step.mp4','after-step.jpg','Lucid-Goose-after-the-step.mp4','18 s']

@@ -26,6 +26,24 @@ try {
     await page.goto(pageUrl.href, { waitUntil: 'domcontentloaded' })
     const link = page.locator(`a[href="${film.file}"][download="${film.name}"]`)
     assert.match(await link.innerText(), /^(?:↓ )?download .+ (?:\(mp4\)|· mp4)$/i)
+    if (film.file === 'recovery.mp4') {
+      const video = page.locator('video')
+      await video.evaluate(v => { v.preload = 'auto'; v.load() })
+      await page.waitForFunction(() => document.querySelector('video').readyState >= 1)
+      assert.deepEqual(await video.evaluate(v => [v.videoWidth,v.videoHeight,v.duration]), [1440,1000,24])
+      for (const width of [1280,390]) {
+        await page.setViewportSize({ width, height:800 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        for (const frame of [89,90,233,378,522]) {
+          await page.locator('button[data-frame="' + frame + '"]').click()
+          await page.waitForFunction(frame => {
+            const v = document.querySelector('video')
+            return v.paused && !v.seeking && Math.floor(v.currentTime*24) === frame && v.readyState >= 2
+          }, frame)
+        }
+      }
+      await page.setViewportSize({ width:1280, height:720 })
+    }
     if (film.file === 'shift.mp4') {
       // Exercise seeking over HTTP with byte ranges, including the freeze on the two forces.
       const video = page.locator('#film video')
