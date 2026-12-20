@@ -1,0 +1,100 @@
+{
+ "A": {
+  "mean": 14.456106870229007,
+  "utmos22": 3.4087826919555666,
+  "cells": {
+   "parakeet-tdt|clean": 4.961832061068702,
+   "parakeet-tdt|phone": 4.961832061068702,
+   "whisper-small.en|clean": 9.923664122137405,
+   "whisper-small.en|phone": 13.358778625954198,
+   "moonshine-base|clean": 21.755725190839694,
+   "moonshine-base|phone": 25.954198473282442,
+   "hubert-large|clean": 17.557251908396946,
+   "hubert-large|phone": 17.17557251908397
+  }
+ },
+ "B": {
+  "mean": 21.087786259541982,
+  "utmos22": 3.180987825393677,
+  "cells": {
+   "parakeet-tdt|clean": 8.01526717557252,
+   "parakeet-tdt|phone": 12.977099236641221,
+   "whisper-small.en|clean": 20.229007633587788,
+   "whisper-small.en|phone": 27.480916030534353,
+   "moonshine-base|clean": 32.44274809160305,
+   "moonshine-base|phone": 38.54961832061068,
+   "hubert-large|clean": 12.595419847328245,
+   "hubert-large|phone": 16.412213740458014
+  }
+ },
+ "son": {
+  "mean": 17.509541984732824,
+  "utmos22": 3.223270854949951,
+  "cells": {
+   "parakeet-tdt|clean": 7.251908396946565,
+   "parakeet-tdt|phone": 9.16030534351145,
+   "whisper-small.en|clean": 12.213740458015268,
+   "whisper-small.en|phone": 21.755725190839694,
+   "moonshine-base|clean": 25.954198473282442,
+   "moonshine-base|phone": 29.389312977099237,
+   "hubert-large|clean": 15.648854961832061,
+   "hubert-large|phone": 18.702290076335878
+  }
+ },
+ "son2": {
+  "mean": 19.465648854961835,
+  "utmos22": 3.072368097305298,
+  "cells": {
+   "parakeet-tdt|clean": 9.16030534351145,
+   "parakeet-tdt|phone": 8.396946564885496,
+   "whisper-small.en|clean": 17.938931297709924,
+   "whisper-small.en|phone": 22.137404580152673,
+   "moonshine-base|clean": 25.954198473282442,
+   "moonshine-base|phone": 28.244274809160306,
+   "hubert-large|clean": 20.229007633587788,
+   "hubert-large|phone": 23.66412213740458
+  }
+ },
+ "free": {
+  "mean": 14.169847328244275,
+  "utmos22": 2.8879645824432374,
+  "cells": {
+   "parakeet-tdt|clean": 4.961832061068702,
+   "parakeet-tdt|phone": 4.198473282442748,
+   "whisper-small.en|clean": 11.83206106870229,
+   "whisper-small.en|phone": 17.938931297709924,
+   "moonshine-base|clean": 18.3206106870229,
+   "moonshine-base|phone": 26.33587786259542,
+   "hubert-large|clean": 14.50381679389313,
+   "hubert-large|phone": 15.267175572519085
+  }
+ },
+ "freesrc": {
+  "mean": 15.553435114503817,
+  "utmos22": 2.8768598079681396,
+  "cells": {
+   "parakeet-tdt|clean": 6.488549618320611,
+   "parakeet-tdt|phone": 8.01526717557252,
+   "whisper-small.en|clean": 12.977099236641221,
+   "whisper-small.en|phone": 17.557251908396946,
+   "moonshine-base|clean": 26.717557251908396,
+   "moonshine-base|phone": 22.137404580152673,
+   "hubert-large|clean": 14.885496183206106,
+   "hubert-large|phone": 15.648854961832061
+  }
+ },
+ "cf-free24": {
+  "mean": 12.881679389312975,
+  "utmos22": 2.071384587287903,
+  "cells": {
+   "parakeet-tdt|clean": 5.343511450381679,
+   "parakeet-tdt|phone": 6.870229007633588,
+   "whisper-small.en|clean": 14.122137404580153,
+   "whisper-small.en|phone": 13.740458015267176,
+   "moonshine-base|clean": 15.648854961832061,
+   "moonshine-base|phone": 21.755725190839694,
+   "hubert-large|clean": 11.450381679389313,
+   "hubert-large|phone": 14.122137404580153
+  }
+ }
+}

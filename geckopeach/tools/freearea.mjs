@@ -384,11 +384,12 @@ function dist(dir, conds, outPath) {
         const env = Math.sqrt(e2 / N_MEL)
         const fine = Math.sqrt(Math.max(0, d - e2) / N_MEL)
         for (const k of ['all', cl]) {
-          const A = (acc[k] = acc[k] || { s: 0, n: 0, env: 0, fine: 0, lvl: 0, band: new Float64Array(4), bn: new Float64Array(4) })
+          const A = (acc[k] = acc[k] || { diffs: [], s: 0, n: 0, env: 0, fine: 0, lvl: 0, band: new Float64Array(4), bn: new Float64Array(4) })
           A.s += tot
           A.n++
           A.env += env
           A.lvl += lvl
+          A.diffs.push(diff)
           A.fine += fine
           for (let m = 0; m < N_MEL; m++) if (bandOf[m] >= 0) {
             A.band[bandOf[m]] += diff[m] ** 2
@@ -397,8 +398,22 @@ function dist(dir, conds, outPath) {
         }
       }
     }
-    out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, A]) => [k, { dB: +(A.s / A.n).toFixed(2), lvlFree: +(A.lvl / A.n).toFixed(2), env: +(A.env / A.n).toFixed(2), fine: +(A.fine / A.n).toFixed(2), frames: A.n, band: [...A.band].map((v, i) => +Math.sqrt(v / A.bn[i]).toFixed(2)) }]))
-    console.log(c.padEnd(10), ['all', ...Object.keys(FCLASS)].map((k) => `${k} ${out.conds[c][k]?.dB} (lvl-free ${out.conds[c][k]?.lvlFree}, env ${out.conds[c][k]?.env})`).join('  '))
+    // Static-free: the per-frame mean AND the class's mean difference per band (over all sentences; the closed-form
+    // fits' static offset) removed. The per-band utterance means of the dist normalisation include the unfitted
+    // consonants, so a static offset in a fitted class is not reachable by a fit of that class alone.
+    for (const [k, A] of Object.entries(acc)) {
+      const mu = new Float64Array(N_MEL)
+      for (const d of A.diffs) for (let m = 0; m < N_MEL; m++) mu[m] += d[m] / A.diffs.length
+      let s2 = 0
+      for (const d of A.diffs) {
+        const dm = d.map((v, m) => v - mu[m])
+        const lm = dm.reduce((a, v) => a + v, 0) / N_MEL
+        s2 += Math.sqrt(dm.reduce((a, v) => a + (v - lm) ** 2, 0) / N_MEL)
+      }
+      A.stat = s2 / A.diffs.length
+    }
+    out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, A]) => [k, { dB: +(A.s / A.n).toFixed(2), lvlFree: +(A.lvl / A.n).toFixed(2), staticFree: +A.stat.toFixed(2), env: +(A.env / A.n).toFixed(2), fine: +(A.fine / A.n).toFixed(2), frames: A.n, band: [...A.band].map((v, i) => +Math.sqrt(v / A.bn[i]).toFixed(2)) }]))
+    console.log(c.padEnd(10), ['all', ...Object.keys(FCLASS)].map((k) => `${k} ${out.conds[c][k]?.dB}/${out.conds[c][k]?.lvlFree}/${out.conds[c][k]?.staticFree}`).join('  '))
   }
   if (outPath) writeFileSync(outPath, JSON.stringify(out, null, 1))
 }
@@ -437,12 +452,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
     const out = { what: 'Geckopeach man voice: free area functions fitted to CMU ARCTIC bdl (tools/freearea.mjs)', tag: a2, hop: 0.02, sectionCm: 15.8 / 43,
       fields: 'areas: cm^2 per section, glottis (0) to lips; velum: port area cm^2; Rd; fitted: 1 where the knot was fitted', sentences: [] }
+    const oi = args.indexOf('--ids')
+    const only = oi >= 0 ? new Set(args[oi + 1].split(',')) : null
+    const fittedOnly = args.includes('--fitted')
     refs.forEach((ref, i) => {
       const f = join(dir, `fit-${a2}-${i}.json`)
-      if (!existsSync(f)) return
+      if (!existsSync(f) || (only && !only.has(ref.id))) return
       const fj = JSON.parse(readFileSync(f, 'utf8'))
-      const sc = buildFree(planB(ref), fj.knot, fj.D, dimsFor(fj.stage, fj.J), fj.J)
-      const e = new FreeEngine(FS, VOICE, 7, fj.J)
+      // copysynth.mjs fits (no J: the shape model's offsets) and free-area fits
+      const sc = fj.J ? buildFree(planB(ref), fj.knot, fj.D, dimsFor(fj.stage, fj.J), fj.J) : buildScore(planB(ref), fj.knot, fj.D)
+      const e = new FreeEngine(FS, VOICE, 7, fj.J || 1)
       e.play(sc)
       const step = Math.round(0.02 * FS)
       const buf = new Float32Array(step)
@@ -450,7 +469,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (let t = 0, k = 0; t < sc.duration; t += 0.02, k++) {
         e.render(buf, 0, step)
         const ph = ref.phones.find((q) => t + 0.01 >= q.t0 && t + 0.01 < q.t1)
-        rows.push({ t: +t.toFixed(2), p: ph ? ph.p : 'sil', fitted: fj.D[k] ? 1 : 0, areas: [...e.core.tract.A].map((v) => +v.toFixed(3)), velum: +e.core.tract.velumArea.toFixed(3), Rd: +e.src.Rd.toFixed(3) })
+        if (fittedOnly && !fj.D[k]) continue
+        rows.push({ t: +t.toFixed(2), p: ph ? ph.p : 'sil', fitted: fj.D[k] ? 1 : 0, areas: [...e.core.tract.A].map((v) => +v.toFixed(2)), velum: +e.core.tract.velumArea.toFixed(3), Rd: +e.src.Rd.toFixed(3) })
       }
       out.sentences.push({ id: ref.id, text: ref.text, frames: rows })
     })
