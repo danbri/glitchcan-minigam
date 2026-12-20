@@ -43,7 +43,7 @@ function reference(material,{compression=1,drag=1,velocity=1}={}){
 }
 const cases={
   original:{}, motorExcursion:{path:'motor'}, ankleOnly:{path:'ankle'},
-  tensile:{compression:0}, noDrag:{drag:0}, noSpeedLimit:{velocity:0},
+  tensile:{compression:0}, noDrag:{drag:0}, constantActiveGain:{velocity:0},
 }
 const names=Object.keys(cases)
 
@@ -53,6 +53,7 @@ function observer(person,side){
   const motor=person.sim.muscles.find(m=>m.name==='calf'+side)
   const shin=knee.length, rest=calfGeometry(shin,0,0)
   const material=tricepsSurae(shin,motor,{shared:false}).material
+  const fast=tricepsSurae(shin,motor,{shared:false,tensionOnly:true})
   const models=Object.values(cases).map(opt=>({
     path:opt.path,branches:material.branches.map(b=>reference(b,opt)),
   }))
@@ -68,10 +69,13 @@ function observer(person,side){
       }
       return total*pose.ankleArm
     })
+    fast.step(h,-knee.angle,ankle.angle-ankle.rest)
+    const fastDiff=abs(fast.snapshot().ankleMoment-moments[names.indexOf('tensile')])
+    assert.ok(fastDiff<1e-6)
     const ground=limb.contact?limb.force[1]:0
     const motorNm=abs(motor.arm)*motor.force
     assert.ok([ground,motorNm,...moments].every(x=>Number.isFinite(x)&&x>=0))
-    return {ground,motorNm,moments,oldMm:drive*1000,soleusMm:ankleOnly*1000}
+    return {ground,motorNm,moments,fastDiff,oldMm:drive*1000,soleusMm:ankleOnly*1000}
   }
 }
 
@@ -97,7 +101,7 @@ function counters(){
 
 function compare(profiles,speeds){
   const step=counters(),frame=counters(),examples=[]
-  let maxDifference=0,poses=0
+  let maxDifference=0,tensileDifference=0,poses=0
   for(const profile of profiles)for(const speed of speeds){
     const data=[]
     const bench={attach({person,steps,warm}){
@@ -120,7 +124,10 @@ function compare(profiles,speeds){
       const f=take.series[i]
       poses++
       assert.equal(data[i].length,9)
-      for(const pair of data[i])for(const s of pair)step.sample(s)
+      for(const pair of data[i])for(const s of pair){
+        step.sample(s)
+        tensileDifference=max(tensileDifference,s.fastDiff)
+      }
       for(let k=0;k<2;k++){
         const s=data[i].at(-1)[k]
         assert.equal(s.motorNm,f.calves[k].motorMoment)
@@ -134,7 +141,7 @@ function compare(profiles,speeds){
     }
   }
   assert.ok(maxDifference<1e-6)
-  return {figures:profiles.map(p=>p.name),speeds,poses,maxDifferenceNm:maxDifference,
+  return {figures:profiles.map(p=>p.name),speeds,poses,maxDifferenceNm:maxDifference,tensileDifferenceNm:tensileDifference,
     substep:step.report(),displayed:frame.report(),examples}
 }
 

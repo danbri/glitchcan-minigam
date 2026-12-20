@@ -58,7 +58,7 @@ function pose(g,shin,knee,ankle) {
 // The last 14% of shin length can be a common elastic element, or three
 // independent elements with the same total stiffness. Both use the same
 // insertion, peak torque, activation and free length in the neutral pose.
-export function tricepsSurae(shin, motor, { shared=true, fraction=1 }={}) {
+export function tricepsSurae(shin, motor, { shared=true, fraction=1, tensionOnly=false }={}) {
   if(!(shin>0 && Number.isFinite(shin)))throw RangeError('Invalid shin length')
   const rest = calfGeometry(shin,0,0)
   const peak = abs(motor.arm)*motor.fmax/rest.ankleArm
@@ -71,7 +71,7 @@ export function tricepsSurae(shin, motor, { shared=true, fraction=1 }={}) {
     const L = shin * [.48,.53,.47][i]
     const source = {name:calfNames[i],fmax:ratio*peak,radius:motor.radius*sqrt(ratio*.57*.88*shin/L),
       optimal:L,lnorm:1,a:0}
-    const state = muscleBelly(source,span,L/span,fraction)
+    const state = muscleBelly(source,span,L/span,fraction,{tensionOnly})
     return {source,state,span,ratio,trial:{...state}}
   })
   const material = {free,stiffness,peak,shared,shin,branches:units.map(u=>u.state.material)}

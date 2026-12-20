@@ -89,3 +89,48 @@ test('the calf comparison leaves joint trajectories, loads and aggregate street 
     }
   }
 })
+
+test('parallel fibre can yield below rest without disabling viscous resistance or tendon slack',()=>{
+  for(const shared of [false,true]){
+    const m=motor(), calf=tricepsSurae(.42,m,{shared,tensionOnly:true})
+    let released=false,pulling=false
+    for(let i=0;i<1400;i++){
+      const old=calf.snapshot(),h=1/648
+      m.a=i%480<230?.45:0
+      calf.step(h,.48*(1+Math.cos(i/71)),.38*Math.sin(i/55))
+      const s=calf.snapshot()
+      assert.ok(Math.abs(s.residual)<1e-5)
+      s.branches.forEach(({belly:x,rate:v,tension,activation},j)=>{
+        const b=calf.material.branches[j], prev=old.branches[j]
+        const pull=b.peakForce*activation*Math.max(0,1-((prev.belly/b.restLength-1)/.35)**2)
+        const active=pull*Math.max(0,Math.min(1.5,1+v/(3*b.restLength)))
+        const passive=b.passiveStiffness*Math.max(0,x-b.restLength)
+        close(tension,active+passive+b.dashpot*v+b.mass*(v-prev.rate)/h,1e-6)
+        assert.ok(b.tensionOnly)
+        if(tension===0&&activation===0)released=true
+        if(tension>100&&x<b.restLength)pulling=true
+      })
+    }
+    assert.ok(released&&pulling)
+  }
+})
+
+test('the tensile option restores pull at V frame 59 without changing the skin drive or foot loads',()=>{
+  const cast=JSON.parse(readFileSync(new URL('../docs/studies/05-figures/walk/cast.json',import.meta.url)))
+  const walk=tensionOnly=>trial(cast.find(p=>p.name==='V'),{
+    free:true,kg:0,speed:1.4,record:true,compliance:1.35,contractileFraction:1,achilles:'independent',tensionOnly})
+  const a=walk(false),b=walk(true)
+  assert.deepEqual(a.report,b.report)
+  for(const [i,f] of a.series.entries()){
+    const g=b.series[i]
+    assert.deepEqual(f.joints,g.joints)
+    assert.deepEqual(f.fibres,g.fibres)
+    assert.equal(f.left,g.left)
+    assert.equal(f.right,g.right)
+    assert.equal(f.calves[0].motorMoment,g.calves[0].motorMoment)
+  }
+  const current=b.series[59].calves[0]
+  assert.equal(a.series[59].calves[0].ankleMoment,0)
+  close(current.ankleMoment,38.11067,1e-4)
+  close(current.motorMoment,58.7793,1e-4)
+})

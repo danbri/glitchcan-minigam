@@ -23,6 +23,7 @@
     ],
     "poses": 7117,
     "maxDifferenceNm": 2.539479737606598e-11,
+    "tensileDifferenceNm": 3.460876030203508e-11,
     "substep": {
       "loaded": 70159,
       "demand": 64312,
@@ -57,7 +58,7 @@
           "biasNm": -21.38601,
           "maxGapNm": 78.38475
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 2531,
           "maeNm": 20.25316,
           "biasNm": -20.23246,
@@ -99,7 +100,7 @@
           "biasNm": -21.33006,
           "maxGapNm": 78.32142
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 310,
           "maeNm": 20.20982,
           "biasNm": -20.19776,
@@ -120,7 +121,7 @@
           "ankleOnly": 0.07742,
           "tensile": 38.11067,
           "noDrag": 0,
-          "noSpeedLimit": 5.8205
+          "constantActiveGain": 5.8205
         }
       },
       {
@@ -135,7 +136,7 @@
           "ankleOnly": 86.91723,
           "tensile": 104.9783,
           "noDrag": 73.03282,
-          "noSpeedLimit": 90.12274
+          "constantActiveGain": 90.12274
         }
       },
       {
@@ -150,7 +151,7 @@
           "ankleOnly": 81.85876,
           "tensile": 99.86028,
           "noDrag": 67.33966,
-          "noSpeedLimit": 83.62311
+          "constantActiveGain": 83.62311
         }
       }
     ]
@@ -167,6 +168,7 @@
     ],
     "poses": 1407,
     "maxDifferenceNm": 1.751843115016527e-11,
+    "tensileDifferenceNm": 1.9838353182421997e-11,
     "substep": {
       "loaded": 13803,
       "demand": 12283,
@@ -201,7 +203,7 @@
           "biasNm": -18.53137,
           "maxGapNm": 63.67211
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 361,
           "maeNm": 17.54434,
           "biasNm": -17.53127,
@@ -243,7 +245,7 @@
           "biasNm": -18.46104,
           "maxGapNm": 62.07606
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 40,
           "maeNm": 17.4833,
           "biasNm": -17.47894,
@@ -273,6 +275,7 @@
     ],
     "poses": 2901,
     "maxDifferenceNm": 2.1728396859543864e-11,
+    "tensileDifferenceNm": 3.016431548985565e-11,
     "substep": {
       "loaded": 27868,
       "demand": 25762,
@@ -307,7 +310,7 @@
           "biasNm": -21.66759,
           "maxGapNm": 84.31993
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 1287,
           "maeNm": 20.20218,
           "biasNm": -20.17917,
@@ -349,7 +352,7 @@
           "biasNm": -21.54412,
           "maxGapNm": 78.7407
         },
-        "noSpeedLimit": {
+        "constantActiveGain": {
           "slack": 161,
           "maeNm": 20.09275,
           "biasNm": -20.07307,

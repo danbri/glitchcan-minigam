@@ -61,6 +61,7 @@ export function trial(
     bench,
     contractileFraction,
     achilles,
+    tensionOnly=false,
   } = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw RangeError('Invalid grip span')
@@ -82,7 +83,7 @@ export function trial(
   const person = createPersonBody(body)
   const muscle = record && contractileFraction != null ? legBellies(person, true, contractileFraction) : null
   if(achilles && !['shared','independent'].includes(achilles))throw RangeError('Invalid Achilles mode')
-  const calves = record && achilles ? calfPair(person,{shared:achilles==='shared',fraction:contractileFraction}) : null
+  const calves = record && achilles ? calfPair(person,{shared:achilles==='shared',fraction:contractileFraction,tensionOnly}) : null
   const { sim } = person,
     mass = person.body.trunk.mass,
     dt = 1 / hz

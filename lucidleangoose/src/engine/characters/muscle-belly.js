@@ -13,7 +13,7 @@ export function sectionRadius(t, strainRatio, focus) {
   return s * (1 + focus * (s * s - .75)) / sqrt(strainRatio * (1 + focus * focus / 16))
 }
 
-export function muscleBelly(m, span, fraction, contractileFraction = 1) {
+export function muscleBelly(m, span, fraction, contractileFraction = 1, {tensionOnly=false} = {}) {
   if (!(span > 0 && fraction > 0 && fraction < 1 && m.fmax > 0 && m.radius > 0 &&
         m.optimal > 0 && contractileFraction >= 0 && contractileFraction <= 1 &&
         Number.isFinite(span + m.fmax + m.radius + m.optimal))) throw RangeError('Invalid muscle material')
@@ -24,7 +24,7 @@ export function muscleBelly(m, span, fraction, contractileFraction = 1) {
   const mass = volume * 1060 / 3 // effective junction mass for linear axial velocity
   const material = {
     id: m.name, restLength: L, peakForce: peak, contractileFraction,
-    passiveStiffness: stiffness, dashpot: viscous, radius: m.radius, volume,
+    passiveStiffness: stiffness, tensionOnly, dashpot: viscous, radius: m.radius, volume,
     mass, tendonRestLength: slack, tendonStiffness: tendonK,
   }
   return {
@@ -48,8 +48,13 @@ export function muscleBelly(m, span, fraction, contractileFraction = 1) {
       const drive = mass * this.rate / h - stiffness * (x - L)
       const drag = mass / h + viscous + h * stiffness
       const extension = path - slack - x
-      let v = solveRate(drive + tendonK * extension, drag + h * tendonK, pull, L)
-      if (extension < v * h) v = solveRate(drive, drag, pull, L)
+      let v = solveJunction(drive, drag, pull, L, h, tendonK, extension)
+      // Under compression the parallel fibre can yield. The force
+      // residual increases monotonically with velocity and both laws
+      // agree at rest length. A root below rest stays on that side.
+      // Re-solve from the same incoming state, including tendon slack.
+      if (tensionOnly && x + h*v < L)
+        v = solveJunction(mass * this.rate / h, mass / h + viscous, pull, L, h, tendonK, extension)
       this.length = max(.55 * L, min(1.45 * L, x + h * v))
       this.rate = (this.length - x) / h
       this.path = path
@@ -61,6 +66,11 @@ export function muscleBelly(m, span, fraction, contractileFraction = 1) {
       this.scale = sectionRadius(.5, this.length / L, this.focus)
     },
   }
+}
+
+function solveJunction(drive, drag, pull, L, h, tendonK, extension) {
+  const v = solveRate(drive + tendonK * extension, drag + h * tendonK, pull, L)
+  return extension < v * h ? solveRate(drive, drag, pull, L) : v
 }
 
 function solveRate(force, damping, pull, length) {
