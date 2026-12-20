@@ -7,7 +7,8 @@
 //   node geckopeach/tools/freearea-cf.mjs calib <dir> [--n 25]      # closed form at B's state vs the B render
 //   nice -n 10 node geckopeach/tools/freearea-cf.mjs fit <dir> <stage> <out.json> [--n 25] [--every 2] [--iters 25]
 // stages: shape (the 4-mode articulator model, loose bounds, + Rd), free<J> (J log-area cosines + Rd, e.g. free12,
-// free24, free43), src<J> (free<J> + tilt, breath-noise level and band centre, LF return phase), len<J> (free<J> on a
+// free24, free43), src<J> (free<J> + tilt, breath-noise level and band centre, LF return phase), tilt<J> (src<J>
+// without the noise), len<J> (free<J> on a
 // 17.2 cm tube), lat<J> (free<J> + a closed side branch: place, length and area; the lateral test).
 // Frames: vowels, /l/, /r/, /w y/, voiced, every <every>th 10 ms frame. Results, method: docs/geckopeach-freearea-20261220.md.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
@@ -348,7 +349,7 @@ export function makeParam(stage, fr, n) {
   const A0 = nn === n ? Float64Array.from(fr.A) : resample(fr.A, nn)
   for (let i = 0; i < nn; i++) A0[i] = Math.max(AMIN, Math.min(AMAX, A0[i]))
   const B = cosBasis(J, nn)
-  const nSrc = kind === 'src' ? 4 : 0
+  const nSrc = kind === 'src' || kind === 'tilt' ? 4 : 0 // tilt: as src, with the breath noise held at 0
   const nExt = kind === 'lat' ? 1 : 0
   const p0 = [...new Array(J).fill(0), Math.log(fr.Rd), ...(nSrc ? [0, Math.log(0.05), Math.log(2500), 0] : []), ...(nExt ? [Math.log(0.3)] : [])]
   const sc = [...new Array(J).fill(0.1), 0.2, ...(nSrc ? [0.1, 0.5, 0.2, 0.2] : []), ...(nExt ? [0.3] : [])]
@@ -364,7 +365,7 @@ export function makeParam(stage, fr, n) {
       const src = { Rd: Math.max(0.3, Math.min(2.7, Math.exp(p[J]))), f0: fr.f0 }
       if (nSrc) {
         src.tilt = Math.max(-0.8, Math.min(0.8, p[J + 1]))
-        src.noise = Math.min(1e3, Math.exp(p[J + 2]))
+        src.noise = kind === 'tilt' ? 0 : Math.min(1e3, Math.exp(p[J + 2]))
         src.noiseHz = Math.max(500, Math.min(6000, Math.exp(p[J + 3])))
         src.ret = Math.max(0.3, Math.min(3, Math.exp(p[J + 4])))
       }
@@ -537,7 +538,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
     const outDir = join(dir, a3)
     mkdirSync(outDir, { recursive: true })
-    const isSrc = cf.stage.startsWith('src')
+    const isSrc = cf.stage.startsWith('src') || cf.stage.startsWith('tilt')
     const J = +(cf.stage.match(/\d+$/)?.[0] ?? 12)
     for (const ref of refs) {
       const pts = []
