@@ -123,6 +123,31 @@ Changes on 2026-12-16 (in order):
 If a session ends before these finish, the saved work is on the branches. Continue from them, judge on the
 150-sentence set, and apply the four-judge rule.
 
+### GitHub Actions tuning (added 2026-12-20)
+
+The owner installed `.github/workflows/geckopeach-tune.yml` on 2026-12-19 (9741ba4c) and ran the experiment
+`geckopeach/harness/examples/continual-man.yaml` (a43a2ad1): man voice, 148 knobs (all of CONS_KNOBS and VOICE_KNOBS),
+ES with a group of 4, 6 sentences a batch, 4 judges x 2 conditions, UTMOS22 guard. One dispatch is one generation.
+
+| generation | run | train mean (capped WER) | held-out | result |
+|---|---|---|---|---|
+| 0 | 50488961379 | 0.240 | 0.158 (start) | 4 of 4 candidates rejected by the crest limit |
+| 1 | 50537055644 | 0.198 | 0.158 | not adopted |
+| 2 | 50539214263 | 0.228 | 0.192 (+0.034 +- 0.018) | not adopted; UTMOS22 3.392 -> 3.184, blocked by the guard |
+| 3 | 50540692340 | - | - | shard 1 stopped: GitHub runner shutdown signal (not a harness fault); merge skipped |
+
+Findings:
+- The CI path works end to end: plan, 4 shards, merge, report, artifact chain. The safety and naturalness guards worked.
+- The search moved the wrong way. 4 candidates per generation cannot find a direction in 148 dimensions with
+  6-sentence batches. Next experiment: `geckopeach/harness/examples/continual-man-ci2.yaml` (7 prosody and source
+  knobs, a group of 8, 12-sentence batches; it leaves out the stop and duration knobs that two sessions tune now).
+  Local `plan` check: 9 candidates, 1 rejected by the crest limit, 954 jobs a generation.
+- Resume needs the same commit (`source-commit` must equal `GITHUB_SHA`). Sessions push to master many times an
+  hour, so a resume dispatched on master fails after any push. Dispatch the chain on a fixed ref
+  (`gh workflow run ... --ref <branch or tag at the run's commit>`).
+- `llm-ci.yml` fails on every push with 0 jobs (an invalid workflow file, last changed 2eceebad). This is not
+  Geckopeach work, but it fills the Actions list with red runs.
+
 ## 7. Open leads, in order of value
 
 1. the stop releases: the /d/ release is 13 to 27 dB stronger than CMU ARCTIC in every context, and the /b/ release before /r/ and rounded vowels is 2 to 4 times slower (coda-d record).
