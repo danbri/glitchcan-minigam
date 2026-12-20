@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half a stride · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f1e3;color:#16363b;font:16px/1.45 system-ui,sans-serif}
+header,main,footer{width:min(1340px,95%);margin:auto}
+header,footer,nav,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+header,footer{padding:1rem 0;justify-content:space-between;font-size:.92rem}
+header{border-bottom:1px solid #a9b0a4}
+header span{font:small monospace;letter-spacing:.08em;text-transform:uppercase}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);align-items:start;gap:3vw;padding:1.2rem 0}
+#panel svg{width:100%;height:auto;display:block;box-shadow:0 1px 7px #142d301f}
+h1{font:normal clamp(2.3rem,4vw,4rem)/1 Georgia,serif;letter-spacing:-.04em;margin:0 0 .65rem}
+a{color:#005e55;text-underline-offset:.2em}
+button,select,.save{background:transparent;border:1px solid #728784;border-radius:5px;padding:.6rem .72rem;min-height:44px;cursor:pointer;color:inherit;font:inherit}
+button:hover,select:hover{background:#e7e6d7}
+.save,#play{background:#15383d;color:white;border-color:#15383d;text-decoration:none}
+.save:hover,#play:hover{background:#005e55}
+#play{min-width:6rem}
+nav{justify-content:space-between;margin-bottom:1rem}
+.controls{margin-top:.7rem}
+select{max-width:100%}
+input{width:100%;accent-color:#006c5e;cursor:pointer;height:1.6rem;margin:.65rem 0 0}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+p{margin:.9rem 0}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:.38rem 0;text-align:right;border-bottom:1px solid #cbcfc3}
+th:first-child{text-align:left;font-weight:normal}
+td:nth-child(2),th:nth-child(2){color:#185864}
+td:last-child,th:last-child{color:#963b26}
+.key, .jumps{font-size:.9rem}
+footer{border-top:1px solid #a9b0a4}
+@media(max-width:850px){main{grid-template-columns:100%;padding:1rem 0}aside{padding:.5rem}h1{font-size:2.35rem}}
+@media(max-width:460px){nav,header,.controls{font-size:.83rem}button,select{padding:.4rem}#play{min-width:5rem}}
+#panel{aspect-ratio:1200/968}
+#save{display:inline-block}
+#save[aria-disabled=true]{opacity:.55;pointer-events:none}
+#conditions{font-size:.91rem}
+#now{min-height:2.9em}
+#title{margin-top:.15rem}
+button:disabled{cursor:default;opacity:.5}
+@media(max-width:420px){.jumps{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:850px){aside{padding:0}#panel{margin-inline:-1%}main{gap:1.1rem}}
+</style>
+<header><span>Lucid Goose / South Dock</span><a href="entry.html">The first frame</a></header>
+<main>
+<section aria-label="Two walks at the same instant">
+  <nav>
+    <select id="walker" aria-label="Choose a walker"></select>
+    <select id="view" aria-label="Camera">
+      <option value="oblique">Oblique</option>
+      <option value="plan">Plan</option>
+      <option value="side">Side</option>
+    </select>
+  </nav>
+  <div id="panel">Drawing the crossing…</div>
+  <input id="scrub" type="range" aria-label="Frame of the crossing" min="0" max="1" value="0">
+  <div class="controls">
+    <button id="play">Play ¼×</button>
+    <button id="prev" aria-label="Previous frame">−1</button>
+    <button id="next" aria-label="Next frame">+1</button>
+    <output id="time" for="scrub">Loading…</output>
+  </div>
+  <div class="controls jumps" role="group" aria-label="Jump to a moment">
+    <button id="start">Before turn</button>
+    <button id="mark">4 s crossing</button>
+    <button id="peakA">A peak</button>
+    <button id="peakB">B peak</button>
+  </div>
+</section>
+<aside>
+  <h1 id="title">Half a stride</h1>
+  <p>Same walker, same turn command, same player path. Start the gait half a cycle further along and the walker can pivot on the other foot. Watch the tracks separate.</p>
+  <p id="conditions"></p>
+  <table aria-label="Loaded foot travel">
+    <thead><tr><th>Walker</th><th>A · Original</th><th>B · Shifted</th></tr></thead>
+    <tbody>
+      <tr><th>Before turn</th><td></td><td></td></tr>
+      <tr><th>Support now</th><td></td><td></td></tr>
+      <tr><th>Travel now</th><td></td><td></td></tr>
+      <tr><th>Peak after 4 s</th><td></td><td></td></tr>
+      <tr><th>Peak frame</th><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <p id="now"></p>
+  <a id="save" class="save" aria-disabled="true">↓ Save this drawing · SVG</a>
+  <div class="key">
+    <p>White rings mark loaded sole points. Bars show the largest distance either point travels while holding load across a frame. A dash means no continuous reading. Each dot marks that walk’s peak after 4 seconds.</p>
+    <p>The gold disc is the player. The dark trail follows the walker’s centre, with marks every half second. Dashes show the path ahead. Pick Plan to compare the turns from above.</p>
+    <p>These drawings use recorded 3D joints and simplified outlines. Of 2,496 crossings, 24 had a slide over 60 mm after the crossing in A and 61 in B.</p>
+  </div>
+</aside>
+</main>
+<footer>
+  <a href="entry.mp4" download="Lucid-Goose-the-first-frame.mp4">↓ Companion film · The first frame · MP4</a>
+  <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/phase.md">Methods and limits</a>
+  <a href="phase.json" download="Lucid-Goose-half-a-stride.json">↓ Five paired walks · JSON</a>
+</footer>
+<script type="module">
+import {phaseArt, support, distance, travel} from './phase-art.js'
+const get=id=>document.getElementById(id)
+const walker=get('walker'), view=get('view'), scrub=get('scrub'), play=get('play')
+const save=get('save'), cells=document.querySelectorAll('td')
+const url=new URL(location.href)
+try {
+  const clips=await (await fetch('phase.json')).json()
+  for(const c of clips){
+    const description=c.seed+' · '+c.hz+' Hz · '+(c.direction===1?'east':'west')+(c.seed===41?' · parcel':'')
+    walker.add(new Option(description,String(c.seed)))
+  }
+  const q=url.searchParams
+  if(clips.some(c=>String(c.seed)===q.get('walker'))) walker.value=q.get('walker')
+  if([...view.options].some(o=>o.value===q.get('view'))) view.value=q.get('view')
+  let clip, request, art, savedUrl
+  function sync(){
+    q.set('walker',walker.value)
+    q.set('frame',scrub.value)
+    q.set('view',view.value)
+    history.replaceState(null,'',url)
+    document.dispatchEvent(new Event('studychange'))
+  }
+  function draw(){
+    const frame=Number(scrub.value)
+    const index=frame-clip.first
+    const [a,b]=clip.tapes.map(t=>t[index])
+    art=phaseArt(clip,frame,view.value)
+    get('panel').innerHTML=art
+    get('prev').disabled=index===0
+    get('next').disabled=frame===Number(scrub.max)
+    get('time').value='Frame '+frame+' · '+(frame/clip.hz).toFixed(3)+' s'
+    cells[2].textContent=support(a)
+    cells[3].textContent=support(b)
+    cells[4].textContent=distance(a)
+    cells[5].textContent=distance(b)
+    const gap=Math.hypot(a.root[0]-b.root[0],a.root[1]-b.root[1])
+    get('now').textContent='The walker’s two positions are about '+Math.round(gap)+' mm apart at this frame.'
+  }
+  function pause(){
+    cancelAnimationFrame(request)
+    request=null
+    play.textContent='Play ¼×'
+  }
+  function seek(frame){
+    pause()
+    scrub.value=frame
+    draw()
+    sync()
+  }
+  function choose(frame){
+    clip=clips.find(c=>String(c.seed)===walker.value)
+    scrub.min=clip.first
+    scrub.max=clip.first+clip.tapes[0].length-1
+    get('conditions').textContent='Turn at 3 s · side '+(clip.sign>0?'+':'−')+'0.6 · '+
+      (clip.entry==='appear'?'player appears at 4 s':'player approaches from 3 s')
+    for(const [i,t] of clip.tapes.entries()){
+      cells[i].textContent=support(t[0])
+      cells[6+i].textContent=distance(t[clip.peak[i]-clip.first])
+      cells[8+i].textContent=clip.peak[i]
+    }
+    const peaks=clip.tapes.map((t,i)=>travel(t[clip.peak[i]-clip.first]))
+    const pick=peaks[1]>peaks[0]?1:0
+    seek(Number.isInteger(frame)&&frame>=clip.first&&frame<=Number(scrub.max)?frame:clip.peak[pick])
+  }
+  choose(Number(q.get('frame')))
+  walker.onchange=()=>choose()
+  view.onchange=()=>seek(scrub.value)
+  scrub.oninput=()=>{pause();draw()}
+  scrub.onchange=sync
+  get('prev').onclick=()=>seek(Number(scrub.value)-1)
+  get('next').onclick=()=>seek(Number(scrub.value)+1)
+  get('start').onclick=()=>seek(clip.first)
+  get('mark').onclick=()=>seek(4*clip.hz)
+  get('peakA').onclick=()=>seek(clip.peak[0])
+  get('peakB').onclick=()=>seek(clip.peak[1])
+  play.onclick=()=>{
+    if(request){seek(scrub.value);return}
+    const first=scrub.value===scrub.max?clip.first:Number(scrub.value)
+    const start=performance.now()
+    play.textContent='Pause'
+    function advance(now){
+      const frame=first+Math.floor(Math.max(0,now-start)*clip.hz/4000)
+      if(frame>=Number(scrub.max)){seek(scrub.max);return}
+      if(frame!==Number(scrub.value)){
+        scrub.value=frame
+        draw()
+      }
+      request=requestAnimationFrame(advance)
+    }
+    request=requestAnimationFrame(advance)
+  }
+  save.removeAttribute('aria-disabled')
+  save.href='#'
+  save.onclick=()=>{
+    pause()
+    sync()
+    if(savedUrl) URL.revokeObjectURL(savedUrl)
+    savedUrl=URL.createObjectURL(new Blob([art],{type:'image/svg+xml;charset=utf-8'}))
+    save.download=['Lucid-Goose',clip.seed,scrub.value,view.value].join('-')+'.svg'
+    save.href=savedUrl
+  }
+} catch(error) {
+  get('panel').textContent='Could not load the recorded walks. Please reload the page.'
+  console.error(error)
+}
+</script>
+</html>
