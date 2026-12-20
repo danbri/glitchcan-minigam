@@ -5,6 +5,11 @@
 · [All 672 comparisons](arrival.json)
 · [Walk the aisle](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle)
 
+This records the recovery change before the pivot limit. To reproduce
+these results use [d0e73018](https://github.com/danbri/glitchcan-minigam/tree/d0e73018a2034a3509ebd3c39207d8acee42d6a5/lucidleangoose).
+For the next change [inspect frame 355](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html)
+and [compare the loaded steps](pivot.md).
+
 The old walker brakes to a stand while the player keeps pushing. At 72 Hz,
 seed 23 travels about 22 mm per frame with the feet in standing mode.
 A trailing ankle reaches more than half a metre behind the pelvis. The

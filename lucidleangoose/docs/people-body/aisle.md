@@ -41,6 +41,12 @@ and skips this response. The comparison study has its own WebGL2 skin shader.
 
 ## A recovery step
 
+[One foot down](pivot.md) follows the same walker through a fast pivot.
+Use the [two views](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html)
+to compare the toe with the point carrying the load. The latest 72 controls
+still have zero resets. The smallest solved box gap against the player is
+71.8 mm in those controls and 2.2 mm across the wider set of 960.
+
 The [braking replay](arrival.md) repeats the player crossing with one
 second more approach. The feet need to step after the route stops.
 Compare [the ankle trail](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/recovery.html)

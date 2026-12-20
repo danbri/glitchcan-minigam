@@ -19,6 +19,21 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## One foot down · which part of the shoe holds?
+
+[Compare the turns](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html)
+· [Reproduce](people-body/pivot.md#reproduce)
+
+The grey foot in the film below moves 112 mm under load. The next
+drawing follows the world joints from both builds with one camera.
+Look at the trail of the right toe, then the ring on the ground. The
+toe can move during an ordinary roll. A slide of the same loaded point
+is a different problem. Turn the view 60° and switch to the second
+walker. The current build leaves more time to swing through a pivot.
+Then select [walker 75](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html?walker=75).
+The nine bars reveal a harder landing that the two poses alone hide.
+Keep the original film as the record of what prompted the change.
+
 ## After the stop · the foot behind the hip
 
 [Two angles and two walkers](studies/05-figures/README.md#after-the-stop)

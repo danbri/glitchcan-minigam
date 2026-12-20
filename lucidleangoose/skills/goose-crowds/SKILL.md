@@ -348,7 +348,16 @@ and planned stride length distinct. Run `node scripts/walker-response.mjs
 per direction, load and entry time. A clean fall count can hide a high
 impact. Count load during substeps and reject interrupted holds before
 measuring a sole point across a display step. Recheck seed 41 at step
-355 and seed 97 at 437.
+355 and seed 97 at 437. [One foot down](../../docs/people-body/pivot.md)
+adds `--arrival --fresh60` and `--turns`. Bound extra turn cadence
+by the walker's pace and remaining stride. Keep the full push demand.
+Check seed 75 at 72 Hz, approach, step 350 substep 4. A shorter slide
+can hide a harder landing. In `--motion` compare the drawn toe with
+`support` at the end of each frame. Do not join positions across a
+change of sole point or a substep with less than 2% body weight.
+Run `node scripts/walker-response.mjs --trace 72 75 0 1 approach 349 352`
+for the transfer. At a roll, `endV` retains the old point’s velocity.
+Read `before` and `after` from the pad callback at one pose instead.
 
 For a free arm, check flexion at the solved joints. Outward and forward
 offsets change reach if added after setting the arm length. A wrist
