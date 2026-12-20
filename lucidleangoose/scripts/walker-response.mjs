@@ -110,9 +110,13 @@ function observe(p, hz, trace, ticks) {
 
 const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
 
-function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6) {
+function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6, options) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
+  if (options?.phaseOffset) {
+    p.phase += options.phaseOffset
+    control.phase += options.phaseOffset
+  }
   const dt = 1 / hz, rows = []
   let leg = 0, hand = 0, push = 0, bumps = 0, passX = arrival?.x, passZ = arrival?.z
   const start = arrival?.start ?? 4
@@ -124,12 +128,15 @@ function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6) {
     // Start, walk straight, turn, collide with a moving person, stop.
     const time = f / hz
     if (f === 4*hz && start === 4) {
-      passX = p.x - direction*.92 + p.vx*.55
-      passZ = p.z + p.vz*.55
+      passX = options?.mark?.x ?? (p.x - direction*.92 + p.vx*.55)
+      passZ = options?.mark?.z ?? (p.z + p.vz*.55)
     }
     const personBody = direction && time >= start && time < 5.5
       ? { x: passX + direction*1.65*(time-4), z: passZ, r: .3, vx: direction*1.65, vz: 0 } : null
-    if (arrival && f === 3*hz) observer = observe(p,hz,arrival.trace,arrival.ticks)
+    if (arrival && f === 3*hz) {
+      options?.beforeTurn?.(p)
+      observer = observe(p,hz,arrival.trace,arrival.ticks)
+    }
     for (const system of [a,b]) {
       if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:5 })
       if (f === 3*hz) system.steer(p.id, { move:[turnX,.85], duration_s:2 })
@@ -243,15 +250,15 @@ function cost() {
 
 // Replay the same player line one second earlier, even if the walker's
 // steering changes. Both times include a live and a pose-only run.
-export function crossing(hz, seed, carry, direction, inspectors, turnX=.6) {
+export function crossing(hz, seed, carry, direction, options, turnX=.6) {
   const anchor = { start:4 }
   const capture = (arrival,inspect) => {
-    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival, inspect, turnX)
+    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival, inspect, turnX, options)
     const { start, x, z, ...motion } = arrival
     return { ...motion, falls, minimumBoxGapMm, bumps }
   }
-  const appear = capture(anchor,inspectors?.appear)
-  const approach = capture({ start:3, x:anchor.x, z:anchor.z },inspectors?.approach)
+  const appear = capture(anchor,options?.appear)
+  const approach = capture({ start:3, x:anchor.x, z:anchor.z },options?.approach)
   return { hz, seed, carry, direction, appear, approach }
 }
 
