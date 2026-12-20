@@ -64,6 +64,18 @@ field=inside-radius+4.8
 body=gaussian_filter(field,2.1)
 detail=np.maximum(smooth((y-1480)/90.),smooth((160.-y)/120.))
 field=body+(gaussian_filter(field,1.12)-body)*detail
+# Blend heel and forefoot pads into the turned-out soles. Keep the arch
+# clear and fade the forefoot pad out below the top of the toes.
+plantar=y[0,:,0] < -18.
+yp=y[:,plantar,:]
+sole=field[:,plantar,:]
+# Centre xyz, radii xyz and upper fade limit, in fitted atlas mm.
+pads=[(-39.,-55.,72.,35.,32.,29.,-18.),(132.,-66.,136.,49.,20.,40.,-55.)]
+for cx,cy,cz,rx,ry,rz,top in pads:
+    pad=ry*(1.-np.sqrt(((x-cx)/rx)**2+((yp-cy)/ry)**2+((abs(z)-cz)/rz)**2))
+    blend=np.maximum(0.,6.-np.abs(sole-pad))
+    sole+=smooth((top-yp)/12.)*(np.maximum(0.,pad-sole)+blend**2/24.)
+field[:,plantar,:]=sole
 field=np.minimum(field,y+82.)
 # Keep the largest component, exclude any sealed islands inside the torso.
 parts,_=label(field>0)
@@ -74,7 +86,17 @@ field[~closed & (field>0)]=-.01
 v,f,_,_=marching_cubes(field,0.,spacing=(step,)*3,allow_degenerate=False)
 v,f=simplify(np.ascontiguousarray(v,dtype=float),f.astype(np.int32),target_count=54000,agg=5)
 v+=origin
-v[:,1]=np.maximum(v[:,1],-82.)
+# After simplification, seat the flat edges on the two pitch pivots.
+# Allow 0.1 mm for quantisation outside the pivots. The sole clears the
+# floor for up to 20 degrees of foot pitch about either contact edge.
+heel,toe=-55.,160.
+floor=v[:,1]<=-81.95
+# Snap the last two vertices of each patch to form a short edge.
+for pivot,tolerance in [(heel,1.5),(toe,2.2)]:
+    v[floor & (np.abs(v[:,0]-pivot)<tolerance),0]=pivot
+overhang=np.maximum(heel-v[:,0],v[:,0]-toe)
+clearance=np.where(overhang>0.,overhang*np.tan(np.radians(20.))+.1,0.)
+v[:,1]=np.maximum(v[:,1],-82.+clearance)
 a,b,c=v[f].transpose(1,0,2)
 cross=np.cross(b-a,c-a)
 if np.sum(a*cross)<0:
@@ -92,6 +114,16 @@ colour=np.clip(1.14-1.2*ao,.34,1.)
 records=np.empty((len(v),12),np.uint8)
 records[:,:8]=np.column_stack((np.rint(v*10),np.full(len(v),3))).astype('<i2').view('u1')
 records[:,8:]=np.rint(np.column_stack((norm,colour))*127).astype('i1').view('u1')
+# Check the actual packed contact geometry on each side, in tenths of mm.
+px,py,pz=records[:,:8].copy().view('<i2')[:,:3].T
+assert np.all(py+820 >= np.maximum(10*heel-px,px-10*toe)*np.tan(np.radians(20.)))
+assert py.min()==-820 and py[(px>=0)&(px<=500)].min()>-750
+for side in (-1,1):
+    for pivot,depth in [(heel,72.),(toe,136.)]:
+        edge=(py==-820)&(px==pivot*10)&(pz*side>0)
+        span=pz[edge]*side
+        assert span.size==2 and span.min()<=depth*10<=span.max()
+        assert np.count_nonzero(edge[f].sum(axis=1)==2)==2
 blob=struct.pack('<4I',1,len(v),len(f)*3,1)+records.tobytes()+f.astype('<u4').tobytes()
 (folder/'heath-envelope.bin').write_bytes(blob)
 print(len(v),'vertices',len(f),'triangles',len(blob),'bytes',sha256(blob).hexdigest())
