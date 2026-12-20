@@ -1,3 +1,4 @@
+import {dressSource} from './heath-wardrobe.mjs'
 // Rest mesh -> live joint transforms and local tissue -> key light and camera.
 // Both views read the same GPU state at the end of the integration step.
 export const humanCode=/* wgsl */`
@@ -12,7 +13,8 @@ struct Tailoring {
 }
 struct Dressed {
   @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) normal:vec3f,
-  @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32
+  @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32,
+  @location(4) rest:vec3f
 }
 fn fitPerson(v:Tailoring)->Dressed{
   let p=vec3f(v.point.xyz)*.0001;
@@ -41,11 +43,12 @@ fn fitPerson(v:Tailoring)->Dressed{
   // The source already has volume. Add only the difference from its
   // reference thickness. Keep the hands out of the hip and belly masks.
   let athlete=v.lowerArm.y>.5;
+  let piece=i32(round(127.*v.norm.w));
   let fDepth=array<f32,7>(1.45,1.1,1.35,.8,1.55,.85,1.55);
   let mDepth=array<f32,7>(1.,1.,.85,1.45,1.,1.1,.7);
   for(var j=0u;j<7u;j++){
     let weight=region(p,j)*select(1.-arms,arms,j==2u);
-    if(weight<=0.){continue;}
+    if(weight<=0.||piece==2||piece==3||piece==6){continue;}
     var layer:Layer;
     if(j==0u){layer=s.thighTissue.outer;}
     else if(j==1u){layer=s.calfTissue.outer;}
@@ -59,7 +62,51 @@ fn fitPerson(v:Tailoring)->Dressed{
     let u=d/max(length(d),.012);
     point+=weight*(distance*vec3f(rot(theta,u.xy),u.z)+tissueMotion(p,j,layer,theta));
   }
-  return Dressed(proj(point),point,n,v.uv,abs(v.point.w)-2);
+  // Attachments use the existing body-relative modes, including during
+  // a push. The pinned edge stays on the torso. The split train has its
+  // own trailing response while the apron rides over the leading knee.
+  if(piece==3){point+=vec3f(s.cloth.pack.x,0.,s.cloth.pack.y);}
+  if(piece==7||piece==8||piece==12){
+    let a=bodies[0];let b=bodies[arrayLength(&bodies)-1u];
+    let seam=smoothstep(-.094,.094,p.z);
+    let forward=min(a.knee.x,b.knee.x);
+    let rear=max(a.knee.x,b.knee.x);
+    let leading=max(0.,max(s.cloth.hem.x,s.cloth.hem.y));
+    let front=smoothstep(-.10,.09,p.x);
+    var t=clamp((1.01-p.y)/.54,0.,1.);
+    if(piece==8){
+      let flap=min(q.w,min(forward*1.08,-3.4*leading));
+      let drop=vec2f(0.,min(0.,p.y-1.01));
+      let delta=rot(flap,drop)-rot(q.w,drop);
+      point+=vec3f(delta,t*s.cloth.bag.y);
+    }else if(piece==7){
+      t=clamp((1.01-p.y)/.86,0.,1.);
+      let wind=s.cloth.cape.xy;
+      let heel=min(a.ankle.x,b.ankle.x)-root.x;
+      let flight=max(max(rear,wind.x),atan(-heel/.73));
+      let edge=mix(b.knee.x,a.knee.x,seam);
+      let drift=mix(flight+.09,edge,front);
+      let drop=vec2f(0.,-.86*t);
+      let delta=rot(drift,drop)-rot(q.w,drop);
+      point+=vec3f(delta,t*(.14*wind.y+s.cloth.bag.y+sign(p.z)*.057));
+    }else{
+      // A continuous pelvis seam avoids a crack where the legs separate.
+      let edge=mix(b.knee.x,a.knee.x,seam);
+      let free=mix(rear,forward,front);
+      let angle=mix(free,edge,smoothstep(.075,.19,abs(p.z)));
+      let drop=vec2f(0.,min(0.,p.y-.92));
+      let delta=rot(angle,drop)-rot(q.w,drop);
+      point+=vec3f(delta,0.);
+    }
+  }
+  if(piece==9){
+    let t=clamp((1.02-p.y)/.22,0.,1.);
+    point+=t*vec3f(max(s.cloth.hem.x,s.cloth.hem.y)+s.cloth.bag.x,0.,s.cloth.bag.y);
+  }
+  if(piece==10){
+    point+=clamp((1.21-p.y)/.36,0.,1.)*vec3f(.72*s.cloth.bag.x,0.,.62*s.cloth.bag.y);
+  }
+  return Dressed(proj(point),point,n,v.uv,abs(v.point.w)-2,p);
 }
 
 const KEY=vec3f(.5681,.7197,.3987);
@@ -84,17 +131,56 @@ fn lit(world:vec3f,n:vec3f)->f32{
   return mix(light/9.,1.,smoothstep(.9,1.,extent));
 }
 @vertex fn dressed(v:Tailoring)->Dressed{return fitPerson(v);}
+fn flecks(p:vec3f)->f32{
+  let a=fract(p*.1031);
+  let b=a+dot(a,a.yzx+33.33);
+  return fract((b.x+b.y)*b.z);
+}
 @fragment fn daylight(f:Dressed)->@location(0) vec4f{
-  let texel=textureSample(fabrics,finish,f.uv,max(f.layer,0)).rgb;
-  let color=select(vec3f(.024,.036,.075),texel,f.layer>=0);
-  let n=normalize(f.normal);
+  let texel=textureSample(fabrics,finish,f.uv,clamp(f.layer,0,4)).rgb;
+  var color=select(vec3f(.024,.036,.075),texel,f.layer>=0);
+  var n=f.normal*inverseSqrt(max(dot(f.normal,f.normal),1e-12));
   let eye=view()[2];
+  let mat=(f.layer-16)/256;
+  let p=f.rest;
+  let facet=cross(dpdy(f.world),dpdx(f.world));
+  let detail=1.-smoothstep(.001,.006,length(fwidth(p)));
+  var gloss=.038;
+  var shine=29.;
+  var silk=0.;
+  if(f.layer>=16){
+    // Use the moving face normal to shade large bends while retaining the
+    // smooth seam normal. Cloth pattern remains pinned in the rest frame.
+    let surface=facet*inverseSqrt(max(1e-18,dot(facet,facet)));
+    n=normalize(n+select(-.32,.32,dot(n,surface)>=0.)*surface);
+    if(dot(n,eye)<0.){n=-n;}
+    let encoded=vec3f((f.uv-1.)*256.,f32((f.layer-16)%256))/255.;
+    color=pow(max(encoded,vec3f(0)),vec3f(2.2));
+    let grain=flecks(floor(p*620.));
+    color*=1.+(grain-.5)*.18*detail;
+    gloss=.009;
+    if(mat==1){gloss=.019;}
+    if(mat==2){gloss=.56;shine=54.;color*=.78;}
+    if(mat==3){gloss=.13;shine=14.;color+=vec3f(.085);}
+    if(mat==4){gloss=.19;shine=39.;silk=.34;}
+    if(mat==5){gloss=.068;shine=56.;}
+    if(mat==6){gloss=.027;shine=30.;}
+    if(mat==7){gloss=.85;shine=82.;color+=.17*smoothstep(-.3,.15,reflect(-eye,n).y);}
+    if(mat==8){
+      let u=floor(p*99.)*.01;
+      let dye=sin(u.y*87.+2.*sin(48.*u.x))+sin(61.*u.z+31.*u.y)+sin(dot(u,vec3f(94.,57.,111.)));
+      color=select(vec3f(.044,.056,.031),vec3f(.13,.143,.074),dye>-.98);
+      color=select(color,vec3f(.089,.069,.048),dye>.31);
+      color=select(color,vec3f(.30,.262,.14),dye>1.16);
+    }
+    if(mat==9){color*=1.+.11*detail*cos(611.*(p.z+p.x*.74));}
+  }
   let sun=lit(f.world,n);
   let sky=mix(vec3f(.29,.24,.2),vec3f(.71,.8,.94),.5+.5*n.y);
   let diffuse=sky+vec3f(1.06,.94,.8)*sun*max(.0,dot(n,KEY));
   let grazing=pow(1.-clamp(dot(n,eye),0.,1.),3.);
-  let sheen=pow(max(0.,dot(n,normalize(eye+KEY))),29.)*.038*sun;
-  let radiance=color*diffuse+sheen+grazing*.036*(.65+.35*n.y);
+  let sheen=pow(max(0.,dot(n,normalize(eye+KEY))),shine)*gloss*sun;
+  let radiance=color*diffuse+sheen+grazing*(.036+silk)*(.65+.35*n.y);
   let mapped=radiance/(.91+.31*radiance);
   return vec4f(pow(max(vec3f(0.),mapped),vec3f(.455)),1.);
 }
@@ -153,8 +239,18 @@ export async function humanRenderer(device,module,layout,format,buffer){
     const [tag,vertices,n,count]=new Uint32Array(data,0,4)
     let offset=16+vertices*24+n*4
     if(tag!==0x3148474c||offset>data.byteLength||count<1||count>5)throw Error('Invalid clothed model.')
-    const vertex=buffer(new Uint8Array(data,16,vertices*24),GPUBufferUsage.VERTEX)
-    const index=buffer(new Uint32Array(data,16+vertices*24,n),GPUBufferUsage.INDEX)
+    // Keep one changing vertex/index pair per body. Textures, skeleton,
+    // contact state and pipelines survive a clothing change.
+    let vertex,index,length,worn
+    function wear(look){
+      if(worn===look)return
+      const {bytes,indices}=look?dressSource(data,form,look):{
+        bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
+      vertex?.destroy();index?.destroy()
+      vertex=buffer(bytes,GPUBufferUsage.VERTEX)
+      index=buffer(indices,GPUBufferUsage.INDEX)
+      length=indices.length;worn=look
+    }
     const atlas=device.createTexture({size:[1024,1024,count],mipLevelCount:8,format:'rgba8unorm-srgb',
       usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
     const header=new DataView(data)
@@ -179,9 +275,9 @@ export async function humanRenderer(device,module,layout,format,buffer){
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
     function render(pass,pipeline){
-      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32');pass.drawIndexed(n)
+      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32');pass.drawIndexed(length)
     }
-    return {
+    return {wear,
       light(encoder,bodyGroup){
         const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})

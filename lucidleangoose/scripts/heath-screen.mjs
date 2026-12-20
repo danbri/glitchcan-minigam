@@ -1,5 +1,6 @@
 import {presets} from './heath-presets.mjs'
 import {humanCode,humanRenderer} from './heath-human.mjs'
+import {looks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -214,7 +215,9 @@ ${outfitCode}
 const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
-const chosen=options.get('exercise')
+const outfit=$('outfit')
+if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
+const chosen=options.get('exercise')||(outfit.value?'walk':null)
 const demo=options.get('demo')==='1'||!!chosen
 const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
@@ -271,7 +274,7 @@ async function start(){
   let activity=initial
   $('exercise').value=activity
   $('form').value=options.get('form')==='F'?'F':'M'
-  const name=options.get('model')
+  const name=outfit.value?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
   const requested=name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
@@ -323,7 +326,7 @@ async function start(){
   let angle,pitch,drag,orbited=false,dirty=true
   function startCamera(){
     const f=$('form').value==='F'
-    if(mode===12)angle=f ? .08 : Math.PI/2
+    if(mode===12)angle=outfit.value ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
     pitch=mode===12 ? .06 : .145
@@ -356,7 +359,8 @@ async function start(){
     canvas.dataset.exercise=activity
     canvas.dataset.mass=String(currentKg)
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
-      (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
+      (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
+      (mode===12&&outfit.value?'&outfit='+outfit.value:'')
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -412,8 +416,10 @@ async function start(){
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{profile.impulse=+$('power').value;$('force').textContent=$('power').value+' N·s'}
   $('mode').onchange=()=>{manualView=true;changeSubject()}
+  outfit.onchange=()=>{dirty=true;controls()}
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
+    $('wardrobe').hidden=mode!==12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
@@ -485,6 +491,10 @@ async function start(){
       demoTick=(demoTick+ticks)%2520
     }
     if(!ticks&&!dirty)return
+    if(person){
+      try{person.wear(outfit.value)}catch(e){fault(e.message);return}
+      canvas.dataset.outfit=outfit.value
+    }
     const encoder=device.createCommandEncoder()
     if(ticks){
       if(!reset)remainder-=ticks

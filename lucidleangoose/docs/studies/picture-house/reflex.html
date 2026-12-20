@@ -80,6 +80,19 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </select></label>
 <label>Focus<select id="region"><option value="0">Whole body</option><option value="5">Head</option><option value="4">Torso</option><option value="2">Hip</option><option value="3">Knee</option><option value="1">Ankle</option></select></label>
 </div>
+<label id="wardrobe" hidden>Outfit<select id="outfit">
+<option value="">Original clothes</option>
+<option value="titan">Titan Drift · pressure suit</option>
+<option value="business">Business · 2027</option>
+<option value="gi">Martial arts · gi</option>
+<option value="fatigues">Field fatigues</option>
+<option value="silk">Silk robes</option>
+<option value="swim">Competition swimsuit</option>
+<option value="surgeon">UK surgeon · theatre scrubs</option>
+<option value="fire">Fire brigade · turnout gear</option>
+<option value="police">UK police · patrol</option>
+<option value="baker">Baker · apron and whites</option>
+</select></label>
 <fieldset class="row" id="tissues" hidden><legend>Fat depth</legend><button id="depthReset">Restore depths</button></fieldset>
 <fieldset><legend>Pulse a muscle group</legend>
 <div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
@@ -108,6 +121,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-profiles-2"></script>
+<script type="module" src="./reflex.js?v=heath-wardrobe-1"></script>
 </body>
 </html>

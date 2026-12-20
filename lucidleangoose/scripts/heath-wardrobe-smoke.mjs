@@ -1,0 +1,84 @@
+// Exercise each fitted garment in WebGPU without mapping a simulation buffer.
+// Save contact sheets via HEATH_SHOTS. Render a pose from two axes.
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {looks} from './heath-wardrobe.mjs'
+const remote=process.argv.includes('--remote')
+const out=process.env.HEATH_SHOTS
+if(out)mkdirSync(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
+  '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
+try{
+  const base='docs/studies/picture-house/'
+  const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
+  const p=await browser.newPage({viewport:{width:446,height:630}})
+  if(!remote)await p.route(root+'**',r=>{
+    const name=new URL(r.request().url()).pathname.slice(1)
+    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
+    return r.fulfill({path:base+name})
+  })
+  const errors=[]
+  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
+  p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,450));errors.push(m.text())}})
+  await p.addInitScript(()=>{
+    let frame,queue,ms=1000
+    const orig=GPUQueue.prototype.submit
+    GPUQueue.prototype.submit=function(c){queue=this;return orig.call(this,c)}
+    GPUBuffer.prototype.mapAsync=()=>{throw Error('Unexpected CPU feedback')}
+    window.requestAnimationFrame=f=>{frame=f;return 1}
+    window.paint=async(dt,save)=>{
+      if(balance.dataset.failed)throw Error(document.getElementById('status').textContent)
+      if(!frame)return false
+      queue=null
+      frame(ms+=dt)
+      if(!queue)return false
+      const result=save?balance.toDataURL('image/jpeg',.94):true
+      await queue.onSubmittedWorkDone()
+      return result
+    }
+  })
+  const selected=process.env.LOOKS?process.env.LOOKS.split(','):looks
+  const paint=async(dt,id)=>{
+    let image
+    for(let i=0;i<500;i++){
+      image=await p.evaluate(([dt,save])=>paint(dt,save),[dt,!!id])
+      if(image)break
+      await p.waitForTimeout(50)
+    }
+    assert.ok(image,'No frame for '+id)
+    if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
+  }
+  for(const [form,exercise] of [['F','walk'],['M','run']]){
+    await p.goto(root+'reflex.html?demo=1&model=human&form='+form+'&exercise='+exercise+'&outfit='+selected[0]+'&v=wardrobe')
+    await paint(0)
+    assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...looks])
+    assert.equal(await p.inputValue('#mass'),'110')
+    assert.equal(await p.inputValue('#power'),'20')
+    for(let k=0;k<9;k++)await paint(70)
+    await p.evaluate(()=>document.getElementById('stop').click())
+    for(const [view,dx] of [['front',0],['side',206],['back',150]]){
+      if(dx){
+        await p.mouse.move(120,220);await p.mouse.down()
+        await p.mouse.move(120+dx,216);await p.mouse.up()
+      }
+      for(const look of selected){
+        await p.evaluate(value=>{
+          const item=document.getElementById('outfit')
+          item.value=value
+          item.dispatchEvent(new Event('change'))
+        },look)
+        await paint(0,form+'-'+view+'-'+look)
+        assert.equal(await p.getAttribute('#balance','data-outfit'),look)
+        assert.ok((await p.getAttribute('#lab','href')).endsWith('&outfit='+look))
+        assert.equal(await p.textContent('#stop'),'Resume')
+      }
+      console.log(form,exercise,view,'passed',selected.length,'outfits')
+    }
+    await p.evaluate(()=>document.getElementById('volley').click())
+    for(let k=0;k<8;k++)await paint(70)
+    assert.equal(await p.getAttribute('#balance','data-failed'),null)
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}
