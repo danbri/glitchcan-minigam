@@ -47,3 +47,24 @@ test('drawings are standalone from the first support sample through both peaks',
     }
   }
 })
+
+test('all pairs selected by either late peak have continuous forefoot timings for both trials',()=>{
+  const traces=data('people-body/phase-ticks')
+  const selected=studies.flatMap(({turn,rows})=>rows.filter(r=>Math.max(r[5][5],r[6][5])>60)
+    .map(r=>[turn[0],r]))
+  assert.equal(traces.length,selected.length)
+  for(const [index,t] of traces.entries()){
+    const [side,row]=selected[index]
+    assert.equal(t.side,side)
+    assert.deepEqual([t.hz,t.seed,t.carry,t.direction,t.entry],row.slice(0,5))
+    for(const [i,run] of [t.original,t.half].entries()){
+      const record=row[5+i]
+      assert.deepEqual([run.travelMm,run.frame,run.side,2],record.slice(5,9))
+      const {first,ticks}=run
+      assert.ok(ticks.length>0 && first.tick>=1 && first.tick<=ticks.length)
+      const frames=run.frame-first.frame-(first.tick-1)/ticks.length
+      assert.ok(Math.abs(1000*frames/t.hz-run.ageMs)<.006)
+      assert.ok(ticks.every(z=>z.load>=.02 && z.incoming.length===3 && z.outgoing.length===3))
+    }
+  }
+})

@@ -52,3 +52,22 @@ for(const name of ['positive','negative']){
 console.log('All',combined.length,'pairs')
 console.table({original:stats(combined,5),half:stats(combined,6)})
 changes(combined)
+
+const reports=JSON.parse(readFileSync(new URL('../docs/people-body/phase-ticks.json',import.meta.url)))
+const events=reports.flatMap(r=>['original','half'].map(k=>({...r[k],hz:r.hz,run:k}))).filter(t=>t.travelMm>60)
+const bins=[
+  ['up to one display frame',t=>t.first.frame===t.frame-1],
+  ['longer and below 100 ms',t=>t.first.frame<t.frame-1&&t.ageMs<100],
+  ['at least 100 ms',t=>t.ageMs>=100],
+]
+console.log(reports.length,'pairs selected on either later peak over 60 mm,',events.length,'events')
+console.table(bins.map(([name,rule])=>{
+  const selected=events.filter(rule)
+  const median=values=>values.sort((a,b)=>a-b)[Math.ceil(values.length/2)-1]
+  return {
+    loadDuration:name,original:selected.filter(x=>x.run==='original').length,half:selected.filter(x=>x.run==='half').length,
+    firstMps:median(selected.map(x=>+Math.hypot(x.first.incoming[0],x.first.incoming[2]).toFixed(2))),
+    fastestMps:median(selected.map(x=>x.incomingMps)),everyTickSliding:selected.filter(x=>x.ticks.every(t=>t.sliding)).length,
+    maxMm:Math.max(...selected.map(t=>t.travelMm)),
+  }
+}))

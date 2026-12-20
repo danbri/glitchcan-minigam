@@ -85,6 +85,8 @@ button:disabled{cursor:default;opacity:.5}
       <tr><th>Travel now</th><td></td><td></td></tr>
       <tr><th>Peak after 4 s</th><td></td><td></td></tr>
       <tr><th>Peak frame</th><td></td><td></td></tr>
+      <tr><th>Foot at peak</th><td></td><td></td></tr>
+      <tr><th>Time held</th><td></td><td></td></tr>
     </tbody>
   </table>
   <p id="now"></p>
@@ -95,6 +97,7 @@ button:disabled{cursor:default;opacity:.5}
     <span id="status" role="status">Draw all frames locally · about 13–19 MB</span>
   </div>
   <div class="key">
+    <p><b>Time held</b> measures how long the same point on the forefoot carried weight before the peak frame. Compare 99’s fresh contact with 165’s long hold.</p>
     <p>White rings mark loaded sole points. Bars show the largest distance either point travels while holding load across a frame. A dash means no continuous reading. Each dot marks that walk’s peak after 4 seconds.</p>
     <p>The gold disc is the player. The dark trail follows the walker’s centre, with marks every half second. Dashes show the path ahead. Pick Plan to compare the turns from above.</p>
     <p>These drawings use recorded 3D joints and simplified outlines. Of 2,496 crossings, 24 had a slide over 60 mm after the crossing in A and 61 in B.</p>
@@ -210,6 +213,8 @@ try {
       cells[i].textContent=support(t[0])
       cells[6+i].textContent=distance(t[clip.peak[i]-clip.first])
       cells[8+i].textContent=clip.peak[i]
+      cells[10+i].textContent=clip.contact[i].side==='L'?'Left':'Right'
+      cells[12+i].textContent=clip.contact[i].ageMs+' ms'
     }
     const peaks=clip.tapes.map((t,i)=>travel(t[clip.peak[i]-clip.first]))
     const pick=peaks[1]>peaks[0]?1:0

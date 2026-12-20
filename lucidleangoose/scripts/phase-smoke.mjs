@@ -69,6 +69,8 @@ try {
         assert.equal(rows[j+4],distance(s))
         assert.equal(rows[j+6],distance(t[c.peak[j]-c.first]))
         assert.equal(rows[j+8],String(c.peak[j]))
+        assert.equal(rows[j+10],c.contact[j].side==='L'?'Left':'Right')
+        assert.equal(rows[j+12],c.contact[j].ageMs+' ms')
       }
     }
     for(const view of ['oblique','side','plan']){

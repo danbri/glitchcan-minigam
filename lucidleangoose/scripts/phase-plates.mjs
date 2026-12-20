@@ -14,6 +14,7 @@ const takes=[
   [60,41,-1,-1,'appear',1],
 ]
 const mm=x=>Math.round(x*1000)
+const traces=JSON.parse(readFileSync(new URL('../docs/people-body/phase-ticks.json',import.meta.url)))
 function sample(p,player,feet) {
   const {body,sim}=p.nearBody
   const pads=['hindL','hindR'].map((key,i)=>{
@@ -60,6 +61,13 @@ const clips=takes.map(([hz,seed,sign,direction,entry,carry=0])=>{
     return f
   })
   for(const [i,a] of tapes[0].entries()) assert.deepEqual(a.player,tapes[1][i].player)
-  return {hz,seed,sign,direction,entry,first,body,peak,tapes}
+  const trace=traces.find(r=>r.hz===hz&&r.seed===seed&&r.carry===carry&&r.direction===direction&&
+    r.entry===entry&&Math.sign(r.side)===sign)
+  const contact=[trace.original,trace.half].map((t,i)=>{
+    assert.equal(t.frame,peak[i])
+    assert.equal(t.travelMm,row[5+i][5])
+    return {side:t.side,ageMs:t.ageMs}
+  })
+  return {hz,seed,sign,direction,entry,first,body,peak,contact,tapes}
 })
 console.log(JSON.stringify(clips))
