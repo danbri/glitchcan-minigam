@@ -2,24 +2,24 @@
  "rec": {
   "miss": {
    "vowel": 1.6,
-   "ufric": 2.4,
    "all": 1.6,
+   "ufric": 2.4,
    "vfric": 2.1,
    "affr": 0.0,
-   "nasal": 1.9,
    "vstop": 1.5,
+   "nasal": 1.9,
    "liquid": 3.2,
    "ustop": 2.9,
    "glide": 4.7
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -82,24 +82,24 @@
  "A": {
   "miss": {
    "vowel": 12.7,
-   "ufric": 16.6,
    "all": 12.7,
+   "ufric": 16.6,
    "vfric": 12.9,
    "affr": 19.2,
-   "nasal": 15.8,
    "vstop": 16.6,
+   "nasal": 15.8,
    "liquid": 16.2,
    "ustop": 16.4,
    "glide": 8.3
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -210,24 +210,24 @@
  "Bt": {
   "miss": {
    "vowel": 15.2,
-   "ufric": 17.5,
    "all": 15.2,
+   "ufric": 17.5,
    "vfric": 14.2,
    "affr": 22.1,
-   "nasal": 18.1,
    "vstop": 20.9,
+   "nasal": 18.1,
    "liquid": 23.5,
    "ustop": 16.4,
    "glide": 8.9
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -338,24 +338,24 @@
  "B": {
   "miss": {
    "vowel": 17.5,
-   "ufric": 20.3,
    "all": 17.5,
+   "ufric": 20.3,
    "vfric": 15.8,
    "affr": 32.7,
-   "nasal": 20.7,
    "vstop": 22.6,
+   "nasal": 20.7,
    "liquid": 25.9,
    "ustop": 20.6,
    "glide": 10.9
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -466,24 +466,24 @@
  "son": {
   "miss": {
    "vowel": 14.7,
-   "ufric": 16.9,
    "all": 14.7,
+   "ufric": 16.9,
    "vfric": 11.0,
    "affr": 16.3,
-   "nasal": 15.1,
    "vstop": 21.1,
+   "nasal": 15.1,
    "liquid": 24.0,
    "ustop": 15.5,
    "glide": 8.3
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -591,27 +591,283 @@
    ]
   ]
  },
+ "son2": {
+  "miss": {
+   "vowel": 16.2,
+   "all": 16.2,
+   "ufric": 17.7,
+   "vfric": 12.9,
+   "affr": 15.4,
+   "vstop": 20.7,
+   "nasal": 17.6,
+   "liquid": 24.3,
+   "ustop": 18.8,
+   "glide": 12.5
+  },
+  "n": {
+   "vowel": 2096,
+   "all": 2096,
+   "ufric": 656,
+   "vfric": 520,
+   "affr": 104,
+   "vstop": 536,
+   "nasal": 728,
+   "liquid": 680,
+   "ustop": 800,
+   "glide": 192
+  },
+  "top_missed": [
+   [
+    "and",
+    16
+   ],
+   [
+    "gregson",
+    15
+   ],
+   [
+    "a",
+    10
+   ],
+   [
+    "whittemore",
+    8
+   ],
+   [
+    "lord",
+    8
+   ],
+   [
+    "em",
+    8
+   ],
+   [
+    "there's",
+    8
+   ],
+   [
+    "to",
+    8
+   ],
+   [
+    "only",
+    8
+   ],
+   [
+    "clubbed",
+    8
+   ],
+   [
+    "shook",
+    7
+   ],
+   [
+    "hands",
+    7
+   ],
+   [
+    "balls",
+    7
+   ],
+   [
+    "it",
+    7
+   ],
+   [
+    "cooler",
+    7
+   ],
+   [
+    "steels",
+    6
+   ],
+   [
+    "phil",
+    6
+   ],
+   [
+    "across",
+    6
+   ],
+   [
+    "for",
+    6
+   ],
+   [
+    "north",
+    6
+   ],
+   [
+    "men",
+    5
+   ],
+   [
+    "the",
+    5
+   ],
+   [
+    "fort",
+    5
+   ],
+   [
+    "clubs",
+    5
+   ],
+   [
+    "cities",
+    5
+   ]
+  ]
+ },
+ "art": {
+  "miss": {
+   "vowel": 21.8,
+   "all": 21.8,
+   "ufric": 25.5,
+   "vfric": 14.0,
+   "affr": 34.6,
+   "vstop": 25.4,
+   "nasal": 23.9,
+   "liquid": 29.6,
+   "ustop": 24.5,
+   "glide": 20.8
+  },
+  "n": {
+   "vowel": 2096,
+   "all": 2096,
+   "ufric": 656,
+   "vfric": 520,
+   "affr": 104,
+   "vstop": 536,
+   "nasal": 728,
+   "liquid": 680,
+   "ustop": 800,
+   "glide": 192
+  },
+  "top_missed": [
+   [
+    "and",
+    14
+   ],
+   [
+    "to",
+    14
+   ],
+   [
+    "a",
+    13
+   ],
+   [
+    "gregson",
+    12
+   ],
+   [
+    "of",
+    8
+   ],
+   [
+    "whittemore",
+    8
+   ],
+   [
+    "em",
+    8
+   ],
+   [
+    "gad",
+    8
+   ],
+   [
+    "fort",
+    8
+   ],
+   [
+    "shot",
+    8
+   ],
+   [
+    "only",
+    8
+   ],
+   [
+    "clubbed",
+    8
+   ],
+   [
+    "shook",
+    7
+   ],
+   [
+    "hands",
+    7
+   ],
+   [
+    "the",
+    7
+   ],
+   [
+    "phil",
+    7
+   ],
+   [
+    "your",
+    7
+   ],
+   [
+    "my",
+    7
+   ],
+   [
+    "exclaimed",
+    7
+   ],
+   [
+    "rifle",
+    7
+   ],
+   [
+    "actual",
+    7
+   ],
+   [
+    "trail",
+    6
+   ],
+   [
+    "men",
+    6
+   ],
+   [
+    "bless",
+    6
+   ],
+   [
+    "one",
+    6
+   ]
+  ]
+ },
  "full": {
   "miss": {
    "vowel": 19.9,
-   "ufric": 23.0,
    "all": 19.9,
+   "ufric": 23.0,
    "vfric": 13.8,
    "affr": 33.7,
-   "nasal": 19.6,
    "vstop": 24.4,
+   "nasal": 19.6,
    "liquid": 26.2,
    "ustop": 22.0,
    "glide": 15.1
   },
   "n": {
    "vowel": 2096,
-   "ufric": 656,
    "all": 2096,
+   "ufric": 656,
    "vfric": 520,
    "affr": 104,
-   "nasal": 728,
    "vstop": 536,
+   "nasal": 728,
    "liquid": 680,
    "ustop": 800,
    "glide": 192
@@ -716,6 +972,134 @@
    [
     "almost",
     6
+   ]
+  ]
+ },
+ "full2": {
+  "miss": {
+   "vowel": 24.2,
+   "all": 24.2,
+   "ufric": 23.9,
+   "vfric": 16.0,
+   "affr": 30.8,
+   "vstop": 31.2,
+   "nasal": 24.9,
+   "liquid": 29.9,
+   "ustop": 27.8,
+   "glide": 28.6
+  },
+  "n": {
+   "vowel": 2096,
+   "all": 2096,
+   "ufric": 656,
+   "vfric": 520,
+   "affr": 104,
+   "vstop": 536,
+   "nasal": 728,
+   "liquid": 680,
+   "ustop": 800,
+   "glide": 192
+  },
+  "top_missed": [
+   [
+    "to",
+    26
+   ],
+   [
+    "and",
+    16
+   ],
+   [
+    "gregson",
+    14
+   ],
+   [
+    "a",
+    13
+   ],
+   [
+    "phil",
+    9
+   ],
+   [
+    "whittemore",
+    8
+   ],
+   [
+    "the",
+    8
+   ],
+   [
+    "em",
+    8
+   ],
+   [
+    "gad",
+    8
+   ],
+   [
+    "fort",
+    8
+   ],
+   [
+    "churchill",
+    8
+   ],
+   [
+    "only",
+    8
+   ],
+   [
+    "clubbed",
+    8
+   ],
+   [
+    "quickly",
+    8
+   ],
+   [
+    "my",
+    8
+   ],
+   [
+    "do",
+    8
+   ],
+   [
+    "cooler",
+    8
+   ],
+   [
+    "judgment",
+    8
+   ],
+   [
+    "accounting",
+    8
+   ],
+   [
+    "began",
+    8
+   ],
+   [
+    "steels",
+    7
+   ],
+   [
+    "this",
+    7
+   ],
+   [
+    "he",
+    7
+   ],
+   [
+    "playing",
+    7
+   ],
+   [
+    "exclaimed",
+    7
    ]
   ]
  }

@@ -181,6 +181,10 @@ Findings:
    with a real speaker's timing and the best mouth shape per sound, WER is 47 % against 4 % for the recording, so rules
    alone will stop before neural quality. diffTLM (tube driven by shapes fitted to real audio) reaches 5.3 % WER, so
    the tube is not the main limit for intelligibility.
+   2026-12-20, copy synthesis on 25 bdl sentences (four judges): a frame-by-frame log-mel fit of the controls at bdl's
+   timing and f0 gives 17.5 % (B, no fit, 21.1 %; A from text 14.5 %; recording 2.0 %), and stronger fits are worse.
+   So with this shape model, tube and source the gap is mostly acoustic, and log-mel copy-synthesis targets are not
+   good training data. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-copysynth-20261220.md
 
 ## 8. Limits to expect
 
