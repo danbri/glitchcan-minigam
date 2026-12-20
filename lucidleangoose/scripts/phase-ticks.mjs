@@ -78,8 +78,9 @@ for(const sign of [1,-1]){
     if(Math.max(ref[5][5],ref[6][5])<=60)continue
     const [hz,seed,carry,direction,entry]=ref
     const runs=[{},{}]
-    const pair=phasePair(hz,seed,carry,direction,sign,null,(offset,name)=>
-      name===entry?probe(hz,ref[5+2*offset],runs[2*offset]):undefined)
+    const pair=phasePair(hz,seed,carry,direction,sign,{
+      capture:(offset,name)=>name===entry?probe(hz,ref[5+2*offset],runs[2*offset]):undefined
+    })
     assert.deepEqual(pair[entry==='appear'?1:0],ref)
     for(const r of runs)assert.ok(r.ticks.length)
     reports.push({seed,hz,entry,direction,side:sign*.6,carry,original:runs[0],half:runs[1]})

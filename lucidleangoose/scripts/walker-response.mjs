@@ -110,6 +110,19 @@ function observe(p, hz, trace, ticks) {
 
 const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
 
+// Horizontal clearance between a player and the box at the solved hands.
+// Keep the old sharp footprint for comparison with the original crossing
+// study. The field rounds the corners inside that footprint (kind 3).
+export function parcelGaps(field,p,player,look={...p.dress,features:p.dress.features|FEATURE.Box}) {
+  personSignals(field,p.world,p.body,{look,heading:p.heading,yaw:p.headYaw,phase:p.phase,palette:p.palette,carry:p.carry})
+  const dx=player.x-field.boxAt[0], dz=player.z-field.boxAt[2]
+  const c=Math.cos(p.heading), s=Math.sin(p.heading)
+  const u=Math.abs(c*dx-s*dz)-field.boxSize[0], v=Math.abs(s*dx+c*dz)-field.boxSize[2]
+  const gap=(a,b)=>Math.hypot(Math.max(0,a),Math.max(0,b))+Math.min(0,Math.max(a,b))
+  const r=.008
+  return {sharp:gap(u,v)-player.r, round:gap(u+r,v+r)-r-player.r}
+}
+
 function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6, options) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
@@ -168,15 +181,7 @@ function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6, options
     }
     if (personBody) {
       bodyGap = Math.min(bodyGap,Math.hypot(personBody.x-p.x, personBody.z-p.z) - p.rKind - personBody.r)
-      if (carry) {
-        // Inspect the actual solved SDF box, independently of the collision proxy.
-        personSignals(field,p.world,p.body,{look,heading:p.heading,yaw:p.headYaw,phase:p.phase,palette:p.palette,carry})
-        const dx=personBody.x-field.boxAt[0], dz=personBody.z-field.boxAt[2]
-        const c=Math.cos(p.heading), s=Math.sin(p.heading)
-        const u=Math.abs(c*dx-s*dz)-field.boxSize[0], v=Math.abs(s*dx+c*dz)-field.boxSize[2]
-        const gap=Math.hypot(Math.max(0,u),Math.max(0,v))+Math.min(0,Math.max(u,v))-personBody.r
-        clearance = Math.min(clearance,gap)
-      }
+      if (carry) clearance = Math.min(clearance,parcelGaps(field,p,personBody,look).sharp)
     }
     const state = p.nearBody.surface
     assert.ok(state && !control.nearBody.surface)

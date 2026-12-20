@@ -5,17 +5,18 @@ import { phasePair, fields } from '../scripts/phase-study.mjs'
 test('a half cycle changes the loaded leg before the turn while keeping the crossing player on the original line', () => {
   const poses=[[],[]]
   const initial=[]
-  const [approach,appear]=phasePair(90,99,0,1,1,null,
-    (offset,entry)=>entry==='appear'?(f,p,player)=>{
+  const [approach,appear]=phasePair(90,99,0,1,1,{
+    capture:(offset,entry)=>entry==='appear'?(f,p,player)=>{
       poses[2*offset].push([player?.x,player?.z,p.x,p.z])
     }:undefined,
-    (offset,p)=>{
+    before(offset,p){
       // The first step takes place at half a second. The settled walk is
       // observed at the end of frame 269, before the new steer packet.
       const {sim,body}=p.nearBody
       const load=side=>sim.limb(side).force[1]/(body.trunk.mass*9.81)
       initial.push([load('hindL'),load('hindR'),p.body.phase0,p.phase])
-    })
+    }
+  })
   assert.equal(initial.length,2)
   assert.equal(initial[0][2],initial[1][2])
   assert.ok(Math.abs(initial[1][3]-initial[0][3]-.5)<1e-10)

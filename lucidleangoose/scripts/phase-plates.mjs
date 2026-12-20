@@ -41,17 +41,18 @@ const clips=takes.map(([hz,seed,sign,direction,entry,carry=0])=>{
   const first=3*hz-1
   const tapes=[[],[]]
   let body
-  const pair=phasePair(hz,seed,carry,direction,sign,null,
-    (offset,name)=>entry===name?(f,p,player,feet)=>{
+  const pair=phasePair(hz,seed,carry,direction,sign,{
+    capture:(offset,name)=>entry===name?(f,p,player,feet)=>{
       const tape=tapes[offset*2]
       assert.equal(first+tape.length,f)
       tape.push(sample(p,player,feet))
     }:undefined,
-    (offset,p)=>{
+    before(offset,p){
       body={height:mm(p.body.H),head:mm(p.body.headR),shoulder:mm(p.body.shoulderW),
         hip:mm(p.body.hipW),girth:BIPED.girth,hand:BIPED.lengths.hand}
       tapes[offset*2].push(sample(p,null,null))
-    })
+    }
+  })
   const row=pair[entry==='appear'?1:0]
   assert.deepEqual(row,study.rows.find(r=>r[0]===hz&&r[1]===seed&&r[2]===carry&&r[3]===direction&&r[4]===entry))
   const peak=tapes.map((tape,i)=>{

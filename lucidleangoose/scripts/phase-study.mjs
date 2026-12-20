@@ -73,7 +73,8 @@ function observer(hz, prior, capture) {
 // Keep the player path fixed. The walker's pivot is allowed to move
 // with the supporting leg. Each has a second, pose-only walker whose
 // path, leg pose and reaction forces the crossing harness checks too.
-export function phasePair(hz,seed,carry,direction,sign,reference,capture,before) {
+export function phasePair(hz,seed,carry,direction,sign,{reference,capture,before,mark}={}) {
+  if(mark!==undefined) assert.ok(Number.isFinite(mark.x)&&Number.isFinite(mark.z),'Expected a world X/Z mark')
   assert.ok(sign===1 || sign===-1)
   const names=['approach','appear']
   const rows=names.map(name=>[hz,seed,carry,direction,name])
@@ -82,7 +83,7 @@ export function phasePair(hz,seed,carry,direction,sign,reference,capture,before)
     const observers=names.map((name,i)=>observer(hz,prior?.[i].route,capture?.(phaseOffset,name)))
     let initial
     const result=crossing(hz,seed,carry,direction,{
-      phaseOffset, mark:prior?.[1].mark, approach:observers[0].inspect, appear:observers[1].inspect,
+      phaseOffset, mark:mark??prior?.[1].mark, approach:observers[0].inspect, appear:observers[1].inspect,
       beforeTurn(p) {
         if(!start) start=[p.x,p.z,p.heading,p.phase]
         assert.deepEqual([p.x,p.z,p.heading],start.slice(0,3))
@@ -109,7 +110,7 @@ function run(sign) {
   const rows=[]
   for(let i=0;i<ref.rows.length;i+=2) {
     const [hz,seed,carry,direction]=ref.rows[i]
-    rows.push(...phasePair(hz,seed,carry,direction,sign,ref.rows.slice(i,i+2)))
+    rows.push(...phasePair(hz,seed,carry,direction,sign,{reference:ref.rows.slice(i,i+2)}))
   }
   console.log(JSON.stringify({turn:[sign*.6,.85],columns:['hz','seed','carry','direction','entry','original','half','gapAtFourMm','maxGapMm'],fields,rows}))
 }
