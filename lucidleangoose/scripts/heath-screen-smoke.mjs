@@ -47,7 +47,8 @@ try{
         document.documentElement.scrollWidth===innerWidth&&document.documentElement.scrollHeight===innerHeight
     }))
   }
-  if(process.argv.includes('--human')){
+  const human=process.argv.includes('--human')
+  if(human){
     await p.setViewportSize({width:720,height:900})
     await p.goto(address+'?demo=1&exercise=walk&form=F&model=human')
     await ready('walk',12,7)
@@ -100,7 +101,9 @@ try{
     await shot('F-tennis')
     assert.deepEqual(errors,[])
     console.log('Clothed human, both forms, orbit, head, walk, run, impact, mobile and hot swap passed',remote?'hosted':'local')
-  }else{
+  }
+  if(!human)await checkOriginalViews()
+  async function checkOriginalViews(){
   await p.goto(address+'?demo=1&exercise=walk&form=F')
   await ready('walk',4,8)
   await bounds()

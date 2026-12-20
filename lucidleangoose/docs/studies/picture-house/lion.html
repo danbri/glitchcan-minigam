@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#091719" />
+    <link rel="icon" href="data:," />
+    <title>Running lioness · Lucid Goose</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        background: #091719;
+        color: #e4f2e8;
+        color-scheme: dark;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      html,
+      body,
+      canvas {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+        outline-offset: -3px;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      #tools {
+        position: absolute;
+        bottom: max(9px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        background: #102326ed;
+        border: 1px solid #b3dece39;
+        border-radius: 12px;
+        padding: 3px;
+      }
+      button,
+      select {
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        min-height: 44px;
+        min-width: 44px;
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 14px;
+      }
+      button:hover,
+      select:hover {
+        background: #284649;
+      }
+      select,
+      a {
+        color: #93e4d3;
+      }
+      option {
+        background: #102326;
+      }
+      :focus-visible {
+        outline: 2px solid #ffcb88;
+      }
+      #status {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+      }
+      dialog {
+        max-width: min(26rem, 92vw);
+        padding: 18px 22px 14px;
+        border-radius: 12px;
+        background: #102326;
+        color: inherit;
+        border: 1px solid #b3dece39;
+      }
+      dialog::backdrop {
+        background: #05141480;
+      }
+      dialog button {
+        float: right;
+        background: #284649;
+      }
+      h1 {
+        font:
+          normal 1.6rem Georgia,
+          serif;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="lion"
+      tabindex="0"
+      aria-label="Adult lioness in a rotary gallop. Drag to turn. Space pauses the run. Arrow keys turn the view."
+    ></canvas>
+    <div id="status" role="status">Loading the lioness…</div>
+    <div id="tools" role="group" aria-label="Playback" hidden>
+      <button id="pause">Pause</button>
+      <select id="speed" aria-label="Playback speed">
+        <option value="1">1×</option>
+        <option value=".5">½×</option>
+        <option value=".25">¼×</option>
+        <option value=".1">⅒×</option>
+      </select>
+      <button id="info" aria-haspopup="dialog" aria-label="Controls and credits">ⓘ</button>
+    </div>
+    <dialog id="details" aria-labelledby="title">
+      <h1 id="title">Running lioness</h1>
+      <p>
+        Drag to turn. Pinch or scroll to zoom. Press space to pause and use the comma and full stop keys
+        to step through the stride.
+      </p>
+      <p>
+        Each paw takes a turn on the ground. The model uses a planned load curve for the bounce and
+        solves the leg angles to reach each foothold. It does not simulate muscles.
+      </p>
+      <p>
+        Adapted from
+        <a href="https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677"
+          >Free strong lioness - 4k</a
+        >
+        by <a href="https://sketchfab.com/Pebegou">Pebegou</a> under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We packed the mesh,
+        adjusted the pads and added the gallop.
+      </p>
+      <p>
+        <a href="./reflex.html?demo=1&amp;exercise=walk&amp;form=F&amp;model=human">Human walk</a>
+        · <a href="./walk-run-gallop.mp4" download>Download comparison · MP4</a>
+      </p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <script type="module" src="./lion.js"></script>
+  </body>
+</html>
