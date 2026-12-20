@@ -16,7 +16,9 @@ export const VOICES = {
     plan: {
       // /b d g/ after a nasal (skill "Coda /d/ and /b/ after a nasal", 2026-12-16): the velum port shuts in the closure
       // (it was 0.07-0.36 cm^2 open, the closure was a nasal) and that release is weaker. 150 sentences: WER -0.07, UTMOS22 0.
-      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3 },
+      // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/, the liquid devoiced (bdl /kr/ VOT
+      // 62 ms, the engine's 10). 150 sentences: four-judge mean -0.62, no cell worse by 2 SE, UTMOS22 +0.007 +- 0.004.
+      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6 },
       GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
