@@ -451,7 +451,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
         end = atan2(t[2] - e[2], -(t[1] - e[1])) - toe.offset
         if (clearance > 0 && l.phase > sh.beta) {
           const u = (l.phase - sh.beta) / (1 - sh.beta)
-          e[1] += clearance * clamp((u - 0.4) / 0.25, 0, 1) * clamp((1 - u) / 0.15, 0, 1)
+          // A shove speeds up the step clock. Preserve the time to lower
+          // the extra lift, starting no earlier than full clearance at 65%.
+          const descent = min(0.35, 0.15 * (1 + (s.pushSpeed ?? 0) / max(abs(s.speed ?? 0), 0.1)))
+          e[1] += clearance * clamp((u - 0.4) / 0.25, 0, 1) * clamp((1 - u) / descent, 0, 1)
         }
         if (standing && walking && l.contact) {
           // In the loaded part of stance, ask for extension from the planned trunk height. Ramp in during

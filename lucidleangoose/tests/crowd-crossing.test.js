@@ -6,6 +6,7 @@ import { bodyParams, cycleLength, JOINT_COUNT, poseInto } from '../src/engine/ch
 import { FEATURE, personSignals, planParcel } from '../src/engine/characters/person-field.js'
 import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
 import { crossing, traceCrossing } from '../scripts/walker-response.mjs'
+import { peakMean } from '../scripts/sole-window.mjs'
 
 const walker = extra => ({ active: true, x: 0, z: 0, r: 0.25, vx: 0, vz: 0, mass: 70, ...extra })
 const personAt = (x, z, vx = 0, vz = 0) => ({ x, z, r: 0.3, vx, vz })
@@ -33,16 +34,23 @@ test('a push advances the step only for player travel left after collision resol
   }
 })
 
-test('a rapid heel transfer spreads the reaction across the step and keeps support', () => {
-  const { rows } = traceCrossing(72,75,0,1,'approach',349,352)
-  const ticks = rows.filter(t => t.frame === 350 && t.side === 'right')
-  assert.equal(ticks.length,9)
-  const steady = ticks.find(t => !t.rolling && t.load > 0)
-  assert.ok(steady && ticks.some(t => t.rolling && t.before[1] < 0 && t.compliance > steady.compliance))
-  const peak = Math.max(...ticks.map(t => t.load))
-  const mean = ticks.reduce((sum,t) => sum + t.load,0) / ticks.length
-  assert.ok(peak > 4 && peak < 7, `heel transfer peaked at ${peak} body weights`)
-  assert.ok(mean > 3 && mean < 4, `support averaged ${mean} body weights`)
+test('a pushed swing lands under control and still supports the walker through the roll', () => {
+  // The landing can move between frames. Include the approach and the
+  // full transfer, and check both the highest tick and 50 ms of support.
+  for (const [hz,seed,side,frame,n] of [[72,75,'right',349,9],[90,158,'left',448,7]]) {
+    const { rows } = traceCrossing(hz,seed,0,1,'approach',frame-4,frame+6)
+    const ticks = rows.filter(t => t.side === side)
+    assert.equal(ticks.length,11*n)
+    const first = ticks.find(t => t.load >= .02)
+    assert.ok(first && first.frame > frame-4 && first.frame <= frame+1)
+    assert.ok(first.before[1] < 0 && first.before[1] > -1.3, `incoming speed ${first.before[1]} m/s`)
+    const steady = ticks.find(t => !t.rolling && t.load > 0)
+    assert.ok(steady && ticks.some(t => t.rolling && t.before[1] < 0 && t.compliance > steady.compliance))
+    const loads = ticks.map(t => t.load)
+    const peak = Math.max(...loads), mean = peakMean(loads,hz*n/20)
+    assert.ok(peak < 6, `peak of ${peak} body weights`)
+    assert.ok(mean > 1.5 && mean < 2.2, `50 ms support averaged ${mean} body weights`)
+  }
 
   const { approach } = crossing(72,75,1,1)
   assert.equal(approach.bumps,1)
