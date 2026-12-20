@@ -26,7 +26,6 @@ fn gaitMobility(r:vec2f)->mat3x3f{
   let t=mat3x3f(vec3f(1./MASS,0,0),vec3f(0,1./MASS,0),vec3f(0));
   return t+mat3x3f(a*a.x,a*a.y,a*a.z)*(1./ICOM);
 }
-const TAU=6.28318530718;
 fn phase(t:u32,i:u32)->f32{
   return f32((t+i*(PERIOD/2u))%PERIOD)/f32(PERIOD);
 }
@@ -250,11 +249,10 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
 // Independent antagonist tension about shoulder and elbow. Angles are
 // relative to torso and upper arm, with clockwise rotation positive.
 const ARM_INERTIA=vec2f(.41,.083);
-fn armDrive(old:vec4f,p:f32,drive:f32,guard:f32)->vec4f{
-  let wave=cos(TAU*(p+.073));
+fn armDrive(old:vec4f,lead:f32,drive:f32,guard:f32)->vec4f{
   let angle=old.xy;let rate=old.zw;
-  let stride=vec2f(select(.27,.50,RUN)*wave+select(-.05,.18,RUN),
-    -select(.35,1.38,RUN)+.14*wave);
+  let stride=vec2f(select(.058,.18,RUN)+select(.255,.49,RUN)*lead,
+    -select(.39,1.38,RUN)+.14*lead);
   let demand=mix(stride,vec2f(-1.04,-1.96),guard);
   let excitation=clamp(vec2f(4.,2.)*(demand-angle)-vec2f(.38,.16)*rate,vec2f(-1.),vec2f(1.));
   let tension=drive*excitation*vec2f(740.,450.);
@@ -316,15 +314,21 @@ fn travel(){
     // impulse, never the launch command. After impact the muscles close
     // the elbows and lower support, then release as the signal decays.
     let slot=tick%AFFERENT_TICKS;
-    first.afferent[slot].x=length(impact)/MASS;
+    // Contralateral coupling from sensed leg separation and closing speed.
+    // Predict the lead over the sensory and muscle lag. The stride clock
+    // does not command a shoulder angle. Equal leg signals give no swing.
+    let split=a.ankle.x-b.ankle.x;
+    let speed=a.ankle.z-b.ankle.z;
+    first.afferent[slot]=vec4f(length(impact)/MASS,split,speed,0);
     let sense=max(a.afferent[slot].x,a.guard.x*exp(-H/.27));
     let engage=clamp(sense/.052,0.,1.);
     let brace=mix(a.guard.y,engage,1.-exp(-H/select(.13,.052,engage>a.guard.y)));
     let cadence=mix(a.guard.w,clamp(1.+.24*(massVelocity(a).x/SPEED-1.)-.06*brace,.86,1.1),.025);
     first.guard=vec4f(sense,brace,fract(pa+H*cadence/DURATION),cadence);
     other.guard=first.guard;
-    first.arms=armDrive(a.arms,pa,cmd.drive,brace);
-    other.arms=armDrive(b.arms,pb,cmd.drive,brace);
+    let lead=clamp(dot(a.afferent[slot].yz,vec2f(1.,.13))/select(.69,.91,RUN),-1.2,1.2);
+    first.arms=armDrive(a.arms,lead,cmd.drive,brace);
+    other.arms=armDrive(b.arms,-lead,cmd.drive,brace);
     // Reduced arm rotors. The upper body's locked inertia includes
     // both arms. Counter their *relative* change in angular momentum.
     let armSpin=MASS_SCALE*dot(ARM_INERTIA,(first.arms.zw-a.arms.zw)+(other.arms.zw-b.arms.zw));
