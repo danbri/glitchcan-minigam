@@ -77,12 +77,13 @@ docs/geckopeach-wer-history-20261215.csv). One run is noisier than the paired te
 | 7558f788 | velum in nasal+stop | 7.3 | 13.7 | 10.3 | 14.5 |
 | 24d1e5b4 | woman onset effort | 7.3 | 13.7 | 10.7 | 16.2 |
 | 02056feb | aspirated VOT before /r l w/ (votCR 1.6) | 7.3 | 14.5 | 10.3 | 16.7 |
+| aadaa687 | shorter tense vowels, woman and girl (durTense 0.85) | 7.3 | 14.5 | 9.8 | 17.9 |
 | (reference) | eSpeak NG | 5.1 | 12.4 | 5.6 | 16.7 |
 | (reference) | CHIMERA | 19.7 | 22.2 | 25.6 | 22.6 |
 
 - The man voice is near eSpeak NG on Parakeet. The woman voice is better than eSpeak NG on Whisper.
 - Showcase: man 11 of 30 and woman 10 of 30 sentences are fully right on both judges (6 and 5 at the start of
-  2026-12-16). At 02056feb (2026-12-20): man 11 of 30, woman 8 of 30. These are single runs on 30 sentences; the
+  2026-12-16). At 02056feb (2026-12-20): man 11 of 30, woman 8 of 30. At aadaa687 (2026-12-20): man 11 of 30, woman 7 of 30. These are single runs on 30 sentences; the
   150-sentence paired test (section 5) is the decision, and it passed for both voices.
 - Naturalness, UTMOS22: man about 3.60, woman about 3.53. Kokoro is 4.2; real speech is about 4.35.
 - The owner's view (2026-12-15): "comprehensible but computery".
@@ -121,6 +122,12 @@ Changes on 2026-12-16 (in order):
   combinations were NOT adopted. Held-out chart point (30 sentences, clean): man Parakeet 7.3 / Whisper 14.5, woman
   10.3 / 16.7 (24d1e5b4: 7.3 / 13.7 and 10.7 / 16.2). Record:
   https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release-20261216.md
+- Vowel durations (aadaa687, 2026-12-20): `VOWEL_KNOBS.durTense` 0.85 (stressed tense vowels and diphthongs 15 %
+  shorter) ADOPTED for the woman and the girl. 150 sentences, four-judge mean: woman -0.15 +- 0.41, girl -1.17 +- 0.51;
+  UTMOS22 flat. It failed for the man and the boy. The candidates K1, K2, K1N, KT and T2 (shorter vowels before /l/, /r/
+  and nasals, with or without the time given to the coda, and the combinations) failed for all voices. Held-out chart
+  point (30 sentences, clean): man Parakeet 7.3 / Whisper 14.5, woman 9.8 / 17.9 (02056feb: 7.3 / 14.5 and 10.3 / 16.7).
+  Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-duration-20261216.md
 
 ## 6. Work running at handover
 
@@ -130,6 +137,7 @@ Changes on 2026-12-16 (in order):
 | Voiced stops 2: FINISHED 17:55 UTC, no change adopted. Woman wall 1.0 + gBurst 2 and gBurst 2 failed; man gBurst 0.5 failed; man lVelarGap 0.04 passed on 50 sentences but failed on 150. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-stops2-20261216.md | wip/geckopeach-stops2 (owner must delete) | the remaining voiced-stop errors are mostly coda /d/ (deleted, or heard as N) and /b/ in onset clusters, not /g/ |
 | Coda /d/ after a nasal: FINISHED 21:30 UTC, ADOPTED for man (M1, 55526350) and woman (W1, 7558f788): the velum shuts during /b d g/ after a nasal, and the stop release is weaker (x0.3). 150 sentences: man mean -0.07, woman -0.13, UTMOS22 unchanged. Voiced-stop errors (50 sentences, both judges): man 7 -> 4, woman 14 -> 9. Chart point 5551512a. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-coda-d-20261216.md | wip/geckopeach-coda-d (owner must delete) | next: /d/ release 13-27 dB stronger than ARCTIC in every context; /b/ release before /r/ and rounded vowels 2-4 times slower |
 | Stop releases against CMU ARCTIC: FINISHED 2026-12-20. ADOPTED `votCR` 1.6 for man and woman (02056feb): 150 sentences man mean -0.62, UTMOS22 +0.007; woman mean -1.38, UTMOS22 -0.005. Chart point 02056feb, 30 held-out sentences, clean (Parakeet / Whisper): man 7.3 / 14.5 (was 7.3 / 13.7), woman 10.3 / 16.7 (was 10.7 / 16.2). Showcase: man 11 of 30, woman 8 of 30. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release-20261216.md | wip/geckopeach-release (work is on master; owner must delete, the proxy refuses branch deletes) | next: `votAbduct` 1 alone; /tr/ VOT still half of bdl's (24 against 51 ms); woman /p b/ releases 9-13 dB under slt |
+| Vowel durations against CMU ARCTIC: FINISHED 2026-12-20. ADOPTED `durTense` 0.85 for woman and girl (aadaa687): 150 sentences, four-judge mean woman -0.15 +- 0.41, girl -1.17 +- 0.51, UTMOS22 flat. Not adopted for man or boy. K1, K2, K1N, KT, T2 failed for all voices. Chart point aadaa687, 30 held-out sentences, clean (Parakeet / Whisper): man 7.3 / 14.5, woman 9.8 / 17.9. Showcase: man 11 of 30, woman 7 of 30. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-duration-20261216.md | wip/geckopeach-duration (work is on master; owner must delete) | no duration candidate raised UTMOS22 by more than 2 SE |
 
 If a session ends before these finish, the saved work is on the branches. Continue from them, judge on the
 150-sentence set, and apply the four-judge rule.
@@ -161,8 +169,8 @@ Findings:
 
 ## 7. Open leads, in order of value
 
-1. the stop releases: the /d/ release is 13 to 27 dB stronger than CMU ARCTIC in every context, and the /b/ release before /r/ and rounded vowels is 2 to 4 times slower (coda-d record).
-2. The vowel before /l/ is 160 ms in the engine against 60 to 90 ms in CMU ARCTIC.
+1. DONE (2026-12-20): the stop releases. `votCR` 1.6 adopted for man and woman (02056feb); release levels set to the ARCTIC values made the judges worse (release record).
+2. DONE (2026-12-20): the vowel before /l/. Shorter vowels before /l/, /r/ and nasals failed for all voices; only `durTense` 0.85 was adopted, for woman and girl (duration record).
 3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
    A 15 % faster vowel rate alone did not help UTMOS22.
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
@@ -202,7 +210,7 @@ From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear 
 
 - The proxy refuses branch deletion from the container. These `wip/` branches still exist; their work is on master
   and they can be deleted: wip/geckopeach-bandwidth, -bw2, -coda, -consonants, -fricatives, -largeset, -prosody,
-  -prosody2, -source, -spectrum, -w, -weak, -womansource, -release. Keep wip/geckopeach-prosody3 and wip/geckopeach-stops2
+  -prosody2, -source, -spectrum, -w, -weak, -womansource, -release, -duration. Keep wip/geckopeach-prosody3 and wip/geckopeach-stops2
   until their work lands.
 - To run the tuner in GitHub Actions, copy geckopeach/harness/ci/geckopeach-tune.yml.template into
   .github/workflows/ (the app cannot add workflow files).
