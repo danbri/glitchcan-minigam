@@ -21,7 +21,8 @@ close study with a skin mesh.
    to keep the visible sequence of tension lines in metres, activation,
    fibre length and rate, estimated tendon pull and loads. The moving
    frame has +x to the actor's left, +y up and +z forward. The state file
-   uses `lucid-goose/walking-tissue/1`. It is an observation of an actor.
+   uses [`lucid-goose/walking-tissue/2`](achilles.md#export-and-repeat).
+   It is an observation of an actor.
    It does not have the inputs to restart the complete dynamics.
 4. In [Jubilee Park](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle&chars=150), look at the
    nearest person in a coat or everyday clothes in WebGPU. The same two
@@ -57,9 +58,10 @@ the tissue. Applying them to the skeleton as well would count the
 joint drive twice.
 
 The four groups per leg are calf, tibialis, knee extensors and hamstrings.
-The two heads in the illustration share one aggregate force and area.
+The surface uses eight aggregate paths. The dissection also resolves
+[three calf paths per leg](achilles.md) from ankle and knee angles.
 The lines in the drawing are schematic curved paths. Their endpoints
-follow joints. The solver takes excursion from the joint moment arm,
+follow joints. The aggregate solver takes excursion from the joint moment arm,
 so a straight-line distance between two drawing landmarks will not give
 the model length. The material constants are estimates. Each model
 spindle keeps its integrated volume as length and the distribution of
@@ -103,10 +105,10 @@ include tendon masks, fibre strength, volume stiffness and damping.
 The next reference should be one calf across one stride, with these
 same time samples and both passive and active trials.
 
-1. Bind the two calf heads and soleus separately to the femur, tibia and
-   calcaneus. Route them into a common Achilles. Measure path lengths,
-   ankle moment arms, tendon strain and force in both directions. Preserve
-   activation as a separate input when importing a recorded walk.
+1. [The two gastrocnemius heads and soleus now have distinct paths](achilles.md).
+   Switching between separate and shared springs changes the distribution
+   of pull, but both models still go slack under load. Resolve the effect
+   of path excursion and shortening before changing any walking motor.
 2. Use those attachments for a small tetrahedral reference with staggered
    fibre directions and a stiffer tendon region. Check signed cell volumes,
    damping and convergence at two step sizes. Compare radial sections and
@@ -129,7 +131,7 @@ and CHROMIUM set to the browser executable.
 ```sh
 node_modules/.bin/esbuild scripts/carriers/inside.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/05-figures/stride.js
 node --no-warnings scripts/carriers/inside-measure.mjs > docs/people-body/muscle-walk.json
-node --test --test-isolation=none tests/muscle-belly.test.js tests/walker-surface.test.js
+node --test --test-isolation=none tests/muscle-belly.test.js tests/walker-surface.test.js tests/triceps-surae.test.js
 node scripts/phase-replay.mjs --check
 node scripts/carriers/inside-smoke.mjs
 node scripts/carriers/inside-film.mjs

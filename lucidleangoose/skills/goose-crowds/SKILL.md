@@ -368,6 +368,16 @@ extra sole correction on the mesh. Use the 52 crossing replays to check
 actual contacts. A clean skin silhouette cannot establish that the foot
 holds on the ground.
 
+The [three-path calf study](../../docs/people-body/achilles.md) is a
+diagnostic. Leave the aggregate motor in charge. At foot loads of at
+least 80 N with calf torque over 20 N m the single envelope lost pull
+14 times, separate paths 542 and a shared distal spring 548 out of
+8,528 observations. Check Figure V at 1.40 m/s, left frame 59. Test
+excursion and shortening at fixed input before tuning the material.
+Read the shin-local angle from the solved ankle relative to its rest
+angle. The toe may have been moved for floor contact. Save graph v2
+includes each actor-space attachment and the actual paths in metres.
+
 ## Shoulder transfer and surface motion · 17 December 2026
 
 Use `#london?view=aisle` for the moving crowd and `--surface` with
