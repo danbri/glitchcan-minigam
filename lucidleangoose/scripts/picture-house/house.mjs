@@ -110,7 +110,8 @@ function inspect(item) {
       '../05-figures/delivery.html',
       '../05-figures/gaze.html',
       '../05-figures/carriers.html',
-      '../05-figures/landing.html'
+      '../05-figures/landing.html',
+      '../05-figures/entry.html'
     ].includes(item.url.split('?')[0])){
       frame.onload=()=>{
         // Keep Open page on the selected study view, camera and replay tick.

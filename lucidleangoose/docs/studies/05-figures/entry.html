@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The first frame · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f1e3;color:#16363b;font:16px/1.45 system-ui,sans-serif}
+header,main,footer{width:min(1340px,95%);margin:auto}
+header,footer,nav,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+header,footer{padding:1rem 0;justify-content:space-between;font-size:.92rem}
+header{border-bottom:1px solid #a9b0a4}
+header span{font:small monospace;letter-spacing:.08em;text-transform:uppercase}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);align-items:start;gap:3vw;padding:2rem 0}
+canvas{width:100%;height:auto;display:block;box-shadow:0 1px 7px #142d301f}
+h1{font:normal clamp(2.3rem,4vw,4rem)/1 Georgia,serif;letter-spacing:-.04em;margin:0 0 .65rem}
+a{color:#005e55;text-underline-offset:.2em}
+button,select,.save{background:transparent;border:1px solid #728784;border-radius:5px;padding:.6rem .72rem;min-height:44px;cursor:pointer;color:inherit;font:inherit}
+button:hover,select:hover{background:#e7e6d7}
+.save,#play{background:#15383d;color:white;border-color:#15383d;text-decoration:none}
+.save:hover,#play:hover{background:#005e55}
+#play{min-width:6rem}
+nav{justify-content:space-between;margin-bottom:1rem}
+.controls{margin-top:.7rem}
+select{max-width:100%}
+input{width:100%;accent-color:#006c5e;cursor:pointer;height:1.6rem;margin:.65rem 0 0}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+p{margin:.9rem 0}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:.38rem 0;text-align:right;border-bottom:1px solid #cbcfc3}
+th:first-child{text-align:left;font-weight:normal}
+td:nth-child(2),th:nth-child(2){color:#1d557d}
+td:last-child,th:last-child{color:#006354}
+aside p:last-child, .jumps{font-size:.9rem}
+footer{border-top:1px solid #a9b0a4}
+@media(max-width:850px){main{grid-template-columns:100%;padding:1rem 0}aside{padding:.5rem}h1{font-size:2.35rem}}
+@media(max-width:460px){nav,header,.controls{font-size:.83rem}button,select{padding:.4rem}#play{min-width:5rem}}
+</style>
+<header><span>Lucid Goose / South Dock</span><a href="../picture-house/?film=entry">Watch the film</a></header>
+<main>
+<section aria-label="Compare two simulations">
+  <nav>
+    <select id="walker" aria-label="Walker and frame rate">
+      <option value="112">112 · 90 Hz · west</option>
+      <option value="120">120 · 90 Hz · west</option>
+      <option value="99">99 · 90 Hz · east</option>
+      <option value="166">166 · 72 Hz · west</option>
+    </select>
+    <select id="view" aria-label="Camera"><option value="plan">Plan</option><option value="raised">Raised view</option></select>
+  </nav>
+  <canvas width="1440" height="1080" role="img" aria-label="Two recordings of a crossing. Blue shows sudden arrival and green shows an approach. The graphs trace contact force and foot travel."></canvas>
+  <input id="scrub" type="range" aria-label="Frame within recording" min="0" max="1" value="0">
+  <div class="controls">
+    <button id="play">Play ¼×</button>
+    <button id="prev" aria-label="Previous frame">−1</button>
+    <button id="next" aria-label="Next frame">+1</button>
+    <output id="time" for="scrub">Loading…</output>
+  </div>
+  <div class="controls jumps" role="group" aria-label="Jump to a moment in the sudden arrival">
+    <button id="entry">Arrival</button><button id="step">Longest slide</button><button id="peak">Highest force</button>
+  </div>
+</section>
+<aside>
+  <h1>The first frame</h1>
+  <p>The player appears in the walker’s path on the left. On the right the walker has a second to react. At four seconds the players meet the same mark and follow identical paths.</p>
+  <table aria-label="At the selected frame">
+    <thead><tr><th>At this frame</th><th>Sudden</th><th>Approach</th></tr></thead>
+    <tbody>
+      <tr><th>Body shift · mm</th><td></td><td></td></tr>
+      <tr><th>Foot travel · mm</th><td></td><td></td></tr>
+      <tr><th>Peak force</th><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <p id="note" aria-live="polite"></p>
+  <a class="save" href="entry.mp4" download="Lucid-Goose-the-first-frame.mp4">↓ Download The first frame · MP4</a>
+  <p>The amber circle is the player. The dashed outline shows where the walker would have stood before being pushed clear. Body shift measures that correction, estimated from rounded positions outside the arrival frame.</p>
+  <p>Coral bars show the longest travel of a continuously loaded point on either foot (0–225 mm). A dash means neither point held load across the frame. Each curve shows the highest single-foot force in a simulation tick (0–8× model weight). The jump buttons follow the sudden arrival.</p>
+</aside>
+</main>
+<footer>
+  <a href="descent.html">Follow a landing</a>
+  <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/entry.md">Methods and limits</a>
+  <a href="../../people-body/entry.json" download="Lucid-Goose-crossings.json">↓ 1,248 crossings · JSON</a>
+</footer>
+<script type="module">
+import {drawEntry} from './entry-draw.js'
+const get = id=>document.getElementById(id)
+const walker=get('walker'), view=get('view'), scrub=get('scrub'), play=get('play')
+const cells=document.querySelectorAll('td'), canvas=document.querySelector('canvas')
+const url=new URL(location.href)
+try {
+  const {clips,rows}=await (await fetch('../../people-body/entry.json')).json()
+  const seed=Number(url.searchParams.get('walker'))
+  if(clips.some(c=>c.seed===seed)) walker.value=String(seed)
+  if(url.searchParams.get('view')==='raised') view.value='raised'
+  let clip, trials, request, start
+  function sync(){
+    url.searchParams.set('walker',walker.value)
+    url.searchParams.set('view',view.value)
+    url.searchParams.set('frame',scrub.value)
+    history.replaceState(null,'',url)
+    document.dispatchEvent(new Event('studychange'))
+  }
+  function draw(frame){
+    const i=frame-clip.appear[0].f
+    scrub.value=frame
+    get('time').value='Frame '+frame
+    drawEntry(canvas,clip,i,view.value==='plan')
+    for(const [j,tape] of [clip.appear,clip.approach].entries()){
+      const {root,planned,feet,force}=tape[i]
+      const shift=frame===clip.hz*4 ? trials[j][5] : Math.hypot(root[0]-planned[0],root[1]-planned[1])
+      const mm=Math.max(...feet.map(f=>f?.[3]??-1))
+      cells[j].textContent=shift.toFixed(1)
+      cells[j+2].textContent=mm<0?'—':mm.toFixed(1)
+      cells[j+4].textContent=force.toFixed(2)+'×'
+    }
+  }
+  function pause(){
+    cancelAnimationFrame(request)
+    request=undefined
+    play.textContent='Play ¼×'
+  }
+  function seek(f){
+    pause()
+    draw(f)
+    sync()
+  }
+  function choose(frame){
+    clip=clips.find(c=>c.seed===+walker.value)
+    trials=['appear','approach'].map(name=>rows.find(([hz,id,carry,d,e])=>
+      hz===clip.hz && id===clip.seed && !carry && d===clip.direction && e===name))
+    scrub.min=clip.appear[0].f
+    scrub.max=clip.appear.at(-1).f
+    const [slide,peak]=[trials[0][10],trials[0][14]]
+    get('entry').onclick=()=>seek(4*clip.hz)
+    get('step').onclick=()=>seek(slide)
+    get('peak').onclick=()=>seek(peak)
+    get('note').textContent=({
+      112:'Watch the left forefoot. It slides 211.5 mm while carrying weight. With warning, the same point stays still at arrival.',
+      120:'The largest body correction in the study moves this walker 226.5 mm in one frame. Switch to the raised view to follow the leg.',
+      99:'There is no overlap at arrival. The largest slide comes 65 frames later as the player passes.',
+      166:'Jump to the force peak. Both walks exceed six times model weight, one frame apart.'
+    })[clip.seed]
+    seek(clip.appear.some(s=>s.f===frame)?frame:4*clip.hz)
+  }
+  function tick(now){
+    const frame=+scrub.min+Math.floor(Math.max(0,now-start)*clip.hz/4000)%clip.appear.length
+    if(frame!==+scrub.value) draw(frame)
+    request=requestAnimationFrame(tick)
+  }
+  play.onclick=()=>{
+    if(request!==undefined) return seek(+scrub.value)
+    play.textContent='Pause'
+    start=performance.now()-4000*(+scrub.value-Number(scrub.min))/clip.hz
+    request=requestAnimationFrame(tick)
+  }
+  walker.onchange=()=>choose()
+  view.onchange=()=>seek(+scrub.value)
+  scrub.oninput=()=>seek(+scrub.value)
+  for(const [id,delta] of [['prev',-1],['next',1]]) get(id).onclick=()=>{
+    const n=clip.appear.length
+    seek(+scrub.min+(+scrub.value-scrub.min+delta+n)%n)
+  }
+  choose(Number(url.searchParams.get('frame')))
+} catch(error){
+  get('time').value='Data unavailable. Try the film.'
+  console.error(error)
+}
+</script>
+</html>
