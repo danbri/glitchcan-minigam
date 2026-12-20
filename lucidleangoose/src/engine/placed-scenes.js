@@ -232,20 +232,21 @@ export const PLACED = Object.freeze([
   Object.freeze({
     id: 'picture-house',
     name: 'Lucid Goose Picture House',
-    place: 'South Dock, Canary Wharf',
-    site: 'south-dock-1',
+    place: 'Hampstead Heath',
+    site: 'hampstead-heath-1',
     body: 'earth-1',
     content: 'picture-house',
-    // Docklands frame [-85, 0, 310] m is in the open dock, 36 m from the closest quay in land[5][0].
-    // Heading 90 puts the model's +X east and its +Z entrance south.
-    anchor: Object.freeze({ lon: -0.0208428140711, lat: 51.5021371227, on: 'water', heading_deg: 90, scale: 1 }),
+    // Earth coordinates here. placedLink reflects the longitude on Earth -1.
+    anchor: Object.freeze({ lon: -0.1658, lat: 51.5615, on: 'ground', heading_deg: 90, scale: 1 }),
     radius_m: Object.freeze({ enter: 220, leave: 285 }),
     look: Object.freeze({ inner_m: 25, outer_m: 70, fog: '#9aa7b4', strength: 0 }),
     events: Object.freeze([]),
     focus_m: 65,
     gate: null,
-    view: Object.freeze({ height: 6.5, range: 46, heading: 26, pitch: 20 }),
-    source: 'South Dock water in the Docklands extract (public/london/map.json), from OpenStreetMap contributors via danbri/londat',
+    view: Object.freeze({ range: 46, heading: 26, pitch: 20 }),
+    approximate: true,
+    greens: Object.freeze([Object.freeze({ kind: 'natural=wood', id: 'stand-in:heath-screen', radius_m: 140, hole_m: 55 })]),
+    source: 'Fictional clearing on Hampstead Heath, roughly 1.1 km south of Kenwood House',
   }),
 ])
 
@@ -584,6 +585,18 @@ export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('mo
   const search = i < 0 ? '' : h.slice(i + 1)
   const q = new URLSearchParams(search)
   const find = (id) => entries.find((p) => p.id === id)
+  // Move only the two published exterior bookmarks. A normal flight over
+  // Canary Wharf must still go to the original coordinates.
+  if (route === 'moglob' && q.get('body') === 'earth-1' && q.get('view') === 'aerial'
+      && q.get('lon') === '0.020843' && q.get('lat') === '51.502137' && q.get('height') === '6.5'
+      && ['46/334/20', '34/346/7'].includes(['range','heading','pitch'].map(k => q.get(k)).join('/'))) {
+    const venue = find('picture-house')
+    if (!venue) return null
+    q.set('lon', String(onBody(venue.body, venue.anchor.lon)))
+    q.set('lat', String(venue.anchor.lat))
+    q.delete('height')
+    return '#moglob?' + q
+  }
   const has = (p, event) => (p.events ?? []).some((e) => e.id === event)
   let p,
     events,

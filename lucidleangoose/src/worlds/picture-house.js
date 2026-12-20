@@ -1,4 +1,4 @@
-// South Dock on Earth -1. One float, metres, +Z faces the audience.
+// Hampstead Heath on Earth -1. One stage, metres, +Z faces the audience.
 // The globe and the close camera share this model. The projection is
 // replaceable, so no films or external textures stream into the street.
 import {
@@ -72,11 +72,11 @@ export function buildPictureHouse({reverseSign=false, projection=false, poster=n
   const root=new Group()
   root.name='Lucid Goose Picture House'
   root.userData.pictureHouse=true
-  const {box:B,rail,finish}=scenery('South Dock · Picture House')
+  const {box:B,rail,finish}=scenery('Hampstead Heath · Picture House')
   const black=0x101421,ink=0x192341,navy=0x2b3a52,bronze=0xa66a42,gold=0xf8b35b,light=0xffebbc
   const jade=0x24d4c4,white=0xadfff0,crimson=0x9e2134,red=0xff3145
   const lamp=(x,y,z,w,h,d,c)=>B(x,y,z,w,h,d,c,0,true)
-  // Pontoon and shallow proscenium.
+  // Platform and shallow proscenium.
   B(0,.22,0,21,.96,12,black)
   B(0,.77,0,21.18,.22,12.12,navy)
   B(0,.62,6.08,21,.06,.06,bronze)
@@ -185,18 +185,28 @@ function makePoster() {
       const w=image.naturalWidth*scale,h=image.naturalHeight*scale
       ctx.drawImage(image,112-w/2,64-h/2,w,h)
     } else {
-      ctx.lineWidth=3
-      for(const [i,colour] of ['#ffebbc','#adfff0','#24d4c4'].entries()){
-        ctx.strokeStyle=colour
-        const top=39+i*8
+      // Inverted pendulum, with its arc of travel above the contact.
+      ctx.strokeStyle='#419796'
+      ctx.lineWidth=2
+      ctx.beginPath()
+      ctx.arc(112,93,68,-2.42,-.72)
+      ctx.stroke()
+      for(const a of [-.54,-.27,0,.27,.54]){
+        const x=112+Math.sin(a)*68,y=93-Math.cos(a)*68
+        ctx.strokeStyle=ctx.fillStyle=a===.27?'#ffd797':'#388c88'
         ctx.beginPath()
-        ctx.moveTo(36,top)
-        ctx.lineTo(84,top+6)
-        ctx.lineTo(112,top+28)
-        ctx.lineTo(140,top+6)
-        ctx.lineTo(188,top)
+        ctx.moveTo(112,93)
+        ctx.lineTo(x,y)
         ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x,y,a===.27?8:4,0,Math.PI*2)
+        ctx.fill()
       }
+      ctx.fillStyle='#ffebbc'
+      ctx.fillRect(89,93,46,2)
+      ctx.textAlign='center'
+      ctx.font='bold 12px sans-serif'
+      ctx.fillText('L I V E    /    B A L A N C E',112,116)
     }
     map.needsUpdate=true
   }
@@ -218,7 +228,6 @@ export function pictureHouseContent(sub,{host}={}) {
       sub.revision++
     }
     sub.cleanup(()=>{ sub.projectPoster=null })
-    return {lend:{waterPanel:{object:house,map:poster.map,...screen,reverse:true}}}
   }
   return {}
 }

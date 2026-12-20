@@ -134,10 +134,9 @@ try {
     console.log('Saved ' + file)
   }
 
-  async function verifyTheaterAndBack() {
-    await page.waitForURL(theaterUrl, { waitUntil: 'domcontentloaded' })
-    assert.ok((await page.title()).match(/picture house/i), 'The theater loads its own HTML')
-    await page.locator('#enter').waitFor({state: 'visible'})
+  async function verifyTheaterAndBack(live = false) {
+    await page.waitForURL(theaterUrl + (live ? 'reflex.html' : ''), { waitUntil: 'domcontentloaded' })
+    await page.locator(live ? '#balance' : '#enter').waitFor({state: 'visible'})
     await page.goBack({ waitUntil: 'domcontentloaded' })
     assert.equal(new URL(page.url()).href, exterior, 'Back returns to the Earth -1 exterior without panel=cinema')
     await waitForExterior()
@@ -154,22 +153,7 @@ try {
     assert.equal(await page.locator('#dock-play strong').textContent(), films[startFilm].title)
     await page.waitForFunction(() => performance.now() - window.player.world.earth1Since > 6100)
     await screenshot('picture-house-close')
-    const water = await page.evaluate(() => {
-      const { world, stage } = window.player
-      const surface = world.objects.get('water').children.find(child => child.userData.glFallback)
-      const gl = stage.renderer.getContext()
-      const pixel = new Uint8Array(4)
-      gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight * .31),
-        1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
-      return {
-        rgb: Array.from(pixel.slice(0, 3)), triangles: surface.geometry.index.count / 3,
-        lit: surface.material.uniforms.lit.value,
-        projected: surface.material.uniforms.panel.value === world.waterPanel.map,
-      }
-    })
-    assert.ok(water.lit && water.projected && water.triangles === 288)
-    assert.ok(water.rgb[2] > water.rgb[0], 'Water below the screen must cover the grey lower sky')
-    console.log('Dock water', water)
+    assert.ok(await page.evaluate(() => !window.player.world.waterPanel), 'The Heath has no water reflection')
     for (const size of [{ width: 320, height: 568 }, { width: 740, height: 360 }]) {
       await page.setViewportSize(size)
       await screenshot('picture-house-' + size.width)
@@ -183,8 +167,8 @@ try {
       assert.ok(await page.locator('#scene-header .tools').evaluate(row => row.getBoundingClientRect().right <= innerWidth),
         'Scene tools fit at ' + size.width)
     }
-    for (let step = 1; step <= films.length; step++) {
-      const film = films[(startFilm + step) % films.length]
+    for (let step = 1; step <= films.length + 1; step++) {
+      const film = films[(startFilm + step) % (films.length + 1)] ?? { id: 'live', title: 'Live balance' }
       await previews.getByRole('button', { name: 'Next film' }).click()
       await page.locator('#dock-films[data-ready="' + film.id + '"]').waitFor()
       assert.equal(await page.locator('#dock-play strong').textContent(), film.title)
@@ -216,7 +200,7 @@ try {
   } else {
     await page.goto(exterior, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
-    await page.locator('#dock-films[data-ready="reply"]').waitFor()
+    await page.locator('#dock-films[data-ready="live"]').waitFor()
     await screenshot('picture-house-exterior-desktop')
     await page.setViewportSize({ width: 390, height: 844 })
     await screenshot('picture-house-exterior-narrow')
@@ -255,8 +239,10 @@ try {
     await next.click()
     await next.click()
     await next.click()
-    await page.locator('#dock-films[data-ready="reply"]').waitFor()
+    await page.locator('#dock-films[data-ready="live"]').waitFor()
     assert.equal(page.url(), exterior)
+    await page.getByRole('button',{name:'Live balance'}).click()
+    await verifyTheaterAndBack(true)
 
     await page.setViewportSize({ width: 1180, height: 760 })
 
@@ -299,8 +285,8 @@ try {
       }, house.id)
       assert.ok(point, 'No unobstructed canvas pixel picked the actual Picture House')
       await page.mouse.click(point.x, point.y)
-      await verifyTheaterAndBack()
-      console.log('A camera ray picked the Picture House entrance and the canvas click opened the theater.')
+      await verifyTheaterAndBack(true)
+      console.log('A camera ray picked the Heath screen and opened live balance.')
     }
 
     await page.goto(exterior + '&panel=cinema', { waitUntil: 'commit' })

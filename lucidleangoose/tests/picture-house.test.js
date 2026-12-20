@@ -9,7 +9,7 @@ import { films, lab, studies, thumbnail } from '../scripts/picture-house/program
 const pier = new URL('../docs/studies/picture-house/', import.meta.url)
 const venue = readFileSync(new URL('index.html', pier), 'utf8')
 
-test('the dock, programme and fallback label the complete film archive', () => {
+test('the Heath, programme and fallback label the complete film archive', () => {
   const archive = 'lucid-goose-films.zip'
   const links = [...venue.matchAll(/<a [^>]*href="lucid-goose-films\.zip"[^>]*>(.*?)<\/a>/g)]
   assert.equal(links.length, 3)
@@ -25,14 +25,14 @@ test('the dock, programme and fallback label the complete film archive', () => {
   }
 })
 
-test('the dock sends visitors back to its own Earth -1 exterior without re-entering', () => {
+test('the Heath sends visitors back to its own Earth -1 exterior without re-entering', () => {
   const link = placedLink(PLACED.find(p => p.id === 'picture-house'))
   assert.ok(venue.includes('app/' + link.replaceAll('&', '&amp;') + '"'))
   assert.ok(link.includes('body=earth-1'))
   assert.ok(!link.includes('panel='))
 })
 
-test('each exhibit, fragment and still resolves from the pier and has a unique key', () => {
+test('each exhibit, fragment and still resolves from the clearing and has a unique key', () => {
   const ids = new Set()
   for (const item of [...films, ...lab, ...studies]) {
     if (typeof item === 'string' || item.external) continue

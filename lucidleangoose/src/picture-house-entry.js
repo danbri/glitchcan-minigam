@@ -37,7 +37,7 @@ export function installPictureHouseEntry({ player, container, rememberRoute }) {
   container.append(dock)
 
   const onEarth1 = () => player.world?.body === 'earth-1' && !!player.world.moglob?.placed
-  let sub = null, index = 0, pending = null
+  let sub = null, index = -1, pending = null
 
   function route(change) {
     let [path, query] = location.hash.split('?')
@@ -47,7 +47,7 @@ export function installPictureHouseEntry({ player, container, rememberRoute }) {
     const options = new URLSearchParams(query)
     if (options.get('panel') === 'cinema') options.delete('panel')
     if (change) {
-      if (index === 0) options.delete('show')
+      if (index === -1) options.delete('show')
       else options.set('show', films[index].id)
     }
     history.replaceState(history.state, '', path + '?' + options)
@@ -64,9 +64,19 @@ export function installPictureHouseEntry({ player, container, rememberRoute }) {
   }
 
   function select(i, change = true) {
-    index = (i + films.length) % films.length
+    index = i < -1 ? films.length - 1 : i >= films.length ? -1 : i
     const film = films[index]
     if (change) route(true)
+    if (!film) {
+      pending = null
+      frame.replaceChildren()
+      sub.projectPoster?.(null)
+      play.setAttribute('aria-label', 'Live balance')
+      play.querySelector('strong').textContent = 'Live balance'
+      play.querySelector('small').textContent = 'Hampstead Heath · GPU'
+      dock.dataset.ready = 'live'
+      return
+    }
     play.setAttribute('aria-label', 'Open ' + film.title + ', ' + film.time)
     play.querySelector('strong').textContent = film.title
     play.querySelector('small').textContent = 'Film ' + (index + 1) + ' / ' + films.length + ' · ' + film.time
@@ -90,7 +100,14 @@ export function installPictureHouseEntry({ player, container, rememberRoute }) {
 
   prev.onclick = () => select(index - 1)
   next.onclick = () => select(index + 1)
-  play.onclick = () => enter({ film: films[index].id })
+  function openScreen() {
+    if (!onEarth1()) return false
+    if (index >= 0) return enter({ film: films[index].id })
+    route(false)
+    location.assign(new URL('reflex.html', theatre()))
+    return true
+  }
+  play.onclick = openScreen
   dock.querySelector('#enter-picture-house').onclick = () => enter()
   for (const tab of dock.querySelectorAll('[data-programme]'))
     tab.onclick = () => enter({ programme: tab.dataset.programme })
@@ -114,10 +131,10 @@ export function installPictureHouseEntry({ player, container, rememberRoute }) {
       dock.hidden = !sub
       if (sub) {
         const show = new URLSearchParams(location.hash.split('?')[1]).get('show')
-        select(Math.max(0, films.findIndex(item => item.id === show)), false)
+        select(films.findIndex(item => item.id === show), false)
       }
     },
-    tap: (hit) => isEntrance(hit) && enter(),
+    tap: (hit) => isEntrance(hit) && openScreen(),
     cardActions: (hit) => (isEntrance(hit) ? [{ label: LABEL, run: () => enter() }] : []),
     enter,
   }
