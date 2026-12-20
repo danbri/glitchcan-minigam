@@ -69,6 +69,34 @@
    "hubert-large|phone": 18.702290076335878
   }
  },
+ "son2": {
+  "mean": 19.465648854961835,
+  "utmos22": 3.072368097305298,
+  "cells": {
+   "parakeet-tdt|clean": 9.16030534351145,
+   "parakeet-tdt|phone": 8.396946564885496,
+   "whisper-small.en|clean": 17.938931297709924,
+   "whisper-small.en|phone": 22.137404580152673,
+   "moonshine-base|clean": 25.954198473282442,
+   "moonshine-base|phone": 28.244274809160306,
+   "hubert-large|clean": 20.229007633587788,
+   "hubert-large|phone": 23.66412213740458
+  }
+ },
+ "art": {
+  "mean": 25.572519083969468,
+  "utmos22": 2.9900714683532716,
+  "cells": {
+   "parakeet-tdt|clean": 11.068702290076336,
+   "parakeet-tdt|phone": 17.938931297709924,
+   "whisper-small.en|clean": 25.572519083969464,
+   "whisper-small.en|phone": 25.572519083969464,
+   "moonshine-base|clean": 33.20610687022901,
+   "moonshine-base|phone": 38.54961832061068,
+   "hubert-large|clean": 25.954198473282442,
+   "hubert-large|phone": 26.717557251908396
+  }
+ },
  "full": {
   "mean": 23.807251908396946,
   "utmos22": 2.9243289852142333,
@@ -81,6 +109,20 @@
    "moonshine-base|phone": 29.770992366412212,
    "hubert-large|clean": 22.900763358778626,
    "hubert-large|phone": 27.862595419847327
+  }
+ },
+ "full2": {
+  "mean": 28.14885496183206,
+  "utmos22": 2.759923005104065,
+  "cells": {
+   "parakeet-tdt|clean": 16.793893129770993,
+   "parakeet-tdt|phone": 21.374045801526716,
+   "whisper-small.en|clean": 19.083969465648856,
+   "whisper-small.en|phone": 27.099236641221374,
+   "moonshine-base|clean": 36.25954198473283,
+   "moonshine-base|phone": 40.0763358778626,
+   "hubert-large|clean": 30.53435114503817,
+   "hubert-large|phone": 33.969465648854964
   }
  }
 }

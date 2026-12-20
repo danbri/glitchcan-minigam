@@ -7,7 +7,7 @@
 // Gauss-Newton / Levenberg-Marquardt on the log-mel distance to the recording, with a receding horizon (the knot's
 // value is held over the next `win` s while it is scored), a prior towards the rule score and a smoothness term.
 // stage 'son': only knots in vowels and sonorants (L R W Y M N NG; the planner's consonants unchanged);
-// stage 'full': every knot that is not silence. The engine state is cloned at each knot, so a candidate renders only
+// stage 'full': every knot that is not silence; stage 'art': every knot, but not the frication and aspiration dims. The engine state is cloned at each knot, so a candidate renders only
 // its window. Nothing in src/ is changed. Method, numbers: docs/geckopeach-copysynth-20261220.md; skill "Copy synthesis".
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -189,14 +189,14 @@ function fit(dir, idx, stage, opt) {
   const active = []
   for (let k = 0; k < nK; k++) {
     const s = segAt(k * H + 0.02)
-    active.push(!!s && s.p !== 'sil' && (stage === 'full' || SON.has(s.p)))
+    active.push(!!s && s.p !== 'sil' && (stage !== 'son' || SON.has(s.p)))
   }
   const dimOn = DIMS.map((d) => stage === 'full' || SON_DIMS.has(d))
   const fw = Rn.map((_, f) => {
     // Frame weight: in stage son, frames outside sonorants count less (the planner's consonants stay as they are).
     const s = segAt(f * HOP)
     if (!s || s.p === 'sil') return 0.3
-    return stage === 'full' || SON.has(s.p) ? 1 : 0.3
+    return stage !== 'son' || SON.has(s.p) ? 1 : 0.3
   })
   const D = new Array(nK).fill(null)
   const master = new Engine(FS, VOICE)
