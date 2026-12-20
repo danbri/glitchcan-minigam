@@ -1,5 +1,5 @@
 // CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat \
-//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick] [--packed] [--close]
+//   node scripts/picture-house-app-smoke.mjs --dist /path/to/bundle [--out /path/to/screenshots] [--pick] [--packed] [--close [--show descent]]
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,6 +17,7 @@ const { values } = parseArgs({
     pick: { type: 'boolean' },
     packed: { type: 'boolean' },
     close: { type: 'boolean' },
+    show: { type: 'string', default: 'strike' },
   },
 })
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -38,7 +39,9 @@ const publicSite = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose'
 const theaterUrl = (values.packed ? publicSite : origin) + theaterPath
 const house = PLACED.find((entry) => entry.id === 'picture-house')
 const exterior = app + placedLink(house)
-const closeView = app + placedLink({ ...house, view: { ...house.view, range: 34, heading: 14, pitch: 7 } }) + '&show=strike'
+const startFilm = films.findIndex(f => f.id === values.show)
+assert.ok(startFilm >= 0, 'Unknown film ' + values.show)
+const closeView = app + placedLink({ ...house, view: { ...house.view, range: 34, heading: 14, pitch: 7 } }) + '&show=' + values.show
 const originalEarth = app + placedLink(house, { body: 'earth' })
 const timeout = 180_000
 const polling = 250
@@ -147,7 +150,8 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(closeView, { waitUntil: 'domcontentloaded' })
     await waitForExterior()
-    await page.locator('#dock-films[data-ready="strike"]').waitFor()
+    await page.locator('#dock-films[data-ready="' + values.show + '"]').waitFor()
+    assert.equal(await page.locator('#dock-play strong').textContent(), films[startFilm].title)
     await page.waitForFunction(() => performance.now() - window.player.world.earth1Since > 6100)
     await screenshot('picture-house-close')
     const water = await page.evaluate(() => {
@@ -179,9 +183,8 @@ try {
       assert.ok(await page.locator('#scene-header .tools').evaluate(row => row.getBoundingClientRect().right <= innerWidth),
         'Scene tools fit at ' + size.width)
     }
-    const start = films.findIndex(f => f.id === 'strike')
     for (let step = 1; step <= films.length; step++) {
-      const film = films[(start + step) % films.length]
+      const film = films[(startFilm + step) % films.length]
       await previews.getByRole('button', { name: 'Next film' }).click()
       await page.locator('#dock-films[data-ready="' + film.id + '"]').waitFor()
       assert.equal(await page.locator('#dock-play strong').textContent(), film.title)

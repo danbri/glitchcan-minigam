@@ -1,6 +1,8 @@
 // Run in each checkout with the same walker-response.mjs observer.
 // node scripts/sole-window.mjs > /tmp/window.csv
+// node scripts/sole-window.mjs --thresholds docs/people-body/descent-trials.json
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { traceCrossing } from './walker-response.mjs'
 
@@ -42,11 +44,27 @@ function measure(hz, seed, carry, direction, entry) {
   return [perFrame,peak,avg.toFixed(4),(total/ticksPerSecond).toFixed(5)]
 }
 
+function* cases(flag, file) {
+  if (flag === '--thresholds') {
+    // Recheck both improvements and regressions against the same paired file.
+    const { crossing, rows } = JSON.parse(readFileSync(file, 'utf8'))
+    const load = crossing.indexOf('peakBW'), step = crossing.indexOf('maxSoleStepMm')
+    assert.ok(load >= 0 && step >= 0)
+    for (const [hz,seed,carry,direction,entry,a,b] of rows) {
+      if (entry === 'turn') continue
+      if ((a[load] > 6) !== (b[load] > 6) || (a[step] > 60) !== (b[step] > 60))
+        yield [hz,seed,carry,direction,entry]
+    }
+    return
+  }
+  assert.equal(flag, undefined)
+  for (const hz of [60,72,90]) for (let seed=158; seed<=169; seed++)
+    for (const carry of [0,1]) for (const direction of [-1,1]) for (const entry of ['approach','appear'])
+      yield [hz,seed,carry,direction,entry]
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log('hz,seed,carry,direction,entry,ticksPerFrame,peakBW,peak50msBW,twoFootImpulseBWs')
-  for (const hz of [60,72,90]) for (let seed=158; seed<=169; seed++)
-    for (const carry of [0,1]) for (const direction of [-1,1]) for (const entry of ['approach','appear']) {
-      const trial = [hz,seed,carry,direction,entry]
-      console.log([...trial,...measure(...trial)].join(','))
-    }
+  for (const trial of cases(...process.argv.slice(2)))
+    console.log([...trial,...measure(...trial)].join(','))
 }
