@@ -177,3 +177,11 @@ hybrid-1b595cbc,Geckopeach hybrid backend,,man,parakeet-tdt,14.1
 24d1e5b4,woman onset effort,2026-12-16T22:46:17+00:00,woman,whisper-small,16.2
 formant-1b595cbc,Geckopeach formant backend,,man,whisper-small,23.5
 hybrid-1b595cbc,Geckopeach hybrid backend,,man,whisper-small,20.5
+02056feb,aspirated VOT before r l w,2026-12-20T17:40:34+00:00,man,parakeet-tdt,7.3
+02056feb,aspirated VOT before r l w,2026-12-20T17:40:34+00:00,woman,parakeet-tdt,10.3
+formant-02056feb,Geckopeach formant backend,,man,parakeet-tdt,19.2
+hybrid-02056feb,Geckopeach hybrid backend,,man,parakeet-tdt,13.7
+02056feb,aspirated VOT before r l w,2026-12-20T17:40:34+00:00,man,whisper-small,14.5
+02056feb,aspirated VOT before r l w,2026-12-20T17:40:34+00:00,woman,whisper-small,16.7
+formant-02056feb,Geckopeach formant backend,,man,whisper-small,21.8
+hybrid-02056feb,Geckopeach hybrid backend,,man,whisper-small,21.8
