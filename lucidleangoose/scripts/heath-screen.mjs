@@ -285,7 +285,7 @@ async function start(){
     canvas.dataset.ready='true'
   }
   requestAnimationFrame(frame)
-  const result=await fetch('./heath-body.bin?v=1a2ca823')
+  const result=await fetch('./heath-body.bin?v=bc6b4f84')
   if(!result.ok)throw Error('Anatomy failed to load. Reload to try again.')
   const data=await result.arrayBuffer()
   const [version,vertices,n]=new Uint32Array(data,0,4)

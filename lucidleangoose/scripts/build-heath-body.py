@@ -26,7 +26,7 @@ muscles = set(range(1383, 1469)) | set(range(1471, 1523)) | set(range(1524,1555)
 muscles -= {1450,1451,1454,1455,1462,1463,1465,1525,1547,1548,1549,1550,1552,1553}
 bones = set(range(3152,3396)) | set(range(1254,1286))
 driven = {1405:4,1437:5,1439:6,1418:7,1422:8,1431:8,
-          1441:9,1442:9,1443:9,1444:10,3381:11,3365:12,1433:13}
+          1441:9,1442:9,1443:9,1444:10,1433:13}
 tendons = {1392,1423,1424,1448,1471,1476}
 # Check the actual solver parameters against the full-resolution right side.
 # A nearby tissue surface is a registration check, not an insertion footprint.
@@ -68,6 +68,12 @@ for file in archive.infolist():
     material = driven.get(n,2 if n in tendons else 1 if n in muscles else 0)
     if n in bones:
         link = 1 if re.search('femur|fibula|tibia|patella',title.lower()) else 0 if v[:,1].max()<100 else 2
+        # Bones on the left have distinct IDs. Only the soft tissues use
+        # the right side's ID with an M suffix. Bind both by anatomical name.
+        if title.lower().endswith(' patella'):
+            material = 11
+        if title.lower().endswith(' femur'):
+            material = 12
     else:
         link = 3
         if n in [1383,1384,1385,1386,1387,1388,1389,1390,1391,1398,1399,1400,1407,1412,1413,1424,1445]:
@@ -110,6 +116,11 @@ p = np.concatenate(positions)
 t = np.concatenate(triangles).astype('<u4')
 normal = np.concatenate(normals)
 tag = np.concatenate(kinds)
+for side in [-1,1]:
+    for material in [11,12]:
+        height=p[(tag==4*material+1)&(p[:,2]*side>0),1]
+        assert height.size and 390<height.min()<410
+        assert (430<height.max()<450 if material==11 else 890<height.max()<910)
 # Soft local cavity shading from occupied voxels just outside each surface.
 voxel = (p-p.min(0))/6+9
 field=np.zeros(np.ceil(voxel.max(0)+12).astype(int),np.float32)

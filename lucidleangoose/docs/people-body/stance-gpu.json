@@ -1,5 +1,6 @@
 {
   "adapter": "swiftshader",
+  "massKg": 74,
   "bodies": 64,
   "hz": 240,
   "sampleMs": 25,
