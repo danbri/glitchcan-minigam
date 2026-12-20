@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {prepareVolume} from '../src/engine/characters/vbd-mesh.js'
 import {spindle,volumes} from '../src/engine/characters/vbd-spindle.js'
 import {reference} from '../scripts/vbd-reference.mjs'
+import {volumeConfig} from '../src/engine/characters/avbd-volume.js'
+import {createVBD} from '../src/engine/characters/vertex-block-descent.js'
 
 test('VBD colour dispatches have disjoint force elements and complete incidence',()=>{
   const mesh=spindle(),prepared=prepareVolume(mesh)
@@ -50,4 +52,21 @@ test('Independent one-apex implicit solution with damping matches the closed for
   const options={rho:24,mu:30,lambda:90,kd:.03,gravity:[0,-9,0],initialVelocity:[0,0,0],dt:.1,iterations:1,steps:1}
   const x=reference(mesh,options)
   assert.ok(Math.abs(x[10]-(1-9/(100+20*1.3)))<1e-12)
+})
+
+test('AVBD accumulates the hard multiplier after each sweep and caps a finite ramp',()=>{
+  const mesh={points:[[0,0,0],[1,0,0],[0,0,1],[0,1,0]],fixed:[0,1,2],colors:[[3]],tets:[[0,1,2,3]]}
+  const options={rho:24,mu:30,lambda:90,kd:0,gravity:[0,-9,0],initialVelocity:[0,0,0],dt:.1,iterations:2,steps:1}
+  const value=cfg=>reference(mesh,{...options,avbd:volumeConfig(cfg)})[10]
+  const first=-9/120
+  assert.ok(Math.abs(value({beta:0})-(1+(-9-15*first)/120))<1e-12)
+  assert.ok(Math.abs(value({mode:'finite',start:.2,beta:100})-(1+first))<1e-12)
+  assert.ok(Math.abs(value({mode:'finite',start:.2,beta:0})-(1-9/108))<1e-12)
+})
+
+test('AVBD rejects unsafe parameters and acceleration before creating GPU resources',async()=>{
+  for(const invalid of [{start:0},{mode:'other'},{gamma:1},{alpha:-1},{beta:NaN},{beta:-1}]){
+    assert.throws(()=>volumeConfig(invalid),/AVBD/)
+  }
+  await assert.rejects(createVBD(null,spindle(),{avbd:{},spectralRadius:.85}),/spectralRadius/)
 })

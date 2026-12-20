@@ -1,7 +1,35 @@
+import {contactKernel} from './avbd-contact.js'
+
+const penaltyKernel=/* wgsl */`
+// One-sided quadratic contact. Tangential IPC smoothing (14–17)
+// uses relative displacement against the stationary horizontal plane.
+fn contact(i:u32,p:vec3f,change:vec3f)->Block{
+  let height=step.floor.x-p.y;let k=step.floor.y;
+  var H=mat3x3f();var f=vec3f(0.);
+  if(height>0.){
+    let normal=vec3f(0,1,0);
+    let u=vec3f(change.x,0,change.z);
+    let r=length(u);let eps=step.floor.w*step.h;
+    let ratio=select((2.-r/eps)/eps,1./max(r,eps),r>=eps);
+    let friction=step.floor.z*k*height*ratio;
+    H=k*outer(normal)+friction*(I-outer(normal));
+    f=k*height*normal-friction*u;
+  }
+  if(step.probe.w>0.){
+    let d=p-step.probe.xyz;let r=length(d);
+    if(r<step.probe.w){
+      let n=select(vec3f(1,0,0),d/max(r,1e-9),r>1e-9);
+      H+=k*outer(n);f+=k*(step.probe.w-r)*n;
+    }
+  }
+  return Block(f,H);
+}
+`
+
 // Chen, Liu, Yang & Yuksel, Vertex Block Descent, arXiv:2403.06321v4.
 // One 16-lane workgroup owns one free vertex. Colour dispatches are
 // ordered. Only a vertex's own workgroup reads and writes its block.
-export const vbdKernel=/* wgsl */`
+export const vbdKernel=contacts=>/* wgsl */`
 struct History {
   start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
   previous:vec4f, older:vec4f
@@ -29,6 +57,7 @@ fn outer(v:vec3f)->mat3x3f{return mat3x3f(v*v.x,v*v.y,v*v.z);}
 fn predict(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
   if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  ${contacts?'warmContacts(i,x[i].xyz);':''}
   let g=step.gravity;let h=step.h;
   let v=history[i].speed.xyz;
   let scale=clamp(dot(v-history[i].prior.xyz,g)/(h*max(dot(g,g),1e-18)),0.,1.);
@@ -69,32 +98,10 @@ fn element(entry:u32,change:vec3f)->Block{
   let loss=e.c.w/step.h;
   return Block(-grad-loss*(H*change),(1.+loss)*H);
 }
-// One-sided quadratic contact. Tangential IPC smoothing (14–17)
-// uses relative displacement against the stationary horizontal plane.
-fn contact(p:vec3f,change:vec3f)->Block{
-  let height=step.floor.x-p.y;let k=step.floor.y;
-  var H=mat3x3f();var f=vec3f(0.);
-  if(height>0.){
-    let normal=vec3f(0,1,0);
-    let u=vec3f(change.x,0,change.z);
-    let r=length(u);let eps=step.floor.w*step.h;
-    let ratio=select((2.-r/eps)/eps,1./max(r,eps),r>=eps);
-    let friction=step.floor.z*k*height*ratio;
-    H=k*outer(normal)+friction*(I-outer(normal));
-    f=k*height*normal-friction*u;
-  }
-  if(step.probe.w>0.){
-    let d=p-step.probe.xyz;let r=length(d);
-    if(r<step.probe.w){
-      let n=select(vec3f(1,0,0),d/max(r,1e-9),r>1e-9);
-      H+=k*outer(n);f+=k*(step.probe.w-r)*n;
-    }
-  }
-  return Block(f,H);
-}
+${contacts?contactKernel:penaltyKernel}
 fn applyBlock(i:u32,change:vec3f,block:Block){
   let p=x[i];
-  let c=contact(p.xyz,change);
+  let c=contact(i,p.xyz,change);
   let inertia=p.w/(step.h*step.h);
   let f=block.force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
   let H=block.h+c.h+inertia*I;
@@ -103,6 +110,7 @@ fn applyBlock(i:u32,change:vec3f,block:Block){
     let dx=vec3f(dot(a,f),dot(cross(H[2],H[0]),f),dot(cross(H[0],H[1]),f))/d;
     x[i]=vec4f(p.xyz+dx,p.w);
   }
+  ${contacts?'advanceContacts(i,x[i].xyz);':''}
 }
 var<workgroup> parts:array<Block,16>;
 @compute @workgroup_size(16)

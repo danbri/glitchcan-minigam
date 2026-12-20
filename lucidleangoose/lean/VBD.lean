@@ -57,4 +57,52 @@ theorem solve_numerator (a b c f : V) :
   simp only [mv, det, dot, add, scale, cross, V.mk.injEq]
   grind
 
+/-! Augmented VBD. Pressure p and stiffness k include rest volume.
+    During one colour sweep, bias is fixed at the previous time step's
+    signed violation times α. The multiplier also stays fixed. -/
+def augmented (m k p bias : Rat) (a b c : V) :=
+  let residual := det a b c - 1 - bias
+  m * (dot a a + dot b b + dot c c) - 2*m*det a b c +
+    2*p*residual + k*residual^2
+
+theorem augmented_block (a b c g d : V) (m k p bias : Rat) :
+    augmented m k p bias (add a (scale g.x d)) (add b (scale g.y d)) (add c (scale g.z d)) =
+    augmented m k p bias a b c +
+      2 * (m * dot (mv a b c g) d +
+        (p + k*(det a b c - 1 - bias) - m) * dot (cof a b c g) d) +
+      m * dot g g * dot d d + k * (dot (cof a b c g) d)^2 := by
+  unfold augmented
+  rw [determinant_update, square_update a b c g d]
+  grind
+
+-- With zero multiplier and bias the finite branch reduces exactly
+-- to the baseline at the target stiffness.
+theorem finite_limit (a b c : V) (m k : Rat) :
+    augmented m k 0 0 a b c = energy m k a b c := by
+  unfold augmented energy
+  grind
+
+-- The active pressure update commutes with scaling the constraint
+-- parameters from stress to energy, including warm start and ramp.
+theorem pressure_units (v p k c alpha gamma beta error : Rat) :
+    alpha*gamma*(v*p) + (v*k)*c = v*(alpha*gamma*p + k*c) ∧
+    v*k + (v*beta)*error = v*(k + beta*error) := by
+  grind
+
+-- Eq. 14. At a separating contact, the adjusted stiffness gives zero
+-- compressive load and stays between zero and the original stiffness.
+theorem separation (p k c : Rat) (hp : 0 ≤ p) (hk : 0 < k) (h : p + k*c < 0) :
+    c < 0 ∧ p + (-p/c)*c = 0 ∧ 0 ≤ -p/c ∧ -p/c ≤ k := by
+  have hc := (Rat.mul_neg_iff_of_pos_left hk).mp (show k*c < 0 by grind)
+  have he : -p/c*c = -p := by
+    apply Rat.div_mul_cancel
+    grind
+  have hn : 0 < -c := by grind
+  refine ⟨hc, by grind, Rat.le_of_mul_le_mul_right ?_ hn,
+    Rat.le_of_mul_le_mul_right ?_ hn⟩
+  · rw [Rat.mul_neg, Rat.mul_neg, he]
+    grind
+  · rw [Rat.mul_neg, Rat.mul_neg, he]
+    grind
+
 end VBD

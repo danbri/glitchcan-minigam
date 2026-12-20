@@ -8,6 +8,8 @@ export async function createVBD(device,mesh,options={}){
   const {dt=1/120,iterations=5,spectralRadius=0,initialVelocity=[0,0,0]}=options
   if(!Number.isFinite(dt)||dt<=0||!Number.isInteger(iterations)||iterations<1||
      iterations>512||!(spectralRadius>=0&&spectralRadius<1))throw Error('Invalid VBD integration parameters')
+  const avbd=options.avbd?volumeConfig(options.avbd):null
+  if(avbd&&spectralRadius)throw Error('AVBD requires spectralRadius=0 to avoid unstable dual updates')
   const {vertices,index,edges,elements,colors,mass,volume}=prepareVolume(mesh,options)
   const n=vertices.length/4,U=GPUBufferUsage
   const history=new Float32Array(24*n)
@@ -30,11 +32,10 @@ export async function createVBD(device,mesh,options={}){
     new Float32Array(phases,align*(colors.length+i),2)[1]=omega
   }
   const fused=options.island===true&&n<=1024&&colors.length>0
-  const avbd=options.avbd?volumeConfig(options.avbd):null
-  if(avbd&&spectralRadius)throw Error('AVBD requires spectralRadius=0 to avoid unstable dual updates')
   const groups=Math.ceil(mesh.tets.length/64)
   if(avbd&&groups>device.limits.maxComputeWorkgroupsPerDimension)throw Error('Split the volume into smaller batches')
-  const code=vbdKernel+volumeKernel(avbd)+(fused?islandKernel(colors,weights,spectralRadius>0,avbd):'')
+  const contacts=options.avbd?.contacts===true
+  const code=vbdKernel(contacts)+volumeKernel(avbd)+(fused?islandKernel(colors,weights,spectralRadius>0,avbd):'')
   const module=device.createShaderModule({label:'Vertex block descent',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
@@ -43,6 +44,10 @@ export async function createVBD(device,mesh,options={}){
   if(avbd){
     types.push('storage')
     data.push(new Float32Array(3*mesh.tets.length))
+    if(contacts){
+      types.push('storage')
+      data.push(new Float32Array(8*n))
+    }
   }
   const layout=device.createBindGroupLayout({entries:types.map((type,binding)=>({
     binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===6}}))})
@@ -106,6 +111,7 @@ export async function createVBD(device,mesh,options={}){
       device.queue.writeBuffer(buffers[0],0,vertices)
       device.queue.writeBuffer(buffers[1],0,history)
       if(avbd)device.queue.writeBuffer(buffers[7],0,data[7])
+      if(contacts)device.queue.writeBuffer(buffers[8],0,data[8])
     },
     destroy(){for(const b of buffers)b.destroy()}}
 }
