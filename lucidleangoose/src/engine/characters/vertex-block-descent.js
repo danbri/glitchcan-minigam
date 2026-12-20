@@ -1,0 +1,84 @@
+import {prepareVolume} from './vbd-mesh.js'
+import {vbdKernel} from './vbd-kernel.js'
+
+// One static topology, shared GPU positions for simulation and consumers.
+// A batch can contain disconnected volumes. Pinned nodes have w=0.
+export async function createVBD(device,mesh,options={}){
+  const {dt=1/120,iterations=5,spectralRadius=0,initialVelocity=[0,0,0]}=options
+  if(!Number.isFinite(dt)||dt<=0||!Number.isInteger(iterations)||iterations<1||
+     iterations>512||!(spectralRadius>=0&&spectralRadius<1))throw Error('Invalid VBD integration parameters')
+  const {vertices,index,edges,elements,colors,mass,volume}=prepareVolume(mesh,options)
+  const n=vertices.length/4,U=GPUBufferUsage
+  const history=new Float32Array(24*n)
+  for(let i=0;i<n;i++)if(vertices[4*i+3]){
+    history.set(initialVelocity,24*i+8)
+    history.set(initialVelocity,24*i+12)
+  }
+  const align=device.limits.minUniformBufferOffsetAlignment
+  const phases=new ArrayBuffer(align*(colors.length+iterations+1))
+  let offset=0,omega=1
+  colors.forEach((group,i)=>{
+    new Uint32Array(phases,align*i,1)[0]=offset
+    offset+=group.length
+    if(group.length>device.limits.maxComputeWorkgroupsPerDimension)throw Error('Split the volume into smaller batches')
+  })
+  for(let i=0;i<iterations;i++){
+    if(i>0)omega=i===1?2/(2-spectralRadius**2):4/(4-spectralRadius**2*omega)
+    new Float32Array(phases,align*(colors.length+i),2)[1]=omega
+  }
+  const module=device.createShaderModule({label:'Vertex block descent',code:vbdKernel})
+  const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
+  if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
+  const types=['storage','storage','read-only-storage','read-only-storage','read-only-storage','uniform','uniform']
+  const layout=device.createBindGroupLayout({entries:types.map((type,binding)=>({
+    binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===6}}))})
+  const pipelines=device.createPipelineLayout({bindGroupLayouts:[layout]})
+  const [predict,relax,accelerate,finish]=await Promise.all(['predict','relax','accelerate','finish'].map(
+    entryPoint=>device.createComputePipelineAsync({layout:pipelines,compute:{module,entryPoint}})))
+  const buffers=[vertices,history,elements,index,edges,new Float32Array(16),phases].map((data,i)=>{
+    const usage=(i>=5?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2?U.COPY_SRC:0)
+    const b=device.createBuffer({size:data.byteLength,usage})
+    device.queue.writeBuffer(b,0,data)
+    return b
+  })
+  const group=device.createBindGroup({layout,entries:buffers.map((buffer,binding)=>({
+    binding,resource:{buffer,size:binding===6?8:buffer.size}}))})
+  const params=new Float32Array(16)
+  // Queue before submitting the associated command buffer. All substeps
+  // in one submission use this single external input sample.
+  function drive({gravity=options.gravity??[0,-9.81,0],floor=-1000,penalty=3500,
+    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0}={}){
+    params.set(gravity);params[3]=dt
+    params.set([floor,penalty,friction,epsilon],4)
+    params.set(probe,8);params[12]=shortening
+    if(!params.every(Number.isFinite)||gravity.length!==3||probe.length!==4||probe[3]<0||
+      epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1)throw Error('Invalid VBD drive')
+    device.queue.writeBuffer(buffers[5],0,params)
+  }
+  drive()
+  function encode(encoder,steps=1){
+    const pass=encoder.beginComputePass()
+    const count=Math.ceil(n/64)
+    pass.setBindGroup(0,group,[0])
+    for(let t=0;t<steps;t++){
+      pass.setPipeline(predict);pass.dispatchWorkgroups(count)
+      for(let k=0;k<iterations;k++){
+        pass.setPipeline(relax)
+        for(let c=0;c<colors.length;c++){
+          pass.setBindGroup(0,group,[c*align])
+          pass.dispatchWorkgroups(colors[c].length)
+        }
+        if(spectralRadius){
+          pass.setPipeline(accelerate)
+          pass.setBindGroup(0,group,[(colors.length+k)*align])
+          pass.dispatchWorkgroups(count)
+        }
+      }
+      pass.setPipeline(finish);pass.dispatchWorkgroups(count)
+    }
+    pass.end()
+  }
+  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,drive,encode,
+    reset(){device.queue.writeBuffer(buffers[0],0,vertices);device.queue.writeBuffer(buffers[1],0,history)},
+    destroy(){for(const b of buffers)b.destroy()}}
+}

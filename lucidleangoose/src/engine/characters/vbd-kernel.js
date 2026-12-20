@@ -1,0 +1,141 @@
+// Chen, Liu, Yang & Yuksel, Vertex Block Descent, arXiv:2403.06321v4.
+// One 16-lane workgroup owns one free vertex. Colour dispatches are
+// ordered. Only a vertex's own workgroup reads and writes its block.
+export const vbdKernel=/* wgsl */`
+struct History {
+  start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
+  previous:vec4f, older:vec4f
+}
+struct Tet { id:vec4u, a:vec4f, b:vec4f, c:vec4f, fibre:vec4f }
+struct Parameters {
+  gravity:vec3f,h:f32,
+  // plane height, penalty N/m, friction, static velocity scale m/s
+  floor:vec4f,
+  // Centre and radius of a spherical indenter. Zero radius disables it.
+  probe:vec4f,
+  shortening:f32
+}
+struct Phase { start:u32, omega:f32 }
+@group(0) @binding(0) var<storage,read_write> x:array<vec4f>;
+@group(0) @binding(1) var<storage,read_write> history:array<History>;
+@group(0) @binding(2) var<storage,read> tets:array<Tet>;
+@group(0) @binding(3) var<storage,read> nodes:array<vec4u>;
+@group(0) @binding(4) var<storage,read> incident:array<u32>;
+@group(0) @binding(5) var<uniform> step:Parameters;
+@group(0) @binding(6) var<uniform> phase:Phase;
+const I=mat3x3f(vec3f(1,0,0),vec3f(0,1,0),vec3f(0,0,1));
+fn outer(v:vec3f)->mat3x3f{return mat3x3f(v*v.x,v*v.y,v*v.z);}
+@compute @workgroup_size(64)
+fn predict(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;
+  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  let g=step.gravity;let h=step.h;
+  let v=history[i].speed.xyz;
+  let scale=clamp(dot(v-history[i].prior.xyz,g)/(h*max(dot(g,g),1e-18)),0.,1.);
+  let coast=x[i].xyz+h*v;
+  history[i].start=x[i];
+  history[i].inertial=vec4f(coast+h*h*g,0.);
+  x[i]=vec4f(coast+scale*h*h*g,x[i].w);
+  history[i].previous=x[i];history[i].older=x[i];
+}
+// For an affine tet dF = dx_i g_i^T. det(F) is affine in this
+// particular rank-one direction. Its local second derivative vanishes.
+struct Block {force:vec3f,h:mat3x3f}
+fn element(entry:u32,change:vec3f)->Block{
+  let e=tets[entry>>2u];
+  let a=e.a.xyz;let b=e.b.xyz;let c=e.c.xyz;
+  let g=mat4x3f(-a-b-c,a,b,c)[entry&3u];
+  let p=x[e.id.x].xyz;
+  let F=mat3x3f(x[e.id.y].xyz-p,x[e.id.z].xyz-p,x[e.id.w].xyz-p)*transpose(mat3x3f(a,b,c));
+  let cof=mat3x3f(cross(F[1],F[2]),cross(F[2],F[0]),cross(F[0],F[1]));
+  let J=dot(F[0],cof[0]);let d=cof*g;
+  let mu=e.a.w;let lam=e.b.w;
+  var grad=mu*(F*g)+(lam*(J-1.)-mu)*d;
+  var H=mu*dot(g,g)*I+lam*outer(d);
+  // Optional tension-only actuator. This is an additional constitutive
+  // term for Lucid Goose, outside the paper's isotropic test material.
+  if(e.fibre.w>0.){
+    let u=F*e.fibre.xyz;let r=length(u);
+    let goal=1.-step.shortening;
+    if(r>goal){
+      let normal=u/r;let lever=dot(g,e.fibre.xyz);
+      grad+=e.fibre.w*lever*(r-goal)*normal;
+      H+=e.fibre.w*lever*lever*((1.-goal/r)*I+(goal/r)*outer(normal));
+    }
+  }
+  let loss=e.c.w/step.h;
+  return Block(-grad-loss*(H*change),(1.+loss)*H);
+}
+// One-sided quadratic contact. Tangential IPC smoothing (14–17)
+// uses relative displacement against the stationary horizontal plane.
+fn contact(p:vec3f,change:vec3f)->Block{
+  let height=step.floor.x-p.y;let k=step.floor.y;
+  var H=mat3x3f();var f=vec3f(0.);
+  if(height>0.){
+    let normal=vec3f(0,1,0);
+    let u=vec3f(change.x,0,change.z);
+    let r=length(u);let eps=step.floor.w*step.h;
+    let ratio=select((2.-r/eps)/eps,1./max(r,eps),r>=eps);
+    let friction=step.floor.z*k*height*ratio;
+    H=k*outer(normal)+friction*(I-outer(normal));
+    f=k*height*normal-friction*u;
+  }
+  if(step.probe.w>0.){
+    let d=p-step.probe.xyz;let r=length(d);
+    if(r<step.probe.w){
+      let n=select(vec3f(1,0,0),d/max(r,1e-9),r>1e-9);
+      H+=k*outer(n);f+=k*(step.probe.w-r)*n;
+    }
+  }
+  return Block(f,H);
+}
+var<workgroup> parts:array<Block,16>;
+@compute @workgroup_size(16)
+fn relax(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
+  let i=nodes[phase.start+group.x].z;
+  let node=nodes[i];
+  let change=x[i].xyz-history[i].start.xyz;
+  var b=Block(vec3f(0.),mat3x3f());
+  for(var j=lane;j<node.y;j+=16u){
+    let t=element(incident[node.x+j],change);
+    b.force+=t.force;b.h+=t.h;
+  }
+  parts[lane]=b;
+  for(var s=8u;s>0u;s>>=1u){
+    workgroupBarrier();
+    if(lane<s){
+      parts[lane].force+=parts[lane+s].force;
+      parts[lane].h+=parts[lane+s].h;
+    }
+  }
+  if(lane!=0u){return;}
+  let p=x[i];
+  let c=contact(p.xyz,change);
+  let inertia=p.w/(step.h*step.h);
+  let f=parts[0].force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
+  let H=parts[0].h+c.h+inertia*I;
+  let a=cross(H[1],H[2]);let d=dot(H[0],a);
+  if(abs(d)>1e-12){
+    let dx=vec3f(dot(a,f),dot(cross(H[2],H[0]),f),dot(cross(H[0],H[1]),f))/d;
+    x[i]=vec4f(p.xyz+dx,p.w);
+  }
+}
+@compute @workgroup_size(64)
+fn accelerate(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;
+  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  let p=x[i];let q=history[i].older.xyz;
+  let hit=p.y<=step.floor.x||distance(p.xyz,step.probe.xyz)<step.probe.w;
+  let vel=select(phase.omega,1.,hit||history[i].previous.w<0.);
+  x[i]=vec4f(q+vel*(p.xyz-q),p.w);
+  history[i].older=history[i].previous;
+  history[i].previous=vec4f(x[i].xyz,select(1.,-1.,hit));
+}
+@compute @workgroup_size(64)
+fn finish(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;
+  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  history[i].prior=history[i].speed;
+  history[i].speed=vec4f((x[i].xyz-history[i].start.xyz)/step.h,0.);
+}
+`
