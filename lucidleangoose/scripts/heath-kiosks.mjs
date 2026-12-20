@@ -29,10 +29,11 @@ export function kiosks(g) {
         box(s*1.62,2.16,v,.093,.087,.093,brass,'metal')
       }
     }
-    box(0,2.135,.68,3.17,.18,.052,ink)
-    sign(-.774,2.136,.709,1.49,.172,coffee?'COFFEE  £3':'POSTCARDS  £1')
-    sign(.774,2.136,.709,1.49,.172,coffee?'SANDWICHES  £5':'MODEL BUSES  £6')
-    box(0,2.136,.713,.012,.117,.013,accent)
+    // Hang the menu at the edge of the canopy for high viewing angles.
+    box(0,2.135,.984,3.17,.18,.052,ink)
+    sign(-.774,2.136,1.013,1.49,.172,coffee?'COFFEE  £3':'POSTCARDS  £1')
+    sign(.774,2.136,1.013,1.49,.172,coffee?'SANDWICHES  £5':'MODEL BUSES  £6')
+    box(0,2.136,1.017,.012,.117,.013,accent)
 
     // Back bar. Shallow stock shelves leave the full aisle behind the till.
     box(0,1.246,-.95,3.26,2.492,.098,paint)

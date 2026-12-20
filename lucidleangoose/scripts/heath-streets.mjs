@@ -39,7 +39,7 @@ const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
   entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9],
-  coffee:[-.72,.20,5.,1.21,4.32,7.43],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
+  coffee:[-.72,.22,5.35,1.2,4.21,7.14],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
 let yaw,pitch,distance,aim,focus,centerX
 function resetCamera(){
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
@@ -50,8 +50,11 @@ function resetCamera(){
   groupSize.hidden=view.value!=='coffee'
   byId('home').hidden=!groupSize.hidden
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
-  ;[yaw,pitch,distance,aim,focus,centerX=0]=titan&&view.value==='entrance'?
-    [1.23,.14,6.1,1.28,-.72,-6.43]:lenses[view.value]
+  let lens=lenses[view.value]
+  if(titan&&view.value==='entrance')lens=[1.23,.14,6.1,1.28,-.72,-6.43]
+  // Look over the nearest shoulders and keep the group in portrait frames.
+  if(view.value==='coffee'&&party>2)lens=[-1.29,.46,5.7,1.,4.37,6.90]
+  ;[yaw,pitch,distance,aim,focus,centerX=0]=lens
   dirty=true
 }
 view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
@@ -202,6 +205,7 @@ async function start(){
   }
   groupSize.onchange=()=>{
     party=Number(groupSize.value)
+    resetCamera()
     const url=new URL(location.href)
     url.searchParams.set('party',party)
     history.replaceState(null,'',url)
