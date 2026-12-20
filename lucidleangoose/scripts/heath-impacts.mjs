@@ -1,8 +1,10 @@
-// CHROMIUM=/usr/bin/chromium node scripts/heath-impacts.mjs
+// CHROMIUM=/usr/bin/chromium node scripts/heath-impacts.mjs [--check]
+// Use --check to test without writing the fixture.
 // Readback for validation only. Run each shot alongside an undisturbed twin.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
+import {Matrix3,Vector3} from 'three'
 import {stanceHz as hz, kneeOffset} from '../src/engine/characters/reflex-balance.js'
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -49,12 +51,17 @@ try{
   },[74,66])
   const report={adapter,hz,warmupSeconds:2,secondsAfterLaunch:4,trials:[]}
   for(const {kg,rows:[control,volley,tennis]} of trials){
-    const rest=control.map(s=>motion(s,kg))
-    report.trials.push(audit('volleyball',kg,volley,rest),audit('tennis',kg,tennis,rest))
+    report.trials.push(audit('volleyball',kg,volley,control),audit('tennis',kg,tennis,control))
   }
   const json=JSON.stringify(report,(_,v)=>typeof v==='number'?+v.toPrecision(7):v,2)
   console.log(json)
-  writeFileSync('docs/people-body/heath-impacts.json',json+'\n')
+  for(const {contact:c,ball,kg} of report.trials){
+    const detail=JSON.stringify({ball,kg,...c})
+    assert.ok(Math.abs(c.recoilInvKg-c.analyticInvKg)<1e-5,'Torso recoil '+detail)
+    assert.ok(Math.abs(c.shotInvKg-c.analyticInvKg)<1e-5,'Ball impulse '+detail)
+    assert.ok(Math.abs(c.restitution-c.targetRestitution)<1e-5,'Relative rebound speed '+detail)
+  }
+  if(!process.argv.includes('--check'))writeFileSync('docs/people-body/heath-impacts.json',json+'\n')
 }finally{await browser.close()}
 
 // Independently sum all four segment centres, linear momenta and angular
@@ -76,9 +83,42 @@ function motion(s,kg){
   return {x,px,py,spin}
 }
 
-function audit(ball,kg,rows,rest){
+// With both sole contacts sticking the ankle and foot have zero velocity.
+// Assemble the remaining three-angle inertia directly from the translational
+// Jacobians of each segment centre and the three central moments of inertia.
+function standingContact(kg,b,s,control,nx,ny,along,dt,ballJ){
+  const heelN=s[12],toeN=s[13],shearN=s[14]
+  assert.ok(heelN>0&&toeN>0&&Math.abs(shearN)<.75*(heelN+toeN),'Contact released or sliding')
+  assert.ok(Math.hypot((s[0]-b[0])*hz,(s[1]-b[1])*hz,s[8])<1e-4,'Foot moved during impact')
+  const [kx,ky]=kneeOffset
+  const tangent=(x,y,q)=>[y*Math.cos(q)-x*Math.sin(q),-x*Math.cos(q)-y*Math.sin(q)]
+  const t=[tangent(kx,ky,b[5]),tangent(-kx,.88-ky,b[19]),tangent(0,.315,b[6])]
+  const A=new Matrix3(.12,0,0,0,.31,0,0,0,3.15)
+  for(const [mass,f] of [[6.9,[.56,0,0]],[15.5,[1,.57,0]],[49.5,[1,1,1]]]){
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+      A.elements[i+3*j]+=mass*f[i]*f[j]*(t[i][0]*t[j][0]+t[i][1]*t[j][1])
+    }
+  }
+  const J=new Vector3(nx*t[0][0]+ny*t[0][1],nx*t[1][0]+ny*t[1][1],along)
+  const analyticInvKg=J.dot(J.clone().applyMatrix3(A.multiplyScalar(kg/74).invert()))
+
+  // Evaluate all point velocities in the impact pose. The stored ankle
+  // rates after integration have already been mapped to the new pose.
+  const turn=row=>J.x*row[9]+J.y*row[20]+J.z*row[10]
+  const before=nx*b[2]+ny*b[3]+turn(b)
+  const after=row=>hz*(nx*(row[0]-b[0])+ny*(row[1]-b[1]))+turn(row)
+  const j=nx*ballJ[0]+ny*ballJ[1]
+  const recoilInvKg=(after(control)-after(s))/j
+  const incident=nx*b[25]+ny*(b[26]-9.81*(1/hz-dt))-before
+  const separating=nx*s[25]+ny*(s[26]+9.81*dt)-after(s)
+  const targetRestitution=b[27],restitution=-separating/incident
+  const shotInvKg=-(1+targetRestitution)*incident/j-1/b[24]
+  return {heelN,toeN,shearN,analyticInvKg,recoilInvKg,shotInvKg,targetRestitution,restitution}
+}
+
+function audit(ball,kg,rows,control){
   const body=rows.map(s=>motion(s,kg))
-  const dx=body.map((m,i)=>1000*(m.x-rest[i].x))
+  const dx=body.map((m,i)=>1000*(m.x-motion(control[i],kg).x))
   const hits=[]
   for(let i=2;i<rows.length;i++){
     const s=rows[i],b=rows[i-1]
@@ -103,13 +143,14 @@ function audit(ball,kg,rows,rest){
   const dt=Math.max(0,gap(x,y)/(vx*nx+vy*ny))
   const cx=x-vx*dt,cy=y-(vy+.5*9.81*dt)*dt
   const along=(cy-b[16])*nx-(cx-b[15])*ny
+  const contact=standingContact(kg,b,s,control[i],nx,ny,along,dt,ballJ)
   const torque=(b[0]+s[29])*(s[12]+s[13])-body[i-1].x*kg*9.81
   const angularError=Math.abs(body[i].spin-body[i-1].spin-torque/hz+cx*ballJ[1]-cy*ballJ[0])
   const peakMm=Math.min(...dx)
   const finalMm=dx.at(-1)
   const tailMm=Math.max(...dx.slice(-hz).map(Math.abs))
   const result={ball,kg,incidentMps:-b[25],reboundMps:vx,impactMs:1000*(i/hz-dt),
-    aboveHipMm:1000*along,ballImpulseNs:ballJ,bodyImpulseNs:bodyJ,
+    aboveHipMm:1000*along,contact,ballImpulseNs:ballJ,bodyImpulseNs:bodyJ,
     imbalanceNs:error,angularErrorNms:angularError,peakComShiftMm:peakMm,peakMs:1000*dx.indexOf(peakMm)/hz,
     lastSecondMaxAbsMm:tailMm,finalComShiftMm:finalMm}
   assert.ok(dx.slice(0,i).every(d=>d===0),'Pre-impact divergence')

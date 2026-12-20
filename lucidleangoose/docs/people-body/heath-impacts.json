@@ -8,89 +8,129 @@
       "ball": "volleyball",
       "kg": 74,
       "incidentMps": 12,
-      "reboundMps": 6.377306,
+      "reboundMps": 6.432091,
       "impactMs": 137.5,
       "aboveHipMm": 428.0966,
+      "contact": {
+        "heelN": 400.3235,
+        "toeN": 284.6032,
+        "shearN": -1.571846,
+        "analyticInvKg": 0.02388773,
+        "recoilInvKg": 0.02388772,
+        "shotInvKg": 0.02388792,
+        "targetRestitution": 0.55,
+        "restitution": 0.5499999
+      },
       "ballImpulseNs": [
-        4.961873,
-        -0.1489017
+        4.976665,
+        -0.1493455
       ],
       "bodyImpulseNs": [
-        -4.961872,
-        0.1489018
+        -4.976664,
+        0.1493457
       ],
-      "imbalanceNs": 3.529549e-7,
-      "angularErrorNms": 0.000007417189,
-      "peakComShiftMm": -17.09311,
+      "imbalanceNs": 3.58436e-7,
+      "angularErrorNms": 0.000007151805,
+      "peakComShiftMm": -17.13842,
       "peakMs": 708.3333,
-      "lastSecondMaxAbsMm": 0.2155711,
-      "finalComShiftMm": -0.1621705
+      "lastSecondMaxAbsMm": 0.216065,
+      "finalComShiftMm": -0.1627187
     },
     {
       "ball": "tennis",
       "kg": 74,
       "incidentMps": 24,
-      "reboundMps": 16.66446,
+      "reboundMps": 16.69019,
       "impactMs": 68.75004,
-      "aboveHipMm": 428.0585,
+      "aboveHipMm": 428.0586,
+      "contact": {
+        "heelN": 416.9304,
+        "toeN": 289.8817,
+        "shearN": -0.7333373,
+        "analyticInvKg": 0.02388467,
+        "recoilInvKg": 0.02388467,
+        "shotInvKg": 0.0238815,
+        "targetRestitution": 0.7,
+        "restitution": 0.7000003
+      },
       "ballImpulseNs": [
-        2.317874,
-        -0.06955703
+        2.319341,
+        -0.06960104
       ],
       "bodyImpulseNs": [
-        -2.317874,
-        0.06955722
+        -2.319341,
+        0.06960121
       ],
-      "imbalanceNs": 2.186077e-7,
-      "angularErrorNms": 0.000001493163,
-      "peakComShiftMm": -9.121837,
+      "imbalanceNs": 1.784241e-7,
+      "angularErrorNms": 0.000001598157,
+      "peakComShiftMm": -9.12749,
       "peakMs": 670.8333,
-      "lastSecondMaxAbsMm": 0.1092272,
-      "finalComShiftMm": -0.06440816
+      "lastSecondMaxAbsMm": 0.1092394,
+      "finalComShiftMm": -0.06435703
     },
     {
       "ball": "volleyball",
       "kg": 66,
       "incidentMps": 12,
-      "reboundMps": 6.377306,
+      "reboundMps": 6.417784,
       "impactMs": 137.5,
       "aboveHipMm": 428.0967,
+      "contact": {
+        "heelN": 353.7011,
+        "toeN": 252.7733,
+        "shearN": -1.571045,
+        "analyticInvKg": 0.02678321,
+        "recoilInvKg": 0.02678321,
+        "shotInvKg": 0.02678342,
+        "targetRestitution": 0.55,
+        "restitution": 0.5499999
+      },
       "ballImpulseNs": [
-        4.961873,
-        -0.1489016
+        4.972802,
+        -0.1492296
       ],
       "bodyImpulseNs": [
-        -4.961872,
-        0.1489016
+        -4.972802,
+        0.1492296
       ],
-      "imbalanceNs": 8.358182e-7,
-      "angularErrorNms": 0.00000764942,
-      "peakComShiftMm": -17.02107,
-      "peakMs": 662.5,
-      "lastSecondMaxAbsMm": 0.3601686,
-      "finalComShiftMm": -0.1443005
+      "imbalanceNs": 3.010778e-7,
+      "angularErrorNms": 0.000008583997,
+      "peakComShiftMm": -17.05755,
+      "peakMs": 658.3333,
+      "lastSecondMaxAbsMm": 0.3607701,
+      "finalComShiftMm": -0.1446735
     },
     {
       "ball": "tennis",
       "kg": 66,
       "incidentMps": 24,
-      "reboundMps": 16.66446,
+      "reboundMps": 16.68349,
       "impactMs": 68.75004,
       "aboveHipMm": 428.0586,
+      "contact": {
+        "heelN": 370.2944,
+        "toeN": 258.0467,
+        "shearN": -0.7325935,
+        "analyticInvKg": 0.02677978,
+        "recoilInvKg": 0.02677978,
+        "shotInvKg": 0.02677702,
+        "targetRestitution": 0.7,
+        "restitution": 0.7000003
+      },
       "ballImpulseNs": [
-        2.317874,
-        -0.06955699
+        2.318959,
+        -0.06958953
       ],
       "bodyImpulseNs": [
-        -2.317874,
-        0.06955707
+        -2.318959,
+        0.06958944
       ],
-      "imbalanceNs": 9.725629e-8,
-      "angularErrorNms": 0.000002129238,
-      "peakComShiftMm": -9.378409,
+      "imbalanceNs": 9.855744e-8,
+      "angularErrorNms": 0.000002224507,
+      "peakComShiftMm": -9.382696,
       "peakMs": 629.1667,
-      "lastSecondMaxAbsMm": 0.1866419,
-      "finalComShiftMm": -0.06164437
+      "lastSecondMaxAbsMm": 0.18682,
+      "finalComShiftMm": -0.06175171
     }
   ]
 }

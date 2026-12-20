@@ -262,6 +262,18 @@ fn apply(v:Motion,d:Motion,s:f32)->Motion{return Motion(v.v+s*d.v,v.w+s*d.w);}
 fn contactSpeeds(v:Motion,x:vec2f,y:f32)->vec3f{
   return vec3f(v.v.y-x*v.w.x,v.v.x+y*v.w.x);
 }
+// Project the articulated velocity response to the torso at the hip.
+// Remove the constraints of the existing sole when in flat sticking
+// contact (Schur complement). During release use the free response.
+fn torsoSpeed(d:Motion,shin:vec2f,thigh:vec2f)->vec3f{
+  return vec3f(d.v+cw(shin)*d.w.y+cw(thigh)*d.w.z,d.w.w);
+}
+fn torsoMobility(m:Mass,shin:vec2f,thigh:vec2f)->mat3x3f{
+  let dx=response(m,vec2f(1,0),vec4f(0,shin.y,thigh.y,0));
+  let dy=response(m,vec2f(0,1),vec4f(0,-shin.x,-thigh.x,0));
+  let dw=response(m,vec2f(0),vec4f(0,0,0,1));
+  return mat3x3f(torsoSpeed(dx,shin,thigh),torsoSpeed(dy,shin,thigh),torsoSpeed(dw,shin,thigh));
+}
 fn neutral()->Body{
   var s:Body;
   s.ankle.y=FLOOR;
@@ -361,14 +373,6 @@ fn step(old:Body,cmd:Command,kick:f32,shot:u32)->Body{
   let hip=s.ankle.xy+shin+thigh;
   let shoulderOffset=rot(q.w,vec2f(0.,SHOULDER));
   let vHip=pelvisRate(s);
-  if(shot!=0u){s.ball=launchBall(shot,hip+shoulderOffset,select(12.,24.,shot==2u));}
-  let hit=ballStep(s.ball,hip,hip+shoulderOffset,vHip,vHip+w.w*cw(shoulderOffset),.035,0.,H);
-  s.ball=hit.ball;
-  let applied=vec2f(kick,0)+hit.impulse;
-  let impulse=applied+H*conv;
-  let spin=(couple+turn)*H+vec4f(0,dot(cw(shin),applied),dot(cw(thigh),applied),
-    kick*shoulderOffset.y+dot(cw(hit.point-hip),hit.impulse));
-  var v=apply(Motion(s.ankle.zw+vec2f(0,-G*H),w),response(m,impulse,spin),1.);
   let heel=rot(q.x,vec2f(SOLE.x,-FLOOR));
   let toe=rot(q.x,vec2f(SOLE.y,-FLOOR));
   let offset=vec2f(heel.x,toe.x);
@@ -378,10 +382,27 @@ fn step(old:Body,cmd:Command,kick:f32,shot:u32)->Body{
   let nt=response(m,vec2f(0,1),vec4f(-toe.x,0,0,0));
   let tx=response(m,vec2f(1,0),vec4f(base,0,0,0));
   let C=mat3x3f(contactSpeeds(nh,offset,base),contactSpeeds(nt,offset,base),contactSpeeds(tx,offset,base));
+  let sticking=inverse(C);
+  if(shot!=0u){s.ball=launchBall(shot,hip+shoulderOffset,select(12.,24.,shot==2u));}
+  var hit:Strike;
+  if(s.ball.v.w>0.){
+    var mob=torsoMobility(m,shin,thigh);
+    if(min(s.load.x,s.load.y)>0. && abs(s.load.z)<cmd.friction*(s.load.x+s.load.y)){
+      let ground=mat3x3f(torsoSpeed(nh,shin,thigh),torsoSpeed(nt,shin,thigh),torsoSpeed(tx,shin,thigh));
+      mob-=ground*sticking*transpose(ground);
+    }
+    hit=ballStep(s.ball,hip,hip+shoulderOffset,vHip,vHip+w.w*cw(shoulderOffset),mob,0.,H);
+  }
+  s.ball=hit.ball;
+  let applied=vec2f(kick,0)+hit.impulse;
+  let impulse=applied+H*conv;
+  let spin=(couple+turn)*H+vec4f(0,dot(cw(shin),applied),dot(cw(thigh),applied),
+    kick*shoulderOffset.y+dot(cw(hit.point-hip),hit.impulse));
+  var v=apply(Motion(s.ankle.zw+vec2f(0,-G*H),w),response(m,impulse,spin),1.);
   let initial=contactSpeeds(v,offset,base)+vec3f(gap/H,0.);
   // Solve the sticking pair together. If it would pull on the floor or
   // exceed Coulomb friction, release it and solve unilateral contacts.
-  var lambda=inverse(C)*(-initial);
+  var lambda=sticking*(-initial);
   if(min(lambda.x,lambda.y)<0.||abs(lambda.z)>cmd.friction*(lambda.x+lambda.y)){
     lambda=vec3f(0);
     for(var k=0;k<16;k++){

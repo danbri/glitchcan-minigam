@@ -19,8 +19,10 @@ fn launchBall(kind:u32,shoulder:vec2f,speed:f32)->Ball{
   return Ball(vec4f(start,props.xy),vec4f(-speed,.5*BALL_GRAVITY*t,props.z,3.));
 }
 
+// Mob maps an impulse and its clockwise moment at the hip to a change
+// in hip velocity and trunk angular speed. A high hit has a longer arm.
 fn ballStep(b:Ball,hip:vec2f,shoulder:vec2f,vHip:vec2f,vShoulder:vec2f,
-            invMass:f32,groundY:f32,h:f32)->Strike{
+            mob:mat3x3f,groundY:f32,h:f32)->Strike{
   var hit:Strike;
   if(b.v.w<=0.){return hit;}
   var p=b.p.xy;
@@ -50,6 +52,9 @@ fn ballStep(b:Ball,hip:vec2f,shoulder:vec2f,vHip:vec2f,vShoulder:vec2f,
       let vn=dot(v-mix(vHip,vShoulder,u),n);
       if(vn<0. && all(hit.impulse==vec2f(0.))){
         hit.point=centre+n*TORSO_RADIUS;
+        let lever=hit.point-hip;
+        let jac=vec3f(n,lever.y*n.x-lever.x*n.y);
+        let invMass=dot(jac,mob*jac);
         hit.impulse=n*((1.+b.v.z)*vn/(1./b.p.w+invMass));
         v-=hit.impulse/b.p.w;
       }

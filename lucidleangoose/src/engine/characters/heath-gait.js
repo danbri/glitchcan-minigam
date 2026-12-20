@@ -233,7 +233,8 @@ fn travel(){
     let pa=phase(tick,0u);let pb=phase(tick,1u);
     let sa=supportShare(pa);let sb=supportShare(pb);
     let va=a.sense.xy;
-    let shot=ballStep(a.ball,a.posture.xy,a.posture.zw,va,va,1./MASS,groundAt(vec2f(a.ball.p.x,0)).x,H);
+    let mob=mat3x3f(vec3f(1./MASS,0,0),vec3f(0,1./MASS,0),vec3f(0));
+    let shot=ballStep(a.ball,a.posture.xy,a.posture.zw,va,va,mob,groundAt(vec2f(a.ball.p.x,0)).x,H);
     var first=a;var other=b;
     let fa=applyLeg(&first,cmd,pa,sa);
     let fb=applyLeg(&other,cmd,pb,sb);

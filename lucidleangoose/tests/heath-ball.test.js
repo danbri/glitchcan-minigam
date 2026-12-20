@@ -26,7 +26,8 @@ test('Heath receives the opposite ball impulse once, then the ball bounces on th
             var r:Trial;
             for(var k=0u;k<240u;k++){
               let top=shoulder+f32(k)*h*drift;
-              let s=ballStep(b,top-vec2f(0.,.55),top,drift,drift,.035,-.08,h);
+              let mobility=mat3x3f(vec3f(.035,0,0),vec3f(0,.035,0),vec3f(0,0,.19));
+              let s=ballStep(b,top-vec2f(0.,.55),top,drift,drift,mobility,-.08,h);
               if(s.impulse.x!=0.){
                 r.contact=vec4f(s.point,s.impulse);
                 r.outgoing=vec4f(s.ball.v.x,b.p.zw,b.v.z);
@@ -64,7 +65,7 @@ test('Heath receives the opposite ball impulse once, then the ball bounces on th
         assert.ok(Math.abs(x-.54-drift*1.6/(speed+drift))<.005 && Math.abs(y-1.375)<.005)
         near(jy,0)
         near(jx+m*(vx+speed),0)
-        near(vx-(drift+.035*jx),e*(speed+drift))
+        near(vx-(drift+(.035+.19*(y-.95)**2)*jx),e*(speed+drift))
         assert.ok(bounces>=1 && clearance>=-1e-6)
         near(life,2)
       }
