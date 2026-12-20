@@ -1391,7 +1391,12 @@ tract-core.js; `framedist` measures every condition on the same frames).
   tube reaches 2.8 dB, near the method's 2.1 dB calibration.
 - A freer SOURCE (LF return phase, tilt, breath-noise band) gains 0.1 dB in the time domain. In the closed form a
   breath-noise term gains 0.5 dB, but the fit drives it to its limits (it fills the valleys between harmonics and
-  formants) and the engine cannot copy it. Jitter, shimmer and breath noise off: no change of the rendered floor.
+  formants) and the engine cannot copy it. Tilt and LF return phase alone (tilt12): no gain (3.80 vs 3.78 dB).
+  Jitter, shimmer and breath noise off: no change of the rendered floor.
+- Tube length: free 12 on a 17.2 cm tube in place of 15.8 cm gains 0.24 dB in vowels, 0.86 dB in /l/ (closed form).
+- Lateral side branch (closed form, `lat12`: a closed branch at 0.6-0.9 of the tract, 1.5-4.5 cm, area fitted):
+  /l/ 5.19 -> 3.43 dB, /r/ 4.71 -> 3.53, but vowels also 3.77 -> 2.92, the chosen place and length scatter over the
+  grid, and 24 cosines with no branch do as well (/l/ 3.18). Not added to tract-core.js; prototype: `respX` `ext`.
 - Free-area fits are MORE intelligible than shape-model fits at the same fit settings (four-judge mean WER 14.2 % vs
   son2 19.5 %, -5.3 +- 2.4; A from text 14.5 %), but UTMOS22 falls (2.89 vs 3.07). So "a lower log-mel distance is not
   a better voice" (above) is true of the shape-model fit, which moves closures, not of a free area.

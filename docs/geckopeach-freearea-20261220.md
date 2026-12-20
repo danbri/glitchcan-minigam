@@ -39,17 +39,23 @@ Tools:
    F3-F5 region of bdl's vowels.
 3. **The tube is not the main limit in vowels.** A free area through the same tube reaches 2.8 dB in the closed form.
    The closed form itself is 2.1 dB from the engine's render at the same control (calibration), so 2.8 dB is near the
-   floor of the method.
-4. **The freer source gives little.** Time domain: free 12 + source 6.07 dB against 6.21 (vowels, -0.14). Closed
-   form: src12 3.31 dB against free12 3.78, but most of that gain came from the breath-noise term, which the engine
-   cannot copy, and the rendered src12 is worse than free12 (5.2 against 4.6 dB). See section 4.4 for tilt12.
-5. **Unlike the shape-model fits, the free-area fits are MORE intelligible.** Four-judge mean WER: son2 (shape fit)
-   19.5 %, free (same fit, free area) 14.2 % (-5.3 +- 2.4 against son2), cf-shape 17.4 %, cf-free24 12.9 %
-   (-4.5 +- 1.5 against cf-shape), A (from text) 14.5 %, B 21.1 %. But UTMOS22 falls: son2 3.07, free 2.89, cf-free24
-   2.07. The frame-by-frame fits are rough; smoothing them over 60 ms raises UTMOS22 to 2.58 and costs 1 dB.
+   floor of the method. Rendered, the same fits are 3.8 dB from the recording; how much of that is the tube and how
+   much is the closed-form-to-render error (2.7 dB at these fits) this test does not split. A longer tube (17.2 cm in
+   place of 15.8) gains 0.24 dB in vowels and 0.86 dB in /l/ (closed form).
+4. **A freer source gives nothing measurable.** Time domain: free 12 + source 6.07 dB against 6.21 (vowels, -0.14),
+   WER +1.4 (not significant). Closed form: tilt and LF return phase (tilt12) 3.80 against 3.78 dB. Only a free
+   breath-noise term lowers the closed-form floor (src12 3.31), and the engine cannot copy it (rendered: 5.2 against
+   4.6 dB). Jitter, shimmer and breath noise off: no change.
+5. **The free-area fit is MORE intelligible than the shape-model fit, at the same fit settings.** Four-judge mean WER:
+   son2 (shape) 19.5 %, free (free area) 14.2 % (-5.3 +- 2.4 points, 2.2 SE), A (from text) 14.5 %, B 21.1 %.
+   UTMOS22 falls: son2 3.07, free 2.89 (-0.18 +- 0.05). The closed-form renders are rough (each frame fitted alone:
+   RMS log-area change 0.8 to 1.3 per 20 ms against 0.22 for the rule), so their UTMOS22 is 1.4 to 2.1 and their WER
+   follows the roughness: cf-free24 12.9 %, cf-shape 17.4 %, cf-free12 20.6 %.
 6. **/l/**: the free fit wants a narrower tongue-tip constriction (sections 36-37 at 0.22-0.26 of the shape model's
-   area) with a wider space in front of it, and a narrower lower pharynx (0.69-0.72): a dark, pharyngealised /l/. See
-   section 6 for the lateral side branch.
+   area) with a wider space in front of it, and a narrower lower pharynx (0.69-0.72): a dark, pharyngealised /l/. A
+   closed side branch (lateral test) lowers the closed-form /l/ floor from 5.19 to 3.43 dB, but see section 6: the
+   same branch also lowers the vowel floor by 0.85 dB, so about half of the /l/ gain is a general extra degree of
+   freedom (an extra zero). 24 cosines without a branch do as well (/l/ 3.18 dB).
 
 ## 2. Data
 
@@ -106,6 +112,9 @@ Three measures, all on 40 log-mel bands (60-7600 Hz, 25 ms Hann, 10 ms hop):
 | free12 | closed form, model residual | 3.78 | 5.19 | 4.71 | 4.58 | - |
 | src12 | closed form, model residual | 3.31 | 3.95 | 3.96 | 3.70 | - |
 | free24 | closed form, model residual | 2.76 | 3.18 | 3.17 | 3.70 | - |
+| tilt12 | closed form, free 12 + tilt + LF return phase | 3.80 | 5.50 | 4.70 | 4.82 | - |
+| len12 | closed form, free 12 on a 17.2 cm tube | 3.54 | 4.33 | 4.20 | 3.91 | - |
+| lat12 | closed form, free 12 + closed side branch | 2.92 (every 4th) | 3.43 | 3.53 | - | - |
 | calib | closed form at B's control vs the B render | 2.13 | 3.27 | 2.71 | 2.10 | - |
 
 Self-test (time domain; target: the engine's own son2 render of 4 sentences, start B; TD dist, vowels): B to target
@@ -143,14 +152,20 @@ in the harmonics.
   fills the spectrum between harmonics and the valleys between formants. The engine's breath noise has a fixed band and
   is not calibrated to that term, so `cfrender` leaves it out; the render is then 4.2 dB from the closed form and 5.2
   dB from the recording (worse than cf-free12, 4.6).
-- tilt12 (the same, noise held at 0): TILT12
+- tilt12 (the same, noise held at 0: tilt and LF return phase only): vowels 3.80 dB against free12 3.78, /l/ 5.50
+  against 5.19, /r/ 4.70 against 4.71. No gain: the source shape that the LF model and a tilt can make is not what is
+  missing. The closed-form src12 gain was the noise term.
 
 So a freer source does not lower the floor in this test. The time-domain fit, which renders the engine's real noise,
 gains 0.1 dB.
 
 ### 4.5 Tube length
 
-len12 (free 12 on a 17.2 cm tube, 47 sections, instead of the man's 15.8 cm): LEN12
+len12 (free 12 on a 17.2 cm tube, 47 sections, in place of the man's 15.8 cm; closed form only, not rendered): vowels
+3.54 dB against free12 3.78 (-0.24), /l/ 4.33 against 5.19 (-0.86), /r/ 4.20 against 4.71, /w y/ 3.91 against
+4.58. Per band, vowels: 3.91 / 3.51 / 3.66 / 4.55 (free12 4.02 / 3.70 / 4.11 / 4.68). A longer tube helps a little,
+most in /l/ and /w y/ (low F1 and F2). bdl's vocal tract is probably longer than the man voice's 15.8 cm; this is a
+small effect beside the shape model's.
 
 ## 5. Judges
 
@@ -201,18 +216,59 @@ Mean area ratio, free-area fit over shape-model fit, per section (glottis 0 to l
   section, so the free fit changes the shape frame by frame, not on average.
 
 Lateral side branch (closed form, `lat12`: free 12 + a closed side branch at 0.6, 0.7, 0.8 or 0.9 of the tract, 1.5,
-3 or 4.5 cm long, area fitted; the best of the 12 per frame): LAT12
+3 or 4.5 cm long, area fitted; the best of the 12 per frame), closed form:
+
+| frames | free12 | lat12 | change | free24 |
+|---|---|---|---|---|
+| /l/ (244) | 5.19 | 3.43 | -1.76 | 3.18 |
+| /r/ (134) | 4.71 | 3.53 | -1.18 | 3.17 |
+| vowels (352, every 4th frame) | 3.77 | 2.92 | -0.85 | 2.66 |
+
+- The branch lowers the /l/ floor twice as much as the vowel floor, so about 0.9 dB of the /l/ gain is specific to
+  /l/. But the place and length it picks are spread over the whole grid (for /l/: 0.8 / 4.5 cm in 35 frames, 0.7 /
+  4.5 cm in 34, 0.6 / 3 cm in 26, ...; median area 0.13 cm^2), so it does not find one lateral geometry; and a finer
+  area function (free24, no branch) does as well.
+- Part of the change is the grid itself (the best of 12 starts per frame), not only the extra branch.
+- Not rendered: tract-core.js has no second side branch, and nothing was added to it. The prototype is `respX` in
+  `tools/freearea-cf.mjs` (the `ext` branch; off unless a `lat` stage asks for it). A knob in tract-core.js is not
+  worth it on this evidence; the /l/ shape (narrow tip, wide front space, narrow pharynx, above) is the first thing to
+  try.
 
 ## 7. What it means for the next engine work
 
-NEXT
+1. **Shape model first.** The articulatory model is now the largest part of the vowel floor that this test can
+   locate: about 1 dB rendered, 1.8 dB in the closed form, nearly all above 2.5 kHz. Candidates: more modes or a
+   data-driven basis (principal components of free-area fits over more sentences and speakers) for the front cavity,
+   the lips and the larynx tube, which set F3-F5; train vowel shapes against real spectra, not only F1-F3. Keep
+   `transfer.js` as the fitting model: it is exact for the tube.
+2. **/l/ and nasals.** Give /l/ a narrower, sharper tip constriction with a wider space in front, and a lower-pharynx
+   narrowing (dark /l/). Give /n/ a sharper alveolar closure. Then judge with the four judges; this is the cheapest
+   test with an expected gain (words with /l r/ were the worst class in the copy-synthesis run).
+3. **Fitting method.** For any learned text-to-control or control-correction model, the targets must come from a fit
+   that is smooth in time: the copysynth time-domain fit is smooth but optimiser-limited (5.1-5.4 dB); the per-frame
+   closed-form fit is close (3.8 dB rendered) but rough. Next: a closed-form fit over whole runs with a temporal
+   smoothness term (or the time-domain fit started from the closed-form solution, with a shorter hold).
+4. **Not the source, not the tube (yet).** LF + tilt + return phase gives nothing; the engine's breath noise is not
+   the gap. A longer man tube (about 17 cm) is a small, cheap test (0.2 dB vowels, 0.9 dB /l/ in the closed form).
+   Nothing here needs a 3D tube.
+5. **The previous decision changes in one point.** "Do not train on log-mel copy-synthesis targets" was right for the
+   shape-model fits. With a free area at the same settings the fit is more intelligible than B and than son2 (-5.3 +-
+   2.4) and level with A, but less natural (UTMOS22 -0.18). Spectral targets are usable if the area model can reach
+   them; train with a naturalness term (UTMOS22, or smoothness of the area tracks) beside the spectral one.
 
 ## 8. Clips (64 kb/s MP3, engine renders only)
 
 Each sentence: son2 (shape-model fit, time domain), free (free-area fit, time domain), cf-shape and cf-free24 (closed-
 form fits rendered). In brackets: mean WER over the 8 judge cells.
 
-CLIPS
+| sentence | son2 (shape, time domain) | free (free area, time domain) | cf-shape | cf-free24 |
+|---|---|---|---|---|
+| a0016 "There's Fort Churchill, a rifle-shot beyond the ridge, asleep." (7 /l r/; the free fit helps) | [son2](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0016-son2.mp3) (45 %) | [free](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0016-free.mp3) (21 %) | [cf-shape](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0016-cf-shape.mp3) (29 %) | [cf-free24](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0016-cf-free24.mp3) (10 %) |
+| a0001 "Author of the danger trail, Philip Steels, etc." | [son2](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0001-son2.mp3) (44 %) | [free](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0001-free.mp3) (17 %) | [cf-shape](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0001-cf-shape.mp3) (20 %) | [cf-free24](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0001-cf-free24.mp3) (20 %) |
+| a0002 "Not at this particular case, Tom, apologized Whittemore." (the free fit is WORSE) | [son2](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0002-son2.mp3) (31 %) | [free](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0002-free.mp3) (61 %) | [cf-shape](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0002-cf-shape.mp3) (48 %) | [cf-free24](https://danbri.github.io/glitchcan-minigam/geckopeach/research/freearea-20261220/clips/bdl-a0002-cf-free24.mp3) (62 %) |
+
+The first two pairs show the effect; the third is a sentence where it goes the other way. Over the 25 sentences free
+is better than son2 in 18, worse in 6, the same in 1. The cf renders are rough (section 5); listen for the buzz.
 
 ## 9. Files
 
@@ -226,7 +282,9 @@ CLIPS
 - `areas-free.json`, `areas-son2.json`: area functions (cm^2, 43 sections, glottis to lips) every 20 ms in the
   fitted frames of 5 sentences (a0001, a0002, a0010, a0016, a0024), free-area fit and shape-model fit.
 - `area-ratios.json`: mean free / shape area ratio per section and class (25 sentences).
-- `hyp-*.json`, `table-vs-B.*`, `table-vs-son2.*`: transcripts and tables.
+- `hyp-*.json`, `table-vs-B.*`, `table-vs-son2.*`: transcripts and tables; `boot-mean.txt`: four-judge mean and
+  UTMOS22 differences with paired bootstrap SE (`tools/wer-boot.py`).
+- `cf-tilt12.json`, `cf-len12.json`, `cf-lat12.json`, `cf-lat12-vowels.json`: the other closed-form stages.
 
 ## 10. Limits
 
@@ -255,6 +313,7 @@ CLIPS
     node geckopeach/tools/freearea-cf.mjs cfrender $S cf-free24.json cf-free24 --frames frames.json [--smooth 1]
     node geckopeach/tools/freearea-cf.mjs framedist $S cf-free24.json B,son2,free,cf-free24 --frames frames.json
     python3 -I geckopeach/tools/copysynth-score.py score $S free,cf-free24 --threads 2
+    python3 -I geckopeach/tools/wer-boot.py $S free,cf-free24 B,son2
 
 Wall time on 4 cores: time-domain fit 25 sentences 25 min with 3 processes; closed-form frames 75 s; one closed-form
 stage 3 to 4 min (free24 8 min per pass, src12 18 min, lat12 about 10 min for 378 frames); judging one condition

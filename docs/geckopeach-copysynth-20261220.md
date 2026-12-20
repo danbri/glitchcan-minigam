@@ -176,7 +176,9 @@ whittemore 8, em 8, a 8, clubbed 8. full: the 21, to 17, gregson 13, a 11.
    constrictions, Rd, effort, aspiration, frication. diffTLM reaches 5.3 % WER with a tube driven by a free area per
    section (32 sections) from a neural encoder, so a 1D tube can be intelligible. This experiment does not separate
    the shape model from the tube and source. The next test that does: the same fit with a free (smoothed) area per
-   section in place of the 4-mode model, and a source fit (open quotient, tilt, aspiration spectrum).
+   section in place of the 4-mode model, and a source fit (open quotient, tilt, aspiration spectrum). Done on 2026-12-20:
+   docs/geckopeach-freearea-20261220.md (the floor here was mostly the fit; the shape model costs about 1 dB, above
+   2.5 kHz; the source nothing measurable).
 6. **Decision.** Do not build a text-to-control model that imitates frame-level log-mel fits: the fitted tracks are
    worse than the rules. Work on (a) the shape model and source (the 6 dB residual), (b) the /l r/ acoustics and the
    voiced stops, (c) articulator speed at natural rate. If a learned control model is built, train it with an

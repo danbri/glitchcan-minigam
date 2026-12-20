@@ -97,6 +97,34 @@
    "hubert-large|phone": 22.137404580152673
   }
  },
+ "cf-free12": {
+  "mean": 20.56297709923664,
+  "utmos22": 1.413912205696106,
+  "cells": {
+   "parakeet-tdt|clean": 9.923664122137405,
+   "parakeet-tdt|phone": 11.450381679389313,
+   "whisper-small.en|clean": 14.50381679389313,
+   "whisper-small.en|phone": 17.938931297709924,
+   "moonshine-base|clean": 25.572519083969464,
+   "moonshine-base|phone": 36.6412213740458,
+   "hubert-large|clean": 19.84732824427481,
+   "hubert-large|phone": 28.625954198473284
+  }
+ },
+ "cf-src12": {
+  "mean": 18.94083969465649,
+  "utmos22": 1.4044569301605225,
+  "cells": {
+   "parakeet-tdt|clean": 6.870229007633588,
+   "parakeet-tdt|phone": 8.396946564885496,
+   "whisper-small.en|clean": 11.83206106870229,
+   "whisper-small.en|phone": 19.84732824427481,
+   "moonshine-base|clean": 24.427480916030536,
+   "moonshine-base|phone": 35.87786259541985,
+   "hubert-large|clean": 18.3206106870229,
+   "hubert-large|phone": 25.954198473282442
+  }
+ },
  "cf-free24": {
   "mean": 12.881679389312975,
   "utmos22": 2.071384587287903,
