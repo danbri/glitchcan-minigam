@@ -10,6 +10,7 @@ base = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'
 html = (root / 'stride.html').read_text()
 html = re.sub(r'<a id="portable".*?</a>', '', html)
 html = html.replace('href="stride.mp4" download', f'href="{base}docs/studies/05-figures/stride.mp4"')
+html = html.replace('href="calf.mp4" download', f'href="{base}docs/studies/05-figures/calf.mp4"')
 html = html.replace('href="carriers.html', f'href="{base}docs/studies/05-figures/carriers.html')
 html = html.replace('href="../picture-house/', f'href="{base}docs/studies/picture-house/')
 html = html.replace('href="../../../app/', f'href="{base}app/')

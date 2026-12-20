@@ -8,7 +8,7 @@ const $=key=>document.getElementById(key)
 const url=new URL(location.href), query=url.searchParams
 const paper=$('paper'), ctx=paper.getContext('2d'), layers=document.createElement('canvas')
 const {sin,cos,PI,round,max,min}=Math
-const fields=['figure','speed','drive','leg','angle','rate','tendon']
+const fields=['figure','speed','drive','leg','angle','rate','tendon','fibre']
 const colours=['#ffc684','#7ad7d2']
 let surface,detail,skin,sole,cast,profile,take,first,last,at=0,angle=52,run=false,epoch=0,token=0
 
@@ -76,6 +76,62 @@ function readout(frame,w,d){
       chart.fillText(round(vals[k])+(k>=4?' Nm':' N'),x+cell*.5,y)
     }
   }
+}
+// Both traces share a scale. Use the same frame-mean support threshold
+// as Largest torque gap. The research script also scores each substep.
+const plot=$('torque'), pen=plot.getContext('2d'), gutter=31
+function torque(w,d){
+  const sides=$('leg').value==='both'?[0,1]:[$('leg').value==='left'?0:1]
+  const height=35+73*sides.length
+  if(plot.width!==round(w*d)||plot.height!==round(height*d)){
+    plot.width=round(w*d)
+    plot.height=round(height*d)
+    plot.style.height=height+'px'
+  }
+  pen.setTransform(d,0,0,d,0,0)
+  pen.clearRect(0,0,w,height)
+  const x=i=>gutter+(w-2*gutter)*(i-first)/(last-first)
+  const colours=['#ffbc74','#83dace']
+  pen.font='12px system-ui'
+  pen.textAlign='left'
+  for(let i=0;i<2;i++){
+    const u=gutter+i*78
+    pen.fillStyle=colours[i]
+    pen.fillRect(u,15,14,2)
+    pen.fillText(i?'Model':'Motor',u+19,20)
+  }
+  pen.textAlign='right'
+  pen.fillStyle='#cdbbad'
+  pen.fillText('0–'+take.range+' N m',w-gutter,20)
+  sides.forEach((side,row)=>{
+    const top=30+row*73,bottom=top+59,key=side?'right':'left'
+    pen.fillStyle='#d7c1ab'
+    pen.fillText(side?'R':'L',gutter-10,top+34)
+    pen.fillStyle='#40363a'
+    let start
+    for(let i=first;i<=last+1;i++){
+      const load=i<=last&&take.series[i][key]>=80
+      if(load&&start===undefined)start=i
+      if(!load&&start!==undefined){
+        pen.fillRect(x(start),top,x(min(i,last))-x(start),bottom-top)
+        start=undefined
+      }
+    }
+    pen.lineWidth=1.6
+    for(let j=0;j<2;j++){
+      pen.beginPath()
+      for(let i=first;i<=last;i++){
+        const calf=take.series[i].calves[side]
+        const value=j?calf.ankleMoment:calf.motorMoment
+        pen.lineTo(x(i),bottom-(bottom-top)*value/take.range)
+      }
+      pen.strokeStyle=colours[j]
+      pen.stroke()
+    }
+    pen.fillStyle='#f4e0c8'
+    pen.fillRect(x(at)-.6,top-2,1.2,bottom-top+5)
+  })
+  $('read').textContent='Frame '+at+'  ·  Shaded steps carry at least 80 N'
 }
 function draw(){
   if(!take)return
@@ -149,6 +205,7 @@ function draw(){
   surface.draw(1,m,2*size/w,2*size/h,2*x1/w-1,1-2*foot/h,frame.offset,H,frame.fibres,sole(m,frame))
   detail(frame,take.materials,H,turn,[2*zoom/w/H,2*zoom/h/H,2*x2/w-1,1-2*foot/h],$('leg').value,take.calves)
   readout(frame,w,d)
+  torque(w,d)
   ctx.drawImage(layers,0,0,w,h)
   const pad=small?10:20, dark='#442d26', light='#fce6c9'
   label(small?'I   Surface':'I     Living surface',pad,small?22:30,dark,small?15:20,'left','Georgia')
@@ -218,8 +275,12 @@ async function load(n){
     skin=bindFigure(profile,{free:true})
   }
   take=trial(profile,{kg:0,record:true,free:true,compliance:1.35,
-    speed:+$('speed').value,contractileFraction:+$('drive').value,achilles:$('tendon').value})
+    speed:+$('speed').value,contractileFraction:+$('drive').value,achilles:$('tendon').value,
+    tensionOnly:$('fibre').value==='yield'})
   ;({first,last}=loopWindow(take.series))
+  let peak=0
+  for(let i=first;i<=last;i++)for(const c of take.series[i].calves)peak=max(peak,c.motorMoment,c.ankleMoment)
+  take.range=max(25,Math.ceil(peak/25)*25)
   $('seek').min=first
   $('seek').max=last
   at=max(first,min(last,n))
@@ -228,6 +289,7 @@ async function load(n){
   draw()
   share()
   paper.dataset.tendon=$('tendon').value
+  paper.dataset.fibre=$('fibre').value
   paper.dataset.take=[profile.name,$('speed').value,$('drive').value].join('/')
 }
 
@@ -281,7 +343,7 @@ async function init(){
     const value=query.get(key)
     if(Array.from($(key).options).some(o=>o.value===value))$(key).value=value
     $(key).onchange=()=>{
-      if(['speed','figure','drive','tendon'].includes(key))load(at).catch(fail)
+      if(['speed','figure','drive','tendon','fibre'].includes(key))load(at).catch(fail)
       else{
         if(key==='angle')angle=+$('angle').value
         epoch=performance.now()
@@ -311,6 +373,21 @@ async function init(){
   play(autoplay)
   share()
   $('save').onclick=save
+  $('example').onclick=()=>{
+    play(false)
+    const sample={figure:'V',speed:'1.40',drive:'1',leg:'left',tendon:'independent',fibre:'yield'}
+    for(const key in sample)$(key).value=sample[key]
+    angle=155
+    angleMenu()
+    load(59).catch(fail)
+  }
+  const scrub=e=>{
+    const box=plot.getBoundingClientRect()
+    const t=(e.clientX-box.left-gutter)/(box.width-2*gutter)
+    seek(first+round((last-first)*max(0,min(1,t))))
+  }
+  plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);scrub(e)}
+  plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))scrub(e)}
   $('gap').onclick=()=>{
     let peak=-1, target=at
     for(let i=first;i<=last;i++){

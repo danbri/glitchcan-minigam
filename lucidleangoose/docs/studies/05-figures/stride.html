@@ -20,6 +20,8 @@ select{display:block;margin-top:3px;max-width:100%}
 button{cursor:pointer}
 button:hover,select:hover{border-color:#fed7a0}
 #forces{width:100%;display:block;height:108px;background:#241f26}
+#torque{width:100%;display:block;background:#241f26;border-top:1px solid #473c42;cursor:crosshair;touch-action:pan-y}
+#read{margin-left:auto;color:#dcc5ad;font-size:13px}
 #gap{color:#ffc684}
 #play{background:#ffd093;color:#2a1813;border:none;width:71px}
 #paper{display:block;width:100%;aspect-ratio:1.71;max-height:64vh;touch-action:pan-y;cursor:ew-resize}
@@ -57,12 +59,15 @@ footer{border-top:1px solid #534744;padding-top:10px;gap:19px}
 <label>Pace · m/s<select id="speed"><option>0.90</option><option selected>1.15</option><option>1.40</option></select></label>
 <label>Muscle<select id="drive"><option value="1">Active</option><option value=".5">Half</option><option value="0">Passive</option></select></label>
 <label>Achilles<select id="tendon"><option value="independent">Separate</option><option value="shared">Shared</option></select></label>
+<label>Compression<select id="fibre"><option value="resist">Resist</option><option value="yield">Yield</option></select></label>
 <label>View<select id="angle"><option value="52">Oblique</option><option value="90">Side</option><option value="0">Front</option><option value="155">Back</option><option value="-52">Reverse</option></select></label>
 <label>Dissection<select id="leg"><option value="both">Both legs</option><option value="left">Left only</option><option value="right">Right only</option></select></label>
 <label>Playback<select id="rate"><option value="1">Real time</option><option value=".5" selected>Half time</option><option value=".25">Quarter</option></select></label>
 </div>
-<canvas id="forces" aria-label="Left and right calf tension, ground force and measured ankle moment compared with the three-path estimate"></canvas>
-<div class="row"><button id="gap">Largest torque gap</button><button id="save">Save graph</button></div>
+<canvas id="forces" aria-label="Left and right calf tension, simulated ground force and motor torque compared with the three-path estimate"></canvas>
+<canvas id="torque" aria-label="Calf motor and estimated torque through the stride. Shading marks loaded steps. Use the walk slider above to change frame."></canvas>
+<div class="row"><button id="example">Load frame 59</button><button id="gap">Largest torque gap</button><button id="save">Save graph</button><a href="calf.mp4" download>Calf film · MP4</a><span id="read"></span></div>
+<p><b>Try frame 59.</b> Switch Compression between <b>Resist</b> and <b>Yield</b>. Under Yield the passive fibres go slack when shortened. The active muscle can still pull. Watch the left calf and the gap between the curves. Drag across the plot to follow the step. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/calf-load.md">See the 48 walks</a>.</p>
 <p>Drag the drawing to turn it. Watch the back of the calf as the foot takes weight. Amber marks activation. The pale cords are tendons. Switch to <b>Passive</b> to remove active pull from the tissue while the same skeleton keeps walking.</p>
 <p>The curves show calf drive. The bars under the feet show ground force. The clay uses the street model’s single calf signal. The cutaway separates the deep soleus from the inner and outer heads of the gastrocnemius. Both heads cross the knee.</p>
 <p>Choose <b>Separate</b> for three elastic paths to one heel or <b>Shared</b> for one common spring at the heel. The table compares the controller’s calf torque with the new estimate. A gap means the model still needs work. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/achilles.md">Read the comparison</a>.</p>
