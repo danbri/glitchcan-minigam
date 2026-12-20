@@ -1,5 +1,23 @@
 // Orthographic views of two recordings. No tweening between physics frames.
 const $ = selector => document.querySelector(selector)
+const query = new URLSearchParams(location.search)
+const roll = query.get('study') === 'roll'
+if (roll) {
+  document.title = 'Through the sole · Lucid Goose'
+  $('h1').textContent = 'Through the sole'
+  $('#before h2').textContent = 'Previous step'
+  $('#after h2').textContent = 'Softer roll'
+  $('#before canvas').setAttribute('aria-label','Joint positions before changing sole damping')
+  $('#after canvas').setAttribute('aria-label','Joint positions with softer load transfer')
+  $('#related').textContent = 'Previous study · How the turn changed ↗'
+  $('#related').href = '?walker=75'
+  const results = $('a[href="pivot.json"]')
+  results.href = 'roll.json'
+  results.textContent = '1,248 crossings and 96 turns ↓'
+  $('a[href="pivot-frames.json"]').href = 'roll-frames.json'
+  const method = $('a[href$="pivot.md"]')
+  method.href = method.href.replace('pivot.md','roll.md')
+}
 const views = ['before','after']
 const feet = ['Left','Right']
 const points = ['heel','midsole','ball']
@@ -117,6 +135,12 @@ function panel(id, frames, i, origin, maximum) {
   bars.className = 'bars'
   peak.textContent = Math.max(...frames[i].right.map(t=>t[1])).toFixed(2)+'×'
   forces.replaceChildren('Right peak ',peak,bars)
+  if (roll) {
+    const samples = frames[i].right
+    const mean = document.createElement('b')
+    mean.textContent = (samples.reduce((sum,t)=>sum+t[1],0)/samples.length).toFixed(2)+'×'
+    bars.before(document.createElement('br'),'Frame mean ',mean)
+  }
   for (const [point,load] of frames[i].right) {
     const col = document.createElement('span')
     col.title = points[point]+' · '+load.toFixed(3)+'× body weight'
@@ -134,7 +158,11 @@ function show() {
   const maximum = Math.max(1,...views.flatMap(id=>clip[id][i].right.map(t=>t[1])))
   for (const id of views) panel(id,clip[id],i,origin,maximum)
   $('#time').textContent = f+' · '+(f/72).toFixed(3)+' s'
-  $('#cue').textContent = {
+  $('#cue').textContent = roll ? {
+    41:'Walker 41 · Watch the ball give way to the midsole one tick earlier at frame 380. The right foot still carries almost the same average load.',
+    23:'Walker 23 · At frame 382 the right foot takes a smaller peak but a slightly larger average load. Compare the last four bars.',
+    75:'Walker 75 · In 14 ms the right foot rocks from heel to midsole and back. The highest bar falls from 8.03 to 6.06 times body weight. The average barely changes.'
+  }[seed] : {
     41:'Walker 41 · Move from 354 to 355. The right foot slides 112 mm in the original turn. In the new walk the left foot holds.',
     23:'Walker 23 · Compare frames 390 and 391. In the original turn the same point travels 35.7 mm under load.',
     75:'Walker 75 · The new walk lands harder. At frame 350 the right foot rolls from heel to midsole and back in 14 ms.'
@@ -149,7 +177,10 @@ function go(f) {
 function selectWalker(id) {
   seed = id
   for (const button of walkers) button.setAttribute('aria-pressed',+button.dataset.seed === seed)
-  const events = {
+  const events = roll && seed !== 75 ? {
+    41:[[355,'Turn'],[374,'Heel'],[379,'Before'],[380,'Roll']],
+    23:[[381,'Before'],[382,'Heel'],[387,'Roll'],[391,'Later']]
+  }[seed] : {
     41:[[354,'Before'],[355,'Slide'],[360,'Stop'],[378,'Later']],
     23:[[360,'Stop'],[378,'Later'],[390,'Before'],[391,'Slide']],
     75:[[349,'Before'],[350,'Impact'],[351,'Roll'],[352,'Roll']]
@@ -159,7 +190,7 @@ function selectWalker(id) {
     b.dataset.frame = f
     b.textContent = f+' · '+label
   })
-  go({41:355,23:391,75:350}[seed])
+  go((roll ? {41:380,23:382,75:350} : {41:355,23:391,75:350})[seed])
 }
 for (const button of walkers) button.onclick = () => selectWalker(+button.dataset.seed)
 for (const button of [zoom,angle]) button.onclick = () => {
@@ -172,11 +203,11 @@ slider.oninput = show
 for (const b of document.querySelectorAll('[data-frame]')) b.onclick = () => go(+b.dataset.frame)
 window.addEventListener('resize',show)
 try {
-  const response = await fetch('pivot-frames.json')
+  const response = await fetch(roll ? 'roll-frames.json' : 'pivot-frames.json')
   if (!response.ok) throw new Error(response.statusText)
   clips = (await response.json()).clips
-  const requested = Number(new URLSearchParams(location.search).get('walker'))
-  selectWalker(clips.some(c=>c.seed===requested) ? requested : 41)
+  const requested = Number(query.get('walker'))
+  selectWalker(clips.some(c=>c.seed===requested) ? requested : (roll ? 75 : 41))
 } catch (error) {
   $('#cue').textContent = 'Could not load the walks. Reload this page or use the frame data below.'
   console.error(error)

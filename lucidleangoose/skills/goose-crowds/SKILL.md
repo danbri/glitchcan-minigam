@@ -358,6 +358,13 @@ change of sole point or a substep with less than 2% body weight.
 Run `node scripts/walker-response.mjs --trace 72 75 0 1 approach 349 352`
 for the transfer. At a roll, `endV` retains the old point’s velocity.
 Read `before` and `after` from the pad callback at one pose instead.
+The [sole study](../../docs/people-body/roll.md) adds `--arrival --repeat`
+for seeds 158–169 at all three rates. Compare the peak, the frame mean
+and the impulse across several frames. A lower peak can hide more impulse.
+Check 75 at ticks 4 **and 5**, then seed 158 at 90 Hz, frame 449 tick 2.
+The latter hits the midsole across a small gap before switching to the heel.
+When changing damping, also check seed 34 at 60 Hz and 1.4× pace with
+`node scripts/person-body-measure.mjs --roll --loads`.
 
 For a free arm, check flexion at the solved joints. Outward and forward
 offsets change reach if added after setting the arm length. A wrist

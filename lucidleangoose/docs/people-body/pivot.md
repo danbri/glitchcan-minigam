@@ -6,6 +6,8 @@
 · [Paired results](pivot.json)
 · [World joints and contacts](pivot-frames.json)
 
+Follow the hard landing into [Through the sole](roll.md) for the next build.
+
 ## The right foot at 72 Hz
 
 The [first recovery change](arrival.md) kept the walker upright. Scrubbing
