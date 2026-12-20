@@ -1228,6 +1228,41 @@ Record: docs/geckopeach-coda-d-20261216.md
 - Job queues: a wait loop `bash -c "while pgrep -f 'q.sh qa.txt' ..."` finds ITSELF (the pattern is in its own command
   line) and never ends. Wait on a PID (`while kill -0 <pid>`) or on a log line.
 
+## Stop releases (2026-12-16 to 2026-12-20)
+
+Record: docs/geckopeach-release-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release-20261216.md); data, scripts, clips
+`research/release-20261216/`.
+
+    python3 -I geckopeach/research/release-20261216/rel.py table <bdl-or-slt dir> <render dir>...   # per stop x context
+    python3 -I geckopeach/research/release-20261216/rel.py env T ini <dir>...   # 1-8 kHz envelope at the release
+    geckopeach/research/release-20261216/mrun.sh name:voice:knobs.json ...     # ARCTIC render (arc.sh) + measure
+
+- Measured: the engine release is a short loud click. At the release the 1-8 kHz level is over ARCTIC (re the vowel):
+  man /d/ +24-26 dB, coda /t/ +21, onset /t/ +10, /b/ +12-15, /k/ +8; woman /t d/ +5-9, but her /p b/ 9-13 dB UNDER
+  slt. Decay 3-9 ms (real 13-30). Then the /t/ aspiration is 10-15 dB weak (the glottis closes at relFric of the VOT).
+  Voiceless stops before /r l w/ had no VOT (10-25 ms; bdl 35-62): the planner gave VOT only before a vowel.
+- Cause of each: the transient (`burst` in tract-core.js; the man's vBurst 4) for /d/ and coda /t/; transient AND
+  release frication for onset /t/ (each alone keeps the spike); for /b/ before /r/ the lips open from rest as a
+  critically damped articulator (area ~ t^2) and the /r/ lip target opened the closure early.
+- Lesson (the third time, after codaGlottal and the woman voice bar): matching ARCTIC release LEVELS costs the judges.
+  MA (all levels on bdl) +1.65 mean, both-judge stop errors 11 -> 18 (/t/ 1 -> 7); half way in dB (MB) mixed. The
+  judges use the loud click as the place cue. Do not lower release levels again without a new judge or a listening test.
+- Lesson: an opening speed at the labial release (`labRelV`, cm^2/s, the lips pushed apart by the held pressure)
+  puts the /b/ opening times near bdl/slt (man 45, woman 30 cm^2/s), but HuBERT clean got worse (+2.8, man) and the
+  woman mean +0.32. Physically closer is not better for the judges here either.
+- What helped: `votCR` 1.6 (CONS_KNOBS): an aspirated VOT before /r l w y/ with the liquid devoiced (after /t/ the /r/
+  tip gesture starts at the release, or the /t/ closure held through the VOT). /kr/ VOT 10 -> 57.5 ms (bdl 62.5).
+  50 sentences: man -0.16, woman -0.19, UTMOS22 level; both-judge stop errors man 11 -> 8, woman 14 -> 10;
+  "par trot" -> "park truck". Result on 150 sentences and the decision: the record, section 5-6.
+- `votAbduct` 1 (aspiration to the voicing onset) raised UTMOS22 a little in both voices (+1.3 to +1.7 SE) in the screen;
+  judged only inside M2/W2 (worse, with labRelV). Try it alone next.
+- Knobs (all off by default): `tGain dGain tdCoda kGain bGain votAbduct votCR` (CONS_KNOBS), `labRelV` (GESTURE_KNOBS),
+  `ART_KNOBS.lipContact` (articulators.js; no measurable effect). Planner knobs can go in voices.js `plan`.
+- The 50-sentence SE of a change that touches every stop is 1-2 points, not 0.3: judge on 150 sentences early.
+- A base from an earlier run must be re-checked after a rebase: master changed the woman (prosody 3) while this ran;
+  `runs150/wbase2` (prosody3 O2) was checked against a fresh render (Parakeet transcripts identical).
+
 ## Prosody 2 and 3: declination against CMU ARCTIC (2026-12-16)
 
 Record: docs/geckopeach-prosody2-20261216.md
