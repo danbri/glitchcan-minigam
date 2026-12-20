@@ -5,7 +5,7 @@ import { Crowd } from '../src/engine/characters/crowd.js'
 import { bodyParams, cycleLength, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { FEATURE, personSignals, planParcel } from '../src/engine/characters/person-field.js'
 import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
-import { crossing } from '../scripts/walker-response.mjs'
+import { crossing, traceCrossing } from '../scripts/walker-response.mjs'
 
 const walker = extra => ({ active: true, x: 0, z: 0, r: 0.25, vx: 0, vz: 0, mass: 70, ...extra })
 const personAt = (x, z, vx = 0, vz = 0) => ({ x, z, r: 0.3, vx, vz })
@@ -31,6 +31,24 @@ test('a push advances the step only for player travel left after collision resol
     near(p.pushSpeed, 0)
     system.dispose()
   }
+})
+
+test('a rapid heel transfer spreads the reaction across the step and keeps support', () => {
+  const { rows } = traceCrossing(72,75,0,1,'approach',349,352)
+  const ticks = rows.filter(t => t.frame === 350 && t.side === 'right')
+  assert.equal(ticks.length,9)
+  const steady = ticks.find(t => !t.rolling && t.load > 0)
+  assert.ok(steady && ticks.some(t => t.rolling && t.before[1] < 0 && t.compliance > steady.compliance))
+  const peak = Math.max(...ticks.map(t => t.load))
+  const mean = ticks.reduce((sum,t) => sum + t.load,0) / ticks.length
+  assert.ok(peak > 4 && peak < 7, `heel transfer peaked at ${peak} body weights`)
+  assert.ok(mean > 3 && mean < 4, `support averaged ${mean} body weights`)
+
+  const { approach } = crossing(72,75,1,1)
+  assert.equal(approach.bumps,1)
+  assert.deepEqual(approach.falls,[0,0])
+  assert.ok(approach.peakBW < 7 && approach.maxSoleStepMm < 35)
+  assert.ok(approach.minimumBoxGapMm > 0)
 })
 
 test('a stopped walker steps under a continued push, including with a parcel', () => {

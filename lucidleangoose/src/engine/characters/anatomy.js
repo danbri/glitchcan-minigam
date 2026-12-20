@@ -108,7 +108,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     const limb = {
       ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0],
       points: [], support: 0, ab: null, plane: null, abc: 0, abs: 0, neutral: null,
-      pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false, springY: 0, touchdowns: 0,
+      pen: 0, rolling: false, gamma: 0, share: 0, stanceOn: false, sliding: false, springY: 0, touchdowns: 0,
       cp: null, soleIdx: undefined, cj: null, cols: null, tcols: null, lever: null, uP: null, uR: null,
       sw: null, lam: null, target: null, Kfull: null, warmContact: null,
     }
@@ -730,17 +730,19 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     if (limb.sole) {
       // the lowest sole point (actor frame), kept while it is within the hysteresis of the lowest
       const cp = (limb.cp ??= [0, 0, 0])
+      let previousY = Infinity // previous point evaluated at the current pose
       let best = limb.soleIdx ?? 0, bestY = Infinity, curY = Infinity
       for (let i = 0; i < limb.sole.length; i++) {
         solePoint(limb, i, rTmp)
         trunkToActor(rTmp, soleA)
         // (a point's `prefer` (m) counts it that much lower: a flat foot stands on its middle)
         const y = soleA[1] - (limb.sole[i].prefer ?? 0)
-        if (i === (limb.soleIdx ?? 0)) curY = y
+        if (i === (limb.soleIdx ?? 0)) (curY = y), (previousY = soleA[1])
         if (y < bestY) (bestY = y), (best = i)
       }
       if (best !== (limb.soleIdx ?? 0) && curY - bestY < 0.003 * stanceSpan) best = limb.soleIdx ?? 0
       rolled = limb.soleIdx != null && best !== limb.soleIdx
+      limb.rolling = rolled && !!limb.contact && previousY < (limb.radius ?? 0.6) + limb.support
       limb.soleIdx = best
       solePoint(limb, best, cp)
       endR = cp
@@ -900,7 +902,16 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       // A yielding pad or a sole with soft.approach stays compliant at first touch. While there is a gap
       // the target still permits closing it in this step, with no pull.
       if (o.soft !== false && (pen > 0 || l.padTravel > 0 || o.soft?.approach)) {
-        const kk = c.k * (o.soft?.k ?? 1), cd = c.c * (o.soft?.c ?? 1)
+        const kk = c.k * (o.soft?.k ?? 1)
+        let cd = c.c * (o.soft?.c ?? 1)
+        // On transfer between compressed pads, use the incoming speed at
+        // the new point. endV still describes the old one on this substep.
+        // Use digressive damping above the speed at which viscous drag
+        // equals the spring force for one pad radius of compression.
+        if (l.rolling && pen > 0 && l.radius > 0) {
+          endVelocity(l, free, vEnd)
+          if (vEnd[1] < 0) cd = min(cd, kk * l.radius / -vEnd[1])
+        }
         l.gamma = 1 / (h * (cd + h * kk))
         tg[1] = pen > 0 ? (kk * pen) / (cd + h * kk) : pen / h
       } else {

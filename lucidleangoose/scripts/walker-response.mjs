@@ -1,4 +1,4 @@
-// node scripts/walker-response.mjs [--arrival [--range | --holdout | --fresh60] | --motion [--pivot] | --turns | --cost]
+// node scripts/walker-response.mjs [--arrival [--range | --holdout | --fresh60 | --repeat] | --motion [--pivot] | --turns | --cost]
 // node scripts/walker-response.mjs --trace 72 75 0 1 approach 349 352
 // Two copies of one steerable Earth walker. Compare enabling the shoulder
 // drive and field response with the existing pose-only path in the same build.
@@ -50,6 +50,7 @@ function observe(p, hz, trace, ticks) {
       if (trace && frame >= trace.first && frame <= trace.last) {
         const [before,after] = velocity[i]
         trace.rows.push({ frame, tick, side:i ? 'right' : 'left', point:foot.soleIdx,
+          rolling:!!foot.rolling, compliance:foot.contact ? foot.gamma : null,
           penetrationMm:mm(foot.pen), load:+load.toFixed(4), sliding:load>=.02 && !!foot.sliding,
           before:before ?? null, after:after ?? null })
         velocity[i].length = 0
@@ -273,21 +274,25 @@ function turn(hz, seed, carry, reverse) {
   return result
 }
 
+export function traceCrossing(hz,seed,carry,direction,entry,first,last) {
+  assert.ok([hz,seed,carry,direction,first,last].every(Number.isInteger) &&
+    [60,72,90].includes(hz) && [0,1].includes(carry) && [-1,1].includes(direction) &&
+    ['appear','approach'].includes(entry) && first >= 3*hz && first <= last && last < 6*hz,
+    'Use --trace HZ SEED CARRY DIRECTION ENTRY FIRST LAST within seconds [3,6)')
+  const trace = { hz,seed,carry,direction,entry,first,last,rows:[] }
+  const anchor = { start:4 }
+  if (entry === 'approach') {
+    measure(hz,seed,carry,direction,anchor)
+    anchor.start = 3
+  }
+  measure(hz,seed,carry,direction,{ ...anchor,trace })
+  return trace
+}
+
 function run() {
   if (process.argv[2] === '--trace') {
-    const [hz,seed,carry,direction,entry,first,last] = process.argv.slice(3).map((v,i)=>i===4 ? v : Number(v))
-    assert.ok([hz,seed,carry,direction,first,last].every(Number.isInteger) &&
-      [60,72,90].includes(hz) && [0,1].includes(carry) && [-1,1].includes(direction) &&
-      ['appear','approach'].includes(entry) && first >= 3*hz && first <= last && last < 6*hz,
-      'Use --trace HZ SEED CARRY DIRECTION ENTRY FIRST LAST within seconds [3,6)')
-    const trace = { hz,seed,carry,direction,entry,first,last,rows:[] }
-    const anchor = { start:4 }
-    if (entry === 'approach') {
-      measure(hz,seed,carry,direction,anchor)
-      anchor.start = 3
-    }
-    measure(hz,seed,carry,direction,{ ...anchor,trace })
-    return console.log(JSON.stringify(trace,null,2))
+    const args = process.argv.slice(3).map((v,i)=>i===4 ? v : Number(v))
+    return console.log(JSON.stringify(traceCrossing(...args),null,2))
   }
   if (process.argv.includes('--cost')) return cost()
   if (process.argv.includes('--turns')) {
@@ -313,7 +318,10 @@ function run() {
   const holdout = arrival && process.argv.includes('--holdout')
   const fresh = arrival && process.argv.includes('--fresh60')
   const first = fresh ? 122 : holdout ? 86 : arrival && process.argv.includes('--range') ? 50 : 0
-  const seeds = first ? Array.from({length:36},(_,i) => i+first) : [9,12,23,41]
+  // Same twelve additional walkers at every display rate.
+  const repeat = arrival && process.argv.includes('--repeat')
+  const seeds = repeat ? Array.from({length:12},(_,i) => i+158)
+    : first ? Array.from({length:36},(_,i) => i+first) : [9,12,23,41]
   const rates = first ? [fresh ? 60 : holdout ? 90 : 72] : [60,72,90]
   const runs = []
   for (const hz of rates) for (const seed of seeds) for (const carry of [0,1]) {
