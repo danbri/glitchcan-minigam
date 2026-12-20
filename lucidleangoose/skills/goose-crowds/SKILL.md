@@ -67,6 +67,23 @@ while the other foot moves only 0.4 mm. Use `tests/player-contact.test.js` for t
 and [the paired recordings](../../docs/people-body/entry.md) for contact. The latter give
 the solver a known velocity directly, so a change to the camera cannot improve their score.
 
+### Which foot takes the turn · 20 December 2026
+
+For paired walking tests use [phasePair](../../scripts/phase-study.mjs).
+A positive side command starts towards **negative world X** from heading
+zero. Sample the vertical force on each foot before steering. Both may
+carry weight. Apply the gait offset before the first update to the live
+and control walkers. Keep the player's 4 s mark from A. Recomputing it
+after B turns moves the player. The planned ankle can still move the
+walker, so record root separation too.
+
+Measure time held at the same sole point on every physics tick. Large
+slides can involve fast new contact (41 and 75 B) or a foot loaded for
+over 300 ms (57 and 165 A). Compare both. At the final root and heading
+compare the previous parcel plan, new plan and solved rounded box.
+The crowd uses the previous plan. See [Half a stride](../../docs/people-body/phase.md)
+for 2,496 pairs, 85 later peaks over 60 mm and 47 negative rounded gaps.
+
 ## The near look (2026-12-15, `docs/drift-crowd-port-20261215.md` section 7)
 
 - **A part's finish can be a parameter of the person** (`finish: { var: 'fUpper' }`; field-program.js reads it when

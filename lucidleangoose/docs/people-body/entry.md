@@ -118,10 +118,10 @@ the difference look larger than the p95 suggests. Across the full
 reversed set 164 sudden **eastbound** entries exceeded 60 mm at 4 s
 and no bodies reset. The overlap problem moved with the turn.
 
-Next, preserve the route and reverse the starting support phase
-independently. Compare 99, 57 and 165, including incoming pad velocity
-and the time since the forefoot first took load. Keep the initial
-separation test and measure both feet before changing friction.
+[Half a stride](phase.md) repeats both directions with a fixed player
+path and a second starting phase. It records incoming pad velocity
+and the time since the forefoot first took load. The two walkers can
+still turn around different ankles. Keep both paths when testing friction.
 
 ## Four cases to step through
 

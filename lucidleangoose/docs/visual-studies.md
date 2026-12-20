@@ -19,6 +19,29 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## Half a stride · draw the instant a foot slips
+
+[Take 99 into a drawing tool](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=99&frame=425&view=oblique)
+· [Follow 75 from above](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=75&frame=341&view=plan)
+· [Inspect 41 from the side](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=41&frame=282&view=side)
+· [Measurements](people-body/phase.md)
+
+The commuters in the second reference give the giant a scale. Keep
+the quarter-metre paving grid, fix the camera and let the walker
+change footing. A and B show the same instant from the same viewpoint.
+White marks track loaded sole points. A hollow bead every half second
+shows when the paths diverge. The body uses the 18 world joints, girths
+from the shared biped and drawn shading. The shadow is illustrative.
+
+Pick a frame and save its SVG. Try drawing a less abrupt landing over
+41 B, then use **Make a ¼× loop** to check the whole step. The browser
+draws every pose in order and offers an animated WebP to save. The
+[recording](studies/05-figures/phase.json) keeps both sets of joints,
+the player, the parcel and the timing for a new camera or a motion study.
+Measure whether a proposed landing reduces incoming forefoot speed
+and loaded travel on 41 and 75. Check 165 as well. Its forefoot has
+already carried weight for half a second when it slips.
+
 ## The first frame · does the foot move with the body?
 
 [Watch from above](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.html?walker=112&frame=360&view=plan)
