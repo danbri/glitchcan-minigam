@@ -51,8 +51,12 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   for(const [form,exercise] of [['F','walk'],['M','run']]){
-    await p.goto(root+'reflex.html?demo=1&model=human&form='+form+'&exercise='+exercise+'&outfit='+selected[0]+'&v=wardrobe')
+    const query=form==='F'?'outfit='+selected[0]+'&form=F':'demo=1&model=human&form=M&exercise=run&outfit='+selected[0]
+    await p.goto(root+'reflex.html?'+query+'&v=wardrobe')
     await paint(0)
+    assert.equal(await p.inputValue('#exercise'),exercise)
+    assert.equal(await p.getAttribute('#balance','data-outfit'),selected[0])
+    assert.ok(await p.isVisible('#change'))
     assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...looks])
     assert.equal(await p.inputValue('#mass'),'110')
     assert.equal(await p.inputValue('#power'),'20')
@@ -64,12 +68,14 @@ try{
         await p.mouse.move(120+dx,216);await p.mouse.up()
       }
       for(const look of selected){
-        await p.evaluate(value=>{
-          const item=document.getElementById('outfit')
+        await p.evaluate(([value,view])=>{
+          const item=document.getElementById(view==='front'?'quickOutfit':'outfit')
           item.value=value
           item.dispatchEvent(new Event('change'))
-        },look)
+        },[look,view])
         await paint(0,form+'-'+view+'-'+look)
+        assert.equal(await p.inputValue('#quickOutfit'),look)
+        assert.equal(await p.inputValue('#outfit'),look)
         assert.equal(await p.getAttribute('#balance','data-outfit'),look)
         assert.ok((await p.getAttribute('#lab','href')).endsWith('&outfit='+look))
         assert.equal(await p.textContent('#stop'),'Resume')

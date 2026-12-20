@@ -20,6 +20,42 @@ python3 scripts/build-heath-human.py /path/to/glbs
 node scripts/build-heath-screen.mjs
 ```
 
+## Outfits
+
+Open [Outfits on the Heath](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=titan&form=F). Pick **Outfit** at the top right. Pause to compare the same step, drag to orbit, or choose Run at the bottom. Switch F and M in the drawer. **Link to loop** includes the outfit. Both forms can wear every design. The original outfit remains the default for existing links.
+
+[See all twenty fits](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/wardrobe.jpg). The image combines WebGPU frames with F walking and M running. The original faces and hands are adapted from the two CC BY 4.0 models credited above. These are fictional designs. The surgeon wears theatre scrubs. Seniority has no universal uniform marking.
+
+| Design | Walk | Details |
+| --- | --- | --- |
+| Titan Drift | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=titan&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=titan&form=M) | Open pressure helmet, shoulder plates, hoses, life support pack and gloves |
+| Business, 2027 | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=business&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=business&form=M) | Tailored jacket, lapels, cuffs, scarf or tie and leather shoes |
+| Martial arts | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=gi&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=gi&form=M) | Loose crossover gi, belt and divided hem |
+| Field fatigues | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=fatigues&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=fatigues&form=M) | Camouflage, cargo pockets, beret and boots |
+| Silk robes | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=silk&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=silk&form=M) | Bound edges, wide sleeves, sash and trailing split skirt |
+| Swimming | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=swim&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=swim&form=M) | Competitive racing suits, goggles, cap and pool slides |
+| UK surgeon | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=surgeon&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=surgeon&form=M) | Operating theatre scrubs, cap, ID and stethoscope |
+| Fire brigade | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=fire&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=fire&form=M) | Turnout coat, reflective bands, helmet, gloves and breathing apparatus |
+| UK police | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=police&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=police&form=M) | Patrol jacket, checked hat band, camera, radio and duty belt |
+| Baker | [F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=baker&form=F) · [M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?outfit=baker&form=M) | Double-breasted whites, toque and apron |
+
+### Construction and limits
+
+On selection, [the pattern builder](../../scripts/heath-wardrobe.mjs) cuts away the source clothing, keeps the head and hands and creates a fitted rest mesh on the CPU. It uses millimetre sections in the atlas frame. [The cutter](../../scripts/heath-cut.mjs) packs 24-byte vertices and removes faces that collapse after quantisation. Each loaded person retains one active vertex and index pair. Textures, pipelines and body state survive an outfit change.
+
+The [WebGPU shader](../../scripts/heath-human.mjs) fits the same surface to the live body for light and camera passes. Seven tissue regions, moving joints, fabric lag and air drag affect the fit. The first test left a gap above the gi shoes and let a raised knee emerge through the apron. The finished cut bridges the ankle, bends the apron over the leading thigh and lets the lower hem hang. The robe uses a separate trailing panel and a clearance check near the hand. The solver has no general cloth self-contact or two-way load transfer. Pack weight is visual. Fast turns and extreme slider settings may still show intersections.
+
+The F meshes use 19,655–41,859 triangles per pass and M uses 27,186–48,838, including head and hands. The light and camera draw separately. No Quest timing is available. The [geometry tests](../../tests/heath-wardrobe.test.js) check both soles, dimensions, weight bounds and that the original source survives all ten changes. The [browser test](../../scripts/heath-wardrobe-smoke.mjs) swaps all ten outfits in three views per form, checks share links and resumes with a volley. The 60 captured poses are spot checks.
+
+```sh
+node scripts/build-heath-screen.mjs
+node --test tests/heath-wardrobe.test.js
+export CHROMIUM=/usr/bin/chromium
+d=$(mktemp -d)
+HEATH_SHOTS="$d" node scripts/heath-wardrobe-smoke.mjs
+montage "$d"/{F,M}-front-{titan,business,gi,fatigues,silk}.jpg "$d"/{F,M}-front-{swim,surgeon,fire,police,baker}.jpg -tile 5x4 -background '#e7e5db' -geometry 330x466+1+1 -quality 93 docs/studies/picture-house/wardrobe.jpg
+```
+
 ## Compare the motion
 
 [Download the 5 s comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/walk-run-gallop.mp4) · [Run the lioness at quarter speed](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lion.html?speed=0.25)

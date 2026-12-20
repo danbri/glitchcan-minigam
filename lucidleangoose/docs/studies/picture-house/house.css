@@ -30,7 +30,7 @@ h1,h2{font:normal clamp(3rem,6.3vw,7.4rem)/1.04 Georgia,serif;letter-spacing:-.0
 .walkers span{color:var(--sea)}
 .walkers a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.28em}
 @media(max-width:500px){
- .walkers{flex-wrap:wrap;font-size:.87rem;column-gap:19px}
+ .walkers{flex-wrap:wrap;font-size:.87rem;column-gap:clamp(9px,3.5vw,19px)}
  .walkers span{flex-basis:100%}
 }
 @media(max-height:420px){.walkers{margin-top:0}}

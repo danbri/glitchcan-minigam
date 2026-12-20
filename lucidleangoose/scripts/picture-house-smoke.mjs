@@ -73,6 +73,7 @@ try {
 
   await page.goto(origin + theater, { waitUntil: 'domcontentloaded' })
   await visible('#enter')
+  assert.equal(await page.getByRole('link',{name:'Outfits',exact:true}).getAttribute('href'),'./reflex.html?outfit=titan&form=F')
   for (const form of ['F','M']) for (const exercise of ['walk','run']) {
     const link = page.getByRole('link',{name:form+' '+exercise,exact:true})
     assert.ok(await link.isVisible())

@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {looks,dressSource} from '../scripts/heath-wardrobe.mjs'
+import {materials} from '../scripts/heath-cut.mjs'
+
+const root=new URL('../docs/studies/picture-house/',import.meta.url)
+test('the outfit menu and share links use the same ten pattern names',()=>{
+  const html=readFileSync(new URL('reflex.html',root),'utf8')
+  const list=html.split('id="outfit">')[1].split('</select>')[0]
+  assert.deepEqual([...list.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),looks)
+  assert.equal(new Set(looks).size,10)
+  assert.match(readFileSync(new URL('index.html',root),'utf8'),/reflex\.html\?outfit=titan/)
+})
+
+for(const form of ['F','M'])test(form+' changes outfit without altering the original body or losing shoe contact',()=>{
+  const source=readFileSync(new URL('heath-human-'+form+'.bin',root))
+  const data=source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength)
+  const counts=[]
+  for(const look of looks){
+    const {bytes,indices}=dressSource(data,form,look)
+    const v=new DataView(bytes.buffer)
+    assert.equal(bytes.length%24,0)
+    assert.equal(indices.length%3,0)
+    const soles=[[],[]]
+    let head=0,garment=0
+    for(let offset=0;offset<bytes.length;offset+=24){
+      const x=v.getInt16(offset,true),y=v.getInt16(offset+2,true)
+      const tag=v.getInt16(offset+6,true),layer=Math.abs(tag)-2
+      assert.ok(y>=-820&&y<=20000,look+' height')
+      assert.ok(layer>=-1&&layer<16+256*materials.length)
+      const total=bytes[offset+16]+bytes[offset+17]+bytes[offset+18]+bytes[offset+19]+bytes[offset+20]
+      assert.ok(total<=256)
+      if(layer<16&&y>15000)head++
+      if(layer>=16)garment++
+      if(y===-820){
+        assert.equal(bytes[offset+18],255,look+' sole must stay on foot')
+        soles[+(tag>0)].push(x)
+      }
+    }
+    for(const foot of soles){
+      assert.ok(Math.min(...foot)<=-500&&Math.max(...foot)>=1550,look+' heel and toe')
+    }
+    assert.ok(head>500&&garment>4000)
+    assert.ok(indices.every(i=>i<bytes.length/24))
+    counts.push(indices.length/3)
+  }
+  assert.ok(Buffer.from(data).equals(source))
+  assert.ok(Math.max(...counts)<50000)
+  console.log(form,'triangles per pass',Math.min(...counts),Math.max(...counts))
+})

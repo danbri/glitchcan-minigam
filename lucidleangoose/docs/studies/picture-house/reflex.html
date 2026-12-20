@@ -22,6 +22,9 @@ a{color:var(--mint);text-underline-offset:.22em}
 [hidden]{display:none!important}
 #menu{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;place-items:center;width:44px;background:#102326ed}
 #menu svg{width:18px;stroke:currentColor;stroke-width:1.8;fill:none}
+#change{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));background:#102326ed;border:1px solid var(--hair);border-radius:8px;min-height:44px;padding:0 12px;color:var(--mint);display:flex;align-items:center;justify-content:center;font-size:14px}
+#change:focus-within{outline:2px solid var(--gold)}
+#change select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 #demo-tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));max-width:calc(100% - 12px);display:flex;align-items:center;gap:1px;padding:3px;background:#102326ed;border:1px solid var(--hair);border-radius:12px}
 #demo-tools :is(button,select){font-size:13px;background:transparent;border:0;white-space:nowrap;padding-inline:clamp(6px,1.9vw,14px)}
 #demo-tools :is(button,select):hover{background:#284649}
@@ -53,6 +56,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <canvas id="balance" tabindex="0" aria-label="Human movement study. Drag to orbit. Press left or right to push, space to pause."></canvas>
 <button type="button" id="menu" aria-label="Open controls" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Controls">
 <svg aria-hidden="true" viewBox="0 0 20 16"><path d="M1 2h18M1 8h18M1 14h18"/></svg></button>
+<label id="change" hidden>Outfit ⌄</label>
 <div id="status" role="status">Loading the anatomy…</div>
 <div id="demo-tools" role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
@@ -100,6 +104,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
 <div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
 <div class="row"><a href="./lion.html?speed=.25">Running lioness ↗</a><a href="./walk-run-gallop.mp4" download>Download comparison · MP4</a></div>
+<a id="wardrobeSheet" href="./wardrobe.jpg">See all 20 outfit fits · JPG</a>
 <p>Drag to turn. In the balance view, gold shows foot load and mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
 </p>
 <footer><span>Clothed models adapted from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a> and <a href="https://sketchfab.com/3d-models/male-character-v10-6da835cb255146fb9efdf0bc8ae1cf09">MALE CHARACTER V10 by prajivtv</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md">Changes</a></span><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>

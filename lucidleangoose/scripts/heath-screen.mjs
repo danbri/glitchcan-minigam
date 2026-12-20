@@ -217,6 +217,11 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
+const quick=outfit.cloneNode(true)
+quick.id='quickOutfit'
+quick.value=outfit.value
+quick.setAttribute('aria-label','Change outfit')
+$('change').append(quick)
 const chosen=options.get('exercise')||(outfit.value?'walk':null)
 const demo=options.get('demo')==='1'||!!chosen
 const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
@@ -246,6 +251,7 @@ function fault(message){
   const status=$('status')
   status.hidden=false
   status.textContent=message+' '
+  if(outfit.value){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
   status.append(document.querySelector('a[download]').cloneNode(true))
   canvas.dataset.failed='true'
 }
@@ -416,10 +422,11 @@ async function start(){
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{profile.impulse=+$('power').value;$('force').textContent=$('power').value+' N·s'}
   $('mode').onchange=()=>{manualView=true;changeSubject()}
-  outfit.onchange=()=>{dirty=true;controls()}
+  quick.onchange=()=>{outfit.value=quick.value;outfit.onchange()}
+  outfit.onchange=()=>{quick.value=outfit.value;dirty=true;controls()}
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
-    $('wardrobe').hidden=mode!==12
+    $('change').hidden=$('wardrobe').hidden=mode!==12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()

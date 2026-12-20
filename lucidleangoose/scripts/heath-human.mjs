@@ -75,20 +75,35 @@ fn fitPerson(v:Tailoring)->Dressed{
     let front=smoothstep(-.10,.09,p.x);
     var t=clamp((1.01-p.y)/.54,0.,1.);
     if(piece==8){
-      let flap=min(q.w,min(forward*1.08,-3.4*leading));
-      let drop=vec2f(0.,min(0.,p.y-1.01));
-      let delta=rot(flap,drop)-rot(q.w,drop);
+      let flap=clamp(min(forward*.96,-3.4*leading),-1.18,.08);
+      // Below thigh contact the free hem bends towards vertical.
+      let drop=max(0.,1.01-p.y);
+      let free=max(0.,drop-.244);
+      let hang=mix(flap,.16,clamp(free*2.1,0.,1.));
+      let delta=rot(flap,vec2f(0.,free-drop))+rot(hang,vec2f(0.,-free))-rot(q.w,vec2f(0.,-drop));
       point+=vec3f(delta,t*s.cloth.bag.y);
     }else if(piece==7){
       t=clamp((1.01-p.y)/.86,0.,1.);
       let wind=s.cloth.cape.xy;
       let heel=min(a.ankle.x,b.ankle.x)-root.x;
-      let flight=max(max(rear,wind.x),atan(-heel/.73));
+      let flight=max(max(rear*.83,wind.x),atan(-heel/.77));
       let edge=mix(b.knee.x,a.knee.x,seam);
-      let drift=mix(flight+.09,edge,front);
+      let lift=smoothstep(.0,.42,t)*(1.-.74*smoothstep(.44,1.,t));
+      let swing=-.41*sin(edge);
       let drop=vec2f(0.,-.86*t);
-      let delta=rot(drift,drop)-rot(q.w,drop);
-      point+=vec3f(delta,t*(.14*wind.y+s.cloth.bag.y+sign(p.z)*.057));
+      let train=rot(flight+.045,drop);
+      let flutter=.022*sin(19.*p.y+43.*p.z+4.*wind.x)*t;
+      let split=drop+vec2f(swing*lift-.27*t*t*sin(wind.x)+flutter,.52*abs(swing)*lift);
+      let delta=mix(train,split,front)-rot(q.w,drop);
+      let flare=.048*t+.18*abs(swing)*lift+flutter;
+      point+=vec3f(delta,t*(.14*wind.y+s.cloth.bag.y)+smoothstep(.0,.1,abs(p.z))*sign(p.z)*flare);
+      // Sweep the near front edge inward under the bent forearm. Use
+      // the same moving elbow as the hand rather than a phase offset.
+      let palm=joint+rot(upper,elbow-shoulder)+rot(lower,vec2f(-.01,-.31));
+      let contact=1.-smoothstep(.085,.23,length(point.xy-palm));
+      let clearance=select(.16,.182,athlete);
+      let centre=sidePoint(s,vec3f(root,0.),1.,1.).z;
+      point.z-=contact*sign(p.z)*max(0.,sign(p.z)*(point.z-centre)-clearance);
     }else{
       // A continuous pelvis seam avoids a crack where the legs separate.
       let edge=mix(b.knee.x,a.knee.x,seam);
