@@ -79,6 +79,8 @@ Only the numerical test reads the state back. The screen test disables buffer ma
 
 A knee bend and two opposing shoulder impulses repeat without resetting the pose. The [CMU dip](heath-knee-dip.md) provides a reference for timing. No animation clip drives the joints. The two forms share a fitted atlas, contact points and force paths. F is a sculpted variation. Body mass, form and local layer thickness are independent controls. Only mass changes segment inertias.
 
+Both demo forms use the same 74 kg load and deeper outer layers at the arm, chest, jaw, abdomen and glutes. Controls opens a fresh trial with standard layer depths. On Chromium SwiftShader the exercise ran five consecutive 10.5 s cycles, 12,600 solver ticks in total. At 50 ms sampling intervals the maximum flexion in each cycle was between 31.68° and 31.71°. Fore-aft ankle displacement at each cycle boundary stayed below 0.001 mm. These are numerical stability checks for two-foot support.
+
 Run `python3 scripts/build-heath-envelope.py` after rebuilding the body, with scikit-image 0.25.2 added. The builder closes and smooths the fitted anatomy to make a 54,000-triangle study surface. The face and hands are approximate. The body builder now assigns both femora and both kneecaps by anatomical name.
 
 The [GPU solver](../../src/engine/characters/reflex-tissue.js) couples two layers per region. Each has density, thickness, shear stiffness, damping, displacement and longitudinal strain. Recruitment shortens and stiffens active tissue in the thigh, calf and glutes. Fat is passive. Changes in support velocity drive local inertia. The surface follows these displacements. They do not feed forces back to the skeleton. Local volume preservation applies to the fibre stretch transform only.
@@ -88,5 +90,6 @@ During the 74 kg, 0.70 excitation bend, peak thigh displacement was 1.83 mm in t
 ```sh
 STANCE_TRACE=/tmp/heath.json CHROMIUM=/usr/bin/chromium node scripts/stance-gpu.mjs
 CHROMIUM=/usr/bin/chromium node scripts/heath-tissue.mjs /tmp/heath.json
+CHROMIUM=/usr/bin/chromium node scripts/heath-cycle.mjs
 node --test --test-isolation=none tests/heath-forms.test.js
 ```
