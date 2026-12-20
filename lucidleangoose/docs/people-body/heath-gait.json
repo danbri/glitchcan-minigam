@@ -1,0 +1,116 @@
+[
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 50,
+    "hz": 240,
+    "sampleHz": 60,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 10.698,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 632.968,
+        "heelToeGapMm": 2.71147e-05,
+        "maxPivotSlipMm": 0.000491854,
+        "maxStretchMm": 0,
+        "minKneeDeg": 5.54151,
+        "maxKneeDeg": 70.4765,
+        "rebounds": 2
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 19.9356,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.18,
+        "peakForceN": 1123.12,
+        "heelToeGapMm": 3.12548e-05,
+        "maxPivotSlipMm": 0.000943701,
+        "maxStretchMm": 0,
+        "minKneeDeg": 19.3983,
+        "maxKneeDeg": 117.863,
+        "rebounds": 2
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 74,
+    "hz": 240,
+    "sampleHz": 60,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 10.7066,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 942.397,
+        "heelToeGapMm": 2.89301e-05,
+        "maxPivotSlipMm": 0.000466998,
+        "maxStretchMm": 0,
+        "minKneeDeg": 5.19591,
+        "maxKneeDeg": 70.4688,
+        "rebounds": 2
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 19.9524,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.191667,
+        "peakForceN": 1660.77,
+        "heelToeGapMm": 4.65201e-05,
+        "maxPivotSlipMm": 0.000950125,
+        "maxStretchMm": 0,
+        "minKneeDeg": 19.5975,
+        "maxKneeDeg": 118.169,
+        "rebounds": 2
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 110,
+    "hz": 240,
+    "sampleHz": 60,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 10.7127,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1395.68,
+        "heelToeGapMm": 4.03311e-05,
+        "maxPivotSlipMm": 0.000473088,
+        "maxStretchMm": 0,
+        "minKneeDeg": 4.95365,
+        "maxKneeDeg": 70.4069,
+        "rebounds": 2
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 19.9352,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.226667,
+        "peakForceN": 2292.82,
+        "heelToeGapMm": 4.27444e-05,
+        "maxPivotSlipMm": 0.000952409,
+        "maxStretchMm": 0,
+        "minKneeDeg": 21.4388,
+        "maxKneeDeg": 120.16,
+        "rebounds": 2
+      }
+    ]
+  }
+]

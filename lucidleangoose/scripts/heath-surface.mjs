@@ -17,7 +17,7 @@ fn region(p:vec3f,j:u32)->f32{
     case 3u:{return tissueWeight(v,vec3f(.131,1.046,0.),vec3f(.141,.212,.193));}
     case 4u:{return tissueWeight(v,vec3f(-.084,.856,.086),vec3f(.114,.20,.111));}
     case 5u:{return tissueWeight(v,vec3f(.06,1.559,.043),vec3f(.073,.069,.044));}
-    default:{return tissueWeight(v,vec3f(.137,1.305,.078),vec3f(.084,.128,.094));}
+    default:{return tissueWeight(v,vec3f(.141,1.291,.076),vec3f(.117,.147,.096));}
   }
 }
 fn tissueMotion(p:vec3f,j:u32,layer:Layer,angle:f32)->vec3f{
@@ -40,7 +40,9 @@ struct Cover {
   let s=bodyAt(p.z);let q=segmentAngle(s);
   let low=smoothstep(-.033,.066,p.y);
   let thigh=smoothstep(.354,.492,p.y);
-  let pelvis=smoothstep(.722,.97,p.y);
+  let isArm=point.w==7;
+  let rim=smoothstep(.012,.08,abs(p.z));
+  let pelvis=select(smoothstep(.702,mix(.731,.916,rim),p.y),1.,isArm);
   let angle=mix(mix(mix(q.x,q.y,low),q.z,thigh),q.w,pelvis);
   var n=normalize(sideNormal(s,vec3f(rot(angle,norm.xy),norm.z),low,pelvis));
   let lower=s.ankle.xy+mix(rot(q.x,p.xy),rot(q.y,p.xy),low);
@@ -49,6 +51,7 @@ struct Cover {
   let torso=s.posture.xy+rot(q.w,p.xy-vec2f(0,LEG));
   var world=sidePoint(s,vec3f(mix(middle,torso,pelvis),p.z),low,pelvis);
   for(var j=0u;j<7u;j++){
+    if(isArm!=(j==2u)){continue;}
     let f=region(p,j);
     if(f==0.){continue;}
     var layer:Layer;
@@ -73,7 +76,7 @@ struct Cover {
     let direction=sideNormal(s,vec3f(rot(angle,unit.xy),unit.z),low,pelvis);
     world+=f*(thickness*direction+tissueMotion(p,j,layer,angle));
   }
-  let arm=swingArm(s,p,world,n);
+  let arm=swingArm(s,p,world,n,isArm);
   world=arm[0];n=arm[1];
   let cam=transpose(view())*world;
   return Cover(proj(world),cam,transpose(view())*n,norm.w);

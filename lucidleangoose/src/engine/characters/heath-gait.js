@@ -53,6 +53,8 @@ fn bendLeg(o:Body,hip:vec2f,vel:vec2f)->Body{
 fn contract(s:ptr<function,Body>,torques:vec3f,drive:f32)->f32{
   let q=segmentAngle(*s);
   var delivered=vec3f(0);
+  // A selectable exercise is a stronger effective muscle group than the
+  // isolated pulse test. One gain for both motions and every load.
   let scale=2.8;
   for(var i=0u;i<6u;i++){
     let j=i/2u;
@@ -184,20 +186,20 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec2f{
 
 // Independent antagonist tension about shoulder and elbow. Angles are
 // relative to torso and upper arm, with clockwise rotation positive.
-fn armDrive(old:vec4f,p:f32)->vec4f{
-  let wave=cos(TAU*(p-.025));
+fn armDrive(old:vec4f,p:f32,drive:f32)->vec4f{
+  let wave=cos(TAU*(p+.073));
   let angle=old.xy;let rate=old.zw;
-  let demand=vec2f(select(.21,.41,RUN)*wave+select(.03,.41,RUN),
-    -select(.31,.99,RUN)+.14*wave);
+  let demand=vec2f(select(.27,.50,RUN)*wave+select(-.05,.18,RUN),
+    -select(.35,1.38,RUN)+.14*wave);
   let excitation=clamp(vec2f(4.,2.)*(demand-angle)-vec2f(.38,.16)*rate,vec2f(-1.),vec2f(1.));
-  let tension=excitation*vec2f(740.,450.);
+  let tension=drive*excitation*vec2f(740.,450.);
   let velocity=rate+H*(tension*vec2f(.042,.032)-vec2f(8.,2.)*sin(angle))/vec2f(.41,.083);
   return vec4f(angle+H*velocity,velocity);
 }
 fn finishLeg(s0:Body,old:Body,hip:vec2f,v:vec2f,cmd:Command,r:vec4f)->Body{
   var s=bendLeg(s0,hip,v);
   s.angle.w+=1.;
-  s.arms=armDrive(old.arms,s.locomotion.y);
+  s.arms=armDrive(old.arms,s.locomotion.y,cmd.drive);
   s.side.roll=r;
   let dv=tissueBase(s)-tissueBase(old);
   let delta=v-old.sense.xy;
@@ -243,7 +245,18 @@ fn travel(){
     // and damping. Free flight retains transverse momentum.
     let force=(fa.y-fb.y)*select(.085,.055,RUN)-MASS*(28.*prev.x+6.*prev.y);
     let grip=.3*(fa.y+fb.y);
-    let rate=prev.y+H*clamp(force,-grip,grip)/(MASS*LEG);
+    let request=LEG*clamp(force,-grip,grip);
+    var torque=0.;
+    for(var j=0u;j<4u;j++){
+      let path=sideRoute(j,prev);
+      let cap=select(1400.,850.,j%2u==1u);
+      let goal=cmd.drive*clamp(.5*sign(path.x)*request/(cap*max(abs(path.x),.01)),0.,1.);
+      let activation=mix(a.side.activation[j],goal,.18);
+      first.side.activation[j]=activation;other.side.activation[j]=activation;
+      first.side.pulls[j]=activation*cap;other.side.pulls[j]=activation*cap;
+      torque+=path.x*activation*cap;
+    }
+    let rate=prev.y+H*clamp(torque/LEG,-grip,grip)/(MASS*LEG);
     let q=prev.x+H*rate;
     let r=vec4f(q,rate,sin(q),cos(q)-1.);
     a=finishLeg(first,a,hip,v,cmd,r);

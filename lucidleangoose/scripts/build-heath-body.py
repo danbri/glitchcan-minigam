@@ -102,7 +102,11 @@ for file in archive.infolist():
     positions.append(v)
     triangles.append(f+count)
     normals.append(norm)
-    kinds.append(np.full(len(v),link+4*material))
+    # Classify complete parts before form variation. Proximity to a hip
+    # changes with form and cannot identify fingers during arm swing.
+    is_arm = (1466 <= n <= 1518 or
+              (n in bones and abs(v[:,2].mean())>165 and v[:,1].min()>550))
+    kinds.append(np.full(len(v),link+4*material+(64 if is_arm else 0)))
     count += len(v)
 
 for path in side_paths:

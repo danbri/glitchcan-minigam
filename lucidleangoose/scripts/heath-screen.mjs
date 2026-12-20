@@ -15,10 +15,10 @@ struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32
 fn travelling()->bool{return arrayLength(&bodies)>1u;}
 fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,travelling()&&z<0.)];}
 fn originX()->f32{return select(0.,bodies[0].posture.x,travelling());}
-fn swingArm(s:Body,p:vec3f,world:vec3f,n:vec3f)->mat2x3f{
-  if(!travelling()||abs(p.z)<.136||p.y<.62){return mat2x3f(world,n);}
-  let weight=smoothstep(.142,.183,abs(p.z))*smoothstep(.62,.78,p.y)*(1.-smoothstep(1.34,1.49,p.y));
-  let elbow=smoothstep(.989,1.115,1.99-p.y+.14);
+fn swingArm(s:Body,p:vec3f,world:vec3f,n:vec3f,isArm:bool)->mat2x3f{
+  if(!travelling()||!isArm){return mat2x3f(world,n);}
+  let weight=mix(1.,smoothstep(.125,.191,abs(p.z)),smoothstep(1.17,1.24,p.y))*(1.-smoothstep(1.207,1.36,p.y));
+  let elbow=1.-smoothstep(1.015,1.095,p.y);
   let shoulder=vec2f(-.009,1.383);let hinge=vec2f(-.021,1.055);
   let bend=s.arms.y*elbow;
   let shifted=rot(s.arms.x,hinge-shoulder+rot(bend,p.xy-hinge));
@@ -82,7 +82,7 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
 
 struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @location(1) paint:vec4f }
 @vertex fn atlas(@location(0) point:vec4i,@location(1) norm:vec4f)->Surface{
-  let tag=u32(point.w);let material=tag/4u;let link=tag%4u;
+  let isArm=point.w>=64;let tag=u32(point.w)%64u;let material=tag/4u;let link=tag%4u;
   let isBone=material==0u||material==11u||material==12u;
   if(lens.mode==1.&&!isBone&&material!=4u){return Surface(vec4f(2,2,2,1),vec3f(0),vec4f(0));}
   let s=bodyAt(f32(point.z));let q=segmentAngle(s);let a=s.ankle.xy;
@@ -95,6 +95,7 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
     thigh=smoothstep(.366,.487,p.y);
     upper=smoothstep(.73,1.,p.y);
   }
+  if(isArm){upper=1.;}
   var c=select(vec3f(.75,.64,.43),vec3f(.47,.084,.054),!isBone);
   if(material==2u||material==4u){c=vec3f(.76,.61,.47);}
   if(material==14u||material==15u){
@@ -132,7 +133,7 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
     let delta=region(p,site)*tissueMotion(p,site,layer,select(q.z,q.y,site==1u));
     world+=delta.xy;p.z+=delta.z;
   }
-  let arm=swingArm(s,p,sidePoint(s,vec3f(world,p.z),lower,upper),sideNormal(s,vec3f(n,norm.z),lower,upper));
+  let arm=swingArm(s,p,sidePoint(s,vec3f(world,p.z),lower,upper),sideNormal(s,vec3f(n,norm.z),lower,upper),isArm);
   return Surface(proj(arm[0]),transpose(view())*arm[1],vec4f(c,norm.w));
 }
 @fragment fn paint(f:Surface,@builtin(front_facing) face:bool)->@location(0) vec4f{
@@ -210,7 +211,7 @@ const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
 const defaults={
   M:{thigh:1,calf:1,arm:.85,abdomen:1.45,glutes:1,jaw:1.1,chest:.7},
-  F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.85}
+  F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.55}
 }
 function fault(message){$('status').hidden=false;$('status').textContent=message;canvas.dataset.failed='true'}
 
@@ -448,7 +449,7 @@ async function start(){
     }
     dirty=true
   }
-  await Promise.all([loadMesh('atlas','./heath-body.bin?v=851f9eef'),loadMesh('cover','./heath-envelope.bin?v=2b7d9382')])
+  await Promise.all([loadMesh('atlas','./heath-body.bin?v=0c957c1d'),loadMesh('cover','./heath-envelope.bin?v=b90c18f4')])
   $('status').hidden=true
 }
 start().catch(e=>fault(e.message))
