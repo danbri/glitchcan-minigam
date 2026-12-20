@@ -76,9 +76,10 @@ Drag to turn · 325 nodes · 1,296 tetrahedra</div>
 </div>
 <div class="controls"><button id="pause">Pause</button><button id="step" hidden>Step</button><button id="reset">Reset</button><button id="cycle" aria-pressed="false">Load test</button></div>
 <p id="phase" hidden></p>
+<label id="pathLabel" for="travel" style="display:none">Probe approach <select id="travel"><option value="0">Sudden</option><option value="6">50 ms</option><option value="15">125 ms</option><option value="30">250 ms</option></select></label>
 <p id="detail">Hold length adjusts contraction from measured length. Side pressure moves a rounded probe. Local volume shows the smallest and largest elements relative to their own rest volumes.</p>
 <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/vbd.md">Solver, tests and limits →</a>
 </aside>
 </main>
-<script type="module" src="./vbd.js?v=2"></script>
+<script type="module" src="./vbd.js?v=3"></script>
 </html>

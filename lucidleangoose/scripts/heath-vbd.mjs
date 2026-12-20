@@ -45,6 +45,16 @@ async function start(){
   view.onchange()
   const drive=el('drive'),press=el('press')
   let cycling=false,advance=false,stopAt=0
+  const path=device.createBuffer({size:120*16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
+  const travel=[6,15,30].includes(+query.get('travel'))?+query.get('travel'):0
+  if(travel)device.queue.writeBuffer(path,0,new Float32Array(
+    Array.from({length:120},(_,i)=>loadCycle(i,travel).probe).flat()))
+  el('travel').value=travel
+  el('travel').onchange=()=>{
+    const u=new URL(location.href)
+    u.searchParams.set('travel',el('travel').value)
+    location.replace(u)
+  }
   const method=el('method')
   method.value=augmented?'avbd':'vbd'
   method.onchange=()=>{
@@ -107,6 +117,7 @@ async function start(){
     el('cycle').setAttribute('aria-pressed',String(enabled))
     el('cycle').textContent=enabled?'End test':'Load test'
     el('phase').hidden=!enabled
+    el('pathLabel').style.display=enabled?'flex':'none'
     document.body.classList.toggle('testing',enabled)
     const u=new URL(location.href)
     for(const key of ['tick','drive','press','hold','test'])u.searchParams.delete(key)
@@ -146,15 +157,20 @@ async function start(){
     if(!paused)due-=n
     advance=false
     const enc=device.createCommandEncoder()
-    const input=cycling?loadCycle(n?ticks:Math.max(0,ticks-1)):
+    const input=cycling?loadCycle(Math.max(0,ticks+n-1),travel):
       {probe:+press.value?[.082-press.value*.001,-.008,0,.035]:[0,0,0,0],penalty:900}
     solver.drive(input)
     if(cycling){
       drive.value=input.shortening*100;press.value=input.probe[3]?18:0;updateLabels()
-      if(n)solver.encode(enc,n)
+      if(travel){
+        for(let i=0;i<n;i++){
+          solver.encodeProbe(enc,path,16*((ticks+i)%120))
+          solver.encode(enc)
+        }
+      }else if(n)solver.encode(enc,n)
       ctrl.measureDirect(enc,input.shortening)
       el('phase').textContent='Step '+(ticks+n)+' · '+(input.shortening?'36% shortening':'Relax')+
-        (input.probe[3]?' · 18 mm probe':' · Probe off')
+        (input.probe[3]?' · '+Math.max(0,82-1000*input.probe[0]).toFixed(1)+' mm':' · Probe off')
     }else{
       ctrl.target(feedback?0:drive.value*.01,feedback?drive.value*.001:.26,feedback)
       ctrl.encode(enc,n)

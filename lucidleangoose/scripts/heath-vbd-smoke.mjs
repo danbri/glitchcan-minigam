@@ -82,4 +82,12 @@ try{
   assert.equal(await p.getAttribute('canvas','data-ticks'),'32')
   await p.tap('#cycle')
   assert.equal(await p.isVisible('#press'),true)
+  await p.goto(base+'vbd.html?test=cycle&view=volume&solver=avbd&tick=43&travel=15')
+  await shot('moving',43)
+  assert.ok((await p.innerText('#range')).endsWith('117.7%'))
+  await p.selectOption('#travel','30')
+  await p.waitForURL('**/*travel=30*')
+  await shot('slower',43)
+  assert.equal(await p.getAttribute('canvas','data-ticks'),'43')
+  assert.ok(!(await p.innerText('#range')).endsWith('117.7%'))
 }finally{await browser.close()}

@@ -56,8 +56,15 @@ export function volumes(mesh,xyz=mesh.points.flat()){
 
 // Identical external inputs for numerical checks and interactive replay.
 // One second at 120 Hz. No joint angles or position targets.
-export function loadCycle(tick){
+export function loadCycle(tick,travel=0){
   const t=tick%120
   const pressed=t>=30&&t<90
+  // Start clear of the bulging muscle, advance 36 mm, hold the same
+  // final depth as the discontinuous test, then withdraw after step 90.
+  if(travel>0&&t>=30&&t<90+travel){
+    const s=Math.min(1,(t-(pressed?29:89))/travel)
+    const u=s*s*(3-2*s)
+    return {shortening:t<60?.36:0,penalty:900,probe:[pressed?.100-.036*u:.064+.036*u,-.008,0,.035]}
+  }
   return {shortening:t<60?.36:0,penalty:900,probe:pressed?[.064,-.008,0,.035]:[0,0,0,0]}
 }

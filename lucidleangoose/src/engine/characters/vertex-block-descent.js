@@ -77,6 +77,11 @@ export async function createVBD(device,mesh,options={}){
     device.queue.writeBuffer(buffers[5],0,params)
   }
   drive()
+  // Stage a different probe centre and radius per substep, even when
+  // several steps share a command buffer. Source is four packed floats.
+  function encodeProbe(encoder,source,byteOffset=0){
+    encoder.copyBufferToBuffer(source,byteOffset,buffers[5],32,16)
+  }
   function encode(encoder,steps=1,driveBuffer=null){
     // A sensor kernel can override shortening, leaving all positions and
     // mechanical history in place. The optional signal is one f32.
@@ -106,7 +111,7 @@ export async function createVBD(device,mesh,options={}){
     }
     pass.end()
   }
-  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,
+  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
     reset(){
       device.queue.writeBuffer(buffers[0],0,vertices)
       device.queue.writeBuffer(buffers[1],0,history)

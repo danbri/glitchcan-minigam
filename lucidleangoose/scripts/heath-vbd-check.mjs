@@ -117,9 +117,9 @@ try{
   const rest=volumes(tissue),end=tissue.tip*3
   const body={...tissue,index:undefined}
   const pressure={probe:[.064,-.008,0,.035],penalty:900}
-  function probeOverlap(row){
+  function probeOverlap(row,probe=pressure.probe){
     let overlap=0
-    const [x,y,z,r]=pressure.probe
+    const [x,y,z,r]=probe
     for(let k=0;k<row.length;k+=3){
       overlap=Math.max(overlap,r-Math.hypot(row[k]-x,row[k+1]-y,row[k+2]-z))
     }
@@ -135,6 +135,30 @@ try{
       for(const i of tissue.fixed)for(let k=0;k<3;k++)assert.ok(Math.abs(row[i*3+k]-tissue.points[i][k])<1e-7)
     }
     return {minJ,maxJ,rms:Math.sqrt(ss/(rest.length*frames.length)),penetration}
+  }
+  if(process.argv.includes('--moving')){
+    for(const travel of [0,6,15,30]){
+      const seq=Array.from({length:120},(_,at)=>({at,...loadCycle(at,travel)}))
+      const {frames}=await run(body,{steps:120,island,avbd,spectralRadius,iterations:5},seq)
+      const peaks=[]
+      for(const [start,stop] of [[30,60],[60,90],[90,120]]){
+        let min=1,max=1,worst=0,when=0,overlap=0
+        for(let t=start;t<stop;t++){
+          const row=frames[t]
+          volumes(tissue,row).forEach((v,k)=>{
+            const j=v/rest[k]
+            min=Math.min(min,j)
+            if(j>max){max=j;when=t+1;worst=k}
+          })
+          overlap=Math.max(overlap,probeOverlap(row,seq[t].probe))
+        }
+        const kind=['muscle','fat','tendon'][tissue.kinds[worst]]
+        peaks.push({min,max,when,worst,kind,overlap})
+        assert.ok(min>0&&max<2)
+      }
+      console.log('Approach steps',travel,JSON.stringify(peaks))
+      if(augmented&&travel>=15)assert.ok(peaks[0].max<1.2&&peaks[0].min>.8&&peaks[0].overlap<.0007)
+    }
   }
   if(process.argv.includes('--stress')){
     // Four alternating holds, with the probe switched on at peak

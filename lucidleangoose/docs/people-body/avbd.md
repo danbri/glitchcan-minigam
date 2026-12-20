@@ -88,4 +88,19 @@ node scripts/build-heath-screen.mjs
 node scripts/heath-vbd-smoke.mjs
 ```
 
-**Rejected trial.** At start 0.25 and beta 10, combining a Chebyshev radius of 0.85 with hard volume produced J as low as −2.35 under 32% drive. The driver rejects that combination of extrapolation and augmented updates. Five iterations do not guarantee incompressibility or prevent inversion. Next compare a moving probe against the instantaneous insertion and locate the expanding cells at the muscle and fat interface. Then test an offset tendon attachment with measured joint torque before binding an avatar. The proprietary Otis implementation and its performance have not been reproduced.
+**Rejected trial.** At start 0.25 and beta 10, combining a Chebyshev radius of 0.85 with hard volume produced J as low as −2.35 under 32% drive. The driver rejects that combination of extrapolation and augmented updates. Five iterations do not guarantee incompressibility or prevent inversion.
+
+## Move the probe
+
+[125 ms, step 43](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?test=cycle&view=volume&solver=avbd&tick=43&travel=15) · [250 ms, step 55](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?test=cycle&view=volume&solver=avbd&tick=55&travel=30)
+
+The initial test introduces a 35 mm radius sphere centred at x = 64 mm on step 31. Move it there from x = 100 mm with cubic smoothstep, starting at step 31. Hold until step 90 and reverse. Force law, mesh, activation, timestep and five sweeps stay fixed. The table covers steps 31–60 only, before relaxation. Slower approaches give fewer samples at full depth. These are transient peaks.
+
+| Approach | VBD J range | VBD overlap | AVBD J range | AVBD overlap | AVBD largest expansion |
+|---|---|---|---|---|---|
+| Sudden | 0.514–1.190 | 4.17 mm | 0.652–1.586 | 0.93 mm | Fat 858, step 32 |
+| 50 ms | 0.562–1.182 | 3.22 mm | 0.769–1.227 | 0.60 mm | Fat 655, step 37 |
+| 125 ms | 0.639–1.179 | 3.01 mm | 0.809–1.177 | 0.60 mm | Fat 655, step 43 |
+| 250 ms | 0.696–1.142 | 2.73 mm | 0.848–1.131 | 0.51 mm | Fat 655, step 55 |
+
+Element IDs are zero-based. Use `node scripts/heath-vbd-check.mjs --island --moving` with and without `--avbd`. The viewer stages the path once and copies a probe vector on the GPU before each substep. The checker submits each input separately. The strong sensitivity to speed is a reason to retain both rapid and gradual tests. Discrete contact can still miss a fast crossing.
