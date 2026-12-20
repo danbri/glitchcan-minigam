@@ -223,6 +223,32 @@ fix below. The WebGPU texture size, flags and output stayed the same.
 Check the frame time and the cost of the extra submission during fast
 turns on a Quest 3. Neither measurement is available here.
 
+### 20 December · street and aerial after the coat and pivot changes
+
+The [eight samples for each route](perf-census-20261220/2026-12-20-91cdb4ba-gate.json)
+used the [published app](https://github.com/danbri/glitchcan-minigam/commit/8a6cb366898522c9e28fb621cf21ead7b1c82cfe)
+in checkout `91cdb4ba`. Both passed the Quest preset with no exceptions
+or recorded page errors. The gate takes the lower middle sample of each
+sorted count. Here are those values and the largest in the same window.
+
+| View | Draws median / max | Triangles median / max | Upload bytes median / max |
+| --- | ---: | ---: | ---: |
+| Street | 81 / 82 | 452,909 / 455,315 | 184,240 / 225,244 |
+| Aerial | 98 / 141 | 486,492 / 692,415 | 341,160 / 404,296 |
+
+The sun shadow pass added 206,322 triangles on the peak aerial frame.
+The street samples had no sun shadow pass. Do not infer a saving from
+the earlier street peak. Tile order, light and sample length can change
+which frames we count. These are settled 480 × 300 SwiftShader views.
+They give no headset timing, allocation profile or cold-start guarantee.
+Use local copies of the six cells and project maps as above.
+
+```sh
+CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat \
+  node scripts/bench.mjs --gate --only cw-street,moglob-aerial --tiers quest \
+  --dist app --settle-cap 600 --samples --frames 8
+```
+
 ## Two contact shadows on WebGL2
 
 A full Wharf check found GL errors 1280 and 1282. The previous release
