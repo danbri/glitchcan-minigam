@@ -7,6 +7,8 @@ from pathlib import Path
 from hashlib import sha256
 import numpy as np
 from scipy.ndimage import gaussian_filter, binary_fill_holes, distance_transform_edt, label, map_coordinates
+from scipy.sparse import coo_array
+from scipy.sparse.csgraph import connected_components
 from skimage.measure import marching_cubes
 from fast_simplification import simplify
 
@@ -64,6 +66,14 @@ field=inside-radius+4.8
 body=gaussian_filter(field,2.1)
 detail=np.maximum(smooth((y-1480)/90.),smooth((160.-y)/120.))
 field=body+(gaussian_filter(field,1.12)-body)*detail
+# The closing operation bridges the inner thighs. Give each a rounded
+# medial surface below the natural groin, while retaining the pelvis.
+thigh=(y[0,:,0]>500.) & (y[0,:,0]<750.)
+gap=np.abs(z)-5.-.004*x*x
+gap=gap+np.maximum(0.,540.-y[:,thigh,:])+np.maximum(0.,y[:,thigh,:]-709.)
+inner=field[:,thigh,:]
+blend=np.maximum(0.,5.-np.abs(gap-inner))
+field[:,thigh,:]=np.minimum(gap,inner)-blend**2/20.
 # Blend heel and forefoot pads into the turned-out soles. Keep the arch
 # clear and fade the forefoot pad out below the top of the toes.
 plantar=y[0,:,0] < -18.
@@ -111,8 +121,25 @@ for r in (3.,7.):
     blur=gaussian_filter(closed.astype(np.float32),r*.72)
     ao+=map_coordinates(blur,((v-origin)/step+norm*r).T,order=1)
 colour=np.clip(1.14-1.2*ao,.34,1.)
+# Below the axilla the two arms are separate connected surfaces. Classify
+# the actual mesh before form changes can bring the hands near the hips.
+u=f.ravel()
+w=np.roll(f,1,axis=1).ravel()
+below=v[:,1]<1240.
+keep=below[u]&below[w]
+edges=coo_array((np.ones(keep.sum()),(u[keep],w[keep])),shape=(len(v),len(v)))
+_,components=connected_components(edges,directed=False)
+hands=below & (v[:,1]<900.) & (np.abs(v[:,2])>250.)
+arms=np.unique(components[hands])
+assert len(arms)==2
+arm=np.isin(components,arms)
+assert v[arm,1].min()>690. and np.abs(v[arm,2]).min()>155.
+# Extend into the deltoids where the shader fades the swing to zero.
+arm |= ~below & (v[:,1]<1360.) & (np.abs(v[:,2])>162.)
+assert not np.any((v[u,2]*v[w,2]<=0.) & (v[u,1]<720.))
+tag=np.where(arm,7,3)
 records=np.empty((len(v),12),np.uint8)
-records[:,:8]=np.column_stack((np.rint(v*10),np.full(len(v),3))).astype('<i2').view('u1')
+records[:,:8]=np.column_stack((np.rint(v*10),tag)).astype('<i2').view('u1')
 records[:,8:]=np.rint(np.column_stack((norm,colour))*127).astype('i1').view('u1')
 # Check the actual packed contact geometry on each side, in tenths of mm.
 px,py,pz=records[:,:8].copy().view('<i2')[:,:3].T
