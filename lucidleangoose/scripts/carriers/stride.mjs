@@ -5,6 +5,7 @@ import { bodyParams, cycleLength, J, JOINT_COUNT, poseInto } from '../../src/eng
 import { createPersonBody } from '../../src/engine/characters/person-body.js'
 import { createSegmentLoad } from '../../src/engine/characters/segment-load.js'
 import { tissueResponse } from '../../src/engine/characters/tissue-response.js'
+import { calfPair } from '../../src/engine/characters/triceps-surae.js'
 import { legBellies } from '../../src/engine/characters/muscle-belly.js'
 import { shoulderDrive } from '../../src/engine/characters/walker-surface.js'
 import { reserveBend, swivelArm } from '../../src/engine/characters/arm-clearance.js'
@@ -59,6 +60,7 @@ export function trial(
     span = spanRatio,
     bench,
     contractileFraction,
+    achilles,
   } = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw RangeError('Invalid grip span')
@@ -79,6 +81,8 @@ export function trial(
   const tissue = record ? tissueResponse({ compliance }) : null
   const person = createPersonBody(body)
   const muscle = record && contractileFraction != null ? legBellies(person, true, contractileFraction) : null
+  if(achilles && !['shared','independent'].includes(achilles))throw RangeError('Invalid Achilles mode')
+  const calves = record && achilles ? calfPair(person,{shared:achilles==='shared',fraction:contractileFraction}) : null
   const { sim } = person,
     mass = person.body.trunk.mass,
     dt = 1 / hz
@@ -145,6 +149,7 @@ export function trial(
   sim.solve.onContactStep = (duration) => {
     if (Math.abs(duration - h) > 1e-10) throw Error('Unexpected solver rate')
     muscle?.step(duration)
+    if(calves)for(const calf of calves)calf.step(duration)
     const l = legs[0].contact ? legs[0].force[1] : 0,
       r = legs[1].contact ? legs[1].force[1] : 0
     frameL += l / steps
@@ -216,6 +221,7 @@ export function trial(
       }
       if (muscle) frameData.fibres = muscle.paths.map(({ length, path, rate, tension, activation, focus, scale }) =>
         ({ length, path, rate, tension, activation, focus, scale }))
+      if(calves)frameData.calves=calves.map(calf=>calf.snapshot())
       series.push(frameData)
     }
   }
@@ -254,5 +260,6 @@ export function trial(
   }
   const take = { report, series, body }
   if (muscle) take.materials = muscle.paths.map(p => p.material)
+  if(calves)take.calves=calves.map(calf=>calf.material)
   return take
 }
