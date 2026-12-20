@@ -14,6 +14,11 @@ async function load(file) {
   if (!res.ok) throw Error('Could not load ' + file)
   return res
 }
+function showFailure(message) {
+  status.hidden = false
+  status.textContent = message + ' '
+  status.append(details.querySelector('a[download]').cloneNode(true))
+}
 async function boot() {
   const adapter = await navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('Open this study in a browser with WebGPU enabled.')
@@ -21,8 +26,7 @@ async function boot() {
   let running = true
   const fail = (message) => {
     running = false
-    status.hidden = false
-    status.textContent = message
+    showFailure(message)
   }
   device.lost.then(() => fail('The graphics device was lost. Reload to resume.'))
   device.addEventListener('uncapturederror', (event) => fail(event.error.message))
@@ -267,6 +271,6 @@ async function boot() {
   requestAnimationFrame(tick)
 }
 boot().catch((e) => {
-  status.textContent = e.message
+  showFailure(e.message)
   console.error(e)
 })

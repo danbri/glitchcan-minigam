@@ -35,18 +35,21 @@ try {
       return orig.call(this, c)
     }
   })
-  if (!remote) await p.route('https://lion.test/**', (r) => {
-    const file = new URL(r.request().url()).pathname.slice(1)
-    if (!['lion.html', 'lion.js', 'lion-gait.js', 'lion.bin', 'lion.wgsl'].includes(file))
-      return r.fulfill({ status: 404 })
-    return r.fulfill({ path: 'docs/studies/picture-house/' + file })
-  })
+  if (!remote)
+    await p.route('https://lion.test/**', (r) => {
+      const file = new URL(r.request().url()).pathname.slice(1)
+      if (!['lion.html', 'lion.js', 'lion-gait.js', 'lion.bin', 'lion.wgsl'].includes(file))
+        return r.fulfill({ status: 404 })
+      return r.fulfill({ path: 'docs/studies/picture-house/' + file })
+    })
   const shot = async (name) => {
     await p.waitForTimeout(180)
     assert.equal(await p.locator('#status').isVisible(), false, await p.textContent('#status'))
     if (dir) await p.screenshot({ path: dir + '/' + name + '.jpg', quality: 94, type: 'jpeg' })
   }
-  const base = remote ? 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/' : 'https://lion.test/'
+  const base = remote
+    ? 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/'
+    : 'https://lion.test/'
   await p.goto(base + 'lion.html?paused=1')
   await p.waitForFunction(
     () => window.submits > 0 || document.getElementById('status').textContent !== 'Loading the lioness…',

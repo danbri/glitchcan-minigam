@@ -223,7 +223,13 @@ const defaults={
   M:{thigh:1,calf:1,arm:.85,abdomen:1.45,glutes:1,jaw:1.1,chest:.7},
   F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.55}
 }
-function fault(message){$('status').hidden=false;$('status').textContent=message;canvas.dataset.failed='true'}
+function fault(message){
+  const status=$('status')
+  status.hidden=false
+  status.textContent=message+' '
+  status.append(document.querySelector('a[download]').cloneNode(true))
+  canvas.dataset.failed='true'
+}
 
 async function start(){
   const adapter=await navigator.gpu?.requestAdapter()
@@ -515,6 +521,6 @@ async function start(){
     dirty=true
   }
   await Promise.all([loadMesh('atlas','./heath-body.bin?v=0c957c1d'),loadMesh('cover','./heath-envelope.bin?v=b90c18f4')])
-  $('status').hidden=true
+  if(!canvas.dataset.failed)$('status').hidden=true
 }
 start().catch(e=>fault(e.message))

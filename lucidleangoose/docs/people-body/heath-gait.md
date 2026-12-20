@@ -8,6 +8,8 @@ M and F share [one fitted atlas and muscle routes](heath.md). The distinct shoul
 
 ## Clothing on the GPU
 
+[Two textured adults and a running lioness](heath-human.md) use the same study screen and a separate gallop test.
+
 [Training kit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=kit) · [Street clothes](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=casual) · [Coat and bag](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=coat) · [Pressure suit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=loper) · [Glider](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=F&model=glider) · [Android](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=M&model=android) · [Exoskeleton](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=exo)
 
 Pause after a volley. Open the menu and change **Model or view**. Look at the same instant in Training kit, Soft tissue, Coat and bag, or Anatomy. Drag to turn. The kit is a fitted layer on the [anatomical envelope](../../scripts/heath-surface.mjs). The seams follow material points through all seven tissue deformations. It assumes no slip. The two forms share the same cut.
