@@ -3,6 +3,18 @@
 // coefficients are per unit cross-sectional area. The input is the velocity
 // change of the moving support over this tick. Gravity sag is in the rest mesh.
 export const tissueFloats = 16
+// Anterior and superior offsets in metres from the hip in the upper
+// segment, then inner/outer depth, span, shear and damping multipliers.
+// Other applications can use different thicknesses with the same solver.
+export const sites = [
+  {id:'arm',     at:[-.046,.362], inner:.030, fat:.018, span:.172, shear:.82, loss:1.12},
+  {id:'abdomen', at:[ .115,.153], inner:.024, fat:.034, span:.232, shear:.90, loss:1.04},
+  {id:'glutes',  at:[-.082,.009], inner:.058, fat:.032, span:.209, shear:1.2, loss:1.21},
+  {id:'jaw',     at:[ .071,.690], inner:.011, fat:.010, span:.062, shear:.74, loss:1.08},
+  {id:'chest',   at:[ .124,.421], inner:.022, fat:.026, span:.161, shear:.81, loss:.92}
+]
+export const regionIds=['thigh','calf',...sites.map(s=>s.id)]
+export const regionDepths=[.019,.009,...sites.map(s=>s.fat)]
 export const tissues = {
   // Illustrative coefficients, not tissue measurements.
   muscle:{density:1060,shear:4900,loss:.34,activeShortening:.18,stiffening:2.4},
@@ -16,8 +28,7 @@ struct Column { inner:Layer, outer:Layer }
 struct Material { density:f32, shear:f32, loss:f32, shortening:f32, stiffening:f32 }
 const MUSCLE=${material(tissues.muscle)};
 const FAT=${material(tissues.fat)};
-const THIGH_FAT=.019;
-const CALF_FAT=.009;
+const SITE_DEPTH=array<f32,7>(${regionDepths});
 
 // The free homogeneous deformation has unit determinant. Smoothly anchoring
 // the mesh around the edges is a separate approximation.

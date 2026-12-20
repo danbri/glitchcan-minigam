@@ -44,6 +44,22 @@ fieldset{border:0;border-top:1px solid var(--hair);padding:10px 0 0;margin:0}
 legend{padding:0 9px 0 0}
 fieldset button{font-size:13px}
 #reset,#pause{background:none}
+.choices{position:absolute;top:13px;left:14px;display:flex;gap:8px}
+.choices select{background:#102426dc;font-size:13px;min-height:35px}
+#tissues[hidden]{display:none}
+#tissues label{min-width:0}
+#millimetres{float:right;color:var(--mint)}
+#demo-tools{display:none}
+@media(min-width:731px){
+main{height:calc(100svh - 97px);min-height:420px}
+figure{min-height:0}
+aside{overflow:auto;justify-content:safe center}
+}
+.demo header,.demo aside,.demo figcaption,.demo footer,.demo #mass{display:none}
+.demo main,.demo figure{display:block;height:100svh;min-height:0}
+.demo #demo-tools{display:flex;position:absolute;bottom:15px;left:50%;transform:translateX(-50%);align-items:center;gap:12px}
+.demo #demo-tools button,.demo #demo-tools a{font-size:14px;min-height:36px;padding:8px 16px;white-space:nowrap}
+.demo #demo-tools a{background:#102426d9;border-radius:7px}
 footer{font-size:11px;flex-wrap:wrap;padding-block:10px;color:#9eb9b2;border-top:1px solid var(--hair)}
 @media(max-width:730px){
 main{display:block}
@@ -60,12 +76,18 @@ footer{gap:7px}
 </style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).get('demo')==='1')document.body.classList.add('demo')</script>
 <header><strong>Lucid Goose</strong><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a></header>
 <main>
 <figure>
 <canvas id="balance" tabindex="0" aria-label="Muscle-driven standing human. Drag to orbit. Press left or right to push, space to pause."></canvas>
+<div class="choices">
+<select aria-label="Anatomical form" id="form"><option value="M">M · Atlas</option><option value="F">F · Study</option></select>
+<select aria-label="Body mass" id="mass"><option value="74">74 kg</option><option value="66">66 kg</option></select>
+</div>
 <figcaption>Drag to turn &nbsp; · &nbsp; Gold shows foot load &nbsp; · &nbsp; Mint marks the centre of pressure</figcaption>
 <div id="status" role="status">Loading the anatomy…</div>
+<div id="demo-tools"><button id="stop">Pause</button><button id="layer">Anatomy</button><a href="./reflex.html" id="lab">Controls</a></div>
 </figure>
 <aside>
 <div><h1>Live balance</h1><p>Recruit the hamstrings for one second. Watch the kneecap glide as the quadriceps take the load.</p></div>
@@ -75,8 +97,12 @@ footer{gap:7px}
 <div class="row">
 <label>Muscle control<select id="feedback"><option value="on">Feedback</option><option value="hold">Freeze drive</option><option value="off">Passive only</option></select></label>
 <label>Ground<select id="surface"><option value=".75">Firm</option><option value=".14">Slippery</option><option value="0">No friction</option></select></label>
-<label>View<select id="mode"><option value="0">Anatomy</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></select></label>
-<label>Focus<select id="region"><option value="0">Whole body</option><option value="1">Ankle</option><option value="3">Knee</option><option value="2">Hip</option></select></label>
+<label>View<select id="mode"><option value="0">Anatomy</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></select></label>
+<label>Focus<select id="region"><option value="0">Whole body</option><option value="5">Head</option><option value="4">Torso</option><option value="2">Hip</option><option value="3">Knee</option><option value="1">Ankle</option></select></label>
+</div>
+<div class="row" id="tissues" hidden>
+<label>Fat layer<select id="site"><option value="abdomen">Belly</option><option value="arm">Upper arms</option><option value="glutes">Buttocks</option><option value="chest">Chest</option><option value="jaw">Jawline</option><option value="thigh">Thighs</option><option value="calf">Calves</option></select></label>
+<label><span>Depth <output id="millimetres"></output></span><input type="range" min=".25" max="2.5" step=".05" value="1" id="thickness"></label>
 </div>
 <fieldset><legend>Pulse a muscle group</legend>
 <div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
@@ -86,6 +112,6 @@ footer{gap:7px}
 </aside>
 </main>
 <footer><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
-<script type="module" src="./reflex.js?v=knee"></script>
+<script type="module" src="./reflex.js?v=layers"></script>
 </body>
 </html>

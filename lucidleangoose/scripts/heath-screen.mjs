@@ -1,5 +1,8 @@
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
+import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
+import {applyHeathForm} from '../src/engine/characters/heath-forms.js'
+import {surfaceCode} from './heath-surface.mjs'
 
 const code=stanceLayout+fieldLayout+/* wgsl */`
 struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32 }
@@ -98,6 +101,14 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
     world=mix(world,pat.xy+capRotate(pat.zw,p.xy-APEX),weight);
     n=mix(n,capRotate(pat.zw,norm.xy),weight);
   }
+  if(material==9u||material==5u||material==7u){
+    let site=select(select(0u,1u,material==5u),4u,material==7u);
+    var layer=s.thighTissue.inner;
+    if(site==1u){layer=s.calfTissue.inner;}
+    if(site==4u){layer=s.upperTissue[2].inner;}
+    let delta=region(p,site)*tissueMotion(p,site,layer,select(q.z,q.y,site==1u));
+    world+=delta.xy;p.z+=delta.z;
+  }
   return Surface(proj(vec3f(world,p.z)),transpose(view())*vec3f(n,norm.z),vec4f(c,norm.w));
 }
 @fragment fn paint(f:Surface,@builtin(front_facing) face:bool)->@location(0) vec4f{
@@ -161,10 +172,13 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
   return Surface(loc,vec3f(0,0,1),vec4f(col,1));
 }
 @fragment fn ink(f:Surface)->@location(0) vec4f{return f.paint;}
+${surfaceCode}
 `
 
 const $=id=>document.getElementById(id)
 const canvas=$('balance')
+const options=new URLSearchParams(location.search)
+const demo=options.get('demo')==='1'
 function fault(message){$('status').hidden=false;$('status').textContent=message;canvas.dataset.failed='true'}
 
 async function start(){
@@ -175,15 +189,20 @@ async function start(){
   device.onuncapturederror=e=>fault(e.error.message)
   const context=canvas.getContext('webgpu'),format=navigator.gpu.getPreferredCanvasFormat()
   context.configure({device,format})
-  const world=await makeStance(device)
-  const rig=await bindStance(device,world.bodies)
   const module=device.createShaderModule({code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const lens=device.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
-  const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage'].map((type,binding)=>
+  const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
-  const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records].map((buffer,binding)=>({binding,resource:{buffer}}))})
+  async function loadWorld(massKg){
+    const world=await makeStance(device,1,{massKg})
+    const rig=await bindStance(device,world.bodies)
+    const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    return {world,rig,group}
+  }
+  const worlds=new Map([[74,loadWorld(74)]])
+  let {world,rig,group}=await worlds.get(74)
   const pipe=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const skin=[{arrayStride:12,attributes:[{shaderLocation:0,format:'sint16x4',offset:0},{shaderLocation:1,format:'snorm8x4',offset:8}]}]
   function pipeline(vertex,fragment,buffers=[],add=false){
@@ -192,16 +211,24 @@ async function start(){
       fragment:{module,entryPoint:fragment,targets:[{format,blend:add?{color:sum,alpha:sum}:undefined}]},
       depthStencil:{format:'depth24plus',depthWriteEnabled:!add,depthCompare:add?'always':'less-equal'}})
   }
-  const [floor,atlas,line,solid,splats]=await Promise.all([pipeline('space','stage'),pipeline('atlas','paint',skin),
-    pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true)])
-  let mesh=null
+  const [floor,atlas,line,solid,splats,cover]=await Promise.all([pipeline('space','stage'),pipeline('atlas','paint',skin),
+    pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true),pipeline('envelope','glaze',skin)])
+  const meshes=new Map()
+  const depths=Object.fromEntries(regionIds.map(id=>[id,1]))
   function buffer(data,usage){
     const b=device.createBuffer({size:data.byteLength,usage:usage|GPUBufferUsage.COPY_DST})
     device.queue.writeBuffer(b,0,data)
     return b
   }
   let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,strength=.2,mode=0,zoom=0
-  let angle=.66,pitch=.13,drag,dirty=true
+  let angle=demo ? .91 : .66,pitch=.10,drag,dirty=true
+  $('form').value=options.get('form')==='F'?'F':'M'
+  if(demo||options.get('view')==='tissue'){
+    mode=4
+    $('mode').value='4'
+    $('tissues').hidden=false
+    if(demo)Object.assign(depths,{chest:1.55,arm:1.45,glutes:1.3,abdomen:1.3,jaw:1.25})
+  }
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
     canvas.width=Math.max(1,Math.round(d*canvas.clientWidth));canvas.height=Math.max(1,Math.round(d*canvas.clientHeight))
@@ -211,9 +238,25 @@ async function start(){
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function pause(p){paused=p;$('pause').textContent=paused?'Resume':'Pause';last=0}
+  function pause(p){paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
+  $('stop').onclick=()=>pause(!paused)
+  $('layer').onclick=()=>{
+    mode=mode===4?0:4
+    $('layer').textContent=mode===4?'Anatomy':'Soft tissue'
+    dirty=true
+  }
+  $('lab').onclick=()=>{$('lab').href='./reflex.html?view=tissue&form='+$('form').value}
   function restart(){reset=true;stimulus=pulse=kick=remainder=0;pause(false)}
   $('reset').onclick=restart
+  $('mass').onchange=async()=>{
+    const kg=+$('mass').value
+    if(!worlds.has(kg))worlds.set(kg,loadWorld(kg))
+    const next=await worlds.get(kg)
+    if(kg!==+$('mass').value)return
+    ;({world,rig,group}=next)
+    restart()
+  }
+  $('form').onchange=()=>{dirty=true}
   $('pause').onclick=()=>pause(!paused)
   $('feedback').onchange=restart
   $('surface').onchange=restart
@@ -222,7 +265,23 @@ async function start(){
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{$('force').textContent=$('power').value+' N·s'}
-  $('mode').onchange=()=>{mode=+$('mode').value;dirty=true}
+  $('mode').onchange=()=>{mode=+$('mode').value;$('tissues').hidden=mode!==4;dirty=true}
+  function showDepth(){
+    const id=$('site').value
+    $('thickness').value=depths[id]
+    $('millimetres').textContent=(1000*regionDepths[regionIds.indexOf(id)]*depths[id]).toFixed(1)+' mm'
+  }
+  $('site').onchange=showDepth
+  $('thickness').oninput=()=>{
+    depths[$('site').value]=Number($('thickness').value)
+    showDepth()
+    if(paused){
+      world.command(0,{depth:depths})
+      world.upload()
+    }
+    dirty=true
+  }
+  showDepth()
   $('region').onchange=()=>{zoom=+$('region').value;dirty=true}
   for(const b of document.querySelectorAll('[data-stimulus]')){
     b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;pause(false)}
@@ -237,12 +296,15 @@ async function start(){
     dirty=true
   }
   canvas.onkeydown=e=>{
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft')shove(e.key==='ArrowRight'?1:-1)
+    if(!demo&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))shove(e.key==='ArrowRight'?1:-1)
     else if(e.key===' ')pause(!paused)
     else return
     e.preventDefault()
   }
-  let pending=0
+  let pending=0,demoTick=0
+  // Repeat only excitation and external impulses. No pose, root or
+  // velocity reset between exercises. Split at exact physics ticks.
+  const cycle=[72,312,1008,1752,2520]
   async function frame(t){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
@@ -250,20 +312,28 @@ async function start(){
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
     if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
-    const ticks=reset?1:paused?0:Math.min(pulse||24,Math.floor(remainder))
+    let ticks=reset?1:paused?0:Math.min(pulse||24,Math.floor(remainder))
+    if(demo&&ticks&&meshes.size===4){
+      if(demoTick===72){stimulus=6;strength=.7;pulse=240}
+      if(demoTick===1008)kick=8
+      if(demoTick===1752)kick=-8
+      ticks=Math.min(ticks,cycle.find(t=>t>demoTick)-demoTick)
+      demoTick=(demoTick+ticks)%2520
+    }
     if(!ticks&&!dirty)return
     const encoder=device.createCommandEncoder()
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
-        stimulus,amplitude:pulse ? strength : 0})
+        stimulus,amplitude:pulse ? strength : 0,depth:depths})
       world.upload();world.encode(encoder)
       kick=0;reset=false;pulse=Math.max(0,pulse-ticks)
     }
-    const draw=!mesh&&mode<2?2:mode
-    if(draw>=2)rig.encode(encoder)
-    const [height,center]=[[2.15,.89],[.72,.28],[.8,.942],[.58,.533]][zoom]
+    const mesh=meshes.get((mode===4?'cover':'atlas')+$('form').value)
+    const draw=!mesh&&(mode<2||mode===4)?2:mode
+    if(draw===2||draw===3)rig.encode(encoder)
+    const [height,center]=[[demo?2.32:2.15,.89],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : 1.08))
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch]))
     const pass=encoder.beginRenderPass({
@@ -271,8 +341,8 @@ async function start(){
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(draw<2){
-      pass.setPipeline(atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
+    if(draw<2||draw===4){
+      pass.setPipeline(draw===4?cover:atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
       pass.drawIndexed(mesh.n)
       if(draw===1){pass.setPipeline(line);pass.draw(33*6,6)}
     }else{
@@ -285,14 +355,20 @@ async function start(){
     canvas.dataset.ready='true'
   }
   requestAnimationFrame(frame)
-  const result=await fetch('./heath-body.bin?v=bc6b4f84')
-  if(!result.ok)throw Error('Anatomy failed to load. Reload to try again.')
-  const data=await result.arrayBuffer()
-  const [version,vertices,n]=new Uint32Array(data,0,4)
-  if(version!==1||16+vertices*12+n*4!==data.byteLength)throw Error('Unexpected anatomy data')
-  mesh={vertex:buffer(new Uint8Array(data,16,vertices*12),GPUBufferUsage.VERTEX),
-    index:buffer(new Uint32Array(data,16+vertices*12,n),GPUBufferUsage.INDEX),n}
-  dirty=true
+  async function loadMesh(kind,url){
+    const result=await fetch(url)
+    if(!result.ok)throw Error('Anatomy failed to load. Reload to try again.')
+    const data=await result.arrayBuffer()
+    const [version,vertices,n]=new Uint32Array(data,0,4)
+    if(version!==1||16+vertices*12+n*4!==data.byteLength)throw Error('Unexpected anatomy data')
+    const index=buffer(new Uint32Array(data,16+vertices*12,n),GPUBufferUsage.INDEX)
+    for(const form of ['M','F']){
+      const points=form==='M'?data:applyHeathForm(data,form)
+      meshes.set(kind+form,{vertex:buffer(new Uint8Array(points,16,vertices*12),GPUBufferUsage.VERTEX),index,n})
+    }
+    dirty=true
+  }
+  await Promise.all([loadMesh('atlas','./heath-body.bin?v=bc6b4f84'),loadMesh('cover','./heath-envelope.bin?v=e2839fc8')])
   $('status').hidden=true
 }
 start().catch(e=>fault(e.message))

@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {tissueCode,tissueFloats} from '../src/engine/characters/reflex-tissue.js'
-import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {stateFloats,tissueStart} from '../src/engine/characters/reflex-balance.js'
 
 const trace=JSON.parse(readFileSync(process.argv[2],'utf8'))
-const start=stateFloats-2*tissueFloats
+const start=tissueStart
 const bend=trace.results[trace.trials.findIndex(t=>t.amplitude===.7)]
 assert.equal(bend[0].length,stateFloats)
 function response(offset){
