@@ -464,13 +464,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           for (let m = 0; m < N_MEL; m++) d += (R[f][m] - S[f][m]) ** 2
           d = Math.sqrt(d / N_MEL)
           for (const k of ['all', classOf(ph.p)]) {
-            acc[k] = acc[k] || [0, 0]
+            acc[k] = acc[k] || [0, 0, new Float64Array(N_MEL)]
             acc[k][0] += d
             acc[k][1]++
+            for (let m = 0; m < N_MEL; m++) acc[k][2][m] += (R[f][m] - S[f][m]) ** 2
           }
         }
       }
-      out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, [s, n]]) => [k, { dB: +(s / n).toFixed(2), frames: n }]))
+      // band: RMS difference (dB) per mel band over the class's frames (40 bands, 60-7600 Hz).
+      out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, [s, n, b]]) => [k, { dB: +(s / n).toFixed(2), frames: n, band: [...b].map((v) => +Math.sqrt(v / n).toFixed(2)) }]))
       console.log(c, Object.entries(out.conds[c]).map(([k, v]) => `${k} ${v.dB}`).join('  '))
     }
     if (a3) writeFileSync(a3, JSON.stringify(out, null, 1))
