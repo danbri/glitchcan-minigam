@@ -34,7 +34,7 @@ try {
       for (const width of [1280,390]) {
         await page.setViewportSize({ width, height:800 })
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-        for (const frame of [89,90,233,378,522]) {
+        for (const frame of [89,90,233,354,355,378,522]) {
           await page.locator('button[data-frame="' + frame + '"]').click()
           await page.waitForFunction(frame => {
             const v = document.querySelector('video')

@@ -7,6 +7,55 @@ below record the starting ideas on 16 December 2026.
 
 [Scale, internal feedback and the physical character study](../../physical-characters-20261216.md)
 
+## After the stop
+
+[Compare step 377](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/recovery.html)
+· [Watch from Earth⁻¹](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.020843&lat=51.502137&body=earth-1&height=6.5&range=34&heading=346&pitch=7&show=recovery)
+· [Download the film, 24 s](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/recovery.mp4)
+· [Replay notes and all measurements](../../people-body/arrival.md)
+
+Does the foot come underneath a walker when the route stops and the
+player keeps pushing? The side view of walker 23 shows the left ankle
+behind the hip. At step 378 the older solver resets. The 60° angle
+separates the legs. Compare walker 41 as well. The new right foot
+scrapes forward even with weight on the ball. Try Before slip and Slip.
+
+The film draws the solved world joints with tapered ink strokes. Width,
+colour, the head and the floor grid are illustrative. The dots and paths
+come from the engine. The camera tracks the midpoint of the two pelves
+at 249 pixels per metre. It turns 60° and looks down 0.23 radians in
+the second view. Both replays run at 72 Hz. Show all 144 frames from
+4 to 6 s once per angle at 24 fps. No interpolated frames or generated
+motion. The bottom plots show the positive deficit below the planned
+pelvis height with a break at a reset. Extra is the forward speed
+credited to a recovery step. Its cap is the walker's preferred pace
+minus their route speed.
+
+To reproduce, use the current `scripts/walker-response.mjs` in both
+trees. `OLD` points to the `lucidleangoose` directory in a disposable
+checkout of `55a7aacd` with dependencies installed. Run from the revised
+tree. Keep the film and poster in a fresh output directory during review.
+
+```sh
+cp scripts/walker-response.mjs "$OLD/scripts/crossing-replay.mjs"
+node "$OLD/scripts/crossing-replay.mjs" --motion > /tmp/old-motion.json
+node scripts/walker-response.mjs --motion > /tmp/new-motion.json
+mkdir -p /tmp/recovery
+CHROMIUM=/usr/bin/chromium node scripts/crossing-film.mjs /tmp/old-motion.json /tmp/new-motion.json /tmp/recovery --proof
+CHROMIUM=/usr/bin/chromium node scripts/crossing-film.mjs /tmp/old-motion.json /tmp/new-motion.json /tmp/recovery
+```
+
+After selecting a film, update its entry in the programme, thumbnail,
+ZIP size in the dock and app build. Run the viewer and download checks.
+
+```sh
+node scripts/picture-house/thumbs.mjs
+node scripts/study-downloads.mjs
+node_modules/.bin/esbuild scripts/picture-house/house.mjs --bundle --supported:template-literal=false --format=esm --minify --outfile=docs/studies/picture-house/house.js
+CHROMIUM=/usr/bin/chromium node scripts/study-downloads-smoke.mjs
+CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
+```
+
 ## After the step
 
 [Free walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?study=free)
@@ -206,7 +255,7 @@ and reproduced the previous poster byte for byte in this pass.
 · [Film on the pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=weight)
 · [Twelve walks, MP4, 24 s, 7.2 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.mp4)
 · [156 trials](carriers.json)
-· [All fourteen films, ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All fifteen films, ZIP, 45.0 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Pause on [frame 152 of VII](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/carriers.html?figure=VII&frame=152&play=0&bones=1).
 Try the front and side views. The two figures are the same adult.
@@ -812,7 +861,7 @@ ffmpeg -ss 8.4 -i docs/studies/05-figures/drive.mp4 -vf 'crop=800:570:800:100' -
 · [At the knuckles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?volley=1&camera=hand&serve=54)
 · [Watch Eleven milliseconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=strike)
 · [Download MP4, 7 s, 2.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/volley.mp4)
-· [Download all fourteen films, ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Download all fifteen films, ZIP, 45.0 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 ![Crumb meets a striped practice ball above South Dock](volley.jpg)
 
@@ -919,7 +968,7 @@ CHROMIUM=/usr/bin/chromium node scripts/picture-house-smoke.mjs
 [Take a seat](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=return)
 · [MP4, 3.7 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/return.mp4)
 · [Play the scene or save the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/delivery.html?rack=1&carry=1)
-· [Fourteen films in one ZIP, 40.5 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [Fifteen films in one ZIP, 45.0 MB](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 The bot passes once. Crumb waits. Watch the thumb on the way in
 and the case on the way out. The arrows on the label tell you how
@@ -1551,7 +1600,7 @@ software contact solver. Headset timing remains unmeasured.
 
 [Watch at South Dock](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/?film=shift)
 · [MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shift.mp4)
-· [All fourteen films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
+· [All fifteen films, ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/lucid-goose-films.zip)
 
 Watch the knuckles on the ground. Crumb brakes from 2 m/s and reaches
 with the right hand. The film rewinds and slows the same move down.

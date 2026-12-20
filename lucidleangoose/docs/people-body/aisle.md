@@ -39,6 +39,15 @@ There are no additional primitives, material channels or draw calls. The
 middle and far levels omit local surface lag. WebGL2 uses baked walkers
 and skips this response. The comparison study has its own WebGL2 skin shader.
 
+## A recovery step
+
+The [braking replay](arrival.md) repeats the player crossing with one
+second more approach. The feet need to step after the route stops.
+Compare [the ankle trail](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/recovery.html)
+and the [current 72 controls](walker-response.json) against the
+[preceding run](https://github.com/danbri/glitchcan-minigam/blob/55a7aacd/lucidleangoose/docs/people-body/walker-response.json).
+The sections below describe their original builds.
+
 ## What we observed on 17 December
 
 The first software WebGPU capture (build `00e50b22`) in the 150-person London market sampled one casual

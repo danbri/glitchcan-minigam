@@ -19,6 +19,22 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## After the stop · the foot behind the hip
+
+[Two angles and two walkers](studies/05-figures/README.md#after-the-stop)
+· [Choose a frame](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/recovery.html)
+· [Test results](people-body/arrival.md)
+
+The street still puts the eye behind a walker. For contact the more
+revealing view is low and across the direction of travel. Use the solved
+joints as the drawing, mark the pelvis height the controller wanted, and
+keep the last 32 samples of the left ankle in world space. Turning 60°
+shows which leg is carrying the forward step. The change keeps a short
+stride under a push. The test on a second walker keeps
+a failed right-foot contact visible. Inspect the grey foot at 354–355.
+For the next change keep the same cameras, require a smaller slide
+and recheck the left midsole load on seed 97.
+
 ## From one film frame to a moving face
 
 [Line of sight](studies/05-figures/README.md#line-of-sight) uses frame 222 of

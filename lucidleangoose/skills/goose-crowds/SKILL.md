@@ -340,6 +340,16 @@ push in both directions. Keep avoidance active during contact. An object
 to the left of the forward axis has positive local X and calls for a
 negative change in heading. See the [two crossing directions](../../docs/people-body/aisle.md#one-impact-for-one-crossing).
 
+Read [After the stop](../../docs/people-body/arrival.md). Keep the route
+speed separate from a forward push. Take the player's contribution only
+after checking net travel past other obstacles. Keep the phase advance
+and planned stride length distinct. Run `node scripts/walker-response.mjs
+--arrival`, then add `--range` and `--holdout` separately. Keep one pair
+per direction, load and entry time. A clean fall count can hide a high
+impact. Count load during substeps and reject interrupted holds before
+measuring a sole point across a display step. Recheck seed 41 at step
+355 and seed 97 at 437.
+
 For a free arm, check flexion at the solved joints. Outward and forward
 offsets change reach if added after setting the arm length. A wrist
 anchored in the planner's frame can straighten the elbow as the shoulder
