@@ -4,7 +4,7 @@ import {groundCode} from './heath-ground.js'
 // upper body, independently constrained feet and massless leg links.
 // Task commands are forces and pitch efforts. No clip advances the root.
 // Each gait uses paired Body records with the same atlas and tissue layout.
-export const gaitCode=run=>groundCode+/* wgsl */`
+export const gaitCode=(run,flat=false)=>(flat?'fn groundAt(p:vec2f)->vec3f{return vec3f(0.);}':groundCode)+/* wgsl */`
 const RUN=${run?'true':'false'};
 const PERIOD=select(264u,180u,RUN);
 const DURATION=f32(PERIOD)/240.;

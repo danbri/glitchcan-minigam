@@ -1,3 +1,4 @@
+import {addAppearance} from './heath-appearance.mjs'
 import {cutter,cutSource} from './heath-cut.mjs'
 import {addRescue} from './heath-rescue.mjs'
 import {addTailoring} from './heath-tailor.mjs'
@@ -250,8 +251,10 @@ function skirt(g,look){
   g.loft(edge,silk?brass:'#6f8589',part,cloth(look),opts)
 }
 
-export function buildWardrobe(form,look){
+export function buildWardrobe(form,look,id){
   const f=form==='F',g=cutter(f,look)
+  addAppearance(g,id,look)
+  if(!look&&id)return g.finish()
   if(!looks.includes(look))throw Error('Unknown outfit '+look)
   const colors=[...patterns[look]]
   if(look==='business'&&f)colors[0]=colors[1]='#34324b'
@@ -271,9 +274,9 @@ export function buildWardrobe(form,look){
   return g.finish()
 }
 
-export function dressSource(data,form,look){
-  const base=cutSource(data,form==='F',look)
-  const garment=buildWardrobe(form,look)
+export function dressSource(data,form,look,id){
+  const base=cutSource(data,form==='F',look,id)
+  const garment=buildWardrobe(form,look,id)
   const bytes=new Uint8Array(base.bytes.length+garment.bytes.length)
   bytes.set(base.bytes)
   bytes.set(garment.bytes,base.bytes.length)

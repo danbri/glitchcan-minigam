@@ -11,9 +11,10 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#e4f2e8;--mint:#93e4d3;--hair:#b3dece39;--gold:#ffcb88;background:#091719;color:var(--ink);font:15px/1.42 system-ui,sans-serif}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-main,canvas{position:absolute;inset:0;width:100%;height:100%}
-main{overflow:hidden}
-canvas{display:block;touch-action:none;cursor:grab;outline-offset:-3px}
+body{--panel-width:min(365px,46vw);--sheet-height:44%}
+main{position:absolute;inset:0;overflow:hidden;container-type:size}
+body:has(#drawer[open]) main{left:var(--panel-width)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
 canvas:active{cursor:grabbing}
 button,select{min-width:0;min-height:44px;font:inherit;color:inherit;background:#193135;border:1px solid var(--hair);border-radius:8px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
 button:hover,select:hover{background:#284649}
@@ -22,30 +23,39 @@ a{color:var(--mint);text-underline-offset:.22em}
 [hidden]{display:none!important}
 #menu{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;place-items:center;width:44px;background:#102326ed}
 #menu svg{width:18px;stroke:currentColor;stroke-width:1.8;fill:none}
-#change{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:grid;gap:6px;grid-template-areas:"person outfit";grid-template-columns:96px minmax(0,auto);max-width:38vw}
+#change{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:grid;gap:6px;grid-template-areas:"person outfit";grid-template-columns:96px minmax(0,auto);max-width:38cqw}
 #person,#change label[for=person]{grid-area:person}
 #quickOutfit,#change label[for=quickOutfit]{grid-area:outfit}
 #change label{z-index:1;align-self:start;padding:3px 11px 0;pointer-events:none;color:var(--mint);font-size:11px}
 #change select{padding:16px 6px 2px;background:#102326ed;font-size:14px;text-overflow:ellipsis}
 #change select:hover{background:#284649}
-@media(max-width:720px) and (min-aspect-ratio:1/2){
-  #change{grid-template-areas:"person" "outfit";grid-template-columns:minmax(0,1fr);width:clamp(96px,32vw,166px)}
+@container (max-width:720px) and (min-aspect-ratio:1/2){
+  #change{grid-template-areas:"person" "outfit";grid-template-columns:minmax(0,1fr);width:clamp(96px,32cqw,166px)}
 }
-@media(max-aspect-ratio:1/2){
+@container (max-aspect-ratio:1/2){
   #change{max-width:calc(100% - 80px)}
 }
 #demo-tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));max-width:calc(100% - 12px);display:flex;align-items:center;gap:1px;padding:3px;background:#102326ed;border:1px solid var(--hair);border-radius:12px}
-#demo-tools :is(button,select){font-size:13px;background:transparent;border:0;white-space:nowrap;padding-inline:clamp(6px,1.9vw,14px)}
+#demo-tools :is(button,select){font-size:13px;background:transparent;border:0;white-space:nowrap;padding-inline:clamp(6px,1.9cqw,14px)}
 #demo-tools :is(button,select):hover{background:#284649}
 #demo-tools select{color:var(--mint)}
 #status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:12px 16px;border-radius:10px;background:#102326ef;text-align:center}
-dialog{position:fixed;inset:0 auto 0 0;width:min(365px,calc(100% - 16px));height:100%;max-height:100%;max-width:100%;margin:0;padding:0;background:#102326;color:var(--ink);border:0;border-right:1px solid var(--hair);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-dialog::backdrop{background:#05141455}
+dialog{position:fixed;inset:0 auto 0 0;width:var(--panel-width);height:100%;max-height:100%;max-width:100%;margin:0;padding:0;background:#102326;color:var(--ink);border:0;border-right:1px solid var(--hair);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog[open]{animation:enter .18s ease-out}
 @keyframes enter{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(max-width:559px),(max-width:719px) and (orientation:portrait){
+  body:has(#drawer[open]) main{left:0;bottom:var(--sheet-height)}
+  dialog{inset:auto 0 0;width:100%;height:var(--sheet-height);border-right:0;border-top:1px solid var(--hair)}
+  dialog[open]{animation-name:rise}
+  @keyframes rise{from{transform:translateY(100%)}}
+  body:has(#drawer[open]) #demo-tools{bottom:6px}
+}
+@container (max-height:440px){
+  body:has(#drawer[open]) canvas{height:calc(100% - 60px)}
+}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .drawer-content{display:grid;gap:13px;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
-header{display:flex;align-items:center;justify-content:space-between}
+header{position:sticky;top:0;z-index:1;background:#102326;display:flex;align-items:center;justify-content:space-between}
 h1{font:normal 29px/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
 #close{padding:4px 10px;min-width:44px;font-size:20px}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -62,7 +72,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </head>
 <body>
 <main>
-<canvas id="balance" tabindex="0" aria-label="Human movement study. Drag to orbit. Press left or right to push, space to pause."></canvas>
+<canvas id="balance" tabindex="0" aria-label="Human movement study. Drag to orbit. Pinch or scroll to zoom. Press left or right to push, space to pause."></canvas>
 <button type="button" id="menu" aria-label="Open controls" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Controls">
 <svg aria-hidden="true" viewBox="0 0 20 16"><path d="M1 2h18M1 8h18M1 14h18"/></svg></button>
 <div id="change" role="group" aria-label="Clothed human" hidden>
@@ -127,20 +137,26 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
 <div class="row"><a href="./lion.html?speed=.25">Running lioness ↗</a><a href="./walk-run-gallop.mp4" download>Download comparison · MP4</a></div>
 <a id="wardrobeSheet" href="./wardrobe.jpg">See all 20 outfit fits · JPG</a>
-<p>Drag to turn. In the balance view, gold shows foot load and mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
+<p>Drag to turn. Pinch or scroll on the scene to zoom. In the balance view, gold shows foot load and mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
 </p>
 <footer><span>Clothed models adapted from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a> and <a href="https://sketchfab.com/3d-models/male-character-v10-6da835cb255146fb9efdf0bc8ae1cf09">MALE CHARACTER V10 by prajivtv</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md">Changes</a></span><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
 </div>
 </dialog>
 <script>
 const drawer=document.getElementById('drawer'),menu=document.getElementById('menu')
-menu.addEventListener('click',()=>{drawer.showModal();menu.setAttribute('aria-expanded','true')})
+menu.addEventListener('click',()=>{
+  if(drawer.open)return drawer.close()
+  drawer.show()
+  menu.setAttribute('aria-expanded','true')
+  menu.setAttribute('aria-label','Hide controls')
+})
 document.getElementById('close').addEventListener('click',()=>drawer.close())
-drawer.addEventListener('close',()=>menu.setAttribute('aria-expanded','false'))
-drawer.addEventListener('click',event=>{
-  if(event.target!==drawer)return
-  const bounds=drawer.getBoundingClientRect()
-  if(event.clientX<bounds.left||event.clientX>=bounds.right||event.clientY<bounds.top||event.clientY>=bounds.bottom)drawer.close()
+drawer.addEventListener('close',()=>{
+  menu.setAttribute('aria-expanded','false')
+  menu.setAttribute('aria-label','Open controls')
+})
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&drawer.open&&!event.defaultPrevented)drawer.close()
 })
 // Keep trackpad pinch and touch gestures inside the embedded study.
 document.addEventListener('wheel',event=>{

@@ -1,3 +1,4 @@
+import {capHeight,fitHair} from './heath-appearance.mjs'
 // Build garments once in the fitted atlas frame. Measurements are mm.
 // The vertex layout is shared with the two textured human models. New
 // layers >=16 encode material and blue. Red and green use the UV slots.
@@ -171,13 +172,12 @@ export function cutter(f,look){
 
 // Retain the textured head and hands. The source clothing is cut away
 // before dressing, including the sports shirt's shoulder panels.
-export function cutSource(data,f,look){
+export function cutSource(data,f,look,id){
   const [,count,n]=new Uint32Array(data,0,4)
   const source=new DataView(data,16,count*24)
   const srcIndex=new Uint32Array(data,16+24*count,n)
-  const hat=!['business','gi','silk'].includes(look)
   const snug=look==='titan'||look==='fire'
-  const top=hat?1645:1900
+  const top=capHeight(id,look)
   const bottom=f?1444:1415
   const keep=[],remap=new Map()
   const out=new Uint8Array(24*count),v=new DataView(out.buffer)
@@ -187,15 +187,18 @@ export function cutSource(data,f,look){
     const layer=Math.abs(source.getInt16(24*tri[0]+6,true))-2
     const head=(f||layer!==0&&layer!==3)&&h.some(y=>y>=bottom)&&h.some(y=>y<top)
     const hand=h.some(y=>y<822)&&tri.every(i=>source.getUint8(24*i+20)>160)
-    if(!head&&!hand)continue
+    if(look&&!head&&!hand)continue
     for(const i of tri){
       if(!remap.has(i)){
         const d=24*remap.size
         remap.set(i,remap.size)
         out.set(new Uint8Array(data,16+24*i,24),d)
+        if(head||!look)fitHair(v,d,id,look)
         const y=v.getInt16(d+2,true)/10
         const z=v.getInt16(d+4,true)/10
-        if(head){
+        if(!look){
+          if(y>top)v.setInt16(d+2,10*top,true)
+        }else if(head){
           v.setInt16(d+2,Math.round(10*Math.min(top,Math.max(bottom,y))),true)
           if(f&&snug&&Math.abs(z)>88)v.setInt16(d+4,Math.round(Math.sign(z)*(880+1.8*(Math.abs(z)-88))),true)
           if(f&&!snug&&Math.abs(z)>86&&y<1490){

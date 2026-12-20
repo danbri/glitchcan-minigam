@@ -1,5 +1,5 @@
 import {presets,cast,chestSupport,chestTransfer} from './heath-presets.mjs'
-import {humanCode,humanRenderer} from './heath-human.mjs'
+import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
@@ -12,10 +12,7 @@ import {outdoorCode} from './heath-track.mjs'
 import {fieldBinder,fieldKinds,outfitCode} from '../src/engine/characters/heath-field.js'
 
 const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
-struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32,
-  lengths:vec4f, build:vec4f, features:vec4f, chestGain:f32, gaze:f32 }
-@group(0) @binding(0) var<storage,read> bodies:array<Body>;
-@group(0) @binding(1) var<uniform> lens:Lens;
+${lensCode}
 @group(0) @binding(2) var<storage,read> records:array<Record>;
 fn travelling()->bool{return arrayLength(&bodies)>1u;}
 fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,travelling()&&z<0.)];}
@@ -487,19 +484,49 @@ async function start(){
   $('depthReset').onclick=()=>{Object.assign(depths,defaults.depth);applyDepth()}
   applyDepth()
   selectView()
-  $('region').onchange=()=>{zoom=+$('region').value;dirty=true}
+  let magnification=1
+  $('region').onchange=()=>{zoom=+$('region').value;magnification=1;dirty=true}
   for(const b of document.querySelectorAll('[data-stimulus]')){
     b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;auto=false;pause(false);closeDrawer()}
   }
   $('bend').onclick=()=>{stimulus=6;strength=.7;pulse=stanceHz;auto=false;pause(false);closeDrawer()}
-  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,angle,pitch};canvas.setPointerCapture(e.pointerId)}
-  canvas.onlostpointercapture=()=>{drag=null}
+  const pointers=new Map()
+  function span(){
+    const [a,b]=pointers.values()
+    return Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))
+  }
+  function setZoom(value){
+    magnification=Math.max(.5,Math.min(4,value))
+    dirty=true
+  }
+  // Re-anchor the gesture when a second finger arrives or leaves.
+  function anchor(){
+    if(pointers.size===2)drag={distance:span(),magnification}
+    else drag=pointers.size?{...pointers.values().next().value,angle,pitch}:null
+  }
+  canvas.onpointerdown=e=>{
+    if(pointers.size>=2)return
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    anchor()
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(pointers.delete(e.pointerId))anchor()
+  }
   canvas.onpointermove=e=>{
-    if(!drag)return
+    const point=pointers.get(e.pointerId)
+    if(!point)return
+    point.x=e.clientX;point.y=e.clientY
+    if(pointers.size===2)return setZoom(drag.magnification*span()/drag.distance)
     orbited=true
     angle=drag.angle+(e.clientX-drag.x)*.009
     pitch=Math.max(.015,Math.min(.65,drag.pitch+(e.clientY-drag.y)*.005))
     dirty=true
+  }
+  canvas.onwheel=e=>{
+    e.preventDefault()
+    const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
+    setZoom(magnification*Math.exp(-e.deltaY*unit*.002))
   }
   canvas.onkeydown=e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft')shove(e.key==='ArrowRight'?1:-1)
@@ -535,7 +562,7 @@ async function start(){
     }
     if(!ticks&&!dirty)return
     if(person){
-      try{person.wear(outfit.value)}catch(e){fault(e.message);return}
+      try{person.wear(outfit.value,subject.id)}catch(e){fault(e.message);return}
       canvas.dataset.outfit=outfit.value
     }
     const encoder=device.createCommandEncoder()
@@ -557,7 +584,7 @@ async function start(){
     }
     if(draw===2||draw===3)rig.encode(encoder)
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.52,1.69]:[.60,1.648]][zoom]
-    const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
+    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
     const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1]))
     if(person)person.light(encoder,group)

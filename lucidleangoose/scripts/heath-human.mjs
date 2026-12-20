@@ -2,7 +2,12 @@ import {dressSource} from './heath-wardrobe.mjs'
 import {shellId} from './heath-cut.mjs'
 // Rest mesh -> live joint transforms and local tissue -> key light and camera.
 // Both views read the same GPU state at the end of the integration step.
-export const humanCode=/* wgsl */`
+export const lensCode=/* wgsl */`struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32,
+  lengths:vec4f, build:vec4f, features:vec4f, chestGain:f32, gaze:f32 }
+@group(0) @binding(0) var<storage,read> bodies:array<Body>;
+@group(0) @binding(1) var<uniform> lens:Lens;
+`
+export const personShader=(street=false)=>/* wgsl */`
 @group(1) @binding(0) var fabrics:texture_2d_array<f32>;
 @group(1) @binding(1) var finish:sampler;
 @group(1) @binding(2) var keyDepth:texture_depth_2d;
@@ -182,28 +187,31 @@ fn fitPerson(v:Tailoring)->Dressed{
   return Dressed(proj(point),point,n,v.uv,abs(v.point.w)-2,p);
 }
 
-const KEY=vec3f(.5681,.7197,.3987);
+
+${street?'':`fn place(f:Dressed)->Dressed{return f;}`}
+const KEY=${street?'vec3f(-.711,.601,.365)':'vec3f(.5681,.7197,.3987)'};
 fn lightClip(world:vec3f)->vec4f{
-  let d=world-vec3f(originX(),.79,0.);
+  let d=world-${street?"vec3f(0.,.75,0.)":"vec3f(originX(),.79,0.)"};
   let right=normalize(vec3f(KEY.z,0,-KEY.x));
-  return vec4f(dot(d,right)*.92,dot(d,cross(KEY,right))*.82,.5-.27*dot(d,KEY),1.);
+  ${street?"return vec4f(dot(d,right)*.076,dot(d,cross(KEY,right))*.078,.5-.014*dot(d,KEY),1.);":
+    "return vec4f(dot(d,right)*.92,dot(d,cross(KEY,right))*.82,.5-.27*dot(d,KEY),1.);"}
 }
 @vertex fn silhouette(v:Tailoring)->@builtin(position) vec4f{
-  return lightClip(fitPerson(v).world);
+  return lightClip(place(fitPerson(v)).world);
 }
 fn lit(world:vec3f,n:vec3f)->f32{
-  let depth=lightClip(world+.002*n);
+  let depth=lightClip(world+${street?".013":".002"}*n);
   let uv=depth.xy*vec2f(.5,-.5)+.5;
   let extent=max(abs(depth.x),abs(depth.y));
   var light=0.;
   for(var i=-1;i<=1;i++){
     for(var j=-1;j<=1;j++){
-      light+=textureSampleCompareLevel(keyDepth,visibility,uv+vec2f(f32(i),f32(j))*.0013,depth.z-.00055);
+      light+=textureSampleCompareLevel(keyDepth,visibility,uv+vec2f(f32(i),f32(j))*${street?".00052":".0013"},depth.z-.00055);
     }
   }
   return mix(light/9.,1.,smoothstep(.9,1.,extent));
 }
-@vertex fn dressed(v:Tailoring)->Dressed{return fitPerson(v);}
+@vertex fn dressed(v:Tailoring)->Dressed{return place(fitPerson(v));}
 fn flecks(p:vec3f)->f32{
   let a=fract(p*.1031);
   let b=a+dot(a,a.yzx+33.33);
@@ -251,6 +259,7 @@ fn flecks(p:vec3f)->f32{
   if(mat==6||(f.layer<16&&(p.y>1.46||(p.y<.81&&abs(p.z)>.19)))){
     color*=pow(vec3f(lens.features.w),vec3f(.8,1.,1.08));
   }
+  ${street?'color=costume(color,mat,f.layer);':''}
   let sun=lit(f.world,n);
   let sky=mix(vec3f(.29,.24,.2),vec3f(.71,.8,.94),.5+.5*n.y);
   let diffuse=sky+vec3f(1.06,.94,.8)*sun*max(.0,dot(n,KEY));
@@ -258,9 +267,10 @@ fn flecks(p:vec3f)->f32{
   let sheen=pow(max(0.,dot(n,normalize(eye+KEY))),shine)*gloss*sun;
   let radiance=color*diffuse+sheen+grazing*(.036+silk)*(.65+.35*n.y);
   let mapped=radiance/(.91+.31*radiance);
-  return vec4f(pow(max(vec3f(0.),mapped),vec3f(.455)),1.);
+  let display=pow(max(vec3f(0.),mapped),vec3f(.455));
+  return vec4f(${street?"atmosphere(display,f.world)":"display"},1.);
 }
-@fragment fn pathLight(f:Track)->@location(0) vec4f{
+${street?"":`@fragment fn pathLight(f:Track)->@location(0) vec4f{
   let daylight=lit(f.xyz,vec3f(0,1,0));
   let d=f.xyz.xz-vec2f(originX(),0);
   let near=1.-smoothstep(1.35,3.85,length(d));
@@ -277,7 +287,9 @@ fn flecks(p:vec3f)->f32{
   let base=sand*light*(1.-.5*min(1.,contact));
   return vec4f(mix(vec3f(.495,.55,.574),base,near),1.);
 }
+`}
 `
+export const humanCode=personShader()
 
 // Each URL identifies one immutable fit. Keep the models out of the
 // initial download for all the anatomy and field views.
@@ -285,7 +297,7 @@ const hashes={F:'c706c1d9',M:'869ec490'}
 const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2','unorm8x4','unorm8x4']
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
-export async function humanRenderer(device,module,layout,format,buffer){
+export async function humanRenderer(device,module,layout,format,buffer,street=false){
   const fragment=GPUShaderStage.FRAGMENT
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
@@ -294,14 +306,14 @@ export async function humanRenderer(device,module,layout,format,buffer){
     {binding:3,visibility:fragment,sampler:{type:'comparison'}}
   ]})
   const depthStencil={format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
-  const shadow=device.createTexture({size:[1024,1024],format:depthStencil.format,
+  const shadow=device.createTexture({size:street?[2048,2048]:[1024,1024],format:depthStencil.format,
     usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING}).createView()
   const camera=device.createPipelineLayout({bindGroupLayouts:[layout,surface]})
   const draw=(entryPoint,pixel,buffers)=>device.createRenderPipelineAsync({
     layout:camera,vertex:{module,entryPoint,buffers},fragment:{module,entryPoint:pixel,targets:[{format}]},depthStencil
   })
   const [model,path,key]=await Promise.all([
-    draw('dressed','daylight',clothStream),draw('terrain','pathLight',[]),
+    draw('dressed','daylight',clothStream),street?null:draw('terrain','pathLight',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'silhouette',buffers:clothStream},depthStencil:{...depthStencil,depthBias:1,depthBiasSlopeScale:1.5}})
   ])
@@ -317,16 +329,6 @@ export async function humanRenderer(device,module,layout,format,buffer){
     if(tag!==0x3148474c||offset>data.byteLength||count<1||count>5)throw Error('Invalid clothed model.')
     // Keep one changing vertex/index pair per body. Textures, skeleton,
     // contact state and pipelines survive a clothing change.
-    let vertex,index,length,worn
-    function wear(look){
-      if(worn===look)return
-      const {bytes,indices}=look?dressSource(data,form,look):{
-        bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
-      vertex?.destroy();index?.destroy()
-      vertex=buffer(bytes,GPUBufferUsage.VERTEX)
-      index=buffer(indices,GPUBufferUsage.INDEX)
-      length=indices.length;worn=look
-    }
     const atlas=device.createTexture({size:[1024,1024,count],mipLevelCount:8,format:'rgba8unorm-srgb',
       usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
     const header=new DataView(data)
@@ -350,10 +352,24 @@ export async function humanRenderer(device,module,layout,format,buffer){
     const textures=device.createBindGroup({layout:surface,entries:[
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
+    function instance(){
+    let vertex,index,length,worn
+    function wear(look,id){
+      const key=look+id
+      if(worn===key)return
+      const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id):{
+        bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
+      vertex?.destroy();index?.destroy()
+      vertex=buffer(bytes,GPUBufferUsage.VERTEX)
+      index=buffer(indices,GPUBufferUsage.INDEX)
+      length=indices.length;worn=key
+    }
     function render(pass,pipeline){
       pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32');pass.drawIndexed(length)
     }
-    return {wear,
+    return {wear,textures,
+      get triangles(){return length/3},
+      cast(pass){render(pass,key)},
       light(encoder,bodyGroup){
         const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
@@ -367,6 +383,8 @@ export async function humanRenderer(device,module,layout,format,buffer){
         render(pass,model)
       }
     }
+    }
+    return street?instance:instance()
   }
-  return {load}
+  return {load,shadow,sun,surface}
 }

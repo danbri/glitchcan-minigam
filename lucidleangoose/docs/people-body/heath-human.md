@@ -1,4 +1,22 @@
-# The two clothed human models on Hampstead Heath, Earth −1
+# Twelve walkers on Hampstead Heath, Earth −1
+
+[Mira in theatre scrubs](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira&outfit=surgeon&exercise=run) · [Robin, 120 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=robin&exercise=walk) · [Ruth, 118 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ruth&outfit=business)
+
+Choose **Person** and **Outfit** separately. Mira and Leon retain the original F and M depth and mass settings. Each adult has independent settings for tissue support and chest support. Auto gives F everyday support walking and sports support running, and M light support. Either form can choose any setting. Change one while playing to see the tissue settle. No change to resting thickness is needed.
+
+The [cast](../../scripts/heath-presets.mjs) shares two source meshes. Each fit varies trunk length, limb proportions, shoulder and pelvic breadth, girth, face, colouring, hair and the seven soft regions. Limb lengths in the contact solver are still shared. Robin's original-clothes rest height is about 1.85 m including shoes. Shape is an artistic fit. Only mass, tissue and support parameters change the dynamics.
+
+### What moves
+
+The GPU integrates a pair of layers at each site. Relative shear engages additional stiffness and damping. A separate spring and damper restrain the superficial chest layer relative to the ribs. This approximates bra support without simulating a textile mesh. F running also transmits 90% of chest displacement to the surface. The work uniforms and fatigues attenuate that contribution again. Titan uses a hard shell, with the instrument panel, hoses, collar and pack on a single rigid transform. No layer drives it.
+
+The local support weights follow approximate BodyParts3D sections over the quadriceps, calf, upper arm and glutes. They do not resolve individual fibres. Separate rotors for pelvic and thoracic rotation, pelvic tilt and gaze follow delayed leg separation, support loads, arm motion and pitch. These secondary motions do not feed back into the planar gait. The ankle still has a timed swing and the leg uses a two-link geometric solve. Gravity, ground contacts, capacity limits, impacts and the delayed guard alter the outcome.
+
+### Checks
+
+Run `CHROMIUM=/usr/bin/chromium GAIT_PERSON=mira node scripts/heath-gait.mjs` and substitute each name in lower case. [24 new trials](heath-cast.json) cover two 10 s gaits per adult, including a volley and tennis ball. [The earlier measurements](heath-profiles.json) used the old support model. Mira's two-stride running RMS displacement in the outer chest layer fell from 39.50 to 3.76 mm and the upper arm from 57.31 to 20.81 mm. This measures the layer relative to its support, before local skin and clothing weights. It is not a clinical measurement. The first 120 and 118 kg running trials lost vertical support at 6.35 and 7.12 s. Above 110 kg the exercise now maintains the same available leg force per kilogram. Both then completed the trial. This strength assumption needs independent calibration.
+
+### Original fits
 
 [Walk in a blouse and trousers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=human) · [Run in a sports kit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=human)
 

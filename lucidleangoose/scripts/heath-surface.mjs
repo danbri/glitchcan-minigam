@@ -1,7 +1,7 @@
 // Local attachment fields on the fitted anatomical envelope. Static
 // covering and dynamic displacement share the same support. World inertia
 // is separate from the pose-local material stretch.
-export const surfaceCode=/* wgsl */`
+export const transferCode=/* wgsl */`
 @group(0) @binding(3) var<storage,read> controls:array<f32>;
 fn tissueWeight(p:vec3f,centre:vec3f,width:vec3f)->f32{
   let d=(p-centre)/width;
@@ -69,6 +69,8 @@ fn tissueMotion(p:vec3f,j:u32,s:Body,angle:f32)->vec3f{
   let shift=mix(deep.xyz,fat.xyz,mobility);
   return select(1.,lens.chestGain,j==6u)*(shift+vec3f(rot(angle,shape.xy),shape.z*sign(p.z)));
 }
+`
+export const surfaceCode=transferCode+/* wgsl */`
 struct Cover {
   @builtin(position) pos:vec4f,
   @location(0) camera:vec3f,

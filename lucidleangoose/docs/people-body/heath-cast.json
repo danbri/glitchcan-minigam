@@ -1,0 +1,1454 @@
+[
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "mira",
+    "kg": 110,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.6036,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 2097.66,
+        "heelToeGapMm": 3.25362e-05,
+        "maxLoadedPadGapMm": 2.9876,
+        "maxPivotSlipMm": 0.000491127,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.1469,
+        "maxKneeDeg": 68.1757,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15633,
+          "endS": 4.2798,
+          "strides": 2,
+          "stepsPerMinute": 113.023,
+          "minPitchDeg": 2.14016,
+          "maxPitchDeg": 7.08157,
+          "pitchSpanDeg": 4.94141,
+          "spineRangeDeg": [
+            14.5824,
+            10.4586,
+            5.0403,
+            2.74354
+          ],
+          "outerRmsMm": {
+            "thigh": 8.98514,
+            "calf": 7.7788,
+            "arm": 10.0451,
+            "abdomen": 3.80558,
+            "glutes": 8.2652,
+            "jaw": 2.75131,
+            "chest": 3.5149
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.122562,
+          "meanArrivalMps": 0.0615708,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2329,
+          "supportPoseTick": 2329
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8404,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.17875,
+        "peakForceN": 2327.19,
+        "heelToeGapMm": 6.71179e-05,
+        "maxLoadedPadGapMm": 2.99776,
+        "maxPivotSlipMm": 0.000947952,
+        "maxStretchMm": 0,
+        "minKneeDeg": 22.2296,
+        "maxKneeDeg": 128.473,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95738,
+          "endS": 4.43145,
+          "strides": 2,
+          "stepsPerMinute": 162.815,
+          "minPitchDeg": 9.81596,
+          "maxPitchDeg": 11.8576,
+          "pitchSpanDeg": 2.04161,
+          "spineRangeDeg": [
+            12.8103,
+            14.1683,
+            2.85811,
+            0.983042
+          ],
+          "outerRmsMm": {
+            "thigh": 17.4503,
+            "calf": 15.1481,
+            "arm": 20.8079,
+            "abdomen": 7.02053,
+            "glutes": 16.3417,
+            "jaw": 4.57637,
+            "chest": 3.76281
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.134496,
+          "meanArrivalMps": 0.0515295,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2314,
+          "supportPoseTick": 2314
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "leon",
+    "kg": 110,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.6036,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 2097.66,
+        "heelToeGapMm": 3.25362e-05,
+        "maxLoadedPadGapMm": 2.9876,
+        "maxPivotSlipMm": 0.000491127,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.1469,
+        "maxKneeDeg": 68.1757,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15633,
+          "endS": 4.2798,
+          "strides": 2,
+          "stepsPerMinute": 113.023,
+          "minPitchDeg": 2.14016,
+          "maxPitchDeg": 7.08157,
+          "pitchSpanDeg": 4.94141,
+          "spineRangeDeg": [
+            14.5824,
+            10.4586,
+            5.0403,
+            2.74354
+          ],
+          "outerRmsMm": {
+            "thigh": 8.62047,
+            "calf": 6.80125,
+            "arm": 4.54969,
+            "abdomen": 4.29679,
+            "glutes": 7.79356,
+            "jaw": 2.48653,
+            "chest": 2.59135
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.122562,
+          "meanArrivalMps": 0.0615708,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2329,
+          "supportPoseTick": 2329
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8404,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.17875,
+        "peakForceN": 2327.19,
+        "heelToeGapMm": 6.71179e-05,
+        "maxLoadedPadGapMm": 2.99776,
+        "maxPivotSlipMm": 0.000947952,
+        "maxStretchMm": 0,
+        "minKneeDeg": 22.2296,
+        "maxKneeDeg": 128.473,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95738,
+          "endS": 4.43145,
+          "strides": 2,
+          "stepsPerMinute": 162.815,
+          "minPitchDeg": 9.81596,
+          "maxPitchDeg": 11.8576,
+          "pitchSpanDeg": 2.04161,
+          "spineRangeDeg": [
+            12.8103,
+            14.1683,
+            2.85811,
+            0.983042
+          ],
+          "outerRmsMm": {
+            "thigh": 16.8119,
+            "calf": 13.4876,
+            "arm": 10.2003,
+            "abdomen": 7.79562,
+            "glutes": 15.4099,
+            "jaw": 4.18211,
+            "chest": 4.84016
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.134496,
+          "meanArrivalMps": 0.0515295,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2314,
+          "supportPoseTick": 2314
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "robin",
+    "kg": 120,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.6006,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 2288.04,
+        "heelToeGapMm": 3.34072e-05,
+        "maxLoadedPadGapMm": 2.98533,
+        "maxPivotSlipMm": 0.000482006,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.1308,
+        "maxKneeDeg": 67.793,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15632,
+          "endS": 4.27971,
+          "strides": 2,
+          "stepsPerMinute": 113.027,
+          "minPitchDeg": 2.13748,
+          "maxPitchDeg": 7.08355,
+          "pitchSpanDeg": 4.94607,
+          "spineRangeDeg": [
+            14.4932,
+            10.4288,
+            5.01372,
+            2.69643
+          ],
+          "outerRmsMm": {
+            "thigh": 12.993,
+            "calf": 7.19204,
+            "arm": 6.24822,
+            "abdomen": 20.0097,
+            "glutes": 12.8178,
+            "jaw": 3.02856,
+            "chest": 5.84734
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.12286,
+          "meanArrivalMps": 0.0630515,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2328,
+          "supportPoseTick": 2328
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8373,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.179167,
+        "peakForceN": 2537.54,
+        "heelToeGapMm": 5.60383e-05,
+        "maxLoadedPadGapMm": 2.99473,
+        "maxPivotSlipMm": 0.000966376,
+        "maxStretchMm": 0,
+        "minKneeDeg": 22.9211,
+        "maxKneeDeg": 126.171,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95734,
+          "endS": 4.43139,
+          "strides": 2,
+          "stepsPerMinute": 162.817,
+          "minPitchDeg": 9.81848,
+          "maxPitchDeg": 11.858,
+          "pitchSpanDeg": 2.0395,
+          "spineRangeDeg": [
+            12.7267,
+            14.0582,
+            2.83093,
+            0.951818
+          ],
+          "outerRmsMm": {
+            "thigh": 24.1534,
+            "calf": 14.1449,
+            "arm": 13.3783,
+            "abdomen": 34.2917,
+            "glutes": 26.0376,
+            "jaw": 4.98152,
+            "chest": 10.4753
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.209739,
+          "meanArrivalMps": 0.0546033,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2313,
+          "supportPoseTick": 2313
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "ruth",
+    "kg": 118,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.6102,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 2249.99,
+        "heelToeGapMm": 3.3701e-05,
+        "maxLoadedPadGapMm": 2.99513,
+        "maxPivotSlipMm": 0.000487646,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.1335,
+        "maxKneeDeg": 67.7011,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15633,
+          "endS": 4.27973,
+          "strides": 2,
+          "stepsPerMinute": 113.026,
+          "minPitchDeg": 2.13797,
+          "maxPitchDeg": 7.08322,
+          "pitchSpanDeg": 4.94525,
+          "spineRangeDeg": [
+            14.5106,
+            10.4353,
+            5.01862,
+            2.70584
+          ],
+          "outerRmsMm": {
+            "thigh": 16.0219,
+            "calf": 8.80189,
+            "arm": 10.3717,
+            "abdomen": 19.0962,
+            "glutes": 18.972,
+            "jaw": 3.9255,
+            "chest": 4.30542
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.1228,
+          "meanArrivalMps": 0.0644385,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2328,
+          "supportPoseTick": 2328
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8238,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.17875,
+        "peakForceN": 2495.21,
+        "heelToeGapMm": 5.78801e-05,
+        "maxLoadedPadGapMm": 2.99268,
+        "maxPivotSlipMm": 0.00097219,
+        "maxStretchMm": 0,
+        "minKneeDeg": 23.2641,
+        "maxKneeDeg": 126.451,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95735,
+          "endS": 4.4314,
+          "strides": 2,
+          "stepsPerMinute": 162.817,
+          "minPitchDeg": 9.81788,
+          "maxPitchDeg": 11.8579,
+          "pitchSpanDeg": 2.04005,
+          "spineRangeDeg": [
+            12.745,
+            14.0817,
+            2.83671,
+            0.958094
+          ],
+          "outerRmsMm": {
+            "thigh": 29.2832,
+            "calf": 16.8957,
+            "arm": 21.5224,
+            "abdomen": 32.7548,
+            "glutes": 37.7268,
+            "jaw": 6.26763,
+            "chest": 4.14727
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.214288,
+          "meanArrivalMps": 0.0578152,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2313,
+          "supportPoseTick": 2313
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "eli",
+    "kg": 64,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5094,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1234.37,
+        "heelToeGapMm": 3.70431e-05,
+        "maxLoadedPadGapMm": 2.96958,
+        "maxPivotSlipMm": 0.000489008,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.3585,
+        "maxKneeDeg": 71.7401,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15626,
+          "endS": 4.27918,
+          "strides": 2,
+          "stepsPerMinute": 113.052,
+          "minPitchDeg": 2.10909,
+          "maxPitchDeg": 7.08673,
+          "pitchSpanDeg": 4.97764,
+          "spineRangeDeg": [
+            14.958,
+            10.5818,
+            5.23733,
+            2.99636
+          ],
+          "outerRmsMm": {
+            "thigh": 5.78475,
+            "calf": 4.39633,
+            "arm": 1.66056,
+            "abdomen": 2.92951,
+            "glutes": 4.57951,
+            "jaw": 0.564004,
+            "chest": 1.4774
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.187361,
+          "meanArrivalMps": 0.0681172,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2338,
+          "supportPoseTick": 2338
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.7319,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.18,
+        "peakForceN": 1674.2,
+        "heelToeGapMm": 5.0951e-05,
+        "maxLoadedPadGapMm": 2.96069,
+        "maxPivotSlipMm": 0.000960546,
+        "maxStretchMm": 0,
+        "minKneeDeg": 20.0351,
+        "maxKneeDeg": 124.04,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95657,
+          "endS": 4.43131,
+          "strides": 2,
+          "stepsPerMinute": 162.74,
+          "minPitchDeg": 9.9165,
+          "maxPitchDeg": 11.5882,
+          "pitchSpanDeg": 1.67169,
+          "spineRangeDeg": [
+            13.0496,
+            14.4722,
+            2.92813,
+            0.903535
+          ],
+          "outerRmsMm": {
+            "thigh": 12.0214,
+            "calf": 9.1626,
+            "arm": 4.39213,
+            "abdomen": 5.70495,
+            "glutes": 10.5269,
+            "jaw": 1.02094,
+            "chest": 2.90333
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.190998,
+          "meanArrivalMps": 0.0655578,
+          "maxDelayMs": 8.33333,
+          "medianMm": 0,
+          "maxMm": 0.00104057,
+          "leg": 1,
+          "firstTouchTick": 1333,
+          "supportPoseTick": 1335
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "anya",
+    "kg": 61,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5175,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1176.41,
+        "heelToeGapMm": 3.42081e-05,
+        "maxLoadedPadGapMm": 2.96845,
+        "maxPivotSlipMm": 0.000485129,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.3683,
+        "maxKneeDeg": 71.9177,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15627,
+          "endS": 4.27844,
+          "strides": 2,
+          "stepsPerMinute": 113.091,
+          "minPitchDeg": 2.11128,
+          "maxPitchDeg": 7.08518,
+          "pitchSpanDeg": 4.9739,
+          "spineRangeDeg": [
+            14.9777,
+            10.5856,
+            5.25219,
+            3.0095
+          ],
+          "outerRmsMm": {
+            "thigh": 6.12848,
+            "calf": 5.01915,
+            "arm": 2.15928,
+            "abdomen": 2.17597,
+            "glutes": 6.25149,
+            "jaw": 0.769809,
+            "chest": 2.12587
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.122961,
+          "meanArrivalMps": 0.0646306,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2338,
+          "supportPoseTick": 2338
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.7487,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.180417,
+        "peakForceN": 1585.24,
+        "heelToeGapMm": 5.98171e-05,
+        "maxLoadedPadGapMm": 2.99689,
+        "maxPivotSlipMm": 0.000965657,
+        "maxStretchMm": 0,
+        "minKneeDeg": 19.1346,
+        "maxKneeDeg": 124.252,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95653,
+          "endS": 4.43122,
+          "strides": 2,
+          "stepsPerMinute": 162.746,
+          "minPitchDeg": 9.91801,
+          "maxPitchDeg": 11.5901,
+          "pitchSpanDeg": 1.6721,
+          "spineRangeDeg": [
+            13.0563,
+            14.482,
+            2.93116,
+            0.91292
+          ],
+          "outerRmsMm": {
+            "thigh": 12.6176,
+            "calf": 10.228,
+            "arm": 5.46833,
+            "abdomen": 4.38446,
+            "glutes": 13.7305,
+            "jaw": 1.37805,
+            "chest": 2.92667
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.109451,
+          "meanArrivalMps": 0.0643069,
+          "maxDelayMs": 8.33333,
+          "medianMm": 0,
+          "maxMm": 0.000389234,
+          "leg": 1,
+          "firstTouchTick": 1333,
+          "supportPoseTick": 1335
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "nell",
+    "kg": 82,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5646,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1582.17,
+        "heelToeGapMm": 5.0715e-05,
+        "maxLoadedPadGapMm": 2.97503,
+        "maxPivotSlipMm": 0.000485126,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.3118,
+        "maxKneeDeg": 70.0276,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15623,
+          "endS": 4.27884,
+          "strides": 2,
+          "stepsPerMinute": 113.068,
+          "minPitchDeg": 2.0985,
+          "maxPitchDeg": 7.09409,
+          "pitchSpanDeg": 4.99558,
+          "spineRangeDeg": [
+            14.8248,
+            10.5481,
+            5.15125,
+            2.91073
+          ],
+          "outerRmsMm": {
+            "thigh": 7.69227,
+            "calf": 5.11136,
+            "arm": 2.31666,
+            "abdomen": 3.83966,
+            "glutes": 7.02569,
+            "jaw": 1.17615,
+            "chest": 2.70695
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.133447,
+          "meanArrivalMps": 0.0645551,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2333,
+          "supportPoseTick": 2333
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8062,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.181667,
+        "peakForceN": 1996.52,
+        "heelToeGapMm": 5.10771e-05,
+        "maxLoadedPadGapMm": 2.955,
+        "maxPivotSlipMm": 0.000959801,
+        "maxStretchMm": 0,
+        "minKneeDeg": 18.4482,
+        "maxKneeDeg": 123.447,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95628,
+          "endS": 4.43065,
+          "strides": 2,
+          "stepsPerMinute": 162.782,
+          "minPitchDeg": 9.91095,
+          "maxPitchDeg": 11.5976,
+          "pitchSpanDeg": 1.68661,
+          "spineRangeDeg": [
+            12.998,
+            14.3871,
+            2.90152,
+            0.859496
+          ],
+          "outerRmsMm": {
+            "thigh": 15.3933,
+            "calf": 10.4431,
+            "arm": 5.85937,
+            "abdomen": 7.17566,
+            "glutes": 14.7919,
+            "jaw": 2.09681,
+            "chest": 3.39328
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.15607,
+          "meanArrivalMps": 0.0654461,
+          "maxDelayMs": 4.16667,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2317,
+          "supportPoseTick": 2317
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "omar",
+    "kg": 96,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5915,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1846.87,
+        "heelToeGapMm": 2.80007e-05,
+        "maxLoadedPadGapMm": 2.98775,
+        "maxPivotSlipMm": 0.000490036,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.2227,
+        "maxKneeDeg": 68.9807,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15622,
+          "endS": 4.27883,
+          "strides": 2,
+          "stepsPerMinute": 113.068,
+          "minPitchDeg": 2.10432,
+          "maxPitchDeg": 7.09589,
+          "pitchSpanDeg": 4.99157,
+          "spineRangeDeg": [
+            14.7117,
+            10.5116,
+            5.09259,
+            2.83462
+          ],
+          "outerRmsMm": {
+            "thigh": 7.29296,
+            "calf": 5.40598,
+            "arm": 1.64702,
+            "abdomen": 5.94795,
+            "glutes": 6.94708,
+            "jaw": 0.999635,
+            "chest": 3.62738
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.12417,
+          "meanArrivalMps": 0.0625681,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2331,
+          "supportPoseTick": 2331
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8761,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.182083,
+        "peakForceN": 2229.09,
+        "heelToeGapMm": 5.44801e-05,
+        "maxLoadedPadGapMm": 2.97563,
+        "maxPivotSlipMm": 0.000981324,
+        "maxStretchMm": 0,
+        "minKneeDeg": 18.3645,
+        "maxKneeDeg": 123.944,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95621,
+          "endS": 4.43126,
+          "strides": 2,
+          "stepsPerMinute": 162.706,
+          "minPitchDeg": 9.89613,
+          "maxPitchDeg": 11.7072,
+          "pitchSpanDeg": 1.81104,
+          "spineRangeDeg": [
+            12.9473,
+            14.3024,
+            2.8653,
+            0.90405
+          ],
+          "outerRmsMm": {
+            "thigh": 14.6327,
+            "calf": 10.9917,
+            "arm": 4.42084,
+            "abdomen": 10.5778,
+            "glutes": 14.416,
+            "jaw": 1.80398,
+            "chest": 6.78755
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.180577,
+          "meanArrivalMps": 0.060701,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2314,
+          "supportPoseTick": 2314
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "jules",
+    "kg": 93,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5814,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1791.18,
+        "heelToeGapMm": 3.3398e-05,
+        "maxLoadedPadGapMm": 2.99317,
+        "maxPivotSlipMm": 0.000493235,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.2443,
+        "maxKneeDeg": 69.2132,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15621,
+          "endS": 4.27876,
+          "strides": 2,
+          "stepsPerMinute": 113.072,
+          "minPitchDeg": 2.10034,
+          "maxPitchDeg": 7.09682,
+          "pitchSpanDeg": 4.99647,
+          "spineRangeDeg": [
+            14.7373,
+            10.5208,
+            5.10453,
+            2.85326
+          ],
+          "outerRmsMm": {
+            "thigh": 15.6601,
+            "calf": 7.84954,
+            "arm": 5.13695,
+            "abdomen": 10.2923,
+            "glutes": 16.98,
+            "jaw": 1.78024,
+            "chest": 3.44139
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.171727,
+          "meanArrivalMps": 0.0679445,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2332,
+          "supportPoseTick": 2332
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8846,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.183333,
+        "peakForceN": 2157.61,
+        "heelToeGapMm": 4.88186e-05,
+        "maxLoadedPadGapMm": 2.9973,
+        "maxPivotSlipMm": 0.000963339,
+        "maxStretchMm": 0,
+        "minKneeDeg": 17.2177,
+        "maxKneeDeg": 123.677,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95571,
+          "endS": 4.42882,
+          "strides": 2,
+          "stepsPerMinute": 162.921,
+          "minPitchDeg": 9.93909,
+          "maxPitchDeg": 11.5904,
+          "pitchSpanDeg": 1.65132,
+          "spineRangeDeg": [
+            12.9646,
+            14.3261,
+            2.87636,
+            0.798238
+          ],
+          "outerRmsMm": {
+            "thigh": 29.1163,
+            "calf": 15.0716,
+            "arm": 11.3691,
+            "abdomen": 17.9486,
+            "glutes": 35.2949,
+            "jaw": 3.12273,
+            "chest": 3.87623
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.182618,
+          "meanArrivalMps": 0.0678554,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2314,
+          "supportPoseTick": 2314
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "ian",
+    "kg": 85,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.569,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1640.17,
+        "heelToeGapMm": 3.96131e-05,
+        "maxLoadedPadGapMm": 2.98334,
+        "maxPivotSlipMm": 0.000484864,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.3058,
+        "maxKneeDeg": 69.7234,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15622,
+          "endS": 4.2788,
+          "strides": 2,
+          "stepsPerMinute": 113.07,
+          "minPitchDeg": 2.09701,
+          "maxPitchDeg": 7.09504,
+          "pitchSpanDeg": 4.99802,
+          "spineRangeDeg": [
+            14.8024,
+            10.5414,
+            5.13808,
+            2.89656
+          ],
+          "outerRmsMm": {
+            "thigh": 8.03228,
+            "calf": 4.78501,
+            "arm": 3.12927,
+            "abdomen": 5.39216,
+            "glutes": 8.91071,
+            "jaw": 1.26884,
+            "chest": 2.13426
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.141824,
+          "meanArrivalMps": 0.0641931,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2333,
+          "supportPoseTick": 2333
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.8532,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.182083,
+        "peakForceN": 2055,
+        "heelToeGapMm": 5.0146e-05,
+        "maxLoadedPadGapMm": 2.99549,
+        "maxPivotSlipMm": 0.000956522,
+        "maxStretchMm": 0,
+        "minKneeDeg": 16.9624,
+        "maxKneeDeg": 123.642,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95567,
+          "endS": 4.42925,
+          "strides": 2,
+          "stepsPerMinute": 162.869,
+          "minPitchDeg": 9.93788,
+          "maxPitchDeg": 11.5984,
+          "pitchSpanDeg": 1.6605,
+          "spineRangeDeg": [
+            13.0061,
+            14.3821,
+            2.8964,
+            0.829242
+          ],
+          "outerRmsMm": {
+            "thigh": 15.9459,
+            "calf": 9.85022,
+            "arm": 7.51331,
+            "abdomen": 9.66177,
+            "glutes": 18.4733,
+            "jaw": 2.2576,
+            "chest": 4.11212
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.117464,
+          "meanArrivalMps": 0.0615883,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2315,
+          "supportPoseTick": 2315
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "F",
+    "person": "alma",
+    "kg": 77,
+    "support": [
+      0.64,
+      1.6
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.5768,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1485.53,
+        "heelToeGapMm": 3.42407e-05,
+        "maxLoadedPadGapMm": 2.97376,
+        "maxPivotSlipMm": 0.000489668,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.3223,
+        "maxKneeDeg": 70.4879,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15623,
+          "endS": 4.27892,
+          "strides": 2,
+          "stepsPerMinute": 113.064,
+          "minPitchDeg": 2.10109,
+          "maxPitchDeg": 7.09231,
+          "pitchSpanDeg": 4.99122,
+          "spineRangeDeg": [
+            14.8645,
+            10.559,
+            5.17371,
+            2.9351
+          ],
+          "outerRmsMm": {
+            "thigh": 11.903,
+            "calf": 5.45913,
+            "arm": 4.60258,
+            "abdomen": 7.13258,
+            "glutes": 12.5177,
+            "jaw": 1.176,
+            "chest": 3.33939
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.123637,
+          "meanArrivalMps": 0.0669986,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2333,
+          "supportPoseTick": 2333
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.7849,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.18125,
+        "peakForceN": 1938.81,
+        "heelToeGapMm": 5.28249e-05,
+        "maxLoadedPadGapMm": 2.97153,
+        "maxPivotSlipMm": 0.000947201,
+        "maxStretchMm": 0,
+        "minKneeDeg": 18.8146,
+        "maxKneeDeg": 123.591,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.95672,
+          "endS": 4.43171,
+          "strides": 2,
+          "stepsPerMinute": 162.713,
+          "minPitchDeg": 9.91085,
+          "maxPitchDeg": 11.5801,
+          "pitchSpanDeg": 1.66927,
+          "spineRangeDeg": [
+            13.0069,
+            14.4091,
+            2.91055,
+            0.863457
+          ],
+          "outerRmsMm": {
+            "thigh": 22.7073,
+            "calf": 11.0377,
+            "arm": 10.2841,
+            "abdomen": 12.4658,
+            "glutes": 26.5936,
+            "jaw": 2.09566,
+            "chest": 3.8005
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.14986,
+          "meanArrivalMps": 0.0622294,
+          "maxDelayMs": 4.16667,
+          "medianMm": 0,
+          "maxMm": 4.27053e-05,
+          "leg": 1,
+          "firstTouchTick": 1333,
+          "supportPoseTick": 1334
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "model": "human",
+    "form": "M",
+    "person": "finn",
+    "kg": 104,
+    "support": [
+      0.2,
+      0.2
+    ],
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 2400,
+        "travelM": 11.6027,
+        "firstLoad": 10,
+        "secondLoad": 10,
+        "flight": 0,
+        "peakForceN": 1991.85,
+        "heelToeGapMm": 3.87386e-05,
+        "maxLoadedPadGapMm": 2.97969,
+        "maxPivotSlipMm": 0.000489561,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.1689,
+        "maxKneeDeg": 68.594,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.15626,
+          "endS": 4.27922,
+          "strides": 2,
+          "stepsPerMinute": 113.05,
+          "minPitchDeg": 2.12112,
+          "maxPitchDeg": 7.09006,
+          "pitchSpanDeg": 4.96894,
+          "spineRangeDeg": [
+            14.6403,
+            10.4838,
+            5.06214,
+            2.78382
+          ],
+          "outerRmsMm": {
+            "thigh": 13.0386,
+            "calf": 8.42248,
+            "arm": 5.97734,
+            "abdomen": 19.1212,
+            "glutes": 14.7965,
+            "jaw": 2.75717,
+            "chest": 4.89611
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.134236,
+          "meanArrivalMps": 0.0653834,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2330,
+          "supportPoseTick": 2330
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 2400,
+        "travelM": 20.9786,
+        "firstLoad": 14,
+        "secondLoad": 13,
+        "flight": 0.1825,
+        "peakForceN": 2300.66,
+        "heelToeGapMm": 6.05444e-05,
+        "maxLoadedPadGapMm": 2.96522,
+        "maxPivotSlipMm": 0.000958086,
+        "maxStretchMm": 0,
+        "minKneeDeg": 19.3942,
+        "maxKneeDeg": 125.686,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.9543,
+          "endS": 4.42858,
+          "strides": 2,
+          "stepsPerMinute": 162.792,
+          "minPitchDeg": 9.93828,
+          "maxPitchDeg": 11.5498,
+          "pitchSpanDeg": 1.61152,
+          "spineRangeDeg": [
+            12.859,
+            14.2198,
+            2.84898,
+            0.745992
+          ],
+          "outerRmsMm": {
+            "thigh": 24.4067,
+            "calf": 16.1513,
+            "arm": 12.949,
+            "abdomen": 33.3242,
+            "glutes": 30.5366,
+            "jaw": 4.6641,
+            "chest": 9.00961
+          }
+        },
+        "scrape": {
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.135374,
+          "meanArrivalMps": 0.0578986,
+          "maxDelayMs": 0,
+          "medianMm": 0,
+          "maxMm": 0,
+          "leg": 0,
+          "firstTouchTick": 2310,
+          "supportPoseTick": 2310
+        }
+      }
+    ]
+  }
+]
