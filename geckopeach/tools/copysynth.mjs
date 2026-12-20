@@ -28,7 +28,7 @@ export const DIMS = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tip
 const STEP = [0.4, 0.15, 0.15, 0.2, 0.5, 0.04, 0.08, 0.4, 0.08, 0.4, 0.15, 0.3, 0.3, 0.8, 0.05]
 const BOUND = 2.5
 const ART_N = 11 // DIMS[0..10] are articulator targets
-const SON = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'AX', 'L', 'R', 'W', 'Y', 'M', 'N', 'NG'])
+export const SON = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'AX', 'L', 'R', 'W', 'Y', 'M', 'N', 'NG'])
 const SON_DIMS = new Set(DIMS.filter((d) => d !== 'logFric' && d !== 'asp'))
 
 // Phone classes for the distance table.
@@ -121,7 +121,7 @@ export function copyEngine(dst, src, seed) {
 
 // ---------- I/O ----------
 
-function readWav16(path) {
+export function readWav16(path) {
   const b = readFileSync(path)
   let p = 12
   let fs = 16000
@@ -138,7 +138,7 @@ function readWav16(path) {
   return { x, fs }
 }
 
-function norm07(audio) {
+export function norm07(audio) {
   let pk = 1e-9
   for (const v of audio) pk = Math.max(pk, Math.abs(v))
   const a = new Float32Array(audio.length)
@@ -148,7 +148,7 @@ function norm07(audio) {
 
 // ---------- linear algebra ----------
 
-function solve(A, b) {
+export function solve(A, b) {
   const n = b.length
   const M = A.map((r, i) => [...r, b[i]])
   for (let c = 0; c < n; c++) {
@@ -315,7 +315,7 @@ function fit(dir, idx, stage, opt) {
 const WINS = 0.025
 let melBankC = null
 let hanC = null
-function melFrame(y, c) {
+export function melFrame(y, c) {
   const win = Math.round(WINS * FS)
   let nfft = 1
   while (nfft < win) nfft <<= 1
