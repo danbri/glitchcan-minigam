@@ -1,0 +1,78 @@
+{
+  "source": {
+    "clip": "14_20",
+    "sha256": "ca26341f6aeb9002b7255da23fafd0cd0bdf94ffbf5a46084e3f2c355a905ffc",
+    "sampleRateHz": 120,
+    "startFrame": 2364,
+    "endFrame": 2487
+  },
+  "durationSeconds": 1.025,
+  "meanLegLengthBvhUnits": 15.0166,
+  "milestones": [
+    {
+      "frame": 2364,
+      "second": 0,
+      "leftBendDeg": 37.6304,
+      "rightBendDeg": 37.9557,
+      "meanBendDeg": 37.7931,
+      "hipDropPctLeg": 0,
+      "trunkTiltDeg": 18.7633
+    },
+    {
+      "frame": 2396,
+      "second": 0.2667,
+      "leftBendDeg": 42.7067,
+      "rightBendDeg": 44.7243,
+      "meanBendDeg": 43.7155,
+      "hipDropPctLeg": 2.582,
+      "trunkTiltDeg": 9.4081
+    },
+    {
+      "frame": 2417,
+      "second": 0.4417,
+      "leftBendDeg": 41.2366,
+      "rightBendDeg": 43.9937,
+      "meanBendDeg": 42.6152,
+      "hipDropPctLeg": 2.9021,
+      "trunkTiltDeg": 18.147
+    },
+    {
+      "frame": 2487,
+      "second": 1.025,
+      "leftBendDeg": 33.8281,
+      "rightBendDeg": 36.2648,
+      "meanBendDeg": 35.0464,
+      "hipDropPctLeg": -0.1472,
+      "trunkTiltDeg": 0.5114
+    }
+  ],
+  "peakKneeGapDeg": 3.3234,
+  "linkedKneeRmsFloorDeg": 1.2573,
+  "maxTrunkTiltDeg": 18.7633,
+  "footMotion": {
+    "left": {
+      "forefoot": {
+        "maxHorizontalFromStartPctLeg": 0.8935,
+        "verticalRangePctLeg": 0.2917,
+        "maxRiseFromStartPctLeg": 0.1806
+      },
+      "heelProxy": {
+        "maxHorizontalFromStartPctLeg": 1.1814,
+        "verticalRangePctLeg": 0.3443,
+        "maxRiseFromStartPctLeg": 0.2372
+      }
+    },
+    "right": {
+      "forefoot": {
+        "maxHorizontalFromStartPctLeg": 1.2756,
+        "verticalRangePctLeg": 0.5568,
+        "maxRiseFromStartPctLeg": 0.039
+      },
+      "heelProxy": {
+        "maxHorizontalFromStartPctLeg": 0.9922,
+        "verticalRangePctLeg": 0.7773,
+        "maxRiseFromStartPctLeg": 0.7773
+      }
+    }
+  }
+}
