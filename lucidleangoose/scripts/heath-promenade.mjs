@@ -370,14 +370,20 @@ fn steer(){
     }
     var want=unit(to);
     var evasion=0.;var urgencyNow=0.;
-    var risk=0.;var glance=0.;var focus=0.;var aisle=1.;
+    var risk=0.;var glance=0.;var focus=0.;var aisle=vec2f(1.);
     for(var j=0u;j<12u;j++){
       if(i==j){continue;}
       let other=everyone[j];let d=other.xy-here;
       // Take a path along the counter if a waiting customer blocks
       // the direct way west into the square.
       if(previous[j].x==10.&&d.x<0.&&d.x> -1.42&&abs(d.y)<.82){
-        aisle*=smoothstep(.65,1.32,-d.x);
+        aisle.x*=smoothstep(.65,1.32,-d.x);
+      }
+      // Opposing flows alongside the east counter. The person nearest
+      // the stall keeps to it, the other clears the way into the square.
+      if(here.x>5.25&&abs(d.y)<1.55&&d.y*to.y>0.&&d.y*other.w< -.06){
+        let space=smoothstep(.68,1.32,abs(d.x));
+        if(d.x<0.){aisle.x*=space;}else{aisle.y*=space;}
       }
       if(dot(dir,d)<-.24||dot(d,d)>13.){continue;}
       let closing=dir*max(.55,hips[i].w)-other.zw*max(.0,hips[j].w);
@@ -405,18 +411,21 @@ fn steer(){
     let nearest=vec2f(-3.9,clamp(here.y,1.1,3.1));
     let table=here-nearest;
     want+=unit(table)*(1.-smoothstep(.68,1.81,length(table)))*2.4;
+    // Titan's west market has no bollards between the café and the stalls.
+    // Leave a passing lane outside the chairs and room to turn before fruit.
+    let edge=abs(here.x)-select(0.,.9,titan&&here.x<0.);
     if(visiting&&abs(here.x)>5.72&&length(to)<1.25){
       want=unit(to);
     }else if(!visiting){
-      want.x-=sign(here.x)*smoothstep(4.75,5.63,abs(here.x))*2.6;
+      want.x-=sign(here.x)*smoothstep(4.75,5.63,edge)*2.6;
     }
     if((role!=1&&role!=4)||here.y>0.){
       want.y-=sign(here.y)*smoothstep(8.15,9.2,abs(here.y))*2.6;
     }
     // Bollards and the station forecourt take precedence over evading
     // someone into the street furniture, especially on a shared U-turn.
-    if(!visiting&&abs(here.x)>5.25){
-      want=vec2f(-sign(here.x)*aisle,clamp(to.y,-1.,1.));urgencyNow=0.;
+    if(!visiting&&edge>5.25){
+      want=vec2f(-sign(here.x),clamp(to.y,-1.,1.))*aisle;urgencyNow=0.;
     }
     if(here.y>8.54||(here.y< -8.74&&role!=1&&role!=4)){
       want=vec2f(clamp(to.x,-1.,1.),-sign(here.y));urgencyNow=0.;

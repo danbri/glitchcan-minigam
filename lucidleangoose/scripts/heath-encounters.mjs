@@ -168,6 +168,11 @@ assert.ok(trace.people[2][1]<.01&&trace.people[6][1]<.01,'Seated hips must stay 
 if(titan)assert.ok(trace.people.some(([, ,route])=>route.includes('8→7→0')))
 else{
   assert.deepEqual(trace.scans,[miss?0:1,1])
+  assert.equal(trace.exit.cleared,party,'Every coffee visitor leaves the counter')
+  assert.ok(trace.exit.eastmost<7.31,'Hip stays on the customer side of the counter')
+  assert.ok(trace.exit.loadedPads>=party*hz,'At least one second of loaded contact per visitor on average')
+  assert.ok(trace.exit.worstMm<10,'A loaded pad moved a centimetre or more during departure')
+  assert.equal(trace.exit.correctionM,0,'No forced separation during departure')
   assert.ok(trace.interruptions>0,"Seated listener notices the flyby")
   assert.ok(trace.people[0][2].startsWith('1→2→3→4'),'Enter, descend, return and walk off')
   assert.ok(trace.people[1][2].startsWith('3→4'),'Exit the up lane')

@@ -12,6 +12,24 @@ Twelve people use the square and four staff work behind the two counters. Pick S
 
 The WebGPU controller knows where the counters are. It estimates the handset position from the hip, arm and forearm and requires alignment for 180 ms, 25–410 mm in front of the plate and within 180 mm of its centre in the other two axes. Leaving without a scan is possible. The two QR patterns encode camera links. The simulated phone uses proximity, without decoding pixels or making a payment. The staff use gestures. There is no stock transfer, speech or autonomous shift planning. Titan has two staffed market counters, with different geometry and no London payment task.
 
+### Leaving the counter
+
+At 8–15 s in [the group of four](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=coffee&party=4), each departing visitor checks for someone already crossing their first step. They compare space on both sides, take the clearer arc and keep that choice through load transfer. Steering eases in as one leg takes 85–96.5% of the load. The world transform still supplies yaw. The contact model supplies the pivot. There is no joint-level yaw torque solver.
+
+The check projects the same loaded support point from each leg into the square on consecutive samples, dropping swings, changes of contact pad and loads below 15% of body weight. This measures drift of the solver contact in mm per sample, not shoe mesh deformation or total slip per stride. Forced separation measures a different quantity, summed across the entire cast from 8–15 s. Run `PARTY=4 node scripts/heath-encounters.mjs --hz=72` with Chromium available. Omit the rate for 15 Hz. The body integration rate stays at 240 Hz.
+
+| Quay Coffee case | Steering samples/s | Worst drift (mm/sample) | Forced separation (m) |
+|---|---:|---:|---:|
+| Previous pair at 3d370e0 | 15 | 67.27 | 0.250 |
+| Previous pair with missed scan | 15 | 56.49 | 2.101 |
+| Solo | 15 | 5.51 | 0 |
+| Pair, trio and four | 15 | 6.81 | 0 |
+| Pair with missed scan | 15 | 3.77 | 0 |
+| Four | 72 | 3.10 | 0 |
+| Four | 90 | 1.32 | 0 |
+
+The first alternative steered around the companion but let the torso pivot while both feet carried weight. Peak drift rose to 121 mm. Waiting for load transfer fixed the pair but left the fourth visitor in the way. Checking clearance again at departure and reserving the lane next to the counter fixed that case and the solo crossing with Ruth. On Titan, Anya slowed at the café and repeatedly planted too far ahead, falling backwards at 17.3 s. Shorter steps at low requested speeds restored support. Using more of the west aisle brought forced travel in that 30 s test down from 614 to 75 mm at 15 Hz. Ian and Anya still needed three corrections there. The 72 Hz Titan run needed none. Update frequencies here are simulation inputs on SwiftShader. No headset timing was taken.
+
 ### Meetings and trips
 
 [Tube station](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=entrance) · [Café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=cafe) · [Shops](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=entrance)
@@ -20,9 +38,9 @@ The GPU street controller reads the walker’s actual progress, velocity and loa
 
 Run from lucidleangoose with `CHROMIUM` pointing at Chromium.
 
-* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 292 descents and 292 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The returning shopper faced the coffee and gift registers on 11 and 10 approaches respectively. That test has no hands and counts approaches only. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
-* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 239 corrections added up to 10.04 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. Double support still has only one pivot.
-* `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension. The London pair and `PARTY=4` each logged one scan per till, no falls and 9 separation corrections totalling 0.25 m. Titan logged no falls or separation corrections. `--miss` shifts the coffee buyer 61 cm back and requires the coffee till alone to stay dark. The result was zero coffee scans and one gift scan. The tighter departure took 27 corrections totalling 2.10 m. This is still a difficult turn for two people.
+* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 292 descents and 292 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The returning shopper faced the coffee and gift registers on 10 approaches each. That test has no hands and counts approaches only. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
+* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 149 corrections added up to 6.19 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. This synthetic test skips the load gate and tracks the shoppers too. Neither went longer than 42 s between route goals.
+* `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension. The missed-scan control starts Anya 61 cm further from the till. Only the gift till accepts a scan.
 * `HEATH_SHOTS=/tmp/streets node scripts/heath-streets-smoke.mjs` captures the two plazas, counter, station, table, eye and overhead views. Use `--counter` for party size and Replay at 360 px. Tests were in Chromium SwiftShader. These are standalone studies, without a Quest frame-rate claim.
 
 ### Face and hair review

@@ -206,7 +206,11 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32,fle
     let lift=select(.078*(1.-.22*smoothstep(.62,1.,u)),.204,RUN);
     let fall=select(-.078*.22*6.*taper*(1.-taper)*rise/.38,0.,RUN);
     // Land farther ahead if the COM is moving too fast.
-    let adjust=clamp(select(.46,.36,RUN)*(massVelocity(s).x-s.locomotion.z),-.18,.11);
+    ${flat?`// In a slow crowd the foot must land closer to the hip. A fixed
+    // reach puts each new support ahead of a slowing COM until it stalls.
+    let shorten=.07*(1.-smoothstep(.73,.85,s.locomotion.z));
+    let adjust=clamp(.46*(massVelocity(s).x-s.locomotion.z)-shorten,-.29,.11);`:
+    'let adjust=clamp(select(.46,.36,RUN)*(massVelocity(s).x-s.locomotion.z),-.18,.11);'}
     let reach=FWD+adjust+s.locomotion.z*DURATION*(smoothstep(0.,1.,u)-select(1.+p,p,swing));
     let terminal=smoothstep(.52,.86,u);
     let biasY=.019-select(.014,.006,RUN)*terminal;

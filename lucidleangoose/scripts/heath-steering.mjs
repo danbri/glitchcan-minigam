@@ -72,10 +72,12 @@ try{
 
     // Jobs 1..4 are the station circuit. Other people may sit or stand.
     const revisits=[0,0],riders={},deadlocks=new Set(),passing=new Set(),laneGapM={down:null,up:null}
+    const crossings={}
     const onSlope=z=>z>=station.end&&z<=station.landing
     for(let i=0;i<12;i++){
       const job=initial[4*plaza.jobs+4*i]
       if((job>=1&&job<=4)||i===11)riders[i]={down:0,up:0,since:0}
+      if(job===10&&i!==11)crossings[i]={visits:0,since:0,longest:0}
     }
     let maxApproachOffsetM=0,maxFreeX=0,maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
     let closest={distanceM:Infinity},passesBelow75cm=0,pairFramesBelow50cm=0
@@ -89,6 +91,15 @@ try{
       for(let i=0;i<12;i++){
         const p=base+4*plaza.people+4*i,a=base+4*plaza.activity+4*i,j=base+4*plaza.jobs+4*i
         const x=data[p],z=data[p+1],job=data[j],r=riders[i]
+        // A shopper stuck yielding or circling a friend would not
+        // show up in the station's passenger counts.
+        const shopper=crossings[i]
+        if(shopper){
+          const visit=data[base+4*(plaza.paths+i)+3]
+          shopper.longest=Math.max(shopper.longest,timeS-shopper.since)
+          if(visit>shopper.visits){shopper.visits=visit;shopper.since=timeS}
+          if(shopper.longest>60)deadlocks.add(i)
+        }
         if(job!==5&&job!==6&&job!==7&&job!==9)maxFreeX=Math.max(maxFreeX,Math.abs(x))
         if(job===1&&z< -14.2)maxApproachOffsetM=Math.max(maxApproachOffsetM,Math.abs(x-station.down))
         if(job===2||job===3){
@@ -127,7 +138,7 @@ try{
     const contacts=data[(frames-1)*stride+plaza.time*4+2],correctionM=data[(frames-1)*stride+plaza.time*4+3]
     device.destroy()
     const arrivals=Object.fromEntries(Object.entries(riders).map(([i,r])=>[i,[r.down,r.up]]))
-    return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,revisits,
+    return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,revisits,crossings,
       maxLaneErrorM,maxHeightErrorM,wrongWay,visibleTransfers,deadlocks:[...deadlocks],
       maxFreeX,maxApproachOffsetM,contacts,correctionM,closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
   },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station,plaza})
