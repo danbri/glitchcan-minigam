@@ -571,7 +571,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     look.outfit = p.dress.outfit
     look.features = s.features
     personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.nearBody ? p.headYaw : p.look.yaw, look, palette: p.palette, hem, bag, cape: p.cape ?? null, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
-    if (level === 'near' && p.nearBody?.surface) displaceWalker(out, p.nearBody.surface.offset)
+    if (level === 'near' && p.nearBody?.surface) displaceWalker(out, p.nearBody.surface)
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 

@@ -5,6 +5,7 @@ import { bodyParams, cycleLength, J, JOINT_COUNT, poseInto } from '../../src/eng
 import { createPersonBody } from '../../src/engine/characters/person-body.js'
 import { createSegmentLoad } from '../../src/engine/characters/segment-load.js'
 import { tissueResponse } from '../../src/engine/characters/tissue-response.js'
+import { legBellies } from '../../src/engine/characters/muscle-belly.js'
 import { shoulderDrive } from '../../src/engine/characters/walker-surface.js'
 import { reserveBend, swivelArm } from '../../src/engine/characters/arm-clearance.js'
 
@@ -57,6 +58,7 @@ export function trial(
     seconds = 4,
     span = spanRatio,
     bench,
+    contractileFraction,
   } = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw RangeError('Invalid grip span')
@@ -76,6 +78,7 @@ export function trial(
   }
   const tissue = record ? tissueResponse({ compliance }) : null
   const person = createPersonBody(body)
+  const muscle = record && contractileFraction != null ? legBellies(person, true, contractileFraction) : null
   const { sim } = person,
     mass = person.body.trunk.mass,
     dt = 1 / hz
@@ -141,6 +144,7 @@ export function trial(
   }
   sim.solve.onContactStep = (duration) => {
     if (Math.abs(duration - h) > 1e-10) throw Error('Unexpected solver rate')
+    muscle?.step(duration)
     const l = legs[0].contact ? legs[0].force[1] : 0,
       r = legs[1].contact ? legs[1].force[1] : 0
     frameL += l / steps
@@ -200,7 +204,7 @@ export function trial(
     if (!collect) continue
     shoulderY += pose[3 * J.lShoulder + 1] + pose[3 * J.rShoulder + 1]
     if (record) {
-      series.push({
+      const frameData = {
         joints: pose.slice(),
         offset: tissue.offset.slice(),
         bank,
@@ -209,7 +213,10 @@ export function trial(
         right: frameR,
         activation: (elbows[0].a + elbows[1].a) / 2,
         phase,
-      })
+      }
+      if (muscle) frameData.fibres = muscle.paths.map(({ length, path, rate, tension, activation, focus, scale }) =>
+        ({ length, path, rate, tension, activation, focus, scale }))
+      series.push(frameData)
     }
   }
   const residual = mass * (vy - startY) - (gravity + left + right + other + damping + palms + reset)
@@ -245,5 +252,7 @@ export function trial(
       residual,
     },
   }
-  return { report, series, body }
+  const take = { report, series, body }
+  if (muscle) take.materials = muscle.paths.map(p => p.material)
+  return take
 }

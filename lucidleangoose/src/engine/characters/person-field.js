@@ -81,7 +81,7 @@ export const OUTFITS = KINDS
 
 const VECTORS = ['capAt', 'capTurn', 'pelvis', 'chest', 'neck', 'head', 'lShoulder', 'lElbow', 'lWrist', 'lHand', 'rShoulder', 'rElbow', 'rWrist', 'rHand', 'lHip', 'lKnee', 'lAnkle', 'lHeel', 'lToe', 'rHip', 'rKnee', 'rAnkle', 'rHeel', 'rToe', 'waist', 'hem', 'headTurn', 'bodyTurn', 'packAt', 'bagAt', 'boxAt', 'headR', 'packSize', 'bagSize', 'boxSize',
   'collarAt', 'beltAt', 'lampAt', 'bandAt', 'lShin', 'rShin', 'lShinTurn', 'rShinTurn', 'droneAt', 'capeAt', 'capeTurn', 'capeSize',
-  'pelvisAt', 'pelvisR', 'chestAt', 'chestR', 'lCalf', 'rCalf', 'calfR', 'packTurn', 'lPistonA', 'lPistonB', 'rPistonA', 'rPistonB', 'lClawA', 'lClawB', 'rClawA', 'rClawB']
+  'pelvisAt', 'pelvisR', 'chestAt', 'chestR', 'lCalf', 'rCalf', 'lCalfR', 'rCalfR', 'packTurn', 'lPistonA', 'lPistonB', 'rPistonA', 'rPistonB', 'lClawA', 'lClawB', 'rClawA', 'rClawB']
 // radii (girths) of the limbs and trunk: w<Part>, apart from the joints' names; bodyS the size against 1.7 m
 // fUpper, fLower: the finishes (materials.js ids) of the clothes on the body and arms and on the legs, by kind
 // (outfits.js kindFinishes): cloth on Earth and indoors, Drift's suit on Titan's streets, the shell on an android
@@ -133,7 +133,7 @@ export function personParts(level = 'near') {
           taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower', LOW),
           taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'lower', LOW),
           // the calf swells below the knee (Drift: an ellipsoid 0.28 of the way down the shin, a little behind)
-          at(s + 'Calf', blob('calfR', 'lower', LOW), s + 'ShinTurn'),
+          at(s + 'Calf', blob(s + 'CalfR', 'lower', LOW), s + 'ShinTurn'),
           taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe'),
         ])
       : // the shin to the ankle and a foot of its own: a shin straight to the toe leaned 22 degrees forward and read
@@ -606,8 +606,8 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
     put(V(out, sd + 'ShinTurn'), Math.acos(Math.max(-1, Math.min(1, dy / L))) * DEG, Math.atan2(dx, dz) * DEG, 0)
     put(V(out, sd + 'Calf'), K[0] + dx * 0.3 - sh * 0.012 * s, K[1] + dy * 0.3, K[2] + dz * 0.3 - ch * 0.012 * s)
+    put(V(out, sd + 'CalfR'), out.wKnee * 0.92, out.wKnee * 1.55, out.wKnee * 0.97)
   }
-  put(V(out, 'calfR'), out.wKnee * 0.92, out.wKnee * 1.55, out.wKnee * 0.97)
   if (f & FEATURE.ExoLegL) {
     // the exoskeleton's pistons, behind each leg from a fifth down the thigh to a third down the shin, and two
     // toes splayed forward from the ankle (Drift kind 0)

@@ -29,12 +29,19 @@ test('the live near walker deforms its surface without moving hands, shoes or jo
   assert.equal(walker.dl, 'near')
   const slot = walker.sdf.near
   const movingParts = new Set()
-  let strongest = 0
+  let strongest = 0, calfDifference = 0
 
   function inspect() {
     assert.equal(walker.sdf.near, slot)
     const surface = walker.nearBody?.surface
     assert.equal(surface?.offset.length, 33, 'The normal near walker has a live surface response')
+    const [left, right] = ['lCalfR','rCalfR'].map(key => [...program.signals['p'+slot+'_'+key]])
+    calfDifference = Math.max(calfDifference, distance(left,right))
+    const volume = a => a[0]*a[1]*a[2]
+    assert.ok(Math.abs(volume(left)/volume(right)-1)<1e-6)
+    bodies.update({dt:0})
+    assert.deepEqual([...program.signals['p'+slot+'_lCalfR']],left)
+    assert.deepEqual([...program.signals['p'+slot+'_rCalfR']],right)
     const offset = surface.offset.slice()
     assert.ok(offset.every(Number.isFinite))
     strongest = Math.max(strongest, Math.hypot(...offset))
@@ -100,6 +107,7 @@ test('the live near walker deforms its surface without moving hands, shoes or jo
     if (i % 12 === 11) inspect()
   }
   assert.ok(walker.speed < 0.05)
+  assert.ok(calfDifference > .001, 'Left and right fields flex independently')
   assert.ok(strongest > 1e-4, 'Moving joints excite the surface')
   for (const part of ['Torso', 'ArmL', 'ArmR', 'LegL', 'LegR']) {
     assert.ok(movingParts.has(part), `${part} responds in the rendered near field`)
@@ -150,6 +158,7 @@ test('a discontinuous world origin clears surface velocity and the fallback skip
     assert.ok(state.offset.some(x => Math.abs(x) > .001))
     const translated = p.world.map(x => x + 100)
     state.step(translated, dt)
+    assert.ok(state.calves.every(p=>p.scale===1 && !p.rate))
     assert.ok(state.offset.every(x => x===0))
     state.step(translated, dt)
     assert.ok(state.offset.every(x => x===0))
