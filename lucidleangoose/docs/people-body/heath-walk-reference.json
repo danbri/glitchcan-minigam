@@ -1,0 +1,81 @@
+{
+  "source": {
+    "clip": "02_01",
+    "sha256": "cf56db43157acc3d200b3d4215523f54d354a8926bea67e1f6c8031bd335ba7e",
+    "sampleRateHz": 120
+  },
+  "forwardDirectionXz": [
+    0.0144,
+    0.9999
+  ],
+  "meanLegLengthBvhUnits": 14.8418,
+  "wholeClip": {
+    "startFrame": 1,
+    "endFrame": 343,
+    "durationSeconds": 2.85,
+    "forwardTravelBvhUnits": 59.6198,
+    "meanSpeedLegLengthsPerSecond": 1.4095,
+    "pitch": {
+      "minDeg": -10.038,
+      "maxDeg": -5.2079,
+      "meanDeg": -8.0914,
+      "peakToPeakDeg": 4.8301
+    }
+  },
+  "trimmedClip": {
+    "startFrame": 25,
+    "endFrame": 319,
+    "durationSeconds": 2.45,
+    "forwardTravelBvhUnits": 50.7655,
+    "meanSpeedLegLengthsPerSecond": 1.3961,
+    "pitch": {
+      "minDeg": -10.038,
+      "maxDeg": -6.4965,
+      "meanDeg": -8.2859,
+      "peakToPeakDeg": 3.5414
+    }
+  },
+  "completeStrides": {
+    "startFrame": 38,
+    "endFrame": 303,
+    "durationSeconds": 2.2083,
+    "forwardTravelBvhUnits": 46.2086,
+    "meanSpeedLegLengthsPerSecond": 1.4098,
+    "pitch": {
+      "minDeg": -10.038,
+      "maxDeg": -6.4965,
+      "meanDeg": -8.3272,
+      "peakToPeakDeg": 3.5414
+    }
+  },
+  "cadence": {
+    "peaks": [
+      {
+        "frame": 38,
+        "side": "right",
+        "bendDeg": 72.8764
+      },
+      {
+        "frame": 105,
+        "side": "left",
+        "bendDeg": 72.7941
+      },
+      {
+        "frame": 171,
+        "side": "right",
+        "bendDeg": 71.0699
+      },
+      {
+        "frame": 237,
+        "side": "left",
+        "bendDeg": 73.4559
+      },
+      {
+        "frame": 303,
+        "side": "right",
+        "bendDeg": 73.4029
+      }
+    ],
+    "stepsPerMinute": 108.6792
+  }
+}
