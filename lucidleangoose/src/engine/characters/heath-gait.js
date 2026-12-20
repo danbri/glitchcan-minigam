@@ -30,12 +30,6 @@ const TAU=6.28318530718;
 fn phase(t:u32,i:u32)->f32{
   return f32((t+i*(PERIOD/2u))%PERIOD)/f32(PERIOD);
 }
-fn supportShare(p:f32)->f32{
-  if(p>=DUTY){return 0.;}
-  let u=p/DUTY;
-  if(RUN){return 1.5707963*sin(3.14159265*u)/(2.*DUTY);}
-  return smoothstep(0.,DUTY-.5,p)*(1.-smoothstep(.5,DUTY,p));
-}
 fn padHeights(x:f32,z:f32,a:f32)->vec2f{
   let heel=rot(a,vec2f(SOLE.x,-FLOOR));
   let toe=rot(a,vec2f(SOLE.y,-FLOOR));
@@ -44,6 +38,25 @@ fn padHeights(x:f32,z:f32,a:f32)->vec2f{
 fn clearance(x:f32,z:f32,a:f32)->f32{
   let y=padHeights(x,z,a);
   return max(y.x,y.y);
+}
+// Time since a pad first touched, in stride units. The command still
+// opens the foot for swing but a late heel cannot be asked to take load
+// in the air, and an early landing need not wait for the clock to wrap.
+fn stanceAge(s:Body,p:f32)->f32{
+  if(p>=DUTY&&p<.85){return 0.;}
+  let dt=H*s.guard.w/DURATION;
+  if(s.supportPoint.w>0.){return s.supportPoint.z+dt;}
+  if(s.ankle.y>clearance(s.ankle.x,s.locomotion.x*WIDTH,s.angle.x)+.00005){return 0.;}
+  return select(dt,p+dt,s.angle.w==0.);
+}
+fn loadShares(age:vec2f)->vec2f{
+  if(RUN){
+    return max(vec2f(0.),1.5707963*sin(3.14159265*min(age/DUTY,vec2f(1.)))/(2.*DUTY));
+  }
+  if(min(age.x,age.y)<=0.){return sign(age);}
+  let transfer=smoothstep(0.,DUTY-.5,min(age.x,age.y));
+  let loads=vec2f(transfer,1.-transfer);
+  return select(loads.yx,loads,age.x<age.y);
 }
 fn bendLeg(o:Body,hip:vec2f,vel:vec2f)->Body{
   var s=o;
@@ -128,7 +141,7 @@ fn initLeg(i:u32)->Body{
   return s;
 }
 // xy force and clockwise moment about the instantaneous mass centre.
-fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec3f{
+fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->vec3f{
   let s=*result;
   let hip=s.posture.xy;let vel=s.sense.xy;
   let com=hip+centreOffset(s.angle.z);
@@ -143,15 +156,15 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec3f{
   var force=vec2f(0);
   let swing=p>=DUTY;
   let pads=padHeights(pt.x,z,old);
-  let strike=max(pads.x,pads.y);
-  let contact=!swing&&(grip.w>0.||pt.y<=strike+.001);
+  let contact=age>0.;
+  grip.z=age;
   let toe=pads.y>pads.x;
   let pivot=select(SOLE.x,SOLE.y,toe);
   let c=rot(old,vec2f(pivot,-FLOOR));
   var torque=-pitchMoment;
   let mass=.035*MASS;
   let bias=select(.32,.12,RUN)*(massVelocity(s).x-SPEED);
-  let pressure=clamp(smoothstep(.03,.94,p/DUTY)+bias/(SOLE.y-SOLE.x),0.,1.);
+  let pressure=clamp(smoothstep(.03,.94,age/DUTY)+bias/(SOLE.y-SOLE.x),0.,1.);
   // Only a nearly flat foot can share load. Taper across a 3 mm
   // compliance zone, then all force goes through the supported end.
   let share=mix(pressure,select(0.,1.,toe),smoothstep(.0005,.003,abs(pads.x-pads.y)));
@@ -162,10 +175,12 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec3f{
     // A runner has to produce all upward momentum during the stance.
     let ground=groundAt(vec2f(hip.x,0)).x;
     let init=-G*DURATION*(.5-DUTY)*.5;
-    let ballisticY=init*DURATION*p+G*DURATION*DURATION*(.25*(p-DUTY/3.14159*sin(3.14159*p/DUTY))-.5*p*p);
-    let ballisticV=init+G*DURATION*(.25*(1.-cos(3.14159*p/DUTY))-p);
-    let desired=MID+ground+select(-.036*pow(abs(2.*p/DUTY-1.),2.),ballisticY,RUN)-.058*s.guard.y;
-    let lift=clamp(G+182.*(desired-hip.y)-16.*(vel.y-select(0.,ballisticV,RUN)),0.,24.);
+    let ballisticY=init*DURATION*age+G*DURATION*DURATION*(.25*(age-DUTY/3.14159*sin(3.14159*age/DUTY))-.5*age*age);
+    let ballisticV=init+G*DURATION*(.25*(1.-cos(3.14159*age/DUTY))-age);
+    let desired=MID+ground+select(-.036*pow(abs(2.*age/DUTY-1.),2.),ballisticY,RUN)-.058*s.guard.y;
+    // Keep an extensor preload under an impact. A request to crouch
+    // cannot switch off the entire supporting leg at heel strike.
+    let lift=clamp(G+182.*(desired-hip.y)-16.*(vel.y-select(0.,ballisticV,RUN)),.22*G,24.);
     // Steer the ground reaction near the mass centre. Correct forward
     // tilt through extra propulsive effort, never by injecting a torque.
     let px=pt.x+rot(old,vec2f(cop,-FLOOR)).x;
@@ -186,7 +201,9 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec3f{
     // Land farther ahead if the COM is moving too fast.
     let adjust=clamp(select(.46,.36,RUN)*(massVelocity(s).x-SPEED),-.18,.11);
     let reach=FWD+adjust+SPEED*DURATION*(smoothstep(0.,1.,u)-select(1.+p,p,swing));
-    let aim=vec2f(hip.x+reach,clearance(hip.x+reach,z,pitch)+lift*rise-.019);
+    let terminal=smoothstep(.52,.86,u);
+    let biasY=.019-select(.020,.006,RUN)*terminal;
+    let aim=vec2f(hip.x+reach,clearance(hip.x+reach,z,pitch)+lift*rise-biasY);
     let speed=vec2f(SPEED*DURATION*6.*u*(1.-u)/time,3.14159265*lift*cos(3.14159265*u)/time);
     // Brake terminal extension while the knee is still flexed. This
     // changes the muscle request, never the ankle position or leg length.
@@ -194,7 +211,14 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec3f{
     let axis=normalize(rod);
     let outward=dot(v-vel,axis);
     let brake=smoothstep(.825,.867,length(rod))*max(0.,58.*outward+1450.*(length(rod)-.86));
-    let accel=1100.*(aim-pt)+56.*(speed-v)-brake*axis;
+    // Predict time to the nearest pad, then arrest *its* horizontal
+    // velocity. An ankle braking to rest still drags a rotating heel.
+    let gap=max(0.,pt.y-max(pads.x,pads.y));
+    let t=gap/max(.2,omega*c.x-v.y);
+    let stop=clamp(-(v.x+omega*c.y)/max(.012,t),-65.,35.);
+    var accel=1100.*(aim-pt)+56.*(speed-v)-brake*axis;
+    let lowering=smoothstep(.74,.9,u)*(1.-smoothstep(.018,.085,t));
+    accel.x=mix(accel.x,stop,lowering);
     force=-mass*(accel+vec2f(0,G));
   }
   let gain=contract(result,momentsFor(s,force,torque),cmd.drive);
@@ -272,7 +296,8 @@ fn travel(){
     if(a.rate.w!=0.){break;}
     let tick=u32(a.angle.w);
     let pa=a.guard.z;let pb=fract(pa+.5);
-    let sa=supportShare(pa);let sb=supportShare(pb);
+    let age=vec2f(stanceAge(a,pa),stanceAge(b,pb));
+    let share=loadShares(age);
     let va=a.sense.xy;
     let r0=centreOffset(a.angle.z);
     let com=a.posture.xy+r0;
@@ -282,8 +307,8 @@ fn travel(){
       shot=ballStep(a.ball,a.posture.xy,a.posture.zw,va,top,gaitMobility(r0),groundAt(vec2f(a.ball.p.x,0)).x,H);
     }
     var first=a;var other=b;
-    let fa=applyLeg(&first,cmd,pa,sa);
-    let fb=applyLeg(&other,cmd,pb,sb);
+    let fa=applyLeg(&first,cmd,pa,share.x,age.x);
+    let fb=applyLeg(&other,cmd,pb,share.y,age.y);
     let shove=select(0.,cmd.kick,i==0u);
     let impact=shot.impulse+vec2f(shove,0.);
     let spin=dot(cw(shot.point-com),shot.impulse)+(a.posture.w-com.y)*shove;

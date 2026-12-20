@@ -1,0 +1,159 @@
+{
+  "kg": 74,
+  "hz": 240,
+  "adapter": "Chromium SwiftShader",
+  "runs": [
+    {
+      "source": "bc85da35",
+      "seconds": 30,
+      "trials": [
+        {
+          "motion": "walk",
+          "minKneeDeg": 16.986,
+          "maxKneeDeg": 76.1249,
+          "toleranceMm": 0.05,
+          "stances": 54,
+          "unobserved": 0,
+          "peakArrivalMps": 1.54002,
+          "meanArrivalMps": 0.943505,
+          "maxDelayMs": 45.8333,
+          "medianMm": 12.3166,
+          "maxMm": 36.4674,
+          "leg": 1,
+          "firstTouchTick": 911,
+          "supportPoseTick": 922
+        },
+        {
+          "motion": "run",
+          "minKneeDeg": 13.6432,
+          "maxKneeDeg": 125.205,
+          "toleranceMm": 0.05,
+          "stances": 80,
+          "unobserved": 14,
+          "peakArrivalMps": 0.882378,
+          "meanArrivalMps": 0.271161,
+          "maxDelayMs": 62.5,
+          "medianMm": 0,
+          "maxMm": 2.55564,
+          "leg": 1,
+          "firstTouchTick": 1342,
+          "supportPoseTick": 1344
+        }
+      ]
+    },
+    {
+      "source": "raised swing target throughout",
+      "seconds": 10,
+      "trials": [
+        {
+          "motion": "walk",
+          "minKneeDeg": 22.7282,
+          "maxKneeDeg": 80.876,
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 5,
+          "peakArrivalMps": 0.547835,
+          "meanArrivalMps": 0.307827,
+          "maxDelayMs": 8.33333,
+          "medianMm": 0,
+          "maxMm": 1.82128,
+          "leg": 1,
+          "firstTouchTick": 1990,
+          "supportPoseTick": 1991
+        },
+        {
+          "motion": "run",
+          "minKneeDeg": 16.9992,
+          "maxKneeDeg": 125.205,
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 4,
+          "peakArrivalMps": 0.882378,
+          "meanArrivalMps": 0.279594,
+          "maxDelayMs": 62.5,
+          "medianMm": 0,
+          "maxMm": 2.55564,
+          "leg": 1,
+          "firstTouchTick": 1342,
+          "supportPoseTick": 1344
+        }
+      ]
+    },
+    {
+      "source": "touch-driven load with fixed braking",
+      "seconds": 10,
+      "trials": [
+        {
+          "motion": "walk",
+          "minKneeDeg": 22.3876,
+          "maxKneeDeg": 77.0145,
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.36569,
+          "meanArrivalMps": 0.126716,
+          "maxDelayMs": 4.16667,
+          "medianMm": 0,
+          "maxMm": 0.000529808,
+          "leg": 1,
+          "firstTouchTick": 1969,
+          "supportPoseTick": 1970
+        },
+        {
+          "motion": "run",
+          "minKneeDeg": 20.736,
+          "maxKneeDeg": 124.662,
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.556332,
+          "meanArrivalMps": 0.134492,
+          "maxDelayMs": 62.5,
+          "medianMm": 0,
+          "maxMm": 0.0035378,
+          "leg": 0,
+          "firstTouchTick": 1246,
+          "supportPoseTick": 1261
+        }
+      ]
+    },
+    {
+      "source": "pad-speed braking with extensor preload",
+      "seconds": 10,
+      "trials": [
+        {
+          "motion": "walk",
+          "minKneeDeg": 21.8134,
+          "maxKneeDeg": 76.1554,
+          "toleranceMm": 0.05,
+          "stances": 18,
+          "unobserved": 0,
+          "peakArrivalMps": 0.170511,
+          "meanArrivalMps": 0.0849636,
+          "maxDelayMs": 4.16667,
+          "medianMm": 0,
+          "maxMm": 0.000282876,
+          "leg": 0,
+          "firstTouchTick": 1314,
+          "supportPoseTick": 1315
+        },
+        {
+          "motion": "run",
+          "minKneeDeg": 20.4878,
+          "maxKneeDeg": 123.494,
+          "toleranceMm": 0.05,
+          "stances": 26,
+          "unobserved": 0,
+          "peakArrivalMps": 0.150398,
+          "meanArrivalMps": 0.053169,
+          "maxDelayMs": 4.16667,
+          "medianMm": 0,
+          "maxMm": 0.000237579,
+          "leg": 1,
+          "firstTouchTick": 1335,
+          "supportPoseTick": 1336
+        }
+      ]
+    }
+  ]
+}
