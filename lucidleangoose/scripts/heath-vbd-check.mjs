@@ -31,10 +31,13 @@ try{
     dev.pushErrorScope('validation')
     const solver=await createVBD(dev,mesh,options)
     const positionBytes=options.jointsOnly?0:solver.positions.size
-    const size=positionBytes+(solver.hinge?(options.servo?36:32):0)
-    const {lengthControl,angleControl}=await import('/vbd-feedback.js')
-    const ctrl=options.servo?(solver.hinge?await angleControl(dev,solver):await lengthControl(dev,solver,mesh.tip)):null
-    ctrl?.target(0,solver.hinge?-Math.PI/6:.26,true)
+    const paired=!!options.hinge?.extensor
+    const jointBytes=paired?64:32
+    const size=positionBytes+(solver.hinge?(jointBytes+(options.servo?(paired?8:4):0)):0)
+    const {lengthControl,angleControl,pairControl}=await import('/vbd-feedback.js')
+    const ctrl=options.servo?(paired?await pairControl(dev,solver):
+      solver.hinge?await angleControl(dev,solver):await lengthControl(dev,solver,mesh.tip)):null
+    ctrl?.target(0,solver.hinge?-Math.PI/6:.26,options.servo)
     const copy=dev.createBuffer({size:size*options.steps,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const sequence=Array.isArray(drive)?drive:[drive]
     const batches=sequence.map(({at=0,reset=false,...input},j)=>{
@@ -46,7 +49,8 @@ try{
         if(positionBytes)enc.copyBufferToBuffer(solver.positions,0,copy,i*size,positionBytes)
         if(solver.hinge){
           enc.copyBufferToBuffer(solver.hinge,0,copy,i*size+positionBytes,32)
-          if(ctrl)enc.copyBufferToBuffer(ctrl.sensor,0,copy,i*size+positionBytes+32,4)
+          if(paired)enc.copyBufferToBuffer(solver.hinge,96,copy,i*size+positionBytes+32,32)
+          if(ctrl)enc.copyBufferToBuffer(ctrl.sensor,0,copy,i*size+positionBytes+jointBytes,paired?8:4)
         }
       }
       return {input,enc,reset}
@@ -74,6 +78,10 @@ try{
     if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
+  if(process.argv.includes('--elbow')){
+    const {checkElbow}=await import('./heath-elbow-check.mjs')
+    await checkElbow(run,island,avbd)
+  }
   if(process.argv.includes('--hinge')){
     const {checkHinge}=await import('./heath-hinge-check.mjs')
     await checkHinge(run,island,avbd)

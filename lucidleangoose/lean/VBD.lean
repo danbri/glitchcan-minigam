@@ -134,4 +134,22 @@ theorem hinge_distance (r d : V) (c s : Rat) (hz : r.z = 0)
   simp only [add, scale, dot, tangent, cross]
   grind
 
+-- For a taut cable at both ends of a step the straight span is held
+-- fixed during the angular block. x denotes the initial extension.
+-- The linear term is minus the extensor torque and the curvature k*r².
+theorem cam_energy (k x r dq : Rat) :
+    k*(x+r*dq)*(x+r*dq) - k*x*x =
+    -2*(-r*(k*x))*dq + (k*r*r)*dq*dq := by
+  grind
+
+-- A point on the shaft moves by ds along its axis and rotates by dq.
+-- Sliding of the closest point has no first order contribution to work
+-- when the contact force is perpendicular to the shaft.
+theorem capsule_work (u force : V) (s ds dq : Rat) (normal : dot u force = 0) :
+    dot (add (scale ds u) (scale (s*dq) (tangent u))) force =
+    dq * (cross (scale s u) force).z := by
+  have h : ds * dot u force = 0 := by rw [normal]; grind
+  simp only [dot, add, scale, tangent, cross] at h ⊢
+  grind
+
 end VBD

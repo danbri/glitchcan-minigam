@@ -9,14 +9,29 @@ export function prepareHinge(mesh,config){
     !Number.isInteger(count)||count<1||first+count>mesh.points.length||
     lower>=upper||angle<lower||angle>upper||length<=0||mass<=0||stiffness<=0||drag<0||
     offset<0||offset>length)throw Error('Invalid tendon or hinge')
-  const data=new Float32Array(20+count)
+  const rear=config.extensor
+  const data=new Float32Array(32+(rear?2:1)*count)
   data.set([angle,0,angle,angle],0)
   data.set([...pivot,offset,length,mass,drag,stiffness/count,lower,upper],8)
   new Uint32Array(data.buffer).set([first,count],18)
   for(let i=0;i<count;i++){
     const [x,y,z]=mesh.points[first+i]
-    data[20+i]=Math.hypot(x-pivot[0]-offset*Math.cos(angle),y-pivot[1]-offset*Math.sin(angle),z-pivot[2])
-    if(!(data[20+i]>1e-6))throw Error('Degenerate tendon')
+    data[32+i]=Math.hypot(x-pivot[0]-offset*Math.cos(angle),y-pivot[1]-offset*Math.sin(angle),z-pivot[2])
+    if(!(data[32+i]>1e-6))throw Error('Degenerate tendon')
+  }
+  if(rear){
+    const {first:start,radius,reference,split,shaft}=rear
+    if(!Number.isInteger(start)||start<first+count||start+count>mesh.points.length||
+      ![radius,reference,shaft].every(Number.isFinite)||radius<=0||radius>length||
+      reference<lower||reference>upper||lower<=-Math.PI||shaft<=0||
+      !Number.isInteger(split)||split<1||split>=mesh.tets.length)throw Error('Invalid extensor')
+    new Uint32Array(data.buffer).set([start,split],20)
+    data.set([radius,shaft],22)
+    for(let i=0;i<count;i++){
+      const [x,y,z]=mesh.points[start+i]
+      const free=Math.hypot(x-pivot[0]+radius,y-pivot[1],z-pivot[2])
+      data[32+count+i]=free+radius*(Math.PI+reference)
+    }
   }
   return data
 }
@@ -27,7 +42,11 @@ struct Hinge {
   sensed:vec4f, // total tension, tendon torque, gravity torque, signed arm
   pivot:vec4f,  // centre, insertion offset
   rod:vec4f,    // length, mass, angular damping, spring stiffness per strand
-  limits:vec2f, first:u32, count:u32, rest:array<f32>
+  limits:vec2f, first:u32, count:u32,
+  rear:u32, split:u32, radius:f32, shaft:f32,
+  reaction:vec4f, // rear tension and torque, contact force and torque
+  impact:vec4f, // contact point on shaft and penetration
+  rest:array<f32>
 }
 // On SwiftShader, native sin/cos moved the insertion by up to 9 um,
 // enough to shift cable tension by 31 mN. Keep residuals below the
@@ -41,7 +60,44 @@ fn radial(theta:f32)->vec3f{
 }
 `
 
-export function hingeKernel(binding){
+// A fixed guide redirects the rear cable onto a circular cam. Its length
+// is the straight span plus radius*(pi+q). Virtual work gives -radius*T.
+const opposition=/* wgsl */`
+fn wrapped(j:u32,p:vec3f)->Block{
+  let guide=link.pivot.xyz-vec3f(link.radius,0.,0.);
+  let d=p-guide;
+  let span=length(d);
+  let rest=link.rest[link.count+j]-link.radius*(3.141592654+link.motion.x);
+  if(span<=rest||span<1e-9){return Block(vec3f(),mat3x3f());}
+  let n=d/span;let s=rest/span;let k=link.rod.w;
+  return Block(-k*(span-rest)*n,k*((1.-s)*I+s*outer(n)));
+}
+fn opposedLoads(unit:vec3f,tangent:vec3f,report:bool)->vec2f{
+  var T=0.;var H=0.;
+  for(var j=0u;j<link.count;j++){
+    let tension=length(wrapped(j,x[link.rear+j].xyz).force);
+    T+=tension;
+    if(tension>0.){H+=link.rod.w*link.radius*link.radius;}
+  }
+  // Sphere against the whole capsule, including either end. At the
+  // closest interior point the normal is orthogonal to sliding along it.
+  let s=clamp(dot(step.probe.xyz-link.pivot.xyz,unit),0.,link.rod.x);
+  let point=link.pivot.xyz+s*unit;
+  let d=point-step.probe.xyz;let dist=length(d);
+  let depth=select(0.,max(0.,link.shaft+step.probe.w-dist),step.probe.w>0.);
+  let f=step.floor.y*depth;
+  let n=select(-tangent,d/max(dist,1e-9),dist>1e-9);
+  let arm=s*dot(tangent,n);
+  if(depth>0.){H+=step.floor.y*arm*arm;}
+  if(report){
+    link.reaction=vec4f(T,-T*link.radius,f,f*arm);
+    link.impact=vec4f(point,depth);
+  }
+  return vec2f(f*arm-T*link.radius,H);
+}
+`
+
+export function hingeKernel(binding,pair){
   return /* wgsl */`
 ${hingeLayout}
 @group(0) @binding(${binding}) var<storage,read_write> link:Hinge;
@@ -57,7 +113,9 @@ fn strand(i:u32,delta:vec3f)->Block{
   // Force on tissue is opposite the tensile force on the insertion.
   return Block(-k*(ell-link.rest[i])*n,k*((1.-s)*I+s*outer(n)));
 }
+${pair?opposition:''}
 fn loadOnTissue(i:u32,q:vec3f)->Block{
+  ${pair?'if(i>=link.rear&&i<link.rear+link.count){return wrapped(i-link.rear,q);}':''}
   if(i<link.first||i>=link.first+link.count){return Block(vec3f(),mat3x3f());}
   let arm=link.pivot.w*radial(link.motion.x);
   return strand(i-link.first,q-(link.pivot.xyz+arm));
@@ -85,11 +143,13 @@ fn solveHinge(report:bool){
     tau+=dot(dr,force);
     H+=max(0.,dot(dr,b.h*dr)+dot(r,force));
   }
+  var otherTorque=0.;
+  ${pair?`let extra=opposedLoads(unit,tangent,report);otherTorque=extra.x;H+=extra.y;`:''}
   if(report){
     link.motion.y=(q.x-q.z)/h;
     link.sensed=vec4f(tension,tau,tauG,tau/max(tension,1e-12));
   }else{
-    let residual=tau+tauG+inertia*(q.w-q.x)-damping*(q.x-q.z);
+    let residual=tau+tauG+otherTorque+inertia*(q.w-q.x)-damping*(q.x-q.z);
     link.motion.x=clamp(q.x+residual/H,link.limits.x,link.limits.y);
   }
 }

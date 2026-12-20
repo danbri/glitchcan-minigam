@@ -29,7 +29,7 @@ fn contact(i:u32,p:vec3f,change:vec3f)->Block{
 // Chen, Liu, Yang & Yuksel, Vertex Block Descent, arXiv:2403.06321v4.
 // One 16-lane workgroup owns one free vertex. Colour dispatches are
 // ordered. Only a vertex's own workgroup reads and writes its block.
-export const vbdKernel=(contacts,hinge)=>/* wgsl */`
+export const vbdKernel=(contacts,hinge,pair)=>/* wgsl */`
 struct History {
   start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
   previous:vec4f, older:vec4f
@@ -41,7 +41,7 @@ struct Parameters {
   floor:vec4f,
   // Centre and radius of a spherical indenter. Zero radius disables it.
   probe:vec4f,
-  shortening:f32,payload:f32
+  shortening:f32,payload:f32,antagonist:f32
 }
 struct Phase { start:u32, omega:f32 }
 @group(0) @binding(0) var<storage,read_write> x:array<vec4f>;
@@ -89,7 +89,7 @@ fn element(entry:u32,change:vec3f)->Block{
   // term for Lucid Goose, outside the paper's isotropic test material.
   if(e.fibre.w>0.){
     let u=F*e.fibre.xyz;let r=length(u);
-    let goal=1.-step.shortening;
+    let goal=1.-${pair?'select(step.shortening,step.antagonist,(entry>>2u)>=link.split)':'step.shortening'};
     if(r>goal){
       let normal=u/r;let lever=dot(g,e.fibre.xyz);
       grad+=e.fibre.w*lever*(r-goal)*normal;
