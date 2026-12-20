@@ -1,6 +1,7 @@
-// node scripts/walker-response.mjs [--arrival]
+// node scripts/walker-response.mjs [--arrival [--range | --holdout] | --motion | --cost]
 // Two copies of one steerable Earth walker. Compare enabling the shoulder
 // drive and field response with the existing pose-only path in the same build.
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { J } from '../src/engine/characters/gait.js'
 import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
@@ -18,12 +19,69 @@ function make(seed, enabled, carry) {
   return system
 }
 
+// The planner can advance under a push even after the route stops. Track
+// the actual load in substeps and same-point travel at frame boundaries.
+function observe(p, hz) {
+  const { sim, body } = p.nearBody
+  const feet = ['hindL','hindR'].map(side => sim.limb(side))
+  const weight = body.trunk.mass * 9.81
+  const previous = []
+  let peak = 0, unloaded = 0, sliding = 0, travel = 0, sag = 0, recovery = 0, released = 0
+  const onStep = sim.solve.onContactStep
+  sim.solve.onContactStep = h => {
+    onStep(h)
+    let sum = 0
+    let slip = false
+    for (let i=0; i<feet.length; i++) {
+      const foot = feet[i]
+      const load = foot.contact ? foot.force[1] / weight : 0
+      // Reject a roll or loss of contact between two display frames.
+      if (load < .02 || previous[i]?.point !== foot.soleIdx) previous[i] = null
+      if (load >= .02 && foot.sliding) slip = true
+      peak = Math.max(peak,load)
+      sum += load
+    }
+    if (slip) sliding += h
+    if (sum < .02) unloaded += h
+  }
+  return {
+    frame(f) {
+      const pushed = p.pushSpeed ?? 0
+      if (f >= 5*hz && f < 5.5*hz && p.speed < .1) recovery += pushed / hz
+      if (f >= 5.5*hz) released = Math.max(released, Math.abs(pushed))
+      sag = Math.max(sag,body.trunk.height-sim.trunk.y)
+      const c = Math.cos(p.heading), s = Math.sin(p.heading)
+      feet.forEach((foot,i) => {
+        const last = previous[i]
+        previous[i] = null
+        if (!foot.contact || foot.force[1] < .02*weight) return
+        // foot.end is from before the last substep integrated. Use the
+        // selected point on the final bones with the final world pose.
+        const { length, offset } = foot.sole[foot.soleIdx]
+        const end = sim.segmentPoint(foot.name,2,0,[0,-length*Math.cos(offset),length*Math.sin(offset)])
+        const dx = p.pose[J.pelvis*3] + end[0], dz = p.pose[J.pelvis*3+2] + end[2]
+        const x = p.x + c*dx + s*dz, z = p.z - s*dx + c*dz
+        if (last && last.point === foot.soleIdx) travel = Math.max(travel,Math.hypot(x-last.x,z-last.z))
+        previous[i] = { x,z,point:foot.soleIdx }
+      })
+    },
+    finish() {
+      sim.solve.onContactStep = onStep
+      return { peakBW:+peak.toFixed(2), unloadedMs:Math.round(1000*unloaded),
+        slidingMs:Math.round(1000*sliding), maxSoleStepMm:mm(travel), maxSagMm:mm(sag), recoveryMm:mm(recovery), released }
+    }
+  }
+}
+
+const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
+
 function measure(hz, seed, carry, direction, arrival) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
   const dt = 1 / hz, rows = []
   let leg = 0, hand = 0, push = 0, bumps = 0, passX = arrival?.x, passZ = arrival?.z
   const start = arrival?.start ?? 4
+  let observer, contact
   let first = 0, later = 0, firstReset = null
   let stumble = 0, correction = 0, clearance = Infinity, bodyGap = Infinity
   const field = {}, look = { ...p.dress, features:p.dress.features | FEATURE.Box }
@@ -36,6 +94,7 @@ function measure(hz, seed, carry, direction, arrival) {
     }
     const personBody = direction && time >= start && time < 5.5
       ? { x: passX + direction*1.65*(time-4), z: passZ, r: .3, vx: direction*1.65, vz: 0 } : null
+    if (arrival && f === 3*hz) observer = observe(p,hz)
     for (const system of [a,b]) {
       if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:5 })
       if (f === 3*hz) system.steer(p.id, { move:[.6,.85], duration_s:2 })
@@ -51,6 +110,15 @@ function measure(hz, seed, carry, direction, arrival) {
     const shift = Math.hypot(p.x-p.ox,p.z-p.oz)
     correction = Math.max(correction,shift)
     if (arrival) {
+      if (observer && !contact) {
+        observer.frame(f)
+        if (f === 6*hz-1) contact = observer.finish()
+      }
+      if (arrival.frames && f >= 4*hz && f < 6*hz) {
+        const { body, sim, falls } = p.nearBody
+        arrival.frames.push({ f, falls, sag:mm(body.trunk.height-sim.trunk.y),
+          push:mm(p.pushSpeed ?? 0), world:Array.from(p.world,mm) })
+      }
       if (f === start*hz) first = shift
       else if (personBody) later = Math.max(later,shift)
       if (firstReset === null && p.nearBody.falls > 0) firstReset = f
@@ -85,7 +153,6 @@ function measure(hz, seed, carry, direction, arrival) {
     const values = rows.map(row => row[i])
     return +(Math.max(...values)-Math.min(...values)).toFixed(2)
   })
-  const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
   const result = { hz, seed, outfit:p.dress.outfit, carry, direction, span, bumps,
     peakStumbleMm:mm(stumble), peakCorrectionMm:mm(correction),
     minimumBoxGapMm:mm(clearance), minimumBodyGapMm:mm(bodyGap),
@@ -95,7 +162,7 @@ function measure(hz, seed, carry, direction, arrival) {
   assert.equal(result.falls[0],result.falls[1])
   if (carry) assert.ok(hand < .001)
   else assert.ok(span[1] > 3)
-  if (arrival) Object.assign(arrival, { x:passX, z:passZ, firstMm:mm(first), laterMm:mm(later), firstReset })
+  if (arrival) Object.assign(arrival, { x:passX, z:passZ, firstMm:mm(first), laterMm:mm(later), firstReset, ...contact })
   a.dispose()
   b.dispose()
   return result
@@ -138,35 +205,48 @@ function cost() {
   for (const p of people) p.sys.dispose()
 }
 
-if (process.argv.includes('--cost')) {
-  cost()
-  process.exit(0)
+// Replay the same player line one second earlier, even if the walker's
+// steering changes. Both times include a live and a pose-only run.
+export function crossing(hz, seed, carry, direction) {
+  const anchor = { start:4 }
+  const capture = arrival => {
+    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival)
+    const { start, x, z, ...motion } = arrival
+    return { ...motion, falls, minimumBoxGapMm, bumps }
+  }
+  const appear = capture(anchor)
+  const approach = capture({ start:3, x:anchor.x, z:anchor.z })
+  return { hz, seed, carry, direction, appear, approach }
 }
 
-// Keep the same player trajectory in world space. Measure the original
-// four-second arrival first. Use its anchor for the three-second replay,
-// even if the approaching player changes how the walker steers.
-if (process.argv.includes('--arrival')) {
-  const runs = []
-  for (const hz of [60,72,90]) for (const seed of [9,12,23,41]) for (const carry of [0,1])
-    for (const direction of [-1,1]) {
+function run() {
+  if (process.argv.includes('--cost')) return cost()
+  const arrival = process.argv.includes('--arrival')
+  if (process.argv.includes('--motion')) {
+    const clips = [23,41].map(seed => {
       const anchor = { start:4 }
-      const capture = arrival => {
-        const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival)
-        const { firstMm, laterMm, firstReset } = arrival
-        return { firstMm, laterMm, firstReset, falls, minimumBoxGapMm, bumps }
-      }
-      const appear = capture(anchor)
-      const approach = capture({ start:3, x:anchor.x, z:anchor.z })
-      runs.push({ hz, seed, carry, direction, appear, approach })
+      measure(72,seed,0,1,anchor)
+      const frames = []
+      measure(72,seed,0,1,{ start:3, x:anchor.x, z:anchor.z, frames })
+      return { seed, frames }
+    })
+    return console.log(JSON.stringify({ hz:72, clips }))
+  }
+  const holdout = arrival && process.argv.includes('--holdout')
+  const range = holdout || (arrival && process.argv.includes('--range'))
+  const seeds = range ? Array.from({length:36},(_,i) => i+(holdout ? 86 : 50)) : [9,12,23,41]
+  const runs = []
+  for (const hz of range ? [holdout ? 90 : 72] : [60,72,90]) for (const seed of seeds) for (const carry of [0,1]) {
+    if (arrival) {
+      for (const direction of [-1,1]) runs.push(crossing(hz,seed,carry,direction))
+    } else {
+      for (const direction of [0,-1,1]) runs.push(measure(hz,seed,carry,direction))
     }
-  console.log(JSON.stringify({ runs }, null, 2))
-  process.exit(0)
+  }
+  const meta = arrival ? {} : { direction:'0 clear, -1 crossing towards negative X, +1 towards positive X',
+    span:['pelvis lateral mm','bank degrees','abdomen vertical mm','ribs vertical mm',
+      'left thigh world z mm','left arm world z mm'] }
+  console.log(JSON.stringify({ ...meta, runs }, null, 2))
 }
 
-const runs = []
-for (const hz of [60,72,90]) for (const seed of [9,12,23,41]) for (const carry of [0,1])
-  for (const direction of [0,-1,1]) runs.push(measure(hz,seed,carry,direction))
-console.log(JSON.stringify({ direction:'0 clear, -1 crossing towards negative X, +1 towards positive X',
-  span:['pelvis lateral mm','bank degrees','abdomen vertical mm','ribs vertical mm',
-  'left thigh world z mm','left arm world z mm'], runs }, null, 2))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run()

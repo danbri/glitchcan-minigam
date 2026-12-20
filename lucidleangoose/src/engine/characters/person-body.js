@@ -260,7 +260,7 @@ export function chainIK(limb, x, y, z, end, bend, out) {
 /**
  * One person's near body. update(pose, s) is called each frame the person is near, after gait.js poseInto wrote the
  * planner's pose into `pose` (local frame: +X left, +Y up from the ground under the root, +Z forward). s: { dt,
- * lookYaw, lookPitch (rad), speed (m/s), phase (the planner's), x, z, heading (the root in the world: how the local
+ * lookYaw, lookPitch (rad), speed and optional pushSpeed (m/s), phase (the planner's), x, z, heading (the root in the world: how the local
  * frame moved since the last frame), groundL, groundR (the ground under each foot, m), sit (0..1) }. It overwrites
  * `pose` with what the bones did, and returns the head's yaw against the body (rad, within the joint's limit).
  * With the stance contact (opts.solve, default PERSON_SOLVE) a walking or standing person stands on its feet: the
@@ -370,7 +370,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     const sh = gaitShape(b, max(abs(s.speed ?? 0), 0.3))
     body.gait.stride = sh.Lc
     body.gait.duty = sh.beta
-    const walking = !(abs(s.speed ?? 0) < 0.1 || (s.walk ?? 1) < 0.5)
+    // A push advances the feet through the planned short stride. The
+    // route still sets stride length and the ground still sees real travel.
+    const stepSpeed = abs(s.speed ?? 0) + (s.pushSpeed ?? 0)
+    const walking = !(stepSpeed < 0.1 || (s.walk ?? 1) < 0.5)
     if (!walking) {
       // standing (or stopping: the planner sets both feet down): both legs in the middle of their stance, so each foot
       // on the ground carries its share (a leg left in its swing by a stopped clock carried nothing: the body fell 18 cm)
@@ -380,7 +383,7 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       for (const l of limbs) l.phase = (p0 + l.offset) % 1
     }
     // Keep the foot clear late in a short swing. A slow step leaves enough time for the knee to track the planner.
-    const swingTime = sh.Lc * (1 - sh.beta) / max(abs(s.speed ?? 0), 0.1)
+    const swingTime = sh.Lc * (1 - sh.beta) / max(stepSpeed, 0.1)
     const clearance = walking && standing ? clamp((0.32 - swingTime) / 0.06, 0, 1) * 0.06 * b.leg : 0
     // a fall (the trunk more than a tenth of the leg under the planner's height): the body is caught and set back on
     // the planner's pose (counted in falls). The stance contact is not yet sure for every body and gait

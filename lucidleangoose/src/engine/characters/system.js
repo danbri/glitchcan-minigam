@@ -136,7 +136,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       carry: hash01(seed, k, 31) < 0.12 ? 0.8 + 0.4 * hash01(seed, k, 32) : 0,
       x, z, y: groundAt(x, z),
       vx: 0, vz: 0,
-      speed: 0,
+      speed: 0, pushSpeed: 0, personAdvance: 0,
       heading: hash01(seed, k, 28) * 2 * PI,
       phase: body.phase0,
       w: { walk: 0, sit: 0, talk: 0, browse: 0 },
@@ -578,6 +578,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     // avoidance (route and schedule stepping only) ----
     for (const p of people) {
       p.moved = false
+      if (p.pushSpeed) p.pushSpeed = 0
       if (p.indoors) {
         p.active = p.out = false
         continue
@@ -673,9 +674,20 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       }
       // state weights blend with time constants, never jump
       const w = p.w
+      // A player can push a braking walker forward. Count only the
+      // player's share of net travel after walls and movers. The closing
+      // speed bounds the step even on entry deep inside another body.
+      let pushed = 0
+      if (person && p.active && p.personAdvance > 0 && dt > 0) {
+        const sh = sin(p.heading), ch = cos(p.heading)
+        const advance = ((p.x - p.ox) * sh + (p.z - p.oz) * ch) / dt
+        const closing = (person.vx ?? 0) * sh + (person.vz ?? 0) * ch - p.speed
+        pushed = max(0, min(advance, p.personAdvance / dt, closing, p.body.pace - p.speed))
+      }
+      p.pushSpeed = pushed
       // turning on the spot steps round (a step every 35 degrees or so), rather than the feet sliding with the body
       const spin = p.speed < 0.3 ? clamp(abs(p.omega ?? 0) * 0.5, 0, 0.45) : 0
-      w.walk = ease(w.walk, max(clamp(p.speed / 0.45), spin), 8, dt)
+      w.walk = ease(w.walk, max(clamp((p.speed + p.pushSpeed) / 0.45), spin), 8, dt)
       w.carry = ease(w.carry ?? 0, p.carry ? 1 : 0, 5, dt)
       // a carried box widens the body in the crowd by 0.25 m (the box reaches about 0.45 m ahead of the centre): two
       // carriers stop with their boxes apart, not through each other
@@ -683,7 +695,11 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       w.sit = ease(w.sit, p.activity === 'sit' ? 1 : 0, 2.5, dt)
       w.talk = ease(w.talk, p.activity === 'talk' ? 1 : p.activity === 'work' ? 0.35 : 0, 3, dt)
       w.browse = ease(w.browse, p.activity === 'browse' ? 1 : 0, 3, dt)
-      p.phase += (p.speed * dt) / cycleLength(p.body, max(p.speed, 0.3)) + (spin ? (abs(p.omega) * dt) / 1.2 : 0)
+      // A recovery step uses the short stride of the braking walker.
+      // The same foot can step round and recover in a single swing.
+      const cycle = cycleLength(p.body, max(p.speed, 0.3))
+      const pivot = spin ? abs(p.omega) * dt / 1.2 : 0
+      p.phase += p.speed * dt / cycle + max(p.pushSpeed * dt / cycle, pivot)
       // stumble spring (critically damped, about 0.4 s)
       const k = 60, c = 2 * Math.sqrt(k)
       for (let i = 0; i < 2; i++) {
@@ -1180,9 +1196,10 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.nearBody.surface = walkerSurface(p.nearBody, p.body.shoulderW)
     const s = poseState
     // (the root's place and heading: how the local frame moved over the ground; the planner's clock and ground)
-    const u = (p.bodyInput ??= { dt: 0, speed: 0, lookYaw: 0, lookPitch: 0, phase: 0, walk: 0, sit: 0, x: 0, z: 0, heading: 0, groundL: 0, groundR: 0 })
+    const u = (p.bodyInput ??= { dt: 0, speed: 0, pushSpeed: 0, lookYaw: 0, lookPitch: 0, phase: 0, walk: 0, sit: 0, x: 0, z: 0, heading: 0, groundL: 0, groundR: 0 })
     u.dt = frameDt
     u.speed = p.speed
+    u.pushSpeed = p.pushSpeed
     u.lookYaw = s.lookYaw
     u.lookPitch = s.lookPitch
     u.phase = p.phase

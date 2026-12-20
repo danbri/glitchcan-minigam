@@ -103,6 +103,7 @@ export class Crowd {
     for (let it = 0; it < iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
         const a = bodies[i]
+        if (it === 0 && a.personAdvance) a.personAdvance = 0
         if (it === 0 && a.touchingPerson && (!person || !a.active)) a.touchingPerson = false
         if (!a.active && !a.out) continue
         const ka = a.active ? this.cellOf[i] : -1
@@ -166,6 +167,10 @@ export class Crowd {
           }
           if (a.touchingPerson && gap >= RELEASE) a.touchingPerson = false
           if (gap < 0) {
+            // Signed metres from the player alone, across both passes. A
+            // lingering bump latch or a stall correction earns no step.
+            if (a.heading != null)
+              a.personAdvance = (a.personAdvance ?? 0) - gap * (nx * Math.sin(a.heading) + nz * Math.cos(a.heading))
             a.x -= nx * gap
             a.z -= nz * gap
             if (!a.touchingPerson) {

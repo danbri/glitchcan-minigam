@@ -5,10 +5,51 @@ import { Crowd } from '../src/engine/characters/crowd.js'
 import { bodyParams, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { FEATURE, personSignals, planParcel } from '../src/engine/characters/person-field.js'
 import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
+import { crossing } from '../scripts/walker-response.mjs'
 
 const walker = extra => ({ active: true, x: 0, z: 0, r: 0.25, vx: 0, vz: 0, mass: 70, ...extra })
 const personAt = (x, z, vx = 0, vz = 0) => ({ x, z, r: 0.3, vx, vz })
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} vs ${expected}`)
+
+test('a push advances the step only for player travel left after collision resolution', () => {
+  for (const kind of ['moving', 'stationary', 'pinned']) {
+    const places = placeIndex([{ id: 'home:test', kind: 'home', x: 0, z: 0 }],
+      { x0: -10, x1: 10, z0: -10, z1: 10 })
+    const system = createCharacters({ count: 1, seed: 9, brain: 'agent', hoursPerSecond: 0, places, lod: { bodies: 0 } })
+    const p = system.people[0]
+    Object.assign(p, { indoors: false, x: 0, z: 0, heading: 0, carry: 0 })
+    system.steer(p.id, { action:'stop' })
+    system.update(1/72) // enter the active crowd before the player arrives
+    const player = personAt(0, -.32, 0, kind === 'stationary' ? 0 : .6)
+    const movers = kind === 'pinned' ? [personAt(0,p.r+.3)] : []
+    system.update(1/72, { personBody:player, movers })
+    assert.ok(p.personAdvance > .1)
+    near(p.pushSpeed, kind === 'moving' ? .6 : 0)
+    near(p.speed, 0)
+    system.update(1/72)
+    near(p.personAdvance, 0)
+    near(p.pushSpeed, 0)
+    system.dispose()
+  }
+})
+
+test('a stopped walker steps under a continued push, including with a parcel', () => {
+  for (const [hz,seed,carry] of [[72,23,0],[60,41,1],[90,23,1]]) {
+    const { appear, approach } = crossing(hz,seed,carry,1)
+    for (const trial of [appear,approach]) {
+      assert.deepEqual(trial.falls,[0,0])
+      assert.equal(trial.firstMm,0)
+      assert.equal(trial.bumps,1)
+      assert.equal(trial.released,0)
+      if (carry) assert.ok(trial.minimumBoxGapMm > 0)
+    }
+    assert.ok(approach.recoveryMm > 100)
+  }
+  const west = crossing(90,41,1,-1)
+  assert.ok(west.appear.firstMm > 120, 'keep the initial overlap as a separate stress case')
+  assert.equal(west.approach.firstMm,0)
+  assert.deepEqual(west.approach.falls,[0,0])
+})
 
 test('a sustained overlap corrects position without repeating the bump until contact re-arms', () => {
   const crowd = new Crowd(), body = walker()
