@@ -36,3 +36,4 @@ runs/MLV parakeet-tdt
 runs/MLV hubert-large
 runs/MLV moonshine-base
 runs/MLV whisper-small
+STOP
