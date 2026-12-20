@@ -11,7 +11,7 @@ export const delayTicks = 12
 export const tissueStart = 68 + 6*delayTicks
 export const sideStart = tissueStart + regionIds.length*tissueFloats
 export const ballStart = sideStart + lateralFloats(delayTicks)
-export const stateFloats = ballStart + 20
+export const stateFloats = ballStart + 24
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const sole=[-.055,.160]
@@ -79,6 +79,7 @@ struct Body {
   locomotion:vec4f, // signed leg, phase, speed, stride Hz
   arms:vec4f,      // shoulder and elbow angles and rates
   supportPoint:vec4f,
+  guard:vec4f,     // delayed touch, protective recruitment, stride phase, cadence ratio
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 // One orthogonal rotation for both endpoints. Native WGSL sin and cos
@@ -212,6 +213,7 @@ const parameter=k=>'array<f32,6>('+paths.map(p=>p[k]+'.0').join(',')+')'
 function dynamicsCode(massKg){
   return stanceLayout+/* wgsl */`
 const H=1./240.;
+const AFFERENT_TICKS=${delayTicks}u;
 const MASS=${massKg.toExponential()};
 const MASS_SCALE=MASS/74.;
 const G=9.81;
