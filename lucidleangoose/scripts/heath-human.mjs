@@ -1,9 +1,10 @@
+import {portraitAtlas,faceCode} from './heath-faces.mjs'
 import {dressSource} from './heath-wardrobe.mjs'
 import {shellId} from './heath-cut.mjs'
 // Rest mesh -> live joint transforms and local tissue -> key light and camera.
 // Both views read the same GPU state at the end of the integration step.
 export const lensCode=/* wgsl */`struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32,
-  lengths:vec4f, build:vec4f, features:vec4f, chestGain:f32, gaze:f32 }
+  lengths:vec4f, build:vec4f, features:vec4f, chestGain:f32, gaze:f32, face:f32, female:f32 }
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 `
@@ -13,6 +14,7 @@ export const personShader=(street=false)=>/* wgsl */`
 @group(1) @binding(2) var keyDepth:texture_depth_2d;
 @group(1) @binding(3) var visibility:sampler_comparison;
 
+${faceCode}
 struct Tailoring {
   @location(0) point:vec4i, @location(1) norm:vec4f,
   @location(2) uv:vec2f, @location(3) weight:vec4f, @location(4) lowerArm:vec4f
@@ -68,7 +70,9 @@ fn fitPerson(v:Tailoring)->Dressed{
   let leg=v.weight.xyz;let arm=vec2f(v.weight.w,v.lowerArm.x);
   let legs=dot(leg,vec3f(1.));
   let arms=arm.x+arm.y;
-  let fit=proportions(p,arms,legs,hard,athlete);
+  let layer=abs(v.point.w)-2;
+  var fit=proportions(p,arms,legs,hard,athlete);
+  if(layer<16&&p.y>1.46){fit+=sculpt(p);}
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
   let foot=s.ankle.xy+rot(q.x,fit.xy);
@@ -180,7 +184,15 @@ fn fitPerson(v:Tailoring)->Dressed{
   n=vec3f(rot(neck*axial.w,n.xy),n.z);
   let ribs=mix(smoothstep(.937,1.305,p.y),1.,arms);
   let engage=smoothstep(.38,.87,p.y);
-  let yaw=mix(axial.x*engage,axial.y,ribs)*(1.-.82*neck);
+  let gaze=${street?"city.social[u32(lens.selected)]":"vec4f(0.)"};
+  let yaw=mix(axial.x*engage,axial.y,ribs)*(1.-.82*neck)+gaze.x*neck;
+  // Turn into the new path from the ankles up. Leave the stance pads fixed.
+  point.z+=gaze.z*max(0.,p.y-.2);
+  if(piece==12&&p.y<.967){
+    let drop=smoothstep(0.,.23,.967-p.y);
+    let contact=mix(bodies[arrayLength(&bodies)-1u].cloth.hem.y,s.cloth.hem.x,smoothstep(-.042,.042,p.z));
+    point+=drop*vec3f(clamp(.38*contact,-.034,.034),abs(contact)*.08,.25*s.cloth.bag.y);
+  }
   let roll=mix(engage,-.42,ribs)*axial.z;
   point=centre+swivel(point-centre,yaw,roll);
   n=swivel(n,yaw,roll);
@@ -189,7 +201,7 @@ fn fitPerson(v:Tailoring)->Dressed{
 
 
 ${street?'':`fn place(f:Dressed)->Dressed{return f;}`}
-const KEY=${street?'vec3f(-.711,.601,.365)':'vec3f(.5681,.7197,.3987)'};
+const KEY=${street?'vec3f(-.31,.688,.656)':'vec3f(.5681,.7197,.3987)'};
 fn lightClip(world:vec3f)->vec4f{
   let d=world-${street?"vec3f(0.,.75,0.)":"vec3f(originX(),.79,0.)"};
   let right=normalize(vec3f(KEY.z,0,-KEY.x));
@@ -256,8 +268,11 @@ fn flecks(p:vec3f)->f32{
     }
     if(mat==9){color*=1.+.11*detail*cos(611.*(p.z+p.x*.74));}
   }
-  if(mat==6||(f.layer<16&&(p.y>1.46||(p.y<.81&&abs(p.z)>.19)))){
-    color*=pow(vec3f(lens.features.w),vec3f(.8,1.,1.08));
+  color=complexion(color,p,f.layer,f.uv,mat==6);
+  if(mat==9&&p.y>1.52){
+    let flow=p.z*764.+sin(29.*p.y+47.*p.z)*3.+170.*p.x;
+    color*=1.+detail*(.12*sin(flow)+.15*sin(2.32*flow));
+    gloss=.07;shine=22.;
   }
   ${street?'color=costume(color,mat,f.layer);':''}
   let sun=lit(f.world,n);
@@ -298,12 +313,14 @@ const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2'
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
 export async function humanRenderer(device,module,layout,format,buffer,street=false){
+  const faces=await portraitAtlas(device)
   const fragment=GPUShaderStage.FRAGMENT
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
     {binding:1,visibility:fragment,sampler:{}},
     {binding:2,visibility:fragment,texture:{sampleType:'depth'}},
-    {binding:3,visibility:fragment,sampler:{type:'comparison'}}
+    {binding:3,visibility:fragment,sampler:{type:'comparison'}},
+    {binding:4,visibility:fragment,texture:{viewDimension:'2d'}}
   ]})
   const depthStencil={format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
   const shadow=device.createTexture({size:street?[2048,2048]:[1024,1024],format:depthStencil.format,
@@ -350,7 +367,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     }
     if(offset!==data.byteLength)throw Error('Unexpected model trailer.')
     const textures=device.createBindGroup({layout:surface,entries:[
-      atlas.createView({dimension:'2d-array'}),silk,shadow,sun
+      atlas.createView({dimension:'2d-array'}),silk,shadow,sun,faces
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
     let vertex,index,length,worn

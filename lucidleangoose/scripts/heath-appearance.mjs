@@ -12,12 +12,10 @@ const styles={
   alma:{colour:'#544c4a',lift:1,part:-6,wave:2,bob:76,width:.81},
   finn:{colour:'#807972',lift:3,part:15,wave:2}
 }
-const uncovered=look=>!look||['business','gi','silk','swim'].includes(look)
+const uncovered=look=>!['surgeon','baker','titan','police','fire','fatigues'].includes(look)
 
 export function capHeight(id,look){
-  if(!uncovered(look))return 1645
-  const cut=styles[id]
-  return cut?(cut.width?1642:1666):1900
+  return uncovered(look)?1900:1645
 }
 
 // The shoulder-length hair on the F mesh has a separate UV island.
@@ -35,38 +33,13 @@ export function fitHair(v,d,id,look){
   const side=Math.min(1,Math.max(0,(Math.abs(z)-54)/40))
   const low=Math.min(1,Math.max(0,(1615-y)/170))
   const w=cut.width??1,bob=cut.bob??0
-  v.setInt16(d+4,Math.round(10*z*(1-(1-w)*side)),true)
-  v.setInt16(d+2,Math.round(10*(y+bob*low*Math.max(side,Math.min(1,-x/60)))),true)
-  v.setInt16(d,Math.round(10*(x-0.23*bob*side*low)),true)
-  // Use the same dyed fibre as the crown so cut ends match from behind.
-  const rgb=parseInt(cut.colour.slice(1),16)
-  v.setInt16(d+6,Math.sign(v.getInt16(d+6,true))*(18+9*256+(rgb&255)),true)
-  v.setUint16(d+12,0x3c00+4*(rgb>>16),true)
-  v.setUint16(d+14,0x3c00+4*((rgb>>8)&255),true)
-  v.setUint8(d+11,2)
-}
-
-function hair(g,{colour,lift,part,wave,width}){
-  const f=!!width,w=f?126*width:90
-  const rows=f?[
-    [1640,19,0,108,w-7],[1644,19,0,125,w+1],[1662,19,0,128,w],
-    [1692,21,0,119,w-8],[1720,19,0,102,w-21],[1744,11,0,76,w-36],
-    [1759,6,0,49,w-61],[1765,3,0,20,16],[1766,3,0,0,0]
-  ]:[
-    [1659,-9,0,104,79],[1662,-9,0,120,91],[1677,-8,0,121,92],
-    [1702,-5,0,111,85],[1721,-4,0,94,73],[1735,-7,0,69,56],
-    [1742,-10,0,40,37],[1745,-12,0,17,15],[1746,-12,0,0,0]
-  ]
-  g.loft(rows,colour,'head','wool',{n:40,caps:false,warp:([x,y,z],a,j)=>{
-    const c=Math.cos(a),s=Math.sin(a),t=j/8
-    const front=Math.max(0,c),fall=(1-t)**3,peak=Math.sin(Math.PI*t)
-    const twist=a+.24*t*Math.sign(part)
-    const curl=wave*(Math.cos(8*twist)+.5*Math.sin(13*twist))*(1-t)
-    const drop=(f?51:47)*(1-front**4)**2+Math.max(0,-c)*31
-    return [x+c*curl+front*lift*peak*.6,
-      y+(part*s*front*1.7-drop)*fall+lift*(t+peak*.55)+curl,
-      z+s*curl+part*t]
-  }})
+  // Retain the original fibre texture and all its seams. Move the crown
+  // as a unit at the part, with a falloff to zero around the ear.
+  const t=Math.min(1,Math.max(0,(y-1640)/85))
+  const curl=cut.wave*t*Math.cos(.063*z+.029*x)
+  v.setInt16(d+4,Math.round(10*(z*(1-(1-w)*side)+cut.part*t)),true)
+  v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob*low*Math.max(side,Math.min(1,-x/60)))),true)
+  v.setInt16(d,Math.round(10*(x-.23*bob*side*low+.33*cut.lift*t)),true)
 }
 
 function spectacles(g,f,round){
@@ -84,25 +57,9 @@ function spectacles(g,f,round){
   line([[x+6,y+3,-9],[x+8,y+7,0],[x+6,y+3,9]])
 }
 
-function beard(g,colour,length){
-  // Shape the upper edge to the mouth, then follow the jaw toward each ear.
-  if(length)g.loft([[1495-length,84,0,10,14],[1498-length*.75,79,0,32,32],
-    [1509-length*.4,65,0,57,49],[1520,64,0,62,59],[1533,64,0,59,63],
-    [1536,64,0,44,51]],colour,'head','wool',{n:36,warp:([x,y,z],a,j)=>{
-      const rise=(1-Math.cos(a))/2
-      return [x-28*rise,y+rise*(19+8*j)+2*Math.sin(7*a),z*(1+.19*rise)]
-    }})
-  for(const s of [-1,1]){
-    g.loft([[1545,102,29*s,3,3],[1552,109,21*s,5,14],
-      [1559,114,14*s,6,16],[1565,115,9*s,4,10],[1568,116,7*s,2,6]],
-      colour,'head','wool',{n:12,warp:([x,y,z])=>[x-.16*(Math.abs(z)-15),y-.12*Math.abs(z),z]})
-  }
-}
-
 export function addAppearance(g,id,look){
   const cut=styles[id]
   if(!cut||!uncovered(look))return
-  hair(g,cut)
   if(cut.width){
     g.loft([[1411,-8,0,43,42],[1439,-11,0,54,54],[1488,-10,0,54,55],[1539,0,0,57,56]],
       '#cfa993','head','skin',{n:20})
@@ -112,8 +69,6 @@ export function addAppearance(g,id,look){
     g.oval(high?[-54,1757,0]:[-109,1593,0],high?[63,49,64]:[42,53,51],
       cut.colour,'head','wool',18)
   }
-  if(id==='robin'||id==='omar'||id==='finn')
-    beard(g,cut.colour,id==='robin'?21:id==='omar'?6:0)
   if(look!=='swim'&&['ruth','eli','alma'].includes(id))
     spectacles(g,!!cut.width,id!=='eli')
 }

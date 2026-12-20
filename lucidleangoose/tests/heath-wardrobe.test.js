@@ -1,16 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {everyday,cast} from '../scripts/heath-presets.mjs'
 import {looks,dressSource} from '../scripts/heath-wardrobe.mjs'
 import {materials} from '../scripts/heath-cut.mjs'
 
 const root=new URL('../docs/studies/picture-house/',import.meta.url)
-test('the outfit menu and share links use the same ten pattern names',()=>{
+test('the outfit menu and share links use the same pattern names',()=>{
   const html=readFileSync(new URL('reflex.html',root),'utf8')
   const list=html.split('id="outfit">')[1].split('</select>')[0]
   assert.deepEqual([...list.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),looks)
-  assert.equal(new Set(looks).size,10)
-  assert.match(readFileSync(new URL('index.html',root),'utf8'),/reflex\.html\?outfit=titan/)
+  assert.equal(new Set(looks).size,22)
+  assert.equal(new Set(everyday).size,cast.length)
+  assert.deepEqual(new Set(everyday),new Set(looks.slice(0,12)))
+  const home=readFileSync(new URL('index.html',root),'utf8')
+  assert.match(home,/outfit=rollneck/)
+  for(const scene of ['wharf','titan'])assert.ok(home.includes('streets.html?scene='+scene))
 })
 
 for(const form of ['F','M'])test(form+' changes outfit without altering the original body or losing shoe contact',()=>{

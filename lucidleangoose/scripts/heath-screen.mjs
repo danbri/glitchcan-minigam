@@ -1,4 +1,5 @@
-import {presets,cast,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {faceFor} from './heath-faces.mjs'
+import {presets,cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
@@ -212,6 +213,7 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
+if(!outfit.value||everyday.includes(outfit.value))outfit.querySelector('#specialists').remove()
 const quick=outfit.cloneNode(true)
 quick.id='quickOutfit'
 quick.value=outfit.value
@@ -238,10 +240,11 @@ function setEquipment(id){
   const view=+$('mode').value
   if(view>=5)model=view===12?'human':'kit'
   defaults=model==='human'?subject:presets[model][$('form').value]
-  if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth},tone:1,support:'auto'})
+  if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth},seed:0,tone:1,support:'auto'})
   profile=edits.get(defaults)
   depths=profile.depth
   $('support').value=profile.support
+  $('faceReset').disabled=!profile.seed
   $('tone').value=profile.tone
   $('toneText').textContent=Math.round(profile.tone*100)+'%'
   const type=chestSupport($('form').value,id)
@@ -256,7 +259,7 @@ function fault(message){
   const status=$('status')
   status.hidden=false
   status.textContent=message+' '
-  if(outfit.value){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
+  if(outfit.value&&!everyday.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
   status.append(document.querySelector('a[download]').cloneNode(true))
   canvas.dataset.failed='true'
 }
@@ -297,6 +300,10 @@ async function start(){
     $('tone').value=options.get('tone')
     profile.tone=+$('tone').value
     $('toneText').textContent=Math.round(profile.tone*100)+'%'
+  }
+  if(requestedPerson&&/^\d{1,5}$/.test(options.get('face'))){
+    profile.seed=+options.get('face')
+    $('faceReset').disabled=!profile.seed
   }
   let currentKg=+$('mass').value
   let {world,rig,group}=await loadWorld(currentKg,activity)
@@ -380,7 +387,7 @@ async function start(){
     canvas.dataset.person=mode===12?subject.id:''
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
       (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
-      (mode===12?'&person='+subject.id:'')+
+      (mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')
@@ -432,6 +439,14 @@ async function start(){
     $('person').value=subject.id
     changeSubject()
   }
+  function chooseFace(seed){
+    profile.seed=seed
+    $('faceReset').disabled=!seed
+    dirty=true
+    controls()
+  }
+  $('faceNext').onclick=()=>chooseFace(profile.seed%99999+1)
+  $('faceReset').onclick=()=>chooseFace(0)
   $('support').onchange=()=>{profile.support=$('support').value;controls()}
   $('tone').oninput=()=>{
     profile.tone=+$('tone').value
@@ -459,7 +474,7 @@ async function start(){
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
     $('supportControls').hidden=mode!==12&&mode!==11&&mode!==4
-    $('change').hidden=$('wardrobe').hidden=mode!==12
+    $('change').hidden=$('faceTools').hidden=$('wardrobe').hidden=mode!==12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
@@ -561,8 +576,10 @@ async function start(){
       demoTick=(demoTick+ticks)%2520
     }
     if(!ticks&&!dirty)return
+    const face=faceFor(subject,profile.seed)
     if(person){
-      try{person.wear(outfit.value,subject.id)}catch(e){fault(e.message);return}
+      const clothes=outfit.value||everyday[cast.indexOf(subject)]
+      try{person.wear(clothes,face.id)}catch(e){fault(e.message);return}
       canvas.dataset.outfit=outfit.value
     }
     const encoder=device.createCommandEncoder()
@@ -586,7 +603,7 @@ async function start(){
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.52,1.69]:[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
     const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
-    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1]))
+    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
     if(person)person.light(encoder,group)
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],

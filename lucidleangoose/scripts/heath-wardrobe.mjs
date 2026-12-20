@@ -1,4 +1,6 @@
 import {addAppearance} from './heath-appearance.mjs'
+import {addLayers} from './heath-layers.mjs'
+import {addCoats} from './heath-coats.mjs'
 import {cutter,cutSource} from './heath-cut.mjs'
 import {addRescue} from './heath-rescue.mjs'
 import {addTailoring} from './heath-tailor.mjs'
@@ -7,6 +9,18 @@ import {addSwim} from './heath-swim.mjs'
 // Coat, trousers, bindings, boot and extra ease at each seam (mm).
 const ink='#212834',brass='#c29253',lime='#dafa55',silver='#cfdbd8'
 const patterns={
+  crew:['#964638','#233549','#79382f','#d8d4cb',3],
+  rollneck:['#343f49','#85755d','#2c3742','#392c27',2],
+  henley:['#a7a49a','#313b40','#828176','#846349',3],
+  hoodie:['#4b625b','#353538','#344640','#c7c6bc',11],
+  cardigan:['#84555b','#333946','#633f46','#462e25',6],
+  overshirt:['#74775f','#253346','#555846','#5a3e30',7],
+  oxford:['#a8bac8','#3a424c','#8397a8','#442c21',2],
+  denim:['#42627e','#393638','#b6976d','#382920',6],
+  trench:['#b69973','#323438','#81694d','#6a4936',10],
+  parka:['#414e46','#435268','#323c32','#3c3129',15],
+  blouson:['#664338','#313239','#362b28','#412f26',7],
+  raincoat:['#b88439','#344450','#795028','#312d2a',12],
   titan:['#e6dfc8','#b8b9b1','#a14224','#232f34',17],
   business:['#233750','#233750','#91adba','#533529',0],
   gi:['#eeeae0','#dfdfd8','#263247','#453930',12],
@@ -36,13 +50,16 @@ function subdivide(rows,step){
   }
   return result
 }
-const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='business'?'wool':'cloth'
+const knit=['crew','rollneck','henley','hoodie']
+const winter=['trench','parka','blouson','raincoat']
+const bottomEdge={trench:728,parka:797,blouson:887,raincoat:772,crew:914,rollneck:906,henley:907,hoodie:849}
+const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='business'||knit.includes(look)||look==='cardigan'?'wool':'cloth'
 function coat(g,look,f,[base,,trim,,ease]){
   if(look==='titan')return // Dedicated upper shell and waist seal in heath-rescue.
   const gi=look==='gi',silk=look==='silk',office=look==='business'
-  const bottom=gi?759:office?817:look==='fire'?807:look==='surgeon'?837:868
+  const bottom=bottomEdge[look]??(gi?759:office?817:look==='fire'?807:look==='surgeon'?837:855)
   const shape=[
-    [bottom,-7,0,140,201],[921,-7,0,136,193],[984,0,0,129,f?162:184],
+    [bottom,-7,0,140+Math.max(0,855-bottom)*.21,201+Math.max(0,855-bottom)*.22],[921,-7,0,136,193],[984,0,0,129,f?162:184],
     [1052,2,0,f?112:131,f?144:172],[1109,4,0,f?108:129,f?144:173],
     [1160,7,0,f?115:132,f?150:181],[1220,7,0,f?122:134,f?163:184],
     [1280,2,0,125,f?168:189],[1337,-9,0,119,f?183:199],[1386,-14,0,103,f?192:206],
@@ -62,7 +79,26 @@ function coat(g,look,f,[base,,trim,,ease]){
   g.loft(cut,base,'waist',cloth(look),{warp:shaped,n:48})
   const seam=(y,h,c,m='cloth',ext=3)=>g.loft(subdivide([sample(shape,y),sample(shape,y+h)],14)
     .map(([v,x,z,a,b])=>[v,x,z,a+ext,b+ext]),c,'waist',m,{caps:false,n:48,warp:shaped})
-  seam(bottom,7,office?base:trim)
+  seam(bottom,7,office||winter.includes(look)||look==='denim'?base:trim)
+  if(knit.includes(look)){
+    seam(bottom+2,41,trim,'wool',2)
+    const high=look==='rollneck'
+    g.loft([[1390,-9,0,94,109],[1416,-7,0,98,105],
+      [1437,-5,0,86,88],[high?1493:1446,-4,0,high?80:86,high?79:87]],trim,'body','wool',{n:32,caps:false})
+    if(high)g.loft([[1448,-4,0,88,87],[1479,-4,0,85,85],[1489,-4,0,79,78]],base,'body','wool',{caps:false})
+    if(look==='henley'){
+      for(const x of [-12,12])g.pipe([1427,1399,1360,1320].map(y=>g.front(y,x,4)),2,trim)
+      for(const y of [1401,1367,1333])g.oval(g.front(y,0,6),[3,6,6],ink,'body','leather',8)
+    }
+    if(look==='hoodie'){
+      g.loft([[1244,-109,0,34,66],[1329,-129,0,74,141],[1400,-97,0,99,161],
+        [1448,-69,0,98,133],[1471,-54,0,70,111]],base,'body','wool',{n:24})
+      for(const s of sides){
+        g.pipe([[1426,65],[1384,52],[1307,47],[1206+s*34,53]].map(([y,z])=>g.front(y,z*s,11)),3,'#d5ccae')
+        g.pipe([[1075,69],[1020,119],[958,142]].map(([y,z])=>g.front(y,z*s,5)),4,trim)
+      }
+    }
+  }
   if(look==='fire'||look==='police'){
     for(const y of look==='fire'?[872,1154]:[1015,1251]){
       seam(y,59,look==='fire'?lime:ink)
@@ -140,7 +176,7 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
     const at=v=>{const [,x,w,a,b]=sample(sections,v);return [v,x,w,a+r,b+r]}
     g.loft([at(y),at(y+h)],color,part,mat,{caps:false,n:28})
   }
-  band(cuff-4,light?38:24,look==='business'?'#e3e8ed':trim)
+  band(cuff-4,light?38:24,look==='business'?'#e3e8ed':look==='denim'?base:trim)
   if(look==='silk')band(cuff+31,7,trim,'silk')
   if(look==='fire'||look==='police'){
     for(const y of [908,1214]){
@@ -268,6 +304,8 @@ export function buildWardrobe(form,look,id){
       sleeve(g,s,look,f,colors)
     }
     if(look==='silk'||look==='baker')skirt(g,look)
+    if(winter.includes(look))addCoats(g,look,f,colors)
+    if(['cardigan','overshirt','oxford','denim'].includes(look))addLayers(g,look,f,colors)
     if(['business','surgeon','baker'].includes(look))addTailoring(g,look,f)
     if(['titan','fire','police'].includes(look))addRescue(g,look,f)
   }

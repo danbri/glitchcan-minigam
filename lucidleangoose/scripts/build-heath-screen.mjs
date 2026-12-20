@@ -9,3 +9,4 @@ for(const kind of fieldKinds)for(const form of ['F','M']){
 }
 await build({entryPoints:['scripts/heath-screen.mjs'],bundle:true,format:'esm',minify:true,
   define:{__HEATH_OUTFITS__:JSON.stringify(tables)},outfile:'docs/studies/picture-house/reflex.js'})
+await build({entryPoints:['scripts/heath-streets.mjs'],bundle:true,format:'esm',minify:true,outfile:'docs/studies/picture-house/streets.js'})

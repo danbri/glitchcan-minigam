@@ -36,6 +36,9 @@ export const cast=[
   adult('Alma','F',77,[5,1.03,.95,1.05, 1.09,1.03,1,1.01, .94,1.06,.92,.81],[1.4,1.1,1.3,.95,1.45,1.1,1.15]),
   adult('Finn','M',104,[-78,.93,1.04,1.11, 1.29,1.06,1.06,1.02, 1.08,1.04,.91,.92],[1.55,1.9,1.55,1.75,1.65,1.8,1.15])
 ]
+// Fitted looks in cast order. A blank selection follows the person.
+export const everyday=['trench','oxford','rollneck','cardigan','hoodie','denim','raincoat','blouson','crew','overshirt','parka','henley']
+
 export function chestSupport(form,exercise,choice='auto'){
   if(choice!=='auto')return {none:0,light:.2,everyday:.64,sport:1.6}[choice]
   return form==='F'?(exercise==='run'?1.6:.64):.2

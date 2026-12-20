@@ -108,7 +108,22 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Focus<select id="region"><option value="0">Whole body</option><option value="5">Head</option><option value="4">Torso</option><option value="2">Hip</option><option value="3">Knee</option><option value="1">Ankle</option></select></label>
 </div>
 <label id="wardrobe" hidden>Outfit<select id="outfit">
-<option value="">Original clothes</option>
+<option value="">Everyday fit</option>
+<optgroup label="Everyday">
+<option value="crew">Crew neck · denim</option>
+<option value="rollneck">Roll neck · chinos</option>
+<option value="henley">Henley · trousers</option>
+<option value="hoodie">Hoodie · charcoal</option>
+<option value="cardigan">Cardigan · plum</option>
+<option value="overshirt">Overshirt · olive</option>
+<option value="oxford">Oxford shirt · slate</option>
+<option value="denim">Denim jacket</option>
+<option value="trench">Trench · camel</option>
+<option value="parka">Parka · pine</option>
+<option value="blouson">Blouson · chestnut</option>
+<option value="raincoat">Raincoat · ochre</option>
+</optgroup>
+<optgroup id="specialists" label="Earlier outfits">
 <option value="titan">Titan Drift · pressure suit</option>
 <option value="business">Business · 2027</option>
 <option value="gi">Martial arts · gi</option>
@@ -119,7 +134,9 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <option value="fire">Fire brigade · turnout gear</option>
 <option value="police">UK police · patrol</option>
 <option value="baker">Baker · apron and whites</option>
+</optgroup>
 </select></label>
+<div class="row" id="faceTools" hidden><button id="faceNext">Another face</button><button id="faceReset">Original face</button></div>
 <div class="row" id="supportControls" hidden>
 <label>Chest support<select id="support">
 <option value="auto">Auto</option><option value="none">No garment</option>
@@ -135,8 +152,9 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </fieldset>
 <div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
 <div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
-<div class="row"><a href="./lion.html?speed=.25">Running lioness ↗</a><a href="./walk-run-gallop.mp4" download>Download comparison · MP4</a></div>
-<a id="wardrobeSheet" href="./wardrobe.jpg">See all 20 outfit fits · JPG</a>
+<div class="row"><a href="./lion.html?speed=.25">Running lioness ↗</a><a href="./walk-run-gallop.mp4" download>Archive · comparison MP4</a></div>
+<div class="row"><a href="./streets.html?scene=wharf">Canary Wharf</a><a href="./streets.html?scene=titan">Titan market</a></div>
+<a id="wardrobeSheet" href="./wardrobe.jpg">Archive · specialist outfits · JPG</a>
 <p>Drag to turn. Pinch or scroll on the scene to zoom. In the balance view, gold shows foot load and mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
 </p>
 <footer><span>Clothed models adapted from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a> and <a href="https://sketchfab.com/3d-models/male-character-v10-6da835cb255146fb9efdf0bc8ae1cf09">MALE CHARACTER V10 by prajivtv</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md">Changes</a></span><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
@@ -164,6 +182,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-tissue-1"></script>
+<script type="module" src="./reflex.js?v=heath-street-1"></script>
 </body>
 </html>

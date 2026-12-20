@@ -21,7 +21,7 @@ try{
   const base='docs/studies/picture-house/'
   if(!remote)await p.route('https://heath.test/**',r=>{
     const file=new URL(r.request().url()).pathname.slice(1)
-    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(file))return r.fulfill({status:404})
+    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin','heath-faces.webp'].includes(file))return r.fulfill({status:404})
     return r.fulfill({path:base+file})
   })
   const address=(remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/')+'reflex.html'
@@ -75,7 +75,7 @@ try{
       await shot(form+'-face')
       await drawer()
       await p.selectOption('#region','0')
-      assert.ok((await p.getAttribute('#lab','href')).endsWith('&model=human'))
+      assert.equal(new URL(await p.locator('#lab').evaluate(el=>el.href)).searchParams.get('model'),'human')
       await close()
       assert.equal(await p.textContent('#stop'),'Resume')
       await orbit(-165)

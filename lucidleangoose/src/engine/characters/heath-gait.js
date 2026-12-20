@@ -13,10 +13,6 @@ const SPEED=select(1.04,1.96,RUN);
 const FWD=select(.284,.258,RUN);
 const RUN_HEIGHT=.873;
 const LEAN=select(.079,.171,RUN);
-// Lower mass concentrated at the hip. Upper COM and central inertia
-// match the standing rig. About the whole COM use the parallel-axis rule.
-const RC=tc*(MT/MASS);
-const ICOM=3.15*MASS_SCALE+MT*tc*(tc-RC);
 fn centreOffset(q:f32)->vec2f{return rot(q,vec2f(0.,RC));}
 fn massVelocity(s:Body)->vec2f{
   return s.sense.xy+s.rate.z*cw(centreOffset(s.angle.z));
@@ -322,10 +318,16 @@ fn finishLeg(s0:Body,old:Body,hip:vec2f,v:vec2f,cmd:Command,r:vec4f)->Body{
 @compute @workgroup_size(1)
 fn travel(){
   let cmd=input[0];
+  ${flat?'let pace=prepareWalk(cmd);':''}
   var a=state[0];var b=state[1];
   if(cmd.reset==1u){a=initLeg(0u);b=initLeg(1u);}
   if(cmd.shot!=0u){a.ball=launchBall(cmd.shot,a.posture.zw,select(12.,24.,cmd.shot==2u));}
-  for(var i=0u;i<cmd.ticks;i++){
+  ${flat?`// Pace changes elapsed ticks, never the fixed integration step. The
+  // gait does not use the standing muscle speed channels.
+  let elapsed=f32(cmd.ticks)*pace+a.speeds.w;
+  a.speeds.w=fract(elapsed);
+  let ticks=u32(elapsed);`:'let ticks=cmd.ticks;'}
+  for(var i=0u;i<ticks;i++){
     if(a.rate.w!=0.){break;}
     let tick=u32(a.angle.w);
     let pa=a.guard.z;let pb=fract(pa+.5);

@@ -1,0 +1,210 @@
+import {stanceLayout,makeStance,stanceHz} from '../src/engine/characters/reflex-balance.js'
+import {gaitCode} from '../src/engine/characters/heath-gait.js'
+import {transferCode} from './heath-surface.mjs'
+import {lensCode,personShader,humanRenderer} from './heath-human.mjs'
+import {cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {walkways,cityCode,initialPlaza,walkerPace} from './heath-promenade.mjs'
+import {streets} from './heath-masonry.mjs'
+import {wharf} from './heath-wharf.mjs'
+import {bazaar} from './heath-bazaar.mjs'
+
+const byId=id=>document.getElementById(id)
+const canvas=byId('plaza'),message=byId('message'),view=byId('view')
+const params=new URLSearchParams(location.search)
+let titan=params.get('scene')==='titan'
+let paused=false,dirty=true
+const outfits={
+  wharf:everyday,
+  titan:['crew','parka','overshirt','raincoat','henley','trench','blouson','denim','hoodie','rollneck','cardigan','oxford']
+}
+const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
+  [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47]]
+const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2]}
+let yaw,pitch,distance,aim,focus
+function resetCamera(){
+  ;[yaw,pitch,distance,aim,focus]=lenses[view.value]
+  dirty=true
+}
+view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
+view.onchange=resetCamera
+resetCamera()
+function camera(){
+  const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
+  const aspect=canvas.width/canvas.height
+  const fy=2.38*Math.min(1,aspect/.96)
+  return new Float32Array([distance*b*s,aim+distance*a,focus+distance*b*c,+titan,
+    c,0,-s,fy/aspect, -s*a,b,-c*a,fy, -b*s,-a,-b*c,0])
+}
+const fingers=new Map()
+const span=()=>{const [a,b]=[...fingers.values()];return Math.hypot(b.x-a.x,b.y-a.y)}
+function zoom(by){distance=Math.max(3,Math.min(30,distance*by));dirty=true}
+canvas.onpointerdown=e=>{
+  if(fingers.size>=2)return
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+  const p=fingers.get(e.pointerId)
+  if(!p)return
+  const old=fingers.size===2?span():0
+  if(fingers.size===1){
+    yaw+=(p.x-e.clientX)*.006
+    pitch=Math.max(.015,Math.min(1.52,pitch+(e.clientY-p.y)*.005))
+    dirty=true
+  }
+  p.x=e.clientX;p.y=e.clientY
+  if(old)zoom(old/Math.max(1,span()))
+}
+canvas.onlostpointercapture=e=>fingers.delete(e.pointerId)
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0014))}
+byId('pause').onclick=()=>{
+  paused=!paused
+  byId('pause').textContent=paused?'Resume':'Pause'
+  dirty=true
+}
+function showError(reason){
+  const link=document.createElement('a')
+  link.href='reflex.html?person=robin'
+  link.textContent='Open one walker ↗'
+  message.hidden=false;message.textContent=reason.message;message.append(link)
+  canvas.dataset.failed='true'
+}
+
+async function start(){
+  const adapter=await navigator.gpu?.requestAdapter()
+  if(!adapter)throw Error('Live scenes need WebGPU. Try current Chrome or Edge with hardware acceleration.')
+  const device=await adapter.requestDevice()
+  device.onuncapturederror=e=>showError(e.error)
+  device.lost.then(()=>showError(Error('GPU unavailable. Reload the page to restart.')))
+  const ctx=canvas.getContext('webgpu'),format=navigator.gpu.getPreferredCanvasFormat()
+  ctx.configure({device,format})
+  const U=GPUBufferUsage,V=GPUShaderStage
+  function buffer(data,usage){
+    const b=device.createBuffer({size:data.byteLength,usage:usage|U.COPY_DST})
+    device.queue.writeBuffer(b,0,data)
+    return b
+  }
+  const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
+    ({binding,visibility:V.VERTEX|V.FRAGMENT,buffer:{type}}))})
+  const signLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:V.FRAGMENT,texture:{viewDimension:'2d-array'}}]})
+  async function compile(code){
+    const shader=device.createShaderModule({code})
+    const issues=(await shader.getCompilationInfo()).messages.filter(m=>m.type==='error')
+    if(issues.length)throw Error(issues.map(m=>m.lineNum+' '+m.message).join('\n'))
+    return shader
+  }
+  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true)+cityCode)
+  const walkers=await humanRenderer(device,module,layout,format,buffer,true)
+  const sources=Promise.all(['F','M'].map(f=>walkers.load(f)))
+  const geometry=[{arrayStride:48,attributes:['float32x3','float32x3','float32x4','float32x2'].map((format,shaderLocation)=>({
+    shaderLocation,format,offset:[0,12,24,40][shaderLocation]}))}]
+  const render=device.createPipelineLayout({bindGroupLayouts:[layout,walkers.surface,signLayout]})
+  const depthStencil={format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
+  const pipeline=(entryPoint,fragment,buffers)=>device.createRenderPipelineAsync({layout:render,
+    vertex:{module,entryPoint,buffers},fragment:{module,entryPoint:fragment,targets:[{format}]},depthStencil})
+  const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
+    device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
+      vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
+  const city=buffer(initialPlaza(),U.STORAGE),hips=buffer(new Float32Array(48),U.STORAGE)
+  const routing=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
+  const route=device.createBindGroup({layout:routing.getBindGroupLayout(0),
+    entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
+  const fitted=await sources
+  const cache={}
+  const crowd=await Promise.all(cast.map(async(p,i)=>{
+    const world=await makeStance(device,2,{massKg:p.kg,gait:gaitCode(false,true),crowd:{city,index:i,cache}})
+    const body=fitted[+(p.form==='M')]()
+    const lens=buffer(new Float32Array(24),U.UNIFORM)
+    const group=device.createBindGroup({layout,entries:[world.bodies,lens,city,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    return {body,lens,group,world,p,steps:0,pace:walkerPace(i)}
+  }))
+  let architecture,letters,signs,count,depth
+  function dress(){
+    const name=titan?'titan':'wharf'
+    for(const id of ['wharf','titan'])byId(id).setAttribute('aria-pressed',id===name)
+    crowd.forEach(({body,p,lens},i)=>{
+      const look=outfits[name][i]
+      body.wear(look,p.id)
+      const gain=chestTransfer(p.form,'walk',look)
+      device.queue.writeBuffer(lens,0,new Float32Array([...palette[i],12,0,0,i,0,...p.shape,gain,1,i,+(p.form==='F')]))
+    })
+    byId('solo').href='reflex.html?person='+cast[0].id+'&outfit='+outfits[name][0]
+    const {vertices,signs:cards}=streets(g=>{
+      ;(titan?bazaar:wharf)(g)
+      g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
+    })
+    architecture?.destroy();letters?.destroy()
+    architecture=buffer(vertices,U.VERTEX);count=vertices.length/12
+    letters=device.createTexture({size:[512,128,cards.length],format:'rgba8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
+    const board=document.createElement('canvas')
+    board.width=512;board.height=128
+    const pen=board.getContext('2d')
+    cards.forEach(({text,color,background,width,height},z)=>{
+      pen.fillStyle=background;pen.fillRect(0,0,512,128)
+      pen.font='bold 81px sans-serif';pen.textAlign='center';pen.textBaseline='middle'
+      pen.fillStyle=color;pen.fillText(text,256,68,Math.min(480,pen.measureText(text).width*4*height/width))
+      device.queue.copyExternalImageToTexture({source:board},{texture:letters,origin:[0,0,z]},[512,128])
+    })
+    signs=device.createBindGroup({layout:signLayout,entries:[{binding:0,resource:letters.createView({dimension:'2d-array'})}]})
+    canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
+    dirty=true
+  }
+  dress()
+  for(const id of ['wharf','titan'])byId(id).onclick=()=>{
+    if(titan===(id==='titan'))return
+    titan=!titan;dress()
+    const url=new URL(location.href);url.searchParams.set('scene',id);history.replaceState(null,'',url)
+  }
+  new ResizeObserver(()=>{
+    const ratio=Math.min(devicePixelRatio,1.5,1600/Math.max(canvas.clientHeight,canvas.clientWidth))
+    canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio))
+    canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio))
+    depth?.destroy()
+    depth=device.createTexture({size:[canvas.width,canvas.height],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT})
+    dirty=true
+  }).observe(canvas)
+  let last=0,reset=true,pending=0,frames=0
+  function frame(now){
+    if(canvas.dataset.failed)return
+    requestAnimationFrame(frame)
+    if(!depth||document.hidden||pending>=2)return
+    const dt=paused?0:Math.min(.08,(now-last)/1000);last=now
+    if(paused&&!dirty)return
+    const enc=device.createCommandEncoder()
+    device.queue.writeBuffer(city,0,camera())
+    crowd.forEach(({world,p,pace},i)=>{
+      const entry=crowd[i]
+      entry.steps+=dt*pace*stanceHz
+      const ticks=reset?25+(i*71)%211:Math.floor(entry.steps)
+      entry.steps=reset?0:entry.steps-ticks
+      if(ticks){
+        world.command(0,{ticks,reset,depth:p.depth,support:chestSupport(p.form,'walk')})
+        world.upload();world.encode(enc)
+      }
+      enc.copyBufferToBuffer(world.bodies,44*4,hips,i*16,16)
+    })
+    const step=enc.beginComputePass()
+    step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
+    const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
+    shadows.setPipeline(light);shadows.setBindGroup(0,crowd[0].group)
+    shadows.setVertexBuffer(0,architecture);shadows.draw(count)
+    for(const {body,group} of crowd){shadows.setBindGroup(0,group);body.cast(shadows)}
+    shadows.end()
+    const pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),clearValue:[.5,.69,.9,1],loadOp:'clear',storeOp:'store'}],
+      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
+    pass.setBindGroup(0,crowd[0].group);pass.setBindGroup(1,crowd[0].body.textures);pass.setBindGroup(2,signs)
+    pass.setPipeline(sky);pass.draw(3)
+    pass.setPipeline(wall);pass.setVertexBuffer(0,architecture);pass.draw(count)
+    for(const {body,group} of crowd){pass.setBindGroup(0,group);body.draw(pass,false)}
+    pass.end();device.queue.submit([enc.finish()])
+    pending++;dirty=reset=false
+    const scene=titan?'titan':'wharf'
+    device.queue.onSubmittedWorkDone().then(()=>{
+      pending--;if(canvas.dataset.failed)return
+      canvas.dataset.scene=scene;canvas.dataset.frames=++frames
+      message.hidden=true
+    })
+  }
+  requestAnimationFrame(frame)
+}
+start().catch(showError)

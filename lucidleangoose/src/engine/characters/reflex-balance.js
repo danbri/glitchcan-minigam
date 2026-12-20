@@ -216,26 +216,43 @@ fn capRotate(axis:vec2f,v:vec2f)->vec2f{return v.x*cw(axis)+v.y*axis;}
 const parameter=k=>'array<f32,6>('+paths.map(p=>p[k]+'.0').join(',')+')'
 // Keep segment lengths and centres fixed. With the reference mass distribution,
 // each segment's mass and central moment of inertia scale in the same ratio.
-function dynamicsCode(massKg){
+// A street walker sets these once per dispatch. Use the same equations
+// as compile-time constants for the single-person studies.
+function massCode(massKg,crowd){
+  const terms=Object.entries({
+    MASS:crowd?'cmd.massKg':massKg.toExponential(),MASS_SCALE:'MASS/74.',
+    MF:'2.1*MASS_SCALE',MS:'6.9*MASS_SCALE',MH:'15.5*MASS_SCALE',MT:'MASS-MS-MH-MF',
+    WS:'MS*SC+MH+MT',WH:'MH*HC+MT',
+    // Gait concentrates lower mass at the hip. Apply the parallel-axis
+    // rule for trunk inertia about the whole body's centre of mass.
+    RC:'tc*(MT/MASS)',ICOM:'3.15*MASS_SCALE+MT*tc*(tc-RC)'
+  })
+  if(!crowd)return terms.map(([key,value])=>'const '+key+'='+value+';').join('\n')+/* wgsl */`
+fn prepareWalk(cmd:Command)->f32{return 1.;}
+`
+  return /* wgsl */`
+${terms.map(([key])=>'var<private> '+key+':f32;').join('\n')}
+@group(0) @binding(2) var<storage,read> social:array<vec4f>;
+fn prepareWalk(cmd:Command)->f32{
+  ${terms.map(([key,value])=>key+'='+value+';').join('\n  ')}
+  if(cmd.reset!=0u){return 1.;}
+  return clamp(social[28u+cmd.walker].w,.5,1.);
+}
+`
+}
+function dynamicsCode(massKg,crowd=false){
   return stanceLayout+/* wgsl */`
 const H=1./240.;
 const AFFERENT_TICKS=${delayTicks}u;
-const MASS=${massKg.toExponential()};
-const MASS_SCALE=MASS/74.;
 const G=9.81;
-const MF=2.1*MASS_SCALE;
-const MS=6.9*MASS_SCALE;
-const MH=15.5*MASS_SCALE;
-const MT=MASS-MS-MH-MF;
 const SC=.56;
 const HC=.57;
 const tc=.315;
-const WS=MS*SC+MH+MT;
-const WH=MH*HC+MT;
+${massCode(massKg,crowd)}
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32 }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32${crowd?', walker:u32, massKg:f32':''} }
 ${lateralDynamics}
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
@@ -501,20 +518,29 @@ export const stanceCode=dynamicsCode(74)
 
 // Command data can come from a preceding GPU pass. This host helper is for
 // UI events and deterministic tests. Rendering binds bodies directly.
-export async function makeStance(device,count=1,{massKg=74,gait=null}={}){
+export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}={}){
   if(!Number.isFinite(massKg)||massKg<=0)throw RangeError('Invalid stance mass')
   if(!Number.isInteger(count)||count<1) throw RangeError('Invalid stance batch')
+  if(crowd&&(!gait||count!==2||!Number.isInteger(crowd.index)||crowd.index<0||crowd.index>=12))
+    throw RangeError('Invalid crowd walker')
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
-  const stride=19
+  const stride=crowd?21:19
   const commands=device.createBuffer({label:'Stance input',size:count*stride*4,usage})
-  const module=device.createShaderModule({label:'Stance dynamics',code:gait?dynamicsCode(massKg)+gait:massKg===74?stanceCode:dynamicsCode(massKg)})
-  const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
-  if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:gait?'travel':'balance'}})
+  async function compile(){
+    const code=gait?dynamicsCode(massKg,!!crowd)+gait:massKg===74?stanceCode:dynamicsCode(massKg)
+    const module=device.createShaderModule({label:'Stance dynamics',code})
+    const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
+    if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
+    return device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:gait?'travel':'balance'}})
+  }
+  // The scene owns one cache for its device and flat walk shader. Store
+  // the promise so simultaneous walkers also share the first compilation.
+  const pipeline=await (crowd?(crowd.cache.pipeline??=compile()):compile())
+  const buffers=crowd?[bodies,commands,crowd.city]:[bodies,commands]
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
-    entries:[bodies,commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))})
   const words=new Uint32Array(count*stride),values=new Float32Array(words.buffer)
   function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0,shot=0,tone=1,support=0}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
@@ -524,6 +550,7 @@ export async function makeStance(device,count=1,{massKg=74,gait=null}={}){
     if(![0,1,2].includes(shot))throw RangeError('Invalid projectile')
     if(![tone,support].every(x=>Number.isFinite(x)&&x>=0&&x<=2))throw RangeError('Invalid tissue support')
     const i=stride*id
+    if(crowd){words[i+19]=crowd.index;values[i+20]=massKg}
     values[i+17]=tone;values[i+18]=support
     words[i+16]=shot
     values[i+15]=shift

@@ -91,10 +91,10 @@ for(const [form,id] of Object.entries(defaults)){
           assert.equal(bytes[2*i+18],255)
           feet.add(Math.sign(v[i+2]))
         }
-        if(y>17000&&materials[Math.floor((layer-16)/256)]==='wool')crown++
+        if(y>17000&&layer===(form==='F'?0:4))crown++
       }
       assert.deepEqual(feet,new Set([-1,1]))
-      assert.equal(crown>0,subject.id!==id,subject.id)
+      assert.ok(crown>0,subject.id+' keeps the textured crown')
       for(let i=0;i<indices.length;i+=3){
         const a=12*indices[i],b=12*indices[i+1],c=12*indices[i+2]
         const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]

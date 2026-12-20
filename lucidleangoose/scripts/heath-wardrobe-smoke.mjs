@@ -3,6 +3,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
+import {everyday} from './heath-presets.mjs'
 import {looks} from './heath-wardrobe.mjs'
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
@@ -16,7 +17,7 @@ try{
   const p=await browser.newPage({viewport:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
-    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
+    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin','heath-faces.webp'].includes(name))return r.fulfill({status:404})
     return r.fulfill({path:base+name})
   })
   const errors=[]
@@ -40,6 +41,9 @@ try{
     }
   })
   const selected=process.env.LOOKS?process.env.LOOKS.split(','):looks
+  // Specialist links retain access to old looks. Normal entry shows only everyday clothes.
+  const first=selected.find(id=>!everyday.includes(id))||selected[0]
+  const menu=everyday.includes(first)?looks.filter(x=>everyday.includes(x)):looks
   const paint=async(dt,id)=>{
     let image
     for(let i=0;i<500;i++){
@@ -51,13 +55,13 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   for(const [form,exercise] of [['F','walk'],['M','run']]){
-    const query=form==='F'?'outfit='+selected[0]+'&form=F':'demo=1&model=human&form=M&exercise=run&outfit='+selected[0]
+    const query=form==='F'?'outfit='+first+'&form=F':'demo=1&model=human&form=M&exercise=run&outfit='+first
     await p.goto(root+'reflex.html?'+query+'&v=wardrobe')
     await paint(0)
     assert.equal(await p.inputValue('#exercise'),exercise)
-    assert.equal(await p.getAttribute('#balance','data-outfit'),selected[0])
+    assert.equal(await p.getAttribute('#balance','data-outfit'),first)
     assert.ok(await p.isVisible('#change'))
-    assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...looks])
+    assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...menu])
     assert.equal(await p.inputValue('#mass'),'110')
     assert.equal(await p.inputValue('#power'),'20')
     for(let k=0;k<9;k++)await paint(70)
