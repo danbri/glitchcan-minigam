@@ -10,14 +10,14 @@ struct Record { center:vec4f, rotation:vec4f, sigma:vec4f, paint:vec4f }
 // Local shape rows are [frame, anterior, up, lateral, rx, ry, rz, angle,
 // linear red, green, blue, opacity]. The first three frames are the foot,
 // shank and trunk. Frames 3–8 follow the six paths, 9 and 10 the thigh and patella.
+// Frames 11–12 bind lateral hip paths, 13–14 the upper arm and forearm.
 export function stanceModel(){
   const rows=[]
   const enamel=[.72,.62,.43],bone=[.84,.81,.68],dark=[.045,.083,.086],joint=[.12,.22,.22]
   function part(frame,x,y,z,rx,ry,rz,a=0,paint=enamel){
     rows.push(frame,x,y,z,rx,ry,rz,a,...paint,1)
   }
-  // Axial skeleton and a cutaway rib cage. The arms hang from the rigid
-  // upper segment in this test. They have no separate control inputs.
+  // Axial skeleton and a cutaway rib cage. The arms use trunk-local coordinates.
   part(2,-.026,.008,0,.107,.102,.155,0,joint)
   part(2,-.055,.307,0,.034,.29,.033,-.045,bone)
   part(2,-.006,.403,0,.108,.177,.158,-.08,dark)
@@ -35,11 +35,11 @@ export function stanceModel(){
       part(2,.002,.292+.043*j,.068*sign,.118*radius,.015,.113*radius,.18,bone)
     }
     part(2,.032,.669,.078*sign,.023,.029,.012,-.09,joint)
-    part(2,0,.526,.179*sign,.069,.074,.063,.05)
-    part(2,-.03,.39,.211*sign,.046,.151,.046,.16,joint)
-    part(2,-.052,.252,.221*sign,.039,.042,.038,0,bone)
-    part(2,-.006,.137,.218*sign,.039,.141,.038,-.345)
-    part(2,.051,-.059,.217*sign,.029,.095,.04,-.16,joint)
+    part(13,0,.526,.179*sign,.069,.074,.063,.05)
+    part(13,-.03,.39,.211*sign,.046,.151,.046,.16,joint)
+    part(13,-.052,.252,.221*sign,.039,.042,.038,0,bone)
+    part(14,-.006,.137,.218*sign,.039,.141,.038,-.345)
+    part(14,.051,-.059,.217*sign,.029,.095,.04,-.16,joint)
     part(9,.008,.226,.086*sign,.042,.224,.042,-.053,bone)
     part(9,.005,.015,z,.041,.041,.044,0,joint)
     part(10,.003,.020,z*.89,.011,.021,.021,.09)
@@ -75,8 +75,9 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   let q=segmentAngle(bodies[body]);
   let ankle=bodies[body].ankle.xy;
   let hip=bodies[body].posture.xy;
-  var c=select(ankle,hip,frame==2u);
-  var a=select(q[min(frame,1u)],q.w,frame==2u);
+  let isTrunk=frame==2u||frame>=13u;
+  var c=select(ankle,hip,isTrunk);
+  var a=select(q[min(frame,1u)],q.w,isTrunk);
   if(frame==9u){a=q.z;c=bodies[body].knee.zw;}
   if(frame==10u){
     let patella=bodies[body].patella;
@@ -86,7 +87,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var r=shape.axes.xyz;
   var paint=shape.paint;
   var z=shape.at.w;
-  if(frame>=11u){
+  if(frame==11u||frame==12u){
     let j=frame-11u+select(0u,2u,z<0.);
     let distal=hipAttachment(bodies[body],j,false);
     let proximal=hipAttachment(bodies[body],j,true);
@@ -97,7 +98,19 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
       vec4f(r.x*.5,distance(distal,proximal)*.25,r.z*.5,0),vec4f(colour,1));
     return;
   }
-  var orientation=vec4f(0,0,sin(-.5*(a+shape.axes.w)),cos(-.5*(a+shape.axes.w)));
+  var shapeAngle=a+shape.axes.w;
+  ${paired?`if(frame>=13u){
+    // The two hinges are the authored joint centres, in the trunk frame.
+    let shoulder=vec2f(0.,.526);let elbow=vec2f(-.052,.252);
+    let arms=bodies[body].arms;
+    if(frame==14u){
+      shift=elbow+rot(arms.y,shift-elbow);
+      shapeAngle+=arms.y;
+    }
+    shift=shoulder+rot(arms.x,shift-shoulder);
+    shapeAngle+=arms.x;
+  }`:''}
+  var orientation=vec4f(0,0,sin(-.5*shapeAngle),cos(-.5*shapeAngle));
   if(frame>=3u&&frame<=8u){
     let j=frame-3u;let pair=jointPair(j,q);
     let path=route(j,pair.x,pair.y);
@@ -121,7 +134,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   }
   c+=rot(a,shift);
   var leg=select(1.,0.,frame==0u);
-  var trunk=select(0.,1.,frame==2u);
+  var trunk=select(0.,1.,isTrunk);
   if(frame>=3u&&frame<=8u){
     leg=smoothstep(-.035,.07,c.y-ankle.y);
     trunk=smoothstep(-.15,.12,c.y-hip.y);
@@ -138,7 +151,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
 export async function bindStance(device,bodies,model=stanceModel(),paired=false){
   if(!model.length||model.length%12||!model.every(Number.isFinite))throw RangeError('Invalid model')
   for(let i=0;i<model.length;i+=12){
-    if(!Number.isInteger(model[i])||model[i]<0||model[i]>12||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
+    if(!Number.isInteger(model[i])||model[i]<0||model[i]>14||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
   }
   const count=model.length/12*(paired?1:bodies.size/(stateFloats*4))
   const parts=device.createBuffer({size:model.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
