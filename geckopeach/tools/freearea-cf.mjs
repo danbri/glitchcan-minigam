@@ -668,6 +668,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(0)
     }
     const stage = a2
+    const si = args.indexOf('--sub')
+    if (si >= 0) frames = frames.filter((_, i) => i % +args[si + 1] === 0)
     const ci = args.indexOf('--classes')
     if (ci >= 0) {
       const keep = new Set(args[ci + 1].split(','))

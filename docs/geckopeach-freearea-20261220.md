@@ -168,13 +168,21 @@ Tables: `research/freearea-20261220/table-vs-B.md`, `table-vs-son2.md`; transcri
 | free (free 12, TD fit) | 14.2 | 2.89 | -6.9 +- 2.4 | -5.3 +- 2.4 |
 | freesrc | 15.6 | 2.88 | -5.5 +- 2.2 | -3.9 +- 2.3 |
 | cf-shape (shape, closed form, rendered) | 17.4 | 1.89 | -3.7 +- 2.5 | -2.1 +- 2.6 |
-| cf-free12 | CFFREE12 | | | |
-| cf-src12 | CFSRC12 | | | |
+| cf-free12 (free 12, closed form, rendered) | 20.6 | 1.41 | -0.5 +- 3.1 | +1.1 +- 2.9 |
+| cf-src12 (free 12 + source, closed form, rendered) | 18.9 | 1.40 | -2.2 +- 2.6 | -0.5 +- 2.4 |
 | cf-free24 (free 24, closed form, rendered) | 12.9 | 2.07 | -8.2 +- 2.3 | -6.6 +- 2.6 |
 
 UTMOS22 changes: free -0.18 +- 0.05 against son2; cf-free24 -1.00 +- 0.06 against son2, +0.18 +- 0.06 against
 cf-shape. cf-free24 against cf-shape (the same fit and render, only the parametrisation differs): WER -4.5 +- 1.5.
 cf-free24 with its tracks smoothed over 3 points (60 ms): UTMOS22 2.58 (+0.51), fitted-frame distance 4.79 dB (+1.0).
+
+**The closed-form renders are rough, so their judge results mix two effects.** Mean RMS change of the log area per
+20 ms in the fitted frames: rule (B) 0.22, time-domain fits 0.32 (free) and 0.34 (son2), closed-form fits 0.83
+(shape), 1.02 (free24), 1.26 (src12), 1.28 (free12). Each frame is fitted alone, and many area functions give the same
+spectrum (the inverse problem has no single answer), so the fit jumps between them from frame to frame. The order of
+UTMOS22 follows it (free12 1.41, cf-shape 1.89, free24 2.07), and cf-free12 is less intelligible than cf-shape
+(+3.2 +- 2.2) although it is closer in spectrum (4.62 against 4.84 dB). The clean comparison is the time-domain pair,
+where both tracks are smooth: free against son2, -5.3 +- 2.4 points.
 
 Per sentence (mean of the 8 judge cells, son2 -> free): a0016 45.0 -> 21.2, a0001 43.8 -> 17.2, a0020 65.0 -> 22.5,
 a0009 47.2 -> 23.6; worse: a0002 31.2 -> 60.9, a0010 4.2 -> 10.4, a0004 22.2 -> 13.9 (better), a0011 1.9 -> 6.7.
