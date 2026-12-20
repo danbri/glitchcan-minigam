@@ -97,12 +97,15 @@ export class FreeEngine extends Engine {
       this.core.glottis.aspBp.set(2500 * Math.exp(this.xsS[2]), 3000, this.fs)
       this.aspOn = anyS ? 1 : 0
     }
+    // Optional per-time hook (freearea-cf.mjs cfrender: closed-form fitted area tracks); not used by the fit.
+    let rdMul = 1
+    if (this.areaHook) rdMul = this.areaHook(this, this.time) ?? 1
     const velum = Math.max(0, this.art.x[IDX.velum])
     this.core.setControl({
       areas: this.areas,
       velum: velum * velum * 1.2,
       f0: this.f0,
-      Rd: this.src.Rd,
+      Rd: this.src.Rd * rdMul,
       voicing: Math.max(0, this.src.voicing) * Math.max(0, this.src.effort),
       aspiration: Math.max(0, this.src.aspiration),
       abduct: Math.max(0, this.src.abduct),
@@ -132,14 +135,18 @@ export class FreeEngine extends Engine {
       const m = Math.min(count - s, bl - this.core.blockPos || bl)
       this.core.render(out, offset + s, m, () => this.control())
       const c = this.tz[1]
-      if (c !== 0 || this.tz[0] !== 0) {
+      const g1 = this.gainMul ?? 1 // cfrender only: output gain per block, ramped from the last block's
+      if (c !== 0 || this.tz[0] !== 0 || g1 !== 1 || (this.gainLast ?? 1) !== 1) {
         let x1 = this.tz[0]
+        const g0 = this.gainLast ?? 1
         for (let i = offset + s; i < offset + s + m; i++) {
           const x = out[i]
-          out[i] = x - c * x1
+          const w = (i - offset - s + 1) / m
+          out[i] = (x - c * x1) * (g0 + (g1 - g0) * w)
           x1 = x
         }
         this.tz[0] = c !== 0 ? x1 : 0
+        this.gainLast = g1
       }
       s += m
     }
@@ -371,13 +378,17 @@ function dist(dir, conds, outPath) {
           e2 += s * s
         }
         const tot = Math.sqrt(d / N_MEL)
+        // Level-free: the per-frame mean over bands of the difference removed (the closed-form fits' measure).
+        const mu = diff.reduce((a, v) => a + v, 0) / N_MEL
+        const lvl = Math.sqrt(Math.max(0, d / N_MEL - mu * mu))
         const env = Math.sqrt(e2 / N_MEL)
         const fine = Math.sqrt(Math.max(0, d - e2) / N_MEL)
         for (const k of ['all', cl]) {
-          const A = (acc[k] = acc[k] || { s: 0, n: 0, env: 0, fine: 0, band: new Float64Array(4), bn: new Float64Array(4) })
+          const A = (acc[k] = acc[k] || { s: 0, n: 0, env: 0, fine: 0, lvl: 0, band: new Float64Array(4), bn: new Float64Array(4) })
           A.s += tot
           A.n++
           A.env += env
+          A.lvl += lvl
           A.fine += fine
           for (let m = 0; m < N_MEL; m++) if (bandOf[m] >= 0) {
             A.band[bandOf[m]] += diff[m] ** 2
@@ -386,8 +397,8 @@ function dist(dir, conds, outPath) {
         }
       }
     }
-    out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, A]) => [k, { dB: +(A.s / A.n).toFixed(2), env: +(A.env / A.n).toFixed(2), fine: +(A.fine / A.n).toFixed(2), frames: A.n, band: [...A.band].map((v, i) => +Math.sqrt(v / A.bn[i]).toFixed(2)) }]))
-    console.log(c.padEnd(10), ['all', ...Object.keys(FCLASS)].map((k) => `${k} ${out.conds[c][k]?.dB} (env ${out.conds[c][k]?.env})`).join('  '))
+    out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, A]) => [k, { dB: +(A.s / A.n).toFixed(2), lvlFree: +(A.lvl / A.n).toFixed(2), env: +(A.env / A.n).toFixed(2), fine: +(A.fine / A.n).toFixed(2), frames: A.n, band: [...A.band].map((v, i) => +Math.sqrt(v / A.bn[i]).toFixed(2)) }]))
+    console.log(c.padEnd(10), ['all', ...Object.keys(FCLASS)].map((k) => `${k} ${out.conds[c][k]?.dB} (lvl-free ${out.conds[c][k]?.lvlFree}, env ${out.conds[c][k]?.env})`).join('  '))
   }
   if (outPath) writeFileSync(outPath, JSON.stringify(out, null, 1))
 }
