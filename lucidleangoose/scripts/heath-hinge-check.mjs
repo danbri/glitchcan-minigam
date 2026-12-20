@@ -49,10 +49,21 @@ export async function checkHinge(run,island,avbd){
     const fall=(joints[209][0]-joints[299][0])*180/Math.PI
     const [q,,,,force,torque,weight,arm]=joints[209]
     console.log('Hinge',JSON.stringify({offset,payload,change,fall,min,max,tensionError,gravityError,error,balance,peak,q,force,torque,weight,arm,ms}))
-    assert.ok(min>.5&&max<1.6&&error<.00005&&tensionError<.0005&&gravityError<.00001)
+    assert.ok(min>.5&&max<1.6&&error<.00005&&tensionError<.0005&&gravityError<.00001&&balance<.0001)
     if(offset)assert.ok(change>40&&fall>40&&torque>.08)
     else assert.ok(Math.abs(change)<1&&force>5)
     changes.push(change)
   }
   assert.ok(changes[0]>changes[1]&&changes[1]>changes[2])
+  for(const freezeAt of [300,600]){
+    const {joints}=await run(body,{island,avbd,hinge:{},dt,steps:600,servo:true,jointsOnly:true,freezeAt},
+      [{at:0,payload:.04},{at:300,payload:.12}])
+    const lift=i=>90+joints[i][0]*180/Math.PI
+    const low=Math.min(...joints.slice(300).map((_,i)=>lift(300+i)))
+    console.log('Hold from 40 to 120 g',JSON.stringify({freezeAt,low,start:lift(299),end:lift(599),
+      effort0:joints[299][8],effort1:joints[599][8],force0:joints[299][4],force1:joints[599][4]}))
+    assert.ok(Math.abs(lift(299)-60)<2&&low<55)
+    if(freezeAt===300)assert.ok(lift(599)<55&&joints[299][8]===joints[599][8])
+    else assert.ok(Math.abs(lift(599)-60)<2&&joints[599][8]>joints[299][8])
+  }
 }

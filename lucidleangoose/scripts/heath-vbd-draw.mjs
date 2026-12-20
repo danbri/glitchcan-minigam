@@ -3,7 +3,7 @@ import {volumes} from '../src/engine/characters/vbd-spindle.js'
 // Surface evaluation uses the deformed cage directly. The front sheet
 // of the outer layer is hidden only in dissection view. No rest-pose
 // animation, and no CPU vertex uploads after fitting.
-export async function spindleView(device,format,solver,mesh){
+export async function spindleView(device,format,solver,mesh,hardware=''){
   const {sides,layers,row}=mesh
   const U=GPUBufferUsage
   const camera=device.createBuffer({size:32,usage:U.UNIFORM|U.COPY_DST})
@@ -55,9 +55,12 @@ fn eye(q:vec3f)->vec3f{
   return vec3f(c*q.x+s*q.z,q.y,c*q.z-s*q.x);
 }
 fn project(q:vec3f)->vec4f{
+  ${hardware?`let scale=min(2.68,lens.aspect*4.);
+  return vec4f((q.x-.055*cos(lens.yaw))*scale/lens.aspect,(q.y+.151)*scale,.5-q.z,1.);`:`
   let zoom=min(4.91,lens.aspect*9.);
-  return vec4f(q.x*zoom/lens.aspect,(q.y+.008)*zoom,.5-q.z,1);
+  return vec4f(q.x*zoom/lens.aspect,(q.y+.008)*zoom,.5-q.z,1);`}
 }
+${hardware}
 fn cubic(a:vec3f,b:vec3f,c:vec3f,d:vec3f,t:f32)->vec3f{
   return b+.5*t*((c-a)+t*((2.*a-5.*b+4.*c-d)+t*(3.*(b-c)+d-a)));
 }
@@ -222,22 +225,29 @@ struct Face {
 }`})
   const errors=(await shader.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
-  const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}},
+  const entries=[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}},
     {binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:'uniform'}},
-    {binding:2,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}]})
-  const group=device.createBindGroup({layout,entries:[solver.positions,camera,cells].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    {binding:2,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}]
+  const resources=[solver.positions,camera,cells]
+  if(hardware){
+    entries.push({binding:4,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}})
+    resources.push(solver.hinge)
+  }
+  const layout=device.createBindGroupLayout({entries})
+  const group=device.createBindGroup({layout,entries:entries.map(({binding},i)=>({binding,resource:{buffer:resources[i]}}))})
   const pipeline=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const make=(name,fragment,buffer,blend)=>device.createRenderPipelineAsync({layout:pipeline,
     vertex:{module:shader,entryPoint:name,buffers:buffer?[buffer]:[]},
     fragment:{module:shader,entryPoint:fragment,targets:[{format,blend}]},
     depthStencil:{format:'depth24plus',depthWriteEnabled:!blend,depthCompare:'less'}})
   const add={srcFactor:'one',dstFactor:'one'}
-  const [surface,field,dots,meshView,sensor]=await Promise.all([
+  const [surface,field,dots,meshView,sensor,fixture]=await Promise.all([
     make('surface','shade',{arrayStride:16,attributes:[{format:'float32x4',offset:0,shaderLocation:0}]}),
     make('bound','march',null),
     make('splat','density',null,{color:add,alpha:add}),
     make('tet','colour',null),
-    device.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'extremes'}})])
+    device.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'extremes'}}),
+    hardware?make('fixture','finishPart',null):null])
   const readings=device.createBindGroup({layout:sensor.getBindGroupLayout(0),
     entries:[[0,solver.positions],[2,cells],[3,stats]].map(([binding,buffer])=>({binding,resource:{buffer}}))})
   const data=[],faces=[]
@@ -270,12 +280,13 @@ struct Face {
     pass.setPipeline(sensor);pass.setBindGroup(0,readings);pass.dispatchWorkgroups(1);pass.end()
     encoder.copyBufferToBuffer(stats,0,read,16,8)
   }
-  function draw(pass,aspect,yaw,mode,probe){
-    device.queue.writeBuffer(camera,0,new Float32Array([aspect,yaw,mode,0,...probe]))
+  function draw(pass,aspect,yaw,mode,probe,payload=0){
+    device.queue.writeBuffer(camera,0,new Float32Array([aspect,yaw,mode,payload,...probe]))
     pass.setBindGroup(0,group)
     pass.setPipeline(surface);pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
     if(mode<2)pass.drawIndexed(count)
     if(probe[3])pass.drawIndexed(faces.length-count,1,count)
+    if(fixture){pass.setPipeline(fixture);pass.draw(720,12+mesh.sides+1+7)}
     if(mode===3){pass.setPipeline(field);pass.draw(6,layers)}
     if(mode===2){pass.setPipeline(dots);pass.draw(6,mesh.tets.length)}
     if(mode===4){pass.setPipeline(meshView);pass.draw(12,mesh.tets.length)}

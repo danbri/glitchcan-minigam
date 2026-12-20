@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tendon and lever · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f7f4e6;background:#0c191b;font:15px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,415px);height:100dvh}
+figure{margin:0;position:relative;min-height:0;background:radial-gradient(ellipse at 51% 45%,#304944,#122629 64%,#0a171a)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,footer{display:flex;align-items:center;gap:12px;justify-content:space-between;position:absolute;inset:16px 20px auto;pointer-events:none;font-size:13px}
+nav>*{pointer-events:auto}
+footer{inset:auto 20px 18px;color:#bed4cb}
+a{color:#a1e2cd;text-underline-offset:4px}
+#note{position:absolute;top:35%;left:10%;width:80%;background:#0a171aef;padding:18px;border-radius:10px;overflow-wrap:anywhere}
+aside{background:#101f21;border-left:1px solid #354648;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,2.7vw,34px)}
+small{color:#9dc4b9;text-transform:uppercase;font-size:11px;letter-spacing:.13em}
+h1{font:normal clamp(30px,3.1vw,44px)/1.14 Georgia,serif;letter-spacing:-.04em;margin:8px 0 14px}
+p{font-size:14px;color:#bfd2cc;margin:10px 0 18px}
+button,select{font:inherit;font-size:14px;min-height:42px;color:inherit;background:#1a3133;border:1px solid #476360;border-radius:8px;padding:8px 10px;cursor:pointer}
+select:hover,button:hover{border-color:#91c7be}
+button:disabled{opacity:.45}
+button[aria-pressed=true]{background:#a1e2cd;color:#102927;border-color:transparent}
+label,.actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px}
+.actions button{flex:1;padding-inline:4px;white-space:nowrap}
+input{margin:5px 0;width:100%;accent-color:#a1e2cd;cursor:pointer}
+#lock{width:18px;height:18px;margin:0}
+#lockRow{justify-content:flex-start;font-size:14px}
+#lockRow[hidden]{display:none}
+output{font-variant-numeric:tabular-nums;color:#a1e2cd}
+#values{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;border-block:1px solid #375151;margin:16px 0;padding:14px 0;font-size:12px;color:#b8cbc7}
+#values output{display:block;font-size:21px;color:#fff4df}
+#values #angle{color:#ffbd72}
+#detail{font-size:13px;line-height:1.52}
+@media(max-width:740px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:49dvh minmax(0,1fr)}
+  aside{padding:14px 16px 28px}
+  h1{font-size:28px;margin:3px 0}
+  nav,footer{inset:8px 10px auto;font-size:11px}
+  footer{inset:auto 10px 7px}
+  #values{margin:10px 0;padding:7px 0;gap:5px 12px}
+  #values output{font-size:18px}
+  p{font-size:13px;margin:6px 0}
+}
+</style>
+<main>
+<figure>
+<canvas id="stage" aria-label="A muscle lifts a hinged beam through a fan of tendon fibres. Drag to turn."></canvas>
+<nav><a href="./">‹ Heath</a><select id="view" aria-label="Tissue view"><option>Cutaway</option><option>Fat layer</option><option>Splats</option><option>SDF proxy</option><option>Volume change</option></select></nav>
+<div id="note" role="status">Preparing WebGPU…</div>
+<footer><span>Drag to turn</span><span id="elapsed">0.00 s</span></footer>
+</figure>
+<aside>
+<small>Lucid Goose &nbsp; / &nbsp; WebGPU</small>
+<h1>Tendon and lever</h1>
+<p>Thirteen strands pull on the gold pin. Move it to the pivot to see what happens when the muscle loses its leverage.</p>
+<label for="pin">Attachment <select id="pin"><option value="48">48 mm from pivot</option><option value="24">24 mm from pivot</option><option value="0">At the pivot</option></select></label>
+<div id="values">
+<span>Lift from vertical<output id="angle">—</output></span>
+<span>Muscle drive<output id="drive">—</output></span>
+<span>Tendon tension<output id="force">—</output></span>
+<span>Tendon torque<output id="torque">—</output></span>
+<span>Effective arm<output id="arm">—</output></span>
+<span>Gravity torque<output id="gravity">—</output></span>
+</div>
+<div class="actions"><button id="pull">Contract</button><button id="rest">Release</button><button id="hold">Hold 60°</button></div>
+<label id="lockRow" hidden><input type="checkbox" id="lock"> Freeze muscle drive at its current value</label>
+<label for="mass">End load <output id="grams">40 g</output></label>
+<input id="mass" type="range" min="0" max="120" value="40" step="5">
+<div class="actions"><button id="pause">Pause</button><button id="reset">Restart</button></div>
+<p id="detail">The beam weighs 120 g. Hold 60° uses angle and speed to aim for the gold mark. Each attachment change refits the strands at rest.</p>
+<a href="./vbd.html?solver=avbd&amp;test=cycle&amp;travel=15&amp;view=volume">Moving probe</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/hinge.md">Mechanics and limits</a>
+</aside>
+</main>
+<script type="module" src="./lever.js?v=1"></script>
+</html>

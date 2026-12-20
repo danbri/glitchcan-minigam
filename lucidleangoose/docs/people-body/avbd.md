@@ -92,6 +92,8 @@ node scripts/heath-vbd-smoke.mjs
 
 ## Move the probe
 
+The [tendon and hinge experiment](hinge.md) now couples this tissue to a moving link and measures the effect of the attachment point.
+
 [125 ms, step 43](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?test=cycle&view=volume&solver=avbd&tick=43&travel=15) · [250 ms, step 55](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?test=cycle&view=volume&solver=avbd&tick=55&travel=30)
 
 The initial test introduces a 35 mm radius sphere centred at x = 64 mm on step 31. Move it there from x = 100 mm with cubic smoothstep, starting at step 31. Hold until step 90 and reverse. Force law, mesh, activation, timestep and five sweeps stay fixed. The table covers steps 31–60 only, before relaxation. Slower approaches give fewer samples at full depth. These are transient peaks.

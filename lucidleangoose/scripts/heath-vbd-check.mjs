@@ -30,20 +30,24 @@ try{
     const dev=window.dev??=await (await navigator.gpu.requestAdapter()).requestDevice()
     dev.pushErrorScope('validation')
     const solver=await createVBD(dev,mesh,options)
-    const size=solver.positions.size+(solver.hinge?32:0)
-    const {lengthControl}=await import('/vbd-feedback.js')
-    const ctrl=options.servo?await lengthControl(dev,solver,mesh.tip):null
-    ctrl?.target(0,.26,true)
+    const positionBytes=options.jointsOnly?0:solver.positions.size
+    const size=positionBytes+(solver.hinge?(options.servo?36:32):0)
+    const {lengthControl,angleControl}=await import('/vbd-feedback.js')
+    const ctrl=options.servo?(solver.hinge?await angleControl(dev,solver):await lengthControl(dev,solver,mesh.tip)):null
+    ctrl?.target(0,solver.hinge?-Math.PI/6:.26,true)
     const copy=dev.createBuffer({size:size*options.steps,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const sequence=Array.isArray(drive)?drive:[drive]
     const batches=sequence.map(({at=0,reset=false,...input},j)=>{
       const enc=dev.createCommandEncoder()
       const end=sequence[j+1]?.at??options.steps
       for(let i=at;i<end;i++){
-        if(ctrl)ctrl.encode(enc,1)
-        else solver.encode(enc)
-        enc.copyBufferToBuffer(solver.positions,0,copy,i*size,solver.positions.size)
-        if(solver.hinge)enc.copyBufferToBuffer(solver.hinge,0,copy,i*size+solver.positions.size,32)
+        if(ctrl&&i<(options.freezeAt??Infinity))ctrl.encode(enc,1)
+        else solver.encode(enc,1,ctrl?.sensor)
+        if(positionBytes)enc.copyBufferToBuffer(solver.positions,0,copy,i*size,positionBytes)
+        if(solver.hinge){
+          enc.copyBufferToBuffer(solver.hinge,0,copy,i*size+positionBytes,32)
+          if(ctrl)enc.copyBufferToBuffer(ctrl.sensor,0,copy,i*size+positionBytes+32,4)
+        }
       }
       return {input,enc,reset}
     })
@@ -61,13 +65,13 @@ try{
     const frames=[],joints=[],data=new Float32Array(copy.getMappedRange())
     for(let i=0;i<options.steps;i++){
       const start=i*size/4
-      const end=start+solver.positions.size/4
+      const end=start+positionBytes/4
       frames.push(Array.from(data.subarray(start,end)).filter((_,j)=>j%4!==3))
-      if(solver.hinge)joints.push(Array.from(data.subarray(end,end+8)))
+      if(solver.hinge)joints.push(Array.from(data.subarray(end,start+size/4)))
     }
     ctrl?.destroy()
     copy.unmap();copy.destroy();solver.destroy()
-    if(!frames.every(row=>row.every(Number.isFinite)))throw Error('Non-finite vertices')
+    if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
   if(process.argv.includes('--hinge')){
