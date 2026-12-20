@@ -1,5 +1,5 @@
 // CHROMIUM=/usr/bin/chromium node scripts/heath-gait.mjs
-// Test only. Read paired leg states every four ticks for ten seconds.
+// Test only. Read paired leg states every four ticks. Set GAIT_SECONDS=30 for a longer check.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { readFileSync,writeFileSync } from 'node:fs'
@@ -7,6 +7,8 @@ import {groundAt} from '../src/engine/characters/heath-ground.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {sole} from '../src/engine/characters/reflex-balance.js'
 const kg=+(process.env.KG||74)
+const duration=Number(process.env.GAIT_SECONDS||10)
+assert.ok(Number.isInteger(duration)&&duration>=10&&duration<=120)
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
@@ -44,14 +46,15 @@ try {
       buffer.unmap();buffer.destroy();sim.destroy()
     }
     return results
-  },{kg,frames:600})
+  },{kg,frames:60*duration})
   if(process.env.GAIT_TRACE)writeFileSync(process.env.GAIT_TRACE,JSON.stringify(pass))
   const trials=pass.map(audit)
   console.log(JSON.stringify({adapter:'Chromium SwiftShader',kg,hz:240,sampleHz:60,trials},
     (_,v)=>typeof v==='number'?+v.toPrecision(6):v,2))
   for(const [run,t] of trials.entries()){
-    assert.equal(t.ticks,2400)
-    assert.ok(t.travelM>(run?18:10)&&t.travelM<(run?21:12))
+    assert.equal(t.ticks,240*duration)
+    const speed=t.travelM/duration
+    assert.ok(speed>(run?1.8:1)&&speed<(run?2.1:1.2))
     assert.ok(run?t.flight>0.1&&t.flight<.32:t.flight===0)
     assert.ok(t.heelToeGapMm<.05&&t.maxPivotSlipMm<.02&&t.maxStretchMm<.25)
     assert.ok(t.rebounds===2&&t.firstLoad>5&&t.secondLoad>5)

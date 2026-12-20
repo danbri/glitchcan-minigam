@@ -1,6 +1,6 @@
 # Hampstead Heath, Earth −1
 
-The [live balance rig](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html) asks what a body can do when the controller can only excite muscles. Each test starts at rest. All lengths, forces, accelerations and impulses use SI units.
+The [live balance rig](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html) asks what a body can do when the controller can only excite muscles. The standing trials below start at rest. [Walking, running, lateral shifts and ball strikes](heath-gait.md) include a separate reduced gait solver. All lengths, forces, accelerations and impulses use SI units.
 
 ## Anatomy data and permissions
 
@@ -14,7 +14,7 @@ Regenerate with Node, NumPy, SciPy and fast-simplification 0.2.0 from the lucidl
 python3 scripts/build-heath-body.py isa_BP3D_4.0_obj_99.zip
 ```
 
-SHA-256 of the concatenated uncompressed source OBJs used, in archive order, is `6e8718d08ea37383a81a2e346c4293bcb03eac8a3a13b41c5254749d49589787`. The resulting asset is `bc6b4f8445fd0a7b5c0d2913b2ec2101917e89a85bce8d51abd223ed65155c77`. The publisher's LATEST URL can change. Check the source digest when rebuilding.
+SHA-256 of the concatenated uncompressed source OBJs used, in archive order, is `6e8718d08ea37383a81a2e346c4293bcb03eac8a3a13b41c5254749d49589787`. The resulting asset is `0c957c1de53f4223d2578348a19bc0b07dc7b1dcc7105751830891ececb357aa`. The publisher's LATEST URL can change. Check the source digest when rebuilding.
 
 ## The control boundary
 
@@ -36,7 +36,7 @@ Choose **Knee**, **Force paths**, **½×**, then **Bend both knees**. This adds 
 | ---: | ---: | ---: | ---: | ---: |
 | 0.40 | 20.20° | 10.5 mm | 0° | 790 N |
 | 0.70 | 31.71° | 29.3 mm | 0° | 890 N |
-| 1.00 | 46.41° | 65.8 mm | 6.74° | 991 N |
+| 1.00 | 46.41° | 65.8 mm | 13.42° | 1,073 N |
 
 For the middle trial, the patellar apex moved 13.4 mm down the femur and the bilateral quadriceps path reached 3.66 kN. These are predictions of the model. They need independent comparison with movement and force measurements. A prolonged flexor pulse against postural feedback is an antagonist test. It is an inefficient way to squat.
 
@@ -71,7 +71,7 @@ CHROMIUM=/usr/bin/chromium node scripts/stance-gpu.mjs
 CHROMIUM=/usr/bin/chromium node scripts/heath-screen-smoke.mjs
 ```
 
-Only the numerical test reads the state back. The screen test disables buffer mapping. The current model has six sagittal degrees of freedom, both legs together and a single upper body. Walking needs independent left and right support and lateral balance.
+Only the numerical test reads the state back. The screen test disables buffer mapping. The standing model has six sagittal degrees of freedom, both legs together and a single upper body. The frontal model adds lateral load transfer. Walk and Run use independent foot contacts.
 
 ## Continuous balance
 
@@ -79,7 +79,7 @@ Only the numerical test reads the state back. The screen test disables buffer ma
 
 A knee bend and two opposing shoulder impulses repeat without resetting the pose. The [CMU dip](heath-knee-dip.md) provides a reference for timing. No animation clip drives the joints. The two forms share a fitted atlas, contact points and force paths. F is a sculpted variation. Body mass, form and local layer thickness are independent controls. Only mass changes segment inertias.
 
-Both demo forms use the same 74 kg load and deeper outer layers at the arm, chest, jaw, abdomen and glutes. Controls opens a fresh trial with standard layer depths. On Chromium SwiftShader the exercise ran five consecutive 10.5 s cycles, 12,600 solver ticks in total. At 50 ms sampling intervals the maximum flexion in each cycle was between 31.68° and 31.71°. Fore-aft ankle displacement at each cycle boundary stayed below 0.001 mm. These are numerical stability checks for two-foot support.
+Both forms start at 74 kg with distinct depth profiles. The drawer remembers the seven local settings separately for each form until reload. The five-cycle regression uses its own fixed depths. On Chromium SwiftShader the exercise ran five consecutive 10.5 s cycles, 12,600 solver ticks in total. At 50 ms sampling intervals the maximum flexion in each cycle was between 31.68° and 31.71°. Fore-aft ankle displacement at each cycle boundary stayed below 0.001 mm. These are numerical stability checks for two-foot support.
 
 Run `python3 scripts/build-heath-envelope.py` after rebuilding the body, with scikit-image 0.25.2 added. The builder closes and smooths the fitted anatomy to make a 54,000-triangle study surface. The face and hands are approximate. The body builder now assigns both femora and both kneecaps by anatomical name.
 
