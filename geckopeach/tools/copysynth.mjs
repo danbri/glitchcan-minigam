@@ -31,6 +31,15 @@ const ART_N = 11 // DIMS[0..10] are articulator targets
 const SON = new Set(['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'AX', 'L', 'R', 'W', 'Y', 'M', 'N', 'NG'])
 const SON_DIMS = new Set(DIMS.filter((d) => d !== 'logFric' && d !== 'asp'))
 
+// Phone classes for the distance table.
+export const CLASS = {
+  vowel: 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW AX',
+  liquid: 'L R', glide: 'W Y', nasal: 'M N NG',
+  vstop: 'B D G', ustop: 'P T K', vfric: 'V DH Z ZH', ufric: 'F TH S SH HH', affr: 'CH JH',
+}
+const CLASS_OF = Object.fromEntries(Object.entries(CLASS).flatMap(([k, v]) => v.split(' ').map((p) => [p, k])))
+const classOf = (p) => CLASS_OF[p] || 'sil'
+
 // ---------- score with knot corrections ----------
 
 // Every knot gets an event (value 0 when uncorrected), so every candidate list has the same times in the same order
@@ -82,31 +91,32 @@ export function buildScore(base, H, D) {
 
 // ---------- engine clone ----------
 
-// Deep copy that keeps prototypes; the only functions in the engine are the xorshift noise sources (closures), which
-// get a fresh generator with a fixed seed (one per window, so a candidate's loss is deterministic).
-function cloneEngine(src, seed) {
-  const memo = new Map()
+// Copy the state of src into dst, an engine built by the same constructor: the objects keep their hidden classes
+// (a prototype-preserving deep clone made renders 3x slower). The only functions in the engine are the xorshift noise
+// sources (closures); dst gets one fresh generator with a fixed seed, so a candidate's loss is deterministic.
+export function copyEngine(dst, src, seed) {
+  const seen = new Set()
   const rng = makeRng(seed)
-  const cp = (v) => {
-    if (v === null || typeof v !== 'object') return typeof v === 'function' ? rng : v
-    if (memo.has(v)) return memo.get(v)
-    if (ArrayBuffer.isView(v)) {
-      const c = v.slice()
-      memo.set(v, c)
-      return c
+  const cp = (d, s) => {
+    if (seen.has(s)) return
+    seen.add(s)
+    for (const k of Object.keys(s)) {
+      if (k === 'events') continue
+      const v = s[k]
+      if (typeof v === 'function') d[k] = rng
+      else if (v === null || typeof v !== 'object') d[k] = v
+      else if (ArrayBuffer.isView(v)) {
+        if (d[k] && d[k].length === v.length && d[k] !== v) d[k].set(v)
+        else d[k] = v.slice()
+      } else if (d[k] && typeof d[k] === 'object' && d[k] !== v) {
+        if (Array.isArray(v) && (!Array.isArray(d[k]) || d[k].length !== v.length)) d[k] = structuredClone(v)
+        else cp(d[k], v)
+      } else d[k] = v
     }
-    if (Array.isArray(v)) {
-      const c = []
-      memo.set(v, c)
-      for (const x of v) c.push(cp(x))
-      return c
-    }
-    const c = Object.create(Object.getPrototypeOf(v))
-    memo.set(v, c)
-    for (const k of Object.keys(v)) c[k] = k === 'events' ? v[k] : cp(v[k])
-    return c
   }
-  return cp(src)
+  cp(dst, src)
+  dst.events = src.events
+  return dst
 }
 
 // ---------- I/O ----------
@@ -190,6 +200,7 @@ function fit(dir, idx, stage, opt) {
   })
   const D = new Array(nK).fill(null)
   const master = new Engine(FS, VOICE)
+  const scratch = new Engine(FS, VOICE)
   let sc = buildScore(base, H, D)
   master.play(sc)
   const pre = Math.round(0.0125 * FS) + 2
@@ -201,7 +212,7 @@ function fit(dir, idx, stage, opt) {
   const winLoss = (k, d, wantRes) => {
     const Dc = D.slice()
     for (let j = k; j < Math.min(nK, k + Math.ceil(W / H) + 1); j++) Dc[j] = d
-    const e = cloneEngine(master, 1000 + k)
+    const e = copyEngine(scratch, master, 1000 + k)
     e.events = buildScore(base, H, Dc).events.map((ev) => ({ ...ev })) // same times as master's list
     const nW = Math.round(W * FS)
     const y = new Float32Array(pre + nW)
@@ -401,5 +412,39 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       n++
     })
     console.log(`${n} files in ${out}`)
+  } else if (cmd === 'dist') {
+    // Log-mel distance (dB, RMS over 40 bands, frame by frame on the recording's clock) per phone class, per condition.
+    const conds = a2.split(',')
+    const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
+    const ok = refs.filter((r) => conds.every((c) => existsSync(join(dir, c, r.id + '.wav'))))
+    const nrm = (F) => {
+      const st = normStats(F)
+      return F.map((r) => r.map((v, m) => Math.max(v, st.floor) - st.mean[m]))
+    }
+    const out = { sentences: ok.length, classes: Object.keys(CLASS), conds: {} }
+    for (const c of conds) {
+      const acc = {}
+      for (const r of ok) {
+        const a = readWav16(join(dir, r.wav))
+        const b = readWav16(join(dir, c, r.id + '.wav'))
+        const R = nrm(logMel(a.x, a.fs))
+        const S = nrm(logMel(b.x, b.fs))
+        for (let f = 0; f < Math.min(R.length, S.length); f++) {
+          const ph = r.phones.find((q) => f * HOP >= q.t0 && f * HOP < q.t1)
+          if (!ph) continue
+          let d = 0
+          for (let m = 0; m < N_MEL; m++) d += (R[f][m] - S[f][m]) ** 2
+          d = Math.sqrt(d / N_MEL)
+          for (const k of ['all', classOf(ph.p)]) {
+            acc[k] = acc[k] || [0, 0]
+            acc[k][0] += d
+            acc[k][1]++
+          }
+        }
+      }
+      out.conds[c] = Object.fromEntries(Object.entries(acc).map(([k, [s, n]]) => [k, { dB: +(s / n).toFixed(2), frames: n }]))
+      console.log(c, Object.entries(out.conds[c]).map(([k, v]) => `${k} ${v.dB}`).join('  '))
+    }
+    if (a3) writeFileSync(a3, JSON.stringify(out, null, 1))
   } else console.error('usage: fit <dir> <i> son|full [--knot s] [--win s] [--iters n] [--prior w] [--smooth w] | render <dir> <stage>')
 }
