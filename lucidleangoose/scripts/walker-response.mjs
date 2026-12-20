@@ -1,4 +1,4 @@
-// node scripts/walker-response.mjs
+// node scripts/walker-response.mjs [--arrival]
 // Two copies of one steerable Earth walker. Compare enabling the shoulder
 // drive and field response with the existing pose-only path in the same build.
 import assert from 'node:assert/strict'
@@ -18,21 +18,23 @@ function make(seed, enabled, carry) {
   return system
 }
 
-function measure(hz, seed, carry, direction) {
+function measure(hz, seed, carry, direction, arrival) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
   const dt = 1 / hz, rows = []
-  let leg = 0, hand = 0, push = 0, bumps = 0, passX, passZ
+  let leg = 0, hand = 0, push = 0, bumps = 0, passX = arrival?.x, passZ = arrival?.z
+  const start = arrival?.start ?? 4
+  let first = 0, later = 0, firstReset = null
   let stumble = 0, correction = 0, clearance = Infinity, bodyGap = Infinity
   const field = {}, look = { ...p.dress, features:p.dress.features | FEATURE.Box }
   for (let f = 0; f < 7*hz; f++) {
     // Start, walk straight, turn, collide with a moving person, stop.
     const time = f / hz
-    if (f === 4*hz) {
+    if (f === 4*hz && start === 4) {
       passX = p.x - direction*.92 + p.vx*.55
       passZ = p.z + p.vz*.55
     }
-    const personBody = direction && time >= 4 && time < 5.5
+    const personBody = direction && time >= start && time < 5.5
       ? { x: passX + direction*1.65*(time-4), z: passZ, r: .3, vx: direction*1.65, vz: 0 } : null
     for (const system of [a,b]) {
       if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:5 })
@@ -46,7 +48,13 @@ function measure(hz, seed, carry, direction) {
     bumps += a.stats.bumps
     if (!p.nearBody) continue
     stumble = Math.max(stumble,Math.hypot(...p.stumble))
-    correction = Math.max(correction,Math.hypot(p.x-p.ox,p.z-p.oz))
+    const shift = Math.hypot(p.x-p.ox,p.z-p.oz)
+    correction = Math.max(correction,shift)
+    if (arrival) {
+      if (f === start*hz) first = shift
+      else if (personBody) later = Math.max(later,shift)
+      if (firstReset === null && p.nearBody.falls > 0) firstReset = f
+    }
     if (personBody) {
       bodyGap = Math.min(bodyGap,Math.hypot(personBody.x-p.x, personBody.z-p.z) - p.rKind - personBody.r)
       if (carry) {
@@ -87,6 +95,7 @@ function measure(hz, seed, carry, direction) {
   assert.equal(result.falls[0],result.falls[1])
   if (carry) assert.ok(hand < .001)
   else assert.ok(span[1] > 3)
+  if (arrival) Object.assign(arrival, { x:passX, z:passZ, firstMm:mm(first), laterMm:mm(later), firstReset })
   a.dispose()
   b.dispose()
   return result
@@ -131,6 +140,27 @@ function cost() {
 
 if (process.argv.includes('--cost')) {
   cost()
+  process.exit(0)
+}
+
+// Keep the same player trajectory in world space. Measure the original
+// four-second arrival first. Use its anchor for the three-second replay,
+// even if the approaching player changes how the walker steers.
+if (process.argv.includes('--arrival')) {
+  const runs = []
+  for (const hz of [60,72,90]) for (const seed of [9,12,23,41]) for (const carry of [0,1])
+    for (const direction of [-1,1]) {
+      const anchor = { start:4 }
+      const capture = arrival => {
+        const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival)
+        const { firstMm, laterMm, firstReset } = arrival
+        return { firstMm, laterMm, firstReset, falls, minimumBoxGapMm, bumps }
+      }
+      const appear = capture(anchor)
+      const approach = capture({ start:3, x:anchor.x, z:anchor.z })
+      runs.push({ hz, seed, carry, direction, appear, approach })
+    }
+  console.log(JSON.stringify({ runs }, null, 2))
   process.exit(0)
 }
 
