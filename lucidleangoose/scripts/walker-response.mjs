@@ -30,7 +30,7 @@ function observe(p, hz, trace, ticks) {
   let peak = 0, unloaded = 0, sliding = 0, travel = 0, sag = 0, recovery = 0, released = 0
   const onStep = sim.solve.onContactStep
   const onPad = sim.solve.onPadVelocity
-  let frame = 3*hz, tick = 0
+  let frame = 3*hz, tick = 0, framePeak = 0
   const velocity = [[],[]]
   if (trace) sim.solve.onPadVelocity = (foot,prior,x,y,z) => {
     onPad?.(foot,prior,x,y,z)
@@ -59,13 +59,14 @@ function observe(p, hz, trace, ticks) {
       if (load < .02 || previous[i]?.point !== foot.soleIdx) previous[i] = null
       if (load >= .02 && foot.sliding) slip = true
       peak = Math.max(peak,load)
+      framePeak = Math.max(framePeak,load)
       sum += load
     }
     if (slip) sliding += h
     if (sum < .02) unloaded += h
   }
   return {
-    frame(f) {
+    frame(f, inspect, player) {
       frame = f+1
       tick = 0
       const pushed = p.pushSpeed ?? 0
@@ -87,6 +88,8 @@ function observe(p, hz, trace, ticks) {
         if (step !== null) travel = Math.max(travel,step)
         previous[i] = { x,z,point:foot.soleIdx,step }
       })
+      if (inspect) inspect(f,p,player,previous,framePeak)
+      framePeak = 0
     },
     // For the frame inspector only. The drawn toe is a different landmark.
     support() {
@@ -107,7 +110,7 @@ function observe(p, hz, trace, ticks) {
 
 const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
 
-function measure(hz, seed, carry, direction, arrival) {
+function measure(hz, seed, carry, direction, arrival, inspect) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
   const dt = 1 / hz, rows = []
@@ -143,7 +146,7 @@ function measure(hz, seed, carry, direction, arrival) {
     correction = Math.max(correction,shift)
     if (arrival) {
       if (observer && !contact) {
-        observer.frame(f)
+        observer.frame(f,inspect,personBody)
         if (f === 6*hz-1) contact = observer.finish()
       }
       if (arrival.frames && f >= 4*hz && f < 6*hz) {
@@ -240,15 +243,15 @@ function cost() {
 
 // Replay the same player line one second earlier, even if the walker's
 // steering changes. Both times include a live and a pose-only run.
-export function crossing(hz, seed, carry, direction) {
+export function crossing(hz, seed, carry, direction, inspectors) {
   const anchor = { start:4 }
-  const capture = arrival => {
-    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival)
+  const capture = (arrival,inspect) => {
+    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival, inspect)
     const { start, x, z, ...motion } = arrival
     return { ...motion, falls, minimumBoxGapMm, bumps }
   }
-  const appear = capture(anchor)
-  const approach = capture({ start:3, x:anchor.x, z:anchor.z })
+  const appear = capture(anchor,inspectors?.appear)
+  const approach = capture({ start:3, x:anchor.x, z:anchor.z },inspectors?.approach)
   return { hz, seed, carry, direction, appear, approach }
 }
 
