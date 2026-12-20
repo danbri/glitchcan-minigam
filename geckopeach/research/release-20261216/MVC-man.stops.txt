@@ -1,0 +1,64 @@
+
+By stop (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| P | 68 | 6 | 4 | 3 | 4.4 |
+| D | 106 | 7 | 7 | 2 | 1.9 |
+| K | 92 | 8 | 2 | 1 | 1.1 |
+| G | 24 | 4 | 3 | 1 | 4.2 |
+| T | 144 | 8 | 4 | 1 | 0.7 |
+| B | 48 | 1 | 0 | 0 | 0.0 |
+
+By position and cluster (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| coda cluster | 146 | 7 | 10 | 3 | 2.1 |
+| onset single | 164 | 9 | 4 | 2 | 1.2 |
+| onset cluster | 76 | 5 | 5 | 2 | 2.6 |
+| coda single | 96 | 13 | 1 | 1 | 1.0 |
+
+By position in the word (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| coda-final | 196 | 19 | 8 | 4 | 2.0 |
+| onset-initial | 174 | 10 | 7 | 3 | 1.7 |
+| onset-medial | 66 | 4 | 2 | 1 | 1.5 |
+| coda-medial | 46 | 1 | 3 | 0 | 0.0 |
+
+Stop and position (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| P onset | 40 | 4 | 4 | 3 | 7.5 |
+| D coda | 86 | 7 | 5 | 2 | 2.3 |
+| K coda | 46 | 5 | 2 | 1 | 2.2 |
+| G onset | 18 | 4 | 3 | 1 | 5.6 |
+| T coda | 76 | 6 | 4 | 1 | 1.3 |
+| B onset | 48 | 1 | 0 | 0 | 0.0 |
+| K onset | 46 | 3 | 0 | 0 | 0.0 |
+| T onset | 68 | 2 | 0 | 0 | 0.0 |
+| D onset | 20 | 0 | 2 | 0 | 0.0 |
+| P coda | 28 | 2 | 0 | 0 | 0.0 |
+| G coda | 6 | 0 | 0 | 0 | 0.0 |
+
+Position and stress (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| onset stressed | 186 | 12 | 9 | 4 | 2.2 |
+| coda stressed | 212 | 17 | 9 | 2 | 0.9 |
+| coda unstressed function | 16 | 2 | 2 | 2 | 12.5 |
+| onset unstressed | 38 | 2 | 0 | 0 | 0.0 |
+| onset stressed function | 16 | 0 | 0 | 0 | 0.0 |
+| coda stressed function | 8 | 0 | 0 | 0 | 0.0 |
+| coda unstressed | 6 | 1 | 0 | 0 | 0.0 |
+
+Voice and condition (both 8 of 482)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| man tel | 241 | 22 | 11 | 6 | 2.5 |
+| man clean | 241 | 12 | 9 | 2 | 0.8 |
+
+Confusion type: place 4, deletion 2, del/sub mixed 1, voicing 1
+Stop, position, type: P onset place 3, D coda deletion 2, G onset place 1, T coda del/sub mixed 1, K coda voicing 1
+Heard as (whisper-small): P>T 2, P>K 1, G>B 1, T>D 1, K>G 1
+Heard as (parakeet-tdt): P>T 3, G>B 1, K>G 1
+Words: punch /P/ onset place 2, and /D/ coda deletion 2, glue /G/ onset place 1, colt /T/ coda del/sub mixed 1, week /K/ coda voicing 1, spot /P/ onset place 1

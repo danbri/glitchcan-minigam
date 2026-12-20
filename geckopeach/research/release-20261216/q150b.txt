@@ -1,0 +1,8 @@
+runs150/B0w render /home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/none.json woman
+runs150/B0w parakeet-tdt
+runs150/WVC render /home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/VC.json woman
+runs150/WVC mos
+runs150/WVC parakeet-tdt
+runs150/WVC hubert-large
+runs150/WVC moonshine-base
+runs150/WVC whisper-small

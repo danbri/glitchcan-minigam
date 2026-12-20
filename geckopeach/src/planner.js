@@ -118,6 +118,7 @@ export const GESTURE_KNOBS = {
   // take the rounded target. The opening speed of a critically damped articulator scales with its target, so a release
   // to a 0.4-0.6 cm^2 rounded aperture took 24-38 ms to come within 6 dB of the vowel (CMU ARCTIC bdl /b/ before /r/
   // 15 ms, before a rounded vowel 9 ms): heard as /w/ ("books" > "whoops", "broke" > "rode"). 0: off. Skill: "Coda /d/".
+  labRelV: 0, // cm^2/s: lip opening speed given at a /p b/ release (0: none, the old rule); skill "Stop releases"
   labRelAp: 0,
   labRelDur: 0.015,
   labRelOn: 0, // 0: /p b/; 1: /b/ only (a /p/ opens during its aspiration, before the vowel's voicing)
@@ -125,7 +126,7 @@ export const GESTURE_KNOBS = {
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
-  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
+  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelV: [0, 100], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
@@ -318,11 +319,15 @@ function segmentsOf(phrases, rate, table, pros = null) {
         // (docs/geckopeach-comprehension-20261215.md, finding 3). Aligners count aspiration in the stop too.
         const c = CONS[s.p]
         const nx = all[i + 1]
-        if (c && c.manner === 'stop' && !c.voiced && nx && VOWELS.has(nx.p)) {
-          const aspirated = (s.first || nx.stress === 1) && !(i > 0 && all[i - 1].p === 'S')
+        // votCR > 0: also before /r l w y/ and a vowel in the word; the liquid is devoiced (CMU ARCTIC /pr tr kr/ VOT
+        // 35-62 ms; the engine's 10-25 with none; "truck" heard as "rock"; skill: "Stop releases").
+        const liq = K.votCR > 0 && c && nx && ['R', 'L', 'W', 'Y'].includes(nx.p) && nx.wi === s.wi && all[i + 2] && VOWELS.has(all[i + 2].p)
+        if (c && c.manner === 'stop' && !c.voiced && nx && (VOWELS.has(nx.p) || liq)) {
+          const vn = liq ? all[i + 2] : nx
+          const aspirated = (s.first || vn.stress === 1) && !(i > 0 && all[i - 1].p === 'S')
           // Longer the further back the closure (Lisker and Abramson 1964: /p t k/ 58, 70, 80 ms; CMU ARCTIC
           // word-initial /p t k/ 25-32, 45-47, 50-55 ms by tools/obstruents.py).
-          s.vot = (aspirated ? K.vot : K.votShort) * (VOT_PLACE[c.place] || 1)
+          s.vot = (aspirated ? K.vot : K.votShort) * (VOT_PLACE[c.place] || 1) * (liq ? K.votCR : 1)
           d += s.vot
         }
       }
@@ -519,7 +524,10 @@ function planRules(phrases, voice, table, opts = {}) {
     // A voiced stop after a nasal whose velum shut early (velumShut): release noise and transient x nasStopRel (CMU ARCTIC
     // /d/ after a nasal: 1-8 kHz release rise 28-32 dB bdl, 16-22 slt; the engine's 47-58).
     const nasRel = c.manner === 'stop' && c.voiced && s.prev && CONS[s.prev.p]?.manner === 'nasal' && velumShutFor(s) < 0 ? K.nasStopRel : 1
-    const relG = c.release * K.stopRelease * lipN * pG * nasRel
+    // Release noise and transient by place (tGain, dGain, tdCoda, kGain, bGain; skill: "Stop releases"): 1 = old.
+    const coda0 = c.manner === 'stop' && (!s.next || s.next.word !== s.word) && !(s.next && s.next.isV && s.next.phrase === s.phrase)
+    const plG = c.manner !== 'stop' || c.flap ? 1 : c.place === 'alveolar' ? (c.voiced ? K.dGain : K.tGain) * (coda0 ? K.tdCoda : 1) : s.p === 'K' ? K.kGain : s.p === 'B' ? K.bGain : 1
+    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -567,7 +575,7 @@ function planRules(phrases, voice, table, opts = {}) {
           ...(gcl > 0 ? { gclose: gcl } : {}),
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
@@ -582,7 +590,14 @@ function planRules(phrases, voice, table, opts = {}) {
         add(rel, 2, { a: { ...f.on, lipAp: 0.9, lipLen: K.shLipLen } })
         add(rel, 2, { s: { fricGain: c.gain * K.affrGain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
-      add(tr, 2, { a: off(g) })
+      // Labial release: an opening speed (labRelV cm^2/s) independent of the next target (skill: "Stop releases").
+      const og = off(g)
+      if (c.place === 'labial' && GK.labRelV > 0) {
+        // Before /r/ the /r/ lip target waits for this release (see the /r/ branch) and is set here.
+        if (!('lipAp' in og) && s.next && s.next.p === 'R' && s.next.phrase === s.phrase) og.lipAp = GK.rLipAp
+        if ('lipAp' in og) og.lipApV = GK.labRelV
+      }
+      add(tr, 2, { a: og })
       // Labial release towards a small (rounded) target: a short open target first (GESTURE_KNOBS.labRelAp).
       if (c.place === 'labial' && GK.labRelAp > 0 && (c.voiced || GK.labRelOn === 0) && s.next && s.next.phrase === s.phrase) {
         const n = s.next
@@ -604,12 +619,15 @@ function planRules(phrases, voice, table, opts = {}) {
         // As a fricative before a vowel: the noise runs on into the vowel's onset.
         add(t1, 3, { s: { fricGain: c.gain * K.affrGain, abduct: 0 } })
         add(t1 + K.affrTail, 3, { s: { fricGain: 0 } })
-      } else if (s.next && s.next.isV) {
+      } else if (s.next && (s.next.isV || (!c.voiced && s.vot && ['R', 'L', 'W', 'Y'].includes(s.next.p)))) {
         // Onset: the vowel's events at t1 would stop the release noise; keep it.
         if (!c.voiced) {
           const vot = s.vot || 0
           add(tr, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: relG } })
-          add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
+          if (K.votAbduct >= 0) {
+            add(tr + vot * K.relFric, 3, { s: { fricGain: 0 } })
+            add(tr + vot * K.votAbduct, 3, { s: { abduct: 0 } })
+          } else add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
           add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
           add(t1, 3, { s: { fricGain: relG * K.vRel * (c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1), abduct: 0 } })
@@ -684,13 +702,16 @@ function planRules(phrases, voice, table, opts = {}) {
       } else if (c.rhotic) {
         // Bunched /r/: the ER shape, a palatal tongue constriction and rounded lips. With the lips of 0.85 cm and
         // no constriction F3 fell only 239 Hz at a vowel onset (rule 553; the ER shape alone gives 1.94 kHz).
-        // After /p b/ (labRelAp > 0) the lips stay closed to the stop's release, which sets them (see the stop branch):
+        // After /p b/ (labRelAp or labRelV > 0) the lips stay closed to the stop's release, which sets them (see the stop branch):
         // the /r/ lip target, made before the release, opened /br/ 20 ms early and slowly.
         const pcl = s.prev && !s.prev.isV && CONS[s.prev.p]
-        const labPrev = GK.labRelAp > 0 && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
+        const labPrev = (GK.labRelAp > 0 || GK.labRelV > 0) && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
         const rT = { ...vowelTargets(table, 'ER'), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
         if (labPrev) delete rT.lipAp
-        add(t0 - aLead(0.03), 2, { a: rT })
+        // After a /t/ with a VOT (votCR) the /r/ tip gesture is that stop's release: it starts at the release, or the
+        // /t/ closure held through the VOT and /tr/ kept no aspiration.
+        const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
+        add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { a: rT })
         add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
       } else {
         const tgt = vowelTargets(table, c.glide)
