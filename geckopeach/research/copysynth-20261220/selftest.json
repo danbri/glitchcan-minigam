@@ -1,0 +1,143 @@
+{
+ "sentences": 4,
+ "classes": [
+  "vowel",
+  "liquid",
+  "glide",
+  "nasal",
+  "vstop",
+  "ustop",
+  "vfric",
+  "ufric",
+  "affr"
+ ],
+ "conds": {
+  "B": {
+   "all": {
+    "dB": 7.61,
+    "frames": 1263
+   },
+   "vowel": {
+    "dB": 7.33,
+    "frames": 499
+   },
+   "ufric": {
+    "dB": 9.05,
+    "frames": 137
+   },
+   "vfric": {
+    "dB": 7.43,
+    "frames": 62
+   },
+   "vstop": {
+    "dB": 6.49,
+    "frames": 50
+   },
+   "nasal": {
+    "dB": 6.74,
+    "frames": 77
+   },
+   "affr": {
+    "dB": 10.1,
+    "frames": 82
+   },
+   "ustop": {
+    "dB": 6.63,
+    "frames": 150
+   },
+   "liquid": {
+    "dB": 7.82,
+    "frames": 185
+   },
+   "glide": {
+    "dB": 6.88,
+    "frames": 21
+   }
+  },
+  "full": {
+   "all": {
+    "dB": 2.9,
+    "frames": 1263
+   },
+   "vowel": {
+    "dB": 2.31,
+    "frames": 499
+   },
+   "ufric": {
+    "dB": 4.32,
+    "frames": 137
+   },
+   "vfric": {
+    "dB": 3.89,
+    "frames": 62
+   },
+   "vstop": {
+    "dB": 2.18,
+    "frames": 50
+   },
+   "nasal": {
+    "dB": 2.17,
+    "frames": 77
+   },
+   "affr": {
+    "dB": 5.25,
+    "frames": 82
+   },
+   "ustop": {
+    "dB": 2.72,
+    "frames": 150
+   },
+   "liquid": {
+    "dB": 2.62,
+    "frames": 185
+   },
+   "glide": {
+    "dB": 3.65,
+    "frames": 21
+   }
+  }
+ },
+ "what": "Self-test: target = the engine full-fit renders of sentences 0, 6, 13, 20; start B; fit stage full, default options",
+ "fits": [
+  {
+   "id": "bdl-a0001",
+   "stage": "full",
+   "tag": "full",
+   "knots": 158,
+   "evals": 5319,
+   "secs": 78,
+   "meanStart": 58.28,
+   "meanEnd": 19.66
+  },
+  {
+   "id": "bdl-a0008",
+   "stage": "full",
+   "tag": "full",
+   "knots": 106,
+   "evals": 3668,
+   "secs": 46,
+   "meanStart": 48.22,
+   "meanEnd": 15.58
+  },
+  {
+   "id": "bdl-a0016",
+   "stage": "full",
+   "tag": "full",
+   "knots": 178,
+   "evals": 5927,
+   "secs": 102,
+   "meanStart": 68.01,
+   "meanEnd": 23.22
+  },
+  {
+   "id": "bdl-a0024",
+   "stage": "full",
+   "tag": "full",
+   "knots": 189,
+   "evals": 6456,
+   "secs": 75,
+   "meanStart": 62.54,
+   "meanEnd": 17.98
+  }
+ ]
+}
