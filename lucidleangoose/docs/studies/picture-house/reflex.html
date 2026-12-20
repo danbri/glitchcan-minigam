@@ -2,97 +2,72 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#091719">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23091719'/%3E%3Cpath d='M6 25H26M16 25L21 9' stroke='%2393e4d3' stroke-width='3'/%3E%3Ccircle cx='21' cy='9' r='4' fill='%23ffcb88'/%3E%3C/svg%3E">
 <title>Live balance · Hampstead Heath · Lucid Goose</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#e4f2e8;--mint:#93e4d3;--hair:#b3dece2b;--gold:#ffcb88;background:#091719;color:var(--ink);font:15px/1.42 system-ui,sans-serif}
-body,h1,p{margin:0}
-body{display:grid;grid-template-rows:auto 1fr auto;min-height:100svh}
-a{color:var(--mint);text-underline-offset:.23em}
-header,footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:15px 3.2vw}
-header{border-bottom:1px solid var(--hair)}
-header a{font-size:14px;text-decoration:none}
-small,.cap,legend{font:500 11px/1.3 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--mint)}
-header strong{font:normal 18px Georgia,serif}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29vw,405px)}
-figure{margin:0;position:relative;min-height:600px;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+:root{color-scheme:dark;--ink:#e4f2e8;--mint:#93e4d3;--hair:#b3dece39;--gold:#ffcb88;background:#091719;color:var(--ink);font:15px/1.42 system-ui,sans-serif}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+main,canvas{position:absolute;inset:0;width:100%;height:100%}
+main{overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab;outline-offset:-3px}
 canvas:active{cursor:grabbing}
-figcaption,#status{position:absolute;left:5%;right:5%;bottom:13px;text-align:center;color:#c8ded6;font-size:12px;pointer-events:none}
-#status{bottom:42%;padding:16px;background:#091719e6;font-size:16px}
-aside{background:#102326;border-left:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:clamp(17px,2vw,34px)}
-#bend{background:#93e4d3;color:#082324;font-weight:650}
-#bend:hover{background:#b1f4e6}
-h1{font:normal clamp(30px,3.1vw,56px)/1.15 Georgia,serif;letter-spacing:-.045em;margin-bottom:7px}
-p{font-size:14px;color:#b7ccc6}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-button,select{font:inherit;color:inherit;border:1px solid #bdebd132;background:#193135;padding:9px;min-width:0;min-height:43px;width:100%;border-radius:7px;cursor:pointer}
-select{font-size:14px}
+button,select{min-width:0;min-height:44px;font:inherit;color:inherit;background:#193135;border:1px solid var(--hair);border-radius:8px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
 button:hover,select:hover{background:#284649}
-button:active{transform:translateY(1px)}
-button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
-.push button{color:#142524;font-weight:640;background:var(--gold);border-color:transparent}
-.push button:hover{background:#fce3bd}
-label{font-size:12px;color:#bcd5ce;display:flex;flex-direction:column;gap:4px}
-label select{color:#edf7eb}
-input{width:100%;accent-color:var(--gold);margin:3px 0;cursor:pointer}
-#force{float:right;color:var(--gold);font-variant-numeric:tabular-nums}
-fieldset{border:0;border-top:1px solid var(--hair);padding:10px 0 0;margin:0}
-legend{padding:0 9px 0 0}
-fieldset button{font-size:13px}
-#reset,#pause{background:none}
-.choices{position:absolute;top:13px;left:14px;display:flex;gap:8px}
-.choices select{background:#102426dc;font-size:13px;min-height:35px}
-#tissues[hidden]{display:none}
-#tissues label{min-width:0}
-#millimetres{float:right;color:var(--mint)}
-#demo-tools{display:none}
-@media(min-width:731px){
-main{height:calc(100svh - 97px);min-height:420px}
-figure{min-height:0}
-aside{overflow:auto;justify-content:safe center}
-}
-.demo header,.demo aside,.demo figcaption,.demo footer,.demo #mass{display:none}
-.demo main,.demo figure{display:block;height:100svh;min-height:0}
-.demo #demo-tools{display:flex;position:absolute;bottom:15px;left:50%;transform:translateX(-50%);align-items:center;gap:12px}
-.demo #demo-tools button,.demo #demo-tools a{font-size:14px;min-height:36px;padding:8px 16px;white-space:nowrap}
-.demo #demo-tools a{background:#102426d9;border-radius:7px}
-footer{font-size:11px;flex-wrap:wrap;padding-block:10px;color:#9eb9b2;border-top:1px solid var(--hair)}
-@media(max-width:730px){
-main{display:block}
-header{padding:12px 4vw}
-header a{font-size:12px}
-header strong{font-size:16px}
-figure{min-height:0;height:57svh}
-aside{padding:17px 5vw;gap:12px}
-h1{font-size:26px}
-figcaption{font-size:11px;bottom:5px}
-p{font-size:13px}
-footer{gap:7px}
-}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+a{color:var(--mint);text-underline-offset:.22em}
+[hidden]{display:none!important}
+#menu{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:grid;place-items:center;width:44px;background:#102326ed}
+#menu svg{width:18px;stroke:currentColor;stroke-width:1.8;fill:none}
+#demo-tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));max-width:calc(100% - 12px);display:flex;align-items:center;gap:1px;padding:3px;background:#102326ed;border:1px solid var(--hair);border-radius:12px}
+#demo-tools :is(button,select){font-size:13px;background:transparent;border:0;white-space:nowrap;padding-inline:clamp(6px,1.9vw,14px)}
+#demo-tools :is(button,select):hover{background:#284649}
+#demo-tools select{color:var(--mint)}
+#status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:12px 16px;border-radius:10px;background:#102326ef;text-align:center}
+dialog{position:fixed;inset:0 auto 0 0;width:min(365px,calc(100% - 16px));height:100%;max-height:100%;max-width:100%;margin:0;padding:0;background:#102326;color:var(--ink);border:0;border-right:1px solid var(--hair);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+dialog::backdrop{background:#05141455}
+dialog[open]{animation:enter .18s ease-out}
+@keyframes enter{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.drawer-content{display:grid;gap:13px;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font:normal 29px/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+#close{padding:4px 10px;min-width:44px;font-size:20px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#bcd5ce}
+label select{font-size:14px;color:var(--ink)}
+input{width:100%;min-width:0;height:29px;margin:0;accent-color:var(--mint);cursor:pointer}
+output{float:right;color:var(--mint);font-variant-numeric:tabular-nums}
+fieldset{border:0;border-top:1px solid var(--hair);padding:8px 0 0;margin:0}
+legend{font-size:13px;color:var(--mint);padding:0 8px 0 0}
+#bend{color:#082324;background:var(--mint);font-weight:650}
+p,footer{font-size:12px;color:#bdd1ca;margin:0}
+footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </style>
 </head>
 <body>
-<script>if(new URLSearchParams(location.search).get('demo')==='1')document.body.classList.add('demo')</script>
-<header><strong>Lucid Goose</strong><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a></header>
 <main>
-<figure>
 <canvas id="balance" tabindex="0" aria-label="Muscle-driven standing human. Drag to orbit. Press left or right to push, space to pause."></canvas>
-<div class="choices">
-<select aria-label="Anatomical form" id="form"><option value="M">M · Atlas</option><option value="F">F · Study</option></select>
-<select aria-label="Body mass" id="mass"><option value="74">74 kg</option><option value="66">66 kg</option></select>
-</div>
-<figcaption>Drag to turn &nbsp; · &nbsp; Gold shows foot load &nbsp; · &nbsp; Mint marks the centre of pressure</figcaption>
+<button type="button" id="menu" aria-label="Open controls" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Controls">
+<svg aria-hidden="true" viewBox="0 0 20 16"><path d="M1 2h18M1 8h18M1 14h18"/></svg></button>
 <div id="status" role="status">Loading the anatomy…</div>
-<div id="demo-tools"><button id="stop">Pause</button><button id="layer">Anatomy</button><a href="./reflex.html" id="lab">Controls</a></div>
-</figure>
-<aside>
-<div><h1>Live balance</h1><p>Recruit the hamstrings for one second. Watch the kneecap glide as the quadriceps take the load.</p></div>
+<div id="demo-tools" role="group" aria-label="Exercise and ball controls">
+<select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
+<button id="stop">Pause</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
+</div>
+</main>
+<dialog id="drawer" aria-labelledby="drawer-title">
+<div class="drawer-content">
+<header><h1 id="drawer-title">Live balance</h1><button id="close" aria-label="Close controls" autofocus>×</button></header>
+<div class="row">
+<label>Anatomical form<select id="form"><option value="M">M · Atlas</option><option value="F">F · Study</option></select></label>
+<label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="110" step="1" value="74"></label>
+</div>
 <button id="bend">Bend both knees</button>
 <div class="row push"><button id="backward">← Backward</button><button id="forward">Forward →</button></div>
+<div class="row"><button id="left">Shift left</button><button id="right">Shift right</button></div>
 <label><span>Shoulder impulse <output id="force">8 N·s</output></span><input type="range" min="2" max="36" step="2" value="8" id="power"></label>
 <div class="row">
 <label>Muscle control<select id="feedback"><option value="on">Feedback</option><option value="hold">Freeze drive</option><option value="off">Passive only</option></select></label>
@@ -108,10 +83,26 @@ footer{gap:7px}
 <div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
 </fieldset>
 <div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
-<p>Both legs act together. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a></p>
-</aside>
-</main>
-<footer><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
-<script type="module" src="./reflex.js?v=layers"></script>
+<div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Open full study ↗</a></div>
+<p>Drag to turn. Gold shows foot load. Mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
+</p>
+<footer><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
+</div>
+</dialog>
+<script>
+const drawer=document.getElementById('drawer'),menu=document.getElementById('menu')
+menu.addEventListener('click',()=>{drawer.showModal();menu.setAttribute('aria-expanded','true')})
+document.getElementById('close').addEventListener('click',()=>drawer.close())
+drawer.addEventListener('close',()=>menu.setAttribute('aria-expanded','false'))
+drawer.addEventListener('click',event=>{
+  if(event.target!==drawer)return
+  const bounds=drawer.getBoundingClientRect()
+  if(event.clientX<bounds.left||event.clientX>=bounds.right||event.clientY<bounds.top||event.clientY>=bounds.bottom)drawer.close()
+})
+// Keep trackpad pinch and touch gestures inside the embedded study.
+document.addEventListener('wheel',event=>{if(event.ctrlKey)event.preventDefault()},{passive:false})
+document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
+</script>
+<script type="module" src="./reflex.js?v=side-support"></script>
 </body>
 </html>
