@@ -1,0 +1,89 @@
+{
+  "adapter": "swiftshader",
+  "kg": 74,
+  "hz": 240,
+  "warmupSeconds": 2,
+  "secondsAfterLaunch": 2,
+  "results": [
+    {
+      "motion": "walk",
+      "ball": "volleyball",
+      "impactMs": 125,
+      "guardDelayTicks": 12,
+      "peakGuard": 0.8817304,
+      "endGuard": 0.003112509,
+      "elbowFlexionGainDeg": 77.74506,
+      "pitchChangeDeg": 3.530243,
+      "hipDropMm": 57.43676,
+      "cadenceDropPercent": 5.106324,
+      "impulseNs": [
+        -5.379364,
+        0.4417133
+      ],
+      "spinImpulseNms": -1.281683,
+      "angularErrorNms": 1.844604e-7,
+      "maxTickErrorNms": 0.000001315488,
+      "linearErrorNs": 0.000005346318
+    },
+    {
+      "motion": "walk",
+      "ball": "tennis",
+      "impactMs": 66.66667,
+      "guardDelayTicks": 12,
+      "peakGuard": 0.4268329,
+      "endGuard": 0.001121894,
+      "elbowFlexionGainDeg": 38.10251,
+      "pitchChangeDeg": 1.542227,
+      "hipDropMm": 27.78584,
+      "cadenceDropPercent": 2.568328,
+      "impulseNs": [
+        -2.408413,
+        0.1688499
+      ],
+      "spinImpulseNms": -0.5397371,
+      "angularErrorNms": 1.104377e-8,
+      "maxTickErrorNms": 0.000001225406,
+      "linearErrorNs": 0.000002233806
+    },
+    {
+      "motion": "run",
+      "ball": "volleyball",
+      "impactMs": 116.6667,
+      "guardDelayTicks": 12,
+      "peakGuard": 0.9011284,
+      "endGuard": 0.003159527,
+      "elbowFlexionGainDeg": 31.39162,
+      "pitchChangeDeg": 6.449944,
+      "hipDropMm": 60.24557,
+      "cadenceDropPercent": 4.166405,
+      "impulseNs": [
+        -5.566092,
+        0.9743086
+      ],
+      "spinImpulseNms": -1.270187,
+      "angularErrorNms": 2.940823e-7,
+      "maxTickErrorNms": 0.000002981519,
+      "linearErrorNs": 0.000002488764
+    },
+    {
+      "motion": "run",
+      "ball": "tennis",
+      "impactMs": 62.5,
+      "guardDelayTicks": 12,
+      "peakGuard": 0.435318,
+      "endGuard": 0.001126682,
+      "elbowFlexionGainDeg": 16.23083,
+      "pitchChangeDeg": 3.540229,
+      "hipDropMm": 23.31883,
+      "cadenceDropPercent": 2.149174,
+      "impulseNs": [
+        -2.424887,
+        0.4277142
+      ],
+      "spinImpulseNms": -0.5882127,
+      "angularErrorNms": 3.634842e-7,
+      "maxTickErrorNms": 0.000002981519,
+      "linearErrorNs": 0.000001961057
+    }
+  ]
+}
