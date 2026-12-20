@@ -1,0 +1,200 @@
+// Rest mesh -> live joint transforms and local tissue -> key light and camera.
+// Both views read the same GPU state at the end of the integration step.
+export const humanCode=/* wgsl */`
+@group(1) @binding(0) var fabrics:texture_2d_array<f32>;
+@group(1) @binding(1) var finish:sampler;
+@group(1) @binding(2) var keyDepth:texture_depth_2d;
+@group(1) @binding(3) var visibility:sampler_comparison;
+
+struct Tailoring {
+  @location(0) point:vec4i, @location(1) norm:vec4f,
+  @location(2) uv:vec2f, @location(3) weight:vec4f, @location(4) lowerArm:vec4f
+}
+struct Dressed {
+  @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) normal:vec3f,
+  @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32
+}
+fn fitPerson(v:Tailoring)->Dressed{
+  let p=vec3f(v.point.xyz)*.0001;
+  let s=bodyAt(f32(v.point.w));
+  let q=segmentAngle(s);
+  let leg=v.weight.xyz;let arm=vec2f(v.weight.w,v.lowerArm.x);
+  let legs=dot(leg,vec3f(1.));
+  let arms=arm.x+arm.y;
+  let root=s.posture.xy;
+  let spine=root+rot(q.w,p.xy-vec2f(0,LEG));
+  let foot=s.ankle.xy+rot(q.x,p.xy);
+  let shin=s.ankle.xy+rot(q.y,p.xy);
+  let thigh=s.knee.zw+rot(q.z,p.xy-KNEE);
+  let shoulder=vec2f(-.009,1.346);let elbow=vec2f(-.021,1.055);
+  let joint=root+rot(q.w,shoulder-vec2f(0,LEG));
+  let upper=q.w+s.arms.x;
+  let lower=upper+s.arms.y;
+  let humerus=joint+rot(upper,p.xy-shoulder);
+  let radius=joint+rot(upper,elbow-shoulder)+rot(lower,p.xy-elbow);
+  let xy=spine+leg.x*(thigh-spine)+leg.y*(shin-spine)+leg.z*(foot-spine)+
+                arm.x*(humerus-spine)+arm.y*(radius-spine);
+  let theta=q.w+dot(leg,q.zyx-vec3f(q.w))+dot(arm,vec2f(upper,lower)-vec2f(q.w));
+  let trunk=clamp(1.-legs,0.,1.);
+  let n=sideNormal(s,vec3f(rot(theta,v.norm.xy),v.norm.z),1.-leg.z,trunk);
+  var point=sidePoint(s,vec3f(xy,p.z),1.-leg.z,trunk);
+  // The source already has volume. Add only the difference from its
+  // reference thickness. Keep the hands out of the hip and belly masks.
+  let athlete=v.lowerArm.y>.5;
+  let fDepth=array<f32,7>(1.45,1.1,1.35,.8,1.55,.85,1.55);
+  let mDepth=array<f32,7>(1.,1.,.85,1.45,1.,1.1,.7);
+  for(var j=0u;j<7u;j++){
+    let weight=region(p,j)*select(1.-arms,arms,j==2u);
+    if(weight<=0.){continue;}
+    var layer:Layer;
+    if(j==0u){layer=s.thighTissue.outer;}
+    else if(j==1u){layer=s.calfTissue.outer;}
+    else{layer=s.upperTissue[j-2u].outer;}
+    let distance=SITE_DEPTH[j]*(controls[8u+j]-select(fDepth[j],mDepth[j],athlete));
+    var d=vec3f(1.,-.1,2.*p.z);
+    if(j<2u){d=vec3f(p.x,0.,p.z-sign(p.z)*.093);}
+    if(j==2u){d=vec3f(-1.,-.15,.2*sign(p.z));}
+    if(j==4u){d=vec3f(-1.,-.2,2.*p.z);}
+    if(j==5u){d=vec3f(.4,-.6,.7*sign(p.z));}
+    let u=d/max(length(d),.012);
+    point+=weight*(distance*vec3f(rot(theta,u.xy),u.z)+tissueMotion(p,j,layer,theta));
+  }
+  return Dressed(proj(point),point,n,v.uv,abs(v.point.w)-2);
+}
+
+const KEY=vec3f(.5681,.7197,.3987);
+fn lightClip(world:vec3f)->vec4f{
+  let d=world-vec3f(originX(),.79,0.);
+  let right=normalize(vec3f(KEY.z,0,-KEY.x));
+  return vec4f(dot(d,right)*.92,dot(d,cross(KEY,right))*.82,.5-.27*dot(d,KEY),1.);
+}
+@vertex fn silhouette(v:Tailoring)->@builtin(position) vec4f{
+  return lightClip(fitPerson(v).world);
+}
+fn lit(world:vec3f,n:vec3f)->f32{
+  let depth=lightClip(world+.002*n);
+  let uv=depth.xy*vec2f(.5,-.5)+.5;
+  let extent=max(abs(depth.x),abs(depth.y));
+  var light=0.;
+  for(var i=-1;i<=1;i++){
+    for(var j=-1;j<=1;j++){
+      light+=textureSampleCompareLevel(keyDepth,visibility,uv+vec2f(f32(i),f32(j))*.0013,depth.z-.00055);
+    }
+  }
+  return mix(light/9.,1.,smoothstep(.9,1.,extent));
+}
+@vertex fn dressed(v:Tailoring)->Dressed{return fitPerson(v);}
+@fragment fn daylight(f:Dressed)->@location(0) vec4f{
+  let texel=textureSample(fabrics,finish,f.uv,max(f.layer,0)).rgb;
+  let color=select(vec3f(.024,.036,.075),texel,f.layer>=0);
+  let n=normalize(f.normal);
+  let eye=view()[2];
+  let sun=lit(f.world,n);
+  let sky=mix(vec3f(.29,.24,.2),vec3f(.71,.8,.94),.5+.5*n.y);
+  let diffuse=sky+vec3f(1.06,.94,.8)*sun*max(.0,dot(n,KEY));
+  let grazing=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  let sheen=pow(max(0.,dot(n,normalize(eye+KEY))),29.)*.038*sun;
+  let radiance=color*diffuse+sheen+grazing*.036*(.65+.35*n.y);
+  let mapped=radiance/(.91+.31*radiance);
+  return vec4f(pow(max(vec3f(0.),mapped),vec3f(.455)),1.);
+}
+@fragment fn pathLight(f:Track)->@location(0) vec4f{
+  let daylight=lit(f.xyz,vec3f(0,1,0));
+  let d=f.xyz.xz-vec2f(originX(),0);
+  let near=1.-smoothstep(1.35,3.85,length(d));
+  var contact=0.;
+  for(var i=0u;i<2u;i++){
+    let foot=bodies[i].ankle.xy;
+    let r=(f.xyz.xz-vec2f(foot.x+.043,select(WIDTH,-WIDTH,i==1u)))*vec2f(7.6,15.);
+    contact+=exp(-dot(r,r)-15.*max(0.,foot.y-.082-f.xyz.y));
+  }
+  let noise=fract(sin(dot(floor(f.xyz.xz*120.),vec2f(23.75,18.54)))*10083.);
+  let grain=(noise-.5)*.048*(1.-smoothstep(.004,.019,fwidth(f.xyz.x)));
+  let sand=vec3f(.651,.629,.586)+grain+f.xyz.y*.54;
+  let light=mix(vec3f(.68,.731,.79),vec3f(1.),daylight);
+  let base=sand*light*(1.-.5*min(1.,contact));
+  return vec4f(mix(vec3f(.495,.55,.574),base,near),1.);
+}
+`
+
+// Each URL identifies one immutable fit. Keep the models out of the
+// initial download for all the anatomy and field views.
+const hashes={F:'c706c1d9',M:'869ec490'}
+const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2','unorm8x4','unorm8x4']
+  .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
+
+export async function humanRenderer(device,module,layout,format,buffer){
+  const fragment=GPUShaderStage.FRAGMENT
+  const surface=device.createBindGroupLayout({entries:[
+    {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
+    {binding:1,visibility:fragment,sampler:{}},
+    {binding:2,visibility:fragment,texture:{sampleType:'depth'}},
+    {binding:3,visibility:fragment,sampler:{type:'comparison'}}
+  ]})
+  const depthStencil={format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
+  const shadow=device.createTexture({size:[1024,1024],format:depthStencil.format,
+    usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING}).createView()
+  const camera=device.createPipelineLayout({bindGroupLayouts:[layout,surface]})
+  const draw=(entryPoint,pixel,buffers)=>device.createRenderPipelineAsync({
+    layout:camera,vertex:{module,entryPoint,buffers},fragment:{module,entryPoint:pixel,targets:[{format}]},depthStencil
+  })
+  const [model,path,key]=await Promise.all([
+    draw('dressed','daylight',clothStream),draw('terrain','pathLight',[]),
+    device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
+      vertex:{module,entryPoint:'silhouette',buffers:clothStream},depthStencil:{...depthStencil,depthBias:1,depthBiasSlopeScale:1.5}})
+  ])
+  const filtering={minFilter:'linear',magFilter:'linear'}
+  const silk=device.createSampler({...filtering,mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'})
+  const sun=device.createSampler({...filtering,compare:'less-equal'})
+  async function load(form){
+    const response=await fetch('./heath-human-'+form+'.bin?v='+hashes[form])
+    if(!response.ok)throw Error('Could not load the clothed model.')
+    const data=await response.arrayBuffer()
+    const [tag,vertices,n,count]=new Uint32Array(data,0,4)
+    let offset=16+vertices*24+n*4
+    if(tag!==0x3148474c||offset>data.byteLength||count<1||count>5)throw Error('Invalid clothed model.')
+    const vertex=buffer(new Uint8Array(data,16,vertices*24),GPUBufferUsage.VERTEX)
+    const index=buffer(new Uint32Array(data,16+vertices*24,n),GPUBufferUsage.INDEX)
+    const atlas=device.createTexture({size:[1024,1024,count],mipLevelCount:8,format:'rgba8unorm-srgb',
+      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
+    const header=new DataView(data)
+    const staging=document.createElement('canvas')
+    staging.width=staging.height=1024
+    const context=staging.getContext('2d')
+    // Build mip levels once on load. There is no frame-time image transfer.
+    for(let z=0;z<count;z++){
+      const size=header.getUint32(offset,true);offset+=4
+      const bmp=await createImageBitmap(new Blob([new Uint8Array(data,offset,size)]))
+      offset+=size
+      for(let mipLevel=0;mipLevel<8;mipLevel++){
+        const side=1024>>mipLevel
+        context.clearRect(0,0,side,side)
+        context.drawImage(bmp,0,0,side,side)
+        device.queue.copyExternalImageToTexture({source:staging},{texture:atlas,mipLevel,origin:[0,0,z]},[side,side])
+      }
+      bmp.close()
+    }
+    if(offset!==data.byteLength)throw Error('Unexpected model trailer.')
+    const textures=device.createBindGroup({layout:surface,entries:[
+      atlas.createView({dimension:'2d-array'}),silk,shadow,sun
+    ].map((resource,binding)=>({binding,resource}))})
+    function render(pass,pipeline){
+      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32');pass.drawIndexed(n)
+    }
+    return {
+      light(encoder,bodyGroup){
+        const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
+          view:shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
+        pass.setBindGroup(0,bodyGroup)
+        render(pass,key)
+        pass.end()
+      },
+      draw(pass,moving){
+        pass.setBindGroup(1,textures)
+        if(moving){pass.setPipeline(path);pass.draw(128*128*6)}
+        render(pass,model)
+      }
+    }
+  }
+  return {load}
+}

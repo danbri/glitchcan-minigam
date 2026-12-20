@@ -1,3 +1,4 @@
+import {humanCode,humanRenderer} from './heath-human.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -52,6 +53,10 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
   let v=view();
   let o=v*vec3f(f.xy,0)+vec3f(lens.aim,0);
   var col=mix(vec3f(.032,.077,.083),vec3f(.158,.242,.241),exp(-1.3*dot(f.xy,f.xy)));
+  if(lens.mode==12.&&travelling()){
+    let t=smoothstep(.28,1.96,o.y);
+    col=mix(vec3f(.495,.55,.574),vec3f(.792,.815,.806),t);
+  }
   let p=o-o.y/v[2].y*v[2];
   let grid=abs(fract(p.xz*5.+.5)-.5)/max(fwidth(p.xz*5.),vec2f(.001));
   let edge=1.-min(1.,min(grid.x,grid.y));
@@ -201,6 +206,7 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
 @fragment fn ink(f:Surface)->@location(0) vec4f{return f.paint;}
 ${surfaceCode}
 ${outdoorCode}
+${humanCode}
 ${outfitCode}
 `
 
@@ -268,6 +274,17 @@ async function start(){
       outfits=data;drawOutfit=pipe;connectOutfit();dirty=true
     }).catch(e=>fault(e.message))
   }
+  let renderer
+  const people=new Map()
+  function preparePerson(){
+    const form=$('form').value
+    if(mode!==12||people.has(form))return
+    people.set(form,null)
+    renderer??=humanRenderer(device,module,layout,format,buffer)
+    renderer.then(r=>r.load(form)).then(person=>{
+      people.set(form,person);dirty=true
+    }).catch(e=>fault(e.message))
+  }
   const profiles={F:{...defaults.F},M:{...defaults.M}}
   let depths
   function buffer(data,usage){
@@ -290,6 +307,10 @@ async function start(){
   const preset=fieldKinds.indexOf(options.get('model'))
   if(preset>=0)$('mode').value=String(5+preset)
   if(options.get('model')==='kit')$('mode').value='11'
+  if(options.get('model')==='human'){
+    $('mode').value='12'
+    angle=1.03;pitch=.098
+  }
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
     canvas.width=Math.max(1,Math.round(d*canvas.clientWidth));canvas.height=Math.max(1,Math.round(d*canvas.clientHeight))
@@ -318,7 +339,7 @@ async function start(){
     canvas.dataset.exercise=activity
     canvas.dataset.mass=$('mass').value
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
-      (mode===11?'&model=kit':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
+      (mode===12?'&model=human':mode===11?'&model=kit':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
   }
   let currentKg=74
   async function switchWorld(){
@@ -344,7 +365,7 @@ async function start(){
   $('exercise').onchange=()=>{auto=true;switchWorld().catch(e=>fault(e.message))}
   $('mass').oninput=()=>{$('kg').textContent=$('mass').value+' kg'}
   $('mass').onchange=()=>switchWorld().catch(e=>fault(e.message))
-  $('form').onchange=()=>{depths=profiles[$('form').value];applyDepth();controls()}
+  $('form').onchange=()=>{depths=profiles[$('form').value];applyDepth();preparePerson();controls()}
   function launch(kind){shot=kind;pause(false)}
   $('volley').onclick=()=>launch(1)
   $('tennis').onclick=()=>launch(2)
@@ -364,6 +385,7 @@ async function start(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
+    preparePerson()
     controls()
   }
   const sliders=regionIds.map((id,i)=>{
@@ -411,6 +433,8 @@ async function start(){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
     if(pending>=2||document.hidden)return
+    const person=mode===12?people.get($('form').value):null
+    if(mode===12&&!person){last=0;return}
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
     if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
@@ -445,16 +469,19 @@ async function start(){
       groups=outfits.encode(encoder)
     }
     if(draw===2||draw===3)rig.encode(encoder)
-    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],[.60,1.648]][zoom]
+    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.52,1.69]:[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch]))
+    if(person)person.light(encoder,group)
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(moves(activity)){pass.setPipeline(terrain);pass.draw(128*128*6)}
-    if(wearsField(draw)){
+    if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
+    if(person){
+      person.draw(pass,moves(activity))
+    }else if(wearsField(draw)){
       pass.setBindGroup(0,outfitGroup)
       pass.setPipeline(drawOutfit);pass.draw(6,groups)
       pass.setBindGroup(0,group)
@@ -469,6 +496,7 @@ async function start(){
     pass.end();device.queue.submit([encoder.finish()])
     pending++;device.queue.onSubmittedWorkDone().then(()=>pending--)
     dirty=false
+    canvas.dataset.form=$('form').value
     canvas.dataset.mode=String(draw)
     canvas.dataset.ready='true'
   }

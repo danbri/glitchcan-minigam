@@ -74,7 +74,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Muscle control<select id="feedback"><option value="on">Feedback</option><option value="hold">Freeze drive</option><option value="off">Passive only</option></select></label>
 <label>Ground<select id="surface"><option value=".75">Firm</option><option value=".14">Slippery</option><option value="0">No friction</option></select></label>
 <label>Model or view<select id="mode">
-<optgroup label="Body"><option value="0" selected>Anatomy</option><option value="11">Training kit</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></optgroup>
+<optgroup label="Body"><option value="12">Clothed human</option><option value="0" selected>Anatomy</option><option value="11">Training kit</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></optgroup>
 <optgroup label="Canary Wharf · SDF"><option value="5">Street clothes</option><option value="6">Coat and bag</option></optgroup>
 <optgroup label="Titan Drift · SDF"><option value="7">Pressure suit</option><option value="8">Glider</option><option value="9">Android</option><option value="10">Exoskeleton</option></optgroup>
 </select></label>
@@ -88,7 +88,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
 <p>Drag to turn. Gold shows foot load. Mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
 </p>
-<footer><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
+<footer><span>Clothed models adapted from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a> and <a href="https://sketchfab.com/3d-models/male-character-v10-6da835cb255146fb9efdf0bc8ae1cf09">MALE CHARACTER V10 by prajivtv</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md">Changes</a></span><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
 </div>
 </dialog>
 <script>
@@ -105,6 +105,6 @@ drawer.addEventListener('click',event=>{
 document.addEventListener('wheel',event=>{if(event.ctrlKey)event.preventDefault()},{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-landing"></script>
+<script type="module" src="./reflex.js?v=heath-human-1"></script>
 </body>
 </html>

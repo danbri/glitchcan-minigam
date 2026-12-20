@@ -21,7 +21,7 @@ try{
   const base='docs/studies/picture-house/'
   if(!remote)await p.route('https://heath.test/**',r=>{
     const file=new URL(r.request().url()).pathname.slice(1)
-    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin'].includes(file))return r.fulfill({status:404})
+    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(file))return r.fulfill({status:404})
     return r.fulfill({path:base+file})
   })
   const address=(remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/')+'reflex.html'
@@ -47,6 +47,60 @@ try{
         document.documentElement.scrollWidth===innerWidth&&document.documentElement.scrollHeight===innerHeight
     }))
   }
+  if(process.argv.includes('--human')){
+    await p.setViewportSize({width:720,height:900})
+    await p.goto(address+'?demo=1&exercise=walk&form=F&model=human')
+    await ready('walk',12,7)
+    await bounds()
+    await p.click('#stop')
+    for(const form of ['F','M']){
+      if(form==='M'){
+        await drawer()
+        await p.selectOption('#form','M')
+        await close()
+        await p.waitForFunction(()=>balance.dataset.form==='M'||balance.dataset.failed)
+      }
+      await shot(form+'-walk')
+      const orbit=async dx=>{
+        await p.mouse.move(270,340)
+        await p.mouse.down();await p.mouse.move(270+dx,340);await p.mouse.up()
+      }
+      await orbit(-110)
+      await shot(form+'-side')
+      await orbit(163)
+      await drawer()
+      await p.selectOption('#region','5')
+      await close()
+      await shot(form+'-face')
+      await drawer()
+      await p.selectOption('#region','0')
+      assert.ok((await p.getAttribute('#lab','href')).endsWith('&model=human'))
+      await close()
+      assert.equal(await p.textContent('#stop'),'Resume')
+      await orbit(-53)
+    }
+    await p.selectOption('#exercise','run')
+    await ready('run',12,9)
+    await shot('M-run')
+    await p.click('#volley')
+    await ready('run',12,6)
+    await shot('M-volley')
+    await drawer()
+    await p.selectOption('#mode','0')
+    await close()
+    await ready('run',0,2)
+    await drawer()
+    await p.selectOption('#mode','12')
+    await p.selectOption('#form','F')
+    await close()
+    await p.setViewportSize({width:390,height:844})
+    await p.click('#tennis')
+    await ready('run',12,6)
+    await bounds()
+    await shot('F-tennis')
+    assert.deepEqual(errors,[])
+    console.log('Clothed human, both forms, orbit, head, walk, run, impact, mobile and hot swap passed',remote?'hosted':'local')
+  }else{
   await p.goto(address+'?demo=1&exercise=walk&form=F')
   await ready('walk',4,8)
   await bounds()
@@ -184,4 +238,5 @@ try{
   assert.deepEqual(await outer(),before)
   assert.deepEqual(errors,[])
   console.log('Heath exercises, mass, layers, forms, balls, views, viewport sizes and embedding passed. Readback disabled.',remote?'hosted':'local')
+  }
 }finally{await browser.close()}

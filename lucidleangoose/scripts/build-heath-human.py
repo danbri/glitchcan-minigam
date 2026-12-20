@@ -68,6 +68,30 @@ def unit(v):
     return v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
 
 
+def rest_hand(vertices, normals, wrist, rotation, at, names, side, sign, weights):
+    """Close the spread fingers of the bind pose into a relaxed hand.
+
+    Each rotation moves its descendants. The hand then travels with the
+    forearm. This is a rest fit, with no live grip or independent fingers.
+    """
+    for finger, curl in zip(('Index', 'Middle', 'Ring', 'Pinky'), (.19, .24, .30, .36)):
+        chain = ['Hand'+finger+str(i) for i in range(1, 5)]
+        ids = [names.index(side+name) for name in chain]
+        knuckle, middle, tip = [rotation @ (at(name)-at('Hand'))+wrist for name in chain[:3]]
+        # Reduce the sideways spread seen in the source when the fingers
+        # are extended. Flex the two distal joints towards the palm.
+        d = middle-knuckle
+        spread = -.72*np.arctan2(d[0], -d[1])
+        for i, (pivot, angle) in reversed(list(enumerate(zip(
+                [knuckle, middle, tip], [curl, curl*1.62, curl*.7])))):
+            influence = weights[:, ids[i:]].sum(1)
+            active = influence > 0
+            w = influence[active, None]
+            turn = Rotation.from_rotvec([sign*angle, 0, spread if not i else 0]).as_matrix()
+            vertices[active] += w*((vertices[active]-pivot) @ (turn-np.eye(3)).T)
+            normals[active] += w*(normals[active] @ (turn-np.eye(3)).T)
+
+
 def retarget(asset, form):
     joints, names, (points, normals, weights, uv, material), indices, images = asset
     def centre(bone):
@@ -133,11 +157,13 @@ def retarget(asset, form):
                 toe = contact[contact[:, 0] > .075, 1].min()
                 x = transformed[:, 0]
                 factor = np.where(x < 0, -.055/lo, .16/hi)
+                factor = 1+(factor-1)*np.clip(-transformed[:, 1]/.056, 0, 1)
                 floor = np.interp(x, [-.025, .095], [heel, toe])
                 transformed = np.column_stack([x*factor, transformed[:, 1]*(-.082/floor), transformed[:, 2]])
                 rotated = normals
             out += w[:, None]*(start+transformed)
             norm += w[:, None]*unit(rotated)
+        rest_hand(out, norm, wrist, rotation, at, names, side, sign, weights)
 
     torso = (1-contributions.sum(1))[:, None]
     out += torso*body
@@ -151,6 +177,7 @@ def retarget(asset, form):
     vertex['normal'][:, :3] = np.rint(127*unit(norm))
     vertex['uv'] = uv
     vertex['links'][:, :5] = np.rint(255*contributions)
+    vertex["links"][:, 5] = 255 if form == "M" else 0
     assert np.isfinite(out).all() and indices.max() < len(out)
     assert np.allclose(weights.sum(1), 1, atol=1e-5)
     assert np.max(np.abs(out)) < 2.1 and vertex.itemsize == 24
