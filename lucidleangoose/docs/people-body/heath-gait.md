@@ -16,11 +16,13 @@ The six city looks use the actual [near walker shapes and materials](../../src/e
 
 The [garment solver](../../src/engine/characters/heath-cloth.js) integrates two hem displacements, a suspended bag, a tighter pack and a hinged cape at 240 Hz. The legs shear the hem and limit its lag to 45 mm. The bag and pack respond to changes in mounting velocity. The cape also trails in the air. All states advance even with another model selected. Pausing freezes them all. They have no feedback on the body and no fabric self-collision. The fitted kit has no loose panels.
 
-In the [walking comparison](heath-guard.json) at 74 kg, peak change from the unstruck control in the pair of hem displacements was 31.1 mm for the volleyball and 16.8 mm for tennis. Bag displacement changed by 6.1 and 3.4 mm, pack displacement by 2.4 and 1.3 mm. These are vector lengths in the local solver state, before display limits. JavaScript handles setup, input and timing. The demo never reads body or clothing state back from WebGPU.
+In the [walking comparison](heath-guard.json) at 74 kg, peak change from the unstruck control in the pair of hem displacements was 63.5 mm for the volleyball and 29.9 mm for tennis. Bag displacement changed by 7.7 and 4.4 mm, pack displacement by 3.7 and 2.1 mm. These are vector lengths in the local solver state, before display limits. JavaScript handles setup, input and timing. The demo never reads body or clothing state back from WebGPU.
 
 ## What moves the walker
 
-The [stride solver](../../src/engine/characters/heath-gait.js) runs at 240 Hz on the GPU. Ground forces, gravity and impacts move the centre of mass. Ground forces and impacts also turn the trunk. Arm swing exchanges angular momentum with the trunk. Six muscle groups per leg supply effort through their changing lever arms. Speed affects both foot placement and cadence. The controller allows support for 61% of a walking stride and 41.6% of a running stride.
+The [stride solver](../../src/engine/characters/heath-gait.js) runs at 240 Hz on the GPU. Ground forces, gravity and impacts move the centre of mass. Ground forces and impacts also turn the trunk. Arm swing exchanges angular momentum with the trunk. Six muscle groups per leg supply effort through their changing lever arms. Speed affects both foot placement and cadence. The controller can accept a landing in the final 15% of the stride. When either pad gets within 0.05 mm of the ground, elapsed contact time starts to govern weight transfer, pressure along the sole and the runner’s upward impulse. The clock still controls foot pitch, swing clearance and release at 61% of a walking stride or 41.6% of a running stride.
+
+Late in swing the brake uses estimated time to ground and the velocity of the rotating pad. Walking height demand follows an arc over the supporting ankle, with its high point 30 mm ahead. An extensor preload keeps the supporting leg active while the walker ducks. The arms respond to the opposite ankle’s lead and closing velocity through the 50 ms delay.
 
 In early trials with free trunk pitch the walker fell after about 2.75 s. Landing farther forward at higher speeds restored support. A raised toe could still carry load more than 30 mm above the [ground](../../src/engine/characters/heath-ground.js), and the leg could exceed its reach by 3.58 mm. The solver now limits load sharing to a 3 mm gap, brakes leg extension late in swing and aims for a lower hip height.
 
@@ -32,16 +34,22 @@ The model concentrates lower-body mass at the hip. Massless thigh and shin links
 
 | Exercise | Travel | Time below 1 N support | Peak support | Knee flexion | Pitch span | Steps/min |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Walk | 10.46 m | 0% | 1,096 N | 17–76° | 4.02° | 108.59 |
-| Run | 20.18 m | 17.46% | 1,808 N | 17–125° | 1.34° | 161.09 |
+| Walk | 11.55 m | 0% | 1,428 N | 13–71° | 4.99° | 113.06 |
+| Run | 20.78 m | 18.21% | 1,895 N | 19–124° | 1.67° | 162.71 |
 
-Across 14,400 ticks the largest gap beneath a loaded heel or toe was 2.99931 mm, measured at the pose just before each force acted. No leg exceeded its reach. Fixed-pivot error stayed below 0.001 mm. This check excludes slip during pivot changes.
+The 10 s trials use the first 14,400 ticks in total from [six 30 s traces](heath-gait-30s.json). These opening intervals included 132 landings after reset. The maximum loaded gap was 2.998 mm and fixed-pivot error stayed below 0.001 mm. Across the full 30 s trials, the maximum loaded gap was 2.999 mm and fixed-pivot error stayed below 0.002 mm. No leg exceeded its reach. At 74 kg the walker covered 35.31 m and the runner 62.67 m.
 
-All [six 30 s repeats](heath-gait-30s.json) also finished, each with two rebounds. Maximum loaded gap was 2.9995 mm and fixed-pivot error stayed below 0.002 mm. The 74 kg model covered 31.37 m walking and 60.61 m running.
+### First touch
+
+Checking a planted foot missed an unloaded heel sliding before the leg took weight. The [previous build and failed trials](heath-landing.json) show the problem. At 74 kg over 30 s, walking gave a median 12.32 mm of travel before loading and a maximum of 36.47 mm. In the run, 14 of 80 landings had no observed first touch. Raising swing clearance by 18 mm missed five of 18 walking touches in 10 s. A fixed braking speed left the runner without support for 62.5 ms during the first guard.
+
+The new traces account for all 411 landings. Each took at most two ticks (8.33 ms) to exceed 1 N. Maximum horizontal arrival speed was 0.161 m/s rounded up. At 74 kg the walking mean fell from 0.944 to 0.075 m/s. Measured travel before loading stayed below 0.002 mm across the six trials. This value is near numerical precision. The [test](../../scripts/heath-gait.mjs) sums travel along the ground while the lower pad is within 0.05 mm until load exceeds 1 N. It excludes motion between ticks, pivot changes and subsequent sliding. The default limits are 0.05 mm of travel, three ticks to load and arrival speed below 0.35 m/s.
 
 ### Walking references
 
-The [recorded CMU 02_01 walk](heath-walk-reference.md) gave 108.68 steps/min and 3.54° of pitch variation across two strides. The recording uses knee-bend peaks for timing. Heath uses stride phase. Speed, joint landmarks and surfaces differ. One clip cannot validate the gait and supplies no running or force data.
+The [recorded CMU 02_01 walk](heath-walk-reference.md) gave 108.68 steps/min and 3.54° of pitch variation across two strides. The [comparison before and after braking](heath-stride-profile.json) aligns two pre-impact strides at peak right knee bend. It samples each stride at 10% intervals, excluding the repeated endpoint from the errors. Mean absolute knee difference fell from 13.14° to 8.48°. Estimated hip height difference fell from 55.4 to 26.8 mm. At 80% the knee still bends about 39° against 14.43° in the recording. Ground height, landmarks and speed differ. The live solver receives no recording. This single clip has no force or running data.
+
+**Open regression.** Peak walking support at 74 kg rose from 1,096 N to 1,429 N over 30 s, about 1.97 times body weight. Two early height arcs overextended the leg by 1.36 and 8.05 mm. A 10 s pass still stretched by 2.31 mm at 50 kg over 30 s. Stronger terminal braking fixed that. Restricting lift to 0.67–1.28 g then gave 14.63 mm of stretch, so the wider limits remain. Check measured ground forces and late knee timing before tuning yaw. Recorded pelvis yaw spans 16.57°, shoulder yaw 4.98° and their relative rotation 14.56°.
 
 The [Canary Wharf and Titan City comparison](heath-city-reference.json) used one adult walking straight at 1.03 m/s on level ground. At 72 Hz the CPU planner and nearby body solver both gave 89.56 steps/min. Pitch varied by 0.29° and 1.36° respectively. The nearby body's shoulder rotation relative to its hips spanned 18.62°. A one-frame push from behind advanced it 8.33 mm and changed pitch by up to 0.57°. The planner still set forward speed. This comparison excludes distant figures animated by the GPU.
 
@@ -49,7 +57,7 @@ The two live cities retain their CPU navigation and pose controllers. Heath has 
 
 ### Guard after impact
 
-In [paired trials at 74 kg](heath-guard.json), the body first diverged from the unstruck control at chest contact. The impact impulse triggered a guard after 12 ticks (50 ms) in all four trials. During walking the volleyball increased elbow flexion by up to 77.7°, lowered the hip by 57.4 mm and reduced cadence by 5.1%. The tennis ball produced 38.1°, 27.8 mm and 2.6%. During running the volleyball changed pitch by up to 6.45°. These peaks occurred within the two seconds after launch.
+In [paired trials at 74 kg](heath-guard.json), the body first diverged from the unstruck control at chest contact. The impact impulse triggered a guard after 12 ticks (50 ms) in all four trials. During walking the volleyball increased elbow flexion by up to 78.66°, lowered the hip by 62.57 mm and reduced cadence by 5.92%. The tennis ball produced 38.27°, 26.21 mm and 3.08%. During running the volleyball changed pitch by up to 5.03°. These peaks occurred within the two seconds after launch.
 
 ## Standing controls
 
@@ -69,8 +77,14 @@ node scripts/heath-side.mjs
 node scripts/heath-impacts.mjs
 node scripts/heath-guard.mjs
 node scripts/heath-city-reference.mjs
-for kg in 50 74 110; do KG=$kg node scripts/heath-gait.mjs; done
-for kg in 50 74 110; do KG=$kg GAIT_SECONDS=30 node scripts/heath-gait.mjs; done
+scratch=$(mktemp -d)
+for kg in 50 74 110; do
+  trace="$scratch/walk-$kg.json"
+  KG=$kg GAIT_SECONDS=30 GAIT_TRACE="$trace" node scripts/heath-gait.mjs
+  KG=$kg GAIT_SECONDS=10 GAIT_REPLAY="$trace" node scripts/heath-gait.mjs
+done
+# For the paired comparison pass a second trace, with bc85da35 first.
+node scripts/heath-stride-profile.mjs "$scratch/walk-74.json"
 node scripts/heath-screen-smoke.mjs
 ```
 
