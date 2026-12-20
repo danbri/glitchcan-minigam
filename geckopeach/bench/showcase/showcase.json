@@ -1,6 +1,6 @@
 {
- "engine": "1b595cbc",
- "date": "2026-12-16",
+ "engine": "02056feb",
+ "date": "2026-12-20",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
   "parakeet-tdt",
@@ -72,7 +72,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 9,
+   "right": 8,
    "sentences": [
     {
      "i": 5,
@@ -88,11 +88,6 @@
      "i": 9,
      "text": "Read verse out loud for pleasure.",
      "src": "bench/showcase/woman-09.mp3"
-    },
-    {
-     "i": 17,
-     "text": "Hop over the fence and plunge in.",
-     "src": "bench/showcase/woman-17.mp3"
     },
     {
      "i": 23,

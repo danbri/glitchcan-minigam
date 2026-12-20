@@ -1306,6 +1306,39 @@ on engine renders; `scripts/fit.py`: render ARCTIC texts with knobs and print en
 - Faster weak vowels (`VOWEL_KNOBS.durUnstr`, `durFunc`, default 1; 0.8) gave no UTMOS22 (woman -0.035 with both): the
   weak vowels are already short against the stressed ones. The rate gap is in the stressed vowels.
 
+## Vowel durations (2026-12-16 to 2026-12-20)
+
+Record: docs/geckopeach-duration-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-duration-20261216.md); scripts, tables,
+transcripts, clips `research/duration-20261216/` (README there).
+
+    VOICE=man node geckopeach/research/duration-20261216/scripts/dur-plan.mjs <repo> <arctic-dir> eng.json [knobs.json] [--wav <dir>]
+    python3 -I geckopeach/research/duration-20261216/scripts/align.py eng.json <dir> aligned.json
+    python3 -I geckopeach/research/duration-20261216/scripts/dclass.py <arctic-dir>/ann.json aligned.json eng.json
+
+- Knobs (`VOWEL_KNOBS`, identity by default): `durTense` (stressed content-word tense vowels and diphthongs: IY EY AE
+  AA AO OW UW ER AY AW OY), `preLDur`, `preRDur`, `preNasDur` (stressed vowel before /l/, /r/, a nasal in its word),
+  `sonShift` (share of that cut given to the coda sonorant). ADOPTED: `durTense` 0.85 for woman and girl (voices.js
+  `plan.VOWEL_KNOBS`; 150 sentences, four judges: woman and girl means lower, no cell worse by 2 SE, UTMOS22 flat).
+  Man and boy: not adopted (T1 man +0.83 on Parakeet + Moonshine; boy flat).
+- Measure durations with the SAME aligner on both sides. Planned durations are 2.0 x the bdl medians in every class
+  (`VOWEL_MS` x `durScale` 2), so planner times show no class pattern; PocketSphinx on the engine render does, because
+  the next consonant's closing gesture takes a near-constant part of each planned vowel.
+- Where the gap is (aligned, ratio engine/ARCTIC): all vowels man 1.60, woman 1.75; stressed vowels carry about 60 % of
+  the extra time, function words 21-24 %, unstressed 15-17 %. Before /l/ /r/ nasals 1.8-2.4 x, before obstruents
+  1.56-1.76 x; tense 1.82 / 2.00 x, lax 1.50 / 1.62 x. The "160 ms vowel before /l/" is this class effect; the /l/
+  itself is short (0.71-0.83 x), not long.
+- Matching the pre-sonorant contrast (K1: 0.8 / 0.75 / 0.85) put the man's aligned ratios on the obstruent context, but
+  cost the judges (man Moonshine tel +2.3 +- 1.1) and no UTMOS22. Giving the cut to the coda (sonShift 0.5) or to the
+  other vowels (durScale 2.09, same total) did not help. Do not retry these without a new judge or a listening test.
+- durTense 0.75 (T2) was worse than 0.85 for woman and girl: 0.85 is near the best value.
+- UTMOS22 is almost blind to vowel-duration changes (every candidate within +- 0.03 on 150 sentences, as the uniform
+  rate change of prosody 2). Duration work is judged on WER; say so when it is adopted.
+- A per-voice `plan.VOWEL_KNOBS` wins over the global knob, so a tuner of global `durTense` no longer moves woman or girl.
+  To render a "before" for such a voice, use a worktree of the earlier commit, not a knob file.
+- Baselines: compare UTMOS22 per clip (deterministic renders give identical scores) with an earlier run before you
+  reuse its transcripts; that saved four Whisper runs here.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

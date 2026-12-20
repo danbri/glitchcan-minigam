@@ -74,12 +74,16 @@ docs/geckopeach-wer-history-20261215.csv). One run is noisier than the paired te
 | 1884bd2f | weak forms | 6.8 | 14.1 | 12.8 | 16.7 |
 | aae99bb0 | coda, /l/ | 4.7 | 15.4 | 13.2 | 14.5 |
 | 1a10f377 | nose losses | 7.3 | 14.1 | 10.3 | 14.1 |
+| 7558f788 | velum in nasal+stop | 7.3 | 13.7 | 10.3 | 14.5 |
+| 24d1e5b4 | woman onset effort | 7.3 | 13.7 | 10.7 | 16.2 |
+| 02056feb | aspirated VOT before /r l w/ (votCR 1.6) | 7.3 | 14.5 | 10.3 | 16.7 |
 | (reference) | eSpeak NG | 5.1 | 12.4 | 5.6 | 16.7 |
 | (reference) | CHIMERA | 19.7 | 22.2 | 25.6 | 22.6 |
 
 - The man voice is near eSpeak NG on Parakeet. The woman voice is better than eSpeak NG on Whisper.
 - Showcase: man 11 of 30 and woman 10 of 30 sentences are fully right on both judges (6 and 5 at the start of
-  2026-12-16).
+  2026-12-16). At 02056feb (2026-12-20): man 11 of 30, woman 8 of 30. These are single runs on 30 sentences; the
+  150-sentence paired test (section 5) is the decision, and it passed for both voices.
 - Naturalness, UTMOS22: man about 3.60, woman about 3.53. Kokoro is 4.2; real speech is about 4.35.
 - The owner's view (2026-12-15): "comprehensible but computery".
 
@@ -111,6 +115,12 @@ Changes on 2026-12-16 (in order):
   rule on the 150-sentence set. Its knobs are on master with defaults that keep the old renders byte-identical.
 - Bandwidths (1a10f377): tube losses that widen B2 and B3 lowered UTMOS22 and were rejected; their code is kept as a
   patch in geckopeach/research/bw2-20261216/. The nose boundary-layer loss (ACOUSTIC.noseViscous 1) was adopted.
+- Stop releases, aspirated VOT before /r l w y/ (02056feb, 2026-12-20): `votCR` 1.6 ADOPTED for man and woman in
+  `voices.js` `plan.CONS_KNOBS` (global default 0; boy and girl unchanged). 150 sentences, four judges: man mean -0.62,
+  UTMOS22 +0.007; woman mean -1.38, UTMOS22 -0.005 (under 1 SE). Release levels at ARCTIC, labRelV and the
+  combinations were NOT adopted. Held-out chart point (30 sentences, clean): man Parakeet 7.3 / Whisper 14.5, woman
+  10.3 / 16.7 (24d1e5b4: 7.3 / 13.7 and 10.7 / 16.2). Record:
+  https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release-20261216.md
 
 ## 6. Work running at handover
 
@@ -119,6 +129,7 @@ Changes on 2026-12-16 (in order):
 | Prosody 3: FINISHED 22:50 UTC. ADOPTED for woman (effortStart 1.4: effort only at the phrase onset; 150 sentences on the coda-d base: mean -0.16, UTMOS22 +0.033) and girl (effort 1.4/-1.4, no final drop: mean -0.33, UTMOS22 +0.044). NOT adopted for man (the F0 part costs Whisper clean 2.2-2.5 points; effort alone fails the mean) or boy. Faster weak vowels (durUnstr, durFunc 0.8) gave no gain. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody3-20261216.md | wip/geckopeach-prosody3 (owner must delete) | a per-voice plan knob overrides the global knob, so a tuner of global VOICE_KNOBS no longer moves woman or girl |
 | Voiced stops 2: FINISHED 17:55 UTC, no change adopted. Woman wall 1.0 + gBurst 2 and gBurst 2 failed; man gBurst 0.5 failed; man lVelarGap 0.04 passed on 50 sentences but failed on 150. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-stops2-20261216.md | wip/geckopeach-stops2 (owner must delete) | the remaining voiced-stop errors are mostly coda /d/ (deleted, or heard as N) and /b/ in onset clusters, not /g/ |
 | Coda /d/ after a nasal: FINISHED 21:30 UTC, ADOPTED for man (M1, 55526350) and woman (W1, 7558f788): the velum shuts during /b d g/ after a nasal, and the stop release is weaker (x0.3). 150 sentences: man mean -0.07, woman -0.13, UTMOS22 unchanged. Voiced-stop errors (50 sentences, both judges): man 7 -> 4, woman 14 -> 9. Chart point 5551512a. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-coda-d-20261216.md | wip/geckopeach-coda-d (owner must delete) | next: /d/ release 13-27 dB stronger than ARCTIC in every context; /b/ release before /r/ and rounded vowels 2-4 times slower |
+| Stop releases against CMU ARCTIC: FINISHED 2026-12-20. ADOPTED `votCR` 1.6 for man and woman (02056feb): 150 sentences man mean -0.62, UTMOS22 +0.007; woman mean -1.38, UTMOS22 -0.005. Chart point 02056feb, 30 held-out sentences, clean (Parakeet / Whisper): man 7.3 / 14.5 (was 7.3 / 13.7), woman 10.3 / 16.7 (was 10.7 / 16.2). Showcase: man 11 of 30, woman 8 of 30. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release-20261216.md | wip/geckopeach-release (work is on master; owner must delete, the proxy refuses branch deletes) | next: `votAbduct` 1 alone; /tr/ VOT still half of bdl's (24 against 51 ms); woman /p b/ releases 9-13 dB under slt |
 
 If a session ends before these finish, the saved work is on the branches. Continue from them, judge on the
 150-sentence set, and apply the four-judge rule.
@@ -191,7 +202,7 @@ From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear 
 
 - The proxy refuses branch deletion from the container. These `wip/` branches still exist; their work is on master
   and they can be deleted: wip/geckopeach-bandwidth, -bw2, -coda, -consonants, -fricatives, -largeset, -prosody,
-  -prosody2, -source, -spectrum, -w, -weak, -womansource. Keep wip/geckopeach-prosody3 and wip/geckopeach-stops2
+  -prosody2, -source, -spectrum, -w, -weak, -womansource, -release. Keep wip/geckopeach-prosody3 and wip/geckopeach-stops2
   until their work lands.
 - To run the tuner in GitHub Actions, copy geckopeach/harness/ci/geckopeach-tune.yml.template into
   .github/workflows/ (the app cannot add workflow files).
