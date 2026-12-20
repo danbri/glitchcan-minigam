@@ -40,6 +40,7 @@ Tools and data: https://github.com/danbri/glitchcan-minigam/tree/master/geckopea
 | WGSL kernel (gpu-fit.js, `run(..., { lat: 0.3 })`) vs formantsCPU, 512 random shapes (`gpu-check.mjs`, Dawn on lavapipe) | max 0.03 Hz |
 | check.mjs (new line: time-domain tract = closed form with the branch open, 0.3 cm^2) | spread 0.000 dB; all checks pass |
 | knobs off: man, woman, boy, girl and a song, render against master | byte-identical (md5) |
+| after the adoption (section 6): boy against master | byte-identical; man, woman, girl and the man song differ (their /l/) |
 | FreeEngine vs Engine (`freearea.mjs same`) | SAME |
 | speed (check.mjs, latArea 0.5 / off) | 7.7x / 7.9x real time (shared machine; same within noise) |
 | crest (check.mjs stability, latArea 1.5 and latR 1.5) | unchanged, 12.0-14.9 dB (limit 19) |
