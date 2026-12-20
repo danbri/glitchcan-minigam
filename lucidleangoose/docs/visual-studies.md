@@ -19,6 +19,25 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## Time to land · what happens after first contact?
+
+[Step through the poses](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/descent.html)
+· [Download the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/descent.mp4)
+· [Measure the change](people-body/descent.md)
+
+Begin with 158 in profile. Go back two frames from the opening pose.
+The knees separate before the feet do. Turn to 60° and watch the ring
+under the left shoe. The figures follow the same camera and the charts
+share one scale. The MP4 plays each second twice at quarter speed, once
+per angle. The interactive plate can stop at every recorded pose.
+
+Try [walker 9](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/descent.html?walker=9) next.
+Select the green peak and look just behind the ball of the foot.
+A slower first touch still leads to a harder second contact. Keep the
+failed take available alongside the film. For a close study of the next
+turn, show the floor point and the movement of the pelvis separately.
+A camera following the body can hide a sideways shift.
+
 ## Through the sole · where did the pressure go?
 
 [Inspect the nine ticks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html?study=roll&walker=75)

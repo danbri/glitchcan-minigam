@@ -1,0 +1,1273 @@
+{
+ "kind": "gate",
+ "date": "2026-12-20T04:19:45.349Z",
+ "commit": "a1c3b742",
+ "browser": "156.0.8078.79",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 8,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "cw-street",
+   "tier": "quest",
+   "route": "#moglob",
+   "quiet_s": 121,
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 7,
+     "max": 7
+    },
+    "workgroups": {
+     "median": 35,
+     "max": 35
+    },
+    "draws": {
+     "median": 80,
+     "max": 109
+    },
+    "triangles": {
+     "median": 451048,
+     "max": 594447
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "shadow_mtexels": {
+     "median": 0,
+     "max": 1
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 64,
+     "max": 65
+    },
+    "main_triangles": {
+     "median": 412262,
+     "max": 418321
+    },
+    "upload_bytes": {
+     "median": 306544,
+     "max": 633108
+    },
+    "writes": {
+     "median": 120,
+     "max": 169
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d63 t412262 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t31976",
+     "- 480x300 d10 t6807 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_triangle_pass_list": [
+     "Sun shadow map 1024x1024 depth d28 t137966",
+     "- 480x300 d64 t417513 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t32132",
+     "- 480x300 d10 t6833 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 67.7,
+     "Mesh uniforms": 35,
+     "Mesh instance · Traffic · dots": 31.6,
+     "Lucid field parameters": 22.1,
+     "Mesh instance · Posts and cooling fans": 20.2,
+     "Mesh instance · Characters · contact shadows": 17,
+     "Mesh instance · Crosswalks and road paint": 12.2,
+     "Gaussian records": 8.7
+    },
+    "upload_frames": [
+     {
+      "draws": 80,
+      "triangles": 445766,
+      "bytes": 306544,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 288,
+       "Lucid field parameters": 21408,
+       "Local Boolean operations": 4608,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 128,
+       "Field rest frames": 192,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 36352,
+       "Mesh instance · Street and rooftop fittings": 5032,
+       "Mesh instance · Posts and cooling fans": 19440,
+       "Mesh instance · Crosswalks and road paint": 10720,
+       "Mesh instance · Illuminated panels": 2320,
+       "Mesh instance · Granite paving": 15840,
+       "Mesh instance · Crumble · dust": 1200,
+       "Mesh instance · Characters · far": 4720,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1840,
+       "Mesh instance · Cars · baked farLamps": 1840,
+       "Mesh instance · Traffic · dots": 32480,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 76000,
+       "Mesh instance · Moglob cells · boxes": 7120,
+       "Mesh instance · Characters · contact shadows": 17040,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 424,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 80,
+      "triangles": 446122,
+      "bytes": 633108,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 288,
+       "Lucid field parameters": 21408,
+       "Local Boolean operations": 4608,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 128,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 36352,
+       "Mesh instance · Street and rooftop fittings": 5084,
+       "Mesh instance · Posts and cooling fans": 20160,
+       "Mesh instance · Crosswalks and road paint": 16080,
+       "Mesh instance · Illuminated panels": 2320,
+       "Mesh instance · Granite paving": 7680,
+       "Mesh instance · Trees · broad-a · L0": 160,
+       "Mesh instance · Trees · broad-a · L1": 80,
+       "Mesh instance · Trees · broad-a · L2": 480,
+       "Mesh instance · Trees · broad-b · L1": 160,
+       "Mesh instance · Trees · broad-b · L2": 480,
+       "Mesh instance · Trees · wood-a · L2": 160,
+       "Mesh instance · Trees · conifer · L2": 80,
+       "Mesh instance · Trees · broad-b · L3": 240,
+       "Mesh vertex · Trees · far chunks (merged)": 177632,
+       "Mesh index · Trees · far chunks (merged)": 35136,
+       "Mesh instance · Crumble · dust": 240,
+       "Mesh instance · Characters · far": 5120,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 186160,
+       "Mesh instance · Moglob cells · boxes": 11440,
+       "Mesh instance · Characters · contact shadows": 17200,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 440,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 80,
+      "triangles": 448740,
+      "bytes": 552152,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 21216,
+       "Local Boolean operations": 4560,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "Field rest frames": 15904,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 35840,
+       "Mesh instance · Street and rooftop fittings": 5144,
+       "Mesh instance · Posts and cooling fans": 20640,
+       "Mesh instance · Crosswalks and road paint": 11040,
+       "Mesh instance · Granite paving": 5520,
+       "Mesh instance · Characters · far": 5440,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 304480,
+       "Mesh instance · Moglob cells · boxes": 20080,
+       "Mesh instance · Characters · contact shadows": 17360,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 448,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 80,
+      "triangles": 451048,
+      "bytes": 295408,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 22656,
+       "Local Boolean operations": 4896,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "Field rest frames": 1184,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 35840,
+       "Mesh instance · Street and rooftop fittings": 4840,
+       "Mesh instance · Posts and cooling fans": 20640,
+       "Mesh instance · Crosswalks and road paint": 12480,
+       "Mesh instance · Granite paving": 8320,
+       "Mesh instance · Characters · far": 5680,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 69360,
+       "Mesh instance · Moglob cells · boxes": 7120,
+       "Mesh instance · Characters · contact shadows": 17440,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 472,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 81,
+      "triangles": 452295,
+      "bytes": 279844,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 18624,
+       "Local Boolean operations": 4464,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 36352,
+       "Mesh instance · Street and rooftop fittings": 4804,
+       "Mesh instance · Crosswalks and road paint": 13680,
+       "Mesh instance · Illuminated panels": 6640,
+       "Mesh instance · Granite paving": 17040,
+       "Mesh instance · Crumble · dust": 1200,
+       "Mesh instance · Characters · far": 5840,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 67840,
+       "Mesh instance · Moglob cells · boxes": 800,
+       "Mesh instance · Characters · contact shadows": 17600,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 480,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 82,
+      "triangles": 457013,
+      "bytes": 285680,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 19776,
+       "Local Boolean operations": 4464,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 36864,
+       "Mesh instance · Street and rooftop fittings": 560,
+       "Mesh instance · Posts and cooling fans": 20560,
+       "Mesh instance · Crosswalks and road paint": 12400,
+       "Mesh instance · Illuminated panels": 2640,
+       "Mesh instance · Granite paving": 8800,
+       "Mesh instance · Crumble · dust": 1200,
+       "Mesh instance · Characters · far": 6400,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 69280,
+       "Mesh instance · Characters · contact shadows": 17760,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 496,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 82,
+      "triangles": 454091,
+      "bytes": 336500,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 25728,
+       "Local Boolean operations": 5136,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "Field rest frames": 2400,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 36864,
+       "Mesh instance · Street and rooftop fittings": 5708,
+       "Mesh instance · Posts and cooling fans": 23200,
+       "Mesh instance · Crosswalks and road paint": 14960,
+       "Mesh instance · Granite paving": 4960,
+       "Mesh instance · Trees · broad-a · L0": 80,
+       "Mesh instance · Trees · broad-a · L1": 240,
+       "Mesh instance · Trees · broad-a · L2": 480,
+       "Mesh instance · Trees · broad-b · L1": 160,
+       "Mesh instance · Trees · broad-b · L2": 480,
+       "Mesh instance · Trees · wood-a · L2": 160,
+       "Mesh instance · Trees · conifer · L2": 80,
+       "Mesh instance · Trees · broad-b · L3": 240,
+       "Mesh instance · Crumble · dust": 320,
+       "Mesh instance · Characters · far": 6320,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 106000,
+       "Mesh instance · Characters · contact shadows": 18000,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 504,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 109,
+      "triangles": 594447,
+      "bytes": 409860,
+      "texture_bytes": 28160,
+      "buffers": {
+       "Mesh instance shadow · London planes · leaf sprays": 480,
+       "Mesh uniforms": 50688,
+       "Mesh instance shadow · London planes · trunks and boughs": 480,
+       "Mesh instance shadow · Street and rooftop fittings": 408,
+       "Mesh instance shadow · Posts and cooling fans": 560,
+       "Mesh instance shadow · Crosswalks and road paint": 36480,
+       "Mesh instance shadow · Granite paving": 6880,
+       "Mesh instance shadow · Trees · broad-a · L0": 80,
+       "Mesh instance shadow · Trees · broad-a · L1": 240,
+       "Mesh instance shadow · Trees · broad-a · L2": 480,
+       "Mesh instance shadow · Trees · broad-b · L1": 160,
+       "Mesh instance shadow · Trees · broad-b · L2": 480,
+       "Mesh instance shadow · Trees · wood-a · L2": 160,
+       "Mesh instance shadow · Trees · conifer · L2": 80,
+       "Mesh instance shadow · Trees · broad-b · L3": 240,
+       "Mesh instance shadow · Characters · far": 17600,
+       "Mesh instance shadow · Characters · dot": 3520,
+       "Mesh instance shadow · Cabs · baked farBody": 1040,
+       "Mesh instance shadow · Cabs · baked farLamps": 1040,
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 26304,
+       "Local Boolean operations": 5520,
+       "Soft host poses": 1376,
+       "Soft params": 5376,
+       "Field fleet poses": 256,
+       "Field rest frames": 64,
+       "unlabelled 608 B": 1216,
+       "Mesh instance · Street and rooftop fittings": 5732,
+       "Mesh instance · Posts and cooling fans": 23200,
+       "Mesh instance · Crosswalks and road paint": 21680,
+       "Mesh instance · Granite paving": 9120,
+       "Mesh instance · Characters · far": 6640,
+       "Mesh instance · Cabs · baked farBody": 1040,
+       "Mesh instance · Cabs · baked farLamps": 1040,
+       "Mesh instance · Cars · baked farBody": 1920,
+       "Mesh instance · Cars · baked farLamps": 1920,
+       "Mesh instance · Traffic · dots": 32400,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 87360,
+       "Mesh instance · Characters · contact shadows": 18160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 504,
+       "Compositor finish": 240
+      }
+     }
+    ],
+    "n": 8
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 5,
+     "instances": 5,
+     "programs": [
+      {
+       "name": "Crumble (far)",
+       "primitives": 25,
+       "instances": 1,
+       "active": 6,
+       "regions": 6,
+       "steps": 91259
+      },
+      {
+       "name": "Bramble",
+       "primitives": 207,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      },
+      {
+       "name": "People · near",
+       "primitives": 364,
+       "instances": 1,
+       "active": 26,
+       "regions": 32,
+       "steps": 39511
+      },
+      {
+       "name": "People · mid",
+       "primitives": 720,
+       "instances": 1,
+       "active": 69,
+       "regions": 77,
+       "steps": 29962
+      },
+      {
+       "name": "Squibb",
+       "primitives": 1285,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      }
+     ],
+     "regions": 115,
+     "invoked": 31174,
+     "hidden": 599,
+     "missed": 19117,
+     "hit": 11458,
+     "steps": 160732,
+     "shape_evals": 613805
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 548,
+    "visible_meshes": 158,
+    "instances": 191903,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 17912
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 163887
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 143746
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1266
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 98203
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 819638
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 14602
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 5018
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 2
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 135454
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 30324
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1692
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 4474
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 118583
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 40.2,
+     "budget_mb": 320,
+     "peak_mb": 40.2,
+     "vertices": 376121,
+     "vertex_cap": 400000,
+     "pressure": "high",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.1,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.4,
+       "vertices": 75702
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 23.9,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 7.6,
+       "vertices": 202255
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 7514
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 455043,
+     "peak": 637190,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 194.8
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 73.9,
+    "textures": 29,
+    "buffers": 404
+   },
+   "page_errors": [],
+   "wall_s": 325.2,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 80,
+    "main_draws": 64,
+    "triangles": 451048,
+    "main_triangles": 412262,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "shadow_mtexels": 0,
+    "depth_only_passes": 1,
+    "compute_passes": 7,
+    "field_batches": 5,
+    "field_instances": 5,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.22,
+    "field_steps_px": 1.12,
+    "shape_evals_px": 4.26,
+    "upload_kb": 299,
+    "readbacks": 1,
+    "governor_mb": 40.2,
+    "heap_mb": 194.8,
+    "texture_mb": 70.9,
+    "buffer_mb": 73.9,
+    "half_fields": true,
+    "cpu_ms": null,
+    "alloc_kb": null
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "moglob-aerial",
+   "tier": "quest",
+   "route": "#moglob?view=aerial",
+   "quiet_s": 54,
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 6,
+     "max": 6
+    },
+    "workgroups": {
+     "median": 11,
+     "max": 11
+    },
+    "draws": {
+     "median": 98,
+     "max": 141
+    },
+    "triangles": {
+     "median": 486121,
+     "max": 692403
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "shadow_mtexels": {
+     "median": 0,
+     "max": 1
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 77,
+     "max": 77
+    },
+    "main_triangles": {
+     "median": 442905,
+     "max": 443288
+    },
+    "upload_bytes": {
+     "median": 339868,
+     "max": 404216
+    },
+    "writes": {
+     "median": 111,
+     "max": 160
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d77 t442905 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t36656",
+     "- 480x300 d14 t6541 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_triangle_pass_list": [
+     "Sun shadow map 1024x1024 depth d43 t206322",
+     "- 480x300 d77 t442881 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t36656",
+     "- 480x300 d14 t6541 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 139.9,
+     "Mesh uniforms": 44,
+     "Mesh instance · Characters · dot": 38.8,
+     "Mesh instance · Traffic · dots": 38.6,
+     "Local Boolean operations": 22.8,
+     "Mesh instance · Posts and cooling fans": 8.8,
+     "Gaussian records": 8.7,
+     "unlabelled 608 B": 1.2
+    },
+    "upload_frames": [
+     {
+      "draws": 98,
+      "triangles": 486031,
+      "bytes": 339868,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Street and rooftop fittings": 7588,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 141,
+      "triangles": 692403,
+      "bytes": 404216,
+      "texture_bytes": 28160,
+      "buffers": {
+       "Mesh uniforms": 67072,
+       "Mesh instance shadow · Characters · dot": 39760,
+       "Mesh instance shadow · Cabs · baked farBody": 80,
+       "Mesh instance shadow · Cabs · baked farLamps": 80,
+       "Mesh instance shadow · Cars · baked farBody": 240,
+       "Mesh instance shadow · Cars · baked farLamps": 240,
+       "Mesh instance shadow · Traffic · dots": 9520,
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 400,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486101,
+      "bytes": 332040,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486121,
+      "bytes": 332040,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39600,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486105,
+      "bytes": 341000,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Posts and cooling fans": 9040,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39520,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 160,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 98,
+      "triangles": 486488,
+      "bytes": 331800,
+      "texture_bytes": 28160,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45056,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39520,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486490,
+      "bytes": 388368,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39520,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     },
+     {
+      "draws": 99,
+      "triangles": 486468,
+      "bytes": 395984,
+      "texture_bytes": 84216,
+      "buffers": {
+       "unlabelled 96 B": 96,
+       "Field actor camera": 432,
+       "Lucid field parameters": 143232,
+       "Local Boolean operations": 23328,
+       "unlabelled 608 B": 1216,
+       "Mesh uniforms": 45568,
+       "Mesh instance · Street and rooftop fittings": 7536,
+       "Mesh instance · Characters · dot": 39760,
+       "Mesh instance · Cabs · baked farBody": 80,
+       "Mesh instance · Cabs · baked farLamps": 80,
+       "Mesh instance · Cars · baked farBody": 240,
+       "Mesh instance · Cars · baked farLamps": 240,
+       "Mesh instance · Traffic · dots": 39520,
+       "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 80,
+       "Gaussian records": 8896,
+       "Cloud matrices": 112,
+       "Sorted Gaussian IDs": 1112,
+       "Compositor finish": 240
+      }
+     }
+    ],
+    "n": 8
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": "Crumble (far)",
+       "primitives": 25,
+       "instances": 1,
+       "active": 6,
+       "regions": 6,
+       "steps": 139
+      },
+      {
+       "name": "Bramble",
+       "primitives": 207,
+       "instances": 1,
+       "active": 87,
+       "regions": 87,
+       "steps": 18
+      },
+      {
+       "name": "Squibb",
+       "primitives": 1285,
+       "instances": 1,
+       "active": 399,
+       "regions": 399,
+       "steps": 381
+      }
+     ],
+     "regions": 492,
+     "invoked": 97,
+     "hidden": 0,
+     "missed": 65,
+     "hit": 32,
+     "steps": 538,
+     "shape_evals": 3095
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 546,
+    "visible_meshes": 153,
+    "instances": 217975,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 17912
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 163887
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 143746
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1266
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 100763
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1002013
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 6522
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 5018
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 2
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 10
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 56544
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 8708
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1694
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 4474
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 118583
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 43.6,
+     "budget_mb": 320,
+     "peak_mb": 43.6,
+     "vertices": 386201,
+     "vertex_cap": 400000,
+     "pressure": "high",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.2,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.5,
+       "vertices": 78144
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 26.5,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 8.1,
+       "vertices": 213653
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 3754
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 486354,
+     "peak": 603768,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 212.9
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 76.4,
+    "textures": 29,
+    "buffers": 401
+   },
+   "page_errors": [],
+   "wall_s": 135.5,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 98,
+    "main_draws": 77,
+    "triangles": 486121,
+    "main_triangles": 442905,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "shadow_mtexels": 0,
+    "depth_only_passes": 1,
+    "compute_passes": 6,
+    "field_batches": 3,
+    "field_instances": 3,
+    "lucid_fields": 0,
+    "field_fragments_px": 0,
+    "field_steps_px": 0,
+    "shape_evals_px": 0.02,
+    "upload_kb": 332,
+    "readbacks": 1,
+    "governor_mb": 43.6,
+    "heap_mb": 212.9,
+    "texture_mb": 70.9,
+    "buffer_mb": 76.4,
+    "half_fields": true,
+    "cpu_ms": null,
+    "alloc_kb": null
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  }
+ ]
+}

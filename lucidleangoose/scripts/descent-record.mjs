@@ -9,7 +9,8 @@ import { peakMean } from './sole-window.mjs'
 const cases = [
   { seed:158, hz:90, side:'left', hit:449, direction:1, entry:'approach' },
   { seed:75, hz:72, side:'right', hit:350, direction:1, entry:'approach' },
-  { seed:166, hz:60, side:'left', hit:271, direction:-1, entry:'appear' }
+  { seed:166, hz:60, side:'left', hit:271, direction:-1, entry:'appear' },
+  { seed:9, hz:90, side:'left', hit:446, direction:1, entry:'approach' }
 ]
 const earlier = process.argv[2] && JSON.parse(readFileSync(process.argv[2],'utf8'))
 const clips = cases.map((key,i) => {

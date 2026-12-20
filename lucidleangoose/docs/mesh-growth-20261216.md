@@ -265,6 +265,32 @@ from the previous build fall within ordinary frame variation. These
 settled software counts leave the earlier upload spike and actual
 headset performance open.
 
+### 20 December · Time to land
+
+The [app from a1c3b742](https://github.com/danbri/glitchcan-minigam/commit/95376ce085939d05a6d42924c38c21bb92d09511) passed
+[the two Quest checks](perf-census-20261220/2026-12-20-a1c3b742-gate.json)
+without a page error. Same command and eight settled frames as above.
+Both samples included the sun shadow pass.
+
+| View | Draws median / max | Triangles median / max | Upload bytes median / max |
+| --- | ---: | ---: | ---: |
+| Street | 80 / 109 | 451,048 / 594,447 | 306,544 / 633,108 |
+| Aerial | 98 / 141 | 486,121 / 692,403 | 339,868 / 404,216 |
+
+The 512 KiB limit applies to median uploads. Two street frames exceeded
+it. In `results[0].gpu.upload_frames`, compare frame 1 with frame 0.
+Merged distant trees wrote 177,632 vertex bytes and 35,136 index bytes.
+Compact building instances rose from 76,000 to 186,160 bytes. Together
+these explain 322,928 of the extra 326,564 bytes. At frame 2 the trees
+had gone quiet but the compact boxes reached 304,480 of 552,152 bytes.
+All three frames sent 28,160 texture bytes. The shadow pass came later
+at frame 7.
+
+Trace tree batch creation and compact box visibility through a long
+street run and a fast camera turn. Check whether previously visible
+instances are sent again. Streaming order varies. The counts cannot
+attribute the spike to the gait change or establish Quest 3 frame time.
+
 ## Two contact shadows on WebGL2
 
 A full Wharf check found GL errors 1280 and 1282. The previous release

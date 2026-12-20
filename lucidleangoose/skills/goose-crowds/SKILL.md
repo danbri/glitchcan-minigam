@@ -361,8 +361,13 @@ Read `before` and `after` from the pad callback at one pose instead.
 The [sole study](../../docs/people-body/roll.md) adds `--arrival --repeat`
 for seeds 158–169 at all three rates. Compare the peak, the frame mean
 and the impulse across several frames. A lower peak can hide more impulse.
-Check 75 at ticks 4 **and 5**, then seed 158 at 90 Hz, frame 449 tick 2.
-The latter hits the midsole across a small gap before switching to the heel.
+Use a window around touchdown. The [earlier descent](../../docs/people-body/descent.md)
+moved seed 75's peak from frame 350 tick 5 to 349 tick 4 and seed 158's
+from frame 449 tick 2 to 448 tick 2. Keep seed 9 at 90 Hz in the check.
+The ball lands more slowly but the midsole then reaches 6.71× at 444 tick 7.
+Run `node scripts/sole-window.mjs --thresholds docs/people-body/descent-trials.json`
+on both builds for the 34 trials that moved across 6× or 60 mm.
+For a new comparison give both checkouts the same new paired JSON.
 When changing damping, also check seed 34 at 60 Hz and 1.4× pace with
 `node scripts/person-body-measure.mjs --roll --loads`.
 For those 288 crossings, `node scripts/sole-window.mjs` measures peak

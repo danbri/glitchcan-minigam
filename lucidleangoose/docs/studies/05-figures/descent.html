@@ -30,12 +30,13 @@ td,th{padding:.38rem 0;text-align:right;border-bottom:1px solid #cbcfc3}
 th:first-child{text-align:left;font-weight:normal}
 td:nth-child(2),th:nth-child(2){color:#893f24}
 td:last-child,th:last-child{color:#006354}
+td button{font-weight:600;min-width:4rem;padding:.3rem}
 aside p:last-child{font-size:.9rem}
 footer{border-top:1px solid #a9b0a4}
 @media(max-width:850px){main{grid-template-columns:100%;padding:1rem 0}aside{padding:.5rem}h1{font-size:2.35rem}}
 @media(max-width:460px){nav,header,.controls{font-size:.83rem}button,select{padding:.4rem}#play{min-width:5rem}}
 </style>
-<header><span>Lucid Goose / South Dock</span><a href="../picture-house/?film=descent">Watch the film ↗</a></header>
+<header><span>Lucid Goose / South Dock</span><a href="../picture-house/?film=descent">Watch the film</a></header>
 <main>
 <section aria-label="Compare two simulations">
   <nav>
@@ -43,6 +44,7 @@ footer{border-top:1px solid #a9b0a4}
       <option value="158">158 · 90 Hz · left</option>
       <option value="75">75 · 72 Hz · right</option>
       <option value="166">166 · 60 Hz · left</option>
+      <option value="9">9 · 90 Hz · left</option>
     </select>
     <select id="view" aria-label="Camera"><option value="profile">Profile</option><option value="angle">60° detail</option></select>
   </nav>
@@ -64,12 +66,13 @@ footer{border-top:1px solid #a9b0a4}
     <tbody>
       <tr><th>First load · frame</th><td></td><td></td></tr>
       <tr><th>Downward m/s</th><td></td><td></td></tr>
-      <tr><th>Peak</th><td></td><td></td></tr>
+      <tr><th>Go to peak</th><td><button></button></td><td><button></button></td></tr>
       <tr><th>50 ms mean, max</th><td></td><td></td></tr>
     </tbody>
   </table>
   <p>The chart covers one second. The dot marks the highest force in a single simulation step. The 50 ms figure shows how much of that force lasts. Both use multiples of model weight.</p>
   <a class="save" href="descent.mp4" download="Lucid-Goose-time-to-land.mp4">↓ Download Time to land · MP4</a>
+  <p id="extra">The film shows the first three walkers. <a href="?walker=9">Try walker 9</a> for a fourth landing where the change makes things worse.</p>
   <p>First load means at least 2% of model weight near touchdown. Speed is measured just before that load. These are simulated walkers. Across 1,248 crossings fewer peaks exceeded 6×, though median sliding time rose by 6 ms.</p>
 </aside>
 </main>
@@ -84,6 +87,7 @@ const get=id=>document.getElementById(id)
 const walker=get('walker'), view=get('view'), scrub=get('scrub'), play=get('play')
 const canvas=document.querySelector('canvas')
 const notes={
+  9:'The ball of the foot touches down more slowly. The midsole then hits harder at frame 444. The spike and the highest 50 ms mean both rise.',
   158:'The left foot lands a frame earlier. The knee changes direction more gently and the spike falls by a third.',
   75:'The right foot arrives slightly faster. The peak still falls, but the loaded foot travels 9 mm farther.',
   166:'A player appears in the path of this westbound walker. Both traces match. The change leaves this sustained load untouched.'
@@ -113,10 +117,17 @@ try {
     pause()
     clip=clips.find(c=>String(c.seed)===walker.value)
     get('note').textContent=notes[clip.seed]
+    get('extra').hidden=clip.seed===9
     scrub.max=clip.hz-1
     for(const [i,run] of [clip.before,clip.after].entries()){
       const fields=[run.first[0],(-run.first[2]).toFixed(3),run.peak[2].toFixed(2)+'×',run.sustained.toFixed(2)+'×']
-      document.querySelectorAll('tbody tr').forEach((tr,j)=>tr.cells[i+1].textContent=fields[j])
+      document.querySelectorAll('tbody tr').forEach((tr,j)=>{
+        const cell=tr.cells[i+1], button=cell.querySelector('button')
+        if (!button) return cell.textContent=fields[j]
+        button.textContent=fields[j]
+        button.setAttribute('aria-label',(i?'Earlier descent':'Previous walk')+' peak '+fields[j]+', frame '+run.peak[0])
+        button.onclick=()=>{ pause(); draw(clip.hz/2+run.peak[0]-clip.hit) }
+      })
     }
     draw(clip.hz/2+clip.after.first[0]-clip.hit)
   }

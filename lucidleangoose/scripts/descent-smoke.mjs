@@ -34,9 +34,17 @@ try {
       assert.equal(await time.textContent(),'Frame '+(clip.after.first[0]+1))
       await page.click('#prev')
       assert.equal(await time.textContent(),'Frame '+clip.after.first[0])
+      for (const [i,tape] of [clip.before,clip.after].entries()) {
+        await page.locator('td button').nth(i).click()
+        assert.equal(await time.textContent(),'Frame '+tape.peak[0])
+      }
       for (const view of ['profile','angle']) {
         await page.selectOption('#view',view)
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        if (clip.seed===9 && process.env.DESCENT_PROOF) {
+          await scrub.fill(String(clip.after.peak[0]-start))
+          await page.screenshot({path:process.env.DESCENT_PROOF+'-'+width+'-'+view+'.jpg',fullPage:true})
+        }
         await scrub.evaluate((slider,{start,hz})=>{
           if (+slider.max!==hz-1) throw Error('Missing frames')
           for (let i=0;i<hz;i++) {

@@ -8,7 +8,10 @@ import assert from 'node:assert/strict'
 import { drawDescent } from '../docs/studies/05-figures/descent-draw.js'
 
 const dir = new URL('../docs/studies/05-figures/',import.meta.url)
-const data = JSON.parse(readFileSync(new URL('descent.json',dir)))
+// The interactive plate also has a fourth case added after the cinema cut.
+const clips = JSON.parse(readFileSync(new URL('descent.json',dir)))
+const data = [158,75,166].map(seed=>clips.find(c=>c.seed===seed))
+assert.ok(data.every(Boolean))
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM})
 try {
   const page = await browser.newPage()
