@@ -26,6 +26,14 @@ sup{font-size:.7em;line-height:0}
 h1,h2{font:normal clamp(3rem,6.3vw,7.4rem)/1.04 Georgia,serif;letter-spacing:-.06em;margin:.42rem 0 1.35rem;text-shadow:0 2px 8px #030b1890}
 #onstage h2{font-size:clamp(2rem,3.5vw,4.2rem);margin-bottom:1rem}
 .actions{gap:.6rem clamp(.9rem,1.7vw,2rem);flex-wrap:wrap}
+.walkers{display:flex;align-items:center;gap:0 clamp(12px,1.7vw,28px);margin-top:.5rem;text-shadow:0 1px 4px #081323}
+.walkers span{color:var(--sea)}
+.walkers a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.28em}
+@media(max-width:500px){
+ .walkers{flex-wrap:wrap;font-size:.87rem;column-gap:19px}
+ .walkers span{flex-basis:100%}
+}
+@media(max-height:420px){.walkers{margin-top:0}}
 .primary{gap:30px;border-radius:4px;background:var(--paper);color:#122235;padding:0 19px;min-height:49px;justify-content:center;font-weight:640}
 .primary:hover{color:var(--night);background:var(--sea)}
 .primary span{font-size:1.35em;line-height:1}

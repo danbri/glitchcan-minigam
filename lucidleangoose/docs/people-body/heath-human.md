@@ -2,6 +2,8 @@
 
 [Walk in a blouse and trousers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=human) · [Run in a sports kit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=human)
 
+On the [Heath entrance](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/) choose **F walk**, **F run**, **M walk** or **M run** under **Clothed humans**. From Live balance, open the menu and select **Model or view → Clothed human**. Both use the [110 kg profiles](heath-gait.md#four-starting-profiles), including in the updated MP4. Their mesh reference thicknesses stay fixed as the sliders change.
+
 ## Models and rights
 
 Both source models and the adapted meshes with textures are licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
@@ -38,7 +40,7 @@ The first fit let the shin rotate parts of each sole. The builder now transfers 
 
 The human simulation currently assigns one GPU invocation to a walking body. This limits parallelism within one character. The main integration loop and the binding passes have fixed connections. They do not yet provide an editable network like [Houdini 21](https://www.sidefx.com/docs/houdini21.0/muscles/overview.html).
 
-For the [next calf test](muscle-walk.md#towards-houdini-21), give each stage explicit input and output buffers. Read stretch, speed and contact from the previous solved state. Pass delayed feedback to recruitment. Muscle and tendon take excitation and geometry, and return tension at the attachments. Contact and joint dynamics take those forces and external loads. Bind skin and cloth only after the solve. Make the internal volume solver replaceable, with one shared test for ankle moment, displacement, tissue volume and recovery under a known load. Use independent elements or constraint batches for GPU work. Keep the temporal feedback edge explicit so a graph cannot apply a load twice.
+The [loaded calf test](calf-bench.md) now runs in a separate WebGPU workgroup per leg, with one lane per tissue section. The next step is to bind those sections to the anatomy. The [longer plan](muscle-walk.md#towards-houdini-21) calls for replaceable stages with explicit input and output buffers. A delayed feedback edge must carry sensed state into the next solve so the graph cannot apply a load twice.
 
 ## Verification
 

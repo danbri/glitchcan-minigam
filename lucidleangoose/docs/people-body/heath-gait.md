@@ -6,6 +6,25 @@ Use WebGPU. Drag to orbit. The bottom bar switches exercises and launches a ball
 
 M and F share [one fitted atlas and muscle routes](heath.md). The distinct shoulder, jaw, chest, waist, hip and leg profiles are artistic choices. The presets describe two individuals, with no inference about a person's strength from their appearance. Changing layer depth affects the surface and its local inertia. Total body mass is a separate input.
 
+## Four starting profiles
+
+[F walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=human) · [F run](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=F&model=human) · [M walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=M&model=human) · [M run](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=human)
+
+Each row records one [preset](../../scripts/heath-presets.mjs) from Dan’s screenshots. The last seven columns give the slider readings in mm. The shoulder impulse is in N·s. It applies to a manual push.
+
+| Model | kg | Push | Thighs | Calves | Upper arms | Belly | Glutes | Jawline | Chest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Clothed F | 110 | 20 | 19.9 | 15.8 | 39.6 | 22.1 | 33.6 | 18.0 | 32.5 |
+| Clothed M | 110 | 20 | 19.0 | 13.5 | 23.4 | 23.8 | 32.0 | 17.0 | 18.2 |
+| Kit F | 109 | 22 | 4.8 | 6.3 | 9.9 | 28.9 | 8.0 | 13.0 | 22.1 |
+| Kit M | 109 | 22 | 12.3 | 9.0 | 4.5 | 25.5 | 8.0 | 13.5 | 19.5 |
+
+**Clothed human** opens F from the side and M from the front. Dragging keeps your own camera angle. The original Walk, Run and Shift links open **Training kit**. The plain Balance page keeps its 74 kg, 8 N·s control. Edits stay with each model and form until reload. **Restore depths** affects only the current row’s seven regions. Switching models while paused transfers the pose between GPU buffers if mass changes. A deliberate mass slider change restarts the trial.
+
+In [eight 10 s trials](heath-profiles.json), both clothed figures covered 11.60 m walking and 20.84 m running. At a given mass they share the same controller. Different tissue depths change local inertia without changing foot placement. In the two complete walking strides before the volleyball, the upper arm’s outer layer moved 18.82 mm RMS for clothed F and 7.29 mm for clothed M. The readings use 3D displacement relative to each moving support, averaged over both sides. The corresponding run values were 57.31 and 18.77 mm. The larger motion needs a check against real tissue. Peak walking support reached 2,098 N at 110 kg, still high.
+
+To reproduce, run `CHROMIUM=/usr/bin/chromium GAIT_MODEL=human GAIT_FORM=F node scripts/heath-gait.mjs`. Repeat with M and with `GAIT_MODEL=kit`. Without a form the original 74 kg test stays available. Use `CHROMIUM=/usr/bin/chromium node scripts/heath-screen-smoke.mjs --profiles` to check the four sets of controls.
+
 ## Clothing on the GPU
 
 [Two textured adults and a running lioness](heath-human.md) use the same study screen and a separate gallop test.

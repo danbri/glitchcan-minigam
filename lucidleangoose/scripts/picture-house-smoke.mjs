@@ -73,6 +73,13 @@ try {
 
   await page.goto(origin + theater, { waitUntil: 'domcontentloaded' })
   await visible('#enter')
+  for (const form of ['F','M']) for (const exercise of ['walk','run']) {
+    const link = page.getByRole('link',{name:form+' '+exercise,exact:true})
+    assert.ok(await link.isVisible())
+    const target = new URL(await link.getAttribute('href'),page.url())
+    assert.equal(target.pathname,theater+'reflex.html')
+    assert.deepEqual(Object.fromEntries(target.searchParams),{demo:'1',exercise,form,model:'human'})
+  }
   await visible('#view[data-projection="poster"]')
   await shot('arrival')
   if (out) {

@@ -75,8 +75,8 @@ async function record(id, url, width, height, drag) {
   await page.close()
 }
 try {
-  await record('walk', 'reflex.html?demo=1&model=human&exercise=walk&form=F', 512, 620, -62)
-  await record('run', 'reflex.html?demo=1&model=human&exercise=run&form=M', 512, 620, -78)
+  await record('walk', 'reflex.html?demo=1&model=human&exercise=walk&form=F', 512, 620, 44)
+  await record('run', 'reflex.html?demo=1&model=human&exercise=run&form=M', 512, 620, -138)
   await record('lion', 'lion.html?yaw=.24&zoom=1.02&paused=0', 1024, 492, 0)
 } finally {
   await browser.close()
