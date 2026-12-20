@@ -1424,9 +1424,11 @@ clips: `research/lateral-20261220/`.
   no code. transfer.js takes it as `o.lat` (pass `{ ...DEFAULTS, lat }`), the WGSL as `run(..., { lat })` (a kernel
   constant). After any change to the branch run `freearea-cf.mjs check`, check.mjs (tube line with the branch open)
   and gpu-check.mjs: all three agree to 1e-9 dB / 0.03 Hz now.
-- Adopted: `latArea` 0.5 in the man and woman plans. 150 sentences: man four-judge mean -0.36 +- 0.19 (all 8 cells
-  better), UTMOS22 +0.007 +- 0.001; woman -0.41 +- 0.22, UTMOS22 +0.004 +- 0.002. The gain is in /l r/ words (man 21.4
-  -> 20.6 % missed, other words 15.9 -> 15.8 %).
+- Adopted: `latArea` 0.5 in the man, woman and girl plans. 150 sentences: man four-judge mean -0.36 +- 0.19 (all 8
+  cells better), UTMOS22 +0.007 +- 0.001; woman -0.41 +- 0.22, UTMOS22 +0.004 +- 0.002; girl -0.26 +- 0.30 (weak; Parakeet
+  tel +1.6 SE). Boy +0.02 +- 0.27: off. The gain is in /l r/ words (man 21.4 -> 20.6 % missed, other words 15.9 -> 15.8 %).
+- A voice `plan` overrides a knob set from outside (render-batch, harness): to hear a voice WITHOUT its adopted
+  latArea, render from a master checkout before the adoption, not with `{"CONS_KNOBS.latArea": 0}`.
 - The closed form over-promises here: with the articulators refitted around a branch, one fixed geometry gains 0.65 dB
   on /l/ frames; the engine's own /l/ with the branch rendered gains 0.06-0.11 dB. A gain measured with free
   articulators is not a gain of the knob alone: render it (`lat-render.mjs` + `framedist`, 15 s per setting) first.

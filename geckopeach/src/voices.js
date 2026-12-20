@@ -63,7 +63,9 @@ export const VOICES = {
     // no cell worse by 2 SE.
     // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85. 150 sentences:
     // four-judge mean -1.17 +- 0.51, no cell worse by 2 SE, UTMOS22 +0.006 +- 0.013.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85 } } },
+    // Lateral channel (2026-12-20; skill "Lateral channel"): latArea 0.5. 150 sentences: four-judge mean -0.26 +- 0.30 (within
+    // noise), no cell worse by 2 SE (Parakeet tel +1.6 +- 1.0), UTMOS22 +0.001 +- 0.003. Boy: mean +0.02, not adopted.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85 }, CONS_KNOBS: { latArea: 0.5 } } },
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one

@@ -7,8 +7,9 @@ judges miss most. Does a lateral side branch in the real engine (tract-core.js) 
 Short answer: **yes, by a small amount, for man and woman**. The branch at its fitted geometry with a port area of
 0.5 cm^2 during /l/ (`CONS_KNOBS.latArea` 0.5) passes the four-judge rule on the 150 large-set sentences for both
 voices: man four-judge mean WER -0.36 +- 0.19 points (all 8 cells better), UTMOS22 +0.007 +- 0.001; woman -0.41 +- 0.22
-(no cell worse by 2 SE), UTMOS22 +0.004 +- 0.002. It is set in the man and woman `plan` in voices.js. Boy and girl:
-section 6. The same branch for /r/ (`latR`) did not help. The gain is much smaller than the closed form predicted,
+(no cell worse by 2 SE), UTMOS22 +0.004 +- 0.002. It is set in the man and woman `plan` in voices.js. Girl: mean -0.26 +- 0.30 (within
+noise), no cell worse by 2 SE, UTMOS22 +0.001 +- 0.003: passes the rule as written, adopted, a weak result. Boy: mean
++0.02 +- 0.27: not better, not adopted. The same branch for /r/ (`latR`) did not help. The gain is much smaller than the closed form predicted,
 because the engine's /l/ articulation is not fitted again around the branch.
 
 Tools and data: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/lateral-20261220
@@ -131,7 +132,31 @@ Both voices pass: the mean is better (1.9 SE each), no cell is worse by 2 SE, UT
 in the /l r/ words (man -23 /l r/ words against -5 other words), as intended. Adopted: `latArea: 0.5` in the man and
 woman `plan.CONS_KNOBS` (voices.js).
 
-BOY_GIRL_PLACEHOLDER
+Boy and girl (bases: duration-20261216 `runs/B` for the boy, `runs/T1` for the girl; UTMOS22 per clip identical to a fresh
+render, max difference 0.0):
+
+| cell | boy base -> C3 | girl base -> C3 |
+|---|---|---|
+| Whisper clean | 21.2 -> 21.7 (+0.5 +- 0.5) | 22.3 -> 20.8 (-1.5 +- 0.8) |
+| Whisper tel | 31.0 -> 30.7 (-0.3 +- 0.8) | 35.6 -> 34.2 (-1.5 +- 0.8) |
+| Parakeet clean | 15.0 -> 14.7 (-0.3 +- 0.5) | 15.5 -> 15.1 (-0.3 +- 0.6) |
+| Parakeet tel | 22.6 -> 22.3 (-0.3 +- 0.9) | 25.6 -> 27.2 (+1.6 +- 1.0) |
+| Moonshine clean | 30.8 -> 30.1 (-0.8 +- 0.6) | 30.1 -> 29.9 (-0.3 +- 0.8) |
+| Moonshine tel | 42.2 -> 43.2 (+1.0 +- 1.2) | 43.0 -> 43.5 (+0.5 +- 1.0) |
+| HuBERT clean | 27.5 -> 27.0 (-0.5 +- 0.4) | 28.5 -> 28.1 (-0.4 +- 0.5) |
+| HuBERT tel | 32.2 -> 33.1 (+0.9 +- 0.6) | 34.8 -> 34.5 (-0.3 +- 0.5) |
+| **four-judge mean** | **+0.02 +- 0.27** | **-0.26 +- 0.30** |
+| UTMOS22 | 3.234 -> 3.231 (-0.004 +- 0.003) | 3.233 -> 3.234 (+0.001 +- 0.003) |
+| /l r/ words missed | 31.9 % -> 32.2 % (1018 -> 1029) | 33.9 % -> 33.1 % (1081 -> 1058) |
+| other words missed | 23.3 % -> 23.4 % | 24.7 % -> 24.7 % |
+
+Boy: the mean is not better: **not adopted** (latArea stays 0; the HuBERT and Moonshine telephone cells rise by 1-1.5 SE).
+Girl: the mean is better but only by 0.9 SE, no cell is worse by 2 SE (Parakeet tel +1.6 SE), UTMOS22 is flat, and the
+/l r/ words gain (-23) while the other words do not change: it passes the rule as written and is **adopted**
+(`plan.CONS_KNOBS.latArea` 0.5), as a weak result. If a later change makes the girl's Parakeet telephone cell worse,
+check this one first.
+
+Summary of the adoptions: man, woman, girl `latArea` 0.5; boy off.
 
 ## 7. Clips (64 kb/s MP3, Harvard large-set sentences rich in /l/)
 
@@ -140,6 +165,9 @@ BOY_GIRL_PLACEHOLDER
 | 61 "Leaves turn brown and yellow in the fall." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-061-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-061-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-061-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-061-after.mp3) |
 | 124 "Torn scraps littered the stone floor." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-124-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-124-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-124-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-124-after.mp3) |
 | 95 "Pure bred poodles have curls." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-095-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/man-095-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-095-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/woman-095-after.mp3) |
+
+Girl, sentence 61: [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/girl-061-before.mp3),
+[after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lateral-20261220/clips/girl-061-after.mp3).
 
 The difference is small: listen to the /l/ in "leaves", "fall", "littered", "floor", "poodles".
 
