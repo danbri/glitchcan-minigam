@@ -1,10 +1,12 @@
 """Convert the licensed BodyParts3D 4.0 anatomical reference to mobile-size surfaces.
 python3 scripts/build-heath-body.py isa_BP3D_4.0_obj_99.zip
-Requires numpy, scipy and fast-simplification 0.2.0. See docs/people-body/heath.md.
+Requires Node, numpy, scipy and fast-simplification 0.2.0. See docs/people-body/heath.md.
 """
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256
+import json
+import subprocess
 import re
 import sys
 import struct
@@ -25,6 +27,17 @@ muscles -= {1450,1451,1454,1455,1462,1463,1465,1525,1547,1548,1549,1550,1552,155
 bones = set(range(3152,3396)) | set(range(1254,1286))
 driven = {1405:4,1437:5,1439:6,1418:7,1422:8,1431:8}
 tendons = {1392,1423,1424,1448,1471,1476}
+# Check the actual solver parameters against the full-resolution right side.
+# A nearby tissue surface is a registration check, not an insertion footprint.
+routes = json.loads(subprocess.check_output(['node','--input-type=module','-e',
+    "import {paths} from './src/engine/characters/reflex-balance.js'; console.log(JSON.stringify(paths))"], cwd=root))
+sites = {
+    'plantarflexors': (0, (1405,1437)), 'dorsiflexors': (0, (1439,1439)),
+    'hip-extensors': (880, (1418,1418)), 'hip-flexors': (880, (1431,1431)),
+}
+assert sorted(p['id'] for p in routes) == sorted(sites)
+required = {n for p in routes for n in p['bones']+list(sites[p['id']][1])}
+reference = {}
 for file in archive.infolist():
     key = Path(file.filename).stem
     match = re.fullmatch(r'FJ(\d+)M?',key)
@@ -48,6 +61,8 @@ for file in archive.infolist():
     # is scaled uniformly to the rig's 880 mm ankle-to-hip segment.
     v = v[:,[1,2,0]]*[-1,1,-1]
     v = (v-[77,-7,0])*(880/820)
+    if n in required and key==f'FJ{n}':
+        reference[n] = v.copy()
     material = driven.get(n,2 if n in tendons else 1 if n in muscles else 0)
     if n in bones:
         link = 1 if re.search('femur|fibula|tibia|patella',title.lower()) else 0 if v[:,1].max()<100 else 2
@@ -77,6 +92,16 @@ for file in archive.infolist():
     normals.append(norm)
     kinds.append(np.full(len(v),link+4*material))
     count += len(v)
+
+for route in routes:
+    height,tissue = sites[route['id']]
+    for j,end in enumerate(('from','to')):
+        bone = route['bones'][j]
+        point = 1000*np.array([*route[end],route['lateral'][2*j]])+[0,height,0]
+        bone_gap,soft_gap = (np.linalg.norm(reference[n]-point,axis=1).min() for n in (bone,tissue[j]))
+        print(f"{route['id']} {end} | FJ{bone} {bone_gap:.3f} mm, FJ{tissue[j]} {soft_gap:.3f} mm")
+        if bone_gap>.02 or soft_gap>3:
+            raise ValueError(f"Check {route['id']} {end} in the unsimplified atlas")
 
 p = np.concatenate(positions)
 t = np.concatenate(triangles).astype('<u4')

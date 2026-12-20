@@ -386,6 +386,18 @@ same instant, zero pull with high motor demand fell from 4,433 to 203
 in 76,595 foot samples. Keep the controller and old defaults until the
 reference also checks recovery of shortened tissue and net joint work.
 
+## Muscle-driven bodies · 20 December 2026
+
+Start new human dynamics from [the Heath rig](../../docs/people-body/heath.md).
+An agent may excite muscles only. Never write bone motion, inject a motor
+moment, pin a foot or steer the root to achieve its intention. Keep gravity,
+contact and applied disturbances distinct. Every active path must turn its
+joint under a pulse. Check its signed moment arm against negative excursion
+per radian over the joint range. With active drive disabled, a pulse must
+leave the passive trajectory unchanged. Run `node scripts/stance-gpu.mjs`.
+Keep sensor state, delayed recruitment, force, motion and the SDF/splat
+binding on GPU. Treat earlier animated studies as historical references.
+
 The [soleus volume reference](../../docs/people-body/soleus.md) replays
 Figure V through a series spring and a reduced 3D mesh. At frame 59 the
 solid still leaves 2.99 mm of slack. When comparing section growth,
