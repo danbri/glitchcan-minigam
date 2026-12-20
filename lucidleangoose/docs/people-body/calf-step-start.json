@@ -1,0 +1,45 @@
+{
+  "adapter": "swiftshader",
+  "method": "Initial lever and frozen activation time constant at step start",
+  "differences": {
+    "lineVs16": {
+      "angleDeg": 0.3630672,
+      "tensionN": 13.04559,
+      "activation": 0.0003076643
+    },
+    "eightVs16": {
+      "angleDeg": 0.0002966863,
+      "tensionN": 0.02366126,
+      "activation": 0.000001780689
+    },
+    "sixteenVs32": {
+      "angleDeg": 0.00007534552,
+      "tensionN": 0.008605957,
+      "activation": 6.854534e-7
+    },
+    "stepVsHalf": {
+      "angleDeg": 0.4044859,
+      "tensionN": 36.3454,
+      "activation": 0.03311524
+    },
+    "halfVsQuarter": {
+      "angleDeg": 0.2022449,
+      "tensionN": 15.32791,
+      "activation": 0.01207031
+    },
+    "batchVsSingle": {
+      "angleDeg": 0,
+      "tensionN": 0,
+      "activation": 0
+    }
+  },
+  "metrics": {
+    "peakCellForceErrorN": 0.001403809,
+    "peakRelativeVolumeError": 5.422251e-7,
+    "peakTendonErrorMm": 0.00590436,
+    "peakPedalErrorNm": 0.00001904259,
+    "peakLeverErrorMm": 0.0000152526,
+    "peakMomentErrorNm": 0.00001274244,
+    "maxWorkErrorJ": 0.08115469
+  }
+}
