@@ -23,7 +23,9 @@ try {
     for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus})
     // Identical passive bodies with and without an attempted hip pulse.
     trials.push({drive:0,stimulus:3})
-    for(let i=17;i<64;i++)trials.push(trials[i%17])
+    for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus,friction:0})
+    const conditions=trials.length
+    while(trials.length<64)trials.push(trials[trials.length%conditions])
     const world=await makeStance(device,trials.length)
     const rig=await bindStance(device,world.bodies)
     const view=device.createBuffer({size:rig.records.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
@@ -57,10 +59,11 @@ try {
       if(Math.abs(points[j]-(s[44]-.026*Math.cos(s[6])+.008*Math.sin(s[6])))>1e-5)
         throw Error('Pelvis binding disconnected')
     }
-    for(let i=16;i<64;i++){
-      const twin=i===16?11:i%17
+    function checkTwin(i,twin){
       if(results[i].some((s,k)=>s.some((v,j)=>v!==results[twin][k][j])))throw Error('Batch mismatch '+i)
     }
+    checkTwin(16,11)
+    for(let i=conditions;i<trials.length;i++)checkTwin(i,i%conditions)
     view.unmap();view.destroy();rig.destroy()
     output.unmap();output.destroy();world.destroy()
     const m=device.createShaderModule({code:stanceLayout+`
@@ -85,7 +88,7 @@ try {
     await read.mapAsync(GPUMapMode.READ)
     const sweep=[...new Float32Array(read.getMappedRange())]
     read.unmap();read.destroy();dest.destroy();device.destroy()
-    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,17),results:results.slice(0,17),sweep}
+    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,conditions),results:results.slice(0,conditions),sweep}
   })
   const summary=[]
   if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results,sweep}))
@@ -121,7 +124,27 @@ try {
     if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
     if(i>=9&&i<=11||i===16)assert.equal(end[11],1)
     if(trials[i].drive===0)assert.ok(series.every(s=>s[39]===0&&s.slice(16,20).every(a=>a===0)))
-    summary.push({...trials[i],ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
+    let momentumErrorNs
+    if(trials[i].friction===0){
+      // Independently sum segment m*v_x. On a frictionless plane internal
+      // pulls can rotate the body or slide the foot but cannot propel it.
+      const momentum=s=>{
+        const ankle=s[2],hip=ankle+.88*Math.cos(s[5])*s[9]
+        const foot=ankle-(.044*Math.sin(s[4])+.041*Math.cos(s[4]))*s[8]
+        const leg=ankle+.516*Math.cos(s[5])*s[9]
+        const torso=hip+.315*Math.cos(s[6])*s[10]
+        return 2.1*foot+22.4*leg+49.5*torso
+      }
+      const target=momentum(mid)+(trials[i].kick??0)
+      assert.ok(series.slice(80).every(s=>s[34]===0))
+      momentumErrorNs=Math.max(...series.slice(80).map(s=>Math.abs(momentum(s)-target)))
+      if(trials[i].stimulus){
+        const a=16+trials[i].stimulus-1
+        assert.ok(series[80][a]-mid[a]>.05,'Missing activation before delayed feedback')
+      }
+      assert.ok(momentumErrorNs<.1,'Unexpected horizontal impulse '+momentumErrorNs+' N s')
+    }
+    summary.push({...trials[i],momentumErrorNs,ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
       peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }
   const leverage=[]

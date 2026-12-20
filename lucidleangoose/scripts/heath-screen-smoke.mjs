@@ -11,7 +11,7 @@ try{
   const p=await browser.newPage({viewport:{width:1090,height:790}})
   const errors=[]
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,400))})
-  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,430))})
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.location().url+' '+m.text().slice(0,430))})
   await p.addInitScript(()=>{
     window.submits=0
     const orig=GPUQueue.prototype.submit

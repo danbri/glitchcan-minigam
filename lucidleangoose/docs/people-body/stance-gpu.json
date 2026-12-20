@@ -122,6 +122,7 @@
     {
       "kick": 14,
       "friction": 0,
+      "momentumErrorNs": 0.0239,
       "ticks": 700,
       "settledMs": null,
       "peakAnkleTravelMm": 414.2509,
@@ -192,6 +193,50 @@
       "peakRelativeCOMmm": 510.92,
       "peakFootDegrees": 0,
       "finalSupportN": 411.0525
+    },
+    {
+      "stimulus": 1,
+      "friction": 0,
+      "momentumErrorNs": 0.0402,
+      "ticks": 634,
+      "settledMs": null,
+      "peakAnkleTravelMm": 181.0689,
+      "peakRelativeCOMmm": 176.8627,
+      "peakFootDegrees": 38.0574,
+      "finalSupportN": 364.662
+    },
+    {
+      "stimulus": 2,
+      "friction": 0,
+      "momentumErrorNs": 0.0426,
+      "ticks": 702,
+      "settledMs": null,
+      "peakAnkleTravelMm": 240.3901,
+      "peakRelativeCOMmm": 236.7191,
+      "peakFootDegrees": 37.5251,
+      "finalSupportN": 253.1428
+    },
+    {
+      "stimulus": 3,
+      "friction": 0,
+      "momentumErrorNs": 0.0205,
+      "ticks": 662,
+      "settledMs": null,
+      "peakAnkleTravelMm": 155.0242,
+      "peakRelativeCOMmm": 152.5651,
+      "peakFootDegrees": 37.567,
+      "finalSupportN": 526.067
+    },
+    {
+      "stimulus": 4,
+      "friction": 0,
+      "momentumErrorNs": 0.0314,
+      "ticks": 674,
+      "settledMs": null,
+      "peakAnkleTravelMm": 275.1387,
+      "peakRelativeCOMmm": 270.8833,
+      "peakFootDegrees": 38.4565,
+      "finalSupportN": 195.3537
     }
   ]
 }
