@@ -21,9 +21,9 @@ GPU prediction keeps the inertial target separate from the adaptive starting est
 
 Run `CHROMIUM=/usr/bin/chromium node scripts/heath-vbd-check.mjs`. On Chromium SwiftShader, maximum absolute coordinate errors against the separate double precision, opposite-face calculation on two skew tetrahedra with two fixed vertices were 9.35e−9 m (one step, one sweep), 1.60e−7 m (20 steps, six sweeps, stiffness damping 0.0004 s), 5.47e−8 m (eight steps, twelve sweeps). These are parity checks at fixed work, separate from convergence or biomechanical validity.
 
-### Next phase
+### Augmented solver
 
-Dan queued [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/). Preserve the plain solver and its tests. Compare attachment drift, compression, slip and error at equal wall time and sweep counts before selecting augmented constraints. Use the same input trajectories and measure GPU timing on target hardware.
+[Replay the same impact with both solvers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?solver=avbd&test=cycle&view=volume&tick=32). The [AVBD implementation and tests](avbd.md) cover hard volume constraints, finite stiffness ramps, floor contact, indentation and repeated loading. The unqualified viewer URL still runs the baseline below.
 
 ### Loaded specimen
 
@@ -44,7 +44,7 @@ Five sweeps at 120 Hz with Chebyshev radius 0.85, Chromium SwiftShader. The test
 
 The axial lift under load was 52.09 mm at 0.5 s. Side pressure moved the distal centre 8.28 mm laterally. No tet inverted in these tests. Up to 41% local compression is a substantial limitation for flesh. A separate unconstrained fall differed from the discrete solution by 0.157 µm. Over 48 steps on a plane, changing friction from zero to 0.6 reduced travel from 160.5 to 59.8 mm.
 
-[Drawing](../../scripts/heath-vbd-draw.mjs) reads current solver positions directly. The muscle and outer sheets interpolate sections. Visible striations are procedural. One additive Gaussian per tet uses current projected covariance. The [SDF proxy](../../src/engine/characters/vbd-field.js) marches twelve variable-radius sphere sweeps. A mean radius loses angular detail. Neither proxy feeds back into contacts. The controller and renderer stay on the GPU. A 16-byte sample updates the labels. This solver is separate from the reduced leg and tissue system in the street demo.
+[Drawing](../../scripts/heath-vbd-draw.mjs) reads current solver positions directly. The muscle and outer sheets interpolate sections. Visible striations are procedural. One additive Gaussian per tet uses current projected covariance. The [SDF proxy](../../src/engine/characters/vbd-field.js) marches twelve variable-radius sphere sweeps. A mean radius loses angular detail. Neither proxy feeds back into contacts. The controller and renderer stay on the GPU. A 24-byte sample updates the labels, including the volume range. This solver is separate from the reduced leg and tissue system in the street demo.
 
 ### Scheduling and verification
 
