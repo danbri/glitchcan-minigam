@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { StaticField } from '../src/engine/contact.js'
 import { Crowd } from '../src/engine/characters/crowd.js'
-import { bodyParams, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
+import { bodyParams, cycleLength, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { FEATURE, personSignals, planParcel } from '../src/engine/characters/person-field.js'
 import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
 import { crossing } from '../scripts/walker-response.mjs'
@@ -49,6 +49,40 @@ test('a stopped walker steps under a continued push, including with a parcel', (
   assert.ok(west.appear.firstMm > 120, 'keep the initial overlap as a separate stress case')
   assert.equal(west.approach.firstMm,0)
   assert.deepEqual(west.approach.falls,[0,0])
+})
+
+test('a quick about-face uses the available stride without speeding through swing', () => {
+  for (const hz of [60,72,90]) {
+    const places = placeIndex([{ id:'home:test', kind:'home', x:0, z:0 }],
+      { x0:-10, x1:10, z0:-10, z1:10 })
+    const system = createCharacters({ count:1, seed:41, brain:'agent', hoursPerSecond:0, places, lod:{ bodies:0 } })
+    const p = system.people[0]
+    Object.assign(p, { indoors:false, x:0, z:0, heading:0, carry:0 })
+    system.steer(p.id, { move:[.05,-.8], duration_s:2 })
+    let limited = 0
+    for (let f=0; f<hz; f++) {
+      const phase = p.phase
+      system.update(1/hz)
+      if (p.speed >= .3) continue
+      const stride = cycleLength(p.body, .3)
+      const demand = p.speed + stride * Math.abs(p.omega)/1.2
+      if (demand > 1.4*p.body.pace) limited++
+      near((p.phase-phase)*hz*stride, Math.min(demand, 1.4*p.body.pace))
+    }
+    assert.ok(limited > hz/4, 'exercise sustained fast rotation')
+    system.dispose()
+  }
+})
+
+test('a pivot during a push avoids long loaded steps on both ways into the crossing', () => {
+  for (const [hz,seed,carry,entry] of [[72,41,0,'approach'],[90,88,1,'approach'],
+    [72,70,0,'appear'],[90,97,1,'appear']]) {
+    const trial = crossing(hz,seed,carry,1)[entry]
+    assert.deepEqual(trial.falls,[0,0])
+    assert.equal(trial.bumps,1)
+    if (carry) assert.ok(trial.minimumBoxGapMm > 0)
+    assert.ok(trial.maxSoleStepMm < 50, `${seed} travelled ${trial.maxSoleStepMm} mm`)
+  }
 })
 
 test('a sustained overlap corrects position without repeating the bump until contact re-arms', () => {

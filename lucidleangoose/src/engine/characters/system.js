@@ -698,7 +698,10 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       // A recovery step uses the short stride of the braking walker.
       // The same foot can step round and recover in a single swing.
       const cycle = cycleLength(p.body, max(p.speed, 0.3))
-      const pivot = spin ? abs(p.omega) * dt / 1.2 : 0
+      // Let turns borrow the remaining cadence of a brisk walk. A fast
+      // pivot can otherwise drive the swing foot along the ground before
+      // touchdown. A shove still gets its full recovery step.
+      const pivot = spin ? min(abs(p.omega) / 1.2, (1.4 * p.body.pace - p.speed) / cycle) * dt : 0
       p.phase += p.speed * dt / cycle + max(p.pushSpeed * dt / cycle, pivot)
       // stumble spring (critically damped, about 0.4 s)
       const k = 60, c = 2 * Math.sqrt(k)

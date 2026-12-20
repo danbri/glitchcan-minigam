@@ -1,4 +1,4 @@
-// node scripts/walker-response.mjs [--arrival [--range | --holdout] | --motion | --cost]
+// node scripts/walker-response.mjs [--arrival [--range | --holdout | --fresh60] | --motion | --turns | --cost]
 // Two copies of one steerable Earth walker. Compare enabling the shoulder
 // drive and field response with the existing pose-only path in the same build.
 import { pathToFileURL } from 'node:url'
@@ -61,8 +61,17 @@ function observe(p, hz) {
         const end = sim.segmentPoint(foot.name,2,0,[0,-length*Math.cos(offset),length*Math.sin(offset)])
         const dx = p.pose[J.pelvis*3] + end[0], dz = p.pose[J.pelvis*3+2] + end[2]
         const x = p.x + c*dx + s*dz, z = p.z - s*dx + c*dz
-        if (last && last.point === foot.soleIdx) travel = Math.max(travel,Math.hypot(x-last.x,z-last.z))
-        previous[i] = { x,z,point:foot.soleIdx }
+        const step = last && last.point === foot.soleIdx ? Math.hypot(x-last.x,z-last.z) : null
+        if (step !== null) travel = Math.max(travel,step)
+        previous[i] = { x,z,point:foot.soleIdx,step }
+      })
+    },
+    // For the frame inspector only. The drawn toe is a different landmark.
+    support() {
+      return feet.map((foot,i) => {
+        const s = previous[i]
+        return s ? { x:mm(s.x), z:mm(s.z), point:s.point, step:mm(s.step),
+          load:+(foot.force[1]/weight).toFixed(3) } : null
       })
     },
     finish() {
@@ -117,7 +126,7 @@ function measure(hz, seed, carry, direction, arrival) {
       if (arrival.frames && f >= 4*hz && f < 6*hz) {
         const { body, sim, falls } = p.nearBody
         arrival.frames.push({ f, falls, sag:mm(body.trunk.height-sim.trunk.y),
-          push:mm(p.pushSpeed ?? 0), world:Array.from(p.world,mm) })
+          push:mm(p.pushSpeed ?? 0), world:Array.from(p.world,mm), support:observer.support() })
       }
       if (f === start*hz) first = shift
       else if (personBody) later = Math.max(later,shift)
@@ -219,8 +228,37 @@ export function crossing(hz, seed, carry, direction) {
   return { hz, seed, carry, direction, appear, approach }
 }
 
+// The pivot clock also drives ordinary turns. Exercise both directions of
+// travel without the player, including the turn back as steering expires.
+function turn(hz, seed, carry, reverse) {
+  const system = make(seed, true, carry), p = system.people[0]
+  let observer, spin = 0
+  for (let f=0; f<5*hz; f++) {
+    if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:4 })
+    if (f === 2*hz) {
+      observer = observe(p,hz)
+      system.steer(p.id, { move:reverse ? [.05,-.8] : [.8,0], duration_s:2 })
+    }
+    system.update(1/hz)
+    if (observer) {
+      observer.frame(f)
+      if (p.speed < .3 && Math.abs(p.omega) > 1.5) spin++
+    }
+  }
+  const result = { hz, seed, carry, reverse, spin, falls:p.nearBody.falls, ...observer.finish() }
+  system.dispose()
+  return result
+}
+
 function run() {
   if (process.argv.includes('--cost')) return cost()
+  if (process.argv.includes('--turns')) {
+    const runs = []
+    for (const hz of [60,72,90]) for (const seed of [9,12,23,41,75,88,97,133]) {
+      for (const carry of [0,1]) for (const reverse of [true,false]) runs.push(turn(hz,seed,carry,reverse))
+    }
+    return console.log(JSON.stringify({ runs }, null, 2))
+  }
   const arrival = process.argv.includes('--arrival')
   if (process.argv.includes('--motion')) {
     const clips = [23,41].map(seed => {
@@ -233,10 +271,12 @@ function run() {
     return console.log(JSON.stringify({ hz:72, clips }))
   }
   const holdout = arrival && process.argv.includes('--holdout')
-  const range = holdout || (arrival && process.argv.includes('--range'))
-  const seeds = range ? Array.from({length:36},(_,i) => i+(holdout ? 86 : 50)) : [9,12,23,41]
+  const fresh = arrival && process.argv.includes('--fresh60')
+  const first = fresh ? 122 : holdout ? 86 : arrival && process.argv.includes('--range') ? 50 : 0
+  const seeds = first ? Array.from({length:36},(_,i) => i+first) : [9,12,23,41]
+  const rates = first ? [fresh ? 60 : holdout ? 90 : 72] : [60,72,90]
   const runs = []
-  for (const hz of range ? [holdout ? 90 : 72] : [60,72,90]) for (const seed of seeds) for (const carry of [0,1]) {
+  for (const hz of rates) for (const seed of seeds) for (const carry of [0,1]) {
     if (arrival) {
       for (const direction of [-1,1]) runs.push(crossing(hz,seed,carry,direction))
     } else {
