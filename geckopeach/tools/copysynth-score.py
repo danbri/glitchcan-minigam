@@ -99,6 +99,65 @@ def table(a):
         json.dump(summary, open(a.out.rsplit('.', 1)[0] + '.json', 'w'), indent=1)
 
 
+CLASS = {'vowel': 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW AX', 'liquid': 'L R', 'glide': 'W Y', 'nasal': 'M N NG',
+         'vstop': 'B D G', 'ustop': 'P T K', 'vfric': 'V DH Z ZH', 'ufric': 'F TH S SH HH', 'affr': 'CH JH'}
+CLASS_OF = {p: k for k, v in CLASS.items() for p in v.split()}
+
+
+def hit_words(ref, hyp):
+    """Per reference word: 1 if the edit alignment keeps it unchanged, else 0."""
+    r, h = text.normalise(ref), text.normalise(hyp)
+    n, m = len(r), len(h)
+    C = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1): C[i][0] = i
+    for j in range(m + 1): C[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            C[i][j] = min(C[i - 1][j] + 1, C[i][j - 1] + 1, C[i - 1][j - 1] + (r[i - 1] != h[j - 1]))
+    hit = [0] * n
+    i, j = n, m
+    while i > 0 and j > 0:
+        if C[i][j] == C[i - 1][j - 1] + (r[i - 1] != h[j - 1]):
+            hit[i - 1] = int(r[i - 1] == h[j - 1]); i -= 1; j -= 1
+        elif C[i][j] == C[i - 1][j] + 1: i -= 1
+        else: j -= 1
+    return r, hit
+
+
+def words(a):
+    """Word misses per phone class: for each class, the share of reference words that contain it and that the
+    judges (all judge x augment cells) did not get right. A word counts once per class it contains."""
+    refs = json.load(open(os.path.join(a.dir, 'ref.json')))
+    conds = a.conds.split(',')
+    cells = [f'{j}|{g}' for j in a.judges.split(',') for g in a.augments.split(',')]
+    res = {}
+    for c in conds:
+        H = json.load(open(os.path.join(a.dir, f'hyp-{c}.json')))
+        acc = {}
+        missed = {}
+        for si, rf in enumerate(refs):
+            # Words with their phones, from the alignment (one entry per word, in order).
+            # A new word starts where the word label changes (two equal neighbours, e.g. 'and and', merge: rare).
+            pw = []
+            for k, ph in enumerate(rf['phones']):
+                if k == 0 or ph['word'] != rf['phones'][k - 1]['word']:
+                    pw.append([ph['word'], []])
+                pw[-1][1].append(ph['p'])
+            for cell in cells:
+                rw, hit = hit_words(rf['text'], H[cell]['hyp'][si])
+                if len(rw) != len(pw):
+                    continue
+                for (w, phs), h in zip(pw, hit):
+                    for cl in set(CLASS_OF.get(p, 'other') for p in phs) | {'all'}:
+                        x = acc.setdefault(cl, [0, 0]); x[0] += 1 - h; x[1] += 1
+                    if not h: missed[w.lower()] = missed.get(w.lower(), 0) + 1
+        res[c] = {'miss': {k: round(100 * v[0] / v[1], 1) for k, v in acc.items()}, 'n': {k: v[1] for k, v in acc.items()},
+                  'top_missed': sorted(missed.items(), key=lambda x: -x[1])[:25]}
+        print(c, ' '.join(f'{k} {v}' for k, v in sorted(res[c]['miss'].items())))
+    if a.out:
+        json.dump(res, open(a.out, 'w'), indent=1)
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument('cmd')
 ap.add_argument('dir')
@@ -109,4 +168,4 @@ ap.add_argument('--threads', type=int, default=1)
 ap.add_argument('--base', default=None)
 ap.add_argument('--out', default=None)
 a = ap.parse_args()
-score(a) if a.cmd == 'score' else table(a)
+{'score': score, 'table': table, 'words': words}[a.cmd](a)
