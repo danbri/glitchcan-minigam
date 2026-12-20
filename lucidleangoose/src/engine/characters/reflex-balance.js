@@ -1,4 +1,5 @@
 import {tissueCode,tissueFloats,sites,regionIds} from './reflex-tissue.js'
+import {lateralLayout,lateralDynamics,lateralFloats} from './reflex-lateral.js'
 
 // Stance in the sagittal plane. SI, +x anterior, +y up, angles clockwise.
 // One invocation owns one six-DOF body. Both legs act together. The foot
@@ -7,7 +8,8 @@ import {tissueCode,tissueFloats,sites,regionIds} from './reflex-tissue.js'
 export const stanceHz = 240
 export const delayTicks = 12
 export const tissueStart = 68 + 6*delayTicks
-export const stateFloats = tissueStart + regionIds.length*tissueFloats
+export const sideStart = tissueStart + regionIds.length*tissueFloats
+export const stateFloats = sideStart + lateralFloats(delayTicks)
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const sole=[-.055,.160]
@@ -46,7 +48,7 @@ export function guide({from,to,via,wrap}){
 }
 const guides=paths.map(guide)
 const table=rows=>'array<vec4f,6>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
-export const stanceLayout = tissueCode+/* wgsl */`
+export const stanceLayout = tissueCode+lateralLayout(delayTicks)+/* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
   angle: vec4f,       // foot, leg, trunk, integrated ticks
@@ -70,6 +72,7 @@ struct Body {
   thighTissue:Column,
   calfTissue:Column,
   upperTissue:array<Column,${sites.length}>,
+  side:Side,
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 // One orthogonal rotation for both endpoints. Native WGSL sin and cos
@@ -197,7 +200,8 @@ const WH=MH*HC+MT;
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7> }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32 }
+${lateralDynamics}
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
 struct Motion { v:vec2f, w:vec4f }
@@ -374,13 +378,30 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   s.knee=vec4f(pose.z,v.w.z,knee);
   let pelvis=knee+rot(pose.z,FEMUR);
   s.posture=vec4f(pelvis,pelvis+rot(pose.w,vec2f(0,SHOULDER)));
+  let total=s.load.x+s.load.y;
+  s.side.support=vec4f(.5*total,.5*total,0,0);
+  var deltaZ=vec3f(0);
+  if((cmd.shift!=0.&&cmd.drive>0.)||any(old.side.activation>vec4f(0))||any(old.side.roll.xy!=vec2f(0))){
+    let before=radii(q,w);let after=radii(pose,v.w);
+    let next=sideStep(old.side,before,after,(s.ankle.w-old.ankle.w)/H,cmd,s.load.xyz,slot);
+    let feet=next.support;
+    // No unilateral step, transverse slip or rolling support model yet.
+    // Reject an inadmissible trial instead of pulling on a lifted foot.
+    if(min(feet.x,feet.y)<=0.||abs(feet.w)>.016||abs(pose.x)>.002||
+        length(vec2f(s.load.z,feet.z))>cmd.friction*(feet.x+feet.y)){
+      var stopped=old;stopped.rate.w=1.;return stopped;
+    }
+    s.side=next;
+    deltaZ=zRates(after,next.roll)-zRates(before,old.side.roll);
+    s.sense.w+=next.effort.z-old.side.effort.z;
+  }
   // One-way local deformation. The rigid segment masses already include
   // the soft tissues. Only the muscle force paths supply active torque.
   let dv=tissueBase(s)-tissueBase(old);
   s.thighTissue=stepColumn(old.thighTissue,
-    layerCoeff(MUSCLE,.042,.235,s.kDrive.z),layerCoeff(FAT,SITE_DEPTH[0]*cmd.depth[0],.235,s.kDrive.z),vec3f(dv.xy,0),H);
+    layerCoeff(MUSCLE,.042,.235,s.kDrive.z),layerCoeff(FAT,SITE_DEPTH[0]*cmd.depth[0],.235,s.kDrive.z),vec3f(dv.xy,deltaZ.y),H);
   s.calfTissue=stepColumn(old.calfTissue,
-    layerCoeff(MUSCLE,.031,.192,s.activation.x),layerCoeff(FAT,SITE_DEPTH[1]*cmd.depth[1],.192,s.activation.x),vec3f(dv.zw,0),H);
+    layerCoeff(MUSCLE,.031,.192,s.activation.x),layerCoeff(FAT,SITE_DEPTH[1]*cmd.depth[1],.192,s.activation.x),vec3f(dv.zw,deltaZ.x),H);
   let pelvicDelta=pelvisRate(s)-pelvisRate(old);
   for(var i=0u;i<5u;i++){
     let site=siteCoord[i];
@@ -392,7 +413,7 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
     let drive=select(0.,s.activation.z,i==2u);
     s.upperTissue[i]=stepColumn(old.upperTissue[i],
       layerCoeff(MUSCLE,site.z,site.w,drive),
-      layerCoeff(outer,SITE_DEPTH[i+2u]*cmd.depth[i+2u],site.w,drive),vec3f(localDelta,0.),H);
+      layerCoeff(outer,SITE_DEPTH[i+2u]*cmd.depth[i+2u],site.w,drive),vec3f(localDelta,deltaZ.z),H);
   }
   return s;
 }
@@ -418,19 +439,21 @@ export async function makeStance(device,count=1,{massKg=74}={}){
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
-  const commands=device.createBuffer({label:'Stance input',size:count*60,usage})
+  const commands=device.createBuffer({label:'Stance input',size:count*64,usage})
   const module=device.createShaderModule({label:'Stance dynamics',code:massKg===74?stanceCode:dynamicsCode(massKg)})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'balance'}})
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:[bodies,commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const words=new Uint32Array(count*15),values=new Float32Array(words.buffer)
-  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth}={}){
+  const words=new Uint32Array(count*16),values=new Float32Array(words.buffer)
+  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
         ![kick,friction,drive,amplitude].every(Number.isFinite)||friction<0||drive<0||drive>1||
         !Number.isInteger(stimulus)||stimulus<0||stimulus>6||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
-    const i=15*id
+    if(!Number.isFinite(shift)||Math.abs(shift)>1)throw RangeError('Invalid lateral drive')
+    const i=16*id
+    values[i+15]=shift
     for(let j=0;j<regionIds.length;j++){
       const scale=depth?.[regionIds[j]]??1
       if(!Number.isFinite(scale)||scale<.25||scale>2.5)throw RangeError('Invalid tissue depth')

@@ -26,7 +26,7 @@ muscles = set(range(1383, 1469)) | set(range(1471, 1523)) | set(range(1524,1555)
 muscles -= {1450,1451,1454,1455,1462,1463,1465,1525,1547,1548,1549,1550,1552,1553}
 bones = set(range(3152,3396)) | set(range(1254,1286))
 driven = {1405:4,1437:5,1439:6,1418:7,1422:8,1431:8,
-          1441:9,1442:9,1443:9,1444:10,1433:13}
+          1441:9,1442:9,1443:9,1444:10,1433:13,1419:14,1402:15}
 tendons = {1392,1423,1424,1448,1471,1476}
 # Check the actual solver parameters against the full-resolution right side.
 # A nearby tissue surface is a registration check, not an insertion footprint.
@@ -39,6 +39,10 @@ sites = {
 }
 assert sorted(p['id'] for p in routes) == sorted(sites)
 required = {n for p in routes for n in p['bones']+list(sites[p['id']][1])}
+side_paths = json.loads(subprocess.check_output(['node','--input-type=module','-e',
+    "import {lateralPaths} from './src/engine/characters/reflex-lateral.js'; console.log(JSON.stringify(lateralPaths))"], cwd=root))
+for path in side_paths:
+    required.update([*path['bone'],path['muscle']])
 reference = {}
 for file in archive.infolist():
     key = Path(file.filename).stem
@@ -81,7 +85,7 @@ for file in archive.infolist():
     # Quadric simplification per named element. Keep more resolution on the
     # four active lines and the skeleton around the two moving joints.
     area = np.linalg.norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),axis=1).sum()*.5
-    budget = 26 if material>=4 or n in (3152,3288,3259,3365,3387,3282,3280,3385) else 72 if material==1 else 50
+    budget = 26 if 4<=material<=13 or n in (3152,3288,3259,3365,3387,3282,3280,3385) else 72 if material in (1,14,15) else 50
     limit = max(42,int(area/budget))
     if len(f)>limit:
         v,f = simplify(np.ascontiguousarray(v),f,target_count=limit,agg=6)
@@ -100,6 +104,14 @@ for file in archive.infolist():
     normals.append(norm)
     kinds.append(np.full(len(v),link+4*material))
     count += len(v)
+
+for path in side_paths:
+    for j,end in enumerate(('femur','pelvis')):
+        v=reference[path['bone'][j]][path['vertex'][j]-1]
+        target=np.array(path[end])*1000+[0,880,0]
+        gap=np.linalg.norm(reference[path['muscle']]-target,axis=1).min()
+        print(f"{path['name']} {end} | bone {np.linalg.norm(v-target):.5f} mm, muscle {gap:.3f} mm")
+        assert np.linalg.norm(v-target)<.001 and gap<3
 
 for route in routes:
     height,tissue = sites[route['id']]

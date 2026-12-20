@@ -1,0 +1,48 @@
+{
+  "adapter": "swiftshader",
+  "kg": 74,
+  "hz": 240,
+  "neutralArmsMm": [
+    -52.91162,
+    65.65297,
+    52.91162,
+    -65.65297
+  ],
+  "right": {
+    "hipMm": 49.88634,
+    "rightPeakN": 658.8146,
+    "rightHoldN": 526.6985,
+    "leftHoldN": 199.2344,
+    "bellyMm": 1.317911,
+    "finalHipMm": -0.0006265597,
+    "positiveWorkJ": 1.11123,
+    "ticks": 1680
+  },
+  "left": {
+    "hipMm": 49.88634,
+    "rightPeakN": 501.0823,
+    "rightHoldN": 199.2344,
+    "leftHoldN": 526.6985,
+    "bellyMm": 1.317911,
+    "finalHipMm": 0.0006265639,
+    "positiveWorkJ": 1.11123,
+    "ticks": 1680
+  },
+  "bend": {
+    "hipMm": 49.5812,
+    "rightPeakN": 660.8645,
+    "rightHoldN": 524.6205,
+    "leftHoldN": 194.5522,
+    "bellyMm": 1.317911,
+    "finalHipMm": -0.0006354837,
+    "positiveWorkJ": 1.10949,
+    "ticks": 1680
+  },
+  "firstRightN": 325.5182,
+  "mirrorErrorN": 0.0005493164,
+  "torqueErrorNm": 0.000007273621,
+  "linearErrorN": 0.0002598369,
+  "angularErrorNm": 0.0001619975,
+  "frozenTicks": 437,
+  "frictionlessTicks": 240
+}
