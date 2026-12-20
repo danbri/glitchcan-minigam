@@ -41,7 +41,10 @@ try{
     device.queue.writeBuffer(city,0,new Float32Array(initial))
     async function kernel(code,entryPoint){
       const module=device.createShaderModule({code})
-      const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint}})
+      // Synthetic hips have no loaded feet. Keep route choice, but allow
+      // continuous steering as before. The encounter test uses real loads.
+      const constants=entryPoint==='steer'?{senseLoad:0}:{}
+      const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint,constants}})
       const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
         entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
       return pass=>{pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1)}

@@ -1,4 +1,5 @@
 import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
+import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {station} from './heath-station.mjs'
 // x, z, bearing, destination and initial task. Named positions match the
 // cast in heath-presets. +Z is away from the station into the square.
@@ -66,8 +67,9 @@ struct Plaza {
   social:array<vec4f,${capacity}>, // gaze yaw, gaze rate, bank, speed multiplier
   activity:array<vec4f,${capacity}>, // walk (-1), stand (0) or seat height, gesture, nod, ground height
   // 0 through traffic, 1 approach, 2 descend, 3 ascend, 4 leave,
-  // 5 seated or browsing, 6 meet, 7 pause, 8 approach a stall.
-  jobs:array<vec4f,${capacity}>, // task, dwell seconds, boarding offset, reserved
+  // 5 seated or browsing, 6 meet, 7 pause, 8 approach a stall,
+  // 9 staff, 10 customer, 11 return to till.
+  jobs:array<vec4f,${capacity}>, // task, dwell seconds, tread offset or exit turn, companion or next till
   time:vec4f, // belt offset, conversation time, separation count and distance
   orders:array<vec4f,2>, // time in encounter, active buyer, scan pulse, completed scans
   incident:vec4f, // position of a low-flying gull, strength
@@ -80,6 +82,7 @@ const SLOPE=${slope};
 const PITCH=.4;
 `
 export const walkways=sceneData+/* wgsl */`
+override senseLoad:bool=true;
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read> hips:array<vec4f,${capacity}>;
 fn unit(v:vec2f)->vec2f{return v/max(length(v),.0001);}
@@ -224,6 +227,19 @@ fn steer(){
       }
       attend(i,look(dir,attention-here),0.,.9,dt);
       task.y-=dt;
+      // A turn starts with a forward step. Give a person already moving
+      // across that step priority. Recheck the gap from the same stance.
+      if(task.y<=0.){
+        for(var j=0u;j<12u;j++){
+          if(i==j||city.activity[j].x>=0.){continue;}
+          let other=everyone[j];
+          let gap=other.xy-(here+.32*dir);
+          if(length(gap)<.86&&dot(gap,dir)>-.27){
+            task.y=.18;
+            break;
+          }
+        }
+      }
       if(task.y<=0.){
         // They can leave without a sale. A scan is a separate event.
         act=vec4f(-1,0,0,0);
@@ -234,6 +250,21 @@ fn steer(){
         task.w=select(1.,0.,commute);
         if(i==11u){task.w=select(0.,2.,gifts);}
         route=vec4f(hip,select(select(-2.,-1.,companion),2.7,commute),select(-6.8,7.6,commute),0.);
+        // Choose a side before taking the first step. Estimate the clearance
+        // of the two possible arcs into the aisle, including the first stride
+        // past the counter. A companion may be standing in the shorter arc.
+        var best=-1e3;
+        for(var side=-1.;side<=1.;side+=2.){
+          let end=here+.28*side*(right+vec2f(0,1));
+          var room=1.25;
+          for(var j=0u;j<12u;j++){
+            if(j==i){continue;}
+            let delta=everyone[j].xy-end;
+            room=min(room,length(delta-vec2f(clamp(delta.x,-.86,.0),0)));
+          }
+          let score=room+.15*side*sign(route.z-here.y);
+          if(score>best){task.z=side;best=score;}
+        }
       }
       city.activity[i]=act;city.jobs[i]=task;city.paths[i]=route;
       continue;
@@ -339,10 +370,15 @@ fn steer(){
     }
     var want=unit(to);
     var evasion=0.;var urgencyNow=0.;
-    var risk=0.;var glance=0.;var focus=0.;
+    var risk=0.;var glance=0.;var focus=0.;var aisle=1.;
     for(var j=0u;j<12u;j++){
       if(i==j){continue;}
       let other=everyone[j];let d=other.xy-here;
+      // Take a path along the counter if a waiting customer blocks
+      // the direct way west into the square.
+      if(previous[j].x==10.&&d.x<0.&&d.x> -1.42&&abs(d.y)<.82){
+        aisle*=smoothstep(.65,1.32,-d.x);
+      }
       if(dot(dir,d)<-.24||dot(d,d)>13.){continue;}
       let closing=dir*max(.55,hips[i].w)-other.zw*max(.0,hips[j].w);
       let t=clamp(dot(d,closing)/max(.01,dot(closing,closing)),0.,1.65);
@@ -380,7 +416,7 @@ fn steer(){
     // Bollards and the station forecourt take precedence over evading
     // someone into the street furniture, especially on a shared U-turn.
     if(!visiting&&abs(here.x)>5.25){
-      want=vec2f(-sign(here.x),clamp(to.y,-1.,1.));urgencyNow=0.;
+      want=vec2f(-sign(here.x)*aisle,clamp(to.y,-1.,1.));urgencyNow=0.;
     }
     if(here.y>8.54||(here.y< -8.74&&role!=1&&role!=4)){
       want=vec2f(clamp(to.x,-1.,1.),-sign(here.y));urgencyNow=0.;
@@ -400,17 +436,28 @@ fn steer(){
       }
     }
     if(role==11&&here.x>4.38){want=unit(to);urgencyNow=0.;}
-    let angle=atan2(dot(want,right),dot(want,dir));
+    // Keep the chosen turn through the first load transfer. Reversing
+    // it halfway through would walk back into the line of customers.
+    let exiting=(role==0||role==4)&&abs(task.z)==1.;
+    if(exiting&&dir.x< -.95){task.z=0.;}
+    var angle=atan2(dot(want,right),dot(want,dir));
+    if(exiting&&task.z!=0.){
+      angle=task.z*acos(clamp(-dir.x,-1.,1.));urgencyNow=0.;
+    }
     // Turn within the apron when leaving a counter.
-    let limit=ds*select(1.64+urgencyNow*2.4,3.8,abs(here.x)>6.05&&!visiting&&role!=11);
-    let turn=clamp(mix(angle,evasion*1.57,min(1.,2.4*urgencyNow)),-limit,limit);
+    let limit=ds*select(1.64+urgencyNow*2.4,3.8,exiting||(abs(here.x)>6.05&&!visiting&&role!=11));
+    // An ankle can pivot, two loaded pads cannot. Lateral centre of
+    // pressure / half-stance is the absolute difference in load shares.
+    // Let the turn wait until only one leg is bearing most of the weight.
+    let pivot=hips[i].yz;
+    let free=select(1.,smoothstep(.70,.93,abs(pivot.y)/${halfStance}),senseLoad);
+    let turn=free*clamp(mix(angle,evasion*1.57,min(1.,2.4*urgencyNow)),-limit,limit);
     let heading=unit(dir*cos(turn)+right*sin(turn));
     var room=clamp(1.-.42*risk-.25*smoothstep(.33,1.64,abs(angle)),.52,1.);
     if(visiting||role==11){room=min(room,.53+.47*smoothstep(.52,2.1,length(to)));}
     if(role==1&&here.y< -12.5){room=.68;}
     attend(i,mix(-.46*clamp(angle,-1.,1.),glance,focus),.079*clamp(angle,-1.,1.),room,dt);
     // Rotate about the loaded foot, including load transfer on a turn.
-    let pivot=hips[i].yz;
     let shift=(dir-heading)*pivot.x+(right-vec2f(-heading.y,heading.x))*pivot.y;
     var pos=here+ds*dir+shift;
     if(role==1&&pos.y<LANDING+.87){

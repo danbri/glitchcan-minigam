@@ -1,4 +1,4 @@
-// CHROMIUM=/usr/bin/chromium node scripts/heath-encounters.mjs [--titan | --miss]
+// CHROMIUM=/usr/bin/chromium node scripts/heath-encounters.mjs [--titan | --miss] [--hz=72]
 // Test-only readback. Exercise the same solver, steering and fixed tick budget
 // as the viewer. This samples every display frame, unlike the single-step audit.
 import {fileURLToPath} from 'node:url'
@@ -10,7 +10,9 @@ const root=fileURLToPath(new URL('../',import.meta.url)).slice(0,-1)
 const titan=process.argv.includes('--titan')
 const miss=process.argv.includes('--miss')
 const party=Number(process.env.PARTY)||2
-const seconds=30,hz=15
+const seconds=30,hz=Number(process.argv.find(s=>s.startsWith('--hz='))?.slice(5)??15)
+assert.ok([15,30,60,72,90].includes(hz))
+assert.ok(Number.isInteger(party)&&party>=1&&party<=4)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:[
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
   '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
@@ -26,7 +28,8 @@ try{
  })
  await page.goto('https://heath.test/')
  trace=await page.evaluate(async ({seconds,hz,titan,party,miss})=>{
-   const {makeStance,stateFloats,stanceHz}=await import('/src/engine/characters/reflex-balance.js')
+   const {makeStance,stateFloats,stanceHz,ballStart}=await import('/src/engine/characters/reflex-balance.js')
+   const {halfStance}=await import('/src/engine/characters/reflex-lateral.js')
    const {plaza}=await import('/src/engine/characters/heath-plaza.js')
    const {gaitCode}=await import('/src/engine/characters/heath-gait.js')
    const {streetCast:cast,chestSupport}=await import('/scripts/heath-presets.mjs')
@@ -53,11 +56,13 @@ try{
    const log=device.createBuffer({size:frameBytes*(end+1),usage:U.COPY_DST|U.MAP_READ})
    // Reproduce the street's command, copy and route ordering. The next frame reads this frame's city.social.
    let steps=0
+   const ticksSent=new Uint32Array(end+1)
    for(let frame=0;frame<=end;frame++){
      const reset=frame===0,enc=device.createCommandEncoder()
      steps+=stanceHz/hz
      const elapsed=Math.floor(steps)
      steps=reset?0:steps-elapsed
+     if(!reset)ticksSent[frame]=ticksSent[frame-1]+elapsed
      crowd.forEach((entry,i)=>{
        const {world,p}=entry
        const ticks=reset?25+(i*71)%211:elapsed
@@ -83,19 +88,43 @@ try{
    if(bad!==-1)throw Error('Nonfinite GPU state at frame '+Math.floor(4*bad/frameBytes)+' float '+(bad%(frameBytes/4)))
    let interruptions=0,maxStretch=0,closest=100,peakLoad=0,fallCount=0,departures=0
    let closestPair,peakReach
+   // Same projected heel/toe support point, under load, on consecutive
+   // frames. Reject rocking onto the other pad and skip the swing leg.
+   const supports=new Map(),drift=[]
+   let startCorrection=0,exitCorrection=0,cleared=0,eastmost=0
+   const visitors=cast.map((_,i)=>i!==11&&initial[4*(plaza.jobs+i)]===10)
    const visits=cast.map(()=>[]),distance=[],last=[]
    for(let f=0;f<=end;f++){
      const k=f*frameBytes/4
+     if(f===8*hz)startCorrection=data[k+4*plaza.time+3]
+     if(f===15*hz)exitCorrection=data[k+4*plaza.time+3]-startCorrection
      for(let i=0;i<n;i++){
        const p=k+4*plaza.people+i*4,job=data[k+4*plaza.jobs+i*4]
        const body=k+initial.length+2*i*stateFloats
        const a=data.subarray(body,body+2*stateFloats)
        if(i===2&&data[k+4*(plaza.activity+i)+2]<-.14)interruptions++
        if(visits[i].at(-1)!==job)visits[i].push(job)
+       if(visitors[i]&&f>=8*hz&&f<=15*hz){
+         eastmost=Math.max(eastmost,data[p])
+         if(f===15*hz&&data[p]<5.25&&job!==10)cleared++
+         for(const l of [0,stateFloats]){
+           const g=l+ballStart+16,key=2*i+Number(l>0)
+           if(!a[g+3]||a[l+32]+a[l+33]<.15*9.81*cast[i].kg){
+             supports.delete(key)
+             continue
+           }
+           const along=a[g]-a[44],across=l?-halfStance:halfStance
+           const x=data[p]+data[p+2]*along-data[p+3]*across
+           const z=data[p+1]+data[p+3]*along+data[p+2]*across
+           const lastPad=supports.get(key)
+           if(lastPad&&lastPad.pad===a[g+1])drift.push(1000*Math.hypot(x-lastPad.x,z-lastPad.z))
+           supports.set(key,{pad:a[g+1],x,z})
+         }
+       }
        let load=0
        for(const l of [0,stateFloats]){
          if(a[l+11])fallCount++
-         if(a[l+7]!==25+(i*71)%211+f*stanceHz/hz)throw Error('Missed tick for '+cast[i].id+' at '+f)
+         if(a[l+7]!==25+(i*71)%211+ticksSent[f])throw Error('Missed tick for '+cast[i].id+' at '+f)
          load+=a[l+32]+a[l+33]
          const stretch=-a[l+38]*1000
          if(stretch>maxStretch){
@@ -122,7 +151,10 @@ try{
    const scans=[0,1].map(i=>data[end*frameBytes/4+4*(plaza.orders+i)+3])
    const contacts=data[end*frameBytes/4+plaza.time*4+2],correctionM=data[end*frameBytes/4+plaza.time*4+3]
    log.unmap();log.destroy();device.destroy()
-   return {seconds,hz,stanceHz,titan,scans,interruptions,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
+   drift.sort((a,b)=>a-b)
+   const exit=titan?null:{cleared,eastmost,correctionM:exitCorrection,loadedPads:drift.length,
+     p95Mm:drift[Math.floor(.95*drift.length)],worstMm:drift.at(-1)}
+   return {seconds,hz,stanceHz,titan,scans,interruptions,exit,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
      people:cast.map(({id},i)=>[id,distance[i],visits[i].join('→')])}
  },{seconds,hz,titan,party,miss})
 }finally{await browser.close()}
