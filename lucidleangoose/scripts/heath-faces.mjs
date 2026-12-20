@@ -1,74 +1,91 @@
 import {cast} from './heath-presets.mjs'
 
-// One atlas, twelve original portrait materials. Seed zero is the named
-// person's head. Other seeds change surface, bone landmarks and hair only.
+// A face variant changes the head, glasses and hair without changing mass.
+// Keep the source UVs attached to the cheek, eye and lip vertices.
 export function faceFor(subject,seed=0){
   const pool=cast.filter(s=>s.form===subject.form)
   const next=pool[(pool.indexOf(subject)+seed)%pool.length]
   return {id:next.id,code:cast.indexOf(next)+12*seed}
 }
 
-export async function portraitAtlas(device){
-  const response=await fetch('./heath-faces.webp')
-  if(!response.ok)throw Error('Could not load the portrait materials.')
-  const bitmap=await createImageBitmap(await response.blob())
-  const texture=device.createTexture({size:[bitmap.width,bitmap.height],format:'rgba8unorm-srgb',
-    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
-  device.queue.copyExternalImageToTexture({source:bitmap},{texture},[bitmap.width,bitmap.height])
-  bitmap.close()
-  return texture.createView()
-}
-
 export const faceCode=/* wgsl */`
-@group(1) @binding(4) var portraits:texture_2d<f32>;
 fn variate(seed:f32)->vec4f{
   return fract(sin((seed+1.)*vec4f(17.23,12.51,6.93,4.87))*1003.)-.5;
 }
-// Rest-space deformations in metres. Keep ears, temples and neck seam
-// continuous. Feature UVs are reconstructed from the unmorphed surface.
-fn sculpt(p:vec3f)->vec3f{
-  let z=abs(p.z);
+// Measured on the original surfaces. In the F scan the nose is 13 mm
+// off the atlas centre. All displacements are continuous across UV seams.
+fn sculpt(p:vec3f,interest:f32)->vec3f{
+  let f=lens.female;
+  let person=u32(lens.face)%12u;
+  let side=p.z+select(.013,-.013,person==5u||person==8u)*f;
+  let z=abs(side);
   let a=variate(lens.face);
   let b=variate(lens.face+44.);
-  let front=smoothstep(.011,.073,p.x)*smoothstep(1.468,1.518,p.y)*(1.-smoothstep(1.638,1.697,p.y));
-  let eye=1.-smoothstep(.0,.041,abs(p.y-1.615));
-  let nose=(1.-smoothstep(.0,.036,z))*(1.-smoothstep(.006,.05,abs(p.y-1.58)));
-  let mouth=(1.-smoothstep(.026,.058,z))*(1.-smoothstep(.003,.037,abs(p.y-1.548)));
-  let chin=1.-smoothstep(1.513,1.555,p.y);
-  let cheek=smoothstep(.021,.067,z)*(1.-smoothstep(.006,.058,abs(p.y-1.574)));
-  let orbit=eye*smoothstep(.0,.02,z)*(1.-smoothstep(.045,.073,z));
-  return front*vec3f(.016*a.x*nose+.018*a.y*cheek+.012*a.z*chin+.009*b.z*orbit,
-    .012*b.x*orbit+.009*b.y*mouth-.016*b.w*chin+.007*a.x*nose,
-    p.z*(.29*a.w*mouth+.18*b.z*orbit+.23*b.y*chin+.24*b.x*nose));
+  let lip=1.555-.017*f;
+  let front=smoothstep(.035,.091,p.x)*smoothstep(1.471,1.521,p.y)*(1.-smoothstep(1.63,1.69,p.y));
+  let eye=1.-smoothstep(.006,.035,abs(p.y-1.619));
+  let nose=(1.-smoothstep(.002,.031,z))*(1.-smoothstep(.007,.043,abs(p.y-1.59+.014*f)));
+  let mouth=(1.-smoothstep(.028,.052,z))*(1.-smoothstep(.005,.029,abs(p.y-lip)));
+  let chin=1.-smoothstep(lip-.021,lip,p.y);
+  let cheek=smoothstep(.012,.054,z)*(1.-smoothstep(.006,.042,abs(p.y-lip-.029)));
+  let orbit=eye*smoothstep(.0,.024,z)*(1.-smoothstep(.041,.067,z));
+  let id=select(1.,0.,lens.face<.5);
+  let shape=id*vec3f(.014*a.x*nose+.022*a.y*cheek+.013*a.z*chin+.007*b.z*orbit,
+    .010*b.x*orbit+.007*b.y*mouth-.014*b.w*chin+.007*a.x*nose,
+    side*(.32*a.w*mouth+.22*b.z*orbit+.26*b.y*chin+.38*b.x*nose));
+  let effort=clamp(bodies[0].guard.y,0.,1.);
+  let corner=mouth*smoothstep(.002,.029,z);
+  let brow=orbit*smoothstep(1.616,1.637,p.y);
+  let smile=id*clamp(.65*b.w-.25*f,-.55,.4)+.36*interest-.52*effort;
+  let motion=vec3f(.003*cheek*smile,
+    .009*corner*smile+.004*cheek*smile+.006*brow*(interest+effort)-.003*effort*chin,
+    side*.11*smile*corner);
+  return front*(shape+motion);
 }
-// Calibrated centres, eye line and lip line in a 362 px cell. Lateral
-// expansion wraps the cheek towards the ear before the source takes over.
-const landmarks=array<vec4f,12>(
-  vec4f(183,153,271,59),vec4f(186,139,267,57),vec4f(184,138,257,59),vec4f(186,142,258,59),
-  vec4f(184,135,262,57),vec4f(185,141,266,57),vec4f(185,138,270,60),vec4f(185,131,261,63),
-  vec4f(184,146,273,60),vec4f(183,139,268,58),vec4f(184,139,270,61),vec4f(186,139,269,60));
-fn portrait(id:u32,p:vec3f)->vec3f{
-  let f=lens.female;
-  let mark=landmarks[id];
-  let eye=mix(1.62,1.613,f);let lip=mix(1.55,1.542,f);
-  let ty=(eye-p.y)/(eye-lip);
-  let y=mix(mark.y,mark.z,ty);
-  let x=mark.x-p.z*mark.w/.032*(1.+22.*p.z*p.z);
-  let uv=vec2f(f32(id%4u),f32(id/4u))+clamp(vec2f(x,y)/362.,vec2f(.05),vec2f(.95));
-  return textureSampleLevel(portraits,finish,uv/vec2f(4,3),0.).rgb;
+
+// Only the native UV islands can have eyelids. Sample the actual adjacent
+// skin as the lid travels across the eye. Time freezes with the solver.
+fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
+  let f=lens.female>.5;
+  let size=select(256.,1024.,f);
+  let right=uv.x>select(.5,.495,f);
+  let centre=select(vec2f(select(90.,164.,right),191.),
+    select(vec2f(482,839.5),vec2f(528,843.5),right),f);
+  var q=uv*size-centre;
+  q.y*=select(-1.,1.,f);
+  if(abs(q.x)>14.||abs(q.y)>8.){return col;}
+  let t=bodies[0].angle.w/240.;
+  let span=3.72+1.65*variate(lens.face+27.).z;
+  let tick=fract(t/span+fract(.38+lens.face*.231))*span;
+  let close=smoothstep(.0,.066,tick)*(1.-smoothstep(.085,.204,tick));
+  let blink=max(close,min(.81,bodies[0].guard.y*1.5));
+  if(blink<.015){return col;}
+  let x=q.x/select(13.,11.,f);
+  let y=q.y-1.9*x*x;
+  let h=4.6*max(0.,1.-x*x);
+  let edge=mix(-h,h,blink);
+  let mask=(1.-smoothstep(.63,1.06,abs(x)))*(1.-smoothstep(h+.25,h+2.,abs(y)));
+  let lidUV=uv+vec2f(0.,select(1.,-1.,f)*(y+h+1.6)/size);
+  let lid=textureSampleLevel(fabrics,finish,lidUV,layer,0.).rgb;
+  let lash=1.-smoothstep(.17,1.25,abs(edge-y));
+  return mix(col,lid*(1.-.54*lash),mask*(1.-smoothstep(edge,edge+1.,y)));
 }
 fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
   let female=lens.female>.5;
   let id=u32(lens.face)%12u;
   let hair=select(layer==4,layer==0&&uv.x<.43&&uv.y>.71875&&p.y>1.39,female);
   if(hair){
-    if(id<2u){return base;}
+    // A little of the original cream collar is baked into the very
+    // tips of the scan. Keep its luminance out of the shortened bobs.
+    let end=smoothstep(1.47,1.55,p.y);
+    let fibre=mix(min(base,vec3f(.098,.053,.036)),base,end);
+    if(id<2u){return fibre;}
     let dye=array<vec3f,12>(
       vec3f(1),vec3f(1),vec3f(.86,.61,.48),vec3f(.89,.85,.88),
       vec3f(.48,.38,.35),vec3f(1.85,.9,.57),vec3f(.28,.30,.36),vec3f(.38,.30,.24),
       vec3f(.62,.46,.42),vec3f(2.2,1.43,.72),vec3f(1.23,1.13,1.05),vec3f(1.68,1.59,1.55))[id];
     let lift=array<f32,12>(1,1,.82,.59,1.2,.85,1.16,1.21,1.,.77,.59,.57)[id];
-    let light=dot(base,vec3f(.23,.68,.09));
+    let light=min(.29,dot(fibre,vec3f(.23,.68,.09)));
     return dye*pow(max(light,.0002),lift);
   }
   let native=select(layer==1||layer==2,layer==0,female);
@@ -78,15 +95,8 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     vec3f(1.14,.96,.85),vec3f(1.07,.88,.79),vec3f(1.16,1.01,.93),vec3f(.66,.4,.31),
     vec3f(.81,.6,.47),vec3f(1.21,1.1,.99),vec3f(.39,.22,.16),vec3f(.53,.37,.28),
     vec3f(1.02,.84,.73),vec3f(1.28,1.16,1.12),vec3f(.52,.31,.22),vec3f(1.16,.95,.88))[id];
-  let col=base*tint;
-  if(!native||p.y<1.478||p.x<.015){return col;}
-  let amount=smoothstep(.02,.079,p.x)*smoothstep(1.478,1.51,p.y)*
-    (1.-smoothstep(.058,.078,abs(p.z)))*(1.-smoothstep(1.637,1.673,p.y));
-  var tex=portrait(id,p);
-  if(lens.face>=12.){
-    let paired=array<u32,12>(5,9,11,10,7,8,3,4,0,1,6,2)[id];
-    tex=mix(tex,portrait(paired,p),.19+.32*variate(lens.face+76.).x);
-  }
-  return mix(col,tex,amount);
+  let col=base*select(tint,vec3f(1),id<2u);
+  if(native&&p.y>1.58&&p.y<1.65&&p.x>.055){return lids(col,uv,layer);}
+  return col;
 }
 `

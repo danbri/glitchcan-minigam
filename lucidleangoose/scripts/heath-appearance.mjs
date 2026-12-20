@@ -18,33 +18,33 @@ export function capHeight(id,look){
   return uncovered(look)?1900:1645
 }
 
-// The shoulder-length hair on the F mesh has a separate UV island.
-// Half floats 0x36e0 and 0x39c0 are .4297 and .71875. The face starts
-// above u=.435. Exclude the blouse shoulder and the lower body first.
+// The UV boundary duplicates points at the hairline. Never move just
+// one copy. Blend hair length and volume over position in the head frame,
+// reaching full strength only behind the jaw and above the brow.
+const ramp=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 export function fitHair(v,d,id,look){
   const cut=styles[id]
   if(!cut||!uncovered(look))return
-  if(cut.width){
-    const height=v.getInt16(d+2,true)
-    if(height<13940||height<14370&&v.getInt16(d+4,true)<0&&v.getUint16(d+12,true)>0x3640)return
-    if(v.getUint16(d+12,true)>=0x36e0||v.getUint16(d+14,true)<=0x39c0)return
-  }else if(Math.abs(v.getInt16(d+6,true))!==6)return
   const x=v.getInt16(d,true)/10,y=v.getInt16(d+2,true)/10,z=v.getInt16(d+4,true)/10
-  const side=Math.min(1,Math.max(0,(Math.abs(z)-54)/40))
-  const low=Math.min(1,Math.max(0,(1615-y)/170))
-  const w=cut.width??1,bob=cut.bob??0
-  // Retain the original fibre texture and all its seams. Move the crown
-  // as a unit at the part, with a falloff to zero around the ear.
-  const t=Math.min(1,Math.max(0,(y-1640)/85))
+  if(y<1394)return
+  if(!cut.width&&Math.abs(v.getInt16(d+6,true))!==6)return
+  const side=ramp((Math.abs(z+12)-68)/69)
+  const back=ramp((14-x)/95)
+  const low=ramp((1578-y)/201)
+  const t=ramp((y-1641)/106)
   const curl=cut.wave*t*Math.cos(.063*z+.029*x)
-  v.setInt16(d+4,Math.round(10*(z*(1-(1-w)*side)+cut.part*t)),true)
-  v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob*low*Math.max(side,Math.min(1,-x/60)))),true)
-  v.setInt16(d,Math.round(10*(x-.23*bob*side*low+.33*cut.lift*t)),true)
+  // Shorten the cut all around the nape. A sharp falloff at each side
+  // left two long spikes between the back and the side panels.
+  const bob=(cut.bob??0)*ramp((Math.hypot(Math.min(0,x),z+10)-67)/45)*low
+  const width=(1-(cut.width??1))*side
+  v.setInt16(d+4,Math.round(10*(z*(1-width)+cut.part*t)),true)
+  v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob)),true)
+  v.setInt16(d,Math.round(10*(x+.2*bob*back+.33*cut.lift*t)),true)
 }
 
 function spectacles(g,f,round){
-  const x=f?141:118,y=f?1618:1619,shade=round?'#956d48':'#372b2b'
-  const line=path=>g.pipe(path,round?1.7:2.5,shade,'head',round?'metal':'leather',5)
+  const x=f?141:117,y=1619,shade=round?'#956d48':'#372b2b'
+  const line=path=>g.pipe(path.map(([x,y,z])=>[x,y,z-(f?12:0)]),round?1.5:2.2,shade,'head',round?'metal':'leather',5)
   for(const side of [-1,1]){
     const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),round?1:.61)
     line(Array.from({length:21},(_,i)=>{
@@ -60,7 +60,7 @@ function spectacles(g,f,round){
 export function addAppearance(g,id,look){
   const cut=styles[id]
   if(!cut||!uncovered(look))return
-  if(cut.width){
+  if(!look&&cut.width){
     g.loft([[1411,-8,0,43,42],[1439,-11,0,54,54],[1488,-10,0,54,55],[1539,0,0,57,56]],
       '#cfa993','head','skin',{n:20})
   }

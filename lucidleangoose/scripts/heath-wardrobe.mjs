@@ -303,7 +303,8 @@ export function buildWardrobe(form,look,id){
   if(!looks.includes(look))throw Error('Unknown outfit '+look)
   const colors=[...patterns[look]]
   if(look==='business'&&f)colors[0]=colors[1]='#34324b'
-  g.loft([[1368,-9,0,81,74],[1440,-8,0,69,62],[1496,-4,0,65,59],[1532,3,0,63,53]],
+  g.loft(f?[[1368,-9,0,81,74],[1440,-8,0,61,54],[1496,-4,0,57,50],[1532,3,0,55,47]]:
+    [[1368,-23,0,68,62],[1415,-32,0,71,56],[1442,-32,0,59,48]],
     f?'#cfa993':'#976b55','head','skin')
   if(look==='swim')addSwim(g,f)
   else{

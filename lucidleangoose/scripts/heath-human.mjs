@@ -1,4 +1,4 @@
-import {portraitAtlas,faceCode} from './heath-faces.mjs'
+import {faceCode} from './heath-faces.mjs'
 import {dressSource} from './heath-wardrobe.mjs'
 import {shellId} from './heath-cut.mjs'
 // Rest mesh -> live joint transforms and local tissue -> key light and camera.
@@ -72,7 +72,8 @@ fn fitPerson(v:Tailoring)->Dressed{
   let arms=arm.x+arm.y;
   let layer=abs(v.point.w)-2;
   var fit=proportions(p,arms,legs,hard,athlete);
-  if(layer<16&&p.y>1.46){fit+=sculpt(p);}
+  let gaze=${street?"city.social[u32(lens.selected)]":"vec4f(0.)"};
+  if(layer<16&&p.y>1.46){fit+=sculpt(p,min(1.,abs(gaze.x)*1.65));}
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
   let foot=s.ankle.xy+rot(q.x,fit.xy);
@@ -90,7 +91,14 @@ fn fitPerson(v:Tailoring)->Dressed{
   let theta=q.w+dot(leg,q.zyx-vec3f(q.w))+dot(arm,vec2f(upper,lower)-vec2f(q.w));
   let trunk=clamp(1.-legs,0.,1.);
   // Use one origin across both halves of the torso even in flight.
-  let centre=sidePoint(bodies[0],vec3f(root,0.),1.,1.);
+  // Use the loaded ankle as the reference for lateral sway. Previously
+  // only a right-leg swing shortened the effective torso lever arm.
+  let left=bodies[arrayLength(&bodies)-1u];
+  let right=bodies[0];
+  let sum=right.load.x+right.load.y+left.load.x+left.load.y;
+  let anchor=mix(left.ankle.y,right.ankle.y,(right.load.x+right.load.y+.5)/(sum+1.));
+  let offset=(root.y-anchor)*right.side.roll.wz;
+  let centre=vec3f(root,0.)+vec3f(0.,offset);
   let axial=s.spine;
   if(hard){
     // The entire vessel, neck ring, controls and life support share
@@ -187,7 +195,6 @@ fn fitPerson(v:Tailoring)->Dressed{
   n=vec3f(rot(neck*axial.w,n.xy),n.z);
   let ribs=mix(smoothstep(.937,1.305,p.y),1.,arms);
   let engage=smoothstep(.38,.87,p.y);
-  let gaze=${street?"city.social[u32(lens.selected)]":"vec4f(0.)"};
   let yaw=mix(axial.x*engage,axial.y,ribs)*(1.-.82*neck)+gaze.x*neck;
   // Turn into the new path from the ankles up. Leave the stance pads fixed.
   point.z+=gaze.z*max(0.,p.y-.2);
@@ -316,14 +323,12 @@ const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2'
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
 export async function humanRenderer(device,module,layout,format,buffer,street=false){
-  const faces=await portraitAtlas(device)
   const fragment=GPUShaderStage.FRAGMENT
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
     {binding:1,visibility:fragment,sampler:{}},
     {binding:2,visibility:fragment,texture:{sampleType:'depth'}},
     {binding:3,visibility:fragment,sampler:{type:'comparison'}},
-    {binding:4,visibility:fragment,texture:{viewDimension:'2d'}}
   ]})
   const depthStencil={format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
   const shadow=device.createTexture({size:street?[2048,2048]:[1024,1024],format:depthStencil.format,
@@ -370,7 +375,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     }
     if(offset!==data.byteLength)throw Error('Unexpected model trailer.')
     const textures=device.createBindGroup({layout:surface,entries:[
-      atlas.createView({dimension:'2d-array'}),silk,shadow,sun,faces
+      atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
     let vertex,index,length,worn

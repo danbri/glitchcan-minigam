@@ -3,8 +3,9 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {everyday} from './heath-presets.mjs'
+import {cast,everyday} from './heath-presets.mjs'
 import {looks} from './heath-wardrobe.mjs'
+const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
 if(out)mkdirSync(out,{recursive:true})
@@ -14,10 +15,10 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({viewport:{width:446,height:630}})
+  const p=await browser.newPage({viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
-    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin','heath-faces.webp'].includes(name))return r.fulfill({status:404})
+    if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
     return r.fulfill({path:base+name})
   })
   const errors=[]
@@ -54,41 +55,71 @@ try{
     assert.ok(image,'No frame for '+id)
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
-  for(const [form,exercise] of [['F','walk'],['M','run']]){
-    const query=form==='F'?'outfit='+first+'&form=F':'demo=1&model=human&form=M&exercise=run&outfit='+first
-    await p.goto(root+'reflex.html?'+query+'&v=wardrobe')
+  if(heads){
+    const ids=process.env.CAST?.split(',')??cast.map(p=>p.id)
+    await p.goto(root+'reflex.html?person='+ids[0]+'&exercise=walk')
     await paint(0)
-    assert.equal(await p.inputValue('#exercise'),exercise)
-    assert.equal(await p.getAttribute('#balance','data-outfit'),first)
-    assert.ok(await p.isVisible('#change'))
-    assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...menu])
-    assert.equal(await p.inputValue('#mass'),'110')
-    assert.equal(await p.inputValue('#power'),'20')
-    for(let k=0;k<9;k++)await paint(70)
     await p.evaluate(()=>document.getElementById('stop').click())
-    for(const [view,dx] of [['front',0],['side',206],['back',150]]){
-      if(dx){
-        await p.mouse.move(120,220);await p.mouse.down()
-        await p.mouse.move(120+dx,216);await p.mouse.up()
-      }
-      for(const look of selected){
-        await p.evaluate(([value,view])=>{
-          const item=document.getElementById(view==='front'?'quickOutfit':'outfit')
-          item.value=value
-          item.dispatchEvent(new Event('change'))
-        },[look,view])
-        await paint(0,form+'-'+view+'-'+look)
-        assert.equal(await p.inputValue('#quickOutfit'),look)
-        assert.equal(await p.inputValue('#outfit'),look)
-        assert.equal(await p.getAttribute('#balance','data-outfit'),look)
-        assert.ok((await p.getAttribute('#lab','href')).endsWith('&outfit='+look))
-        assert.equal(await p.textContent('#stop'),'Resume')
-      }
-      console.log(form,exercise,view,'passed',selected.length,'outfits')
+    const choice=(id,v)=>p.evaluate(([id,v])=>{
+      const c=document.getElementById(id);c.value=v;c.dispatchEvent(new Event('change'))
+    },[id,v])
+    await choice("region",'5')
+    let angle=cast.find(p=>p.id===ids[0]).form==='F' ? .08 : Math.PI/2
+    const move=async a=>{
+      const x=260
+      await p.mouse.move(x,220);await p.mouse.down();await p.mouse.move(x+Math.round((a-angle)/.009),220);await p.mouse.up()
+      angle=a
     }
-    await p.evaluate(()=>document.getElementById('volley').click())
-    for(let k=0;k<8;k++)await paint(70)
-    assert.equal(await p.getAttribute('#balance','data-failed'),null)
+    await p.mouse.move(268,266)
+    await p.mouse.wheel(0,-230)
+    for(const [i,id] of ids.entries()){
+      if(i){
+        await choice('person',id)
+        await p.waitForFunction(id=>balance.dataset.failed||balance.dataset.person===id,id,{polling:100,timeout:90000})
+      }
+      for(const [angle,label] of [[0,'side'],[.85,'oblique'],[1.55,'front']]){
+        await move(angle)
+        await paint(0,id+'-'+label)
+      }
+      console.log(id)
+    }
+  }else{
+    for(const [form,exercise] of [['F','walk'],['M','run']]){
+      const query=form==='F'?'outfit='+first+'&form=F':'demo=1&model=human&form=M&exercise=run&outfit='+first
+      await p.goto(root+'reflex.html?'+query+'&v=wardrobe')
+      await paint(0)
+      assert.equal(await p.inputValue('#exercise'),exercise)
+      assert.equal(await p.getAttribute('#balance','data-outfit'),first)
+      assert.ok(await p.isVisible('#change'))
+      assert.deepEqual(await p.locator('#outfit option').evaluateAll(items=>items.map(x=>x.value)),['',...menu])
+      assert.equal(await p.inputValue('#mass'),'110')
+      assert.equal(await p.inputValue('#power'),'20')
+      for(let k=0;k<9;k++)await paint(70)
+      await p.evaluate(()=>document.getElementById('stop').click())
+      for(const [view,dx] of [['front',0],['side',206],['back',150]]){
+        if(dx){
+          await p.mouse.move(120,220);await p.mouse.down()
+          await p.mouse.move(120+dx,216);await p.mouse.up()
+        }
+        for(const look of selected){
+          await p.evaluate(([value,view])=>{
+            const item=document.getElementById(view==='front'?'quickOutfit':'outfit')
+            item.value=value
+            item.dispatchEvent(new Event('change'))
+          },[look,view])
+          await paint(0,form+'-'+view+'-'+look)
+          assert.equal(await p.inputValue('#quickOutfit'),look)
+          assert.equal(await p.inputValue('#outfit'),look)
+          assert.equal(await p.getAttribute('#balance','data-outfit'),look)
+          assert.ok((await p.getAttribute('#lab','href')).endsWith('&outfit='+look))
+          assert.equal(await p.textContent('#stop'),'Resume')
+        }
+        console.log(form,exercise,view,'passed',selected.length,'outfits')
+      }
+      await p.evaluate(()=>document.getElementById('volley').click())
+      for(let k=0;k<8;k++)await paint(70)
+      assert.equal(await p.getAttribute('#balance','data-failed'),null)
+    }
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

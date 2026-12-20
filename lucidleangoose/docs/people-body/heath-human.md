@@ -1,6 +1,14 @@
 # Twelve walkers on Hampstead Heath, Earth −1
 
-[Mira in theatre scrubs](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira&outfit=surgeon&exercise=run) · [Robin, 120 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=robin&exercise=walk) · [Ruth, 118 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ruth&outfit=business)
+[Mira](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira&exercise=walk) · [Ruth](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ruth&exercise=walk) · [Anya](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=anya&exercise=walk) · [Robin, 120 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=robin&exercise=walk)
+
+[Canary Wharf at street level](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=eye) · [Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan). These two standalone WebGPU studies share the Heath walkers. The main worlds still have their own crowds. Without WebGPU a still shows the scene.
+
+### Face and hair review
+
+The generated front portraits slipped across the original eye and mouth geometry in oblique views. We removed that projection and its network request. Mira keeps the original likeness. Other profiles vary the landmarks of the same two source heads. Hair now deforms continuously at coincident seams, and glasses follow the centre of the face. The eyes and cheeks respond to attention and impacts with small shader deformations and shading. Both families still share recognisable features and a resting expression. There is no facial muscle solver.
+
+Run `HEATH_SHOTS=/tmp/heads node scripts/heath-wardrobe-smoke.mjs --heads` with WebGPU Chromium. Inspect front, oblique and profile for every person before accepting further changes. Check fringe, jaw, glasses, eyelids and the neckline. Ordinary clothes are the default. The specialist outfits and older captures below document earlier experiments.
 
 Choose **Person** and **Outfit** separately. Mira and Leon retain the original F and M depth and mass settings. Each adult has independent settings for tissue support and chest support. Auto gives F everyday support walking and sports support running, and M light support. Either form can choose any setting. Change one while playing to see the tissue settle. No change to resting thickness is needed.
 

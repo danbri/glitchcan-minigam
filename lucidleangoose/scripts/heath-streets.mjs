@@ -21,7 +21,6 @@ function showStill(){
     item.setAttribute('aria-pressed',id===name)
     item.onclick=()=>{if(id!==name)location.search='?scene='+id}
   }
-  byId('solo').href='reflex.html?person=mira&outfit='+(titan?'crew':'trench')
 }
 showStill()
 let paused=false,dirty=true

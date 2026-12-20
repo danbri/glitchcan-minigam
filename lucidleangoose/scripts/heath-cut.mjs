@@ -178,14 +178,27 @@ export function cutSource(data,f,look,id){
   const srcIndex=new Uint32Array(data,16+24*count,n)
   const snug=look==='titan'||look==='fire'
   const top=capHeight(id,look)
-  const bottom=f?1444:1415
+  const mirror=['anya','jules','ian','omar'].includes(id)
+  const bottom=f?1394:1415
+  // The F scan packs the blouse collar, hair ends and jaw into the same
+  // height band. Keep the two UV islands, including the hair below the
+  // collar. Positive half-float cutoffs are u=.43/.576 and v=.719.
+  function headIsland(i){
+    const d=24*i
+    const u=source.getUint16(d+12,true),v=source.getUint16(d+14,true)
+    if(v<=0x39c0||u>=0x389c)return false
+    if(u>=0x36e0)return source.getInt16(d,true)>100
+    const z=source.getInt16(d+4,true)
+    return Math.abs(z)<1660&&!(z<0&&u>0x3640&&source.getInt16(d+2,true)<14370)
+  }
   const keep=[],remap=new Map()
   const out=new Uint8Array(24*count),v=new DataView(out.buffer)
   for(let j=0;j<n;j+=3){
     const tri=[srcIndex[j],srcIndex[j+1],srcIndex[j+2]]
     const h=tri.map(i=>source.getInt16(24*i+2,true)/10)
     const layer=Math.abs(source.getInt16(24*tri[0]+6,true))-2
-    const head=(f||layer!==0&&layer!==3)&&h.some(y=>y>=bottom)&&h.some(y=>y<top)
+    const head=h.some(y=>y>=bottom)&&h.some(y=>y<top)&&
+      (f?tri.every(headIsland):layer!==0&&layer!==3)
     const hand=h.some(y=>y<822)&&tri.every(i=>source.getUint8(24*i+20)>160)
     if(look&&!head&&!hand)continue
     for(const i of tri){
@@ -194,6 +207,12 @@ export function cutSource(data,f,look,id){
         remap.set(i,remap.size)
         out.set(new Uint8Array(data,16+24*i,24),d)
         if(head||!look)fitHair(v,d,id,look)
+        // Mirror the part with the face. Both copies of a hairline
+        // vertex must receive the same transformation and normal sign.
+        if(mirror&&head){
+          v.setInt16(d+4,-v.getInt16(d+4,true),true)
+          v.setInt8(d+10,-v.getInt8(d+10))
+        }
         const y=v.getInt16(d+2,true)/10
         const z=v.getInt16(d+4,true)/10
         if(!look){
@@ -201,11 +220,6 @@ export function cutSource(data,f,look,id){
         }else if(head){
           v.setInt16(d+2,Math.round(10*Math.min(top,Math.max(bottom,y))),true)
           if(f&&snug&&Math.abs(z)>88)v.setInt16(d+4,Math.round(Math.sign(z)*(880+1.8*(Math.abs(z)-88))),true)
-          if(f&&!snug&&Math.abs(z)>86&&y<1490){
-            const taper=smooth(1490,1430,y)
-            v.setInt16(d+4,Math.round(10*z*(1-.22*taper)),true)
-            v.setInt16(d+2,Math.round(10*(Math.max(bottom,y)-taper*35)),true)
-          }
           out.fill(0,d+16,d+21)
         }else{
           v.setInt16(d+2,Math.round(10*Math.min(y,822)),true)

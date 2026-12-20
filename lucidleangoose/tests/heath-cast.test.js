@@ -5,9 +5,41 @@ import {cast,presets,chestSupport,chestTransfer} from '../scripts/heath-presets.
 import {cutSource,materials,shellId} from '../scripts/heath-cut.mjs'
 import {buildWardrobe,dressSource,looks} from '../scripts/heath-wardrobe.mjs'
 import {regionIds} from '../src/engine/characters/reflex-tissue.js'
+import {faceFor} from '../scripts/heath-faces.mjs'
 
 const root=new URL('../docs/studies/picture-house/',import.meta.url)
 const defaults={F:'mira',M:'leon'}
+
+test('each named head is repeatable and stays on its own source mesh',()=>{
+  for(const p of cast){
+    assert.equal(faceFor(p).id,p.id)
+    for(const seed of [1,3,13,99999]){
+      const face=faceFor(p,seed)
+      assert.deepEqual(faceFor(p,seed),face)
+      assert.equal(cast[face.code%12].id,face.id)
+      assert.equal(cast[face.code%12].form,p.form)
+    }
+  }
+})
+
+test('the F scan keeps the face and hair joined where its UV islands meet',()=>{
+  const data=Uint8Array.from(readFileSync(new URL('heath-human-F.bin',root))).buffer
+  for(const {id} of cast.filter(p=>p.form==='F')){
+    const {bytes}=cutSource(data,true,'trench',id)
+    const positions=new Map(),v=new DataView(bytes.buffer)
+    for(let i=0;i<bytes.length;i+=24){
+      const [x,y,z]=[0,2,4].map(k=>v.getInt16(i+k,true))
+      if(y<13940)continue
+      const point=[x,y,z].join(',')
+      const island=v.getUint16(i+12,true)<0x36e0?1:2
+      positions.set(point,(positions.get(point)||0)|island)
+    }
+    // The original model has 54 coincident pairs. Cutting the collar
+    // can remove some below the neckline. All remaining copies must fit.
+    const joined=[...positions.values()].filter(mask=>mask===3).length
+    assert.ok(joined>=50,id+' joined only '+joined+' points')
+  }
+})
 
 test('the twelve adults fit the mass control, lens uniforms and tissue limits',()=>{
   const ids='mira leon robin ruth eli anya nell omar jules ian alma finn'.split(' ')

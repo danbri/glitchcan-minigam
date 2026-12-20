@@ -601,7 +601,7 @@ async function start(){
       groups=outfits.encode(encoder)
     }
     if(draw===2||draw===3)rig.encode(encoder)
-    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.52,1.69]:[.60,1.648]][zoom]
+    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
     const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))

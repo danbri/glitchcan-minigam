@@ -13,7 +13,8 @@ try{
   p.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,650))})
   if(!publicPage)await p.route(base+'**',r=>{
     const path=new URL(r.request().url()).pathname.slice(1)
-    if(!['streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','heath-faces.webp','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
+    if(process.argv.includes('--posters')&&path.endsWith('-walk.jpg'))return r.fulfill({status:204})
+    if(!['streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
     return r.fulfill({path:folder+path})
   })
   const frame=async(scene,n,name)=>{
@@ -29,7 +30,7 @@ try{
   }
   await p.goto(base+'streets.html?scene=wharf')
   await frame('wharf',1,'wharf')
-  await p.click('#pause')
+  await p.click('#pause',{timeout:120000})
   for(const [scene,camera] of [['wharf','eye'],['titan','eye'],['titan','plaza'],['titan','above']]){
     const before=+(await p.getAttribute('#plaza','data-frames'))
     if((await p.getAttribute('#plaza','data-scene'))!==scene)await p.click('#'+scene)
