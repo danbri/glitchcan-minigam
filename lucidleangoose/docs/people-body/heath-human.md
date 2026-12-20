@@ -4,6 +4,14 @@
 
 [Canary Wharf at street level](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=eye) · [Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan). These two standalone WebGPU studies share the Heath walkers. The main worlds still have their own crowds. Without WebGPU a still shows the scene.
 
+### At the counters
+
+[Quay Coffee with four visitors](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=coffee&party=4) · [Wharf Gifts](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=gifts)
+
+Twelve people use the square and four staff work behind the two counters. Pick Solo, Pair, Trio or Four at Quay Coffee. This starts a new scene. Replay starts the same encounter again and keeps your camera. Watch the phone and the light on the till. The cashier follows customers and the second worker tends the stock. The pair can set off together. The larger parties split up as some members head for the Tube. One returning passenger alternates between the two kiosks. The café friends take turns gesturing and looking at each other. Try Gull flyby to interrupt them.
+
+The WebGPU controller knows where the counters are. It estimates the handset position from the hip, arm and forearm and requires alignment for 180 ms, 25–410 mm in front of the plate and within 180 mm of its centre in the other two axes. Leaving without a scan is possible. The two QR patterns encode camera links. The simulated phone uses proximity, without decoding pixels or making a payment. The staff use gestures. There is no stock transfer, speech or autonomous shift planning. Titan has two staffed market counters, with different geometry and no London payment task.
+
 ### Meetings and trips
 
 [Tube station](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=entrance) · [Café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=cafe) · [Shops](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=entrance)
@@ -12,10 +20,10 @@ The GPU street controller reads the walker’s actual progress, velocity and loa
 
 Run from lucidleangoose with `CHROMIUM` pointing at Chromium.
 
-* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 298 descents and 297 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
-* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 111 corrections added up to 4.66 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. Double support still has only one pivot.
-* `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension.
-* `HEATH_SHOTS=/tmp/streets node scripts/heath-streets-smoke.mjs` captures the two plazas, counter, station, table, eye and overhead views. Tests were in Chromium SwiftShader. These are standalone studies, without a Quest frame-rate claim.
+* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 292 descents and 292 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The returning shopper faced the coffee and gift registers on 11 and 10 approaches respectively. That test has no hands and counts approaches only. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
+* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 239 corrections added up to 10.04 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. Double support still has only one pivot.
+* `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension. The London pair and `PARTY=4` each logged one scan per till, no falls and 9 separation corrections totalling 0.25 m. Titan logged no falls or separation corrections. `--miss` shifts the coffee buyer 61 cm back and requires the coffee till alone to stay dark.
+* `HEATH_SHOTS=/tmp/streets node scripts/heath-streets-smoke.mjs` captures the two plazas, counter, station, table, eye and overhead views. Use `--counter` for party size and Replay at 360 px. Tests were in Chromium SwiftShader. These are standalone studies, without a Quest frame-rate claim.
 
 ### Face and hair review
 

@@ -38,9 +38,9 @@ export function initialPlaza(titan=false,party=2){
     put(9,1.4,-5.9,-.61,-1,down,-11.6,1)
     // The first party faces the coffee till, the solo traveller the gifts till.
     put(5,6.59,3.70,1,0,8.31,3.93,10,0,8.7)
-    if(party>=2)put(10,6.18,4.96,.6,-.8,6.59,3.70,10,0,9.6)
-    if(party>=3)put(7,5.69,3.19,.78,.62,6.59,3.70,10,0,10.4)
-    if(party>=4)put(9,5.36,4.20,.97,-.26,6.59,3.70,10,0,11.1)
+    if(party>=2)put(10,5.84,2.98,.72,.69,6.59,3.70,10,0,9.6)
+    if(party>=3)put(7,5.37,4.64,.8,-.6,6.59,3.70,10,0,10.4)
+    if(party>=4)put(9,5.16,3.67,1,.02,6.59,3.70,10,0,11.1)
     put(11,6.59,7.75,1,0,8.31,7.98,10,0,7.2)
   }
   for(let counter=0;counter<2;counter++){
@@ -191,7 +191,7 @@ fn steer(){
       continue;
     }
     if(role==10){
-      let gifts=i==11u;
+      let gifts=i==11u&&task.w==0.;
       let shop=select(0u,1u,gifts);
       let companion=i!=5u&&i!=11u;
       let clerk=everyone[12u+2u*shop].xy;
@@ -228,9 +228,11 @@ fn steer(){
         // They can leave without a sale. A scan is a separate event.
         act=vec4f(-1,0,0,0);
         if(!companion){city.orders[shop]=vec4f(0.,0.,0.,order.w);}
-        let commute=gifts||i==7u||i==9u;
+        let commute=i==11u||i==7u||i==9u;
         task.x=select(0.,4.,commute);
+        // The returning passenger uses the other till on the next visit.
         task.w=select(1.,0.,commute);
+        if(i==11u){task.w=select(0.,2.,gifts);}
         route=vec4f(hip,select(select(-2.,-1.,companion),2.7,commute),select(-6.8,7.6,commute),0.);
       }
       city.activity[i]=act;city.jobs[i]=task;city.paths[i]=route;
@@ -293,8 +295,10 @@ fn steer(){
     }
     if(role==11){
       // Approach the front of the register, never the back of the kiosk.
-      to=vec2f(6.57,7.75)-here;
-      if(length(to)<.45||here.x>6.46){
+      // Line up along the apron before closing the last metre.
+      let targetZ=route.z;
+      to=vec2f(min(6.57,here.x+.96),targetZ)-here;
+      if(here.x>6.38){
         task.x=10.;task.y=6.8;act.x=0.;
         city.activity[i]=act;city.jobs[i]=task;
         continue;
@@ -310,7 +314,7 @@ fn steer(){
       route.z=-sign(here.y)*(7.1+1.46*cos(id*5.2+route.w));
       if(role==4&&!titan&&i==11u&&route.w>3.){
         // Return to the kiosk after the next underground circuit.
-        task.x=11.;route=vec4f(hip,6.53,7.75,0.);
+        task.x=11.;route=vec4f(hip,6.57,select(7.75,3.70,task.w==2.),0.);
       }else if(role==4){
         task.x=1.;route.y=DOWN;route.z=-11.6;
       }else if(i==3u&&here.y<0.){
@@ -395,9 +399,10 @@ fn steer(){
         if(focus<.38){focus=.38;glance=look(dir,d);}
       }
     }
-    if(role==11&&here.x>4.95){want=unit(to);urgencyNow=0.;}
+    if(role==11&&here.x>4.38){want=unit(to);urgencyNow=0.;}
     let angle=atan2(dot(want,right),dot(want,dir));
-    let limit=ds*(1.64+urgencyNow*2.4);
+    // Turn within the apron when leaving a counter.
+    let limit=ds*select(1.64+urgencyNow*2.4,3.8,abs(here.x)>6.05&&!visiting&&role!=11);
     let turn=clamp(mix(angle,evasion*1.57,min(1.,2.4*urgencyNow)),-limit,limit);
     let heading=unit(dir*cos(turn)+right*sin(turn));
     var room=clamp(1.-.42*risk-.25*smoothstep(.33,1.64,abs(angle)),.52,1.);
@@ -503,6 +508,7 @@ fn flightFrame(p:vec3f)->vec3f{
 }
 fn tread(p:vec3f,m:f32)->vec3f{
   if(m== -5.){
+    if(city.incident.w>4.85){return vec3f(0,-8.,0.);}
     let shoulder=.06*sign(p.z);
     let wing=rot(flap(p.z),p.yz-vec2f(0,shoulder))+vec2f(0,shoulder);
     return city.incident.xyz+flightFrame(vec3f(p.x,wing));

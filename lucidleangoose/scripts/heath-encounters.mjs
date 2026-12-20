@@ -1,4 +1,4 @@
-// CHROMIUM=/usr/bin/chromium node scripts/heath-encounters.mjs [--titan]
+// CHROMIUM=/usr/bin/chromium node scripts/heath-encounters.mjs [--titan | --miss]
 // Test-only readback. Exercise the same solver, steering and fixed tick budget
 // as the viewer. This samples every display frame, unlike the single-step audit.
 import {fileURLToPath} from 'node:url'
@@ -8,6 +8,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const root=fileURLToPath(new URL('../',import.meta.url)).slice(0,-1)
 const titan=process.argv.includes('--titan')
+const miss=process.argv.includes('--miss')
 const party=Number(process.env.PARTY)||2
 const seconds=30,hz=15
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:[
@@ -24,7 +25,7 @@ try{
    return r.fulfill({contentType:'text/javascript',body:readFileSync(file,'utf8')})
  })
  await page.goto('https://heath.test/')
- trace=await page.evaluate(async ({seconds,hz,titan,party})=>{
+ trace=await page.evaluate(async ({seconds,hz,titan,party,miss})=>{
    const {makeStance,stateFloats,stanceHz}=await import('/src/engine/characters/reflex-balance.js')
    const {plaza}=await import('/src/engine/characters/heath-plaza.js')
    const {gaitCode}=await import('/src/engine/characters/heath-gait.js')
@@ -34,6 +35,8 @@ try{
    const device=await adapter.requestDevice(),U=GPUBufferUsage
    device.pushErrorScope('validation')
    const initial=initialPlaza(titan,party),size=initial.byteLength,n=cast.length
+   // Same customer, aim, clock and gesture, with the register out of reach.
+   if(miss)initial[(plaza.people+5)*4]=5.98
    if(n!==plaza.paths-plaza.people||initial.length!==4*plaza.size)throw Error('Unexpected plaza layout')
    const city=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
    const hips=device.createBuffer({size:n*16,usage:U.STORAGE|U.COPY_DST})
@@ -121,7 +124,7 @@ try{
    log.unmap();log.destroy();device.destroy()
    return {seconds,hz,stanceHz,titan,scans,interruptions,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
      people:cast.map(({id},i)=>[id,distance[i],visits[i].join('→')])}
- },{seconds,hz,titan,party})
+ },{seconds,hz,titan,party,miss})
 }finally{await browser.close()}
 console.log(trace)
 assert.equal(trace.fallCount,0)
@@ -132,7 +135,8 @@ assert.ok(trace.people[3][2].startsWith('6→7→0'),'Meet, stay and leave')
 assert.ok(trace.people[2][1]<.01&&trace.people[6][1]<.01,'Seated hips must stay on chairs')
 if(titan)assert.ok(trace.people.some(([, ,route])=>route.includes('8→7→0')))
 else{
-  assert.deepEqual(trace.scans,[1,1])
+  assert.deepEqual(trace.scans,[miss?0:1,1])
+  assert.ok(trace.interruptions>0,"Seated listener notices the flyby")
   assert.ok(trace.people[0][2].startsWith('1→2→3→4'),'Enter, descend, return and walk off')
   assert.ok(trace.people[1][2].startsWith('3→4'),'Exit the up lane')
 }

@@ -68,11 +68,11 @@ try{
     if(!data.every(Number.isFinite))throw Error('Nonfinite plaza state')
 
     // Jobs 1..4 are the station circuit. Other people may sit or stand.
-    const riders={},deadlocks=new Set(),passing=new Set(),laneGapM={down:null,up:null}
+    const revisits=[0,0],riders={},deadlocks=new Set(),passing=new Set(),laneGapM={down:null,up:null}
     const onSlope=z=>z>=station.end&&z<=station.landing
     for(let i=0;i<12;i++){
       const job=initial[4*plaza.jobs+4*i]
-      if(job>=1&&job<=4)riders[i]={down:0,up:0,since:0}
+      if((job>=1&&job<=4)||i===11)riders[i]={down:0,up:0,since:0}
     }
     let maxApproachOffsetM=0,maxFreeX=0,maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
     let closest={distanceM:Infinity},passesBelow75cm=0,pairFramesBelow50cm=0
@@ -96,6 +96,7 @@ try{
         if(f&&r){
           const oldZ=data[p+1-stride],prev=data[j-stride]
           if(prev!==job)r.since=timeS
+          if(prev===11&&job===10&&x>6&&Math.abs(z-(z<5.7?3.7:7.75))<.24&&data[p+2]>.85)revisits[+(z>5.7)]++
           if(prev===2&&job===3&&Math.max(oldZ,z)>station.end)visibleTransfers++
           if(job===2&&oldZ>station.end&&z<=station.end)r.down++
           if(job===3&&oldZ<station.landing&&z>=station.landing)r.up++
@@ -123,7 +124,7 @@ try{
     const contacts=data[(frames-1)*stride+plaza.time*4+2],correctionM=data[(frames-1)*stride+plaza.time*4+3]
     device.destroy()
     const arrivals=Object.fromEntries(Object.entries(riders).map(([i,r])=>[i,[r.down,r.up]]))
-    return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,
+    return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,revisits,
       maxLaneErrorM,maxHeightErrorM,wrongWay,visibleTransfers,deadlocks:[...deadlocks],
       maxFreeX,maxApproachOffsetM,contacts,correctionM,closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
   },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station,plaza})
@@ -132,6 +133,7 @@ try{
   assert.ok(result.maxLaneErrorM<1e-5&&result.maxHeightErrorM<1e-5)
   assert.equal(result.wrongWay,0)
   assert.equal(result.visibleTransfers,0)
+  if(hour)assert.ok(result.revisits.every(n=>n>0),'Returning passenger faces both tills within reach')
   assert.ok(result.pausedChange<1e-6)
   assert.deepEqual(result.deadlocks,[])
   const trips=Object.values(result.arrivalsDownUp)

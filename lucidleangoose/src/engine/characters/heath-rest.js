@@ -64,7 +64,9 @@ fn settle(a:ptr<function,Body>,b:ptr<function,Body>,cmd:Command,task:vec4f){
   let seat=task.x;let sitting=seat>0.;
   let gesture=task.y;
   let hip=old.posture.xy;let v=old.sense.xy;
-  let restHeight=select(.92,seat+.102,sitting);
+  // Unbend after braking, leaving a little knee flexion under load.
+  let stand=.92+select(0.,.031*smoothstep(.54,1.03,aim.x),seat==0.);
+  let restHeight=select(stand,seat+.102,sitting);
   let hold=vec2f(aim.y,restHeight)-hip;
   var acc=vec2f(clamp(32.*hold.x-10.*v.x,-5.,5.),clamp(G+133.*hold.y-20.*v.y,2.,18.));
   // First move pressure towards the trailing heel. A short push through

@@ -16,7 +16,9 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 let titan=params.get('scene')==='titan'
-const party=Number(params.get('party'))||2
+const groupSize=byId('party')
+let party=Math.min(4,Math.max(1,Math.trunc(Number(params.get('party'))||2)))
+groupSize.value=String(party)
 const sceneName=()=>titan?'titan':'wharf'
 function showStill(){
   const name=sceneName()
@@ -37,11 +39,16 @@ const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
   entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9],
-  coffee:[-2.27,.19,4.89,1.27,4.29,7.44],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
+  coffee:[-.72,.20,5.,1.21,4.32,7.43],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
 let yaw,pitch,distance,aim,focus,centerX
 function resetCamera(){
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
   if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
+  const kiosk=view.value==='coffee'||view.value==='gifts'
+  byId('replay').hidden=!kiosk
+  byId('solo').hidden=kiosk
+  groupSize.hidden=view.value!=='coffee'
+  byId('home').hidden=!groupSize.hidden
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
   ;[yaw,pitch,distance,aim,focus,centerX=0]=titan&&view.value==='entrance'?
     [1.23,.14,6.1,1.28,-.72,-6.43]:lenses[view.value]
@@ -185,10 +192,25 @@ async function start(){
     dirty=true
   }
   dress()
+  function restart(){
+    device.queue.writeBuffer(city,0,initialPlaza(titan,party))
+    reset=true;steps=0;dirty=true
+  }
+  byId('replay').onclick=()=>{
+    restart()
+    if(paused)byId('pause').click()
+  }
+  groupSize.onchange=()=>{
+    party=Number(groupSize.value)
+    const url=new URL(location.href)
+    url.searchParams.set('party',party)
+    history.replaceState(null,'',url)
+    byId('replay').click()
+  }
   for(const id of ['wharf','titan'])byId(id).onclick=()=>{
     if(titan===(id==='titan'))return
     titan=!titan;resetCamera();dress()
-    device.queue.writeBuffer(city,0,initialPlaza(titan,party));reset=true;steps=0
+    restart()
     const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('view',view.value);history.replaceState(null,'',url)
   }
   new ResizeObserver(()=>{
