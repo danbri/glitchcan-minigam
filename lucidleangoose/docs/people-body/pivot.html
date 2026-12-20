@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One foot down · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(1100px,94vw);color:#f8f2e3;background:#132b32;font:16px/1.45 system-ui,sans-serif}
+header,footer,.bar,.pair,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #537075;font:13px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase}
+a{color:#afe5d2;text-underline-offset:4px}
+h1{font:normal clamp(2.2rem,4.7vw,3.8rem)/1.05 Georgia,serif;margin:0}
+p{margin:.6em 0}
+.intro{margin:1.2em 0 .85em}
+button{font:inherit;font-size:15px;cursor:pointer;border:1px solid #7f9e9c;background:transparent;color:inherit;border-radius:4px;padding:9px 13px;min-height:42px}
+button:hover,button[aria-pressed=true]{background:#b7e6d5;color:#132b32}
+:focus-visible{outline:3px solid #faad79;outline-offset:3px}
+nav{gap:6px}
+.pair{flex-wrap:nowrap;align-items:stretch;gap:2px;color:#243d40;background:#a9b3a8}
+section{flex:1;min-width:0;background:#f6f0e1}
+h2{margin:0;padding:12px 18px 0;font:normal clamp(1.2rem,2.1vw,1.8rem) Georgia,serif;color:var(--ink)}
+#before{--ink:#a03d21}
+#after{--ink:#006758}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1.14}
+.readout{padding:10px 18px 14px;border-top:1px solid #cbc7b9;display:grid;gap:3px;font-size:15px;font-variant-numeric:tabular-nums}
+.readout span{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.readout b{font-weight:650;color:var(--ink)}
+.timeline{display:flex;align-items:center;gap:10px;margin-top:10px}
+input{flex:1;min-width:1px;height:44px;accent-color:#b1e1ce;cursor:ew-resize}
+output{font:17px monospace;white-space:nowrap}
+.notes,footer{color:#c3d6d5;font-size:.93rem}
+.notes{margin:1.1em 0}
+footer{border-top:1px solid #537075;padding:1.2rem 0 2rem}
+@media(max-width:680px){
+  body{width:95vw}header{font-size:11px;gap:5px;padding:.8em 0}
+  .intro{margin:.7em 0}nav{gap:5px}
+  .bar{gap:9px}button{font-size:14px;padding:8px 10px}
+  .intro nav{width:100%}.intro button{flex:1}
+  #marks{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .readout{font-size:13px;padding:8px;gap:8px}
+  .readout span{display:block}.readout b{display:block}
+  h2{padding:10px 7px 0}output{font-size:14px}
+  .timeline{gap:6px}.notes{font-size:14px}
+  canvas{aspect-ratio:.83}
+}
+</style>
+<header><span>Lucid Goose &nbsp;/&nbsp; Docklands</span><a href="../studies/05-figures/recovery.html">After the stop ↗</a></header>
+<main>
+  <div class="intro">
+    <div class="bar">
+      <h1>One foot down</h1>
+      <nav aria-label="Walker and camera">
+        <button id="walker">Show 23</button>
+        <button id="angle" aria-pressed="false">Turn 60°</button>
+        <button id="zoom" aria-pressed="false">Legs</button>
+      </nav>
+    </div>
+    <p id="cue">Loading the two walks…</p>
+  </div>
+  <div class="pair">
+    <section id="before"><h2>Original turn</h2><canvas aria-label="Original joint positions"></canvas><div class="readout"></div></section>
+    <section id="after"><h2>Slower step</h2><canvas aria-label="Joint positions with a limit on turn cadence"></canvas><div class="readout"></div></section>
+  </div>
+  <div class="timeline">
+    <button id="prev" aria-label="Previous frame">−1</button>
+    <input id="step" type="range" min="288" max="431" value="355" aria-label="Simulation frame">
+    <button id="next" aria-label="Next frame">+1</button>
+    <output for="step" id="time"></output>
+  </div>
+  <div class="bar">
+    <nav id="marks" aria-label="Landmarks">
+      <button data-frame="354">354 · Before</button><button data-frame="355">355 · Slide</button>
+      <button data-frame="360">360 · Stop</button><button data-frame="378">378 · Later</button>
+    </nav>
+    <a href="../studies/05-figures/recovery.mp4" download>Download original film ↓</a>
+  </div>
+  <div class="notes">
+    <p>The coloured leg is the right one. Dots trace its toe over ten frames. A ring marks where a foot bears at least 2% of body weight. The line on the floor shows how far that point moved while loaded. A dash means contact changed or the foot lost support.</p>
+    <p>The percentages estimate the load on each foot relative to body weight at the last physics substep. Each frame lasts 1/72 second. Both cameras follow the same midpoint. Floor marks are 250 mm apart.</p>
+  </div>
+</main>
+<footer>
+  <a href="../../app/#london?view=aisle">Walk the aisle</a>
+  <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/pivot.md">How we measured it</a>
+  <a href="pivot.json" download>960 crossings and 96 turns ↓</a>
+  <a href="pivot-frames.json" download>Frame data ↓</a>
+</footer>
+<script type="module" src="pivot.js"></script>
+</html>

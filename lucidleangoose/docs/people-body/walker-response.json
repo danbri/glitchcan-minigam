@@ -79,7 +79,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 33.1,
+      "peakCorrectionMm": 29.3,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -160,8 +160,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 33.1,
-      "minimumBoxGapMm": 82.5,
+      "peakCorrectionMm": 29.3,
+      "minimumBoxGapMm": 71.8,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -241,7 +241,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 26.5,
+      "peakCorrectionMm": 28.1,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -322,8 +322,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 26.5,
-      "minimumBoxGapMm": 153.4,
+      "peakCorrectionMm": 28.1,
+      "minimumBoxGapMm": 151,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -403,7 +403,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 31.2,
+      "peakCorrectionMm": 24.5,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -484,8 +484,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 31.2,
-      "minimumBoxGapMm": 219,
+      "peakCorrectionMm": 24.5,
+      "minimumBoxGapMm": 223.1,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -565,7 +565,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 34.2,
+      "peakCorrectionMm": 33.2,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -646,8 +646,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 47.8,
-      "peakCorrectionMm": 34.2,
-      "minimumBoxGapMm": 132.1,
+      "peakCorrectionMm": 33.2,
+      "minimumBoxGapMm": 129.1,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -727,7 +727,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 28.1,
+      "peakCorrectionMm": 24.8,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -808,8 +808,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 28.1,
-      "minimumBoxGapMm": 81.2,
+      "peakCorrectionMm": 24.8,
+      "minimumBoxGapMm": 76.2,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -889,7 +889,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 22,
+      "peakCorrectionMm": 23.3,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -970,8 +970,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 22,
-      "minimumBoxGapMm": 142.4,
+      "peakCorrectionMm": 23.3,
+      "minimumBoxGapMm": 138.7,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1051,7 +1051,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 26.4,
+      "peakCorrectionMm": 22.2,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1132,8 +1132,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 26.4,
-      "minimumBoxGapMm": 216.7,
+      "peakCorrectionMm": 22.2,
+      "minimumBoxGapMm": 219.5,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1213,7 +1213,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 27.6,
+      "peakCorrectionMm": 28.1,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1294,8 +1294,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 50.2,
-      "peakCorrectionMm": 27.6,
-      "minimumBoxGapMm": 125.2,
+      "peakCorrectionMm": 28.1,
+      "minimumBoxGapMm": 125.6,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1375,7 +1375,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 22.3,
+      "peakCorrectionMm": 20,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1456,8 +1456,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 22.3,
-      "minimumBoxGapMm": 89.7,
+      "peakCorrectionMm": 20,
+      "minimumBoxGapMm": 72.6,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1537,7 +1537,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 18.5,
+      "peakCorrectionMm": 19.1,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1618,8 +1618,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 18.5,
-      "minimumBoxGapMm": 132.7,
+      "peakCorrectionMm": 19.1,
+      "minimumBoxGapMm": 131.7,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1699,7 +1699,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 21.5,
+      "peakCorrectionMm": 17.7,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1780,8 +1780,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 21.5,
-      "minimumBoxGapMm": 220.1,
+      "peakCorrectionMm": 17.7,
+      "minimumBoxGapMm": 220.4,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
@@ -1861,7 +1861,7 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 22.7,
+      "peakCorrectionMm": 22.4,
       "minimumBoxGapMm": null,
       "minimumBodyGapMm": 0,
       "falls": [
@@ -1942,8 +1942,8 @@
       ],
       "bumps": 1,
       "peakStumbleMm": 52.8,
-      "peakCorrectionMm": 22.7,
-      "minimumBoxGapMm": 125.2,
+      "peakCorrectionMm": 22.4,
+      "minimumBoxGapMm": 120.3,
       "minimumBodyGapMm": 0,
       "falls": [
         0,
