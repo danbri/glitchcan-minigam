@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time to land · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f1e3;color:#16363b;font:16px/1.45 system-ui,sans-serif}
+header,main,footer{width:min(1340px,95%);margin:auto}
+header,footer,nav,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+header,footer{padding:1rem 0;justify-content:space-between;font-size:.92rem}
+header{border-bottom:1px solid #a9b0a4}
+header span{font:small monospace;letter-spacing:.08em;text-transform:uppercase}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);align-items:start;gap:3vw;padding:2rem 0}
+canvas{width:100%;height:auto;display:block;box-shadow:0 1px 7px #142d301f}
+h1{font:normal clamp(2.3rem,4vw,4rem)/1 Georgia,serif;letter-spacing:-.04em;margin:0 0 .65rem}
+a{color:#005e55;text-underline-offset:.2em}
+button,select,.save{background:transparent;border:1px solid #728784;border-radius:5px;padding:.6rem .72rem;min-height:44px;cursor:pointer;color:inherit;font:inherit}
+button:hover,select:hover{background:#e7e6d7}
+.save,#play{background:#15383d;color:white;border-color:#15383d;text-decoration:none}
+.save:hover,#play:hover{background:#005e55}
+#play{min-width:6rem}
+nav{justify-content:space-between;margin-bottom:1rem}
+.controls{margin-top:.7rem}
+input{width:100%;accent-color:#006c5e;cursor:pointer;height:1.6rem;margin:.65rem 0 0}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+p{margin:.9rem 0}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:.38rem 0;text-align:right;border-bottom:1px solid #cbcfc3}
+th:first-child{text-align:left;font-weight:normal}
+td:nth-child(2),th:nth-child(2){color:#893f24}
+td:last-child,th:last-child{color:#006354}
+aside p:last-child{font-size:.9rem}
+footer{border-top:1px solid #a9b0a4}
+@media(max-width:850px){main{grid-template-columns:100%;padding:1rem 0}aside{padding:.5rem}h1{font-size:2.35rem}}
+@media(max-width:460px){nav,header,.controls{font-size:.83rem}button,select{padding:.4rem}#play{min-width:5rem}}
+</style>
+<header><span>Lucid Goose / South Dock</span><a href="../picture-house/?film=descent">Watch the film ↗</a></header>
+<main>
+<section aria-label="Compare two simulations">
+  <nav>
+    <select id="walker" aria-label="Walker and frame rate">
+      <option value="158">158 · 90 Hz · left</option>
+      <option value="75">75 · 72 Hz · right</option>
+      <option value="166">166 · 60 Hz · left</option>
+    </select>
+    <select id="view" aria-label="Camera"><option value="profile">Profile</option><option value="angle">60° detail</option></select>
+  </nav>
+  <canvas width="1280" height="1000" role="img" aria-label="Previous walk in rust on the left and earlier descent in green on the right. One second of force under each figure."></canvas>
+  <input id="scrub" type="range" aria-label="Frame within recording" min="0" max="89" value="44">
+  <div class="controls">
+    <button id="play">Play ¼×</button>
+    <button id="prev" aria-label="Previous frame">−1</button>
+    <button id="next" aria-label="Next frame">+1</button>
+    <output id="time" for="scrub">Loading…</output>
+  </div>
+</section>
+<aside>
+  <h1>Time to land</h1>
+  <p>A shove speeds up a step. What happens if the walker starts lowering the foot sooner? Follow the ankle trail to the first ring of contact.</p>
+  <p id="note" aria-live="polite"></p>
+  <table aria-label="Landing measures">
+    <thead><tr><th>One foot</th><th>Previous</th><th>Earlier</th></tr></thead>
+    <tbody>
+      <tr><th>First load · frame</th><td></td><td></td></tr>
+      <tr><th>Downward m/s</th><td></td><td></td></tr>
+      <tr><th>Peak</th><td></td><td></td></tr>
+      <tr><th>50 ms mean, max</th><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <p>The chart covers one second. The dot marks the highest force in a single simulation step. The 50 ms figure shows how much of that force lasts. Both use multiples of model weight.</p>
+  <a class="save" href="descent.mp4" download="Lucid-Goose-time-to-land.mp4">↓ Download Time to land · MP4</a>
+  <p>First load means at least 2% of model weight near touchdown. Speed is measured just before that load. These are simulated walkers. Across 1,248 crossings fewer peaks exceeded 6×, though median sliding time rose by 6 ms.</p>
+</aside>
+</main>
+<footer>
+  <a href="../../people-body/pivot.html?study=roll&amp;walker=75">Follow the load through the sole</a>
+  <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/descent.md">All 1,248 crossings</a>
+  <a href="descent.json" download>Joints and forces · JSON ↓</a>
+</footer>
+<script type="module">
+import { drawDescent } from './descent-draw.js'
+const get=id=>document.getElementById(id)
+const walker=get('walker'), view=get('view'), scrub=get('scrub'), play=get('play')
+const canvas=document.querySelector('canvas')
+const notes={
+  158:'The left foot lands a frame earlier. The knee changes direction more gently and the spike falls by a third.',
+  75:'The right foot arrives slightly faster. The peak still falls, but the loaded foot travels 9 mm farther.',
+  166:'A player appears in the path of this westbound walker. Both traces match. The change leaves this sustained load untouched.'
+}
+try {
+  const clips=await (await fetch('descent.json')).json()
+  const url=new URL(location.href)
+  const id=url.searchParams.get('walker')
+  if(clips.some(c=>String(c.seed)===id)) walker.value=id
+  let clip, request, start
+  function draw(i){
+    const frame=clip.hit-clip.hz/2+i
+    scrub.value=i
+    get('time').value='Frame '+frame
+    drawDescent(canvas,clip,i,view.value==='angle')
+  }
+  function pause(){
+    cancelAnimationFrame(request)
+    request=undefined
+    play.textContent='Play ¼×'
+  }
+  function tick(t){
+    draw(Math.floor(Math.max(0,t-start)*clip.hz/4000)%clip.hz)
+    request=requestAnimationFrame(tick)
+  }
+  function choose(){
+    pause()
+    clip=clips.find(c=>String(c.seed)===walker.value)
+    get('note').textContent=notes[clip.seed]
+    scrub.max=clip.hz-1
+    for(const [i,run] of [clip.before,clip.after].entries()){
+      const fields=[run.first[0],(-run.first[2]).toFixed(3),run.peak[2].toFixed(2)+'×',run.sustained.toFixed(2)+'×']
+      document.querySelectorAll('tbody tr').forEach((tr,j)=>tr.cells[i+1].textContent=fields[j])
+    }
+    draw(clip.hz/2+clip.after.first[0]-clip.hit)
+  }
+  walker.onchange=()=>{
+    choose()
+    url.searchParams.set('walker',walker.value)
+    history.replaceState(null,'',url)
+  }
+  view.onchange=()=>draw(+scrub.value)
+  scrub.oninput=()=>{ pause(); draw(+scrub.value) }
+  for(const [id,delta] of [['prev',-1],['next',1]]) get(id).onclick=()=>{
+    pause()
+    draw((+scrub.value+delta+clip.hz)%clip.hz)
+  }
+  play.onclick=()=>{
+    if(request!==undefined) return pause()
+    play.textContent='Pause'
+    start=performance.now()-4000*scrub.value/clip.hz
+    request=requestAnimationFrame(tick)
+  }
+  choose()
+} catch(error){
+  get('time').value='Data unavailable. Try the film.'
+  console.error(error)
+}
+</script>
+</html>
