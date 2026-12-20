@@ -8,7 +8,14 @@ import { readFileSync,writeFileSync } from 'node:fs'
 import {groundAt} from '../src/engine/characters/heath-ground.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {sole,stanceHz} from '../src/engine/characters/reflex-balance.js'
-const kg=+(process.env.KG||74)
+import {regionIds} from '../src/engine/characters/reflex-tissue.js'
+import {presets} from './heath-presets.mjs'
+const form=process.env.GAIT_FORM
+if(form)assert.ok(['F','M'].includes(form),'GAIT_FORM must be F or M')
+const model=process.env.GAIT_MODEL||(form?'kit':undefined)
+if(model)assert.ok(form&&['kit','human'].includes(model),'Choose kit or human with GAIT_FORM')
+const preset=presets[model]?.[form]
+const kg=+(process.env.KG||preset?.kg||74)
 const replay=process.env.GAIT_REPLAY
 const trace=replay?JSON.parse(readFileSync(replay,'utf8')):null
 if(replay)assert.ok(Array.isArray(trace)&&trace.length===2,'Expected walk and run traces')
@@ -25,7 +32,8 @@ async function capture(browser){
       body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
   return page.evaluate(async args=>{
-    const {makeStance,stateFloats,ballStart,sideStart,stanceHz}=await import('/reflex-balance.js')
+    const {makeStance,stateFloats,ballStart,sideStart,tissueStart,stanceHz}=await import('/reflex-balance.js')
+    const {tissueFloats,regionIds}=await import('/reflex-tissue.js')
     const {gaitCode}=await import('/heath-gait.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const results=[]
@@ -37,7 +45,7 @@ async function capture(browser){
       // command helper always advances, so clear its tick word for reset.
       function batch(start,end,shot=0){
         const enc=device.createCommandEncoder()
-        sim.command(0,{reset:start===0,ticks:1,shot})
+        sim.command(0,{reset:start===0,ticks:1,shot,depth:args.depth})
         sim.upload()
         if(start===0)device.queue.writeBuffer(sim.commands,0,new Uint32Array([0]))
         for(let k=start;k<end;k++){
@@ -59,12 +67,19 @@ async function capture(browser){
       if(!arr.every(Number.isFinite))throw Error('Nonfinite')
       results.push(Array.from({length:frames},(_,k)=>[0,1].map(i=>{
         const s=arr.subarray((2*k+i)*stateFloats,(2*k+i+1)*stateFloats)
-        return [...s.slice(0,12),...s.slice(32,52),...s.slice(ballStart+8,ballStart+20),...s.slice(sideStart,sideStart+4),...s.slice(ballStart,ballStart+8)]
+        const row=[...s.slice(0,12),...s.slice(32,52),...s.slice(ballStart+8,ballStart+20),...s.slice(sideStart,sideStart+4),...s.slice(ballStart,ballStart+8)]
+        // Profile runs only. Append squared outer displacement in m².
+        // Exclude the fourth component, which is axial log stretch.
+        if(args.depth)for(let j=0;j<regionIds.length;j++){
+          const b=tissueStart+j*tissueFloats+8
+          row.push(s[b]**2+s[b+1]**2+s[b+2]**2)
+        }
+        return row
       })))
       buffer.unmap();buffer.destroy();sim.destroy()
     }
     return results
-  },{kg,ticks:stanceHz*duration})
+  },{kg,ticks:stanceHz*duration,depth:preset?.depth})
 }
 
 const browser=trace?null:await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -74,7 +89,7 @@ try {
   const pass=trace?trace.map(rows=>rows.slice(0,1+duration*stanceHz)):await capture(browser)
   if(!trace&&process.env.GAIT_TRACE)writeFileSync(process.env.GAIT_TRACE,JSON.stringify(pass))
   const trials=pass.map(audit)
-  console.log(JSON.stringify({adapter:trace?'Offline replay':'Chromium SwiftShader',kg,hz:stanceHz,sampleHz:stanceHz,trials},
+  console.log(JSON.stringify({adapter:trace?'Offline replay':'Chromium SwiftShader',model,form,kg,hz:stanceHz,sampleHz:stanceHz,trials},
     (_,v)=>typeof v==='number'?+v.toPrecision(6):v,2))
   for(const [run,t] of trials.entries()){
     assert.equal(t.ticks,stanceHz*duration)
@@ -159,8 +174,17 @@ function steadyWindow(rows){
   const pitch=rows.slice(Math.ceil(first),Math.ceil(last)).map(([s])=>
     Math.atan2(s[26]-s[24],s[27]-s[25])*180/Math.PI)
   const minPitchDeg=Math.min(...pitch),maxPitchDeg=Math.max(...pitch)
-  return {startS:first/stanceHz,endS:last/stanceHz,strides,stepsPerMinute:60*2*strides*stanceHz/(last-first),
+  const stats={startS:first/stanceHz,endS:last/stanceHz,strides,stepsPerMinute:60*2*strides*stanceHz/(last-first),
     minPitchDeg,maxPitchDeg,pitchSpanDeg:maxPitchDeg-minPitchDeg}
+  if(form){
+    const samples=rows.slice(Math.ceil(first),Math.ceil(last)).flat()
+    stats.outerRmsMm=Object.fromEntries(regionIds.map((id,j)=>{
+      const mean=samples.reduce((sum,s)=>sum+s[56+j],0)/samples.length
+      assert.ok(Number.isFinite(mean)&&mean>0,'No tissue motion recorded for '+id)
+      return [id,1000*Math.sqrt(mean)]
+    }))
+  }
+  return stats
 }
 
 // Independent ground heights and pivot positions from the final foot transform.

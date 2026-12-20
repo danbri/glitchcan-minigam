@@ -103,9 +103,11 @@ drawer.addEventListener('click',event=>{
   if(event.clientX<bounds.left||event.clientX>=bounds.right||event.clientY<bounds.top||event.clientY>=bounds.bottom)drawer.close()
 })
 // Keep trackpad pinch and touch gestures inside the embedded study.
-document.addEventListener('wheel',event=>{if(event.ctrlKey)event.preventDefault()},{passive:false})
+document.addEventListener('wheel',event=>{
+  if(event.ctrlKey||!drawer.contains(event.target))event.preventDefault()
+},{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-human-2"></script>
+<script type="module" src="./reflex.js?v=heath-profiles-2"></script>
 </body>
 </html>

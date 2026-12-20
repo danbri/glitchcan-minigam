@@ -1,3 +1,4 @@
+import {presets} from './heath-presets.mjs'
 import {humanCode,humanRenderer} from './heath-human.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
@@ -219,9 +220,24 @@ const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
 const wearsField=mode=>mode>=5&&mode<5+fieldKinds.length
 const wearsCover=mode=>mode===4||mode===11
-const defaults={
-  M:{thigh:1,calf:1,arm:.85,abdomen:1.45,glutes:1,jaw:1.1,chest:.7},
-  F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.55}
+// Preserve manual edits for each body separately. Diagnostic views keep
+// the current subject so looking inside a clothed human won't change mass.
+const edits=new Map()
+let manualView=false,model='kit',defaults,profile,depths
+function setEquipment(id){
+  const standing=id==='balance'
+  if(!manualView)$('mode').value=standing?(demo?'4':'0'):'11'
+  const view=+$('mode').value
+  if(view>=5)model=view===12?'human':'kit'
+  defaults=presets[model][$('form').value]
+  if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth}})
+  profile=edits.get(defaults)
+  depths=profile.depth
+  const baseline=standing&&view!==11&&model!=='human'
+  $('mass').value=profile.kg??(baseline?74:defaults.kg)
+  $('kg').textContent=$('mass').value+' kg'
+  $('power').value=profile.impulse??(baseline?8:defaults.impulse)
+  $('force').textContent=$('power').value+' N·s'
 }
 function fault(message){
   const status=$('status')
@@ -254,7 +270,14 @@ async function start(){
   }
   let activity=initial
   $('exercise').value=activity
-  let {world,rig,group}=await loadWorld(74,activity)
+  $('form').value=options.get('form')==='F'?'F':'M'
+  const name=options.get('model')
+  const field=fieldKinds.indexOf(name)
+  const requested=name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
+  if(requested!==null){manualView=true;$('mode').value=String(requested)}
+  setEquipment(activity)
+  let currentKg=+$('mass').value
+  let {world,rig,group}=await loadWorld(currentKg,activity)
   const pipe=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const skin=[{arrayStride:12,attributes:[{shaderLocation:0,format:'sint16x4',offset:0},{shaderLocation:1,format:'snorm8x4',offset:8}]}]
   function pipeline(vertex,fragment,buffers=[],add=false){
@@ -291,32 +314,21 @@ async function start(){
       people.set(form,person);dirty=true
     }).catch(e=>fault(e.message))
   }
-  const profiles={F:{...defaults.F},M:{...defaults.M}}
-  let depths
   function buffer(data,usage){
     const b=device.createBuffer({size:data.byteLength,usage:usage|GPUBufferUsage.COPY_DST})
     device.queue.writeBuffer(b,0,data)
     return b
   }
   let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,strength=.2,mode=0,zoom=0
-  const startAngle=id=>moves(id)?.43:id==='shift'?1.45:.91
-  let angle=startAngle(activity),pitch=.145,drag,dirty=true
+  let angle,pitch,drag,orbited=false,dirty=true
+  function startCamera(){
+    const f=$('form').value==='F'
+    if(mode===12)angle=f ? .08 : Math.PI/2
+    else if(mode===11)angle=f ? .18 : .08
+    else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
+    pitch=mode===12 ? .06 : .145
+  }
   let shot=0,side=0,sideTicks=0,sequence=0,demoTick=0,auto=demo
-  $('form').value=options.get('form')==='F'?'F':'M'
-  depths=profiles[$('form').value]
-  if(demo||options.get('view')==='tissue'){
-    mode=4
-    $('mode').value='4'
-    $('tissues').hidden=false
-
-  }
-  const preset=fieldKinds.indexOf(options.get('model'))
-  if(preset>=0)$('mode').value=String(5+preset)
-  if(options.get('model')==='kit')$('mode').value='11'
-  if(options.get('model')==='human'){
-    $('mode').value='12'
-    angle=1.03;pitch=.098
-  }
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
     canvas.width=Math.max(1,Math.round(d*canvas.clientWidth));canvas.height=Math.max(1,Math.round(d*canvas.clientHeight))
@@ -329,9 +341,8 @@ async function start(){
   function pause(p){paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
   $('stop').onclick=()=>pause(!paused)
   $('layer').onclick=()=>{
-    mode=mode===4?0:4
-    $('mode').value=String(mode);$('mode').onchange()
-    dirty=true
+    $('mode').value=mode>=4?'0':'4'
+    $('mode').onchange()
   }
   function closeDrawer(){if($('drawer').open)$('drawer').close()}
   function restart(keepPaused=false){
@@ -343,18 +354,25 @@ async function start(){
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
     canvas.dataset.exercise=activity
-    canvas.dataset.mass=$('mass').value
+    canvas.dataset.mass=String(currentKg)
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
-      (mode===12?'&model=human':mode===11?'&model=kit':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
+      (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
   }
-  let currentKg=74
-  async function switchWorld(){
+  async function switchWorld(keepPose=false){
     const n=++sequence
     const kg=+$('mass').value,id=$('exercise').value
+    keepPose=keepPose&&activity===id
     const replace=kg!==currentKg||((moves(id)||moves(activity))&&id!==activity)
     if(replace){
       const next=await loadWorld(kg,id)
       if(n!==sequence){next.world.destroy();next.rig.destroy();return}
+      // A different mass needs a new dynamics pipeline. Keep the same
+      // instant of the stride across a form swap, even while paused.
+      if(keepPose){
+        const copy=device.createCommandEncoder()
+        copy.copyBufferToBuffer(world.bodies,0,next.world.bodies,0,world.size)
+        device.queue.submit([copy.finish()])
+      }
       world.destroy();rig.destroy()
       ;({world,rig,group}=next)
       connectOutfit()
@@ -364,14 +382,20 @@ async function start(){
     // The gait has no selectable passive or frictionless trial. Don't carry
     // either standing test condition into the disabled controls.
     if(moves(id)){$('feedback').value='on';$('surface').value='.75'}
-    if(activity!==id){angle=startAngle(id);zoom=0;$('region').value='0'}
+    if(activity!==id){zoom=0;$('region').value='0'}
     activity=id
-    restart(keepPaused);controls()
+    if(!keepPose)restart(keepPaused)
+    applyDepth()
+    selectView()
   }
-  $('exercise').onchange=()=>{auto=true;switchWorld().catch(e=>fault(e.message))}
-  $('mass').oninput=()=>{$('kg').textContent=$('mass').value+' kg'}
+  $('exercise').onchange=()=>{auto=true;setEquipment($('exercise').value);switchWorld().catch(e=>fault(e.message))}
+  $('mass').oninput=()=>{profile.kg=+$('mass').value;$('kg').textContent=$('mass').value+' kg'}
   $('mass').onchange=()=>switchWorld().catch(e=>fault(e.message))
-  $('form').onchange=()=>{depths=profiles[$('form').value];applyDepth();preparePerson();controls()}
+  function changeSubject(){
+    setEquipment($('exercise').value)
+    switchWorld(true).catch(e=>fault(e.message))
+  }
+  $('form').onchange=changeSubject
   function launch(kind){shot=kind;pause(false)}
   $('volley').onclick=()=>launch(1)
   $('tennis').onclick=()=>launch(2)
@@ -386,9 +410,11 @@ async function start(){
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
-  $('power').oninput=()=>{$('force').textContent=$('power').value+' N·s'}
-  $('mode').onchange=()=>{
+  $('power').oninput=()=>{profile.impulse=+$('power').value;$('force').textContent=$('power').value+' N·s'}
+  $('mode').onchange=()=>{manualView=true;changeSubject()}
+  function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
+    if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
     preparePerson()
@@ -409,9 +435,9 @@ async function start(){
     if(paused){world.command(0,{depth:depths});world.upload()}
     dirty=true
   }
-  $('depthReset').onclick=()=>{Object.assign(depths,defaults[$('form').value]);applyDepth()}
+  $('depthReset').onclick=()=>{Object.assign(depths,defaults.depth);applyDepth()}
   applyDepth()
-  $('mode').onchange()
+  selectView()
   $('region').onchange=()=>{zoom=+$('region').value;dirty=true}
   for(const b of document.querySelectorAll('[data-stimulus]')){
     b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;auto=false;pause(false);closeDrawer()}
@@ -421,6 +447,7 @@ async function start(){
   canvas.onlostpointercapture=()=>{drag=null}
   canvas.onpointermove=e=>{
     if(!drag)return
+    orbited=true
     angle=drag.angle+(e.clientX-drag.x)*.009
     pitch=Math.max(.015,Math.min(.65,drag.pitch+(e.clientY-drag.y)*.005))
     dirty=true

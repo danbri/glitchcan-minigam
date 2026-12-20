@@ -28,7 +28,7 @@ try{
   const shot=async id=>{
     if(out)await p.screenshot({path:out+'/'+id+'.jpg',type:'jpeg',quality:93})
   }
-  const ready=async (exercise,mode,n=2,kg=74)=>{
+  const ready=async (exercise,mode,n=2,kg=exercise==='balance'?74:mode===12?110:109)=>{
     const goal=await p.evaluate(n=>window.submits+n,n)
     await p.waitForFunction(([id,mode,goal,kg])=>balance.dataset.failed||(
       balance.dataset.exercise===id&&balance.dataset.mode===String(mode)&&
@@ -66,9 +66,9 @@ try{
         await p.mouse.move(270,340)
         await p.mouse.down();await p.mouse.move(270+dx,340);await p.mouse.up()
       }
-      await orbit(-110)
+      await orbit(-9)
       await shot(form+'-side')
-      await orbit(163)
+      await orbit(174)
       await drawer()
       await p.selectOption('#region','5')
       await close()
@@ -78,7 +78,7 @@ try{
       assert.ok((await p.getAttribute('#lab','href')).endsWith('&model=human'))
       await close()
       assert.equal(await p.textContent('#stop'),'Resume')
-      await orbit(-53)
+      await orbit(-165)
     }
     await p.selectOption('#exercise','run')
     await ready('run',12,9)
@@ -89,7 +89,7 @@ try{
     await drawer()
     await p.selectOption('#mode','0')
     await close()
-    await ready('run',0,2)
+    await ready('run',0,2,110)
     await drawer()
     await p.selectOption('#mode','12')
     await p.selectOption('#form','F')
@@ -104,48 +104,105 @@ try{
   }
   if(!human)await checkOriginalViews()
   async function checkOriginalViews(){
+  const defaults=async (form,clothed=false)=>{
+    const kg=clothed?'110':'109',impulse=clothed?'20':'22',mode=clothed?'12':'11'
+    await p.waitForFunction(([f,m,k])=>balance.dataset.form===f&&balance.dataset.mode===m&&
+      balance.dataset.mass===k,[form,mode,kg],{timeout:80000})
+    assert.equal(await p.inputValue('#mass'),kg)
+    assert.equal(await p.textContent('#kg'),kg+' kg')
+    assert.equal(await p.inputValue('#power'),impulse)
+    assert.equal(await p.textContent('#force'),impulse+' N·s')
+    assert.equal(await p.inputValue('#mode'),mode)
+    assert.equal(await p.inputValue('#region'),'0')
+    assert.equal(await p.inputValue('#form'),form)
+    assert.equal(await p.inputValue('#feedback'),'on')
+    assert.equal(await p.inputValue('#surface'),'.75')
+    const mm=clothed
+      ?form==='M'?['19.0','13.5','23.4','23.8','32.0','17.0','18.2']:['19.9','15.8','39.6','22.1','33.6','18.0','32.5']
+      :form==='M'?['12.3','9.0','4.5','25.5','8.0','13.5','19.5']:['4.8','6.3','9.9','28.9','8.0','13.0','22.1']
+    assert.deepEqual(await p.locator('#tissues output').allTextContents(),mm.map(x=>x+' mm'))
+  }
+  if(process.argv.includes('--profiles')){
+    for(const [form,exercise,clothed] of [['F','walk',true],['M','walk',true],['M','walk',false],['F','run',false]]){
+      const suffix=clothed?'&model=human':''
+      const id=(clothed?'human-':'kit-')+form
+      await p.goto(address+'?demo=1&exercise='+exercise+'&form='+form+suffix+'&v=profiles')
+      await ready(exercise,clothed?12:11,8)
+      await bounds()
+      await p.click('#stop')
+      await shot(id)
+      await drawer()
+      await defaults(form,clothed)
+      await p.locator('#drawer').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
+      await shot('preset-'+id)
+      if(clothed){
+        await fill('#fat-arm',1.75)
+        await p.selectOption('#mode','11')
+        await defaults(form)
+        await p.selectOption('#mode','12')
+        await p.waitForFunction(()=>balance.dataset.mode==='12'&&balance.dataset.mass==='110')
+        assert.equal(await p.inputValue('#fat-arm'),'1.75')
+        await p.click('#depthReset')
+        await defaults(form,true)
+        assert.equal(await p.textContent('#stop'),'Resume')
+      }
+      await p.click('#layer')
+      await p.waitForFunction(()=>balance.dataset.mode==='0')
+      assert.equal(await p.inputValue('#mode'),'0')
+    }
+    assert.deepEqual(errors,[])
+    console.log('Both bodies in both models passed direct links, depth and control checks.',remote?'hosted':'local')
+    return
+  }
   await p.goto(address+'?demo=1&exercise=walk&form=F')
-  await ready('walk',4,8)
+  await ready('walk',11,8)
   await bounds()
   await shot('walk')
   await p.click('#volley')
-  await ready('walk',4,4)
+  await ready('walk',11,4)
   await shot('volley')
   await p.click('#stop')
   assert.equal(await p.textContent('#stop'),'Resume')
   await drawer()
-  assert.equal(await p.inputValue('#form'),'F')
+  await defaults('F')
   assert.equal(await p.locator('#tissues input[type=range]').count(),7)
   await fill('#fat-abdomen',2.2)
   await fill('#fat-arm',1.75)
   await p.selectOption('#form','M')
-  assert.equal(await p.inputValue('#fat-arm'),'0.85')
+  await defaults('M')
+  await fill('#fat-thigh',1.2)
+  await p.click('#depthReset')
+  await defaults('M')
+  await shot('preset-M')
   await p.selectOption('#form','F')
   assert.equal(await p.inputValue('#fat-arm'),'1.75')
   assert.equal(await p.inputValue('#fat-abdomen'),'2.2')
   await shot('drawer')
   await p.click('#depthReset')
+  await defaults('F')
+  await shot('preset-F')
   await p.keyboard.press('Escape')
   await p.click('#stop')
   await p.mouse.move(610,340);await p.mouse.down();await p.mouse.move(733,352,{steps:5});await p.mouse.up()
-  await ready('walk',4)
+  await ready('walk',11)
   await shot('walk-front')
   await p.selectOption('#exercise','run')
-  await ready('run',4,5)
+  await ready('run',11,5)
   await p.click('#tennis')
-  await ready('run',4,5)
+  await ready('run',11,5)
   await shot('run')
   await p.click('#stop')
   await drawer()
   await p.selectOption('#form','M')
+  await defaults('M')
   await fill('#mass',66)
   await close()
   await p.waitForFunction(()=>balance.dataset.mass==='66')
   assert.equal(await p.textContent('#stop'),'Resume')
   await p.click('#stop')
-  await ready('run',4,7,66)
+  await ready('run',11,7,66)
   await p.setViewportSize({width:390,height:844})
-  await ready('run',4,5,66)
+  await ready('run',11,5,66)
   await bounds()
   await shot('run-phone')
   await drawer()
@@ -190,14 +247,14 @@ try{
   await shot('loper-tennis')
   await p.setViewportSize({width:390,height:844})
   await p.goto(address+'?demo=1&exercise=shift&form=F')
-  await ready('shift',4,10)
+  await ready('shift',11,10)
   await shot('shift-phone')
   await p.setViewportSize({width:320,height:568})
-  await ready('shift',4)
+  await ready('shift',11)
   await bounds()
   await p.setViewportSize({width:1000,height:760})
   await drawer();await p.click('#right')
-  await ready('shift',4,7)
+  await ready('shift',11,7)
   await shot('transfer')
   for(const mode of [0,1,2,3]){
     await drawer();await p.selectOption('#mode',String(mode));await close()
@@ -214,7 +271,7 @@ try{
   await p.selectOption('#surface','0')
   await close()
   await p.selectOption('#exercise','walk')
-  await ready('walk',0)
+  await ready('walk',11)
   assert.equal(await p.inputValue('#feedback'),'on')
   assert.equal(await p.inputValue('#surface'),'.75')
   // Keep the host scrollable so wheel chaining or a focus jump is observable.
@@ -230,7 +287,8 @@ try{
   assert.ok(await embedded.evaluate(()=>{
     const pinch=new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:120})
     const gesture=new Event('gesturestart',{bubbles:true,cancelable:true})
-    return !balance.dispatchEvent(pinch)&&!balance.dispatchEvent(gesture)&&
+    const wheel=new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:120})
+    return !balance.dispatchEvent(pinch)&&!balance.dispatchEvent(gesture)&&!balance.dispatchEvent(wheel)&&
       getComputedStyle(balance).touchAction==='none'
   }))
   await p.mouse.move(170,315)
