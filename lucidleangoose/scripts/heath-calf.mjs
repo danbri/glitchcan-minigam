@@ -107,11 +107,12 @@ function check({n,substeps,batch,traces}) {
       const err=Math.max(0,length(s[0])-length(0)+bench.belly-lengthSum)-s[4]/bench.tendon
       metrics.peakTendonErrorMm=Math.max(metrics.peakTendonErrorMm,Math.abs(err)*1000)
       if(batch===1&&substeps===1){
-        const moment=s[4]*lever(previous)
+        const mid=.5*(previous+s[0])
+        const moment=s[4]*lever(mid)
         const impulse=bench.inertia*(s[1]-(rows[k-1]?.[1]??0))*stanceHz
-        const load=k>=48&&k<336?(opts.pedal??0)*(.16*Math.cos(previous)-.082*Math.sin(previous)):0
+        const load=k>=48&&k<336?(opts.pedal??0)*(.16*Math.cos(mid)-.082*Math.sin(mid)):0
         const balance=impulse+bench.drag*s[1]+bench.spring*s[0]+load-s[14]-s[6]
-        metrics.peakLeverErrorMm=Math.max(metrics.peakLeverErrorMm,1000*Math.abs(lever(previous)-s[5]))
+        metrics.peakLeverErrorMm=Math.max(metrics.peakLeverErrorMm,1000*Math.abs(lever(mid)-s[5]))
         metrics.peakMomentErrorNm=Math.max(metrics.peakMomentErrorNm,Math.abs(moment-s[6]))
         metrics.peakPedalErrorNm=Math.max(metrics.peakPedalErrorNm,Math.abs(balance))
         work+=s[6]*(s[0]-previous)
@@ -165,3 +166,16 @@ const differences=line?{
 const output={adapter,tickHz:stanceHz,delayTicks,trials,leverMm:[-.1,0,.1,.2].map(q=>[q,1000*lever(q)]),
   differences,results:audited}
 console.log(JSON.stringify(output,(_,value)=>typeof value==='number'?Number(value.toPrecision(7)):value,2))
+for(const {metrics:m} of audited){
+  assert.ok(m.peakRelativeVolumeError<2e-6&&m.peakCellForceErrorN<.01&&m.peakTendonErrorMm<.001)
+  if(m.maxWorkErrorJ!==undefined){
+    assert.ok(m.maxWorkErrorJ<.001&&m.peakPedalErrorNm<.0001)
+    assert.ok(m.peakLeverErrorMm<.0002&&m.peakMomentErrorNm<.0002)
+  }
+}
+if(differences){
+  assert.ok(differences.sixteenVs32.angleDeg<.001&&differences.sixteenVs32.tensionN<.05)
+  assert.ok(differences.halfVsQuarter.angleDeg<differences.stepVsHalf.angleDeg)
+  assert.ok(differences.halfVsQuarter.tensionN<differences.stepVsHalf.tensionN)
+  assert.deepEqual(differences.batchVsSingle,{angleDeg:0,tensionN:0,activation:0})
+}

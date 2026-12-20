@@ -66,9 +66,13 @@ var<workgroup> sums:array<vec2f,${n}>;
 var<workgroup> sensors:array<f32,${delayTicks}>;
 
 fn excite(a:f32,goal:f32,h:f32)->f32{
-  let recruit=.5+1.5*a;
-  let tau=select(.045/recruit,.028*recruit,goal>a);
-  return mix(a,goal,1.-exp(-h/tau));
+  var next=a;
+  for(var k=0;k<4;k++){
+    let recruit=.5+.75*(a+next);
+    let tau=select(.045/recruit,.028*recruit,goal>a);
+    next=mix(a,goal,1.-exp(-h/tau));
+  }
+  return next;
 }
 // Incompressible uniaxial matrix. Muscle and fat are bonded at the same
 // stretch. Only the core has active fibres. The outer hoop carries passive
@@ -127,10 +131,8 @@ fn pedal(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) lane:u3
       let prior=strain;
       let activation=excite(state.z,goal,h);
       let old=route(0u,state.x,SHANK);
-      let lever= -old.arm;
-      let opposing=rot(state.x,vec2f(SOLE.y,-FLOOR)).x*cmd.pedal;
-      let freeStep=h*(C_inertia*state.y-h*(opposing+C_spring*state.x))/inertia;
-      let gain=h*h*lever/inertia;
+      var lever= -old.arm;
+      var opposing=0.;
       let lower=select(-.32-state.x,0.,fixed);
       let upper=select(.48-state.x,0.,fixed);
       var force=0.;
@@ -138,6 +140,13 @@ fn pedal(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) lane:u3
       // Condense the linearised sections, series tendon and moving
       // pedal together. If the stop engages, solve again at fixed length.
       for(var iter=0u;iter<5u;iter++){
+        // Midpoint quadrature couples the lever used for torque to the
+        // excursion used for work, including a change of guide contact.
+        let mid=state.x+.5*delta;
+        lever= -route(0u,mid,SHANK).arm;
+        opposing=rot(mid,vec2f(SOLE.y,-FLOOR)).x*cmd.pedal;
+        let freeStep=h*(C_inertia*state.y-h*(opposing+C_spring*state.x))/inertia;
+        let gain=h*h*lever/inertia;
         let cell=material(strain,prior,h,activation,muA,props.w);
         let sum=series(DL*vec2f(strain-cell.x/cell.y,1./cell.y),lane);
         let demand=old.len-rest+TOTAL-sum.x;

@@ -1,0 +1,976 @@
+{
+  "adapter": "swiftshader",
+  "tickHz": 240,
+  "delayTicks": 12,
+  "trials": [
+    {
+      "id": "idle"
+    },
+    {
+      "id": "passive",
+      "pedal": 120
+    },
+    {
+      "id": "reflex",
+      "pedal": 120,
+      "feedback": 7
+    },
+    {
+      "id": "light",
+      "excitation": 0.6
+    },
+    {
+      "id": "loaded",
+      "excitation": 0.6,
+      "pedal": 120
+    },
+    {
+      "id": "heavy",
+      "excitation": 0.6,
+      "pedal": 240
+    },
+    {
+      "id": "fixed",
+      "excitation": 0.6,
+      "clampFoot": true
+    },
+    {
+      "id": "core",
+      "excitation": 0.6,
+      "pedal": 120,
+      "fat": 0
+    },
+    {
+      "id": "sleeve",
+      "excitation": 0.6,
+      "pedal": 120,
+      "fat": 0.024
+    },
+    {
+      "id": "full",
+      "excitation": 1
+    }
+  ],
+  "leverMm": [
+    [
+      -0.1,
+      42.53166
+    ],
+    [
+      0,
+      43.93403
+    ],
+    [
+      0.1,
+      47.89269
+    ],
+    [
+      0.2,
+      51.52188
+    ]
+  ],
+  "differences": {
+    "lineVs16": {
+      "angleDeg": 0.3630655,
+      "tensionN": 12.96729,
+      "activation": 0.0003083199
+    },
+    "eightVs16": {
+      "angleDeg": 0.0002959927,
+      "tensionN": 0.02984595,
+      "activation": 0.000001773238
+    },
+    "sixteenVs32": {
+      "angleDeg": 0.00007822701,
+      "tensionN": 0.008605957,
+      "activation": 7.82311e-7
+    },
+    "stepVsHalf": {
+      "angleDeg": 0.2613911,
+      "tensionN": 7.923721,
+      "activation": 0.002500534
+    },
+    "halfVsQuarter": {
+      "angleDeg": 0.1400186,
+      "tensionN": 4.384674,
+      "activation": 0.001325831
+    },
+    "batchVsSingle": {
+      "angleDeg": 0,
+      "tensionN": 0,
+      "activation": 0
+    }
+  },
+  "results": [
+    {
+      "n": 16,
+      "substeps": 1,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.001403809,
+        "peakRelativeVolumeError": 5.256575e-7,
+        "peakTendonErrorMm": 0.0002371932,
+        "peakPedalErrorNm": 0.00002053976,
+        "peakLeverErrorMm": 0.00001396562,
+        "peakMomentErrorNm": 0.00001108686,
+        "maxWorkErrorJ": 0.0001168774
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821353,
+          "tendonN": 138.1264,
+          "momentNm": 5.874771,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.2212021,
+          "outerGrowthMm": -0.2925023,
+          "finalDeg": -9.701613e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011792,
+          "tendonN": 236.0571,
+          "momentNm": 10.03913,
+          "leverMm": 42.52842,
+          "bellyLengthMm": 226.7256,
+          "middleGrowthMm": -0.04189089,
+          "outerGrowthMm": -0.05539507,
+          "finalDeg": 0.005848838
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.21543,
+          "tendonN": 574.2831,
+          "momentNm": 29.84797,
+          "leverMm": 51.9743,
+          "bellyLengthMm": 211.6452,
+          "middleGrowthMm": 1.337534,
+          "outerGrowthMm": 1.768634,
+          "finalDeg": 0.0007809681
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054663,
+          "tendonN": 719.4832,
+          "momentNm": 35.08391,
+          "leverMm": 48.76266,
+          "bellyLengthMm": 215.3993,
+          "middleGrowthMm": 1.074141,
+          "outerGrowthMm": 1.420349,
+          "finalDeg": 0.0007792739
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.47955,
+          "tendonN": 889.9771,
+          "momentNm": 39.40559,
+          "leverMm": 44.27709,
+          "bellyLengthMm": 219.8202,
+          "middleGrowthMm": 0.7727891,
+          "outerGrowthMm": 1.021869,
+          "finalDeg": 0.0007805841
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7442,
+          "momentNm": 39.61726,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1257,
+          "middleGrowthMm": 0.7523019,
+          "outerGrowthMm": 0.9947754,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.073057,
+          "tendonN": 720.1509,
+          "momentNm": 35.12508,
+          "leverMm": 48.77461,
+          "bellyLengthMm": 215.38,
+          "middleGrowthMm": 1.077145,
+          "outerGrowthMm": 1.077145,
+          "finalDeg": 0.0007795184
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.012736,
+          "tendonN": 717.9659,
+          "momentNm": 34.99036,
+          "leverMm": 48.7354,
+          "bellyLengthMm": 215.4432,
+          "middleGrowthMm": 1.067374,
+          "outerGrowthMm": 1.984783,
+          "finalDeg": 0.0007758414
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.99641,
+          "tendonN": 904.3571,
+          "momentNm": 51.30392,
+          "leverMm": 56.72971,
+          "bellyLengthMm": 201.5191,
+          "middleGrowthMm": 2.435418,
+          "outerGrowthMm": 3.220379,
+          "finalDeg": 0.0009085165
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "substeps": 1,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.001358032,
+        "peakRelativeVolumeError": 5.073334e-7,
+        "peakTendonErrorMm": 0.0002368075,
+        "peakPedalErrorNm": 0.00002055168,
+        "peakLeverErrorMm": 0.00001797244,
+        "peakMomentErrorNm": 0.00001574391,
+        "maxWorkErrorJ": 0.0001462185
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.79935,
+          "tendonN": 139.3199,
+          "momentNm": 5.925526,
+          "leverMm": 42.53179,
+          "bellyLengthMm": 228.5753,
+          "middleGrowthMm": -0.1878645,
+          "outerGrowthMm": -0.257913,
+          "finalDeg": -9.393884e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.016716,
+          "tendonN": 235.7881,
+          "momentNm": 10.0277,
+          "leverMm": 42.52844,
+          "bellyLengthMm": 226.7307,
+          "middleGrowthMm": -0.09149313,
+          "outerGrowthMm": -0.1256056,
+          "finalDeg": 0.005745147
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.00107,
+          "tendonN": 565.593,
+          "momentNm": 29.32415,
+          "leverMm": 51.84673,
+          "bellyLengthMm": 211.8863,
+          "middleGrowthMm": 0.7292815,
+          "outerGrowthMm": 1.001216,
+          "finalDeg": 0.0007621545
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 6.854148,
+          "tendonN": 712.2109,
+          "momentNm": 34.63635,
+          "leverMm": 48.63216,
+          "bellyLengthMm": 215.609,
+          "middleGrowthMm": 0.5155075,
+          "outerGrowthMm": 0.7077307,
+          "finalDeg": 0.0007623054
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.3018179,
+          "tendonN": 884.1021,
+          "momentNm": 39.03328,
+          "leverMm": 44.15019,
+          "bellyLengthMm": 219.989,
+          "middleGrowthMm": 0.2709627,
+          "outerGrowthMm": 0.372,
+          "finalDeg": 0.0007644848
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 891.6022,
+          "momentNm": 39.17168,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1805,
+          "middleGrowthMm": 0.2604388,
+          "outerGrowthMm": 0.3575534,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 6.868692,
+          "tendonN": 712.7352,
+          "momentNm": 34.66861,
+          "leverMm": 48.64164,
+          "bellyLengthMm": 215.5938,
+          "middleGrowthMm": 0.5163681,
+          "outerGrowthMm": 0.5163681,
+          "finalDeg": 0.0007643321
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 6.819804,
+          "tendonN": 710.96,
+          "momentNm": 34.5596,
+          "leverMm": 48.60977,
+          "bellyLengthMm": 215.6449,
+          "middleGrowthMm": 0.5134735,
+          "outerGrowthMm": 1.025446,
+          "finalDeg": 0.0007608109
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.63335,
+          "tendonN": 891.5081,
+          "momentNm": 50.41677,
+          "leverMm": 56.55224,
+          "bellyLengthMm": 201.9474,
+          "middleGrowthMm": 1.328709,
+          "outerGrowthMm": 1.824155,
+          "finalDeg": 0.0008892438
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "substeps": 1,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.001373291,
+        "peakRelativeVolumeError": 5.641062e-7,
+        "peakTendonErrorMm": 0.0002337121,
+        "peakPedalErrorNm": 0.00002496243,
+        "peakLeverErrorMm": 0.00001444982,
+        "peakMomentErrorNm": 0.00001210943,
+        "maxWorkErrorJ": 0.0001167115
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821271,
+          "tendonN": 138.1309,
+          "momentNm": 5.874961,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.2196338,
+          "outerGrowthMm": -0.2910048,
+          "finalDeg": -9.714568e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011729,
+          "tendonN": 236.06,
+          "momentNm": 10.03926,
+          "leverMm": 42.52842,
+          "bellyLengthMm": 226.7256,
+          "middleGrowthMm": -0.0416059,
+          "outerGrowthMm": -0.05512685,
+          "finalDeg": 0.005847289
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.2155,
+          "tendonN": 574.2849,
+          "momentNm": 29.84808,
+          "leverMm": 51.97435,
+          "bellyLengthMm": 211.6451,
+          "middleGrowthMm": 1.32828,
+          "outerGrowthMm": 1.759909,
+          "finalDeg": 0.0007804159
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054845,
+          "tendonN": 719.4901,
+          "momentNm": 35.08433,
+          "leverMm": 48.76277,
+          "bellyLengthMm": 215.3991,
+          "middleGrowthMm": 1.066664,
+          "outerGrowthMm": 1.413278,
+          "finalDeg": 0.0007783774
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.479844,
+          "tendonN": 889.9879,
+          "momentNm": 39.40626,
+          "leverMm": 44.2773,
+          "bellyLengthMm": 219.8199,
+          "middleGrowthMm": 0.7673688,
+          "outerGrowthMm": 1.016729,
+          "finalDeg": 0.0007799657
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7607,
+          "momentNm": 39.61798,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1256,
+          "middleGrowthMm": 0.747012,
+          "outerGrowthMm": 0.9897538,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.073217,
+          "tendonN": 720.1547,
+          "momentNm": 35.12533,
+          "leverMm": 48.7747,
+          "bellyLengthMm": 215.3798,
+          "middleGrowthMm": 1.069622,
+          "outerGrowthMm": 1.069622,
+          "finalDeg": 0.0007806907
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.01288,
+          "tendonN": 717.9709,
+          "momentNm": 34.99067,
+          "leverMm": 48.7355,
+          "bellyLengthMm": 215.443,
+          "middleGrowthMm": 1.059983,
+          "outerGrowthMm": 1.978509,
+          "finalDeg": 0.0007757731
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.99646,
+          "tendonN": 904.3589,
+          "momentNm": 51.30404,
+          "leverMm": 56.72973,
+          "bellyLengthMm": 201.519,
+          "middleGrowthMm": 2.418967,
+          "outerGrowthMm": 3.205016,
+          "finalDeg": 0.0009100615
+        }
+      ]
+    },
+    {
+      "n": 32,
+      "substeps": 1,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.001403809,
+        "peakRelativeVolumeError": 6.673593e-7,
+        "peakTendonErrorMm": 0.0002437212,
+        "peakPedalErrorNm": 0.00002257824,
+        "peakLeverErrorMm": 0.00001314004,
+        "peakMomentErrorNm": 0.00001101209,
+        "maxWorkErrorJ": 0.0001168954
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821359,
+          "tendonN": 138.1243,
+          "momentNm": 5.874681,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.221597,
+          "outerGrowthMm": -0.2928786,
+          "finalDeg": -9.703292e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011806,
+          "tendonN": 236.0539,
+          "momentNm": 10.039,
+          "leverMm": 42.52842,
+          "bellyLengthMm": 226.7256,
+          "middleGrowthMm": -0.04196353,
+          "outerGrowthMm": -0.05546212,
+          "finalDeg": 0.005847172
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.21541,
+          "tendonN": 574.2815,
+          "momentNm": 29.84788,
+          "leverMm": 51.9743,
+          "bellyLengthMm": 211.6452,
+          "middleGrowthMm": 1.339868,
+          "outerGrowthMm": 1.770832,
+          "finalDeg": 0.0007809233
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054627,
+          "tendonN": 719.4788,
+          "momentNm": 35.08368,
+          "leverMm": 48.76263,
+          "bellyLengthMm": 215.3993,
+          "middleGrowthMm": 1.07603,
+          "outerGrowthMm": 1.42213,
+          "finalDeg": 0.0007792691
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.479484,
+          "tendonN": 889.98,
+          "momentNm": 39.40568,
+          "leverMm": 44.27704,
+          "bellyLengthMm": 219.8202,
+          "middleGrowthMm": 0.7741544,
+          "outerGrowthMm": 1.023158,
+          "finalDeg": 0.0007796769
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7396,
+          "momentNm": 39.61705,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1257,
+          "middleGrowthMm": 0.7536374,
+          "outerGrowthMm": 0.996042,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.073033,
+          "tendonN": 720.1444,
+          "momentNm": 35.12474,
+          "leverMm": 48.77459,
+          "bellyLengthMm": 215.38,
+          "middleGrowthMm": 1.079043,
+          "outerGrowthMm": 1.079043,
+          "finalDeg": 0.0007803502
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.012679,
+          "tendonN": 717.9623,
+          "momentNm": 34.99016,
+          "leverMm": 48.73537,
+          "bellyLengthMm": 215.4432,
+          "middleGrowthMm": 1.069242,
+          "outerGrowthMm": 1.986366,
+          "finalDeg": 0.0007761628
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.9964,
+          "tendonN": 904.3561,
+          "momentNm": 51.30386,
+          "leverMm": 56.72971,
+          "bellyLengthMm": 201.5191,
+          "middleGrowthMm": 2.439568,
+          "outerGrowthMm": 3.22425,
+          "finalDeg": 0.0009089643
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "substeps": 2,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.002258301,
+        "peakRelativeVolumeError": 5.350062e-7,
+        "peakTendonErrorMm": 0.00008193711
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821342,
+          "tendonN": 138.1274,
+          "momentNm": 5.874812,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.2212003,
+          "outerGrowthMm": -0.2924986,
+          "finalDeg": 4.915254e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011715,
+          "tendonN": 236.0567,
+          "momentNm": 10.03912,
+          "leverMm": 42.52843,
+          "bellyLengthMm": 226.7255,
+          "middleGrowthMm": -0.04188716,
+          "outerGrowthMm": -0.05538762,
+          "finalDeg": 0.005817263
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.21543,
+          "tendonN": 574.2825,
+          "momentNm": 29.84793,
+          "leverMm": 51.9743,
+          "bellyLengthMm": 211.6452,
+          "middleGrowthMm": 1.337532,
+          "outerGrowthMm": 1.768634,
+          "finalDeg": 0.0007756567
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054662,
+          "tendonN": 719.4833,
+          "momentNm": 35.08392,
+          "leverMm": 48.76266,
+          "bellyLengthMm": 215.3993,
+          "middleGrowthMm": 1.074141,
+          "outerGrowthMm": 1.420349,
+          "finalDeg": 0.0007761537
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.4795499,
+          "tendonN": 889.9815,
+          "momentNm": 39.4058,
+          "leverMm": 44.27709,
+          "bellyLengthMm": 219.8202,
+          "middleGrowthMm": 0.7727873,
+          "outerGrowthMm": 1.021866,
+          "finalDeg": 0.0007761935
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7441,
+          "momentNm": 39.61726,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1257,
+          "middleGrowthMm": 0.7523019,
+          "outerGrowthMm": 0.9947754,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.07305,
+          "tendonN": 720.1486,
+          "momentNm": 35.12496,
+          "leverMm": 48.7746,
+          "bellyLengthMm": 215.38,
+          "middleGrowthMm": 1.077143,
+          "outerGrowthMm": 1.077143,
+          "finalDeg": 0.0007784733
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.012726,
+          "tendonN": 717.9655,
+          "momentNm": 34.99033,
+          "leverMm": 48.73539,
+          "bellyLengthMm": 215.4432,
+          "middleGrowthMm": 1.067374,
+          "outerGrowthMm": 1.984783,
+          "finalDeg": 0.0007718624
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.9964,
+          "tendonN": 904.3568,
+          "momentNm": 51.30389,
+          "leverMm": 56.72971,
+          "bellyLengthMm": 201.5191,
+          "middleGrowthMm": 2.435418,
+          "outerGrowthMm": 3.220383,
+          "finalDeg": 0.0009054171
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "substeps": 4,
+      "batch": 1,
+      "metrics": {
+        "peakCellForceErrorN": 0.00390625,
+        "peakRelativeVolumeError": 5.55213e-7,
+        "peakTendonErrorMm": 0.00007186633
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821314,
+          "tendonN": 138.13,
+          "momentNm": 5.87492,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.2212003,
+          "outerGrowthMm": -0.2924986,
+          "finalDeg": 0.00000119449
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011674,
+          "tendonN": 236.057,
+          "momentNm": 10.03913,
+          "leverMm": 42.52842,
+          "bellyLengthMm": 226.7255,
+          "middleGrowthMm": -0.0418853,
+          "outerGrowthMm": -0.05538762,
+          "finalDeg": 0.005806555
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.21541,
+          "tendonN": 574.2815,
+          "momentNm": 29.84788,
+          "leverMm": 51.9743,
+          "bellyLengthMm": 211.6452,
+          "middleGrowthMm": 1.337528,
+          "outerGrowthMm": 1.76863,
+          "finalDeg": 0.0007723541
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054642,
+          "tendonN": 719.4825,
+          "momentNm": 35.08387,
+          "leverMm": 48.76265,
+          "bellyLengthMm": 215.3993,
+          "middleGrowthMm": 1.074139,
+          "outerGrowthMm": 1.420345,
+          "finalDeg": 0.0007714286
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.4795039,
+          "tendonN": 889.978,
+          "momentNm": 39.40561,
+          "leverMm": 44.27706,
+          "bellyLengthMm": 219.8202,
+          "middleGrowthMm": 0.7727854,
+          "outerGrowthMm": 1.021862,
+          "finalDeg": 0.0007736569
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7426,
+          "momentNm": 39.61719,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1257,
+          "middleGrowthMm": 0.7523,
+          "outerGrowthMm": 0.9947754,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.07304,
+          "tendonN": 720.1479,
+          "momentNm": 35.12493,
+          "leverMm": 48.7746,
+          "bellyLengthMm": 215.38,
+          "middleGrowthMm": 1.077142,
+          "outerGrowthMm": 1.077142,
+          "finalDeg": 0.000773389
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.012695,
+          "tendonN": 717.9639,
+          "momentNm": 34.99025,
+          "leverMm": 48.73538,
+          "bellyLengthMm": 215.4432,
+          "middleGrowthMm": 1.067372,
+          "outerGrowthMm": 1.984779,
+          "finalDeg": 0.0007683187
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.99636,
+          "tendonN": 904.3563,
+          "momentNm": 51.30384,
+          "leverMm": 56.72968,
+          "bellyLengthMm": 201.5191,
+          "middleGrowthMm": 2.435412,
+          "outerGrowthMm": 3.220372,
+          "finalDeg": 0.0009012532
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "substeps": 1,
+      "batch": 6,
+      "metrics": {
+        "peakCellForceErrorN": 0.001369327,
+        "peakRelativeVolumeError": 5.039102e-7,
+        "peakTendonErrorMm": 0.00006248351
+      },
+      "cases": [
+        {
+          "id": "idle",
+          "angleDeg": 0,
+          "tendonN": 0,
+          "momentNm": 0,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 225,
+          "middleGrowthMm": 0,
+          "outerGrowthMm": 0,
+          "finalDeg": 0
+        },
+        {
+          "id": "passive",
+          "angleDeg": -5.821353,
+          "tendonN": 138.1264,
+          "momentNm": 5.874771,
+          "leverMm": 42.53183,
+          "bellyLengthMm": 228.5981,
+          "middleGrowthMm": -0.2212021,
+          "outerGrowthMm": -0.2925023,
+          "finalDeg": -9.701613e-7
+        },
+        {
+          "id": "reflex",
+          "angleDeg": -4.011792,
+          "tendonN": 236.0571,
+          "momentNm": 10.03913,
+          "leverMm": 42.52842,
+          "bellyLengthMm": 226.7256,
+          "middleGrowthMm": -0.04189089,
+          "outerGrowthMm": -0.05539507,
+          "finalDeg": 0.005848838
+        },
+        {
+          "id": "light",
+          "angleDeg": 12.21543,
+          "tendonN": 574.2831,
+          "momentNm": 29.84797,
+          "leverMm": 51.9743,
+          "bellyLengthMm": 211.6452,
+          "middleGrowthMm": 1.337534,
+          "outerGrowthMm": 1.768634,
+          "finalDeg": 0.0007809681
+        },
+        {
+          "id": "loaded",
+          "angleDeg": 7.054663,
+          "tendonN": 719.4832,
+          "momentNm": 35.08391,
+          "leverMm": 48.76266,
+          "bellyLengthMm": 215.3993,
+          "middleGrowthMm": 1.074141,
+          "outerGrowthMm": 1.420349,
+          "finalDeg": 0.0007792739
+        },
+        {
+          "id": "heavy",
+          "angleDeg": 0.47955,
+          "tendonN": 889.9771,
+          "momentNm": 39.40559,
+          "leverMm": 44.27709,
+          "bellyLengthMm": 219.8202,
+          "middleGrowthMm": 0.7727891,
+          "outerGrowthMm": 1.021869,
+          "finalDeg": 0.0007805841
+        },
+        {
+          "id": "fixed",
+          "angleDeg": 0,
+          "tendonN": 901.7442,
+          "momentNm": 39.61726,
+          "leverMm": 43.93403,
+          "bellyLengthMm": 220.1257,
+          "middleGrowthMm": 0.7523019,
+          "outerGrowthMm": 0.9947754,
+          "finalDeg": 0
+        },
+        {
+          "id": "core",
+          "angleDeg": 7.073057,
+          "tendonN": 720.1509,
+          "momentNm": 35.12508,
+          "leverMm": 48.77461,
+          "bellyLengthMm": 215.38,
+          "middleGrowthMm": 1.077145,
+          "outerGrowthMm": 1.077145,
+          "finalDeg": 0.0007795184
+        },
+        {
+          "id": "sleeve",
+          "angleDeg": 7.012736,
+          "tendonN": 717.9659,
+          "momentNm": 34.99036,
+          "leverMm": 48.7354,
+          "bellyLengthMm": 215.4432,
+          "middleGrowthMm": 1.067374,
+          "outerGrowthMm": 1.984783,
+          "finalDeg": 0.0007758414
+        },
+        {
+          "id": "full",
+          "angleDeg": 20.99641,
+          "tendonN": 904.3571,
+          "momentNm": 51.30392,
+          "leverMm": 56.72971,
+          "bellyLengthMm": 201.5191,
+          "middleGrowthMm": 2.435418,
+          "outerGrowthMm": 3.220379,
+          "finalDeg": 0.0009085165
+        }
+      ]
+    }
+  ]
+}
