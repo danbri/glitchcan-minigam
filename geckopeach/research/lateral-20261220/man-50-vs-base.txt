@@ -1,0 +1,67 @@
+## M1 {"CONS_KNOBS.latArea":0.4}
+== man  mean +0.13  FAIL  UTMOS22 3.602 -> 3.609 (+0.007 ± 0.002)
+  whisper- clean  13.5 ->  14.5   +1.0 ± 0.8
+  whisper- tel    17.0 ->  15.8   -1.3 ± 1.1
+  parakeet clean   5.9 ->   4.6   -1.3 ± 1.0
+  parakeet tel     6.1 ->   8.1   +2.0 ± 0.9  WORSE>2SE
+## M2 {"CONS_KNOBS.latArea":0.8}
+== man  mean +0.25  pass  UTMOS22 3.602 -> 3.611 (+0.009 ± 0.003)
+  whisper- clean  13.5 ->  14.5   +1.0 ± 0.6
+  whisper- tel    17.0 ->  17.6   +0.5 ± 1.1
+  parakeet clean   5.9 ->   4.3   -1.5 ± 1.1
+  parakeet tel     6.1 ->   7.1   +1.0 ± 0.7
+## M3 {"CONS_KNOBS.latArea":0.8,"CONS_KNOBS.latR":0.4}
+== man  mean -0.19  pass  UTMOS22 3.602 -> 3.607 (+0.005 ± 0.005)
+  whisper- clean  13.5 ->  14.0   +0.5 ± 1.4
+  whisper- tel    17.0 ->  16.5   -0.5 ± 1.6
+  parakeet clean   5.9 ->   3.8   -2.0 ± 1.2
+  parakeet tel     6.1 ->   7.4   +1.3 ± 0.8
+## C1 {"CONS_KNOBS.latArea":0.5,"CONS_KNOBS.latR":0.5}
+== man  mean +0.00  pass  UTMOS22 3.602 -> 3.603 (+0.001 ± 0.005)
+  whisper- clean  13.5 ->  13.7   +0.3 ± 1.4
+  whisper- tel    17.0 ->  17.8   +0.8 ± 1.3
+  parakeet clean   5.9 ->   4.8   -1.0 ± 1.1
+  parakeet tel     6.1 ->   6.1   +0.0 ± 0.5
+## C2 {"CONS_KNOBS.latR":0.5}
+== man  mean +0.32  pass  UTMOS22 3.602 -> 3.596 (-0.006 ± 0.004)
+  whisper- clean  13.5 ->  13.2   -0.3 ± 1.3
+  whisper- tel    17.0 ->  17.8   +0.8 ± 1.0
+  parakeet clean   5.9 ->   6.4   +0.5 ± 0.4
+  parakeet tel     6.1 ->   6.4   +0.3 ± 0.4
+## C3 {"CONS_KNOBS.latArea":0.5}
+== man  mean -0.13  pass  UTMOS22 3.602 -> 3.610 (+0.007 ± 0.002)
+  whisper- clean  13.5 ->  14.2   +0.8 ± 0.7
+  whisper- tel    17.0 ->  17.3   +0.3 ± 0.7
+  parakeet clean   5.9 ->   4.3   -1.5 ± 1.1
+  parakeet tel     6.1 ->   6.1   +0.0 ± 0.4
+## D1 {"CONS_KNOBS.latArea":0.5,"CONS_KNOBS.latR":0.5,"GESTURE_KNOBS.lDeg":0.7,"GESTURE_KNOBS.lReduce":0.3}
+== man  mean -0.25  pass  UTMOS22 3.602 -> 3.580 (-0.022 ± 0.009)  DROP>2SE
+  whisper- clean  13.5 ->  12.2   -1.3 ± 1.5
+  whisper- tel    17.0 ->  15.0   -2.0 ± 1.7
+  parakeet clean   5.9 ->   6.6   +0.8 ± 0.7
+  parakeet tel     6.1 ->   7.6   +1.5 ± 0.9
+## D0 {"GESTURE_KNOBS.lDeg":0.7,"GESTURE_KNOBS.lReduce":0.3}
+== man  mean +0.70  pass  UTMOS22 3.602 -> 3.580 (-0.022 ± 0.007)  DROP>2SE
+  whisper- clean  13.5 ->  12.2   -1.3 ± 0.9
+  whisper- tel    17.0 ->  18.8   +1.8 ± 1.3
+  parakeet clean   5.9 ->   5.9   +0.0 ± 0.6
+  parakeet tel     6.1 ->   8.4   +2.3 ± 1.2
+
+base: /l r/ words missed 11.4% (61/536), other 9.3% (96/1036)
+   whisper-small/clean 15.7/10.4  whisper-small/tel 17.2/15.1  parakeet-tdt/clean 7.5/5.0  parakeet-tdt/tel 5.2/6.6
+M1: /l r/ words missed 11.9% (64/536), other 9.3% (96/1036)
+   whisper-small/clean 17.2/11.2  whisper-small/tel 16.4/13.9  parakeet-tdt/clean 5.2/4.2  parakeet-tdt/tel 9.0/7.7
+M2: /l r/ words missed 11.9% (64/536), other 9.4% (97/1036)
+   whisper-small/clean 17.9/10.8  whisper-small/tel 19.4/14.7  parakeet-tdt/clean 5.2/3.9  parakeet-tdt/tel 5.2/8.1
+M3: /l r/ words missed 11.6% (62/536), other 9.1% (94/1036)
+   whisper-small/clean 16.4/11.2  whisper-small/tel 17.9/14.3  parakeet-tdt/clean 5.2/3.1  parakeet-tdt/tel 6.7/7.7
+C1: /l r/ words missed 11.0% (59/536), other 9.6% (99/1036)
+   whisper-small/clean 15.7/11.2  whisper-small/tel 17.2/16.2  parakeet-tdt/clean 5.2/4.6  parakeet-tdt/tel 6.0/6.2
+C2: /l r/ words missed 11.6% (62/536), other 9.7% (101/1036)
+   whisper-small/clean 14.2/11.2  whisper-small/tel 17.9/15.8  parakeet-tdt/clean 8.2/5.4  parakeet-tdt/tel 6.0/6.6
+C3: /l r/ words missed 11.2% (60/536), other 9.2% (95/1036)
+   whisper-small/clean 17.2/10.8  whisper-small/tel 17.2/15.4  parakeet-tdt/clean 5.2/3.9  parakeet-tdt/tel 5.2/6.6
+D1: /l r/ words missed 11.0% (59/536), other 9.1% (94/1036)
+   whisper-small/clean 13.4/10.4  whisper-small/tel 14.2/13.5  parakeet-tdt/clean 8.2/5.4  parakeet-tdt/tel 8.2/6.9
+D0: /l r/ words missed 11.8% (63/536), other 9.7% (100/1036)
+   whisper-small/clean 14.2/9.7  whisper-small/tel 17.2/15.8  parakeet-tdt/clean 7.5/5.0  parakeet-tdt/tel 8.2/8.1
