@@ -154,6 +154,8 @@ try{
   assert.ok(result.maxLaneErrorM<1e-5&&result.maxHeightErrorM<1e-5)
   assert.equal(result.wrongWay,0)
   assert.equal(result.visibleTransfers,0)
+  if(titan)assert.ok(result.maxFreeX<7.25,'Market visitors stay inside the frontage')
+  assert.equal(result.nearTable,0,'Keep walkers outside both chairs')
   if(hour&&!titan)assert.ok(result.revisits.every(n=>n>0),'Returning passenger faces both tills within reach')
   assert.ok(result.pausedChange<1e-6)
   assert.deepEqual(result.deadlocks,[])

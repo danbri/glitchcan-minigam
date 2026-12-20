@@ -56,7 +56,10 @@ export async function createVBD(device,mesh,options={}){
     device.queue.writeBuffer(buffers[5],0,params)
   }
   drive()
-  function encode(encoder,steps=1){
+  function encode(encoder,steps=1,driveBuffer=null){
+    // A sensor kernel can override shortening, leaving all positions and
+    // mechanical history in place. The optional signal is one f32.
+    if(driveBuffer)encoder.copyBufferToBuffer(driveBuffer,0,buffers[5],48,4)
     const pass=encoder.beginComputePass()
     const count=Math.ceil(n/64)
     pass.setBindGroup(0,group,[0])

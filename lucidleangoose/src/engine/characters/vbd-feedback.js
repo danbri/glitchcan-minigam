@@ -1,0 +1,45 @@
+// Length feedback is a controller on top of VBD. A signed error alters
+// the contractile strain command. No vertex or velocity is written here.
+export async function lengthControl(device,solver,tip){
+  const U=GPUBufferUsage
+  const sensor=device.createBuffer({size:16,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
+  const control=device.createBuffer({size:16,usage:U.UNIFORM|U.COPY_DST})
+  const module=device.createShaderModule({code:/* wgsl */`
+@group(0) @binding(0) var<storage,read> x:array<vec4f>;
+@group(0) @binding(1) var<storage,read_write> signal:vec4f;
+@group(0) @binding(2) var<uniform> drive:vec4f;
+@compute @workgroup_size(1)
+fn sense(){
+  let d=distance(x[0].xyz,x[${tip}].xyz);
+  let v=(d-signal.y)/drive.w;
+  let e=d-drive.y;
+  // Bounded proportional and integral effort with a leaky velocity estimate.
+  let rate=mix(signal.z,v,.16);
+  let integral=clamp(signal.w+drive.w*17.*e,0.,.36);
+  let effort=clamp(integral+2.4*e+.054*rate,0.,.36);
+  let request=select(drive.x,effort,drive.z>0.);
+  let activation=mix(signal.x,request,1.-exp(-drive.w/.047));
+  signal=vec4f(activation,d,rate,select(activation,integral,drive.z>0.));
+}`})
+  const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
+  if(errors.length)throw Error(errors.map(e=>e.message).join('\n'))
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'sense'}})
+  const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[solver.positions,sensor,control].map(
+    (buffer,binding)=>({binding,resource:{buffer}}))})
+  function reset(){device.queue.writeBuffer(sensor,0,new Float32Array([0,.286,0,0]))}
+  reset()
+  return {
+    sensor,reset,
+    target(strain,length,feedback){
+      device.queue.writeBuffer(control,0,new Float32Array([strain,length,+feedback,solver.dt]))
+    },
+    encode(encoder,steps){
+      for(let i=0;i<steps;i++){
+        const pass=encoder.beginComputePass()
+        pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end()
+        solver.encode(encoder,1,sensor)
+      }
+    },
+    destroy(){sensor.destroy();control.destroy()}
+  }
+}

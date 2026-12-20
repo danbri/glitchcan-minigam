@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Living tissue · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b171a;color:#fff6e6;font:15px/1.4 system-ui,sans-serif;min-height:100dvh;overscroll-behavior:none}
+main{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(318px,32vw,435px)}
+figure{position:relative;min-height:0;margin:0;background:radial-gradient(ellipse at 48% 48%,#304b48,#14282a 60%,#0b171a);overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{display:flex;position:absolute;inset:16px 20px auto;align-items:center;justify-content:space-between;font-size:13px;pointer-events:none}
+header>*{pointer-events:auto}
+a{color:#a4dfcc;text-underline-offset:4px}
+#note{position:absolute;top:38%;left:10%;width:80%;background:#102123df;border-radius:10px;padding:18px;overflow-wrap:anywhere}
+#caption{position:absolute;left:22px;bottom:18px;color:#d1dfd9;pointer-events:none;font-size:13px}
+aside{padding:clamp(18px,3vw,38px);background:#101f21;border-left:1px solid #354648;overflow:auto;overscroll-behavior:contain}
+h1{font:normal clamp(30px,3.5vw,50px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:9px 0 14px}
+p{font-size:14px;color:#b8cbc8;margin:8px 0 16px}
+small{letter-spacing:.12em;font-size:11px;text-transform:uppercase;color:#acc5be}
+button,select{font:inherit;font-size:14px;color:inherit;border:1px solid #4e6b68;background:#1b3032;padding:10px 12px;min-height:42px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#96bfba}
+button[aria-pressed=true],#contract{background:#a1e2cd;color:#102927;border-color:transparent}
+#contract:active{background:#ecb96c}
+.controls{display:flex;gap:7px;margin:13px 0}
+.controls button{flex:1;padding-inline:4px;white-space:nowrap;font-size:13px}
+label{display:flex;justify-content:space-between;margin-top:16px}
+input{width:100%;margin:6px 0;accent-color:#ade7d3;cursor:pointer}
+output{font-variant-numeric:tabular-nums;color:#a1e2cd}
+#ruler{display:flex;gap:20px;border-block:1px solid #375151;margin:19px 0;padding:12px 0}
+#ruler output{display:block;font-size:22px;color:#fff5e3}
+#ruler span{font-size:12px;color:#b7ccc6}
+#detail{font-size:13px;line-height:1.55}
+@media(max-width:730px){
+  main{grid-template-columns:auto;grid-template-rows:54dvh auto;height:auto}
+  aside{padding:16px 20px 28px;overflow:visible}
+  h1{font-size:28px;margin:4px 0}
+  header{inset:10px 12px auto}
+  #caption{bottom:8px;left:12px;font-size:11px}
+  #ruler{margin:10px 0;padding:6px 0}
+  #ruler output{font-size:18px}
+  p{font-size:13px;margin:6px 0}
+}
+</style>
+<main>
+<figure>
+<canvas id="specimen" aria-label="Suspended muscle and fat volume. Drag sideways to rotate."></canvas>
+<header><a href="./">‹ Heath</a><select id="view" aria-label="Tissue view"><option>Cutaway</option><option>Fat layer</option><option>Splats</option><option>SDF proxy</option></select></header>
+<div id="note" role="status">Preparing WebGPU…</div>
+<div id="caption">Drag to turn · 325 nodes · 1,296 tetrahedra</div>
+</figure>
+<aside>
+<small>Lucid Goose &nbsp; / &nbsp; Vertex block descent</small>
+<h1>Living tissue</h1>
+<p>A fixed upper attachment. A 180 g load below. The red muscle and gold fat share a deforming surface.</p>
+<div id="ruler"><span>Length<output id="length">— mm</output></span><span>Fibre drive<output id="effort">—</output></span><span>Simulated<output id="time">0 s</output></span></div>
+<div class="controls"><button id="contract">Contract</button><button id="release">Relax</button><button id="hold" aria-pressed="false">Hold length</button></div>
+<label for="drive"><span id="label">Fibre shortening</span><output id="setting">18%</output></label>
+<input type="range" min="0" max="36" value="18" id="drive">
+<label for="press">Side pressure<output id="depth">Off</output></label>
+<input type="range" min="0" max="18" value="0" id="press">
+<div class="controls"><button id="pause">Pause</button><button id="reset">Reset</button></div>
+<p id="detail">Hold length uses local feedback to adjust contraction. Side pressure moves a rounded probe into the specimen. The same volume drives all four views.</p>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/vbd.md">Solver, tests and limits →</a>
+</aside>
+</main>
+<script type="module" src="./vbd.js?v=1"></script>
+</html>

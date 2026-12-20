@@ -465,6 +465,11 @@ fn steer(){
     if(here.y>8.54||(here.y< -8.74&&role!=1&&role!=4)){
       want=vec2f(clamp(to.x,-1.,1.),-sign(here.y));urgencyNow=0.;
     }
+    // An approach to a stall may follow the frontage. It must still
+    // yield to the building line if another visitor cuts across it.
+    if(titan&&visiting&&abs(here.x)>6.12){
+      want=vec2f(-sign(here.x),clamp(to.y,-1.,1.));urgencyNow=0.;
+    }
     if((role==1||role==4)&&here.y< -11.){
       want=unit(to);urgencyNow=0.;
     }

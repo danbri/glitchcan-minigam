@@ -24,3 +24,24 @@ Run `CHROMIUM=/usr/bin/chromium node scripts/heath-vbd-check.mjs`. On Chromium S
 ### Next phase
 
 Dan queued [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/). Preserve the plain solver and its tests. Compare attachment drift, compression, slip and error at equal wall time and sweep counts before selecting augmented constraints. Use the same input trajectories and measure GPU timing on target hardware.
+
+### Loaded specimen
+
+[Live WebGPU cutaway](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html) · [SDF](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?view=sdf) · [Splats with feedback](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/vbd.html?view=splats&hold=1)
+
+The [spindle](../../src/engine/characters/vbd-spindle.js) has a fixed proximal section and 180 g extra mass distributed across its distal nodes. One conforming mesh has 325 vertices, 1,296 tetrahedra and nine independent colour groups. Muscle, tendon and fat use distinct density, shear, bulk penalty and damping. They share vertices across interfaces. There is no relative fascia sliding yet. Parameters describe an idealised test, without calibration to a patient or whole limb.
+
+An additional energy V k/2 max(0, |F a| − (1−s))² pulls along the material fibre a. Its analytic gradient and local curvature enter the same solve. The user can command shortening s or enable a [GPU length controller](../../src/engine/characters/vbd-feedback.js) that reads endpoint separation and adjusts drive, with integral bounds and rate feedback. Side pressure introduces a kinematic sphere. The slider specifies probe travel, with zero switching the probe off. A nominal setting in millimetres is not a force measurement.
+
+Five sweeps at 120 Hz with Chebyshev radius 0.85, Chromium SwiftShader. The test examines signed volume ratios J at every substep, checks pin drift and sends no target positions. Run the same numerical command above and `CHROMIUM=/usr/bin/chromium node scripts/heath-vbd-smoke.mjs` for the four live views.
+
+| Direct test | Duration | Endpoint distance | Range of J |
+|---|---:|---:|---:|
+| Passive | 0.5 s | 301.10 mm | 0.961–1.169 |
+| 32% fibre shortening | 0.5 s | 249.02 mm | 0.799–1.354 |
+| 260 mm feedback target | 2 s | 260.33 mm | 0.894–1.193 |
+| 18 mm side probe | 0.5 s | 301.29 mm | 0.590–1.191 |
+
+The axial lift under load was 52.09 mm at 0.5 s. Side pressure moved the distal centre 8.28 mm laterally. No tet inverted in these tests. Up to 41% local compression is a substantial limitation for flesh. A separate unconstrained fall differed from the discrete solution by 0.157 µm. Over 48 steps on a plane, changing friction from zero to 0.6 reduced travel from 160.5 to 59.8 mm.
+
+[Drawing](../../scripts/heath-vbd-draw.mjs) reads current solver positions directly. The muscle and outer sheets interpolate sections. Visible striations are procedural. One additive Gaussian per tet uses current projected covariance. The [SDF proxy](../../src/engine/characters/vbd-field.js) marches twelve variable-radius sphere sweeps. A mean radius loses angular detail. Neither proxy feeds back into contacts. The controller and renderer stay on the GPU. A 16-byte sample updates the labels. This solver is separate from the reduced leg and tissue system in the street demo.
