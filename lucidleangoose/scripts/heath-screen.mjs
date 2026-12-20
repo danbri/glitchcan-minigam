@@ -211,6 +211,8 @@ const chosen=options.get('exercise')
 const demo=options.get('demo')==='1'||!!chosen
 const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
+const wearsField=mode=>mode>=5&&mode<5+fieldKinds.length
+const wearsCover=mode=>mode===4||mode===11
 const defaults={
   M:{thigh:1,calf:1,arm:.85,abdomen:1.45,glutes:1,jaw:1.1,chest:.7},
   F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.55}
@@ -287,6 +289,7 @@ async function start(){
   }
   const preset=fieldKinds.indexOf(options.get('model'))
   if(preset>=0)$('mode').value=String(5+preset)
+  if(options.get('model')==='kit')$('mode').value='11'
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
     canvas.width=Math.max(1,Math.round(d*canvas.clientWidth));canvas.height=Math.max(1,Math.round(d*canvas.clientHeight))
@@ -315,7 +318,7 @@ async function start(){
     canvas.dataset.exercise=activity
     canvas.dataset.mass=$('mass').value
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
-      (mode>=5?'&model='+fieldKinds[mode-5]:'')
+      (mode===11?'&model=kit':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')
   }
   let currentKg=74
   async function switchWorld(){
@@ -360,7 +363,7 @@ async function start(){
   $('mode').onchange=()=>{
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
-    if(mode>=5)prepareField()
+    if(wearsField(mode))prepareField()
     controls()
   }
   const sliders=regionIds.map((id,i)=>{
@@ -434,10 +437,10 @@ async function start(){
       world.upload();world.encode(encoder)
       kick=shot=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)
     }
-    const mesh=meshes.get((mode===4?'cover':'atlas')+$('form').value)
-    const draw=mode>=5&&!outfits||!mesh&&(mode<2||mode===4)?2:mode
+    const mesh=meshes.get((wearsCover(mode)?'cover':'atlas')+$('form').value)
+    const draw=wearsField(mode)&&!outfits||!mesh&&(mode<2||wearsCover(mode))?2:mode
     let groups=0
-    if(draw>=5){
+    if(wearsField(draw)){
       outfits.use(fieldKinds[draw-5]+$('form').value)
       groups=outfits.encode(encoder)
     }
@@ -451,12 +454,12 @@ async function start(){
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
     if(moves(activity)){pass.setPipeline(terrain);pass.draw(128*128*6)}
-    if(draw>=5){
+    if(wearsField(draw)){
       pass.setBindGroup(0,outfitGroup)
       pass.setPipeline(drawOutfit);pass.draw(6,groups)
       pass.setBindGroup(0,group)
-    }else if(draw<2||draw===4){
-      pass.setPipeline(draw===4?cover:atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
+    }else if(draw<2||wearsCover(draw)){
+      pass.setPipeline(wearsCover(draw)?cover:atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
       pass.drawIndexed(mesh.n)
       if(draw===1){pass.setPipeline(line);pass.draw(33*6,6)}
     }else{

@@ -34,6 +34,19 @@ struct Cover {
   @location(0) camera:vec3f,
   @location(1) normal:vec3f,
   @location(2) ao:f32,
+  @location(3) rest:vec4f,
+}
+// Cut the training kit in material space. Shoulder seams and the side
+// stripe are landmarks on the cloth, so they stay with the moving tissue.
+fn kitCut(p:vec3f,arm:f32)->vec4f{
+  let z=abs(p.z);
+  let neck=1.443+.38*z-.21*max(0.,p.x);
+  let hem=.95-.22*z-.24*max(0.,-p.x);
+  let cuff=1.12-.17*p.x;
+  let top=min(neck-p.y,p.y-mix(hem,cuff,arm));
+  let pants=min(.97-p.y,p.y-.075)-arm;
+  let shoe=.062-p.y-arm;
+  return vec4f(top,pants,shoe,hem);
 }
 @vertex fn envelope(@location(0) point:vec4i,@location(1) norm:vec4f)->Cover{
   let p=vec3f(point.xyz)*.0001;
@@ -78,14 +91,63 @@ struct Cover {
   }
   let arm=swingArm(s,p,world,n,isArm);
   world=arm[0];n=arm[1];
+  let sleeve=select(0.,1.,isArm);
+  if(lens.mode==11.){
+    let cut=kitCut(p,sleeve);
+    let tee=smoothstep(-.008,.01,cut.x);
+    let tights=smoothstep(-.006,.006,cut.y);
+    // Add a little ease to the jersey and a folded edge at the cuff.
+    // Keep the load-bearing sole on the contact surface.
+    let fold=1.-smoothstep(.003,.017,abs(cut.x-.012));
+    let boot=smoothstep(-.006,.006,cut.z)*smoothstep(-.082,-.046,p.y);
+    world+=n*(mix(.0025*tights,.006+.003*fold,tee)+.009*boot);
+  }
   let cam=transpose(view())*world;
-  return Cover(proj(world),cam,transpose(view())*n,norm.w);
+  return Cover(proj(world),cam,transpose(view())*n,norm.w,vec4f(p,sleeve));
+}
+fn jersey(rest:vec4f)->vec3f{
+  let p=rest.xyz;
+  let z=abs(p.z);
+  let cut=kitCut(p,rest.w);
+  let indigo=vec3f(.021,.042,.078);
+  let petrol=vec3f(.025,.113,.148);
+  let bone=vec3f(.92,.844,.622);
+  let rust=vec3f(.69,.109,.044);
+  let clay=vec3f(.38,.294,.218);
+  // Leg panels curve around the outside of the knee.
+  let stripe=p.x+.009+.032*sin((p.y-.31)*9.);
+  let outside=smoothstep(.093,.124,z);
+  let panel=smoothstep(-.015,.002,stripe)*outside;
+  var leggings=mix(indigo,petrol,panel*.74);
+  let tape=1.-smoothstep(.003,.007,abs(stripe));
+  leggings=mix(leggings,bone,.81*tape*outside*smoothstep(.12,.22,p.y));
+  let ankle=1.-smoothstep(.004,.008,abs(p.y-.105));
+  leggings=mix(leggings,rust,ankle);
+  var cloth=mix(clay,leggings,smoothstep(-.002,.002,cut.y));
+  let shoe=mix(bone,indigo,smoothstep(-.069,-.065,p.y));
+  cloth=mix(cloth,shoe,smoothstep(-.002,.002,cut.z));
+  // Raglan sleeves, ribbed collar and a contrasting piping line.
+  let raglan=max(z+.55*(p.y-1.32)-.136,rest.w*.08-.046);
+  let seam=1.-smoothstep(.002,.005,abs(raglan));
+  let sidePanel=smoothstep(.108,.16,z)*(1.-smoothstep(.01,.06,abs(p.x)));
+  let underarm=(1.-rest.w)*(1.-smoothstep(1.22,1.29,p.y))*sidePanel;
+  var top=mix(rust,indigo,smoothstep(-.002,.002,raglan));
+  top=mix(top,bone,.94*seam);
+  top=mix(top,petrol,underarm);
+  let hem=1.-smoothstep(.004,.008,abs(cut.x-.013));
+  top=mix(top,bone,.92*hem);
+  return mix(cloth,top,smoothstep(-.002,.002,cut.x));
 }
 @fragment fn glaze(f:Cover)->@location(0) vec4f{
   let face=normalize(cross(dpdy(f.camera),dpdx(f.camera)));
   let corrected=select(-face,face,dot(face,f.normal)>0.);
   let n=normalize(mix(f.normal,corrected,.52));
   let clay=vec3f(.215,.444,.404);
+  if(lens.mode==11.){
+    let color=jersey(f.rest);
+    let clothN=normalize(mix(f.normal,corrected,.32));
+    return vec4f(shade(clothN,color,mix(f.ao,1.,.24)),1.);
+  }
   return vec4f(shade(n,clay,f.ao),1.);
 }
 `

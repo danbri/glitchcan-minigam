@@ -74,7 +74,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Muscle control<select id="feedback"><option value="on">Feedback</option><option value="hold">Freeze drive</option><option value="off">Passive only</option></select></label>
 <label>Ground<select id="surface"><option value=".75">Firm</option><option value=".14">Slippery</option><option value="0">No friction</option></select></label>
 <label>Model or view<select id="mode">
-<optgroup label="Body"><option value="0">Anatomy</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></optgroup>
+<optgroup label="Body"><option value="11">Training kit</option><option value="0">Anatomy</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></optgroup>
 <optgroup label="Canary Wharf · SDF"><option value="5">Street clothes</option><option value="6">Coat and bag</option></optgroup>
 <optgroup label="Titan Drift · SDF"><option value="7">Pressure suit</option><option value="8">Glider</option><option value="9">Android</option><option value="10">Exoskeleton</option></optgroup>
 </select></label>
@@ -105,6 +105,6 @@ drawer.addEventListener('click',event=>{
 document.addEventListener('wheel',event=>{if(event.ctrlKey)event.preventDefault()},{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-fields"></script>
+<script type="module" src="./reflex.js?v=heath-garments"></script>
 </body>
 </html>

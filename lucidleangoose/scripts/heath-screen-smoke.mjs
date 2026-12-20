@@ -97,6 +97,41 @@ try{
   await close()
   await ready('run',0,2,66)
   await shot('anatomy-phone')
+  // From the same paused pose, compare both sides of the stride in every
+  // wardrobe. No GPU readback, including on a model or form change.
+  await p.setViewportSize({width:624,height:640})
+  await p.goto(address+'?demo=1&exercise=walk&form=F&model=coat')
+  await ready('walk',6,5)
+  await p.click('#stop')
+  const looks=['casual','coat','loper','glider','android','exo','kit']
+  for(const view of ['side','front']){
+    if(view==='front'){
+      await p.mouse.move(240,245);await p.mouse.down();await p.mouse.move(347,242,{steps:4});await p.mouse.up()
+    }
+    for(const [i,name] of looks.entries()){
+      await drawer()
+      await p.selectOption('#mode',String(5+i))
+      assert.ok((await p.getAttribute('#lab','href')).endsWith('&model='+name))
+      await close()
+      await p.waitForFunction(m=>balance.dataset.mode===m||balance.dataset.failed,String(5+i))
+      assert.equal(await p.getAttribute('#balance','data-failed'),null)
+      assert.equal(await p.textContent('#stop'),'Resume')
+      await shot(name+'-'+view)
+    }
+  }
+  await p.click('#volley')
+  await ready('walk',11,7)
+  await shot('kit-volley')
+  await drawer()
+  await p.selectOption('#form','M')
+  await p.selectOption('#mode','7')
+  await close()
+  await p.selectOption('#exercise','run')
+  await ready('run',7,5)
+  await p.click('#tennis')
+  await ready('run',7,7)
+  await shot('loper-tennis')
+  await p.setViewportSize({width:390,height:844})
   await p.goto(address+'?demo=1&exercise=shift&form=F')
   await ready('shift',4,10)
   await shot('shift-phone')

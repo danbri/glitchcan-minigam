@@ -69,7 +69,8 @@ fn anchor(id:i32,radius:f32)->vec4f{
   let lift=(hip.y-s.ankle.y)*s.side.roll.wz;
   let p=vec3f(hip.x,hip.y+lift.x,lift.y);
   if(abs(id)>=32){
-    let h=p+vec3f(0.,0.,side*WIDTH);
+    // The atlas spreads the ankles at the floor, never the hip sockets.
+    let h=p+vec3f(0.,0.,side*(WIDTH-SPREAD));
     let a=vec3f(s.ankle.xy,side*WIDTH);
     let k=sidePoint(s,vec3f(s.knee.zw,side*.0772),1.,0.);
     let sh=p+vec3f(rot(q,vec2f(-.009,.503)),side*select(.171,.193,parts[0].b.x>.5));
@@ -168,8 +169,11 @@ fn piece(d:SourcePiece)->Record{
     let axis=pos-a.xyz;
     pick=product(axisAngle(vec3f(0,0,1),atan2(axis.x,-axis.y)),vec4f(1,0,0,0));
     dims.w=clamp((s.cloth.hem.x-s.cloth.hem.y)/.31,-.48,.48);
-    dims.x+=.012*(fit[11]-1.)-.012;
-    dims.z+=.011*(fit[8]-1.);
+    // Ease over the thigh envelope including the extra radius needed
+    // where a bent leg crosses a shearing panel.
+    let ease=.016*abs(dims.w)+.011*max(0.,fit[8]-1.);
+    dims.x+=max(0.,.012*(fit[11]-1.))+.5*ease;
+    dims.z+=ease;
   }
   if(d.paint.w>=1.&&d.paint.w<=3.){
     if(t==0u&&joint==7){dims.z+=.014*(fit[14]-1.);}
