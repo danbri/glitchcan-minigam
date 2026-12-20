@@ -41,17 +41,20 @@ fn predict(@builtin(global_invocation_id) id:vec3u){
 // For an affine tet dF = dx_i g_i^T. det(F) is affine in this
 // particular rank-one direction. Its local second derivative vanishes.
 struct Block {force:vec3f,h:mat3x3f}
+fn deformation(e:Tet)->mat3x3f{
+  let p=x[e.id.x].xyz;
+  return mat3x3f(x[e.id.y].xyz-p,x[e.id.z].xyz-p,x[e.id.w].xyz-p)*transpose(mat3x3f(e.a.xyz,e.b.xyz,e.c.xyz));
+}
 fn element(entry:u32,change:vec3f)->Block{
   let e=tets[entry>>2u];
   let a=e.a.xyz;let b=e.b.xyz;let c=e.c.xyz;
   let g=mat4x3f(-a-b-c,a,b,c)[entry&3u];
-  let p=x[e.id.x].xyz;
-  let F=mat3x3f(x[e.id.y].xyz-p,x[e.id.z].xyz-p,x[e.id.w].xyz-p)*transpose(mat3x3f(a,b,c));
+  let F=deformation(e);
   let cof=mat3x3f(cross(F[1],F[2]),cross(F[2],F[0]),cross(F[0],F[1]));
   let J=dot(F[0],cof[0]);let d=cof*g;
-  let mu=e.a.w;let lam=e.b.w;
-  var grad=mu*(F*g)+(lam*(J-1.)-mu)*d;
-  var H=mu*dot(g,g)*I+lam*outer(d);
+  let mu=e.a.w;let pressure=bulk(entry>>2u,J,e.b.w);
+  var grad=mu*(F*g)+(pressure.x-mu)*d;
+  var H=mu*dot(g,g)*I+pressure.y*outer(d);
   // Optional tension-only actuator. This is an additional constitutive
   // term for Lucid Goose, outside the paper's isotropic test material.
   if(e.fibre.w>0.){
@@ -149,7 +152,7 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
 // For a small island, a single workgroup can order every colour with
 // storage barriers. Each lane gathers its own incident tets. Positions
 // stay in the same storage buffer as the wide dispatch implementation.
-export function islandKernel(colors,weights,accelerated){
+export function islandKernel(colors,weights,accelerated,augmented){
   let count=0
   const starts=colors.map(group=>{const k=count;count+=group.length;return k})
   return /* wgsl */`
@@ -175,6 +178,8 @@ fn island(@builtin(local_invocation_index) lane:u32){
     ${accelerated?`for(var i=lane;i<arrayLength(&x);i+=64u){
       if(x[i].w>0.){extrapolate(i,weights[k]);}
     }
+    storageBarrier();`:''}
+    ${augmented?`for(var j=lane;j<arrayLength(&tets);j+=64u){updateVolume(j);}
     storageBarrier();`:''}
   }
 }

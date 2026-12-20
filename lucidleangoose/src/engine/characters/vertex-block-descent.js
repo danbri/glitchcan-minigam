@@ -1,5 +1,6 @@
 import {prepareVolume} from './vbd-mesh.js'
 import {vbdKernel,islandKernel} from './vbd-kernel.js'
+import {volumeConfig,volumeKernel} from './avbd-volume.js'
 
 // One static topology, shared GPU positions for simulation and consumers.
 // A batch can contain disconnected volumes. Pinned nodes have w=0.
@@ -29,19 +30,29 @@ export async function createVBD(device,mesh,options={}){
     new Float32Array(phases,align*(colors.length+i),2)[1]=omega
   }
   const fused=options.island===true&&n<=1024&&colors.length>0
-  const code=vbdKernel+(fused?islandKernel(colors,weights,spectralRadius>0):'')
+  const avbd=options.avbd?volumeConfig(options.avbd):null
+  if(avbd&&spectralRadius)throw Error('AVBD requires spectralRadius=0 to avoid unstable dual updates')
+  const groups=Math.ceil(mesh.tets.length/64)
+  if(avbd&&groups>device.limits.maxComputeWorkgroupsPerDimension)throw Error('Split the volume into smaller batches')
+  const code=vbdKernel+volumeKernel(avbd)+(fused?islandKernel(colors,weights,spectralRadius>0,avbd):'')
   const module=device.createShaderModule({label:'Vertex block descent',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const types=['storage','storage','read-only-storage','read-only-storage','read-only-storage','uniform','uniform']
+  const data=[vertices,history,elements,index,edges,new Float32Array(16),phases]
+  if(avbd){
+    types.push('storage')
+    data.push(new Float32Array(3*mesh.tets.length))
+  }
   const layout=device.createBindGroupLayout({entries:types.map((type,binding)=>({
     binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===6}}))})
   const pipelines=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const names=fused?['predict','island','finish']:['predict','relax','finish','accelerate']
-  const [predict,relax,finish,accelerate]=await Promise.all(names.map(
-    entryPoint=>device.createComputePipelineAsync({layout:pipelines,compute:{module,entryPoint}})))
-  const buffers=[vertices,history,elements,index,edges,new Float32Array(16),phases].map((data,i)=>{
-    const usage=(i>=5?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2?U.COPY_SRC:0)
+  if(avbd)names.push(...(fused?['warm']:['warm','dual']))
+  const pipeline=Object.fromEntries(await Promise.all(names.map(async entryPoint=>[entryPoint,
+    await device.createComputePipelineAsync({layout:pipelines,compute:{module,entryPoint}})])))
+  const buffers=data.map((data,i)=>{
+    const usage=(types[i]==='uniform'?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2?U.COPY_SRC:0)
     const b=device.createBuffer({size:data.byteLength,usage})
     device.queue.writeBuffer(b,0,data)
     return b
@@ -69,26 +80,32 @@ export async function createVBD(device,mesh,options={}){
     const count=Math.ceil(n/64)
     pass.setBindGroup(0,group,[0])
     for(let t=0;t<steps;t++){
-      pass.setPipeline(predict);pass.dispatchWorkgroups(count)
+      if(avbd){pass.setPipeline(pipeline.warm);pass.dispatchWorkgroups(groups)}
+      pass.setPipeline(pipeline.predict);pass.dispatchWorkgroups(count)
       if(fused){
-        pass.setPipeline(relax);pass.dispatchWorkgroups(1)
+        pass.setPipeline(pipeline.island);pass.dispatchWorkgroups(1)
       }else for(let k=0;k<iterations;k++){
-        pass.setPipeline(relax)
+        pass.setPipeline(pipeline.relax)
         for(let c=0;c<colors.length;c++){
           pass.setBindGroup(0,group,[c*align])
           pass.dispatchWorkgroups(colors[c].length)
         }
         if(spectralRadius){
-          pass.setPipeline(accelerate)
+          pass.setPipeline(pipeline.accelerate)
           pass.setBindGroup(0,group,[(colors.length+k)*align])
           pass.dispatchWorkgroups(count)
         }
+        if(avbd){pass.setPipeline(pipeline.dual);pass.dispatchWorkgroups(groups)}
       }
-      pass.setPipeline(finish);pass.dispatchWorkgroups(count)
+      pass.setPipeline(pipeline.finish);pass.dispatchWorkgroups(count)
     }
     pass.end()
   }
   return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,
-    reset(){device.queue.writeBuffer(buffers[0],0,vertices);device.queue.writeBuffer(buffers[1],0,history)},
+    reset(){
+      device.queue.writeBuffer(buffers[0],0,vertices)
+      device.queue.writeBuffer(buffers[1],0,history)
+      if(avbd)device.queue.writeBuffer(buffers[7],0,data[7])
+    },
     destroy(){for(const b of buffers)b.destroy()}}
 }

@@ -30,7 +30,13 @@ export function reference({ points, tets, fixed, colors }, options) {
 
   // Use the opposite face p,q,r as the base for each apex i. The three
   // weights are inner products of rest shape gradients with grad N_i.
-  for (const tet of tets) {
+  // Express the AVBD pressure in Pa here. The GPU stores Pa times
+  // rest volume. Compute the constraint directly from oriented volumes.
+  const aug = options.avbd
+  const ratio = ([i,j,k,l], p) =>
+    dot(sub(p[j],p[i]), cross(sub(p[k],p[i]),sub(p[l],p[i])))
+  const bulk = tets.map(t => ({ rest:ratio(t,points), k:aug?0:lambda, bias:0, dual:0 }))
+  for (const [id,tet] of tets.entries()) {
     for (const i of tet) {
       const [p, q, r] = tet.filter(j => j !== i)
       const a = sub(points[i], points[p])
@@ -41,7 +47,7 @@ export function reference({ points, tets, fixed, colors }, options) {
       if (!det) throw new Error('Degenerate rest tetrahedron')
       const volume = Math.abs(det) / 6
       const weights = [normal, cross(c, a), cross(a, b)].map(n => dot(n, normal) / (det*det))
-      incident[i].push({ p, q, r, volume, det, weights })
+      incident[i].push({ p, q, r, volume, det, weights, material:bulk[id] })
       mass[i] += rho * volume / 4
     }
   }
@@ -52,6 +58,11 @@ export function reference({ points, tets, fixed, colors }, options) {
   let prevV = v
   for (let step = 0; step < steps; step++) {
     const start = x
+    if (aug) bulk.forEach((b,id) => {
+      b.k = Math.max(aug.start*lambda, aug.gamma*b.k)
+      b.dual *= aug.alpha * aug.gamma
+      if (aug.mode === 'hard') b.bias = aug.alpha*(ratio(tets[id],start)/b.rest-1)
+    })
     const y = start.map((p, i) => p.map((s, k) => s + dt*v[i][k] + h2*gravity[k]))
     x = start.map((p, i) => {
       if (pinned.has(i)) return p
@@ -67,16 +78,16 @@ export function reference({ points, tets, fixed, colors }, options) {
         const inertia = mass[i] / h2
         const f = sub(y[i], x[i]).map(s => inertia*s)
         const H = [[0,0,0], [0,0,0], [0,0,0]]
-        for (const { p, q, r, volume, det, weights } of incident[i]) {
+        for (const { p, q, r, volume, det, weights, material } of incident[i]) {
           const a = sub(x[i], x[p]), b = sub(x[q], x[p]), c = sub(x[r], x[p])
           // J is affine in the apex, so its second derivative here is zero.
           const dJ = cross(b, c).map(s => s / det)
-          const pressure = lambda * (dot(a, dJ) - 1) - mu
+          const pressure = material.k * (dot(a, dJ) - 1 - material.bias) + material.dual - mu
           for (let k = 0; k < 3; k++) {
             const Fg = weights[0]*a[k] + weights[1]*b[k] + weights[2]*c[k]
             f[k] -= volume * (mu*Fg + pressure*dJ[k])
             H[k][k] += volume * mu * weights[0]
-            for (let j = 0; j < 3; j++) H[k][j] += volume * lambda * dJ[k]*dJ[j]
+            for (let j = 0; j < 3; j++) H[k][j] += volume * material.k * dJ[k]*dJ[j]
           }
         }
         // Eqs. 10–11 apply stiffness damping before adding inertial curvature.
@@ -89,6 +100,12 @@ export function reference({ points, tets, fixed, colors }, options) {
         const dx = solve(H, f)
         for (let k = 0; k < 3; k++) x[i][k] += dx[k]
       }
+      if (aug) bulk.forEach((b,id) => {
+        const c = ratio(tets[id],x)/b.rest-1-b.bias
+        if (aug.mode === 'hard') b.dual += b.k*c
+        b.k += aug.beta*lambda*Math.abs(c)
+        if (aug.mode === 'finite') b.k = Math.min(lambda,b.k)
+      })
     }
     prevV = v
     v = x.map((p, i) => sub(p, start[i]).map(s => s / dt))
