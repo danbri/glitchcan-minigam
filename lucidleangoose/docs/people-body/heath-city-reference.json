@@ -1,0 +1,138 @@
+{
+  "speedMps": 1.03,
+  "hz": 72,
+  "warmupS": 2,
+  "sampleS": 6,
+  "body": {
+    "seed": 11,
+    "heightM": 1.821822,
+    "paceMps": 1.302234
+  },
+  "strideM": 1.3801,
+  "stanceFraction": 0.621034,
+  "rearPush": {
+    "frame": 288,
+    "frames": 1,
+    "closingMps": 0.6
+  },
+  "planner": {
+    "stepsPerMinute": 89.558702,
+    "range": {
+      "pitchDeg": {
+        "min": 4.904606,
+        "max": 5.191507,
+        "span": 0.286901
+      },
+      "hipYawDeg": {
+        "min": -5.983942,
+        "max": 5.983779,
+        "span": 11.967721
+      },
+      "shoulderYawDeg": {
+        "min": -3.590267,
+        "max": 3.590365,
+        "span": 7.180632
+      },
+      "twistDeg": {
+        "min": -9.574046,
+        "max": 9.574307,
+        "span": 19.148353
+      },
+      "pelvisYmm": {
+        "min": 910.968542,
+        "max": 959.208846,
+        "span": 48.240304
+      },
+      "toeYmm": {
+        "min": 10,
+        "max": 173.043743,
+        "span": 163.043743
+      }
+    },
+    "bumps": 1,
+    "peakAbsDelta": {
+      "pitchDeg": 0.610723,
+      "twistDeg": 0.164807,
+      "pelvisYmm": 5.449116,
+      "toeYmm": 5.402204,
+      "phase": 0.00274,
+      "speedMps": 0,
+      "rootZmm": 8.333333,
+      "pushSpeedMps": 0.272234,
+      "stumbleMm": 25.509044
+    },
+    "deltaAt1s": {
+      "pitchDeg": 0.00687,
+      "phase": 0.00274,
+      "rootZmm": 8.333333,
+      "stumbleMm": 0.279934
+    }
+  },
+  "near": {
+    "stepsPerMinute": 89.558702,
+    "range": {
+      "pitchDeg": {
+        "min": 4.379381,
+        "max": 5.739312,
+        "span": 1.35993
+      },
+      "hipYawDeg": {
+        "min": -5.962934,
+        "max": 5.962309,
+        "span": 11.925242
+      },
+      "shoulderYawDeg": {
+        "min": -3.345449,
+        "max": 3.346501,
+        "span": 6.69195
+      },
+      "twistDeg": {
+        "min": -9.307125,
+        "max": 9.309435,
+        "span": 18.61656
+      },
+      "pelvisYmm": {
+        "min": 934.849501,
+        "max": 972.297966,
+        "span": 37.448466
+      },
+      "toeYmm": {
+        "min": 10,
+        "max": 179.621339,
+        "span": 169.621339
+      }
+    },
+    "bumps": 1,
+    "peakAbsDelta": {
+      "pitchDeg": 0.570915,
+      "twistDeg": 0.175635,
+      "pelvisYmm": 4.092634,
+      "toeYmm": 18.418588,
+      "phase": 0.00274,
+      "speedMps": 0,
+      "rootZmm": 8.333333,
+      "pushSpeedMps": 0.272234,
+      "stumbleMm": 25.509044
+    },
+    "deltaAt1s": {
+      "pitchDeg": 0.015616,
+      "phase": 0.00274,
+      "rootZmm": 8.333333,
+      "stumbleMm": 0.279934
+    }
+  },
+  "standaloneContact": {
+    "stances": 9,
+    "falls": 0,
+    "assist": 0,
+    "slipP50": 0.0011,
+    "slipMax": 0.0028,
+    "preSwingP50": 0.0437,
+    "touchdowns": 1,
+    "weight": 1.003,
+    "sag": -0.0145,
+    "contacts": true,
+    "toeP95": 0.0003,
+    "heelP50": 0.1137
+  }
+}
