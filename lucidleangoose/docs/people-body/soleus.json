@@ -1,0 +1,309 @@
+{
+  "hz": 72,
+  "substeps": 9,
+  "rows": [
+    {
+      "name": "V",
+      "speed": 0.9,
+      "frames": 214,
+      "minJ": 0.98066716,
+      "maxJ": 1.0155473,
+      "peakVolumeError": 0.00041499244,
+      "peakSpeed": 1.29126,
+      "maxResidual": 0.000099712465,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 15.65119,
+        "maxMidRadiusMm": 5.1773086,
+        "maxTensionN": 642.60773,
+        "meanAbsTensionN": 259.62664
+      },
+      "slackWithLineOver20NAndFootOver80N": 20
+    },
+    {
+      "name": "V",
+      "speed": 1.15,
+      "frames": 271,
+      "minJ": 0.98190044,
+      "maxJ": 1.0145595,
+      "peakVolumeError": 0.00040883609,
+      "peakSpeed": 1.6116318,
+      "maxResidual": 0.000099974201,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 20.675058,
+        "maxMidRadiusMm": 5.1286451,
+        "maxTensionN": 876.65061,
+        "meanAbsTensionN": 269.85046
+      },
+      "slackWithLineOver20NAndFootOver80N": 20
+    },
+    {
+      "name": "V",
+      "speed": 1.4,
+      "frames": 240,
+      "minJ": 0.98085854,
+      "maxJ": 1.0154165,
+      "peakVolumeError": 0.00046017643,
+      "peakSpeed": 1.7038507,
+      "maxResidual": 0.000099731964,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 25.54968,
+        "maxMidRadiusMm": 5.3789511,
+        "maxTensionN": 894.22152,
+        "meanAbsTensionN": 271.80874
+      },
+      "slackWithLineOver20NAndFootOver80N": 22
+    },
+    {
+      "name": "VII",
+      "speed": 0.9,
+      "frames": 261,
+      "minJ": 0.98111535,
+      "maxJ": 1.0151791,
+      "peakVolumeError": 0.00040312984,
+      "peakSpeed": 1.2736142,
+      "maxResidual": 0.000099783236,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 13.506812,
+        "maxMidRadiusMm": 4.2145004,
+        "maxTensionN": 454.05753,
+        "meanAbsTensionN": 176.72895
+      },
+      "slackWithLineOver20NAndFootOver80N": 20
+    },
+    {
+      "name": "VII",
+      "speed": 1.15,
+      "frames": 221,
+      "minJ": 0.98218435,
+      "maxJ": 1.0143446,
+      "peakVolumeError": 0.00042844847,
+      "peakSpeed": 1.4993802,
+      "maxResidual": 0.000099914734,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 18.58801,
+        "maxMidRadiusMm": 4.1689142,
+        "maxTensionN": 691.92595,
+        "meanAbsTensionN": 182.45541
+      },
+      "slackWithLineOver20NAndFootOver80N": 12
+    },
+    {
+      "name": "VII",
+      "speed": 1.4,
+      "frames": 260,
+      "minJ": 0.98030783,
+      "maxJ": 1.0158402,
+      "peakVolumeError": 0.00046194315,
+      "peakSpeed": 1.5466082,
+      "maxResidual": 0.000099694329,
+      "iterations": 4,
+      "solidVsLine": {
+        "maxJunctionMm": 19.388301,
+        "maxMidRadiusMm": 4.4153739,
+        "maxTensionN": 688.74116,
+        "meanAbsTensionN": 178.45056
+      },
+      "slackWithLineOver20NAndFootOver80N": 24
+    }
+  ],
+  "detail": {
+    "name": "V",
+    "speed": 1.4,
+    "first": 46,
+    "last": 285,
+    "points": 81,
+    "cells": 192,
+    "material": {
+      "id": "soleus",
+      "restLength": 0.2278944,
+      "peakForce": 1804.7418,
+      "contractileFraction": 1,
+      "passiveStiffness": 23757.606,
+      "tensionOnly": true,
+      "dashpot": 435.5561,
+      "radius": 0.020092864,
+      "volume": 0.00014452308,
+      "mass": 0.051064821,
+      "tendonRestLength": 0.18258455,
+      "tendonStiffness": 164740.28
+    },
+    "release": [
+      {
+        "damping": 1,
+        "workJ": 5.184729,
+        "peakSpeed": 0.13391322,
+        "maxShortening": 0.052260353,
+        "maxBulge": 0.036454947,
+        "finalErrorMm": 0.00075197433,
+        "finalN": 0
+      },
+      {
+        "damping": 0,
+        "workJ": 5.3455209,
+        "peakSpeed": 0.35100519,
+        "maxShortening": 0.052287654,
+        "maxBulge": 0.0364685,
+        "finalErrorMm": 0.0000041423647,
+        "finalN": 0
+      }
+    ],
+    "stepToHalf": {
+      "maxJunctionMm": 0.18476983,
+      "maxMidRadiusMm": 0.0070490713,
+      "maxTensionN": 30.439033,
+      "meanAbsTensionN": 0.54106218
+    },
+    "halfToQuarter": {
+      "maxJunctionMm": 0.089046388,
+      "maxMidRadiusMm": 0.0036549656,
+      "maxTensionN": 14.669527,
+      "meanAbsTensionN": 0.27135358
+    },
+    "eightToSixteen": {
+      "maxJunctionMm": 0.92600065,
+      "maxMidRadiusMm": 0.22665259,
+      "maxTensionN": 51.020095,
+      "meanAbsTensionN": 20.806381
+    },
+    "sixteenToThirtyTwo": {
+      "maxJunctionMm": 1.1524963,
+      "maxMidRadiusMm": 0.22877136,
+      "maxTensionN": 35.822885,
+      "meanAbsTensionN": 15.267913
+    },
+    "sixteen": {
+      "minJ": 0.97504028,
+      "maxJ": 1.0198265,
+      "peakVolumeError": 0.00045598037,
+      "peakSpeed": 1.6990897,
+      "maxResidual": 0.000099941046,
+      "iterations": 4
+    },
+    "thirtyTwo": {
+      "minJ": 0.97525698,
+      "maxJ": 1.0182677,
+      "peakVolumeError": 0.00040842595,
+      "peakSpeed": 1.6907994,
+      "maxResidual": 0.000099969614,
+      "iterations": 5
+    },
+    "noSheet": {
+      "maxJunctionMm": 0.83219229,
+      "maxMidRadiusMm": 0.03599689,
+      "maxTensionN": 35.699388,
+      "meanAbsTensionN": 4.1144626
+    },
+    "passive": {
+      "maxJunctionMm": 18.094237,
+      "maxMidRadiusMm": 0.8144877,
+      "maxTensionN": 914.27475,
+      "meanAbsTensionN": 280.13756
+    },
+    "events": [
+      {
+        "frame": 59,
+        "loadN": 856.36308,
+        "activation": 0.42426279,
+        "pathMm": 389.39493,
+        "solid": {
+          "bellyMm": 209.80017,
+          "radiusMm": 17.926339,
+          "tensionN": 0,
+          "minJ": 0.99556025,
+          "maxJ": 1.0034117
+        },
+        "freeSlackMm": 2.989787,
+        "passive": {
+          "bellyMm": 227.8944,
+          "radiusMm": 17.153512,
+          "tensionN": 0,
+          "minJ": 1,
+          "maxJ": 1
+        },
+        "fine": {
+          "bellyMm": 210.72617,
+          "radiusMm": 17.915807,
+          "tensionN": 0,
+          "minJ": 0.99172899,
+          "maxJ": 1.0070163
+        },
+        "line": {
+          "bellyMm": 204.86907,
+          "radiusMm": 22.859175,
+          "tensionN": 319.81149
+        }
+      },
+      {
+        "frame": 102,
+        "loadN": 805.05393,
+        "activation": 0.75226889,
+        "pathMm": 405.10806,
+        "solid": {
+          "bellyMm": 218.34875,
+          "radiusMm": 17.699157,
+          "tensionN": 687.75098,
+          "minJ": 0.98623009,
+          "maxJ": 1.0110225
+        },
+        "freeSlackMm": 0,
+        "passive": {
+          "bellyMm": 227.8944,
+          "radiusMm": 17.153512,
+          "tensionN": 0,
+          "minJ": 1,
+          "maxJ": 1
+        },
+        "fine": {
+          "bellyMm": 218.47825,
+          "radiusMm": 17.776421,
+          "tensionN": 666.41696,
+          "minJ": 0.98399927,
+          "maxJ": 1.0121863
+        },
+        "line": {
+          "bellyMm": 215.03516,
+          "radiusMm": 21.605191,
+          "tensionN": 1233.6328
+        }
+      },
+      {
+        "frame": 181,
+        "loadN": 756.34831,
+        "activation": 0.71957662,
+        "pathMm": 404.46058,
+        "solid": {
+          "bellyMm": 218.02802,
+          "radiusMm": 17.699207,
+          "tensionN": 633.92376,
+          "minJ": 0.98714752,
+          "maxJ": 1.0102966
+        },
+        "freeSlackMm": 0,
+        "passive": {
+          "bellyMm": 227.8944,
+          "radiusMm": 17.153512,
+          "tensionN": 0,
+          "minJ": 1,
+          "maxJ": 1
+        },
+        "fine": {
+          "bellyMm": 218.15097,
+          "radiusMm": 17.76494,
+          "tensionN": 613.66861,
+          "minJ": 0.98502542,
+          "maxJ": 1.0114213
+        },
+        "line": {
+          "bellyMm": 214.72011,
+          "radiusMm": 21.586221,
+          "tensionN": 1178.8694
+        }
+      }
+    ]
+  }
+}
