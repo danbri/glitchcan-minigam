@@ -2,7 +2,8 @@
 // The vertex layout is shared with the two textured human models. New
 // layers >=16 encode material and blue. Red and green use the UV slots.
 export const materials=['cloth','rubber','metal','reflect','silk','leather','skin','glass','twill','wool']
-const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist']
+const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist','shell']
+export const shellId=parts.indexOf('shell')
 const add=(a,b)=>a.map((v,i)=>v+b[i])
 const sub=(a,b)=>a.map((v,i)=>v-b[i])
 const scale=(a,s)=>a.map(v=>v*s)
@@ -46,14 +47,15 @@ function weights(part,y){
   return [0,0,0,0,0]
 }
 
-export function cutter(f){
+export function cutter(f,look){
   const pos=[],normal=[],style=[],index=[]
   function begin(color,part,material){
     const type=materials.indexOf(material)
+    if(look==='titan'&&['head','pack','body'].includes(part))part='shell'
     const code=parts.indexOf(part)
     if(!/^#[a-f0-9]{6}$/i.test(color)||type<0||code<0)throw Error('Bad garment '+[color,part,material])
     const rgb=parseInt(color.slice(1),16)
-    return {rgb,part,code,layer:16+256*type+(rgb&255)}
+    return {rgb,part,material,code,layer:16+256*type+(rgb&255)}
   }
   function point(p,n,s){
     pos.push(p);normal.push(n);style.push(s)
@@ -138,7 +140,7 @@ export function cutter(f){
     const bytes=new Uint8Array(pos.length*24)
     const data=new DataView(bytes.buffer)
     for(let i=0;i<pos.length;i++){
-      const d=i*24,p=pos[i],s=style[i]
+      const d=i*24,p=pos[i],s=style[i],{part,material}=s
       const w=weights(s.part,p[1])
       if(!p.every(Number.isFinite)||!normal[i].every(Number.isFinite))throw Error('Invalid garment vertex')
       for(let j=0;j<3;j++){
@@ -155,6 +157,12 @@ export function cutter(f){
         remaining-=value
       }
       bytes[d+21]=f?0:255
+      // Fraction of skin travel screened by a garment (unorm8). Rigid
+      // assemblies bypass skinning altogether, including the pack spring.
+      if(look==='titan')bytes[d+22]=part==='shell'?255:232
+      else if(material==='metal'||material==='glass')bytes[d+22]=255
+      else if(look==='fire'||look==='police')bytes[d+22]=184
+      else if(['fatigues','business','surgeon','baker'].includes(look)&&material!=='skin')bytes[d+22]=97
     }
     return triangles(bytes,index)
   }

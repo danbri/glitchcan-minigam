@@ -9,12 +9,15 @@ import {groundAt} from '../src/engine/characters/heath-ground.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {sole,stanceHz} from '../src/engine/characters/reflex-balance.js'
 import {regionIds} from '../src/engine/characters/reflex-tissue.js'
-import {presets} from './heath-presets.mjs'
-const form=process.env.GAIT_FORM
+import {presets,cast,chestSupport} from './heath-presets.mjs'
+const subject=cast.find(x=>x.id===process.env.GAIT_PERSON)
+if(process.env.GAIT_PERSON)assert.ok(subject,'Unknown GAIT_PERSON')
+const form=subject?.form??process.env.GAIT_FORM
 if(form)assert.ok(['F','M'].includes(form),'GAIT_FORM must be F or M')
-const model=process.env.GAIT_MODEL||(form?'kit':undefined)
+const model=subject?'human':process.env.GAIT_MODEL||(form?'kit':undefined)
 if(model)assert.ok(form&&['kit','human'].includes(model),'Choose kit or human with GAIT_FORM')
-const preset=presets[model]?.[form]
+const preset=subject??presets[model]?.[form]
+const support=['walk','run'].map(id=>form?chestSupport(form,id,process.env.GAIT_SUPPORT):0)
 const kg=+(process.env.KG||preset?.kg||74)
 const replay=process.env.GAIT_REPLAY
 const trace=replay?JSON.parse(readFileSync(replay,'utf8')):null
@@ -32,7 +35,7 @@ async function capture(browser){
       body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
   return page.evaluate(async args=>{
-    const {makeStance,stateFloats,ballStart,sideStart,tissueStart,stanceHz}=await import('/reflex-balance.js')
+    const {makeStance,stateFloats,ballStart,sideStart,tissueStart,stanceHz,spineStart}=await import('/reflex-balance.js')
     const {tissueFloats,regionIds}=await import('/reflex-tissue.js')
     const {gaitCode}=await import('/heath-gait.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
@@ -45,7 +48,7 @@ async function capture(browser){
       // command helper always advances, so clear its tick word for reset.
       function batch(start,end,shot=0){
         const enc=device.createCommandEncoder()
-        sim.command(0,{reset:start===0,ticks:1,shot,depth:args.depth})
+        sim.command(0,{reset:start===0,ticks:1,shot,depth:args.depth,support:args.support[+run]})
         sim.upload()
         if(start===0)device.queue.writeBuffer(sim.commands,0,new Uint32Array([0]))
         for(let k=start;k<end;k++){
@@ -74,12 +77,13 @@ async function capture(browser){
           const b=tissueStart+j*tissueFloats+8
           row.push(s[b]**2+s[b+1]**2+s[b+2]**2)
         }
+        if(args.depth)row.push(...s.slice(spineStart,spineStart+4))
         return row
       })))
       buffer.unmap();buffer.destroy();sim.destroy()
     }
     return results
-  },{kg,ticks:stanceHz*duration,depth:preset?.depth})
+  },{kg,ticks:stanceHz*duration,depth:preset?.depth,support})
 }
 
 const browser=trace?null:await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -89,7 +93,7 @@ try {
   const pass=trace?trace.map(rows=>rows.slice(0,1+duration*stanceHz)):await capture(browser)
   if(!trace&&process.env.GAIT_TRACE)writeFileSync(process.env.GAIT_TRACE,JSON.stringify(pass))
   const trials=pass.map(audit)
-  console.log(JSON.stringify({adapter:trace?'Offline replay':'Chromium SwiftShader',model,form,kg,hz:stanceHz,sampleHz:stanceHz,trials},
+  console.log(JSON.stringify({adapter:trace?'Offline replay':'Chromium SwiftShader',model,form,person:subject?.id,kg,support:trace?undefined:support,hz:stanceHz,sampleHz:stanceHz,trials},
     (_,v)=>typeof v==='number'?+v.toPrecision(6):v,2))
   for(const [run,t] of trials.entries()){
     assert.equal(t.ticks,stanceHz*duration)
@@ -178,6 +182,14 @@ function steadyWindow(rows){
     minPitchDeg,maxPitchDeg,pitchSpanDeg:maxPitchDeg-minPitchDeg}
   if(form){
     const samples=rows.slice(Math.ceil(first),Math.ceil(last)).flat()
+    if(samples[0].length>=67){
+      stats.spineRangeDeg=['pelvis','ribs','obliquity','neck'].map((_,i)=>{
+        const v=samples.map(s=>s[63+i])
+        const range=(Math.max(...v)-Math.min(...v))*180/Math.PI
+        assert.ok(range>.1&&range<40,'Spinal excursion out of range')
+        return range
+      })
+    }
     stats.outerRmsMm=Object.fromEntries(regionIds.map((id,j)=>{
       const mean=samples.reduce((sum,s)=>sum+s[56+j],0)/samples.length
       assert.ok(Number.isFinite(mean)&&mean>0,'No tissue motion recorded for '+id)

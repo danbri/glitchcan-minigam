@@ -1,4 +1,4 @@
-import {presets} from './heath-presets.mjs'
+import {presets,cast,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer} from './heath-human.mjs'
 import {looks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
@@ -12,7 +12,8 @@ import {outdoorCode} from './heath-track.mjs'
 import {fieldBinder,fieldKinds,outfitCode} from '../src/engine/characters/heath-field.js'
 
 const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
-struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32 }
+struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32,
+  lengths:vec4f, build:vec4f, features:vec4f, chestGain:f32, gaze:f32 }
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 @group(0) @binding(2) var<storage,read> records:array<Record>;
@@ -135,10 +136,7 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
   }
   if(material==9u||material==5u||material==7u){
     let site=select(select(0u,1u,material==5u),4u,material==7u);
-    var layer=s.thighTissue.inner;
-    if(site==1u){layer=s.calfTissue.inner;}
-    if(site==4u){layer=s.upperTissue[2].inner;}
-    let delta=region(p,site)*tissueMotion(p,site,layer,select(q.z,q.y,site==1u));
+    let delta=region(p,site)*tissueMotion(p,site,s,select(q.z,q.y,site==1u));
     world+=delta.xy;p.z+=delta.z;
   }
   let arm=swingArm(s,p,sidePoint(s,vec3f(world,p.z),lower,upper),sideNormal(s,vec3f(n,norm.z),lower,upper),isArm);
@@ -221,8 +219,13 @@ const quick=outfit.cloneNode(true)
 quick.id='quickOutfit'
 quick.value=outfit.value
 quick.setAttribute('aria-label','Change outfit')
+for(const o of quick.options)o.textContent=o.textContent.split(' · ')[0]
 $('change').append(quick)
-const chosen=options.get('exercise')||(outfit.value?'walk':null)
+const requestedPerson=cast.find(p=>p.id===options.get('person'))
+let subject=requestedPerson??cast.find(p=>p.form===(options.get('form')==='F'?'F':'M'))
+for(const p of cast)$('person').add(new Option(p.name,p.id))
+$('person').value=subject.id
+const chosen=options.get('exercise')||(outfit.value||requestedPerson?'walk':null)
 const demo=options.get('demo')==='1'||!!chosen
 const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
@@ -237,10 +240,15 @@ function setEquipment(id){
   if(!manualView)$('mode').value=standing?(demo?'4':'0'):'11'
   const view=+$('mode').value
   if(view>=5)model=view===12?'human':'kit'
-  defaults=presets[model][$('form').value]
-  if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth}})
+  defaults=model==='human'?subject:presets[model][$('form').value]
+  if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth},tone:1,support:'auto'})
   profile=edits.get(defaults)
   depths=profile.depth
+  $('support').value=profile.support
+  $('tone').value=profile.tone
+  $('toneText').textContent=Math.round(profile.tone*100)+'%'
+  const type=chestSupport($('form').value,id)
+  $('support').options[0].textContent='Auto · '+(type===1.6?'sports bra':type===.64?'everyday bra':'light')
   const baseline=standing&&view!==11&&model!=='human'
   $('mass').value=profile.kg??(baseline?74:defaults.kg)
   $('kg').textContent=$('mass').value+' kg'
@@ -267,7 +275,7 @@ async function start(){
   const module=device.createShaderModule({code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
-  const lens=device.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
+  const lens=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
   async function loadWorld(massKg,exercise){
@@ -279,12 +287,20 @@ async function start(){
   }
   let activity=initial
   $('exercise').value=activity
-  $('form').value=options.get('form')==='F'?'F':'M'
-  const name=outfit.value?'human':options.get('model')
+  $('form').value=subject.form
+  const name=outfit.value||requestedPerson?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
   const requested=name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
   setEquipment(activity)
+  if([...$('support').options].some(o=>o.value===options.get('support'))){
+    profile.support=$('support').value=options.get('support')
+  }
+  if(options.has('tone')&&Number.isFinite(+options.get('tone'))){
+    $('tone').value=options.get('tone')
+    profile.tone=+$('tone').value
+    $('toneText').textContent=Math.round(profile.tone*100)+'%'
+  }
   let currentKg=+$('mass').value
   let {world,rig,group}=await loadWorld(currentKg,activity)
   const pipe=device.createPipelineLayout({bindGroupLayouts:[layout]})
@@ -364,8 +380,12 @@ async function start(){
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
     canvas.dataset.exercise=activity
     canvas.dataset.mass=String(currentKg)
+    canvas.dataset.person=mode===12?subject.id:''
     $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
       (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
+      (mode===12?'&person='+subject.id:'')+
+      (profile.support==='auto'?'':'&support='+profile.support)+
+      (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')
   }
   async function switchWorld(keepPose=false){
@@ -405,7 +425,22 @@ async function start(){
     setEquipment($('exercise').value)
     switchWorld(true).catch(e=>fault(e.message))
   }
-  $('form').onchange=changeSubject
+  $('person').onchange=()=>{
+    subject=cast.find(p=>p.id===$('person').value)
+    $('form').value=subject.form
+    changeSubject()
+  }
+  $('form').onchange=()=>{
+    subject=cast.find(p=>p.form===$('form').value)
+    $('person').value=subject.id
+    changeSubject()
+  }
+  $('support').onchange=()=>{profile.support=$('support').value;controls()}
+  $('tone').oninput=()=>{
+    profile.tone=+$('tone').value
+    $('toneText').textContent=Math.round(profile.tone*100)+'%'
+    controls()
+  }
   function launch(kind){shot=kind;pause(false)}
   $('volley').onclick=()=>launch(1)
   $('tennis').onclick=()=>launch(2)
@@ -426,6 +461,7 @@ async function start(){
   outfit.onchange=()=>{quick.value=outfit.value;dirty=true;controls()}
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
+    $('supportControls').hidden=mode!==12&&mode!==11&&mode!==4
     $('change').hidden=$('wardrobe').hidden=mode!==12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
@@ -507,6 +543,7 @@ async function start(){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+        tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
       kick=shot=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)
@@ -521,7 +558,8 @@ async function start(){
     if(draw===2||draw===3)rig.encode(encoder)
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.52,1.69]:[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
-    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch]))
+    const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
+    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1]))
     if(person)person.light(encoder,group)
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],

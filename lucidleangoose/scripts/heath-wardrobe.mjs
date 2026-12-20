@@ -37,6 +37,7 @@ function subdivide(rows,step){
 }
 const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='business'?'wool':'cloth'
 function coat(g,look,f,[base,,trim,,ease]){
+  if(look==='titan')return // Dedicated upper shell and waist seal in heath-rescue.
   const gi=look==='gi',silk=look==='silk',office=look==='business'
   const bottom=gi?759:office?817:look==='fire'?807:look==='surgeon'?837:868
   const shape=[
@@ -66,11 +67,6 @@ function coat(g,look,f,[base,,trim,,ease]){
       seam(y,59,look==='fire'?lime:ink)
       seam(y+12,35,silver,'reflect',5)
     }
-  }
-  if(look==='titan'){
-    seam(902,66,'#21383e','rubber')
-    seam(920,13,trim)
-    seam(1327,27,trim)
   }
   if(look==='fatigues'||look==='police'){
     seam(954,58,ink,'leather',10)
@@ -255,7 +251,7 @@ function skirt(g,look){
 }
 
 export function buildWardrobe(form,look){
-  const f=form==='F',g=cutter(f)
+  const f=form==='F',g=cutter(f,look)
   if(!looks.includes(look))throw Error('Unknown outfit '+look)
   const colors=[...patterns[look]]
   if(look==='business'&&f)colors[0]=colors[1]='#34324b'

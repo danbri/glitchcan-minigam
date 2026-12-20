@@ -49,7 +49,21 @@ fn layerCoeff(p:Material,depth:f32,span:f32,activation:f32)->Coeff{
   let loss=2.*p.loss*sqrt(m*k);
   return Coeff(m,k,loss,vec4f(0,0,0,log(1.-activation*p.shortening)));
 }
+// Approximate recruitment of connective tissue as the superficial layer
+// shears across deeper muscle. Increase tangent stiffness and dissipation
+// in the coupled solve, leaving fibre shortening and small motions alone.
+fn supportedFat(old:Column,m:Material,depth:f32,span:f32,tone:f32)->Coeff{
+  var c=layerCoeff(m,depth,span,0.);
+  let strain=length(old.outer.displacement.xyz-old.inner.displacement.xyz)/depth;
+  let engaged=tone*(smoothstep(.15,.8,strain)+.15);
+  c.stiffness*=vec4f(vec3f(1.+3.*engaged),1.);
+  c.resistance*=vec4f(vec3f(1.+3.5*engaged),1.);
+  return c;
+}
 fn stepColumn(old:Column,inside:Coeff,outside:Coeff,deltaV:vec3f,h:f32)->Column{
+  return supportedColumn(old,inside,outside,deltaV,h,0.);
+}
+fn supportedColumn(old:Column,inside:Coeff,outside:Coeff,deltaV:vec3f,h:f32,support:f32)->Column{
   // Backward Euler on two coupled masses. The interface spring and
   // dashpot act equally and oppositely. Each vector component solves
   // its own symmetric 2x2 system. No position clamp or prescribed lag.
@@ -57,10 +71,15 @@ fn stepColumn(old:Column,inside:Coeff,outside:Coeff,deltaV:vec3f,h:f32)->Column{
   let dv=vec4f(deltaV,0.);
   let coupling=h*(outside.resistance+h*outside.stiffness);
   let a=inside.mass+h*(inside.resistance+h*inside.stiffness)+coupling;
-  let d=outside.mass+coupling;
+  // Independent elastic support to the moving rib cage. The band
+  // resists vertical travel more than sideways travel. No change to
+  // unloaded form, tissue mass, or the muscle's axial mode.
+  let band=outside.mass*support*vec4f(550.,960.,480.,0.);
+  let damping=1.5*sqrt(band*outside.mass);
+  let d=outside.mass+coupling+h*(damping+h*band);
   let reaction=h*outside.stiffness*(y-x-outside.rest);
   let r=inside.mass*(old.inner.velocity-dv)-h*inside.stiffness*(x-inside.rest)+reaction;
-  let s=outside.mass*(old.outer.velocity-dv)-reaction;
+  let s=outside.mass*(old.outer.velocity-dv)-reaction-h*band*y;
   let det=a*d-coupling*coupling;
   let u=(d*r+coupling*s)/det;
   let v=(a*s+coupling*r)/det;

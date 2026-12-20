@@ -216,7 +216,25 @@ function titanHelmet(g) {
 
 function titan(g, f) {
   titanHelmet(g)
-  belt(g, f ? 178 : 188, teal)
+  // One pressure vessel between the neck ring and waist bearing.
+  // The keyed front is flat under the instrument panel, with room for
+  // insulation. Only the bellows below the bearing ride over the thighs.
+  const w=f?176:191
+  const ring=(y,x,a,b)=>[y,x,0,a,b]
+  const hull=(rows,c,m='leather',part='body')=>g.loft(rows,c,part,m,{n:40,shape:.78})
+  hull([ring(872,-7,149,209),ring(905,-6,153,207),ring(942,-4,147,193),
+    ring(991,-5,141,w)],ivory,'cloth','waist')
+  for(const y of [897,921,945]){
+    const a=155-(y-897)*.13,b=215-(y-897)*.36
+    hull([ring(y,-5,a-5,b-6),ring(y+6,-5,a,b),ring(y+15,-5,a-6,b-8)],
+      y===921?rust:webbing,'rubber','waist')
+  }
+  hull([ring(982,-5,143,w),ring(1030,-4,143,w),ring(1103,-2,143,w+1),
+    ring(1176,1,148,w+3),ring(1297,0,150,w+7),ring(1365,-7,142,w+17),
+    ring(1406,-12,121,w+8),ring(1438,-8,107,132)],ivory)
+  hull([ring(1061,-3,146,w+3),ring(1070,-3,149,w+6),ring(1081,-3,146,w+3)],steel,'metal')
+  hull([ring(1327,-2,152,w+15),ring(1355,-6,148,w+19)],rust)
+  belt(g,w,teal)
   // Chest light and suit controls.
   g.box([133, 1255, 0], [51, 143, 182], teal, 'body', 'rubber', 17)
   g.box([159, 1255, 0], [31, 119, 160], ivory, 'body', 'metal', 12)
@@ -243,8 +261,8 @@ function titan(g, f) {
     g.pipe([[-228, 1386, z], [-213, 1423, z], [-178, 1445, s * 99],
       [-145, 1448, s * 80], [-118, 1445, s * 71]], 17, teal, 'pack', 'rubber', 12)
     // Broad fabric reinforcement between the front panel and collar.
-    g.loft([[1297, 124, s * 58, 17, 34], [1348, 113, s * 73, 14, 29],
-      [1397, 89, s * 85, 14, 26], [1430, 49, s * 96, 18, 25]],
+    g.loft([[1297, 144, s * 58, 17, 34], [1348, 136, s * 73, 14, 29],
+      [1397, 108, s * 85, 14, 26], [1430, 65, s * 96, 18, 25]],
       teal, 'body', 'cloth', { n: 12, shape: .6 })
     g.oval([143, 1176, s * 63], [22, 22, 22], rust, 'body', 'metal', 12)
     g.pipe([[151, 1176, s * 63], [168, 1154, s * 71], [161, 1112, s * 84],

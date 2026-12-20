@@ -1,4 +1,5 @@
 import {dressSource} from './heath-wardrobe.mjs'
+import {shellId} from './heath-cut.mjs'
 // Rest mesh -> live joint transforms and local tissue -> key light and camera.
 // Both views read the same GPU state at the end of the integration step.
 export const humanCode=/* wgsl */`
@@ -16,43 +17,89 @@ struct Dressed {
   @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32,
   @location(4) rest:vec3f
 }
+// Rest-space tailoring before pose. Keep measurements of the source
+// for tissue lookup. Don't scale the shoe or move the planted ankle.
+fn proportions(p:vec3f,arms:f32,legs:f32,hard:bool,athlete:bool)->vec3f{
+  let l=lens.lengths;let b=lens.build;let h=lens.features;
+  let y=p.y;
+  let chest=smoothstep(1.02,1.33,y);
+  let hips=smoothstep(.47,.86,y);
+  let crown=smoothstep(1.405,1.53,y);
+  let belt=smoothstep(.765,.982,y)*(1.-smoothstep(1.05,1.29,y));
+  let girth=mix(1.,b.z,smoothstep(.116,.292,y));
+  let side=sign(p.z);
+  let shoulder=l.x*.001;
+  let jaw=1.-smoothstep(1.51,1.61,y);
+  let face=mix(h.x,h.y,jaw);
+  let nose=smoothstep(.047,.106,p.x)*(1.-smoothstep(.018,.054,abs(p.z)));
+  let headDepth=select(mix(1.,h.z,nose),1.,hard);
+  let width=mix(mix(l.w,l.z,chest),select(face,1.,hard),crown);
+  let depth=mix(mix(l.w,b.y,chest),headDepth,crown);
+  var body=vec3f(p.x*mix(girth,depth,hips),
+    y+shoulder*smoothstep(.9,1.345,y),p.z*mix(1.,width,hips));
+  // Distribute girth around the trunk, with more abdominal volume
+  // forward of the spine. Share that contour with the clothing.
+  body.x+=p.x*belt*(b.x-l.w)*mix(.5,1.32,smoothstep(-.08,.08,p.x));
+  body.z+=p.z*belt*(b.x-l.w)*.72+
+    (p.z-side*.087)*(girth-1.)*(1.-hips);
+  let z=select(.215,.237,athlete);
+  let armScale=mix(1.,b.w,smoothstep(.8,1.19,y));
+  let offset=(l.z-1.)*z+max(0.,b.x-l.z)*.089;
+  let sleeve=vec3f((p.x+.021)*armScale-.021,
+    1.346+shoulder+(y-1.346)*l.y,p.z+side*offset+(p.z-side*z)*(armScale-1.));
+  return mix(body,sleeve,arms);
+}
+fn swivel(p:vec3f,yaw:f32,roll:f32)->vec3f{
+  let xz=rot(yaw,p.xz);
+  return vec3f(xz.x,rot(roll,vec2f(p.y,xz.y)));
+}
 fn fitPerson(v:Tailoring)->Dressed{
   let p=vec3f(v.point.xyz)*.0001;
+  let athlete=v.lowerArm.y>.5;
+  let piece=i32(round(127.*v.norm.w));
+  let hard=piece==${shellId};
   let s=bodyAt(f32(v.point.w));
   let q=segmentAngle(s);
   let leg=v.weight.xyz;let arm=vec2f(v.weight.w,v.lowerArm.x);
   let legs=dot(leg,vec3f(1.));
   let arms=arm.x+arm.y;
+  let fit=proportions(p,arms,legs,hard,athlete);
   let root=s.posture.xy;
-  let spine=root+rot(q.w,p.xy-vec2f(0,LEG));
-  let foot=s.ankle.xy+rot(q.x,p.xy);
-  let shin=s.ankle.xy+rot(q.y,p.xy);
-  let thigh=s.knee.zw+rot(q.z,p.xy-KNEE);
-  let shoulder=vec2f(-.009,1.346);let elbow=vec2f(-.021,1.055);
+  let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
+  let foot=s.ankle.xy+rot(q.x,fit.xy);
+  let shin=s.ankle.xy+rot(q.y,fit.xy);
+  let thigh=s.knee.zw+rot(q.z,fit.xy-KNEE);
+  let shoulder=vec2f(-.009,1.346+lens.lengths.x*.001);
+  let elbow=vec2f(-.021,shoulder.y-.291*lens.lengths.y);
   let joint=root+rot(q.w,shoulder-vec2f(0,LEG));
   let upper=q.w+s.arms.x;
   let lower=upper+s.arms.y;
-  let humerus=joint+rot(upper,p.xy-shoulder);
-  let radius=joint+rot(upper,elbow-shoulder)+rot(lower,p.xy-elbow);
+  let humerus=joint+rot(upper,fit.xy-shoulder);
+  let radius=joint+rot(upper,elbow-shoulder)+rot(lower,fit.xy-elbow);
   let xy=spine+leg.x*(thigh-spine)+leg.y*(shin-spine)+leg.z*(foot-spine)+
                 arm.x*(humerus-spine)+arm.y*(radius-spine);
   let theta=q.w+dot(leg,q.zyx-vec3f(q.w))+dot(arm,vec2f(upper,lower)-vec2f(q.w));
   let trunk=clamp(1.-legs,0.,1.);
-  let n=sideNormal(s,vec3f(rot(theta,v.norm.xy),v.norm.z),1.-leg.z,trunk);
-  var point=sidePoint(s,vec3f(xy,p.z),1.-leg.z,trunk);
+  // Use one origin across both halves of the torso even in flight.
+  let centre=sidePoint(bodies[0],vec3f(root,0.),1.,1.);
+  let axial=s.spine;
+  if(hard){
+    // The entire vessel, neck ring, controls and life support share
+    // this one rigid transformation. Neither body layers nor pack lag.
+    let vertex=centre+swivel(vec3f(spine-root,fit.z),axial.y,-.42*axial.z);
+    let norm=swivel(vec3f(rot(q.w,v.norm.xy),v.norm.z),axial.y,-.42*axial.z);
+    return Dressed(proj(vertex),vertex,norm,v.uv,abs(v.point.w)-2,p);
+  }
+  var n=sideNormal(s,vec3f(rot(theta,v.norm.xy),v.norm.z),1.-leg.z,trunk);
+  let neutral=vec3f(xy,fit.z);
+  var point=mix(sidePoint(s,neutral,1.-leg.z,0.),neutral+centre-vec3f(root,0.),trunk);
   // The source already has volume. Add only the difference from its
   // reference thickness. Keep the hands out of the hip and belly masks.
-  let athlete=v.lowerArm.y>.5;
-  let piece=i32(round(127.*v.norm.w));
   let fDepth=array<f32,7>(1.45,1.1,1.35,.8,1.55,.85,1.55);
   let mDepth=array<f32,7>(1.,1.,.85,1.45,1.,1.1,.7);
   for(var j=0u;j<7u;j++){
     let weight=region(p,j)*select(1.-arms,arms,j==2u);
     if(weight<=0.||piece==2||piece==3||piece==6){continue;}
-    var layer:Layer;
-    if(j==0u){layer=s.thighTissue.outer;}
-    else if(j==1u){layer=s.calfTissue.outer;}
-    else{layer=s.upperTissue[j-2u].outer;}
     let distance=SITE_DEPTH[j]*(controls[8u+j]-select(fDepth[j],mDepth[j],athlete));
     var d=vec3f(1.,-.1,2.*p.z);
     if(j<2u){d=vec3f(p.x,0.,p.z-sign(p.z)*.093);}
@@ -60,7 +107,8 @@ fn fitPerson(v:Tailoring)->Dressed{
     if(j==4u){d=vec3f(-1.,-.2,2.*p.z);}
     if(j==5u){d=vec3f(.4,-.6,.7*sign(p.z));}
     let u=d/max(length(d),.012);
-    point+=weight*(distance*vec3f(rot(theta,u.xy),u.z)+tissueMotion(p,j,layer,theta));
+    let travel=tissueMotion(p,j,s,theta);
+    point+=weight*(distance*vec3f(rot(theta,u.xy),u.z)+(1.-v.lowerArm.z)*travel);
   }
   // Attachments use the existing body-relative modes, including during
   // a push. The pinned edge stays on the torso. The split train has its
@@ -102,8 +150,7 @@ fn fitPerson(v:Tailoring)->Dressed{
       let palm=joint+rot(upper,elbow-shoulder)+rot(lower,vec2f(-.01,-.31));
       let contact=1.-smoothstep(.085,.23,length(point.xy-palm));
       let clearance=select(.16,.182,athlete);
-      let centre=sidePoint(s,vec3f(root,0.),1.,1.).z;
-      point.z-=contact*sign(p.z)*max(0.,sign(p.z)*(point.z-centre)-clearance);
+      point.z-=contact*sign(p.z)*max(0.,sign(p.z)*(point.z-centre.z)-clearance);
     }else{
       // A continuous pelvis seam avoids a crack where the legs separate.
       let edge=mix(b.knee.x,a.knee.x,seam);
@@ -121,6 +168,17 @@ fn fitPerson(v:Tailoring)->Dressed{
   if(piece==10){
     point+=clamp((1.21-p.y)/.36,0.,1.)*vec3f(.72*s.cloth.bag.x,0.,.62*s.cloth.bag.y);
   }
+  let neck=smoothstep(1.405,1.506,p.y)*lens.gaze;
+  let pivot=root+rot(q.w,vec2f(0,shoulder.y+.086-LEG));
+  let hinge=pivot+centre.xy-root;
+  point=vec3f(hinge+rot(neck*axial.w,point.xy-hinge),point.z);
+  n=vec3f(rot(neck*axial.w,n.xy),n.z);
+  let ribs=mix(smoothstep(.937,1.305,p.y),1.,arms);
+  let engage=smoothstep(.38,.87,p.y);
+  let yaw=mix(axial.x*engage,axial.y,ribs)*(1.-.82*neck);
+  let roll=mix(engage,-.42,ribs)*axial.z;
+  point=centre+swivel(point-centre,yaw,roll);
+  n=swivel(n,yaw,roll);
   return Dressed(proj(point),point,n,v.uv,abs(v.point.w)-2,p);
 }
 
@@ -189,6 +247,9 @@ fn flecks(p:vec3f)->f32{
       color=select(color,vec3f(.30,.262,.14),dye>1.16);
     }
     if(mat==9){color*=1.+.11*detail*cos(611.*(p.z+p.x*.74));}
+  }
+  if(mat==6||(f.layer<16&&(p.y>1.46||(p.y<.81&&abs(p.z)>.19)))){
+    color*=pow(vec3f(lens.features.w),vec3f(.8,1.,1.08));
   }
   let sun=lit(f.world,n);
   let sky=mix(vec3f(.29,.24,.2),vec3f(.71,.8,.94),.5+.5*n.y);

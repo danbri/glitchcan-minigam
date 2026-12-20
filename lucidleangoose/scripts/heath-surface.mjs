@@ -20,14 +20,54 @@ fn region(p:vec3f,j:u32)->f32{
     default:{return tissueWeight(v,vec3f(.141,1.291,.076),vec3f(.117,.147,.096));}
   }
 }
-fn tissueMotion(p:vec3f,j:u32,layer:Layer,angle:f32)->vec3f{
-  var centre=vec3f(0.);
-  if(j==0u){centre=vec3f(.033,.631,.101);}
-  if(j==1u){centre=vec3f(-.023,.204,.078);}
-  if(j==4u){centre=vec3f(-.056,.86,.093);}
-  centre.z*=sign(p.z);
-  let shape=(p-centre)*(fibreScale(layer.displacement.w)-1.);
-  return layer.displacement.xyz+vec3f(rot(angle,shape.xy),shape.z);
+// Inner support is stronger over muscle bellies and near bony landmarks.
+// Approximate locations from cross sections of heath-body.bin, broadened
+// to reach the clothing. These are weights, not separate muscle solvers.
+fn tissueMotion(p:vec3f,j:u32,s:Body,angle:f32)->vec3f{
+  var tissue:Column;
+  if(j==0u){tissue=s.thighTissue;}
+  else if(j==1u){tissue=s.calfTissue;}
+  else{tissue=s.upperTissue[j-2u];}
+  let v=vec3f(p.xy,abs(p.z));
+  let deep=tissue.inner.displacement;
+  let fat=tissue.outer.displacement;
+  var centre=v;
+  var mobility=1.;
+  var activeFibre=0.;
+  switch j {
+    case 0u:{
+      let med=tissueWeight(v,vec3f(.045,.534,.067),vec3f(.104,.158,.082));
+      let lat=tissueWeight(v,vec3f(.020,.623,.138),vec3f(.128,.194,.09));
+      let rectus=tissueWeight(v,vec3f(.046,.738,.118),vec3f(.113,.188,.086));
+      centre=mix(vec3f(.045,.534,.067),vec3f(.02,.623,.138),smoothstep(.07,.135,v.z));
+      centre=mix(centre,vec3f(.046,.738,.118),rectus);
+      activeFibre=max(med,max(lat,rectus));
+      mobility=.85-.45*activeFibre;
+    }
+    case 1u:{
+      let medial=smoothstep(.05,.108,v.z);
+      centre=mix(vec3f(-.03,.283,.049),vec3f(-.054,.321,.096),medial);
+      activeFibre=tissueWeight(v,centre,vec3f(.098,.154,.084));
+      mobility=(1.-smoothstep(-.052,.022,v.x))*(.86-.4*activeFibre);
+    }
+    case 2u:{
+      let triceps=tissueWeight(v,vec3f(-.035,1.256,.204),vec3f(.103,.149,.091));
+      let biceps=tissueWeight(v,vec3f(.016,1.25,.207),vec3f(.077,.131,.077));
+      mobility=.84-.36*max(triceps,biceps);
+    }
+    case 3u:{mobility=.57+.43*(1.-smoothstep(.015,.127,abs(v.y-1.021)));}
+    case 4u:{
+      centre=vec3f(-.07,.903,.083);
+      activeFibre=tissueWeight(v,centre,vec3f(.111,.143,.12));
+      mobility=.94-.26*activeFibre;
+    }
+    case 5u:{mobility=.66;}
+    default:{mobility=smoothstep(.002,.048,v.z);}
+  }
+  let logStrain=mix(fat.w,deep.w,activeFibre);
+  let shape=(v-centre)*(fibreScale(logStrain)-1.)*activeFibre;
+  let shift=mix(deep.xyz,fat.xyz,mobility);
+  return select(1.,lens.chestGain,j==6u)*(shift+vec3f(rot(angle,shape.xy),shape.z*sign(p.z)));
 }
 struct Cover {
   @builtin(position) pos:vec4f,
@@ -67,10 +107,6 @@ fn kitCut(p:vec3f,arm:f32)->vec4f{
     if(isArm!=(j==2u)){continue;}
     let f=region(p,j);
     if(f==0.){continue;}
-    var layer:Layer;
-    if(j==0u){layer=s.thighTissue.outer;}
-    else if(j==1u){layer=s.calfTissue.outer;}
-    else{layer=s.upperTissue[j-2u].outer;}
     let thickness=SITE_DEPTH[j]*controls[8u+j];
     // Distribute cover along smooth anatomical directions. The raw voxel
     // normal would magnify small valleys between neighbouring muscles.
@@ -87,7 +123,7 @@ fn kitCut(p:vec3f,arm:f32)->vec4f{
     }
     let unit=out/max(.012,length(out));
     let direction=sideNormal(s,vec3f(rot(angle,unit.xy),unit.z),low,pelvis);
-    world+=f*(thickness*direction+tissueMotion(p,j,layer,angle));
+    world+=f*(thickness*direction+tissueMotion(p,j,s,angle));
   }
   let arm=swingArm(s,p,world,n,isArm);
   world=arm[0];n=arm[1];

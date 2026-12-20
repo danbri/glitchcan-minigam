@@ -84,8 +84,9 @@ fn contract(s:ptr<function,Body>,torques:vec3f,drive:f32)->f32{
   let q=segmentAngle(*s);
   var delivered=vec3f(0);
   // A selectable exercise is a stronger effective muscle group than the
-  // isolated pulse test. One gain for both motions and every load.
-  let scale=2.8;
+  // isolated pulse test. Above the 110 kg fit, keep the same available
+  // leg force per kg. A load capacity assumption, not a population model.
+  let scale=2.8*max(1.,MASS/110.);
   for(var i=0u;i<6u;i++){
     let j=i/2u;
     let pair=jointPair(i,q);
@@ -266,6 +267,31 @@ fn armDrive(old:vec4f,lead:f32,drive:f32,guard:f32)->vec4f{
   let velocity=rate+H*(tension*vec2f(.042,.032)/MASS_SCALE-vec2f(8.,2.)*sin(angle))/ARM_INERTIA;
   return vec4f(angle+H*velocity,velocity);
 }
+// Four reduced rotors. The support foot raises its side of the pelvis.
+// Delayed leg separation recruits the hip rotators, while the actual
+// arms load the opposite side of the thorax. Stabilise gaze in pitch.
+// These secondary coordinates do not add forces to the planar legs.
+fn balanceSpine(a:ptr<function,Body>,b:ptr<function,Body>,lead:f32,load:f32,drive:f32){
+  let q=(*a).spine;let w=(*a).spineRate;
+  let inertia=MASS_SCALE*vec4f(.28,.64,.22,.06);
+  let effort=vec4f(94.,148.,68.,21.);
+  let arm=(*a).arms.x-(*b).arms.x;
+  let free=1.-.66*(*a).guard.y;
+  let demand=vec4f(.113*lead,-.115*arm-.27*q.x,
+    select(.049,.026,RUN)*clamp(load,-1.,1.),-.78*(*a).angle.z);
+  let setPoint=demand*vec4f(free,free,free,1.);
+  let activation=clamp((effort*(setPoint-q)-1.46*sqrt(inertia*effort)*w)/
+    vec4f(21.,39.,13.,7.),vec4f(-1.),vec4f(1.));
+  let torque=drive*activation*vec4f(21.,39.,13.,7.)-2.1*q-.24*w;
+  let next=w+H*torque/inertia;
+  (*a).spineRate=next;(*a).spine=q+H*next;
+  (*b).spineRate=next;(*b).spine=(*a).spine;
+}
+fn armVelocity(s:Body,site:vec2f)->vec2f{
+  let pivot=vec2f(-.009,1.346-LEG);
+  return s.rate.z*cw(rot(s.angle.z,pivot))+
+    (s.rate.z+s.arms.z)*cw(rot(s.angle.z+s.arms.x,site-pivot));
+}
 fn finishLeg(s0:Body,old:Body,hip:vec2f,v:vec2f,cmd:Command,r:vec4f)->Body{
   var s=bendLeg(s0,hip,v);
   s.angle.w+=1.;
@@ -275,19 +301,21 @@ fn finishLeg(s0:Body,old:Body,hip:vec2f,v:vec2f,cmd:Command,r:vec4f)->Body{
   let dz=hip.y*r.y-old.posture.y*old.side.roll.y;
   let quad=s.kDrive.z;
   s.thighTissue=stepColumn(old.thighTissue,layerCoeff(MUSCLE,.042,.235,quad),
-    layerCoeff(FAT,SITE_DEPTH[0]*cmd.depth[0],.235,0.),vec3f(dv.xy,.7*dz),H);
+    supportedFat(old.thighTissue,FAT,SITE_DEPTH[0]*cmd.depth[0],.235,cmd.tone),vec3f(dv.xy,.7*dz),H);
   s.calfTissue=stepColumn(old.calfTissue,layerCoeff(MUSCLE,.031,.192,s.activation.x),
-    layerCoeff(FAT,SITE_DEPTH[1]*cmd.depth[1],.192,0.),vec3f(dv.zw,.3*dz),H);
+    supportedFat(old.calfTissue,FAT,SITE_DEPTH[1]*cmd.depth[1],.192,cmd.tone),vec3f(dv.zw,.3*dz),H);
   for(var k=0u;k<5u;k++){
     let site=siteCoord[k];
     var outer=FAT;
     outer.shear*=siteProps[k].x;outer.loss*=siteProps[k].y;
     let drive=select(0.,s.activation.z,k==2u);
-    let arm=select(0.,-.17*(s.arms.z-old.arms.z),k==0u);
-    let turn=s.rate.z*cw(rot(s.angle.z,site.xy))-old.rate.z*cw(rot(old.angle.z,site.xy));
-    s.upperTissue[k]=stepColumn(old.upperTissue[k],
+    var turn=s.rate.z*cw(rot(s.angle.z,site.xy))-old.rate.z*cw(rot(old.angle.z,site.xy));
+    if(k==0u){turn=armVelocity(s,site.xy)-armVelocity(old,site.xy);}
+    let depth=SITE_DEPTH[k+2u]*cmd.depth[k+2u];
+    let coat=supportedFat(old.upperTissue[k],outer,depth,site.w,cmd.tone);
+    s.upperTissue[k]=supportedColumn(old.upperTissue[k],
       layerCoeff(MUSCLE,site.z,site.w,drive),
-      layerCoeff(outer,SITE_DEPTH[k+2u]*cmd.depth[k+2u],site.w,0.),vec3f(delta+turn+vec2f(arm,0),dz),H);
+      coat,vec3f(delta+turn,dz),H,select(0.,cmd.support,k==4u));
   }
   return s;
 }
@@ -326,7 +354,7 @@ fn travel(){
     // does not command a shoulder angle. Equal leg signals give no swing.
     let split=a.ankle.x-b.ankle.x;
     let speed=a.ankle.z-b.ankle.z;
-    first.afferent[slot]=vec4f(length(impact)/MASS,split,speed,0);
+    first.afferent[slot]=vec4f(length(impact)/MASS,split,speed,(fa.y-fb.y)/(MASS*G));
     let sense=max(a.afferent[slot].x,a.guard.x*exp(-H/.27));
     let engage=clamp(sense/.052,0.,1.);
     let brace=mix(a.guard.y,engage,1.-exp(-H/select(.13,.052,engage>a.guard.y)));
@@ -336,6 +364,7 @@ fn travel(){
     let lead=clamp(dot(a.afferent[slot].yz,vec2f(1.,.13))/select(.69,.91,RUN),-1.2,1.2);
     first.arms=armDrive(a.arms,lead,cmd.drive,brace);
     other.arms=armDrive(b.arms,-lead,cmd.drive,brace);
+    balanceSpine(&first,&other,lead,a.afferent[slot].w,cmd.drive);
     // Reduced arm rotors. The upper body's locked inertia includes
     // both arms. Counter their *relative* change in angular momentum.
     let armSpin=MASS_SCALE*dot(ARM_INERTIA,(first.arms.zw-a.arms.zw)+(other.arms.zw-b.arms.zw));
