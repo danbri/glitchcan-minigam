@@ -1,92 +1,237 @@
-// Each start has room for a turn. Stagger stance age and individual pace.
-const starts=[[1.2,3.1,-.47,1],[-2,3.5,.68,-1],[-3.8,-.9,.25,1],[3.4,-1,-.63,1],
-  [-.1,-4.3,-.28,1],[4.8,2.5,-.46,-1],[-4.45,4.9,.24,-1],[1.1,.4,.58,-1],
-  [-4.2,-6.9,.38,1],[3.15,-6.7,-.41,-1],[.1,6.45,-.39,-1],[1.68,-8.4,.22,1]]
-export const walkerPace=i=>.88+((i*5)%12)*.022
-export function initialPlaza(){
-  const initial=new Float32Array(16+36*4)
-  starts.forEach(([x,z,u,v],i)=>{
-    const r=Math.hypot(u,v)
-    initial.set([x,z,u/r,v/r],16+4*i)
-    initial.set([-1,4.4*Math.sin(1.9*i+.4),v*8.4,0],64+4*i)
-    initial[112+4*i+3]=1
-  })
-  return initial
+import {station} from './heath-station.mjs'
+// x, z, bearing, destination and initial task. Named positions match the
+// cast in heath-presets. +Z is away from the station into the square.
+const {down,up,landing,end,slope}=station
+export function initialPlaza(titan=false){
+  const a=new Float32Array(16+60*4+4)
+  a[3]=+titan
+  const put=(i,x,z,dx,dz,gx,gz,job=0,rest=-1,time=0)=>{
+    const r=Math.hypot(dx,dz)
+    a.set([x,z,dx/r,dz/r],16+4*i)
+    a.set([-1,gx,gz,0],64+4*i)
+    a.set([0,0,0,1],112+4*i)
+    a.set([rest,0,0,job===3?(z-landing)*slope:0],160+4*i)
+    a.set([job,time,0,0],208+4*i)
+  }
+  put(2,-3.9,1.24,0,1,-3.9,2.96,5,.46)
+  put(6,-3.9,2.96,0,-1,-3.9,1.24,5,.46)
+  // Browsing, waiting on the bench, and a friend on the way to meet them.
+  if(titan)put(8,6.43,1.5,.67,-.74,8.03,1.5,5,0)
+  else put(8,7.65,.34,-1,0,3,.34,5,.508)
+  put(3,3.4,-1,.82,.5,titan?5.68:6.18,.34,6)
+  put(5,4.8,4.7,-.74,-.8,-1.7,-7.6)
+  put(10,.1,6.45,-.39,-1,-2.4,-7)
+  if(titan){
+    put(0,1.2,3.1,-.47,1,-2.7,8.3)
+    put(1,-1.4,3.5,.68,-1,5.84,-6.1,8)
+    put(4,-.1,-4.3,-.28,1,-5.85,2.94,8)
+    put(7,1.1,.4,.58,-1,1.4,-8.4)
+    put(9,3.15,-6.7,-.41,1,-1.46,7.8)
+    put(11,-6.13,-.78,-1,0,-7.98,-.78,7,0,5.6)
+  }else{
+    put(0,down,-12.78,0,-1,down,landing,1)
+    put(1,up,-17.3,0,1,up,-10,3,0)
+    put(4,up,-11.23,0,1,1.2,7.8,4)
+    put(7,.85,1.25,-.3,-1,down,-11.6,1)
+    put(9,1.4,-5.9,-.61,-1,down,-11.6,1)
+    put(11,-.68,4.52,-.1,1,3.1,7.75,4)
+  }
+  return a
 }
 
-// Route control and drawing share this storage. The scene code only reads
-// the 12 resulting frames. The solver supplies the distance of each step.
 export const sceneData=/* wgsl */`
 struct Plaza {
-  eye:vec4f, right:vec4f, up:vec4f, forward:vec4f,
+  eye:vec4f, right:vec4f, up:vec4f, forward:vec4f, // forward.w = simulated seconds this frame
   people:array<vec4f,12>, // x,z, direction of travel
   paths:array<vec4f,12>,  // previous hip position, goal x,z, visit
   social:array<vec4f,12>, // gaze yaw, gaze rate, bank, speed multiplier
+  activity:array<vec4f,12>, // walk (-1), stand (0) or seat height, gesture, nod, ground height
+  // 0 through traffic, 1 approach, 2 descend, 3 ascend, 4 leave,
+  // 5 seated or browsing, 6 meet, 7 pause, 8 approach a stall.
+  jobs:array<vec4f,12>, // task, dwell seconds, boarding offset, reserved
+  time:vec4f, // belt offset in metres, conversation time
 }
+const DOWN=${down};
+const UP=${up};
+const LANDING=${landing};
+const END=${end};
+const SLOPE=${slope};
+const PITCH=.4;
 `
 export const walkways=sceneData+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read> hips:array<vec4f,12>;
 fn unit(v:vec2f)->vec2f{return v/max(length(v),.0001);}
+fn look(dir:vec2f,delta:vec2f)->f32{
+  let right=vec2f(-dir.y,dir.x);
+  return -clamp(atan2(dot(right,delta),dot(dir,delta)),-.85,.85);
+}
+fn attend(i:u32,neck:f32,bank:f32,room:f32,dt:f32){
+  let prev=city.social[i];
+  let velocity=(prev.y+dt*109.*(neck-prev.x))/(1.+dt*(16.+109.*dt));
+  let pace=mix(prev.w,room,1.-exp(-select(2.2,5.3,room<prev.w)*dt));
+  city.social[i]=vec4f(prev.x+dt*velocity,velocity,mix(prev.z,bank,1.-exp(-7.*dt)),pace);
+}
 @compute @workgroup_size(1)
 fn steer(){
   let everyone=city.people;
+  let previous=city.jobs;
+  let dt=city.forward.w;
+  let belt=.58*dt;
+  city.time.x=fract((city.time.x+belt)/PITCH)*PITCH;
+  city.time.y=(city.time.y+dt)%360.;
+  let time=city.time.y;
+  let titan=city.eye.w>.5;
+  // One admission per free tread group, including the occluded return.
+  var canReturn=true;
+  for(var j=0u;j<12u;j++){
+    if(previous[j].x==3.&&everyone[j].y<END+.84){canReturn=false;}
+  }
   for(var i=0u;i<12u;i++){
-    let old=everyone[i];
-    let here=old.xy;
-    let dir=old.zw;
-    let right=vec2f(-dir.y,dir.x);
+    let old=everyone[i];let here=old.xy;
+    let dir=old.zw;let right=vec2f(-dir.y,dir.x);
     let hip=hips[i].x;
-    var route=city.paths[i];
-    let ds=select(clamp(hip-route.x,0.,.2),0.,route.x<0.);
+    var route=city.paths[i];var task=previous[i];var act=city.activity[i];
+    let ds=select(clamp(hip-route.x,0.,.18),0.,route.x<0.);
     route.x=hip;
-    var to=route.yz-here;
-    if(route.z*here.y>0.&&(length(to)<1.16||abs(here.y)>8.3)){
-        route.w+=1.;
-        let x=4.64*sin(f32(i)*7.8+route.w*4.12);
-        route.y=x;route.z=-sign(here.y)*(7.1+1.46*cos(f32(i)*5.2+route.w));
-        to=route.yz-here;
+    city.paths[i].x=hip;
+    if(dt==0.){continue;}
+    let role=i32(task.x);
+    let id=f32(i);
+    // Passengers stay on a tread. Exchange lanes only below the lip,
+    // behind the station floor. Clock wraps are independent of direction.
+    if(role==2||role==3){
+      let up=role==3;
+      var z=here.y+select(-belt,belt,up);
+      if(!up&&z>LANDING){
+        let phase=task.z*min(1.,5.*dt);
+        z+=phase;task.z-=phase;
+      }
+      if(!up&&z<END-.38){
+        z=END-.38;task.y-=dt;
+        if(task.y<=0.&&canReturn){
+          canReturn=false;task.x=3.;z=LANDING-PITCH*15.+city.time.x+.2;
+          task.z=0.;
+        }
+      }else if(up&&z>LANDING+.47){
+        task.x=4.;act.x=-1.;route.w+=1.;
+        route.y=3.42*sin(id*2.9+route.w*5.6);route.z=6.8+1.2*cos(id+route.w);
+      }
+      let x=select(DOWN,UP,task.x>=3.);
+      let dirZ=select(-1.,1.,task.x>=3.);
+      act.w=min(.016,(z-LANDING)*SLOPE);
+      // Behind the back wall, remove the passenger from the visible well.
+      if(!up&&z<=END-.38){act.w=-6.-2.*id;}
+      city.people[i]=vec4f(x,z,0.,dirZ);
+      city.activity[i]=act;city.jobs[i]=task;city.paths[i]=route;
+      attend(i,.14*dirZ,0.,1.,dt);
+      continue;
     }
-    // Anticipate the closest approach over the next 1.5 m. Yield toward
-    // the free side. Steering consumes distance instead of moving the feet
-    // sideways independently of the two-leg solver.
+    // A conversation has turn taking. The listener follows a gesture,
+    // nods in a pause and looks back when their partner speaks.
+    if(role==5||role==7){
+      var subject=route.yz;
+      let pair=i==2u||i==6u;
+      let nearby=distance(everyone[3].xy,everyone[8].xy)<2.3;
+      if(i==8u&&nearby){subject=everyone[3].xy;}
+      if(i==3u){subject=everyone[8].xy;}
+      let talking=pair||((i==3u||i==8u)&&nearby);
+      // Vary the duration of each exchange while keeping both sides
+      // of the pair on the same conversational turn.
+      let period=select(8.3,6.7,pair);
+      let beat=time+.81*sin(.45*time)+.29*sin(1.22*time);
+      let t=(beat+select(0.,period*.5,i==6u||i==8u))%period;
+      let say=smoothstep(.24,.83,t)*(1.-smoothstep(2.1,2.84,t));
+      let respond=smoothstep(3.05,3.36,t)*(1.-smoothstep(3.7,4.1,t));
+      let reach=select(.33,.8,talking);
+      act.y=select(-1.,1.,i%3u==0u)*reach*say*(.8+.2*sin(5.1*time));
+      act.z=select(.14+.09*sin(time*1.6),.122*respond-.046*say,talking);
+      let aside=.49*smoothstep(2.29,2.65,t)*(1.-smoothstep(3.06,3.58,t));
+      let gaze=look(dir,subject-here)+select(-aside,aside,i%2u==0u);
+      attend(i,clamp(gaze,-.86,.86),0.,.76,dt);
+      if(role==7){
+        task.y-=dt;
+        if(task.y<=0.){
+          act=vec4f(-1,0,0,0);task.x=0.;route.y=2.8;route.z=7.9;
+        }
+      }
+      city.people[i]=vec4f(here+ds*dir,dir);
+      city.jobs[i]=task;city.activity[i]=act;city.paths[i]=route;
+      continue;
+    }
+    var to=route.yz-here;
+    if(role==1&&here.y< -10.5){to=vec2f(DOWN-here.x,-1.36);}
+    if(role==4&&here.y< -10.){to=vec2f(UP-here.x,1.65);}
+    let visiting=role==6||role==8;
+    if(visiting&&(length(to)<.64||abs(here.x)>6.18)){
+      task.x=7.;task.y=select(4.1+1.7*sin(id),6.7,role==6);act.x=0.;
+      if(role==6){route=vec4f(hip,everyone[8].xy,route.w);}
+    }else if(!visiting&&role!=1&&length(to)<1.42){
+      route.w+=1.;
+      route.y=3.64*sin(id*7.8+route.w*4.12);
+      route.z=-sign(here.y)*(7.1+1.46*cos(id*5.2+route.w));
+      if(role==4){
+        task.x=1.;route.y=DOWN;route.z=-11.6;
+      }else if(i==3u&&here.y<0.){
+        task.x=6.;route.y=select(6.18,5.68,titan);route.z=.34;
+      }else if(titan&&here.y>0.&&i%2u==1u){
+        task.x=8.;route.y=select(-5.84,5.84,i%3u==0u);
+        route.z=select(-.78,-6.1,route.y>0.);
+      }
+      to=route.yz-here;
+    }
     var want=unit(to);
-    var risk=0.;
-    var glance=0.;
-    var focus=0.;
+    var risk=0.;var glance=0.;var focus=0.;
     for(var j=0u;j<12u;j++){
       if(i==j){continue;}
       let other=everyone[j];let d=other.xy-here;
-      if(dot(dir,d)<-.2||dot(d,d)>11.){continue;}
-      let closing=dir-other.zw;
-      let t=clamp(dot(d,closing)/max(.01,dot(closing,closing)),0.,1.5);
+      if(dot(dir,d)<-.24||dot(d,d)>13.){continue;}
+      let closing=dir*max(.55,hips[i].w)-other.zw*max(.0,hips[j].w);
+      let t=clamp(dot(d,closing)/max(.01,dot(closing,closing)),0.,1.65);
       let miss=d-t*closing;
       let side=select(-1.,1.,dot(right,miss)<.05);
-      let urgency=(1.-smoothstep(.25,1.32,length(miss)))*(1.-.31*t);
-      let attention=(1.-smoothstep(.8,3.3,length(d)))*smoothstep(-.25,.65,dot(unit(d),dir));
+      let urgency=(1.-smoothstep(.39,1.27,length(miss)))*(1.-.29*t);
+      let attention=(1.-smoothstep(.8,3.4,length(d)))*smoothstep(-.25,.65,dot(unit(d),dir));
       if(attention>focus){
         focus=attention;
-        glance=clamp(atan2(dot(right,d),dot(dir,d)),-.76,.76);
+        glance=look(dir,d);
       }
       risk=max(risk,urgency);
-      want+=side*right*(1.24*urgency)-unit(d)*max(0.,1.24-length(d));
+      want+=side*right*(1.34*urgency)-unit(d)*max(0.,1.24-length(d));
     }
-    want-=sign(here)*smoothstep(vec2f(4.75,8.17),vec2f(5.63,9.42),abs(here))*2.6;
+    // Steer outside the whole occupied table, including the chairs.
+    let nearest=vec2f(-3.9,clamp(here.y,1.1,3.1));
+    let table=here-nearest;
+    want+=unit(table)*(1.-smoothstep(.68,1.81,length(table)))*2.4;
+    if(visiting&&abs(here.x)>5.72){
+      want=unit(to);
+    }else if(!visiting){
+      want.x-=sign(here.x)*smoothstep(4.75,5.63,abs(here.x))*2.6;
+    }
+    if((role!=1&&role!=4)||here.y>0.){
+      want.y-=sign(here.y)*smoothstep(8.15,9.2,abs(here.y))*2.6;
+    }
+    if((role==1||role==4)&&here.y< -11.){want=unit(to);}
     let angle=atan2(dot(want,right),dot(want,dir));
     let turn=clamp(angle,-ds*1.64,ds*1.64);
-    let heading=dir*cos(turn)+right*sin(turn);
-    // Look into the turn, glancing at people on a converging course.
-    // Time here is measured by progress. No motion during a pause.
-    let prev=city.social[i];
-    let dt=min(.058,ds);
-    let neck=mix(-.42*clamp(angle,-1.,1.),-glance,focus);
-    let velocity=(prev.y+dt*109.*(neck-prev.x))/(1.+dt*(16.+109.*dt));
-    let bank=mix(prev.z,.079*clamp(angle,-1.,1.),1.-exp(-7.*dt));
-    let slow=clamp(1.-.34*risk-.24*smoothstep(.33,1.64,abs(angle)),.52,1.);
-    let pace=mix(prev.w,slow,1.-exp(-select(2.2,5.3,slow<prev.w)*dt));
-    city.social[i]=vec4f(prev.x+dt*velocity,velocity,bank,pace);
-    city.people[i]=vec4f(here+ds*.5*(dir+heading),unit(heading));
-    city.paths[i]=route;
+    let heading=unit(dir*cos(turn)+right*sin(turn));
+    var room=clamp(1.-.42*risk-.25*smoothstep(.33,1.64,abs(angle)),.52,1.);
+    if(visiting){room=min(room,.53+.47*smoothstep(.52,2.1,length(to)));}
+    if(role==1&&here.y< -12.5){room=.68;}
+    attend(i,mix(-.46*clamp(angle,-1.,1.),glance,focus),.079*clamp(angle,-1.,1.),room,dt);
+    // Rotate about the loaded foot, including load transfer on a turn.
+    let pivot=hips[i].yz;
+    let shift=(dir-heading)*pivot.x+(right-vec2f(-heading.y,heading.x))*pivot.y;
+    var pos=here+ds*dir+shift;
+    if(role==1&&pos.y<LANDING+.87){
+      task.x=2.;act.x=0.;task.y=2.5+1.7*(1.+sin(id+route.w*2.1));
+      // Match the nearest tread centre gradually on the level comb.
+      let offset=pos.y-LANDING+city.time.x;
+      task.z=(.5-fract(offset/PITCH))*PITCH;
+      pos.x=DOWN;
+    }
+    city.people[i]=vec4f(pos,heading);
+    city.jobs[i]=task;city.activity[i]=act;city.paths[i]=route;
   }
 }
 `
@@ -106,7 +251,7 @@ fn place(f:Dressed)->Dressed{
   let forward=vec3f(walker.z,0.,walker.w);
   let side=vec3f(-walker.w,0.,walker.z);
   let m=mat3x3f(forward,vec3f(0,1,0),side);
-  a.world=m*(a.world-vec3f(bodies[0].posture.x,0,0))+vec3f(walker.x,0.,walker.y);
+  a.world=m*(a.world-vec3f(bodies[0].posture.x,0,0))+vec3f(walker.x,city.activity[u32(lens.selected)].w,walker.y);
   a.normal=m*a.normal;
   a.pos=proj(a.world);
   return a;
@@ -130,10 +275,16 @@ struct Location {
   @builtin(position) pixel:vec4f, @location(0) p:vec3f,
   @location(1) n:vec3f, @location(2) color:vec4f, @location(3) uv:vec2f
 }
-@vertex fn block(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f,@location(3) uv:vec2f)->Location{
-  return Location(proj(p),p,n,c,uv);
+fn tread(p:vec3f,m:f32)->vec3f{
+  if(m>=0.){return p;}
+  let dz=select(PITCH-city.time.x,city.time.x,m< -1.5);
+  return vec3f(p.x,min(0.,p.y+SLOPE*dz),p.z+dz);
 }
-@vertex fn caster(@location(0) p:vec3f)->@builtin(position) vec4f{return lightClip(p);}
+@vertex fn block(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f,@location(3) uv:vec2f)->Location{
+  let v=tread(p,c.w);
+  return Location(proj(v),v,n,c,uv);
+}
+@vertex fn caster(@location(0) p:vec3f,@location(2) c:vec4f)->@builtin(position) vec4f{return lightClip(tread(p,c.w));}
 @group(2) @binding(0) var signs:texture_2d_array<f32>;
 fn noise(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711,.005837))));}
 @fragment fn walls(f:Location)->@location(0) vec4f{

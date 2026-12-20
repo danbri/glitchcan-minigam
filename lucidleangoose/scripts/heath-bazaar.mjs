@@ -1,4 +1,6 @@
-// Orchid Walk. Static scenery in metres, with a clear 13.2 × 21.2 m promenade.
+import {cafeForTwo} from './heath-wharf.mjs'
+
+// Orchid Walk. The market borders a 13.2 × 21.2 m promenade with one café table.
 // See src/expedition/scene.wgsl for marketSDF and the tea stall.
 export function bazaar(g) {
   const { sin, cos, PI } = Math
@@ -277,4 +279,14 @@ export function bazaar(g) {
   for(let i=-1;i<=1;i++) cab.block(i*.94,5.088,.72,.05,.46,.034,pink)
   cab.block(0,4.746,.709,3.51,.06,.063,'#ffb8f3','glow')
   cab.block(0,5.48,0,1.14,.13,.44,'#ffcd6e','glow')
+
+  // Glazed cups, a beaten copper tea urn and a brass-edged teal table.
+  const at=cafeForTwo(g,bronze,'#ad4036',gold,pool)
+  for(const s of [-1,1]) {
+    lathe(at(.093*s,.78,.211*s),[[0,.032],[.019,.033,gold],[.069,.054,teal],
+      [.077,.055,cream],[.077,.047,gold],[.068,.045,cream],[.068,0,'#682e1f']],10,'matte')
+  }
+  lathe(at(-.163,.78,.014),[[0,.051],[.013,.061,gold],[.046,.079,clay],
+    [.122,.073,'#c77343'],[.15,.045,bronze],[.161,.054,gold],
+    [.177,.026,clay],[.182,.012,gold],[.199,.012,bronze],[.201,0,gold]],12)
 }

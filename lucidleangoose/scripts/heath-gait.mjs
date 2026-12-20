@@ -48,7 +48,7 @@ async function capture(browser){
       // command helper always advances, so clear its tick word for reset.
       function batch(start,end,shot=0){
         const enc=device.createCommandEncoder()
-        sim.command(0,{reset:start===0,ticks:1,shot,depth:args.depth,support:args.support[+run]})
+        sim.command(0,{reset:start===0,ticks:1,shot,swing:args.swing,pace:args.pace,depth:args.depth,support:args.support[+run]})
         sim.upload()
         if(start===0)device.queue.writeBuffer(sim.commands,0,new Uint32Array([0]))
         for(let k=start;k<end;k++){
@@ -83,7 +83,7 @@ async function capture(browser){
       buffer.unmap();buffer.destroy();sim.destroy()
     }
     return results
-  },{kg,ticks:stanceHz*duration,depth:preset?.depth,support})
+  },{kg,ticks:stanceHz*duration,swing:preset?.swing,pace:preset?.pace,depth:preset?.depth,support})
 }
 
 const browser=trace?null:await chromium.launch({executablePath:process.env.CHROMIUM,args:[

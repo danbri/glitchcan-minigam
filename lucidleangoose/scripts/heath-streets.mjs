@@ -3,8 +3,9 @@ import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {transferCode} from './heath-surface.mjs'
 import {lensCode,personShader,humanRenderer} from './heath-human.mjs'
 import {cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
-import {walkways,cityCode,initialPlaza,walkerPace} from './heath-promenade.mjs'
+import {walkways,cityCode,initialPlaza} from './heath-promenade.mjs'
 import {streets} from './heath-masonry.mjs'
+import {paving} from './heath-station.mjs'
 import {wharf} from './heath-wharf.mjs'
 import {bazaar} from './heath-bazaar.mjs'
 
@@ -30,10 +31,13 @@ const outfits={
 }
 const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47]]
-const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2]}
-let yaw,pitch,distance,aim,focus
+const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
+  entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9]}
+let yaw,pitch,distance,aim,focus,centerX
 function resetCamera(){
-  ;[yaw,pitch,distance,aim,focus]=lenses[view.value]
+  view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
+  ;[yaw,pitch,distance,aim,focus,centerX=0]=titan&&view.value==='entrance'?
+    [1.23,.14,6.1,1.28,-.72,-6.43]:lenses[view.value]
   dirty=true
 }
 view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
@@ -48,7 +52,7 @@ function camera(){
   const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
   const aspect=canvas.width/canvas.height
   const fy=2.38*Math.min(1,aspect/.96)
-  return new Float32Array([distance*b*s,aim+distance*a,focus+distance*b*c,+titan,
+  return new Float32Array([centerX+distance*b*s,aim+distance*a,focus+distance*b*c,+titan,
     c,0,-s,fy/aspect, -s*a,b,-c*a,fy, -b*s,-a,-b*c,0])
 }
 const fingers=new Map()
@@ -122,7 +126,7 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const city=buffer(initialPlaza(),U.STORAGE),hips=buffer(new Float32Array(48),U.STORAGE)
+  const city=buffer(initialPlaza(titan),U.STORAGE),hips=buffer(new Float32Array(48),U.STORAGE)
   const routing=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
@@ -133,7 +137,7 @@ async function start(){
     const body=fitted[+(p.form==='M')]()
     const lens=buffer(new Float32Array(24),U.UNIFORM)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,city,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
-    return {body,lens,group,world,p,steps:0,pace:walkerPace(i)}
+    return {body,lens,group,world,p}
   }))
   let architecture,letters,signs,count,depth
   function dress(){
@@ -148,7 +152,8 @@ async function start(){
     byId('solo').href='reflex.html?person='+cast[0].id+'&outfit='+outfits[name][0]
     const {vertices,signs:cards}=streets(g=>{
       ;(titan?bazaar:wharf)(g)
-      g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
+      if(!titan)paving(g)
+      else g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
     })
     architecture?.destroy();letters?.destroy()
     architecture=buffer(vertices,U.VERTEX);count=vertices.length/12
@@ -169,7 +174,8 @@ async function start(){
   dress()
   for(const id of ['wharf','titan'])byId(id).onclick=()=>{
     if(titan===(id==='titan'))return
-    titan=!titan;dress()
+    titan=!titan;resetCamera();dress()
+    device.queue.writeBuffer(city,0,initialPlaza(titan));reset=true;steps=0
     const url=new URL(location.href);url.searchParams.set('scene',id);history.replaceState(null,'',url)
   }
   new ResizeObserver(()=>{
@@ -181,6 +187,7 @@ async function start(){
     dirty=true
   }).observe(canvas)
   let last=0,reset=true,pending=0,frames=0
+  let steps=0
   function frame(now){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
@@ -188,17 +195,22 @@ async function start(){
     const dt=paused?0:Math.min(.08,(now-last)/1000);last=now
     if(paused&&!dirty)return
     const enc=device.createCommandEncoder()
-    device.queue.writeBuffer(city,0,camera())
-    crowd.forEach(({world,p,pace},i)=>{
-      const entry=crowd[i]
-      entry.steps+=dt*pace*stanceHz
-      const ticks=reset?25+(i*71)%211:Math.floor(entry.steps)
-      entry.steps=reset?0:entry.steps-ticks
+
+    // All walkers experience the same gravity, time and damping. Only
+    // the start ages differ. Encounters affect motor effort on the GPU.
+    steps+=dt*stanceHz
+    const elapsed=Math.floor(steps)
+    steps=reset?0:steps-elapsed
+    const lens=camera()
+    lens[15]=reset?0:elapsed/stanceHz
+    device.queue.writeBuffer(city,0,lens)
+    crowd.forEach(({world,p},i)=>{
+      const ticks=reset?25+(i*71)%211:elapsed
       if(ticks){
-        world.command(0,{ticks,reset,depth:p.depth,support:chestSupport(p.form,'walk')})
+        world.command(0,{ticks,reset,swing:p.swing,pace:p.pace,depth:p.depth,support:chestSupport(p.form,'walk')})
         world.upload();world.encode(enc)
       }
-      enc.copyBufferToBuffer(world.bodies,44*4,hips,i*16,16)
+      enc.copyBufferToBuffer(world.bodies,28*4,hips,i*16,16)
     })
     const step=enc.beginComputePass()
     step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()

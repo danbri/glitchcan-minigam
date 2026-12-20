@@ -1,0 +1,121 @@
+// CHROMIUM=/usr/bin/chromium node scripts/heath-encounters.mjs [--titan]
+// Test-only readback. Exercise the same solver, steering and fixed tick budget
+// as the viewer. This samples every display frame, unlike the single-step audit.
+import {fileURLToPath} from 'node:url'
+import {readFileSync} from 'node:fs'
+import {resolve,sep} from 'node:path'
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const root=fileURLToPath(new URL('../',import.meta.url)).slice(0,-1)
+const titan=process.argv.includes('--titan')
+const seconds=30,hz=15
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:[
+  '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
+let trace
+try{
+ const page=await browser.newPage()
+ page.on('console',m=>console.error(m.text().slice(0,350)))
+ await page.route('https://heath.test/**',async r=>{
+   if(r.request().isNavigationRequest())return r.fulfill({contentType:'text/html',body:'<!doctype html>'})
+   const file=resolve(root,'.'+new URL(r.request().url()).pathname)
+   if(!file.startsWith(root+sep)||!(/\.m?js$/.test(file)))return r.abort()
+   return r.fulfill({contentType:'text/javascript',body:readFileSync(file,'utf8')})
+ })
+ await page.goto('https://heath.test/')
+ trace=await page.evaluate(async ({seconds,hz,titan})=>{
+   const {makeStance,stateFloats,stanceHz}=await import('/src/engine/characters/reflex-balance.js')
+   const {gaitCode}=await import('/src/engine/characters/heath-gait.js')
+   const {cast,chestSupport}=await import('/scripts/heath-presets.mjs')
+   const {walkways,initialPlaza}=await import('/scripts/heath-promenade.mjs')
+   const adapter=await navigator.gpu.requestAdapter()
+   const device=await adapter.requestDevice(),U=GPUBufferUsage
+   device.pushErrorScope('validation')
+   const initial=initialPlaza(titan),size=initial.byteLength,n=cast.length
+   if(n!==12||initial.length<160)throw Error('Unexpected plaza layout')
+   const city=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
+   const hips=device.createBuffer({size:n*16,usage:U.STORAGE|U.COPY_DST})
+   device.queue.writeBuffer(city,0,initial)
+   const routing=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:walkways}),entryPoint:'steer'}})
+   const route=device.createBindGroup({layout:routing.getBindGroupLayout(0),
+     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
+   const cache={}
+   const crowd=await Promise.all(cast.map(async (p,i)=>({
+      p,
+      world:await makeStance(device,2,{massKg:p.kg,gait:gaitCode(false,true),crowd:{city,index:i,cache}})
+   })))
+   const end=seconds*hz,frameBytes=size+n*crowd[0].world.size
+   const log=device.createBuffer({size:frameBytes*(end+1),usage:U.COPY_DST|U.MAP_READ})
+   // Reproduce the street's command, copy and route ordering. The next frame reads this frame's city.social.
+   let steps=0
+   for(let frame=0;frame<=end;frame++){
+     const reset=frame===0,enc=device.createCommandEncoder()
+     steps+=stanceHz/hz
+     const elapsed=Math.floor(steps)
+     steps=reset?0:steps-elapsed
+     crowd.forEach((entry,i)=>{
+       const {world,p}=entry
+       const ticks=reset?25+(i*71)%211:elapsed
+       if(ticks){
+         world.command(0,{ticks,reset,depth:p.depth,support:chestSupport(p.form,'walk'),swing:p.swing,pace:p.pace})
+         world.upload();world.encode(enc)
+       }
+       enc.copyBufferToBuffer(world.bodies,28*4,hips,i*16,16)
+       enc.copyBufferToBuffer(world.bodies,0,log,frame*frameBytes+size+world.size*i,world.size)
+     })
+     device.queue.writeBuffer(city,15*4,new Float32Array([reset?0:elapsed/stanceHz]))
+     const step=enc.beginComputePass()
+     step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
+     enc.copyBufferToBuffer(city,0,log,frame*frameBytes,size)
+     device.queue.submit([enc.finish()])
+     if(frame%hz===0)await device.queue.onSubmittedWorkDone()
+   }
+   const err=await device.popErrorScope()
+   if(err)throw Error(err.message)
+   await log.mapAsync(GPUMapMode.READ)
+   const data=new Float32Array(log.getMappedRange())
+   const bad=data.findIndex(v=>!Number.isFinite(v))
+   if(bad!==-1)throw Error('Nonfinite GPU state at frame '+Math.floor(4*bad/frameBytes)+' float '+(bad%(frameBytes/4)))
+   let maxStretch=0,closest=100,peakLoad=0,fallCount=0,departures=0
+   const visits=cast.map(()=>[]),distance=[],last=[]
+   for(let f=0;f<=end;f++){
+     const k=f*frameBytes/4
+     for(let i=0;i<n;i++){
+       const p=k+16+i*4,job=data[k+208+i*4]
+       const body=k+initial.length+2*i*stateFloats
+       const a=data.subarray(body,body+2*stateFloats)
+       if(visits[i].at(-1)!==job)visits[i].push(job)
+       let load=0
+       for(const l of [0,stateFloats]){
+         if(a[l+11])fallCount++
+         if(a[l+7]!==25+(i*71)%211+f*stanceHz/hz)throw Error('Missed tick for '+cast[i].id+' at '+f)
+         load+=a[l+32]+a[l+33]
+         maxStretch=Math.max(maxStretch,-a[l+38]*1000)
+       }
+       peakLoad=Math.max(peakLoad,load/(9.81*cast[i].kg))
+       if(last[i]>0&&a[stateFloats+28]===0)departures++
+       last[i]=a[stateFloats+28]
+       distance[i]=+a[44].toFixed(2)
+       if(data[k+160+4*i+3]< -3.)continue
+       for(let j=0;j<i;j++){
+         if(data[k+160+4*j+3]< -3.)continue
+         const q=k+16+4*j
+         closest=Math.min(closest,Math.hypot(data[p]-data[q],data[p+1]-data[q+1]))
+       }
+     }
+   }
+   log.unmap();log.destroy();device.destroy()
+   return {seconds,hz,stanceHz,titan,closest,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
+     people:cast.map(({id},i)=>[id,distance[i],visits[i].join('→')])}
+ },{seconds,hz,titan})
+}finally{await browser.close()}
+console.log(trace)
+assert.equal(trace.fallCount,0)
+assert.ok(trace.departures>=2)
+assert.ok(trace.people[3][2].startsWith('6→7→0'),'Meet, stay and leave')
+assert.ok(trace.people[2][1]<.01&&trace.people[6][1]<.01,'Seated hips must stay on chairs')
+if(titan)assert.ok(trace.people.some(([, ,route])=>route.includes('8→7→0')))
+else{
+  assert.ok(trace.people[0][2].startsWith('1→2→3→4'),'Enter, descend, return and walk off')
+  assert.ok(trace.people[1][2].startsWith('3→4'),'Exit the up lane')
+}

@@ -252,7 +252,7 @@ ${massCode(massKg,crowd)}
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32${crowd?', walker:u32, massKg:f32':''} }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32, swing:f32, pace:f32${crowd?', walker:u32, massKg:f32':''} }
 ${lateralDynamics}
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
@@ -526,7 +526,7 @@ export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
-  const stride=crowd?21:19
+  const stride=crowd?23:21
   const commands=device.createBuffer({label:'Stance input',size:count*stride*4,usage})
   async function compile(){
     const code=gait?dynamicsCode(massKg,!!crowd)+gait:massKg===74?stanceCode:dynamicsCode(massKg)
@@ -542,15 +542,18 @@ export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))})
   const words=new Uint32Array(count*stride),values=new Float32Array(words.buffer)
-  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0,shot=0,tone=1,support=0}={}){
+  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0,shot=0,tone=1,support=0,swing=1,pace=1}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
         ![kick,friction,drive,amplitude].every(Number.isFinite)||friction<0||drive<0||drive>1||
         !Number.isInteger(stimulus)||stimulus<0||stimulus>6||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
     if(!Number.isFinite(shift)||Math.abs(shift)>1)throw RangeError('Invalid lateral drive')
     if(![0,1,2].includes(shot))throw RangeError('Invalid projectile')
     if(![tone,support].every(x=>Number.isFinite(x)&&x>=0&&x<=2))throw RangeError('Invalid tissue support')
+    if(!(Number.isFinite(swing)&&swing>=.5&&swing<=1.5&&Number.isFinite(pace)&&pace>=.9&&pace<=1.1))
+      throw RangeError('Invalid walking preference')
     const i=stride*id
-    if(crowd){words[i+19]=crowd.index;values[i+20]=massKg}
+    if(crowd){words[i+21]=crowd.index;values[i+22]=massKg}
+    values[i+19]=swing;values[i+20]=pace
     values[i+17]=tone;values[i+18]=support
     words[i+16]=shot
     values[i+15]=shift

@@ -80,19 +80,10 @@ export function wharf(g) {
     quad(arc(i,0,.07),arc(i+1,0,.07),arc(i+1,.32,.07),arc(i,.32,.07),steel,'metal')
     quad(arc(i,.06,-.2),arc(i+1,.06,-.2),arc(i+1,.06,-.11),arc(i,.06,-.11),iron,'metal')
   }
-  box(sx,.017,-19.7,12.6,.032,10,iron)
-  box(sx,1.1,-21,10,2.2,.34,'#152732')
+  // The two escalators and their cutout share the dimensions in heath-station.
   for (const s of [-1,1]) {
     box(sx+s*6.38,.53,-19.4,.52,1.06,10,stone)
     box(sx+s*6.38,1.09,-19.4,.59,.1,10,steel,'metal')
-  }
-  for (let i=-3;i<=3;i++) {
-    const x=sx+1.72*i
-    box(x,.48,-17.35,.26,.91,5.3,'#65808a','glass')
-    box(x,.94,-17.35,.31,.085,5.32,steel,'metal')
-    box(x,1.02,-17.35,.11,.077,5.33,iron)
-    box(x,.56,-14.66,.25,.96,.08,steel,'metal')
-    box(x,.78,-14.61,.12,.089,.04,i<0?'#fc655c':'#4efbb7','glow')
   }
 
   // Roundel and the Six Public Clocks, all facing the pedestrian approach.
@@ -279,4 +270,40 @@ export function wharf(g) {
     }
     box(tx-.115,.59+j*.068,tz+.107,.47+rand()*.17,.019,.014,'#b5ccca')
   }
+
+  // Two flat whites and a notebook on the oak table.
+  const at=cafeForTwo(g,iron,'#a45d39',steel,'#cf9060')
+  for (const s of [-1,1]) {
+    const cup=(h,r,d,c)=>g.cylinder(at(s*.117,h,s*.207),r,d,c,12)
+    cup(.786,.08,.012,white)
+    cup(.827,.049,.07,'#fff4e3')
+    cup(.862,.042,.002,'#8c5638')
+    g.box(at(s*.174,.829,s*.207),[.029,.034,.015],white)
+  }
+  g.box(at(-.152,.786,.011),[.139,.012,.176],'#f6e9cd',-.22)
+  g.box(at(-.152,.794,.011),[.146,.004,.181],'#245558',-.22)
+  g.box(at(-.188,.8,.002),[.008,.008,.144],iron,-.22,'metal')
+}
+
+// The same hip anchors and knee clearance apply in both streets. The seat
+// extends 22 cm behind the hips and 23 cm forward, with no armrests.
+export function cafeForTwo(g,frame,seat,rim,top) {
+  const at=(x,y,z)=>[-3.9+x,y,2.1+z]
+  const disc=(y,r,h,c,n,m='metal')=>g.cylinder(at(0,y,0),r,h,c,n,m)
+  disc(.012,.155,.024,frame,16)
+  disc(.385,.038,.726,frame,10)
+  disc(.754,.38,.016,rim,24)
+  disc(.771,.378,.018,top,24,'matte')
+  for (const s of [-1,1]) {
+    const chair=(x,y,z)=>at(x,y,s*(.86-z))
+    g.box(chair(0,.439,.005),[.49,.042,.45],seat)
+    for (const side of [-1,1]) {
+      const x=side*.212
+      g.box(chair(x,.211,.189),[.031,.422,.031],frame,0,'metal')
+      g.box(chair(x,.416,-.231),[.031,.832,.031],frame,0,'metal')
+      g.box(chair(x,.403,0),[.031,.032,.443],frame,0,'metal')
+    }
+    for (const y of [.692,.79]) g.box(chair(0,y,-.238),[.479,.084,.032],seat)
+  }
+  return at
 }

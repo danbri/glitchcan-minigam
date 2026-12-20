@@ -1,5 +1,5 @@
 // Street scenery. Each vertex holds position, normal, sRGB, material and sign UV.
-const materials = { matte:0, glass:1, metal:2, glow:3, paving:4 }
+const materials = { matte:0, glass:1, metal:2, glow:3, paving:4, up:-2, down:-1 }
 const unit = (x,y,z) => {
   const length = Math.hypot(x,y,z)
   return length && [x/length,y/length,z/length]

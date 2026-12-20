@@ -588,7 +588,7 @@ async function start(){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
-        tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
+        swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
       kick=shot=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)

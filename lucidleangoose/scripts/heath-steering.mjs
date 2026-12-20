@@ -1,18 +1,25 @@
-// CHROMIUM=/usr/bin/chromium node scripts/heath-steering.mjs
-// Sample centre spacing with synthetic hip travel. No stride or frame-time variation.
+// CHROMIUM=/usr/bin/chromium node scripts/heath-steering.mjs [--long]
+// Wharf routes only. Synthetic hip travel follows the walking speed goal.
+// No foot pivot, stride fluctuations, settling time or rendering.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {initialPlaza,walkerPace,sceneData,walkways} from './heath-promenade.mjs'
+import {cast} from './heath-presets.mjs'
+import {initialPlaza,sceneData,walkways} from './heath-promenade.mjs'
+import {station} from './heath-station.mjs'
 
-const hz=30,seconds=40,speedMps=1.13
-const pace=Array.from({length:12},(_,i)=>walkerPace(i))
+const hz=30,seconds=process.argv.includes('--long')?600:120,speedMps=.99
 const feed=sceneData+/* wgsl */`
-@group(0) @binding(0) var<storage,read> city:Plaza;
+@group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read_write> hips:array<vec4f,12>;
-@compute @workgroup_size(12)
-fn advance(@builtin(local_invocation_index) i:u32){
-  let pace=array<f32,12>(${pace.join(',')});
-  hips[i].x+=${speedMps}*pace[i]*clamp(city.social[i].w,.5,1.)/${hz}.;
+@compute @workgroup_size(1)
+fn advance(){
+  let pace=array<f32,12>(${cast.map(p=>p.pace).join(',')});
+  city.forward.w=1./${hz}.;
+  for(var i=0u;i<12u;i++){
+    let room=clamp(city.social[i].w,.5,1.);
+    let speed=select(0.,${speedMps}*pace[i]*(.52+.48*room),city.activity[i].x<0.);
+    hips[i]=vec4f(hips[i].x+speed*city.forward.w,0.,0.,speed);
+  }
 }
 `
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -22,10 +29,10 @@ try{
   const page=await browser.newPage()
   await page.route('https://heath.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://heath.test/')
-  const result=await page.evaluate(async ({initial,feed,walkways,hz,seconds})=>{
+  const result=await page.evaluate(async ({initial,feed,walkways,hz,seconds,station})=>{
     const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice()
     device.pushErrorScope('validation')
-    const U=GPUBufferUsage,end=hz*seconds,frames=end+1+hz,size=initial.length*4
+    const U=GPUBufferUsage,pause=3*hz,frames=hz*seconds+1+hz,stride=initial.length,size=stride*4
     const city=device.createBuffer({size,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
     const hips=device.createBuffer({size:12*16,usage:U.STORAGE})
     const log=device.createBuffer({size:size*frames,usage:U.MAP_READ|U.COPY_DST})
@@ -38,57 +45,90 @@ try{
       return pass=>{pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1)}
     }
     const advance=await kernel(feed,'advance'),steer=await kernel(walkways,'steer')
-    const enc=device.createCommandEncoder()
-    for(let f=0;f<frames;f++){
-      const pass=enc.beginComputePass()
-      if(f>0&&f<=end)advance(pass)
-      steer(pass)
-      pass.end()
-      enc.copyBufferToBuffer(city,0,log,f*size,size)
+    // Dispatch the production kernel at t=0 and at every subsequent sample.
+    // Pause while both belts have a rider. Keep hips fixed and clear only dt.
+    for(let start=0;start<frames;start+=600){
+      const enc=device.createCommandEncoder()
+      for(let f=start;f<Math.min(start+600,frames);f++){
+        if(f===pause+1)enc.clearBuffer(city,15*4,4)
+        const pass=enc.beginComputePass()
+        if(f>0&&(f<=pause||f>pause+hz))advance(pass)
+        steer(pass)
+        pass.end()
+        enc.copyBufferToBuffer(city,0,log,f*size,size)
+      }
+      device.queue.submit([enc.finish()])
     }
-    device.queue.submit([enc.finish()])
     const error=await device.popErrorScope()
     if(error)throw Error(error.message)
     await log.mapAsync(GPUMapMode.READ)
-    const data=new Float32Array(log.getMappedRange()),stride=initial.length
+    const data=new Float32Array(log.getMappedRange())
     if(!data.every(Number.isFinite))throw Error('Nonfinite plaza state')
+
+    // Jobs 1..4 are the station circuit. Other people may sit or stand.
+    const riders={},deadlocks=new Set(),passing=new Set(),laneGapM={down:null,up:null}
+    const onSlope=z=>z>=station.end&&z<=station.landing
+    for(let i=0;i<12;i++){
+      const job=initial[208+4*i]
+      if(job>=1&&job<=4)riders[i]={down:0,up:0,since:0}
+    }
+    let maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
     let closest={distanceM:Infinity},passesBelow75cm=0,pairFramesBelow50cm=0
-    let minSpeedFactor=1,maxGazeDeg=0,pausedDriftM=0,pausedHeadingChange=0,pausedSocialChange=0
-    const passing=new Set(),pairsBelow50cm=new Set(),slowed=new Set()
-    for(let f=0;f<frames;f++)for(let i=0;i<12;i++){
-      const base=f*stride+4*i,p=base+16,s=base+112
-      const x=data[p],z=data[p+1]
-      if(f>end){
-        const offset=(f-end)*stride
-        pausedDriftM=Math.max(pausedDriftM,Math.hypot(x-data[p-offset],z-data[p+1-offset]))
-        pausedHeadingChange=Math.max(pausedHeadingChange,Math.hypot(data[p+2]-data[p+2-offset],data[p+3]-data[p+3-offset]))
-        for(let k=s;k<s+4;k++)pausedSocialChange=Math.max(pausedSocialChange,Math.abs(data[k]-data[k-offset]))
+    for(let f=0;f<frames;f++){
+      const base=f*stride
+      if(f>pause&&f<=pause+hz){
+        for(let k=16;k<stride;k++)pausedChange=Math.max(pausedChange,Math.abs(data[base+k]-data[pause*stride+k]))
         continue
       }
-      minSpeedFactor=Math.min(minSpeedFactor,data[s+3])
-      if(data[s+3]<.9)slowed.add(i)
-      maxGazeDeg=Math.max(maxGazeDeg,Math.abs(data[s])*180/Math.PI)
-      for(let j=i+1;j<12;j++){
-        const q=p+4*(j-i),distanceM=Math.hypot(x-data[q],z-data[q+1])
-        if(distanceM<closest.distanceM)closest={distanceM,timeS:f/hz,pair:[i,j]}
-        // Count each continuous interval below 75 cm once per pair.
-        const key=i+'-'+j
-        if(distanceM>=.75)passing.delete(key)
-        else if(!passing.has(key)){passesBelow75cm++;passing.add(key)}
-        if(distanceM<.5){pairFramesBelow50cm++;pairsBelow50cm.add(key)}
+      const timeS=(f>pause?f-hz:f)/hz
+      for(let i=0;i<12;i++){
+        const p=base+16+4*i,a=base+160+4*i,j=base+208+4*i
+        const x=data[p],z=data[p+1],job=data[j],r=riders[i]
+        if(job===2||job===3){
+          const lane=job===2?station.down:station.up
+          maxLaneErrorM=Math.max(maxLaneErrorM,Math.abs(x-lane))
+          if(onSlope(z))maxHeightErrorM=Math.max(maxHeightErrorM,Math.abs(data[a+3]-(z-station.landing)*station.slope))
+        }
+        if(f&&r){
+          const oldZ=data[p+1-stride],prev=data[j-stride]
+          if(prev!==job)r.since=timeS
+          if(prev===2&&job===3&&Math.max(oldZ,z)>station.end)visibleTransfers++
+          if(job===2&&oldZ>station.end&&z<=station.end)r.down++
+          if(job===3&&oldZ<station.landing&&z>=station.landing)r.up++
+          // Allow the initial tread alignment on the level comb.
+          if(prev===job&&onSlope(oldZ)&&onSlope(z)&&((job===2&&z>oldZ)||(job===3&&z<oldZ)))wrongWay++
+          // A descent includes the short scheduled wait below the floor.
+          if(timeS-r.since>(job===2||job===3?25:60))deadlocks.add(i)
+        }
+        // Ignore the hidden queue under the rear landing.
+        for(let k=i+1;k<12;k++){
+          const q=p+4*(k-i),key=12*i+k
+          if(Math.min(z,data[q+1])<station.end){passing.delete(key);continue}
+          const distanceM=Math.hypot(x-data[q],z-data[q+1])
+          if(distanceM<closest.distanceM)closest={distanceM,timeS,pair:[i,k],at:[x,z]}
+          if(onSlope(z)&&onSlope(data[q+1])&&(job===2||job===3)&&job===data[j+4*(k-i)]){
+            const lane=job===2?'down':'up'
+            laneGapM[lane]=Math.min(laneGapM[lane]??Infinity,distanceM)
+          }
+          if(distanceM>=.75)passing.delete(key)
+          else if(!passing.has(key)){passesBelow75cm++;passing.add(key)}
+          if(distanceM<.5)pairFramesBelow50cm++
+        }
       }
     }
-    const visits=Array.from({length:12},(_,i)=>data[end*stride+64+4*i+3])
     device.destroy()
-    return {adapter:adapter.info.description||adapter.info.architecture,closest,passesBelow75cm,
-      pairFramesBelow50cm,pairsBelow50cm:[...pairsBelow50cm],minSpeedFactor,
-      walkersBelow90Percent:slowed.size,maxGazeDeg,visits,
-      pausedFrames:hz,pausedDriftM,pausedHeadingChange,pausedSocialChange}
-  },{initial:Array.from(initialPlaza()),feed,walkways,hz,seconds})
-  console.log(JSON.stringify({syntheticHipSpeedMps:speedMps,hz,seconds,...result},null,2))
-  assert.ok(result.visits.every(v=>v>0))
-  assert.ok(result.walkersBelow90Percent>0&&result.maxGazeDeg>0)
-  assert.equal(result.pausedDriftM,0)
-  assert.ok(result.pausedHeadingChange<1e-6)
-  assert.equal(result.pausedSocialChange,0)
+    const arrivals=Object.fromEntries(Object.entries(riders).map(([i,r])=>[i,[r.down,r.up]]))
+    return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,
+      maxLaneErrorM,maxHeightErrorM,wrongWay,visibleTransfers,deadlocks:[...deadlocks],
+      closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
+  },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station})
+  console.log(JSON.stringify({syntheticHipSpeedMps:speedMps,hz,seconds,...result},(_,v)=>
+    typeof v==='number'?+v.toPrecision(6):v))
+  assert.ok(result.maxLaneErrorM<1e-5&&result.maxHeightErrorM<1e-5)
+  assert.equal(result.wrongWay,0)
+  assert.equal(result.visibleTransfers,0)
+  assert.ok(result.pausedChange<1e-6)
+  assert.deepEqual(result.deadlocks,[])
+  const trips=Object.values(result.arrivalsDownUp)
+  assert.ok(trips.length&&trips.every(([down,up])=>down>0&&up>0))
 }finally{await browser.close()}

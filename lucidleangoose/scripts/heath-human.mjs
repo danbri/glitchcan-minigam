@@ -191,8 +191,9 @@ fn fitPerson(v:Tailoring)->Dressed{
   let neck=smoothstep(1.405,1.506,p.y)*lens.gaze;
   let pivot=root+rot(q.w,vec2f(0,shoulder.y+.086-LEG));
   let hinge=pivot+centre.xy-root;
-  point=vec3f(hinge+rot(neck*axial.w,point.xy-hinge),point.z);
-  n=vec3f(rot(neck*axial.w,n.xy),n.z);
+  let nod=neck*(axial.w+${street?'city.activity[u32(lens.selected)].z':'0.'});
+  point=vec3f(hinge+rot(nod,point.xy-hinge),point.z);
+  n=vec3f(rot(nod,n.xy),n.z);
   let ribs=mix(smoothstep(.937,1.305,p.y),1.,arms);
   let engage=smoothstep(.38,.87,p.y);
   let yaw=mix(axial.x*engage,axial.y,ribs)*(1.-.82*neck)+gaze.x*neck;
