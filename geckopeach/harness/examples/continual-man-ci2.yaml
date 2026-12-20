@@ -1,0 +1,29 @@
+# Second CI experiment for the man voice (2026-12-20), after continual-man (3 generations on 2026-12-19,
+# nothing adopted). Changes: 7 knobs in place of 148 (ES with a group of 4 cannot find a direction in 148
+# dimensions with 6 noisy sentences); a larger batch; a group of 8. The stop-release and vowel-duration
+# knobs are left out, because two sessions work on them. Record: docs/geckopeach-handover-20261216.md.
+#   gh workflow run geckopeach-tune.yml -f config=geckopeach/harness/examples/continual-man-ci2.yaml -f shards=8
+name: continual-man-ci2
+voices: [man]
+knobs:
+  include: [VOICE_KNOBS.accent, VOICE_KNOBS.accentStep, VOICE_KNOBS.declination, VOICE_KNOBS.microprosody,
+            VOICE_KNOBS.breathiness, VOICE_KNOBS.vowelSpeed, VOICE_KNOBS.viscAt]
+  init: geckopeach/data/knobs-man.json
+  ranges:
+    VOICE_KNOBS.accent: [0.5, 1.6]
+    VOICE_KNOBS.accentStep: [0.7, 1.0]
+    VOICE_KNOBS.declination: [1.0, 4.0]
+    VOICE_KNOBS.microprosody: [0.0, 1.2]
+    VOICE_KNOBS.breathiness: [0.3, 2.0]
+    VOICE_KNOBS.vowelSpeed: [0.7, 1.4]
+    VOICE_KNOBS.viscAt: [0.3, 0.6]
+sentences: {train: train, heldout: heldout, final: heldout2, batch: 12}
+judges: {whisper-small.en: 1.0, parakeet: 1.0, moonshine: 1.0, hubert: 1.0}
+augments: {clean: 1.0, phone: 1.0}
+score: {wer_cap: 1.0}
+search: {method: es, generations: 12, group: 8, sigma: 0.08, lr: 0.3, sigma_decay: 0.97, sigma_min: 0.03}
+heldout: {every: 1, min_gain: 0.0}
+safety: {mode: reject, checks: [stability], crest_limit: 19, margin: 1.0}
+workers: {render: 2, judge: 4, threads: 1}
+naturalness: {mode: guard, judges: {utmos22: 1.0}, augment: clean, max_drop: 0.1}
+seed: 2
