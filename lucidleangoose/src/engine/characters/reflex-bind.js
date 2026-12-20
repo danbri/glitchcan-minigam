@@ -1,0 +1,125 @@
+// Shared four-texel Gaussian layout (engine/gpu-splats.js). A local sphere
+// SDF at 2 sigma and the full Gaussian can consume the same animated buffer.
+import {stanceLayout,stateFloats} from './reflex-balance.js'
+
+export const fieldLayout=/* wgsl */`
+struct Record { center:vec4f, rotation:vec4f, sigma:vec4f, paint:vec4f }
+`
+
+// Bind an authored model to any island in a batch. +z is lateral.
+// Local shape rows are [frame, anterior, up, lateral, rx, ry, rz, angle,
+// linear red, green, blue, opacity]. The first three frames are the foot,
+// leg and trunk. The next four run along the physical force paths.
+export function stanceModel(){
+  const rows=[]
+  const enamel=[.72,.62,.43],bone=[.84,.81,.68],dark=[.045,.083,.086],joint=[.12,.22,.22]
+  function part(frame,x,y,z,rx,ry,rz,a=0,paint=enamel){
+    rows.push(frame,x,y,z,rx,ry,rz,a,...paint,1)
+  }
+  // Axial skeleton and a cutaway rib cage. The arms hang from the rigid
+  // upper segment in this test. They have no separate control inputs.
+  part(2,-.026,.008,0,.107,.102,.155,0,joint)
+  part(2,-.055,.307,0,.034,.29,.033,-.045,bone)
+  part(2,-.006,.403,0,.108,.177,.158,-.08,dark)
+  part(2,.006,.575,0,.056,.106,.056,.24,joint)
+  part(2,.022,.686,0,.098,.11,.085,.02)
+  part(2,.066,.642,0,.068,.077,.072,.12)
+  part(2,.116,.664,0,.026,.033,.032,-.27,bone)
+  part(2,.105,.684,0,.025,.011,.064,0,dark)
+  part(2,.109,.616,0,.022,.006,.033,.09,joint)
+  part(2,-.012,.693,0,.074,.089,.086,.19,joint)
+  for(const sign of [-1,1]){
+    const z=.101*sign
+    for(let j=0;j<6;j++){
+      const radius=Math.sqrt(1-((j-2.8)/4.7)**2)
+      part(2,.002,.292+.043*j,z*.67,.118*radius,.015,.113*radius,.18,bone)
+    }
+    part(2,.032,.669,.078*sign,.023,.029,.012,-.09,joint)
+    part(2,0,.526,.179*sign,.069,.074,.063,.05)
+    part(2,-.03,.39,.211*sign,.046,.151,.046,.16,joint)
+    part(2,-.052,.252,.221*sign,.039,.042,.038,0,bone)
+    part(2,-.006,.137,.218*sign,.039,.141,.038,-.345)
+    part(2,.051,-.059,.217*sign,.029,.095,.04,-.16,joint)
+    // Femur and tibia meet at a nominal knee. The knee angle is fixed.
+    part(1,-.007,.656,z,.042,.224,.042,-.053,bone)
+    part(1,.015,.451,z,.051,.057,.049,0,joint)
+    part(1,.049,.459,z,.025,.041,.038,.09)
+    part(1,.011,.233,z,.025,.216,.031,.025,bone)
+    part(1,-.007,.228,z+.03*sign,.013,.206,.012,.05)
+    part(1,.037,.665,z,.048,.195,.061,-.044,dark)
+    part(1,0,0,z,.042,.043,.043,0,joint)
+    part(0,-.042,-.042,z,.056,.04,.05)
+    part(0,.055,-.037,z,.103,.031,.044,.19,joint)
+    part(0,.128,-.061,z,.07,.021,.057)
+    // Offset along each path is a fraction of the current length.
+    for(let i=0;i<4;i++){
+      const r=[.042,.022,.069,.038][i]
+      part(3+i,0,.5,z,.009,.5,.009,0,bone)
+      part(3+i,0,[.68,.59,.61,.5][i],z,r,[.375,.388,.46,.425][i],r*1.06,0,[.58,.092,.044])
+    }
+  }
+  return new Float32Array(rows)
+}
+
+const code=stanceLayout+fieldLayout+/* wgsl */`
+struct Part { at:vec4f, axes:vec4f, paint:vec4f }
+@group(0) @binding(0) var<storage,read> bodies:array<Body>;
+@group(0) @binding(1) var<storage,read> model:array<Part>;
+@group(0) @binding(2) var<storage,read_write> outputRows:array<Record>;
+@compute @workgroup_size(64)
+fn bind(@builtin(global_invocation_id) gid:vec3u){
+  let n=arrayLength(&model);let i=gid.x;
+  if(i>=arrayLength(&outputRows)){return;}
+  let body=i/n; let shape=model[i%n];
+  let frame=u32(shape.at.x);
+  let q=bodies[body].angle.xyz;
+  let ankle=bodies[body].ankle.xy;
+  let hip=bodies[body].posture.xy;
+  var c=select(ankle,hip,frame==2u);
+  var a=q[min(frame,2u)];
+  var shift=shape.at.yz;
+  var r=shape.axes.xyz;
+  var paint=shape.paint;
+  if(frame>=3u){
+    let j=frame-3u; let link=j/2u; let p=ends[j];
+    let origin=rot(q[link],p.xy);
+    let path=rot(q[link+1],p.zw)-origin;
+    let len=length(path);
+    let rest=distance(p.xy,rot(select(REST,0.,link==1u),p.zw));
+    c=select(ankle,hip,link==1u)+origin;
+    a=atan2(path.x,path.y);
+    // A constant-volume belly and a thin tendon on the same two anchors.
+    let stretch=sqrt(rest/len);
+    shift.y*=len;
+    r*=vec3f(stretch,len,stretch);
+    if(shape.axes.x>.01){
+      let activity=bodies[body].activation[j];
+      paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(2.4*activity,0.,1.)),1.);
+    }
+  }
+  c+=rot(a,shift);
+  let ha=-.5*(a+shape.axes.w);
+  outputRows[i]=Record(vec4f(c,shape.at.w,1),vec4f(0,0,sin(ha),cos(ha)),vec4f(r*.5,0),paint);
+}
+`
+
+export async function bindStance(device,bodies,model=stanceModel()){
+  if(!model.length||model.length%12||!model.every(Number.isFinite))throw RangeError('Invalid model')
+  for(let i=0;i<model.length;i+=12){
+    if(!Number.isInteger(model[i])||model[i]<0||model[i]>6||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
+  }
+  const count=model.length/12*(bodies.size/(stateFloats*4))
+  const parts=device.createBuffer({size:model.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+  device.queue.writeBuffer(parts,0,model)
+  const records=device.createBuffer({size:count*64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
+  const module=device.createShaderModule({code})
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'bind'}})
+  const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+    entries:[bodies,parts,records].map((buffer,binding)=>({binding,resource:{buffer}}))})
+  function encode(encoder){
+    const pass=encoder.beginComputePass()
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group)
+    pass.dispatchWorkgroups(Math.ceil(count/64));pass.end()
+  }
+  return {count,records,encode,destroy(){parts.destroy();records.destroy()}}
+}

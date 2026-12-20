@@ -10,24 +10,32 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try {
   const page=await browser.newPage()
   page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,400))})
-  const source=readFileSync('src/engine/characters/reflex-balance.js','utf8')
   await page.route('https://heath.test/**',r=>r.fulfill(r.request().isNavigationRequest()?
-    {contentType:'text/html',body:'<!doctype html>'}:{contentType:'text/javascript',body:source}))
+    {contentType:'text/html',body:'<!doctype html>'}:{contentType:'text/javascript',
+      body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
   const {name,trials,results}=await page.evaluate(async()=>{
-    const {makeStance,stateFloats}=await import('/stance.js')
+    const {makeStance,stateFloats}=await import('/reflex-balance.js')
+    const {bindStance}=await import('/reflex-bind.js')
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice()
     const trials=[{},...[-8,8,-14,14].flatMap(kick=>[{kick},{kick,reflex:false}]),{kick:14,friction:0},{kick:50},{drive:0}]
+    for(let i=12;i<64;i++)trials.push(trials[i%12])
     const world=await makeStance(device,trials.length)
+    const rig=await bindStance(device,world.bodies)
+    const view=device.createBuffer({size:rig.records.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     const frames=240
     const output=device.createBuffer({size:world.size*frames,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(let f=0;f<frames;f++){
       const e=device.createCommandEncoder()
       trials.forEach(({kick,reflex,friction,drive},i)=>world.command(i,
-        {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction}))
+        {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction:f<80?.75:friction}))
       world.upload()
       world.encode(e)
+      if(f===87){
+        rig.encode(e)
+        e.copyBufferToBuffer(rig.records,0,view,0,view.size)
+      }
       e.copyBufferToBuffer(world.bodies,0,output,f*world.size,world.size)
       device.queue.submit([e.finish()])
     }
@@ -37,15 +45,57 @@ try {
       const a=(f*trials.length+i)*stateFloats
       return [...data.subarray(a,a+stateFloats)]
     }))
+    await view.mapAsync(GPUMapMode.READ)
+    const points=new Float32Array(view.getMappedRange())
+    if(!points.every(Number.isFinite))throw Error('Nonfinite binding')
+    for(let i=0;i<trials.length;i++){
+      const j=16*i*rig.count/trials.length,s=results[i][87]
+      if(Math.abs(points[j]-(s[44]-.026*Math.cos(s[6])+.008*Math.sin(s[6])))>1e-5)
+        throw Error('Pelvis binding disconnected')
+    }
+    for(let i=12;i<64;i++){
+      if(results[i].some((s,k)=>s.some((v,j)=>v!==results[i%12][k][j])))throw Error('Batch mismatch '+i)
+    }
+    view.unmap();view.destroy();rig.destroy()
     output.unmap();output.destroy();world.destroy();device.destroy()
-    return {name:adapter.info.description,trials,results}
+    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,12),results:results.slice(0,12)}
   })
-  console.log(name)
+  const summary=[]
   if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results}))
   for(const [i,series] of results.entries()){
     assert.ok(series.flat().every(Number.isFinite))
     const end=series.at(-1),mid=series[79]
     const peak=k=>Math.max(...series.map(s=>Math.abs(s[k]-mid[k])))
-    console.log(i,[end[7],end[0],end[5],end[6],end[32]+end[33],peak(0),peak(36),peak(5),peak(6),peak(16),peak(17)].map(v=>+v.toFixed(5)).join(' '))
+    const settled=s=>Math.max(Math.abs(s[5]-.03),Math.abs(s[6]-.03))<Math.PI/180&&Math.max(Math.abs(s[9]),Math.abs(s[10]))<.05
+    const last=series.findLastIndex(s=>!settled(s))
+    const recovery=end[11]===1?null:Math.max(0,(last+2-80)*25)
+    for(const s of series){
+      assert.ok(Math.min(...s.slice(20,24),s[32],s[33])>=0)
+      assert.ok(s.slice(16,20).every(v=>v>=0&&v<=1))
+      assert.ok(Math.abs(s[34])<=.75*(s[32]+s[33])+.01)
+    }
+    if(i<=8){
+      assert.equal(mid[7],480)
+      if(i===0||i%2){
+        assert.equal(end[7],1440)
+        assert.ok(Math.abs(end[32]+end[33]-74*9.81)<3)
+        assert.ok(recovery<3000&&Math.abs(end[0])<.002)
+      }else{
+        assert.equal(end[11],1,'Frozen excitation should lose support')
+        assert.ok(peak(16)<.001&&peak(17)<.001)
+      }
+    }
+    if(i===1||i===3){
+      assert.ok(peak(36)>.015&&peak(36)<.05&&peak(0)<.002&&recovery<=2000)
+      assert.ok(peak(i===1?17:16)>.15)
+      for(const f of [80,81])assert.deepEqual(series[f].slice(12,20),results[0][f].slice(12,20),'50 ms latency')
+      assert.ok(Math.abs(series[82][16]-mid[16])>.01)
+    }
+    if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
+    if(i>=9)assert.equal(end[11],1)
+    summary.push({...trials[i],ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
+      peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }
+  console.log(JSON.stringify({adapter:name,bodies:64,hz:240,sampleMs:25,latencyMs:50,summary},
+    (k,v)=>typeof v==='number'?+v.toFixed(4):v,2))
 }finally{await browser.close()}

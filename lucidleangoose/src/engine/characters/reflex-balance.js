@@ -3,14 +3,15 @@
 // can translate, tip or lift. The knee is locked for this ankle/hip experiment.
 // No pose clip, global velocity drag, kinematic root or CPU control feedback.
 export const stanceHz = 240
-export const stateFloats = 48
+export const delayTicks = 12
+export const stateFloats = 48 + 4*delayTicks
 export const paths = [
   // origin (distal frame), insertion (proximal frame), peak bilateral N,
   // passive path stiffness N/m and loss N s/m. Effective lines of action.
   { id:'plantarflexors', from:[-.055,-.036], to:[-.034,.31], peak:4500, k:38000, d:2400 },
   { id:'dorsiflexors', from:[.056,-.027], to:[.025,.27], peak:1800, k:26000, d:1400 },
-  { id:'hip-extensors', from:[-.041,-.19], to:[-.082,.095], peak:4000, k:24000, d:1700 },
-  { id:'hip-flexors', from:[.03,-.17], to:[.065,.11], peak:3300, k:24000, d:1700 },
+  { id:'hip-extensors', from:[-.041,-.19], to:[-.082,.095], peak:4000, k:30000, d:4500 },
+  { id:'hip-flexors', from:[.03,-.17], to:[.065,.11], peak:3300, k:30000, d:4500 },
 ]
 export const stanceLayout = /* wgsl */`
 struct Body {
@@ -26,6 +27,7 @@ struct Body {
   sense: vec4f,       // relative COM x, rate, support fraction, positive work J
   motor: vec4f,       // actual ankle and hip moments on proximal link, requested moments
   posture: vec4f,     // hip xy, shoulder xy
+  afferent: array<vec4f,${delayTicks}>,  // delayed recruitment, private to this body
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 fn rot(q:f32,r:vec2f)->vec2f{return cos(q)*r+sin(q)*cw(r);}
@@ -100,8 +102,10 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   // Vestibular estimate relative to the support, with local stretch feedback.
   // Demands only recruit muscle. There is no torque applied by the controller.
   let ankleCmd=-(MASS*G*x+640.*(x-x0)+375.*dx)*contact;
-  let hipCmd=-(MT*G*trunk.x+380.*(q.z-q.y)+80.*(w.z-w.y));
+  let hipCmd=-(MT*G*trunk.x+135.*(q.z-q.y)+18.*(w.z-w.y));
   var moments=vec2f(0);
+  var incoming=vec4f(0);
+  let slot=u32(s.angle.w)%${delayTicks}u;
   for(var i=0u;i<4u;i++){
     let j=i/2u;
     let p=ends[i]; let origin=rot(q[j],p.xy); let tip=rot(q[j+1u],p.zw);
@@ -111,8 +115,10 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
     let rest=distance(p.xy,rot(select(REST,0.,j==1u),p.zw));
     let speed=arm*(w[j]-w[j+1u]);
     let demand=select(ankleCmd,hipCmd,j==1u);
-    let recruit=clamp(demand/(arm*CAP[i])+max(0.,.22*speed/rest),0.,1.);
-    if(cmd.reflex==1u||s.angle.w==0.){s.excitation[i]=recruit;}
+    let recruit=clamp(demand/(arm*CAP[i])+max(0.,.07*speed/rest),0.,1.);
+    incoming[i]=recruit;
+    if(s.angle.w==0.){s.excitation[i]=recruit;}
+    else if(cmd.reflex==1u){s.excitation[i]=s.afferent[slot][i];}
     let goal=s.excitation[i]*cmd.drive;
     let tau=select(.060,.034,goal>s.activation[i]);
     s.activation[i]=select(mix(s.activation[i],goal,1.-exp(-H/tau)),goal,s.angle.w==0.);
@@ -126,6 +132,10 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
     s.lengths[i]=len;s.speeds[i]=speed;s.tension[i]=force;
     s.sense.w+=max(0.,-pull*speed)*H;
   }
+  if(s.angle.w==0.){
+    for(var k=0u;k<${delayTicks}u;k++){s.afferent[k]=incoming;}
+  }
+  s.afferent[slot]=incoming;
   s.motor=vec4f(moments,ankleCmd,hipCmd);
   let couple=vec3f(-moments.x,moments.x-moments.y,moments.y);
   // Gravity, centripetal terms, equal and opposite internal moments,
