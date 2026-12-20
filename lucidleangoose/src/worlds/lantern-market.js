@@ -9,6 +9,7 @@
 // Docs: docs/characters-20261215.md, section 6.
 import { BoxGeometry, Color, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
+import { createPlayerContact } from '../engine/characters/motion-sample.js'
 import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { hash01 } from '../engine/characters/gait.js'
 import { awningCanvas } from '../engine/awning.js'
@@ -241,8 +242,8 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
   world.add('characters', root)
   let clockSeen = null
   const eye = [0, 0, 0]
-  const personBody = { x: 0, z: 0, r: 0.3, vx: 0, vz: 0 }
-  let last = null
+  const contact = createPlayerContact()
+  const v = new Vector3()
   world.animate((_, dt) => {
     // the world clock (set_time) sets the hour; then it runs at the market's rate
     const c = world.clock
@@ -257,22 +258,13 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
       else if (c?.value === 'day') system.setHour(13)
     }
     const cam = globalThis.player?.camera
-    let person = null
     if (cam) {
-      const v = cam.getWorldPosition(new Vector3())
+      cam.getWorldPosition(v)
       eye[0] = v.x / scale
       eye[1] = v.y / scale
       eye[2] = v.z / scale
-      // the person stands among them when the eye is at head height over the ground
-      if (eye[1] - ground < 2.4) {
-        personBody.vx = last ? (eye[0] - last[0]) / Math.max(dt, 1e-3) : 0
-        personBody.vz = last ? (eye[2] - last[2]) / Math.max(dt, 1e-3) : 0
-        personBody.x = eye[0]
-        personBody.z = eye[2]
-        person = personBody
-      }
-      last = [eye[0], eye[1], eye[2]]
     }
+    const person = contact(cam ? eye : null, eye[1] - ground, dt)
     system.update(dt, { eye: cam ? eye : null, personBody: person, pxPerM: pxPerMetre(cam) })
     bodies.update()
     world.revision++

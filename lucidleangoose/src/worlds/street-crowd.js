@@ -8,6 +8,7 @@
 import { crumbleM } from './crumble-c-body.js'
 import { Group, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
+import { createPlayerContact } from '../engine/characters/motion-sample.js'
 import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { zoneOffsetMs } from '../engine/time-systems.js'
 import { sharedGovernor } from '../engine/governor.js'
@@ -177,9 +178,8 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
   root.add(bodies.root)
   world.add('characters', root)
   const eye = [0, 0, 0]
-  const personBody = { x: 0, z: 0, r: 0.3, vx: 0, vz: 0 }
-  let last = null,
-    clockSeen = null,
+  const contact = createPlayerContact()
+  let clockSeen = null,
     cpu = 0
   const v = new Vector3()
   world.animate((_, dt) => {
@@ -196,7 +196,6 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       else if (c?.value === 'day') system.setHour(13)
     }
     const cam = globalThis.player?.camera
-    let person = null
     if (cam) {
       cam.getWorldPosition(v)
       // on a mirrored Earth -1 the eye is on screen, the crowd in data space (moglob.js world.mirror)
@@ -204,15 +203,8 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       eye[0] = v.x / scale
       eye[1] = v.y / scale
       eye[2] = v.z / scale
-      if (eye[1] - groundAt(eye[0], eye[2]) < 2.4) {
-        personBody.vx = last ? (eye[0] - last[0]) / Math.max(dt, 1e-3) : 0
-        personBody.vz = last ? (eye[2] - last[2]) / Math.max(dt, 1e-3) : 0
-        personBody.x = eye[0]
-        personBody.z = eye[2]
-        person = personBody
-      }
-      last = [eye[0], eye[1], eye[2]]
     }
+    const person = contact(cam ? eye : null, cam ? eye[1] - groundAt(eye[0], eye[2]) : 0, dt)
     if (drawScale) system.lod.farPx = Math.min(farPx * drawScale(), midPx)
     system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam) })
     bodies.update()

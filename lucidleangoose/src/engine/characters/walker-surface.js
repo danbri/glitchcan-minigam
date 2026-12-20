@@ -2,6 +2,7 @@
 // surface follows the solved joints and never writes back into them.
 import { J } from './gait.js'
 import { tissueResponse } from './tissue-response.js'
+import { positionJump } from './motion-sample.js'
 
 /** Move the shoulder sockets and their IK targets together, before the
  * skeleton solve. Positive share means more weight on the left foot. */
@@ -54,7 +55,7 @@ export function walkerSurface(person, width) {
     step(world, dt) {
       const i = J.pelvis * 3
       // An origin change or a teleport must not set the clothes flying.
-      if (x !== undefined && Math.hypot(world[i]-x, world[i+1]-y, world[i+2]-z) > .25 + 6*dt)
+      if (x !== undefined && positionJump(world[i]-x, world[i+1]-y, world[i+2]-z, dt))
         tissue.reset()
       x = world[i]
       y = world[i+1]
