@@ -19,6 +19,36 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## The first frame · does the foot move with the body?
+
+[Watch from above](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.html?walker=112&frame=360&view=plan)
+· [Look along the ground](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.html?walker=120&frame=360&view=raised)
+· [Download the film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.mp4)
+· [Measurements](people-body/entry.md)
+
+In the giant and crowd still, the wet paving and the people’s shoes
+give the viewer a scale. Borrow that idea for a diagnostic shot.
+Fix a 25 cm grid in the street. Keep both cameras still and the two
+walkers the same size. Draw the amber player and the original body
+outline on the ground. Leave a coral mark where the sole last carried
+weight. When the whole body jumps, the ground gives it away.
+
+On 112 go back one frame and advance again. The blue figure moves
+off the dashed circle. The foot mostly goes with it. On
+[99](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.html?walker=99&frame=425&view=plan)
+one forefoot moves past the other while the correction is small.
+On [166](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/entry.html?walker=166&frame=326&view=raised)
+the peak in the chart is real even where the travel has a gap. Keep the
+gaps visible in any painted version. A reflection can suggest a planted
+foot even as the load moves to another point.
+
+The recording, [plate](studies/05-figures/entry.html) and
+[film](../scripts/entry-film.mjs) share the [same projection](studies/05-figures/entry-draw.js).
+**Open page** in the cinema preserves the chosen walker, angle and paused
+frame. The fixed cameras and controls belong to the study. Only the
+[contact sampler](../src/engine/characters/motion-sample.js) runs in the
+street and market.
+
 ## Time to land · what happens after first contact?
 
 [Step through the poses](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/descent.html)

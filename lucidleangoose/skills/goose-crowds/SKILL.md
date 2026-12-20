@@ -52,6 +52,21 @@ so people walk round the giant's hands and feet and under his belly). Record and
 - Kinematic bodies (cabs) drop their share of a correction; to stop a car hitting a giant, brake it
   (`contact.ahead` through the drivers' `hold` hook).
 
+### First contact with the player · 20 December 2026
+
+Use `createPlayerContact` from `src/engine/characters/motion-sample.js` once per mount.
+Pass the eye in the same metres and handedness as the agents, local height above ground
+and elapsed seconds. Pass null when the camera disappears. The returned body is borrowed.
+Use consecutive ground-level samples for velocity. An overhead camera can jump metres
+between frames. Counting that as player motion once produced a 360 m/s bump.
+
+Keep the overlap correction, same-point loaded sole travel and highest single-foot load
+separate. Compare them on the arrival frame and again afterwards. At 90 Hz, seed 112
+moves 211.5 mm at the left forefoot on arrival. Seed 99 moves 86.3 mm 65 frames later,
+while the other foot moves only 0.4 mm. Use `tests/player-contact.test.js` for the camera
+and [the paired recordings](../../docs/people-body/entry.md) for contact. The latter give
+the solver a known velocity directly, so a change to the camera cannot improve their score.
+
 ## The near look (2026-12-15, `docs/drift-crowd-port-20261215.md` section 7)
 
 - **A part's finish can be a parameter of the person** (`finish: { var: 'fUpper' }`; field-program.js reads it when

@@ -291,6 +291,32 @@ street run and a fast camera turn. Check whether previously visible
 instances are sent again. Streaming order varies. The counts cannot
 attribute the spike to the gait change or establish Quest 3 frame time.
 
+### 20 December · The first frame
+
+The [app from ecb16070](https://github.com/danbri/glitchcan-minigam/commit/ef8919d0b88ec3dba733b371913cc06a8e0a193b) passed the
+[Quest preset](perf-census-20261220/2026-12-20-ecb16070-gate.json)
+with no page errors. Eight settled frames per view on software WebGPU.
+
+| View | Draws median / max | Triangles median / max | Upload bytes median / max |
+| --- | ---: | ---: | ---: |
+| Street | 81 / 82 | 455,063 / 456,319 | 170,480 / 200,752 |
+| Aerial | 98 / 141 | 486,121 / 692,403 | 339,868 / 404,216 |
+
+Only aerial included a sun shadow pass. Its top counts match the preceding
+release. Frame 1 wrote 39,760 bytes for character shadow dots, 9,520 for
+traffic shadow dots and 22,016 more bytes of mesh uniforms than frame 0.
+The street sample saw neither that pass nor the previous tree and building
+upload burst. Retain both as risks. The street high at frame 6 included
+16,880 bytes for crosswalks and road paint, 6,240 for granite paving and
+5,120 for dust. Each street frame uploaded 28,160 texture bytes.
+
+```sh
+node scripts/bench.mjs --gate --verbose --only cw-street,moglob-aerial --tiers quest --dist app --settle-cap 600 --samples --frames 8
+```
+
+These are short samples. They cannot establish a performance gain from
+the camera change or verify 72–90 Hz on Quest 3.
+
 ## Two contact shadows on WebGL2
 
 A full Wharf check found GL errors 1280 and 1282. The previous release
