@@ -1,0 +1,4 @@
+runs150/MVC parakeet-tdt
+runs150/MVC hubert-large
+runs150/MVC moonshine-base
+runs150/MVC whisper-small
