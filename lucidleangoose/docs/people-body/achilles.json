@@ -66,6 +66,16 @@
   "maxResidual": 9.974348813557299e-8,
   "guard": 0,
   "negative": 0,
+  "quiet": {
+    "thresholdNm": 20,
+    "allAbove": 8528,
+    "aggregateSlack": 14,
+    "separateSlack": 542,
+    "sharedSlack": 548,
+    "bothSeparateAndAggregateSlack": 14,
+    "separateSlackSoleusShort": 542,
+    "separateSlackSoleusShortening": 437
+  },
   "rows": [
     {
       "name": "Salute",

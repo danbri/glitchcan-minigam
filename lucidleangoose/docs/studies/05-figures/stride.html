@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse fill='%23c16b40' cx='16' cy='16' rx='8' ry='16' transform='rotate(36 16 16)'/%3E%3C/svg%3E">
 <title>Inside a stride · Lucid Goose</title>
 <style>
 *{box-sizing:border-box}
@@ -18,6 +19,8 @@ button,select{padding:8px 10px;border:1px solid #645951;background:#2c292d;borde
 select{display:block;margin-top:3px;max-width:100%}
 button{cursor:pointer}
 button:hover,select:hover{border-color:#fed7a0}
+#forces{width:100%;display:block;height:108px;background:#241f26}
+#gap{color:#ffc684}
 #play{background:#ffd093;color:#2a1813;border:none;width:71px}
 #paper{display:block;width:100%;aspect-ratio:1.71;max-height:64vh;touch-action:pan-y;cursor:ew-resize}
 .row{margin:12px 0}
@@ -53,13 +56,16 @@ footer{border-top:1px solid #534744;padding-top:10px;gap:19px}
 <label>Figure<select id="figure"></select></label>
 <label>Pace · m/s<select id="speed"><option>0.90</option><option selected>1.15</option><option>1.40</option></select></label>
 <label>Muscle<select id="drive"><option value="1">Active</option><option value=".5">Half</option><option value="0">Passive</option></select></label>
+<label>Achilles<select id="tendon"><option value="independent">Separate</option><option value="shared">Shared</option></select></label>
 <label>View<select id="angle"><option value="52">Oblique</option><option value="90">Side</option><option value="0">Front</option><option value="155">Back</option><option value="-52">Reverse</option></select></label>
 <label>Dissection<select id="leg"><option value="both">Both legs</option><option value="left">Left only</option><option value="right">Right only</option></select></label>
 <label>Playback<select id="rate"><option value="1">Real time</option><option value=".5" selected>Half time</option><option value=".25">Quarter</option></select></label>
-<button id="save">Save graph</button>
 </div>
+<canvas id="forces" aria-label="Left and right calf tension, ground force and measured ankle moment compared with the three-path estimate"></canvas>
+<div class="row"><button id="gap">Largest torque gap</button><button id="save">Save graph</button></div>
 <p>Drag the drawing to turn it. Watch the back of the calf as the foot takes weight. Amber marks activation. The pale cords are tendons. Switch to <b>Passive</b> to remove active pull from the tissue while the same skeleton keeps walking.</p>
-<p>The curves show the calf drive on each side. The bars under the feet show measured ground force. The enlarged view groups several muscles together. It shows the direction of pull and the change of shape.</p>
+<p>The curves show calf drive. The bars under the feet show ground force. The clay uses the street model’s single calf signal. The cutaway separates the deep soleus from the inner and outer heads of the gastrocnemius. Both heads cross the knee.</p>
+<p>Choose <b>Separate</b> for three elastic paths to one heel or <b>Shared</b> for one common spring at the heel. The table compares the controller’s calf torque with the new estimate. A gap means the model still needs work. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/achilles.md">Read the comparison</a>.</p>
 <footer><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/muscle-walk.md">How it works</a><a href="carriers.html?walk=free&amp;figure=II">Body sway and tissue lag</a><a href="../picture-house/">Picture House</a><a href="../../../app/#london?view=aisle&amp;chars=150">Open in the VR app</a></footer>
 </main>
 <script type="module" src="stride.js"></script>

@@ -20,6 +20,11 @@ for(const shared of [false,true]){
 }
 
 const rows=[]
+// Compare the new paths with the previous envelope on the same ankle.
+// Neither drives the skeleton. A loaded foot can legitimately have a
+// quiet calf, so separate frames where the controller still asks for pull.
+const quiet={thresholdNm:20,allAbove:0,aggregateSlack:0,separateSlack:0,sharedSlack:0,
+  bothSeparateAndAggregateSlack:0,separateSlackSoleusShort:0,separateSlackSoleusShortening:0}
 let maxResidual=0,guard=0,negative=0,minArm=Infinity,maxArm=-Infinity
 for(const profile of cast)for(const speed of [.90,1.15,1.40]){
   const take=achilles=>trial(profile,{free:true,kg:0,speed,record:true,compliance:1.35,contractileFraction:1,achilles})
@@ -42,9 +47,23 @@ for(const profile of cast)for(const speed of [.90,1.15,1.40]){
       peakTransfer=peak(peakTransfer,Math.abs(p.branches[0].tension-q.branches[0].tension),frame,side)
       if(f[side]>=80){
         loaded++
+        const aggregate=f.fibres[k]
+        assert.equal(aggregate.activation,p.branches[0].activation)
+        if(p.motorMoment>quiet.thresholdNm){
+          quiet.allAbove++
+          if(!aggregate.tension)quiet.aggregateSlack++
+          if(!q.total)quiet.sharedSlack++
+          if(!p.total){
+            quiet.separateSlack++
+            if(!aggregate.tension)quiet.bothSeparateAndAggregateSlack++
+            const soleus=p.branches[0], neutral=a.calves[k].branches[0]
+            if(soleus.length<neutral.restLength+neutral.tendonRestLength)quiet.separateSlackSoleusShort++
+            if(soleus.rate<0)quiet.separateSlackSoleusShortening++
+          }
+        }
         if(!p.total){
           slack++
-          if(p.motorMoment>20)slackAbove20++
+          if(p.motorMoment>quiet.thresholdNm)slackAbove20++
         }
         const error=Math.abs(p.motorMoment-p.ankleMoment)
         miss=peak(miss,error,frame,side)
@@ -66,4 +85,4 @@ for(const profile of cast)for(const speed of [.90,1.15,1.40]){
     peakSumChangeN:peakSum,loadedMeanAbsNm:r(momentErr/loaded),sharedMeanAbsNm:r(momentErrB/loaded),worstIndependentNm:miss})
 }
 console.log(JSON.stringify({hz:72,loadThresholdN:80,fixed,ankleArmMm:[r(minArm*1000),r(maxArm*1000)],
-  maxResidual,guard,negative,rows},null,2))
+  maxResidual,guard,negative,quiet,rows},null,2))

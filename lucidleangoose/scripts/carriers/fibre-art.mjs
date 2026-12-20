@@ -19,12 +19,13 @@ export function landmarks(f, height, side) {
   const H=point('Hip'), K=point('Knee'), A=point('Ankle'), T=point('Toe')
   const upLeg=forward(H,K), lowLeg=forward(K,A), foot=axis(A,T)
   const s=height/1.75
-  const heel=place(A,foot,-.022*s)
-  heel.addScaledVector(new Vector3(0,-foot.z,foot.y),.042*s)
+  const up=axis(A,K), outward=up.clone().cross(lowLeg).multiplyScalar(sign)
+  const toActor=([x,y,z])=>A.clone().addScaledVector(outward,x).addScaledVector(up,y).addScaledVector(lowLeg,z)
+  const heel=toActor(f.calves[side].heel)
   const knee=place(K,upLeg,.046*s)
   const shin=(t,d,x=0)=>place(lerp(K,A,t),lowLeg,d*s,x*sign*s)
   const thigh=(t,d,x=0)=>place(lerp(H,K,t),upLeg,d*s,x*sign*s)
-  return { H,K,A,T,heel,knee,thigh,shin, lines:[
+  return { H,K,A,T,heel,knee,thigh,shin,toActor, lines:[
     [shin(.06,-.026),heel,lowLeg,-.043*s],
     [shin(.10,.008,.016),place(A,foot,.064*s),lowLeg,.024*s],
     [thigh(.02,.012),knee,upLeg,.029*s],
@@ -137,7 +138,38 @@ export function dissect(gl) {
     b.y+=r
     tube(a,b,r,3,zero,0,0,w)
   }
-  return (frame,materials,height,rotation,view,show) => {
+  // Muscle envelopes follow the routed lines. Spread the two superficial
+  // heads over soleus. The thread from the guide to the heel represents
+  // either one elastic spring or three neighbouring strands.
+  function calfDrawing(calf,mat,leg,sign,s){
+    const {toActor,heel}=leg, guide=toActor(calf.guide)
+    const direction=axis(heel,guide)
+    const fraction=mat.shared?1:0
+    for(let j=0;j<3;j++){
+      const branch=calf.branches[j], m=mat.branches[j]
+      const origin=toActor(branch.origin), wrap=toActor(branch.wrap)
+      const proximal=origin.distanceTo(wrap)
+      const along=(branch.belly-proximal)/wrap.distanceTo(guide)
+      const end=lerp(wrap,guide,along)
+      const lateral=j===0?0:(j===1?-1:1)*sign
+      const start=lerp(origin,wrap,j===0?.05:.52)
+      const bow=new Vector3(lateral*.012*s,0,0)
+      bow.addScaledVector(forward(leg.K,leg.A),-(j===0?.004:.023)*s)
+      const r=m.radius*Math.sqrt(m.restLength/branch.belly)
+      const light=branch.activation
+      tube(origin,lerp(start,end,.08).addScaledVector(bow,.2944),.004*s,2)
+      tube(start,end,r,1,bow,branch.focus,light,j===0?1.14:1)
+      const join=heel.clone().addScaledVector(direction,mat.free+branch.extension)
+      const lane=lateral*(1-fraction)*.005*s
+      const cord=guide.clone()
+      cord.x+=lane
+      join.x+=lane
+      tube(lerp(start,end,.90).addScaledVector(bow,.36),cord,.0042*s,2)
+      tube(cord,join,.0035*s,0)
+      if(!mat.shared||j===0)tube(join,heel,(mat.shared?.007:.0036)*s,2)
+    }
+  }
+  return (frame,materials,height,rotation,view,show,calves) => {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.uniformMatrix3fv(u.turn,false,rotation)
@@ -187,7 +219,9 @@ export function dissect(gl) {
         knob(ball,.008*s)
         tube(ball,toe,.0055*s)
       }
+      calfDrawing(frame.calves[i],calves[i],i?right:left,sign,s)
       lines.forEach(([a,b,d,bend],j)=>{
+        if(j===0)return
         const k=2*j+i, path=frame.fibres[k], mat=materials[k]
         const t=path.length/path.path
         const mid=place(lerp(a,b,t),d,bend*4*t*(1-t))
@@ -203,7 +237,7 @@ export function dissect(gl) {
           end.x+=spread*.22
           const bow=d.clone().multiplyScalar(bend*t*t)
           bow.x+=spread*.48
-          tube(origin,end,radius,1,bow,path.focus,path.activation,j===0?1.12:1)
+          tube(origin,end,radius,1,bow,path.focus,path.activation,1)
           tube(lerp(origin,end,.92).addScaledVector(bow,.2944),b,.0055*s,2,
             d.clone().multiplyScalar(bend*(1-t)**2))
         }

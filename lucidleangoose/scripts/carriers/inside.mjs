@@ -8,7 +8,7 @@ const $=key=>document.getElementById(key)
 const url=new URL(location.href), query=url.searchParams
 const paper=$('paper'), ctx=paper.getContext('2d'), layers=document.createElement('canvas')
 const {sin,cos,PI,round,max,min}=Math
-const fields=['figure','speed','drive','leg','angle','rate']
+const fields=['figure','speed','drive','leg','angle','rate','tendon']
 const colours=['#ffc684','#7ad7d2']
 let surface,detail,skin,sole,cast,profile,take,first,last,at=0,angle=52,run=false,epoch=0,token=0
 
@@ -41,6 +41,41 @@ function line(x,y,x1,y1,stroke,width=1){
   ctx.strokeStyle=stroke
   ctx.lineWidth=width
   ctx.stroke()
+}
+const gauge=$('forces'), chart=gauge.getContext('2d')
+function readout(frame,w,d){
+  if(gauge.width!==round(w*d)||gauge.height!==round(108*d)){
+    gauge.width=round(w*d)
+    gauge.height=round(108*d)
+  }
+  chart.setTransform(d,0,0,d,0,0)
+  chart.clearRect(0,0,w,108)
+  const small=w<670, pad=small?7:18
+  const labels=small?['Soleus','Inner','Outer','Ground','Motor','Model']:
+    ['Soleus','Medial head','Lateral head','Ground force','Motor torque','Model torque']
+  const start=small?26:65, cell=(w-start-pad)/6
+  chart.textAlign='center'
+  chart.fillStyle='#ded1c5'
+  chart.font=(small?10:13)+'px system-ui'
+  for(let i=0;i<6;i++)chart.fillText(labels[i],start+(i+.5)*cell,20)
+  for(let side=0;side<2;side++){
+    const a=frame.calves[side],y=46+side*38
+    chart.fillStyle=colours[side]
+    chart.font=(small?11:13)+'px system-ui'
+    chart.fillText(side?'R':'L',start*.5,y)
+    const vals=[...a.branches.map(b=>b.tension),side?frame.right:frame.left,a.motorMoment,a.ankleMoment]
+    for(let k=0;k<6;k++){
+      const x=start+k*cell
+      const length=cell-2*pad*.6
+      chart.fillStyle='#4e434a'
+      chart.fillRect(x+.6*pad,y+6,length,3)
+      chart.fillStyle=colours[side]
+      chart.fillRect(x+.6*pad,y+6,length*min(1,vals[k]/(k<4?2000:140)),3)
+      chart.fillStyle='#fff4e5'
+      chart.font=(small?10:14)+'px system-ui'
+      chart.fillText(round(vals[k])+(k>=4?' Nm':' N'),x+cell*.5,y)
+    }
+  }
 }
 function draw(){
   if(!take)return
@@ -112,12 +147,16 @@ function draw(){
   surface.start(turn)
   const m=skin(frame)
   surface.draw(1,m,2*size/w,2*size/h,2*x1/w-1,1-2*foot/h,frame.offset,H,frame.fibres,sole(m,frame))
-  detail(frame,take.materials,H,turn,[2*zoom/w/H,2*zoom/h/H,2*x2/w-1,1-2*foot/h],$('leg').value)
+  detail(frame,take.materials,H,turn,[2*zoom/w/H,2*zoom/h/H,2*x2/w-1,1-2*foot/h],$('leg').value,take.calves)
+  readout(frame,w,d)
   ctx.drawImage(layers,0,0,w,h)
   const pad=small?10:20, dark='#442d26', light='#fce6c9'
   label(small?'I   Surface':'I     Living surface',pad,small?22:30,dark,small?15:20,'left','Georgia')
   label(small?'II   Muscle & tendon':'II     Muscle & tendon',sep+pad,small?22:30,light,small?15:20,'left','Georgia')
-  if(!small)label($('drive').selectedOptions[0].text.toUpperCase(),w-pad,29,'#ffb77d',12,'right')
+  if(!small){
+    const mode=$('drive').selectedOptions[0].text+'   /   '+$('tendon').selectedOptions[0].text
+    label(mode.toUpperCase(),w-pad,29,'#ffb77d',12,'right')
+  }
   const bottom=foot+24
   line(0,bottom,sep,bottom,'#53372150')
   line(sep,bottom,w,bottom,'#ffcb9350')
@@ -137,7 +176,7 @@ function draw(){
   const cursor=start+(at-first)/(last-first)*(end-start)
   line(cursor,y0-amp-2,cursor,y0+2,'#fff9ed')
   $('seek').value=at
-  $('clock').textContent=((at-first)/72).toFixed(2)+' s'
+  $('clock').textContent=((at-first)/72).toFixed(2)+' s · '+at
 }
 function share(){
   for(const id of fields)query.set(id,id==='angle'?angle:$(id).value)
@@ -179,7 +218,7 @@ async function load(n){
     skin=bindFigure(profile,{free:true})
   }
   take=trial(profile,{kg:0,record:true,free:true,compliance:1.35,
-    speed:+$('speed').value,contractileFraction:+$('drive').value})
+    speed:+$('speed').value,contractileFraction:+$('drive').value,achilles:$('tendon').value})
   ;({first,last}=loopWindow(take.series))
   $('seek').min=first
   $('seek').max=last
@@ -188,17 +227,25 @@ async function load(n){
   epoch=performance.now()
   draw()
   share()
+  paper.dataset.tendon=$('tendon').value
   paper.dataset.take=[profile.name,$('speed').value,$('drive').value].join('/')
 }
 
 function save(){
   const { materials,series,report }=take
   const graph={
-    schema:'lucid-goose/walking-tissue/1',source:'lucid-goose/anatomy-graph/0.2',
+    schema:'lucid-goose/walking-tissue/2',source:'lucid-goose/anatomy-graph/0.2',
     units:{length:'m',mass:'kg',time:'s',force:'N'},axes:'actor local, +x left, +y up, +z forward',
     figure:profile.name,height:profile.height,speed:+$('speed').value,frame:at,first,last,hz:72,
     tissues:materials.map((m,i)=>({...m,origin:m.id+'/origin',insertion:m.id+'/insertion',
       controller:m.id,sensor:'length-rate',model:'reduced series tendon'})),
+    calfModel:{materials:take.calves,axes:'shin frame about ankle, +x outwards, +y to knee, +z anterior',
+      paths:take.calves.map(({branches},side)=>{
+        const id=materials[side].id
+        return branches.map(b=>[id+'/'+b.id+'/origin',id+'/'+b.id+'/wrap',id+'/guide',id+'/insertion'])
+      }),
+      ankleArm:'dLength/dDorsiflexion',kneeArm:'-dLength/dFlexion',torqueUnit:'N m',
+      timing:'calves before last integration, actor nodes on displayed pose, floor reaction averaged over frame'},
     report,
     samples:series.slice(first,last+1).map((f,i)=>{
       const nodes={},legs=[landmarks(f,profile.height,0),landmarks(f,profile.height,1)]
@@ -207,7 +254,16 @@ function save(){
         nodes[id+'/origin']=a.toArray()
         nodes[id+'/insertion']=b.toArray()
       })
-      return {frame:first+i,nodes,leftN:f.left,rightN:f.right,fibres:f.fibres}
+      f.calves.forEach(({guide,branches},side)=>{
+        const {toActor}=legs[side],id=materials[side].id
+        nodes[id+'/guide']=toActor(guide).toArray()
+        branches.forEach(({origin,wrap},j)=>{
+          const name=id+'/'+take.calves[side].branches[j].id
+          nodes[name+'/origin']=toActor(origin).toArray()
+          nodes[name+'/wrap']=toActor(wrap).toArray()
+        })
+      })
+      return {frame:first+i,nodes,leftN:f.left,rightN:f.right,fibres:f.fibres,calves:f.calves}
     }),
   }
   const a=document.createElement('a')
@@ -225,7 +281,7 @@ async function init(){
     const value=query.get(key)
     if(Array.from($(key).options).some(o=>o.value===value))$(key).value=value
     $(key).onchange=()=>{
-      if(['speed','figure','drive'].includes(key))load(at).catch(fail)
+      if(['speed','figure','drive','tendon'].includes(key))load(at).catch(fail)
       else{
         if(key==='angle')angle=+$('angle').value
         epoch=performance.now()
@@ -255,6 +311,19 @@ async function init(){
   play(autoplay)
   share()
   $('save').onclick=save
+  $('gap').onclick=()=>{
+    let peak=-1, target=at
+    for(let i=first;i<=last;i++){
+      const f=take.series[i]
+      for(let side=0;side<2;side++){
+        const name=side?'right':'left'
+        if(($('leg').value!=='both'&&$('leg').value!==name)||f[name]<80)continue
+        const a=f.calves[side],error=Math.abs(a.ankleMoment-a.motorMoment)
+        if(error>peak){peak=error;target=i}
+      }
+    }
+    seek(target)
+  }
   $('seek').oninput=()=>seek(+$('seek').value)
   $('back').onclick=()=>seek(at-1)
   $('next').onclick=()=>seek(at+1)

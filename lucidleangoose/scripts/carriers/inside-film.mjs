@@ -18,7 +18,7 @@ try{
     if(origin!=='https://study.test'||!/^\/(stride\.(js|html)|walk\/[a-zA-Z]+\.(bin|json))$/.test(pathname))return r.abort()
     return r.fulfill({path:root+pathname})
   })
-  for (const [figure,angle,speed,step] of [['Rest',52,'1.15',1.5],['II',-32,'1.15',1.5],['Salute',90,'1.40',1.5]]){
+  for (const [figure,angle,speed,step] of [['Rest',52,'1.15',1.5],['II',155,'1.15',1.5],['Salute',90,'1.40',1.5]]){
     await page.goto('https://study.test/stride.html?film=1&play=0&angle='+angle+'&speed='+speed+'&figure='+figure)
     await page.waitForFunction(()=>!!window.expose)
     const frames=await page.evaluate(()=>{
