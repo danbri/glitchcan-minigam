@@ -8,9 +8,9 @@
       "frames": 214,
       "minJ": 0.98066716,
       "maxJ": 1.0155473,
-      "peakVolumeError": 0.00041499244,
+      "peakVolumeError": 0.00041499245,
       "peakSpeed": 1.29126,
-      "maxResidual": 0.000099712465,
+      "maxResidual": 0.000099574554,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 15.65119,
@@ -26,9 +26,9 @@
       "frames": 271,
       "minJ": 0.98190044,
       "maxJ": 1.0145595,
-      "peakVolumeError": 0.00040883609,
+      "peakVolumeError": 0.0004088361,
       "peakSpeed": 1.6116318,
-      "maxResidual": 0.000099974201,
+      "maxResidual": 0.000099788848,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 20.675058,
@@ -46,7 +46,7 @@
       "maxJ": 1.0154165,
       "peakVolumeError": 0.00046017643,
       "peakSpeed": 1.7038507,
-      "maxResidual": 0.000099731964,
+      "maxResidual": 0.000099870394,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 25.54968,
@@ -62,14 +62,14 @@
       "frames": 261,
       "minJ": 0.98111535,
       "maxJ": 1.0151791,
-      "peakVolumeError": 0.00040312984,
+      "peakVolumeError": 0.00040312982,
       "peakSpeed": 1.2736142,
-      "maxResidual": 0.000099783236,
+      "maxResidual": 0.00009980121,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 13.506812,
         "maxMidRadiusMm": 4.2145004,
-        "maxTensionN": 454.05753,
+        "maxTensionN": 454.05752,
         "meanAbsTensionN": 176.72895
       },
       "slackWithLineOver20NAndFootOver80N": 20
@@ -80,9 +80,9 @@
       "frames": 221,
       "minJ": 0.98218435,
       "maxJ": 1.0143446,
-      "peakVolumeError": 0.00042844847,
+      "peakVolumeError": 0.00042844846,
       "peakSpeed": 1.4993802,
-      "maxResidual": 0.000099914734,
+      "maxResidual": 0.000099408441,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 18.58801,
@@ -98,9 +98,9 @@
       "frames": 260,
       "minJ": 0.98030783,
       "maxJ": 1.0158402,
-      "peakVolumeError": 0.00046194315,
+      "peakVolumeError": 0.00046194314,
       "peakSpeed": 1.5466082,
-      "maxResidual": 0.000099694329,
+      "maxResidual": 0.000099445964,
       "iterations": 4,
       "solidVsLine": {
         "maxJunctionMm": 19.388301,
@@ -148,40 +148,40 @@
         "peakSpeed": 0.35100519,
         "maxShortening": 0.052287654,
         "maxBulge": 0.0364685,
-        "finalErrorMm": 0.0000041423647,
+        "finalErrorMm": 0.000004142365,
         "finalN": 0
       }
     ],
     "stepToHalf": {
-      "maxJunctionMm": 0.18476983,
-      "maxMidRadiusMm": 0.0070490713,
-      "maxTensionN": 30.439033,
-      "meanAbsTensionN": 0.54106218
+      "maxJunctionMm": 0.18476984,
+      "maxMidRadiusMm": 0.0070490718,
+      "maxTensionN": 30.439035,
+      "meanAbsTensionN": 0.54106272
     },
     "halfToQuarter": {
-      "maxJunctionMm": 0.089046388,
-      "maxMidRadiusMm": 0.0036549656,
-      "maxTensionN": 14.669527,
-      "meanAbsTensionN": 0.27135358
+      "maxJunctionMm": 0.089046364,
+      "maxMidRadiusMm": 0.0036549632,
+      "maxTensionN": 14.669523,
+      "meanAbsTensionN": 0.2713536
     },
     "eightToSixteen": {
       "maxJunctionMm": 0.92600065,
-      "maxMidRadiusMm": 0.22665259,
+      "maxMidRadiusMm": 0.2266526,
       "maxTensionN": 51.020095,
       "meanAbsTensionN": 20.806381
     },
     "sixteenToThirtyTwo": {
       "maxJunctionMm": 1.1524963,
       "maxMidRadiusMm": 0.22877136,
-      "maxTensionN": 35.822885,
+      "maxTensionN": 35.822887,
       "meanAbsTensionN": 15.267913
     },
     "sixteen": {
       "minJ": 0.97504028,
       "maxJ": 1.0198265,
       "peakVolumeError": 0.00045598037,
-      "peakSpeed": 1.6990897,
-      "maxResidual": 0.000099941046,
+      "peakSpeed": 1.6990896,
+      "maxResidual": 0.000099574294,
       "iterations": 4
     },
     "thirtyTwo": {
@@ -189,12 +189,12 @@
       "maxJ": 1.0182677,
       "peakVolumeError": 0.00040842595,
       "peakSpeed": 1.6907994,
-      "maxResidual": 0.000099969614,
-      "iterations": 5
+      "maxResidual": 0.00009994777,
+      "iterations": 4
     },
     "noSheet": {
       "maxJunctionMm": 0.83219229,
-      "maxMidRadiusMm": 0.03599689,
+      "maxMidRadiusMm": 0.035996889,
       "maxTensionN": 35.699388,
       "meanAbsTensionN": 4.1144626
     },
@@ -217,7 +217,7 @@
           "minJ": 0.99556025,
           "maxJ": 1.0034117
         },
-        "freeSlackMm": 2.989787,
+        "freeSlackMm": 2.9897871,
         "passive": {
           "bellyMm": 227.8944,
           "radiusMm": 17.153512,

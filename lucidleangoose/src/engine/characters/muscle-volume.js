@@ -30,28 +30,64 @@ export function volumeMesh(q){
   return {points,cells,skin}
 }
 
-export function muscleVolume(m,{slices=8,damping=1,sheath=1}={}){
+// Give the line and solid the same nonzero attachment areas. Spindle
+// focus redistributes a profile's radius along its length. Renormalise by
+// the exact volume of the tapered intervals after this redistribution.
+export function lineSections(rest,belly,focus=0){
+  const n=rest.length-2
+  if(n<2||n%2||!(belly>0&&focus>=0&&focus<=1&&Number.isFinite(belly)))throw RangeError('Invalid fibre profile')
+  const out=new Float64Array(n+2)
+  let initial=0,after=0
+  for(let i=0;i<=n;i+=2){
+    const t=rest[i]/rest[n]
+    out[i]=belly*t
+    out[i+1]=rest[i+1]*(1+focus*(sin(PI*t)**2-.75))
+    if(!i)continue
+    const a=rest[i-1],b=rest[i+1],u=out[i-1],v=out[i+1]
+    initial+=(rest[i]-rest[i-2])*(a*a+a*b+b*b)
+    after+=(out[i]-out[i-2])*(u*u+u*v+v*v)
+  }
+  if(!(initial>0&&after>0&&Number.isFinite(initial+after)))throw RangeError('Invalid rest sections')
+  const scale=sqrt(initial/after)
+  for(let i=1;i<=n+1;i+=2)out[i]*=scale
+  return out
+}
+
+export function muscleVolume(m,{slices=8,damping=1,sheath=1,fixedProfile=false,
+  pressure='cell',bulkRatio=100}={}){
   if(![m.restLength,m.volume,m.peakForce,m.tendonRestLength,m.tendonStiffness,m.dashpot]
-    .every(v=>v>0&&Number.isFinite(v))||![8,16,32].includes(slices)||
+    .every(v=>v>0&&Number.isFinite(v))||![8,16,32,64].includes(slices)||
+    !['cell','section'].includes(pressure)||!(bulkRatio>0&&Number.isFinite(bulkRatio))||
     !(damping>=0&&sheath>=0&&Number.isFinite(damping+sheath)))throw RangeError('Invalid solid or material')
   const n=2*(slices+1),last=n-2,L=m.restLength,dx=L/slices
   const vec=()=>new Float64Array(n)
   const rest=vec(),q=vec(),v=vec(),mass=vec()
   const r=i=>rest[2*i+1]
+  // Reuse one eight-section surface when investigating convergence.
+  // The earlier study resamples the analytic taper on each mesh.
+  const bands=fixedProfile?8:slices
+  const profile=new Float64Array(bands+1)
   let volume=0
+  for(let i=0;i<=bands;i++){
+    const hi=profile[i]=.50+.50*sin(PI*i/bands)
+    if(i){
+      const lo=profile[i-1]
+      volume+=L/bands*area/3*(lo*lo+lo*hi+hi*hi)
+    }
+  }
+  const scale=sqrt(m.volume/volume)
   for(let i=0;i<=slices;i++){
     rest[2*i]=dx*i
-    rest[2*i+1]=.50+.50*sin(PI*i/slices)
-    if(i)volume+=dx*area/3*(r(i-1)**2+r(i-1)*r(i)+r(i)**2)
+    const t=i*bands/slices,k=min(bands-1,Math.floor(t)),f=t-k
+    rest[2*i+1]=scale*(profile[k]*(1-f)+profile[k+1]*f)
   }
-  for(let i=0;i<=slices;i++)rest[2*i+1]*=sqrt(m.volume/volume)
   q.set(rest)
 
   const station=[]
   // Total mass of each prism's three families of tetrahedra. Distribute
   // one quarter to each corner before reducing to section coordinates.
   const density=1060,stress=m.peakForce*L/m.volume
-  const bulk=100*stress, matrix=.45*stress
+  const bulk=bulkRatio*stress, matrix=.45*stress
   for(let i=0;i<slices;i++){
     const a=r(i),b=r(i+1),j=2*i
     const u=area*dx/3,weights=[u*a*a,u*a*b,u*b*b]
@@ -68,7 +104,7 @@ export function muscleVolume(m,{slices=8,damping=1,sheath=1}={}){
   }
 
   // Backward Euler as an incremental potential. All strains touch at
-  // most two adjacent rings. Store only four bands of JᵀKJ.
+  // most two adjacent rings. Store four bands of the positive tangent.
   const g=vec(),H=new Float64Array(n*4),rhs=vec(),old=vec(),candidate=vec()
   let energy,build,minJ,maxJ,integral
   function term(i,k,e,a,b,c,d){
@@ -101,10 +137,19 @@ export function muscleVolume(m,{slices=8,damping=1,sheath=1}={}){
       const J0=axial*y*y,J1=axial*y*w,J2=axial*w*w
       minJ=min(minJ,J0,J1,J2)
       maxJ=max(maxJ,J0,J1,J2)
-      integral+=weights[0]*J0+weights[1]*J1+weights[2]*J2
-      term(i,bulk*weights[0],J0-1,-y*y/dx,2*axial*y/a,y*y/dx,0)
-      term(i,bulk*weights[1],J1-1,-y*w/dx,axial*w/a,y*w/dx,axial*y/b)
-      term(i,bulk*weights[2],J2-1,-w*w/dx,0,w*w/dx,2*axial*w/b)
+      const current=weights[0]*J0+weights[1]*J1+weights[2]*J2
+      integral+=current
+      if(pressure==='cell'){
+        term(i,bulk*weights[0],J0-1,-y*y/dx,2*axial*y/a,y*y/dx,0)
+        term(i,bulk*weights[1],J1-1,-y*w/dx,axial*w/a,y*w/dx,axial*y/b)
+        term(i,bulk*weights[2],J2-1,-w*w/dx,0,w*w/dx,2*axial*w/b)
+      }else{
+        // Diagnostic only. Drop the variance of cell volume ratios
+        // within this section while preserving its mean penalty.
+        const mean=current/vol,d=mean/(axial*dx)
+        term(i,bulk*vol,mean-1,-d,axial*(2*weights[0]*y+weights[1]*w)/(a*vol),
+          d,axial*(weights[1]*y+2*weights[2]*w)/(b*vol))
+      }
       const k=matrix*vol*(end?4:1)
       term(i,k,axial-1,-1/dx,0,1/dx,0)
       term(i,.5*k,y-1,0,1/a,0,0)
@@ -121,8 +166,16 @@ export function muscleVolume(m,{slices=8,damping=1,sheath=1}={}){
       const strain=sqrt(fx*fx+fy*fy)
       const pull=strain-1+(end ? .04 : .22)*drive
       if(pull>0){
-        const d=ca*fx/strain/dx
-        term(i,vol*stress/.22,pull,-d,fy/strain*(sa/2-ca*u)/a,d,fy/strain*(sa/2+ca*u)/b)
+        const d=ca*fx/strain/dx,du=(sa/2-ca*u)/a,dv=(sa/2+ca*u)/b
+        const stiffness=vol*stress/.22
+        term(i,stiffness,pull,-d,fy/strain*du,d,fy/strain*dv)
+        // The norm of a taut fibre also resists turning. The second
+        // derivative in this transverse direction is positive. Include
+        // it in the tangent without adding a force or a second energy.
+        if(build){
+          const e=ca*fy/strain/dx
+          term(i,stiffness*pull/strain,0,e,fx/strain*du,-e,fx/strain*dv)
+        }
       }
       const change=z[i+2]-z[i]-(old[i+2]-old[i])
       term(i,damping*m.dashpot*slices/h,change,-1,0,1,0)
@@ -171,7 +224,7 @@ export function muscleVolume(m,{slices=8,damping=1,sheath=1}={}){
       for(;;scale*=.5){
         for(let i=0;i<n;i++)candidate[i]=q[i]+scale*rhs[i]
         const trial=evaluate(candidate,h,drive,path,false)
-        if(trial<=start+.0001*scale*slope+1e-13)break
+        if(trial<=start+.0001*scale*slope+max(1e-13,64*Number.EPSILON*start))break
         if(scale<1e-9)throw Error('Step stalled')
       }
       q.set(candidate)

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { muscleVolume, volumeMesh } from '../src/engine/characters/muscle-volume.js'
+import { lineSections, muscleVolume, volumeMesh } from '../src/engine/characters/muscle-volume.js'
 import { tricepsSurae } from '../src/engine/characters/triceps-surae.js'
 import { solidRun, soleusInputs } from '../scripts/carriers/solid-run.mjs'
 
@@ -91,4 +91,46 @@ test('replaying one guided soleus path is independent of drawing and checks ever
   assert.ok(run.frames[59].belly<passive.frames[59].belly)
   assert.equal(run.frames[59].tension,0)
   assert.ok(run.frames[102].tension>500)
+})
+
+test('fixed profile refinement only subdivides existing frusta, with the same distributed mass',()=>{
+  const base=muscleVolume(m).rest
+  for(const slices of [8,16,32,64]){
+    const {rest,mass}=muscleVolume(m,{slices,fixedProfile:true})
+    const step=slices/8
+    for(let j=0;j<=slices;j++){
+      const k=Math.min(7,Math.floor(j/step)),t=j/step-k
+      for(const d of [0,1])close(rest[2*j+d],(1-t)*base[2*k+d]+t*base[2*k+2+d])
+    }
+    close(mass.reduce((a,x,k)=>k%2?a:a+x,0),m.volume*1060)
+  }
+})
+
+test('the line proxy matches every rest station, including finite ends, and conserves exact mesh volume',()=>{
+  const {rest}=muscleVolume(m)
+  const neutral=lineSections(rest,m.restLength)
+  rest.forEach((x,k)=>close(neutral[k],x))
+  for(const scale of [.7,.95,1.25])for(const focus of [0,.3,.65]){
+    const points=lineSections(rest,m.restLength*scale,focus)
+    const tets=volumes(points)
+    assert.ok(tets.every(v=>v>0))
+    close(tets.reduce((a,b)=>a+b,0),m.volume)
+    if(!focus)close(points[9],rest[9]/Math.sqrt(scale))
+    else assert.ok(points[9]>rest[9]/Math.sqrt(scale))
+  }
+  assert.throws(()=>lineSections(rest,0),RangeError)
+})
+
+test('mean pressure can conceal local volume error even in a stable, converged solve',()=>{
+  assert.throws(()=>muscleVolume(m,{pressure:'unknown'}),RangeError)
+  const cast=JSON.parse(readFileSync(new URL('../docs/studies/05-figures/walk/cast.json',import.meta.url)))
+  const input=soleusInputs(cast.find(p=>p.name==='V'))
+  const mean=solidRun(input,{pressure:'section',fixedProfile:true})
+  const fine=solidRun(input,{pressure:'section',slices:64,fixedProfile:true})
+  for(const run of [mean,fine]){
+    assert.ok(run.summary.minJ>0&&run.summary.peakVolumeError<.001)
+    assert.ok(run.summary.maxResidual<1e-4)
+    for(const i of [59,102,181])checkCells(run,run.frames[i])
+  }
+  assert.ok(mean.summary.minJ<.8&&fine.summary.minJ>.9)
 })
