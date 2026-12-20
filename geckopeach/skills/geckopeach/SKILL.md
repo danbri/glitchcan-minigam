@@ -1396,7 +1396,7 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - Tube length: free 12 on a 17.2 cm tube in place of 15.8 cm gains 0.24 dB in vowels, 0.86 dB in /l/ (closed form).
 - Lateral side branch (closed form, `lat12`: a closed branch at 0.6-0.9 of the tract, 1.5-4.5 cm, area fitted):
   /l/ 5.19 -> 3.43 dB, /r/ 4.71 -> 3.53, but vowels also 3.77 -> 2.92, the chosen place and length scatter over the
-  grid, and 24 cosines with no branch do as well (/l/ 3.18). Not added to tract-core.js; prototype: `respX` `ext`.
+  grid, and 24 cosines with no branch do as well (/l/ 3.18). Prototype: `respX` `ext`; in tract-core.js since 2026-12-20 ("Lateral channel").
 - Free-area fits are MORE intelligible than shape-model fits at the same fit settings (four-judge mean WER 14.2 % vs
   son2 19.5 %, -5.3 +- 2.4; A from text 14.5 %), but UTMOS22 falls (2.89 vs 3.07). So "a lower log-mel distance is not
   a better voice" (above) is true of the shape-model fit, which moves closures, not of a free area.
@@ -1411,13 +1411,40 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
   `node geckopeach/tools/freearea.mjs same` (must print SAME).
 
+## Lateral channel (2026-12-20)
+
+Record: docs/geckopeach-lateral-20261220.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-lateral-20261220.md); data, transcripts,
+clips: `research/lateral-20261220/`.
+- What it is: a second closed side tube in `Tract` (as the piriform branch) that /l/ opens: the pocket behind the
+  midline tip contact. Geometry `LATERAL_KNOBS` { at: 0.75, len: 0.23 } in tract-core.js (fractions of the tract; a
+  `_KNOBS` table so render-batch and the harness can set it; voice `plan` cannot, it is read when a Tract is built).
+  Port area per block: `setAreas(A, velum, latArea)`, control field `lateral`, smoothed 12 ms in engine.js, set by the
+  planner from `CONS_KNOBS.latArea` (0 = off, the default), `latCoda` (coda /l/ factor), `latR` (/r/). Port area 0 runs
+  no code. transfer.js takes it as `o.lat` (pass `{ ...DEFAULTS, lat }`), the WGSL as `run(..., { lat })` (a kernel
+  constant). After any change to the branch run `freearea-cf.mjs check`, check.mjs (tube line with the branch open)
+  and gpu-check.mjs: all three agree to 1e-9 dB / 0.03 Hz now.
+- Adopted: `latArea` 0.5 in the man and woman plans. 150 sentences: man four-judge mean -0.36 +- 0.19 (all 8 cells
+  better), UTMOS22 +0.007 +- 0.001; woman -0.41 +- 0.22, UTMOS22 +0.004 +- 0.002. The gain is in /l r/ words (man 21.4
+  -> 20.6 % missed, other words 15.9 -> 15.8 %).
+- The closed form over-promises here: with the articulators refitted around a branch, one fixed geometry gains 0.65 dB
+  on /l/ frames; the engine's own /l/ with the branch rendered gains 0.06-0.11 dB. A gain measured with free
+  articulators is not a gain of the knob alone: render it (`lat-render.mjs` + `framedist`, 15 s per setting) first.
+- Best-per-frame closed-form floors (3.7 dB) mostly come from choosing a geometry per frame; rank FIXED geometries
+  (`shapelat` keeps every grid point per frame, `geo.py`).
+- Not useful: `latR` (/r/, worse on the judges alone), `latCoda` (no spectral effect), latArea 0.8 or 0.4 (50 sentences
+  no better). A wider /l/ tip (`lDeg` 0.6-0.75) matched bdl's spectrum better than the branch, but lDeg 0.7 cost
+  UTMOS22 -0.022 (3 SE): fit the /l/ gesture and the branch together, with a naturalness guard.
+- 50 sentences with two judges could not see a 0.4-point change (SE 0.4-1.7 per cell); go to the 150-sentence set
+  with a short list chosen by mean, failing cells and UTMOS22.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
 ticked (addressed the same day, not yet re-heard). The automatic tests put it below eSpeak NG: PocketSphinx man 39%, woman
 30%, against 52%; Whisper small.en sentence WER (engine v1) 75-92% against 9%. On h-vowel-d words the real-speaker classifier gives man 6/12, woman 8/12 (eSpeak NG 5/12),
 PocketSphinx 5/12 each (eSpeak 8/12). The vowel/source/pitch work cost the consonant lists 7 to 9 of 96 words
-on PocketSphinx (docs/geckopeach-20261215.md): tune both knob sets together. 1D tube: /l/ and /r/ approximate. English only.
+on PocketSphinx (docs/geckopeach-20261215.md): tune both knob sets together. 1D tube: /l/ and /r/ approximate (/l/ has a lateral side pocket since 2026-12-20: "Lateral channel"). English only.
 
 ## Reference model and the FDTD prototype (2026-12-15)
 
