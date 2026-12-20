@@ -162,6 +162,25 @@ fn steer(){
     var to=route.yz-here;
     if(role==1&&here.y< -10.5){to=vec2f(DOWN-here.x,-1.36);}
     if(role==4&&here.y< -10.){to=vec2f(UP-here.x,1.65);}
+    // Leave boarding room for the slower belt. A following commuter
+    // gathers both feet and waits until the preceding rider has cleared
+    // the comb. Separate entry/release thresholds prevent shuffling.
+    if(role==1&&here.y< -9.7){
+      var ahead=20.;
+      for(var j=0u;j<12u;j++){
+        if(i==j||(previous[j].x!=1.&&previous[j].x!=2.)){continue;}
+        let gap=here.y-everyone[j].y;
+        if(gap>0.||(gap==0.&&j<i)){ahead=min(ahead,gap);}
+      }
+      if(ahead<select(2.25,3.35,act.x==0.)){
+        act.x=0.;act.z=.09;
+        city.activity[i]=act;
+        city.people[i]=vec4f(here+ds*dir,dir);
+        attend(i,look(dir,vec2f(DOWN,-15.)-here),0.,.55,dt);
+        continue;
+      }
+      act.x=-1.;act.z=0.;
+    }
     let visiting=role==6||role==8;
     if(visiting&&(length(to)<.64||abs(here.x)>6.18)){
       task.x=7.;task.y=select(4.1+1.7*sin(id),6.7,role==6);act.x=0.;
@@ -175,12 +194,25 @@ fn steer(){
       }else if(i==3u&&here.y<0.){
         task.x=6.;route.y=select(6.18,5.68,titan);route.z=.34;
       }else if(titan&&here.y>0.&&i%2u==1u){
-        task.x=8.;route.y=select(-5.84,5.84,i%3u==0u);
-        route.z=select(-.78,-6.1,route.y>0.);
+        // One browsing spot per counter. Keep walking if the fruit,
+        // copper, silk and noodle stalls all have a visitor on the way.
+        let counters=array<vec2f,4>(vec2f(-5.84,-.78),vec2f(-5.84,2.94),
+          vec2f(-5.84,-7.31),vec2f(5.84,-6.1));
+        for(var k=0u;k<4u;k++){
+          let counter=counters[(i+u32(route.w)+k)%4u];
+          var free=true;
+          for(var j=0u;j<12u;j++){
+            if(i!=j&&(distance(city.paths[j].yz,counter)<1.2||distance(everyone[j].xy,counter)<1.65)){
+              free=false;
+            }
+          }
+          if(free){task.x=8.;route=vec4f(hip,counter,route.w);break;}
+        }
       }
       to=route.yz-here;
     }
     var want=unit(to);
+    var evasion=0.;var urgencyNow=0.;
     var risk=0.;var glance=0.;var focus=0.;
     for(var j=0u;j<12u;j++){
       if(i==j){continue;}
@@ -196,6 +228,14 @@ fn steer(){
         focus=attention;
         glance=look(dir,d);
       }
+      // A tight turn at the end of a route can cross another path
+      // *after* the longer forecast. Prioritise a short evasive step
+      // away from the actual closest body over a pull towards the goal.
+      let imminent=(1.-smoothstep(.54,1.25,length(d)))*smoothstep(.0,.52,dot(dir,unit(d)));
+      if(imminent>urgencyNow){
+        urgencyNow=imminent;
+        evasion=select(-1.,1.,dot(right,d)<.03);
+      }
       risk=max(risk,urgency);
       want+=side*right*(1.34*urgency)-unit(d)*max(0.,1.24-length(d));
     }
@@ -203,7 +243,7 @@ fn steer(){
     let nearest=vec2f(-3.9,clamp(here.y,1.1,3.1));
     let table=here-nearest;
     want+=unit(table)*(1.-smoothstep(.68,1.81,length(table)))*2.4;
-    if(visiting&&abs(here.x)>5.72){
+    if(visiting&&abs(here.x)>5.72&&length(to)<1.25){
       want=unit(to);
     }else if(!visiting){
       want.x-=sign(here.x)*smoothstep(4.75,5.63,abs(here.x))*2.6;
@@ -211,9 +251,20 @@ fn steer(){
     if((role!=1&&role!=4)||here.y>0.){
       want.y-=sign(here.y)*smoothstep(8.15,9.2,abs(here.y))*2.6;
     }
-    if((role==1||role==4)&&here.y< -11.){want=unit(to);}
+    // Bollards and the station forecourt take precedence over evading
+    // someone into the street furniture, especially on a shared U-turn.
+    if(!visiting&&abs(here.x)>5.25){
+      want=vec2f(-sign(here.x),clamp(to.y,-1.,1.));urgencyNow=0.;
+    }
+    if(here.y>8.54||(here.y< -8.74&&role!=1&&role!=4)){
+      want=vec2f(clamp(to.x,-1.,1.),-sign(here.y));urgencyNow=0.;
+    }
+    if((role==1||role==4)&&here.y< -11.){
+      want=unit(to);urgencyNow=0.;
+    }
     let angle=atan2(dot(want,right),dot(want,dir));
-    let turn=clamp(angle,-ds*1.64,ds*1.64);
+    let limit=ds*(1.64+urgencyNow*2.4);
+    let turn=clamp(mix(angle,evasion*1.57,min(1.,2.4*urgencyNow)),-limit,limit);
     let heading=unit(dir*cos(turn)+right*sin(turn));
     var room=clamp(1.-.42*risk-.25*smoothstep(.33,1.64,abs(angle)),.52,1.);
     if(visiting){room=min(room,.53+.47*smoothstep(.52,2.1,length(to)));}
@@ -232,6 +283,27 @@ fn steer(){
     }
     city.people[i]=vec4f(pos,heading);
     city.jobs[i]=task;city.activity[i]=act;city.paths[i]=route;
+  }
+  if(dt==0.){return;}
+  // Last resort when two curved paths still intersect. Resolve horizontal
+  // penetration of shoulder-width discs along the contact normal. Seats,
+  // waiting people and riders are fixed. This can cost stance slip, so
+  // report it separately from genuine avoidance in the routing test.
+  for(var i=0u;i<12u;i++){
+    for(var j=i+1u;j<12u;j++){
+      let a=city.people[i];let b=city.people[j];let delta=a.xy-b.xy;
+      if(dot(delta,delta)>=.56*.56){continue;}
+      let wa=select(0.,1.,city.activity[i].x<0.);
+      let wb=select(0.,1.,city.activity[j].x<0.);
+      if(wa+wb<=0.){continue;}
+      let d=length(delta);
+      let normal=select(vec2f(1.,0.),unit(delta),d>.0001);
+      let impulse=normal*((.56-d)/(wa+wb));
+      city.people[i]=vec4f(a.xy+wa*impulse,a.zw);
+      city.people[j]=vec4f(b.xy-wb*impulse,b.zw);
+      city.time.z+=1.;
+      city.time.w+=.56-d;
+    }
   }
 }
 `

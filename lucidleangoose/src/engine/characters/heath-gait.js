@@ -138,7 +138,7 @@ fn initLeg(i:u32)->Body{
   return s;
 }
 // xy force and clockwise moment about the instantaneous mass centre.
-fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->vec3f{
+fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32,flex:f32)->vec3f{
   let s=*result;
   let hip=s.posture.xy;let vel=s.sense.xy;
   let com=hip+centreOffset(s.angle.z);
@@ -177,7 +177,7 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32)->v
     // Walk over the supporting ankle. The load request peaks in height
     // 3 cm ahead of it. Ask for part of the climb rate to limit overshoot.
     let stepX=hip.x-pt.x-.03;
-    let vault=.935-.42*stepX*stepX;
+    let vault=.935-.42*stepX*stepX-flex;
     let climb=-.38*stepX*vel.x;
     let desired=ground+select(vault,RUN_HEIGHT+ballisticY,RUN)-.058*s.guard.y;
     // Keep an extensor preload under an impact. A request to crouch
@@ -350,7 +350,7 @@ fn travel(){
       a.guard.z=select(.74,.24,b.speeds.z>0.);
       b.guard.z=a.guard.z;
       a.supportPoint=vec4f(0.);b.supportPoint=vec4f(0.);
-      b.speeds=vec4f(0.);
+      b.speeds=vec4f(0.,0.,0.,1.6);
     }`:''}
     // Filter changes of intention, never edit the COM velocity or the
     // clock. Brake by moving pressure forwards, then adjust the next step.
@@ -370,8 +370,13 @@ fn travel(){
       shot=ballStep(a.ball,a.posture.xy,a.posture.zw,va,top,gaitMobility(r0),groundAt(vec2f(a.ball.p.x,0)).x,H);
     }
     var first=a;var other=b;
-    let fa=applyLeg(&first,cmd,pa,share.x,age.x);
-    let fb=applyLeg(&other,cmd,pb,share.y,age.y);
+    // Keep a little extra knee flexion through the first support after
+    // pushing off from rest. Fade the request as the stride settles.
+    ${flat?`b.speeds.w=max(0.,b.speeds.w-H);
+    other.speeds.w=b.speeds.w;
+    let flex=.006*smoothstep(0.,.66,b.speeds.w);`:'let flex=0.;'}
+    let fa=applyLeg(&first,cmd,pa,share.x,age.x,flex);
+    let fb=applyLeg(&other,cmd,pb,share.y,age.y,flex);
     let shove=select(0.,cmd.kick,i==0u);
     let impact=shot.impulse+vec2f(shove,0.);
     let spin=dot(cw(shot.point-com),shot.impulse)+(a.posture.w-com.y)*shove;

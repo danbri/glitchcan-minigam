@@ -1,4 +1,4 @@
-// CHROMIUM=/usr/bin/chromium node scripts/heath-steering.mjs [--long]
+// CHROMIUM=/usr/bin/chromium node scripts/heath-steering.mjs [--long|--hour]
 // Wharf routes only. Synthetic hip travel follows the walking speed goal.
 // No foot pivot, stride fluctuations, settling time or rendering.
 import assert from 'node:assert/strict'
@@ -7,7 +7,8 @@ import {cast} from './heath-presets.mjs'
 import {initialPlaza,sceneData,walkways} from './heath-promenade.mjs'
 import {station} from './heath-station.mjs'
 
-const hz=30,seconds=process.argv.includes('--long')?600:120,speedMps=.99
+const hour=process.argv.includes('--hour')
+const hz=hour?15:30,seconds=hour?3600:process.argv.includes('--long')?600:120,speedMps=.99
 const feed=sceneData+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read_write> hips:array<vec4f,12>;
@@ -72,7 +73,7 @@ try{
       const job=initial[208+4*i]
       if(job>=1&&job<=4)riders[i]={down:0,up:0,since:0}
     }
-    let maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
+    let maxApproachOffsetM=0,maxFreeX=0,maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
     let closest={distanceM:Infinity},passesBelow75cm=0,pairFramesBelow50cm=0
     for(let f=0;f<frames;f++){
       const base=f*stride
@@ -84,6 +85,8 @@ try{
       for(let i=0;i<12;i++){
         const p=base+16+4*i,a=base+160+4*i,j=base+208+4*i
         const x=data[p],z=data[p+1],job=data[j],r=riders[i]
+        if(job!==5&&job!==6&&job!==7)maxFreeX=Math.max(maxFreeX,Math.abs(x))
+        if(job===1&&z< -14.2)maxApproachOffsetM=Math.max(maxApproachOffsetM,Math.abs(x-station.down))
         if(job===2||job===3){
           const lane=job===2?station.down:station.up
           maxLaneErrorM=Math.max(maxLaneErrorM,Math.abs(x-lane))
@@ -116,11 +119,12 @@ try{
         }
       }
     }
+    const contacts=data[(frames-1)*stride+258],correctionM=data[(frames-1)*stride+259]
     device.destroy()
     const arrivals=Object.fromEntries(Object.entries(riders).map(([i,r])=>[i,[r.down,r.up]]))
     return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,
       maxLaneErrorM,maxHeightErrorM,wrongWay,visibleTransfers,deadlocks:[...deadlocks],
-      closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
+      maxFreeX,maxApproachOffsetM,contacts,correctionM,closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
   },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station})
   console.log(JSON.stringify({syntheticHipSpeedMps:speedMps,hz,seconds,...result},(_,v)=>
     typeof v==='number'?+v.toPrecision(6):v))

@@ -77,6 +77,7 @@ try{
    const bad=data.findIndex(v=>!Number.isFinite(v))
    if(bad!==-1)throw Error('Nonfinite GPU state at frame '+Math.floor(4*bad/frameBytes)+' float '+(bad%(frameBytes/4)))
    let maxStretch=0,closest=100,peakLoad=0,fallCount=0,departures=0
+   let closestPair,peakReach
    const visits=cast.map(()=>[]),distance=[],last=[]
    for(let f=0;f<=end;f++){
      const k=f*frameBytes/4
@@ -90,7 +91,11 @@ try{
          if(a[l+11])fallCount++
          if(a[l+7]!==25+(i*71)%211+f*stanceHz/hz)throw Error('Missed tick for '+cast[i].id+' at '+f)
          load+=a[l+32]+a[l+33]
-         maxStretch=Math.max(maxStretch,-a[l+38]*1000)
+         const stretch=-a[l+38]*1000
+         if(stretch>maxStretch){
+           maxStretch=stretch
+           peakReach={id:cast[i].id,t:f/hz,foot:l?1:0,job,load:a[l+32]+a[l+33]}
+         }
        }
        peakLoad=Math.max(peakLoad,load/(9.81*cast[i].kg))
        if(last[i]>0&&a[stateFloats+28]===0)departures++
@@ -100,17 +105,24 @@ try{
        for(let j=0;j<i;j++){
          if(data[k+160+4*j+3]< -3.)continue
          const q=k+16+4*j
-         closest=Math.min(closest,Math.hypot(data[p]-data[q],data[p+1]-data[q+1]))
+         const gap=Math.hypot(data[p]-data[q],data[p+1]-data[q+1])
+         if(gap<closest){
+           closest=gap
+           closestPair=[cast[i].id,cast[j].id,f/hz,data[p],data[p+1]]
+         }
        }
      }
    }
+   const contacts=data[end*frameBytes/4+258],correctionM=data[end*frameBytes/4+259]
    log.unmap();log.destroy();device.destroy()
-   return {seconds,hz,stanceHz,titan,closest,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
+   return {seconds,hz,stanceHz,titan,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
      people:cast.map(({id},i)=>[id,distance[i],visits[i].join('→')])}
  },{seconds,hz,titan})
 }finally{await browser.close()}
 console.log(trace)
 assert.equal(trace.fallCount,0)
+assert.ok(trace.closest>=.5)
+assert.ok(trace.maxStretchMm<.25)
 assert.ok(trace.departures>=2)
 assert.ok(trace.people[3][2].startsWith('6→7→0'),'Meet, stay and leave')
 assert.ok(trace.people[2][1]<.01&&trace.people[6][1]<.01,'Seated hips must stay on chairs')

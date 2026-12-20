@@ -4,6 +4,19 @@
 
 [Canary Wharf at street level](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=eye) · [Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan). These two standalone WebGPU studies share the Heath walkers. The main worlds still have their own crowds. Without WebGPU a still shows the scene.
 
+### Meetings and trips
+
+[Tube station](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=entrance) · [Café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=cafe) · [Shops](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=entrance)
+
+The GPU street controller reads the walker’s actual progress, velocity and loaded pivot. It knows the coordinates of the chairs, people, station lanes and stall fronts. The gait controller senses the ground, leg separation and external impulses. When room narrows, it asks for less speed and shorter arm swings, with gravity and the integration rate unchanged. For a stop it waits for load transfer, gathers the other foot and pushes off from the rear heel to restart. The two café seats are occupied at initialisation. The gestures use motor targets, the station carries passengers on a moving support frame, and the controller recycles riders below the floor. There is no full underground simulation, seat discovery, grasping or speech recognition.
+
+Run from lucidleangoose with `CHROMIUM` pointing at Chromium.
+
+* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 298 descents and 297 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
+* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 111 corrections added up to 4.66 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. Double support still has only one pivot.
+* `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension.
+* `HEATH_SHOTS=/tmp/streets node scripts/heath-streets-smoke.mjs` captures the two plazas, counter, station, table, eye and overhead views. Tests were in Chromium SwiftShader. These are standalone studies, without a Quest frame-rate claim.
+
 ### Face and hair review
 
 The generated front portraits slipped across the original eye and mouth geometry in oblique views. We removed that projection and its network request. Mira keeps the original likeness. Other profiles vary the landmarks of the same two source heads. Hair now deforms continuously at coincident seams, and glasses follow the centre of the face. The eyes and cheeks respond to attention and impacts with small shader deformations and shading. Both families still share recognisable features and a resting expression. There is no facial muscle solver.
@@ -12,7 +25,7 @@ Run `HEATH_SHOTS=/tmp/heads node scripts/heath-wardrobe-smoke.mjs --heads` with 
 
 Choose **Person** and **Outfit** separately. Mira and Leon retain the original F and M depth and mass settings. Each adult has independent settings for tissue support and chest support. Auto gives F everyday support walking and sports support running, and M light support. Either form can choose any setting. Change one while playing to see the tissue settle. No change to resting thickness is needed.
 
-The [cast](../../scripts/heath-presets.mjs) shares two source meshes. Each fit varies trunk length, limb proportions, shoulder and pelvic breadth, girth, face, colouring, hair and the seven soft regions. Limb lengths in the contact solver are still shared. Robin's original-clothes rest height is about 1.85 m including shoes. Shape is an artistic fit. Only mass, tissue and support parameters change the dynamics.
+The [cast](../../scripts/heath-presets.mjs) shares two source meshes. Each fit varies trunk length, limb proportions, shoulder and pelvic breadth, girth, face, colouring, hair and the seven soft regions. Limb lengths in the contact solver are still shared. Robin's original-clothes rest height is about 1.85 m including shoes. Shape is an artistic fit. Arm excursion and preferred pace are independent of mass, tissue and support parameters.
 
 ### What moves
 
@@ -24,11 +37,11 @@ The local support weights follow approximate BodyParts3D sections over the quadr
 
 Run `CHROMIUM=/usr/bin/chromium GAIT_PERSON=mira node scripts/heath-gait.mjs` and substitute each name in lower case. [24 new trials](heath-cast.json) cover two 10 s gaits per adult, including a volley and tennis ball. [The earlier measurements](heath-profiles.json) used the old support model. Mira's two-stride running RMS displacement in the outer chest layer fell from 39.50 to 3.76 mm and the upper arm from 57.31 to 20.81 mm. This measures the layer relative to its support, before local skin and clothing weights. It is not a clinical measurement. The first 120 and 118 kg running trials lost vertical support at 6.35 and 7.12 s. Above 110 kg the exercise now maintains the same available leg force per kilogram. Both then completed the trial. This strength assumption needs independent calibration.
 
-### Original fits
+### Original fits and earlier captures
 
-[Walk in a blouse and trousers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=human) · [Run in a sports kit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=human)
+[Walk with the current F outfit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=walk&form=F&model=human) · [Run with the current M outfit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&exercise=run&form=M&model=human)
 
-On the [Heath entrance](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/) choose **F walk**, **F run**, **M walk** or **M run** under **Clothed humans**. From Live balance, open the menu and select **Model or view → Clothed human**. Both use the [110 kg profiles](heath-gait.md#four-starting-profiles), including in the updated MP4. Their mesh reference thicknesses stay fixed as the sliders change.
+On the [Heath entrance](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/) choose **F walk**, **F run**, **M walk** or **M run** under **Clothed humans**. From Live balance, open the menu and select **Model or view → Clothed human**. Both use the [110 kg profiles](heath-gait.md#four-starting-profiles), with earlier clothes in the archived MP4. Their mesh reference thicknesses stay fixed as the sliders change.
 
 ## Models and rights
 
