@@ -9,6 +9,15 @@ import { films, lab, studies, thumbnail } from '../scripts/picture-house/program
 const pier = new URL('../docs/studies/picture-house/', import.meta.url)
 const venue = readFileSync(new URL('index.html', pier), 'utf8')
 
+test('the dock, programme and fallback label the complete film archive', () => {
+  const archive = 'lucid-goose-films.zip'
+  const links = [...venue.matchAll(/<a [^>]*href="lucid-goose-films\.zip"[^>]*>(.*?)<\/a>/g)]
+  assert.equal(links.length, 3)
+  for (const [, label] of links) assert.ok(label.includes(films.length + ' films'), label)
+  const size = statSync(new URL(archive, pier)).size
+  assert.ok(venue.includes('ZIP · ' + (size / 1e6).toFixed(1) + ' MB'))
+})
+
 test('the dock sends visitors back to its own Earth -1 exterior without re-entering', () => {
   const link = placedLink(PLACED.find(p => p.id === 'picture-house'))
   assert.ok(venue.includes('app/' + link.replaceAll('&', '&amp;') + '"'))

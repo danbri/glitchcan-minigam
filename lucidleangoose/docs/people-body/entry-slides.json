@@ -1,0 +1,442 @@
+[
+  {
+    "hz": 72,
+    "seed": 50,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 340,
+    "mm": 61.3,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      318,
+      2
+    ],
+    "firstSpeedMps": 2.318,
+    "frameSpeedMps": 4.528
+  },
+  {
+    "hz": 72,
+    "seed": 50,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 340,
+    "mm": 61.3,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      318,
+      2
+    ],
+    "firstSpeedMps": 2.318,
+    "frameSpeedMps": 4.528
+  },
+  {
+    "hz": 72,
+    "seed": 57,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 347,
+    "mm": 62.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": 1,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      324,
+      4
+    ],
+    "firstSpeedMps": 2.135,
+    "frameSpeedMps": 5.492
+  },
+  {
+    "hz": 72,
+    "seed": 57,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 347,
+    "mm": 62.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": 1,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      324,
+      4
+    ],
+    "firstSpeedMps": 2.135,
+    "frameSpeedMps": 5.492
+  },
+  {
+    "hz": 90,
+    "seed": 99,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 425,
+    "mm": 86.3,
+    "side": "left",
+    "point": 2,
+    "otherMm": 0.4,
+    "ticks": 7,
+    "slidingTicks": 7,
+    "firstLoaded": [
+      424,
+      7
+    ],
+    "firstSpeedMps": 9.522,
+    "frameSpeedMps": 9.472
+  },
+  {
+    "hz": 90,
+    "seed": 99,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 425,
+    "mm": 86.3,
+    "side": "left",
+    "point": 2,
+    "otherMm": 0.4,
+    "ticks": 7,
+    "slidingTicks": 7,
+    "firstLoaded": [
+      424,
+      7
+    ],
+    "firstSpeedMps": 9.522,
+    "frameSpeedMps": 9.472
+  },
+  {
+    "hz": 60,
+    "seed": 122,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 285,
+    "mm": 65.1,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      267,
+      9
+    ],
+    "firstSpeedMps": 2.113,
+    "frameSpeedMps": 3.753
+  },
+  {
+    "hz": 60,
+    "seed": 122,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 285,
+    "mm": 65.1,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      267,
+      9
+    ],
+    "firstSpeedMps": 2.113,
+    "frameSpeedMps": 3.753
+  },
+  {
+    "hz": 60,
+    "seed": 128,
+    "carry": 0,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 286,
+    "mm": 60.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": 1,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      284,
+      7
+    ],
+    "firstSpeedMps": 1.969,
+    "frameSpeedMps": 4.339
+  },
+  {
+    "hz": 60,
+    "seed": 128,
+    "carry": 1,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 286,
+    "mm": 60.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": 1,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      284,
+      7
+    ],
+    "firstSpeedMps": 1.969,
+    "frameSpeedMps": 4.339
+  },
+  {
+    "hz": 60,
+    "seed": 129,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 298,
+    "mm": 63.8,
+    "side": "left",
+    "point": 2,
+    "otherMm": 2.4,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      282,
+      9
+    ],
+    "firstSpeedMps": 1.477,
+    "frameSpeedMps": 4.602
+  },
+  {
+    "hz": 60,
+    "seed": 129,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 298,
+    "mm": 63.8,
+    "side": "left",
+    "point": 2,
+    "otherMm": 2.4,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      282,
+      9
+    ],
+    "firstSpeedMps": 1.477,
+    "frameSpeedMps": 4.602
+  },
+  {
+    "hz": 60,
+    "seed": 132,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 289,
+    "mm": 65.8,
+    "side": "left",
+    "point": 2,
+    "otherMm": 0.2,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      286,
+      6
+    ],
+    "firstSpeedMps": 4.455,
+    "frameSpeedMps": 3.146
+  },
+  {
+    "hz": 60,
+    "seed": 132,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 290,
+    "mm": 70,
+    "side": "left",
+    "point": 2,
+    "otherMm": 0.8,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      283,
+      10
+    ],
+    "firstSpeedMps": 1.728,
+    "frameSpeedMps": 4.331
+  },
+  {
+    "hz": 60,
+    "seed": 143,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 286,
+    "mm": 64.7,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      282,
+      10
+    ],
+    "firstSpeedMps": 5.98,
+    "frameSpeedMps": 5.001
+  },
+  {
+    "hz": 60,
+    "seed": 143,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 286,
+    "mm": 64.7,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      282,
+      10
+    ],
+    "firstSpeedMps": 5.98,
+    "frameSpeedMps": 5.001
+  },
+  {
+    "hz": 60,
+    "seed": 163,
+    "carry": 0,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 285,
+    "mm": 67.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      284,
+      7
+    ],
+    "firstSpeedMps": 3.737,
+    "frameSpeedMps": 4.141
+  },
+  {
+    "hz": 60,
+    "seed": 163,
+    "carry": 1,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 285,
+    "mm": 67.9,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      284,
+      7
+    ],
+    "firstSpeedMps": 3.737,
+    "frameSpeedMps": 4.141
+  },
+  {
+    "hz": 60,
+    "seed": 166,
+    "carry": 0,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 290,
+    "mm": 65.5,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      288,
+      8
+    ],
+    "firstSpeedMps": 1.399,
+    "frameSpeedMps": 5.069
+  },
+  {
+    "hz": 60,
+    "seed": 166,
+    "carry": 1,
+    "direction": 1,
+    "entry": "appear",
+    "frame": 290,
+    "mm": 65.5,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 10,
+    "slidingTicks": 10,
+    "firstLoaded": [
+      288,
+      8
+    ],
+    "firstSpeedMps": 1.399,
+    "frameSpeedMps": 5.069
+  },
+  {
+    "hz": 72,
+    "seed": 166,
+    "carry": 0,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 350,
+    "mm": 63.8,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      345,
+      5
+    ],
+    "firstSpeedMps": 5.56,
+    "frameSpeedMps": 4.367
+  },
+  {
+    "hz": 72,
+    "seed": 166,
+    "carry": 1,
+    "direction": 1,
+    "entry": "approach",
+    "frame": 350,
+    "mm": 63.8,
+    "side": "left",
+    "point": 2,
+    "otherMm": null,
+    "ticks": 9,
+    "slidingTicks": 9,
+    "firstLoaded": [
+      345,
+      5
+    ],
+    "firstSpeedMps": 5.56,
+    "frameSpeedMps": 4.367
+  }
+]

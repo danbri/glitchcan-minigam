@@ -110,7 +110,7 @@ function observe(p, hz, trace, ticks) {
 
 const mm = value => Number.isFinite(value) ? Math.round(value*10000)/10 : null
 
-function measure(hz, seed, carry, direction, arrival, inspect) {
+function measure(hz, seed, carry, direction, arrival, inspect, turnX=.6) {
   const a = make(seed, true, carry), b = make(seed, false, carry)
   const p = a.people[0], control = b.people[0]
   const dt = 1 / hz, rows = []
@@ -132,7 +132,7 @@ function measure(hz, seed, carry, direction, arrival, inspect) {
     if (arrival && f === 3*hz) observer = observe(p,hz,arrival.trace,arrival.ticks)
     for (const system of [a,b]) {
       if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:5 })
-      if (f === 3*hz) system.steer(p.id, { move:[.6,.85], duration_s:2 })
+      if (f === 3*hz) system.steer(p.id, { move:[turnX,.85], duration_s:2 })
       if (f === 5*hz) system.steer(p.id, { action:'stop' })
       system.update(dt, { personBody })
     }
@@ -243,10 +243,10 @@ function cost() {
 
 // Replay the same player line one second earlier, even if the walker's
 // steering changes. Both times include a live and a pose-only run.
-export function crossing(hz, seed, carry, direction, inspectors) {
+export function crossing(hz, seed, carry, direction, inspectors, turnX=.6) {
   const anchor = { start:4 }
   const capture = (arrival,inspect) => {
-    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival, inspect)
+    const { falls, minimumBoxGapMm, bumps } = measure(hz, seed, carry, direction, arrival, inspect, turnX)
     const { start, x, z, ...motion } = arrival
     return { ...motion, falls, minimumBoxGapMm, bumps }
   }
