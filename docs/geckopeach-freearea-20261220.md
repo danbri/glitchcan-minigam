@@ -147,8 +147,9 @@ in the harmonics.
 
 - Time domain: freesrc (free 12 + LF return phase, tilt, breath-noise band centre) against free: -0.14 dB (vowels),
   -0.17 (/r/), -0.06 (/l/). Four-judge WER +1.4 points (not significant), UTMOS22 2.88 against 2.89.
-- Closed form: src12 against free12 -0.47 dB in vowels, most of it below 2.5 kHz. But the fit drives the breath-noise
-  level and band to their limits (log level s.d. 4.8, band centre at the 6 kHz clamp, tilt at +-0.8): the noise term
+- Closed form: src12 against free12 -0.47 dB in vowels, about 0.6 dB in each band below 4.5 kHz. But the fit drives
+  the breath-noise level and band to their limits (log level s.d. 4.8, band centre at the 6 kHz clamp, tilt often at
+  the +-0.8 clamp): the noise term
   fills the spectrum between harmonics and the valleys between formants. The engine's breath noise has a fixed band and
   is not calibrated to that term, so `cfrender` leaves it out; the render is then 4.2 dB from the closed form and 5.2
   dB from the recording (worse than cf-free12, 4.6).
