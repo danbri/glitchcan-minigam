@@ -450,7 +450,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (cmd === 'areas') {
     // Area function (cm^2, glottis to lips) and velum as the engine had them, every 20 ms, with the phone.
     const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
-    const out = { what: 'Geckopeach man voice: free area functions fitted to CMU ARCTIC bdl (tools/freearea.mjs)', tag: a2, hop: 0.02, sectionCm: 15.8 / 43,
+    const out = { what: 'Geckopeach man voice: area functions of copy-synthesis fits to CMU ARCTIC bdl (tools/freearea.mjs areas; free-area fits: freearea.mjs fit, shape-model fits: copysynth.mjs fit)', tag: a2, hop: 0.02, sectionCm: 15.8 / 43,
       fields: 'areas: cm^2 per section, glottis (0) to lips; velum: port area cm^2; Rd; fitted: 1 where the knot was fitted', sentences: [] }
     const oi = args.indexOf('--ids')
     const only = oi >= 0 ? new Set(args[oi + 1].split(',')) : null

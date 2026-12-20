@@ -491,6 +491,39 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       w = Math.max(w, Math.abs(d - off))
     }
     console.log('Tract (tract-core.js) impulse response vs transfer.js, max dB (offset removed):', w)
+  } else if (cmd === 'framedist') {
+    // Render vs recording on the closed-form fit's frames (voiced vowels and sonorants, no closure, every 20 ms):
+    // 40-band log-mel, per-frame mean removed, one static offset per band (mean over the class's frames) removed.
+    // node geckopeach/tools/freearea-cf.mjs framedist <dir> <cf.json> <cond,...> --frames <frames.json> [--out f.json]
+    const cf = JSON.parse(readFileSync(a2, 'utf8'))
+    const frames = JSON.parse(readFileSync(args[args.indexOf('--frames') + 1], 'utf8'))
+    const fm = new Map(frames.map((f) => [f.id + ':' + f.f, f]))
+    const res = {}
+    for (const c of a3.split(',')) {
+      const cache = new Map()
+      const by = {}
+      for (const o of cf.frames) {
+        const fr = fm.get(o.id + ':' + o.f)
+        if (!cache.has(o.id)) cache.set(o.id, logMel(readWav16(join(dir, c, o.id + '.wav')).x, FS))
+        const S = centre(cache.get(o.id)[o.f])
+        const R = centre(fr.R)
+        for (const k of ['all', fr.cl]) (by[k] = by[k] || []).push(S.map((v, m) => v - R[m]))
+      }
+      res[c] = {}
+      for (const [k, L] of Object.entries(by)) {
+        const mu = new Float64Array(N_MEL)
+        for (const d of L) for (let m = 0; m < N_MEL; m++) mu[m] += d[m] / L.length
+        const v = L.map((d) => {
+          const e = d.map((x, m) => x - mu[m])
+          const lm = e.reduce((a, x) => a + x, 0) / N_MEL
+          return Math.sqrt(e.reduce((a, x) => a + (x - lm) ** 2, 0) / N_MEL)
+        })
+        res[c][k] = { dB: +(v.reduce((a, x) => a + x, 0) / v.length).toFixed(2), frames: v.length }
+      }
+      console.log(c.padEnd(12), Object.entries(res[c]).map(([k, v]) => `${k} ${v.dB}`).join('  '))
+    }
+    const oi = args.indexOf('--out')
+    if (oi >= 0) writeFileSync(args[oi + 1], JSON.stringify({ frames: a2, res }, null, 1))
   } else if (cmd === 'cfrender') {
     // Render closed-form fits through tract-core.js: per fitted frame, log(A_fit / A_B) and Rd_fit / Rd_B, linear in
     // time between fitted frames 20 ms apart, ramped to 0 over 20 ms at the ends of a run; the rule areas elsewhere.

@@ -83,6 +83,20 @@
    "hubert-large|phone": 15.648854961832061
   }
  },
+ "cf-shape": {
+  "mean": 17.36641221374046,
+  "utmos22": 1.8883735609054566,
+  "cells": {
+   "parakeet-tdt|clean": 9.16030534351145,
+   "parakeet-tdt|phone": 6.488549618320611,
+   "whisper-small.en|clean": 15.267175572519085,
+   "whisper-small.en|phone": 20.229007633587788,
+   "moonshine-base|clean": 22.519083969465647,
+   "moonshine-base|phone": 28.244274809160306,
+   "hubert-large|clean": 14.885496183206106,
+   "hubert-large|phone": 22.137404580152673
+  }
+ },
  "cf-free24": {
   "mean": 12.881679389312975,
   "utmos22": 2.071384587287903,
