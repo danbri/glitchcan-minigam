@@ -1,0 +1,226 @@
+{
+ "sentences": 25,
+ "classes": [
+  "vowel",
+  "liquid",
+  "glide",
+  "nasal",
+  "vstop",
+  "ustop",
+  "vfric",
+  "ufric",
+  "affr"
+ ],
+ "conds": {
+  "A": {
+   "all": {
+    "dB": 17.99,
+    "frames": 8196
+   },
+   "vowel": {
+    "dB": 17.32,
+    "frames": 3200
+   },
+   "ufric": {
+    "dB": 19.79,
+    "frames": 854
+   },
+   "vfric": {
+    "dB": 17.62,
+    "frames": 569
+   },
+   "vstop": {
+    "dB": 19.29,
+    "frames": 498
+   },
+   "nasal": {
+    "dB": 15.66,
+    "frames": 897
+   },
+   "affr": {
+    "dB": 19.22,
+    "frames": 171
+   },
+   "ustop": {
+    "dB": 19.88,
+    "frames": 958
+   },
+   "liquid": {
+    "dB": 18.54,
+    "frames": 843
+   },
+   "glide": {
+    "dB": 16.98,
+    "frames": 206
+   }
+  },
+  "Bt": {
+   "all": {
+    "dB": 10.46,
+    "frames": 8196
+   },
+   "vowel": {
+    "dB": 9.8,
+    "frames": 3200
+   },
+   "ufric": {
+    "dB": 11.61,
+    "frames": 854
+   },
+   "vfric": {
+    "dB": 11.37,
+    "frames": 569
+   },
+   "vstop": {
+    "dB": 10.36,
+    "frames": 498
+   },
+   "nasal": {
+    "dB": 9.23,
+    "frames": 897
+   },
+   "affr": {
+    "dB": 12.9,
+    "frames": 171
+   },
+   "ustop": {
+    "dB": 11.56,
+    "frames": 958
+   },
+   "liquid": {
+    "dB": 10.85,
+    "frames": 843
+   },
+   "glide": {
+    "dB": 10.54,
+    "frames": 206
+   }
+  },
+  "B": {
+   "all": {
+    "dB": 10.45,
+    "frames": 8196
+   },
+   "vowel": {
+    "dB": 9.74,
+    "frames": 3200
+   },
+   "ufric": {
+    "dB": 11.52,
+    "frames": 854
+   },
+   "vfric": {
+    "dB": 11.43,
+    "frames": 569
+   },
+   "vstop": {
+    "dB": 10.43,
+    "frames": 498
+   },
+   "nasal": {
+    "dB": 9.28,
+    "frames": 897
+   },
+   "affr": {
+    "dB": 12.9,
+    "frames": 171
+   },
+   "ustop": {
+    "dB": 11.61,
+    "frames": 958
+   },
+   "liquid": {
+    "dB": 10.84,
+    "frames": 843
+   },
+   "glide": {
+    "dB": 10.55,
+    "frames": 206
+   }
+  },
+  "son": {
+   "all": {
+    "dB": 8.03,
+    "frames": 8196
+   },
+   "vowel": {
+    "dB": 6.6,
+    "frames": 3200
+   },
+   "ufric": {
+    "dB": 10.69,
+    "frames": 854
+   },
+   "vfric": {
+    "dB": 10.51,
+    "frames": 569
+   },
+   "vstop": {
+    "dB": 9.27,
+    "frames": 498
+   },
+   "nasal": {
+    "dB": 6.32,
+    "frames": 897
+   },
+   "affr": {
+    "dB": 11.84,
+    "frames": 171
+   },
+   "ustop": {
+    "dB": 10.32,
+    "frames": 958
+   },
+   "liquid": {
+    "dB": 7.04,
+    "frames": 843
+   },
+   "glide": {
+    "dB": 7.16,
+    "frames": 206
+   }
+  },
+  "full": {
+   "all": {
+    "dB": 7.07,
+    "frames": 8196
+   },
+   "vowel": {
+    "dB": 6.09,
+    "frames": 3200
+   },
+   "ufric": {
+    "dB": 8.06,
+    "frames": 854
+   },
+   "vfric": {
+    "dB": 7.99,
+    "frames": 569
+   },
+   "vstop": {
+    "dB": 8.08,
+    "frames": 498
+   },
+   "nasal": {
+    "dB": 6.43,
+    "frames": 897
+   },
+   "affr": {
+    "dB": 9.33,
+    "frames": 171
+   },
+   "ustop": {
+    "dB": 9.03,
+    "frames": 958
+   },
+   "liquid": {
+    "dB": 6.61,
+    "frames": 843
+   },
+   "glide": {
+    "dB": 6.97,
+    "frames": 206
+   }
+  }
+ }
+}

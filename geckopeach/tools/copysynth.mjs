@@ -307,8 +307,8 @@ function fit(dir, idx, stage, opt) {
   const secs = (performance.now() - t0) / 1000
   const meanStart = log.reduce((s, r) => s + r.start, 0) / Math.max(1, log.length)
   const meanEnd = log.reduce((s, r) => s + r.end, 0) / Math.max(1, log.length)
-  writeFileSync(join(dir, `fit-${stage}-${idx}.json`), JSON.stringify({ id: ref.id, stage, knot: H, win: W, opt, dims: DIMS, D, evals, secs: Math.round(secs), meanStart, meanEnd, log }))
-  console.log(JSON.stringify({ id: ref.id, stage, knots: log.length, evals, secs: Math.round(secs), meanStart: +meanStart.toFixed(2), meanEnd: +meanEnd.toFixed(2) }))
+  writeFileSync(join(dir, `fit-${opt.tag}-${idx}.json`), JSON.stringify({ id: ref.id, stage, knot: H, win: W, opt, dims: DIMS, D, evals, secs: Math.round(secs), meanStart, meanEnd, log }))
+  console.log(JSON.stringify({ id: ref.id, stage, tag: opt.tag, knots: log.length, evals, secs: Math.round(secs), meanStart: +meanStart.toFixed(2), meanEnd: +meanEnd.toFixed(2) }))
 }
 
 // One log-mel frame (dB) of y centred at time c (s), same analysis as ceiling.mjs logMel.
@@ -397,7 +397,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const [cmd, dir, a2, a3] = args
   if (cmd === 'fit') {
-    fit(dir, +a2, a3, { knot: flag('knot', 0.02), win: flag('win', 0.1), iters: flag('iters', 2), prior: flag('prior', 0.5), smooth: flag('smooth', 1) })
+    const ti = args.indexOf('--tag')
+    fit(dir, +a2, a3, { tag: ti >= 0 ? args[ti + 1] : a3, knot: flag('knot', 0.02), win: flag('win', 0.1), iters: flag('iters', 2), prior: flag('prior', 0.5), smooth: flag('smooth', 1) })
   } else if (cmd === 'render') {
     const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
     const out = join(dir, a2)
@@ -412,6 +413,33 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       n++
     })
     console.log(`${n} files in ${out}`)
+  } else if (cmd === 'export') {
+    // Absolute control tracks of the fitted renders, every 20 ms (training data for a text-to-control model):
+    // the articulator state (ART), the smoothed source values and f0 as the engine had them, and the phone.
+    const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
+    const stage = a2
+    const ARTK = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg', 'velum']
+    const SRCK = ['voicing', 'effort', 'aspiration', 'abduct', 'fricGain', 'Rd', 'lung']
+    const out = { what: 'Geckopeach man voice: control tracks fitted to CMU ARCTIC bdl by copy synthesis (tools/copysynth.mjs)', stage, hop: 0.02,
+      fields: [...ARTK, ...SRCK, 'f0', 'fricFreq'], source: 'CMU ARCTIC bdl (BSD-style licence), phone times by PocketSphinx forced alignment on the planner phones', sentences: [] }
+    refs.forEach((ref, i) => {
+      const f = join(dir, `fit-${stage}-${i}.json`)
+      if (!existsSync(f)) return
+      const fj = JSON.parse(readFileSync(f, 'utf8'))
+      const sc = buildScore(planB(ref), fj.knot, fj.D)
+      const e = new Engine(FS, VOICE)
+      e.play(sc)
+      const step = Math.round(0.02 * FS)
+      const buf = new Float32Array(step)
+      const rows = []
+      for (let t = 0; t < sc.duration; t += 0.02) {
+        e.render(buf, 0, step)
+        rows.push([...ARTK.map((k, j) => +e.art.x[j].toFixed(3)), ...SRCK.map((k) => +e.src[k].toFixed(3)), +e.f0.toFixed(1), Math.round(e.srcT.fricFreq)])
+      }
+      out.sentences.push({ id: ref.id, text: ref.text, phones: ref.phones.map((p) => [p.p, p.t0, p.t1]), frames: rows })
+    })
+    writeFileSync(a3, JSON.stringify(out))
+    console.log(`${out.sentences.length} sentences to ${a3}`)
   } else if (cmd === 'dist') {
     // Log-mel distance (dB, RMS over 40 bands, frame by frame on the recording's clock) per phone class, per condition.
     const conds = a2.split(',')
