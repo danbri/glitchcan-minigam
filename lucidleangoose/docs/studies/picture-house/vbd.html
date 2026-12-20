@@ -22,6 +22,7 @@ p{font-size:14px;color:#b8cbc8;margin:8px 0 16px}
 small{letter-spacing:.12em;font-size:11px;text-transform:uppercase;color:#acc5be}
 button,select{font:inherit;font-size:14px;color:inherit;border:1px solid #4e6b68;background:#1b3032;padding:10px 12px;min-height:42px;border-radius:8px;cursor:pointer}
 button:hover,select:hover{border-color:#96bfba}
+button:disabled,input:disabled,#contract:disabled{opacity:.55;cursor:default}
 button[aria-pressed=true],#contract{background:#a1e2cd;color:#102927;border-color:transparent}
 #contract:active{background:#ecb96c}
 .controls{display:flex;gap:7px;margin:13px 0}
@@ -33,9 +34,16 @@ output{font-variant-numeric:tabular-nums;color:#a1e2cd}
 #ruler output{display:block;font-size:22px;color:#fff5e3}
 #ruler span{font-size:12px;color:#b7ccc6}
 #detail{font-size:13px;line-height:1.55}
+#method{margin-left:8px;padding:6px 9px;max-width:65%}
+label[for=method]{align-items:center;font-size:13px}
+#legend{line-height:1.6;margin-bottom:4px}
+#legend b{font-weight:500;color:#71c7ff}
+#legend em{font-style:normal;color:#ff9769}
+#phase{color:#cfeade;font-variant-numeric:tabular-nums}
+body.testing #manual,body.testing #detail{display:none}
 @media(max-width:730px){
-  main{grid-template-columns:auto;grid-template-rows:54dvh auto;height:auto}
-  aside{padding:16px 20px 28px;overflow:visible}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:50dvh minmax(0,1fr)}
+  aside{padding:14px 16px 28px;overflow:auto}
   h1{font-size:28px;margin:4px 0}
   header{inset:10px 12px auto}
   #caption{bottom:8px;left:12px;font-size:11px}
@@ -47,24 +55,30 @@ output{font-variant-numeric:tabular-nums;color:#a1e2cd}
 <main>
 <figure>
 <canvas id="specimen" aria-label="Suspended muscle and fat volume. Drag sideways to rotate."></canvas>
-<header><a href="./">‹ Heath</a><select id="view" aria-label="Tissue view"><option>Cutaway</option><option>Fat layer</option><option>Splats</option><option>SDF proxy</option></select></header>
+<header><a href="./">‹ Heath</a><select id="view" aria-label="Tissue view"><option>Cutaway</option><option>Fat layer</option><option>Splats</option><option>SDF proxy</option><option>Volume change</option></select></header>
 <div id="note" role="status">Preparing WebGPU…</div>
-<div id="caption">Drag to turn · 325 nodes · 1,296 tetrahedra</div>
+<div id="caption"><div id="legend" hidden><b>Blue · compressed</b> &nbsp; <em>Orange · expanded</em><br>Full colour at ±8% · Pink if inverted</div>
+Drag to turn · 325 nodes · 1,296 tetrahedra</div>
 </figure>
 <aside>
 <small>Lucid Goose &nbsp; / &nbsp; Vertex block descent</small>
 <h1>Living tissue</h1>
-<p>A fixed upper attachment. A 180 g load below. The red muscle and gold fat share a deforming surface.</p>
+<p>The muscle lifts a 180 g load. Its surface carries the outer layer of fat.</p>
+<label for="method">Restart with <select id="method"><option value="vbd">VBD · baseline</option><option value="avbd">AVBD · augmented</option></select></label>
 <div id="ruler"><span>Length<output id="length">— mm</output></span><span>Fibre drive<output id="effort">—</output></span><span>Simulated<output id="time">0 s</output></span></div>
+<label for="range">Local volume <output id="range">—</output></label>
+<div id="manual">
 <div class="controls"><button id="contract">Contract</button><button id="release">Relax</button><button id="hold" aria-pressed="false">Hold length</button></div>
 <label for="drive"><span id="label">Fibre shortening</span><output id="setting">18%</output></label>
 <input type="range" min="0" max="36" value="18" id="drive">
 <label for="press">Side pressure<output id="depth">Off</output></label>
 <input type="range" min="0" max="18" value="0" id="press">
-<div class="controls"><button id="pause">Pause</button><button id="reset">Reset</button></div>
-<p id="detail">Hold length uses local feedback to adjust contraction. Side pressure moves a rounded probe into the specimen. The same volume drives all four views.</p>
+</div>
+<div class="controls"><button id="pause">Pause</button><button id="step" hidden>Step</button><button id="reset">Reset</button><button id="cycle" aria-pressed="false">Load test</button></div>
+<p id="phase" hidden></p>
+<p id="detail">Hold length adjusts contraction from measured length. Side pressure moves a rounded probe. Local volume shows the smallest and largest elements relative to their own rest volumes.</p>
 <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/vbd.md">Solver, tests and limits →</a>
 </aside>
 </main>
-<script type="module" src="./vbd.js?v=1"></script>
+<script type="module" src="./vbd.js?v=2"></script>
 </html>

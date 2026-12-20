@@ -1,4 +1,5 @@
 import {sweptSection} from '../src/engine/characters/vbd-field.js'
+import {volumes} from '../src/engine/characters/vbd-spindle.js'
 // Surface evaluation uses the deformed cage directly. The front sheet
 // of the outer layer is hidden only in dissection view. No rest-pose
 // animation, and no CPU vertex uploads after fitting.
@@ -6,10 +7,45 @@ export async function spindleView(device,format,solver,mesh){
   const {sides,layers,row}=mesh
   const U=GPUBufferUsage
   const camera=device.createBuffer({size:32,usage:U.UNIFORM|U.COPY_DST})
+  // Share the same static topology between splats, the cut mesh and
+  // the volume sensor. Signed rest determinants allow either winding.
+  const topology=new Uint32Array(mesh.tets.length*8)
+  const values=new Float32Array(topology.buffer),rest=volumes(mesh)
+  mesh.tets.forEach((ids,i)=>{
+    topology.set(ids,8*i);topology[8*i+4]=mesh.kinds[i]
+    values[8*i+5]=1/(6*rest[i])
+  })
+  const cells=upload(topology,U.STORAGE)
+  const stats=device.createBuffer({size:8,usage:U.STORAGE|U.COPY_SRC})
   const shader=device.createShaderModule({code:/* wgsl */`
 struct Lens {aspect:f32, yaw:f32, mode:f32, touch:f32, probe:vec4f}
 @group(0) @binding(0) var<storage,read> p:array<vec4f>;
 @group(0) @binding(1) var<uniform> lens:Lens;
+struct Cell {ids:vec4u,kind:u32,inverse:f32}
+@group(0) @binding(2) var<storage,read> cells:array<Cell>;
+@group(0) @binding(3) var<storage,read_write> stats:vec2f;
+fn ratio(cell:Cell)->f32{
+  let ids=cell.ids;let a=p[ids.x].xyz;
+  return dot(p[ids.y].xyz-a,cross(p[ids.z].xyz-a,p[ids.w].xyz-a))*cell.inverse;
+}
+var<workgroup> ranges:array<vec2f,64>;
+@compute @workgroup_size(64)
+fn extremes(@builtin(local_invocation_index) lane:u32){
+  var r=vec2f(1e30,-1e30);
+  for(var i=lane;i<arrayLength(&cells);i+=64u){
+    let j=ratio(cells[i]);
+    r=vec2f(min(r.x,j),max(r.y,j));
+  }
+  ranges[lane]=r;
+  for(var stride=32u;stride>0u;stride>>=1u){
+    workgroupBarrier();
+    if(lane<stride){
+      let b=ranges[lane+stride];
+      r=vec2f(min(r.x,b.x),max(r.y,b.y));ranges[lane]=r;
+    }
+  }
+  if(lane==0u){stats=r;}
+}
 const sides=${sides};
 const row=${row};
 const layers=${layers};
@@ -143,7 +179,8 @@ struct Hit {@location(0) rgb:vec4f,@builtin(frag_depth) z:f32}
 // One anisotropic splat per tetrahedron. The projected covariance is
 // the second moment about its current centroid, including shear.
 struct Dot {@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) col:vec3f}
-@vertex fn splat(@builtin(vertex_index) j:u32,@location(0) ids:vec4u,@location(1) kind:u32)->Dot{
+@vertex fn splat(@builtin(vertex_index) j:u32,@builtin(instance_index) i:u32)->Dot{
+  let ids=cells[i].ids;let kind=cells[i].kind;
   let a=eye(p[ids.x].xyz);let b=eye(p[ids.y].xyz);let c=eye(p[ids.z].xyz);let d=eye(p[ids.w].xyz);
   let q=.25*(a+b+c+d);
   let X=vec4f(a.x,b.x,c.x,d.x)-q.x;let Y=vec4f(a.y,b.y,c.y,d.y)-q.y;
@@ -158,23 +195,51 @@ struct Dot {@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) col:
 @fragment fn density(v:Dot)->@location(0) vec4f{
   let f=.092*exp(-6.*dot(v.uv,v.uv));
   return vec4f(v.col*f,f);
+}
+// Expose the actual piecewise affine elements, without interpolating
+// pressure through a material interface. Hide the near half to see inside.
+struct Face {
+  @builtin(position) clip:vec4f,@location(0) q:vec3f,
+  @location(1) bary:vec3f,@location(2) @interpolate(flat) J:f32
+}
+@vertex fn tet(@builtin(vertex_index) j:u32,@builtin(instance_index) i:u32)->Face{
+  let cell=cells[i];let ids=cell.ids;
+  let centre=eye(.25*(p[ids.x]+p[ids.y]+p[ids.z]+p[ids.w]).xyz);
+  let corner=array<u32,12>(0,1,2,0,3,1,1,3,2,2,3,0)[j];
+  let q=mix(centre,eye(p[ids[corner]].xyz),.98);
+  let bary=array<vec3f,3>(vec3f(1,0,0),vec3f(0,1,0),vec3f(0,0,1))[j%3u];
+  let clip=select(project(q),vec4f(2,2,2,1),centre.z>eye(p[(ids.x/u32(row))*u32(row)].xyz).z);
+  return Face(clip,q,bary,ratio(cell));
+}
+@fragment fn colour(v:Face)->@location(0) vec4f{
+  let n=normalize(cross(dpdy(v.q),dpdx(v.q)));
+  let edge=v.bary/max(fwidth(v.bary),vec3f(1e-5));
+  let inside=smoothstep(.05,.85,min(edge.x,min(edge.y,edge.z)));
+  let tint=select(vec3f(.09,.62,1.),vec3f(1.,.35,.08),v.J>1.);
+  let rgb=mix(vec3f(.73,.82,.77),tint,smoothstep(.0,.08,abs(v.J-1.)));
+  let light=.57+.43*abs(dot(n,normalize(vec3f(-.4,.57,.83))));
+  return vec4f(select(rgb*light*(.48+.52*inside),vec3f(1.,0.,.6),v.J<=0.),1.);
 }`})
   const errors=(await shader.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
   const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}},
-    {binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:'uniform'}}]})
-  const group=device.createBindGroup({layout,entries:[solver.positions,camera].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    {binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:'uniform'}},
+    {binding:2,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}]})
+  const group=device.createBindGroup({layout,entries:[solver.positions,camera,cells].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const pipeline=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const make=(name,fragment,buffer,blend)=>device.createRenderPipelineAsync({layout:pipeline,
     vertex:{module:shader,entryPoint:name,buffers:buffer?[buffer]:[]},
     fragment:{module:shader,entryPoint:fragment,targets:[{format,blend}]},
     depthStencil:{format:'depth24plus',depthWriteEnabled:!blend,depthCompare:'less'}})
   const add={srcFactor:'one',dstFactor:'one'}
-  const [surface,field,dots]=await Promise.all([
+  const [surface,field,dots,meshView,sensor]=await Promise.all([
     make('surface','shade',{arrayStride:16,attributes:[{format:'float32x4',offset:0,shaderLocation:0}]}),
     make('bound','march',null),
-    make('splat','density',{arrayStride:20,stepMode:'instance',attributes:[{format:'uint32x4',offset:0,shaderLocation:0},
-      {format:'uint32',offset:16,shaderLocation:1}]},{color:add,alpha:add})])
+    make('splat','density',null,{color:add,alpha:add}),
+    make('tet','colour',null),
+    device.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'extremes'}})])
+  const readings=device.createBindGroup({layout:sensor.getBindGroupLayout(0),
+    entries:[[0,solver.positions],[2,cells],[3,stats]].map(([binding,buffer])=>({binding,resource:{buffer}}))})
   const data=[],faces=[]
   function sheet(n,m,vertex){
     const start=data.length/4
@@ -200,17 +265,20 @@ struct Dot {@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) col:
     return b
   }
   const vertices=upload(new Float32Array(data),U.VERTEX),indices=upload(new Uint32Array(faces),U.INDEX)
-  const cloud=upload(new Uint32Array(mesh.tets.flatMap((indices,i)=>[...indices,mesh.kinds[i]])),U.VERTEX)
-  return (pass,aspect,yaw,mode,probe)=>{
+  function sample(encoder,read){
+    const pass=encoder.beginComputePass()
+    pass.setPipeline(sensor);pass.setBindGroup(0,readings);pass.dispatchWorkgroups(1);pass.end()
+    encoder.copyBufferToBuffer(stats,0,read,16,8)
+  }
+  function draw(pass,aspect,yaw,mode,probe){
     device.queue.writeBuffer(camera,0,new Float32Array([aspect,yaw,mode,0,...probe]))
     pass.setBindGroup(0,group)
     pass.setPipeline(surface);pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
     if(mode<2)pass.drawIndexed(count)
     if(probe[3])pass.drawIndexed(faces.length-count,1,count)
     if(mode===3){pass.setPipeline(field);pass.draw(6,layers)}
-    if(mode===2){
-      pass.setPipeline(dots);pass.setVertexBuffer(0,cloud)
-      pass.draw(6,mesh.tets.length)
-    }
+    if(mode===2){pass.setPipeline(dots);pass.draw(6,mesh.tets.length)}
+    if(mode===4){pass.setPipeline(meshView);pass.draw(12,mesh.tets.length)}
   }
+  return {draw,sample}
 }

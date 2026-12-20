@@ -53,3 +53,11 @@ export function volumes(mesh,xyz=mesh.points.flat()){
     return (p*(t*z-u*y)+q*(u*x-s*z)+r*(s*y-t*x))/6
   })
 }
+
+// Identical external inputs for numerical checks and interactive replay.
+// One second at 120 Hz. No joint angles or position targets.
+export function loadCycle(tick){
+  const t=tick%120
+  const pressed=t>=30&&t<90
+  return {shortening:t<60?.36:0,penalty:900,probe:pressed?[.064,-.008,0,.035]:[0,0,0,0]}
+}

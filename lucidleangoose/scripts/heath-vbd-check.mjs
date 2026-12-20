@@ -1,4 +1,4 @@
-import {spindle,volumes} from '../src/engine/characters/vbd-spindle.js'
+import {spindle,volumes,loadCycle} from '../src/engine/characters/vbd-spindle.js'
 // CHROMIUM=/usr/bin/chromium node scripts/heath-vbd-check.mjs
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -81,6 +81,24 @@ try{
     console.log('max position error (m)',o.steps,o.iterations,error)
     assert.ok(error<3e-6)
   }
+  // A single free apex has unit mass. Only its vertical DOF moves,
+  // with stiffness (mu + lambda)/6 = 20 N/m. Two normal passes
+  // exercise the projected force and its ramp, without friction.
+  if(augmented){
+    const single={points:[[0,0,0],[1,0,0],[0,0,1],[0,1,0]],fixed:[0,1,2],tets:[[0,1,2,3]]}
+    const opts={island,avbd:{...volumeConfig({mode:'finite'}),contacts:true},rho:24,mu:30,lambda:90,
+      gravity:[0,-9,0],dt:.1,iterations:2,steps:1}
+    const depth=.01,k=100
+    const first=(k*depth-9)/(120+k)
+    const multiplier=k*(depth-first)
+    const ramp=k+100*k*(depth-first)
+    const expected=1+(multiplier+ramp*depth-9)/(120+ramp)
+    for(const obstacle of [{floor:1+depth},{probe:[0,.91,0,.1]}]){
+      const result=await run(single,opts,{...obstacle,penalty:k,friction:0})
+      console.log('Contact apex error (m)',Math.abs(result.x[10]-expected))
+      assert.ok(Math.abs(result.x[10]-expected)<1e-6)
+    }
+  }
   // An unconstrained body under uniform gravity has an exact implicit
   // trajectory. Plane contact must stop its descent and dissipate slip.
   const mobile={...mesh,fixed:[]}
@@ -99,12 +117,30 @@ try{
   const rest=volumes(tissue),end=tissue.tip*3
   const body={...tissue,index:undefined}
   const pressure={probe:[.064,-.008,0,.035],penalty:900}
+  function probeOverlap(row){
+    let overlap=0
+    const [x,y,z,r]=pressure.probe
+    for(let k=0;k<row.length;k+=3){
+      overlap=Math.max(overlap,r-Math.hypot(row[k]-x,row[k+1]-y,row[k+2]-z))
+    }
+    return overlap
+  }
+  function measure(frames,pressed){
+    let minJ=1,maxJ=1,ss=0,penetration=0
+    for(const row of frames){
+      const j=volumes(tissue,row).map((v,i)=>v/rest[i])
+      minJ=Math.min(minJ,...j);maxJ=Math.max(maxJ,...j)
+      ss+=j.reduce((a,v)=>a+(v-1)**2,0)
+      if(pressed)penetration=Math.max(penetration,probeOverlap(row))
+      for(const i of tissue.fixed)for(let k=0;k<3;k++)assert.ok(Math.abs(row[i*3+k]-tissue.points[i][k])<1e-7)
+    }
+    return {minJ,maxJ,rms:Math.sqrt(ss/(rest.length*frames.length)),penetration}
+  }
   if(process.argv.includes('--stress')){
     // Four alternating holds, with the probe switched on at peak
     // contraction. Replay the start from a reset after the last cycle.
-    const cycle=[{shortening:.36},{shortening:.36,...pressure},pressure,{}]
-    const sequence=Array.from({length:24},(_,i)=>({at:i*30,...cycle[i%4]}))
-    sequence.push({at:720,reset:true,...cycle[0]})
+    const sequence=Array.from({length:24},(_,i)=>({at:i*30,...loadCycle(i*30)}))
+    sequence.push({at:720,reset:true,...loadCycle(0)})
     const {frames}=await run(body,{steps:750,island,avbd,spectralRadius,iterations:5},sequence)
     let min=1,max=1,minLength=1,maxLength=0,overlap=0,diff=0
     for(const [i,f] of frames.entries()){
@@ -116,11 +152,11 @@ try{
       min=Math.min(min,...values);max=Math.max(max,...values)
       const length=Math.hypot(...f.slice(end,end+3).map((v,k)=>v-f[k]))
       minLength=Math.min(minLength,length);maxLength=Math.max(maxLength,length)
-      if(i%120>=30&&i%120<90)for(let k=0;k<f.length;k+=3){
-        overlap=Math.max(overlap,.035-Math.hypot(f[k]-.064,f[k+1]+.008,f[k+2]))
-      }
+      if(i%120>=30&&i%120<90)overlap=Math.max(overlap,probeOverlap(f))
+      if(i===30||i===31)console.log('Impact step',i+1,JSON.stringify(measure([f],true)))
     }
     console.log('6 s cycling and reset',JSON.stringify({min,max,minLength,maxLength,overlap,diff}))
+    if(augmented)assert.ok(overlap<.002&&min>.6&&max<1.7)
     assert.ok(min>0&&max<2&&diff<1e-6&&minLength<.26&&maxLength>.29)
   }
   if(process.argv.includes('--controls')){
@@ -134,19 +170,32 @@ try{
       const values=[]
       for(const input of [{shortening:.32},pressure]){
         const {frames,x}=await run(sample,{steps:60,island,iterations:5,spectralRadius:r,avbd:config},input)
-        let min=1,max=1,ss=0,overlap=0
-        for(const row of frames){
-          const j=volumes(tissue,row).map((v,i)=>v/rest[i])
-          min=Math.min(min,...j);max=Math.max(max,...j)
-          ss+=j.reduce((a,v)=>a+(v-1)**2,0)
-          if(input.probe)for(let k=0;k<row.length;k+=3){
-            overlap=Math.max(overlap,.035-Math.hypot(row[k]-.064,row[k+1]+.008,row[k+2]))
-          }
-        }
-        values.push([min,max,100*Math.sqrt(ss/(rest.length*frames.length)),x[end]*1000,overlap*1000].map(v=>+v.toFixed(4)))
+        const {minJ,maxJ,rms,penetration}=measure(frames,input.probe)
+        assert.ok(minJ>0&&maxJ<2)
+        values.push([minJ,maxJ,100*rms,x[end]*1000,penetration*1000].map(v=>+v.toFixed(4)))
       }
       console.log(label,JSON.stringify(values))
     }
+  }
+  if(process.argv.includes('--budget')){
+    // Same 60 steps, including the first impact. Bracket the cost of
+    // five augmented sweeps with five and six baseline sweeps.
+    const specs=[
+      {iterations:5,spectralRadius:.85},
+      {iterations:6,spectralRadius:.85},
+      {iterations:5,avbd:{...volumeConfig(),contacts:true}}
+    ]
+    const results=specs.map(()=>({times:[]}))
+    for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+      const k=(j+i)%3
+      const {frames,ms}=await run(body,{...specs[k],island,steps:60},
+        [loadCycle(0),{at:30,...loadCycle(30)}])
+      if(i)results[k].times.push(ms)
+      const impact=measure(frames.slice(30),true)
+      assert.ok(impact.minJ>0&&impact.maxJ<2)
+      results[k].impact=impact
+    }
+    console.log('Budget VBD5, VBD6, AVBD5',JSON.stringify(results))
   }
   if(process.argv.includes('--compare')){
     const timing=[[],[]]
@@ -154,7 +203,7 @@ try{
     for(let i=0;i<4;i++){
       const runs=[]
       for(const k of [i%2,1-i%2]){
-        const r=await run({...tissue,index:undefined},
+        const r=await run(body,
           {steps:60,dt:1/120,iterations:5,spectralRadius,avbd,island:Boolean(k)},{shortening:.32})
         runs[k]=r
         if(i)timing[k].push(r.ms)
@@ -171,20 +220,10 @@ try{
   if(augmented)assert.ok(planeDepth(stick.frames)<.001)
   const tips=[]
   for(const [shortening,servo,press=0] of [[0,false],[.32,false],[0,true],[0,false,18]]){
-    const {x,frames,ms,colors}=await run({...tissue,index:undefined},
-      {island,steps:servo?240:60,dt:1/120,iterations:5,spectralRadius,avbd,servo},{shortening,penalty:900,probe:press?[.082-press*.001,-.008,0,.035]:[0,0,0,0]})
-    let minJ=1,maxJ=1,ss=0,penetration=0
-    for(const row of frames){
-      const j=volumes(tissue,row).map((v,i)=>v/rest[i])
-      minJ=Math.min(minJ,...j);maxJ=Math.max(maxJ,...j)
-      ss+=j.reduce((a,v)=>a+(v-1)**2,0)
-      if(press)for(let k=0;k<row.length;k+=3){
-        penetration=Math.max(penetration,.035-Math.hypot(row[k]-.082+press*.001,row[k+1]+.008,row[k+2]))
-      }
-      for(const i of tissue.fixed)for(let k=0;k<3;k++)assert.ok(Math.abs(row[i*3+k]-tissue.points[i][k])<1e-7)
-    }
+    const {x,frames,ms,colors}=await run(body,
+      {island,steps:servo?240:60,dt:1/120,iterations:5,spectralRadius,avbd,servo},press?pressure:{shortening})
+    const {minJ,maxJ,penetration,rms}=measure(frames,press)
     const length=Math.hypot(...x.slice(end,end+3).map((v,i)=>v-x[i]))
-    const rms=Math.sqrt(ss/(rest.length*frames.length))
     console.log(JSON.stringify({rms,penetration,shortening,servo,press,ms,colors:colors.length,offset:x[end],tip:x[end+1],length,minJ,maxJ}))
     tips.push(x[end+1])
     assert.ok(minJ>.45&&maxJ<1.7)

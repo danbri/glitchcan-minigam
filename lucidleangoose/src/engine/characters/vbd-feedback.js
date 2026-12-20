@@ -11,6 +11,8 @@ export async function lengthControl(device,solver,tip){
 @compute @workgroup_size(1)
 fn sense(){
   let d=distance(x[0].xyz,x[${tip}].xyz);
+  // Direct mode observes the stress test after its final solve.
+  if(drive.z<0.){signal=vec4f(drive.x,d,0.,drive.x);return;}
   let v=(d-signal.y)/drive.w;
   let e=d-drive.y;
   // Bounded proportional and integral effort with a leaky velocity estimate.
@@ -27,16 +29,23 @@ fn sense(){
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[solver.positions,sensor,control].map(
     (buffer,binding)=>({binding,resource:{buffer}}))})
   function reset(){device.queue.writeBuffer(sensor,0,new Float32Array([0,.286,0,0]))}
+  function observe(encoder){
+    const pass=encoder.beginComputePass()
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end()
+  }
   reset()
   return {
     sensor,reset,
+    measureDirect(encoder,strain){
+      device.queue.writeBuffer(control,0,new Float32Array([strain,0,-1,solver.dt]))
+      observe(encoder)
+    },
     target(strain,length,feedback){
       device.queue.writeBuffer(control,0,new Float32Array([strain,length,+feedback,solver.dt]))
     },
     encode(encoder,steps){
       for(let i=0;i<steps;i++){
-        const pass=encoder.beginComputePass()
-        pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end()
+        observe(encoder)
         solver.encode(encoder,1,sensor)
       }
     },
