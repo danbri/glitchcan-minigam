@@ -3,12 +3,13 @@ import { trial } from './stride.mjs'
 import { loopWindow } from './loop.mjs'
 import { stage, bindFigure } from './skin.mjs'
 import { dissect, landmarks } from './fibre-art.mjs'
+import { lineTaper } from '../../src/engine/characters/muscle-volume.js'
 
 const $=key=>document.getElementById(key)
 const url=new URL(location.href), query=url.searchParams
 const paper=$('paper'), ctx=paper.getContext('2d'), layers=document.createElement('canvas')
 const {sin,cos,PI,round,max,min}=Math
-const fields=['figure','speed','drive','leg','angle','rate','tendon','fibre']
+const fields=['figure','speed','drive','leg','angle','rate','tendon','fibre','shape']
 const colours=['#ffc684','#7ad7d2']
 let surface,detail,skin,sole,cast,profile,take,first,last,at=0,angle=52,run=false,epoch=0,token=0
 
@@ -203,7 +204,7 @@ function draw(){
   surface.start(turn)
   const m=skin(frame)
   surface.draw(1,m,2*size/w,2*size/h,2*x1/w-1,1-2*foot/h,frame.offset,H,frame.fibres,sole(m,frame))
-  detail(frame,take.materials,H,turn,[2*zoom/w/H,2*zoom/h/H,2*x2/w-1,1-2*foot/h],$('leg').value,take.calves)
+  detail(frame,take.materials,H,turn,[2*zoom/w/H,2*zoom/h/H,2*x2/w-1,1-2*foot/h],$('leg').value,take.calves,$('shape').value==='matched')
   readout(frame,w,d)
   torque(w,d)
   ctx.drawImage(layers,0,0,w,h)
@@ -302,6 +303,7 @@ function save(){
     tissues:materials.map((m,i)=>({...m,origin:m.id+'/origin',insertion:m.id+'/insertion',
       controller:m.id,sensor:'length-rate',model:'reduced series tendon'})),
     calfModel:{materials:take.calves,axes:'shin frame about ankle, +x outwards, +y to knee, +z anterior',
+      soleusDrawing:{profile:$('shape').value,relativeRadii:$('shape').value==='matched'?lineTaper():undefined},
       paths:take.calves.map(({branches},side)=>{
         const id=materials[side].id
         return branches.map(b=>[id+'/'+b.id+'/origin',id+'/'+b.id+'/wrap',id+'/guide',id+'/insertion'])

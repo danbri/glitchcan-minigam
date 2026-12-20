@@ -28,7 +28,9 @@ button:focus-visible,select:focus-visible,button:hover,select:hover{border-color
 #play{background:#ffd39a;color:#24191b;border-color:transparent;width:78px}
 #seek{min-width:75px;flex:1;accent-color:#ffbc7d}
 #clock{min-width:85px;font:14px monospace}
-#model{margin-left:5px}
+#model,#outline{margin-left:5px}
+#compare{background:#22262b;color:#d7ede6;border-top:1px solid #39383b;font-variant-numeric:tabular-nums;padding:8px 16px;font-size:14px}
+#compare[hidden]{display:none}
 .tools{font-size:14px}
 #mesh{margin-left:auto;color:#8ad6ca}
 p{max-width:80ch;color:#d9cbbd}
@@ -58,6 +60,7 @@ footer{padding:12px 0 0;border-top:1px solid #4f4241;font-size:14px}
 <canvas id="section" aria-label="Middle section with the rest size in dashes."></canvas>
 </div>
 <div class="caption"><span>Figure V &nbsp; · &nbsp; Left leg &nbsp; / &nbsp; 1.40 m/s</span><span id="values"></span><span id="volume"></span></div>
+<div id="compare" hidden></div>
 <canvas id="trace" aria-label="Tendon tension over time. The slider below sets the same frame."></canvas>
 <div class="row">
 <button id="play">Play</button><button id="prev" aria-label="Previous frame">−</button>
@@ -65,13 +68,15 @@ footer{padding:12px 0 0;border-top:1px solid #4f4241;font-size:14px}
 <button id="next" aria-label="Next frame">+</button><output id="clock"></output>
 </div>
 <div class="tools">
-<label>Solid<select id="model"><option value="active">Active</option><option value="passive">Passive</option><option value="free">No sheath</option><option value="fine">Finer mesh</option></select></label>
+<label>Solid<select id="model"><option value="active">Active</option><option value="passive">Passive</option><option value="free">No sheath</option><option value="fine">Finer mesh</option><option value="section">Mean pressure</option></select></label>
+<label>Line shape<select id="outline"><option value="none">Hidden</option><option value="spindle">Spindle</option><option value="focused">Matched + focus</option><option value="matched">Matched</option></select></label>
 <button id="roll" aria-label="Rotate the mesh by 45 degrees">Turn 45°</button>
 <button id="off">Toe-off · 59</button>
 <button id="land">Landing · 102</button>
 <button id="mesh">Save tetrahedra</button>
 </div>
-<p><b>Pause just before toe-off.</b> The deep calf has shortened, but the solid still leaves slack in the tendon. The line model already pulls. Switch to <b>Passive</b> to remove the solid’s active drive, or <b>Finer mesh</b> to see how much the result depends on the size of each cell.</p>
+<p><b>Compare the shapes.</b> Choose <b>Spindle</b> to trace the old line model in blue, then <b>Matched</b> to give it the solid’s resting shape. Adding focus moves tissue towards the middle as the muscle activates. The graph shows the same two forces throughout. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/sections.md">Read the three-walker test</a>.</p>
+<p><b>Pause just before toe-off.</b> The deep calf has shortened, but the solid still leaves slack in the tendon. The line model already pulls. Switch to <b>Passive</b> to remove the solid’s active drive, or <b>Finer mesh</b> to change the size of each cell. <b>Mean pressure</b> shows an experiment that allowed individual cells to lose too much volume.</p>
 <p>Drag the muscle to turn it. The light cord continues towards the heel. The view straightens the muscle along its path. Each ring can shorten its section and widen. The middle slice shows the change from rest. Vertical bands on the graph mark foot loads of at least 80 N.</p>
 <p>These are recorded simulations. The line uses the Yield setting throughout. Both models follow the same heel and neither controls the walk. The numbers are model estimates.</p>
 <footer><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/soleus.md">How the model works</a>

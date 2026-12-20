@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {solidRun,soleusInputs} from './solid-run.mjs'
 import {lineSections} from '../../src/engine/characters/muscle-volume.js'
+import {sectionRadius} from '../../src/engine/characters/muscle-belly.js'
 
 const {abs,max,sqrt}=Math
 const profiles=JSON.parse(readFileSync(new URL('../../docs/studies/05-figures/walk/cast.json',import.meta.url)))
@@ -82,5 +83,34 @@ function series(name,speed,levels){
   return {name,speed,frames:x.last-x.first+1,restSampling:delta(window(fixed),window(resampled)),
     shapes:matched(x),sweeps:levels.map(level=>sweep(x,level))}
 }
+// Compare corresponding material sections, including the finite ends.
+// Radius here means that of an equal-area circle. Use the same eight
+// guide intervals with the coarse and fine solids, without refitting.
+function shapeCheck(name,speed){
+  const x=input(name,speed),rows=[]
+  for(const slices of [8,64]){
+    const run=solidRun(x,{slices,fixedProfile:true})
+    const errors={original:[],matched:[],uniform:[]}
+    for(let i=x.first;i<=x.last;i++){
+      const path=x.take.series[i].calves[0].branches[0],q=run.frames[i].positions
+      const ratio=path.belly/x.m.restLength
+      const section=lineSections(run.rest,path.belly,path.focus)
+      const uniform=lineSections(run.rest,path.belly,0)
+      for(let j=0;j<=8;j++){
+        const k=2*j*slices/8+1,target=mm*q[k]
+        errors.original.push(abs(1000*x.m.radius*sectionRadius(j/8,ratio,path.focus)-target))
+        errors.matched.push(abs(mm*section[k]-target))
+        errors.uniform.push(abs(mm*uniform[k]-target))
+      }
+    }
+    const stats=v=>{
+      v.sort((a,b)=>a-b)
+      return {meanMm:v.reduce((a,b)=>a+b)/v.length,p95Mm:v[Math.ceil(.95*v.length)-1],peakMm:v.at(-1)}
+    }
+    rows.push({slices,original:stats(errors.original),matched:stats(errors.matched),uniform:stats(errors.uniform)})
+  }
+  return {name,speed,frames:x.last-x.first+1,rows}
+}
 const cases=[series('V',1.4,[25,100,400]),series('VII',1.15,[100])]
-console.log(JSON.stringify(cases,(_,v)=>typeof v==='number'?+v.toPrecision(8):v,2))
+const shapes=[shapeCheck('V',1.4),shapeCheck('VII',1.15),shapeCheck('B',1.28)]
+console.log(JSON.stringify({cases,shapes},(_,v)=>typeof v==='number'?+v.toPrecision(8):v,2))

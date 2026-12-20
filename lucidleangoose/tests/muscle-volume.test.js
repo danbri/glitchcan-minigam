@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { lineSections, muscleVolume, volumeMesh } from '../src/engine/characters/muscle-volume.js'
+import { lineSections, lineTaper, muscleVolume, volumeMesh } from '../src/engine/characters/muscle-volume.js'
 import { tricepsSurae } from '../src/engine/characters/triceps-surae.js'
 import { solidRun, soleusInputs } from '../scripts/carriers/solid-run.mjs'
 
@@ -110,12 +110,13 @@ test('the line proxy matches every rest station, including finite ends, and cons
   const {rest}=muscleVolume(m)
   const neutral=lineSections(rest,m.restLength)
   rest.forEach((x,k)=>close(neutral[k],x))
+  const gpu=lineTaper(),equivalent=Math.sqrt(2*Math.SQRT2/Math.PI)
   for(const scale of [.7,.95,1.25])for(const focus of [0,.3,.65]){
     const points=lineSections(rest,m.restLength*scale,focus)
     const tets=volumes(points)
     assert.ok(tets.every(v=>v>0))
     close(tets.reduce((a,b)=>a+b,0),m.volume)
-    if(!focus)close(points[9],rest[9]/Math.sqrt(scale))
+    if(!focus)gpu.forEach((r,i)=>close(points[2*i+1]*equivalent,m.radius*r/Math.sqrt(scale)))
     else assert.ok(points[9]>rest[9]/Math.sqrt(scale))
   }
   assert.throws(()=>lineSections(rest,0),RangeError)

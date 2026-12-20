@@ -1,4 +1,5 @@
-import {volumeMesh} from '../../src/engine/characters/muscle-volume.js'
+import {volumeMesh,lineSections} from '../../src/engine/characters/muscle-volume.js'
+import {sectionRadius} from '../../src/engine/characters/muscle-belly.js'
 
 const $=id=>document.getElementById(id)
 const {first,last,rows,cases,material}=JSON.parse($('rows').textContent)
@@ -34,7 +35,19 @@ function panel(id,w,h){
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)}
   return {g,text,line,poly,rect}
 }
-function side(s,rest,row){
+const equalArea=Math.sqrt(2*Math.SQRT2/PI)
+function lineShape(row,mode){
+  if(mode==='none')return null
+  if(mode!=='spindle')return lineSections(cases.active.rest,row.belly,mode==='focused'?row.focus:0)
+  // Project the sine spindle into an octagon of the same sectional area.
+  const q=new Float64Array(98)
+  for(let i=0;i<=48;i++){
+    q[2*i]=row.belly*i/48
+    q[2*i+1]=material.radius/equalArea*sectionRadius(i/48,row.belly/material.restLength,row.focus)
+  }
+  return q
+}
+function side(s,rest,row,shape){
   const w=770,h=330,{g,text,line,poly,rect}=panel('side',w,h)
   const angle=turn*PI/180
   const a=cos(angle),b=sin(angle),c=cos(.33),d=sin(.33)
@@ -106,6 +119,24 @@ function side(s,rest,row){
     }
   }
   const mx=p[9*mid][0]
+  if(shape){
+    // Silhouette of each projected ring, measured perpendicular to the
+    // axis, with the same camera and scale as the solved tetrahedra.
+    const contour=[]
+    for(let i=0;i<shape.length;i+=2){
+      const points=[]
+      for(let j=0;j<8;j++){
+        const phi=j*PI/4
+        points.push(project([shape[i],shape[i+1]*cos(phi),shape[i+1]*sin(phi)]))
+      }
+      points.sort((u,v)=>u[1]-y(u[0])-v[1]+y(v[0]))
+      contour.push([points[0],points.at(-1)])
+    }
+    const path=[...contour.map(p=>p[0]),...contour.reverse().map(p=>p[1])]
+    path.push(path[0])
+    poly(path,null,'#fff7dba0',4)
+    poly(path,null,'#126273',small?3.3:2.2)
+  }
   line(mx,107,mx,78,'#683c2f')
   text('Midpoint',mx,72,small?22:15,ink,'system-ui','center')
   line(junction,222,junction,251,'#72371d')
@@ -114,7 +145,7 @@ function side(s,rest,row){
   const slack=material.tendonRestLength+s.q.at(-2)-row.path
   text(slack>0?'Slack   '+mm(slack)+' mm':'Tendon engaged',w-24,315,small?22:17,ink,'system-ui','right')
 }
-function section(s,rest){
+function section(s,rest,shape){
   const small=innerWidth<=760
   const w=small?480:302,h=small?158:330
   const {g,rect,line,text,poly}=panel('section',w,h)
@@ -123,7 +154,7 @@ function section(s,rest){
   const radius=s.q[s.q.length/2],initial=rest[rest.length/2]
   const phi=turn*PI/180
   const rim=(r,i)=>[x+r*cos(phi+i*PI/4),y-r*sin(phi+i*PI/4)]
-  const k=small?63:98,r=k*radius/initial
+  const k=(small?63:98)*(shape ? .73 : 1),r=k*radius/initial
   for(let j=0;j<8;j++){
     const u=rim(r,j),v=rim(r,j+1)
     const grad=g.createLinearGradient(x,y,(u[0]+v[0])/2,(u[1]+v[1])/2)
@@ -138,6 +169,7 @@ function section(s,rest){
   g.setLineDash([4,4])
   poly(Array.from({length:9},(_,i)=>rim(k,i)),null,'#fff3d4',1.6)
   g.setLineDash([])
+  if(shape)poly(Array.from({length:9},(_,i)=>rim(k*shape[shape.length/2]/initial,i)),null,'#75e4ea',2.4)
   line(x-r*.9,y,x+r*.9,y,'#ffedcd90')
   const col=small?188:20
   text('II    Mid-section',col,small?35:35,22,paper,'Georgia')
@@ -171,14 +203,20 @@ function trace(s,row){
 }
 function draw(){
   const model=cases[$('model').value],s=model.frames[at-first],row=rows[at-first]
-  side(s,model.rest,row)
-  section(s,model.rest)
+  const mode=$('outline').value,shape=lineShape(row,mode)
+  side(s,model.rest,row,shape)
+  section(s,model.rest,shape)
+  $('compare').hidden=!shape
+  if(shape){
+    const lineR=shape[shape.length/2]*equalArea,solidR=s.q[s.q.length/2]*equalArea
+    $('compare').textContent='Midpoint radius   ·   Blue outline '+mm(lineR)+' mm   /   Solid '+mm(solidR)+' mm   ·   Gap '+mm(Math.abs(lineR-solidR))+' mm'
+  }
   trace(s,row)
   $('seek').value=at
   $('clock').textContent='Frame '+at
   $('values').textContent='Foot '+round(row.ground)+' N  ·  Drive '+round(100*($('model').value==='passive'?0:row.a))+'%'
   $('volume').textContent='Volume '+percent(s.volume)+'  ·  Cell ratios '+s.j0.toFixed(3)+' – '+s.j1.toFixed(3)
-  $('walk').href='https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.html?figure=V&speed=1.40&angle=155&play=0&leg=left&fibre=yield&frame='+at
+  $('walk').href='https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.html?figure=V&speed=1.40&angle=155&play=0&leg=left&fibre=yield&frame='+at+'&shape='+(mode==='matched'?'matched':'spindle')
 }
 
 function setPlay(value){
@@ -188,7 +226,7 @@ function setPlay(value){
 }
 function share(){
   if(location.protocol==='file:')return
-  history.replaceState(null,'','?frame='+at+'&model='+$('model').value+'&turn='+round(turn)+'&play='+Number(playing))
+  history.replaceState(null,'','?frame='+at+'&model='+$('model').value+'&outline='+$('outline').value+'&turn='+round(turn)+'&play='+Number(playing))
 }
 function seek(value){
   setPlay(false)
@@ -210,10 +248,12 @@ function tick(time){
 function save(){
   const {rest,frames}=cases[$('model').value],state=frames[at-first]
   const raw=volumeMesh(state.q)
+  const shape=lineShape(rows[at-first],$('outline').value)
   const doc={schema:'lucid-goose/soleus/1',figure:'V',leg:'left',speed:1.4,frame:at,hz:72,
     coordinates:'metres from the proximal attachment, +x along the straightened path, y and z transverse',
     units:'SI, zero-based indices, positive signed tetrahedra, rest points in corresponding order',
-    model:$('model').value,material,source:rows[at-first],state,rest:volumeMesh(rest).points,...raw}
+    model:$('model').value,material,source:rows[at-first],state,rest:volumeMesh(rest).points,...raw,
+    outline:$('outline').value,lineSections:shape?Array.from(shape):undefined}
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}))
   a.download='Lucid-Goose-soleus-'+doc.model+'-'+at+'.json'
@@ -229,6 +269,7 @@ $('land').onclick=()=>seek(102)
 $('prev').onclick=()=>seek(at-1)
 $('next').onclick=()=>seek(at+1)
 $('model').onchange=()=>seek(at)
+$('outline').onchange=()=>seek(at)
 $('roll').onclick=()=>{turn=(turn+45)%360;draw();share()}
 $('play').onclick=()=>{setPlay(!playing);share()}
 let start
@@ -249,6 +290,7 @@ function scrub(e){
 $('trace').onpointerdown=e=>{$('trace').setPointerCapture(e.pointerId);scrub(e)}
 $('trace').onpointermove=e=>{if($('trace').hasPointerCapture(e.pointerId))scrub(e)}
 if(Object.hasOwn(cases,q.get('model')))$('model').value=q.get('model')
+if([...$('outline').options].some(o=>o.value===q.get('outline')))$('outline').value=q.get('outline')
 if(q.has('turn')&&Number.isFinite(+q.get('turn')))turn=+q.get('turn')%360
 at=q.has('frame')&&Number.isFinite(+q.get('frame'))?max(first,min(last,round(+q.get('frame')))):59
 if(location.protocol==='file:')$('offline').hidden=true
@@ -269,7 +311,8 @@ if(q.has('film')){
     ctx.font=font
     ctx.fillText(str,x,y)
   }
-  window.recordSoleus=i=>{
+  window.recordSoleus=(i,mode)=>{
+    $('outline').value=mode
     turn=14+66*(i-first)/(last-first)
     at=i
     draw()
@@ -284,10 +327,13 @@ if(q.has('film')){
     label($('values').textContent,24,456,'18px system-ui')
     label($('volume').textContent,626,456,'18px system-ui')
     ctx.drawImage($('trace'),0,477,1072,164)
-    const note=at===59?'Just before toe-off the two models disagree. The solid leaves 2.99 mm of tendon slack.':
+    const title=mode==='matched'?'Matched':'Spindle'
+    label('Blue   /   '+title,24,672,'19px system-ui','#91deee')
+    label($('compare').textContent,232,672,'17px system-ui')
+    const note=at===59?'Same step and same forces. The solid leaves 2.99 mm of tendon slack.':
       at===102?'As the foot takes weight both models pull. The solid predicts less tension.':
       'Both models follow the same heel. Shading marks foot loads of at least 80 N.'
-    label(note,24,691,'22px Georgia')
+    label(note,24,705,'21px Georgia')
     return sheet.toDataURL('image/jpeg',.963).split(',')[1]
   }
 }

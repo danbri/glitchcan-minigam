@@ -4,6 +4,19 @@
 const {abs,max,min,sin,cos,PI,sqrt} = Math
 const sides=8
 const area=sides*sin(2*PI/sides)/2 // area of unit circumradius polygon
+const taper=t=>.50+.50*sin(PI*t)
+
+// Nine area-equivalent radii, relative to the peak of a sine spindle
+// with the same length and volume. Cache once for the walking shader.
+export function lineTaper(){
+  const r=Array.from({length:9},(_,i)=>taper(i/8))
+  let integral=0
+  for(let i=1;i<r.length;i++){
+    const a=r[i-1],b=r[i]
+    integral+=(a*a+a*b+b*b)/24
+  }
+  return r.map(v=>v*sqrt(.5/integral))
+}
 
 // Split a prism between adjacent sections along the low centre to
 // high rim diagonals. All neighbours use the same diagonal. Orient each
@@ -69,7 +82,7 @@ export function muscleVolume(m,{slices=8,damping=1,sheath=1,fixedProfile=false,
   const profile=new Float64Array(bands+1)
   let volume=0
   for(let i=0;i<=bands;i++){
-    const hi=profile[i]=.50+.50*sin(PI*i/bands)
+    const hi=profile[i]=taper(i/bands)
     if(i){
       const lo=profile[i-1]
       volume+=L/bands*area/3*(lo*lo+lo*hi+hi*hi)

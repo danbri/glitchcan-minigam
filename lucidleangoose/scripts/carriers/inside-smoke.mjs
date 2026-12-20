@@ -91,6 +91,31 @@ const left=graph2.samples[59-graph2.first].calves[0]
 assert.ok(Math.abs(left.ankleMoment-38.11067)<1e-4)
 assert.ok(Math.abs(left.motorMoment-58.7793)<1e-4)
 await shot(4)
+for(const angle of ['155','90']){
+  await page.selectOption('#angle',angle)
+  await page.selectOption('#shape','spindle')
+  const sums=()=>page.evaluate(()=>{
+    const c=document.querySelector('#paper'),g=c.getContext('2d')
+    const sum=(x,w)=>g.getImageData(x,0,w,c.height).data.reduce((a,v)=>a+v,0)
+    return [sum(0,c.width*.41),sum(c.width*.42,c.width*.56)]
+  })
+  // Read and redraw once after changing the camera. Chromium sometimes
+  // switches the backing surface after the first pixel read. Compare
+  // repeated draws without moving either the camera or the frame.
+  await sums()
+  await page.selectOption('#shape','spindle')
+  const original=await sums()
+  await page.selectOption('#shape','matched')
+  const matched=await sums()
+  assert.equal(original[0],matched[0])
+  assert.notEqual(original[1],matched[1])
+  assert.equal(await page.inputValue('#seek'),'59')
+  await shot('matched-'+angle)
+}
+const [fitted]=await Promise.all([page.waitForEvent('download'),page.click('#save')])
+const variant=JSON.parse(readFileSync(await fitted.path()))
+assert.equal(variant.calfModel.soleusDrawing.relativeRadii.length,9)
+assert.deepEqual(variant.samples,graph2.samples)
 await page.selectOption('#fibre','resist')
 await page.waitForSelector('[data-fibre="resist"]')
 assert.equal(await page.inputValue('#seek'),'59')

@@ -18,9 +18,13 @@ try{
   const done=once(encoder,'close')
   try{
     for(let i=span[0];i<=span[1];i++){
-      const jpeg=Buffer.from(await page.evaluate(i=>window.recordSoleus(i),i),'base64')
-      for(let j=0;j<(i===59||i===102?49:1);j++){
-        if(!encoder.stdin.write(jpeg))await once(encoder.stdin,'drain')
+      // Hold the camera and pose still while changing only the drawing.
+      const takes=i===59?[['spindle',24],['matched',25]]:[[i<59?'spindle':'matched',i===102?49:1]]
+      for(const [mode,n] of takes){
+        const jpeg=Buffer.from(await page.evaluate(([i,mode])=>window.recordSoleus(i,mode),[i,mode]),'base64')
+        for(let j=0;j<n;j++){
+          if(!encoder.stdin.write(jpeg))await once(encoder.stdin,'drain')
+        }
       }
     }
   }finally{

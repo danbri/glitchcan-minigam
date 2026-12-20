@@ -3,6 +3,7 @@
 // are in the moving actor frame, in metres. +z forward and +x left.
 import { Vector3 } from 'three'
 import { J } from '../../src/engine/characters/gait.js'
+import { lineTaper } from '../../src/engine/characters/muscle-volume.js'
 
 const lerp = (a,b,t) => a.clone().lerp(b,t)
 const axis = (a,b) => b.clone().sub(a).normalize()
@@ -39,6 +40,7 @@ uniform mat3 turn;
 uniform vec4 view;
 uniform vec3 a,b,bow;
 uniform vec4 style;  // radius, type, focus, width ratio
+uniform float taper[9];
 out vec3 p;
 out vec2 st;
 void main(){
@@ -51,6 +53,10 @@ void main(){
   float r=style.x;
   if(style.y==1.){
     r*=w*(1.+style.z*(w*w-.75))/sqrt(1.+style.z*style.z/16.);
+  }else if(style.y==4.){
+    float s=t*8.;
+    int k=min(7,int(s));
+    r*=mix(taper[k],taper[k+1],s-float(k));
   }else if(style.y==2.){
     r*=.72+1.2*pow(1.-t,3.)+.4*t*t;
   }else if(style.y==3.){
@@ -79,10 +85,10 @@ void main(){
   float shine=pow(max(0.,dot(n,normalize(key+vec3(0,0,1)))),16.);
   vec3 dark=vec3(.23,.13,.095), bright=vec3(1.,.94,.77);
   float grain=0.;
-  if(style.y==1.||style.y==2.){
+  if(style.y==1.||style.y==2.||style.y==4.){
     float fibre=st.y*35.+1.2*sin(st.x*3.14)+.2*sin(6.28*st.y*7.);
     grain=sin(fibre*6.283)*.1*(1.-smoothstep(.15,.65,fwidth(fibre)));
-    if(style.y==1.){
+    if(style.y==1.||style.y==4.){
       dark=mix(vec3(.17,.065,.09),vec3(.40,.055,.045),activation);
       bright=mix(vec3(.69,.28,.23),vec3(1.,.60,.24),activation);
       float tendon=smoothstep(.73,1.,st.x)+1.-smoothstep(0.,.16,st.x);
@@ -118,10 +124,15 @@ export function dissect(gl) {
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(coords),gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
+  // Only the finite-ended soleus needs cap triangles.
+  const openCount=indices.length,last=n*(m+1)
+  for(let j=1;j<m-1;j++)indices.push(0,j+1,j,last,last+j,last+j+1)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
   gl.bindVertexArray(null)
   const u={}
+  gl.useProgram(program)
+  gl.uniform1fv(gl.getUniformLocation(program,'taper[0]'),new Float32Array(lineTaper()))
   for(const k of ['turn','view','a','b','bow','style','activation','fade'])u[k]=gl.getUniformLocation(program,k)
   const zero=new Vector3()
   function tube(a,b,r,type=0,bow=zero,focus=0,activation=0,aspect=1){
@@ -130,7 +141,7 @@ export function dissect(gl) {
     gl.uniform3f(u.bow,bow.x,bow.y,bow.z)
     gl.uniform4f(u.style,r,type,focus,aspect)
     gl.uniform1f(u.activation,activation)
-    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
+    gl.drawElements(gl.TRIANGLES,type===4?indices.length:openCount,gl.UNSIGNED_SHORT,0)
   }
   function knob(c,r,w=1){
     const a=c.clone(),b=c.clone()
@@ -141,7 +152,7 @@ export function dissect(gl) {
   // Muscle envelopes follow the routed lines. Spread the two superficial
   // heads over soleus. The thread from the guide to the heel represents
   // either one elastic spring or three neighbouring strands.
-  function calfDrawing(calf,mat,leg,sign,s){
+  function calfDrawing(calf,mat,leg,sign,s,matched){
     const {toActor,heel}=leg, guide=toActor(calf.guide)
     const direction=axis(heel,guide)
     const fraction=mat.shared?1:0
@@ -158,7 +169,7 @@ export function dissect(gl) {
       const r=m.radius*Math.sqrt(m.restLength/branch.belly)
       const light=branch.activation
       tube(origin,lerp(start,end,.08).addScaledVector(bow,.2944),.004*s,2)
-      tube(start,end,r,1,bow,branch.focus,light,j===0?1.14:1)
+      tube(start,end,r,j===0&&matched?4:1,bow,branch.focus,light,j===0?1.14:1)
       const join=heel.clone().addScaledVector(direction,mat.free+branch.extension)
       const lane=lateral*(1-fraction)*.005*s
       const cord=guide.clone()
@@ -169,7 +180,7 @@ export function dissect(gl) {
       if(!mat.shared||j===0)tube(join,heel,(mat.shared?.007:.0036)*s,2)
     }
   }
-  return (frame,materials,height,rotation,view,show,calves) => {
+  return (frame,materials,height,rotation,view,show,calves,matched=false) => {
     gl.useProgram(program)
     gl.bindVertexArray(vao)
     gl.uniformMatrix3fv(u.turn,false,rotation)
@@ -219,7 +230,7 @@ export function dissect(gl) {
         knob(ball,.008*s)
         tube(ball,toe,.0055*s)
       }
-      calfDrawing(frame.calves[i],calves[i],i?right:left,sign,s)
+      calfDrawing(frame.calves[i],calves[i],i?right:left,sign,s,matched)
       lines.forEach(([a,b,d,bend],j)=>{
         if(j===0)return
         const k=2*j+i, path=frame.fibres[k], mat=materials[k]
