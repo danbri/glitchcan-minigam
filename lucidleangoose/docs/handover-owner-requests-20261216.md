@@ -58,7 +58,9 @@ older sizing and material notes.
   each adult surface. The closer camera keeps both sets of hands inside the comparison.
   Sampled palms cleared the legs at all three speeds. The
   [street coat check](people-body/aisle.md#room-for-a-coat) tests a different surface,
-  including the swing of the hem. Upper arm contact on the study mesh, compressible
+  including the swing of the hem. [A moving hem](people-body/aisle.md#a-moving-hem)
+  uses both thighs to guide the cloth and keeps the same support forces.
+  Upper arm contact on the study mesh, compressible
   skin and real gait calibration remain open.
 * **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
   The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)

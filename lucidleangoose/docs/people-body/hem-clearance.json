@@ -1,0 +1,212 @@
+{
+  "control": "70394e13",
+  "source": "110bb02a",
+  "script": "node scripts/coat-clearance.mjs --wall",
+  "sampling": "13 rings from waist to hem, 48 bearings. Recheck absolute minima below 8 mm with 49 rings, 192 bearings. Include flat caps against arms only.",
+  "armTests": [
+    "sleeve/torso",
+    "sleeve/coat",
+    "hand/coat",
+    "coat/arm (ball envelope for round, capped surface for cut)"
+  ],
+  "runs": [
+    {
+      "flags": "",
+      "cases": 18,
+      "frames": 2664,
+      "round": {
+        "breaches": 1172,
+        "minWallMm": -72.97,
+        "armWarnings": 0,
+        "minArmMm": [
+          35.04,
+          13.27,
+          21.62,
+          6.28
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 6.28,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 10.41,
+        "armWarnings": 0,
+        "minArmMm": [
+          8.53,
+          5.66,
+          19.47,
+          4.76
+        ],
+        "envelopeHits": 209,
+        "minEnvelopeMm": -7.46,
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--turn",
+      "cases": 18,
+      "frames": 2664,
+      "round": {
+        "breaches": 911,
+        "minWallMm": -72.97,
+        "armWarnings": 0,
+        "minArmMm": [
+          35.41,
+          10.24,
+          21.62,
+          3.33
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 3.33,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 10.41,
+        "armWarnings": 0,
+        "minArmMm": [
+          8.97,
+          4.82,
+          17,
+          3.2
+        ],
+        "envelopeHits": 125,
+        "minEnvelopeMm": -10.47,
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--stop",
+      "cases": 18,
+      "frames": 3996,
+      "round": {
+        "breaches": 132,
+        "minWallMm": -30.19,
+        "armWarnings": 0,
+        "minArmMm": [
+          37.52,
+          14.78,
+          24.56,
+          7.73
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 7.73,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 25.89,
+        "armWarnings": 0,
+        "minArmMm": [
+          10.37,
+          7.61,
+          23.94,
+          6.33
+        ],
+        "envelopeHits": 142,
+        "minEnvelopeMm": -6.86,
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--stop --turn",
+      "cases": 18,
+      "frames": 3996,
+      "round": {
+        "breaches": 38,
+        "minWallMm": -13.59,
+        "armWarnings": 0,
+        "minArmMm": [
+          39.96,
+          18.06,
+          25.15,
+          11.32
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 11.32,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 19.01,
+        "armWarnings": 0,
+        "minArmMm": [
+          13.23,
+          11.35,
+          24.58,
+          10.76
+        ],
+        "envelopeHits": 66,
+        "minEnvelopeMm": -1.92,
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--range",
+      "cases": 48,
+      "frames": 6912,
+      "round": {
+        "breaches": 3407,
+        "minWallMm": -74.84,
+        "armWarnings": 0,
+        "minArmMm": [
+          20.58,
+          12.34,
+          14.35,
+          5.27
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 5.27,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 2.36,
+        "armWarnings": 0,
+        "minArmMm": [
+          1.1,
+          3.04,
+          14.58,
+          2.94
+        ],
+        "envelopeHits": 679,
+        "minEnvelopeMm": -8.81,
+        "falls": 0
+      }
+    },
+    {
+      "flags": "--range --turn",
+      "cases": 48,
+      "frames": 6912,
+      "round": {
+        "breaches": 2649,
+        "minWallMm": -74.84,
+        "armWarnings": 0,
+        "minArmMm": [
+          20.53,
+          8.44,
+          14.35,
+          2.38
+        ],
+        "envelopeHits": 0,
+        "minEnvelopeMm": 2.38,
+        "falls": 0
+      },
+      "cut": {
+        "breaches": 0,
+        "minWallMm": 0.89,
+        "armWarnings": 0,
+        "minArmMm": [
+          1.1,
+          3.75,
+          14.58,
+          2.63
+        ],
+        "envelopeHits": 554,
+        "minEnvelopeMm": -10.45,
+        "falls": 0
+      }
+    }
+  ]
+}

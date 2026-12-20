@@ -247,3 +247,100 @@ reactions and minimum box clearance still match the earlier results. The
 largest wrist difference between the two loaded controls was 0.077 mm.
 The solver still has no feedback from pressure on a sleeve. Quest timing
 and the visual change at the boundary with the baked crowd need a device.
+
+## A moving hem
+
+[Look at the forward knee in frame 3](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/coat.html?study=hem&frame=3)
+· [Front](hem-front.jpg)
+· [45°](hem-quarter.jpg)
+· [Measurements](hem-clearance.json)
+· [Walk in Jubilee Park](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle)
+
+In the first supplied still the pedestrian's burgundy coat has a clean lower
+edge. The rounded coat in our [sleeve study](coat.html?frame=3) ended in a
+ball that reached below the knees. The leading knee came through the front.
+Switch between Sleeve and Hem to hold the same instant of person 55's stride.
+The Round view is the lower row of the [earlier capture](coat-front.jpg).
+Both cameras and all three versions recorded the same eight shoulder
+angles and vertical responses to the precision of the capture log.
+The waist seam still shows as a small step, particularly from 45°.
+
+### Fit and failed cuts
+
+A flat cap alone made the turn worse. At the initial sampling density the
+old turn had 888 warnings in 2,664 frames. Just changing the primitive
+gave 911. Moving the hem about three quarters down the thighs brought
+this to 210, with a worst sample 66.56 mm inside a leg. Widening the waist
+then left a ledge at the top. Matching the full width of that ledge with
+the upper jacket put the sleeve into the torso on 439 of 6,912 turn frames.
+
+In `110bb02a` one capped cone runs from the waist to a plane that follows
+both thighs. Knee separation uses up the slack. The edge moves from 60%
+towards 43% of the way down the thighs. The damped swing reduces with
+the available slack. As both thighs rise together the cloth settles over
+the lap. The torso meets the cut at 90% of its top radius. The free wrist
+aim allows an extra 1% of height because the widest part of the coat now
+passes the cuff. The reach and elbow solver still apply. The cut uses
+procedural rules. It cannot develop folds or transmit a load to the legs.
+
+The distant mesh had another problem. Its near-vertical axes used a fixed
+horizontal vector that could tilt the rim. In the standing reference the
+error at the hem reached 1.92 mm. Both axes across each frustum are now
+perpendicular to its length. Tests check both cap planes and all 14 baked
+vertices to 0.001 mm. The reference mesh stays at 804 triangles, including
+24 for the skirt. The complete near and mid definitions still contain
+91 and 60 shapes and 99 parameters. A far walker shares a standing mesh
+and has simpler motion. The flat rim does not give it the near cloth solver.
+These counts say nothing about headset time.
+
+### What we measured
+
+Run the commands below in `lucidleangoose/`. For the control, copy
+[the same script](../../scripts/coat-clearance.mjs) to a checkout of
+`70394e13`. Use the [same routes and rates](#what-the-checks-cover).
+The last two rows include the original six builds.
+
+| Route | Frames | Trouser warnings, round → cut | Closest cut to leg, mm | Closest arm check, mm | Old ball envelope on cut, warnings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Straight | 2,664 | 1,172 → 0 | 10.41 | 4.76 | 209 |
+| Turn | 2,664 | 911 → 0 | 10.41 | 3.20 | 125 |
+| Straight then stop | 3,996 | 132 → 0 | 25.89 | 6.33 | 142 |
+| Turn then stop | 3,996 | 38 → 0 | 19.01 | 10.76 | 66 |
+| 48 builds, straight | 6,912 | 3,407 → 0 | 2.36 | 1.10 | 679 |
+| 48 builds, turn | 6,912 | 2,649 → 0 | 0.89 | 1.10 | 554 |
+
+Count each frame with a negative sample once. Check the complete trouser
+fields at 13 rings of 48 points between the two ends of each cut. This
+includes the knees and excludes cloth beyond the end planes. For the old
+cut follow the common tangent and the arc where it meets the lower sphere.
+Legs may leave through the bottom. For an absolute minimum below 8 mm,
+repeat with 49 rings of 192 points. This caught extra contacts in the
+control. Positive samples cannot exclude crossings between samples.
+
+Keep the three sleeve and hand checks. For the reverse arm check the old
+49 balls now extend through the flat caps into empty space. The last
+column records that estimate separately. Check the complete smooth arms
+on both the side and the two discs of the new cut, with eight extra rings
+per disc or 32 in the finer pass. No arm check on the new surfaces went
+negative. Seed 14 on a turn had the smallest trouser clearance. Retest
+that build before changing the pattern. Check the upper arm against the
+torso, seated leg coverage and bags separately.
+
+The 72 paired crossing and clear-path checks kept zero foot and reaction
+differences and zero falls. The closest parcel gap was 81.2 mm. The largest
+loaded wrist difference between surface settings was 0.077 mm rounded up.
+
+```sh
+for flags in '' '--turn' '--stop' '--turn --stop' '--range' '--range --turn'
+do
+  node scripts/coat-clearance.mjs --wall $flags
+done
+node scripts/walker-response.mjs
+node --test tests/coat-clearance.test.js tests/crowd-sdf.test.js
+export CHROMIUM=/usr/bin/chromium
+for angle in front quarter
+do
+  node scripts/people-body-browser.mjs --dist app --kind coat --view "$angle" \
+    --side 2.8 --surface --hash '#london?chars=150&view=market' --out "/tmp/hem-$angle.jpg"
+done
+```

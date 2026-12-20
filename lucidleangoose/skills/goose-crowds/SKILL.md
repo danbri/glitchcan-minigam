@@ -359,6 +359,17 @@ arm still needs room when the step weight drops to zero. Keep the shoulder
 and wrist coupled then, and ease the correction out for external targets.
 See [the fit and the limitations](../../docs/people-body/aisle.md#room-for-a-coat).
 
+### Check a hem on a moving leg
+
+Use `--wall` on those routes. For an open garment count trouser crossings
+only through the side between the end planes. Check both end discs against
+the arms too. A ball at each end of a capped cone includes space above the
+waist and below the hem. Record the ball warnings separately. Look at both
+views of the same stride. Cutting off the rounded ends exposed a ledge at
+the waist. Covering that ledge completely put the sleeves into the torso.
+Keep the waist measurement in the browser check relative to the jacket's
+attachment. Check the [cut, control and close calls](../../docs/people-body/aisle.md#a-moving-hem).
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and

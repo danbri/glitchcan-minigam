@@ -759,3 +759,16 @@ free walking. Leave garment shape open. In frame 3 a purple knee breaks
 the front contour. The hem is round where the reference cloth hangs in a
 line. Fit the cut to the moving legs, then rerun the arm checks. Widening
 a single sphere would put the hands back inside the coat.
+
+### Return to frame 3
+
+[Look at the cut](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/coat.html?study=hem&frame=3)
+and switch between Sleeve and Hem. Match the leading foot and shoulder.
+Follow the lower edge from left to right, then look along the leg at 45°.
+The flat cap alone failed. The legs must take up the slack on the wide
+step. The first straight cut also left a shelf around the waist. Bringing
+the jacket out to the full width of that shelf cost sleeve clearance.
+Leave a small seam and measure all three surfaces. See the
+[rejected cuts and clearance table](people-body/aisle.md#a-moving-hem).
+The remaining stiff line across the hem is a good test for local cloth
+deformation. Preserve the planted feet and the bag strap when testing it.

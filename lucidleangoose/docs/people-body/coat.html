@@ -19,6 +19,11 @@ figure { margin:0 }
 .image { aspect-ratio:280/606; background:#d9dbcf url(coat-front.jpg) var(--step,0%) 0% / 800% 200% no-repeat }
 #after .image { background-position-y:100% }
 #turn .image { background-image:url(coat-quarter.jpg); background-size:800% 100% }
+.hem #before .image { background-position-y:100% }
+.hem #after .image { background-image:url(hem-front.jpg); background-size:800% 100% }
+.hem #turn .image { background-image:url(hem-quarter.jpg) }
+nav { margin-bottom:.8rem; font:600 .8rem/1.5 ui-monospace,monospace; text-transform:uppercase }
+nav a[aria-current] { color:#125755; text-decoration:none }
 figcaption { padding:.55rem .1rem; font-size:.72rem; color:#42524c }
 #frames { display:grid; grid-template-columns:repeat(8,1fr); margin-top:.6rem; border-block:1px solid }
 button { color:inherit; min-height:46px; padding:0; border:none; background:transparent; cursor:pointer; font-size:.9rem }
@@ -52,30 +57,50 @@ footer { justify-content:flex-start; gap:.9rem 1.6rem }
 <header><a href="../../worklog.html">Lucid Goose</a><span>Jubilee Park · London</span></header>
 <article>
 <section>
+<nav aria-label="Compare"><a id="arms" href="?frame=4">01 · Sleeve</a> &nbsp; / &nbsp; <a id="hem" href="?study=hem&amp;frame=3">02 · Hem</a></nav>
 <h1>Room for a coat</h1>
-<p>In frame 4 the coat hides half the hand on the left. With the new swing, you can see the whole cuff.</p>
+<p id="cue">In frame 4 the coat hides half the hand on the left. With the new swing, you can see the whole cuff.</p>
 <div class="controls"><span id="count" aria-live="polite"></span><button id="angle" aria-pressed="false">Turn view</button></div>
 <div id="frames" role="group" aria-label="Choose a point in the stride"></div>
-<p class="note">Eight moments from one stride at 1.44 m/s. Use the numbers or arrow keys to step through the renders. Frame 3 shows the next problem. The knee still cuts through the hem.</p>
+<p class="note">Eight moments from one stride at 1.44 m/s. Use the numbers or arrow keys to step through the renders. Switch studies to keep the same instant.</p>
 </section>
 <div class="plate">
-<figure><div class="image" role="img" aria-label="Original coat, seen from the front"></div><figcaption>Before</figcaption></figure>
+<figure id="before"><div class="image" role="img" aria-label="Original coat, seen from the front"></div><figcaption>Before</figcaption></figure>
 <figure id="after"><div class="image" role="img" aria-label="Revised swing, seen from the front"></div><figcaption>Fitted</figcaption></figure>
 <figure id="turn"><div class="image" role="img" aria-label="Revised swing, seen at 45 degrees"></div><figcaption>Fitted · 45°</figcaption></figure>
 </div>
 </article>
 <footer>
 <a href="../../app/#london?view=aisle">Walk the aisle ↗</a>
-<a href="coat-front.jpg" download>Front pair ↓ JPG</a>
-<a href="coat-quarter.jpg" download>45° view ↓ JPG</a>
-<a href="coat-clearance.json" download>Data ↓ JSON</a>
-<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/aisle.md#room-for-a-coat">Field checks</a>
+<a id="original" href="coat-front.jpg" download>Front pair ↓ JPG</a>
+<a id="newFront" href="hem-front.jpg" download hidden>Hem ↓ JPG</a>
+<a id="oblique" href="coat-quarter.jpg" download>45° view ↓ JPG</a>
+<a id="data" href="coat-clearance.json" download>Data ↓ JSON</a>
+<a id="checks" href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/aisle.md#room-for-a-coat">Field checks</a>
 </footer>
 </main>
 <script type="module">
 const frames = document.querySelector('#frames')
 const angle = document.querySelector('#angle')
 const url = new URL(location.href)
+const hem = url.searchParams.get('study') === 'hem'
+document.querySelector(hem ? '#hem' : '#arms').setAttribute('aria-current', 'page')
+if (hem) {
+  document.body.classList.add('hem')
+  document.title = 'A moving hem · Lucid Goose'
+  document.querySelector('h1').textContent = 'A moving hem'
+  document.querySelector('#cue').textContent = 'In frame 3 a purple knee breaks through the round coat. The new hem lifts as the legs separate. Watch the space between the cuff and the seam.'
+  for (const [id, label, view] of [['before','Round','front'], ['after','Cut','front'], ['turn','Cut · 45°','45 degrees']]) {
+    document.querySelector('#'+id+' figcaption').textContent = label
+    document.querySelector('#'+id+' .image').setAttribute('aria-label', label.split(' ·')[0]+' hem, '+view)
+  }
+  document.querySelector('#original').textContent = 'Round · lower row ↓ JPG'
+  document.querySelector('#newFront').hidden = false
+  document.querySelector('#newFront').textContent = 'Cut ↓ JPG'
+  document.querySelector('#oblique').href = 'hem-quarter.jpg'
+  document.querySelector('#data').href = 'hem-clearance.json'
+  document.querySelector('#checks').hash = 'a-moving-hem'
+}
 let frame
 function show(n) {
   frame = (n + 8) % 8
@@ -83,6 +108,8 @@ function show(n) {
   document.querySelector('#count').textContent = 'Frame ' + (frame+1) + ' / 8'
   Array.from(frames.children).forEach((b,i) => b.setAttribute('aria-pressed', String(i === frame)))
   url.searchParams.set('frame', frame+1)
+  document.querySelector('#arms').href = '?frame='+(frame+1)
+  document.querySelector('#hem').href = '?study=hem&frame='+(frame+1)
   history.replaceState(null, '', url)
 }
 for (let i = 0; i < 8; i++) {
@@ -104,6 +131,6 @@ window.addEventListener('keydown', e => {
   if (frames.contains(document.activeElement)) frames.children[frame].focus()
 })
 const n = Number(url.searchParams.get('frame'))
-show(Number.isInteger(n) && n >= 1 && n <= 8 ? n-1 : 3)
+show(Number.isInteger(n) && n >= 1 && n <= 8 ? n-1 : hem ? 2 : 3)
 </script>
 </html>
