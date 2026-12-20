@@ -357,6 +357,17 @@ Test: `tests/person-body.test.js`.
 - **The head turn is a joint now**: the neck's yaw joint has the biped's limit (55 degrees standing, 30 walking) and
   the field draws `p.headYaw` (the joint's angle) for people with a body.
 
+## Inside a stride · 20 December 2026
+
+See [muscle and tendon checks](../../docs/people-body/muscle-walk.md).
+Read calf drive in the existing contact substep, after the Hill force update.
+Keep the two field radii separate. Start both from the neutral size on each
+write. Check the ellipsoid volume, repeat a zero-time draw and let the
+walker go hidden and return. The close study uses eight paths and has an
+extra sole correction on the mesh. Use the 52 crossing replays to check
+actual contacts. A clean skin silhouette cannot establish that the foot
+holds on the ground.
+
 ## Shoulder transfer and surface motion · 17 December 2026
 
 Use `#london?view=aisle` for the moving crowd and `--surface` with

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a stride · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#19191e;color:#f9edda;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:18px 24px 50px}
+header,nav,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{justify-content:space-between;margin-bottom:12px}
+h1{font:italic 38px Georgia,serif;margin:0}
+small,label,footer{font-size:13px;color:#d4c6b7}
+small{letter-spacing:.18em;text-transform:uppercase;font-size:10px}
+a{color:#ffce91;text-underline-offset:4px}
+nav{gap:17px}
+button,select{padding:8px 10px;border:1px solid #645951;background:#2c292d;border-radius:5px;font:inherit;color:#f9edda;min-height:40px}
+select{display:block;margin-top:3px;max-width:100%}
+button{cursor:pointer}
+button:hover,select:hover{border-color:#fed7a0}
+#play{background:#ffd093;color:#2a1813;border:none;width:71px}
+#paper{display:block;width:100%;aspect-ratio:1.71;max-height:64vh;touch-action:pan-y;cursor:ew-resize}
+.row{margin:12px 0}
+#seek{flex:1;min-width:70px;accent-color:#fdad6c;cursor:pointer}
+output{font:13px monospace;color:#ead2bb}
+#settings{align-items:flex-end}
+p{max-width:78ch;color:#d7cdc0}
+footer{border-top:1px solid #534744;padding-top:10px;gap:19px}
+[hidden]{display:none}
+@media(max-width:650px){
+ main{padding:12px}
+ h1{font-size:30px}
+ #paper{aspect-ratio:.92;max-height:none}
+ header,nav,.row{gap:7px}
+ nav{gap:13px;font-size:13px}
+ select{font-size:14px;padding:6px}
+ #settings label{flex:1 1 28%}
+ #clock{display:none}
+}
+</style>
+<main>
+<header><div><small>Lucid Goose &nbsp; / &nbsp; Anatomy lab</small>
+<h1>Inside a stride</h1></div>
+<nav><a id="portable" href="stride.zip" download>Offline lab · ZIP</a><a href="stride.mp4" download>Download MP4</a><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle&amp;chars=150">Jubilee Park</a></nav></header>
+<canvas id="paper" aria-label="One walker beside a magnified muscle and tendon study of the same steps. Drag to turn the view."></canvas>
+<output id="status" role="status">Preparing the walk…</output>
+<div class="row">
+<button id="play">Pause</button><button id="back" aria-label="Previous frame">−1</button>
+<input type="range" id="seek" aria-label="Walk frame" min="0" value="0">
+<button id="next" aria-label="Next frame">+1</button><output id="clock"></output>
+</div>
+<div class="row" id="settings">
+<label>Figure<select id="figure"></select></label>
+<label>Pace · m/s<select id="speed"><option>0.90</option><option selected>1.15</option><option>1.40</option></select></label>
+<label>Muscle<select id="drive"><option value="1">Active</option><option value=".5">Half</option><option value="0">Passive</option></select></label>
+<label>View<select id="angle"><option value="52">Oblique</option><option value="90">Side</option><option value="0">Front</option><option value="155">Back</option><option value="-52">Reverse</option></select></label>
+<label>Dissection<select id="leg"><option value="both">Both legs</option><option value="left">Left only</option><option value="right">Right only</option></select></label>
+<label>Playback<select id="rate"><option value="1">Real time</option><option value=".5" selected>Half time</option><option value=".25">Quarter</option></select></label>
+<button id="save">Save graph</button>
+</div>
+<p>Drag the drawing to turn it. Watch the back of the calf as the foot takes weight. Amber marks activation. The pale cords are tendons. Switch to <b>Passive</b> to remove active pull from the tissue while the same skeleton keeps walking.</p>
+<p>The curves show the calf drive on each side. The bars under the feet show measured ground force. The enlarged view groups several muscles together. It shows the direction of pull and the change of shape.</p>
+<footer><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/muscle-walk.md">How it works</a><a href="carriers.html?walk=free&amp;figure=II">Body sway and tissue lag</a><a href="../picture-house/">Picture House</a><a href="../../../app/#london?view=aisle&amp;chars=150">Open in the VR app</a></footer>
+</main>
+<script type="module" src="stride.js"></script>
+</html>

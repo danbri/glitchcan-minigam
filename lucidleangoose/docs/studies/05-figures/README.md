@@ -7,6 +7,13 @@ below record the starting ideas on 16 December 2026.
 
 [Scale, internal feedback and the physical character study](../../physical-characters-20261216.md)
 
+## Inside a stride
+
+[Open the muscle study](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.html) · [Download MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.mp4) · [Offline ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.zip) · [Model and checks](../../people-body/muscle-walk.md)
+
+Compare one walk at three levels of contractile pull in the surface model.
+The same calf model drives near WebGPU fields in [Jubilee Park](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=aisle&chars=150).
+
 ## Half a stride
 
 [Compare 99 from an angle](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=99&frame=425&view=oblique)

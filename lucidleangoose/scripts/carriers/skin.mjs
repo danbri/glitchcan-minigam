@@ -104,6 +104,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 joint;
 uniform mat4 bone[14];
 uniform vec3 response[11];
+uniform vec2 padShift;
+uniform vec4 flex[2]; // fractional peak radius change, calf/tibialis/vasti/hamstrings
+uniform vec3 legs[6]; // rest hip, knee and ankle, per leg
 uniform float inverseHeight;
 uniform vec4 view; // viewport scale xy, offset xy
 uniform mat3 rotate;
@@ -133,12 +136,33 @@ vec3 tissue(int id, vec3 p) {
   if(part==4)return response[9+side]*.55*band(p.z,.006,.073,.148);
   return vec3(0.);
 }
+// Bind the surface to each side of the bone separately. Leave a rigid
+// cuff over the joint and fade into the tendon at the distal end.
+vec3 flexion(int id,vec3 p){
+  int side=id>=8?1:0;
+  int part=id-2-6*side;
+  if(part<0||part>1)return vec3(0.);
+  int k=side*3+part;
+  vec3 d=legs[k+1]-legs[k];
+  float t=dot(p-legs[k],d)/max(1.e-6,dot(d,d));
+  vec3 r=p-(legs[k]+d*t);
+  vec4 f=flex[side];
+  float front=smoothstep(-.014,.014,r.z);
+  float fwd=part==1?f.y*band(t,.12,.39,.76):f.z*band(t,.11,.48,.89);
+  float aft=part==1?f.x*band(t,.07,.34,.73):f.w*band(t,.10,.41,.85);
+  return r*mix(aft,fwd,front)*(part==1?.78:.55);
+}
 void main(){
   float w=joint.z/255.;
   mat4 skin=bone[int(joint.x)]*(1.-w)+bone[int(joint.y)]*w;
   rest=position/20000.;
   vec3 shift=mix(tissue(int(joint.x),rest),tissue(int(joint.y),rest),w);
-  world=(skin*vec4(rest,1.)).xyz+shift*inverseHeight;
+  vec3 bulge=mix(flexion(int(joint.x),rest),flexion(int(joint.y),rest),w);
+  world=(skin*vec4(rest+bulge,1.)).xyz+shift*inverseHeight;
+  if((joint.x==4.||joint.x==10.) && any(notEqual(padShift,vec2(0.)))){
+    float dy=joint.x==4.?padShift.x:padShift.y;
+    world.y=max(0.,world.y+dy*(1.-smoothstep(.011,.039,rest.y)));
+  }
   vec3 p=rotate*world;
   gl_Position=vec4(p.xy*view.xy+view.zw,-p.z,1.);
   n=rotate*mat3(skin)*normal;
@@ -207,9 +231,23 @@ export function stage(canvas) {
   field(0, gl.SHORT, false, 0)
   field(1, gl.BYTE, true, 6)
   field(2, gl.UNSIGNED_BYTE, false, 9)
+  const padShift = uniform('padShift')
+  const flex = uniform('flex[0]'), legs = uniform('legs[0]')
+  const changes = new Float32Array(8)
   let count = 0
   return {
-    install(data) {
+    install(data, profile) {
+      gl.useProgram(program)
+      gl.bindVertexArray(null)
+      if (profile) {
+        const segments = [1,-1].flatMap(sign => {
+          const l = profile.limbs.find(limb => limb.s === sign)
+          return [...l.hip, ...l.knee, ...l.ankle]
+        })
+        gl.uniform3fv(legs, segments)
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb)
       const bytes = new DataView(data)
       if (bytes.getUint32(0) !== 0x4c475731) throw Error('Missing LGW1 surface')
       const size = bytes.getUint32(4, true) * 12
@@ -218,11 +256,16 @@ export function stage(canvas) {
       count = (data.byteLength - 8 - size) / 2
     },
     start(rotation) {
+      gl.useProgram(program)
+      gl.bindVertexArray(null)
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.uniformMatrix3fv(rotate, false, rotation)
     },
-    draw(index, transforms, sx, sy, dx, dy, offset, height) {
+    draw(index, transforms, sx, sy, dx, dy, offset, height, fibres, pads) {
+      gl.uniform2f(padShift,pads?.[0]??0,pads?.[1]??0)
+      for (let i=0;i<8;i++) changes[(i%2)*4+(i>>1)]=fibres ? fibres[i].scale-1 : 0
+      gl.uniform4fv(flex,changes)
       gl.uniformMatrix4fv(bone, false, transforms)
       if (offset) gl.uniform3fv(response, offset)
       gl.uniform1f(inverseHeight, offset ? 1 / height : 0)
