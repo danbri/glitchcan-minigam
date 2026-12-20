@@ -274,7 +274,7 @@ function turn(hz, seed, carry, reverse) {
   return result
 }
 
-export function traceCrossing(hz,seed,carry,direction,entry,first,last) {
+export function traceCrossing(hz,seed,carry,direction,entry,first,last,frames) {
   assert.ok([hz,seed,carry,direction,first,last].every(Number.isInteger) &&
     [60,72,90].includes(hz) && [0,1].includes(carry) && [-1,1].includes(direction) &&
     ['appear','approach'].includes(entry) && first >= 3*hz && first <= last && last < 6*hz,
@@ -285,7 +285,7 @@ export function traceCrossing(hz,seed,carry,direction,entry,first,last) {
     measure(hz,seed,carry,direction,anchor)
     anchor.start = 3
   }
-  measure(hz,seed,carry,direction,{ ...anchor,trace })
+  measure(hz,seed,carry,direction,{ ...anchor,trace,frames })
   return trace
 }
 
