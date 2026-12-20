@@ -1,5 +1,5 @@
 import {prepareVolume} from './vbd-mesh.js'
-import {vbdKernel} from './vbd-kernel.js'
+import {vbdKernel,islandKernel} from './vbd-kernel.js'
 
 // One static topology, shared GPU positions for simulation and consumers.
 // A batch can contain disconnected volumes. Pinned nodes have w=0.
@@ -16,6 +16,7 @@ export async function createVBD(device,mesh,options={}){
   }
   const align=device.limits.minUniformBufferOffsetAlignment
   const phases=new ArrayBuffer(align*(colors.length+iterations+1))
+  const weights=[]
   let offset=0,omega=1
   colors.forEach((group,i)=>{
     new Uint32Array(phases,align*i,1)[0]=offset
@@ -24,16 +25,20 @@ export async function createVBD(device,mesh,options={}){
   })
   for(let i=0;i<iterations;i++){
     if(i>0)omega=i===1?2/(2-spectralRadius**2):4/(4-spectralRadius**2*omega)
+    weights.push(omega)
     new Float32Array(phases,align*(colors.length+i),2)[1]=omega
   }
-  const module=device.createShaderModule({label:'Vertex block descent',code:vbdKernel})
+  const fused=options.island===true&&n<=1024&&colors.length>0
+  const code=vbdKernel+(fused?islandKernel(colors,weights,spectralRadius>0):'')
+  const module=device.createShaderModule({label:'Vertex block descent',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const types=['storage','storage','read-only-storage','read-only-storage','read-only-storage','uniform','uniform']
   const layout=device.createBindGroupLayout({entries:types.map((type,binding)=>({
     binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===6}}))})
   const pipelines=device.createPipelineLayout({bindGroupLayouts:[layout]})
-  const [predict,relax,accelerate,finish]=await Promise.all(['predict','relax','accelerate','finish'].map(
+  const names=fused?['predict','island','finish']:['predict','relax','finish','accelerate']
+  const [predict,relax,finish,accelerate]=await Promise.all(names.map(
     entryPoint=>device.createComputePipelineAsync({layout:pipelines,compute:{module,entryPoint}})))
   const buffers=[vertices,history,elements,index,edges,new Float32Array(16),phases].map((data,i)=>{
     const usage=(i>=5?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2?U.COPY_SRC:0)
@@ -65,7 +70,9 @@ export async function createVBD(device,mesh,options={}){
     pass.setBindGroup(0,group,[0])
     for(let t=0;t<steps;t++){
       pass.setPipeline(predict);pass.dispatchWorkgroups(count)
-      for(let k=0;k<iterations;k++){
+      if(fused){
+        pass.setPipeline(relax);pass.dispatchWorkgroups(1)
+      }else for(let k=0;k<iterations;k++){
         pass.setPipeline(relax)
         for(let c=0;c<colors.length;c++){
           pass.setBindGroup(0,group,[c*align])
@@ -81,7 +88,7 @@ export async function createVBD(device,mesh,options={}){
     }
     pass.end()
   }
-  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,drive,encode,
+  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,
     reset(){device.queue.writeBuffer(buffers[0],0,vertices);device.queue.writeBuffer(buffers[1],0,history)},
     destroy(){for(const b of buffers)b.destroy()}}
 }

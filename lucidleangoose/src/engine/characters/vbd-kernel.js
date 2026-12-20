@@ -89,6 +89,18 @@ fn contact(p:vec3f,change:vec3f)->Block{
   }
   return Block(f,H);
 }
+fn applyBlock(i:u32,change:vec3f,block:Block){
+  let p=x[i];
+  let c=contact(p.xyz,change);
+  let inertia=p.w/(step.h*step.h);
+  let f=block.force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
+  let H=block.h+c.h+inertia*I;
+  let a=cross(H[1],H[2]);let d=dot(H[0],a);
+  if(abs(d)>1e-12){
+    let dx=vec3f(dot(a,f),dot(cross(H[2],H[0]),f),dot(cross(H[0],H[1]),f))/d;
+    x[i]=vec4f(p.xyz+dx,p.w);
+  }
+}
 var<workgroup> parts:array<Block,16>;
 @compute @workgroup_size(16)
 fn relax(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lane:u32){
@@ -109,24 +121,18 @@ fn relax(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lan
     }
   }
   if(lane!=0u){return;}
-  let p=x[i];
-  let c=contact(p.xyz,change);
-  let inertia=p.w/(step.h*step.h);
-  let f=parts[0].force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
-  let H=parts[0].h+c.h+inertia*I;
-  let a=cross(H[1],H[2]);let d=dot(H[0],a);
-  if(abs(d)>1e-12){
-    let dx=vec3f(dot(a,f),dot(cross(H[2],H[0]),f),dot(cross(H[0],H[1]),f))/d;
-    x[i]=vec4f(p.xyz+dx,p.w);
-  }
+  applyBlock(i,change,parts[0]);
 }
 @compute @workgroup_size(64)
 fn accelerate(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
   if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  extrapolate(i,phase.omega);
+}
+fn extrapolate(i:u32,omega:f32){
   let p=x[i];let q=history[i].older.xyz;
   let hit=p.y<=step.floor.x||distance(p.xyz,step.probe.xyz)<step.probe.w;
-  let vel=select(phase.omega,1.,hit||history[i].previous.w<0.);
+  let vel=select(omega,1.,hit||history[i].previous.w<0.);
   x[i]=vec4f(q+vel*(p.xyz-q),p.w);
   history[i].older=history[i].previous;
   history[i].previous=vec4f(x[i].xyz,select(1.,-1.,hit));
@@ -139,3 +145,38 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
   history[i].speed=vec4f((x[i].xyz-history[i].start.xyz)/step.h,0.);
 }
 `
+
+// For a small island, a single workgroup can order every colour with
+// storage barriers. Each lane gathers its own incident tets. Positions
+// stay in the same storage buffer as the wide dispatch implementation.
+export function islandKernel(colors,weights,accelerated){
+  let count=0
+  const starts=colors.map(group=>{const k=count;count+=group.length;return k})
+  return /* wgsl */`
+const starts=array<u32,${starts.length+1}>(${[...starts,count].map(v=>v+'u')});
+const weights=array<f32,${weights.length}>(${weights.map(v=>v.toExponential(10))});
+@compute @workgroup_size(64)
+fn island(@builtin(local_invocation_index) lane:u32){
+  for(var k=0u;k<${weights.length}u;k++){
+    for(var c=0u;c<${starts.length}u;c++){
+      for(var j=starts[c]+lane;j<starts[c+1u];j+=64u){
+        let i=nodes[j].z;
+        let node=nodes[i];
+        let change=x[i].xyz-history[i].start.xyz;
+        var b=Block(vec3f(0.),mat3x3f());
+        for(var l=0u;l<node.y;l++){
+          let t=element(incident[node.x+l],change);
+          b.force+=t.force;b.h+=t.h;
+        }
+        applyBlock(i,change,b);
+      }
+      storageBarrier();
+    }
+    ${accelerated?`for(var i=lane;i<arrayLength(&x);i+=64u){
+      if(x[i].w>0.){extrapolate(i,weights[k]);}
+    }
+    storageBarrier();`:''}
+  }
+}
+`
+}

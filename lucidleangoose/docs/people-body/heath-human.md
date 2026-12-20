@@ -4,6 +4,57 @@
 
 [Canary Wharf at street level](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=eye) · [Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan). These two standalone WebGPU studies share the Heath walkers. The main worlds still have their own crowds. Without WebGPU a still shows the scene.
 
+### Inside a person
+
+Tap a body or choose **People**. **Find** centres the camera on its last sampled position. Drag or pinch the uncovered part of the scene. The URL carries the name, place and preset view, with a fresh simulation on reload. Picking uses a projected torso segment, so an occluded person may need the menu.
+
+[Nell at the Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&person=nell) · [Alma at Quay Coffee](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=coffee&party=4&person=alma) · [Finn at Fruit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=entrance&person=finn&paused=1) · [Mira approaching a raised cable protector](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=crossing&person=mira&strip=1&paused=1)
+
+* **Now** shows the current role, attention target, head turn, site, reaction and location. **Plan** separates the assigned purpose, timed decisions, reservations and steering. **Body** shows profile, clothing, tissue depth, left and right foot loads, forward speed relative to the support, hip height and right knee moment.
+* [The inspector](../../scripts/heath-inspect.mjs) samples the GPU at most five times a second during steady playback. It reads [the plaza buffers](../../src/engine/characters/heath-plaza.js) and the selected pair of leg records. A target can change before the head finishes turning. The closest mapped site can be unrelated to the current errand. The first paused frame precedes social decisions.
+* [Profiles](../../scripts/heath-presets.mjs) define mass, proportions, tissue, swing and pace. [Appearance](../../scripts/heath-appearance.mjs) and [clothes](../../scripts/heath-wardrobe.mjs) modify two underlying human meshes. Nell's dark ball and a separate oval behind Alma and Anna were extra wool geometry. Both additions are removed.
+* The [shared map](../../scripts/heath-places.mjs) lists known service points in local metres with their purposes. Everyone knows them. It has no live London map or knowledge graph connection. The café, station, benches and service points are still authored. Other shopfronts can be scenery.
+* [GPU steering](../../scripts/heath-promenade.mjs) uses positions, reservation ownership, rate of approach, predicted separation, till proximity, a flyby and support feedback. The Titan planner checks a pending need against matching open sites ordered by distance. It excludes reservations and people within 1.35 m. Once committed, a visitor keeps the goal until service or closure. If Fruit closes, watch Finn release the slot and check alternatives. No sale is counted for an interrupted visit. There is no reasoning about menu text or speech.
+* [The gait](../../src/engine/characters/heath-gait.js) and [balance model](../../src/engine/characters/reflex-balance.js) determine the forward displacement by integrating force, gravity, pressure and moment. Stride phase, nominal pace and lift profiles are supplied. Joint geometry recovers from the hip and ankle endpoints. Steering supplies heading and the world-space pivot. [Rest](../../src/engine/characters/heath-rest.js) includes explicit seat support. The escalator carries passengers along a prescribed path. This is a reduced model. The [VBD volume](vbd.md) runs separately.
+
+| Person | kg | Canary Wharf assignment | Titan assignment |
+|---|---:|---|---|
+| Mira | 110 | Head down to the Tube | Find a gift |
+| Leon | 110 | Arrive on the up escalator | Find lunch |
+| Robin | 120 | Talk with Nell | Same |
+| Ruth | 118 | Meet Jules at the bench | Meet Jules by Cloth |
+| Eli | 64 | Leave the station | Find a gift |
+| Anya | 61 | Present a phone at Quay Coffee | Find lunch |
+| Nell | 82 | Talk with Robin | Same |
+| Omar | 96 | Commute or join a party of three or four | Find fabric |
+| Jules | 93 | Stay on the bench and notice Ruth | Browse Cloth and notice Ruth |
+| Ian | 85 | Commute or join a party of four | Find lunch |
+| Alma | 77 | Accompany Anya unless solo | Find fabric |
+| Finn | 104 | Gifts, commute and alternate counters | Lunch, initially at Fruit |
+| Dev | 72 | Serve at Coffee, based on Eli | Serve at Noodles |
+| Anna | 82 | Prepare at Coffee, based on Alma | Prepare at Noodles |
+| Jane | 97 | Serve at Gifts, based on Ruth | Serve at Fruit |
+| Saleh | 88 | Prepare at Gifts, based on Omar | Prepare at Fruit |
+
+The staff use alternate profile parameters and face indices. Roles, when to seek the next errand, conversational turns and hand gestures are rules or timers. The case of a closed shop changes visitor access. Staff remain in place. Agents can keep checking when all matching stalls are busy. Goals repeat on compressed time.
+
+### Surprises and cost
+
+* With `CHROMIUM=/usr/bin/chromium`, run `node scripts/heath-encounters.mjs --titan --strip` and repeat with `--hz=72` or `--closure`. [The raised protector](../../src/engine/characters/heath-threshold.js) is placed in world space 1.75 m ahead. Any walker can encounter it. The same bevel drives the surface, heel and toe, footprint slope and swing requests. Its 32 mm rise is a limited terrain test. Arbitrary stairs and sharp risers remain open.
+* On the first implementation, sampling a tangent and using height directly under the hips led to 103 mm overextension for Ruth at 20.4 s. Foot-length sensing, rising with support, and a flexion reserve reduced sampled overreach to zero. At 15 and 72 Hz steering, the highest loaded pad was 33.08 and 33.77 mm above baseline including pad compliance. No falls in 30 s. Closing Fruit two seconds in released Finn's reservation. That run still needed 1.17 m total forced separation across the cast.
+* A previous run caught Anya losing support at 17.33 s beside the Titan table. Shortened reach in crowds and predictive steering around both chairs are now in place. `--titan --long --hz=12.5` ran 90 s of full dynamics with zero failed supports, overreach or forced corrections. The closest passing hip was 1.17 m from the café centreline. This samples a particular trajectory.
+* `node scripts/heath-steering.mjs --titan --hour` uses synthetic hip travel. A visitor previously escaped to x = 19.29 m. The additional frontage rule reduced the largest absolute x among moving visitors to 7.12 m. The synthetic run still needed 632 separation corrections totalling 25.50 m. The planner still has quadratic neighbour searches.
+* `node scripts/heath-streets-smoke.mjs --visibility` compares fixed 820 × 548 captures with `cull=0` and the GPU [visibility pass](../../scripts/heath-visibility.mjs). All six pairs matched byte for byte in Chromium SwiftShader. The counts below include colour and shadow passes together. Every person still thinks and simulates. Geometry savings alone cannot establish a frame rate. Use `--inspect` and `--titan-view` for touch selection, roster, camera, state and interaction checks.
+
+| View | All triangles | With visibility checks |
+|---|---:|---:|
+| Wharf café | 1,181,126 | 234,974 |
+| Station | 1,181,126 | 316,458 |
+| Coffee party of four | 1,181,126 | 774,686 |
+| Gifts | 1,181,126 | 734,974 |
+| Plaza | 1,181,126 | 1,113,378 |
+| Titan market | 1,169,210 | 478,410 |
+
 ### At the counters
 
 [Quay Coffee with four visitors](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=coffee&party=4) · [Wharf Gifts](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&view=gifts)
@@ -38,8 +89,8 @@ The GPU street controller reads the walker’s actual progress, velocity and loa
 
 Run from lucidleangoose with `CHROMIUM` pointing at Chromium.
 
-* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 292 descents and 292 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The returning shopper faced the coffee and gift registers on 10 approaches each. That test has no hands and counts approaches only. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
-* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 149 corrections added up to 6.19 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. This synthetic test skips the load gate and tracks the shoppers too. Neither went longer than 42 s between route goals.
+* `node scripts/heath-steering.mjs --hour` ran a simulated hour at 15 Hz with synthetic hip travel. An early version bunched passengers after 26 minutes. Giving the down escalator a queue and spacing the up lane produced 294 descents and 294 exits, zero direction reversals on the slopes, visible lane switches or deadlocks. The returning shopper faced the coffee and gift registers on 10 approaches each. That test has no hands and counts approaches only. The smallest inter-rider gaps on the two slopes were 2.40 and 1.60 m. Fixed lane geometry is a design choice for this interpretation of the plaza. The clock does not persist across reloads.
+* The last resort for a missed encounter is horizontal separation of 56 cm shoulder discs. In that hour, 112 corrections added up to 4.80 m across the cast. These corrections can slide feet. Turning about a load-weighted pivot reduces slip during unimpeded turns. This synthetic test skips the load gate and tracks the shoppers too. Neither went longer than 56 s between route goals.
 * `node scripts/heath-encounters.mjs` and the same command with `--titan` run 30 s of actual GPU dynamics at 240 Hz, sampling at 15 Hz. Check the transitions, minimum spacing, foot reach, dropped ticks and any failed supports. The first restart fell backwards. Adding a preparatory push and a little more knee bend fixed the sampled falls and overextension. The missed-scan control starts Anya 61 cm further from the till. Only the gift till accepts a scan.
 * `HEATH_SHOTS=/tmp/streets node scripts/heath-streets-smoke.mjs` captures the two plazas, counter, station, table, eye and overhead views. Use `--counter` for party size and Replay at 360 px. Tests were in Chromium SwiftShader. These are standalone studies, without a Quest frame-rate claim.
 

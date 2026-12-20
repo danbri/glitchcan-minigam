@@ -19,7 +19,8 @@ try{
   await page.goto('https://vbd.test/')
   const mesh={points:[[0,0,0],[.12,.01,0],[.02,.11,.003],[-.01,.003,.10],[.11,.12,.09]],
     fixed:[0,1],tets:[[0,1,2,3],[4,2,1,3]]}
-  const settings={mu:3300,lambda:12000,rho:1010,dt:1/120,initialVelocity:[.03,-.1,.08],gravity:[.4,-9.81,-.2],steps:20,kd:.0004,iterations:6}
+  const island=process.argv.includes('--island')
+  const settings={island,mu:3300,lambda:12000,rho:1010,dt:1/120,initialVelocity:[.03,-.1,.08],gravity:[.4,-9.81,-.2],steps:20,kd:.0004,iterations:6}
   const run=async(m,o,drive={})=>page.evaluate(async ({mesh,options,drive})=>{
     const {createVBD}=await import('/vertex-block-descent.js')
     const dev=window.dev??=await (await navigator.gpu.requestAdapter()).requestDevice()
@@ -76,10 +77,28 @@ try{
   assert.ok(travel(stick.x)<travel(slide.x)*.75)
   const tissue=spindle()
   const rest=volumes(tissue),end=tissue.tip*3
+  if(process.argv.includes('--compare')){
+    const timing=[[],[]]
+    let worst=0
+    for(let i=0;i<4;i++){
+      const runs=[]
+      for(const k of [i%2,1-i%2]){
+        const r=await run({...tissue,index:undefined},
+          {steps:60,dt:1/120,iterations:5,spectralRadius:.85,island:Boolean(k)},{shortening:.32})
+        runs[k]=r
+        if(i)timing[k].push(r.ms)
+      }
+      for(const [j,row] of runs[0].frames.entries())for(const [k,v] of row.entries()){
+        worst=Math.max(worst,Math.abs(v-runs[1].frames[j][k]))
+      }
+    }
+    console.log('Broad / island ms',timing.map(a=>a.sort((a,b)=>a-b)), 'worst coordinate difference (m)',worst)
+    assert.ok(worst<1e-5)
+  }
   const tips=[]
   for(const [shortening,servo,press=0] of [[0,false],[.32,false],[0,true],[0,false,18]]){
     const {x,frames,ms,colors}=await run({...tissue,index:undefined},
-      {steps:servo?240:60,dt:1/120,iterations:5,spectralRadius:.85,servo},{shortening,penalty:900,probe:press?[.082-press*.001,-.008,0,.035]:[0,0,0,0]})
+      {island,steps:servo?240:60,dt:1/120,iterations:5,spectralRadius:.85,servo},{shortening,penalty:900,probe:press?[.082-press*.001,-.008,0,.035]:[0,0,0,0]})
     let minJ=1,maxJ=1
     for(const row of frames){
       const j=volumes(tissue,row).map((v,i)=>v/rest[i])

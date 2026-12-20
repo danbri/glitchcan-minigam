@@ -19,7 +19,7 @@ async function start(){
   device.lost.then(()=>error(Error('Device lost. Reload to restart.')))
   const ctx=canvas.getContext('webgpu'),format=navigator.gpu.getPreferredCanvasFormat()
   ctx.configure({device,format,alphaMode:'premultiplied'})
-  const mesh=spindle(),solver=await createVBD(device,mesh,{iterations:5,spectralRadius:.85})
+  const mesh=spindle(),solver=await createVBD(device,mesh,{iterations:5,spectralRadius:.85,island:query.get('island')!=='0'})
   const ctrl=await lengthControl(device,solver,mesh.tip)
   const draw=await spindleView(device,format,solver,mesh)
   const read=device.createBuffer({size:16,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
