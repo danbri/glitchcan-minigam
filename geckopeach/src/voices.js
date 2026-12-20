@@ -45,6 +45,10 @@ export const VOICES = {
       // four-judge mean -1.38, no cell worse, UTMOS22 -0.005 +- 0.006.
       CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6 },
       VOICE_KNOBS: { effortStart: 1.4 },
+      // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85 (CMU ARCTIC slt:
+      // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences: four-judge mean -0.45 +- 0.41,
+      // no cell worse by 2 SE, UTMOS22 -0.007 +- 0.009. docs/geckopeach-duration-20261216.md.
+      VOWEL_KNOBS: { durTense: 0.85 },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
@@ -53,7 +57,9 @@ export const VOICES = {
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
     // no cell worse by 2 SE.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 } } },
+    // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85. 150 sentences:
+    // four-judge mean -1.17 +- 0.51, no cell worse by 2 SE, UTMOS22 +0.006 +- 0.013.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85 } } },
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
