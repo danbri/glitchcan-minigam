@@ -6,7 +6,9 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:#0c1b20;color:#fffbef;font:15px/1.3 system-ui,sans-serif}
+body{background:#0c1b20 center/cover no-repeat;color:#fffbef;font:15px/1.3 system-ui,sans-serif}
+canvas:not([data-frames]),canvas[data-failed]{opacity:0}
+canvas:not([data-frames])~footer,canvas[data-failed]~footer{display:none}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 nav,footer,#message{position:fixed;display:flex;align-items:center;gap:3px;background:#102124e8;backdrop-filter:blur(14px);border-radius:14px;box-shadow:0 4px 30px #0002;padding:4px;max-width:98vw}
 nav{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
@@ -24,5 +26,5 @@ a:hover,button:hover,select:hover{background:#355252}option{background:#18262c}
 <div id="message" role="status">Fitting twelve walkers…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=1"></script>
+<script type="module" src="./streets.js?v=2"></script>
 </html>

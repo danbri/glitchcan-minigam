@@ -13,14 +13,19 @@ try{
   p.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,650))})
   if(!publicPage)await p.route(base+'**',r=>{
     const path=new URL(r.request().url()).pathname.slice(1)
-    if(!['streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','heath-faces.webp'].includes(path))return r.fulfill({status:404})
+    if(!['streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','heath-faces.webp','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
     return r.fulfill({path:folder+path})
   })
   const frame=async(scene,n,name)=>{
     await p.waitForFunction(([scene,n])=>plaza.dataset.failed||plaza.dataset.scene===scene&&+plaza.dataset.frames>=n,[scene,n],{timeout:180000})
     assert.equal(await p.getAttribute('#plaza','data-failed'),null,await p.textContent('#message'))
     console.log(name,await p.locator('#plaza').evaluate(c=>({...c.dataset})))
-    if(out)await p.screenshot({path:out+'/'+name+'.jpg',quality:95,timeout:120000})
+    if(out){
+      const poster=process.argv.includes('--posters')&&['wharf','titan-plaza'].includes(name)
+      const style=poster&&await p.addStyleTag({content:'nav,footer{visibility:hidden}'})
+      await p.screenshot({path:out+'/'+(poster?scene+'-walk':name)+'.jpg',quality:poster?89:95,timeout:120000})
+      if(style)await style.evaluate(el=>el.remove())
+    }
   }
   await p.goto(base+'streets.html?scene=wharf')
   await frame('wharf',1,'wharf')

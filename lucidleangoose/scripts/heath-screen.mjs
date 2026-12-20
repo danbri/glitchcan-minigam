@@ -581,6 +581,7 @@ async function start(){
       const clothes=outfit.value||everyday[cast.indexOf(subject)]
       try{person.wear(clothes,face.id)}catch(e){fault(e.message);return}
       canvas.dataset.outfit=outfit.value
+      canvas.dataset.garment=clothes
     }
     const encoder=device.createCommandEncoder()
     if(ticks){

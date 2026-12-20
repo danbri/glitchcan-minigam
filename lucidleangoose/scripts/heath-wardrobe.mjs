@@ -68,7 +68,12 @@ function coat(g,look,f,[base,,trim,,ease]){
   const shaped=([x,y,z],a)=>{
     const bust=f?24*Math.exp(-(((y-1244)/79)**2+((Math.abs(z)-66)/57)**2))*Math.max(0,Math.cos(a)):0
     const fold=(Math.sin(.052*y+z*.021)+.6*Math.sin(.104*y-.014*z))*Math.exp(-(((y-1010)/110)**2))
-    return [x+bust+(office?1.3:3.1)*fold*Math.cos(a),y,z+2.3*fold*Math.sin(a)]
+    // The hem clears two legs, so the cross-section flattens across
+    // the back and sides below the waist of a long coat.
+    const room=winter.includes(look)?clamp((936-y)/108):0
+    const side=Math.sin(a),front=Math.cos(a)
+    return [x+bust+((office?1.3:3.1)*fold+room*26*side*side)*front,y,
+      z+(2.3*fold+room*(7+19*front*front))*side]
   }
   g.front=(y,z,extra=0)=>{
     const [,x,,rx,rz]=sample(shape,y)
@@ -228,7 +233,11 @@ function trousers(g,s,look,f,[,base,trim,boot,ease]){
     [850,-7,91,114,99],[922,-7,82,114,97],[968,0,81,103,84]]
   const rows=subdivide(shape,14).map(([y,x,z,a,b])=>{
     const gathering=clamp((800-y)/260),d=dim+ease*(.25+.5*gathering)+(loose?12*gathering:0)
-    return [y,x,s*(z+.46*d),a+d,b+.76*d]
+    // Keep a short overlap beneath a long coat. Taper the concealed
+    // seam so the lifted trouser leg cannot pierce the lining at the hip.
+    const overlap=winter.includes(look)?clamp((y-bottomEdge[look]+8)/78):0
+    const size=1-.51*overlap*overlap*(3-2*overlap)
+    return [y,x,s*(z+.46*d),(a+d)*size,(b+.76*d)*size]
   })
   const warp=([x,y,z],a)=>{
     const scale=clamp((915-y)/200)*(loose?1.45:.87)

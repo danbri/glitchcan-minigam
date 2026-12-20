@@ -12,6 +12,18 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 let titan=params.get('scene')==='titan'
+const sceneName=()=>titan?'titan':'wharf'
+function showStill(){
+  const name=sceneName()
+  document.body.style.backgroundImage='url("./'+name+'-walk.jpg")'
+  for(const id of ['wharf','titan']){
+    const item=byId(id)
+    item.setAttribute('aria-pressed',id===name)
+    item.onclick=()=>{if(id!==name)location.search='?scene='+id}
+  }
+  byId('solo').href='reflex.html?person=mira&outfit='+(titan?'crew':'trench')
+}
+showStill()
 let paused=false,dirty=true
 const outfits={
   wharf:everyday,
@@ -26,7 +38,12 @@ function resetCamera(){
   dirty=true
 }
 view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
-view.onchange=resetCamera
+view.onchange=()=>{
+  resetCamera()
+  const url=new URL(location.href)
+  url.searchParams.set('view',view.value)
+  history.replaceState(null,'',url)
+}
 resetCamera()
 function camera(){
   const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
@@ -63,9 +80,10 @@ byId('pause').onclick=()=>{
   dirty=true
 }
 function showError(reason){
+  showStill()
   const link=document.createElement('a')
-  link.href='reflex.html?person=robin'
-  link.textContent='Open one walker ↗'
+  link.href=sceneName()+'-walk.jpg'
+  link.textContent='View the still image'
   message.hidden=false;message.textContent=reason.message;message.append(link)
   canvas.dataset.failed='true'
 }
@@ -120,7 +138,7 @@ async function start(){
   }))
   let architecture,letters,signs,count,depth
   function dress(){
-    const name=titan?'titan':'wharf'
+    const name=sceneName()
     for(const id of ['wharf','titan'])byId(id).setAttribute('aria-pressed',id===name)
     crowd.forEach(({body,p,lens},i)=>{
       const look=outfits[name][i]
@@ -198,9 +216,10 @@ async function start(){
     for(const {body,group} of crowd){pass.setBindGroup(0,group);body.draw(pass,false)}
     pass.end();device.queue.submit([enc.finish()])
     pending++;dirty=reset=false
-    const scene=titan?'titan':'wharf'
+    const scene=sceneName()
     device.queue.onSubmittedWorkDone().then(()=>{
       pending--;if(canvas.dataset.failed)return
+      if(!frames)document.body.style.backgroundImage=''
       canvas.dataset.scene=scene;canvas.dataset.frames=++frames
       message.hidden=true
     })

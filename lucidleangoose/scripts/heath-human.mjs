@@ -167,7 +167,10 @@ fn fitPerson(v:Tailoring)->Dressed{
       let angle=mix(free,edge,smoothstep(.075,.19,abs(p.z)));
       let drop=vec2f(0.,min(0.,p.y-.92));
       let delta=rot(angle,drop)-rot(q.w,drop);
-      point+=vec3f(delta,0.);
+      // Lift the front panel by the thigh's projected thickness as
+      // the knee rises, with the seam pinned at the belt.
+      let lift=.063*smoothstep(.04,.94,-sin(angle))*smoothstep(-.018,.114,p.x)*smoothstep(.0,.125,-drop.y);
+      point+=vec3f(delta.x,delta.y+lift,0.);
     }
   }
   if(piece==9){

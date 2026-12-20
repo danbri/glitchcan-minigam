@@ -23,7 +23,7 @@ async function record(id, url, width, height, drag) {
   page.on('pageerror', (e) => console.log(id, e.message))
   await page.route('https://motion.test/**', (r) => {
     const name = new URL(r.request().url()).pathname.slice(1)
-    if (!/^[\w.-]+\.(html|js|wgsl|bin)$/.test(name)) return r.fulfill({ status: 404 })
+    if (!/^[\w.-]+\.(html|js|wgsl|bin|webp)$/.test(name)) return r.fulfill({ status: 404 })
     return r.fulfill({ path: base + name })
   })
   await page.addInitScript(() => {

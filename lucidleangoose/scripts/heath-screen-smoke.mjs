@@ -61,6 +61,8 @@ try{
         await close()
         await p.waitForFunction(()=>balance.dataset.form==='M'||balance.dataset.failed)
       }
+      await p.waitForFunction(look=>balance.dataset.garment===look,form==='F'?'trench':'oxford')
+      assert.equal(await p.locator('#quickOutfit option').count(),13)
       await shot(form+'-walk')
       const orbit=async dx=>{
         await p.mouse.move(270,340)
@@ -74,6 +76,10 @@ try{
       await close()
       await shot(form+'-face')
       await drawer()
+      await p.click('#faceNext')
+      assert.equal(new URL(await p.locator('#lab').evaluate(el=>el.href)).searchParams.get('face'),'1')
+      await p.click('#faceReset')
+      assert.equal(new URL(await p.locator('#lab').evaluate(el=>el.href)).searchParams.has('face'),false)
       await p.selectOption('#region','0')
       assert.equal(new URL(await p.locator('#lab').evaluate(el=>el.href)).searchParams.get('model'),'human')
       await close()
