@@ -10,6 +10,7 @@ export const tissueStart = 68 + 6*delayTicks
 export const stateFloats = tissueStart + regionIds.length*tissueFloats
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
+export const sole=[-.055,.160]
 export const paths = [
   // Distal and proximal attachments, optional proximal guide, signed
   // wrapping radius, peak bilateral N, passive N/m and loss N s/m.
@@ -83,6 +84,7 @@ fn rot(q:f32,r:vec2f)->vec2f{
 const LEG=.88;
 const SHOULDER=.55;
 const FLOOR=.082;
+const SOLE=vec2f(${sole});
 const REST=.03;
 const SHANK=.10;
 const THIGH=-.04;
@@ -328,8 +330,8 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   let impulse=vec2f(kick,0)+H*conv;
   let spin=(couple+turn)*H+kick*vec4f(0,shin.y,thigh.y,trunk.y*SHOULDER/tc);
   var v=apply(Motion(s.ankle.zw+vec2f(0,-G*H),w),response(m,impulse,spin),1.);
-  let heel=rot(q.x,vec2f(-.072,-FLOOR));
-  let toe=rot(q.x,vec2f(.176,-FLOOR));
+  let heel=rot(q.x,vec2f(SOLE.x,-FLOOR));
+  let toe=rot(q.x,vec2f(SOLE.y,-FLOOR));
   let offset=vec2f(heel.x,toe.x);
   let gap=s.ankle.y+vec2f(heel.y,toe.y);
   let base=min(heel.y,toe.y);

@@ -113,8 +113,9 @@ try {
     }
     if(i<=8){
       assert.equal(mid[7],480)
-      if(massKg===66&&trials[i].kick===-14&&trials[i].reflex!==false){
-        // The lighter body tips under this backward impulse, even with feedback.
+      if(trials[i].kick===-14&&trials[i].reflex!==false){
+        // The rear limit of the fitted heel is 17 mm closer to the ankle.
+        // Neither mass can recover from this impulse without stepping.
         assert.equal(end[11],1)
         assert.ok(peak(4)>.6&&peak(0)>.05)
       }else if(i===0||i%2){
@@ -134,7 +135,12 @@ try {
       for(const f of [80,81])assert.deepEqual(series[f].slice(52,56),results[0][f].slice(52,56),'knee latency')
       assert.ok(Math.abs(series[82][16]-mid[16])>.01)
     }
-    if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
+    if(i===9){
+      // Measure tangential slip at the forefoot as the ankle rotates.
+      const toe=s=>s[0]+.160*Math.cos(s[4])-.082*Math.sin(s[4])
+      assert.ok(series.some(s=>Math.abs(toe(s)-toe(mid))>.08))
+      assert.ok(series.slice(80).every(s=>s[34]===0))
+    }
     if(i>=9&&i<=11||i===18)assert.equal(end[11],1)
     if(trials[i].drive===0)assert.ok(series.every(s=>s[39]===0&&s.slice(16,20).concat(s.slice(54,56)).every(a=>a===0)))
     let momentumErrorNs
