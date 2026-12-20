@@ -341,6 +341,69 @@
       "peakRelativeCOMmm": 331.8323,
       "peakFootDegrees": 39.2571,
       "finalSupportN": 160.9305
+    },
+    {
+      "stimulus": 6,
+      "amplitude": 0.4,
+      "minKneeDeg": 4.2443,
+      "maxKneeDeg": 20.2003,
+      "bend": {
+        "apexDropMm": 7.7936,
+        "hipDropMm": 10.5083,
+        "ligamentErrorMm": 0.0013,
+        "peakQuadN": 1984.0205,
+        "peakFlexorN": 1276.7358,
+        "minSupportN": 677.6768,
+        "maxSupportN": 790.3019
+      },
+      "ticks": 1440,
+      "settledMs": 2200,
+      "peakAnkleTravelMm": 0.0001,
+      "peakRelativeCOMmm": 19.2993,
+      "peakFootDegrees": 0,
+      "finalSupportN": 726.0038
+    },
+    {
+      "stimulus": 6,
+      "amplitude": 0.7,
+      "minKneeDeg": 1.4379,
+      "maxKneeDeg": 31.705,
+      "bend": {
+        "apexDropMm": 13.3997,
+        "hipDropMm": 29.3407,
+        "ligamentErrorMm": 0.0014,
+        "peakQuadN": 3662.1968,
+        "peakFlexorN": 2196.5112,
+        "minSupportN": 642.5,
+        "maxSupportN": 890.407
+      },
+      "ticks": 1440,
+      "settledMs": 3025,
+      "peakAnkleTravelMm": 0.0001,
+      "peakRelativeCOMmm": 35.404,
+      "peakFootDegrees": 0,
+      "finalSupportN": 726.081
+    },
+    {
+      "stimulus": 6,
+      "amplitude": 1,
+      "minKneeDeg": 0.0754,
+      "maxKneeDeg": 46.4116,
+      "bend": {
+        "apexDropMm": 17.5053,
+        "hipDropMm": 65.8329,
+        "ligamentErrorMm": 0.0014,
+        "peakQuadN": 5588.6279,
+        "peakFlexorN": 3008.0251,
+        "minSupportN": 340.1371,
+        "maxSupportN": 991.2187
+      },
+      "ticks": 1440,
+      "settledMs": 3050,
+      "peakAnkleTravelMm": 10.1067,
+      "peakRelativeCOMmm": 54.9776,
+      "peakFootDegrees": 6.7424,
+      "finalSupportN": 726.0235
     }
   ]
 }

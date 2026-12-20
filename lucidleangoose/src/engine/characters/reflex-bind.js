@@ -9,7 +9,7 @@ struct Record { center:vec4f, rotation:vec4f, sigma:vec4f, paint:vec4f }
 // Bind an authored model to any island in a batch. +z is lateral.
 // Local shape rows are [frame, anterior, up, lateral, rx, ry, rz, angle,
 // linear red, green, blue, opacity]. The first three frames are the foot,
-// leg and trunk. The next four run along the physical force paths.
+// shank and trunk. Frames 3–8 follow the six paths, 9 and 10 the thigh and patella.
 export function stanceModel(){
   const rows=[]
   const enamel=[.72,.62,.43],bone=[.84,.81,.68],dark=[.045,.083,.086],joint=[.12,.22,.22]
@@ -40,22 +40,20 @@ export function stanceModel(){
     part(2,-.052,.252,.221*sign,.039,.042,.038,0,bone)
     part(2,-.006,.137,.218*sign,.039,.141,.038,-.345)
     part(2,.051,-.059,.217*sign,.029,.095,.04,-.16,joint)
-    // Femur and tibia meet at a nominal knee. The knee angle is fixed.
-    part(1,-.007,.656,z,.042,.224,.042,-.053,bone)
-    part(1,.015,.451,z,.051,.057,.049,0,joint)
-    part(1,.049,.459,z,.025,.041,.038,.09)
+    part(9,.008,.226,z,.042,.224,.042,-.053,bone)
+    part(9,.005,.015,z,.041,.041,.044,0,joint)
+    part(10,.003,.020,z*.89,.011,.021,.021,.09)
     part(1,.011,.233,z,.025,.216,.031,.025,bone)
     part(1,-.007,.228,z+.03*sign,.013,.206,.012,.05)
-    part(1,.037,.665,z,.048,.195,.061,-.044,dark)
     part(1,0,0,z,.042,.043,.043,0,joint)
     part(0,-.042,-.042,z,.056,.04,.05)
     part(0,.055,-.037,z,.103,.031,.044,.19,joint)
     part(0,.128,-.061,z,.07,.021,.057)
     // Offset along each path is a fraction of the current length.
-    for(let i=0;i<4;i++){
-      const r=[.042,.022,.069,.038][i]
+    for(let i=0;i<6;i++){
+      const r=[.042,.022,.069,.038,.041,.025][i]
       for(let k=0;k<16;k++)part(3+i,0,(k+.5)/16,z,.004,.5/16,.004,0,bone)
-      part(3+i,0,[.68,.59,.61,.5][i],z,r,[.375,.388,.46,.425][i],r*1.06,0,[.58,.092,.044])
+      part(3+i,0,[.68,.59,.61,.5,.62,.59][i],z,r,[.375,.388,.46,.425,.35,.34][i],r*1.06,0,[.58,.092,.044])
     }
   }
   return new Float32Array(rows)
@@ -72,24 +70,29 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   if(i>=arrayLength(&outputRows)){return;}
   let body=i/n; let shape=model[i%n];
   let frame=u32(shape.at.x);
-  let q=bodies[body].angle.xyz;
+  let q=segmentAngle(bodies[body]);
   let ankle=bodies[body].ankle.xy;
   let hip=bodies[body].posture.xy;
   var c=select(ankle,hip,frame==2u);
-  var a=q[min(frame,2u)];
+  var a=select(q[min(frame,1u)],q.w,frame==2u);
+  if(frame==9u){a=q.z;c=bodies[body].knee.zw;}
+  if(frame==10u){
+    let patella=bodies[body].patella;
+    a=atan2(patella.z,patella.w);c=patella.xy;
+  }
   var shift=shape.at.yz;
   var r=shape.axes.xyz;
   var paint=shape.paint;
   var z=shape.at.w;
   var orientation=vec4f(0,0,sin(-.5*(a+shape.axes.w)),cos(-.5*(a+shape.axes.w)));
-  if(frame>=3u){
-    let j=frame-3u; let link=j/2u;
-    let path=route(j,q[link],q[link+1u]);
-    let rest=route(j,0.,select(REST,0.,link==1u)).len;
+  if(frame>=3u&&frame<=8u){
+    let j=frame-3u;let pair=jointPair(j,q);
+    let path=route(j,pair.x,pair.y);
+    let rest=restLength(j);
     let start=max(0.,shift.y-r.y);let finish=min(1.,shift.y+r.y);
     let p=vec3f(pathPoint(path,start),sign(z)*pathDepth(path,start));
     let t=vec3f(pathPoint(path,finish),sign(z)*pathDepth(path,finish));
-    c=select(ankle,hip,link==1u)+(p.xy+t.xy)*.5;
+    c=jointOrigin(j,bodies[body])+(p.xy+t.xy)*.5;
     z=.5*(p.z+t.z);
     let dir=normalize(t-p);
     orientation=normalize(vec4f(dir.z,0.,-dir.x,1.+dir.y));
@@ -99,7 +102,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     shift.y=0.;
     r=vec3f(r.x*stretch,distance(p,t)*.5,r.z*stretch);
     if(shape.axes.x>.01){
-      let activity=bodies[body].activation[j];
+      let activity=muscleActivity(bodies[body],j);
       paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(2.4*activity,0.,1.)),1.);
     }
   }
@@ -111,7 +114,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
 export async function bindStance(device,bodies,model=stanceModel()){
   if(!model.length||model.length%12||!model.every(Number.isFinite))throw RangeError('Invalid model')
   for(let i=0;i<model.length;i+=12){
-    if(!Number.isInteger(model[i])||model[i]<0||model[i]>6||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
+    if(!Number.isInteger(model[i])||model[i]<0||model[i]>10||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
   }
   const count=model.length/12*(bodies.size/(stateFloats*4))
   const parts=device.createBuffer({size:model.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})

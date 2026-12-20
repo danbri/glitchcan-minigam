@@ -24,6 +24,7 @@ try {
     // Identical passive bodies with and without an attempted hip pulse.
     trials.push({drive:0,stimulus:3})
     for(let stimulus=1;stimulus<=6;stimulus++)trials.push({stimulus,friction:0})
+    for(const amplitude of [.4,.7,1])trials.push({stimulus:6,amplitude})
     const conditions=trials.length
     while(trials.length<64)trials.push(trials[trials.length%conditions])
     const world=await makeStance(device,trials.length)
@@ -33,9 +34,9 @@ try {
     const output=device.createBuffer({size:world.size*frames,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(let f=0;f<frames;f++){
       const e=device.createCommandEncoder()
-      trials.forEach(({kick,reflex,friction,drive,stimulus},i)=>world.command(i,
+      trials.forEach(({kick,reflex,friction,drive,stimulus,amplitude},i)=>world.command(i,
         {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction:f<80?.75:friction,
-          stimulus,amplitude:(drive===0 ? f<3 : f>=80&&f<83) ? .20 : 0}))
+          stimulus,amplitude:amplitude ? (f>=80&&f<120 ? amplitude : 0) : (drive===0 ? f<3 : f>=80&&f<83) ? .20 : 0}))
       world.upload()
       world.encode(e)
       if(f===87){
@@ -146,11 +147,31 @@ try {
         const a=[16,17,18,19,54,55][trials[i].stimulus-1]
         assert.ok(series[80][a]-mid[a]>.05,'Missing activation before delayed feedback')
       }
-      assert.ok(momentumErrorNs<.1,'Unexpected horizontal impulse '+momentumErrorNs+' N s')
+      assert.ok(momentumErrorNs<.002,'Unexpected horizontal impulse '+momentumErrorNs+' N s')
     }
     const knee=series.map(s=>(s[5]-s[48])*180/Math.PI)
     const minKneeDeg=Math.min(...knee),maxKneeDeg=Math.max(...knee)
-    summary.push({...trials[i],momentumErrorNs,minKneeDeg,maxKneeDeg,ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
+    let bend
+    if(trials[i].amplitude){
+      const reach=series[knee.indexOf(maxKneeDeg)]
+      // Compare the patellar apex in the femur's frame during flexion.
+      const apexY=s=>(s[64]-s[50])*Math.sin(s[48])+(s[65]-s[51])*Math.cos(s[48])
+      const apexDropMm=1000*(apexY(mid)-apexY(reach))
+      const hipDropMm=1000*(mid[45]-Math.min(...series.map(s=>s[45])))
+      const ligamentErrorMm=Math.max(...series.map(s=>{
+        const x=.04510*Math.cos(s[5])-.04851*Math.sin(s[5])
+        const y=-.04510*Math.sin(s[5])-.04851*Math.cos(s[5])
+        return Math.abs(Math.hypot(s[64]-s[50]-x,s[65]-s[51]-y)-.0177)*1000
+      }))
+      const loads=series.map(s=>s[32]+s[33])
+      const peakQuadN=Math.max(...series.map(s=>s[56]))
+      const peakFlexorN=Math.max(...series.map(s=>s[57]))
+      bend={apexDropMm,hipDropMm,ligamentErrorMm,peakQuadN,peakFlexorN,minSupportN:Math.min(...loads),maxSupportN:Math.max(...loads)}
+      assert.ok(peakQuadN>1000&&peakFlexorN>1000&&recovery!==null&&recovery<3500)
+      assert.ok(hipDropMm>9&&apexDropMm>5&&ligamentErrorMm<.005)
+      if(trials[i].amplitude===.7)assert.ok(maxKneeDeg>28&&peak(4)<.001&&peak(0)<.001)
+    }
+    summary.push({...trials[i],momentumErrorNs,minKneeDeg,maxKneeDeg,bend,ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
       peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }
   const leverage=[]

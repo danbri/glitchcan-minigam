@@ -61,36 +61,44 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
 struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @location(1) paint:vec4f }
 @vertex fn atlas(@location(0) point:vec4i,@location(1) norm:vec4f)->Surface{
   let tag=u32(point.w);let material=tag/4u;let link=tag%4u;
-  if(lens.mode==1.&&material!=0u&&material!=4u){return Surface(vec4f(2,2,2,1),vec3f(0),vec4f(0));}
-  let a=bodies[0].ankle.xy;let q=bodies[0].angle.xyz;
+  let isBone=material==0u||material==11u||material==12u;
+  if(lens.mode==1.&&!isBone&&material!=4u){return Surface(vec4f(2,2,2,1),vec3f(0),vec4f(0));}
+  let s=bodies[0];let q=segmentAngle(s);let a=s.ankle.xy;
   var p=vec3f(point.xyz)*.0001;
   var lower=select(1.,0.,link==0u);
+  var thigh=select(0.,1.,material==12u);
   var upper=select(0.,1.,link==2u);
   if(link==3u){
     lower=smoothstep(-.035,.07,p.y);
+    thigh=smoothstep(.366,.487,p.y);
     upper=smoothstep(.73,1.,p.y);
   }
-  var c=select(vec3f(.75,.64,.43),vec3f(.47,.084,.054),material>0u);
+  var c=select(vec3f(.75,.64,.43),vec3f(.47,.084,.054),!isBone);
   if(material==2u||material==4u){c=vec3f(.76,.61,.47);}
-  if(material>=5u){
+  if(material>=5u&&material<=10u){
     let j=material-5u;
-    let intensity=bodies[0].activation[j];
+    let intensity=muscleActivity(s,j);
     c=mix(vec3f(.66,.108,.055),vec3f(1.,.74,.092),min(1.,2.65*intensity));
-    // Support broadening over a small excursion. Keep attachment rings fixed.
-    let rest=route(j,0.,select(REST,0.,j>=2u)).len;
-    let ratio=clamp(rest/bodies[0].lengths[j],.86,1.18);
-    let level=array<vec4f,4>(vec4f(-.023,.204,.196,.078),vec4f(.019,.173,.19,.1),
-      vec4f(-.056,.86,.15,.093),vec4f(.02,.96,.16,.075))[j];
+    let ratio=clamp(restLength(j)/muscleLength(s,j),.86,1.18);
+    let level=array<vec4f,6>(vec4f(-.023,.204,.196,.078),vec4f(.019,.173,.19,.1),
+      vec4f(-.056,.86,.15,.093),vec4f(.02,.96,.16,.075),
+      vec4f(.033,.631,.19,.101),vec4f(-.023,.544,.118,.116))[j];
     let f=max(0.,1.-pow(abs((p.y-level.y)/level.z),2.));
     let dr=(sqrt(ratio)-1.)*f;
     p.x+=dr*(p.x-level.x);
     p.z+=dr*(p.z-sign(p.z)*level.w);
   }
-  let hip=bodies[0].posture.xy;
   let distal=a+mix(rot(q.x,p.xy),rot(q.y,p.xy),lower);
-  let world=mix(distal,hip+rot(q.z,p.xy-vec2f(0,LEG)),upper);
-  let n=vec3f(rot(mix(mix(q.x,q.y,lower),q.z,upper),norm.xy),norm.z);
-  return Surface(proj(vec3f(world,p.z)),transpose(view())*n,vec4f(c,norm.w));
+  let femur=s.knee.zw+rot(q.z,p.xy-KNEE);
+  var world=mix(mix(distal,femur,thigh),s.posture.xy+rot(q.w,p.xy-vec2f(0,LEG)),upper);
+  var n=rot(mix(mix(mix(q.x,q.y,lower),q.z,thigh),q.w,upper),norm.xy);
+  if(material==11u||material==9u||material==13u){
+    let pat=s.patella;
+    let weight=select(smoothstep(.376,.402,p.y)*(1.-smoothstep(.441,.518,p.y)),1.,material==11u);
+    world=mix(world,pat.xy+capRotate(pat.zw,p.xy-APEX),weight);
+    n=mix(n,capRotate(pat.zw,norm.xy),weight);
+  }
+  return Surface(proj(vec3f(world,p.z)),transpose(view())*vec3f(n,norm.z),vec4f(c,norm.w));
 }
 @fragment fn paint(f:Surface,@builtin(front_facing) face:bool)->@location(0) vec4f{
   let n=normalize(f.normal);
@@ -131,23 +139,22 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
 // Force paths and moment arms in the plane of action. Only a visual
 // offset toward the camera separates the two legs in this inspection.
 @vertex fn pathLine(@builtin(vertex_index)i:u32,@builtin(instance_index)j:u32)->Surface{
-  let joint=j/2u;
-  let q=bodies[0].angle.xyz;
-  let r=route(j,q[joint],q[joint+1u]);
-  let origin=select(bodies[0].ankle.xy,bodies[0].posture.xy,joint==1u);
+  let pair=jointPair(j,segmentAngle(bodies[0]));
+  let r=route(j,pair.x,pair.y);
+  let origin=jointOrigin(j,bodies[0]);
   let k=i/6u;
   var a=pathPoint(r,f32(k)/32.);
   var b=pathPoint(r,f32(k+1u)/32.);
-  var col=select(vec3f(.1,.85,.86),vec3f(1.,.61,.17),j%2u==0u);
+  var col=select(vec3f(.1,.85,.86),vec3f(1.,.61,.17),(j%2u==0u)!=(j>=4u));
   if(k==32u){
-    let axis=normalize(r.c-r.d);
-    a=vec2f(0);b=r.d-axis*dot(axis,r.d);
+    let axis=normalize(select(r.b,r.d,r.arc==0.)-r.a);
+    a=vec2f(0);b=r.a-axis*dot(axis,r.a);
     col=vec3f(1,.93,.72);
   }
   let uv=quad[i%6u];
   let w=select(.0028,.0048,lens.selected==f32(j+1u));
   let frac=min(1.,(f32(k)+.5+.5*uv.x)/32.);
-  let z=select(pathDepth(r,frac),r.z.y,k==32u);
+  let z=select(pathDepth(r,frac),r.z.x,k==32u);
   let point=origin+mix(a,b,.5+.5*uv.x)+uv.y*w*normalize(cw(b-a));
   var loc=proj(vec3f(point,z));
   loc.z=.01;
@@ -193,7 +200,7 @@ async function start(){
     device.queue.writeBuffer(b,0,data)
     return b
   }
-  let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,mode=0,zoom=0
+  let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,strength=.2,mode=0,zoom=0
   let angle=.66,pitch=.13,drag,dirty=true
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
@@ -218,8 +225,9 @@ async function start(){
   $('mode').onchange=()=>{mode=+$('mode').value;dirty=true}
   $('region').onchange=()=>{zoom=+$('region').value;dirty=true}
   for(const b of document.querySelectorAll('[data-stimulus]')){
-    b.onclick=()=>{stimulus=+b.dataset.stimulus;pulse=18;pause(false)}
+    b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;pause(false)}
   }
+  $('bend').onclick=()=>{stimulus=6;strength=.7;pulse=stanceHz;pause(false)}
   canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,angle,pitch};canvas.setPointerCapture(e.pointerId)}
   canvas.onlostpointercapture=()=>{drag=null}
   canvas.onpointermove=e=>{
@@ -249,13 +257,13 @@ async function start(){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
-        stimulus,amplitude:pulse ? .2 : 0})
+        stimulus,amplitude:pulse ? strength : 0})
       world.upload();world.encode(encoder)
       kick=0;reset=false;pulse=Math.max(0,pulse-ticks)
     }
     const draw=!mesh&&mode<2?2:mode
     if(draw>=2)rig.encode(encoder)
-    const [height,center]=[[2.15,.89],[.72,.28],[.8,.942]][zoom]
+    const [height,center]=[[2.15,.89],[.72,.28],[.8,.942],[.58,.533]][zoom]
     const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : 1.08))
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch]))
     const pass=encoder.beginRenderPass({
@@ -266,7 +274,7 @@ async function start(){
     if(draw<2){
       pass.setPipeline(atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
       pass.drawIndexed(mesh.n)
-      if(draw===1){pass.setPipeline(line);pass.draw(33*6,4)}
+      if(draw===1){pass.setPipeline(line);pass.draw(33*6,6)}
     }else{
       pass.setPipeline(draw===2?solid:splats);pass.draw(6,rig.count)
     }
@@ -277,7 +285,7 @@ async function start(){
     canvas.dataset.ready='true'
   }
   requestAnimationFrame(frame)
-  const result=await fetch('./heath-body.bin')
+  const result=await fetch('./heath-body.bin?v=1a2ca823')
   if(!result.ok)throw Error('Anatomy failed to load. Reload to try again.')
   const data=await result.arrayBuffer()
   const [version,vertices,n]=new Uint32Array(data,0,4)

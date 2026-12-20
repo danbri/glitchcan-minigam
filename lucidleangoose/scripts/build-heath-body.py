@@ -25,15 +25,17 @@ count = 0
 muscles = set(range(1383, 1469)) | set(range(1471, 1523)) | set(range(1524,1555)) | set(range(1590,1599))
 muscles -= {1450,1451,1454,1455,1462,1463,1465,1525,1547,1548,1549,1550,1552,1553}
 bones = set(range(3152,3396)) | set(range(1254,1286))
-driven = {1405:4,1437:5,1439:6,1418:7,1422:8,1431:8}
+driven = {1405:4,1437:5,1439:6,1418:7,1422:8,1431:8,
+          1441:9,1442:9,1443:9,1444:10,3381:11,3365:12,1433:13}
 tendons = {1392,1423,1424,1448,1471,1476}
 # Check the actual solver parameters against the full-resolution right side.
 # A nearby tissue surface is a registration check, not an insertion footprint.
-routes = json.loads(subprocess.check_output(['node','--input-type=module','-e',
-    "import {paths} from './src/engine/characters/reflex-balance.js'; console.log(JSON.stringify(paths))"], cwd=root))
+routes, knee = json.loads(subprocess.check_output(['node','--input-type=module','-e',
+    "import {paths,kneeOffset} from './src/engine/characters/reflex-balance.js'; console.log(JSON.stringify([paths,kneeOffset]))"], cwd=root))
 sites = {
     'plantarflexors': (0, (1405,1437)), 'dorsiflexors': (0, (1439,1439)),
     'hip-extensors': (880, (1418,1418)), 'hip-flexors': (880, (1431,1431)),
+    'quadriceps': (1000*knee[1], (1441,1441)), 'knee-flexors': (1000*knee[1], (1444,1444)),
 }
 assert sorted(p['id'] for p in routes) == sorted(sites)
 required = {n for p in routes for n in p['bones']+list(sites[p['id']][1])}
@@ -97,7 +99,8 @@ for route in routes:
     height,tissue = sites[route['id']]
     for j,end in enumerate(('from','to')):
         bone = route['bones'][j]
-        point = 1000*np.array([*route[end],route['lateral'][2*j]])+[0,height,0]
+        offset = 1000*knee[0] if route['id'] in ('quadriceps','knee-flexors') else 0
+        point = 1000*np.array([*route[end],route['lateral'][2*j]])+[offset,height,0]
         bone_gap,soft_gap = (np.linalg.norm(reference[n]-point,axis=1).min() for n in (bone,tissue[j]))
         print(f"{route['id']} {end} | FJ{bone} {bone_gap:.3f} mm, FJ{tissue[j]} {soft_gap:.3f} mm")
         if bone_gap>.02 or soft_gap>3:

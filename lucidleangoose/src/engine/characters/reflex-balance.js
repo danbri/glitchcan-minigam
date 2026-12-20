@@ -4,7 +4,7 @@
 // No pose clip, global velocity drag, kinematic root or CPU control feedback.
 export const stanceHz = 240
 export const delayTicks = 12
-export const stateFloats = 64 + 6*delayTicks
+export const stateFloats = 68 + 6*delayTicks
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const paths = [
@@ -60,6 +60,7 @@ struct Body {
   kDrive:vec4f,     // extensor/flexor excitation then activation
   kForce:vec4f,     // extensor/flexor tension then path lengths
   kStatus:vec4f,    // length rates, muscle moment, demand
+  patella:vec4f,    // world xy of apex, unit vector towards superior pole
   delayedKnee:array<vec2f,${delayTicks}>,
   afferent: array<vec4f,${delayTicks}>,  // delayed recruitment, private to this body
 }
@@ -81,6 +82,8 @@ const SHANK=.10;
 const THIGH=-.04;
 const KNEE=vec2f(${kneeOffset});
 const FEMUR=vec2f(0.,LEG)-KNEE;
+const APEX=vec2f(.0336664,.3954484);
+const LIGAMENT=.0177;
 fn segmentAngle(s:Body)->vec4f{return vec4f(s.angle.xy,s.knee.x,s.angle.z);}
 fn jointPair(i:u32,q:vec4f)->vec2f{
   if(i<2u){return q.xy;}
@@ -155,6 +158,14 @@ fn pathPoint(path:Route,f:f32)->vec2f{
   let cd=distance(path.c,path.d);
   return mix(path.c,path.d,clamp((s-ab-bc)/cd,0.,1.));
 }
+fn capFrame(r:Route)->vec4f{
+  // Massless patella. The distal pole is a fixed length from the
+  // tuberosity. Its long axis follows the line across the guide.
+  let tip=pathPoint(r,LIGAMENT/r.len);
+  let top=pathPoint(r,(LIGAMENT+.04029)/r.len);
+  return vec4f(tip,normalize(top-tip));
+}
+fn capRotate(axis:vec2f,v:vec2f)->vec2f{return v.x*cw(axis)+v.y*axis;}
 `
 
 const parameter=k=>'array<f32,6>('+paths.map(p=>p[k]+'.0').join(',')+')'
@@ -345,6 +356,8 @@ fn balance(@builtin(global_invocation_id) id:vec3u){
   let cmd=input[id.x];var s=state[id.x];
   if(cmd.reset!=0u){s=neutral();}
   for(var i=0u;i<cmd.ticks;i++){s=step(s,cmd,select(0.,cmd.kick,i==0u));}
+  let cap=capFrame(route(4u,s.angle.y,s.knee.x));
+  s.patella=vec4f(s.knee.zw+cap.xy,cap.zw);
   state[id.x]=s;
 }
 `

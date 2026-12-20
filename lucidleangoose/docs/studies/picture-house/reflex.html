@@ -23,7 +23,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 canvas:active{cursor:grabbing}
 figcaption,#status{position:absolute;left:5%;right:5%;bottom:13px;text-align:center;color:#c8ded6;font-size:12px;pointer-events:none}
 #status{bottom:42%;padding:16px;background:#091719e6;font-size:16px}
-aside{background:#102326;border-left:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:clamp(17px,2.3vw,42px)}
+aside{background:#102326;border-left:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:clamp(17px,2vw,34px)}
+#bend{background:#93e4d3;color:#082324;font-weight:650}
+#bend:hover{background:#b1f4e6}
 h1{font:normal clamp(30px,3.1vw,56px)/1.15 Georgia,serif;letter-spacing:-.045em;margin-bottom:7px}
 p{font-size:14px;color:#b7ccc6}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
@@ -66,23 +68,24 @@ footer{gap:7px}
 <div id="status" role="status">Loading the anatomy…</div>
 </figure>
 <aside>
-<div><h1>Live balance</h1><p>Push the shoulders. Watch the ankles and hips respond. A red floor means support was lost. Reset to stand again.</p></div>
+<div><h1>Live balance</h1><p>Recruit the hamstrings for one second. Watch the kneecap glide as the quadriceps take the load.</p></div>
+<button id="bend">Bend both knees</button>
 <div class="row push"><button id="backward">← Backward</button><button id="forward">Forward →</button></div>
 <label><span>Shoulder impulse <output id="force">8 N·s</output></span><input type="range" min="2" max="36" step="2" value="8" id="power"></label>
 <div class="row">
 <label>Muscle control<select id="feedback"><option value="on">Feedback</option><option value="hold">Freeze drive</option><option value="off">Passive only</option></select></label>
 <label>Ground<select id="surface"><option value=".75">Firm</option><option value=".14">Slippery</option><option value="0">No friction</option></select></label>
 <label>View<select id="mode"><option value="0">Anatomy</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></select></label>
-<label>Focus<select id="region"><option value="0">Whole body</option><option value="1">Ankle</option><option value="2">Hip</option></select></label>
+<label>Focus<select id="region"><option value="0">Whole body</option><option value="1">Ankle</option><option value="3">Knee</option><option value="2">Hip</option></select></label>
 </div>
 <fieldset><legend>Pulse a muscle group</legend>
-<div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
+<div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
 </fieldset>
 <div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
-<p>Both legs act together. The knees stay straight. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a></p>
+<p>Both legs act together. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a></p>
 </aside>
 </main>
 <footer><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>
-<script type="module" src="./reflex.js"></script>
+<script type="module" src="./reflex.js?v=knee"></script>
 </body>
 </html>
