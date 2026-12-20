@@ -1,5 +1,8 @@
 # What pulls the heel during a step?
 
+Follow-up · [Why the calf stopped pulling](calf-load.md) checks the same
+instant of support and tension. The measurements below use Resist.
+
 20 December 2026 · [Inside a stride](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.html) · [Film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.mp4) · [Offline lab](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.zip) · [Measurements](achilles.json) · [Earlier tissue study](muscle-walk.md)
 
 Watch Figure V from behind at 1.40 m/s. Read the left foot, marked L.

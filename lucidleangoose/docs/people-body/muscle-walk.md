@@ -107,8 +107,9 @@ same time samples and both passive and active trials.
 
 1. [The two gastrocnemius heads and soleus now have distinct paths](achilles.md).
    Switching between separate and shared springs changes the distribution
-   of pull, but both models still go slack under load. Resolve the effect
-   of path excursion and shortening before changing any walking motor.
+   of pull, but both models still go slack under load. [Yield](calf-load.md)
+   isolates the resistance to shortening and restores most of the lost
+   pull. The walking motor remains unchanged.
 2. Use those attachments for a small tetrahedral reference with staggered
    fibre directions and a stiffer tendon region. Check signed cell volumes,
    damping and convergence at two step sizes. Compare radial sections and
@@ -135,6 +136,7 @@ node --test --test-isolation=none tests/muscle-belly.test.js tests/walker-surfac
 node scripts/phase-replay.mjs --check
 node scripts/carriers/inside-smoke.mjs
 node scripts/carriers/inside-film.mjs
+node scripts/carriers/calf-film.mjs
 python3 scripts/carriers/inside-pack.py
 unzip -o docs/studies/05-figures/stride.zip -d /tmp/offline-stride
 node scripts/carriers/inside-smoke.mjs /tmp/offline-stride/Lucid-Goose-Inside-a-stride.html

@@ -378,6 +378,14 @@ Read the shin-local angle from the solved ankle relative to its rest
 angle. The toe may have been moved for floor contact. Save graph v2
 includes each actor-space attachment and the actual paths in metres.
 
+[The compression check](../../docs/people-body/calf-load.md) replays the
+same motion with a passive fibre that yields in compression. This recovers
+pull at frame 59. Compare tissue and load on the same physics substep.
+The display averages foot load but keeps the last muscle sample. At the
+same instant, zero pull with high motor demand fell from 4,433 to 203
+in 76,595 foot samples. Keep the controller and old defaults until the
+reference also checks recovery of shortened tissue and net joint work.
+
 ## Shoulder transfer and surface motion · 17 December 2026
 
 Use `#london?view=aisle` for the moving crowd and `--surface` with
