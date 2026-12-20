@@ -14,8 +14,17 @@ function stats(rows,i) {
     resets:count(v=>v[13]), boxGapMm:Math.min(...values.map(v=>v[14]??Infinity)),
   }
 }
+const combined=[]
+function changes(cases) {
+  // Stored distances have one decimal place. A difference of exactly
+  // 10.0 mm must stay outside both strict thresholds.
+  const delta=cases.map(r=>Math.round(10*r[5][5])-Math.round(10*r[6][5]))
+  console.log('Over 60 mm in both',cases.filter(r=>r[5][5]>60&&r[6][5]>60).length,
+    'improved >10 mm',delta.filter(d=>d>100).length,'worse >10 mm',delta.filter(d=>d< -100).length)
+}
 for(const name of ['positive','negative']){
   const {turn,rows}=JSON.parse(readFileSync(new URL('../docs/people-body/phase-'+name+'.json',import.meta.url)))
+  combined.push(...rows)
   console.log('Side',turn[0])
   // Support is sampled before the two player paths and timings diverge.
   const starts=new Map()
@@ -34,11 +43,12 @@ for(const name of ['positive','negative']){
   for(const d of [1,-1]){
     const cases=rows.filter(r=>r[3]===d)
     const maxGap=cases.map(r=>r[8]).sort((a,b)=>a-b)
-    const count=f=>cases.filter(r=>f(r[5][5],r[6][5])).length
     console.log(d===1?'East':'West',cases.length,'paths')
     console.table({original:stats(cases,5),half:stats(cases,6)})
-    console.log('Over 60 mm in both',count((a,b)=>a>60&&b>60),
-      'improved >10 mm',count((a,b)=>a-b>10),'worse >10 mm',count((a,b)=>b-a>10),
-      'median max root gap (mm)',maxGap[Math.ceil(cases.length/2)-1])
+    changes(cases)
+    console.log('Median max root gap (mm)',maxGap[Math.ceil(cases.length/2)-1])
   }
 }
+console.log('All',combined.length,'pairs')
+console.table({original:stats(combined,5),half:stats(combined,6)})
+changes(combined)

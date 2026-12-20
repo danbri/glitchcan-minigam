@@ -1,6 +1,6 @@
 // CHROMIUM=/usr/bin/chromium node scripts/phase-smoke.mjs [--public]
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -94,6 +94,37 @@ try {
   await ready()
   assert.equal(await frame(),425)
   assert.equal(await page.inputValue('#view'),'oblique')
+  await page.click('#render')
+  await page.getByRole('button',{name:'Cancel'}).click()
+  assert.match(await page.locator('#status').textContent(),/locally/)
+  for(const [seed,view] of [[99,'oblique'],[41,'side']]){
+    await page.selectOption('#walker',String(seed))
+    await page.selectOption('#view',view)
+    assert.ok(await page.locator('#loop').isHidden())
+    await page.click('#render')
+    const {name,bytes}=await download(page.locator('#loop'))
+    assert.equal(name,'Lucid-Goose-'+seed+'-'+view+'.webp')
+    if(process.env.PROOF)await writeFile(process.env.PROOF+'-'+seed+'.webp',bytes)
+    const c=clips.find(c=>c.seed===seed), count=c.tapes[0].length
+    const result=await page.evaluate(async indices=>{
+      const file=await (await fetch(document.querySelector('#loop').href)).arrayBuffer()
+      const decoder=new ImageDecoder({data:file,type:'image/webp'})
+      await decoder.tracks.ready
+      const track=decoder.tracks.selectedTrack
+      const frames=[]
+      for(const frameIndex of indices){
+        const {image}=await decoder.decode({frameIndex})
+        frames.push([image.displayWidth,image.displayHeight,image.timestamp/1000])
+        image.close()
+      }
+      const summary=[track.frameCount,track.animated,frames]
+      decoder.close()
+      return summary
+    },[0,c.peak[0]-c.first,c.peak[1]-c.first,count-1])
+    assert.deepEqual(result,[count,true,[0,c.peak[0]-c.first,c.peak[1]-c.first,count-1]
+      .map(i=>[900,726,Math.round(4000*i/c.hz)])])
+    console.log(name,bytes.length,'bytes, decoded',result)
+  }
   await page.goto(site+'docs/studies/picture-house/?film=entry')
   await page.locator('#screen').click()
   await page.click('#study')

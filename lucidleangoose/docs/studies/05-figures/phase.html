@@ -37,6 +37,8 @@ footer{border-top:1px solid #a9b0a4}
 @media(max-width:460px){nav,header,.controls{font-size:.83rem}button,select{padding:.4rem}#play{min-width:5rem}}
 #panel{aspect-ratio:1200/968}
 #save{display:inline-block}
+#motion{font-size:.9rem}
+#loop[hidden],#render[hidden]{display:none}
 #save[aria-disabled=true]{opacity:.55;pointer-events:none}
 #conditions{font-size:.91rem}
 #now{min-height:2.9em}
@@ -87,6 +89,11 @@ button:disabled{cursor:default;opacity:.5}
   </table>
   <p id="now"></p>
   <a id="save" class="save" aria-disabled="true">↓ Save this drawing · SVG</a>
+  <div id="motion" class="controls">
+    <button id="render" disabled>Make a ¼× loop · WebP</button>
+    <a id="loop" hidden download>↓ Save the moving drawing · WebP</a>
+    <span id="status" role="status">Draw all frames locally · about 13–19 MB</span>
+  </div>
   <div class="key">
     <p>White rings mark loaded sole points. Bars show the largest distance either point travels while holding load across a frame. A dash means no continuous reading. Each dot marks that walk’s peak after 4 seconds.</p>
     <p>The gold disc is the player. The dark trail follows the walker’s centre, with marks every half second. Dashes show the path ahead. Pick Plan to compare the turns from above.</p>
@@ -101,6 +108,7 @@ button:disabled{cursor:default;opacity:.5}
 </footer>
 <script type="module">
 import {phaseArt, support, distance, travel} from './phase-art.js'
+import {motionWebP} from './motion-webp.js'
 const get=id=>document.getElementById(id)
 const walker=get('walker'), view=get('view'), scrub=get('scrub'), play=get('play')
 const save=get('save'), cells=document.querySelectorAll('td')
@@ -115,6 +123,48 @@ try {
   if(clips.some(c=>String(c.seed)===q.get('walker'))) walker.value=q.get('walker')
   if([...view.options].some(o=>o.value===q.get('view'))) view.value=q.get('view')
   let clip, request, art, savedUrl
+  const render=get('render'), loop=get('loop'), status=get('status')
+  const label=render.textContent, hint=status.textContent
+  let job
+  function resetLoop(){
+    job?.abort()
+    job=null
+    if(loop.hasAttribute('href')) URL.revokeObjectURL(loop.href)
+    loop.removeAttribute('href')
+    loop.hidden=true
+    render.hidden=false
+    render.textContent=label
+    status.textContent=hint
+  }
+  render.onclick=async()=>{
+    if(job){resetLoop();return}
+    pause()
+    sync()
+    job=new AbortController()
+    const {signal}=job, take=clip, angle=view.value, count=take.tapes[0].length
+    render.textContent='Cancel'
+    status.textContent='Drawing…'
+    try {
+      const file=await motionWebP({
+        width:900,height:726,count,fps:take.hz/4,signal,
+        drawing:i=>phaseArt(take,take.first+i,angle),
+        progress:i=>{
+          if(i%12===0) status.textContent='Frame '+i+' of '+count
+        }
+      })
+      if(signal.aborted)return
+      loop.download=['Lucid-Goose',take.seed,angle].join('-')+'.webp'
+      loop.href=URL.createObjectURL(file)
+      loop.hidden=false
+      render.hidden=true
+      status.textContent=count+' frames · '+(file.size/1e6).toFixed(1)+' MB'
+      job=null
+    } catch(error) {
+      if(signal.aborted)return
+      resetLoop()
+      status.textContent=error.message+' The SVG and pose data are still available.'
+    }
+  }
   function sync(){
     q.set('walker',walker.value)
     q.set('frame',scrub.value)
@@ -150,6 +200,7 @@ try {
     sync()
   }
   function choose(frame){
+    resetLoop()
     clip=clips.find(c=>String(c.seed)===walker.value)
     scrub.min=clip.first
     scrub.max=clip.first+clip.tapes[0].length-1
@@ -165,8 +216,9 @@ try {
     seek(Number.isInteger(frame)&&frame>=clip.first&&frame<=Number(scrub.max)?frame:clip.peak[pick])
   }
   choose(Number(q.get('frame')))
+  render.disabled=false
   walker.onchange=()=>choose()
-  view.onchange=()=>seek(scrub.value)
+  view.onchange=()=>{resetLoop();seek(scrub.value)}
   scrub.oninput=()=>{pause();draw()}
   scrub.onchange=sync
   get('prev').onclick=()=>seek(Number(scrub.value)-1)
