@@ -101,8 +101,45 @@ Words: woman Parakeet "beside the par trot" -> "beside the park truck" with votC
 
 ## 5. 150-sentence confirmation (votCR 1.6)
 
-(Section filled in below when the runs finish.)
+Man (`MVC-vs-base-150.txt`; base = coda-d runs150 M1, master):
+
+| judge | clean | telephone |
+|---|---|---|
+| Whisper small.en | 14.9 -> 15.5 (+0.5 ± 0.5) | 20.2 -> 19.2 (-0.9 ± 0.8) |
+| Parakeet-TDT | 7.8 -> 7.6 (-0.2 ± 0.5) | 11.0 -> 10.4 (-0.6 ± 0.6) |
+| Moonshine base | 23.1 -> 22.8 (-0.3 ± 0.7) | 30.7 -> 29.1 (-1.6 ± 0.9) |
+| HuBERT large | 22.7 -> 22.2 (-0.5 ± 0.7) | 26.3 -> 24.9 (-1.4 ± 0.6) |
+
+Mean -0.62, no cell worse by 2 SE, UTMOS22 3.613 -> 3.620 (+0.007 ± 0.004): pass.
+
+Woman (`WVC-vs-wbase2-150.txt`; base = `runs150/wbase2`, the prosody 3 run O2 = master with the woman's onset effort;
+a fresh master render gave identical Parakeet transcripts). The candidate was rendered again on that master.
+
+| judge | clean | telephone |
+|---|---|---|
+| Whisper small.en | 17.8 -> 17.8 (-0.1 ± 0.7) | 23.0 -> 22.5 (-0.5 ± 0.7) |
+| Parakeet-TDT | 10.9 -> 10.2 (-0.7 ± 0.5) | 17.0 -> 15.5 (-1.5 ± 0.8) |
+| Moonshine base | 27.7 -> 24.3 (-3.3 ± 0.9) | 34.8 -> 32.9 (-1.9 ± 0.9) |
+| HuBERT large | 23.0 -> 21.7 (-1.3 ± 0.7) | 28.3 -> 26.6 (-1.7 ± 0.7) |
+
+Mean -1.38, no cell worse, UTMOS22 3.563 -> 3.559 (-0.005 ± 0.006, under 1 SE): pass.
 
 ## 6. Decision
 
-(Below.)
+- Man and woman: `votCR` 1.6 ADOPTED in `voices.js` `plan.CONS_KNOBS` (global default stays 0). A render with the new
+  voices.js is byte-identical to the knob-file render that was judged. Boy and girl: not judged, unchanged.
+- Not adopted: release levels at ARCTIC (MA, WA, WB, MD, WC), labRelV (MLV, WLV), and the combinations (M2, W2). The
+  knobs stay in the code at their old values for a later listening test or another judge.
+- Next: `votAbduct` 1 alone (UTMOS22 +1.3 to +1.7 SE in the screen, never judged alone); the /tr/ VOT is still half of
+  bdl's (24 against 51 ms); woman /p b/ releases 9-13 dB under slt, but louder labials (WB) failed HuBERT telephone.
+
+## 7. Clips (before = master before this change, after = votCR 1.6)
+
+| voice, sentence | before | after |
+|---|---|---|
+| man: The box was thrown beside the parked truck. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-truck-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-truck-after.mp3 |
+| woman: The box was thrown beside the parked truck. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-truck-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-truck-after.mp3 |
+| man: The crooked maze failed to fool the mouse. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-crooked-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-crooked-after.mp3 |
+| woman: The crooked maze failed to fool the mouse. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-crooked-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-crooked-after.mp3 |
+| man: The price is fair for a good antique clock. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-price-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/man-price-after.mp3 |
+| woman: The price is fair for a good antique clock. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-price-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/release-20261216/clips/woman-price-after.mp3 |

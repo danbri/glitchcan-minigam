@@ -41,7 +41,9 @@ export const VOICES = {
     // to 0 at the last vowel (slt's onset, no final drop). UTMOS22 +0.034 +- 0.001, four-judge mean -0.12 +- 0.22 on 150
     // sentences, no cell worse by 2 SE. The slt fit with the final drop (1.4/-1.4) cost Parakeet clean +1.1 +- 0.4.
     plan: {
-      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3 },
+      // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/ (slt /kr/ 62 ms). 150 sentences:
+      // four-judge mean -1.38, no cell worse, UTMOS22 -0.005 +- 0.006.
+      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6 },
       VOICE_KNOBS: { effortStart: 1.4 },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
