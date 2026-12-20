@@ -287,8 +287,8 @@ async function start(){
     dirty=true
   }
   function closeDrawer(){if($('drawer').open)$('drawer').close()}
-  function restart(){
-    reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(false)
+  function restart(keepPaused=false){
+    reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(keepPaused)
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
@@ -311,9 +311,13 @@ async function start(){
       ;({world,rig,group}=next)
     }
     currentKg=kg
+    const keepPaused=paused&&activity===id
+    // The gait has no selectable passive or frictionless trial. Don't carry
+    // either standing test condition into the disabled controls.
+    if(moves(id)){$('feedback').value='on';$('surface').value='.75'}
     if(activity!==id){angle=startAngle(id);zoom=0;$('region').value='0'}
     activity=id
-    restart();controls()
+    restart(keepPaused);controls()
   }
   $('exercise').onchange=()=>{auto=true;switchWorld().catch(e=>fault(e.message))}
   $('mass').oninput=()=>{$('kg').textContent=$('mass').value+' kg'}
@@ -327,8 +331,8 @@ async function start(){
   $('right').onclick=()=>shift(1)
   controls()
   $('pause').onclick=()=>pause(!paused)
-  $('feedback').onchange=restart
-  $('surface').onchange=restart
+  $('feedback').onchange=()=>restart()
+  $('surface').onchange=()=>restart()
   $('speed').onchange=()=>{last=0}
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   $('backward').onclick=()=>shove(-1)
@@ -370,7 +374,7 @@ async function start(){
     dirty=true
   }
   canvas.onkeydown=e=>{
-    if(!demo&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))shove(e.key==='ArrowRight'?1:-1)
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft')shove(e.key==='ArrowRight'?1:-1)
     else if(e.key===' ')pause(!paused)
     else return
     e.preventDefault()

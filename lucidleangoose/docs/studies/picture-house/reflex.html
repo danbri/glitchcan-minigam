@@ -50,7 +50,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </head>
 <body>
 <main>
-<canvas id="balance" tabindex="0" aria-label="Muscle-driven standing human. Drag to orbit. Press left or right to push, space to pause."></canvas>
+<canvas id="balance" tabindex="0" aria-label="Human movement study. Drag to orbit. Press left or right to push, space to pause."></canvas>
 <button type="button" id="menu" aria-label="Open controls" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Controls">
 <svg aria-hidden="true" viewBox="0 0 20 16"><path d="M1 2h18M1 8h18M1 14h18"/></svg></button>
 <div id="status" role="status">Loading the anatomy…</div>
@@ -61,7 +61,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </main>
 <dialog id="drawer" aria-labelledby="drawer-title">
 <div class="drawer-content">
-<header><h1 id="drawer-title">Live balance</h1><button id="close" aria-label="Close controls" autofocus>×</button></header>
+<header><h1 id="drawer-title">Live balance</h1><button id="close" aria-label="Close controls">×</button></header>
 <div class="row">
 <label>Anatomical form<select id="form"><option value="M">M · Atlas</option><option value="F">F · Study</option></select></label>
 <label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="110" step="1" value="74"></label>
