@@ -79,6 +79,17 @@ test('a seated coat lies on the thighs: the hem near the knees and never longer 
   poseInto(w, b, { walk: 1, speed: 1.3, phase: 0.2, t: 0 })
   const st = personSignals({}, w, b, { look: { outfit: 'coat', features: FEATURE.Skirt }, palette: pal, hem: [w[0] + 3, w[1], w[2]] })
   assert.ok(d(st.hem, st.waist) <= 0.36 * b.H + 1e-6)
+  // Cross the old hard switch from standing to sitting in small increments.
+  let previous
+  for (let i = 0; i <= 100; i++) {
+    poseInto(w, b, { sit:i/100, speed:0, phase:0, t:0 })
+    const now = personSignals({}, w, b, { look:{ outfit:'coat', features:FEATURE.Skirt }, palette:pal, hem:[.03,-.02] })
+    if (previous) {
+      assert.ok(d(now.hem, previous.hem) < .02*b.H)
+      assert.ok(Math.abs(now.wHem - previous.wHem) < .01*b.H)
+    }
+    previous = now
+  }
 })
 
 test("Titan's gravity (owner, 2026-12-15: 'Some lope along like on moon'): a walk at the ordinary pace, a short lope only at a run or for a few, none indoors", () => {

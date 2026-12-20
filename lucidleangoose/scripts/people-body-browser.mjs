@@ -152,11 +152,17 @@ for (const dist of dists) {
       const cs = window.lucidGoose.world.characterSystem
       const p = cs.find(id), state = p.nearBody?.surface
       if (!state || p.sdf.near < 0) throw Error('Expected a solved near walker with a live field')
-      const { signals } = cs.bodies.programs.near
-      const pelvis = signals['p' + p.sdf.near + '_pelvisAt']
-      const y = signals['p' + p.sdf.near + '_pelvis'][1]
+      const { signals, visibleGroups } = cs.bodies.programs.near
+      const prefix = 'p' + p.sdf.near + '_'
+      const pelvis = signals[prefix + 'pelvisAt']
+      // The flat cut starts the jacket at the waist. Old releases used
+      // the same fixed rise above the pelvis for every walking outfit.
+      const jacket = p.dress.outfit === 'coat' && visibleGroups.some(g =>
+        g.shapes[0].type === 'cone' && g.shapes[0].layerId.endsWith('/Skirt'))
+      const y = jacket ? signals[prefix + 'waist'][1]
+        : signals[prefix + 'pelvis'][1] + .08 * (p.body.girthH ?? p.body.H) / 1.7
       const offset = state.offset
-      const delta = pelvis[1] - y - .08 * (p.body.girthH ?? p.body.H) / 1.7
+      const delta = pelvis[1] - y
       if (Math.abs(delta - .74*offset[1] - .26*offset[7]) > 1e-5) throw Error('Stale pelvis in the live field')
       return [state.bank * 180 / Math.PI, offset[1]*1000, offset[4]*1000, delta*1000].map(x => Math.round(x*100)/100)
     }, id))

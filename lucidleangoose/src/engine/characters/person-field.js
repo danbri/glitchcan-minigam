@@ -26,7 +26,8 @@ const handRadius = b => .022 * (b.girthH ?? b.H)
 
 /** Distance from the midline for the centre of a hand passing the standing hem. */
 export function coatClearance(b) {
-  return standingHem(b) + handRadius(b)
+  // The shorter hem reaches its full width as the cuff passes it.
+  return standingHem(b) + handRadius(b) + 0.01 * b.H
 }
 
 const HAND = .085, HALF_WIDTH = .17, HALF_DEPTH = .15
@@ -115,6 +116,8 @@ const LIT = 1.6
  */
 export function personParts(level = 'near') {
   const near = level === 'near'
+  // The upper garment must meet the coat at its waist seam.
+  const waist = { expr: 'max', args: ['wPelvis', scaled('wHip', near ? 0.78 : 0.9)] }
   // the clothes' finishes are parameters of the person (fUpper, fLower): one part, cloth or suit by kind
   const UP = { var: 'fUpper' },
     LOW = { var: 'fLower' }
@@ -165,12 +168,12 @@ export function personParts(level = 'near') {
       near
         ? [
             at('pelvisAt', blob('pelvisR', 'lower', LOW)),
-            taper('pelvisAt', 'chestAt', scaled('wHip', 0.78), scaled('wChest', 0.86), 'upper', UP),
+            taper('pelvisAt', 'chestAt', waist, scaled('wChest', 0.86), 'upper', UP),
             at('chestAt', blob('chestR', 'upper', UP)),
             taper('lShoulder', 'rShoulder', 'wShoulder', 'wShoulder', 'upper', UP),
             taper('chest', 'neck', 'wNeck', scaled('wNeck', 0.9), 'skin'),
           ]
-        : [taper('pelvisAt', 'chestAt', scaled('wHip', 0.9), scaled('wChest', 0.9), 'upper', UP), at('chestAt', blob('chestR', 'upper', UP))],
+        : [taper('pelvisAt', 'chestAt', waist, scaled('wChest', 0.9), 'upper', UP), at('chestAt', blob('chestR', 'upper', UP))],
     ),
     Head: { type: 'transform', transform: { translate: 'head', rotate: 'headTurn' }, child: smooth(0.012, [blob(inHead([0.9, 1.12, 1]), 'skin'), blob(inHead([0.98, 0.92, 1.02]), 'hair', 'rubber', inHead([0, 0.24, -0.16]))]) },
     ArmL: arm('l'),
@@ -178,7 +181,7 @@ export function personParts(level = 'near') {
     LegL: leg('l'),
     LegR: leg('r'),
     // a long coat's skirt: from the waist to the hem (the hem a point of the secondary physics when near)
-    Skirt: taper('waist', 'hem', 'wWaist', 'wHem', 'coat', 'cloth'),
+    Skirt: mat('coat', 'cloth', { type: 'cone', params: { start: 'waist', end: 'hem', r1: 'wWaist', r2: 'wHem' } }),
     // Drift's felt hat (propPerson): a brim and a crown
     Hat: headF(union([mat('hat', 'cloth', { type: 'cylinder', params: { start: inHead([0, 0.46, -0.05]), end: inHead([0, 0.54, -0.05]), r1: scaled('wHead', 1.5) } }), blob(inHead([0.92, 0.52, 0.84]), 'hat', 'cloth', inHead([0, 0.86, -0.05]))])),
     // a hood: a shell open at the face (near), a cowl behind the head (mid)
@@ -488,31 +491,33 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
   put(V(out, 'bodyTurn'), 0, (heading * 180) / Math.PI, 0)
   out.bodyS = kind === 'android' ? H / 1.7 : s
-  let seated = false
+  let lap = 0
   if (f & FEATURE.Skirt) {
     // the waist: a little above the pelvis
-    put(V(out, 'waist'), P[0] + (C[0] - P[0]) * 0.25, P[1] + (C[1] - P[1]) * 0.25, P[2] + (C[2] - P[2]) * 0.25)
+    put(V(out, 'waist'), P[0], P[1] + (C[1] - P[1]) * 0.25, P[2])
     const W = out.waist, lk = out.lKnee, rk = out.rKnee
-    // seated (the knees near the seat's height): the coat lies on the thighs. Standing it hangs straight down from
-    // the waist, centred over the legs (half the knees' mean offset from the pelvis), and the swing (hem: [forward,
-    // side] in metres, the system's damped hem, system.js hemStep) moves it at most 0.12 H. The hem was held 0.05 H
-    // behind the pelvis and pushed back by the physics, so every coat leaned back about 24 degrees walking and at
-    // rest (docs/market-critique-20261216.md)
-    seated = P[1] - Math.min(lk[1], rk[1]) < 0.2 * H
-    let x, y, z
-    if (seated) (x = (lk[0] + rk[0]) / 2), (y = (lk[1] + rk[1]) / 2), (z = (lk[2] + rk[2]) / 2)
-    else {
-      x = W[0] + 0.5 * ((lk[0] + rk[0]) / 2 - P[0])
-      z = W[2] + 0.5 * ((lk[2] + rk[2]) / 2 - P[2])
-      y = Math.max(Math.min(lk[1], rk[1]) + 0.02 * H, P[1] - 0.3 * H)
-      if (hem) {
-        let fw = hem[0], sd = hem[1]
-        const sw = Math.sqrt(fw * fw + sd * sd), lim = 0.12 * H
-        if (sw > lim) (fw *= lim / sw), (sd *= lim / sw)
-        // forward (sin h, cos h), the left (cos h, -sin h)
-        x += sh * fw + ch * sd
-        z += ch * fw - sh * sd
-      }
+    // The lap gradually takes the weight of the garment as both thighs rise.
+    const drop = P[1] - Math.min(lk[1], rk[1])
+    const u = clamp01((0.20 * H - drop) / (0.12 * H))
+    lap = u * u * (3 - 2 * u)
+    // Free cloth hangs to mid thigh. A wide stride takes up slack and
+    // raises the hem, leaving less cloth free to swing on the pendulum.
+    const kx = lk[0] - rk[0], kz = lk[2] - rk[2]
+    const spread = Math.sqrt(kx * kx + kz * kz) / standingHem(b)
+    const slack = clamp01((2 - spread) / 0.9)
+    const reach = lap + (1 - lap) * (0.43 + 0.17 * slack)
+    let x = reach * ((lk[0] + rk[0]) * 0.5 - P[0])
+    let z = reach * ((lk[2] + rk[2]) * 0.5 - P[2])
+    const side = (x * ch - z * sh) * (1 - lap) * 0.35
+    x += P[0] - ch * side
+    z += P[2] + sh * side
+    const y = P[1] + reach * ((lk[1] + rk[1]) * 0.5 - P[1])
+    if (hem && lap < 1) {
+      const fw = hem[0], sd = hem[1]
+      const swing = Math.sqrt(fw * fw + sd * sd)
+      const k = (1 - lap) * Math.min(0.35 * slack, 0.03 * H / Math.max(swing, 1e-6))
+      x += k * (sh * fw + ch * sd)
+      z += k * (ch * fw - sh * sd)
     }
     // never longer than the coat
     const dx = x - W[0], dy = y - W[1], dz = z - W[2]
@@ -567,7 +572,6 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   out.wChest = 0.08 * Hg * (0.92 + 0.35 * wt) * bulk
   // the bar between the shoulders no thicker than the upper arm: its round ends are the shoulders' outline
   out.wShoulder = 0.031 * Hg * (0.9 + 0.3 * wt) * bulk
-  out.wPelvis = 0.06 * Hg * g
   out.wNeck = 0.03 * Hg
   out.wUpper = 0.03 * Hg * (0.9 + 0.4 * wt) * bulk
   // the upper arm tapers to the elbow (0.03 to 0.021 H)
@@ -578,9 +582,11 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   out.wKnee = 0.034 * Hg * (0.9 + 0.3 * wt) * lb
   out.wAnkle = 0.025 * Hg * (kind === 'loper' ? 1.25 : 1)
   out.wShoe = (kind === 'loper' ? 0.036 : 0.03) * Hg
-  out.wWaist = 0.095 * Hg * g
+  out.wWaist = 0.105 * Hg * g
+  const coat = kind === 'coat' && (f & FEATURE.Skirt)
+  out.wPelvis = coat ? 0.90 * out.wWaist : 0
   // seated, the coat's hem spans the two thighs, not a standing coat's flare
-  out.wHem = seated ? 0.055 * Hg * g : standingHem(b)
+  out.wHem = (1 - lap) * standingHem(b) + lap * 0.055 * Hg * g
   out.wStrap = 0.007 * Hg
   if (kind === 'android') {
     // Drift's android shell, x 1.12 (pedFigure kind 1)
@@ -589,7 +595,7 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   }
   // the trunk (Drift pedHuman): a pelvis ellipsoid a little over the hip joints, a chest ellipsoid under the
   // shoulders, both as wide as the girths
-  put(V(out, 'pelvisAt'), P[0], P[1] + 0.08 * s, P[2])
+  put(V(out, 'pelvisAt'), P[0], coat ? out.waist[1] : P[1] + 0.08 * s, P[2])
   put(V(out, 'pelvisR'), out.wHip * 1.05, out.wHip * 0.72, out.wHip * 0.76)
   put(V(out, 'chestAt'), C[0] + sh * 0.01 * s, C[1] - 0.075 * s, C[2] + ch * 0.01 * s)
   put(V(out, 'chestR'), out.wChest * 1.12, out.wChest * 0.92, out.wChest * 0.72)
@@ -794,7 +800,7 @@ function basisOf(ax, ay, az) {
   // two unit vectors across the axis
   let ux = 0, uy = 0, uz = 0
   if (Math.abs(ay) < 0.9) (ux = -az), (uz = ax)
-  else (ux = 1), (uy = 0), (uz = 0)
+  else (ux = Math.abs(ay)), (uy = -Math.sign(ay) * ax)
   let l = Math.hypot(ux, uy, uz)
   ux /= l; uy /= l; uz /= l
   const vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux
