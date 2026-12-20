@@ -9,7 +9,7 @@
     "thighFat": {
       "peakMm": 4.59148,
       "peakMs": 75,
-      "finalMm": 0.030492
+      "finalMm": 0.0304919
     },
     "calfMuscle": {
       "peakMm": 0.803783,
@@ -20,6 +20,31 @@
       "peakMm": 1.55765,
       "peakMs": 50,
       "finalMm": 0.0042521
+    },
+    "armFat": {
+      "peakMm": 2.21663,
+      "peakMs": 1075,
+      "finalMm": 0.0121684
+    },
+    "abdomenFat": {
+      "peakMm": 6.26621,
+      "peakMs": 325,
+      "finalMm": 0.0251467
+    },
+    "glutesFat": {
+      "peakMm": 8.61811,
+      "peakMs": 325,
+      "finalMm": 0.0172807
+    },
+    "jawFat": {
+      "peakMm": 1.1774,
+      "peakMs": 125,
+      "finalMm": 0.00203859
+    },
+    "chestFat": {
+      "peakMm": 4.14745,
+      "peakMs": 175,
+      "finalMm": 0.0101666
     }
   },
   "impulse": {

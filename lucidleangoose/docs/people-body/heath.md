@@ -6,7 +6,7 @@ The [live balance rig](https://danbri.github.io/glitchcan-minigam/lucidleangoose
 
 BodyParts3D, © The Database Center for Life Science licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). See the [publisher's licence](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) and [4.0 is_a OBJ download](https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip).
 
-The adapted file [heath-body.bin](../studies/picture-house/heath-body.bin) contains a musculoskeletal subset of that adult reference. We selected 576 anatomical elements, changed axes, fitted the scale to the rig, simplified individual surfaces, recalculated normals, baked local shading and added binding and material identifiers. We used no external skin. The 223,559 vertices and 226,531 triangles belong to the close view only. This reference represents one anatomy. It supplies neither a population distribution nor measured muscle mechanics. The attachments, strengths, pressure response and controller are Lucid Goose approximations.
+The adapted file [heath-body.bin](../studies/picture-house/heath-body.bin) contains a musculoskeletal subset of that adult reference. We selected 576 anatomical elements, changed axes, fitted the scale to the rig, simplified individual surfaces, recalculated normals, baked local shading and added binding and material identifiers. We used no external skin. The 223,595 vertices and 226,596 triangles belong to the close view only. This reference represents one anatomy. It supplies neither a population distribution nor measured muscle mechanics. The attachments, strengths, pressure response and controller are Lucid Goose approximations.
 
 Regenerate with Node, NumPy, SciPy and fast-simplification 0.2.0 from the lucidleangoose directory. The builder checks the twelve solver endpoints against the unsimplified bone and muscle or tendon vertices. The largest gaps were 0.007 mm and 2.554 mm respectively. These are registration checks. Selecting a nearby vertex does not establish the physiological line of pull or the area of attachment.
 
@@ -14,19 +14,19 @@ Regenerate with Node, NumPy, SciPy and fast-simplification 0.2.0 from the lucidl
 python3 scripts/build-heath-body.py isa_BP3D_4.0_obj_99.zip
 ```
 
-SHA-256 of the concatenated uncompressed source OBJs used, in archive order, is `6e8718d08ea37383a81a2e346c4293bcb03eac8a3a13b41c5254749d49589787`. The resulting asset is `1a2ca82346cd6a33ee5e03872a55a7e97b4ce17e1ebea89d7885ca872e47ff01`. The publisher's LATEST URL can change. Check the source digest when rebuilding.
+SHA-256 of the concatenated uncompressed source OBJs used, in archive order, is `6e8718d08ea37383a81a2e346c4293bcb03eac8a3a13b41c5254749d49589787`. The resulting asset is `bc6b4f8445fd0a7b5c0d2913b2ec2101917e89a85bce8d51abd223ed65155c77`. The publisher's LATEST URL can change. Check the source digest when rebuilding.
 
 ## The control boundary
 
 [Enter on Earth −1](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.1658&lat=51.5615&body=earth-1&range=46&heading=334&pitch=20) and tap the screen. The earlier films remain in the [archive](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/).
 
-The only agent action is muscle excitation. A shove is an external impulse. Reset sets initial conditions. The v44 sensing and action design informs this new [GPU kernel](../../src/engine/characters/reflex-balance.js). Each lane owns a 74 kg body. One tick takes 1/240 s of simulated time.
+The only agent action is muscle excitation. A shove is an external impulse. Reset sets initial conditions. The v44 sensing and action design informs this new [GPU kernel](../../src/engine/characters/reflex-balance.js). Each lane owns one body, 74 kg by default. One tick takes 1/240 s of simulated time.
 
 1. Estimate fore-aft balance from segment orientation and speed, support load and path stretch rate. These ideal signals stand in for vestibular, plantar and proprioceptive input. A 12-tick delay separates feedback from recruitment.
 2. Convert desired moments to bounded excitation. Activation rises and decays over time. Active tension depends on length and shortening speed. Parallel passive elasticity and damping can pull but cannot push. These effective muscle groups have no separate series tendon state.
 3. Each path connects different rigid segments. Circular guides keep the line clear of the joint centre. A path leaves its guide when the direct segment clears it. Account for lateral travel. Tension times signed moment arm supplies equal and opposite moments to the two segments. No desired moment goes into the equations of motion.
 4. Solve the coupled foot, shank, thigh and upper body with gravity and external impulses. The ankle translates. Both contact points can lift. Heel and forefoot share a Coulomb friction bound. Resolve sticking together, then use a unilateral solve if necessary. Stop on excessive tilt before a collision would require modelling the rest of the fall.
-5. The screen takes state directly from GPU storage. The [binding](../../src/engine/characters/reflex-bind.js) emits splat records for the same pose and force paths. The SDF and splat views are coarse proxies. In the anatomy view the atlas surfaces blend at the joints and change width with length. This is a surface approximation. There is no volumetric tissue, fascial sliding, fat or skin solve.
+5. The screen takes state directly from GPU storage. The [binding](../../src/engine/characters/reflex-bind.js) emits splat records for the same pose and force paths. The SDF and splat views are coarse proxies. In the anatomy view the atlas surfaces blend at the joints and change width with length. This is a surface approximation. The reduced tissue model below drives local deformation. Fascial sliding and a full volumetric skin solve remain open.
 
 ## Loaded knee
 
@@ -71,4 +71,22 @@ CHROMIUM=/usr/bin/chromium node scripts/stance-gpu.mjs
 CHROMIUM=/usr/bin/chromium node scripts/heath-screen-smoke.mjs
 ```
 
-Only the numerical test reads the state back. The screen test disables buffer mapping. The current model has six sagittal degrees of freedom, both legs together and a single upper body. The next tests need common material parameters for active muscle and passive fat, then independent foot support before walking.
+Only the numerical test reads the state back. The screen test disables buffer mapping. The current model has six sagittal degrees of freedom, both legs together and a single upper body. Walking needs independent left and right support and lateral balance.
+
+## Continuous balance
+
+[Run F](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&form=F) · [Run M](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?demo=1&form=M) · [Adjust tissue depth](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?view=tissue&form=F)
+
+A knee bend and two opposing shoulder impulses repeat without resetting the pose. The [CMU dip](heath-knee-dip.md) provides a reference for timing. No animation clip drives the joints. The two forms share a fitted atlas, contact points and force paths. F is a sculpted variation. Body mass, form and local layer thickness are independent controls. Only mass changes segment inertias.
+
+Run `python3 scripts/build-heath-envelope.py` after rebuilding the body, with scikit-image 0.25.2 added. The builder closes and smooths the fitted anatomy to make a 54,000-triangle study surface. The face and hands are approximate. The body builder now assigns both femora and both kneecaps by anatomical name.
+
+The [GPU solver](../../src/engine/characters/reflex-tissue.js) couples two layers per region. Each has density, thickness, shear stiffness, damping, displacement and longitudinal strain. Recruitment shortens and stiffens active tissue in the thigh, calf and glutes. Fat is passive. Changes in support velocity drive local inertia. The surface follows these displacements. They do not feed forces back to the skeleton. Local volume preservation applies to the fibre stretch transform only.
+
+During the 74 kg, 0.70 excitation bend, peak thigh displacement was 1.83 mm in the inner layer and 4.59 mm in the outer layer, 25 ms later. Peak outer displacement reached 1.56 mm at the calf, 2.22 mm behind the upper arm, 6.27 mm at the abdomen, 8.62 mm at the glutes, 1.18 mm at the jaw and 4.15 mm at the chest. These are [simulated layer movements](heath-tissue.json), sampled every 25 ms. They still need comparison with measured human motion.
+
+```sh
+STANCE_TRACE=/tmp/heath.json CHROMIUM=/usr/bin/chromium node scripts/stance-gpu.mjs
+CHROMIUM=/usr/bin/chromium node scripts/heath-tissue.mjs /tmp/heath.json
+node --test --test-isolation=none tests/heath-forms.test.js
+```

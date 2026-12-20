@@ -4,7 +4,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {tissueCode,tissueFloats} from '../src/engine/characters/reflex-tissue.js'
+import {tissueCode,tissueFloats,regionIds} from '../src/engine/characters/reflex-tissue.js'
 import {stateFloats,tissueStart} from '../src/engine/characters/reflex-balance.js'
 
 const trace=JSON.parse(readFileSync(process.argv[2],'utf8'))
@@ -19,6 +19,7 @@ function response(offset){
   return {peakMm,peakMs:25*(xy.indexOf(peakMm)-79),finalMm:xy.at(-1)}
 }
 const layers={thighMuscle:response(0),thighFat:response(8),calfMuscle:response(16),calfFat:response(24)}
+for(let i=2;i<regionIds.length;i++)layers[regionIds[i]+'Fat']=response(i*tissueFloats+8)
 assert.ok(layers.thighFat.peakMm>layers.thighMuscle.peakMm)
 assert.ok(layers.calfFat.peakMm>layers.calfMuscle.peakMm)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
