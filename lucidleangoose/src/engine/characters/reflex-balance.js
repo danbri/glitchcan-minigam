@@ -1,10 +1,12 @@
+import {tissueCode,tissueFloats} from './reflex-tissue.js'
+
 // Stance in the sagittal plane. SI, +x anterior, +y up, angles clockwise.
 // One invocation owns one six-DOF body. Both legs act together. The foot
 // can translate, tip or lift. Ankle, knee and hip all carry load.
 // No pose clip, global velocity drag, kinematic root or CPU control feedback.
 export const stanceHz = 240
 export const delayTicks = 12
-export const stateFloats = 68 + 6*delayTicks
+export const stateFloats = 68 + 6*delayTicks + 2*tissueFloats
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const paths = [
@@ -42,7 +44,7 @@ export function guide({from,to,via,wrap}){
 }
 const guides=paths.map(guide)
 const table=rows=>'array<vec4f,6>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
-export const stanceLayout = /* wgsl */`
+export const stanceLayout = tissueCode+/* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
   angle: vec4f,       // foot, leg, trunk, integrated ticks
@@ -63,6 +65,8 @@ struct Body {
   patella:vec4f,    // world xy of apex, unit vector towards superior pole
   delayedKnee:array<vec2f,${delayTicks}>,
   afferent: array<vec4f,${delayTicks}>,  // delayed recruitment, private to this body
+  thighTissue:Column,
+  calfTissue:Column,
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 // One orthogonal rotation for both endpoints. Native WGSL sin and cos
@@ -227,6 +231,14 @@ fn neutral()->Body{
   s.load=vec4f(430,74.*G-430.,0,.033);
   return s;
 }
+fn tissueBase(s:Body)->vec4f{
+  // Velocities of points inside the two segments. The change includes
+  // acceleration from contact, pushes and the motion of proximal joints.
+  let knee=s.ankle.zw+s.rate.y*cw(rot(s.angle.y,KNEE));
+  let thigh=knee+s.knee.y*cw(rot(s.knee.x,vec2f(.036,.201)));
+  let calf=s.ankle.zw+s.rate.y*cw(rot(s.angle.y,vec2f(-.023,.204)));
+  return vec4f(thigh,calf);
+}
 fn step(old:Body,cmd:Command,kick:f32)->Body{
   if(old.rate.w>0.){return old;}
   var s=old;
@@ -348,6 +360,13 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   s.knee=vec4f(pose.z,v.w.z,knee);
   let pelvis=knee+rot(pose.z,FEMUR);
   s.posture=vec4f(pelvis,pelvis+rot(pose.w,vec2f(0,SHOULDER)));
+  // One-way local deformation. The rigid segment masses already include
+  // the soft tissues. Only the muscle force paths supply active torque.
+  let dv=tissueBase(s)-tissueBase(old);
+  s.thighTissue=stepColumn(old.thighTissue,
+    layerCoeff(MUSCLE,.042,.235,s.kDrive.z),layerCoeff(FAT,THIGH_FAT,.235,s.kDrive.z),vec3f(dv.xy,0),H);
+  s.calfTissue=stepColumn(old.calfTissue,
+    layerCoeff(MUSCLE,.031,.192,s.activation.x),layerCoeff(FAT,CALF_FAT,.192,s.activation.x),vec3f(dv.zw,0),H);
   return s;
 }
 @compute @workgroup_size(32)

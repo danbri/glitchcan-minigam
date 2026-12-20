@@ -1,0 +1,35 @@
+{
+  "adapter": "swiftshader",
+  "layers": {
+    "thighMuscle": {
+      "peakMm": 1.83212,
+      "peakMs": 50,
+      "finalMm": 0.0103224
+    },
+    "thighFat": {
+      "peakMm": 4.59148,
+      "peakMs": 75,
+      "finalMm": 0.030492
+    },
+    "calfMuscle": {
+      "peakMm": 0.803783,
+      "peakMs": 50,
+      "finalMm": 0.00249458
+    },
+    "calfFat": {
+      "peakMm": 1.55765,
+      "peakMs": 50,
+      "finalMm": 0.0042521
+    }
+  },
+  "impulse": {
+    "deltaV": 0.18,
+    "passivePeakMm": 2.1933,
+    "recruitedPeakMm": 1.23768,
+    "outerPeakMm": 4.90822,
+    "outerPeak480HzMm": 5.17332,
+    "deltaMm": 0.265101
+  },
+  "maxLocalVolumeError": 4.76837e-7,
+  "fibreStretchAt65Percent": 0.883017
+}
