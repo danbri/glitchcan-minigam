@@ -15,7 +15,14 @@ test('the dock, programme and fallback label the complete film archive', () => {
   assert.equal(links.length, 3)
   for (const [, label] of links) assert.ok(label.includes(films.length + ' films'), label)
   const size = statSync(new URL(archive, pier)).size
-  assert.ok(venue.includes('ZIP · ' + (size / 1e6).toFixed(1) + ' MB'))
+  const sizeLabel = 'ZIP · ' + (size / 1e6).toFixed(1) + ' MB'
+  assert.ok(venue.includes(sizeLabel))
+  const guide = readFileSync(new URL('../05-figures/README.md', pier), 'utf8')
+  const downloads = [...guide.matchAll(/\[([^\]]+)\]\([^)]*\/lucid-goose-films\.zip\)/g)]
+  assert.ok(downloads.length)
+  for (const [, label] of downloads) {
+    assert.ok(label.includes(films.length + ' films') && label.includes(sizeLabel), label)
+  }
 })
 
 test('the dock sends visitors back to its own Earth -1 exterior without re-entering', () => {
