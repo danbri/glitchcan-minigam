@@ -46,8 +46,8 @@ export const VOICES = {
       CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6 },
       VOICE_KNOBS: { effortStart: 1.4 },
       // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85 (CMU ARCTIC slt:
-      // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences: four-judge mean -0.45 +- 0.41,
-      // no cell worse by 2 SE, UTMOS22 -0.007 +- 0.009. docs/geckopeach-duration-20261216.md.
+      // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences on the votCR 1.6 base: four-judge mean
+      // -0.15 +- 0.41 (before votCR -0.45 +- 0.41), no cell worse by 2 SE, UTMOS22 -0.002 +- 0.009. docs/geckopeach-duration-20261216.md.
       VOWEL_KNOBS: { durTense: 0.85 },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal

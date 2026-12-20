@@ -21,7 +21,7 @@ skill, "Vowel durations".
 | screen-utmos150.txt | UTMOS22 screen, all variants |
 | clips/*.mp3 | before (master) / after (adopted T1) pairs, 64 kbps, from the judged 16 kHz renders |
 
-Adopted: T1 (`VOWEL_KNOBS.durTense` 0.85) for woman and girl, in voices.js `plan.VOWEL_KNOBS`.
+Adopted: T1 (`VOWEL_KNOBS.durTense` 0.85) for woman and girl, in voices.js `plan.VOWEL_KNOBS`. The woman was judged again on the votCR 1.6 master (runs/B3 = that master, its transcripts from release-20261216 runs150/WVC; runs/T3 = T1 on it).
 ARCTIC audio and renders stay in the scratchpad; they are not committed.
 
 Commands (scratch dir with bdl/ and slt/ from research/coda-d-20261216/cref.py, then
