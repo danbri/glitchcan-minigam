@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23091719'/%3E%3Cpath d='M6 25H26M16 25L21 9' stroke='%2393e4d3' stroke-width='3'/%3E%3Ccircle cx='21' cy='9' r='4' fill='%23ffcb88'/%3E%3C/svg%3E">
 <title>Live balance · Hampstead Heath · Lucid Goose</title>
 <style>
+[hidden]{display:none!important}button:disabled,select:disabled{opacity:.45;cursor:default}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#e4f2e8;--mint:#93e4d3;--hair:#b3dece39;--gold:#ffcb88;background:#091719;color:var(--ink);font:15px/1.42 system-ui,sans-serif}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -75,15 +76,12 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>View<select id="mode"><option value="0">Anatomy</option><option value="4">Soft tissue</option><option value="1">Force paths</option><option value="2">SDF proxy</option><option value="3">Splat proxy</option></select></label>
 <label>Focus<select id="region"><option value="0">Whole body</option><option value="5">Head</option><option value="4">Torso</option><option value="2">Hip</option><option value="3">Knee</option><option value="1">Ankle</option></select></label>
 </div>
-<div class="row" id="tissues" hidden>
-<label>Fat layer<select id="site"><option value="abdomen">Belly</option><option value="arm">Upper arms</option><option value="glutes">Buttocks</option><option value="chest">Chest</option><option value="jaw">Jawline</option><option value="thigh">Thighs</option><option value="calf">Calves</option></select></label>
-<label><span>Depth <output id="millimetres"></output></span><input type="range" min=".25" max="2.5" step=".05" value="1" id="thickness"></label>
-</div>
+<fieldset class="row" id="tissues" hidden><legend>Fat depth</legend><button id="depthReset">Restore depths</button></fieldset>
 <fieldset><legend>Pulse a muscle group</legend>
 <div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
 </fieldset>
 <div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
-<div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Open full study ↗</a></div>
+<div class="row"><button id="layer">Anatomy</button><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
 <p>Drag to turn. Gold shows foot load. Mint marks the centre of pressure. If the floor turns red, reset to stand again. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath.md">Rig and limits</a>
 </p>
 <footer><a href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20">Hampstead Heath · Earth<sup>−1</sup> ↗</a><span>Adapted from BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</span><a href="./">Picture House archive</a></footer>

@@ -29,10 +29,10 @@ export function stanceModel(){
   part(2,.109,.616,0,.022,.006,.033,.09,joint)
   part(2,-.012,.693,0,.074,.089,.086,.19,joint)
   for(const sign of [-1,1]){
-    const z=.101*sign
+    const z=.0772*sign
     for(let j=0;j<6;j++){
       const radius=Math.sqrt(1-((j-2.8)/4.7)**2)
-      part(2,.002,.292+.043*j,z*.67,.118*radius,.015,.113*radius,.18,bone)
+      part(2,.002,.292+.043*j,.068*sign,.118*radius,.015,.113*radius,.18,bone)
     }
     part(2,.032,.669,.078*sign,.023,.029,.012,-.09,joint)
     part(2,0,.526,.179*sign,.069,.074,.063,.05)
@@ -40,7 +40,7 @@ export function stanceModel(){
     part(2,-.052,.252,.221*sign,.039,.042,.038,0,bone)
     part(2,-.006,.137,.218*sign,.039,.141,.038,-.345)
     part(2,.051,-.059,.217*sign,.029,.095,.04,-.16,joint)
-    part(9,.008,.226,z,.042,.224,.042,-.053,bone)
+    part(9,.008,.226,.086*sign,.042,.224,.042,-.053,bone)
     part(9,.005,.015,z,.041,.041,.044,0,joint)
     part(10,.003,.020,z*.89,.011,.021,.021,.09)
     part(1,.011,.233,z,.025,.216,.031,.025,bone)
@@ -49,6 +49,7 @@ export function stanceModel(){
     part(0,-.042,-.042,z,.056,.04,.05)
     part(0,.055,-.037,z,.103,.031,.044,.19,joint)
     part(0,.128,-.061,z,.07,.021,.057)
+    for(let j=0;j<2;j++)part(11+j,0,0,z,.024,.07,.016,0,[.58,.092,.044])
     // Offset along each path is a fraction of the current length.
     for(let i=0;i<6;i++){
       const r=[.042,.022,.069,.038,.041,.025][i]
@@ -59,7 +60,7 @@ export function stanceModel(){
   return new Float32Array(rows)
 }
 
-const code=stanceLayout+fieldLayout+/* wgsl */`
+const code=paired=>stanceLayout+fieldLayout+/* wgsl */`
 struct Part { at:vec4f, axes:vec4f, paint:vec4f }
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<storage,read> model:array<Part>;
@@ -68,7 +69,8 @@ struct Part { at:vec4f, axes:vec4f, paint:vec4f }
 fn bind(@builtin(global_invocation_id) gid:vec3u){
   let n=arrayLength(&model);let i=gid.x;
   if(i>=arrayLength(&outputRows)){return;}
-  let body=i/n; let shape=model[i%n];
+  let shape=model[i%n];
+  let body=${paired?'select(0u,1u,shape.at.w<0.)':'i/n'};
   let frame=u32(shape.at.x);
   let q=segmentAngle(bodies[body]);
   let ankle=bodies[body].ankle.xy;
@@ -84,6 +86,17 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var r=shape.axes.xyz;
   var paint=shape.paint;
   var z=shape.at.w;
+  if(frame>=11u){
+    let j=frame-11u+select(0u,2u,z<0.);
+    let distal=hipAttachment(bodies[body],j,false);
+    let proximal=hipAttachment(bodies[body],j,true);
+    let axis=normalize(proximal-distal);
+    let rotation=normalize(vec4f(axis.z,0.,-axis.x,1.+axis.y));
+    let colour=mix(paint.xyz,vec3f(1.,.71,.105),min(1.,bodies[body].side.activation[j]*3.));
+    outputRows[i]=Record(vec4f((distal+proximal)*.5,1),rotation,
+      vec4f(r.x*.5,distance(distal,proximal)*.25,r.z*.5,0),vec4f(colour,1));
+    return;
+  }
   var orientation=vec4f(0,0,sin(-.5*(a+shape.axes.w)),cos(-.5*(a+shape.axes.w)));
   if(frame>=3u&&frame<=8u){
     let j=frame-3u;let pair=jointPair(j,q);
@@ -107,20 +120,31 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     }
   }
   c+=rot(a,shift);
-  outputRows[i]=Record(vec4f(c,z,1),orientation,vec4f(r*.5,0),paint);
+  var leg=select(1.,0.,frame==0u);
+  var trunk=select(0.,1.,frame==2u);
+  if(frame>=3u&&frame<=8u){
+    leg=smoothstep(-.035,.07,c.y-ankle.y);
+    trunk=smoothstep(-.15,.12,c.y-hip.y);
+  }
+  let s=bodies[body];
+  let center=sidePoint(s,vec3f(c,z),leg,trunk);
+  let turn=.5*leg*(1.-trunk)*s.side.roll.x;
+  let v=vec3f(sin(turn),0,0);
+  orientation=orientation*cos(turn)+vec4f(orientation.w*v+cross(v,orientation.xyz),-dot(v,orientation.xyz));
+  outputRows[i]=Record(vec4f(center,1),orientation,vec4f(r*.5,0),paint);
 }
 `
 
-export async function bindStance(device,bodies,model=stanceModel()){
+export async function bindStance(device,bodies,model=stanceModel(),paired=false){
   if(!model.length||model.length%12||!model.every(Number.isFinite))throw RangeError('Invalid model')
   for(let i=0;i<model.length;i+=12){
-    if(!Number.isInteger(model[i])||model[i]<0||model[i]>10||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
+    if(!Number.isInteger(model[i])||model[i]<0||model[i]>12||Math.min(...model.subarray(i+4,i+7))<=0)throw RangeError('Invalid frame or axes')
   }
-  const count=model.length/12*(bodies.size/(stateFloats*4))
+  const count=model.length/12*(paired?1:bodies.size/(stateFloats*4))
   const parts=device.createBuffer({size:model.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
   device.queue.writeBuffer(parts,0,model)
   const records=device.createBuffer({size:count*64,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
-  const module=device.createShaderModule({code})
+  const module=device.createShaderModule({code:code(paired)})
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'bind'}})
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:[bodies,parts,records].map((buffer,binding)=>({binding,resource:{buffer}}))})

@@ -1,0 +1,258 @@
+import {groundCode} from './heath-ground.js'
+
+// Reduced endpoint model for repeated strides. An effective body mass,
+// two independently constrained feet and massless two-link closures.
+// Task commands are forces and pitch efforts. No clip advances the root.
+// Each gait uses paired Body records with the same atlas and tissue layout.
+export const gaitCode=run=>groundCode+/* wgsl */`
+const RUN=${run?'true':'false'};
+const PERIOD=select(264u,180u,RUN);
+const DURATION=f32(PERIOD)/240.;
+const DUTY=select(.61,.416,RUN);
+const SPEED=select(1.04,1.96,RUN);
+const FWD=select(.239,.236,RUN);
+const MID=select(.907,.884,RUN);
+const TAU=6.28318530718;
+fn phase(t:u32,i:u32)->f32{
+  return f32((t+i*(PERIOD/2u))%PERIOD)/f32(PERIOD);
+}
+fn supportShare(p:f32)->f32{
+  if(p>=DUTY){return 0.;}
+  let u=p/DUTY;
+  if(RUN){return 1.5707963*sin(3.14159265*u)/(2.*DUTY);}
+  return smoothstep(0.,DUTY-.5,p)*(1.-smoothstep(.5,DUTY,p));
+}
+fn clearance(x:f32,z:f32,a:f32)->f32{
+  let heel=rot(a,vec2f(SOLE.x,-FLOOR));
+  let toe=rot(a,vec2f(SOLE.y,-FLOOR));
+  return max(groundAt(vec2f(x+heel.x,z)).x-heel.y,groundAt(vec2f(x+toe.x,z)).x-toe.y);
+}
+fn bendLeg(o:Body,hip:vec2f,vel:vec2f)->Body{
+  var s=o;
+  let d=hip-o.ankle.xy;
+  let a=length(KNEE);let b=length(FEMUR);
+  let r=clamp(length(d),.1,a+b-.0001);
+  let az=atan2(d.x,d.y);
+  let off=acos(clamp((a*a+r*r-b*b)/(2.*a*r),-1.,1.));
+  let shank=az+off-atan2(KNEE.x,KNEE.y);
+  let knee=o.ankle.xy+rot(shank,KNEE);
+  let thigh=atan2(hip.x-knee.x,hip.y-knee.y)-atan2(FEMUR.x,FEMUR.y);
+  let previousAngles=segmentAngle(o);
+  s.angle.y=shank;
+  s.rate.y=(shank-previousAngles.y)/H;
+  s.knee=vec4f(thigh,(thigh-previousAngles.z)/H,knee);
+  s.posture=vec4f(hip,hip+rot(s.angle.z,vec2f(0,SHOULDER)));
+  s.sense=vec4f(vel,r-length(d),o.sense.w);
+  let pat=capFrame(route(4u,shank,thigh));
+  s.patella=vec4f(knee+pat.xy,pat.zw);
+  return s;
+}
+// Each antagonist pair supplies the signed moment through its actual
+// lever. All six paths must have enough capacity for the requested force.
+// A single synergy scales effort along the selected endpoint direction.
+fn contract(s:ptr<function,Body>,torques:vec3f,drive:f32)->f32{
+  let q=segmentAngle(*s);
+  var delivered=vec3f(0);
+  let scale=2.8;
+  for(var i=0u;i<6u;i++){
+    let j=i/2u;
+    let pair=jointPair(i,q);
+    let path=route(i,pair.x,pair.y);
+    let optimal=restLength(i);
+    let fl=max(.45,1.-pow(abs((path.len/optimal-1.)/.55),2.));
+    let capacity=CAP[i]*.5*scale*fl;
+    let request=clamp(sign(path.arm)*torques[j]/(max(.008,abs(path.arm))*capacity),0.,1.)*drive;
+    let previous=muscleActivity(*s,i);
+    let act=mix(previous,request,select(.16,.27,request>previous));
+    let force=act*capacity;
+    delivered[j]+=path.arm*force;
+    if(i<4u){
+      (*s).activation[i]=act;(*s).excitation[i]=request;
+      (*s).tension[i]=force;(*s).lengths[i]=path.len;
+    }else{
+      (*s).kDrive[i-2u]=act;(*s).kDrive[i-4u]=request;
+      (*s).kForce[i-4u]=force;(*s).kForce[i-2u]=path.len;
+    }
+  }
+  (*s).motor=vec4f(delivered.xy,torques.xy);
+  (*s).kStatus=vec4f(0,0,delivered.z,torques.z);
+  return clamp(dot(torques,delivered)/max(.0001,dot(torques,torques)),0.,1.45);
+}
+fn momentsFor(s:Body,force:vec2f,ankleMoment:f32)->vec3f{
+  let hip=s.posture.xy-s.ankle.xy;
+  let knee=s.knee.zw-s.ankle.xy;
+  return vec3f(ankleMoment,ankleMoment-dot(cw(hip),force),ankleMoment-dot(cw(knee),force));
+}
+fn pedal(p:f32)->f32{
+  let down=select(.18,.085,RUN);
+  let up=select(.48,.67,RUN);
+  if(p<DUTY){return -down*(1.-smoothstep(0.,.115,p))+up*smoothstep(DUTY-select(.205,.165,RUN),DUTY,p);}
+  let u=(p-DUTY)/(1.-DUTY);
+  return mix(up,-down,smoothstep(.06,.81,u))+select(.07,.38,RUN)*sin(3.14159*u);
+}
+fn initLeg(i:u32)->Body{
+  var s=neutral();
+  let p=phase(0u,i);
+  let pos=FWD-p*DURATION*SPEED;
+  let z=select(WIDTH,-WIDTH,i==1u);
+  s.locomotion=vec4f(sign(z),p,SPEED,1./DURATION);
+  s.angle.x=pedal(p);
+  s.angle.z=select(.079,.171,RUN);
+  let y=clearance(pos,z,s.angle.x)+select(0.,.076,p>DUTY);
+  let c=rot(s.angle.x,vec2f(SOLE.x,-FLOOR));
+  s.ankle=vec4f(pos,y,0,0);
+  s.supportPoint=vec4f(pos+c.x,0,0,0);
+  s=bendLeg(s,vec2f(0.,select(.886,.884,RUN)),vec2f(SPEED,select(0.,-G*DURATION*(.5-DUTY)*.5,RUN)));
+  s.rate=vec4f(0);s.knee.y=0.;
+  return s;
+}
+fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32)->vec2f{
+  let s=*result;
+  let hip=s.posture.xy;let vel=s.sense.xy;
+  let z=s.locomotion.x*WIDTH;
+  var pt=s.ankle.xy;var v=s.ankle.zw;
+  var grip=s.supportPoint;
+  let slope=groundAt(vec2f(pt.x,z)).y;
+  let pitch=pedal(p)-atan(slope);
+  let old=s.angle.x;
+  let omega=s.rate.x;
+  let pitchMoment=.06*(2200.*(pitch-old)-73.*omega);
+  var force=vec2f(0);
+  let swing=p>=DUTY;
+  let strike=clearance(pt.x,z,old);
+  let contact=!swing&&(grip.w>0.||pt.y<=strike+.001);
+  let toe=old+atan(slope)>.001;
+  let pivot=select(SOLE.x,SOLE.y,toe);
+  let c=rot(old,vec2f(pivot,-FLOOR));
+  var torque=-pitchMoment;
+  let mass=.035*MASS;
+  if(contact){
+    // Vertical support and fore-aft speed are feedback objectives.
+    // A runner has to produce all upward momentum during the stance.
+    let ground=groundAt(vec2f(hip.x,0)).x;
+    let init=-G*DURATION*(.5-DUTY)*.5;
+    let ballisticY=init*DURATION*p+G*DURATION*DURATION*(.25*(p-DUTY/3.14159*sin(3.14159*p/DUTY))-.5*p*p);
+    let ballisticV=init+G*DURATION*(.25*(1.-cos(3.14159*p/DUTY))-p);
+    let desired=MID+ground+select(-.036*pow(abs(2.*p/DUTY-1.),2.),ballisticY,RUN);
+    let lift=clamp(G+182.*(desired-hip.y)-16.*(vel.y-select(0.,ballisticV,RUN)),0.,24.);
+    let steer=6.8*(SPEED-vel.x)+2.4*(hip.x-pt.x);
+    force=MASS*gaitLoad*vec2f(steer,lift);
+    let cop=mix(SOLE.x,SOLE.y,smoothstep(.03,.94,p/DUTY));
+    torque+=dot(cw(vec2f(cop,-FLOOR)),force);
+    if(grip.w==0.||grip.y!=pivot){grip.x=pt.x+c.x;}
+    grip.y=pivot;grip.w=1.;
+  }else{
+    // Guide the unloaded ankle with a muscle-limited acceleration. A
+    // missed landing continues to seek the ground after the swing clock.
+    grip.w=0.;
+    let u=select(1.,(p-DUTY)/(1.-DUTY),swing);
+    let time=(1.-DUTY)*DURATION;
+    let rise=sin(3.14159265*u);
+    let lift=select(.078,.204,RUN);
+    let reach=FWD+SPEED*DURATION*(smoothstep(0.,1.,u)-select(1.+p,p,swing));
+    let aim=vec2f(hip.x+reach,clearance(hip.x+reach,z,pitch)+lift*rise-.019);
+    let speed=vec2f(SPEED*DURATION*6.*u*(1.-u)/time,3.14159265*lift*cos(3.14159265*u)/time);
+    let accel=1100.*(aim-pt)+56.*(speed-v);
+    force=-mass*(accel+vec2f(0,G));
+  }
+  let gain=contract(result,momentsFor(s,force,torque),cmd.drive);
+  let rate=omega+H*clamp(gain*pitchMoment/.06,-450.,450.);
+  let a=old+H*rate;
+  (*result).angle.x=a;(*result).rate.x=rate;
+  var reaction=vec2f(0);
+  if(contact){
+    let support=force.y*gain;
+    let traction=clamp(force.x*gain,-cmd.friction*support,cmd.friction*support);
+    reaction=vec2f(traction,support);
+    let next=rot(a,vec2f(pivot,-FLOOR));
+    pt.x=grip.x-next.x;
+    pt.y=clearance(pt.x,z,a);
+    v=(pt-s.ankle.xy)/H;
+  }else{
+    v-=H*(gain*force/mass+vec2f(0,G));
+    pt+=H*v;
+    let floor=clearance(pt.x,z,a);
+    if(pt.y<floor){pt.y=floor;v.y=max(v.y,0.);}
+  }
+  (*result).ankle=vec4f(pt,v);
+  (*result).supportPoint=grip;
+  let share=smoothstep(.03,.94,p/DUTY);
+  (*result).load=vec4f(reaction.y*vec2f(1.-share,share),reaction.x,mix(SOLE.x,SOLE.y,share));
+  (*result).locomotion.y=p;
+  return reaction;
+}
+
+// Independent antagonist tension about shoulder and elbow. Angles are
+// relative to torso and upper arm, with clockwise rotation positive.
+fn armDrive(old:vec4f,p:f32)->vec4f{
+  let wave=cos(TAU*(p-.025));
+  let angle=old.xy;let rate=old.zw;
+  let demand=vec2f(select(.21,.41,RUN)*wave+select(.03,.41,RUN),
+    -select(.31,.99,RUN)+.14*wave);
+  let excitation=clamp(vec2f(4.,2.)*(demand-angle)-vec2f(.38,.16)*rate,vec2f(-1.),vec2f(1.));
+  let tension=excitation*vec2f(740.,450.);
+  let velocity=rate+H*(tension*vec2f(.042,.032)-vec2f(8.,2.)*sin(angle))/vec2f(.41,.083);
+  return vec4f(angle+H*velocity,velocity);
+}
+fn finishLeg(s0:Body,old:Body,hip:vec2f,v:vec2f,cmd:Command,r:vec4f)->Body{
+  var s=bendLeg(s0,hip,v);
+  s.angle.w+=1.;
+  s.arms=armDrive(old.arms,s.locomotion.y);
+  s.side.roll=r;
+  let dv=tissueBase(s)-tissueBase(old);
+  let delta=v-old.sense.xy;
+  let dz=hip.y*r.y-old.posture.y*old.side.roll.y;
+  let quad=s.kDrive.z;
+  s.thighTissue=stepColumn(old.thighTissue,layerCoeff(MUSCLE,.042,.235,quad),
+    layerCoeff(FAT,SITE_DEPTH[0]*cmd.depth[0],.235,0.),vec3f(dv.xy,.7*dz),H);
+  s.calfTissue=stepColumn(old.calfTissue,layerCoeff(MUSCLE,.031,.192,s.activation.x),
+    layerCoeff(FAT,SITE_DEPTH[1]*cmd.depth[1],.192,0.),vec3f(dv.zw,.3*dz),H);
+  for(var k=0u;k<5u;k++){
+    let site=siteCoord[k];
+    var outer=FAT;
+    outer.shear*=siteProps[k].x;outer.loss*=siteProps[k].y;
+    let drive=select(0.,s.activation.z,k==2u);
+    let arm=select(0.,-.17*(s.arms.z-old.arms.z),k==0u);
+    s.upperTissue[k]=stepColumn(old.upperTissue[k],
+      layerCoeff(MUSCLE,site.z,site.w,drive),
+      layerCoeff(outer,SITE_DEPTH[k+2u]*cmd.depth[k+2u],site.w,0.),vec3f(delta.x+arm,delta.y,dz),H);
+  }
+  return s;
+}
+@compute @workgroup_size(1)
+fn travel(){
+  let cmd=input[0];
+  var a=state[0];var b=state[1];
+  if(cmd.reset==1u){a=initLeg(0u);b=initLeg(1u);}
+  if(cmd.shot!=0u){a.ball=launchBall(cmd.shot,a.posture.zw,select(12.,24.,cmd.shot==2u));}
+  for(var i=0u;i<cmd.ticks;i++){
+    if(a.rate.w!=0.){break;}
+    let tick=u32(a.angle.w);
+    let pa=phase(tick,0u);let pb=phase(tick,1u);
+    let sa=supportShare(pa);let sb=supportShare(pb);
+    let va=a.sense.xy;
+    let shot=ballStep(a.ball,a.posture.xy,a.posture.zw,va,va,1./MASS,groundAt(vec2f(a.ball.p.x,0)).x,H);
+    var first=a;var other=b;
+    let fa=applyLeg(&first,cmd,pa,sa);
+    let fb=applyLeg(&other,cmd,pb,sb);
+    let impact=shot.impulse+vec2f(select(0.,cmd.kick,i==0u),0.);
+    let v=va+(H*(fa+fb)+impact)/MASS-vec2f(0.,G*H);
+    let hip=a.posture.xy+H*v;
+    let prev=a.side.roll;
+    // Stance-side abductor effort against the ground, trunk centring
+    // and damping. Free flight retains transverse momentum.
+    let force=(fa.y-fb.y)*select(.085,.055,RUN)-MASS*(28.*prev.x+6.*prev.y);
+    let grip=.3*(fa.y+fb.y);
+    let rate=prev.y+H*clamp(force,-grip,grip)/(MASS*LEG);
+    let q=prev.x+H*rate;
+    let r=vec4f(q,rate,sin(q),cos(q)-1.);
+    a=finishLeg(first,a,hip,v,cmd,r);
+    b=finishLeg(other,b,hip,v,cmd,r);
+    a.ball=shot.ball;
+    a.side.support=vec4f(fb.y,fa.y,0,0);
+    b.side.support=a.side.support;
+    if(hip.y<.54||hip.y>1.14||abs(q)>.24){a.rate.w=1.;b.rate.w=1.;}
+  }
+  state[0]=a;state[1]=b;
+}
+`

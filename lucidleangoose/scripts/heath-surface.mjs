@@ -37,17 +37,17 @@ struct Cover {
 }
 @vertex fn envelope(@location(0) point:vec4i,@location(1) norm:vec4f)->Cover{
   let p=vec3f(point.xyz)*.0001;
-  let s=bodies[0];let q=segmentAngle(s);
+  let s=bodyAt(p.z);let q=segmentAngle(s);
   let low=smoothstep(-.033,.066,p.y);
   let thigh=smoothstep(.354,.492,p.y);
   let pelvis=smoothstep(.722,.97,p.y);
   let angle=mix(mix(mix(q.x,q.y,low),q.z,thigh),q.w,pelvis);
-  let n=normalize(vec3f(rot(angle,norm.xy),norm.z));
+  var n=normalize(sideNormal(s,vec3f(rot(angle,norm.xy),norm.z),low,pelvis));
   let lower=s.ankle.xy+mix(rot(q.x,p.xy),rot(q.y,p.xy),low);
   let upper=s.knee.zw+rot(q.z,p.xy-KNEE);
   let middle=mix(lower,upper,thigh);
   let torso=s.posture.xy+rot(q.w,p.xy-vec2f(0,LEG));
-  var world=vec3f(mix(middle,torso,pelvis),p.z);
+  var world=sidePoint(s,vec3f(mix(middle,torso,pelvis),p.z),low,pelvis);
   for(var j=0u;j<7u;j++){
     let f=region(p,j);
     if(f==0.){continue;}
@@ -67,12 +67,14 @@ struct Cover {
       case 3u:{out=vec3f(1.,-.24,p.z*3.);}
       case 4u:{out=vec3f(-1.,-.15,(p.z-side*.08)*4.);}
       case 5u:{out=vec3f(.36,-.65,side*.68);}
-      default:{out=vec3f(1.,-.36,(p.z-side*.075)*4.);}
+      default:{out=vec3f(1.,-.36,(p.z-side*.075)*4.*smoothstep(0.,.025,abs(p.z)));}
     }
     let unit=out/max(.012,length(out));
-    let direction=vec3f(rot(angle,unit.xy),unit.z);
+    let direction=sideNormal(s,vec3f(rot(angle,unit.xy),unit.z),low,pelvis);
     world+=f*(thickness*direction+tissueMotion(p,j,layer,angle));
   }
+  let arm=swingArm(s,p,world,n);
+  world=arm[0];n=arm[1];
   let cam=transpose(view())*world;
   return Cover(proj(world),cam,transpose(view())*n,norm.w);
 }

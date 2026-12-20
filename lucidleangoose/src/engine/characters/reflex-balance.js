@@ -1,3 +1,4 @@
+import {ballCode} from './heath-ball.js'
 import {tissueCode,tissueFloats,sites,regionIds} from './reflex-tissue.js'
 import {lateralLayout,lateralDynamics,lateralFloats} from './reflex-lateral.js'
 
@@ -9,7 +10,8 @@ export const stanceHz = 240
 export const delayTicks = 12
 export const tissueStart = 68 + 6*delayTicks
 export const sideStart = tissueStart + regionIds.length*tissueFloats
-export const stateFloats = sideStart + lateralFloats(delayTicks)
+export const ballStart = sideStart + lateralFloats(delayTicks)
+export const stateFloats = ballStart + 20
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const sole=[-.055,.160]
@@ -48,7 +50,7 @@ export function guide({from,to,via,wrap}){
 }
 const guides=paths.map(guide)
 const table=rows=>'array<vec4f,6>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
-export const stanceLayout = tissueCode+lateralLayout(delayTicks)+/* wgsl */`
+export const stanceLayout = tissueCode+ballCode+lateralLayout(delayTicks)+/* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
   angle: vec4f,       // foot, leg, trunk, integrated ticks
@@ -73,6 +75,10 @@ struct Body {
   calfTissue:Column,
   upperTissue:array<Column,${sites.length}>,
   side:Side,
+  ball:Ball,
+  locomotion:vec4f, // signed leg, phase, speed, stride Hz
+  arms:vec4f,      // shoulder and elbow angles and rates
+  supportPoint:vec4f,
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
 // One orthogonal rotation for both endpoints. Native WGSL sin and cos
@@ -96,6 +102,27 @@ const FEMUR=vec2f(0.,LEG)-KNEE;
 const APEX=vec2f(.0336664,.3954484);
 const LIGAMENT=.0177;
 fn segmentAngle(s:Body)->vec4f{return vec4f(s.angle.xy,s.knee.x,s.angle.z);}
+// Register both ankles to the parallel stance before the frontal rotation.
+// Feet stay fixed. The torso translates with the hips. Blend only on skin.
+fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
+  let h=p.y-s.ankle.y;
+  let height=s.posture.y-s.ankle.y;
+  let side=sign(p.z);
+  let z=p.z+SPREAD*side*clamp(1.-h/max(height,.1),0.,1.);
+  let rel=vec2f(h,z-side*WIDTH);
+  let delta=leg*(rollPair(rel,s.side.roll)-rel);
+  let upper=height*s.side.roll.wz;
+  return vec3f(p.x,mix(vec2f(p.y,z)+delta,p.yz+upper,trunk));
+}
+fn sideNormal(s:Body,n:vec3f,leg:f32,trunk:f32)->vec3f{
+  return vec3f(n.x,mix(n.yz,rollPair(n.yz,s.side.roll),leg*(1.-trunk)));
+}
+fn hipAttachment(s:Body,i:u32,proximal:bool)->vec3f{
+  let j=i%2u;
+  let p=select(atFemur[j],atPelvis[j],proximal);
+  let xy=s.posture.xy+rot(select(s.knee.x,s.angle.z,proximal),p.xy);
+  return sidePoint(s,vec3f(xy,select(p.z,-p.z,i>=2u)),1.,select(0.,1.,proximal));
+}
 fn jointPair(i:u32,q:vec4f)->vec2f{
   if(i<2u){return q.xy;}
   if(i<4u){return q.zw;}
@@ -200,7 +227,7 @@ const WH=MH*HC+MT;
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32 }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32 }
 ${lateralDynamics}
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
@@ -257,7 +284,7 @@ fn pelvisRate(s:Body)->vec2f{
 }
 const siteCoord=array<vec4f,5>(${sites.map(t=>'vec4f('+[...t.at,t.inner,t.span]+')')});
 const siteProps=array<vec2f,5>(${sites.map(t=>'vec2f('+[t.shear,t.loss]+')')});
-fn step(old:Body,cmd:Command,kick:f32)->Body{
+fn step(old:Body,cmd:Command,kick:f32,shot:u32)->Body{
   if(old.rate.w>0.){return old;}
   var s=old;
   let q=segmentAngle(old);let w=vec4f(s.rate.xy,s.knee.y,s.rate.z);
@@ -331,8 +358,16 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   let conv=MF*foot*w.x*w.x+WS*shin*w.y*w.y+WH*thigh*w.z*w.z+MT*trunk*w.w*w.w;
   let sh=WH*dot(cw(shin),thigh);let st=MT*dot(cw(shin),trunk);let ht=MT*dot(cw(thigh),trunk);
   let turn=vec4f(0.,sh*w.z*w.z+st*w.w*w.w,-sh*w.y*w.y+ht*w.w*w.w,-st*w.y*w.y-ht*w.z*w.z);
-  let impulse=vec2f(kick,0)+H*conv;
-  let spin=(couple+turn)*H+kick*vec4f(0,shin.y,thigh.y,trunk.y*SHOULDER/tc);
+  let hip=s.ankle.xy+shin+thigh;
+  let shoulderOffset=rot(q.w,vec2f(0.,SHOULDER));
+  let vHip=pelvisRate(s);
+  if(shot!=0u){s.ball=launchBall(shot,hip+shoulderOffset,select(12.,24.,shot==2u));}
+  let hit=ballStep(s.ball,hip,hip+shoulderOffset,vHip,vHip+w.w*cw(shoulderOffset),.035,0.,H);
+  s.ball=hit.ball;
+  let applied=vec2f(kick,0)+hit.impulse;
+  let impulse=applied+H*conv;
+  let spin=(couple+turn)*H+vec4f(0,dot(cw(shin),applied),dot(cw(thigh),applied),
+    kick*shoulderOffset.y+dot(cw(hit.point-hip),hit.impulse));
   var v=apply(Motion(s.ankle.zw+vec2f(0,-G*H),w),response(m,impulse,spin),1.);
   let heel=rot(q.x,vec2f(SOLE.x,-FLOOR));
   let toe=rot(q.x,vec2f(SOLE.y,-FLOOR));
@@ -362,11 +397,11 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   s.sense=vec4f(x,dx,mix(s.sense.z,normal/(H*MASS*G),.15),s.sense.w);
   let a=s.ankle.xy+H*v.v;
   let pose=q+H*v.w;
-  // Advance total linear momentum by external impulses only. Convert it
+  // Advance total linear momentum by applied impulses only. Convert it
   // back to ankle velocity in the new frame. Euler stepping ankle velocity
   // through a fast change of the segment Jacobian injected momentum.
   let linear=MASS*s.ankle.zw+vec2f(dot(m.bx,w),dot(m.by,w))
-    +vec2f(kick+lambda.z,normal-MASS*G*H);
+    +applied+vec2f(lambda.z,normal-MASS*G*H);
   let bent=MF*rot(pose.x,vec2f(.044,-.041))*v.w.x+WS*rot(pose.y,KNEE)*v.w.y
     +WH*rot(pose.z,FEMUR)*v.w.z+MT*rot(pose.w,vec2f(0,tc))*v.w.w;
   s.ankle=vec4f(a,(linear-cw(bent))/MASS);
@@ -422,7 +457,7 @@ fn balance(@builtin(global_invocation_id) id:vec3u){
   if(id.x>=arrayLength(&state)){return;}
   let cmd=input[id.x];var s=state[id.x];
   if(cmd.reset!=0u){s=neutral();}
-  for(var i=0u;i<cmd.ticks;i++){s=step(s,cmd,select(0.,cmd.kick,i==0u));}
+  for(var i=0u;i<cmd.ticks;i++){s=step(s,cmd,select(0.,cmd.kick,i==0u),select(0u,cmd.shot,i==0u));}
   let cap=capFrame(route(4u,s.angle.y,s.knee.x));
   s.patella=vec4f(s.knee.zw+cap.xy,cap.zw);
   state[id.x]=s;
@@ -433,26 +468,28 @@ export const stanceCode=dynamicsCode(74)
 
 // Command data can come from a preceding GPU pass. This host helper is for
 // UI events and deterministic tests. Rendering binds bodies directly.
-export async function makeStance(device,count=1,{massKg=74}={}){
+export async function makeStance(device,count=1,{massKg=74,gait=null}={}){
   if(!Number.isFinite(massKg)||massKg<=0)throw RangeError('Invalid stance mass')
   if(!Number.isInteger(count)||count<1) throw RangeError('Invalid stance batch')
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
-  const commands=device.createBuffer({label:'Stance input',size:count*64,usage})
-  const module=device.createShaderModule({label:'Stance dynamics',code:massKg===74?stanceCode:dynamicsCode(massKg)})
+  const commands=device.createBuffer({label:'Stance input',size:count*68,usage})
+  const module=device.createShaderModule({label:'Stance dynamics',code:gait?dynamicsCode(massKg)+gait:massKg===74?stanceCode:dynamicsCode(massKg)})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'balance'}})
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:gait?'travel':'balance'}})
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:[bodies,commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const words=new Uint32Array(count*16),values=new Float32Array(words.buffer)
-  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0}={}){
+  const words=new Uint32Array(count*17),values=new Float32Array(words.buffer)
+  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0,depth,shift=0,shot=0}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
         ![kick,friction,drive,amplitude].every(Number.isFinite)||friction<0||drive<0||drive>1||
         !Number.isInteger(stimulus)||stimulus<0||stimulus>6||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
     if(!Number.isFinite(shift)||Math.abs(shift)>1)throw RangeError('Invalid lateral drive')
-    const i=16*id
+    if(![0,1,2].includes(shot))throw RangeError('Invalid projectile')
+    const i=17*id
+    words[i+16]=shot
     values[i+15]=shift
     for(let j=0;j<regionIds.length;j++){
       const scale=depth?.[regionIds[j]]??1

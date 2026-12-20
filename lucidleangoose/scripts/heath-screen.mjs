@@ -3,20 +3,36 @@ import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
 import {applyHeathForm} from '../src/engine/characters/heath-forms.js'
 import {surfaceCode} from './heath-surface.mjs'
+import {groundCode} from '../src/engine/characters/heath-ground.js'
+import {gaitCode} from '../src/engine/characters/heath-gait.js'
+import {outdoorCode} from './heath-track.mjs'
 
-const code=stanceLayout+fieldLayout+/* wgsl */`
+const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
 struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32 }
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 @group(0) @binding(2) var<storage,read> records:array<Record>;
+fn travelling()->bool{return arrayLength(&bodies)>1u;}
+fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,travelling()&&z<0.)];}
+fn originX()->f32{return select(0.,bodies[0].posture.x,travelling());}
+fn swingArm(s:Body,p:vec3f,world:vec3f,n:vec3f)->mat2x3f{
+  if(!travelling()||abs(p.z)<.136||p.y<.62){return mat2x3f(world,n);}
+  let weight=smoothstep(.142,.183,abs(p.z))*smoothstep(.62,.78,p.y)*(1.-smoothstep(1.34,1.49,p.y));
+  let elbow=smoothstep(.989,1.115,1.99-p.y+.14);
+  let shoulder=vec2f(-.009,1.383);let hinge=vec2f(-.021,1.055);
+  let bend=s.arms.y*elbow;
+  let shifted=rot(s.arms.x,hinge-shoulder+rot(bend,p.xy-hinge));
+  let delta=rot(s.angle.z,shifted+shoulder-p.xy);
+  return mat2x3f(world+vec3f(weight*delta,0.),vec3f(rot(weight*(s.arms.x+bend),n.xy),n.z));
+}
 fn view()->mat3x3f{
   let a=lens.yaw;let b=lens.pitch;
   let right=vec3f(cos(a),0,-sin(a));let eye=vec3f(sin(a)*cos(b),sin(b),cos(a)*cos(b));
   return mat3x3f(right,cross(eye,right),eye);
 }
 fn proj(p:vec3f)->vec4f{
-  let v=transpose(view())*(p-vec3f(lens.aim,0));
-  return vec4f(v.xy*lens.scale,.5-.25*v.z,1);
+  let v=transpose(view())*(p-vec3f(lens.aim,0)-vec3f(originX(),0,0));
+  return vec4f(v.xy*lens.scale,.5-.08*v.z,1);
 }
 fn shade(n:vec3f,c:vec3f,ao:f32)->vec3f{
   let l=normalize(vec3f(.65,.73,.48));
@@ -41,21 +57,24 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
   let fall=bodies[0].rate.w;
   let foot=bodies[0].ankle.xy;
   let load=bodies[0].load;
-  if(o.y/v[2].y<2.){
+  if(!travelling()&&o.y/v[2].y<2.){
     let d=p.xz-vec2f(foot.x,0);
-    let local=vec2f(d.x,abs(d.y)-.085);
+    let local=vec2f(d.x,abs(d.y)-WIDTH);
+    let feet=bodies[0].side.support;
+    let ratio=select(feet.x,feet.y,d.y>0.)/max(1.,load.x+load.y);
     let wash=exp(-dot(p.xz,p.xz)*.7);
     col=mix(col,vec3f(.1,.18,.191)+.053*edge,exp(-.28*p.z*p.z));
     col+=vec3f(.049,.058,.04)*wash;
     let shadow=(local-vec2f(.03,0))*vec2f(5.4,13.);
     col*=1.-.83*exp(-dot(shadow,shadow));
     for(var k=0u;k<2u;k++){
-      let x=rot(bodies[0].angle.x,vec2f(select(-.072,.176,k==1u),-FLOOR)).x;
-      let r=length((local-vec2f(x,0))*vec2f(1.25,1.));
-      col+=vec3f(.85,.48,.12)*exp(-650.*r*r)*clamp(load[k]/430.,0.,1.);
+      let x=rot(bodies[0].angle.x,vec2f(SOLE[k],-FLOOR)).x;
+      let r=length((local-vec2f(x,select(.072,.136,k==1u)-.0772))*vec2f(1.25,1.));
+      col+=vec3f(.85,.48,.12)*exp(-650.*r*r)*clamp(load[k]*ratio/260.,0.,1.);
     }
     let line=abs(d.x-load.w);
-    col+=vec3f(.31,.91,.79)*(1.-smoothstep(.001,.004,line))*(1.-smoothstep(.15,.16,abs(d.y)))*step(5.,load.x+load.y);
+    let cop=WIDTH*(feet.y-feet.x)/max(1.,feet.x+feet.y)+feet.w;
+    col+=vec3f(.31,.91,.79)*exp(-1750.*dot(vec2f(line,d.y-cop),vec2f(line,d.y-cop)))*step(5.,load.x+load.y);
   }
   col+=vec3f(.33,.052,.014)*fall*min(1.,dot(f.xy,f.xy));
   return vec4f(col,1);
@@ -66,7 +85,7 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
   let tag=u32(point.w);let material=tag/4u;let link=tag%4u;
   let isBone=material==0u||material==11u||material==12u;
   if(lens.mode==1.&&!isBone&&material!=4u){return Surface(vec4f(2,2,2,1),vec3f(0),vec4f(0));}
-  let s=bodies[0];let q=segmentAngle(s);let a=s.ankle.xy;
+  let s=bodyAt(f32(point.z));let q=segmentAngle(s);let a=s.ankle.xy;
   var p=vec3f(point.xyz)*.0001;
   var lower=select(1.,0.,link==0u);
   var thigh=select(0.,1.,material==12u);
@@ -78,6 +97,10 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
   }
   var c=select(vec3f(.75,.64,.43),vec3f(.47,.084,.054),!isBone);
   if(material==2u||material==4u){c=vec3f(.76,.61,.47);}
+  if(material==14u||material==15u){
+    let j=material-14u+select(0u,2u,p.z<0.);
+    c=mix(c,vec3f(1.,.74,.092),min(1.,s.side.activation[j]*3.5));
+  }
   if(material>=5u&&material<=10u){
     let j=material-5u;
     let intensity=muscleActivity(s,j);
@@ -109,7 +132,8 @@ struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @locat
     let delta=region(p,site)*tissueMotion(p,site,layer,select(q.z,q.y,site==1u));
     world+=delta.xy;p.z+=delta.z;
   }
-  return Surface(proj(vec3f(world,p.z)),transpose(view())*vec3f(n,norm.z),vec4f(c,norm.w));
+  let arm=swingArm(s,p,sidePoint(s,vec3f(world,p.z),lower,upper),sideNormal(s,vec3f(n,norm.z),lower,upper));
+  return Surface(proj(arm[0]),transpose(view())*arm[1],vec4f(c,norm.w));
 }
 @fragment fn paint(f:Surface,@builtin(front_facing) face:bool)->@location(0) vec4f{
   let n=normalize(f.normal);
@@ -144,7 +168,7 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
   let root=t+sqrt((1.-r2)/a);
   let n=f.o+root*f.d;
   let normal=normalize(vec3f(dot(n,f.dx),dot(n,f.dy),dot(n,f.d)));
-  return Shade(vec4f(shade(normal,f.colour,.92),1),f.pos.z-root*.25);
+  return Shade(vec4f(shade(normal,f.colour,.92),1),f.pos.z-root*.08);
 }
 
 // Force paths and moment arms in the plane of action. Only a visual
@@ -167,18 +191,27 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
   let frac=min(1.,(f32(k)+.5+.5*uv.x)/32.);
   let z=select(pathDepth(r,frac),r.z.x,k==32u);
   let point=origin+mix(a,b,.5+.5*uv.x)+uv.y*w*normalize(cw(b-a));
-  var loc=proj(vec3f(point,z));
+  let pos=vec3f(point,z);
+  var loc=proj(sidePoint(bodies[0],pos,smoothstep(-.03,.07,point.y-bodies[0].ankle.y),smoothstep(-.16,.12,point.y-bodies[0].posture.y)));
   loc.z=.01;
   return Surface(loc,vec3f(0,0,1),vec4f(col,1));
 }
 @fragment fn ink(f:Surface)->@location(0) vec4f{return f.paint;}
 ${surfaceCode}
+${outdoorCode}
 `
 
 const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
-const demo=options.get('demo')==='1'
+const chosen=options.get('exercise')
+const demo=options.get('demo')==='1'||!!chosen
+const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
+const moves=id=>id==='walk'||id==='run'
+const defaults={
+  M:{thigh:1,calf:1,arm:.85,abdomen:1.45,glutes:1,jaw:1.1,chest:.7},
+  F:{thigh:1.45,calf:1.1,arm:1.35,abdomen:.8,glutes:1.55,jaw:.85,chest:1.85}
+}
 function fault(message){$('status').hidden=false;$('status').textContent=message;canvas.dataset.failed='true'}
 
 async function start(){
@@ -195,14 +228,16 @@ async function start(){
   const lens=device.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
-  async function loadWorld(massKg){
-    const world=await makeStance(device,1,{massKg})
-    const rig=await bindStance(device,world.bodies)
+  async function loadWorld(massKg,exercise){
+    const moving=moves(exercise)
+    const world=await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const rig=await bindStance(device,world.bodies,undefined,moving)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
   }
-  const worlds=new Map([[74,loadWorld(74)]])
-  let {world,rig,group}=await worlds.get(74)
+  let activity=initial
+  $('exercise').value=activity
+  let {world,rig,group}=await loadWorld(74,activity)
   const pipe=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const skin=[{arrayStride:12,attributes:[{shaderLocation:0,format:'sint16x4',offset:0},{shaderLocation:1,format:'snorm8x4',offset:8}]}]
   function pipeline(vertex,fragment,buffers=[],add=false){
@@ -211,23 +246,28 @@ async function start(){
       fragment:{module,entryPoint:fragment,targets:[{format,blend:add?{color:sum,alpha:sum}:undefined}]},
       depthStencil:{format:'depth24plus',depthWriteEnabled:!add,depthCompare:add?'always':'less-equal'}})
   }
-  const [floor,atlas,line,solid,splats,cover]=await Promise.all([pipeline('space','stage'),pipeline('atlas','paint',skin),
-    pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true),pipeline('envelope','glaze',skin)])
+  const [floor,atlas,line,solid,splats,cover,terrain,ball]=await Promise.all([pipeline('space','stage'),pipeline('atlas','paint',skin),
+    pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true),pipeline('envelope','glaze',skin),
+    pipeline('terrain','turf'),pipeline('projectile','ballColour')])
   const meshes=new Map()
-  const depths=Object.fromEntries(regionIds.map(id=>[id,1]))
+  const profiles={F:{...defaults.F},M:{...defaults.M}}
+  let depths
   function buffer(data,usage){
     const b=device.createBuffer({size:data.byteLength,usage:usage|GPUBufferUsage.COPY_DST})
     device.queue.writeBuffer(b,0,data)
     return b
   }
   let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,strength=.2,mode=0,zoom=0
-  let angle=demo ? .91 : .66,pitch=.10,drag,dirty=true
+  const startAngle=id=>moves(id)?.43:id==='shift'?1.45:.91
+  let angle=startAngle(activity),pitch=.145,drag,dirty=true
+  let shot=0,side=0,sideTicks=0,sequence=0,demoTick=0,auto=demo
   $('form').value=options.get('form')==='F'?'F':'M'
+  depths=profiles[$('form').value]
   if(demo||options.get('view')==='tissue'){
     mode=4
     $('mode').value='4'
     $('tissues').hidden=false
-    if(demo)Object.assign(depths,{chest:1.55,arm:1.45,glutes:1.3,abdomen:1.3,jaw:1.25})
+
   }
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
@@ -242,51 +282,84 @@ async function start(){
   $('stop').onclick=()=>pause(!paused)
   $('layer').onclick=()=>{
     mode=mode===4?0:4
-    $('layer').textContent=mode===4?'Anatomy':'Soft tissue'
+    $('mode').value=String(mode);$('mode').onchange()
     dirty=true
   }
-  $('lab').onclick=()=>{$('lab').href='./reflex.html?view=tissue&form='+$('form').value}
-  function restart(){reset=true;stimulus=pulse=kick=remainder=0;pause(false)}
-  $('reset').onclick=restart
-  $('mass').onchange=async()=>{
-    const kg=+$('mass').value
-    if(!worlds.has(kg))worlds.set(kg,loadWorld(kg))
-    const next=await worlds.get(kg)
-    if(kg!==+$('mass').value)return
-    ;({world,rig,group}=next)
-    restart()
+  function closeDrawer(){if($('drawer').open)$('drawer').close()}
+  function restart(){
+    reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(false)
   }
-  $('form').onchange=()=>{dirty=true}
+  $('reset').onclick=()=>{restart();closeDrawer()}
+  function controls(){
+    const gait=moves(activity)
+    for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
+    for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
+    canvas.dataset.exercise=activity
+    canvas.dataset.mass=$('mass').value
+    $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value
+  }
+  let currentKg=74
+  async function switchWorld(){
+    const n=++sequence
+    const kg=+$('mass').value,id=$('exercise').value
+    const replace=kg!==currentKg||((moves(id)||moves(activity))&&id!==activity)
+    if(replace){
+      const next=await loadWorld(kg,id)
+      if(n!==sequence){next.world.destroy();next.rig.destroy();return}
+      world.destroy();rig.destroy()
+      ;({world,rig,group}=next)
+    }
+    currentKg=kg
+    if(activity!==id){angle=startAngle(id);zoom=0;$('region').value='0'}
+    activity=id
+    restart();controls()
+  }
+  $('exercise').onchange=()=>{auto=true;switchWorld().catch(e=>fault(e.message))}
+  $('mass').oninput=()=>{$('kg').textContent=$('mass').value+' kg'}
+  $('mass').onchange=()=>switchWorld().catch(e=>fault(e.message))
+  $('form').onchange=()=>{depths=profiles[$('form').value];applyDepth();controls()}
+  function launch(kind){shot=kind;pause(false)}
+  $('volley').onclick=()=>launch(1)
+  $('tennis').onclick=()=>launch(2)
+  function shift(sign){auto=false;side=sign;sideTicks=480;pause(false);closeDrawer()}
+  $('left').onclick=()=>shift(-1)
+  $('right').onclick=()=>shift(1)
+  controls()
   $('pause').onclick=()=>pause(!paused)
   $('feedback').onchange=restart
   $('surface').onchange=restart
   $('speed').onchange=()=>{last=0}
-  const shove=sign=>{kick+=sign*Number($('power').value);pause(false)}
+  const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{$('force').textContent=$('power').value+' N·s'}
-  $('mode').onchange=()=>{mode=+$('mode').value;$('tissues').hidden=mode!==4;dirty=true}
-  function showDepth(){
-    const id=$('site').value
-    $('thickness').value=depths[id]
-    $('millimetres').textContent=(1000*regionDepths[regionIds.indexOf(id)]*depths[id]).toFixed(1)+' mm'
+  $('mode').onchange=()=>{
+    mode=+$('mode').value;$('tissues').hidden=mode!==4;dirty=true
+    $('layer').textContent=mode===4?'Anatomy':'Soft tissue'
   }
-  $('site').onchange=showDepth
-  $('thickness').oninput=()=>{
-    depths[$('site').value]=Number($('thickness').value)
-    showDepth()
-    if(paused){
-      world.command(0,{depth:depths})
-      world.upload()
-    }
+  const sliders=regionIds.map((id,i)=>{
+    const label=document.createElement('label')
+    const text=document.createElement('span')
+    text.textContent=['Thighs','Calves','Upper arms','Belly','Glutes','Jawline','Chest'][i]
+    const output=document.createElement('output'),input=document.createElement('input')
+    Object.assign(input,{type:'range',min:.25,max:2.5,step:.05,id:'fat-'+id})
+    input.oninput=()=>{depths[id]=+input.value;applyDepth()}
+    text.append(output);label.append(text,input);$('tissues').append(label)
+    return ()=>{input.value=depths[id];output.textContent=(1000*regionDepths[i]*depths[id]).toFixed(1)+' mm'}
+  })
+  function applyDepth(){
+    for(const update of sliders)update()
+    if(paused){world.command(0,{depth:depths});world.upload()}
     dirty=true
   }
-  showDepth()
+  $('depthReset').onclick=()=>{Object.assign(depths,defaults[$('form').value]);applyDepth()}
+  applyDepth()
+  $('mode').onchange()
   $('region').onchange=()=>{zoom=+$('region').value;dirty=true}
   for(const b of document.querySelectorAll('[data-stimulus]')){
-    b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;pause(false)}
+    b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;auto=false;pause(false);closeDrawer()}
   }
-  $('bend').onclick=()=>{stimulus=6;strength=.7;pulse=stanceHz;pause(false)}
+  $('bend').onclick=()=>{stimulus=6;strength=.7;pulse=stanceHz;auto=false;pause(false);closeDrawer()}
   canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,angle,pitch};canvas.setPointerCapture(e.pointerId)}
   canvas.onlostpointercapture=()=>{drag=null}
   canvas.onpointermove=e=>{
@@ -301,7 +374,7 @@ async function start(){
     else return
     e.preventDefault()
   }
-  let pending=0,demoTick=0
+  let pending=0
   // Repeat only excitation and external impulses. No pose, root or
   // velocity reset between exercises. Split at exact physics ticks.
   const cycle=[72,312,1008,1752,2520]
@@ -312,8 +385,13 @@ async function start(){
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
     if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
-    let ticks=reset?1:paused?0:Math.min(pulse||24,Math.floor(remainder))
-    if(demo&&ticks&&meshes.size===4){
+    let ticks=reset?1:paused?0:Math.min(24,pulse||24,sideTicks||24,Math.floor(remainder))
+    if(auto&&ticks&&meshes.size===4&&activity==='shift'){
+      if(demoTick===72||demoTick===912){side=demoTick===72?1:-1;sideTicks=408}
+      ticks=Math.min(ticks,[72,480,912,1320,1680].find(t=>t>demoTick)-demoTick)
+      demoTick=(demoTick+ticks)%1680
+    }
+    if(auto&&ticks&&meshes.size===4&&activity==='balance'){
       if(demoTick===72){stimulus=6;strength=.7;pulse=240}
       if(demoTick===1008)kick=8
       if(demoTick===1752)kick=-8
@@ -326,21 +404,22 @@ async function start(){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
-        stimulus,amplitude:pulse ? strength : 0,depth:depths})
+        stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
-      kick=0;reset=false;pulse=Math.max(0,pulse-ticks)
+      kick=shot=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)
     }
     const mesh=meshes.get((mode===4?'cover':'atlas')+$('form').value)
     const draw=!mesh&&(mode<2||mode===4)?2:mode
     if(draw===2||draw===3)rig.encode(encoder)
-    const [height,center]=[[demo?2.32:2.15,.89],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],[.60,1.648]][zoom]
-    const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : 1.08))
+    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],[.60,1.648]][zoom]
+    const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch]))
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
+    if(moves(activity)){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(draw<2||draw===4){
       pass.setPipeline(draw===4?cover:atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
       pass.drawIndexed(mesh.n)
@@ -348,6 +427,7 @@ async function start(){
     }else{
       pass.setPipeline(draw===2?solid:splats);pass.draw(6,rig.count)
     }
+    pass.setPipeline(ball);pass.draw(6)
     pass.end();device.queue.submit([encoder.finish()])
     pending++;device.queue.onSubmittedWorkDone().then(()=>pending--)
     dirty=false
@@ -368,7 +448,7 @@ async function start(){
     }
     dirty=true
   }
-  await Promise.all([loadMesh('atlas','./heath-body.bin?v=bc6b4f84'),loadMesh('cover','./heath-envelope.bin?v=e2839fc8')])
+  await Promise.all([loadMesh('atlas','./heath-body.bin?v=851f9eef'),loadMesh('cover','./heath-envelope.bin?v=2b7d9382')])
   $('status').hidden=true
 }
 start().catch(e=>fault(e.message))
