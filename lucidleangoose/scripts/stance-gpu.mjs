@@ -20,10 +20,10 @@ try {
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice()
     const trials=[{},...[-8,8,-14,14].flatMap(kick=>[{kick},{kick,reflex:false}]),{kick:14,friction:0},{kick:50},{drive:0}]
-    for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus})
+    for(let stimulus=1;stimulus<=6;stimulus++)trials.push({stimulus})
     // Identical passive bodies with and without an attempted hip pulse.
     trials.push({drive:0,stimulus:3})
-    for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus,friction:0})
+    for(let stimulus=1;stimulus<=6;stimulus++)trials.push({stimulus,friction:0})
     const conditions=trials.length
     while(trials.length<64)trials.push(trials[trials.length%conditions])
     const world=await makeStance(device,trials.length)
@@ -62,7 +62,7 @@ try {
     function checkTwin(i,twin){
       if(results[i].some((s,k)=>s.some((v,j)=>v!==results[twin][k][j])))throw Error('Batch mismatch '+i)
     }
-    checkTwin(16,11)
+    checkTwin(18,11)
     for(let i=conditions;i<trials.length;i++)checkTwin(i,i%conditions)
     view.unmap();view.destroy();rig.destroy()
     output.unmap();output.destroy();world.destroy()
@@ -70,20 +70,21 @@ try {
       @group(0) @binding(0) var<storage,read_write> sweep:array<vec4f>;
       @compute @workgroup_size(64)
       fn main(@builtin(global_invocation_id) gid:vec3u){
-        let i=gid.x/121u; if(i>3u){return;}
-        let deg=select(-40.+.5*f32(gid.x%121u),-20.+f32(gid.x%121u),i>=2u);
+        let i=gid.x/121u; if(i>5u){return;}
+        var deg=select(-40.+.5*f32(gid.x%121u),-20.+f32(gid.x%121u),i>=2u);
+        if(i>=4u){deg=-115.+f32(gid.x%121u);}
         let q=radians(deg);let p=route(i,0.,q);let h=.006;
         let difference=(route(i,0.,q-h).len-route(i,0.,q+h).len)/(2.*h);
         sweep[gid.x]=vec4f(deg,p.len,p.arm,difference);
       }`})
     const pl=await device.createComputePipelineAsync({layout:'auto',compute:{module:m,entryPoint:'main'}})
-    const size=4*121*16
+    const size=6*121*16
     const dest=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
     const read=device.createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass()
     pass.setPipeline(pl)
     pass.setBindGroup(0,device.createBindGroup({layout:pl.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:dest}}]}))
-    pass.dispatchWorkgroups(8);pass.end();encoder.copyBufferToBuffer(dest,0,read,0,size)
+    pass.dispatchWorkgroups(12);pass.end();encoder.copyBufferToBuffer(dest,0,read,0,size)
     device.queue.submit([encoder.finish()])
     await read.mapAsync(GPUMapMode.READ)
     const sweep=[...new Float32Array(read.getMappedRange())]
@@ -96,12 +97,12 @@ try {
     assert.ok(series.flat().every(Number.isFinite))
     const end=series.at(-1),mid=series[79]
     const peak=k=>Math.max(...series.map(s=>Math.abs(s[k]-mid[k])))
-    const settled=s=>Math.max(Math.abs(s[5]-.03),Math.abs(s[6]-.03))<Math.PI/180&&Math.max(Math.abs(s[9]),Math.abs(s[10]))<.05
+    const settled=s=>Math.max(Math.abs(s[5]-.10),Math.abs(s[48]+.04),Math.abs(s[6]-.03))<Math.PI/180&&Math.max(Math.abs(s[9]),Math.abs(s[49]),Math.abs(s[10]))<.05
     const last=series.findLastIndex(s=>!settled(s))
     const recovery=end[11]===1?null:Math.max(0,(last+2-80)*25)
     for(const s of series){
-      assert.ok(Math.min(...s.slice(20,24),s[32],s[33])>=0)
-      assert.ok(s.slice(16,20).every(v=>v>=0&&v<=1))
+      assert.ok(Math.min(...s.slice(20,24),s[56],s[57],s[32],s[33])>=0)
+      assert.ok(s.slice(16,20).concat(s.slice(54,56)).every(v=>v>=0&&v<=1))
       assert.ok(Math.abs(s[34])<=.75*(s[32]+s[33])+.01)
     }
     if(i<=8){
@@ -119,37 +120,42 @@ try {
       assert.ok(peak(36)>.015&&peak(36)<.05&&peak(0)<.002&&recovery<=2000)
       assert.ok(peak(i===1?17:16)>.15)
       for(const f of [80,81])assert.deepEqual(series[f].slice(12,20),results[0][f].slice(12,20),'50 ms latency')
+      for(const f of [80,81])assert.deepEqual(series[f].slice(52,56),results[0][f].slice(52,56),'knee latency')
       assert.ok(Math.abs(series[82][16]-mid[16])>.01)
     }
     if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
-    if(i>=9&&i<=11||i===16)assert.equal(end[11],1)
-    if(trials[i].drive===0)assert.ok(series.every(s=>s[39]===0&&s.slice(16,20).every(a=>a===0)))
+    if(i>=9&&i<=11||i===18)assert.equal(end[11],1)
+    if(trials[i].drive===0)assert.ok(series.every(s=>s[39]===0&&s.slice(16,20).concat(s.slice(54,56)).every(a=>a===0)))
     let momentumErrorNs
     if(trials[i].friction===0){
       // Independently sum segment m*v_x. On a frictionless plane internal
       // pulls can rotate the body or slide the foot but cannot propel it.
       const momentum=s=>{
-        const ankle=s[2],hip=ankle+.88*Math.cos(s[5])*s[9]
+        const ankle=s[2],shin=(.42722*Math.cos(s[5])+.00554*Math.sin(s[5]))*s[9]
+        const thigh=(.45278*Math.cos(s[48])-.00554*Math.sin(s[48]))*s[49]
+        const hip=ankle+shin+thigh
         const foot=ankle-(.044*Math.sin(s[4])+.041*Math.cos(s[4]))*s[8]
-        const leg=ankle+.516*Math.cos(s[5])*s[9]
+        const lower=ankle+.56*shin,upper=ankle+shin+.57*thigh
         const torso=hip+.315*Math.cos(s[6])*s[10]
-        return 2.1*foot+22.4*leg+49.5*torso
+        return 2.1*foot+6.9*lower+15.5*upper+49.5*torso
       }
       const target=momentum(mid)+(trials[i].kick??0)
       assert.ok(series.slice(80).every(s=>s[34]===0))
       momentumErrorNs=Math.max(...series.slice(80).map(s=>Math.abs(momentum(s)-target)))
       if(trials[i].stimulus){
-        const a=16+trials[i].stimulus-1
+        const a=[16,17,18,19,54,55][trials[i].stimulus-1]
         assert.ok(series[80][a]-mid[a]>.05,'Missing activation before delayed feedback')
       }
       assert.ok(momentumErrorNs<.1,'Unexpected horizontal impulse '+momentumErrorNs+' N s')
     }
-    summary.push({...trials[i],momentumErrorNs,ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
+    const knee=series.map(s=>(s[5]-s[48])*180/Math.PI)
+    const minKneeDeg=Math.min(...knee),maxKneeDeg=Math.max(...knee)
+    summary.push({...trials[i],momentumErrorNs,minKneeDeg,maxKneeDeg,ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
       peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }
   const leverage=[]
-  for(let i=0;i<4;i++){
-    const sign=i%2?1:-1, j=Math.floor(i/2)
+  for(let i=0;i<6;i++){
+    const sign=[-1,1,-1,1,1,-1][i]
     const arm=[],errors=[]
     for(let k=0;k<=120;k++){
       const start=4*(121*i+k),a=1000*sweep[start+2],b=1000*sweep[start+3]
@@ -157,7 +163,8 @@ try {
       assert.ok(a*sign>20&&Math.abs(a-b)<.15,`Path ${i} at ${sweep[start]} degrees: ${a} vs ${b}`)
     }
     const at=results[12+i][80],base=results[0][80]
-    const delta=at[j+9]-at[j+8]-(base[j+9]-base[j+8])
+    const [d,p]=[[8,9],[49,10],[9,49]][Math.floor(i/2)]
+    const delta=at[p]-at[d]-(base[p]-base[d])
     assert.ok(delta*sign>.003,'Exciting '+i+' must turn the joint in the predicted direction')
     leverage.push({path:i,minMm:Math.min(...arm),maxMm:Math.max(...arm),maxDerivativeErrorMm:Math.max(...errors),
       deltaRateRadPerSec25ms:delta})

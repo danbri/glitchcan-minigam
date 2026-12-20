@@ -1,10 +1,12 @@
 // Stance in the sagittal plane. SI, +x anterior, +y up, angles clockwise.
-// One invocation owns one five-DOF body. Both legs act together. The foot
-// can translate, tip or lift. The knee is locked for this ankle/hip experiment.
+// One invocation owns one six-DOF body. Both legs act together. The foot
+// can translate, tip or lift. Ankle, knee and hip all carry load.
 // No pose clip, global velocity drag, kinematic root or CPU control feedback.
 export const stanceHz = 240
 export const delayTicks = 12
-export const stateFloats = 48 + 4*delayTicks
+export const stateFloats = 64 + 6*delayTicks
+// Fitted condyle centre relative to the ankle in the neutral atlas.
+export const kneeOffset=[-.00554,.42722]
 export const paths = [
   // Distal and proximal attachments, optional proximal guide, signed
   // wrapping radius, peak bilateral N, passive N/m and loss N s/m.
@@ -17,6 +19,10 @@ export const paths = [
     lateral:[.12196,.06575,.06575], wrap:-.037, peak:4000, k:65000, d:9800 },
   { id:'hip-flexors', bones:[3365,3162], from:[-.01584,-.06966], via:[.024,.105], to:[-.01219,.203],
     lateral:[.09893,.082,.04042], wrap:.035, peak:3600, k:75000, d:11000 },
+  { id:'quadriceps', bones:[3387,3365], from:[.04510,-.04851], via:[.0455,.119], to:[.03469,.29420],
+    lateral:[.09190,.094,.11097], wrap:.033, centre:[.010,-.009], peak:6600, k:39000, d:10000 },
+  { id:'knee-flexors', bones:[3366,3365], from:[-.01923,-.03826], via:[-.034,.08], to:[.00721,.27342],
+    lateral:[.11530,.115,.11280], wrap:-.025, peak:3200, k:43000, d:22000 },
 ]
 
 // Precompute the tangent points in each link's own frame. They rotate with
@@ -35,7 +41,7 @@ export function guide({from,to,via,wrap}){
   return {a:a.slice(0,2),b:b.slice(0,2),sweep}
 }
 const guides=paths.map(guide)
-const table=rows=>'array<vec4f,4>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
+const table=rows=>'array<vec4f,6>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
 export const stanceLayout = /* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
@@ -50,6 +56,11 @@ struct Body {
   sense: vec4f,       // relative COM x, rate, support fraction, positive work J
   motor: vec4f,       // actual ankle and hip moments on proximal link, requested moments
   posture: vec4f,     // hip xy, shoulder xy
+  knee:vec4f,       // absolute thigh angle, angular rate, knee xy
+  kDrive:vec4f,     // extensor/flexor excitation then activation
+  kForce:vec4f,     // extensor/flexor tension then path lengths
+  kStatus:vec4f,    // length rates, muscle moment, demand
+  delayedKnee:array<vec2f,${delayTicks}>,
   afferent: array<vec4f,${delayTicks}>,  // delayed recruitment, private to this body
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
@@ -66,27 +77,65 @@ const LEG=.88;
 const SHOULDER=.55;
 const FLOOR=.082;
 const REST=.03;
+const SHANK=.10;
+const THIGH=-.04;
+const KNEE=vec2f(${kneeOffset});
+const FEMUR=vec2f(0.,LEG)-KNEE;
+fn segmentAngle(s:Body)->vec4f{return vec4f(s.angle.xy,s.knee.x,s.angle.z);}
+fn jointPair(i:u32,q:vec4f)->vec2f{
+  if(i<2u){return q.xy;}
+  if(i<4u){return q.zw;}
+  return q.yz;
+}
+fn jointOrigin(i:u32,s:Body)->vec2f{
+  if(i<2u){return s.ankle.xy;}
+  if(i<4u){return s.posture.xy;}
+  return s.knee.zw;
+}
+fn muscleActivity(s:Body,i:u32)->f32{
+  if(i<4u){return s.activation[i];}
+  return s.kDrive[i-2u];
+}
+fn muscleLength(s:Body,i:u32)->f32{
+  if(i<4u){return s.lengths[i];}
+  return s.kForce[i-2u];
+}
 const ends=${table(paths.map(p=>[...p.from,...p.to]))};
 const guides=${table(paths.map((p,i)=>[...(p.via??p.to),p.wrap,guides[i].sweep]))};
 const touch=${table(guides.map(g=>[...g.a,...g.b]))};
 const lateral=${table(paths.map(p=>[...p.lateral,0]))};
-struct Route { a:vec2f, b:vec2f, c:vec2f, d:vec2f, e:vec2f, arc:f32, len:f32, arm:f32, planar:f32, span:f32, z:vec3f }
+struct Route { a:vec2f, b:vec2f, c:vec2f, d:vec2f, e:vec2f, arc:f32, len:f32, arm:f32, planar:f32, span:f32, z:vec3f, centre:vec2f }
 fn route(i:u32,distal:f32,proximal:f32)->Route{
   let p=ends[i]; let g=guides[i]; let t=touch[i];
   let a=rot(distal,p.xy);let d=rot(proximal,g.xy);let e=rot(proximal,p.zw);
-  let arc=max(0.,g.w-sign(g.z)*(proximal-distal))*sign(g.z);
-  let b=select(a,rot(distal,t.xy),arc!=0.);
-  let c=select(a,rot(proximal,t.zw),arc!=0.);
-  // Unroll the cylindrical contact and allow lateral travel along its
-  // axis. Only the in-plane component of tension turns this hinge.
+  var centre=vec2f(0);
+  var arc=max(0.,g.w-sign(g.z)*(proximal-distal))*sign(g.z);
+  var b=rot(distal,t.xy);var c=rot(proximal,t.zw);
+  if(i==4u){
+    // The trochlear guide rides on the femur. Its centre is offset from
+    // the joint, so the distal tangent and leverage change with flexion.
+    centre=rot(proximal,vec2f(${paths[4].centre}));
+    let x=a-centre;let y=d-centre;let r=g.z;
+    let nx=dot(x,x);let ny=dot(y,y);
+    let v=(r*x-sqrt(nx-r*r)*cw(x))*(r/nx);
+    let u=(r*y+sqrt(ny-r*r)*cw(y))*(r/ny);
+    b=centre+v;c=centre+u;
+    arc=max(0.,atan2(dot(v,cw(u)),dot(v,u)));
+  }
+  if(arc==0.){b=a;c=a;}
   let z=lateral[i].xyz;
   let planar=distance(a,b)+abs(arc*g.z)+distance(c,d);
   let span=length(vec2f(planar,z.y-z.x));
   let len=span+length(vec3f(e-d,z.z-z.y));
-  // Tension pulls on the last span crossing the joint. The segment
-  // between a fixed guide and the origin acts on one bone and cancels.
-  let arm=dot(cw(d),normalize(c-d))*planar/span;
-  return Route(a,b,c,d,e,arc,len,arm,planar,span,z);
+  // Take moments on the distal bone. The eccentric guide also loads the
+  // proximal segment, so its proximal tangent alone gives the wrong arm.
+  let start=select(b,d,arc==0.);
+  let arm=dot(cw(a),normalize(a-start))*planar/span;
+  return Route(a,b,c,d,e,arc,len,arm,planar,span,z,centre);
+}
+fn restLength(i:u32)->f32{
+  let pair=jointPair(i,vec4f(0.,SHANK,THIGH,REST));
+  return route(i,pair.x,pair.y).len;
 }
 fn pathDepth(path:Route,f:f32)->f32{
   let u=f*path.len;
@@ -101,46 +150,57 @@ fn pathPoint(path:Route,f:f32)->vec2f{
   }
   let s=u*path.planar/path.span;let ab=distance(path.a,path.b);
   if(s<ab){return mix(path.a,path.b,s/ab);}
-  let bc=abs(path.arc)*length(path.b);
-  if(s<ab+bc){return rot(-path.arc*(s-ab)/bc,path.b);}
+  let bc=abs(path.arc)*length(path.b-path.centre);
+  if(s<ab+bc){return path.centre+rot(-path.arc*(s-ab)/bc,path.b-path.centre);}
   let cd=distance(path.c,path.d);
   return mix(path.c,path.d,clamp((s-ab-bc)/cd,0.,1.));
 }
 `
 
-const parameter=k=>'vec4f('+paths.map(p=>p[k]+'.0').join(',')+')'
+const parameter=k=>'array<f32,6>('+paths.map(p=>p[k]+'.0').join(',')+')'
 export const stanceCode=stanceLayout+/* wgsl */`
 const H=1./240.;
 const MASS=74.;
 const G=9.81;
 const MF=2.1;
-const ML=22.4;
-const MT=MASS-ML-MF;
-const lc=.516;
+const MS=6.9;
+const MH=15.5;
+const MT=MASS-MS-MH-MF;
+const SC=.56;
+const HC=.57;
 const tc=.315;
+const WS=MS*SC+MH+MT;
+const WH=MH*HC+MT;
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
 struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32 }
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
-struct Motion { v:vec2f, w:vec3f }
-struct Mass { bx:vec3f, by:vec3f, inv:mat3x3f }
+struct Motion { v:vec2f, w:vec4f }
+struct Mass { bx:vec4f, by:vec4f, inv:mat4x4f }
 fn inverse(a:mat3x3f)->mat3x3f{
   let c=cross(a[1],a[2]);
   return transpose(mat3x3f(c,cross(a[2],a[0]),cross(a[0],a[1])))*(1./dot(a[0],c));
 }
-fn mobility(rf:vec2f,u:vec2f,b:vec2f)->Mass{
-  // Eliminate the translation block of the coupled rigid body mass matrix.
-  let F=MF*cw(rf); let L=(ML*lc+MT*LEG)*cw(u); let B=MT*tc*cw(b);
-  let bx=vec3f(F.x,L.x,B.x); let by=vec3f(F.y,L.y,B.y);
-  let crossLB=MT*LEG*tc*dot(u,b);
+fn mobility(rf:vec2f,rs:vec2f,rh:vec2f,rt:vec2f)->Mass{
+  // Eliminate ankle translation and then the last row of the angular
+  // inertia. The resulting operator also supplies the contact Jacobian.
+  let F=MF*cw(rf);let S=WS*cw(rs);let Hh=WH*cw(rh);let T=MT*cw(rt);
+  let bx=vec4f(F.x,S.x,Hh.x,T.x);let by=vec4f(F.y,S.y,Hh.y,T.y);
+  let sh=WH*dot(rs,rh);
   let a=mat3x3f(vec3f(.013+MF*dot(rf,rf),0,0),
-    vec3f(0,1.55+ML*lc*lc+MT*LEG*LEG,crossLB),vec3f(0,crossLB,3.15+MT*tc*tc));
-  let reduced=a-mat3x3f(bx*bx.x+by*by.x,bx*bx.y+by*by.y,bx*bx.z+by*by.z)*(1./MASS);
-  return Mass(bx,by,inverse(reduced));
+    vec3f(0,.12+(MS*SC*SC+MH+MT)*dot(rs,rs),sh),
+    vec3f(0,sh,.31+(MH*HC*HC+MT)*dot(rh,rh)));
+  let reduced=a-mat3x3f(bx.xyz*bx.x+by.xyz*by.x,bx.xyz*bx.y+by.xyz*by.y,bx.xyz*bx.z+by.xyz*by.z)*(1./MASS);
+  let m=inverse(reduced);
+  let col=vec3f(0.,MT*dot(rs,rt),MT*dot(rh,rt))-(bx.w*bx.xyz+by.w*by.xyz)/MASS;
+  let v=m*col;
+  let invD=1./(3.15+MT*dot(rt,rt)-(bx.w*bx.w+by.w*by.w)/MASS-dot(col,v));
+  let u=vec4f(-v,1.)*invD;
+  return Mass(bx,by,mat4x4f(vec4f(m[0],0.)-u*v.x,vec4f(m[1],0.)-u*v.y,vec4f(m[2],0.)-u*v.z,u));
 }
-fn response(m:Mass,p:vec2f,j:vec3f)->Motion{
+fn response(m:Mass,p:vec2f,j:vec4f)->Motion{
   let w=m.inv*(j-(m.bx*p.x+m.by*p.y)/MASS);
   return Motion((p-vec2f(dot(m.bx,w),dot(m.by,w)))/MASS,w);
 }
@@ -151,7 +211,7 @@ fn contactSpeeds(v:Motion,x:vec2f,y:f32)->vec3f{
 fn neutral()->Body{
   var s:Body;
   s.ankle.y=FLOOR;
-  s.angle=vec4f(0,REST,REST,0);
+  s.angle=vec4f(0,SHANK,REST,0);s.knee.x=THIGH;
   s.sense.z=1;
   s.load=vec4f(430,74.*G-430.,0,.033);
   return s;
@@ -159,72 +219,88 @@ fn neutral()->Body{
 fn step(old:Body,cmd:Command,kick:f32)->Body{
   if(old.rate.w>0.){return old;}
   var s=old;
-  let q=s.angle.xyz;
-  let w=s.rate.xyz;
-  let u=rot(q.y,vec2f(0,1));let b=rot(q.z,vec2f(0,1));
-  let foot=rot(q.x,vec2f(.044,-.041));
-  let hip=u*LEG; let trunk=b*tc;
-  let m=mobility(foot,u,b);
-  let x=((ML*lc+MT*LEG)*u.x+MT*trunk.x)/MASS;
-  let dx=(m.bx.y*w.y+m.bx.z*w.z)/MASS;
-  let x0=(ML*lc+MT*(LEG+tc))*sin(REST)/MASS;
+  let q=segmentAngle(old);let w=vec4f(s.rate.xy,s.knee.y,s.rate.z);
+  let foot=rot(q.x,vec2f(.044,-.041));let shin=rot(q.y,KNEE);
+  let thigh=rot(q.z,FEMUR);let trunk=rot(q.w,vec2f(0,tc));
+  let m=mobility(foot,shin,thigh,trunk);
+  let x=(WS*shin.x+WH*thigh.x+MT*trunk.x)/MASS;
+  let dx=dot(m.bx.yzw,w.yzw)/MASS;
+  let x0=(WS*rot(SHANK,KNEE).x+WH*rot(THIGH,FEMUR).x+MT*rot(REST,vec2f(0,tc)).x)/MASS;
   let contact=clamp(s.sense.z,0.,1.);
-  // Vestibular estimate relative to the support, with local stretch feedback.
-  // Demands only recruit muscle. There is no torque applied by the controller.
-  let ankleCmd=-(MASS*G*x+640.*(x-x0)+375.*dx)*contact;
-  let hipCmd=-(MT*G*trunk.x+135.*(q.z-q.y)+18.*(w.z-w.y));
-  var moments=vec2f(0);
-  var incoming=vec4f(0);
+  // The balance estimate and local stretch inform recruitment only.
+  let ankleCmd=-(MASS*G*x+450.*(x-x0)+470.*dx)*contact;
+  let hipCmd=-(MT*G*trunk.x+135.*(q.w-q.z-REST+THIGH)+19.*(w.w-w.z));
+  let kneeCmd=-(G*(WH*thigh.x+MT*trunk.x)+140.*(q.z-q.y-THIGH+SHANK)+15.*(w.z-w.y));
+  var moments=vec3f(0);
+  var incoming=vec4f(0);var kneeInput=vec2f(0);
   let slot=u32(s.angle.w)%${delayTicks}u;
-  for(var i=0u;i<4u;i++){
+  for(var i=0u;i<6u;i++){
     let j=i/2u;
-    let path=route(i,q[j],q[j+1u]);
-    let len=path.len;let arm=path.arm;
-    let rest=route(i,0.,select(REST,0.,j==1u)).len;
-    let speed=arm*(w[j]-w[j+1u]);
-    let demand=select(ankleCmd,hipCmd,j==1u);
-    // No division by a disappearing moment arm, or reversed recruitment.
-    let recruit=select(0.,clamp(demand*sign(arm)/(max(.01,abs(arm))*CAP[i])+max(0.,.07*speed/rest),0.,1.),
+    let pair=jointPair(i,q);let rates=jointPair(i,w);
+    let path=route(i,pair.x,pair.y);
+    let len=path.len;let arm=path.arm;let rest=restLength(i);
+    let speed=arm*(rates.x-rates.y);
+    let demand=vec3f(ankleCmd,hipCmd,kneeCmd)[j];
+    let recruit=select(0.,clamp(demand*sign(arm)/(max(.01,abs(arm))*CAP[i])+max(0.,0.03*speed/rest),0.,1.),
       arm*sign(guides[i].z)>.01);
-    incoming[i]=recruit;
-    if(s.angle.w==0.){s.excitation[i]=recruit;}
-    else if(cmd.reflex==1u){s.excitation[i]=s.afferent[slot][i];}
+    var excitation=0.;
+    if(i<4u){
+      incoming[i]=recruit;
+      excitation=select(s.excitation[i],s.afferent[slot][i],cmd.reflex==1u);
+    }else{
+      kneeInput[i-4u]=recruit;
+      excitation=select(s.kDrive[i-4u],s.delayedKnee[slot][i-4u],cmd.reflex==1u);
+    }
+    if(s.angle.w==0.){excitation=recruit;}
     let stimulation=select(0.,cmd.amplitude,cmd.stimulus==i+1u);
-    let goal=clamp(s.excitation[i]+stimulation,0.,1.)*cmd.drive;
-    let recruitment=.5+1.5*s.activation[i];
-    let tau=select(.045/recruitment,.028*recruitment,goal>s.activation[i]);
-    s.activation[i]=select(mix(s.activation[i],goal,1.-exp(-H/tau)),goal,s.angle.w==0.);
+    let goal=clamp(excitation+stimulation,0.,1.)*cmd.drive;
+    let previous=muscleActivity(old,i);
+    let recruitment=.5+1.5*previous;
+    let tau=select(.045/recruitment,.028*recruitment,goal>previous);
+    let act=select(mix(previous,goal,1.-exp(-H/tau)),goal,s.angle.w==0.);
     let strain=(len/rest-1.)/.28;
     let fl=max(0.,1.-strain*strain);
     let fv=clamp(1.+speed/(1.8*rest),.12,1.48);
-    let pull=s.activation[i]*CAP[i]*fl*fv;
+    let pull=act*CAP[i]*fl*fv;
     let passive=max(0.,K[i]*(len-rest)+D[i]*speed);
     let force=pull+passive;
     moments[j]+=arm*force;
-    s.lengths[i]=len;s.speeds[i]=speed;s.tension[i]=force;
+    if(i<4u){
+      s.excitation[i]=excitation;s.activation[i]=act;
+      s.lengths[i]=len;s.speeds[i]=speed;s.tension[i]=force;
+    }else{
+      s.kDrive[i-4u]=excitation;s.kDrive[i-2u]=act;
+      s.kForce[i-4u]=force;s.kForce[i-2u]=len;
+      s.kStatus[i-4u]=speed;
+    }
     s.sense.w+=max(0.,-pull*speed)*H;
   }
   if(s.angle.w==0.){
-    for(var k=0u;k<${delayTicks}u;k++){s.afferent[k]=incoming;}
+    for(var k=0u;k<${delayTicks}u;k++){
+      s.afferent[k]=incoming;s.delayedKnee[k]=kneeInput;
+    }
   }
-  s.afferent[slot]=incoming;
-  s.motor=vec4f(moments,ankleCmd,hipCmd);
-  let couple=vec3f(-moments.x,moments.x-moments.y,moments.y);
-  // Gravity, centripetal terms, equal and opposite internal moments,
-  // and an optional horizontal impulse applied at shoulder height.
-  let conv=MF*foot*w.x*w.x+(ML*lc+MT*LEG)*u*w.y*w.y+MT*trunk*w.z*w.z;
-  let turn=MT*dot(cw(hip),trunk)*vec3f(0,w.z*w.z,-w.y*w.y);
+  s.afferent[slot]=incoming;s.delayedKnee[slot]=kneeInput;
+  s.motor=vec4f(moments.xy,ankleCmd,hipCmd);
+  s.kStatus.z=moments.z;s.kStatus.w=kneeCmd;
+  // Passive capsular resistance beyond full extension.
+  let capsule=select(0.,max(0.,1200.*(q.z-q.y)+25.*(w.z-w.y)),q.z>q.y);
+  let kneeMoment=moments.z-capsule;
+  let couple=vec4f(-moments.x,moments.x-kneeMoment,kneeMoment-moments.y,moments.y);
+  let conv=MF*foot*w.x*w.x+WS*shin*w.y*w.y+WH*thigh*w.z*w.z+MT*trunk*w.w*w.w;
+  let sh=WH*dot(cw(shin),thigh);let st=MT*dot(cw(shin),trunk);let ht=MT*dot(cw(thigh),trunk);
+  let turn=vec4f(0.,sh*w.z*w.z+st*w.w*w.w,-sh*w.y*w.y+ht*w.w*w.w,-st*w.y*w.y-ht*w.z*w.z);
   let impulse=vec2f(kick,0)+H*conv;
-  let spin=(couple+turn)*H+kick*vec3f(0,hip.y,b.y*SHOULDER);
+  let spin=(couple+turn)*H+kick*vec4f(0,shin.y,thigh.y,trunk.y*SHOULDER/tc);
   var v=apply(Motion(s.ankle.zw+vec2f(0,-G*H),w),response(m,impulse,spin),1.);
   let heel=rot(q.x,vec2f(-.072,-FLOOR));
   let toe=rot(q.x,vec2f(.176,-FLOOR));
   let offset=vec2f(heel.x,toe.x);
   let gap=s.ankle.y+vec2f(heel.y,toe.y);
   let base=min(heel.y,toe.y);
-  let nh=response(m,vec2f(0,1),vec3f(-heel.x,0,0));
-  let nt=response(m,vec2f(0,1),vec3f(-toe.x,0,0));
-  let tx=response(m,vec2f(1,0),vec3f(base,0,0));
+  let nh=response(m,vec2f(0,1),vec4f(-heel.x,0,0,0));
+  let nt=response(m,vec2f(0,1),vec4f(-toe.x,0,0,0));
+  let tx=response(m,vec2f(1,0),vec4f(base,0,0,0));
   let C=mat3x3f(contactSpeeds(nh,offset,base),contactSpeeds(nt,offset,base),contactSpeeds(tx,offset,base));
   let initial=contactSpeeds(v,offset,base)+vec3f(gap/H,0.);
   // Solve the sticking pair together. If it would pull on the floor or
@@ -245,12 +321,22 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   s.sense=vec4f(x,dx,mix(s.sense.z,normal/(H*MASS*G),.15),s.sense.w);
   let a=s.ankle.xy+H*v.v;
   let pose=q+H*v.w;
-  s.ankle=vec4f(a,v.v);
-  s.angle=vec4f(pose,s.angle.w+1.);
-  // End a failed support trial before a fall would require whole-body collisions.
-  s.rate=vec4f(v.w,select(0.,1.,any(abs(pose)>vec3f(.65,.65,.82))));
-  let pelvis=a+rot(pose.y,vec2f(0,LEG));
-  s.posture=vec4f(pelvis,pelvis+rot(pose.z,vec2f(0,SHOULDER)));
+  // Advance total linear momentum by external impulses only. Convert it
+  // back to ankle velocity in the new frame. Euler stepping ankle velocity
+  // through a fast change of the segment Jacobian injected momentum.
+  let linear=MASS*s.ankle.zw+vec2f(dot(m.bx,w),dot(m.by,w))
+    +vec2f(kick+lambda.z,normal-MASS*G*H);
+  let bent=MF*rot(pose.x,vec2f(.044,-.041))*v.w.x+WS*rot(pose.y,KNEE)*v.w.y
+    +WH*rot(pose.z,FEMUR)*v.w.z+MT*rot(pose.w,vec2f(0,tc))*v.w.w;
+  s.ankle=vec4f(a,(linear-cw(bent))/MASS);
+  s.angle=vec4f(pose.xyw,s.angle.w+1.);
+  // End at unsafe tilt or outside the supported hinge range. No projection.
+  let fail=any(abs(pose)>vec4f(.65,.88,1.6,1.2))||pose.z-pose.y>.15||pose.y-pose.z>1.92;
+  s.rate=vec4f(v.w.xyw,select(0.,1.,fail));
+  let knee=a+rot(pose.y,KNEE);
+  s.knee=vec4f(pose.z,v.w.z,knee);
+  let pelvis=knee+rot(pose.z,FEMUR);
+  s.posture=vec4f(pelvis,pelvis+rot(pose.w,vec2f(0,SHOULDER)));
   return s;
 }
 @compute @workgroup_size(32)
@@ -281,7 +367,7 @@ export async function makeStance(device,count=1){
   function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
         ![kick,friction,drive,amplitude].every(Number.isFinite)||friction<0||drive<0||drive>1||
-        !Number.isInteger(stimulus)||stimulus<0||stimulus>4||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
+        !Number.isInteger(stimulus)||stimulus<0||stimulus>6||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
     const i=8*id
     words[i]=ticks;words[i+1]=+reset;words[i+2]=+reflex
     values[i+3]=kick;values[i+4]=friction;values[i+5]=drive
