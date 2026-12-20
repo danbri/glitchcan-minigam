@@ -46,7 +46,48 @@
       "maxDeg": -6.4965,
       "meanDeg": -8.3272,
       "peakToPeakDeg": 3.5414
-    }
+    },
+    "hipYaw": {
+      "minDeg": -10.2977,
+      "maxDeg": 6.2675,
+      "meanDeg": -2.3428,
+      "peakToPeakDeg": 16.5652,
+      "harmonicAmplitudeDeg": 7.0118,
+      "harmonicPeakPhaseDeg": 104.1021
+    },
+    "shoulderYaw": {
+      "minDeg": -7.8316,
+      "maxDeg": -2.8555,
+      "meanDeg": -5.315,
+      "peakToPeakDeg": 4.976,
+      "harmonicAmplitudeDeg": 0.4983,
+      "harmonicPeakPhaseDeg": 117.3595
+    },
+    "shoulderMinusHipYaw": {
+      "minDeg": -10.2246,
+      "maxDeg": 4.333,
+      "meanDeg": -2.9723,
+      "peakToPeakDeg": 14.5576,
+      "harmonicAmplitudeDeg": 6.5278,
+      "harmonicPeakPhaseDeg": 283.099
+    },
+    "leftUpperArm": {
+      "minDeg": -28.2318,
+      "maxDeg": -5.7731,
+      "meanDeg": -16.251,
+      "peakToPeakDeg": 22.4587,
+      "harmonicAmplitudeDeg": 8.8092,
+      "harmonicPeakPhaseDeg": 74.2422
+    },
+    "rightUpperArm": {
+      "minDeg": -29.6358,
+      "maxDeg": 12.3284,
+      "meanDeg": -9.6332,
+      "peakToPeakDeg": 41.9641,
+      "harmonicAmplitudeDeg": 18.496,
+      "harmonicPeakPhaseDeg": 276.5178
+    },
+    "armPhaseSeparationDeg": 157.7245
   },
   "cadence": {
     "peaks": [
