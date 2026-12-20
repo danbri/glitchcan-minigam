@@ -1472,6 +1472,7 @@ export function worldTools(host) {
     const terrain = w?.moglob?.terrain
     if (!terrain || !w.groundAt) return null
     // Mirrored Earth -1: the height data is Earth's, at the longitude negated (the scene's reflection draws it here).
+    const viewLon = lon
     if (w.mirror?.on) lon = -lon
     // A refused fetch (several in flight) is tried again: without the tile the ground reads as the geoid.
     for (let k = 0; k < 3; k++)
@@ -1482,7 +1483,10 @@ export function worldTools(host) {
     // geoid there; near it, groundAt (it knows the Docklands model's own ground).
     const h = Math.hypot(p[0], p[2]) > 50000 ? w.groundHeightAt?.(lon, lat) : null
     if (Number.isFinite(h)) return h
-    const y = w.groundAt(p[0] * G.scale, p[2] * G.scale) / G.scale
+    // groundAt takes screen coordinates and mirrors them internally in
+    // moglob.js. Its returned elevation is in the terrain's data frame.
+    const viewPoint = viewLon === lon ? p : G.point(viewLon, lat, 0)
+    const y = w.groundAt(viewPoint[0] * G.scale, viewPoint[2] * G.scale) / G.scale
     return Number.isFinite(y) ? y - p[1] : null
   }
   // A point named in a flight's hints (look_at, via, sights): a place name, or { place }, { lon, lat, height_m }

@@ -628,6 +628,24 @@ test('Drift City speaks IAU_2015:60600: get_view, go_to, features_at, titan-utc 
   await assert.rejects(api.call('get_view', { crs: 'titan' }), /coordinate system of Titan/)
 })
 
+test('a mirrored Heath link loads the Earth tile and samples ground at the reflected view point', async () => {
+  const { globeFrame, localFrame, DOCKLANDS } = await import('../src/engine/geo-frame.js')
+  const w = stubWorld()
+  const G = w.world.globe = globeFrame(localFrame(DOCKLANDS), { scale: 0.1 })
+  const lat = 51.5615, lon = 0.1658
+  const source = G.point(-lon, lat, 0), view = G.point(lon, lat, 0)
+  w.world.body = 'earth-1'
+  w.world.mirror = { on: true }
+  const tiles = [], samples = []
+  w.world.moglob = { terrain: { ensure: async (...xy) => tiles.push(xy) } }
+  w.world.groundAt = (x,z) => { samples.push([x,z]); return (source[1]+98)*G.scale }
+  const { host, player } = stubHost('moglob', w)
+  await worldTools(host).call('go_to', { lon, lat, range_m: 46, animate: false })
+  assert.deepEqual(tiles, [[-lon,lat]])
+  assert.ok(samples.some(([x,z]) => Math.hypot(x-view[0]*G.scale,z-view[2]*G.scale)<.01))
+  assert.ok(player.controls.target.distanceTo(new Vector3(...G.point(lon,lat,98)).multiplyScalar(G.scale))<.01)
+})
+
 test('set_time in a globe world: the instant stays for the whole globe, get_view reports the sun of the view now', async () => {
   const { globeFrame, localFrame, DOCKLANDS } = await import('../src/engine/geo-frame.js')
   const w = stubWorld()

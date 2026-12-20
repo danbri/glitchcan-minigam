@@ -311,7 +311,7 @@ try {
     }, house.id)
     assert.deepEqual(earthPlacement, { exists: false, state: 'away' }, 'The Picture House must stay off Earth')
     assert.deepEqual(errors, [], 'The app and theater should produce no page errors')
-    console.log('The Picture House stayed away at the same South Dock anchor on Earth.')
+    console.log('The Picture House stayed away at the same Hampstead Heath anchor on Earth.')
   }
   assert.deepEqual(globeVideos, [], 'The globe should not request video files')
 } finally {
