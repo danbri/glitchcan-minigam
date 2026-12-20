@@ -1339,6 +1339,37 @@ transcripts, clips `research/duration-20261216/` (README there).
 - Baselines: compare UTMOS22 per clip (deterministic renders give identical scores) with an earlier run before you
   reuse its transcripts; that saved four Whisper runs here.
 
+## Copy synthesis (2026-12-20)
+
+Record: docs/geckopeach-copysynth-20261220.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-copysynth-20261220.md); data, transcripts,
+fitted tracks, clips: `research/copysynth-20261220/`. Tools: `tools/copysynth.mjs` (fit, render, export, dist),
+`tools/copysynth-score.py` (four judges x clean/phone + UTMOS22; score, table, words). Reference data and conditions
+A/Bt/B: `tools/ceiling-ref.py --n 25`, `tools/ceiling.mjs render`.
+
+Result (25 bdl sentences, man voice, four-judge mean WER / UTMOS22): recording 2.0 / 4.36; A from text 14.5 / 3.41;
+Bt real timing 18.3 / 3.33; B real timing and f0 21.1 / 3.18; son (B + vowel and sonorant fit every 20 ms) 17.5 / 3.22;
+full fit 23.8 / 2.92; full2 (stronger fit) 28.1 / 2.76.
+- The gap is mostly ACOUSTIC (shape model + tube + source), not frame-level control: the fit closes 19 % of B's gap
+  to the recording (-3.6 +- 2.9, not proven) and none of A's.
+- A lower log-mel distance is NOT a better voice. Past the gentle vowel fit, every gain in spectral match (10.45 ->
+  6.84 dB) raised WER and lowered UTMOS22. Fitting the articulators inside consonants (`art`, no frication dims)
+  is as bad as the full fit: it opens closures and moves constrictions. Do not train a text-to-control model on
+  log-mel copy-synthesis targets; use an intelligibility loss.
+- The optimiser is not the limit: on a reachable target (the engine's own render) it gets 7.6 -> 2.9 dB (vowels 2.3,
+  noise floor 1.25). On bdl it stops at 6 to 7 dB in vowels, spread over all bands; 4 iterations in place of 2 gain
+  0.2 to 0.3 dB. Next test to split shape model from tube: the same fit with a free smoothed area per section.
+- Real timing HURTS the current planner (B +6.6 +- 3.3 over A; the recorded f0 +2.8 +- 1.2 over the rule contour at
+  the same timing). Its durations and articulator speeds are tuned to 3.5 syllables/s; at bdl's rate gestures
+  undershoot. The 2026-12-15 ceiling (older engine) had the opposite sign.
+- Still failing after the fit: words with /l r/ (24 % missed against A 16 %, recording 3 %) although their spectra
+  were fitted as well as vowels: an acoustic limit of the 1D tube. Also /b d g/ (21 %) and short function words.
+- Engine state copy: an `Object.create(proto)` deep clone of an `Engine` made renders 7x slower (hidden classes);
+  `copyEngine` copies values into a second engine built by the constructor. The engine's only functions are the
+  xorshift closures: the copy gets a fresh seeded generator, so its noise differs from the original (1.25 dB
+  log-mel between two seeds).
+- Cost: one fit pass over 25 sentences 40 to 100 s per sentence per core; scoring one condition 5 to 8 min.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
