@@ -110,11 +110,11 @@ same time samples and both passive and active trials.
    of pull, but both models still go slack under load. [Yield](calf-load.md)
    isolates the resistance to shortening and restores most of the lost
    pull. The walking motor remains unchanged.
-2. Use those attachments for a small tetrahedral reference with staggered
-   fibre directions and a stiffer tendon region. Check signed cell volumes,
-   damping and convergence at two step sizes. Compare radial sections and
-   junction motion with the reduced model. Record error in mm at matching
-   gait events. The current demo runs without Houdini and has no Otis solve.
+2. [Inside the soleus](soleus.md) uses one guided path and a small
+   axisymmetric solid with staggered fibre directions and stiff ends.
+   The response settles as the time step shrinks. Junction error remains
+   sensitive to mesh resolution. Match the rest shapes and check volume
+   locking before extending it. The demo runs without Houdini.
 3. Add sliding fascia, fat and a skin envelope. Check calf against shin
    at flexion, skin lag at release and intersections through the knee. Fit
    the cheap SDF and vertex responses to that reference at two speeds,

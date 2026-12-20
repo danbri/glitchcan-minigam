@@ -1,5 +1,8 @@
 # Why the calf stopped pulling
 
+Follow-up · [The first volumetric comparison](soleus.md) uses the same
+left ankle and activation. Its soleus still goes slack at frame 59.
+
 20 December 2026 · [Try the step](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.html?figure=V&speed=1.40&angle=155&frame=59&play=0&leg=left&tendon=independent&fibre=yield) · [Download the 14 second film](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/calf.mp4) · [Offline study](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/stride.zip) · [Measurements](calf-load.json) · [First Achilles comparison](achilles.md)
 
 In Figure V the deep soleus path shortens by 21.08 mm just before toe-off.

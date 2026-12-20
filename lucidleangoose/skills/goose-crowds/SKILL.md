@@ -386,6 +386,15 @@ same instant, zero pull with high motor demand fell from 4,433 to 203
 in 76,595 foot samples. Keep the controller and old defaults until the
 reference also checks recovery of shortened tissue and net joint work.
 
+The [soleus volume reference](../../docs/people-body/soleus.md) replays
+Figure V through a series spring and a reduced 3D mesh. At frame 59 the
+solid still leaves 2.99 mm of slack. When comparing section growth,
+convert polygon area to equivalent radius and subtract each rest radius.
+The two rest profiles differ by 2.94 mm at the middle. Time refinement
+passed, spatial refinement needs work. Preserve the eight material bands
+under refinement and measure every signed cell. Total volume can conceal
+errors. Regenerate the page and movie with `scripts/carriers/solid-*.mjs`.
+
 ## Shoulder transfer and surface motion · 17 December 2026
 
 Use `#london?view=aisle` for the moving crowd and `--surface` with
