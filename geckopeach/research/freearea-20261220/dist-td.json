@@ -57,6 +57,7 @@
    "all": {
     "dB": 10.45,
     "lvlFree": 8.11,
+    "staticFree": 8.08,
     "env": 9.87,
     "fine": 3.06,
     "frames": 8196,
@@ -70,6 +71,7 @@
    "vowel": {
     "dB": 9.74,
     "lvlFree": 7.64,
+    "staticFree": 7.41,
     "env": 9.04,
     "fine": 3.24,
     "frames": 3200,
@@ -83,6 +85,7 @@
    "other": {
     "dB": 11.43,
     "lvlFree": 8.58,
+    "staticFree": 7.8,
     "env": 11.03,
     "fine": 2.67,
     "frames": 3050,
@@ -96,6 +99,7 @@
    "nasal": {
     "dB": 9.28,
     "lvlFree": 7.77,
+    "staticFree": 6.89,
     "env": 8.54,
     "fine": 3.4,
     "frames": 897,
@@ -109,6 +113,7 @@
    "R": {
     "dB": 10.86,
     "lvlFree": 8.32,
+    "staticFree": 7.75,
     "env": 10.3,
     "fine": 3.13,
     "frames": 311,
@@ -122,6 +127,7 @@
    "L": {
     "dB": 10.83,
     "lvlFree": 8.67,
+    "staticFree": 7.42,
     "env": 10.11,
     "fine": 3.58,
     "frames": 532,
@@ -135,6 +141,7 @@
    "WY": {
     "dB": 10.55,
     "lvlFree": 8.26,
+    "staticFree": 7.76,
     "env": 10.02,
     "fine": 3.09,
     "frames": 206,
@@ -146,10 +153,111 @@
     ]
    }
   },
+  "son": {
+   "all": {
+    "dB": 8.03,
+    "lvlFree": 6.68,
+    "staticFree": 6.66,
+    "env": 7.36,
+    "fine": 2.81,
+    "frames": 8196,
+    "band": [
+     9,
+     8.24,
+     10.22,
+     9.45
+    ]
+   },
+   "vowel": {
+    "dB": 6.6,
+    "lvlFree": 5.82,
+    "staticFree": 5.62,
+    "env": 5.76,
+    "fine": 2.91,
+    "frames": 3200,
+    "band": [
+     7.25,
+     6.86,
+     8.45,
+     7.94
+    ]
+   },
+   "other": {
+    "dB": 10.37,
+    "lvlFree": 7.98,
+    "staticFree": 7.31,
+    "env": 9.95,
+    "fine": 2.62,
+    "frames": 3050,
+    "band": [
+     11.51,
+     10.06,
+     12.73,
+     11.97
+    ]
+   },
+   "nasal": {
+    "dB": 6.32,
+    "lvlFree": 5.76,
+    "staticFree": 5.3,
+    "env": 5.53,
+    "fine": 2.88,
+    "frames": 897,
+    "band": [
+     6.41,
+     6.81,
+     7.69,
+     5.53
+    ]
+   },
+   "R": {
+    "dB": 6.87,
+    "lvlFree": 6.2,
+    "staticFree": 5.88,
+    "env": 6.09,
+    "fine": 2.91,
+    "frames": 311,
+    "band": [
+     6.74,
+     7.67,
+     8.01,
+     7.55
+    ]
+   },
+   "L": {
+    "dB": 7.14,
+    "lvlFree": 6.4,
+    "staticFree": 5.76,
+    "env": 6.33,
+    "fine": 3.05,
+    "frames": 532,
+    "band": [
+     6.96,
+     7.15,
+     9.27,
+     8.44
+    ]
+   },
+   "WY": {
+    "dB": 7.16,
+    "lvlFree": 6.36,
+    "staticFree": 6.19,
+    "env": 6.41,
+    "fine": 2.94,
+    "frames": 206,
+    "band": [
+     8.14,
+     7.1,
+     8.46,
+     6.96
+    ]
+   }
+  },
   "son2": {
    "all": {
     "dB": 7.76,
     "lvlFree": 6.47,
+    "staticFree": 6.45,
     "env": 7.08,
     "fine": 2.76,
     "frames": 8196,
@@ -163,6 +271,7 @@
    "vowel": {
     "dB": 6.25,
     "lvlFree": 5.53,
+    "staticFree": 5.35,
     "env": 5.4,
     "fine": 2.85,
     "frames": 3200,
@@ -176,6 +285,7 @@
    "other": {
     "dB": 10.24,
     "lvlFree": 7.91,
+    "staticFree": 7.28,
     "env": 9.81,
     "fine": 2.6,
     "frames": 3050,
@@ -189,6 +299,7 @@
    "nasal": {
     "dB": 6.01,
     "lvlFree": 5.49,
+    "staticFree": 5.06,
     "env": 5.2,
     "fine": 2.83,
     "frames": 897,
@@ -202,6 +313,7 @@
    "R": {
     "dB": 6.64,
     "lvlFree": 5.95,
+    "staticFree": 5.68,
     "env": 5.86,
     "fine": 2.84,
     "frames": 311,
@@ -215,6 +327,7 @@
    "L": {
     "dB": 6.66,
     "lvlFree": 5.98,
+    "staticFree": 5.47,
     "env": 5.84,
     "fine": 2.96,
     "frames": 532,
@@ -228,6 +341,7 @@
    "WY": {
     "dB": 6.81,
     "lvlFree": 6.08,
+    "staticFree": 5.97,
     "env": 6.03,
     "fine": 2.89,
     "frames": 206,
@@ -243,6 +357,7 @@
    "all": {
     "dB": 7.8,
     "lvlFree": 6.38,
+    "staticFree": 6.33,
     "env": 7.14,
     "fine": 2.73,
     "frames": 8196,
@@ -256,6 +371,7 @@
    "vowel": {
     "dB": 6.21,
     "lvlFree": 5.34,
+    "staticFree": 5.18,
     "env": 5.41,
     "fine": 2.75,
     "frames": 3200,
@@ -269,6 +385,7 @@
    "other": {
     "dB": 10.51,
     "lvlFree": 8.08,
+    "staticFree": 7.47,
     "env": 10.08,
     "fine": 2.67,
     "frames": 3050,
@@ -282,6 +399,7 @@
    "nasal": {
     "dB": 5.95,
     "lvlFree": 5.27,
+    "staticFree": 4.93,
     "env": 5.16,
     "fine": 2.77,
     "frames": 897,
@@ -295,6 +413,7 @@
    "R": {
     "dB": 6.42,
     "lvlFree": 5.66,
+    "staticFree": 5.42,
     "env": 5.62,
     "fine": 2.8,
     "frames": 311,
@@ -308,6 +427,7 @@
    "L": {
     "dB": 6.21,
     "lvlFree": 5.36,
+    "staticFree": 4.97,
     "env": 5.41,
     "fine": 2.84,
     "frames": 532,
@@ -321,6 +441,7 @@
    "WY": {
     "dB": 6.75,
     "lvlFree": 5.77,
+    "staticFree": 5.63,
     "env": 6.07,
     "fine": 2.71,
     "frames": 206,
@@ -329,6 +450,306 @@
      6.92,
      7.68,
      6.62
+    ]
+   }
+  },
+  "freesrc": {
+   "all": {
+    "dB": 7.7,
+    "lvlFree": 6.29,
+    "staticFree": 6.25,
+    "env": 7.05,
+    "fine": 2.71,
+    "frames": 8196,
+    "band": [
+     8.71,
+     8.13,
+     9.7,
+     9.06
+    ]
+   },
+   "vowel": {
+    "dB": 6.07,
+    "lvlFree": 5.22,
+    "staticFree": 5.07,
+    "env": 5.27,
+    "fine": 2.71,
+    "frames": 3200,
+    "band": [
+     6.78,
+     6.55,
+     7.59,
+     7.16
+    ]
+   },
+   "other": {
+    "dB": 10.46,
+    "lvlFree": 8.02,
+    "staticFree": 7.44,
+    "env": 10.03,
+    "fine": 2.67,
+    "frames": 3050,
+    "band": [
+     11.49,
+     10.3,
+     12.56,
+     11.95
+    ]
+   },
+   "nasal": {
+    "dB": 5.81,
+    "lvlFree": 5.16,
+    "staticFree": 4.85,
+    "env": 5.03,
+    "fine": 2.74,
+    "frames": 897,
+    "band": [
+     5.3,
+     6.4,
+     7.65,
+     5
+    ]
+   },
+   "R": {
+    "dB": 6.25,
+    "lvlFree": 5.54,
+    "staticFree": 5.31,
+    "env": 5.47,
+    "fine": 2.76,
+    "frames": 311,
+    "band": [
+     6.35,
+     7.28,
+     6.68,
+     6.76
+    ]
+   },
+   "L": {
+    "dB": 6.15,
+    "lvlFree": 5.34,
+    "staticFree": 5.01,
+    "env": 5.36,
+    "fine": 2.81,
+    "frames": 532,
+    "band": [
+     6.53,
+     5.8,
+     7.22,
+     7.12
+    ]
+   },
+   "WY": {
+    "dB": 6.74,
+    "lvlFree": 5.75,
+    "staticFree": 5.6,
+    "env": 6.04,
+    "fine": 2.75,
+    "frames": 206,
+    "band": [
+     7.61,
+     7.1,
+     7.52,
+     6.73
+    ]
+   }
+  },
+  "cf-shape": {
+   "all": {
+    "dB": 8.43,
+    "lvlFree": 6.77,
+    "staticFree": 6.73,
+    "env": 7.8,
+    "fine": 2.79,
+    "frames": 8196,
+    "band": [
+     9.52,
+     9.16,
+     10.41,
+     9.62
+    ]
+   },
+   "vowel": {
+    "dB": 6.74,
+    "lvlFree": 5.76,
+    "staticFree": 5.63,
+    "env": 5.97,
+    "fine": 2.77,
+    "frames": 3200,
+    "band": [
+     7.61,
+     7.45,
+     8.55,
+     8.23
+    ]
+   },
+   "other": {
+    "dB": 10.29,
+    "lvlFree": 7.67,
+    "staticFree": 7.42,
+    "env": 9.85,
+    "fine": 2.62,
+    "frames": 3050,
+    "band": [
+     11.69,
+     10.51,
+     12.29,
+     11.85
+    ]
+   },
+   "nasal": {
+    "dB": 8.91,
+    "lvlFree": 7.44,
+    "staticFree": 6.6,
+    "env": 8.22,
+    "fine": 3.22,
+    "frames": 897,
+    "band": [
+     8.61,
+     10.6,
+     10.94,
+     6.93
+    ]
+   },
+   "R": {
+    "dB": 7.79,
+    "lvlFree": 6.66,
+    "staticFree": 6.18,
+    "env": 7.11,
+    "fine": 2.88,
+    "frames": 311,
+    "band": [
+     7.92,
+     9.59,
+     8.59,
+     7.76
+    ]
+   },
+   "L": {
+    "dB": 8.01,
+    "lvlFree": 6.82,
+    "staticFree": 6.36,
+    "env": 7.31,
+    "fine": 3.01,
+    "frames": 532,
+    "band": [
+     8.91,
+     7.86,
+     9.68,
+     8.47
+    ]
+   },
+   "WY": {
+    "dB": 7.09,
+    "lvlFree": 6.1,
+    "staticFree": 5.9,
+    "env": 6.31,
+    "fine": 2.91,
+    "frames": 206,
+    "band": [
+     7.97,
+     7.19,
+     8.44,
+     8.03
+    ]
+   }
+  },
+  "cf-free24": {
+   "all": {
+    "dB": 8.05,
+    "lvlFree": 6.28,
+    "staticFree": 6.22,
+    "env": 7.5,
+    "fine": 2.54,
+    "frames": 8196,
+    "band": [
+     9.39,
+     8.94,
+     9.95,
+     9.29
+    ]
+   },
+   "vowel": {
+    "dB": 6.31,
+    "lvlFree": 5.08,
+    "staticFree": 4.95,
+    "env": 5.68,
+    "fine": 2.38,
+    "frames": 3200,
+    "band": [
+     7.75,
+     7.39,
+     7.93,
+     7.89
+    ]
+   },
+   "other": {
+    "dB": 10.17,
+    "lvlFree": 7.53,
+    "staticFree": 7.34,
+    "env": 9.76,
+    "fine": 2.52,
+    "frames": 3050,
+    "band": [
+     11.58,
+     10.41,
+     12.05,
+     11.47
+    ]
+   },
+   "nasal": {
+    "dB": 8.77,
+    "lvlFree": 7.27,
+    "staticFree": 6.49,
+    "env": 8.11,
+    "fine": 3.1,
+    "frames": 897,
+    "band": [
+     8.53,
+     10.37,
+     10.73,
+     7.05
+    ]
+   },
+   "R": {
+    "dB": 7.1,
+    "lvlFree": 5.75,
+    "staticFree": 5.31,
+    "env": 6.51,
+    "fine": 2.54,
+    "frames": 311,
+    "band": [
+     7.2,
+     8.92,
+     8,
+     7.79
+    ]
+   },
+   "L": {
+    "dB": 6.15,
+    "lvlFree": 5.1,
+    "staticFree": 4.74,
+    "env": 5.45,
+    "fine": 2.62,
+    "frames": 532,
+    "band": [
+     7.24,
+     5.87,
+     7.25,
+     7.45
+    ]
+   },
+   "WY": {
+    "dB": 6.99,
+    "lvlFree": 5.83,
+    "staticFree": 5.61,
+    "env": 6.32,
+    "fine": 2.68,
+    "frames": 206,
+    "band": [
+     7.94,
+     7.12,
+     8.7,
+     7.98
     ]
    }
   }

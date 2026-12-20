@@ -530,6 +530,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         pts.push({ t: fr.t, lr, rd: Math.log(m.src.Rd / fr.Rd), tilt: m.src.tilt || 0, ret: Math.log(m.src.ret || 1), g: gdB })
       }
       pts.sort((a, b) => a.t - b.t)
+      // --smooth h: moving average over +-h fitted points of the same run (points <= 31 ms apart), for the area
+      // log-ratios, Rd, gain, tilt and return phase (the per-frame fits are independent, so their tracks are rough).
+      const hS = args.includes('--smooth') ? +args[args.indexOf('--smooth') + 1] : 0
+      if (hS > 0) {
+        const sm = pts.map((p, i) => {
+          const grp = [p]
+          for (let d = 1; d <= hS; d++) {
+            if (pts[i - d] && pts[i - d + 1].t - pts[i - d].t <= 0.031 && grp.length) grp.push(pts[i - d])
+            else break
+          }
+          for (let d = 1; d <= hS; d++) {
+            if (pts[i + d] && pts[i + d].t - pts[i + d - 1].t <= 0.031) grp.push(pts[i + d])
+            else break
+          }
+          const avg = (f) => grp.reduce((a, q) => a + f(q), 0) / grp.length
+          return { t: p.t, lr: p.lr.map((_, k) => avg((q) => q.lr[k])), rd: avg((q) => q.rd), tilt: avg((q) => q.tilt), ret: avg((q) => q.ret), g: avg((q) => q.g) }
+        })
+        pts.splice(0, pts.length, ...sm)
+      }
       const zero = { lr: new Float64Array(n), rd: 0, tilt: 0, ret: 0, g: 0 }
       const at = (t) => {
         // bracketing points
@@ -544,8 +563,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         return null
       }
       const e = new FreeEngine(FS, VOICE, 7, 1)
+      const noJit = args.includes('--nojit')
+      const noAsp = args.includes('--noasp')
       e.areaHook = (eng, t) => {
         const v = at(t)
+        // Ablations (diagnosis only): no jitter and shimmer, no breath noise, inside the fitted runs.
+        if (noJit) {
+          eng.core.glottis.target.jitter = v ? 0 : VOICE.jitter
+          eng.core.glottis.target.shimmer = v ? 0 : VOICE.shimmer
+        }
+        if (noAsp && v) eng.src.aspiration = 0
         eng.gainMul = v ? 10 ** (v.g / 20) : 1
         if (!v) {
           if (isSrc) {
