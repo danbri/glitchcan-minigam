@@ -1,4 +1,4 @@
-// Measure torso orientation, arm swing and cadence of the pinned CMU 02_01 walk offline.
+// Measure joint motion and cadence of the pinned CMU 02_01 walk offline.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
@@ -45,13 +45,14 @@ for (let frame = 1; frame < times.length; frame++) {
   const hipLine = across(hipJoints)
   const shoulderLine = across(shoulders)
   const arms = elbows.map((elbow, i) => position(elbow).sub(position(shoulders[i])))
+  const lowerAnkleY = Math.min(...legs.map(([, , ankle]) => position(ankle).y))
   const knees = legs.map(([hip, knee, ankle]) => {
     const kneePosition = position(knee)
     const thigh = kneePosition.clone().sub(position(hip))
     const shank = position(ankle).sub(kneePosition)
     return MathUtils.radToDeg(thigh.angleTo(shank))
   })
-  frames.push({frame, hips, torso, knees, hipLine, shoulderLine, arms})
+  frames.push({frame, hips, torso, knees, hipLine, shoulderLine, arms, lowerAnkleY})
 }
 
 const forward = frames.at(-1).hips.clone().sub(frames[0].hips).setY(0)
@@ -107,6 +108,31 @@ const strides = frames.filter(({frame}) => frame >= peaks[0].frame && frame <= p
 const boundaries = peaks.filter(peak => peak.side === 'right').map(peak => peak.frame - strides[0].frame)
 assert.deepEqual([boundaries[0], boundaries.at(-1)], [0, strides.length - 1])
 
+// One approximate floor across all recorded frames. The BVH has no calibrated
+// ground plane. Use Heath's mean leg length scale and standing ankle height.
+const legLengthMm = 880
+const ankleHeightMm = 82
+const lowest = frames.reduce((a, b) => b.lowerAnkleY < a.lowerAnkleY ? b : a)
+const height = strides.map(s => ankleHeightMm + (s.hips.y - lowest.lowerAnkleY) * legLengthMm / legLength)
+const rightKnee = strides.map(s => s.knees[1])
+const minMm = Math.min(...height)
+const maxMm = Math.max(...height)
+
+// Interpolate the two measured signals at common stride fractions before
+// averaging. Keep both endpoints so the change between strides is visible.
+function profileAt(values, fraction) {
+  return mean(boundaries.slice(1).map((stop, i) => {
+    const index = boundaries[i] + fraction * (stop - boundaries[i])
+    const start = Math.floor(index)
+    return MathUtils.lerp(values[start], values[Math.ceil(index)], index - start)
+  }))
+}
+const strideProfile = Array.from({length: 11}, (_, i) => ({
+  percent: i * 10,
+  hipHeightMm: profileAt(height, i / 10),
+  rightKneeFlexionDeg: profileAt(rightKnee, i / 10),
+}))
+
 // Fit a single cosine and sine per stride. Average coefficients, giving
 // the two strides equal weight. Omit each repeated endpoint for this fit.
 function cycle(values) {
@@ -148,6 +174,18 @@ const result = {
   trimmedClip: summarize(frames.slice(trimFrames, -trimFrames)),
   completeStrides: {
     ...summarize(strides),
+    hipHeight: {
+      legLengthMm,
+      ankleHeightMm,
+      lowestAnkleFrame: lowest.frame,
+      lowestAnkleYBvhUnits: lowest.lowerAnkleY,
+      minMm,
+      maxMm,
+      meanMm: mean(height),
+      peakToPeakMm: maxMm - minMm,
+    },
+    rightKneeFlexion: range(rightKnee),
+    strideProfile,
     hipYaw: cycle(hipYaw),
     shoulderYaw: cycle(shoulderYaw),
     shoulderMinusHipYaw: cycle(twist),

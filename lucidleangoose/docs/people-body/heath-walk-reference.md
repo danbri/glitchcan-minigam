@@ -10,6 +10,28 @@ CMU **02_01** is a single straight walk sampled at **120 Hz**. The torso axis ru
 
 The cadence estimate is **108.68 steps/min**. It uses four intervals between five alternating knee-bend peaks. Peak detection uses a ±0.10 s window and a 45° minimum. The bend is the unsigned 3D angle between thigh and shank. The swing event gives step timing. It does not measure heel strike, support time or force.
 
+## Pelvis height and right knee flexion
+
+Across all samples in frames 38–303, the hip midpoint ranged from **917.91 to 977.92 mm** above the estimated ground, with a mean of 945.97 mm. Right knee flexion ranged from **8.98° to 73.40°**, with a mean of 36.10°. Zero flexion means the thigh and shank are in line.
+
+Each stride begins and ends at peak right knee flexion. The two intervals span frames 38–171 and 171–303. At each percentage, linearly interpolate the measured height and angle between adjacent frames in each stride, then average the two strides. This gives the following values.
+
+| Stride | Hip midpoint height, mm | Right knee flexion |
+| ---: | ---: | ---: |
+| 0% | 943.37 | 71.97° |
+| 10% | 942.81 | 55.34° |
+| 20% | 942.99 | 25.05° |
+| 30% | 930.76 | 30.32° |
+| 40% | 935.49 | 37.04° |
+| 50% | 950.74 | 32.14° |
+| 60% | 951.43 | 27.02° |
+| 70% | 952.64 | 12.38° |
+| 80% | 944.55 | 14.43° |
+| 90% | 955.94 | 52.40° |
+| 100% | 969.20 | 72.24° |
+
+The BVH has no calibrated ground plane. Use the lowest ankle centre on either side across frames 1–343, at frame 11, as one fixed reference. Scale the vertical difference from that point to the hip midpoint by 880 mm divided by the mean BVH thigh-plus-shank length. Add 82 mm for Heath’s standing ankle height. This estimate can exceed 962 mm because the lowest ankle comes from a different frame. The averaged endpoints differ by 25.84 mm. The 60.01 mm full range includes that change in baseline, so it overstates the rise and fall within either single stride.
+
 ## Rotation and upper-arm swing
 
 Across frames 38–303 the hip line turned through **16.57°**. The shoulder line turned through **4.98°** and the left shoulder stayed ahead. Relative twist varied by **14.56°**. The right upper arm swung through almost twice the angle of the left in this recording.

@@ -47,6 +47,79 @@
       "meanDeg": -8.3272,
       "peakToPeakDeg": 3.5414
     },
+    "hipHeight": {
+      "legLengthMm": 880,
+      "ankleHeightMm": 82,
+      "lowestAnkleFrame": 11,
+      "lowestAnkleYBvhUnits": 0.9217,
+      "minMm": 917.9096,
+      "maxMm": 977.9185,
+      "meanMm": 945.9657,
+      "peakToPeakMm": 60.0089
+    },
+    "rightKneeFlexion": {
+      "minDeg": 8.9784,
+      "maxDeg": 73.4029,
+      "meanDeg": 36.1027,
+      "peakToPeakDeg": 64.4245
+    },
+    "strideProfile": [
+      {
+        "percent": 0,
+        "hipHeightMm": 943.3661,
+        "rightKneeFlexionDeg": 71.9732
+      },
+      {
+        "percent": 10,
+        "hipHeightMm": 942.8143,
+        "rightKneeFlexionDeg": 55.3356
+      },
+      {
+        "percent": 20,
+        "hipHeightMm": 942.9902,
+        "rightKneeFlexionDeg": 25.0501
+      },
+      {
+        "percent": 30,
+        "hipHeightMm": 930.7634,
+        "rightKneeFlexionDeg": 30.3194
+      },
+      {
+        "percent": 40,
+        "hipHeightMm": 935.4902,
+        "rightKneeFlexionDeg": 37.0407
+      },
+      {
+        "percent": 50,
+        "hipHeightMm": 950.7368,
+        "rightKneeFlexionDeg": 32.1379
+      },
+      {
+        "percent": 60,
+        "hipHeightMm": 951.4302,
+        "rightKneeFlexionDeg": 27.0242
+      },
+      {
+        "percent": 70,
+        "hipHeightMm": 952.6381,
+        "rightKneeFlexionDeg": 12.3817
+      },
+      {
+        "percent": 80,
+        "hipHeightMm": 944.5495,
+        "rightKneeFlexionDeg": 14.4256
+      },
+      {
+        "percent": 90,
+        "hipHeightMm": 955.9404,
+        "rightKneeFlexionDeg": 52.4043
+      },
+      {
+        "percent": 100,
+        "hipHeightMm": 969.2027,
+        "rightKneeFlexionDeg": 72.2364
+      }
+    ],
     "hipYaw": {
       "minDeg": -10.2977,
       "maxDeg": 6.2675,
