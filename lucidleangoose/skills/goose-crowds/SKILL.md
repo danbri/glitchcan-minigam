@@ -84,6 +84,13 @@ compare the previous parcel plan, new plan and solved rounded box.
 The crowd uses the previous plan. See [Half a stride](../../docs/people-body/phase.md)
 for 2,496 pairs, 85 later peaks over 60 mm and 47 negative rounded gaps.
 
+Before changing the controller, run `node scripts/phase-replay.mjs --check`.
+The [13 player lines](../../docs/people-body/phase-routes.json) hold X and Z
+fixed at 4 s across code changes. Never aim the next comparison at the new
+walker. Use `--offsets` to move each line 10 mm either way. Keep seed 122
+for persistent slip and 88 for a slide missed on the centre line. See the
+[short replay](../../docs/people-body/phase.md#quick-replay).
+
 ## The near look (2026-12-15, `docs/drift-crowd-port-20261215.md` section 7)
 
 - **A part's finish can be a parameter of the person** (`finish: { var: 'fUpper' }`; field-program.js reads it when

@@ -11,6 +11,53 @@ large foot movements at arrival but more than doubled the number of large
 slides afterwards. The three walkers we picked last time all improved
 on the selected paths. The other two drawings show what that misses.
 
+## Quick replay
+
+Start in `lucidleangoose/` with the project dependencies installed.
+Use Node 24. The [replay code](https://github.com/danbri/glitchcan-minigam/commit/2a3cddf2541e18f7a72e408ddbe6a819fba0ab65)
+reads [13 saved crossing lines](phase-routes.json). The coordinates are
+the player's X and Z in metres at 4 s, at full precision, measured on
+[the original walk](https://github.com/danbri/glitchcan-minigam/commit/a0bcf1b3badec259bfc8d129059d018b6780afb3).
+The side command is `sign × 0.6`. The player moves along X at
+`direction × 1.65` m/s. Each route has both arrival times and both phases.
+
+```sh
+node scripts/phase-replay.mjs --check
+node scripts/phase-replay.mjs --offsets > /tmp/phase-offsets.json
+cmp /tmp/phase-offsets.json docs/people-body/phase-offsets.json
+```
+
+The first command took 8 s here. It checks the player line at every frame,
+the 52 walks against the two phase tables, and the previous rounded
+overlaps against the clearance record. Zero changes means the original
+faults reproduced. After an edit, omit `--check` to see the changes without
+requiring a match. Use the second command to check the nearby paths.
+Keep the published reference files when testing a new controller.
+
+### Move the crossing by one centimetre
+
+Move only the player's line in world Z. The [156 walks](phase-offsets.json)
+include the centre line and both offsets. Each row lists the three measurements in
+order of increasing Z. The table below gives the largest travel
+after 4 s, in mm, for sudden arrivals. A is the original gait and B
+starts half a cycle further on.
+
+| Walker | −10 mm | Original line | +10 mm |
+| --- | ---: | ---: | ---: |
+| 122 A | 64.7 | 65.1 | 63.0 |
+| 122 B | 61.9 | 68.8 | 70.0 |
+| [75 B](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=75&frame=341&view=plan) | 36.1 | 136.7 | 23.3 |
+| [41 B](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/phase.html?walker=41&frame=282&view=side) | 64.3 | 168.4 | 58.9 |
+| 88 A | 108.0 | 22.9 | 22.9 |
+
+Use 122 for a slide that survives both changes. Keep 88 as well.
+Testing just the centre line misses the 108 mm slide. The reset on 9 B
+only occurred on the centre line. Yet 9 B and 142 B both had negative
+rounded clearance on **all three lines**. The 142 gaps were −4.90,
+−5.91 and −5.82 mm. A reset and an overlap need separate checks.
+These are selected stress cases. Use the full study below to estimate
+how often a problem occurs in the larger set.
+
 ## What moved
 
 [The test](../../scripts/phase-study.mjs) repeats all 1,248 crossings
