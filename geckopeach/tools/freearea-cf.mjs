@@ -10,11 +10,12 @@
 // free24, free43), src<J> (free<J> + tilt, breath-noise level and band centre, LF return phase), len<J> (free<J> on a
 // 17.2 cm tube), lat<J> (free<J> + a closed side branch: place, length and area; the lateral test).
 // Frames: vowels, /l/, /r/, /w y/, voiced, every <every>th 10 ms frame. Results, method: docs/geckopeach-freearea-20261220.md.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { planB, logMel } from './ceiling.mjs'
-import { readWav16 } from './copysynth.mjs'
+import { planB, logMel, normStats } from './ceiling.mjs'
+import { readWav16, norm07 } from './copysynth.mjs'
+import { writeWav } from './analysis.mjs'
 import { FreeEngine, FCLASS } from './freearea.mjs'
 import { VOICES, VOICE_KNOBS } from '../src/voices.js'
 import { responseAt } from '../src/transfer.js'
@@ -297,7 +298,7 @@ function framesOf(dir, n, every) {
   return out
 }
 
-const centre = (r) => {
+export const centre = (r) => {
   let s = 0
   for (const v of r) s += v
   s /= r.length
@@ -323,7 +324,7 @@ function resample(A, n2) {
 const SHAPE_LO = [-3, -3, -3, -3, 0.05, 0.01, 0.7, 0, 0.4, 0]
 const SHAPE_HI = [3, 3, 3, 3, 4, 0.2, 1, 0.95, 0.85, 0.95]
 
-function makeParam(stage, fr, n) {
+export function makeParam(stage, fr, n) {
   const kind = stage.match(/^[a-z]+/)[0]
   const J = +(stage.match(/\d+$/)?.[0] ?? 12)
   if (kind === 'shape') {
@@ -490,6 +491,83 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       w = Math.max(w, Math.abs(d - off))
     }
     console.log('Tract (tract-core.js) impulse response vs transfer.js, max dB (offset removed):', w)
+  } else if (cmd === 'cfrender') {
+    // Render closed-form fits through tract-core.js: per fitted frame, log(A_fit / A_B) and Rd_fit / Rd_B, linear in
+    // time between fitted frames 20 ms apart, ramped to 0 over 20 ms at the ends of a run; the rule areas elsewhere.
+    // Stage src: also the tilt and the LF return phase (not the breath noise: its level is not calibrated to the engine).
+    // node geckopeach/tools/freearea-cf.mjs cfrender <dir> <cf.json> <tag> --frames <frames.json>
+    const cf = JSON.parse(readFileSync(a2, 'utf8'))
+    const frames = JSON.parse(readFileSync(args[args.indexOf('--frames') + 1], 'utf8'))
+    const key = (fr) => fr.id + ':' + fr.f
+    const fmap = new Map(frames.map((fr) => [key(fr), fr]))
+    const n = sectionsFor(VOICE.tractCm, FS)
+    const refs = JSON.parse(readFileSync(join(dir, 'ref.json'), 'utf8'))
+    const outDir = join(dir, a3)
+    mkdirSync(outDir, { recursive: true })
+    const isSrc = cf.stage.startsWith('src')
+    const J = +(cf.stage.match(/\d+$/)?.[0] ?? 12)
+    for (const ref of refs) {
+      const pts = []
+      const nrm = (F) => {
+        const st = normStats(F)
+        return F.map((r) => Array.from(r, (v, mm) => Math.max(v, st.floor) - st.mean[mm]))
+      }
+      const rec = readWav16(join(dir, ref.wav))
+      const Rn = nrm(logMel(rec.x, rec.fs))
+      const Bn = nrm(logMel(readWav16(join(dir, 'B', ref.id + '.wav')).x, FS))
+      for (const o of cf.frames) {
+        if (o.id !== ref.id) continue
+        const fr = fmap.get(key(o))
+        const par = makeParam(cf.stage, fr, n)
+        const m = par.map(o.par)
+        const lr = Float64Array.from(m.A, (v, i) => Math.log(v / Math.max(1e-3, fr.A[i])))
+        // Level: the closed form ignores it (per-frame mean removed). Gain (dB) = the recording's normalised level
+        // minus B's at this frame, minus the level change the fitted shape makes in the closed form.
+        const Mf = modelFrame(m.A, m.src, ANA16 || (ANA16 = makeAna(16000)), m.ext)
+        const Mb = modelFrame(Float64Array.from(fr.A), { Rd: fr.Rd, f0: fr.f0 }, ANA16)
+        const mean = (r) => r.reduce((x, v) => x + v, 0) / r.length
+        const gdB = Math.max(-15, Math.min(15, mean(Rn[fr.f]) - mean(Bn[fr.f]) - (mean(Mf) - mean(Mb))))
+        pts.push({ t: fr.t, lr, rd: Math.log(m.src.Rd / fr.Rd), tilt: m.src.tilt || 0, ret: Math.log(m.src.ret || 1), g: gdB })
+      }
+      pts.sort((a, b) => a.t - b.t)
+      const zero = { lr: new Float64Array(n), rd: 0, tilt: 0, ret: 0, g: 0 }
+      const at = (t) => {
+        // bracketing points
+        let j = pts.findIndex((p) => p.t > t)
+        if (j < 0) j = pts.length
+        const a = pts[j - 1]
+        const b = pts[j]
+        const mix = (p, q, w) => ({ lr: p.lr.map((v, i) => v * (1 - w) + q.lr[i] * w), g: p.g * (1 - w) + q.g * w, rd: p.rd * (1 - w) + q.rd * w, tilt: p.tilt * (1 - w) + q.tilt * w, ret: p.ret * (1 - w) + q.ret * w })
+        if (a && b && b.t - a.t <= 0.031) return mix(a, b, (t - a.t) / (b.t - a.t))
+        if (a && t - a.t < 0.02) return mix(a, zero, (t - a.t) / 0.02)
+        if (b && b.t - t < 0.02) return mix(zero, b, 1 - (b.t - t) / 0.02)
+        return null
+      }
+      const e = new FreeEngine(FS, VOICE, 7, 1)
+      e.areaHook = (eng, t) => {
+        const v = at(t)
+        eng.gainMul = v ? 10 ** (v.g / 20) : 1
+        if (!v) {
+          if (isSrc) {
+            eng.tz[1] = 0
+            eng.core.glottis.returnScale = VOICE.returnScale ?? 1
+          }
+          return 1
+        }
+        for (let i = 0; i < n; i++) eng.areas[i] = Math.max(0.02, Math.min(12, eng.areas[i] * Math.exp(v.lr[i])))
+        if (isSrc) {
+          eng.tz[1] = v.tilt
+          eng.core.glottis.returnScale = (VOICE.returnScale ?? 1) * Math.exp(v.ret)
+        }
+        return Math.exp(v.rd)
+      }
+      const base = planB(ref)
+      e.play(base)
+      const y = new Float32Array(Math.ceil((base.duration + 0.1) * FS))
+      e.render(y)
+      writeWav(join(outDir, ref.id + '.wav'), norm07(y), FS)
+    }
+    console.log(`${refs.length} files in ${outDir}`)
   } else if (cmd === 'calib' || cmd === 'fit') {
     const nS = flag('n', 25)
     const every = flag('every', 2)
@@ -544,7 +622,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (stage.startsWith('lat')) {
         // grid over branch place and length; the area is fitted
         let best = null
-        for (const u of [0.6, 0.7, 0.8, 0.9]) for (const len of [1, 2, 3, 4.5]) {
+        for (const u of [0.6, 0.7, 0.8, 0.9]) for (const len of [1.5, 3, 4.5]) {
           let at = Math.round(u * n)
           if (wallJunctions(n).includes(at) || at === sideJunction(n)) at++
           const m = Math.max(1, Math.round(len / (VOICE.tractCm / n)))
