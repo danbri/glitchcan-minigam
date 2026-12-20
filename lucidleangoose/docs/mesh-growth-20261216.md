@@ -249,6 +249,22 @@ CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/lo
   --dist app --settle-cap 600 --samples --frames 8
 ```
 
+### 20 December · sole transfer
+
+I repeated the command above with [the app built from 44adad20](https://github.com/danbri/glitchcan-minigam/commit/57cca82ea882f01670de96c278f1190a2cd3588d).
+Both [eight-frame samples](perf-census-20261220/2026-12-20-44adad20-gate.json)
+passed the Quest preset without a page error or budget exception.
+
+| View | Draws median / max | Triangles median / max | Upload bytes median / max |
+| --- | ---: | ---: | ---: |
+| Street | 81 / 82 | 452,921 / 454,671 | 184,320 / 225,244 |
+| Aerial | 98 / 141 | 486,121 / 692,403 | 339,868 / 404,216 |
+
+Only the aerial sample included the sun shadow pass. Small differences
+from the previous build fall within ordinary frame variation. These
+settled software counts leave the earlier upload spike and actual
+headset performance open.
+
 ## Two contact shadows on WebGL2
 
 A full Wharf check found GL errors 1280 and 1282. The previous release
