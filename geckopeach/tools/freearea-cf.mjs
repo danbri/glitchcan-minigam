@@ -497,7 +497,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       w = Math.max(w, Math.abs(d - off))
     }
     console.log('Tract (tract-core.js) impulse response vs transfer.js, max dB (offset removed):', w)
-    // Lateral branch (ACOUSTIC latAt, latLen; Tract.setAreas latArea; transfer.js o.lat): the same two checks, branch open.
+    // Lateral branch (LATERAL_KNOBS; Tract.setAreas latArea; transfer.js o.lat): the same two checks, branch open.
     for (const la of [0.05, 0.3, 1]) {
       const o = { ...DEFAULTS, lat: la }
       const ext = { at: latJunction(n), m: latSections(n), area: la }

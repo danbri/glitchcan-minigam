@@ -22,7 +22,7 @@
 //   --json               print one JSON line at the end: {ok, fails, crest: {voice: dB}, finite: {voice: bool}}
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { formantsCPU, responseAt } from '../src/transfer.js'
+import { formantsCPU, responseAt, DEFAULTS } from '../src/transfer.js'
 import { sectionsFor, SOUND_SPEED, ACOUSTIC, Tract } from '../src/tract-core.js'
 import { shapeDiameters, diametersToAreas } from '../src/articulators.js'
 import { paramsToState } from '../src/fit.js'
@@ -77,6 +77,20 @@ if (selected('tube')) {
   }
   const spread = Math.max(...d) - Math.min(...d)
   check(spread < 0.1, `time-domain tract equals closed form (man AA, 0.1-7 kHz): spread ${spread.toFixed(3)} dB`)
+  // The same with the lateral branch open (tract-core.js LATERAL_KNOBS; transfer.js o.lat).
+  const o = { ...DEFAULTS, lat: 0.3 }
+  const tl = new Tract(n, FS)
+  for (let r = 0; r < 2; r++) tl.setAreas(A, 0, o.lat), tl.interpolate(1)
+  for (let i = 0; i < N; i++) y[i] = tl.step(i === 0 ? 1 : 0, 0, 0) + tl.step(0, 0, 0)
+  const dl = []
+  for (let f = 100; f < 7000; f += 100) {
+    let re = 0
+    let im = 0
+    for (let i = 0; i < N; i++) (re += y[i] * Math.cos((-2 * Math.PI * f * i) / FS)), (im += y[i] * Math.sin((-2 * Math.PI * f * i) / FS))
+    dl.push(20 * Math.log10(Math.hypot(re, im) / responseAt(A, f, FS, o)))
+  }
+  const sl = Math.max(...dl) - Math.min(...dl)
+  check(sl < 0.1, `time-domain tract equals closed form with the lateral branch open (0.3 cm^2): spread ${sl.toFixed(3)} dB`)
 }
 
 // 2. Trained vowels, closed form.

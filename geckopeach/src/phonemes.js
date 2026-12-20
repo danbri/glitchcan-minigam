@@ -171,7 +171,7 @@ export const CONS_KNOBS = {
   votAbduct: -1,
   votCR: 0, // VOT factor of a voiceless stop before /r l w y/ + vowel (0: no VOT there, the old rule)
   // Lateral channel (2026-12-20; skill "Lateral channel"): port area (cm^2) of the closed side pocket that /l/ opens in the
-  // tract (tract-core.js ACOUSTIC latAt, latLen). 0 = off, the old /l/. latCoda: factor on it for a coda /l/ (no vowel
+  // tract (tract-core.js LATERAL_KNOBS). 0 = off, the old /l/. latCoda: factor on it for a coda /l/ (no vowel
   // after it in the word: the dark /l/). latR: port area for /r/ (the sublingual space; 0 = none).
   latArea: 0,
   latCoda: 1,

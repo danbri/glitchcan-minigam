@@ -16,7 +16,7 @@ import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STE
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss. lat: port area
-// (cm^2) of the lateral branch (tract-core.js ACOUSTIC latAt, latLen; Tract.setAreas latArea); absent or 0 = shut.
+// (cm^2) of the lateral branch (tract-core.js LATERAL_KNOBS; Tract.setAreas latArea); absent or 0 = shut.
 export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: null }
 
 const lipC = new Float64Array(3)
@@ -59,7 +59,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     Gr0 = mag * Math.cos(m2 * th)
     Gi0 = -mag * Math.sin(m2 * th)
   }
-  // Lateral branch (ACOUSTIC.latAt): closed uniform tube, flat loss, as the piriform branch.
+  // Lateral branch (LATERAL_KNOBS): closed uniform tube, flat loss, as the piriform branch.
   const la = o.lat > 0 ? o.lat : 0
   const lp = la > 0 ? latJunction(n) : -1
   let Lgr = 0

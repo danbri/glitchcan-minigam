@@ -73,7 +73,7 @@ async function main() {
     console.log(`GPU vs CPU, warped tract (pharynx 0.9, ${nw} sections): max |dF| ${ww.toFixed(2)} Hz`)
     worst = Math.max(worst, ww)
   }
-  // The same with the lateral branch open (tract-core.js ACOUSTIC latAt, latLen; transfer.js o.lat).
+  // The same with the lateral branch open (tract-core.js LATERAL_KNOBS; transfer.js o.lat).
   {
     const lat = 0.3
     const Fl = await k.run(p, n, fs, { lat })

@@ -77,15 +77,16 @@ export const ACOUSTIC = {
   // do: loss times exp(-viscous noseViscous dx / r), r from its area (the velum port included). 0 = flat only (before).
   // The closed form (velum closed) does not see the nose, so the vowels need no retraining.
   noseViscous: 1,
-  // Lateral channel (2026-12-20; the geckopeach skill, "Lateral channel"): during /l/ the tongue tip touches the ridge in
-  // the midline and the air goes round its sides, so the cavity behind and above the contact is a closed side pocket
-  // (Fant 1960; Zhang and Espy-Wilson 2004, JASA 115:1274). Modelled as a second closed uniform side tube (as the
-  // piriform branch) joined at latAt, latLen long (fractions of the tract), whose port area is a control value per block
-  // (VoiceCore.setControl c.lateral, cm^2; planner CONS_KNOBS latArea, 0 = off). With the port area 0 the branch does
-  // nothing and costs nothing. Geometry from the closed-form fit (docs/geckopeach-lateral-20261220.md).
-  latAt: 0.8,
-  latLen: 0.16,
 }
+// Lateral channel (2026-12-20; the geckopeach skill, "Lateral channel"): during /l/ the tongue tip touches the ridge in
+// the midline and the air goes round its sides, so the cavity behind and above the contact is a closed side pocket
+// (Fant 1960; Zhang and Espy-Wilson 2004, JASA 115:1274). Modelled as a second closed uniform side tube (as the piriform
+// branch) joined at `at`, `len` long (fractions of the tract, so it scales with the voice), whose port area is a control
+// value per block (VoiceCore.setControl c.lateral, cm^2; planner CONS_KNOBS latArea, 0 = off). With the port area 0
+// the branch does nothing and costs nothing. Read when a Tract is built; transfer.js and the WGSL read the same object.
+// Geometry from the closed-form fit: docs/geckopeach-lateral-20261220.md.
+export const LATERAL_KNOBS = { at: 0.75, len: 0.23 }
+export const LATERAL_KNOB_RANGES = { at: [0.6, 0.9], len: [0.04, 0.32] }
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
 // Wall ports (ACOUSTIC.wall) of an n-section tract: junction indices (not the velum or side-branch junctions).
@@ -154,16 +155,16 @@ export function lipFilter(A, F, out = new Float64Array(3)) {
 // Side branch geometry in sections for an n-section tract.
 export const sideJunction = (n) => Math.max(2, Math.round(n * ACOUSTIC.sideAt))
 export const sideSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.sideLen))
-// Lateral branch junction (ACOUSTIC.latAt), moved forward off a wall, velum or piriform junction; and its length.
+// Lateral branch junction (LATERAL_KNOBS.at), moved forward off a wall, velum or piriform junction; and its length.
 export function latJunction(n) {
   const w = wallJunctions(n)
   const v = Math.round(n * 0.4)
   const sp = ACOUSTIC.sideArea > 0 ? sideJunction(n) : -1
-  let j = Math.max(2, Math.min(n - 2, Math.round(n * ACOUSTIC.latAt)))
+  let j = Math.max(2, Math.min(n - 2, Math.round(n * LATERAL_KNOBS.at)))
   while ((w.includes(j) || j === v || j === sp) && j < n - 2) j++
   return j
 }
-export const latSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.latLen))
+export const latSections = (n) => Math.max(1, Math.round(n * LATERAL_KNOBS.len))
 export const sectionsFor = (tractCm, fs) => Math.max(16, Math.round(tractCm / sectionLength(fs)))
 
 // xorshift32: deterministic noise, so renders and tests repeat.
@@ -568,7 +569,7 @@ export class Tract {
     this.ns = sideSections(n)
     this.SR = new Float64Array(this.ns)
     this.SL = new Float64Array(this.ns)
-    // Lateral branch (ACOUSTIC.latAt, latLen): port area set per block by setAreas (0 = off).
+    // Lateral branch (LATERAL_KNOBS): port area set per block by setAreas (0 = off).
     this.latArea = 0
     this.latAt = latJunction(n)
     this.nl = latSections(n)
@@ -802,7 +803,7 @@ export class Tract {
       for (let j = 0; j < ns - 1; j++) SL[j] = SL[j + 1] * g0
       SL[ns - 1] = end * g0
     }
-    // Lateral branch (ACOUSTIC.latAt): the same three-port junction and closed uniform tube, port area latArea.
+    // Lateral branch (LATERAL_KNOBS): the same three-port junction and closed uniform tube, port area latArea.
     if (this.latArea > 0) {
       const p = this.latAt
       const LR = this.LR

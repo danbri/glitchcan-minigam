@@ -118,7 +118,7 @@ export class Engine {
       gclose: Math.max(0, this.src.gclose),
       vibratoHz: this.srcT.vibratoHz,
       vibratoDepth: this.src.vibratoDepth,
-      // Lateral branch port area, cm^2 (planner, CONS_KNOBS latArea; tract-core.js ACOUSTIC latAt). Under 1e-4: shut.
+      // Lateral branch port area, cm^2 (planner, CONS_KNOBS latArea; tract-core.js LATERAL_KNOBS). Under 1e-4: shut.
       lateral: this.src.lateral > 1e-4 ? this.src.lateral : 0,
     })
     this.time += dt
