@@ -87,6 +87,32 @@ The smallest sampled parcel gap there was 71.8 mm.
   directions at 72 Hz and straight at 90 Hz, median peak fell from
   4.597× to 4.298× and worst from 6.154× to 6.076×.
 
+## Does a lower peak last?
+
+On the twelve additional walkers I also measured the highest **50 ms
+mean on a single foot** anywhere in the three seconds. These paired runs
+share walkers and trajectories. Counts describe this set of inputs.
+
+| Rate | Crossings | Median before → after | p95 before → after | Largest before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 60 Hz | 96 | 2.017 → 1.921 | 3.180 → 3.177 | 3.265 → 3.621 |
+| 72 Hz | 96 | 1.952 → 1.947 | 3.220 → 3.247 | 3.767 → 3.656 |
+| 90 Hz | 96 | 1.983 → 1.995 | 3.138 → 3.191 | 3.447 → 3.454 |
+| All | 288 | 2.000 → 1.947 | 3.180 → 3.191 | 3.767 → 3.656 |
+
+Using the four-decimal [before](roll-window-before.csv) and
+[after](roll-window-after.csv) recordings, 236 instantaneous peaks fell.
+In **112 of those cases** the largest 50 ms mean rose. Across all 288
+the 50 ms measure dropped in 126, rose in 148 and tied in 14. The
+median total impulse on both feet over the full three seconds changed
+from 2.99681 to 2.99664 weight-seconds. Treat the improvement as a
+reduction in brief spikes. The 50 ms result varies with rate and walker.
+
+For a counterexample check seed 166, free hands, sudden westbound entry.
+At 60 Hz the peak rose from 5.98× to 6.39× and the worst 50 ms mean
+rose from 3.26× to 3.62×. At 72 Hz the 50 ms mean fell but remains the
+largest in the new set.
+
 ## Rejected trials and next contact
 
 * Forcing the lowest submerged point when the selected midsole was
@@ -119,9 +145,17 @@ in both with their respective prefixes and add these commands.
 node scripts/walker-response.mjs --arrival --repeat > "$prefix-repeat.json"
 node scripts/walker-response.mjs --trace 72 75 0 1 approach 216 431 > "$prefix-impact.json"
 node scripts/person-body-measure.mjs --roll --loads > "$prefix-straight.csv"
+node scripts/sole-window.mjs > "$prefix-window.csv"
 ```
 
-For the impulse, sum the right-foot loads over frames 350–352 inclusive
+Copy the current [window script](../../scripts/sole-window.mjs) into
+both isolated trees first. It uses the 288 inputs of `--arrival --repeat`.
+Loads are constant within a solver tick. At 60, 72 and 90 Hz, 50 ms spans
+30, 32.4 and 31.5 ticks. The window may start or end part way through a
+tick. Check both possibilities. The one-foot peaks matched the paired
+crossing file to its stored precision.
+
+For walker 75's impulse, sum the right-foot loads over frames 350–352 inclusive
 and divide by 648 ticks/s. For the rolling mean, slide a 32-sample window
 one tick at a time. Use the current checkout for the study writer.
 Set BEFORE and AFTER to the two absolute lucidleangoose directories.
@@ -130,10 +164,11 @@ Set BEFORE and AFTER to the two absolute lucidleangoose directories.
 node scripts/pivot-study.mjs /tmp/before /tmp/after /tmp --roll
 node scripts/person-body-turns.mjs "$BEFORE" "$AFTER"
 node scripts/walker-response.mjs --trace 90 158 0 1 approach 448 450
-node --test --test-isolation=none tests/crowd-crossing.test.js
+node --test --test-isolation=none tests/crowd-crossing.test.js tests/sole-window.test.js
 ```
 
-All 1,463 tests passed with the WebGPU tests enabled. Chromium loaded
+All 1,463 release tests passed with the WebGPU tests enabled. Two further
+tests passed for fractional windows and equal impulse across rates. Chromium loaded
 the aisle with 150 walkers and cycled six camera links in the WebGPU app
 and the standalone WebGL2 build. Only WebGPU simulated the near walkers.
 Software rendering triggered the slow frame warnings. The study was

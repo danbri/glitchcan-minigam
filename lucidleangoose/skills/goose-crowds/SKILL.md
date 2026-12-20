@@ -365,6 +365,10 @@ Check 75 at ticks 4 **and 5**, then seed 158 at 90 Hz, frame 449 tick 2.
 The latter hits the midsole across a small gap before switching to the heel.
 When changing damping, also check seed 34 at 60 Hz and 1.4× pace with
 `node scripts/person-body-measure.mjs --roll --loads`.
+For those 288 crossings, `node scripts/sole-window.mjs` measures peak
+50 ms mean force per foot and total impulse. Watch seed 166, sudden
+westbound entry, free hands, at 60 and 72 Hz. The direction of the
+change can reverse with the display rate.
 
 For a free arm, check flexion at the solved joints. Outward and forward
 offsets change reach if added after setting the arm length. A wrist

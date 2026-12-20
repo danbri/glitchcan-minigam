@@ -19,6 +19,20 @@ directly. Each run also writes a [capture record](studies/01-canvas/capture.json
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
+## Through the sole · where did the pressure go?
+
+[Inspect the nine ticks](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html?study=roll&walker=75)
+· [Results and rejected trials](people-body/roll.md)
+
+The two outlines line up almost exactly. Look below them. Walker 75's
+highest force comes a tick later and the average hardly moves. At 60°
+the ring under the trailing foot disappears on the right. Step forward
+twice to see the midsole take the load. Switch to walker 23 for a case
+where the peak drops and the average rises. For the next film, keep a
+fixed floor mark and record the force over the whole landing alongside
+the best-looking frame. The pressure plot can change the design brief
+even when the silhouette looks convincing.
+
 ## One foot down · which part of the shoe holds?
 
 [Compare the turns](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/pivot.html)
