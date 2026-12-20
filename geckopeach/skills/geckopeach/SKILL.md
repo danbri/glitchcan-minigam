@@ -1370,6 +1370,42 @@ full fit 23.8 / 2.92; full2 (stronger fit) 28.1 / 2.76.
   log-mel between two seeds).
 - Cost: one fit pass over 25 sentences 40 to 100 s per sentence per core; scoring one condition 5 to 8 min.
 
+### Free area function: shape model or tube? (2026-12-20)
+
+Record: docs/geckopeach-freearea-20261220.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-freearea-20261220.md); data and clips:
+`research/freearea-20261220/`. Tools: `tools/freearea.mjs` (the copysynth fit with 12 log-area cosines over all 43
+sections in place of the articulator offsets; `FreeEngine`), `tools/freearea-cf.mjs` (closed-form per-frame fits from
+transfer.js + the LF pulse through the 25 ms Hann window into the mel bands; `cfrender` plays them through
+tract-core.js; `framedist` measures every condition on the same frames).
+- transfer.js IS the oral tube of tract-core.js: `Tract`'s impulse response and `responseAt` agree to 2e-9 dB
+  (`freearea-cf.mjs check`). The closed-form frame model is 2.1 dB from the B render at the rule's control (vowels),
+  2.7 to 3.0 dB at fitted control. Use it for fast fits; render the result before you believe a number.
+- The copysynth floor (6 to 7 dB) was mostly the OPTIMISER, not the acoustics: on the same 1876 voiced sonorant
+  frames (level and one static band offset removed), the time-domain shape fit son2 is 5.39 dB, the closed-form shape
+  fit rendered 4.84, the time-domain free-area fit 5.10, the closed-form free-area fit (24 cosines) rendered 3.80.
+  The receding-horizon fit holds a knot's value over 100 ms and so cannot follow bdl's fast spectral change.
+- The SHAPE MODEL costs about 1 dB rendered and 1.8 dB in the closed form (shape 4.60, free24 2.76 dB in vowels),
+  almost all above 2.5 kHz (shape 5.3 / 6.4 dB in 2.5-4.5 / >4.5 kHz, free24 2.9 / 3.0). The 4 modes and 2
+  constrictions cannot make bdl's F3-F5 region. The TUBE is not the main limit in vowels: a free area through the same
+  tube reaches 2.8 dB, near the method's 2.1 dB calibration.
+- A freer SOURCE (LF return phase, tilt, breath-noise band) gains 0.1 dB in the time domain. In the closed form a
+  breath-noise term gains 0.5 dB, but the fit drives it to its limits (it fills the valleys between harmonics and
+  formants) and the engine cannot copy it. Jitter, shimmer and breath noise off: no change of the rendered floor.
+- Free-area fits are MORE intelligible than shape-model fits at the same fit settings (four-judge mean WER 14.2 % vs
+  son2 19.5 %, -5.3 +- 2.4; A from text 14.5 %), but UTMOS22 falls (2.89 vs 3.07). So "a lower log-mel distance is not
+  a better voice" (above) is true of the shape-model fit, which moves closures, not of a free area.
+- Per-frame independent fits are ROUGH: RMS log-area change per 20 ms 0.8 to 1.3, against 0.22 for the rule and 0.32
+  for the time-domain fits; inversion has many answers per spectrum. Their renders get UTMOS22 1.4 to 2.1 and their
+  WER follows the roughness more than the spectral match. Regularise in time before rendering or training on them.
+- /l/ from the free fit: a narrower tip constriction (sections 36-37 at 0.22-0.26 of the shape model's area) with a
+  wider space in front, and a narrower lower pharynx (0.69-0.72): dark /l/. /r/: a palatal narrowing (section 31,
+  0.45). Nasals: a sharper alveolar closure (0.13). `research/freearea-20261220/area-ratios.json`.
+- Measure floors on the same frames (`framedist`): the copysynth `dist` mixes in voiceless and edge frames of each
+  segment and normalises by utterance means that the unfitted consonants move.
+- `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
+  `node geckopeach/tools/freearea.mjs same` (must print SAME).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
