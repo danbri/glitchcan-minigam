@@ -1,8 +1,11 @@
+import {gull} from './heath-gull.mjs'
+import {plaza} from '../src/engine/characters/heath-plaza.js'
 import {stanceLayout,makeStance,stanceHz} from '../src/engine/characters/reflex-balance.js'
 import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {transferCode} from './heath-surface.mjs'
 import {lensCode,personShader,humanRenderer} from './heath-human.mjs'
-import {cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {kiosks} from './heath-kiosks.mjs'
+import {streetCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {walkways,cityCode,initialPlaza} from './heath-promenade.mjs'
 import {streets} from './heath-masonry.mjs'
 import {paving} from './heath-station.mjs'
@@ -13,6 +16,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 let titan=params.get('scene')==='titan'
+const party=Number(params.get('party'))||2
 const sceneName=()=>titan?'titan':'wharf'
 function showStill(){
   const name=sceneName()
@@ -30,11 +34,14 @@ const outfits={
   titan:['crew','parka','overshirt','raincoat','henley','trench','blouson','denim','hoodie','rollneck','cardigan','oxford']
 }
 const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
-  [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47]]
+  [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
-  entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9]}
+  entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9],
+  coffee:[-2.27,.19,4.89,1.27,4.29,7.44],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
 let yaw,pitch,distance,aim,focus,centerX
 function resetCamera(){
+  for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
+  if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
   ;[yaw,pitch,distance,aim,focus,centerX=0]=titan&&view.value==='entrance'?
     [1.23,.14,6.1,1.28,-.72,-6.43]:lenses[view.value]
@@ -126,7 +133,12 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const city=buffer(initialPlaza(titan),U.STORAGE),hips=buffer(new Float32Array(48),U.STORAGE)
+  const city=buffer(initialPlaza(titan,party),U.STORAGE),hips=buffer(new Float32Array(4*cast.length),U.STORAGE)
+  byId('flyby').onclick=()=>{
+    if(titan)return
+    device.queue.writeBuffer(city,(4*plaza.event+3)*4,new Float32Array([0]))
+    if(paused)byId('pause').click()
+  }
   const routing=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
@@ -142,17 +154,18 @@ async function start(){
   let architecture,letters,signs,count,depth
   function dress(){
     const name=sceneName()
+    byId("flyby").hidden=titan
     for(const id of ['wharf','titan'])byId(id).setAttribute('aria-pressed',id===name)
     crowd.forEach(({body,p,lens},i)=>{
-      const look=outfits[name][i]
-      body.wear(look,p.id)
+      const look=p.uniform??outfits[name][i]
+      body.wear(look,p.source??p.id,!titan&&(i===5||i===11))
       const gain=chestTransfer(p.form,'walk',look)
-      device.queue.writeBuffer(lens,0,new Float32Array([...palette[i],12,0,0,i,0,...p.shape,gain,1,i,+(p.form==='F')]))
+      device.queue.writeBuffer(lens,0,new Float32Array([...palette[i],12,0,0,i,0,...p.shape,gain,1,p.face??i,+(p.form==='F')]))
     })
     byId('solo').href='reflex.html?person='+cast[0].id+'&outfit='+outfits[name][0]
     const {vertices,signs:cards}=streets(g=>{
       ;(titan?bazaar:wharf)(g)
-      if(!titan)paving(g)
+      if(!titan){paving(g);kiosks(g);gull(g)}
       else g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
     })
     architecture?.destroy();letters?.destroy()
@@ -175,8 +188,8 @@ async function start(){
   for(const id of ['wharf','titan'])byId(id).onclick=()=>{
     if(titan===(id==='titan'))return
     titan=!titan;resetCamera();dress()
-    device.queue.writeBuffer(city,0,initialPlaza(titan));reset=true;steps=0
-    const url=new URL(location.href);url.searchParams.set('scene',id);history.replaceState(null,'',url)
+    device.queue.writeBuffer(city,0,initialPlaza(titan,party));reset=true;steps=0
+    const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('view',view.value);history.replaceState(null,'',url)
   }
   new ResizeObserver(()=>{
     const ratio=Math.min(devicePixelRatio,1.5,1600/Math.max(canvas.clientHeight,canvas.clientWidth))

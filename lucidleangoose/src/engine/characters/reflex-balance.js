@@ -1,3 +1,4 @@
+import {capacity,plaza} from './heath-plaza.js'
 import {ballCode} from './heath-ball.js'
 import {clothCode} from './heath-cloth.js'
 import {tissueCode,tissueFloats,sites,regionIds} from './reflex-tissue.js'
@@ -236,7 +237,7 @@ ${terms.map(([key])=>'var<private> '+key+':f32;').join('\n')}
 fn prepareWalk(cmd:Command)->f32{
   ${terms.map(([key,value])=>key+'='+value+';').join('\n  ')}
   if(cmd.reset!=0u){return 1.;}
-  return clamp(social[28u+cmd.walker].w,.5,1.);
+  return clamp(social[${plaza.social}u+cmd.walker].w,.5,1.);
 }
 `
 }
@@ -521,7 +522,7 @@ export const stanceCode=dynamicsCode(74)
 export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}={}){
   if(!Number.isFinite(massKg)||massKg<=0)throw RangeError('Invalid stance mass')
   if(!Number.isInteger(count)||count<1) throw RangeError('Invalid stance batch')
-  if(crowd&&(!gait||count!==2||!Number.isInteger(crowd.index)||crowd.index<0||crowd.index>=12))
+  if(crowd&&(!gait||count!==2||!Number.isInteger(crowd.index)||crowd.index<0||crowd.index>=capacity))
     throw RangeError('Invalid crowd walker')
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST

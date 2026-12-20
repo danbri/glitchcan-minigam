@@ -1,3 +1,4 @@
+import {plaza} from './heath-plaza.js'
 import {restCode} from './heath-rest.js'
 import {groundCode} from './heath-ground.js'
 
@@ -334,7 +335,7 @@ fn travel(){
   let goal=select(SPEED*cmd.pace*(.52+.48*room),SPEED,RUN);
   var a=state[0];var b=state[1];
   if(cmd.reset==1u){a=initLeg(0u);b=initLeg(1u);}
-  ${flat?`let task=social[40u+cmd.walker];
+  ${flat?`let task=social[${plaza.activity}u+cmd.walker];
   if(cmd.reset==1u&&task.x>=0.){a=atRest(0u,task.x);b=atRest(1u,task.x);}`:''}
   if(cmd.shot!=0u){a.ball=launchBall(cmd.shot,a.posture.zw,select(12.,24.,cmd.shot==2u));}
   for(var i=0u;i<cmd.ticks;i++){
@@ -449,7 +450,15 @@ fn travel(){
   let f=a.load.x+a.load.y;let g=b.load.x+b.load.y;
   let t=f/max(.001,f+g);
   let fore=mix(b.supportPoint.x,a.supportPoint.x,t)-a.posture.x;
-  a.speeds=vec4f(a.posture.x,fore,WIDTH*(2.*t-1.),massVelocity(a).x);`:''}
+  a.speeds=vec4f(a.posture.x,fore,WIDTH*(2.*t-1.),massVelocity(a).x);
+  if(task.x>=0.&&b.speeds.x>0.){
+    // Hand centre in the local sagittal plane, corresponding to the
+    // lower-arm vertex weights. No turn pivot is needed at rest.
+    let upper=a.angle.z+a.arms.x;
+    let hand=vec2f(0.,a.posture.y)+rot(a.angle.z,vec2f(-.009,1.346-LEG))+
+      rot(upper,vec2f(-.012,-.291))+rot(upper+a.arms.y,vec2f(.024,-.336));
+    a.speeds=vec4f(a.posture.x,hand,massVelocity(a).x);
+  }`:''}
   state[0]=a;state[1]=b;
 }
 `

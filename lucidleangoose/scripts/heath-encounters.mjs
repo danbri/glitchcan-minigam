@@ -8,6 +8,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const root=fileURLToPath(new URL('../',import.meta.url)).slice(0,-1)
 const titan=process.argv.includes('--titan')
+const party=Number(process.env.PARTY)||2
 const seconds=30,hz=15
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:[
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
@@ -23,16 +24,17 @@ try{
    return r.fulfill({contentType:'text/javascript',body:readFileSync(file,'utf8')})
  })
  await page.goto('https://heath.test/')
- trace=await page.evaluate(async ({seconds,hz,titan})=>{
+ trace=await page.evaluate(async ({seconds,hz,titan,party})=>{
    const {makeStance,stateFloats,stanceHz}=await import('/src/engine/characters/reflex-balance.js')
+   const {plaza}=await import('/src/engine/characters/heath-plaza.js')
    const {gaitCode}=await import('/src/engine/characters/heath-gait.js')
-   const {cast,chestSupport}=await import('/scripts/heath-presets.mjs')
+   const {streetCast:cast,chestSupport}=await import('/scripts/heath-presets.mjs')
    const {walkways,initialPlaza}=await import('/scripts/heath-promenade.mjs')
    const adapter=await navigator.gpu.requestAdapter()
    const device=await adapter.requestDevice(),U=GPUBufferUsage
    device.pushErrorScope('validation')
-   const initial=initialPlaza(titan),size=initial.byteLength,n=cast.length
-   if(n!==12||initial.length<160)throw Error('Unexpected plaza layout')
+   const initial=initialPlaza(titan,party),size=initial.byteLength,n=cast.length
+   if(n!==plaza.paths-plaza.people||initial.length!==4*plaza.size)throw Error('Unexpected plaza layout')
    const city=device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
    const hips=device.createBuffer({size:n*16,usage:U.STORAGE|U.COPY_DST})
    device.queue.writeBuffer(city,0,initial)
@@ -76,15 +78,16 @@ try{
    const data=new Float32Array(log.getMappedRange())
    const bad=data.findIndex(v=>!Number.isFinite(v))
    if(bad!==-1)throw Error('Nonfinite GPU state at frame '+Math.floor(4*bad/frameBytes)+' float '+(bad%(frameBytes/4)))
-   let maxStretch=0,closest=100,peakLoad=0,fallCount=0,departures=0
+   let interruptions=0,maxStretch=0,closest=100,peakLoad=0,fallCount=0,departures=0
    let closestPair,peakReach
    const visits=cast.map(()=>[]),distance=[],last=[]
    for(let f=0;f<=end;f++){
      const k=f*frameBytes/4
      for(let i=0;i<n;i++){
-       const p=k+16+i*4,job=data[k+208+i*4]
+       const p=k+4*plaza.people+i*4,job=data[k+4*plaza.jobs+i*4]
        const body=k+initial.length+2*i*stateFloats
        const a=data.subarray(body,body+2*stateFloats)
+       if(i===2&&data[k+4*(plaza.activity+i)+2]<-.14)interruptions++
        if(visits[i].at(-1)!==job)visits[i].push(job)
        let load=0
        for(const l of [0,stateFloats]){
@@ -101,10 +104,10 @@ try{
        if(last[i]>0&&a[stateFloats+28]===0)departures++
        last[i]=a[stateFloats+28]
        distance[i]=+a[44].toFixed(2)
-       if(data[k+160+4*i+3]< -3.)continue
+       if(data[k+4*plaza.activity+4*i+3]< -3.)continue
        for(let j=0;j<i;j++){
-         if(data[k+160+4*j+3]< -3.)continue
-         const q=k+16+4*j
+         if(data[k+4*plaza.activity+4*j+3]< -3.)continue
+         const q=k+4*plaza.people+4*j
          const gap=Math.hypot(data[p]-data[q],data[p+1]-data[q+1])
          if(gap<closest){
            closest=gap
@@ -113,11 +116,12 @@ try{
        }
      }
    }
-   const contacts=data[end*frameBytes/4+258],correctionM=data[end*frameBytes/4+259]
+   const scans=[0,1].map(i=>data[end*frameBytes/4+4*(plaza.orders+i)+3])
+   const contacts=data[end*frameBytes/4+plaza.time*4+2],correctionM=data[end*frameBytes/4+plaza.time*4+3]
    log.unmap();log.destroy();device.destroy()
-   return {seconds,hz,stanceHz,titan,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
+   return {seconds,hz,stanceHz,titan,scans,interruptions,contacts,correctionM,closest,closestPair,peakReach,peakLoad,fallCount,maxStretchMm:maxStretch,departures,
      people:cast.map(({id},i)=>[id,distance[i],visits[i].join('→')])}
- },{seconds,hz,titan})
+ },{seconds,hz,titan,party})
 }finally{await browser.close()}
 console.log(trace)
 assert.equal(trace.fallCount,0)
@@ -128,6 +132,7 @@ assert.ok(trace.people[3][2].startsWith('6→7→0'),'Meet, stay and leave')
 assert.ok(trace.people[2][1]<.01&&trace.people[6][1]<.01,'Seated hips must stay on chairs')
 if(titan)assert.ok(trace.people.some(([, ,route])=>route.includes('8→7→0')))
 else{
+  assert.deepEqual(trace.scans,[1,1])
   assert.ok(trace.people[0][2].startsWith('1→2→3→4'),'Enter, descend, return and walk off')
   assert.ok(trace.people[1][2].startsWith('3→4'),'Exit the up lane')
 }

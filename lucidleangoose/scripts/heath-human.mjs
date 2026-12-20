@@ -380,10 +380,10 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
     let vertex,index,length,worn
-    function wear(look,id){
-      const key=look+id
+    function wear(look,id,phone=false){
+      const key=look+id+phone
       if(worn===key)return
-      const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id):{
+      const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id,phone):{
         bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
       vertex?.destroy();index?.destroy()
       vertex=buffer(bytes,GPUBufferUsage.VERTEX)

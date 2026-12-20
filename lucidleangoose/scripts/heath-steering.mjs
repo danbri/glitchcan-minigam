@@ -1,9 +1,10 @@
+import {plaza} from '../src/engine/characters/heath-plaza.js'
 // CHROMIUM=/usr/bin/chromium node scripts/heath-steering.mjs [--long|--hour]
 // Wharf routes only. Synthetic hip travel follows the walking speed goal.
 // No foot pivot, stride fluctuations, settling time or rendering.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {cast} from './heath-presets.mjs'
+import {streetCast as cast} from './heath-presets.mjs'
 import {initialPlaza,sceneData,walkways} from './heath-promenade.mjs'
 import {station} from './heath-station.mjs'
 
@@ -11,12 +12,12 @@ const hour=process.argv.includes('--hour')
 const hz=hour?15:30,seconds=hour?3600:process.argv.includes('--long')?600:120,speedMps=.99
 const feed=sceneData+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
-@group(0) @binding(1) var<storage,read_write> hips:array<vec4f,12>;
+@group(0) @binding(1) var<storage,read_write> hips:array<vec4f,${cast.length}>;
 @compute @workgroup_size(1)
 fn advance(){
-  let pace=array<f32,12>(${cast.map(p=>p.pace).join(',')});
+  let pace=array<f32,${cast.length}>(${cast.map(p=>p.pace).join(',')});
   city.forward.w=1./${hz}.;
-  for(var i=0u;i<12u;i++){
+  for(var i=0u;i<${cast.length}u;i++){
     let room=clamp(city.social[i].w,.5,1.);
     let speed=select(0.,${speedMps}*pace[i]*(.52+.48*room),city.activity[i].x<0.);
     hips[i]=vec4f(hips[i].x+speed*city.forward.w,0.,0.,speed);
@@ -30,12 +31,12 @@ try{
   const page=await browser.newPage()
   await page.route('https://heath.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://heath.test/')
-  const result=await page.evaluate(async ({initial,feed,walkways,hz,seconds,station})=>{
+  const result=await page.evaluate(async ({initial,feed,walkways,hz,seconds,station,plaza})=>{
     const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice()
     device.pushErrorScope('validation')
     const U=GPUBufferUsage,pause=3*hz,frames=hz*seconds+1+hz,stride=initial.length,size=stride*4
     const city=device.createBuffer({size,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})
-    const hips=device.createBuffer({size:12*16,usage:U.STORAGE})
+    const hips=device.createBuffer({size:plaza.size*16,usage:U.STORAGE})
     const log=device.createBuffer({size:size*frames,usage:U.MAP_READ|U.COPY_DST})
     device.queue.writeBuffer(city,0,new Float32Array(initial))
     async function kernel(code,entryPoint){
@@ -70,7 +71,7 @@ try{
     const riders={},deadlocks=new Set(),passing=new Set(),laneGapM={down:null,up:null}
     const onSlope=z=>z>=station.end&&z<=station.landing
     for(let i=0;i<12;i++){
-      const job=initial[208+4*i]
+      const job=initial[4*plaza.jobs+4*i]
       if(job>=1&&job<=4)riders[i]={down:0,up:0,since:0}
     }
     let maxApproachOffsetM=0,maxFreeX=0,maxLaneErrorM=0,maxHeightErrorM=0,wrongWay=0,visibleTransfers=0,pausedChange=0
@@ -83,9 +84,9 @@ try{
       }
       const timeS=(f>pause?f-hz:f)/hz
       for(let i=0;i<12;i++){
-        const p=base+16+4*i,a=base+160+4*i,j=base+208+4*i
+        const p=base+4*plaza.people+4*i,a=base+4*plaza.activity+4*i,j=base+4*plaza.jobs+4*i
         const x=data[p],z=data[p+1],job=data[j],r=riders[i]
-        if(job!==5&&job!==6&&job!==7)maxFreeX=Math.max(maxFreeX,Math.abs(x))
+        if(job!==5&&job!==6&&job!==7&&job!==9)maxFreeX=Math.max(maxFreeX,Math.abs(x))
         if(job===1&&z< -14.2)maxApproachOffsetM=Math.max(maxApproachOffsetM,Math.abs(x-station.down))
         if(job===2||job===3){
           const lane=job===2?station.down:station.up
@@ -119,13 +120,13 @@ try{
         }
       }
     }
-    const contacts=data[(frames-1)*stride+258],correctionM=data[(frames-1)*stride+259]
+    const contacts=data[(frames-1)*stride+plaza.time*4+2],correctionM=data[(frames-1)*stride+plaza.time*4+3]
     device.destroy()
     const arrivals=Object.fromEntries(Object.entries(riders).map(([i,r])=>[i,[r.down,r.up]]))
     return {adapter:adapter.info.description||adapter.info.architecture,arrivalsDownUp:arrivals,
       maxLaneErrorM,maxHeightErrorM,wrongWay,visibleTransfers,deadlocks:[...deadlocks],
       maxFreeX,maxApproachOffsetM,contacts,correctionM,closest,laneGapM,passesBelow75cm,pairFramesBelow50cm,pausedFrames:hz,pausedChange}
-  },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station})
+  },{initial:Array.from(initialPlaza(false)),feed,walkways,hz,seconds,station,plaza})
   console.log(JSON.stringify({syntheticHipSpeedMps:speedMps,hz,seconds,...result},(_,v)=>
     typeof v==='number'?+v.toPrecision(6):v))
   assert.ok(result.maxLaneErrorM<1e-5&&result.maxHeightErrorM<1e-5)

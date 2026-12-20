@@ -1,17 +1,19 @@
+import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
 import {station} from './heath-station.mjs'
 // x, z, bearing, destination and initial task. Named positions match the
 // cast in heath-presets. +Z is away from the station into the square.
 const {down,up,landing,end,slope}=station
-export function initialPlaza(titan=false){
-  const a=new Float32Array(16+60*4+4)
+export function initialPlaza(titan=false,party=2){
+  const a=new Float32Array(4*plaza.size)
   a[3]=+titan
+  a.set([-15,4,1.5,0],4*plaza.event)
   const put=(i,x,z,dx,dz,gx,gz,job=0,rest=-1,time=0)=>{
     const r=Math.hypot(dx,dz)
-    a.set([x,z,dx/r,dz/r],16+4*i)
-    a.set([-1,gx,gz,0],64+4*i)
-    a.set([0,0,0,1],112+4*i)
-    a.set([rest,0,0,job===3?(z-landing)*slope:0],160+4*i)
-    a.set([job,time,0,0],208+4*i)
+    a.set([x,z,dx/r,dz/r],(plaza.people+i)*4)
+    a.set([-1,gx,gz,0],(plaza.paths+i)*4)
+    a.set([0,0,0,1],(plaza.social+i)*4)
+    a.set([rest,0,0,job===3?(z-landing)*slope:0],(plaza.activity+i)*4)
+    a.set([job,time,0,0],(plaza.jobs+i)*4)
   }
   put(2,-3.9,1.24,0,1,-3.9,2.96,5,.46)
   put(6,-3.9,2.96,0,-1,-3.9,1.24,5,.46)
@@ -34,7 +36,24 @@ export function initialPlaza(titan=false){
     put(4,up,-11.23,0,1,1.2,7.8,4)
     put(7,.85,1.25,-.3,-1,down,-11.6,1)
     put(9,1.4,-5.9,-.61,-1,down,-11.6,1)
-    put(11,-.68,4.52,-.1,1,3.1,7.75,4)
+    // The first party faces the coffee till, the solo traveller the gifts till.
+    put(5,6.59,3.70,1,0,8.31,3.93,10,0,8.7)
+    if(party>=2)put(10,6.18,4.96,.6,-.8,6.59,3.70,10,0,9.6)
+    if(party>=3)put(7,5.69,3.19,.78,.62,6.59,3.70,10,0,10.4)
+    if(party>=4)put(9,5.36,4.20,.97,-.26,6.59,3.70,10,0,11.1)
+    put(11,6.59,7.75,1,0,8.31,7.98,10,0,7.2)
+  }
+  for(let counter=0;counter<2;counter++){
+    for(let worker=0;worker<2;worker++){
+      const z=(counter?8.6:4.55)+(worker?.66:-.62)
+      const i=12+counter*2+worker
+      if(titan){
+        const front=counter?1:-1
+        const x=counter?-8.35:8.41
+        const along=(counter?-.78:-6.1)+front*(worker?.66:-.62)
+        put(i,x,along,front,0,x+front*1.45,along,9,0)
+      }else put(i,8.31,z,-1,0,6.75,z,9,0)
+    }
   }
   return a
 }
@@ -42,14 +61,16 @@ export function initialPlaza(titan=false){
 export const sceneData=/* wgsl */`
 struct Plaza {
   eye:vec4f, right:vec4f, up:vec4f, forward:vec4f, // forward.w = simulated seconds this frame
-  people:array<vec4f,12>, // x,z, direction of travel
-  paths:array<vec4f,12>,  // previous hip position, goal x,z, visit
-  social:array<vec4f,12>, // gaze yaw, gaze rate, bank, speed multiplier
-  activity:array<vec4f,12>, // walk (-1), stand (0) or seat height, gesture, nod, ground height
+  people:array<vec4f,${capacity}>, // x,z, direction of travel
+  paths:array<vec4f,${capacity}>,  // previous hip position, goal x,z, visit
+  social:array<vec4f,${capacity}>, // gaze yaw, gaze rate, bank, speed multiplier
+  activity:array<vec4f,${capacity}>, // walk (-1), stand (0) or seat height, gesture, nod, ground height
   // 0 through traffic, 1 approach, 2 descend, 3 ascend, 4 leave,
   // 5 seated or browsing, 6 meet, 7 pause, 8 approach a stall.
-  jobs:array<vec4f,12>, // task, dwell seconds, boarding offset, reserved
-  time:vec4f, // belt offset in metres, conversation time
+  jobs:array<vec4f,${capacity}>, // task, dwell seconds, boarding offset, reserved
+  time:vec4f, // belt offset, conversation time, separation count and distance
+  orders:array<vec4f,2>, // time in encounter, active buyer, scan pulse, completed scans
+  incident:vec4f, // position of a low-flying gull, strength
 }
 const DOWN=${down};
 const UP=${up};
@@ -60,15 +81,27 @@ const PITCH=.4;
 `
 export const walkways=sceneData+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
-@group(0) @binding(1) var<storage,read> hips:array<vec4f,12>;
+@group(0) @binding(1) var<storage,read> hips:array<vec4f,${capacity}>;
 fn unit(v:vec2f)->vec2f{return v/max(length(v),.0001);}
 fn look(dir:vec2f,delta:vec2f)->f32{
   let right=vec2f(-dir.y,dir.x);
   return -clamp(atan2(dot(right,delta),dot(dir,delta)),-.85,.85);
 }
+// A conversation wins over distant motion. Only a close pass in front
+// of the listener interrupts it. The same vector sets azimuth and pitch.
+fn notice(i:u32)->f32{
+  if(city.eye.w>.5){return 0.;}
+  let walker=city.people[i];
+  let delta=city.incident.xyz-vec3f(walker.x,1.5,walker.y);
+  return (1.-smoothstep(1.25,3.96,length(delta)))*smoothstep(-.96,.32,dot(unit(delta.xz),walker.zw));
+}
 fn attend(i:u32,neck:f32,bank:f32,room:f32,dt:f32){
   let prev=city.social[i];
-  let velocity=(prev.y+dt*109.*(neck-prev.x))/(1.+dt*(16.+109.*dt));
+  let watcher=city.people[i];
+  let d=city.incident.xz-watcher.xy;
+  let alert=notice(i);
+  let aim=mix(neck,look(watcher.zw,d),alert);
+  let velocity=(prev.y+dt*109.*(aim-prev.x))/(1.+dt*(16.+109.*dt));
   let pace=mix(prev.w,room,1.-exp(-select(2.2,5.3,room<prev.w)*dt));
   city.social[i]=vec4f(prev.x+dt*velocity,velocity,mix(prev.z,bank,1.-exp(-7.*dt)),pace);
 }
@@ -77,6 +110,11 @@ fn steer(){
   let everyone=city.people;
   let previous=city.jobs;
   let dt=city.forward.w;
+  if(dt==0.){return;}
+  let flight=(city.incident.w+dt)%41.;
+  let x=clamp(-14.+6.6*flight,-14.,18.);
+  let height=2.12+.015*x*x+.28*smoothstep(3.7,6.5,x);
+  city.incident=vec4f(x,height,2.42+.22*x,flight);
   let belt=.58*dt;
   city.time.x=fract((city.time.x+belt)/PITCH)*PITCH;
   city.time.y=(city.time.y+dt)%360.;
@@ -87,7 +125,7 @@ fn steer(){
   for(var j=0u;j<12u;j++){
     if(previous[j].x==3.&&everyone[j].y<END+.84){canReturn=false;}
   }
-  for(var i=0u;i<12u;i++){
+  for(var i=0u;i<${capacity}u;i++){
     let old=everyone[i];let here=old.xy;
     let dir=old.zw;let right=vec2f(-dir.y,dir.x);
     let hip=hips[i].x;
@@ -95,7 +133,7 @@ fn steer(){
     let ds=select(clamp(hip-route.x,0.,.18),0.,route.x<0.);
     route.x=hip;
     city.paths[i].x=hip;
-    if(dt==0.){continue;}
+
     let role=i32(task.x);
     let id=f32(i);
     // Passengers stay on a tread. Exchange lanes only below the lip,
@@ -127,6 +165,77 @@ fn steer(){
       attend(i,.14*dirZ,0.,1.,dt);
       continue;
     }
+    // Rank attention locally. Staff only watch the front of their own
+    // counter. The second person prepares the order, the first takes it.
+    if(role==9){
+      let kiosk=(i-12u)/2u;
+      let serving=i%2u==0u;
+      let sale=city.orders[kiosk];
+      var topic=route.yz;
+      var nearest=2.7;
+      for(var j=0u;j<12u;j++){
+        let d=everyone[j].xy-here;
+        if(dot(dir,d)>.2&&length(d)<nearest){
+          nearest=length(d);topic=everyone[j].xy;
+        }
+      }
+      let work=time+id*4.3;
+      let busy=nearest<2.7;
+      let lift=smoothstep(.15,1.,sale.x)*(1.-smoothstep(2.,3.,sale.x));
+      let reach=select(.12,.74,busy);
+      act.y=select(-.92-.21*sin(work*1.64),.44+reach*(.49+.42*lift),serving);
+      act.z=select(.21+.07*cos(1.45*work),.07+.11*lift,serving&&busy);
+      if(!serving){topic=mix(route.yz,topic,.2);}
+      attend(i,look(dir,topic-here),0.,1.,dt);
+      city.activity[i]=act;
+      continue;
+    }
+    if(role==10){
+      let gifts=i==11u;
+      let shop=select(0u,1u,gifts);
+      let companion=i!=5u&&i!=11u;
+      let clerk=everyone[12u+2u*shop].xy;
+      let partner=everyone[select(10u,5u,companion)].xy;
+      let together=distance(partner,here)<2.32;
+      var order=city.orders[shop];
+      var attention=clerk;
+      let delay=select(1.2,2.4,gifts);
+      if(companion){
+        if(together){attention=partner;}
+        act.y=-.34*max(0.,sin(2.2*time));
+        act.z=.08+.08*sin(2.6*time);
+      }else{
+        order.x+=dt;
+        let scanning=smoothstep(delay,delay+.56,order.x)*(1.-smoothstep(delay+2.6,delay+3.3,order.x));
+        act.y=.21+.79*scanning;
+        act.z=.07+.31*scanning;
+        if(!gifts&&together&&order.x>5.){attention=partner;}
+        // The scanner senses a handset in front of its own plaque.
+        // hip.yz carries the swinging hand's sagittal endpoint at rest.
+        let palm=here+dir*hips[i].y+right*.226;
+        let plaque=vec3f(7.278,1.125,select(3.93,7.98,gifts));
+        let diff=plaque-vec3f(palm.x,hips[i].z,palm.y);
+        let aligned=diff.x>.025&&diff.x<.41&&length(diff.yz)<.18&&dir.x>.85;
+        if(order.z==0.){
+          order.y=select(0.,order.y+dt,aligned);
+          if(order.y>=.18){order.z=1.;order.w+=1.;}
+        }
+        city.orders[shop]=order;
+      }
+      attend(i,look(dir,attention-here),0.,.9,dt);
+      task.y-=dt;
+      if(task.y<=0.){
+        // They can leave without a sale. A scan is a separate event.
+        act=vec4f(-1,0,0,0);
+        if(!companion){city.orders[shop]=vec4f(0.,0.,0.,order.w);}
+        let commute=gifts||i==7u||i==9u;
+        task.x=select(0.,4.,commute);
+        task.w=select(1.,0.,commute);
+        route=vec4f(hip,select(select(-2.,-1.,companion),2.7,commute),select(-6.8,7.6,commute),0.);
+      }
+      city.activity[i]=act;city.jobs[i]=task;city.paths[i]=route;
+      continue;
+    }
     // A conversation has turn taking. The listener follows a gesture,
     // nods in a pause and looks back when their partner speaks.
     if(role==5||role==7){
@@ -135,6 +244,7 @@ fn steer(){
       let nearby=distance(everyone[3].xy,everyone[8].xy)<2.3;
       if(i==8u&&nearby){subject=everyone[3].xy;}
       if(i==3u){subject=everyone[8].xy;}
+      if(i==8u&&!titan&&!nearby){subject=vec2f(3.,.34);}
       let talking=pair||((i==3u||i==8u)&&nearby);
       // Vary the duration of each exchange while keeping both sides
       // of the pair on the same conversational turn.
@@ -181,15 +291,27 @@ fn steer(){
       }
       act.x=-1.;act.z=0.;
     }
+    if(role==11){
+      // Approach the front of the register, never the back of the kiosk.
+      to=vec2f(6.57,7.75)-here;
+      if(length(to)<.45||here.x>6.46){
+        task.x=10.;task.y=6.8;act.x=0.;
+        city.activity[i]=act;city.jobs[i]=task;
+        continue;
+      }
+    }
     let visiting=role==6||role==8;
     if(visiting&&(length(to)<.64||abs(here.x)>6.18)){
       task.x=7.;task.y=select(4.1+1.7*sin(id),6.7,role==6);act.x=0.;
       if(role==6){route=vec4f(hip,everyone[8].xy,route.w);}
-    }else if(!visiting&&role!=1&&length(to)<1.42){
+    }else if(!visiting&&role!=1&&role!=11&&length(to)<1.42){
       route.w+=1.;
       route.y=3.64*sin(id*7.8+route.w*4.12);
       route.z=-sign(here.y)*(7.1+1.46*cos(id*5.2+route.w));
-      if(role==4){
+      if(role==4&&!titan&&i==11u&&route.w>3.){
+        // Return to the kiosk after the next underground circuit.
+        task.x=11.;route=vec4f(hip,6.53,7.75,0.);
+      }else if(role==4){
         task.x=1.;route.y=DOWN;route.z=-11.6;
       }else if(i==3u&&here.y<0.){
         task.x=6.;route.y=select(6.18,5.68,titan);route.z=.34;
@@ -262,12 +384,24 @@ fn steer(){
     if((role==1||role==4)&&here.y< -11.){
       want=unit(to);urgencyNow=0.;
     }
+    // A pair leaving together should notice a companion falling behind.
+    if(task.w==1.){
+      let buddy=select(10u,5u,i==10u);
+      let d=everyone[buddy].xy-here;
+      if(previous[buddy].w==1.&&length(d)<4.){
+        let separation=smoothstep(1.16,2.65,length(d));
+        want+=.91*unit(d)*separation;
+        if(dot(d,dir)<-.5){risk=max(risk,.82*separation);}
+        if(focus<.38){focus=.38;glance=look(dir,d);}
+      }
+    }
+    if(role==11&&here.x>4.95){want=unit(to);urgencyNow=0.;}
     let angle=atan2(dot(want,right),dot(want,dir));
     let limit=ds*(1.64+urgencyNow*2.4);
     let turn=clamp(mix(angle,evasion*1.57,min(1.,2.4*urgencyNow)),-limit,limit);
     let heading=unit(dir*cos(turn)+right*sin(turn));
     var room=clamp(1.-.42*risk-.25*smoothstep(.33,1.64,abs(angle)),.52,1.);
-    if(visiting){room=min(room,.53+.47*smoothstep(.52,2.1,length(to)));}
+    if(visiting||role==11){room=min(room,.53+.47*smoothstep(.52,2.1,length(to)));}
     if(role==1&&here.y< -12.5){room=.68;}
     attend(i,mix(-.46*clamp(angle,-1.,1.),glance,focus),.079*clamp(angle,-1.,1.),room,dt);
     // Rotate about the loaded foot, including load transfer on a turn.
@@ -284,7 +418,15 @@ fn steer(){
     city.people[i]=vec4f(pos,heading);
     city.jobs[i]=task;city.activity[i]=act;city.paths[i]=route;
   }
-  if(dt==0.){return;}
+  for(var i=0u;i<${capacity}u;i++){
+    let attention=notice(i);
+    if(attention>.001){
+      city.activity[i].z=mix(city.activity[i].z,-.39,attention);
+      city.activity[i].y*=1.-.6*attention;
+    }else if(city.activity[i].x<0.){
+      city.activity[i].z*=exp(-12.*dt);
+    }
+  }
   // Last resort when two curved paths still intersect. Resolve horizontal
   // penetration of shoulder-width discs along the contact normal. Seats,
   // waiting people and riders are fixed. This can cost stance slip, so
@@ -347,14 +489,33 @@ struct Location {
   @builtin(position) pixel:vec4f, @location(0) p:vec3f,
   @location(1) n:vec3f, @location(2) color:vec4f, @location(3) uv:vec2f
 }
+fn flap(z:f32)->f32{
+  let t=city.incident.w;
+  let wing=smoothstep(.06,.118,abs(z));
+  let beat=1.-smoothstep(.8,1.4,t)+smoothstep(2.26,2.83,t);
+  return sign(z)*wing*(.13+beat*.59*sin(18.5*t-.8*smoothstep(.31,.54,abs(z))));
+}
+fn flightFrame(p:vec3f)->vec3f{
+  let pitch=-atan(.03*city.incident.x);
+  let v=vec3f(rot(pitch,p.xy),p.z);
+  let cs=vec2f(.97664,.21486);
+  return vec3f(dot(cs,vec2f(v.x,-v.z)),v.y,dot(cs,v.zx));
+}
 fn tread(p:vec3f,m:f32)->vec3f{
-  if(m>=0.){return p;}
+  if(m== -5.){
+    let shoulder=.06*sign(p.z);
+    let wing=rot(flap(p.z),p.yz-vec2f(0,shoulder))+vec2f(0,shoulder);
+    return city.incident.xyz+flightFrame(vec3f(p.x,wing));
+  }
+  if(m>=0.||m< -2.){return p;}
   let dz=select(PITCH-city.time.x,city.time.x,m< -1.5);
   return vec3f(p.x,min(0.,p.y+SLOPE*dz),p.z+dz);
 }
 @vertex fn block(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f,@location(3) uv:vec2f)->Location{
   let v=tread(p,c.w);
-  return Location(proj(v),v,n,c,uv);
+  var normal=n;
+  if(c.w== -5.){normal=flightFrame(vec3f(n.x,rot(flap(p.z),n.yz)));}
+  return Location(proj(v),v,normal,c,uv);
 }
 @vertex fn caster(@location(0) p:vec3f,@location(2) c:vec4f)->@builtin(position) vec4f{return lightClip(tread(p,c.w));}
 @group(2) @binding(0) var signs:texture_2d_array<f32>;
@@ -390,6 +551,10 @@ fn noise(p:vec2f)->f32{return fract(52.982*fract(dot(p,vec2f(.06711,.005837))));
     let reflection=reflect(-ray,n);
     let sky=mix(vec3f(.12,.23,.30),vec3f(.73,.85,.95),smoothstep(-.38,.43,reflection.y));
     out=mix(out,sky,.28+.31*pow(1.-max(0.,dot(n,ray)),3.));
+  }
+  if(mat== -3||mat== -4){
+    let sale=city.orders[u32(-mat-3)];
+    out=select(vec3f(.16,.054,.014),vec3f(.18,1.,.4),sale.z>0.);
   }
   if(mat==3||mat>=5){out=col*(.93+.18*sun);}
   out+=(rough-.5)*.046;

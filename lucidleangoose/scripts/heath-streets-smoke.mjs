@@ -31,7 +31,7 @@ try{
   await p.goto(base+'streets.html?scene=wharf')
   await frame('wharf',1,'wharf')
   await p.click('#pause',{timeout:120000})
-  for(const [scene,camera] of [['wharf','entrance'],['wharf','cafe'],['wharf','eye'],['titan','eye'],['titan','entrance'],['titan','plaza'],['titan','above']]){
+  for(const [scene,camera] of [['wharf','entrance'],['wharf','cafe'],['wharf','coffee'],['wharf','gifts'],['wharf','eye'],['titan','eye'],['titan','entrance'],['titan','plaza'],['titan','above']]){
     const before=+(await p.getAttribute('#plaza','data-frames'))
     if((await p.getAttribute('#plaza','data-scene'))!==scene)await p.click('#'+scene)
     else await p.selectOption('#view',camera)

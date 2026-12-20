@@ -296,9 +296,15 @@ function skirt(g,look){
   g.loft(edge,silk?brass:'#6f8589',part,cloth(look),opts)
 }
 
-export function buildWardrobe(form,look,id){
+export function buildWardrobe(form,look,id,phone=false){
   const f=form==='F',g=cutter(f,look)
   addAppearance(g,id,look)
+  if(phone){
+    const z=f?224:246
+    g.box([3,719,z],[142,11,72],'#18222c','arm','metal',4)
+    g.box([3,725,z],[128,2,64],'#68a6ad','arm','reflect')
+    g.box([54,712,z-21],[19,4,19],'#101316','arm','rubber')
+  }
   if(!look&&id)return g.finish()
   if(!looks.includes(look))throw Error('Unknown outfit '+look)
   const colors=[...patterns[look]]
@@ -322,9 +328,9 @@ export function buildWardrobe(form,look,id){
   return g.finish()
 }
 
-export function dressSource(data,form,look,id){
+export function dressSource(data,form,look,id,phone=false){
   const base=cutSource(data,form==='F',look,id)
-  const garment=buildWardrobe(form,look,id)
+  const garment=buildWardrobe(form,look,id,phone)
   const bytes=new Uint8Array(base.bytes.length+garment.bytes.length)
   bytes.set(base.bytes)
   bytes.set(garment.bytes,base.bytes.length)

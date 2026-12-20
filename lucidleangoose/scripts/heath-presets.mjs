@@ -50,3 +50,14 @@ export function chestTransfer(form,exercise,look){
   const structured=['fatigues','police','fire','surgeon','baker'].includes(look)
   return (exercise==='run'?.9:1)*(structured?.9:1)
 }
+
+// Staff use the same fitted bodies, with independent face seeds and clothing.
+export const streetCast=cast.concat([
+  [4, 'oxford',72, .96], [10,'crew',82,1.04],
+  [3, 'henley',97,.92], [7,'overshirt',88,1.05]
+].map(([index,uniform,kg,width],i)=>{
+  const person=cast[index],shape=person.shape.slice()
+  shape[0]+=i%2?-38:20
+  for(const k of [2,4,5,8,9])shape[k]*=width
+  return {...person,id:['Dev','Anna','Jane','Saleh'][i],source:person.id,uniform,shape,kg,face:index+24}
+}))

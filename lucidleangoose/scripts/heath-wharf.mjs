@@ -238,13 +238,14 @@ export function wharf(g) {
   }
   for (const s of [-1,1]) {
     tree(s*8.99,-6.26,5.48)
-    tree(s*9.12,2.63,5.97)
+    if(s<0)tree(s*9.12,2.63,5.97)
     seat(s,-3.25)
     seat(s,.34)
     lamp(s*7.25,-1.44)
     lamp(s*10.48,-9.5)
     lamp(s*8.97,-17.11)
     for (let i=0;i<6;i++) {
+      if(s>0&&i===5)continue
       const x=s*6.988, z=-9.86+i*2.68
       post(x,z,.336,.073,.67,iron)
       post(x,z,.633,.078,.056,steel)
