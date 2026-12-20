@@ -6,6 +6,7 @@ import {surfaceCode} from './heath-surface.mjs'
 import {groundCode} from '../src/engine/characters/heath-ground.js'
 import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {outdoorCode} from './heath-track.mjs'
+import {fieldBinder,fieldKinds,outfitCode} from '../src/engine/characters/heath-field.js'
 
 const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
 struct Lens { scale:vec2f, yaw:f32, mode:f32, aim:vec2f, selected:f32, pitch:f32 }
@@ -200,6 +201,7 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
 @fragment fn ink(f:Surface)->@location(0) vec4f{return f.paint;}
 ${surfaceCode}
 ${outdoorCode}
+${outfitCode}
 `
 
 const $=id=>document.getElementById(id)
@@ -251,6 +253,19 @@ async function start(){
     pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true),pipeline('envelope','glaze',skin),
     pipeline('terrain','turf'),pipeline('projectile','ballColour')])
   const meshes=new Map()
+  let outfits,drawOutfit,outfitGroup,pendingField
+  function connectOutfit(){
+    if(!outfits)return
+    outfits.connect(world)
+    outfitGroup=device.createBindGroup({layout,entries:[world.bodies,lens,outfits.records,world.commands]
+      .map((buffer,binding)=>({binding,resource:{buffer}}))})
+  }
+  function prepareField(){
+    if(pendingField)return
+    pendingField=Promise.all([fieldBinder(device),pipeline('panel','suit')]).then(([data,pipe])=>{
+      outfits=data;drawOutfit=pipe;connectOutfit();dirty=true
+    }).catch(e=>fault(e.message))
+  }
   const profiles={F:{...defaults.F},M:{...defaults.M}}
   let depths
   function buffer(data,usage){
@@ -270,6 +285,8 @@ async function start(){
     $('tissues').hidden=false
 
   }
+  const preset=fieldKinds.indexOf(options.get('model'))
+  if(preset>=0)$('mode').value=String(5+preset)
   function resize(){
     const d=Math.min(devicePixelRatio,1.6,1550/Math.max(1,canvas.clientHeight))
     canvas.width=Math.max(1,Math.round(d*canvas.clientWidth));canvas.height=Math.max(1,Math.round(d*canvas.clientHeight))
@@ -297,7 +314,8 @@ async function start(){
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
     canvas.dataset.exercise=activity
     canvas.dataset.mass=$('mass').value
-    $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value
+    $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
+      (mode>=5?'&model='+fieldKinds[mode-5]:'')
   }
   let currentKg=74
   async function switchWorld(){
@@ -309,6 +327,7 @@ async function start(){
       if(n!==sequence){next.world.destroy();next.rig.destroy();return}
       world.destroy();rig.destroy()
       ;({world,rig,group}=next)
+      connectOutfit()
     }
     currentKg=kg
     const keepPaused=paused&&activity===id
@@ -339,8 +358,10 @@ async function start(){
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{$('force').textContent=$('power').value+' N·s'}
   $('mode').onchange=()=>{
-    mode=+$('mode').value;$('tissues').hidden=mode!==4;dirty=true
-    $('layer').textContent=mode===4?'Anatomy':'Soft tissue'
+    mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
+    $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
+    if(mode>=5)prepareField()
+    controls()
   }
   const sliders=regionIds.map((id,i)=>{
     const label=document.createElement('label')
@@ -414,7 +435,12 @@ async function start(){
       kick=shot=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)
     }
     const mesh=meshes.get((mode===4?'cover':'atlas')+$('form').value)
-    const draw=!mesh&&(mode<2||mode===4)?2:mode
+    const draw=mode>=5&&!outfits||!mesh&&(mode<2||mode===4)?2:mode
+    let groups=0
+    if(draw>=5){
+      outfits.use(fieldKinds[draw-5]+$('form').value)
+      groups=outfits.encode(encoder)
+    }
     if(draw===2||draw===3)rig.encode(encoder)
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],[.60,1.648]][zoom]
     const aspect=canvas.width/canvas.height,sy=Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
@@ -425,7 +451,11 @@ async function start(){
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
     if(moves(activity)){pass.setPipeline(terrain);pass.draw(128*128*6)}
-    if(draw<2||draw===4){
+    if(draw>=5){
+      pass.setBindGroup(0,outfitGroup)
+      pass.setPipeline(drawOutfit);pass.draw(6,groups)
+      pass.setBindGroup(0,group)
+    }else if(draw<2||draw===4){
       pass.setPipeline(draw===4?cover:atlas);pass.setVertexBuffer(0,mesh.vertex);pass.setIndexBuffer(mesh.index,'uint32')
       pass.drawIndexed(mesh.n)
       if(draw===1){pass.setPipeline(line);pass.draw(33*6,6)}
