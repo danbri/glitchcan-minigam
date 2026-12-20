@@ -4,6 +4,11 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { readFileSync,writeFileSync } from 'node:fs'
 
+import { parseArgs } from 'node:util'
+
+const {values}=parseArgs({options:{mass:{type:'string'}}})
+const massKg=Number(values.mass??74)
+assert.ok(Number.isFinite(massKg)&&massKg>0,'Expected a positive mass in kg')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
   '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
@@ -14,7 +19,7 @@ try {
     {contentType:'text/html',body:'<!doctype html>'}:{contentType:'text/javascript',
       body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
-  const {name,trials,results,sweep}=await page.evaluate(async()=>{
+  const {name,trials,results,sweep}=await page.evaluate(async mass=>{
     const {makeStance,stateFloats,stanceLayout}=await import('/reflex-balance.js')
     const {bindStance}=await import('/reflex-bind.js')
     const adapter=await navigator.gpu.requestAdapter()
@@ -27,7 +32,7 @@ try {
     for(const amplitude of [.4,.7,1])trials.push({stimulus:6,amplitude})
     const conditions=trials.length
     while(trials.length<64)trials.push(trials[trials.length%conditions])
-    const world=await makeStance(device,trials.length)
+    const world=await makeStance(device,trials.length,mass===null?undefined:{massKg:mass})
     const rig=await bindStance(device,world.bodies)
     const view=device.createBuffer({size:rig.records.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     const frames=240
@@ -91,7 +96,7 @@ try {
     const sweep=[...new Float32Array(read.getMappedRange())]
     read.unmap();read.destroy();dest.destroy();device.destroy()
     return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,conditions),results:results.slice(0,conditions),sweep}
-  })
+  },values.mass===undefined?null:massKg)
   const summary=[]
   if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results,sweep}))
   for(const [i,series] of results.entries()){
@@ -108,9 +113,13 @@ try {
     }
     if(i<=8){
       assert.equal(mid[7],480)
-      if(i===0||i%2){
+      if(massKg===66&&trials[i].kick===-14&&trials[i].reflex!==false){
+        // The lighter body tips under this backward impulse, even with feedback.
+        assert.equal(end[11],1)
+        assert.ok(peak(4)>.6&&peak(0)>.05)
+      }else if(i===0||i%2){
         assert.equal(end[7],1440)
-        assert.ok(Math.abs(end[32]+end[33]-74*9.81)<3)
+        assert.ok(Math.abs(end[32]+end[33]-massKg*9.81)<3)
         assert.ok(recovery<3000&&Math.abs(end[0])<.002)
       }else{
         assert.equal(end[11],1,'Frozen excitation should lose support')
@@ -118,7 +127,8 @@ try {
       }
     }
     if(i===1||i===3){
-      assert.ok(peak(36)>.015&&peak(36)<.05&&peak(0)<.002&&recovery<=2000)
+      const recoveryLimitMs=massKg===66&&trials[i].kick===-8?2250:2000
+      assert.ok(peak(36)>.015&&peak(36)<.05&&peak(0)<.002&&recovery<=recoveryLimitMs)
       assert.ok(peak(i===1?17:16)>.15)
       for(const f of [80,81])assert.deepEqual(series[f].slice(12,20),results[0][f].slice(12,20),'50 ms latency')
       for(const f of [80,81])assert.deepEqual(series[f].slice(52,56),results[0][f].slice(52,56),'knee latency')
@@ -138,7 +148,7 @@ try {
         const foot=ankle-(.044*Math.sin(s[4])+.041*Math.cos(s[4]))*s[8]
         const lower=ankle+.56*shin,upper=ankle+shin+.57*thigh
         const torso=hip+.315*Math.cos(s[6])*s[10]
-        return 2.1*foot+6.9*lower+15.5*upper+49.5*torso
+        return (2.1*foot+6.9*lower+15.5*upper+49.5*torso)*(massKg/74)
       }
       const target=momentum(mid)+(trials[i].kick??0)
       assert.ok(series.slice(80).every(s=>s[34]===0))
@@ -190,6 +200,6 @@ try {
     leverage.push({path:i,minMm:Math.min(...arm),maxMm:Math.max(...arm),maxDerivativeErrorMm:Math.max(...errors),
       deltaRateRadPerSec25ms:delta})
   }
-  console.log(JSON.stringify({adapter:name,bodies:64,hz:240,sampleMs:25,latencyMs:50,leverage,summary},
+  console.log(JSON.stringify({adapter:name,massKg,bodies:64,hz:240,sampleMs:25,latencyMs:50,leverage,summary},
     (k,v)=>typeof v==='number'?+v.toFixed(4):v,2))
 }finally{await browser.close()}

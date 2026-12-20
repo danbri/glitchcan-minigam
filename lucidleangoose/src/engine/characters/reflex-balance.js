@@ -169,13 +169,17 @@ fn capRotate(axis:vec2f,v:vec2f)->vec2f{return v.x*cw(axis)+v.y*axis;}
 `
 
 const parameter=k=>'array<f32,6>('+paths.map(p=>p[k]+'.0').join(',')+')'
-export const stanceCode=stanceLayout+/* wgsl */`
+// Keep segment lengths and centres fixed. With the reference mass distribution,
+// each segment's mass and central moment of inertia scale in the same ratio.
+function dynamicsCode(massKg){
+  return stanceLayout+/* wgsl */`
 const H=1./240.;
-const MASS=74.;
+const MASS=${massKg.toExponential()};
+const MASS_SCALE=MASS/74.;
 const G=9.81;
-const MF=2.1;
-const MS=6.9;
-const MH=15.5;
+const MF=2.1*MASS_SCALE;
+const MS=6.9*MASS_SCALE;
+const MH=15.5*MASS_SCALE;
 const MT=MASS-MS-MH-MF;
 const SC=.56;
 const HC=.57;
@@ -200,14 +204,14 @@ fn mobility(rf:vec2f,rs:vec2f,rh:vec2f,rt:vec2f)->Mass{
   let F=MF*cw(rf);let S=WS*cw(rs);let Hh=WH*cw(rh);let T=MT*cw(rt);
   let bx=vec4f(F.x,S.x,Hh.x,T.x);let by=vec4f(F.y,S.y,Hh.y,T.y);
   let sh=WH*dot(rs,rh);
-  let a=mat3x3f(vec3f(.013+MF*dot(rf,rf),0,0),
-    vec3f(0,.12+(MS*SC*SC+MH+MT)*dot(rs,rs),sh),
-    vec3f(0,sh,.31+(MH*HC*HC+MT)*dot(rh,rh)));
+  let a=mat3x3f(vec3f(.013*MASS_SCALE+MF*dot(rf,rf),0,0),
+    vec3f(0,.12*MASS_SCALE+(MS*SC*SC+MH+MT)*dot(rs,rs),sh),
+    vec3f(0,sh,.31*MASS_SCALE+(MH*HC*HC+MT)*dot(rh,rh)));
   let reduced=a-mat3x3f(bx.xyz*bx.x+by.xyz*by.x,bx.xyz*bx.y+by.xyz*by.y,bx.xyz*bx.z+by.xyz*by.z)*(1./MASS);
   let m=inverse(reduced);
   let col=vec3f(0.,MT*dot(rs,rt),MT*dot(rh,rt))-(bx.w*bx.xyz+by.w*by.xyz)/MASS;
   let v=m*col;
-  let invD=1./(3.15+MT*dot(rt,rt)-(bx.w*bx.w+by.w*by.w)/MASS-dot(col,v));
+  let invD=1./(3.15*MASS_SCALE+MT*dot(rt,rt)-(bx.w*bx.w+by.w*by.w)/MASS-dot(col,v));
   let u=vec4f(-v,1.)*invD;
   return Mass(bx,by,mat4x4f(vec4f(m[0],0.)-u*v.x,vec4f(m[1],0.)-u*v.y,vec4f(m[2],0.)-u*v.z,u));
 }
@@ -224,7 +228,8 @@ fn neutral()->Body{
   s.ankle.y=FLOOR;
   s.angle=vec4f(0,SHANK,REST,0);s.knee.x=THIGH;
   s.sense.z=1;
-  s.load=vec4f(430,74.*G-430.,0,.033);
+  let heel=430.*MASS_SCALE;
+  s.load=vec4f(heel,MASS*G-heel,0,.033);
   return s;
 }
 fn step(old:Body,cmd:Command,kick:f32)->Body{
@@ -361,16 +366,19 @@ fn balance(@builtin(global_invocation_id) id:vec3u){
   state[id.x]=s;
 }
 `
+}
+export const stanceCode=dynamicsCode(74)
 
 // Command data can come from a preceding GPU pass. This host helper is for
 // UI events and deterministic tests. Rendering binds bodies directly.
-export async function makeStance(device,count=1){
+export async function makeStance(device,count=1,{massKg=74}={}){
+  if(!Number.isFinite(massKg)||massKg<=0)throw RangeError('Invalid stance mass')
   if(!Number.isInteger(count)||count<1) throw RangeError('Invalid stance batch')
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
   const commands=device.createBuffer({label:'Stance input',size:count*32,usage})
-  const module=device.createShaderModule({label:'Stance dynamics',code:stanceCode})
+  const module=device.createShaderModule({label:'Stance dynamics',code:massKg===74?stanceCode:dynamicsCode(massKg)})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'balance'}})
