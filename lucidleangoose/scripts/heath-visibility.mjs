@@ -1,0 +1,56 @@
+// Two drawIndexedIndirect records per person. Culling never stops the body
+// or its decisions. The second, larger volume includes long cast shadows.
+import {capacity} from '../src/engine/characters/heath-plaza.js'
+import {sceneData} from './heath-promenade.mjs'
+
+export const drawStride=40
+export const visibilityCode=sceneData+/* wgsl */`
+struct Draw {count:u32, instances:u32, first:u32, base:i32, start:u32}
+@group(0) @binding(0) var<storage,read> city:Plaza;
+@group(0) @binding(1) var<storage,read_write> draws:array<Draw>;
+fn inView(center:vec3f,r:f32)->bool{
+  let v=center-city.eye.xyz;
+  let z=dot(v,city.forward.xyz);
+  let k=vec2f(city.right.w,city.up.w);
+  let edge=abs(vec2f(dot(v,city.right.xyz),dot(v,city.up.xyz)))*k;
+  return z+r>.10&&all(edge<=vec2f(z)+r*sqrt(1.+k*k));
+}
+@compute @workgroup_size(16)
+fn cull(@builtin(global_invocation_id) thread:vec3u){
+  let i=thread.x;
+  if(i>=${capacity}u){return;}
+  let site=city.people[i].xy;
+  let ground=city.activity[i].w;
+  let p=vec3f(site.x,ground+.91,site.y);
+  let visible=ground> -5.&&inView(p,1.29);
+  // Project an upright body along -KEY down to the paving. Include
+  // neighbouring surfaces that might receive a shadow before it lands.
+  let casts=visible||(ground> -5.&&inView(p+vec3f(.45,-.45,-.96),2.28));
+  draws[2u*i].instances=select(0u,1u,visible);
+  draws[2u*i+1u].instances=select(0u,1u,casts);
+}
+`
+export async function visibilityPass(device,city,compile,enabled){
+  const U=GPUBufferUsage
+  const args=device.createBuffer({size:capacity*drawStride,usage:U.INDIRECT|U.STORAGE|U.COPY_DST|U.COPY_SRC})
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(visibilityCode),entryPoint:'cull'}})
+  const bindings=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+    entries:[city,args].map((buffer,binding)=>({binding,resource:{buffer}}))})
+  return {
+    args,
+    prepare(crowd){
+      const data=new Uint32Array(10*capacity)
+      for(const [i,{body}] of crowd.entries()){
+        data[10*i]=data[10*i+5]=body.triangles*3
+        data[10*i+1]=data[10*i+6]=1
+      }
+      device.queue.writeBuffer(args,0,data)
+    },
+    encode(enc){
+      if(!enabled)return
+      const pass=enc.beginComputePass()
+      pass.setPipeline(pipeline);pass.setBindGroup(0,bindings)
+      pass.dispatchWorkgroups(Math.ceil(capacity/16));pass.end()
+    }
+  }
+}

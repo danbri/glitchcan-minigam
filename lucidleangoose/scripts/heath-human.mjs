@@ -390,12 +390,14 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       index=buffer(indices,GPUBufferUsage.INDEX)
       length=indices.length;worn=key
     }
-    function render(pass,pipeline){
-      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32');pass.drawIndexed(length)
+    function render(pass,pipeline,indirect,offset){
+      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32')
+      if(indirect)pass.drawIndexedIndirect(indirect,offset)
+      else pass.drawIndexed(length)
     }
     return {wear,textures,
       get triangles(){return length/3},
-      cast(pass){render(pass,key)},
+      cast(pass,indirect,offset){render(pass,key,indirect,offset)},
       light(encoder,bodyGroup){
         const pass=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
@@ -403,10 +405,10 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
         render(pass,key)
         pass.end()
       },
-      draw(pass,moving){
+      draw(pass,moving,indirect,offset){
         pass.setBindGroup(1,textures)
         if(moving){pass.setPipeline(path);pass.draw(128*128*6)}
-        render(pass,model)
+        render(pass,model,indirect,offset)
       }
     }
     }

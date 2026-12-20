@@ -64,11 +64,7 @@ export function addAppearance(g,id,look){
     g.loft([[1411,-8,0,43,42],[1439,-11,0,54,54],[1488,-10,0,54,55],[1539,0,0,57,56]],
       '#cfa993','head','skin',{n:20})
   }
-  if(id==='nell'||id==='alma'){
-    const high=id==='nell'
-    g.oval(high?[-54,1757,0]:[-109,1593,0],high?[63,49,64]:[42,53,51],
-      cut.colour,'head','wool',18)
-  }
+  if(id==='nell')g.oval([-54,1757,0],[63,49,64],cut.colour,'head','wool',18)
   if(look!=='swim'&&['ruth','eli','alma'].includes(id))
     spectacles(g,!!cut.width,id!=='eli')
 }

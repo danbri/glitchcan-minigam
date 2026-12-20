@@ -29,7 +29,31 @@ try{
       if(style)await style.evaluate(el=>el.remove())
     }
   }
-  if(counter){
+  if(process.argv.includes('--visibility')){
+    await p.setViewportSize({width:820,height:548})
+    const expected=new Map()
+    for(const mode of [0,1]){
+      await p.goto(base+'streets.html?scene=wharf&view=coffee&party=4&paused=1&stats=1&cull='+mode)
+      let n=0
+      for(const camera of ['coffee','entrance','plaza','gifts','cafe','market']){
+        if(camera==='market'){
+          await p.selectOption('#view','entrance')
+          await frame('wharf',++n,'back'+mode)
+          await p.click('#titan')
+        }else if(n)await p.selectOption('#view',camera)
+        await frame(camera==='market'?'titan':'wharf',++n,camera+mode)
+        const seen=await p.locator('#plaza').evaluate(c=>({...c.dataset}))
+        const jpg=await p.screenshot({quality:95,type:'jpeg'})
+        if(!mode){
+          assert.equal(+seen.submitted,2*seen.triangles)
+          expected.set(camera,jpg)
+        }else{
+          assert.ok(jpg.equals(expected.get(camera)),camera+' changed with culling')
+          if(camera!=='plaza')assert.ok(+seen.submitted<2*seen.triangles)
+        }
+      }
+    }
+  }else if(counter){
     await p.goto(base+'streets.html?scene=wharf&view=coffee&party=4')
     await frame('wharf',1,'four')
     assert.equal(await p.inputValue('#party'),'4')

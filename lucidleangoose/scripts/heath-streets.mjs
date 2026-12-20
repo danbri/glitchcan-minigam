@@ -1,3 +1,4 @@
+import {inspector} from './heath-inspect.mjs'
 import {gull} from './heath-gull.mjs'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
 import {stanceLayout,makeStance,stanceHz} from '../src/engine/characters/reflex-balance.js'
@@ -11,6 +12,7 @@ import {streets} from './heath-masonry.mjs'
 import {paving} from './heath-station.mjs'
 import {wharf} from './heath-wharf.mjs'
 import {bazaar} from './heath-bazaar.mjs'
+import {visibilityPass,drawStride} from './heath-visibility.mjs'
 
 const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
@@ -30,7 +32,8 @@ function showStill(){
   }
 }
 showStill()
-let paused=false,dirty=true
+let paused=params.get('paused')==='1',dirty=true
+if(paused)byId('pause').textContent='Resume'
 const outfits={
   wharf:everyday,
   titan:['crew','parka','overshirt','raincoat','henley','trench','blouson','denim','hoodie','rollneck','cardigan','oxford']
@@ -40,7 +43,7 @@ const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
   entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9],
   coffee:[-.72,.22,5.35,1.2,4.21,7.14],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
-let yaw,pitch,distance,aim,focus,centerX
+let yaw,pitch,distance,aim,focus,centerX,inspect
 function resetCamera(){
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
   if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
@@ -55,6 +58,7 @@ function resetCamera(){
   // Look over the nearest shoulders and keep the group in portrait frames.
   if(view.value==='coffee'&&party>2)lens=[-1.29,.46,5.7,1.,4.37,6.90]
   ;[yaw,pitch,distance,aim,focus,centerX=0]=lens
+  inspect?.refresh()
   dirty=true
 }
 view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
@@ -77,12 +81,15 @@ const span=()=>{const [a,b]=[...fingers.values()];return Math.hypot(b.x-a.x,b.y-
 function zoom(by){distance=Math.max(3,Math.min(30,distance*by));dirty=true}
 canvas.onpointerdown=e=>{
   if(fingers.size>=2)return
-  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,tap:true})
+  if(fingers.size===2)for(const f of fingers.values())f.tap=false
   canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
   const p=fingers.get(e.pointerId)
   if(!p)return
+  if(p.tap&&Math.hypot(e.clientX-p.ox,e.clientY-p.oy)<=6)return
+  p.tap=false
   const old=fingers.size===2?span():0
   if(fingers.size===1){
     yaw+=(p.x-e.clientX)*.006
@@ -91,6 +98,9 @@ canvas.onpointermove=e=>{
   }
   p.x=e.clientX;p.y=e.clientY
   if(old)zoom(old/Math.max(1,span()))
+}
+canvas.onpointerup=e=>{
+  if(fingers.get(e.pointerId)?.tap&&fingers.size===1&&e.button===0)inspect?.tap(e.clientX,e.clientY)
 }
 canvas.onlostpointercapture=e=>fingers.delete(e.pointerId)
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0014))}
@@ -143,7 +153,8 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const city=buffer(initialPlaza(titan,party),U.STORAGE),hips=buffer(new Float32Array(4*cast.length),U.STORAGE)
+  const city=buffer(initialPlaza(titan,party),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array(4*cast.length),U.STORAGE)
+  const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0')
   byId('flyby').onclick=()=>{
     if(titan)return
     device.queue.writeBuffer(city,(4*plaza.event+3)*4,new Float32Array([0]))
@@ -191,13 +202,14 @@ async function start(){
       device.queue.copyExternalImageToTexture({source:board},{texture:letters,origin:[0,0,z]},[512,128])
     })
     signs=device.createBindGroup({layout:signLayout,entries:[{binding:0,resource:letters.createView({dimension:'2d-array'})}]})
+    visible.prepare(crowd)
     canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
     dirty=true
   }
   dress()
   function restart(){
     device.queue.writeBuffer(city,0,initialPlaza(titan,party))
-    reset=true;steps=0;dirty=true
+    reset=true;steps=0;dirty=true;inspect?.refresh()
   }
   byId('replay').onclick=()=>{
     restart()
@@ -227,6 +239,11 @@ async function start(){
   }).observe(canvas)
   let last=0,reset=true,pending=0,frames=0
   let steps=0
+  inspect=inspector({device,canvas,city,crowd,visible,
+    current:i=>({titan,party,view:view.value,look:cast[i].uniform??outfits[sceneName()][i]}),
+    invalidate:()=>{dirty=true},
+    locate:(x,z,y)=>{centerX=x;focus=z;aim=y;distance=3.95;pitch=.16;dirty=true}})
+  byId('roster').hidden=false
   function frame(now){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
@@ -253,18 +270,26 @@ async function start(){
     })
     const step=enc.beginComputePass()
     step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
+    visible.encode(enc)
     const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
     shadows.setPipeline(light);shadows.setBindGroup(0,crowd[0].group)
     shadows.setVertexBuffer(0,architecture);shadows.draw(count)
-    for(const {body,group} of crowd){shadows.setBindGroup(0,group);body.cast(shadows)}
+    for(let i=0;i<crowd.length;i++){
+      shadows.setBindGroup(0,crowd[i].group);crowd[i].body.cast(shadows,visible.args,i*drawStride+20)
+    }
     shadows.end()
     const pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),clearValue:[.5,.69,.9,1],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,crowd[0].group);pass.setBindGroup(1,crowd[0].body.textures);pass.setBindGroup(2,signs)
     pass.setPipeline(sky);pass.draw(3)
     pass.setPipeline(wall);pass.setVertexBuffer(0,architecture);pass.draw(count)
-    for(const {body,group} of crowd){pass.setBindGroup(0,group);body.draw(pass,false)}
-    pass.end();device.queue.submit([enc.finish()])
+    for(let i=0;i<crowd.length;i++){
+      pass.setBindGroup(0,crowd[i].group);crowd[i].body.draw(pass,false,visible.args,i*drawStride)
+    }
+    pass.end()
+    const observe=inspect.encode(enc,now,dirty||reset)
+    device.queue.submit([enc.finish()])
+    observe?.().catch(showError)
     pending++;dirty=reset=false
     const scene=sceneName()
     device.queue.onSubmittedWorkDone().then(()=>{
