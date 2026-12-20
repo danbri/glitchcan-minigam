@@ -5,6 +5,7 @@ import {spindle,volumes} from '../src/engine/characters/vbd-spindle.js'
 import {reference} from '../scripts/vbd-reference.mjs'
 import {volumeConfig} from '../src/engine/characters/avbd-volume.js'
 import {createVBD} from '../src/engine/characters/vertex-block-descent.js'
+import {prepareHinge} from '../src/engine/characters/vbd-hinge.js'
 
 test('VBD colour dispatches have disjoint force elements and complete incidence',()=>{
   const mesh=spindle(),prepared=prepareVolume(mesh)
@@ -69,4 +70,20 @@ test('AVBD rejects unsafe parameters and acceleration before creating GPU resour
     assert.throws(()=>volumeConfig(invalid),/AVBD/)
   }
   await assert.rejects(createVBD(null,spindle(),{avbd:{},spectralRadius:.85}),/spectralRadius/)
+})
+
+test('The free tendon fan fits its insertion at rest and rejects invalid joints',()=>{
+  const mesh=spindle({load:0})
+  for(const offset of [0,.048]){
+    const data=prepareHinge(mesh,{offset})
+    assert.deepEqual([...new Uint32Array(data.buffer,72,2)],[mesh.tip,mesh.sides+1])
+    for(let i=0;i<=mesh.sides;i++){
+      const [x,y,z]=mesh.points[mesh.tip+i]
+      const length=Math.hypot(x-data[8]-offset*Math.cos(data[0]),y-data[9]-offset*Math.sin(data[0]),z-data[10])
+      assert.ok(Math.abs(length-data[20+i])<1e-7)
+    }
+  }
+  for(const config of [{offset:.3},{count:100},{mass:0},{pivot:[1,1]},{angle:2},{stiffness:-1}]){
+    assert.throws(()=>prepareHinge(mesh,config),/hinge/)
+  }
 })

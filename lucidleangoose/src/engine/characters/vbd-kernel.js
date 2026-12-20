@@ -29,7 +29,7 @@ fn contact(i:u32,p:vec3f,change:vec3f)->Block{
 // Chen, Liu, Yang & Yuksel, Vertex Block Descent, arXiv:2403.06321v4.
 // One 16-lane workgroup owns one free vertex. Colour dispatches are
 // ordered. Only a vertex's own workgroup reads and writes its block.
-export const vbdKernel=contacts=>/* wgsl */`
+export const vbdKernel=(contacts,hinge)=>/* wgsl */`
 struct History {
   start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
   previous:vec4f, older:vec4f
@@ -41,7 +41,7 @@ struct Parameters {
   floor:vec4f,
   // Centre and radius of a spherical indenter. Zero radius disables it.
   probe:vec4f,
-  shortening:f32
+  shortening:f32,payload:f32
 }
 struct Phase { start:u32, omega:f32 }
 @group(0) @binding(0) var<storage,read_write> x:array<vec4f>;
@@ -56,6 +56,7 @@ fn outer(v:vec3f)->mat3x3f{return mat3x3f(v*v.x,v*v.y,v*v.z);}
 @compute @workgroup_size(64)
 fn predict(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
+  ${hinge?'if(i==0u){predictHinge();}':''}
   if(i>=arrayLength(&x)||x[i].w==0.){return;}
   ${contacts?'warmContacts(i,x[i].xyz);':''}
   let g=step.gravity;let h=step.h;
@@ -101,7 +102,9 @@ fn element(entry:u32,change:vec3f)->Block{
 ${contacts?contactKernel:penaltyKernel}
 fn applyBlock(i:u32,change:vec3f,block:Block){
   let p=x[i];
-  let c=contact(i,p.xyz,change);
+  var c=contact(i,p.xyz,change);
+  ${hinge?`let strandLoad=loadOnTissue(i,p.xyz);
+  c.force+=strandLoad.force;c.h+=strandLoad.h;`:''}
   let inertia=p.w/(step.h*step.h);
   let f=block.force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
   let H=block.h+c.h+inertia*I;
@@ -151,6 +154,7 @@ fn extrapolate(i:u32,omega:f32){
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
+  ${hinge?'if(i==0u){solveHinge(true);}':''}
   if(i>=arrayLength(&x)||x[i].w==0.){return;}
   history[i].prior=history[i].speed;
   history[i].speed=vec4f((x[i].xyz-history[i].start.xyz)/step.h,0.);
@@ -160,7 +164,7 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
 // For a small island, a single workgroup can order every colour with
 // storage barriers. Each lane gathers its own incident tets. Positions
 // stay in the same storage buffer as the wide dispatch implementation.
-export function islandKernel(colors,weights,accelerated,augmented){
+export function islandKernel(colors,weights,accelerated,augmented,hinge){
   let count=0
   const starts=colors.map(group=>{const k=count;count+=group.length;return k})
   return /* wgsl */`
@@ -186,6 +190,8 @@ fn island(@builtin(local_invocation_index) lane:u32){
     ${accelerated?`for(var i=lane;i<arrayLength(&x);i+=64u){
       if(x[i].w>0.){extrapolate(i,weights[k]);}
     }
+    storageBarrier();`:''}
+    ${hinge?`if(lane==0u){solveHinge(false);}
     storageBarrier();`:''}
     ${augmented?`for(var j=lane;j<arrayLength(&tets);j+=64u){updateVolume(j);}
     storageBarrier();`:''}

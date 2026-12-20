@@ -1,6 +1,7 @@
 import {prepareVolume} from './vbd-mesh.js'
 import {vbdKernel,islandKernel} from './vbd-kernel.js'
 import {volumeConfig,volumeKernel} from './avbd-volume.js'
+import {prepareHinge,hingeKernel} from './vbd-hinge.js'
 
 // One static topology, shared GPU positions for simulation and consumers.
 // A batch can contain disconnected volumes. Pinned nodes have w=0.
@@ -35,7 +36,10 @@ export async function createVBD(device,mesh,options={}){
   const groups=Math.ceil(mesh.tets.length/64)
   if(avbd&&groups>device.limits.maxComputeWorkgroupsPerDimension)throw Error('Split the volume into smaller batches')
   const contacts=options.avbd?.contacts===true
-  const code=vbdKernel(contacts)+volumeKernel(avbd)+(fused?islandKernel(colors,weights,spectralRadius>0,avbd):'')
+  const hinge=options.hinge?prepareHinge(mesh,options.hinge):null
+  const hingeSlot=7+Number(!!avbd)+Number(contacts)
+  const code=vbdKernel(contacts,hinge)+volumeKernel(avbd)+(hinge?hingeKernel(hingeSlot):'')+
+    (fused?islandKernel(colors,weights,spectralRadius>0,avbd,hinge):'')
   const module=device.createShaderModule({label:'Vertex block descent',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
@@ -49,15 +53,17 @@ export async function createVBD(device,mesh,options={}){
       data.push(new Float32Array(8*n))
     }
   }
+  if(hinge){types.push('storage');data.push(hinge)}
   const layout=device.createBindGroupLayout({entries:types.map((type,binding)=>({
     binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:binding===6}}))})
   const pipelines=device.createPipelineLayout({bindGroupLayouts:[layout]})
   const names=fused?['predict','island','finish']:['predict','relax','finish','accelerate']
   if(avbd)names.push(...(fused?['warm']:['warm','dual']))
+  if(hinge&&!fused)names.push('hingeSweep')
   const pipeline=Object.fromEntries(await Promise.all(names.map(async entryPoint=>[entryPoint,
     await device.createComputePipelineAsync({layout:pipelines,compute:{module,entryPoint}})])))
   const buffers=data.map((data,i)=>{
-    const usage=(types[i]==='uniform'?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2?U.COPY_SRC:0)
+    const usage=(types[i]==='uniform'?U.UNIFORM:U.STORAGE)|U.COPY_DST|(i<2||i===hingeSlot?U.COPY_SRC:0)
     const b=device.createBuffer({size:data.byteLength,usage})
     device.queue.writeBuffer(b,0,data)
     return b
@@ -68,12 +74,12 @@ export async function createVBD(device,mesh,options={}){
   // Queue before submitting the associated command buffer. All substeps
   // in one submission use this single external input sample.
   function drive({gravity=options.gravity??[0,-9.81,0],floor=-1000,penalty=3500,
-    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0}={}){
+    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0,payload=0}={}){
     params.set(gravity);params[3]=dt
     params.set([floor,penalty,friction,epsilon],4)
-    params.set(probe,8);params[12]=shortening
+    params.set(probe,8);params[12]=shortening;params[13]=payload
     if(!params.every(Number.isFinite)||gravity.length!==3||probe.length!==4||probe[3]<0||
-      epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1)throw Error('Invalid VBD drive')
+      epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1||payload<0)throw Error('Invalid VBD drive')
     device.queue.writeBuffer(buffers[5],0,params)
   }
   drive()
@@ -105,6 +111,7 @@ export async function createVBD(device,mesh,options={}){
           pass.setBindGroup(0,group,[(colors.length+k)*align])
           pass.dispatchWorkgroups(count)
         }
+        if(hinge){pass.setPipeline(pipeline.hingeSweep);pass.dispatchWorkgroups(1)}
         if(avbd){pass.setPipeline(pipeline.dual);pass.dispatchWorkgroups(groups)}
       }
       pass.setPipeline(pipeline.finish);pass.dispatchWorkgroups(count)
@@ -112,11 +119,13 @@ export async function createVBD(device,mesh,options={}){
     pass.end()
   }
   return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
+    hinge:hinge?buffers[hingeSlot]:null,
     reset(){
       device.queue.writeBuffer(buffers[0],0,vertices)
       device.queue.writeBuffer(buffers[1],0,history)
       if(avbd)device.queue.writeBuffer(buffers[7],0,data[7])
       if(contacts)device.queue.writeBuffer(buffers[8],0,data[8])
+      if(hinge)device.queue.writeBuffer(buffers[hingeSlot],0,hinge)
     },
     destroy(){for(const b of buffers)b.destroy()}}
 }

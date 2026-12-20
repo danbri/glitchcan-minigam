@@ -30,7 +30,7 @@ try{
     const dev=window.dev??=await (await navigator.gpu.requestAdapter()).requestDevice()
     dev.pushErrorScope('validation')
     const solver=await createVBD(dev,mesh,options)
-    const size=solver.positions.size
+    const size=solver.positions.size+(solver.hinge?32:0)
     const {lengthControl}=await import('/vbd-feedback.js')
     const ctrl=options.servo?await lengthControl(dev,solver,mesh.tip):null
     ctrl?.target(0,.26,true)
@@ -42,7 +42,8 @@ try{
       for(let i=at;i<end;i++){
         if(ctrl)ctrl.encode(enc,1)
         else solver.encode(enc)
-        enc.copyBufferToBuffer(solver.positions,0,copy,i*size,size)
+        enc.copyBufferToBuffer(solver.positions,0,copy,i*size,solver.positions.size)
+        if(solver.hinge)enc.copyBufferToBuffer(solver.hinge,0,copy,i*size+solver.positions.size,32)
       }
       return {input,enc,reset}
     })
@@ -57,16 +58,22 @@ try{
     const ms=performance.now()-start
     const err=await dev.popErrorScope()
     if(err)throw Error(err.message)
-    const frames=[],data=new Float32Array(copy.getMappedRange())
+    const frames=[],joints=[],data=new Float32Array(copy.getMappedRange())
     for(let i=0;i<options.steps;i++){
       const start=i*size/4
-      frames.push(Array.from(data.subarray(start,start+size/4)).filter((_,j)=>j%4!==3))
+      const end=start+solver.positions.size/4
+      frames.push(Array.from(data.subarray(start,end)).filter((_,j)=>j%4!==3))
+      if(solver.hinge)joints.push(Array.from(data.subarray(end,end+8)))
     }
     ctrl?.destroy()
     copy.unmap();copy.destroy();solver.destroy()
     if(!frames.every(row=>row.every(Number.isFinite)))throw Error('Non-finite vertices')
-    return {x:frames.at(-1),frames,colors:solver.colors,ms}
+    return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
+  if(process.argv.includes('--hinge')){
+    const {checkHinge}=await import('./heath-hinge-check.mjs')
+    await checkHinge(run,island,avbd)
+  }
   const cases=[{iterations:1,steps:1,kd:0},{},{iterations:12,kd:0,steps:8}]
   if(augmented)cases.push({avbd:volumeConfig({mode:'finite',start:.12,beta:4})},
     {avbd:volumeConfig({alpha:.65,gamma:.8,start:.4,beta:2}),steps:42})

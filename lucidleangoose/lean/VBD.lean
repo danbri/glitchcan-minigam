@@ -105,4 +105,33 @@ theorem separation (p k c : Rat) (hp : 0 ≤ p) (hk : 0 < k) (h : p + k*c < 0) :
   · rw [Rat.mul_neg, Rat.mul_neg, he]
     grind
 
+-- Hinge virtual work. u is the local radial direction in the XY plane.
+-- An infinitesimal rotation moves the insertion along this tangent.
+def tangent (r : V) : V := ⟨-r.y,r.x,0⟩
+
+theorem hinge_torque (r force : V) :
+    dot (tangent r) force = (cross r force).z := by
+  simp only [dot, tangent, cross]
+  grind
+
+-- The central force at the pivot has no rotational effect, regardless
+-- of the magnitude of the tension in the elastic strand.
+theorem pivot_force (u force : V) : dot (tangent (scale 0 u)) force = 0 := by
+  simp only [dot, tangent, scale]
+  grind
+
+-- Exact change in squared strand length under a finite planar rotation.
+-- d is the tissue endpoint relative to the old insertion. The linear
+-- coefficient in sin(theta) gives the same moment as the block solve.
+theorem hinge_distance (r d : V) (c s : Rat) (hz : r.z = 0)
+    (unit : c*c + s*s = 1) :
+    let delta := add (scale (1-c) r) (scale (-s) (tangent r))
+    dot (add d delta) (add d delta) =
+      dot d d - 2*s*(cross r d).z + 2*(1-c)*dot r (add r d) := by
+  have fact : (c*c+s*s)*(r.x*r.x+r.y*r.y) = r.x*r.x+r.y*r.y := by
+    rw [unit]
+    grind
+  simp only [add, scale, dot, tangent, cross]
+  grind
+
 end VBD
