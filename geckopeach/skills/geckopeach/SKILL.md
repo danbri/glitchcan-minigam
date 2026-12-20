@@ -1254,7 +1254,8 @@ Record: docs/geckopeach-release-20261216.md
 - What helped: `votCR` 1.6 (CONS_KNOBS): an aspirated VOT before /r l w y/ with the liquid devoiced (after /t/ the /r/
   tip gesture starts at the release, or the /t/ closure held through the VOT). /kr/ VOT 10 -> 57.5 ms (bdl 62.5).
   50 sentences: man -0.16, woman -0.19, UTMOS22 level; both-judge stop errors man 11 -> 8, woman 14 -> 10;
-  "par trot" -> "park truck". Result on 150 sentences and the decision: the record, section 5-6.
+  "par trot" -> "park truck". 150 sentences: man -0.62 (UTMOS22 +0.007), woman -1.38 (UTMOS22 -0.005), no cell worse:
+  ADOPTED for man and woman (voices.js `plan.CONS_KNOBS`, 2026-12-20). Boy and girl not judged.
 - `votAbduct` 1 (aspiration to the voicing onset) raised UTMOS22 a little in both voices (+1.3 to +1.7 SE) in the screen;
   judged only inside M2/W2 (worse, with labRelV). Try it alone next.
 - Knobs (all off by default): `tGain dGain tdCoda kGain bGain votAbduct votCR` (CONS_KNOBS), `labRelV` (GESTURE_KNOBS),
