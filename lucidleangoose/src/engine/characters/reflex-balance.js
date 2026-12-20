@@ -8,10 +8,15 @@ export const stateFloats = 48 + 4*delayTicks
 export const paths = [
   // Distal and proximal attachments, optional proximal guide, signed
   // wrapping radius, peak bilateral N, passive N/m and loss N s/m.
-  { id:'plantarflexors', from:[-.055,-.045], to:[-.034,.31], wrap:-.043, peak:4500, k:38000, d:2400 },
-  { id:'dorsiflexors', from:[.069,-.031], via:[.031,.019], to:[.018,.28], wrap:.029, peak:2400, k:42000, d:3100 },
-  { id:'hip-extensors', from:[-.021,-.135], to:[-.069,.087], wrap:-.037, peak:4000, k:43000, d:6800 },
-  { id:'hip-flexors', from:[-.012,-.077], via:[.024,.105], to:[-.014,.248], wrap:.035, peak:3600, k:75000, d:11000 },
+  // Atlas landmarks at the muscle-bone interfaces (unsimplified vertices).
+  { id:'plantarflexors', bones:[3360,3366], from:[-.05159,-.04020], to:[-.02466,.31969],
+    lateral:[.059,.11404,.11404], wrap:-.043, peak:4500, k:38000, d:2400 },
+  { id:'dorsiflexors', bones:[3351,3387], from:[.06955,-.02249], via:[.031,.019], to:[.03353,.28929],
+    lateral:[.08133,.084,.09590], wrap:.029, peak:2400, k:42000, d:3100 },
+  { id:'hip-extensors', bones:[3365,3152], from:[-.00162,-.13298], to:[-.06764,.09406],
+    lateral:[.12196,.06575,.06575], wrap:-.037, peak:4000, k:65000, d:9800 },
+  { id:'hip-flexors', bones:[3365,3162], from:[-.01584,-.06966], via:[.024,.105], to:[-.01219,.203],
+    lateral:[.09893,.082,.04042], wrap:.035, peak:3600, k:75000, d:11000 },
 ]
 
 // Precompute the tangent points in each link's own frame. They rotate with
@@ -27,8 +32,7 @@ export function guide({from,to,via,wrap}){
   const a=tangent(from,sign),b=tangent(p,-sign)
   const delta=sign*(b[2]-a[2])
   const sweep=Math.atan2(Math.sin(delta),Math.cos(delta))
-  const extra=Math.hypot(to[0]-p[0],to[1]-p[1])
-  return {a:a.slice(0,2),b:b.slice(0,2),sweep,extra}
+  return {a:a.slice(0,2),b:b.slice(0,2),sweep}
 }
 const guides=paths.map(guide)
 const table=rows=>'array<vec4f,4>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
@@ -65,27 +69,42 @@ const REST=.03;
 const ends=${table(paths.map(p=>[...p.from,...p.to]))};
 const guides=${table(paths.map((p,i)=>[...(p.via??p.to),p.wrap,guides[i].sweep]))};
 const touch=${table(guides.map(g=>[...g.a,...g.b]))};
-struct Route { a:vec2f, b:vec2f, c:vec2f, d:vec2f, e:vec2f, arc:f32, len:f32, arm:f32 }
+const lateral=${table(paths.map(p=>[...p.lateral,0]))};
+struct Route { a:vec2f, b:vec2f, c:vec2f, d:vec2f, e:vec2f, arc:f32, len:f32, arm:f32, planar:f32, span:f32, z:vec3f }
 fn route(i:u32,distal:f32,proximal:f32)->Route{
   let p=ends[i]; let g=guides[i]; let t=touch[i];
   let a=rot(distal,p.xy);let d=rot(proximal,g.xy);let e=rot(proximal,p.zw);
   let arc=max(0.,g.w-sign(g.z)*(proximal-distal))*sign(g.z);
   let b=select(a,rot(distal,t.xy),arc!=0.);
   let c=select(a,rot(proximal,t.zw),arc!=0.);
-  let len=distance(a,b)+abs(arc*g.z)+distance(c,d)+distance(d,e);
+  // Unroll the cylindrical contact and allow lateral travel along its
+  // axis. Only the in-plane component of tension turns this hinge.
+  let z=lateral[i].xyz;
+  let planar=distance(a,b)+abs(arc*g.z)+distance(c,d);
+  let span=length(vec2f(planar,z.y-z.x));
+  let len=span+length(vec3f(e-d,z.z-z.y));
   // Tension pulls on the last span crossing the joint. The segment
   // between a fixed guide and the origin acts on one bone and cancels.
-  let arm=dot(cw(d),normalize(c-d));
-  return Route(a,b,c,d,e,arc,len,arm);
+  let arm=dot(cw(d),normalize(c-d))*planar/span;
+  return Route(a,b,c,d,e,arc,len,arm,planar,span,z);
+}
+fn pathDepth(path:Route,f:f32)->f32{
+  let u=f*path.len;
+  if(u<=path.span){return mix(path.z.x,path.z.y,u/path.span);}
+  return mix(path.z.y,path.z.z,(u-path.span)/(path.len-path.span));
 }
 fn pathPoint(path:Route,f:f32)->vec2f{
-  let s=f*path.len;let ab=distance(path.a,path.b);
+  let u=f*path.len;
+  if(u>=path.span){
+    if(path.len==path.span){return path.d;}
+    return mix(path.d,path.e,(u-path.span)/(path.len-path.span));
+  }
+  let s=u*path.planar/path.span;let ab=distance(path.a,path.b);
   if(s<ab){return mix(path.a,path.b,s/ab);}
   let bc=abs(path.arc)*length(path.b);
   if(s<ab+bc){return rot(-path.arc*(s-ab)/bc,path.b);}
   let cd=distance(path.c,path.d);
-  if(s<ab+bc+cd){return mix(path.c,path.d,(s-ab-bc)/cd);}
-  return mix(path.d,path.e,clamp((s-ab-bc-cd)/max(1.e-7,distance(path.d,path.e)),0.,1.));
+  return mix(path.c,path.d,clamp((s-ab-bc)/cd,0.,1.));
 }
 `
 

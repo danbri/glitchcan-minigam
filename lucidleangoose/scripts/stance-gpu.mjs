@@ -21,7 +21,9 @@ try {
     const device=await adapter.requestDevice()
     const trials=[{},...[-8,8,-14,14].flatMap(kick=>[{kick},{kick,reflex:false}]),{kick:14,friction:0},{kick:50},{drive:0}]
     for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus})
-    for(let i=16;i<64;i++)trials.push(trials[i%16])
+    // Identical passive bodies with and without an attempted hip pulse.
+    trials.push({drive:0,stimulus:3})
+    for(let i=17;i<64;i++)trials.push(trials[i%17])
     const world=await makeStance(device,trials.length)
     const rig=await bindStance(device,world.bodies)
     const view=device.createBuffer({size:rig.records.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
@@ -31,7 +33,7 @@ try {
       const e=device.createCommandEncoder()
       trials.forEach(({kick,reflex,friction,drive,stimulus},i)=>world.command(i,
         {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction:f<80?.75:friction,
-          stimulus,amplitude:f>=80&&f<83?.20:0}))
+          stimulus,amplitude:(drive===0 ? f<3 : f>=80&&f<83) ? .20 : 0}))
       world.upload()
       world.encode(e)
       if(f===87){
@@ -56,7 +58,8 @@ try {
         throw Error('Pelvis binding disconnected')
     }
     for(let i=16;i<64;i++){
-      if(results[i].some((s,k)=>s.some((v,j)=>v!==results[i%16][k][j])))throw Error('Batch mismatch '+i)
+      const twin=i===16?11:i%17
+      if(results[i].some((s,k)=>s.some((v,j)=>v!==results[twin][k][j])))throw Error('Batch mismatch '+i)
     }
     view.unmap();view.destroy();rig.destroy()
     output.unmap();output.destroy();world.destroy()
@@ -82,7 +85,7 @@ try {
     await read.mapAsync(GPUMapMode.READ)
     const sweep=[...new Float32Array(read.getMappedRange())]
     read.unmap();read.destroy();dest.destroy();device.destroy()
-    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,16),results:results.slice(0,16),sweep}
+    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,17),results:results.slice(0,17),sweep}
   })
   const summary=[]
   if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results,sweep}))
@@ -116,7 +119,8 @@ try {
       assert.ok(Math.abs(series[82][16]-mid[16])>.01)
     }
     if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
-    if(i>=9&&i<=11)assert.equal(end[11],1)
+    if(i>=9&&i<=11||i===16)assert.equal(end[11],1)
+    if(trials[i].drive===0)assert.ok(series.every(s=>s[39]===0&&s.slice(16,20).every(a=>a===0)))
     summary.push({...trials[i],ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
       peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }

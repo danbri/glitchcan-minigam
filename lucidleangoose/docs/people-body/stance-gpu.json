@@ -7,31 +7,31 @@
   "leverage": [
     {
       "path": 0,
-      "minMm": -70.6576,
-      "maxMm": -43,
-      "maxDerivativeErrorMm": 0.0172,
-      "deltaRateRadPerSec25ms": -0.024
+      "minMm": -64.1873,
+      "maxMm": -42.5251,
+      "maxDerivativeErrorMm": 0.0196,
+      "deltaRateRadPerSec25ms": -0.022
     },
     {
       "path": 1,
-      "minMm": 31.4134,
-      "maxMm": 36.3593,
-      "maxDerivativeErrorMm": 0.0076,
-      "deltaRateRadPerSec25ms": 0.0103
+      "minMm": 28.8908,
+      "maxMm": 36.3269,
+      "maxDerivativeErrorMm": 0.0059,
+      "deltaRateRadPerSec25ms": 0.0101
     },
     {
       "path": 2,
-      "minMm": -67.6901,
-      "maxMm": -37,
-      "maxDerivativeErrorMm": 0.0479,
-      "deltaRateRadPerSec25ms": -0.2226
+      "minMm": -56.6654,
+      "maxMm": -36.0074,
+      "maxDerivativeErrorMm": 0.0041,
+      "deltaRateRadPerSec25ms": -0.1703
     },
     {
       "path": 3,
-      "minMm": 35,
-      "maxMm": 69.8112,
-      "maxDerivativeErrorMm": 0.0053,
-      "deltaRateRadPerSec25ms": 0.1472
+      "minMm": 34.8156,
+      "maxMm": 63.3503,
+      "maxDerivativeErrorMm": 0.0059,
+      "deltaRateRadPerSec25ms": 0.1481
     }
   ],
   "summary": [
@@ -39,149 +39,159 @@
       "ticks": 1440,
       "settledMs": 0,
       "peakAnkleTravelMm": 0.0009,
-      "peakRelativeCOMmm": 0.0003,
+      "peakRelativeCOMmm": 0.0005,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9387
+      "finalSupportN": 725.933
     },
     {
       "kick": -8,
       "ticks": 1440,
       "settledMs": 975,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 29.3571,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 29.3669,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9384
+      "finalSupportN": 725.939
     },
     {
       "kick": -8,
       "reflex": false,
-      "ticks": 772,
+      "ticks": 773,
       "settledMs": null,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 621.3054,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 626.6526,
       "peakFootDegrees": 0,
-      "finalSupportN": 290.4834
+      "finalSupportN": 283.0437
     },
     {
       "kick": 8,
       "ticks": 1440,
-      "settledMs": 1400,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 26.622,
+      "settledMs": 1300,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 27.1471,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9365
+      "finalSupportN": 725.9447
     },
     {
       "kick": 8,
       "reflex": false,
-      "ticks": 743,
+      "ticks": 762,
       "settledMs": null,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 423.5686,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 530.718,
       "peakFootDegrees": 0,
-      "finalSupportN": 506.4447
+      "finalSupportN": 396.7807
     },
     {
       "kick": -14,
       "ticks": 1440,
-      "settledMs": 2250,
-      "peakAnkleTravelMm": 29.2629,
-      "peakRelativeCOMmm": 78.6616,
-      "peakFootDegrees": 18.2907,
-      "finalSupportN": 725.9496
+      "settledMs": 2600,
+      "peakAnkleTravelMm": 27.7485,
+      "peakRelativeCOMmm": 80.2193,
+      "peakFootDegrees": 17.4337,
+      "finalSupportN": 725.9506
     },
     {
       "kick": -14,
       "reflex": false,
-      "ticks": 723,
+      "ticks": 718,
       "settledMs": null,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 615.0612,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 583.5925,
       "peakFootDegrees": 0,
-      "finalSupportN": 293.6588
+      "finalSupportN": 335.0168
     },
     {
       "kick": 14,
       "ticks": 1440,
-      "settledMs": 1525,
-      "peakAnkleTravelMm": 0.0034,
-      "peakRelativeCOMmm": 47.5708,
-      "peakFootDegrees": 0.0023,
-      "finalSupportN": 725.9444
+      "settledMs": 1575,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 48.444,
+      "peakFootDegrees": 0,
+      "finalSupportN": 725.9321
     },
     {
       "kick": 14,
       "reflex": false,
-      "ticks": 670,
+      "ticks": 701,
       "settledMs": null,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 315.6067,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 466.2482,
       "peakFootDegrees": 0,
-      "finalSupportN": 580.1616
+      "finalSupportN": 465.2099
     },
     {
       "kick": 14,
       "friction": 0,
-      "ticks": 684,
+      "ticks": 700,
       "settledMs": null,
-      "peakAnkleTravelMm": 341.0136,
-      "peakRelativeCOMmm": 176.6759,
-      "peakFootDegrees": 37.6054,
-      "finalSupportN": 343.715
+      "peakAnkleTravelMm": 414.2509,
+      "peakRelativeCOMmm": 237.1426,
+      "peakFootDegrees": 37.959,
+      "finalSupportN": 285.2017
     },
     {
       "kick": 50,
-      "ticks": 554,
+      "ticks": 559,
       "settledMs": null,
-      "peakAnkleTravelMm": 86.1758,
-      "peakRelativeCOMmm": 153.7486,
-      "peakFootDegrees": 37.6813,
-      "finalSupportN": 618.7891
+      "peakAnkleTravelMm": 88.3344,
+      "peakRelativeCOMmm": 176.9592,
+      "peakFootDegrees": 38.4028,
+      "finalSupportN": 575.533
     },
     {
       "drive": 0,
-      "ticks": 316,
+      "ticks": 313,
       "settledMs": null,
-      "peakAnkleTravelMm": 0.0001,
-      "peakRelativeCOMmm": 516.0581,
+      "peakAnkleTravelMm": 0,
+      "peakRelativeCOMmm": 510.92,
       "peakFootDegrees": 0,
-      "finalSupportN": 406.6023
+      "finalSupportN": 411.0525
     },
     {
       "stimulus": 1,
       "ticks": 1440,
-      "settledMs": 1150,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 12.824,
+      "settledMs": 1200,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 12.0264,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9323
+      "finalSupportN": 725.9401
     },
     {
       "stimulus": 2,
       "ticks": 1440,
-      "settledMs": 650,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 3.712,
+      "settledMs": 700,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 3.6842,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9574
+      "finalSupportN": 725.9332
     },
     {
       "stimulus": 3,
       "ticks": 1440,
-      "settledMs": 1400,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 8.1789,
+      "settledMs": 1450,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 7.0737,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9434
+      "finalSupportN": 725.9453
     },
     {
       "stimulus": 4,
       "ticks": 1440,
-      "settledMs": 1200,
-      "peakAnkleTravelMm": 0.0004,
-      "peakRelativeCOMmm": 4.1905,
+      "settledMs": 1675,
+      "peakAnkleTravelMm": 0.0005,
+      "peakRelativeCOMmm": 4.339,
       "peakFootDegrees": 0,
-      "finalSupportN": 725.9219
+      "finalSupportN": 725.9537
+    },
+    {
+      "drive": 0,
+      "stimulus": 3,
+      "ticks": 313,
+      "settledMs": null,
+      "peakAnkleTravelMm": 0,
+      "peakRelativeCOMmm": 510.92,
+      "peakFootDegrees": 0,
+      "finalSupportN": 411.0525
     }
   ]
 }

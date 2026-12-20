@@ -80,13 +80,19 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var shift=shape.at.yz;
   var r=shape.axes.xyz;
   var paint=shape.paint;
+  var z=shape.at.w;
+  var orientation=vec4f(0,0,sin(-.5*(a+shape.axes.w)),cos(-.5*(a+shape.axes.w)));
   if(frame>=3u){
     let j=frame-3u; let link=j/2u;
     let path=route(j,q[link],q[link+1u]);
     let rest=route(j,0.,select(REST,0.,link==1u)).len;
-    let p=pathPoint(path,max(0.,shift.y-r.y));
-    let t=pathPoint(path,min(1.,shift.y+r.y));
-    c=select(ankle,hip,link==1u)+(p+t)*.5;
+    let start=max(0.,shift.y-r.y);let finish=min(1.,shift.y+r.y);
+    let p=vec3f(pathPoint(path,start),sign(z)*pathDepth(path,start));
+    let t=vec3f(pathPoint(path,finish),sign(z)*pathDepth(path,finish));
+    c=select(ankle,hip,link==1u)+(p.xy+t.xy)*.5;
+    z=.5*(p.z+t.z);
+    let dir=normalize(t-p);
+    orientation=normalize(vec4f(dir.z,0.,-dir.x,1.+dir.y));
     a=atan2(t.x-p.x,t.y-p.y);
     // A constant-volume belly and a thin tendon on the same two anchors.
     let stretch=sqrt(rest/path.len);
@@ -98,8 +104,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     }
   }
   c+=rot(a,shift);
-  let ha=-.5*(a+shape.axes.w);
-  outputRows[i]=Record(vec4f(c,shape.at.w,1),vec4f(0,0,sin(ha),cos(ha)),vec4f(r*.5,0),paint);
+  outputRows[i]=Record(vec4f(c,z,1),orientation,vec4f(r*.5,0),paint);
 }
 `
 
