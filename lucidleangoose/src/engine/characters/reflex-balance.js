@@ -6,13 +6,32 @@ export const stanceHz = 240
 export const delayTicks = 12
 export const stateFloats = 48 + 4*delayTicks
 export const paths = [
-  // origin (distal frame), insertion (proximal frame), peak bilateral N,
-  // passive path stiffness N/m and loss N s/m. Effective lines of action.
-  { id:'plantarflexors', from:[-.055,-.036], to:[-.034,.31], peak:4500, k:38000, d:2400 },
-  { id:'dorsiflexors', from:[.056,-.027], to:[.025,.27], peak:1800, k:26000, d:1400 },
-  { id:'hip-extensors', from:[-.041,-.19], to:[-.082,.095], peak:4000, k:30000, d:4500 },
-  { id:'hip-flexors', from:[.03,-.17], to:[.065,.11], peak:3300, k:30000, d:4500 },
+  // Distal and proximal attachments, optional proximal guide, signed
+  // wrapping radius, peak bilateral N, passive N/m and loss N s/m.
+  { id:'plantarflexors', from:[-.055,-.045], to:[-.034,.31], wrap:-.043, peak:4500, k:38000, d:2400 },
+  { id:'dorsiflexors', from:[.069,-.031], via:[.031,.019], to:[.018,.28], wrap:.029, peak:2400, k:42000, d:3100 },
+  { id:'hip-extensors', from:[-.021,-.135], to:[-.069,.087], wrap:-.037, peak:4000, k:43000, d:6800 },
+  { id:'hip-flexors', from:[-.012,-.077], via:[.024,.105], to:[-.014,.248], wrap:.035, peak:3600, k:75000, d:11000 },
 ]
+
+// Precompute the tangent points in each link's own frame. They rotate with
+// that link. The body on the GPU determines contact, excursion and torque.
+export function guide({from,to,via,wrap}){
+  const r=Math.abs(wrap),sign=Math.sign(wrap),p=via??to
+  const tangent=([x,y],s)=>{
+    const n=Math.hypot(x,y)
+    if(!(r>0&&n>r))throw RangeError('Attachment inside joint guide')
+    const a=Math.atan2(y,x)+s*Math.acos(r/n)
+    return [r*Math.cos(a),r*Math.sin(a),a]
+  }
+  const a=tangent(from,sign),b=tangent(p,-sign)
+  const delta=sign*(b[2]-a[2])
+  const sweep=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const extra=Math.hypot(to[0]-p[0],to[1]-p[1])
+  return {a:a.slice(0,2),b:b.slice(0,2),sweep,extra}
+}
+const guides=paths.map(guide)
+const table=rows=>'array<vec4f,4>('+rows.map(v=>'vec4f('+v.join(',')+')').join(',')+')'
 export const stanceLayout = /* wgsl */`
 struct Body {
   ankle: vec4f,       // xy position, zw velocity
@@ -30,12 +49,44 @@ struct Body {
   afferent: array<vec4f,${delayTicks}>,  // delayed recruitment, private to this body
 }
 fn cw(r:vec2f)->vec2f{return vec2f(r.y,-r.x);}
-fn rot(q:f32,r:vec2f)->vec2f{return cos(q)*r+sin(q)*cw(r);}
+// One orthogonal rotation for both endpoints. Native WGSL sin and cos
+// can have independent errors large enough to create false path excursion.
+// Half-angle polynomials cover the model's joint range, then double.
+fn rot(q:f32,r:vec2f)->vec2f{
+  let a=.5*q; let x=a*a;
+  let s=a*(1.+x*(-1./6.+x*(1./120.+x*(-1./5040.+x/362880.))));
+  let c=1.+x*(-.5+x*(1./24.+x*(-1./720.+x*(1./40320.-x/3628800.))));
+  return (c*c-s*s)*r+(2.*s*c)*cw(r);
+}
 const LEG=.88;
 const SHOULDER=.55;
 const FLOOR=.082;
 const REST=.03;
-const ends=array<vec4f,4>(${paths.map(p=>'vec4f('+[...p.from,...p.to]+')').join(',')});
+const ends=${table(paths.map(p=>[...p.from,...p.to]))};
+const guides=${table(paths.map((p,i)=>[...(p.via??p.to),p.wrap,guides[i].sweep]))};
+const touch=${table(guides.map(g=>[...g.a,...g.b]))};
+struct Route { a:vec2f, b:vec2f, c:vec2f, d:vec2f, e:vec2f, arc:f32, len:f32, arm:f32 }
+fn route(i:u32,distal:f32,proximal:f32)->Route{
+  let p=ends[i]; let g=guides[i]; let t=touch[i];
+  let a=rot(distal,p.xy);let d=rot(proximal,g.xy);let e=rot(proximal,p.zw);
+  let arc=max(0.,g.w-sign(g.z)*(proximal-distal))*sign(g.z);
+  let b=select(a,rot(distal,t.xy),arc!=0.);
+  let c=select(a,rot(proximal,t.zw),arc!=0.);
+  let len=distance(a,b)+abs(arc*g.z)+distance(c,d)+distance(d,e);
+  // Tension pulls on the last span crossing the joint. The segment
+  // between a fixed guide and the origin acts on one bone and cancels.
+  let arm=dot(cw(d),normalize(c-d));
+  return Route(a,b,c,d,e,arc,len,arm);
+}
+fn pathPoint(path:Route,f:f32)->vec2f{
+  let s=f*path.len;let ab=distance(path.a,path.b);
+  if(s<ab){return mix(path.a,path.b,s/ab);}
+  let bc=abs(path.arc)*length(path.b);
+  if(s<ab+bc){return rot(-path.arc*(s-ab)/bc,path.b);}
+  let cd=distance(path.c,path.d);
+  if(s<ab+bc+cd){return mix(path.c,path.d,(s-ab-bc)/cd);}
+  return mix(path.d,path.e,clamp((s-ab-bc-cd)/max(1.e-7,distance(path.d,path.e)),0.,1.));
+}
 `
 
 const parameter=k=>'vec4f('+paths.map(p=>p[k]+'.0').join(',')+')'
@@ -51,7 +102,7 @@ const tc=.315;
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, reserved:vec2f }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32 }
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
 struct Motion { v:vec2f, w:vec3f }
@@ -108,19 +159,21 @@ fn step(old:Body,cmd:Command,kick:f32)->Body{
   let slot=u32(s.angle.w)%${delayTicks}u;
   for(var i=0u;i<4u;i++){
     let j=i/2u;
-    let p=ends[i]; let origin=rot(q[j],p.xy); let tip=rot(q[j+1u],p.zw);
-    let line=origin-tip;
-    let len=length(line);
-    let arm=dot(cw(tip),line/len);
-    let rest=distance(p.xy,rot(select(REST,0.,j==1u),p.zw));
+    let path=route(i,q[j],q[j+1u]);
+    let len=path.len;let arm=path.arm;
+    let rest=route(i,0.,select(REST,0.,j==1u)).len;
     let speed=arm*(w[j]-w[j+1u]);
     let demand=select(ankleCmd,hipCmd,j==1u);
-    let recruit=clamp(demand/(arm*CAP[i])+max(0.,.07*speed/rest),0.,1.);
+    // No division by a disappearing moment arm, or reversed recruitment.
+    let recruit=select(0.,clamp(demand*sign(arm)/(max(.01,abs(arm))*CAP[i])+max(0.,.07*speed/rest),0.,1.),
+      arm*sign(guides[i].z)>.01);
     incoming[i]=recruit;
     if(s.angle.w==0.){s.excitation[i]=recruit;}
     else if(cmd.reflex==1u){s.excitation[i]=s.afferent[slot][i];}
-    let goal=s.excitation[i]*cmd.drive;
-    let tau=select(.060,.034,goal>s.activation[i]);
+    let stimulation=select(0.,cmd.amplitude,cmd.stimulus==i+1u);
+    let goal=clamp(s.excitation[i]+stimulation,0.,1.)*cmd.drive;
+    let recruitment=.5+1.5*s.activation[i];
+    let tau=select(.045/recruitment,.028*recruitment,goal>s.activation[i]);
     s.activation[i]=select(mix(s.activation[i],goal,1.-exp(-H/tau)),goal,s.angle.w==0.);
     let strain=(len/rest-1.)/.28;
     let fl=max(0.,1.-strain*strain);
@@ -206,12 +259,14 @@ export async function makeStance(device,count=1){
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
     entries:[bodies,commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const words=new Uint32Array(count*8),values=new Float32Array(words.buffer)
-  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1}={}){
+  function command(id,{ticks=1,reset=false,reflex=true,kick=0,friction=.75,drive=1,stimulus=0,amplitude=0}={}){
     if(!Number.isInteger(id)||id<0||id>=count||!Number.isInteger(ticks)||ticks<1||ticks>240||
-        ![kick,friction,drive].every(Number.isFinite)||friction<0||drive<0||drive>1)throw RangeError('Invalid stance command')
+        ![kick,friction,drive,amplitude].every(Number.isFinite)||friction<0||drive<0||drive>1||
+        !Number.isInteger(stimulus)||stimulus<0||stimulus>4||amplitude<0||amplitude>1)throw RangeError('Invalid stance command')
     const i=8*id
     words[i]=ticks;words[i+1]=+reset;words[i+2]=+reflex
     values[i+3]=kick;values[i+4]=friction;values[i+5]=drive
+    words[i+6]=stimulus;values[i+7]=amplitude
   }
   function upload(){device.queue.writeBuffer(commands,0,words)}
   function encode(encoder){

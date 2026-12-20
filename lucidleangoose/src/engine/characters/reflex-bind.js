@@ -54,7 +54,7 @@ export function stanceModel(){
     // Offset along each path is a fraction of the current length.
     for(let i=0;i<4;i++){
       const r=[.042,.022,.069,.038][i]
-      part(3+i,0,.5,z,.009,.5,.009,0,bone)
+      for(let k=0;k<16;k++)part(3+i,0,(k+.5)/16,z,.004,.5/16,.004,0,bone)
       part(3+i,0,[.68,.59,.61,.5][i],z,r,[.375,.388,.46,.425][i],r*1.06,0,[.58,.092,.044])
     }
   }
@@ -81,17 +81,17 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var r=shape.axes.xyz;
   var paint=shape.paint;
   if(frame>=3u){
-    let j=frame-3u; let link=j/2u; let p=ends[j];
-    let origin=rot(q[link],p.xy);
-    let path=rot(q[link+1],p.zw)-origin;
-    let len=length(path);
-    let rest=distance(p.xy,rot(select(REST,0.,link==1u),p.zw));
-    c=select(ankle,hip,link==1u)+origin;
-    a=atan2(path.x,path.y);
+    let j=frame-3u; let link=j/2u;
+    let path=route(j,q[link],q[link+1u]);
+    let rest=route(j,0.,select(REST,0.,link==1u)).len;
+    let p=pathPoint(path,max(0.,shift.y-r.y));
+    let t=pathPoint(path,min(1.,shift.y+r.y));
+    c=select(ankle,hip,link==1u)+(p+t)*.5;
+    a=atan2(t.x-p.x,t.y-p.y);
     // A constant-volume belly and a thin tendon on the same two anchors.
-    let stretch=sqrt(rest/len);
-    shift.y*=len;
-    r*=vec3f(stretch,len,stretch);
+    let stretch=sqrt(rest/path.len);
+    shift.y=0.;
+    r=vec3f(r.x*stretch,distance(p,t)*.5,r.z*stretch);
     if(shape.axes.x>.01){
       let activity=bodies[body].activation[j];
       paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(2.4*activity,0.,1.)),1.);

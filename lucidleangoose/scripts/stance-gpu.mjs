@@ -14,13 +14,14 @@ try {
     {contentType:'text/html',body:'<!doctype html>'}:{contentType:'text/javascript',
       body:readFileSync('src/engine/characters/'+new URL(r.request().url()).pathname.slice(1),'utf8')}))
   await page.goto('https://heath.test/')
-  const {name,trials,results}=await page.evaluate(async()=>{
-    const {makeStance,stateFloats}=await import('/reflex-balance.js')
+  const {name,trials,results,sweep}=await page.evaluate(async()=>{
+    const {makeStance,stateFloats,stanceLayout}=await import('/reflex-balance.js')
     const {bindStance}=await import('/reflex-bind.js')
     const adapter=await navigator.gpu.requestAdapter()
     const device=await adapter.requestDevice()
     const trials=[{},...[-8,8,-14,14].flatMap(kick=>[{kick},{kick,reflex:false}]),{kick:14,friction:0},{kick:50},{drive:0}]
-    for(let i=12;i<64;i++)trials.push(trials[i%12])
+    for(let stimulus=1;stimulus<=4;stimulus++)trials.push({stimulus})
+    for(let i=16;i<64;i++)trials.push(trials[i%16])
     const world=await makeStance(device,trials.length)
     const rig=await bindStance(device,world.bodies)
     const view=device.createBuffer({size:rig.records.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
@@ -28,8 +29,9 @@ try {
     const output=device.createBuffer({size:world.size*frames,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(let f=0;f<frames;f++){
       const e=device.createCommandEncoder()
-      trials.forEach(({kick,reflex,friction,drive},i)=>world.command(i,
-        {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction:f<80?.75:friction}))
+      trials.forEach(({kick,reflex,friction,drive,stimulus},i)=>world.command(i,
+        {reset:f===0,ticks:6,kick:f===80?kick:0,reflex:f<80||reflex!==false,drive,friction:f<80?.75:friction,
+          stimulus,amplitude:f>=80&&f<83?.20:0}))
       world.upload()
       world.encode(e)
       if(f===87){
@@ -53,15 +55,37 @@ try {
       if(Math.abs(points[j]-(s[44]-.026*Math.cos(s[6])+.008*Math.sin(s[6])))>1e-5)
         throw Error('Pelvis binding disconnected')
     }
-    for(let i=12;i<64;i++){
-      if(results[i].some((s,k)=>s.some((v,j)=>v!==results[i%12][k][j])))throw Error('Batch mismatch '+i)
+    for(let i=16;i<64;i++){
+      if(results[i].some((s,k)=>s.some((v,j)=>v!==results[i%16][k][j])))throw Error('Batch mismatch '+i)
     }
     view.unmap();view.destroy();rig.destroy()
-    output.unmap();output.destroy();world.destroy();device.destroy()
-    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,12),results:results.slice(0,12)}
+    output.unmap();output.destroy();world.destroy()
+    const m=device.createShaderModule({code:stanceLayout+`
+      @group(0) @binding(0) var<storage,read_write> sweep:array<vec4f>;
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) gid:vec3u){
+        let i=gid.x/121u; if(i>3u){return;}
+        let deg=select(-40.+.5*f32(gid.x%121u),-20.+f32(gid.x%121u),i>=2u);
+        let q=radians(deg);let p=route(i,0.,q);let h=.006;
+        let difference=(route(i,0.,q-h).len-route(i,0.,q+h).len)/(2.*h);
+        sweep[gid.x]=vec4f(deg,p.len,p.arm,difference);
+      }`})
+    const pl=await device.createComputePipelineAsync({layout:'auto',compute:{module:m,entryPoint:'main'}})
+    const size=4*121*16
+    const dest=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC})
+    const read=device.createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+    const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass()
+    pass.setPipeline(pl)
+    pass.setBindGroup(0,device.createBindGroup({layout:pl.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:dest}}]}))
+    pass.dispatchWorkgroups(8);pass.end();encoder.copyBufferToBuffer(dest,0,read,0,size)
+    device.queue.submit([encoder.finish()])
+    await read.mapAsync(GPUMapMode.READ)
+    const sweep=[...new Float32Array(read.getMappedRange())]
+    read.unmap();read.destroy();dest.destroy();device.destroy()
+    return {name:adapter.info.description||adapter.info.architecture,trials:trials.slice(0,16),results:results.slice(0,16),sweep}
   })
   const summary=[]
-  if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results}))
+  if(process.env.STANCE_TRACE)writeFileSync(process.env.STANCE_TRACE,JSON.stringify({name,trials,results,sweep}))
   for(const [i,series] of results.entries()){
     assert.ok(series.flat().every(Number.isFinite))
     const end=series.at(-1),mid=series[79]
@@ -92,10 +116,25 @@ try {
       assert.ok(Math.abs(series[82][16]-mid[16])>.01)
     }
     if(i===9)assert.ok(peak(0)>.1&&series.slice(80).every(s=>s[34]===0))
-    if(i>=9)assert.equal(end[11],1)
+    if(i>=9&&i<=11)assert.equal(end[11],1)
     summary.push({...trials[i],ticks:end[7],settledMs:recovery,peakAnkleTravelMm:1000*peak(0),peakRelativeCOMmm:1000*peak(36),
       peakFootDegrees:peak(4)*180/Math.PI,finalSupportN:end[32]+end[33]})
   }
-  console.log(JSON.stringify({adapter:name,bodies:64,hz:240,sampleMs:25,latencyMs:50,summary},
+  const leverage=[]
+  for(let i=0;i<4;i++){
+    const sign=i%2?1:-1, j=Math.floor(i/2)
+    const arm=[],errors=[]
+    for(let k=0;k<=120;k++){
+      const start=4*(121*i+k),a=1000*sweep[start+2],b=1000*sweep[start+3]
+      arm.push(a);errors.push(Math.abs(a-b))
+      assert.ok(a*sign>20&&Math.abs(a-b)<.15,`Path ${i} at ${sweep[start]} degrees: ${a} vs ${b}`)
+    }
+    const at=results[12+i][80],base=results[0][80]
+    const delta=at[j+9]-at[j+8]-(base[j+9]-base[j+8])
+    assert.ok(delta*sign>.003,'Exciting '+i+' must turn the joint in the predicted direction')
+    leverage.push({path:i,minMm:Math.min(...arm),maxMm:Math.max(...arm),maxDerivativeErrorMm:Math.max(...errors),
+      deltaRateRadPerSec25ms:delta})
+  }
+  console.log(JSON.stringify({adapter:name,bodies:64,hz:240,sampleMs:25,latencyMs:50,leverage,summary},
     (k,v)=>typeof v==='number'?+v.toFixed(4):v,2))
 }finally{await browser.close()}
