@@ -1,3 +1,4 @@
+import {deckMesh} from '../src/engine/characters/heath-threshold.js'
 import {inspector} from './heath-inspect.mjs'
 import {gull} from './heath-gull.mjs'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
@@ -41,13 +42,16 @@ const outfits={
 const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
+  crossing:[-1.63,.23,4.26,.94,4.88,.3],
   entrance:[.21,.31,8.05,.97,-15.45,-3.45],cafe:[1.37,.14,4.37,1.,2.1,-3.9],
   coffee:[-.72,.22,5.35,1.2,4.21,7.14],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
 let yaw,pitch,distance,aim,focus,centerX,inspect
 function resetCamera(){
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
   if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
-  const kiosk=view.value==='coffee'||view.value==='gifts'
+  view.querySelector('[value=crossing]').hidden=!titan
+  if(!titan&&view.value==='crossing')view.value='plaza'
+  const kiosk=view.value==='coffee'||view.value==='gifts'||view.value==='crossing'
   byId('replay').hidden=!kiosk
   byId('solo').hidden=kiosk
   groupSize.hidden=view.value!=='coffee'
@@ -172,10 +176,29 @@ async function start(){
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,city,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {body,lens,group,world,p}
   }))
-  let architecture,letters,signs,count,depth
+  let architecture,letters,signs,count,depth,paintFruit
+  let closed=false
+  function setRamp(){
+    if(!titan||params.get('strip')!=='1')return
+    const id=cast.findIndex(p=>p.id.toLowerCase()===params.get('person')?.toLowerCase())
+    device.queue.writeBuffer(city,plaza.strip*16,new Float32Array([Math.max(0,id),1,0,0]))
+  }
+  setRamp()
+  byId('fruit').onclick=()=>{
+    if(!titan)return
+    closed=!closed
+    device.queue.writeBuffer(city,plaza.access*16,new Float32Array([+closed]))
+    paintFruit()
+    byId('fruit').textContent=closed?'Open Fruit':'Close Fruit'
+    inspect?.refresh()
+    if(paused)byId('pause').click()
+  }
   function dress(){
     const name=sceneName()
     byId("flyby").hidden=titan
+    byId("fruit").hidden=!titan
+    byId("fruit").textContent='Close Fruit'
+    closed=false
     for(const id of ['wharf','titan'])byId(id).setAttribute('aria-pressed',id===name)
     crowd.forEach(({body,p,lens},i)=>{
       const look=p.uniform??outfits[name][i]
@@ -186,6 +209,7 @@ async function start(){
     byId('solo').href='reflex.html?person='+cast[0].id+'&outfit='+outfits[name][0]
     const {vertices,signs:cards}=streets(g=>{
       ;(titan?bazaar:wharf)(g)
+      deckMesh(g)
       if(!titan){paving(g);kiosks(g);gull(g)}
       else g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
     })
@@ -195,12 +219,15 @@ async function start(){
     const board=document.createElement('canvas')
     board.width=512;board.height=128
     const pen=board.getContext('2d')
-    cards.forEach(({text,color,background,width,height},z)=>{
+    function paint({text,color,background,width,height},z){
       pen.fillStyle=background;pen.fillRect(0,0,512,128)
       pen.font='bold 81px sans-serif';pen.textAlign='center';pen.textBaseline='middle'
       pen.fillStyle=color;pen.fillText(text,256,68,Math.min(480,pen.measureText(text).width*4*height/width))
       device.queue.copyExternalImageToTexture({source:board},{texture:letters,origin:[0,0,z]},[512,128])
-    })
+    }
+    cards.forEach(paint)
+    const fruit=cards.findIndex(card=>card.text==='FRUIT')
+    paintFruit=()=>paint(closed?{...cards[fruit],text:'CLOSED',background:'#912c24'}:cards[fruit],fruit)
     signs=device.createBindGroup({layout:signLayout,entries:[{binding:0,resource:letters.createView({dimension:'2d-array'})}]})
     visible.prepare(crowd)
     canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
@@ -209,6 +236,8 @@ async function start(){
   dress()
   function restart(){
     device.queue.writeBuffer(city,0,initialPlaza(titan,party))
+    setRamp()
+    if(closed)device.queue.writeBuffer(city,plaza.access*16,new Float32Array([1]))
     reset=true;steps=0;dirty=true;inspect?.refresh()
   }
   byId('replay').onclick=()=>{
@@ -240,6 +269,11 @@ async function start(){
   let last=0,reset=true,pending=0,frames=0
   let steps=0
   inspect=inspector({device,canvas,city,crowd,visible,
+    cable:(i,remove)=>{
+      const data=remove?[0,0,0,0]:[i,1,0,0]
+      device.queue.writeBuffer(city,plaza.strip*16,new Float32Array(data))
+      inspect.refresh()
+    },
     current:i=>({titan,party,view:view.value,look:cast[i].uniform??outfits[sceneName()][i]}),
     invalidate:()=>{dirty=true},
     locate:(x,z,y)=>{centerX=x;focus=z;aim=y;distance=3.95;pitch=.16;dirty=true}})

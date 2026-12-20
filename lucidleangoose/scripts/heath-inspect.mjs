@@ -3,7 +3,7 @@ import {plaza} from '../src/engine/characters/heath-plaza.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
 import {drawStride} from './heath-visibility.mjs'
-import {places,nearestPlace} from './heath-places.mjs'
+import {places,nearestPlace,market,purposes,services} from './heath-places.mjs'
 
 export const names=cast.map(p=>p.source?p.id:p.name)
 const field=(d,group,i)=>d.subarray(4*(plaza[group]+i),4*(plaza[group]+i+1))
@@ -21,8 +21,7 @@ function assignment(i,titan,party){
   if(i===2||i===6)return 'Stay at the café with '+names[i===2?6:2]+'. Take turns gesturing.'
   if(i===3)return 'Meet Jules, pause, then walk on.'
   if(i===8)return titan?'Browse cloth and meet Ruth.':'Wait on the bench for Ruth.'
-  if(titan)return i%2?'Try an available stall on a northbound loop. Continue if all four are occupied.':
-    i===4?'Visit Copper and then cross the market.':'Cross the market. Follow the assigned route.'
+  if(titan)return 'Keep travelling until a suitable counter is free.'
   if(i===11)return 'Shop for gifts. Ride the Tube and alternate tills on return.'
   if(i===5)return 'Present the phone at Quay Coffee. Leave after 8.7 s if clear.'
   if((i===10&&party>=2)||(i===7&&party>=3)||(i===9&&party>=4))
@@ -37,14 +36,16 @@ export function describePerson(d,i,titan,party,look,b){
   const [peer,risk,gull,event]=field(d,'report',i)
   const [support,gesture,,floor]=field(d,'activity',i)
   const [yaw,,,room]=field(d,'social',i)
+  const [need,slot,wait,visits]=field(d,'agendas',i)
+  const closed=d[4*plaza.access]>0
   const site=nearestPlace(list,x,z)
   const desk=Number(i>=14)
   const till=job===11?nearestPlace(list,gx,gz):list.find(p=>p.id===(i===11&&visit===0?'gifts':'coffee'))
   const target=job===1||job===2?'Station entrance':job===3?'Station exit':
     job===5||job===9?site.name:job===6?'Jules':job===10||job===11?till.name:
-    job===7&&i===3?'Jules':job===7||job===8?nearestPlace(list,gx,gz).name:point(gx,gz)
+    slot?market[slot-1].name:job===7&&i===3?'Jules':job===7||job===8?nearestPlace(list,gx,gz).name:point(gx,gz)
   const stimulus=gull>.12?'Gull nearby':peer>=0?names[peer]:'No social target'
-  const reply=['','Waiting for a clear tread','Yielding before stepping','Phone within range','Scan accepted'][event]
+  const reply=['','Waiting for a clear tread','Yielding before stepping','Phone within range','Scan accepted','Steering round the café'][event]
   const action=reply||((job===2||job===3)?'Riding a moving tread':support>0?'Seated':
     support===0?'Standing':risk>.38?'Slowing for another person':'Walking')
   const now=[
@@ -67,6 +68,23 @@ export function describePerson(d,i,titan,party,look,b){
     ['Motion cue',gesture.toFixed(2)+' arm request'],
     ['Map',list.map(site=>site.name).join(' · ')]
   ]
+  if(need){
+    const purpose=purposes[need]
+    const options=market.filter(p=>services[need].includes(p.id)).map(p=>{
+      const j=market.indexOf(p)+1
+      if(j===1&&closed)return p.name+' closed'
+      const booked=cast.findIndex((_,k)=>field(d,'agendas',k)[1]===j)
+      if(booked>=0)return p.name+' · '+names[booked]
+      const nearby=cast.slice(0,12).some((_,k)=>{
+        const [u,v]=field(d,'people',k)
+        return k!==i&&Math.hypot(u-p.x,v-p.z)<1.35
+      })
+      return p.name+(nearby?' busy':' available')
+    })
+    const next=slot?'Reserved '+market[slot-1].name:'Check openings in '+wait.toFixed(1)+' s'
+    plan.splice(0,1,['Goal',purpose],['Choice',next],['Options',options.join(' / ')],['Visits',String(visits)+' finished'])
+    now.unshift(['Goal',purpose+' · '+next])
+  }
   const body=[['Profile',p.kg+' kg · '+p.form+' mesh · '+look],
     ['Motor goals',p.pace.toFixed(3)+'× pace · '+p.swing.toFixed(2)+'× arm swing']]
   if(b){
@@ -78,6 +96,7 @@ export function describePerson(d,i,titan,party,look,b){
   }
   body.push(['Tissue depth',regionIds.map((id,k)=>id+' '+(1000*regionDepths[k]*p.depth[id]).toFixed(1)).join(' · ')+' mm'],
     ['Source',p.form+' atlas · '+(p.source||p.id)+' · face '+(p.face??i)])
+  if(b?.[11])now.unshift(['Balance','Lost support · simulation stopped'])
   return {now,plan,body}
 }
 
@@ -92,7 +111,7 @@ export function project(d,i,w,h){
     const depth=dot(12)
     return {x:w*.5*(1+dot(4)*d[7]/depth),y:h*.5*(1-dot(8)*d[11]/depth),depth}
   }
-  const top=at((seat>0?1.33:1.81)+cast[i].shape[0]*.001),base=at(seat>0?.34:.16)
+  const top=at((seat>0?1.47:1.83)+cast[i].shape[0]*.001),base=at(seat>0?.34:.16)
   if(top.depth<.15||base.depth<.15)return null
   return {top,base,r:Math.max(14,.14*h*d[11]/top.depth)}
 }
@@ -113,7 +132,7 @@ export function pick(d,x,y,w,h){
 
 // Use the live state, never a second copy of the planner. No mapping while
 // closed. At most one small asynchronous read is in flight while inspecting.
-export function inspector({device,canvas,city,crowd,visible,current,invalidate,locate}){
+export function inspector({device,canvas,city,crowd,visible,current,invalidate,locate,cable}){
   const el=id=>document.getElementById(id)
   const drawer=el('inspector'),marker=el('marker'),menu=el('person'),grid=el('readings')
   const tabs=Array.from(drawer.querySelectorAll('[data-page]'))
@@ -140,6 +159,11 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
     const {titan,party,look}=current(selected)
     const rows=describePerson(data,selected,titan,party,look,body)[page]
     const seg=project(data,selected,canvas.clientWidth,canvas.clientHeight)
+    if(seg&&canvas.clientWidth>690){
+      const x=seg.top.x
+      if(x>canvas.clientWidth-330)drawer.classList.add('left')
+      else if(x<330)drawer.classList.remove('left')
+    }
     marker.hidden=!seg||seg.top.x<0||seg.top.y<20||seg.top.x>canvas.clientWidth||seg.top.y>canvas.clientHeight
     if(!marker.hidden){
       marker.textContent=names[selected]
@@ -153,7 +177,16 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
       if(grid.children[i].textContent!==value)grid.children[i].textContent=value
     })
     el('work').textContent=models+' visible draws · '+shadows+' shadow draws · '+Math.round(triangles/1000)+'k triangles total'
+    const strip=field(data,'strip',0),raised=strip[2]!==0||strip[3]!==0
+    el('cable').hidden=page!=='body'
+    el('cable').disabled=!raised&&field(data,'activity',selected)[0]>=0
+    el('cable').textContent=raised?'Remove 32 mm ramp':'Place cable ramp ahead'
     el('find').disabled=field(data,'activity',selected)[3]< -5
+  }
+  el('cable').onclick=()=>{
+    if(!snapshot)return
+    const strip=field(snapshot.data,'strip',0)
+    cable(selected,strip[2]!==0||strip[3]!==0)
   }
   menu.onchange=()=>select(+menu.value)
   el('find').onclick=()=>{
@@ -172,7 +205,7 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
     for(const t of tabs)t.setAttribute('aria-pressed',String(t===tab))
     el('basis').textContent={
       now:'The GPU reports an attention target. Eye direction can lag.',
-      plan:'The itinerary and gestures are authored. Neighbours, contact and landing space affect timing.',
+      plan:'Goals and gestures are assigned. Open counters, neighbours and space to land affect decisions.',
       body:'Forces come from the 240 Hz solver. Tissue depth and clothing are preset.'
     }[page]
     update()

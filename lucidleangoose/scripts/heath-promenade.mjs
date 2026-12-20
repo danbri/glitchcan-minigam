@@ -1,7 +1,7 @@
 import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {station} from './heath-station.mjs'
-import {coffee,gifts,market} from './heath-places.mjs'
+import {coffee,gifts,errands,serviceCode} from './heath-places.mjs'
 // x, z, bearing, destination and initial task. Named positions match the
 // cast in heath-presets. +Z is away from the station into the square.
 const {down,up,landing,end,slope}=station
@@ -28,10 +28,11 @@ export function initialPlaza(titan=false,party=2){
   put(10,.1,6.45,-.39,-1,-2.4,-7)
   if(titan){
     put(0,1.2,3.1,-.47,1,-2.7,8.3)
-    put(1,-1.4,3.5,.68,-1,5.84,-6.1,8)
-    put(4,-.1,-4.3,-.28,1,-5.85,2.94,8)
+    put(1,-1.4,3.5,.68,-1,3,-7)
+    put(4,-.1,-4.3,-.28,1,-2,7)
     put(7,1.1,.4,.58,-1,1.4,-8.4)
     put(9,3.15,-6.7,-.41,1,-1.46,7.8)
+    for(const [i,goal] of Object.entries(errands))a.set(goal,4*(plaza.agendas+Number(i)))
     put(11,-6.13,-.78,-1,0,-7.98,-.78,7,0,5.6)
   }else{
     put(0,down,-12.78,0,-1,down,landing,1)
@@ -76,6 +77,9 @@ struct Plaza {
   orders:array<vec4f,2>, // time in encounter, active buyer, scan pulse, completed scans
   incident:vec4f, // position of a low-flying gull, flight time
   report:array<vec4f,${capacity}>, // social target, closing risk, gull attention, action code
+  agendas:array<vec4f,${capacity}>, // purpose, reserved site, time to query, completed visits
+  access:vec4f, // x = Fruit temporarily closed
+  strip:vec4f, // terrain test centre and normal in the plaza
 }
 const DOWN=${down};
 const UP=${up};
@@ -88,6 +92,7 @@ export const walkways=sceneData+/* wgsl */`
 override senseLoad:bool=true;
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read> hips:array<vec4f,${capacity}>;
+${serviceCode}
 fn unit(v:vec2f)->vec2f{return v/max(length(v),.0001);}
 fn look(dir:vec2f,delta:vec2f)->f32{
   let right=vec2f(-dir.y,dir.x);
@@ -116,6 +121,12 @@ fn steer(){
   let everyone=city.people;
   let previous=city.jobs;
   let dt=city.forward.w;
+  // A one-shot request places a real surface relative to the chosen
+  // walker. Its transform remains fixed for everybody passing later.
+  if(city.strip.y==1.&&all(city.strip.zw==vec2f(0.))){
+    let w=everyone[u32(city.strip.x)];
+    city.strip=vec4f(w.xy+1.75*w.zw,w.zw);
+  }
   if(dt==0.){return;}
   let flight=(city.incident.w+dt)%41.;
   let x=clamp(-14.+6.6*flight,-14.,18.);
@@ -140,9 +151,32 @@ fn steer(){
     route.x=hip;
     city.paths[i].x=hip;
 
-    let role=i32(task.x);
+    var role=i32(task.x);
     let id=f32(i);
     city.report[i]=vec4f(-1.,0.,0.,0.);
+    if(titan&&city.agendas[i].x>0.){
+      var goal=city.agendas[i];
+      // Losing access invalidates an approach or an unfinished visit.
+      // Keep the purpose, release the slot and try another supplier.
+      if(goal.y==1.&&city.access.x>0.){
+        goal.y=0.;goal.z=0.;role=0;task.x=0.;task.y=0.;act.x=-1.;
+        route.y=1.2;route.z=7.6;
+      }
+      if(role==0){
+        goal.z=max(0.,goal.z-dt);
+        if(goal.z==0.){
+          let slot=available(i,here,u32(goal.x));
+          if(slot>0u){
+            goal.y=f32(slot);role=8;task.x=8.;
+            route.y=SITES[slot-1u].x;route.z=SITES[slot-1u].y;
+          }else{
+            // Keep travelling while both choices are occupied.
+            goal.z=.8+.07*id;
+          }
+        }
+      }
+      city.agendas[i]=goal;
+    }
     // Passengers stay on a tread. Exchange lanes only below the lip,
     // behind the station floor. Clock wraps are independent of direction.
     if(role==2||role==3){
@@ -305,6 +339,10 @@ fn steer(){
       if(role==7){
         task.y-=dt;
         if(task.y<=0.){
+          if(titan&&city.agendas[i].y>0.){
+            city.agendas[i].y=0.;city.agendas[i].w+=1.;
+            city.agendas[i].z=24.+1.7*id;
+          }
           act=vec4f(-1,0,0,0);task.x=0.;route.y=2.8;route.z=7.9;
         }
       }
@@ -347,7 +385,7 @@ fn steer(){
       }
     }
     let visiting=role==6||role==8;
-    if(visiting&&(length(to)<.64||abs(here.x)>6.18)){
+    if(visiting&&length(to)<.64){
       task.x=7.;task.y=select(4.1+1.7*sin(id),6.7,role==6);act.x=0.;
       if(role==6){route=vec4f(hip,everyone[8].xy,route.w);}
     }else if(!visiting&&role!=1&&role!=11&&length(to)<1.42){
@@ -361,20 +399,6 @@ fn steer(){
         task.x=1.;route.y=DOWN;route.z=-11.6;
       }else if(i==3u&&here.y<0.){
         task.x=6.;route.y=select(6.18,5.68,titan);route.z=.34;
-      }else if(titan&&here.y>0.&&i%2u==1u){
-        // One browsing spot per counter. Keep walking if the fruit,
-        // copper, silk and noodle stalls all have a visitor on the way.
-        let counters=array<vec2f,4>(${market.map(p=>'vec2f('+p.x+','+p.z+')').join(',')});
-        for(var k=0u;k<4u;k++){
-          let counter=counters[(i+u32(route.w)+k)%4u];
-          var free=true;
-          for(var j=0u;j<12u;j++){
-            if(i!=j&&(distance(city.paths[j].yz,counter)<1.2||distance(everyone[j].xy,counter)<1.65)){
-              free=false;
-            }
-          }
-          if(free){task.x=8.;route=vec4f(hip,counter,route.w);break;}
-        }
       }
       to=route.yz-here;
     }
@@ -460,6 +484,23 @@ fn steer(){
     // it halfway through would walk back into the line of customers.
     let exiting=(role==0||role==4)&&abs(task.z)==1.;
     if(exiting&&dir.x< -.95){task.z=0.;}
+    // Guard the capsule around the table and both chair backs. Steer
+    // tangentially before reaching it, even if the short-term crowd
+    // response or a wall would otherwise turn us into the table.
+    let outward=unit(table);
+    let along=vec2f(-outward.y,outward.x);
+    let ahead=here+.92*dir;
+    let miss=length(ahead-vec2f(-3.9,clamp(ahead.y,1.1,3.1)));
+    if(length(table)<1.42||(miss<1.22&&length(table)<2.15)){
+      let side=select(-1.,1.,dot(along,dir+.44*unit(to))>=0.);
+      let away=dot(unit(want),outward);
+      let protect=1.-smoothstep(.86,1.46,length(table));
+      if(away<.55*protect||miss<1.1){
+        want=along*side+outward*(.12+.95*protect);
+        urgencyNow=0.;risk=max(risk,protect*.6);
+        city.report[i].w=5.;
+      }
+    }
     var angle=atan2(dot(want,right),dot(want,dir));
     if(exiting&&task.z!=0.){
       angle=task.z*acos(clamp(-dir.x,-1.,1.));urgencyNow=0.;
@@ -576,6 +617,12 @@ fn flightFrame(p:vec3f)->vec3f{
   return vec3f(dot(cs,vec2f(v.x,-v.z)),v.y,dot(cs,v.zx));
 }
 fn tread(p:vec3f,m:f32)->vec3f{
+  if(m== -6.){
+    let r=city.strip;
+    if(all(r.zw==vec2f(0.))){return vec3f(0,-10,0);}
+    let q=r.xy+p.x*r.zw+p.z*vec2f(-r.w,r.z);
+    return vec3f(q.x,p.y,q.y);
+  }
   if(m== -5.){
     if(city.incident.w>4.85){return vec3f(0,-8.,0.);}
     let shoulder=.06*sign(p.z);
@@ -589,6 +636,10 @@ fn tread(p:vec3f,m:f32)->vec3f{
 @vertex fn block(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f,@location(3) uv:vec2f)->Location{
   let v=tread(p,c.w);
   var normal=n;
+  if(c.w== -6.){
+    let d=city.strip.zw;
+    normal=vec3f(d.x*n.x-d.y*n.z,n.y,d.x*n.z+d.y*n.x);
+  }
   if(c.w== -5.){normal=flightFrame(vec3f(n.x,rot(flap(p.z),n.yz)));}
   return Location(proj(v),v,normal,c,uv);
 }

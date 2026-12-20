@@ -1,3 +1,4 @@
+import {streetGround} from './heath-threshold.js'
 import {plaza} from './heath-plaza.js'
 import {restCode} from './heath-rest.js'
 import {groundCode} from './heath-ground.js'
@@ -6,7 +7,7 @@ import {groundCode} from './heath-ground.js'
 // upper body, independently constrained feet and massless leg links.
 // Task commands are forces and pitch efforts. No clip advances the root.
 // Each gait uses paired Body records with the same atlas and tissue layout.
-export const gaitCode=(run,flat=false)=>(flat?'fn groundAt(p:vec2f)->vec3f{return vec3f(0.);}':groundCode)+/* wgsl */`
+export const gaitCode=(run,flat=false)=>(flat?streetGround:groundCode)+/* wgsl */`
 const RUN=${run?'true':'false'};
 const PERIOD=select(264u,180u,RUN);
 const DURATION=f32(PERIOD)/240.;
@@ -146,7 +147,9 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32,fle
   let z=s.locomotion.x*WIDTH;
   var pt=s.ankle.xy;var v=s.ankle.zw;
   var grip=s.supportPoint;
-  let slope=groundAt(vec2f(pt.x,z)).y;
+  ${flat?`// Match the slope over a shoe, not the tangent at a bevel edge.
+  let level=padHeights(pt.x,z,0.);
+  let slope=(level.y-level.x)/(SOLE.y-SOLE.x);`:'let slope=groundAt(vec2f(pt.x,z)).y;'}
   let pitch=pedal(p)-atan(slope);
   let old=s.angle.x;
   let omega=s.rate.x;
@@ -171,7 +174,10 @@ fn applyLeg(result:ptr<function,Body>,cmd:Command,p:f32,gaitLoad:f32,age:f32,fle
   if(contact){
     // Vertical support and fore-aft speed are feedback objectives.
     // A runner has to produce all upward momentum during the stance.
-    let ground=groundAt(vec2f(hip.x,0)).x;
+    ${flat?`// Don't hoist the pelvis just because its vertical projection
+    // cleared a lip. Rise as the supporting foot gains elevation.
+    let ground=min(groundAt(vec2f(hip.x,0)).x,max(level.x,level.y)-FLOOR);`:
+    'let ground=groundAt(vec2f(hip.x,0)).x;'}
     let init=-G*DURATION*(.5-DUTY)*.5;
     let ballisticY=init*DURATION*age+G*DURATION*DURATION*(.25*(age-DUTY/3.14159*sin(3.14159*age/DUTY))-.5*age*age);
     let ballisticV=init+G*DURATION*(.25*(1.-cos(3.14159*age/DUTY))-age);
@@ -339,7 +345,8 @@ fn travel(){
   let goal=select(SPEED*cmd.pace*(.52+.48*room),SPEED,RUN);
   var a=state[0];var b=state[1];
   if(cmd.reset==1u){a=initLeg(0u);b=initLeg(1u);}
-  ${flat?`let task=social[${plaza.activity}u+cmd.walker];
+  ${flat?`if(cmd.reset==0u){setupGround(cmd.walker,a.posture.x);}
+  let task=social[${plaza.activity}u+cmd.walker];
   if(cmd.reset==1u&&task.x>=0.){a=atRest(0u,task.x);b=atRest(1u,task.x);}`:''}
   if(cmd.shot!=0u){a.ball=launchBall(cmd.shot,a.posture.zw,select(12.,24.,cmd.shot==2u));}
   for(var i=0u;i<cmd.ticks;i++){
@@ -379,7 +386,9 @@ fn travel(){
     // pushing off from rest. Fade the request as the stride settles.
     ${flat?`b.speeds.w=max(0.,b.speeds.w-H);
     other.speeds.w=b.speeds.w;
-    let flex=.006*smoothstep(0.,.66,b.speeds.w);`:'let flex=0.;'}
+    let uneven=max(groundAt(vec2f(a.posture.x+.32,0)).x,
+      max(groundAt(vec2f(a.posture.x,0)).x,groundAt(vec2f(a.posture.x-.32,0)).x));
+    let flex=.006*smoothstep(0.,.66,b.speeds.w)+.48*uneven;`:'let flex=0.;'}
     let fa=applyLeg(&first,cmd,pa,share.x,age.x,flex);
     let fb=applyLeg(&other,cmd,pb,share.y,age.y,flex);
     let shove=select(0.,cmd.kick,i==0u);
