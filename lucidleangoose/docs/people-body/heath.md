@@ -66,7 +66,7 @@ On a frictionless plane, muscle action can move segments relative to each other.
 The [recorded run](stance-gpu.json) used Chromium SwiftShader, 64 bodies and 28 conditions with repeated lanes. Apply a horizontal shoulder impulse after two seconds. With feedback, −8 and +8 N·s displaced the centre of mass relative to the ankle by 30.11 and 29.08 mm. Recovery took 1,650 and 1,725 ms respectively. Both failed with frozen drive. Recovery means shank, thigh and trunk remained within 1° of initial tilt and below 0.05 rad/s through the end of six seconds, sampled every 25 ms. At −14 N·s the foot tipped, moving the ankle with it. Zero friction at +14 N·s and the +50 N·s trial both failed. SwiftShader checks behaviour only. Quest performance remains unmeasured.
 
 ```sh
-node_modules/.bin/esbuild scripts/heath-screen.mjs --bundle --format=esm --minify --outfile=docs/studies/picture-house/reflex.js
+node scripts/build-heath-screen.mjs
 CHROMIUM=/usr/bin/chromium node scripts/stance-gpu.mjs
 CHROMIUM=/usr/bin/chromium node scripts/heath-screen-smoke.mjs
 ```

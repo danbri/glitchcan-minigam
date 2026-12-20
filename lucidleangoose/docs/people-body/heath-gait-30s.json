@@ -1,0 +1,176 @@
+[
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 50,
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 7200,
+        "travelM": 31.3715,
+        "firstLoad": 28,
+        "secondLoad": 28,
+        "flight": 0,
+        "peakForceN": 757.848,
+        "heelToeGapMm": 0.0000635947,
+        "maxLoadedPadGapMm": 2.99913,
+        "maxPivotSlipMm": 0.000971957,
+        "maxStretchMm": 0,
+        "minKneeDeg": 17.0387,
+        "maxKneeDeg": 76.632,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.18604,
+          "endS": 4.39612,
+          "strides": 2,
+          "stepsPerMinute": 108.594,
+          "minPitchDeg": 2.37197,
+          "maxPitchDeg": 6.38395,
+          "pitchSpanDeg": 4.01198
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 7200,
+        "travelM": 60.5611,
+        "firstLoad": 41,
+        "secondLoad": 40,
+        "flight": 0.174861,
+        "peakForceN": 1300.51,
+        "heelToeGapMm": 0.000109014,
+        "maxLoadedPadGapMm": 2.99839,
+        "maxPivotSlipMm": 0.00192085,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.7325,
+        "maxKneeDeg": 125.21,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.9775,
+          "endS": 4.46756,
+          "strides": 2,
+          "stepsPerMinute": 161.067,
+          "minPitchDeg": 9.98438,
+          "maxPitchDeg": 11.3086,
+          "pitchSpanDeg": 1.32424
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 74,
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 7200,
+        "travelM": 31.3721,
+        "firstLoad": 28,
+        "secondLoad": 28,
+        "flight": 0,
+        "peakForceN": 1096.24,
+        "heelToeGapMm": 0.0000771552,
+        "maxLoadedPadGapMm": 2.99407,
+        "maxPivotSlipMm": 0.000965963,
+        "maxStretchMm": 0,
+        "minKneeDeg": 16.986,
+        "maxKneeDeg": 76.1249,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.18612,
+          "endS": 4.39631,
+          "strides": 2,
+          "stepsPerMinute": 108.588,
+          "minPitchDeg": 2.37083,
+          "maxPitchDeg": 6.38638,
+          "pitchSpanDeg": 4.01555
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 7200,
+        "travelM": 60.6055,
+        "firstLoad": 41,
+        "secondLoad": 40,
+        "flight": 0.174167,
+        "peakForceN": 1808.16,
+        "heelToeGapMm": 0.000114733,
+        "maxLoadedPadGapMm": 2.99931,
+        "maxPivotSlipMm": 0.00191928,
+        "maxStretchMm": 0,
+        "minKneeDeg": 13.6432,
+        "maxKneeDeg": 125.205,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.97734,
+          "endS": 4.46715,
+          "strides": 2,
+          "stepsPerMinute": 161.094,
+          "minPitchDeg": 9.97187,
+          "maxPitchDeg": 11.3134,
+          "pitchSpanDeg": 1.34151
+        }
+      }
+    ]
+  },
+  {
+    "adapter": "Chromium SwiftShader",
+    "kg": 110,
+    "hz": 240,
+    "sampleHz": 240,
+    "trials": [
+      {
+        "motion": "walk",
+        "ticks": 7200,
+        "travelM": 31.36,
+        "firstLoad": 28,
+        "secondLoad": 28,
+        "flight": 0,
+        "peakForceN": 1586.1,
+        "heelToeGapMm": 0.0000692322,
+        "maxLoadedPadGapMm": 2.9975,
+        "maxPivotSlipMm": 0.000969001,
+        "maxStretchMm": 0,
+        "minKneeDeg": 16.8361,
+        "maxKneeDeg": 75.4941,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.18615,
+          "endS": 4.39643,
+          "strides": 2,
+          "stepsPerMinute": 108.584,
+          "minPitchDeg": 2.37013,
+          "maxPitchDeg": 6.3884,
+          "pitchSpanDeg": 4.01827
+        }
+      },
+      {
+        "motion": "run",
+        "ticks": 7200,
+        "travelM": 60.897,
+        "firstLoad": 41,
+        "secondLoad": 40,
+        "flight": 0.169861,
+        "peakForceN": 2339.25,
+        "heelToeGapMm": 0.000134029,
+        "maxLoadedPadGapMm": 2.9995,
+        "maxPivotSlipMm": 0.00192048,
+        "maxStretchMm": 0,
+        "minKneeDeg": 18.3917,
+        "maxKneeDeg": 128.383,
+        "rebounds": 2,
+        "steady": {
+          "startS": 2.97063,
+          "endS": 4.45631,
+          "strides": 2,
+          "stepsPerMinute": 161.542,
+          "minPitchDeg": 9.84429,
+          "maxPitchDeg": 11.5865,
+          "pitchSpanDeg": 1.74222
+        }
+      }
+    ]
+  }
+]
