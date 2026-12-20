@@ -90,8 +90,8 @@ part of the problem.
 ## Reverse the route
 
 A left-foot fault is tempting to infer from those 22 crossings.
-The walk always turns towards positive X, so we ran all 1,248 cases
-again. [The reversal](../../scripts/entry-mirror.mjs) changes the
+The first test always used a positive side command, so we ran all
+1,248 cases again. [The reversal](../../scripts/entry-mirror.mjs) changes the
 walker’s command from (+0.6, 0.85) to (−0.6, 0.85) and reverses player
 direction. It recomputes the player's mark from the walker as before.
 Timing, seed, parcel hand and initial gait phase stay the same. The
@@ -100,13 +100,16 @@ test reverses the route without swapping limbs or mirroring body state.
 [Reversed rows](entry-mirror.json) match [original rows](entry.json)
 by index. The extra columns give each foot's largest travel after 4 s
 and the corresponding frame, then reset count. The following table uses
-the 624 crossings in each run where the player travels in the same
-lateral direction as the turn. Use column `afterMm` and nearest-rank p95.
+the 624 crossings in each run where the side command and the player’s
+world X velocity have the same sign. The command is relative to the
+walker. At a starting heading of zero, positive side steers towards
+**negative** world X. An earlier caption treated it as a world direction.
+The rows and counts are unchanged. Use `afterMm` and nearest-rank p95.
 
-| Turn and player | >50 mm | >55 mm | >60 mm | p95 | Worst |
+| Side command / player | >50 mm | >55 mm | >60 mm | p95 | Worst |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Positive X | 62 | 30 | 22 | 54.8 mm | 86.3 mm |
-| Negative X | 51 | 27 | 2 | 53.2 mm | 60.2 mm |
+| +0.6 / east | 62 | 30 | 22 | 54.8 mm | 86.3 mm |
+| −0.6 / west | 51 | 27 | 2 | 53.2 mm | 60.2 mm |
 
 The original 22 cases all fell to at most 55.3 mm on reversal. The
 two new cases are both the right foot of 165 at 60 Hz, frame 282,

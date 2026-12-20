@@ -1,5 +1,5 @@
-// node scripts/phase-study.mjs 1 > docs/people-body/phase-east.json
-// node scripts/phase-study.mjs -1 > docs/people-body/phase-west.json
+// node scripts/phase-study.mjs 1 > docs/people-body/phase-positive.json
+// node scripts/phase-study.mjs -1 > docs/people-body/phase-negative.json
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -73,7 +73,7 @@ function observer(hz, prior, capture) {
 // Keep the player path fixed. The walker's pivot is allowed to move
 // with the supporting leg. Each has a second, pose-only walker whose
 // path, leg pose and reaction forces the crossing harness checks too.
-export function phasePair(hz,seed,carry,direction,sign,reference,capture) {
+export function phasePair(hz,seed,carry,direction,sign,reference,capture,before) {
   assert.ok(sign===1 || sign===-1)
   const names=['approach','appear']
   const rows=names.map(name=>[hz,seed,carry,direction,name])
@@ -87,6 +87,7 @@ export function phasePair(hz,seed,carry,direction,sign,reference,capture) {
         if(!start) start=[p.x,p.z,p.heading,p.phase]
         assert.deepEqual([p.x,p.z,p.heading],start.slice(0,3))
         assert.ok(Math.abs(p.phase-start[3]-phaseOffset)<1e-10)
+        if(!initial) before?.(phaseOffset,p)
         const state=turn(p)
         if(initial) assert.deepEqual(state,initial)
         initial=state
