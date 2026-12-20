@@ -38,9 +38,17 @@ try {
           await page.locator('button[data-frame="' + frame + '"]').click()
           await page.waitForFunction(frame => {
             const v = document.querySelector('video')
-            return v.paused && !v.seeking && Math.floor(v.currentTime*24) === frame && v.readyState >= 2
+            return !v.controls && v.paused && !v.seeking && Math.floor(v.currentTime*24) === frame && v.readyState >= 2
           }, frame)
+          assert.ok(await page.locator('#play').isVisible())
+          assert.ok(await page.locator('output').innerText().then(t => t.endsWith('Step ' + (288 + frame % 144))))
         }
+        await page.click('#play')
+        await page.waitForFunction(() => {
+          const v = document.querySelector('video')
+          return v.controls && !v.paused && v.currentTime > 21.9
+        })
+        await video.evaluate(v => v.pause())
       }
       await page.setViewportSize({ width:1280, height:720 })
     }

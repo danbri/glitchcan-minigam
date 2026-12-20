@@ -20,6 +20,9 @@ video{display:block;background:#f6f1e5;width:100%;aspect-ratio:1.44}
 small,footer{font-size:.88rem;color:#c0d1d1}
 footer{border-top:1px solid #4c6062}
 nav{margin-top:1.2em}
+.resume{margin-top:.75em}
+.resume[hidden]{display:none}
+.resume button{background:#b1e1ce;color:#142932}
 @media(max-width:930px){main{grid-template-columns:1fr;gap:1em;margin:1rem auto}header,footer{gap:.5em}h1{font-size:2.25rem}}
 </style>
 <header><span>Lucid Goose &nbsp; / &nbsp; Docklands</span><a href="../picture-house/?film=recovery">Picture House ↗</a></header>
@@ -33,6 +36,9 @@ nav{margin-top:1.2em}
       <button data-frame="378">Walker 41</button>
       <button data-frame="522">Walker 41 at 60°</button>
     </nav>
+    <div class="actions resume" hidden>
+      <button id="play">▶ Play from here</button><output aria-live="polite"></output>
+    </div>
     <p><small>Two seconds of motion per view. Each film frame shows one sample from the 72 Hz run. The player is outside the drawing. The stop and release marks are half a second apart.</small></p>
   </section>
   <article>
@@ -50,10 +56,25 @@ nav{margin-top:1.2em}
 <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/arrival.md">Read the experiment</a></footer>
 <script>
 const film = document.querySelector('video')
+const resume = document.querySelector('.resume')
+const showControls = () => {
+  film.controls = true
+  resume.hidden = true
+}
+document.querySelector('#play').onclick = () => {
+  showControls()
+  film.play().catch(showControls)
+}
+film.addEventListener('play', showControls)
 for (const button of document.querySelectorAll('button[data-frame]')) {
   button.onclick = () => {
+    // Native controls cover the sole and graph at phone widths.
     film.pause()
-    film.currentTime = (Number(button.dataset.frame) + .5) / 24
+    film.controls = false
+    const frame = Number(button.dataset.frame)
+    film.currentTime = (frame + .5) / 24
+    resume.hidden = false
+    resume.querySelector('output').value = 'Walker ' + (frame < 288 ? 23 : 41) + ' · Step ' + (288 + frame % 144)
   }
 }
 </script>
