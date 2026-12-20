@@ -18,7 +18,9 @@ export const VOICES = {
       // (it was 0.07-0.36 cm^2 open, the closure was a nasal) and that release is weaker. 150 sentences: WER -0.07, UTMOS22 0.
       // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/, the liquid devoiced (bdl /kr/ VOT
       // 62 ms, the engine's 10). 150 sentences: four-judge mean -0.62, no cell worse by 2 SE, UTMOS22 +0.007 +- 0.004.
-      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6 },
+      // latArea 0.5 (skill "Lateral channel", 2026-12-20): /l/ opens a closed side pocket at 0.75 of the tract, 0.23 long.
+      // 150 sentences: four-judge mean -0.36 +- 0.19, all 8 cells better, UTMOS22 +0.007 +- 0.001; /l r/ words missed 21.4 -> 20.6 %.
+      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
       GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
@@ -43,7 +45,9 @@ export const VOICES = {
     plan: {
       // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/ (slt /kr/ 62 ms). 150 sentences:
       // four-judge mean -1.38, no cell worse, UTMOS22 -0.005 +- 0.006.
-      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6 },
+      // latArea 0.5 (skill "Lateral channel", 2026-12-20). 150 sentences: four-judge mean -0.41 +- 0.22, no cell worse by
+      // 2 SE, UTMOS22 +0.004 +- 0.002; /l r/ words missed 23.7 -> 23.2 %.
+      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
       VOICE_KNOBS: { effortStart: 1.4 },
       // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85 (CMU ARCTIC slt:
       // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences on the votCR 1.6 base: four-judge mean
