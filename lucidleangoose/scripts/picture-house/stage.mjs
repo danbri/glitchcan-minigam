@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { dock } from './dock.mjs'
+import { heath } from './dock.mjs'
 import { buildPictureHouse, screen } from '../../src/worlds/picture-house.js'
 
-// Walk the pier on desktop. In XR the seat is stationary and only the headset moves.
+// Walk the path on desktop. In XR the seat is stationary and only the headset moves.
 export function stage(canvas,video,ui) {
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
   if(!gl)return
@@ -12,7 +12,7 @@ export function stage(canvas,video,ui) {
   const rig=new T.Group()
   rig.add(camera)
   scene.add(rig,buildPictureHouse({projection:true}))
-  const water=dock(scene)
+  heath(scene)
   const material=new T.MeshBasicMaterial({toneMapped:false})
   const sheet=new T.Mesh(new T.PlaneGeometry(1,1),material)
   sheet.position.set(0,screen.y,screen.z)
@@ -119,7 +119,7 @@ export function stage(canvas,video,ui) {
     rig.position.set(0,0,0)
     resize()
   })
-  let last=0,tick=0
+  let last=0
   renderer.setAnimationLoop(now=>{
     const vr=renderer.xr.isPresenting
     if(!vr&&(ui.covered()||document.hidden||now-last<1000/61))return
@@ -139,7 +139,6 @@ export function stage(canvas,video,ui) {
       camera.fov=fov
       camera.updateProjectionMatrix()
     }
-    water(reduced.matches?0:now/1000,camera,renderer,tick++%2===0)
     renderer.render(scene,camera)
   })
   return { move,poster, async vr(){

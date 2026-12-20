@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071423">
-<title>South Dock Picture House · Lucid Goose</title>
+<title>Hampstead Heath · Earth −1 · Lucid Goose Picture House</title>
 <link rel="stylesheet" href="house.css">
 </head>
 <body>
 <main id="house">
-<canvas id="view" tabindex="0" aria-label="Outdoor cinema at South Dock. Drag to look around. W and S move along the pier. A and D move sideways."></canvas>
+<canvas id="view" tabindex="0" aria-label="Outdoor cinema on Hampstead Heath. Drag to look around. W and S move along the path. A and D move sideways."></canvas>
 <div id="shade"></div>
 <header>
   <div class="identity">
@@ -17,15 +17,19 @@
     <span>Lucid Goose<small>Picture House</small></span>
   </div>
   <nav aria-label="Venue">
-    <a class="map" href="../../../app/#moglob?view=aerial&amp;lon=0.020843&amp;lat=51.502137&amp;body=earth-1&amp;height=6.5&amp;range=46&amp;heading=334&amp;pitch=20" title="Return to the mirrored city">Earth<sup>−1</sup> <span>↗︎</span></a>
+    <a class="map" href="../../../app/#moglob?view=aerial&amp;lon=0.1658&amp;lat=51.5615&amp;body=earth-1&amp;range=46&amp;heading=334&amp;pitch=20" title="Return to Hampstead Heath on Earth −1">Earth<sup>−1</sup> <span>↗︎</span></a>
     <button id="vr" title="Enter VR">VR</button>
     <button id="browse" class="outline" aria-controls="programme" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M0 3H16M0 8H11M0 13H14"/></svg>Programme</button>
   </nav>
 </header>
 <div id="arrival">
-  <div class="kicker"><i></i> Canary Wharf &nbsp; · &nbsp; Earth<sup>−1</sup></div>
-  <h1>South Dock</h1>
-  <div class="actions"><button id="enter" class="primary">Take a seat <span>→</span></button><button id="explore">View all studies</button></div>
+  <div class="kicker"><i></i> Open-air cinema &nbsp; · &nbsp; Earth −1</div>
+  <h1>Hampstead Heath</h1>
+  <div class="actions">
+    <a class="primary" href="./reflex.html">Live balance <span aria-hidden="true">→</span></a>
+    <button id="enter" class="outline">Take a seat <span aria-hidden="true">→</span></button>
+    <button id="explore">View all studies</button>
+  </div>
 </div>
 <div id="onstage" hidden>
   <div class="kicker" id="billing"></div>
@@ -36,11 +40,11 @@
     <button id="next" class="outline" aria-label="Next film">→</button>
     <button id="screen">Full film</button>
     <a id="mp4" download>↓ MP4</a>
-    <button id="leave">Pier</button>
+    <button id="leave">Heath</button>
   </div>
 </div>
 <div id="note" role="status"></div>
-<div id="position"><span>51° 30′ N &nbsp; 0° 01′ E</span><a href="lucid-goose-films.zip" download="lucid-goose-films.zip">↓ 17 films · ZIP</a></div>
+<div id="position"><span>51° 34′ N &nbsp; 0° 10′ E</span><a href="lucid-goose-films.zip" download="lucid-goose-films.zip">↓ 17 films · ZIP</a></div>
 <aside id="programme" aria-labelledby="programme-label" hidden>
   <div class="top"><h2 id="programme-label">Programme</h2><button class="close" aria-label="Close programme" id="close">×</button></div>
   <div id="filters" role="group" aria-label="Show"><button data-filter="films" aria-pressed="true">Films</button><button data-filter="studies" aria-pressed="false">Studies</button><button data-filter="lab" aria-pressed="false">Lab notes</button></div>
@@ -49,10 +53,10 @@
 </aside>
 </main>
 <dialog id="viewer" aria-labelledby="viewer-title">
-  <div class="top"><button id="back">← Programme</button><strong id="viewer-title"></strong><button id="study" hidden>Study</button><a id="source" target="_blank" rel="noopener">Open page ↗</a><button class="close" id="exit" aria-label="Close and return to the pier">×</button></div>
+  <div class="top"><button id="back">← Programme</button><strong id="viewer-title"></strong><button id="study" hidden>Study</button><a id="source" target="_blank" rel="noopener">Open page ↗</a><button class="close" id="exit" aria-label="Close and return to the cinema">×</button></div>
   <div id="project"></div>
 </dialog>
-<noscript><div class="fail">The 3D dock needs JavaScript. <a href="lucid-goose-films.zip" download>Download all 17 films</a> or <a href="../../../worklog.html">open the worklog</a>.</div></noscript>
+<noscript><div class="fail">The 3D cinema needs JavaScript. <a href="lucid-goose-films.zip" download>Download all 17 films</a> or <a href="../../../worklog.html">open the worklog</a>.</div></noscript>
 <script type="module" src="./house.js"></script>
 </body>
 </html>

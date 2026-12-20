@@ -78,7 +78,7 @@ export const studies=[
 const git='https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/'
 export const lab=[
   'Lucid Goose',
-  {id:'tour',title:'South Dock walkthrough',description:'Save the 12-second tour of the pier and programme.',url:'south-dock.mp4',name:'South-Dock-Picture-House.mp4'},
+  {id:'tour',title:'South Dock · Archive',description:'A 12-second tour of the former cinema at Canary Wharf.',url:'south-dock.mp4',name:'South-Dock-Picture-House.mp4'},
   {id:'log',title:'In the workshop',description:'The full worklog, earlier scenes and playable routes.',url:'../../../worklog.html'},
   'On GitHub',
   ...[

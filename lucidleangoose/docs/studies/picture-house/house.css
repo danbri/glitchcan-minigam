@@ -5,7 +5,7 @@ button,a{font:inherit;font-weight:520;color:inherit;border:0;padding:0;backgroun
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
 button:hover,a:hover{color:var(--sea)}button{min-height:44px}
 #house,#view,#shade,header,#arrival,#onstage,#position,#note,#programme,.fail{position:absolute}
-#house{inset:0;overflow:hidden;isolation:isolate;background:#081323 url('pier.jpg') center/cover no-repeat}
+#house{inset:0;overflow:hidden;isolation:isolate;background:#081323 url('heath.jpg') center/cover no-repeat}
 #view,#shade{inset:0;width:100%;height:100%}
 #view{touch-action:none;cursor:grab;display:block}
 #view:active{cursor:grabbing}
@@ -29,6 +29,7 @@ h1,h2{font:normal clamp(3rem,6.3vw,7.4rem)/1.04 Georgia,serif;letter-spacing:-.0
 .primary{gap:30px;border-radius:4px;background:var(--paper);color:#122235;padding:0 19px;min-height:49px;justify-content:center;font-weight:640}
 .primary:hover{color:var(--night);background:var(--sea)}
 .primary span{font-size:1.35em;line-height:1}
+#enter{min-height:49px}
 #onstage .outline{font-size:1.3rem;width:44px}
 #onstage .primary{min-width:95px;min-height:44px}
 #position{bottom:5.8vh;right:var(--space);align-items:end;flex-direction:column;gap:9px;font-size:.68rem}
@@ -80,16 +81,19 @@ dialog .top strong{margin-right:auto}
  body:has(#onstage:not([hidden])) .map{top:65px;left:var(--space)}
  header{top:max(17px,env(safe-area-inset-top))}.map{position:absolute;top:48px;left:0;font:500 .71rem var(--mono);text-transform:uppercase}
  nav .outline{padding:0 10px;gap:6px}nav .outline svg{width:13px}#filters{gap:20px}
- h1{font-size:3.45rem}.kicker{font-size:.64rem}
+ h1{font-size:min(11.6vw,3.45rem)}.kicker{font-size:.64rem}
  .actions{font-size:.88rem}
+ #arrival .actions{column-gap:12px;row-gap:0}
+ #arrival .primary,#enter{padding:0 12px;gap:10px}
  #onstage .outline{width:36px;padding:0}
  #onstage .primary{min-width:68px;padding:0 .6rem}
  #onstage .actions{gap:.18rem .58rem}#onstage h2{font-size:1.89rem}
  #note:not(:empty){top:21%;font-size:.8rem}
 }
+@media(max-width:350px){.identity svg{display:none}}
 @media(max-height:540px){
  body:has(#onstage:not([hidden])) header{padding-top:12px}
- header{top:12px}#position{display:none}#arrival,#onstage{bottom:15px}h1{font-size:2.7rem;margin:.25rem 0 .5rem}
+ header{top:12px}#position{display:none}#arrival,#onstage{bottom:15px}h1{font-size:min(11.6vw,2.7rem);margin:.25rem 0 .5rem}
  #onstage h2{font-size:1.6rem;margin:.25rem 0}.kicker{font-size:.6rem}.identity{font-size:1rem}
  #shade{background:linear-gradient(180deg,#030b1d99,transparent 32%,transparent 54%,#020b18f2)}
 }

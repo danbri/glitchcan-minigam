@@ -208,7 +208,7 @@ try {
     cover:films[0].image,seated:()=>seated,blocked:()=>!drawer.hidden||viewer.open,
     covered:()=>viewer.open,activate,next:()=>sit(current+1)
   })
-}catch(error){console.warn('Pier view unavailable',error)}
+}catch(error){console.warn('Heath view unavailable',error)}
 function flatView(){
   scene=undefined
   video.pause()
