@@ -36,6 +36,7 @@ const clips = runs[0].clips.map(({seed,frames},i) => {
   const next = runs[1].clips[i]
   assert.equal(next.seed,seed)
   assert.deepEqual(next.frames.map(t=>t.f),frames.map(t=>t.f))
+  for (const frame of [...frames,...next.frames]) assert.equal(frame.right.length,9,'Use --motion --pivot')
   return { seed, before:frames, after:next.frames }
 })
 save('pivot-frames', { hz:runs[0].hz, clips })

@@ -1,4 +1,5 @@
-// node scripts/walker-response.mjs [--arrival [--range | --holdout | --fresh60] | --motion | --turns | --cost]
+// node scripts/walker-response.mjs [--arrival [--range | --holdout | --fresh60] | --motion [--pivot] | --turns | --cost]
+// node scripts/walker-response.mjs --trace 72 75 0 1 approach 349 352
 // Two copies of one steerable Earth walker. Compare enabling the shoulder
 // drive and field response with the existing pose-only path in the same build.
 import { pathToFileURL } from 'node:url'
@@ -21,20 +22,38 @@ function make(seed, enabled, carry) {
 
 // The planner can advance under a push even after the route stops. Track
 // the actual load in substeps and same-point travel at frame boundaries.
-function observe(p, hz) {
+function observe(p, hz, trace, ticks) {
   const { sim, body } = p.nearBody
   const feet = ['hindL','hindR'].map(side => sim.limb(side))
   const weight = body.trunk.mass * 9.81
   const previous = []
   let peak = 0, unloaded = 0, sliding = 0, travel = 0, sag = 0, recovery = 0, released = 0
   const onStep = sim.solve.onContactStep
+  const onPad = sim.solve.onPadVelocity
+  let frame = 3*hz, tick = 0
+  const velocity = [[],[]]
+  if (trace) sim.solve.onPadVelocity = (foot,prior,x,y,z) => {
+    onPad?.(foot,prior,x,y,z)
+    const i = feet.indexOf(foot)
+    if (i >= 0 && frame >= trace.first && frame <= trace.last)
+      velocity[i][prior ? 0 : 1] = [x,y,z].map(v=>+v.toFixed(4))
+  }
   sim.solve.onContactStep = h => {
     onStep(h)
+    tick++
     let sum = 0
     let slip = false
     for (let i=0; i<feet.length; i++) {
       const foot = feet[i]
       const load = foot.contact ? foot.force[1] / weight : 0
+      if (ticks && i === 1 && frame >= 4*hz) ticks.push([foot.soleIdx,+load.toFixed(4)])
+      if (trace && frame >= trace.first && frame <= trace.last) {
+        const [before,after] = velocity[i]
+        trace.rows.push({ frame, tick, side:i ? 'right' : 'left', point:foot.soleIdx,
+          penetrationMm:mm(foot.pen), load:+load.toFixed(4), sliding:load>=.02 && !!foot.sliding,
+          before:before ?? null, after:after ?? null })
+        velocity[i].length = 0
+      }
       // Reject a roll or loss of contact between two display frames.
       if (load < .02 || previous[i]?.point !== foot.soleIdx) previous[i] = null
       if (load >= .02 && foot.sliding) slip = true
@@ -46,6 +65,8 @@ function observe(p, hz) {
   }
   return {
     frame(f) {
+      frame = f+1
+      tick = 0
       const pushed = p.pushSpeed ?? 0
       if (f >= 5*hz && f < 5.5*hz && p.speed < .1) recovery += pushed / hz
       if (f >= 5.5*hz) released = Math.max(released, Math.abs(pushed))
@@ -76,6 +97,7 @@ function observe(p, hz) {
     },
     finish() {
       sim.solve.onContactStep = onStep
+      if (trace) sim.solve.onPadVelocity = onPad
       return { peakBW:+peak.toFixed(2), unloadedMs:Math.round(1000*unloaded),
         slidingMs:Math.round(1000*sliding), maxSoleStepMm:mm(travel), maxSagMm:mm(sag), recoveryMm:mm(recovery), released }
     }
@@ -103,7 +125,7 @@ function measure(hz, seed, carry, direction, arrival) {
     }
     const personBody = direction && time >= start && time < 5.5
       ? { x: passX + direction*1.65*(time-4), z: passZ, r: .3, vx: direction*1.65, vz: 0 } : null
-    if (arrival && f === 3*hz) observer = observe(p,hz)
+    if (arrival && f === 3*hz) observer = observe(p,hz,arrival.trace,arrival.ticks)
     for (const system of [a,b]) {
       if (f === hz/2) system.steer(p.id, { move:[0,.8], duration_s:5 })
       if (f === 3*hz) system.steer(p.id, { move:[.6,.85], duration_s:2 })
@@ -126,7 +148,8 @@ function measure(hz, seed, carry, direction, arrival) {
       if (arrival.frames && f >= 4*hz && f < 6*hz) {
         const { body, sim, falls } = p.nearBody
         arrival.frames.push({ f, falls, sag:mm(body.trunk.height-sim.trunk.y),
-          push:mm(p.pushSpeed ?? 0), world:Array.from(p.world,mm), support:observer.support() })
+          push:mm(p.pushSpeed ?? 0), world:Array.from(p.world,mm), support:observer.support(),
+          right:arrival.ticks?.splice(0) })
       }
       if (f === start*hz) first = shift
       else if (personBody) later = Math.max(later,shift)
@@ -251,6 +274,21 @@ function turn(hz, seed, carry, reverse) {
 }
 
 function run() {
+  if (process.argv[2] === '--trace') {
+    const [hz,seed,carry,direction,entry,first,last] = process.argv.slice(3).map((v,i)=>i===4 ? v : Number(v))
+    assert.ok([hz,seed,carry,direction,first,last].every(Number.isInteger) &&
+      [60,72,90].includes(hz) && [0,1].includes(carry) && [-1,1].includes(direction) &&
+      ['appear','approach'].includes(entry) && first >= 3*hz && first <= last && last < 6*hz,
+      'Use --trace HZ SEED CARRY DIRECTION ENTRY FIRST LAST within seconds [3,6)')
+    const trace = { hz,seed,carry,direction,entry,first,last,rows:[] }
+    const anchor = { start:4 }
+    if (entry === 'approach') {
+      measure(hz,seed,carry,direction,anchor)
+      anchor.start = 3
+    }
+    measure(hz,seed,carry,direction,{ ...anchor,trace })
+    return console.log(JSON.stringify(trace,null,2))
+  }
   if (process.argv.includes('--cost')) return cost()
   if (process.argv.includes('--turns')) {
     const runs = []
@@ -261,11 +299,13 @@ function run() {
   }
   const arrival = process.argv.includes('--arrival')
   if (process.argv.includes('--motion')) {
-    const clips = [23,41].map(seed => {
+    // Keep the two original clips and their order for crossing-film.mjs.
+    const pivot = process.argv.includes('--pivot')
+    const clips = (pivot ? [23,41,75] : [23,41]).map(seed => {
       const anchor = { start:4 }
       measure(72,seed,0,1,anchor)
       const frames = []
-      measure(72,seed,0,1,{ start:3, x:anchor.x, z:anchor.z, frames })
+      measure(72,seed,0,1,{ start:3, x:anchor.x, z:anchor.z, frames, ticks:pivot ? [] : null })
       return { seed, frames }
     })
     return console.log(JSON.stringify({ hz:72, clips }))

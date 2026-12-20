@@ -4,13 +4,13 @@ const views = ['before','after']
 const feet = ['Left','Right']
 const points = ['heel','midsole','ball']
 const slider = $('#step')
-const walker = $('#walker')
+const walkers = document.querySelectorAll('[data-seed]')
 const angle = $('#angle')
 const zoom = $('#zoom')
 let seed = 41, clips
 const pressed = button => button.getAttribute('aria-pressed') === 'true'
 
-function panel(id, frames, i, origin) {
+function panel(id, frames, i, origin, maximum) {
   const el = $('#'+id), canvas = el.querySelector('canvas')
   const { world, support } = frames[i]
   const right = getComputedStyle(el).getPropertyValue('--ink')
@@ -110,6 +110,20 @@ function panel(id, frames, i, origin) {
     } else value.textContent = 'Below 2%'
     readout.append(row)
   })
+
+  const forces = el.querySelector('.forces')
+  const peak = document.createElement('b')
+  const bars = document.createElement('div')
+  bars.className = 'bars'
+  peak.textContent = Math.max(...frames[i].right.map(t=>t[1])).toFixed(2)+'×'
+  forces.replaceChildren('Right peak ',peak,bars)
+  for (const [point,load] of frames[i].right) {
+    const col = document.createElement('span')
+    col.title = points[point]+' · '+load.toFixed(3)+'× body weight'
+    col.style.setProperty('--height',100*load/maximum+'%')
+    col.append(document.createElement('i'),load < .02 ? '·' : 'HMB'[point])
+    bars.append(col)
+  }
 }
 
 function show() {
@@ -117,12 +131,14 @@ function show() {
   const clip = clips.find(c => c.seed === seed)
   const f = slider.valueAsNumber, i = f - clip.before[0].f
   const origin = [0,2].map(k => (clip.before[i].world[k]+clip.after[i].world[k])/2)
-  for (const id of views) panel(id,clip[id],i,origin)
+  const maximum = Math.max(1,...views.flatMap(id=>clip[id][i].right.map(t=>t[1])))
+  for (const id of views) panel(id,clip[id],i,origin,maximum)
   $('#time').textContent = f+' · '+(f/72).toFixed(3)+' s'
-  $('#cue').textContent = seed === 41
-    ? 'Walker 41 · Move from 354 to 355. The right foot slides 112 mm in the original turn. In the new walk the left foot holds.'
-    : 'Walker 23 · Compare frames 390 and 391. In the original turn the same point travels 35.7 mm under load.'
-  walker.textContent = seed === 41 ? 'Show 23' : 'Show 41'
+  $('#cue').textContent = {
+    41:'Walker 41 · Move from 354 to 355. The right foot slides 112 mm in the original turn. In the new walk the left foot holds.',
+    23:'Walker 23 · Compare frames 390 and 391. In the original turn the same point travels 35.7 mm under load.',
+    75:'Walker 75 · The new walk lands harder. At frame 350 the right foot rolls from heel to midsole and back in 14 ms.'
+  }[seed]
   for (const b of document.querySelectorAll('[data-frame]')) b.setAttribute('aria-pressed',b.dataset.frame === slider.value)
 }
 
@@ -130,17 +146,22 @@ function go(f) {
   slider.valueAsNumber = f
   show()
 }
-walker.onclick = () => {
-  seed = seed === 41 ? 23 : 41
-  const events = seed === 41 ? [[354,'Before'],[355,'Slide'],[360,'Stop'],[378,'Later']]
-    : [[360,'Stop'],[378,'Later'],[390,'Before'],[391,'Slide']]
+function selectWalker(id) {
+  seed = id
+  for (const button of walkers) button.setAttribute('aria-pressed',+button.dataset.seed === seed)
+  const events = {
+    41:[[354,'Before'],[355,'Slide'],[360,'Stop'],[378,'Later']],
+    23:[[360,'Stop'],[378,'Later'],[390,'Before'],[391,'Slide']],
+    75:[[349,'Before'],[350,'Impact'],[351,'Roll'],[352,'Roll']]
+  }[seed]
   document.querySelectorAll('[data-frame]').forEach((b,i) => {
     const [f,label] = events[i]
     b.dataset.frame = f
     b.textContent = f+' · '+label
   })
-  go(seed === 41 ? 355 : 391)
+  go({41:355,23:391,75:350}[seed])
 }
+for (const button of walkers) button.onclick = () => selectWalker(+button.dataset.seed)
 for (const button of [zoom,angle]) button.onclick = () => {
   button.setAttribute('aria-pressed',!pressed(button))
   show()
@@ -154,7 +175,8 @@ try {
   const response = await fetch('pivot-frames.json')
   if (!response.ok) throw new Error(response.statusText)
   clips = (await response.json()).clips
-  show()
+  const requested = Number(new URLSearchParams(location.search).get('walker'))
+  selectWalker(clips.some(c=>c.seed===requested) ? requested : 41)
 } catch (error) {
   $('#cue').textContent = 'Could not load the walks. Reload this page or use the frame data below.'
   console.error(error)
