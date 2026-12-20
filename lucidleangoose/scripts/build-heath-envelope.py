@@ -43,12 +43,14 @@ def ellipsoid(centre,radii):
 # Fill the eye sockets, cheeks, neck, and the missing abdominal cavity.
 ellipsoid((36,1639,0),(74,98,69))
 ellipsoid((51,1593,0),(54,59,56))
-ellipsoid((111,1616,0),(19,34,14))
-ellipsoid((124,1602,0),(16,11,16))
-ellipsoid((105,1579,0),(15,13,29))
+ellipsoid((108,1622,0),(16,30,11))
+ellipsoid((121,1609,0),(13,10,12))
+ellipsoid((106,1576,0),(10,10,24))
+ellipsoid((89,1547,0),(20,16,26))
 for sign in (-1,1):
     ellipsoid((10,1622,sign*75),(16,33,9))
-    ellipsoid((80,1597,sign*32),(30,38,33))
+    ellipsoid((75,1616,sign*34),(25,35,29))
+    ellipsoid((82,1633,sign*30),(21,22,23))
 ellipsoid((-1,1501,0),(60,103,58))
 ellipsoid((22,1120,0),(105,227,127))
 ellipsoid((7,936,0),(94,153,132))
