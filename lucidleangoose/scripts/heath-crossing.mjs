@@ -13,7 +13,8 @@ import {transferCode} from './heath-surface.mjs'
 import {cityCode} from './heath-promenade.mjs'
 import {walkingOrder,stanceSites} from './heath-ensemble.mjs'
 
-const tendons=process.argv.includes('--tendon')
+const individual=process.argv.includes('--individual')
+const tendons=individual||process.argv.includes('--tendon')
 const heelResponse=tendons||process.argv.includes('--heel')
 const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
@@ -24,7 +25,7 @@ const cast=streetCast.map(p=>p.id==='robin'?ana:p.id==='nell'?mira2:p)
 const titan=!process.argv.includes('--wharf')
 const map=stanceSites(titan,true)
 const looks=cast.map((p,i)=>streetLook(p,i,titan?'titan':'wharf'))
-const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot,stride),...stanceProfile(p),depth:p.depth,
+const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot,stride,individual),...stanceProfile(p),depth:p.depth,
   support:chestSupport(p.form,'balance')}))
 // Get actual heel and toe vertices of both shoes in the selected street outfits.
 // Compare the world positions from the shipping vertex path with the
@@ -152,7 +153,7 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({tendons,heelRespo
     return {error,pressureError,points,bend:state[k+20],x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
   }))
 },{tendons,heelResponse,smoothTransfer,longStride:stride,rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,loading,edges,stateFloats,people:plaza.people}))
-const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')+(loading?',pressure_points,max_cop_error_um':'')]
+const output=['person,'+(individual?'rate_percent,':'')+'brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')+(loading?',pressure_points,max_cop_error_um':'')]
 let nearest=Infinity
 for(const [i,states] of trace.entries()){
   const last=states.at(-1)
@@ -161,7 +162,7 @@ for(const [i,states] of trace.entries()){
     const m=(plaza.people+j)*4
     nearest=Math.min(nearest,Math.hypot(map[k]+map[k+2]*x-map[m]-map[m+2]*trace[j][n].x,map[k+1]-map[m+1]))
   }
-  output.push([cast[i].id,rows[i].command.walkTo.toFixed(3),last.steps,last.x.toFixed(3),last.phase,
+  output.push([cast[i].id,...(individual?[Math.round(rows[i].command.paceScale*100)]:[]),rows[i].command.walkTo.toFixed(3),last.steps,last.x.toFixed(3),last.phase,
     +states.some(r=>r.lost),Math.round(Math.max(...states.map(r=>r.pitch))*180/Math.PI),
     (1e6*Math.max(...states.map(r=>r.error))).toFixed(3),...(forefoot?[(Math.max(...states.map(r=>r.bend))*180/Math.PI).toFixed(2)]:[]),
     ...(loading?[states.reduce((n,r)=>n+r.points,0),(1e6*Math.max(...states.map(r=>r.pressureError))).toFixed(3)]:[])].join(','))

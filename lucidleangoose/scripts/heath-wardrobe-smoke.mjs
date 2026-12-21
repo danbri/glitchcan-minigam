@@ -7,7 +7,8 @@ import {soloCast as cast} from './heath-presets.mjs'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const recordRoll=process.argv.includes('--record-roll')
-const tendons=process.argv.includes('--tendon')
+const effort=process.argv.includes('--effort')
+const tendons=effort||process.argv.includes('--tendon')
 const heelResponse=tendons||process.argv.includes('--heel')
 const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const longStride=smoothTransfer||process.argv.includes('--stride')
@@ -42,7 +43,7 @@ try{
     GPUDevice.prototype.createBindGroup=function(desc){
       const result=original.call(this,desc)
       const b=desc.entries.map(x=>x.resource.buffer)
-      if(b.length===4&&b[1]?.size===38*4&&b[2]?.size===pairBytes&&b[0]&&b[3]){
+      if(b.length===4&&[38*4,44*4].includes(b[1]?.size)&&b[2]?.size===pairBytes&&b[0]&&b[3]){
         device=this
         buffers=[b[0],b[2]]
       }
@@ -110,7 +111,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'&&!recordRoll?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':(forefoot?'&toe=1':'')+(loading?'&loading=1':''))+'&v=heath-tendon-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':(forefoot?'&toe=1':'')+(loading?'&loading=1':''))+(effort?'&capture=1&leg=R&rate=85&shinN=1400':'')+'&v=heath-effort-1')
       await paint(0)
       if(recordRoll){
         assert.ok(out,'Set HEATH_SHOTS for film frames')
@@ -195,6 +196,43 @@ try{
         await tick(1)
         assert.notDeepEqual(await p.evaluate(()=>solverState()),pose,'frozen body')
         console.log('AVBD state held across clothing, splats and SDF, words:',pose.length)
+      }
+      if(effort){
+        const q=new URL(initial.link).searchParams
+        assert.equal(q.get('capture'),'1')
+        assert.equal(q.get('rate'),'85')
+        assert.equal(q.get('leg'),'R')
+        assert.equal(q.get('shinN'),'1400')
+        assert.ok(!new URL(await p.getAttribute('#compareTendon','href')).searchParams.has('rate'))
+        await tap('menu')
+        await p.waitForTimeout(240)
+        await tick(1)
+        assert.equal(await p.inputValue('#speed'),'1')
+        assert.ok(await p.isVisible('#effortPanel'))
+        assert.ok(await p.evaluate(()=>drawer.scrollWidth<=drawer.clientWidth))
+        if(out)await p.screenshot({path:out+'/'+prefix+'-controls.png'})
+        const state=await p.evaluate(()=>solverState())
+        const floats=words=>new Float32Array(new Uint32Array(words).buffer)
+        const right=state.length-2*stateFloats
+        assert.ok(floats(state)[right+16]>0,'the right calf must be pulling before the cut')
+        await p.evaluate(()=>{
+          const input=document.getElementById('calfN')
+          input.value='0'
+          input.dispatchEvent(new Event('input'))
+        })
+        await p.evaluate(()=>paint(0,false))
+        assert.deepEqual(await p.evaluate(()=>solverState()),state,'moving slider directly set a pose')
+        await tick(2)
+        // Both sides are in the same state buffer, selected by solved side.
+        const pose=floats(await p.evaluate(()=>solverState()))
+        assert.equal(pose[right+16],0,'right calf has no force')
+        assert.ok(pose[right+7]>floats(state)[right+7],'clock must advance through the cut')
+        assert.equal(await p.textContent('#calfValue'),'0 N')
+        await p.evaluate(()=>document.getElementById('restoreEffort').click())
+        assert.equal(await p.inputValue('#shinN'),'3400')
+        await tap('close')
+        console.log('Right calf',3400*floats(state)[right+16],'N to zero without resetting the body')
+        continue
       }
       if(view==='splat'){
         await tap('tennis')

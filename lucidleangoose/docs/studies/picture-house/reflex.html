@@ -117,6 +117,25 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <p id="settleGuide" hidden>Choose Stand R or Stand L. When Ready appears, tap Out 15. Watch the trailing foot as the knees straighten. Unloaded shows the longest time either foot carried less than 1 N after both first carried 40 N each. Tap Steady rise to compare the same hop with faster extension and no roll correction. Both trials sense the height difference. R − L is the estimated height of the right foot above the left. <a href="./settle.mp4" download="Lucid-Goose-steady-rise.mp4">Download Mira2’s comparison</a></p>
 <p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop. <a href="./bank.mp4" download="Lucid-Goose-uneven-ground.mp4">Download Mira2’s comparison</a></p>
 <p id="catchGuide" hidden>Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. After a hop the display records the first half-second of landing. Peak is the total vertical force, rise is the fastest upward trunk speed and knee is work absorbed by the leading knee muscle pair. Try firm or Try soft resets the trial with the other response. Reset repeats this setting. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the firm landing MP4</a> · <a href="./impact.mp4" download="Lucid-Goose-landings.mp4">Download Ana’s firm and soft comparison</a></p>
+<fieldset id="effortPanel" hidden>
+  <legend>Ankle strength and balance</legend>
+  <div class="row">
+    <label><span>Demand rate <output id="rateValue" for="rate">100%</output></span>
+      <input id="rate" type="range" min="70" max="130" step="5" value="100"></label>
+    <label>Recovery step<select id="capture">
+      <option value="0">Standard</option><option value="1">Earlier lift</option>
+    </select></label>
+    <label><span>Calf limit <output id="calfValue" for="calfN">3400 N</output></span>
+      <input id="calfN" type="range" min="0" max="3400" step="50" value="3400"></label>
+    <label><span>Shin limit <output id="shinValue" for="shinN">3400 N</output></span>
+      <input id="shinN" type="range" min="0" max="3400" step="50" value="3400"></label>
+    <label>Limit on<select id="leg">
+      <option value="both">Both legs</option><option value="R">Right only</option><option value="L">Left only</option>
+    </select></label>
+    <button id="restoreEffort">Restore limits</button>
+  </div>
+  <p>Change strength during a walk. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
+</fieldset>
 <div id="rollTools" hidden>
   <div class="row">
     <label>Step comparison<select id="roll">
@@ -128,9 +147,9 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
     </select></label>
     <button id="seeFeet">Follow feet · ½×</button>
   </div>
-  <p>Each comparison restarts from rest. Remove one extra demand at a time. The muscle pairs still work. In the leg view, watch the right foot. Arrows give the direction of pitch and active torque. The coloured shapes illustrate the muscle paths. Ankle torque uses a fixed 47 mm lever arm.</p>
+  <p>Each comparison restarts from rest. Remove one extra demand at a time. The muscle pairs still work. In the leg view, watch the right foot. Arrows give the direction of pitch and active torque. The coloured shapes illustrate the muscle paths. <span id="leverGuide">Ankle torque uses a fixed 47 mm lever arm.</span></p>
 </div>
-<p id="pushoffGuide" hidden>Watch the heel rise as the other shoe takes weight. The toes lift before the next heel contact. The bar shows the right foot’s share. Each mark is 25 cm. Brake asks for one short settling step after landing. Push 5 gives a forward impulse of 5 N·s. Reset after a fall. <a id="marketFeet" href="./streets.html?scene=titan&amp;solver=avbd&amp;test=pushoff&amp;view=side&amp;v=heath-tendon-1">Check the feet in Titan market</a> · <a href="./heel-to-toe.mp4" download="Lucid-Goose-Mira2-heel-to-toe.mp4">Shoes and bones · MP4</a> · <a href="./walks.html">Download films and ZIP</a> · <span id="tendonComparison" hidden><a id="compareTendon" href="?solver=avbd&amp;test=pushoff&amp;stride=tendon">Try anatomical ankle paths</a> · </span><span id="heelComparison" hidden><a id="compareHeel" href="?solver=avbd&amp;test=pushoff&amp;stride=heel">Try heel feedback</a> · </span><a id="compareTransfer" href="?solver=avbd&amp;test=pushoff&amp;stride=smooth">Try gradual transfer</a> · <a id="compareStride" href="?solver=avbd&amp;test=pushoff&amp;stride=long">Try longer stride</a> · <a id="compareLoading" href="?solver=avbd&amp;test=pushoff&amp;loading=1">Try knee yield</a> · <a id="compareToe" href="?solver=avbd&amp;test=pushoff&amp;toe=1">Try flexible sole</a> · <a id="compareStep" href="?solver=avbd&amp;test=footfall">Compare short steps</a> · <a href="./pushoff.mp4" download="Lucid-Goose-Ana-push-off.mp4">Earlier push-off · MP4</a></p>
+<p id="pushoffGuide" hidden>Watch the heel rise as the other shoe takes weight. The toes lift before the next heel contact. The bar shows the right foot’s share. Each mark is 25 cm. Brake asks for one short settling step after landing. Push 5 gives a forward impulse of 5 N·s. Reset after a fall. <a id="marketFeet" href="./streets.html?scene=titan&amp;solver=avbd&amp;test=pushoff&amp;view=side&amp;v=heath-effort-1">Check the feet in Titan market</a> · <a href="./heel-to-toe.mp4" download="Lucid-Goose-Mira2-heel-to-toe.mp4">Shoes and bones · MP4</a> · <a href="./walks.html">Download films and ZIP</a> · <span id="tendonComparison" hidden><a id="compareTendon" href="?solver=avbd&amp;test=pushoff&amp;stride=tendon">Try anatomical ankle paths</a> · </span><span id="heelComparison" hidden><a id="compareHeel" href="?solver=avbd&amp;test=pushoff&amp;stride=heel">Try heel feedback</a> · </span><a id="compareTransfer" href="?solver=avbd&amp;test=pushoff&amp;stride=smooth">Try gradual transfer</a> · <a id="compareStride" href="?solver=avbd&amp;test=pushoff&amp;stride=long">Try longer stride</a> · <a id="compareLoading" href="?solver=avbd&amp;test=pushoff&amp;loading=1">Try knee yield</a> · <a id="compareToe" href="?solver=avbd&amp;test=pushoff&amp;toe=1">Try flexible sole</a> · <a id="compareStep" href="?solver=avbd&amp;test=footfall">Compare short steps</a> · <a href="./pushoff.mp4" download="Lucid-Goose-Ana-push-off.mp4">Earlier push-off · MP4</a></p>
 <p id="footfallGuide" hidden>Short forward steps on level ground. The count advances on contact. The bar shows the right foot’s share of the load. Marks along the edges are 25 cm apart. Brake asks for a stop after landing. Push 5 applies a forward impulse of 5 N·s. If the figure falls, tap Reset. <a id="comparePush" href="?solver=avbd&amp;test=pushoff">Try push-off</a> · <a href="./footfall.mp4" download="Lucid-Goose-Ana-steps.mp4">Download Ana’s steps · MP4</a></p>
 <p id="transferGuide" hidden>Choose a supporting foot. Watch the other push first, then lift. The display tracks the centre of mass in millimetres from the middle of the platforms. Mint shows right foot pressure, amber left. Once steady, try a sideways push of 3 or 15 N·s. Choose Both feet to lower the free foot. Reset after a fall. <a href="./transfer.mp4" download="Lucid-Goose-transfer.mp4">Download the comparison MP4</a></p>
 <div id="dropLabel" hidden><p>Drop one side and watch the other knee. Mint is right, amber is left. Load reflex switches the response and resets both platforms. <a href="./footing.mp4" download="Lucid-Goose-footing.mp4">Download the comparison MP4</a></p>
@@ -229,6 +248,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-tendon-1"></script>
+<script type="module" src="./reflex.js?v=heath-effort-1"></script>
 </body>
 </html>

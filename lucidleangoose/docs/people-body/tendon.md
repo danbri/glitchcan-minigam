@@ -138,9 +138,8 @@ anatomical paths. Median solver time rose from 593.5 to 662.5 ms
 (+11.6%). The ranges overlap. This includes submission and completion,
 excluding compilation, drawing and readback.
 
-The next comparison should measure the loading response across a range
-of speed requests with an individual strength limit for each muscle.
-Keep the foot controls and camera test independent.
+The [next comparison](effort.md) varies demand rate and strength limits
+for each of the four ankle paths and tests earlier lift under low load.
 
 ## Reproduction
 

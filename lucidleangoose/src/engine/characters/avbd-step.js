@@ -5,7 +5,7 @@ export const ankleStiffness=960
 // requests a distance. Only the antagonists in hinge() supply active torque.
 // Compile the longer reach separately. A runtime mix in the balance
 // controller changes f32 rounding even for the old 0.18 m request.
-export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false,heelResponse=false)=>/* wgsl */`
+export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -58,7 +58,10 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let stance=select(1u,0u,dir>0.);
   let f=6u-stance;
   let s=5u+stance;
-  let gap=ankleX(f)-ankleX(s);
+  let gap=ankleX(f)-ankleX(s);${tendons&&longStride?`
+  // Keep changes in balance, flexion and reach in step. Restore the
+  // original rates for the initial lift and the short braking step.
+  let pace=select(1.,command[base+42u],landed&&stepAim.w>.22);`:''}
   let freeLoad=pressure[1u-stance]/weight;
   let power=pressure[stance]/weight;
   let bottom=11u+(1u-stance)*4u;
@@ -72,7 +75,16 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let error=dir*(project()-lat[s].x);
   if(stepState.x==SHIFT){
     stepAim.x=gap;
-    if(power>.78&&freeLoad<.16&&error>-.036&&abs(stepAim.y-ankleX(s))<.065){
+    ${tendons&&longStride?`// The forward capture point can cross the ankle before the
+    // lateral projection is centred. If the rear foot has already
+    // unloaded, a delayed lift leaves no way to recover forward.
+    let capture=sagittal.x+.32*sagittal.y-ankleX(s);
+    // 0.32 s approximates sqrt(COM height / g) at one metre.
+    // Allow up to 75 mm medially (31 mm beyond the inside
+    // edge of the pad) for a recovery step. Still require load.
+    let urgent=command[base+43u]>0.&&landed&&stepAim.w>.22&&
+      freeLoad<.03&&capture>0.&&error>-.075;
+    `:''}if(power>.78&&freeLoad<.16&&${tendons&&longStride?'(error>-.036||urgent)':'error>-.036'}&&abs(stepAim.y-ankleX(s))<.065){
       stepState.x=LIFT;
       stepAim.w=distance;${longStride?`
       // A restart from staggered feet needs room to catch up.
@@ -86,7 +98,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     // still approaching its target. Predict 40 ms ahead using sensed
     // shoe velocity, only after the ankle has passed its support.
     let longer=stepAim.w>.22&&landed;
-    stepAim.x=approach(stepAim.x,stepAim.w,dt*select(1.28,1.8,longer));
+    stepAim.x=approach(stepAim.x,stepAim.w,dt*select(1.28,1.8,longer)${tendons?'*pace':''});
     let ready=gap>stepAim.w-.048&&abs(rate[f].x)<.65;
     let arriving=gap>0.&&gap+.04*rate[f].x>stepAim.w-.048;
     if(select(ready,arriving,longer)){stepState.x=PLACE;}`:`stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
@@ -99,7 +111,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     dir= -dir;
   }
   let up=stepState.x==LIFT||stepState.x==SWING;
-  stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
+  stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up)${tendons&&longStride?'*pace':''});
   let bias=select(0.,command[base+31u],stepAim.w>.14);
   var forward=select(.5*bias*stepAim.w,(.65+bias)*stepAim.w,stepState.x>=SWING);
   var increment=select(dt*.55,f32(dt)*.88,bias>0.);
@@ -116,7 +128,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   }`:''}
   // Keep constant evaluation of the original short-step increment.
   // A runtime f32 multiply changes the roundoff over many steps.
-  stepAim.y=approach(stepAim.y,ankleX(s)+forward,increment);
+  stepAim.y=approach(stepAim.y,ankleX(s)+forward,increment${tendons&&longStride?'*pace':''});
   stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
   ${smoothTransfer?`lateralTarget=select(WIDTH,.039,stepState.x>=SWING);
   if(landed&&stepAim.w>.22&&(stepState.x==LIFT||stepState.x==SWING)){

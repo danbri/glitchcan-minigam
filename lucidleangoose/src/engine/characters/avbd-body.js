@@ -157,7 +157,11 @@ fn ankleMuscle(j:u32,angle:f32,drive:f32)->vec4f{
   let speed=(lengthNow-reference.zw)*hz;
   let force=drive*.06*${anklePeak}.*${ankleRadius}/scale+
     weight*(${ankleStiffness}.*diff+74.*speed);
-  let tension=clamp(force,vec2f(0.),vec2f(${anklePeak}.));
+  // Per-side capacity acts on the tensile law in every block trial.
+  // Keep the original unclipped slope as a conservative curvature bound.
+  let offset=base+38u+2u*(j-5u);
+  let limit=vec2f(command[offset],command[offset+1u]);
+  let tension=clamp(force,vec2f(0.),limit);
   let tangent=dot(weight,arm*arm)*(${ankleStiffness}.+74.*hz);
   return vec4f(dot(arm,tension),tangent,tension/${anklePeak}.);
 }
@@ -435,7 +439,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -470,6 +474,18 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
+      const {ankleLimits,paceScale,captureStep}=inputs[i]
+      if(captureStep!==undefined&&(!tendons||!longStride||typeof captureStep!=='boolean'))
+        throw RangeError('Invalid capture step switch')
+      if(ankleLimits!==undefined){
+        if(!tendons||ankleLimits?.length!==4)throw RangeError('Expected four routed ankle limits')
+        for(let j=0;j<4;j++){
+          const force=ankleLimits[j]
+          if(!Number.isFinite(force)||force<0||force>anklePeak)throw RangeError('Invalid routed ankle limit')
+        }
+      }
+      if(paceScale!==undefined&&(!tendons||!longStride||!Number.isFinite(paceScale)||paceScale<.7||paceScale>1.3))
+        throw RangeError('Invalid walking pace scale')
       const stiffness=inputs[i].toeStiffness
       if(stiffness!==undefined&&(!forefoot||!Number.isFinite(stiffness)||stiffness<5||stiffness>180))
         throw RangeError('Invalid forefoot stiffness')
@@ -537,6 +553,13 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+35]=inputs[i].flexion??0
         words[k+36]=inputs[i].walkTo??0
         if(forefoot)words[k+37]=inputs[i].toeStiffness??28
+        if(tendons){
+          // R calf, R shin, L calf, L shin in N. Normalized display
+          // fields retain the common 3400 N scale, including at zero.
+          for(let j=0;j<4;j++)words[k+38+j]=inputs[i].ankleLimits?.[j]??anklePeak
+          words[k+42]=inputs[i].paceScale??1
+          words[k+43]=inputs[i].captureStep?1:0
+        }
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive

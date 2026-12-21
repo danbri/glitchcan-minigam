@@ -660,4 +660,32 @@ theorem routed_ankle_block (a b u v x y : Rat) (hu : 0 ≤ u) (hv : 0 ≤ v) :
   dsimp
   grind
 
+-- A bounded tension law is monotone and non-expansive. For a frozen
+-- route and drive, the unclipped linear law bounds every secant slope,
+-- including trials which cross slack or saturation.
+def cappedPull (limit demand : Rat) : Rat := min limit (max 0 demand)
+
+theorem capped_pull_secant (limit a b : Rat) (h : 0 ≤ limit) (order : a ≤ b) :
+    0 ≤ cappedPull limit a ∧ cappedPull limit b ≤ limit ∧
+    0 ≤ cappedPull limit b - cappedPull limit a ∧
+    cappedPull limit b - cappedPull limit a ≤ b - a := by
+  unfold cappedPull
+  grind
+
+-- With the atlas sign convention, plantarflexion is bounded by calf
+-- capacity and dorsiflexion by shin capacity. Passive stops excluded.
+theorem ankle_envelope (a b calf shin c s : Rat)
+    (ca : a ≤ 0) (sa : 0 ≤ b) (hc : 0 ≤ c) (hs : 0 ≤ s) :
+    let torque := -(a * cappedPull c calf + b * cappedPull s shin)
+    (-(b*s) ≤ torque ∧ torque ≤ -(a*c)) := by
+  have pc := capped_pull_secant c calf calf hc (by grind)
+  have ps := capped_pull_secant s shin shin hs (by grind)
+  have ac : 0 ≤ -a := by grind
+  have lo1 := Rat.mul_nonneg ac pc.1
+  have lo2 := Rat.mul_nonneg sa (show 0 ≤ s - cappedPull s shin by grind)
+  have hi1 := Rat.mul_nonneg sa ps.1
+  have hi2 := Rat.mul_nonneg ac (show 0 ≤ c - cappedPull c calf by grind)
+  dsimp
+  grind
+
 end VBD

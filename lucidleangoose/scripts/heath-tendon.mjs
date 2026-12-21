@@ -3,27 +3,9 @@
 // circle geometry, then take central differences without GPU arm data.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {paths} from '../src/engine/characters/reflex-balance.js'
+import {refs,routedPull} from './heath-tendon-reference.mjs'
 import {bodyHz,anklePeak} from '../src/engine/characters/avbd-body.js'
 
-function cable({from:[x,y],to,via,wrap,lateral:[z,w,h]}) {
-  const [X,Y]=via??to
-  const r=Math.abs(wrap),a=Math.hypot(x,y),b=Math.hypot(X,Y)
-  const s=Math.sign(wrap)
-  const touch=Math.atan2(s*(x*Y-y*X),x*X+y*Y)-Math.acos(r/a)-Math.acos(r/b)
-  const straight=Math.sqrt(a*a-r*r)+Math.sqrt(b*b-r*r)
-  const tail=Math.hypot(X-to[0],Y-to[1],w-h)
-  const length=q=>{
-    const arc=touch+s*q
-    const planar=arc>0 ? straight+arc*r :
-      Math.hypot(X-x*Math.cos(q)-y*Math.sin(q),Y-y*Math.cos(q)+x*Math.sin(q))
-    return Math.hypot(planar,w-z)+tail
-  }
-  const eps=1e-6
-  return {length,wrapped:q=>touch+s*q>0,
-    arm:q=>(length(q+eps)-length(q-eps))/(2*eps)}
-}
-const refs=paths.slice(0,2).map(cable)
 const data=JSON.parse(readFileSync(process.argv[2],'utf8'))
 const csv=['person,side,frames,wrapped_calf,free_calf,min_calf_mm,max_calf_mm,min_shin_mm,max_shin_mm,max_arm_um,max_force_N,max_moment_Nm,max_display_Nm']
 const rad=Math.PI/180
@@ -37,11 +19,8 @@ for(const [i,series] of data.entries()){
       const leg=series[t].legs[k],q=leg.ankle*rad,old=series[t-1].legs[k].ankle*rad
       let moment=0,display=0
       if(refs[0].wrapped(q))wrapped++
-      for(const [j,{length,arm}] of refs.entries()){
-        const lever=arm(q),scale=[.043,.034][j]
-        const f=.06*anklePeak*.047/scale+.5/(scale*scale)*
-          (960*(length(q)-length(leg.goal))+74*bodyHz*(length(q)-length(old)))
-        const tension=Math.max(0,Math.min(anklePeak,f))
+      for(const j of refs.keys()){
+        const {lever,tension}=routedPull(j,q,leg.goal,old)
         const actual=(j?leg.shin:leg.calf)*anklePeak
         const reported=j?leg.shinArm:leg.calfArm
         assert.ok(actual>=0&&actual<=anklePeak)
