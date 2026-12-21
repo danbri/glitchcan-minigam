@@ -298,4 +298,24 @@ theorem lateral_impulse (mass dt shear impulse v w horizon : Rat)
   have eq := congrArg (fun x => horizon*x) h
   grind
 
+-- The knee pair pulls on the two links with opposite moments.
+-- Only the active contribution is metered. In a discrete step the
+-- positive parts report absorbed and returned work separately.
+theorem knee_pair_work (r f g dt child parent : Rat) :
+    let m := r*(f-g)
+    let e := m*(dt*(child-parent))
+    (-m)*dt*child + m*dt*parent + max 0 e = max 0 (-e) := by
+  dsimp
+  simp only [Rat.max_def]
+  split <;> split <;> grind
+
+-- The reduction factor applies to both stiffness and damping.
+-- The maximum easing (70%) preserves at least 30% of the old gain.
+theorem impact_gain_bounds (a gain : Rat)
+    (ha : 0 ≤ a) (hb : a ≤ 1) (hg : 0 ≤ gain) (hh : gain ≤ 1) :
+    3/10 ≤ 1 - gain*(7/10*a) ∧ 1 - gain*(7/10*a) ≤ 1 := by
+  have lo := Rat.mul_nonneg hg ha
+  have hi := Rat.mul_nonneg (show 0 ≤ 1 - gain by grind) ha
+  constructor <;> grind
+
 end VBD

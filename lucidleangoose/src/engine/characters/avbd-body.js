@@ -135,6 +135,7 @@ fn family(j:u32)->u32{return (j-1u)/2u;}
 // A signed difference in tendon forces acts on the two links equally
 // and oppositely. Opposing paths gain and lose r*dq metres around a
 // fixed guide. The incremental damping term uses the start of this step.
+var<workgroup> yielding:f32;
 fn muscle(j:u32)->vec4f{
   let i=family(j);
   let parent=links[j].parent;
@@ -145,7 +146,8 @@ fn muscle(j:u32)->vec4f{
   let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
   let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
   let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
-  let recruit=command[base+5u];
+  let gain=array<f32,5>(.45,1.,.7,0.,0.)[i];
+  let recruit=command[base+5u]*(1.-gain*yielding);
   let e=recruit*(stiffness*stretch+loss*speed)/r;
   let tension=clamp(vec2f(recruit*.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
   let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
@@ -356,7 +358,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride(21*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?22:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -388,7 +390,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
       const {sideKick=0,transfer=0}=inputs[i]
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
-        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll)))
+        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding)))
         throw RangeError('Invalid lateral command')
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
@@ -417,6 +419,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       words[k+2]=inputs[i].transfer??0;words[k+16]=lateral[i]
       words[k+19]=inputs[i].balance===false?0:inputs[i].recover?3:inputs[i].limitRoll?2:1
       words[k+20]=inputs[i].lift===false?0:1
+      if(spatial)words[k+21]=inputs[i].softLanding?1:0
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
       words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0
