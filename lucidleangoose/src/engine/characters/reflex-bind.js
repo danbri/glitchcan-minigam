@@ -105,7 +105,10 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     let proximal=hipAttachment(bodies[body],j,true);
     let axis=normalize(proximal-distal);
     let rotation=normalize(vec4f(axis.z,0.,-axis.x,1.+axis.y));
-    let colour=mix(paint.xyz,vec3f(1.,.71,.105),min(1.,bodies[body].side.activation[j]*3.));
+    // AVBD publishes normalized antagonist tension. Keep the full
+    // scale, including high loads that the older highlight clipped.
+    let gain=select(3.,1.,bodies[body].locomotion.w<0.);
+    let colour=mix(paint.xyz,vec3f(1.,.71,.105),clamp(gain*bodies[body].side.activation[j],0.,1.));
     outputRows[i]=Record(vec4f((distal+proximal)*.5,1),rotation,
       vec4f(r.x*.5,distance(distal,proximal)*.25,r.z*.5,0),vec4f(colour,1));
     return;
@@ -170,7 +173,8 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     r=vec3f(r.x*stretch,halfLength,r.z*stretch);
     if(shape.axes.x>.01){
       let activity=muscleActivity(s,j);
-      paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(2.4*activity,0.,1.)),1.);
+      let gain=select(2.4,1.,stance);
+      paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(gain*activity,0.,1.)),1.);
     }
     outputRows[i]=Record(vec4f((nearPoint+farPoint)*.5,1),orientation,vec4f(r*.5,0),paint);
     return;

@@ -3,6 +3,7 @@
 import {build} from 'esbuild'
 import assert from 'node:assert/strict'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
+import {stateFloats,sideStart} from '../src/engine/characters/reflex-balance.js'
 import {stanceProfile,bodyHz} from '../src/engine/characters/avbd-body.js'
 import {mira2,stepCommand} from './heath-presets.mjs'
 const {outputFiles}=await build({entryPoints:['src/engine/characters/reflex-bind.js'],
@@ -12,7 +13,7 @@ const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
 const result=await withRecoveryPage(async page=>{
   await page.addScriptTag({content:outputFiles[0].text})
-  return page.evaluate(async ({heelResponse,smoothTransfer,longStride,loading,input,n})=>{
+  return page.evaluate(async ({heelResponse,smoothTransfer,longStride,loading,input,n,stateFloats,sideStart})=>{
     const d=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     d.onuncapturederror=e=>errors.push(e.error.message)
@@ -26,7 +27,19 @@ const result=await withRecoveryPage(async page=>{
     }
     if(parts.length!==6)throw Error('missing foot landmarks')
     const rig=await binding.bindStance(d,sim.bodies,model,true)
-    const stride=sim.memory.size+rig.records.size
+    // Match the ankle, hip and knee antagonist pairs on both sides.
+    // Exclude the thin tendon segments. Each belly has one colour record.
+    const signals=[]
+    for(let i=0;i<model.length;i+=12){
+      const j=model[i]-3
+      const leg=model[i+3]>0?0:1
+      const lateral=j===8||j===9
+      if(!lateral&&(j<0||j>=6||model[i+4]<=.01))continue
+      const channel=leg*stateFloats+(lateral?sideStart+8+2*leg+j-8:[16,17,18,19,54,55][j])
+      signals.push([i/12,channel,model.slice(i+8,i+11)])
+    }
+    if(new Set(signals.map(s=>s[1])).size!==16||signals.length!==16)throw Error('missing muscle pair')
+    const stride=sim.memory.size+rig.records.size+sim.bodies.size
     const read=d.createBuffer({size:n*stride,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     for(const reset of [true,false]){
       const enc=d.createCommandEncoder()
@@ -38,6 +51,7 @@ const result=await withRecoveryPage(async page=>{
         rig.encode(enc)
         enc.copyBufferToBuffer(sim.memory,0,read,i*stride,sim.memory.size)
         enc.copyBufferToBuffer(rig.records,0,read,i*stride+sim.memory.size,rig.records.size)
+        enc.copyBufferToBuffer(sim.bodies,0,read,(i+1)*stride-sim.bodies.size,sim.bodies.size)
       }
       d.queue.submit([enc.finish()])
     }
@@ -45,10 +59,21 @@ const result=await withRecoveryPage(async page=>{
     if(errors.length)throw Error(errors.join('\n'))
     const a=new Float32Array(read.getMappedRange())
     if(!a.every(Number.isFinite))throw Error('nonfinite rig')
-    let peak=0,maxBend=0
+    let peak=0,maxBend=0,colourError=0,formerlyClipped=0
     for(let t=0;t<n;t++){
       const base=t*stride/4
       maxBend=Math.max(maxBend,a[base+17*16],a[base+18*16])
+      const bodies=base+(stride-sim.bodies.size)/4
+      for(const [index,channel,paint] of signals){
+        const u=a[bodies+channel]
+        if(u<0||u>1)throw Error('invalid normalized antagonist tension')
+        if(u*(channel%stateFloats>=sideStart?3:2.4)>1)formerlyClipped++
+        const pos=base+sim.memory.size/4+16*index+12
+        for(let c=0;c<3;c++){
+          const expected=(1-u)*paint[c]+u*[1,.71,.105][c]
+          colourError=Math.max(colourError,Math.abs(a[pos+c]-expected))
+        }
+      }
       for(const [index,j] of parts){
         const p=base+sim.memory.size/4+16*index
         const [x,y,z,w]=a.subarray(p+4,p+8)
@@ -59,8 +84,9 @@ const result=await withRecoveryPage(async page=>{
         peak=Math.max(peak,Math.hypot(...delta))
       }
     }
-    return {frames:n,edges:n*6,maxBend,peakMicrons:peak*1e6}
-  },{heelResponse,smoothTransfer,longStride:stride,loading:stride||process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true,stride),transfer:1},n:2*bodyHz})
+    return {frames:n,edges:n*6,colours:n*signals.length,formerlyClipped,colourError,maxBend,peakMicrons:peak*1e6}
+  },{heelResponse,smoothTransfer,longStride:stride,loading:stride||process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true,stride),transfer:1},n:2*bodyHz,stateFloats,sideStart})
 })
 console.log(result)
+assert.ok(result.colourError<1e-6)
 assert.ok(result.maxBend>.09&&result.peakMicrons<2)
