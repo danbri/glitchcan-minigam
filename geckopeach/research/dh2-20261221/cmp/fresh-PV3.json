@@ -1,0 +1,120 @@
+{
+ "girl|whisper-small|clean": [
+  19.23,
+  19.82,
+  0.58,
+  0.62
+ ],
+ "girl|whisper-small|tel": [
+  32.81,
+  33.31,
+  0.5,
+  0.6
+ ],
+ "girl|parakeet-tdt|clean": [
+  13.41,
+  13.91,
+  0.5,
+  0.47
+ ],
+ "girl|parakeet-tdt|tel": [
+  29.23,
+  29.64,
+  0.42,
+  0.73
+ ],
+ "girl|moonshine-base|clean": [
+  30.89,
+  29.56,
+  -1.33,
+  0.83
+ ],
+ "girl|moonshine-base|tel": [
+  46.46,
+  45.63,
+  -0.83,
+  0.87
+ ],
+ "girl|hubert-large|clean": [
+  29.56,
+  29.73,
+  0.17,
+  0.31
+ ],
+ "girl|hubert-large|tel": [
+  37.97,
+  38.3,
+  0.33,
+  0.51
+ ],
+ "girl|utmos22": [
+  3.243,
+  3.254,
+  0.011,
+  0.005
+ ],
+ "girl|mean": [
+  0.04,
+  0.24,
+  8
+ ],
+ "boy|whisper-small|clean": [
+  20.23,
+  20.82,
+  0.58,
+  0.53
+ ],
+ "boy|whisper-small|tel": [
+  31.64,
+  31.06,
+  -0.58,
+  0.73
+ ],
+ "boy|parakeet-tdt|clean": [
+  16.32,
+  16.15,
+  -0.17,
+  0.47
+ ],
+ "boy|parakeet-tdt|tel": [
+  27.64,
+  26.64,
+  -1.0,
+  0.74
+ ],
+ "boy|moonshine-base|clean": [
+  32.06,
+  31.22,
+  -0.83,
+  0.83
+ ],
+ "boy|moonshine-base|tel": [
+  44.55,
+  43.46,
+  -1.08,
+  0.96
+ ],
+ "boy|hubert-large|clean": [
+  30.22,
+  28.73,
+  -1.5,
+  0.49
+ ],
+ "boy|hubert-large|tel": [
+  37.05,
+  37.22,
+  0.17,
+  0.59
+ ],
+ "boy|utmos22": [
+  3.176,
+  3.184,
+  0.007,
+  0.005
+ ],
+ "boy|mean": [
+  -0.55,
+  0.33,
+  8
+ ]
+}
