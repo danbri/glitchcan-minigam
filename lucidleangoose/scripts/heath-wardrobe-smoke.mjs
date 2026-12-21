@@ -2,7 +2,7 @@
 // Save contact sheets via HEATH_SHOTS. Render a pose from two axes.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const heads=process.argv.includes('--heads')
@@ -56,25 +56,33 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
+  const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
   if(process.argv.includes('--record-bank')){
     assert.ok(out,'Set HEATH_SHOTS for film frames')
     await p.setViewportSize({width:464,height:600})
     for(const active of [false,true]){
       const label=active?'sensed':'control'
-      const url='reflex.html?solver=avbd&person=mira2&test='+(settle?'settle':'bank')+'&rise=-20&v=heath-rise-1'
-      await p.goto(root+url+(active?'':settle?'&steady=off':'&reflex=off'))
+      const url=clearance?'reflex.html?person=ana&solver=avbd&test=clearance&rise=30&v=heath-edge-1':
+        'reflex.html?solver=avbd&person=mira2&test='+(settle?'settle':'bank')+'&rise=-20&v=heath-edge-1'
+      await p.goto(root+url+(active?'':clearance?'&guard=off':settle?'&steady=off':'&reflex=off'))
       await paint(0)
       await p.mouse.move(175,318);await p.mouse.down()
       await p.mouse.move(201,318);await p.mouse.up()
       await p.evaluate(()=>volley.click())
       for(let k=0;k<36;k++)await paint(75)
+      const frameId=k=>label+String(k).padStart(3,'0')
       for(let k=1;k<=134;k++){
         if(k===19){
           assert.ok(await p.isEnabled('#tip'))
           await p.evaluate(()=>tip.click())
         }
-        await paint(1000/60+.000001,label+String(k).padStart(3,'0'))
+        // A failed trial stops the renderer. Hold its last rendered
+        // frame while the same simulated interval finishes on the right.
+        if(k>1&&await p.evaluate(()=>+balance.dataset.fall===1)){
+          assert.ok(!active&&!settle,'Unexpected loss of balance')
+          copyFileSync(out+'/'+frameId(k-1)+'.jpg',out+'/'+frameId(k)+'.jpg')
+        }else await paint(1000/60+.000001,frameId(k))
       }
       // A fall pauses drawing. Let the last diagnostic complete without
       // requiring a further rendered frame from a paused body.
@@ -83,12 +91,15 @@ try{
       const state=await p.evaluate(()=>({...balance.dataset}))
       console.log(label,state)
       assert.equal(+state.fall,active||settle?0:1)
-      assert.ok(Math.abs(+state.level+(active||settle?.020:0))<.003)
+      if(clearance){
+        assert.ok(active?+state.firstVy<-.25:+state.firstVy>.4)
+        if(active)assert.ok(Math.abs(+state.level-.030)<.002)
+      }else assert.ok(Math.abs(+state.level+(active||settle?.020:0))<.003)
       if(settle)assert.equal(+state.unloaded,active?2:53)
     }
   }else if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
     const record=process.argv.includes('--record-catch')
-    const bank=settle||process.argv.includes('--bank')
+    const bank=clearance||settle||process.argv.includes('--bank')
     const soft=bank||process.argv.includes('--soft')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
     const views=record?[['ana','human',1],['mira2','human',1]]:[
@@ -97,9 +108,9 @@ try{
       const prefix=who+'-'+model
       if(process.env.VIEW&&prefix!==process.env.VIEW)continue
       await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
-      const experiment=settle?'settle':bank?'bank':'catch'
-      const settings=bank?'&rise=-20'+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
-      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-rise-1')
+      const experiment=clearance?'clearance':settle?'settle':bank?'bank':'catch'
+      const settings=bank?(clearance?'&rise=30':'&rise=-20')+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-edge-1')
       await paint(0)
       assert.ok((await p.getAttribute('#lab','href')).includes('&test='+experiment))
       const press=async id=>{
@@ -132,7 +143,7 @@ try{
           await paint(count*1000/60+.000001,save?prefix+String(frame).padStart(3,'0'):null)
           k+=count
         }
-        if(settle)for(let k=0;k<14;k++)await paint(75)
+        if(settle||clearance)for(let k=0;k<14;k++)await paint(75)
       }
       await hop(true)
       const b=await values()
@@ -156,14 +167,20 @@ try{
       await press('compare')
       // The tap already renders reset. Give both modes the same time
       // on one leg and no extra standing ticks before the comparison.
-      if(settle)await p.waitForFunction(()=>+balance.dataset.stage===0,null,{polling:40,timeout:8000})
+      if(settle||clearance)await p.waitForFunction(()=>+balance.dataset.stage===0,null,{polling:40,timeout:8000})
       else await paint(80)
       assert.equal((await values())[4],0)
       if(bank){
-        assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
+        assert.ok(Math.abs(+meter.level-direction*(clearance?.03:-.02))<.003,'wrong level estimate')
         assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
-        assert.ok((await p.getAttribute('#lab','href')).includes(settle?'&steady=off':'&reflex=off'))
-        if(settle){
+        assert.ok((await p.getAttribute('#lab','href')).includes(clearance?'&guard=off':settle?'&steady=off':'&reflex=off'))
+        if(clearance){
+          assert.equal(await p.innerText('#compare'),'Clearance off')
+          assert.ok(meter.text.includes(+meter.firstVy>0?'Touch ↑':'Touch ↓'))
+          assert.ok(who==='ana'?+meter.firstVy<0:+meter.firstVy>0)
+          await press('compare')
+          assert.equal(await p.innerText('#compare'),'Clearance on')
+        }else if(settle){
           assert.ok(+meter.unloaded<=10&&meter.text.includes('Unloaded '),'missing duration')
           assert.equal(await p.innerText('#compare'),'Steady rise off')
           await press(direction===1?'volley':'tennis')
