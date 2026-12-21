@@ -703,4 +703,14 @@ theorem support_release (A b k d y : Rat) (pos : 0 < A)
   have bad := Rat.mul_pos pos (show 0 < y-b/A by grind)
   grind
 
+-- Angular correction for frozen vertical lift and active patches.
+-- J is rotational inertia / dt², K is the sum of k * arm², T the
+-- current moment. The new contact moment is T - K * correction.
+theorem support_roll (J K T r : Rat) (nz : J + K ≠ 0) :
+    let change := (T - J*r)/(J+K)
+    J*(r+change) = T - K*change := by
+  dsimp
+  have balance : (T-J*r)/(J+K)*(J+K) = T-J*r := Rat.div_mul_cancel nz
+  grind
+
 end VBD

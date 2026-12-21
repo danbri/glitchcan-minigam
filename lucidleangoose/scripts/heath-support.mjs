@@ -1,7 +1,7 @@
 // Compare the GPU block with independent scalar bisection of force balance.
 import assert from 'node:assert/strict'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
-import {supportCode} from '../src/engine/characters/vbd-support.js'
+import {supportCode,supportRollCode} from '../src/engine/characters/vbd-support.js'
 
 const n=4096, data=new Float32Array(n*12)
 let seed=42
@@ -31,6 +31,34 @@ const result=await withRecoveryPage(page=>page.evaluate(async ({code,input,n})=>
     @group(0) @binding(0) var<storage,read_write> a:array<vec4f>;
     @compute @workgroup_size(64)
     fn main(@builtin(global_invocation_id) id:vec3u){
+      // Independent 32-tick histories after the static samples.
+      if(id.x<5u){
+        let arm=vec4f(-.09,.09,-.09,.09);
+        let inertia=vec2f(75.,4.)*14400.;
+        // Start at static equilibrium with all four patches loaded.
+        var q=vec2f(-75.*9.81/60000.,0.);
+        var speed=vec2f(0.);
+        for(var t=0u;t<32u;t++){
+          var centre=0.;
+          if(t>=8u){
+            if(id.x==1u){centre=.2;}
+            if(id.x==2u){centre=-.2;}
+            if(id.x==3u){centre=.4;}
+            if(id.x==4u&&t<16u){centre=.2;}
+          }
+          let k=select(vec4f(0.),vec4f(15000.),abs(arm-centre)<=vec4f(.16));
+          let predicted=speed/120.-vec2f(9.81/14400.,0.);
+          let free=q+predicted;
+          let block=solveRollingSupport(-free.x-arm*free.y,k,arm,inertia);
+          let dx=predicted+block.delta;
+          q+=dx;
+          speed=dx*120.;
+          let index=(${n}u+id.x*32u+t)*3u;
+          a[index]=vec4f(q,speed);
+          a[index+1u]=block.load;
+          a[index+2u]=vec4f(block.delta,centre,0.);
+        }
+      }
       let j=id.x*3u;
       let r=solveSupport(a[j],a[j+1u],a[j+2u].x);
       a[j]=r.load;
@@ -52,7 +80,7 @@ const result=await withRecoveryPage(page=>page.evaluate(async ({code,input,n})=>
   if(error)throw Error(error.message)
   await out.mapAsync(GPUMapMode.READ)
   return [...new Float32Array(out.getMappedRange())]
-},{code:supportCode,input:[...data],n}))
+},{code:supportCode+supportRollCode,input:[...data,...Array(5*32*12).fill(0)],n}))
 
 let maxLift=0,maxForce=0
 for(let i=0;i<n;i++){
@@ -82,3 +110,34 @@ for(let i=0;i<n;i++){
 }
 console.log({n,maxLift,maxForce})
 assert.ok(maxLift<1e-7&&maxForce<.002)
+
+// Reconstruct force and moment from observed motion, independent of
+// the GPU's correction values. Test immediate loss, symmetry and return.
+const tick=(i,t)=>result.slice(12*(n+32*i+t),12*(n+32*i+t+1))
+let worstN=0,worstNm=0
+for(let i=0;i<5;i++){
+  let v=0,w=0
+  for(let t=0;t<32;t++){
+    const [y,r,vy,vr,...row]=tick(i,t)
+    const centre=t<8?0:[0,.2,-.2,.4,t<16?.2:0][i]
+    let force=0,torque=0
+    x.forEach((arm,p)=>{
+      const f=Math.abs(arm-centre)>.16?0:15000*Math.max(0,-y-arm*r)
+      assert.ok(Math.abs(f-row[p])<.001)
+      force+=f
+      torque+=arm*f
+    })
+    worstN=Math.max(worstN,Math.abs(75*((vy-v)*120+9.81)-force))
+    worstNm=Math.max(worstNm,Math.abs(4*(vr-w)*120-torque))
+    v=vy
+    w=vr
+    if(t<8||i===0)assert.ok(Math.abs(r)<1e-6&&Math.abs(v)<1e-5)
+    if(i===2)assert.ok(Math.abs(r+tick(1,t)[1])<1e-6)
+    if(i===3&&t>=8)assert.ok(Math.abs(vy+9.81*(t-7)/120)<1e-5&&force===0)
+  }
+  console.log(i,tick(i,31).slice(0,4))
+}
+assert.ok(tick(1,31)[1]>.1)
+assert.ok(tick(4,31)[3]<0)
+console.log({worstN,worstNm})
+assert.ok(worstN<.01&&worstNm<.001)

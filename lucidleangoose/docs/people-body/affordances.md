@@ -160,3 +160,33 @@ CHROMIUM=/usr/bin/chromium node scripts/heath-support.mjs
 (cd lean && lake build VBD)
 npm run verify:lean
 ```
+
+## Moving support and roll
+
+The same command now also runs five 32-tick WebGPU histories. The
+isolated pelvic footprint has two degrees of freedom, vertical motion
+and small-angle roll. Start at rest, four level springs compressed
+12.26 mm, mass 75 kg, roll inertia 4 kg·m². After eight ticks a
+320 mm wide bench shifts laterally. There is no horizontal drag.
+
+| Support after the shift | Roll after 0.2 s | Roll speed (rad/s) |
+|---|---:|---:|
+| Centred | 0° | 0 |
+| Right only | +16.16° | +3.048 |
+| Left only | −16.16° | −3.048 |
+| Absent | 0° | 0 |
+| Right for eight ticks, then centred | +3.59° | −0.156 |
+
+Removing the bench gave zero contact and −1.962 m/s vertical velocity.
+The return case shows passive rebound. The footprint is still rolling.
+No muscle response, recovery decision or full character is involved.
+
+The shader alternates vertical minimisation and angular Newton updates
+eight times per tick. Lean's `support_roll` proves angular balance for
+one update with fixed lift and unchanged active patches. Convergence
+outside these parameters is untested. Reconstructing forces from patch
+geometry and comparing against velocity changes across all 160 ticks
+gave maximum residuals of 0.00140 N and 0.000120 N·m on SwiftShader.
+Large angles and deep compression exceed the intended linear regime.
+Next test the contact against the articulated body's own inertia and
+foot loads before using it as a seat sensor for a character.

@@ -21,3 +21,25 @@ fn solveSupport(depth:vec4f,spring:vec4f,inertia:f32)->SupportBlock {
   return SupportBlock(y,spring*max(vec4f(0.),depth-vec4f(y)));
 }
 `
+
+// Small-angle vertical motion and roll of a rigid support footprint.
+// arm is the signed lateral moment arm. depth is evaluated at the
+// unconstrained prediction. Alternate vertical and angular minimisation.
+// The caller must check convergence for its inertia and spring range.
+export const supportRollCode=/* wgsl */`
+struct RollingSupport {
+  delta:vec2f,
+  load:vec4f,
+}
+fn solveRollingSupport(depth:vec4f,spring:vec4f,arm:vec4f,inertia:vec2f)->RollingSupport {
+  var roll=0.;
+  var step=solveSupport(depth,spring,inertia.x);
+  for(var passIndex=0u;passIndex<8u;passIndex++){
+    let residual=dot(step.load,arm)-inertia.y*roll;
+    let activeK=select(vec4f(0.),spring,step.load>vec4f(0.));
+    roll+=residual/(inertia.y+dot(activeK,arm*arm));
+    step=solveSupport(depth-arm*roll,spring,inertia.x);
+  }
+  return RollingSupport(vec2f(step.lift,roll),step.load);
+}
+`
