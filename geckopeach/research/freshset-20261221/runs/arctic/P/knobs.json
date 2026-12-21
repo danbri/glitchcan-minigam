@@ -1,0 +1,66 @@
+{
+ "VOICES.man.plan": {
+  "CONS_KNOBS": {
+   "vOnsetVoicing": 0.5,
+   "vBurst": 4,
+   "velumShut": -1.5,
+   "velumShutOn": 2,
+   "velumShutFunc": 0,
+   "velumShutLead": -0.01,
+   "nasStopRel": 0.3,
+   "votCR": 1.6,
+   "latArea": 0.5
+  },
+  "VOWEL_KNOBS": {
+   "funcIH": 0.15,
+   "onsetRamp": 0.025,
+   "onsetCreak": 0.6,
+   "onsetWords": ""
+  },
+  "VOICE_KNOBS": {},
+  "GESTURE_KNOBS": {
+   "lBodyDeg": 0.8,
+   "lBodyPlace": 0.5,
+   "lDur": 1.4,
+   "lLead": 0.04
+  }
+ },
+ "VOICES.woman.plan": {
+  "CONS_KNOBS": {
+   "velumShut": -1.5,
+   "velumShutOn": 2,
+   "velumShutFunc": 0,
+   "velumShutLead": -0.02,
+   "nasStopRel": 0.3,
+   "votCR": 1.6,
+   "latArea": 0.5
+  },
+  "VOICE_KNOBS": {
+   "effortStart": 1.4
+  },
+  "VOWEL_KNOBS": {
+   "durTense": 0.85,
+   "funcIH": 0.15,
+   "onsetRamp": 0.025,
+   "onsetCreak": 0.6,
+   "onsetWords": "a"
+  }
+ },
+ "VOICES.girl.plan": {
+  "VOICE_KNOBS": {
+   "effortStart": 1.4,
+   "effortEnd": -1.4,
+   "nuclear": 0.6
+  },
+  "VOWEL_KNOBS": {
+   "durTense": 0.85,
+   "funcIH": 0.15,
+   "onsetRamp": 0.025,
+   "onsetCreak": 0.6,
+   "onsetWords": "a"
+  },
+  "CONS_KNOBS": {
+   "latArea": 0.5
+  }
+ }
+}
