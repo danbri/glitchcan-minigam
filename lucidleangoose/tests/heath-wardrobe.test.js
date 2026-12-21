@@ -55,6 +55,10 @@ for(const form of ['F','M'])test(form+' changes outfit without altering the orig
       const x=foot.map(a=>a[0]),z=foot.map(a=>Math.abs(a[1]-centre))
       assert.deepEqual([Math.min(...x),Math.max(...x)],sole.map(a=>Math.round(a*10000)),look)
       assert.equal(Math.max(...z),Math.round(soleHalfWidth*10000),look)
+      for(const edge of [-1,0,1]){
+        const lateral=centre+edge*Math.round(soleHalfWidth*10000)
+        assert.ok(foot.some(([a,b])=>a===1000&&b===lateral),look+' missing ball vertex')
+      }
       for(const end of sole)assert.ok(foot.some(([a,b])=>a===Math.round(end*10000)&&b===centre),look)
     }
     if(['linen','breton'].includes(look))assert.ok(forearm>30&&ankle>10,look+' exposed arms and ankles')

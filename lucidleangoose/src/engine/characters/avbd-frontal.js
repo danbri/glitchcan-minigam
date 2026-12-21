@@ -4,7 +4,7 @@ import {stepCode} from './avbd-step.js'
 import {halfStance} from './reflex-lateral.js'
 
 // Spatial variant of the standing island. X anterior, Y up, Z right.
-// 11 links, 10 pins and four independent contact corners per sole.
+// 11 links, 10 pins and four contact corners per sole, six with toe flexion.
 // q.w and speed.w carry lateral position and velocity. measure.zw store
 // frontal roll and rate, leaving the first two channels for diagnostics.
 export const frontalStride=19*16

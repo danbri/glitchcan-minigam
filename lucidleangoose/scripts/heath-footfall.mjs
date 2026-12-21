@@ -17,7 +17,7 @@ const actions=perturb?['steady','push','brake','early','late','resume','passive'
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
   transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot)})))
 const n=bodyHz*(cast?6:perturb?8:20)
-const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,forefoot})=>{
+const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,forefoot,trace})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
@@ -81,11 +81,13 @@ const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,for
       const normal=load[0]+load[1]
       balance={cx,cy,vx,fx,cop:normal>1?moment/normal:null}
     }
-    return {...balance,...(forefoot?{bend:[at(17),at(18)],pitch:[at(5,2),at(6,2)],edge,pads:Array.from({length:6},(_,j)=>-at(11+j*2,9)-at(12+j*2,9))}:{}),k,phase:at(16),dir:at(16,1),count:at(16,2),x:at(0),z:at(0,3),slip,pin,load,height,
+    const shoe=forefoot&&trace?{bend:[at(17),at(18)],pitch:[at(5,2),at(6,2)],edge,
+      pads:Array.from({length:6},(_,j)=>-at(11+j*2,9)-at(12+j*2,9))}:{}
+    return {...balance,...shoe,k,phase:at(16),dir:at(16,1),count:at(16,2),x:at(0),z:at(0,3),slip,pin,load,height,
       feet:[at(5),at(6)],lost:at(0,1)<.99||Math.abs(at(0,2))>.65||Math.abs(at(0,14))>.6,
       sweeps:at(14,3),error:Math.hypot(at(14),at(14,1),at(14,2))}
   }))
-},{cases,n,forefoot,weights:process.env.RETURNS?parts.map(p=>p[1]):null}))
+},{cases,n,forefoot,trace:!!process.env.TRACE,weights:process.env.RETURNS?parts.map(p=>p[1]):null}))
 if(process.env.RETURNS)stepReturns(cases,raw,process.env.RETURNS)
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(raw))
 const table=['person,condition,ticks,loss_tick,contacts,distance_m,mean_sweeps,peak_error_Ns,peak_slip_mm,peak_pin_mm,min_clearance_mm,last_phase']

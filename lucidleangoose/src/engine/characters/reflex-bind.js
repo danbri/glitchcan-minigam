@@ -11,7 +11,7 @@ struct Record { center:vec4f, rotation:vec4f, sigma:vec4f, paint:vec4f }
 // linear red, green, blue, opacity]. The first three frames are the foot,
 // shank and trunk. Frames 3–8 follow the six paths, 9 and 10 the thigh and patella.
 // Frames 11–12 bind lateral hip paths, 13–14 the upper arm and forearm.
-export function stanceModel(){
+export function stanceModel(forefoot=false){
   const rows=[]
   const enamel=[.72,.62,.43],bone=[.84,.81,.68],dark=[.045,.083,.086],joint=[.12,.22,.22]
   function part(frame,x,y,z,rx,ry,rz,a=0,paint=enamel){
@@ -52,7 +52,10 @@ export function stanceModel(){
     part(1,-.018,.392,z+.032*sign,.017,.025,.016,0,bone)
     part(1,0,0,z,.042,.043,.043,0,joint)
     part(0,sole[0],.04-soleDrop,z,.041,.04,.045)
-    part(0,.055,-.037,z,.103,.031,.044,.19,joint)
+    if(forefoot){
+      part(0,.036,-.034,z,.084,.026,.044,.22,joint)
+      part(0,.100,.022-soleDrop,z,.035,.022,.044,0,bone)
+    }else part(0,.055,-.037,z,.103,.031,.044,.19,joint)
     part(0,sole[1],.021-soleDrop,z,.039,.021,.044)
     for(let j=0;j<2;j++)part(11+j,0,0,z,.024,.07,.016,0,[.58,.092,.044])
     // Offset along each path is a fraction of the current length.
@@ -111,6 +114,11 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   let rise=bodies[body].locomotion.z;
   if(stance&&frame==2u){shift.y+=rise*smoothstep(.0,.526,shift.y);}
   var shapeAngle=a+shape.axes.w;
+  if(frame==0u&&bodies[body].locomotion.w< -3.5&&shift.x>=MTP.x){
+    let extension=bodies[body].tension.x;
+    shift=toePoint(shift,extension);
+    shapeAngle-=extension;
+  }
   ${paired?`if(frame>=13u){
     // The two hinges are the authored joint centres, in the trunk frame.
     var shoulder=vec2f(0.,.526);var elbow=vec2f(-.052,.252);
@@ -134,7 +142,9 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     shift=shoulder+rot(arms.x,shift-shoulder);
     shapeAngle+=arms.x;
   }`:''}
-  var orientation=vec4f(0,0,sin(-.5*shapeAngle),cos(-.5*shapeAngle));
+  // Match the solver's half-angle polynomial even on GPUs with
+  // relaxed native trigonometry. rot uses clockwise angles.
+  var orientation=vec4f(0,0,rot(.5*shapeAngle,vec2f(1.,0.)).yx);
   if(frame>=3u&&frame<=8u){
     let j=frame-3u;let pair=jointPair(j,q);
     let path=route(j,pair.x,pair.y);
@@ -182,8 +192,9 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     center=vec3f(c.x,arm.xy);
     turn=.5*arm.z;
   }
-  let v=vec3f(sin(turn),0,0);
-  orientation=orientation*cos(turn)+vec4f(orientation.w*v+cross(v,orientation.xyz),-dot(v,orientation.xyz));
+  let rollQ=rot(-turn,vec2f(1.,0.));
+  let v=vec3f(rollQ.y,0,0);
+  orientation=orientation*rollQ.x+vec4f(orientation.w*v+cross(v,orientation.xyz),-dot(v,orientation.xyz));
   outputRows[i]=Record(vec4f(center,1),orientation,vec4f(r*.5,0),paint);
 }
 `

@@ -168,6 +168,9 @@ fn stepDrive(i:u32,mass:f32)->f32{
     knee+=mix(1.25*push,command[base+35u],lifted)*trail;
     pitch+=mix(push,command[base+33u],lifted)*trail-command[base+34u]*smoothstep(.03,.17,gap);
     pitch+=.85*command[base+33u]*swingRoom;
+    ${forefoot?`// The distal pad is still bearing on the ground as the heel
+    // lifts. Release some plantarflexor demand until it clears.
+    if(stepState.x==LIFT){pitch-=.37*max(0.,bend[leg])*trail;}`:''}
   }
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);

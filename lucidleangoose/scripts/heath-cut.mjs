@@ -11,6 +11,20 @@ export function treadRing(side){
   return [-1000*soleDrop,500*(sole[0]+sole[1]),side*1000*(halfStance-ankleShift),
     500*(sole[1]-sole[0]),1000*soleHalfWidth]
 }
+export function treadOptions(tread,shape=.66){
+  // A cap fan centred on the bend line has a real vertex under the
+  // ball of the foot. Two matching edge vertices keep triangles on
+  // their own side of that line as the forefoot folds.
+  const fold=(p,a,j)=>{
+    const i=Math.round(16*a/Math.PI)
+    if(i===6||i===26){
+      p[0]=100
+      if(!j)p[2]=tread[2]+(i===6?1:-1)*tread[4]
+    }
+    return p
+  }
+  return {n:32,shape,split:100,warp:fold}
+}
 const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist','shell','skirt']
 export const shellId=parts.indexOf('shell')
 const add=(a,b)=>a.map((v,i)=>v+b[i])
@@ -70,9 +84,10 @@ export function cutter(f,look){
     pos.push(p);normal.push(n);style.push(s)
     return pos.length-1
   }
-  function cap(row,s,sign){
+  function cap(row,s,sign,split){
     const n=row.length
     const c=scale(row.reduce(add,[0,0,0]),1/n)
+    if(split!==undefined)c[0]=split
     const axis=unit(cross(sub(row[1],c),sub(row[0],c)))
     const norm=scale(axis,sign)
     const a=point(c,norm,s)
@@ -82,7 +97,7 @@ export function cutter(f,look){
       index.push(a,sign>0?v:u,sign>0?u:v)
     }
   }
-  function skin(rows,s,caps=true,open=false){
+  function skin(rows,s,caps=true,open=false,split){
     const offset=pos.length,n=rows[0].length
     for(let j=0;j<rows.length;j++){
       const row=rows[j],a=rows[Math.max(0,j-1)],b=rows[Math.min(rows.length-1,j+1)]
@@ -94,7 +109,7 @@ export function cutter(f,look){
         if(j&&(!open||next))index.push(u-n,u,v,v,v-n,u-n)
       }
     }
-    if(caps&&!open){cap(rows[0],s,-1);cap(rows.at(-1),s,1)}
+    if(caps&&!open){cap(rows[0],s,-1,split);cap(rows.at(-1),s,1,split)}
   }
   function loft(rows,color,part='body',material='cloth',options={}){
     const {n=32,shape=1,caps=true,warp,start=0,end=tau}=options
@@ -104,7 +119,7 @@ export function cutter(f,look){
       const p=[x+rx*polar(Math.cos(a),shape),y,z+rz*polar(Math.sin(a),shape)]
       return warp?warp(p,a,j):p
     }))
-    skin(rings,begin(color,part,material),caps,open)
+    skin(rings,begin(color,part,material),caps,open,options.split)
   }
   function oval([x,y,z],[rx,ry,rz],color,part='body',material='cloth',segments=20){
     const count=Math.max(4,Math.ceil(segments/2))

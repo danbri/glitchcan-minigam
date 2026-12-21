@@ -19,10 +19,10 @@ const lanes=[
   [3.07,1.02,1],[-3.46,-1.02,-1],[4.4,.04,-1],[1.28,.04,-1],
   [-2.1,.04,-1],[-4.48,-2.15,1],[-1.26,-2.15,1],[1.9,-2.15,1]
 ]
-export function walkingOrder(p,i){
+export function walkingOrder(p,i,forefoot=false){
   const front=p.id==='ana'||p.id==='mira2'
   const delay=p.id==='ana'?0:p.id==='mira2'?84:(i*71+37)%403
-  return {delay,command:{...stepCommand(p,true,false,'full'),transfer:i%3===1?-1:1,
+  return {delay,command:{...stepCommand(p,true,false,'full',forefoot),transfer:i%3===1?-1:1,
     walkTo:front?2.25:1.28+((i*17)%51)*.011}}
 }
 export function stanceSites(titan,walk=false){
@@ -37,11 +37,11 @@ export function stanceSites(titan,walk=false){
   return data
 }
 
-export async function balanceGroup(device,cast,play,fail,walk=false){
+export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false){
   const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
-    walk?{spatial:true,walking:true,sweeps:'adaptive'}:undefined)
+    walk?{spatial:true,walking:true,forefoot,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
-  const orders=cast.map(walkingOrder)
+  const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot))
   let ticksSinceStart=0,travel=0
   const ids=['ana','mira2'].map(id=>cast.findIndex(p=>p.id===id))
   const $=id=>document.getElementById(id)
@@ -51,6 +51,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false){
   canvas.setAttribute('aria-label','Sixteen standing people. Drag to orbit or pinch to zoom.')
   if(walk){
     canvas.dataset.walk='pushoff'
+    canvas.dataset.sole=forefoot?'flexible':'rigid'
     canvas.setAttribute('aria-label','Sixteen people walking on level paving. Drag to orbit or pinch to zoom.')
     $('shove').setAttribute('aria-label','Walking balance. Apply a forward shoulder impulse.')
     $('pushDir').replaceChildren(new Option('Push 5 N·s','5'))
@@ -132,5 +133,5 @@ export async function balanceGroup(device,cast,play,fail,walk=false){
       enc.copyBufferToBuffer(batch.bodies,b.offset+44*4,hips,i*16,16)
     }
   }
-  return {bindings:batch.bindings,memory:batch.memory,pair:ids,step,sample,copyHips,get progress(){return travel}}
+  return {bindings:batch.bindings,memory:batch.memory,forefoot,pair:ids,step,sample,copyHips,get progress(){return travel}}
 }

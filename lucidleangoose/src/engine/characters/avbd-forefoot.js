@@ -26,7 +26,7 @@ fn solveShoe(i:u32,input:Spatial){
     let j=select(11u+side*4u+k,15u+side*2u+k,k>=4u);
     let a=corner(j);
     let f=contact(j,xyz(i)+a.p);
-    // Keep the normal curvature close to release. Otherwise a single
+    // Keep the contact curvature close to release. Otherwise a single
     // free spring step can alternate between clearing the tip and
     // penetrating the floor, even at the maximum sweep budget.
     if(any(f!=vec3f(0.))||(k>=2u&&xyz(i).y+a.p.y<.003)){

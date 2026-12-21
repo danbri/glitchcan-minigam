@@ -6,7 +6,7 @@ import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
 import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
-import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
+import {bindStance,stanceModel,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
 import {applyHeathForm} from '../src/engine/characters/heath-forms.js'
 import {surfaceCode} from './heath-surface.mjs'
@@ -174,6 +174,23 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
       let d=world-vec2f(leg.ankle.x,leg.side.effort.x);
       let shadow=(d-vec2f(.044,0.))*vec2f(6.1,15.);
       color*=1.-.74*exp(-dot(shadow,shadow)-20.*max(0.,leg.ankle.y-.082-surface.x));
+      if(leg.locomotion.w< -3.5){
+        // Each light is centred on its own corner with that corner's
+        // measured normal force, including both pitch and roll.
+        let force=vec3f(leg.load.x,leg.tension.yz);
+        for(var k=0u;k<3u;k++){
+          let sole=vec2f(vec3f(SOLE.x,MTP.x,SOLE.y)[k],-FLOOR);
+          let local=select(sole,toePoint(sole,leg.tension.x),k>0u);
+          let xy=rot(leg.angle.x,local);
+          for(var edge=0u;edge<2u;edge++){
+            let z=rot(-leg.side.effort.y,vec2f(xy.y,select(-.044,.044,edge==1u))).y;
+            let r=(d-vec2f(xy.x,z))*vec2f(32.,27.);
+            let loadN=select(leg.lengths[k],force[k]-leg.lengths[k],edge==1u);
+            color+=ink*clamp(loadN/155.,0.,1.)*exp(-dot(r,r));
+          }
+        }
+        continue;
+      }
       for(var k=0u;k<2u;k++){
         let x=rot(leg.angle.x,vec2f(SOLE[k],-FLOOR)).x;
         let r=vec2f(d.x-x,d.y)*vec2f(18.,13.);
@@ -329,6 +346,7 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
+const forefoot=propel&&options.get('toe')==='1'
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -423,6 +441,13 @@ function fault(message){
 }
 
 async function start(){
+  if(forefoot){
+    const film=document.querySelector('#pushoffGuide a[download]')
+    film.href='./forefoot.mp4'
+    film.download='Lucid-Goose-Mira2-forefoot.mp4'
+    film.textContent='Flexible sole · MP4'
+    $('marketFeet').href+='&toe=1'
+  }
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)return fault('This live muscle experiment needs WebGPU. Try a current Chrome or Edge browser with hardware acceleration enabled.')
   const device=await adapter.requestDevice()
@@ -443,8 +468,8 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
-    const rig=await bindStance(device,world.bodies,undefined,moving||avbd)
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
   }
@@ -586,7 +611,7 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
-      (propel?'&test=pushoff&roll='+roll.value:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (propel?'&test=pushoff&roll='+roll.value+(forefoot?'&toe=1':''):footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
@@ -595,15 +620,19 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-roll-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-toe-1'
     if(footfall){
-      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value,'test=footfall')
+      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+(forefoot?'&toe=1':''),'test=footfall')
+      if(propel){
+        $('compareToe').href=$('lab').href.replace('&toe=1','')+(forefoot?'':'&toe=1')
+        $('compareToe').textContent=forefoot?'Try rigid sole':'Try flexible sole'
+      }
       $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
     }
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-roll-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-toe-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -952,10 +981,12 @@ async function start(){
             const deg=180/Math.PI
             const calf=anklePeak*f[16],shin=anklePeak*f[17],torque=ankleRadius*(calf-shin)
             const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
-            $('ankleInfo').textContent='R toes '+signed(deg*f[4],'°')+
+            $('ankleInfo').textContent=(forefoot?'R foot ':'R toes ')+signed(deg*f[4],'°')+
+              (forefoot?'\nToe bend '+signed(-deg*f[20],'°')+'\nBall '+Math.round(f[21])+' N · Tip '+Math.round(f[22])+' N':'')+
               '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+
               '\nCalf '+Math.round(calf)+' N\nShin '+Math.round(shin)+' N'+
               '\nPull '+signed(torque,' N·m')
+            if(forefoot)canvas.dataset.toeBend=String(f[20]*deg)
             canvas.dataset.footPitch=String(f[4]*deg)
             canvas.dataset.moment=String(torque)
             canvas.dataset.roll=propel?roll.value:'short'
@@ -1067,7 +1098,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)

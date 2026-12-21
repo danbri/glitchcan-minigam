@@ -1,5 +1,5 @@
 import test from 'node:test'
-import {frontalStride,spreadBody} from '../src/engine/characters/avbd-frontal.js'
+import {frontalStride,forefootStride,spreadBody} from '../src/engine/characters/avbd-frontal.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {stanceSites} from '../scripts/heath-ensemble.mjs'
 import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
@@ -23,6 +23,11 @@ test('the two stance chains start joined, at rest and with unit total mass',()=>
     }
     if(i%2===0)assert.deepEqual(state.slice(16*i,16*i+2),state.slice(16*(i-1),16*(i-1)+2))
   }
+})
+
+test('the compliant forefoot adds only two contact pairs and needs the walking driver',async()=>{
+  assert.equal(forefootStride,frontalStride+4*16)
+  await assert.rejects(makeBodyAVBD(null,74,1,{spatial:true,forefoot:true}),/requires walking/)
 })
 
 test('spatial stance spreads each socket without moving the neighbouring body or shifting net mass',()=>{

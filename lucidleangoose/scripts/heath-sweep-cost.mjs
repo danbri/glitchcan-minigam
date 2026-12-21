@@ -3,19 +3,23 @@
 import {streetCast,mira2,ana,stepCommand} from './heath-presets.mjs'
 import {trial,withRecoveryPage} from './heath-recovery-fixture.mjs'
 const eli=streetCast.find(p=>p.id==='eli')
-const propel=process.argv.includes('--pushoff')
+const compare=process.argv.includes('--toe')
+const propel=compare||process.argv.includes('--pushoff')
 const walking=propel||process.argv.includes('--footfall')
-const trials=walking?[ana,mira2,eli].map(p=>trial(p,0,1,{recover:false,...stepCommand(p,propel)})):[[eli,30],[eli,32],[mira2,36]].map(([p,mm])=>trial(p,15,1,{
+const trials=walking?[ana,mira2,eli].map(p=>trial(p,0,1,{recover:false,...stepCommand(p,propel,false,compare?'full':'flat',compare)})):[[eli,30],[eli,32],[mira2,36]].map(([p,mm])=>trial(p,15,1,{
   softLanding:true,settle:true,clearance:true,replant:true,highStep:true,
   bank:{start:.165,width:.05,rise:mm*.001}}))
-const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking})=>{
+const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,compare})=>{
   const {makeBodyAVBD}=fixture
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
   const work=[]
-  for(const sweeps of [16,32,64,'adaptive']){
-    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking})
+  // Identical commands in both variants, including the reduced COM lead.
+  const variants=compare?[false,true].map(forefoot=>({forefoot,sweeps:'adaptive'})):
+    [16,32,64,'adaptive'].map(sweeps=>({sweeps}))
+  for(const {sweeps,forefoot} of variants){
+    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking,forefoot})
     function send(n,commands,reset=false){
       const enc=device.createCommandEncoder()
       sim.advanceBatch(n*2,reset,commands,240)
@@ -48,7 +52,7 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking})=>
     await check(600)
     copy(true)
     const kick=rows.map(t=>({...t,sideKick:t.impulse}))
-    work.push({sweeps,times:[],async time(){
+    work.push({sweeps,forefoot,times:[],async time(){
       copy(false)
       await device.queue.onSubmittedWorkDone()
       const start=performance.now()
@@ -62,15 +66,15 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking})=>
     }})
   }
   for(const variant of work)await variant.time()
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-    const variant=work[(i+j)%4]
+  for(let i=0;i<4;i++)for(let j=0;j<work.length;j++){
+    const variant=work[(i+j)%work.length]
     variant.times.push(await variant.time())
   }
   if(errors.length)throw Error(errors.join('\n'))
   device.destroy()
-  return work.map(({sweeps,times})=>{
+  return work.map(({sweeps,forefoot,times})=>{
     const [,a,b]=times.toSorted((a,b)=>a-b)
-    return {sweeps,times,medianMs:(a+b)/2}
+    return {sweeps,forefoot,times,medianMs:(a+b)/2}
   })
-},{rows:trials,walking}))
+},{rows:trials,walking,compare}))
 console.log(JSON.stringify(report))

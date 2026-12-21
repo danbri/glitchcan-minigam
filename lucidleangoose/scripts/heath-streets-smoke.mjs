@@ -31,10 +31,12 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  if(process.argv.includes('--roll')){
+  const forefoot=process.argv.includes('--toe')
+  if(forefoot||process.argv.includes('--roll')){
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-roll-1')
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-toe-1'+(forefoot?'&toe=1':''))
     await frame('titan',3,'roll-pair')
+    assert.equal(await p.getAttribute('#plaza','data-sole'),forefoot?'flexible':'rigid')
     const waitFor=fn=>p.waitForFunction(fn,null,{timeout:180000})
     await waitFor(()=>+plaza.dataset.anaSteps>0 && +plaza.dataset.mira2Steps>0 || plaza.dataset.failed)
     await p.tap('#pause')
