@@ -4,8 +4,9 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,stepCommand} from './heath-presets.mjs'
 
-const propel=process.argv.includes('--pushoff')
-const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel)}))
+const rolling=process.argv.includes('--roll')
+const propel=rolling||process.argv.includes('--pushoff')
+const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat')}))
 const result=await withRecoveryPage(page=>page.evaluate(async rows=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]

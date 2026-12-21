@@ -71,8 +71,12 @@ export const streetCast=cast.concat([
 // Forward reach biases the equilibrium of the ankle antagonists.
 // Individual preferences change effort, never the physics clock.
 // Keep the same gains on a stop. Only zero the distance command.
-export function stepCommand(person,propel,stop=false){
+// Keep the previous step available for controlled comparisons. Omission
+// removes one extra demand. The underlying antagonists remain active.
+export function stepCommand(person,propel,stop=false,roll='flat'){
   if(!propel)return {stepLength:stop?0:.135}
-  return {stepLength:stop?0:.18,pushOff:.12,armSwing:person.swing,
+  const extra=roll==='flat'?{}:{toeOff:roll==='calf'?0:.30,
+    heelLead:roll==='shin'?0:.14,flexion:roll==='knee'?0:.24}
+  return {stepLength:stop?0:.18,pushOff:roll==='flat'?.12:.18,...extra,armSwing:person.swing,
     forwardBias:Math.min(.32,Math.max(.20,.26+1.5*(person.pace-1)))}
 }

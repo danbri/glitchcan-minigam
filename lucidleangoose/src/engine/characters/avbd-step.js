@@ -140,7 +140,18 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let squat=select(0.,.16,!swing&&stepState.x==PLACE)*smoothstep(.0,.30,.45-stepState.w);
   // The trailing knee yields as the heel rises. Opposite hip and
   // ankle offsets keep this bend out of the sole pitch demand.
-  let knee=.145+squat+select(1.25*thrust[leg],stepState.w,swing);
+  var knee=.145+squat+select(1.25*thrust[leg],stepState.w,swing);
+  var pitch=thrust[leg];
+  if(swing&&stepAim.w>.14&&(command[base+33u]>0.||command[base+34u]>0.)){
+    let gap=ankleX(foot)-ankleX(6u-leg);
+    // Hand off to the free ankle as the knee recruits. A sudden
+    // change in calf demand here can slide a still-loaded toe.
+    let trail=1.-smoothstep(-.16,-.02,gap);
+    let lifted=smoothstep(.0,.25,stepState.w);
+    let push=command[base+30u];
+    knee+=mix(1.25*push,command[base+35u],lifted)*trail;
+    pitch+=mix(push,command[base+33u],lifted)*trail-command[base+34u]*smoothstep(.03,.17,gap);
+  }
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);
   if(k==0u){return theta-.49*knee-.037+select(torso,-(q[0].z-.037),swing);}
@@ -148,6 +159,6 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let ahead=sagittal.x+.43*sagittal.y-stepAim.y-.038;
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
-  return -theta-.51*knee+reflex+thrust[leg];
+  return -theta-.51*knee+reflex+pitch;
 }
 `

@@ -7,20 +7,21 @@ import {stepReturns} from './heath-return.mjs'
 import {stanceProfile,bodyHz,parts} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 
-const propel=process.argv.includes('--pushoff')
+const rolling=process.argv.includes('--roll')
+const propel=rolling||process.argv.includes('--pushoff')
 const perturb=process.argv.includes('--perturb')
 const cast=process.argv.includes('--cast')
 const people=cast?streetCast:[ana,mira2,streetCast.find(p=>p.id==='eli')]
 const actions=perturb?['steady','push','brake','early','late','resume','passive','ice','reverse']:['steady']
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
-  transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel)})))
+  transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat')})))
 const n=bodyHz*(cast?6:perturb?8:20)
 const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
   const sim=await fixture.makeBodyAVBD(d,cases,1,{spatial:true,walking:true,sweeps:'adaptive'})
-  for(const invalid of [{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
+  for(const invalid of [{toeOff:NaN},{heelLead:.31},{flexion:-1},{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
     let rejected=false
     try{sim.advanceBatch(2,false,[...cases.slice(0,-1),invalid])}
     catch(e){rejected=e instanceof RangeError}

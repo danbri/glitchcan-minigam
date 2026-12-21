@@ -2,7 +2,7 @@
 // A key stores the face index, grid width and the cell in row order.
 // Large triangles receive more samples. The binding is made only on
 // outfit or identity changes and never depends on a view or pose.
-export function surfaceKeys(bytes,indices){
+export function surfaceKeys(bytes,indices,limit=2**21){
   if(!bytes.length||bytes.length%24||bytes.byteOffset%2||!indices.length||
      indices.length%3||indices.length/3>2**20)throw RangeError('Invalid LGH1 surface')
   const points=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2)
@@ -19,10 +19,12 @@ export function surfaceKeys(bytes,indices){
     // Rest coordinates are in tenths of a millimetre. Resolve the
     // face more finely so small changes at the eyes survive sampling.
     const fine=Math.abs(points[a+3])<18&&points[a+1]+points[b+1]+points[c+1]>43800&&points[a]+points[b]+points[c]>1250
+    const head=points[a+1]+points[b+1]+points[c+1]>44100
     const n=Math.min(15,Math.max(1,Math.round(Math.max(
-      Math.sqrt(twice)/(fine?28:170),longest/(fine?65:380)))))
+      Math.sqrt(twice)/(fine?28:head?98:155),longest/(fine?65:head?130:275)))))
     widths[i]=n
     count+=n*n
+    if(count>limit)throw RangeError('Too many fitted splats for this GPU')
   }
   const keys=new Uint32Array(count)
   let j=0
@@ -75,7 +77,7 @@ fn sampleSurface(@builtin(global_invocation_id) id:vec3u){
   let a=fitted[corners[face]];
   let b=fitted[corners[face+1u]];
   let c=fitted[corners[face+2u]];
-  let row=u32(sqrt(f32(k)));
+  let row=u32(sqrt(f32(k)+.25));
   let offset=k-row*row;
   let col=offset/2u;
   let odd=offset%2u;
@@ -113,11 +115,75 @@ fn sampleSurface(@builtin(global_invocation_id) id:vec3u){
   let colour=surfaceLight(f,texel,area,1.).rgb;
   samples[i]=Record(vec4f(point,1.),ellipseFrame(x,y,z),vec4f(sigma,0.),vec4f(colour,1.));
 }
+// Only accumulate within 2 mm of the first visible surface, including
+// occlusion by the scene. r2 is the squared distance in two-sigma units.
+@fragment fn accumulate(f:Cloud)->Shade{
+  let a=dot(f.d,f.d);
+  let t=-dot(f.o,f.d)/a;
+  let p=f.o+t*f.d;
+  let r2=dot(p,p);
+  if(r2>1.){discard;}
+  let root=t+sqrt((1.-r2)/a);
+  let w=exp(-2.*r2);
+  return Shade(vec4f(f.colour*w,w),f.pos.z-(root+.002)*.08);
+}
 `
+// Normalize the sum of visible Gaussian contributions. Keep the depth
+// pass colour at uncovered pixels. No view-dependent CPU sort.
+async function surfaceFilter(device,module,layout,format){
+  const add={operation:'add',srcFactor:'one',dstFactor:'one'}
+  const average=device.createShaderModule({label:'Resolve splats',code:`
+    @group(0) @binding(0) var sums:texture_2d<f32>;
+    @vertex fn screen(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+      return vec4f(select(-1.,3.,i==1u),select(-1.,3.,i==2u),0.,1.);
+    }
+    @fragment fn normalizeColour(@builtin(position) p:vec4f)->@location(0) vec4f{
+      let total=textureLoad(sums,vec2i(p.xy),0);
+      if(total.a==0.){discard;}
+      return vec4f(total.rgb/total.a,1.);
+    }`})
+  const [gather,screen]=await Promise.all([
+    device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
+      vertex:{module,entryPoint:'cloud'},fragment:{module,entryPoint:'accumulate',
+        targets:[{format:'rgba16float',blend:{color:add,alpha:add}}]},
+      depthStencil:{format:'depth24plus',depthWriteEnabled:false,depthCompare:'less-equal'}}),
+    device.createRenderPipelineAsync({layout:'auto',vertex:{module:average,entryPoint:'screen'},
+      fragment:{module:average,entryPoint:'normalizeColour',targets:[{format}]}})
+  ])
+  let sums,view,group
+  function clear(){
+    sums?.destroy()
+    sums=view=group=null
+  }
+  function resolve(encoder,cloud,depth,target){
+    const {width,height}=depth
+    if(sums?.width!==width||sums.height!==height){
+      clear()
+      sums=device.createTexture({size:[width,height],format:'rgba16float',
+        usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING})
+      view=sums.createView()
+      group=device.createBindGroup({layout:screen.getBindGroupLayout(0),entries:[{binding:0,resource:view}]})
+    }
+    const pass=encoder.beginRenderPass({label:'Visible splats',
+      colorAttachments:[{view,clearValue:[0,0,0,0],loadOp:'clear',storeOp:'store'}],
+      depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}})
+    pass.setBindGroup(0,cloud.group)
+    pass.setPipeline(gather)
+    pass.draw(6,cloud.count)
+    pass.end()
+    const composite=encoder.beginRenderPass({label:'Resolve splats',
+      colorAttachments:[{view:target,loadOp:'load',storeOp:'store'}]})
+    composite.setBindGroup(0,group)
+    composite.setPipeline(screen)
+    composite.draw(3)
+    composite.end()
+  }
+  return {clear,resolve}
+}
 
 // Both passes share the existing body's bindings and material atlas.
 // No animation buffer is mapped on this path.
-export async function makeSurfaceSampler(device,code,layout,surface){
+export async function makeSurfaceSampler(device,code,layout,surface,format){
   const module=device.createShaderModule({label:'Fitted splats',code:code+sampleCode})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>'Fitted splats '+e.lineNum+' '+e.message).join('\n'))
@@ -127,9 +193,11 @@ export async function makeSurfaceSampler(device,code,layout,surface){
   const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout,surface,data]})
   const [skin,sample]=await Promise.all(['fitVertices','sampleSurface'].map(entryPoint=>
     device.createComputePipelineAsync({layout:pipelineLayout,compute:{module,entryPoint}})))
+  const filter=await surfaceFilter(device,module,layout,format)
   let geometry,body,mesh,drawGroup,keys,pose,records
   const U=GPUBufferUsage
   function release(){
+    filter.clear()
     keys?.destroy();pose?.destroy();records?.destroy()
     geometry=body=mesh=drawGroup=keys=pose=records=null
   }
@@ -137,7 +205,10 @@ export async function makeSurfaceSampler(device,code,layout,surface){
     const g=person.geometry
     if(geometry!==g){
       release()
-      const ids=surfaceKeys(g.bytes,g.indices)
+      const capacity=Math.min(device.limits.maxStorageBufferBindingSize,device.limits.maxBufferSize,
+        device.limits.maxComputeWorkgroupsPerDimension*64*64)
+      if(g.bytes.length/24*80>capacity)throw RangeError('Fitted mesh too large for this GPU')
+      const ids=surfaceKeys(g.bytes,g.indices,Math.floor(capacity/64))
       keys=device.createBuffer({label:'Material cells',size:ids.byteLength,usage:U.STORAGE|U.COPY_DST})
       device.queue.writeBuffer(keys,0,ids)
       pose=device.createBuffer({label:'Fitted vertices',size:g.bytes.length/24*80,usage:U.STORAGE|U.COPY_SRC})
@@ -158,5 +229,5 @@ export async function makeSurfaceSampler(device,code,layout,surface){
     pass.end()
     return {group:drawGroup,count:records.size/64}
   }
-  return {encode,release}
+  return {encode,release,resolve:filter.resolve}
 }

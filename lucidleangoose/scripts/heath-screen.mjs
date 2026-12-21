@@ -519,7 +519,7 @@ async function start(){
     if(mode<12)return
     renderer??=humanRenderer(device,module,layout,format,buffer)
     if(mode>=13&&!pendingSampler){
-      pendingSampler=renderer.then(r=>makeSurfaceSampler(device,code,layout,r.surface))
+      pendingSampler=renderer.then(r=>makeSurfaceSampler(device,code,layout,r.surface,format))
         .then(s=>{sampler=s;dirty=true}).catch(e=>fault(e.message))
     }
     if(people.has(form))return
@@ -1063,14 +1063,18 @@ async function start(){
     const gain=chestTransfer(subject.form,activity,draw>=12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,platesView?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
     if(person)person.light(encoder,group)
-    const cloud=draw>=13?sampler.encode(encoder,person,group,world,lens):null
+    let cloud
+    if(draw>=13){
+      try{cloud=sampler.encode(encoder,person,group,world,lens)}catch(e){fault(e.message);return}
+    }
     canvas.dataset.surfels=String(cloud?.count??0)
+    const target=context.getCurrentTexture().createView()
     const pass=encoder.beginRenderPass({
-      colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
-      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
+      colorAttachments:[{view:target,clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
+      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:draw===13?'store':'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
+    if(platesView&&draw!==13){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(cloud){
       pass.setBindGroup(0,cloud.group)
@@ -1091,6 +1095,20 @@ async function start(){
     }
     if(!avbd){pass.setPipeline(ball);pass.draw(6)}
     pass.end()
+    if(draw===13){
+      sampler.resolve(encoder,cloud,depth,target)
+      // Test plates against the true closest splat depth. The 2 mm
+      // blending window for skin must never paint over the floor.
+      if(platesView){
+        const ground=encoder.beginRenderPass({
+          colorAttachments:[{view:target,loadOp:'load',storeOp:'store'}],
+          depthStencilAttachment:{view:depth.createView(),depthLoadOp:'load',depthStoreOp:'discard'}})
+        ground.setBindGroup(0,group)
+        ground.setPipeline(plates)
+        ground.draw(bank?.rise?150:30,recover||footfall?1:2)
+        ground.end()
+      }
+    }
     const sample=avbd&&!observing&&t>=nextRead
     if(sample){
       observing=true;nextRead=t+70
