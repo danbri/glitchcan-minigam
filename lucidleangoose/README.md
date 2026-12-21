@@ -1,5 +1,7 @@
 # Lucid Goose
 
+[Getting started with Lucid Goose](docs/getting-started.md) · Try the live studies, trace one running step, and see which parts of the graphics engine, physics and crowd behaviour work together.
+
 Lucid Goose is a **system of graphics**. Several apps put it to work. Moglob
 (the g is silent) explores the Earth. Drift tells stories on Titan. Games
 test what characters can see, carry, touch and do together.
