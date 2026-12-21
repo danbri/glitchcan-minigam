@@ -1,0 +1,4 @@
+C3-man: /l r/ words missed 20.6% (659/3192), other 15.8% (977/6176)
+   whisper-small/clean 16.0/13.7  whisper-small/tel 19.0/17.1  parakeet-tdt/clean 8.5/6.6  parakeet-tdt/tel 11.3/9.1  moonshine-base/clean 22.8/19.6  moonshine-base/tel 30.3/23.7  hubert-large/clean 26.3/18.3  hubert-large/tel 30.8/18.5
+LC-man: /l r/ words missed 20.7% (660/3192), other 15.6% (961/6176)
+   whisper-small/clean 14.8/13.6  whisper-small/tel 19.0/17.0  parakeet-tdt/clean 9.0/6.7  parakeet-tdt/tel 11.8/8.5  moonshine-base/clean 23.6/18.7  moonshine-base/tel 32.1/24.1  hubert-large/clean 25.3/18.0  hubert-large/tel 29.8/17.9
