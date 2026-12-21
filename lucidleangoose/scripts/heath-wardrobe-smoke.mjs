@@ -102,7 +102,26 @@ try{
   const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
-  if(seat){
+  if(process.argv.includes('--alarm')){
+    for(const [who,view] of [['mira2','whole'],['mira2','head'],['ana','head'],['ana','whole']]){
+      if(process.env.VIEW&&process.env.VIEW!==who)continue
+      await p.setViewportSize({width:view==='whole'?440:480,height:620})
+      await p.goto(root+'reflex.html?solver=avbd&test=seat&person='+who+'&model=human&focus='+view+'&speed=.5&v=heath-alarm-1')
+      const tag=who+'-'+view
+      await paint(0)
+      await paint(80,tag+'-before')
+      await p.locator('#tennis').tap()
+      for(let i=1;i<=22;i++){
+        await paint(80,[5,8,10,11].includes(i)?tag+'-'+i:'')
+        if(await p.getAttribute('#balance','data-fall')==='1')break
+      }
+      // Loss pauses rendering. Read the final buffer directly.
+      const state=new Float32Array(new Uint32Array(await p.evaluate(()=>solverState())).buffer)
+      assert.equal(await p.getAttribute('#balance','data-fall'),'1')
+      console.log(tag,state[181],state[182])
+      assert.ok(state[181]>.6&&state[182]>.15)
+    }
+  }else if(seat){
     for(const who of ['ana','mira2']){
       await p.setViewportSize(who==='ana'?{width:390,height:680}:{width:800,height:704})
       await p.goto(root+'reflex.html?solver=avbd&test=seat&person='+who+'&model=human&v=heath-seat-1')

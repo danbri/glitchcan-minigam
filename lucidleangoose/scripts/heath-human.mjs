@@ -74,6 +74,15 @@ fn fitPerson(v:Tailoring)->Dressed{
   var fit=proportions(p,arms,legs,hard,athlete);
   let gaze=${street?"city.social[u32(lens.selected)]":"vec4f(0.)"};
   if(layer<16&&p.y>1.46){fit+=sculpt(p,min(1.,abs(gaze.x)*1.65));}
+  // The clothing and facial scan share the solver's cervical pivot.
+  // Brow lift and jaw opening use the same recruitment as the arms.
+  if(s.supportPoint.y==3.&&p.y>1.44&&layer<16){
+    let alarm=s.guard.x*smoothstep(.035,.092,p.x);
+    let jaw=alarm*(1.-smoothstep(1.517,1.556,p.y))*(1.-smoothstep(.034,.078,abs(p.z)));
+    let brow=alarm*smoothstep(1.602,1.633,p.y)*(1.-smoothstep(1.643,1.68,p.y));
+    fit.y+=.007*brow-.010*jaw;
+    fit.x-=.003*jaw;
+  }
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
   // The distal part of the shoe follows the pad solved by AVBD.

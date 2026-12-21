@@ -299,6 +299,8 @@ fn publish(side:u32,idx:u32){
   ${spatial?reportRoll:''}
   ${seated?`
   s.supportPoint=vec4f(0.,3.,0.,0.);
+  s.guard.x=guardSeat.y;
+  s.spine.w=guardSeat.z;
   s.excitation=vec4f(-seatPatch(side).force.y,-seatPatch(2u+side).force.y,command[base+29u],command[base+30u]);
   `:''}
   ${walking?`

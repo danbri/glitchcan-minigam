@@ -660,7 +660,7 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
-      (seated?'&test=seat'+(steadySeat?'':'&reflex=off'):propel?'&test=pushoff&roll='+roll.value+soleParams:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (seated?'&test=seat'+(steadySeat?'':'&reflex=off')+($('speed').value==='.5'?'&speed=.5':''):propel?'&test=pushoff&roll='+roll.value+soleParams:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
@@ -861,6 +861,7 @@ async function start(){
       $('drawer-title').textContent='AVBD · seat support'
       $('demo-tools').setAttribute('aria-label','Seat support')
       $('pressure').setAttribute('aria-label','Seat share of vertical support')
+      $('speed').value=options.get('speed')==='.5'?'.5':'1'
       $('seatGuide').hidden=$('compare').hidden=false
       $('compare').onclick=()=>{steadySeat=!steadySeat;restart();controls()}
       for(const [id,offset] of [['volley',.20],['tennis',.53]]){
@@ -1229,7 +1230,7 @@ async function start(){
       groups=outfits.encode(encoder)
     }
     if(draw===2||draw===3)rig.encode(encoder)
-    const [height,center]=[seated?[2.04,.63]:[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648],[1.10,.365]][zoom]
+    const [height,center]=[seated?[2.04,.63]:[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?(seated?[.76,1.185+subject.shape[0]*.001]:[.55,1.604+subject.shape[0]*.001]):[.60,1.648],[1.10,.365]][zoom]
     // Reserve the touch bar below the plates in short landscape views.
     const pad=platesView&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
     // Keep the leading shoe in frame on portrait screens after an orbit.

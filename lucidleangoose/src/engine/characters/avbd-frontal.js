@@ -587,7 +587,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   ${armBalance?'if(i==16u){shoulders=memory[index].q.xy;}':''}
-  ${seated?'if(i==16u){cushion=memory[index].q;}if(i>=15u&&i<19u){grip[i-15u]=memory[index].speed.xy;}':''}
+  ${seated?'if(i==11u){guardSeat=memory[index].speed;}if(i==16u){cushion=memory[index].q;}if(i>=15u&&i<19u){grip[i-15u]=memory[index].speed.xy;}':''}
   ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
   ${forefoot?'if(i==17u||i==18u){bend[i-17u]=memory[index].q.x;}':''}
   if(i==13u){hopSense=memory[index].q;}
@@ -715,7 +715,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<${forefoot?23:19}u){memory[index].dual=lambda[i];}
   ${armBalance?'if(i==16u){memory[index].q=vec4f(shoulders,0.,0.);}':''}
-  ${seated?'if(i==16u){memory[index].q=cushion;}if(i>=15u&&i<19u){memory[index].speed=vec4f(grip[i-15u],0.,0.);}':''}
+  ${seated?'if(i==11u){memory[index].speed=guardSeat;}if(i==16u){memory[index].q=cushion;}if(i>=15u&&i<19u){memory[index].speed=vec4f(grip[i-15u],0.,0.);}':''}
   ${walking?'if(i==16u){memory[index].q=stepState;memory[index].speed=stepAim;}':''}
   ${forefoot?`if(i==17u||i==18u){
     let side=i-17u;

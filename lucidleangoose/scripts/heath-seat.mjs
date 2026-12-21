@@ -10,6 +10,7 @@ const cases=[
   {name:'left',seatOffset:-.2},
   {name:'right_control',seatOffset:.2,steadySeat:false},
   {name:'removed',seatOffset:.53},
+  {name:'removed_control',seatOffset:.53,steadySeat:false},
   {name:'returned',seatOffset:.2}
 ]
 const rows=[ana,mira2].flatMap(p=>cases.map(c=>({id:p.id,...stanceProfile(p),...c})))
@@ -41,7 +42,7 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,stateFloats
     const b=(t*width+sim.memory.size+sim.bindings(i)[0].offset)/4,c=b+stateFloats
     return [a[b+44],a[b+45],a[b+6],a[m+14],a[b+12],a[b+13],a[c+12],a[c+13],
       a[b+32]+a[b+33],a[c+32]+a[c+33],a[b+11],a[b],
-      Math.hypot(...a.slice(m+224,m+227)),a[m+227],a[b+48],a[b+5],a[b+4],a[m+5],a[b+54],a[b+55],a[m+3],a[m+16],a[m+17],a[m+19],a[m+30],a[m+32],a[m+33],a[m+35],a[m+46],a[m+34]]
+      Math.hypot(...a.slice(m+224,m+227)),a[m+227],a[b+48],a[b+5],a[b+4],a[m+5],a[b+54],a[b+55],a[m+3],a[m+16],a[m+17],a[m+19],a[m+30],a[m+32],a[m+33],a[m+35],a[m+46],a[m+34],a[m+181],a[m+182],a[m+7*16+2]-a[b+6],a[m+7*16+14]-a[m+14]]
   }))
 },{rows,stateFloats,n}))
 // Read back contact from both sides, and independently reconstruct the
@@ -49,7 +50,7 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,stateFloats
 const deg=180/Math.PI
 const seat=a=>a[4]+a[5]+a[6]+a[7],feet=a=>a[8]+a[9]
 const angle=a=>Math.abs(a[3])*deg
-console.log('person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_R_knee_extensor_N')
+console.log('person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_R_knee_extensor_N,alarm,first_10pct_tick,neck_deg,R_shoulder_pitch_deg,R_shoulder_roll_deg')
 for(const [i,history] of traces.entries()){
   const p=rows[i],base=i-i%cases.length
   const lost=history.findIndex(a=>a[10])
@@ -57,7 +58,7 @@ for(const [i,history] of traces.entries()){
   const peak=f=>Math.max(...a.map(f))
   assert.deepEqual(initial,traces[base][239])
   assert.ok(Math.abs(seat(initial)+feet(initial)-p.massKg*9.81)<3)
-  if(p.name==='removed'){
+  if(p.name.startsWith('removed')){
     assert.ok(lost>240&&lost<360&&a.every(t=>seat(t)===0))
     assert.ok(peak(feet)>feet(initial)*1.5)
   }else{
@@ -67,6 +68,10 @@ for(const [i,history] of traces.entries()){
     if(p.name==='right'||p.name==='left')assert.ok(peak(angle)<4)
     if(p.name==='returned')assert.ok(last[4]>0&&last[6]>0&&angle(last)<1)
   }
+  if(p.name==='removed'){
+    assert.ok(peak(t=>t[30])>.8&&last[31]>.15&&last[33]<-.2)
+    assert.equal(a[0][30],0)
+  }else assert.equal(peak(t=>t[30]),0)
   for(const [t,row] of a.entries()){
     const centre=p.name==='returned'&&t>=240?0:p.seatOffset
     for(const side of [0,1]){
@@ -83,6 +88,6 @@ for(const [i,history] of traces.entries()){
     }
   }
   console.log([p.id,p.name,lost<0?-1:lost-239,seat(initial),feet(initial),peak(feet),seat(last),feet(last),peak(angle),
-    peak(t=>t[12]),a.reduce((s,t)=>s+t[13],0)/a.length,peak(t=>t[18]*4900)]
+    peak(t=>t[12]),a.reduce((s,t)=>s+t[13],0)/a.length,peak(t=>t[18]*4900),peak(t=>t[30]),a.findIndex(t=>t[30]>.1)+1,last[31]*deg,last[32]*deg,last[33]*deg]
     .map(x=>typeof x==='number'?+x.toFixed(5):x).join(','))
 }

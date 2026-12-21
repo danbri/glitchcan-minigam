@@ -67,7 +67,13 @@ fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
   let tick=fract(t/span+fract(.38+lens.face*.231))*span;
   let close=smoothstep(.0,.066,tick)*(1.-smoothstep(.085,.204,tick));
   // Balancing needs vision. Reserve the protective blink for ball impacts.
-  let blink=select(max(close,min(.81,bodies[0].guard.y*1.5)),close,bodies[0].locomotion.w< -1.5);
+  let alarm=select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.);
+  let blink=select(max(close,min(.81,bodies[0].guard.y*1.5)),close,bodies[0].locomotion.w< -1.5)*(1.-alarm);
+  if(alarm>.02&&f&&abs(q.x)<13.){
+    let open=alarm*(1.-smoothstep(6.,13.,abs(q.x)))*(1.-smoothstep(4.,8.,abs(q.y)));
+    let iris=textureSampleLevel(fabrics,finish,uv-vec2f(0.,.27*open*q.y/size),layer,0.).rgb;
+    return mix(col,iris,open);
+  }
   if(blink<.015){return col;}
   let x=q.x/select(13.,11.,f);
   let y=q.y-1.9*x*x;
@@ -134,7 +140,8 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     let mask=(1.-smoothstep(.88,1.23,abs(x)))*(1.-smoothstep(5.5,9.,abs(y)));
     if(mask>0.){
       let span=max(0.,1.-x*x);
-      let gap=select(.0,.84,ana)*span;
+      let surprised=select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.);
+      let gap=mix(select(.0,.84,ana),2.37,surprised)*span;
       let opening=max(0.,2.37*span-gap);
       let d=y-seam;
       let slide=1.-smoothstep(.0,8.,abs(d));
@@ -144,7 +151,8 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
       let rose=1.-smoothstep(1.5,6.2,abs(y));
       let tint=mix(lip,lip*vec3f(.82,.64,.60),rose);
       let crease=(1.-smoothstep(.16,.96,abs(d)))*span*select(.76,.24,ana);
-      col=mix(col,tint*(1.-crease),mask);
+      let parting=surprised*(1.-smoothstep(2.2,3.6,abs(d)/max(.05,span)));
+      col=mix(col,mix(tint*(1.-crease),vec3f(.053,.012,.012),.9*parting),mask);
     }
   }
   if(lens.face==.5){
