@@ -52,3 +52,21 @@ test('surface keys stop at the GPU record budget',()=>{
   const bytes=new Uint8Array(72)
   assert.throws(()=>surfaceKeys(bytes,new Uint32Array([0,1,2,0,2,1]),1),RangeError)
 })
+
+test('Each packed cell selects an interior point, including the inverted cells',()=>{
+  // Bounded part of VBD.sample_interior. Check GPU-style f32 row
+  // recovery and integer offsets for every legal 4-bit grid width.
+  for(let n=1;n<=15;n++){
+    const centres=new Set()
+    for(let k=0;k<n*n;k++){
+      const row=Math.trunc(Math.fround(Math.sqrt(Math.fround(k+.25))))
+      const offset=k-row*row
+      assert.ok(row<n&&offset>=0&&offset<=2*row)
+      const col=offset>>>1,odd=offset%2
+      const u=3*col+1+odd,v=3*(row-col-odd)+1+odd
+      assert.ok(u>0&&v>0&&u+v<3*n)
+      centres.add(u*64+v)
+    }
+    assert.equal(centres.size,n*n)
+  }
+})

@@ -80,6 +80,7 @@ struct Plaza {
   agendas:array<vec4f,${capacity}>, // purpose, reserved site, time to query, completed visits
   access:vec4f, // x = Fruit temporarily closed
   strip:vec4f, // terrain test centre and normal in the plaza
+  flightSpec:vec4f, // salience, approach speed, altitude and wingspan
 }
 const DOWN=${down};
 const UP=${up};
@@ -87,6 +88,9 @@ const LANDING=${landing};
 const END=${end};
 const SLOPE=${slope};
 const PITCH=.4;
+fn beltOffset(offset:f32,dt:f32)->f32{
+  return fract((offset+.58*dt)/PITCH)*PITCH;
+}
 `
 export const walkways=sceneData+/* wgsl */`
 override senseLoad:bool=true;
@@ -133,7 +137,7 @@ fn steer(){
   let height=2.12+.015*x*x+.28*smoothstep(3.7,6.5,x);
   city.incident=vec4f(x,height,2.42+.22*x,flight);
   let belt=.58*dt;
-  city.time.x=fract((city.time.x+belt)/PITCH)*PITCH;
+  city.time.x=beltOffset(city.time.x,dt);
   city.time.y=(city.time.y+dt)%360.;
   let time=city.time.y;
   let titan=city.eye.w>.5;
@@ -645,7 +649,7 @@ fn tread(p:vec3f,m:f32)->vec3f{
       let pitch=atan(.028*x);
       let frame=rot(pitch,p.xy);
       let beat=select(select(flap(p.z),0.,city.eye.w>.5),
-        .42*sin(6.*city.incident.w-abs(p.z)*1.3)*abs(p.z),city.strip.w>2.);
+        .42*sin(6.*city.incident.w-abs(p.z)*1.3)*abs(p.z),city.flightSpec.w>2.);
       return city.incident.xyz+vec3f(-.994*frame.x+.109*p.z,frame.y+beat,-.109*frame.x-.994*p.z);
     }
     let shoulder=.06*sign(p.z);

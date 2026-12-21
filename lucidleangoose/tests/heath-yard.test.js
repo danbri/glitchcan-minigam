@@ -56,7 +56,7 @@ test('A delayed attention reply cannot change a new scene or invent a visible pe
   Object.assign(globalThis,{window:{},GPUBufferUsage:{},GPUMapMode:{},Option:class {},document:{getElementById:()=>list}})
   const data=prepareAudience(new Float32Array(plaza.size*4),'wharf','gull',true)
   data[4*plaza.agendas+2]=2
-  data[4*plaza.time]=3
+  data[4*plaza.time+1]=3
   const changes=[]
   const device={
     createBuffer:()=>({mapAsync:async()=>{},getMappedRange:()=>data.buffer}),
@@ -87,4 +87,17 @@ test('A delayed attention reply cannot change a new scene or invent a visible pe
   await run()
   assert.deepEqual(changes,[[0,1,5]])
   api.setPolicy(null)
+})
+
+test('A flyby cannot add a cable ramp or change the position of a real one',()=>{
+  const data=new Float32Array(plaza.size*4)
+  const strip=data.subarray(4*plaza.strip,4*plaza.strip+4)
+  for(const setup of [[0,0,0,0],[1,2,0,1]]){
+    strip.set(setup)
+    for(const [kind,e] of Object.entries(encounters)){
+      prepareAudience(data,'wharf',kind,true)
+      assert.deepEqual([...strip],setup)
+      assert.equal(data[4*plaza.flight+3],Math.fround(e.span))
+    }
+  }
 })

@@ -1,8 +1,10 @@
 # One writer, sixteen walkers
 
-21 December 2026 · [Direct the rehearsal at Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-streams-2) · [Same experiment in Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-streams-2)
+21 December 2026 · [Direct the rehearsal at Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-fit-1) · [Same experiment in Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-fit-1)
 
 Let the dragon arrive. Choose **Hold** while people are walking. Try **Walk** or **Scatter**, then change **All 16** to **Attention** and select a name. The button with the visitor's name repeats the flyby. **Reset** starts the experiment again. On slow devices give the simulation time to advance.
+
+[GPU fit timings and the phantom ramp fix](street-fit.md)
 
 ## Revised crossing test
 

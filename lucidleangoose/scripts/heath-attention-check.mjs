@@ -46,6 +46,12 @@ const runs=await withRecoveryPage(page=>page.evaluate(async({code,tests,plaza})=
     let high=0,turn=0,eyes=0,ended=0
     for(let t=0;t<n;t++)for(let i=0;i<16;i++){
       const at=j=>4*(t*plaza.size+j+i)
+      if(i===0){
+        const time=at(plaza.time),strip=at(plaza.strip)
+        if(data[time]<0||data[time]>=.4||Math.abs(data[time+1]-(t+1)/30)>.0001)
+          throw Error('Escalator phase or scene time drifted')
+        if(data.subarray(strip,strip+4).some(x=>x!==0))throw Error('Unexpected terrain')
+      }
       const j=at(plaza.report),a=at(plaza.agendas),p=at(plaza.jobs)
       if(data[j]===-2){
         if(!data[p])throw Error('unseen')

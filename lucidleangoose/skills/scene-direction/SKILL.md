@@ -5,7 +5,7 @@ description: Direct a Lucid Goose crowd with one optional scene writer. Use for 
 
 # Direct a scene in Lucid Goose
 
-Work under `lucidleangoose/`. Start with [the rehearsal](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-streams-2). Let the visitor approach. Compare **Hold**, **Walk** and **Scatter**. Change **All 16** to **Attention** to select a face. Reset restarts the initial direction. The older [social attention study](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&event=dragon&v=heath-alarm-1) has independent walks and no director.
+Work under `lucidleangoose/`. Start with [the rehearsal](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-fit-1). Let the visitor approach. Compare **Hold**, **Walk** and **Scatter**. Change **All 16** to **Attention** to select a face. Reset restarts the initial direction. The older [social attention study](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&event=dragon&v=heath-alarm-1) has independent walks and no director.
 
 ## Divide the work
 
@@ -34,6 +34,10 @@ For a model adapter, call `director.setWriter(async ({place,time,observations,re
 The rehearsal is deliberately staged in eight staggered pairs with alternating headings. One AVBD island per body. Their anchors are fixed. The previous observation supplies arrival, a nearby alarm or the range of a loud visitor as a hearing proxy. No sound is synthesised. A delay, temperament, estimated remaining space and direction from the visitor affect a local stopping distance. Only requested stride and the start of braking cross into AVBD. The simulated hips supply the next observation. Eyes and neck follow separately. It is still a walking experiment. Free turning, solving for a route around bystanders, sprinting and multi-person collision response are outstanding.
 
 Change the visitor's familiarity, scale, threat, suddenness or mythical status in the event table. A routine delivery drone belongs in a different context from a swooping dragon. Extend the table from a place graph when available. Avoid forcing identical simultaneous flinches. A household object can be frightening if it moves violently. Compare the same object arriving at different speeds and places. Suppress shared gaze with `social=0` in the undirected case. Log who saw the target directly, who looked along a neighbour's gaze, what a neighbour appears to watch, and when interest ends. An inference may be mistaken. A head orientation is not proof of eye contact or recognition.
+
+## Rendering and storage
+
+For GPU cost, compare [the same 16 people in both rendering paths](../../docs/people-body/street-fit.md). Keep the original indexed path available with `skin=direct`. Check both a portrait with cutaways and a distant view. A bystander cut from the portrait can still cast a shadow. Keep physics, visual placement and gaze on the same solved frame. Never borrow fields from the terrain or moving stairs for an event. Test a real cable and a scene without one. An earlier alias made a dragon create a ramp visible only to the camera.
 
 ## Next scenes to build
 

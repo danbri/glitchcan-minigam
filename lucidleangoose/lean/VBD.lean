@@ -482,6 +482,38 @@ theorem ankle_excursion (r foot₀ foot₁ shin₀ shin₁ : Rat) :
     r * ((foot₁ - foot₀) - (shin₁ - shin₀)) := by
   grind
 
+-- In row r of the n² fitted splat cells, offset k-r² runs from 0
+-- through 2r. After clearing the common denominator 3n, all three
+-- barycentric coordinates are positive, including inverted cells.
+theorem sample_interior (n r offset : Nat) (hr : r < n) (ho : offset ≤ 2*r) :
+    let col := offset/2
+    let odd := offset%2
+    let u := 3*col+1+odd
+    let v := 3*(r-col-odd)+1+odd
+    col+odd ≤ r ∧ 0 < u ∧ 0 < v ∧ u+v < 3*n := by
+  dsimp
+  omega
+
+-- One coordinate of a material point. An error interval shared by
+-- its three fitted corners also contains the sample's displacement
+-- error. The arithmetic is exact and the weights are held fixed.
+theorem sample_error (a b c da db dc u v lo hi : Rat)
+    (hu : 0 ≤ u) (hv : 0 ≤ v) (hw : u+v ≤ 1)
+    (ha : lo ≤ da ∧ da ≤ hi) (hb : lo ≤ db ∧ db ≤ hi)
+    (hc : lo ≤ dc ∧ dc ≤ hi) :
+    let fit := fun x y z => x + u*(y-x) + v*(z-x)
+    let e := fit (a+da) (b+db) (c+dc) - fit a b c
+    lo ≤ e ∧ e ≤ hi := by
+  dsimp
+  have w : 0 ≤ 1-u-v := by grind
+  have bounds (x t : Rat) (hx : lo ≤ x ∧ x ≤ hi) (ht : 0 ≤ t) :
+      0 ≤ t*(x-lo) ∧ 0 ≤ t*(hi-x) :=
+    ⟨Rat.mul_nonneg ht (by grind), Rat.mul_nonneg ht (by grind)⟩
+  have p := bounds da _ ha w
+  have q := bounds db _ hb hu
+  have s := bounds dc _ hc hv
+  grind
+
 -- For any scalar projection of a triangle, the squared extent of its
 -- circumellipse is 2/3 of the sum of squared centred projections.
 -- Multiply by nine to avoid introducing a square root in the v axis.

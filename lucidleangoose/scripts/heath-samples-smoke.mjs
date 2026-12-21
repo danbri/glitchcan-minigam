@@ -17,7 +17,7 @@ try{
   const p=await browser.newPage({viewport:{width:446,height:630}})
   await p.route('**/*',r=>{
     const url=r.request().url(),name=new URL(url).pathname.slice(1)
-    if(!url.startsWith(root)||!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin'].includes(name)){
+    if(!url.startsWith(root)||!['gestures.js','reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin'].includes(name)){
       return r.fulfill({status:404})
     }
     return r.fulfill({path:base+name})
@@ -142,8 +142,14 @@ try{
       assert.ok(visible>samples.length*.9)
       return centres
     }
-    await p.goto(root+'reflex.html?solver=avbd&test=pushoff&model=human&person='+person+'&outfit='+look)
-    await paint(0)
+    // Test a deep link before switching layers. A missing shader source
+    // previously broke both direct loading and the on-page selector.
+    const start=person==='ana'?'surface':'samples'
+    await p.goto(root+'reflex.html?solver=avbd&test=pushoff&model='+start+'&person='+person+'&outfit='+look)
+    const first=await paint(0)
+    assert.equal(+first.mode,start==='surface'?13:14)
+    assert.equal(+first.surfels,keys.length)
+    await p.selectOption('#mode','12',{force:true})
     // Start the second swing, with the right foot off the ground.
     for(let i=0;i<17;i++)await paint(80)
     await p.evaluate(()=>document.getElementById('stop').click())

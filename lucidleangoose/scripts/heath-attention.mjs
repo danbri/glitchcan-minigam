@@ -70,12 +70,13 @@ fn attend(@builtin(local_invocation_index)i:u32){
   let hz=forward(d,sight.x);
   showing[i]=vec4f(hz.x*cos(sight.y),-sin(sight.y),hz.y*cos(sight.y),old.z);
   if(i==0u){
-    clock=city.time.x+dt;
+    clock=city.time.y+dt;
     let t=city.incident.w+dt;
-    let x=10.-city.strip.y*t;
-    incident=vec4f(x,city.strip.z+.014*x*x,3.84+.11*x,t);
+    let x=10.-city.flightSpec.y*t;
+    incident=vec4f(x,city.flightSpec.z+.014*x*x,3.84+.11*x,t);
     city.incident=incident;
-    city.time.x=clock;
+    city.time.x=beltOffset(city.time.x,dt);
+    city.time.y=clock;
   }
   workgroupBarrier();
   if(city.access.z==f32(i+1u)){
@@ -89,7 +90,7 @@ fn attend(@builtin(local_invocation_index)i:u32){
   let airborne=incident.xyz-eye[i];
   let range=length(airborne);
   let aligned=dot(normalize(airborne),showing[i].xyz);
-  let priority=city.strip.x;
+  let priority=city.flightSpec.x;
   let visible=incident.w<4.85&&range<6.8&&aligned> -.08&&
     dot(d,airborne.xz)> -.13*length(airborne.xz)&&clear(i,incident.xyz);
   let direct=visible&&range<2.05+1.7*temperament+priority*4.6&&aligned>.57-.58*priority;
@@ -189,11 +190,11 @@ fn attend(@builtin(local_invocation_index)i:u32){
 
 export const attentionCode=attentionShader(false)
 
-// City access and strip are unused by the independent AVBD lanes.
+// Keep the cable protector and escalator phase independent of the visitor.
 // The same flight samples position the visible object and the stimulus.
 export function prepareAudience(a,place,kind,social){
   a.set([0,1,0,+social],4*plaza.access)
-  a.set(flight(place,kind),4*plaza.strip)
+  a.set(flight(place,kind),4*plaza.flight)
   a[4*plaza.event+3]=0
   for(let i=0;i<capacity;i++)a.set([-1,-1,0,-1],4*(plaza.report+i))
   return a
@@ -258,7 +259,7 @@ export async function audience(device,city,hips,cast,compile,scene,fail,stage=fa
         if(epoch!==stamp)return
         const data=new Float32Array(read.getMappedRange())
         const {place,kind}=scene()
-        const time=data[plaza.time*4]
+        const time=data[plaza.time*4+1]
         const list=[...names,kind]
         const name=id=>id===-2?kind:id===-1?'path':names[id]
         const observations=names.map((person,i)=>{
