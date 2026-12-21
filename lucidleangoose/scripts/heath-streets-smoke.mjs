@@ -32,7 +32,7 @@ try{
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
   if(process.argv.includes('--ensemble')){
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&paused=1&v=10')
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&paused=1&v=11')
     const waitFor=fn=>p.waitForFunction(fn,null,{timeout:120000})
     await frame('titan',1,'pair')
     await waitFor(()=>plaza.dataset.anaToe!==undefined)

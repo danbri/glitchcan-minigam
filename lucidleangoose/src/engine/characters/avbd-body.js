@@ -401,7 +401,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   function command(index,input={}){
     if(index!==0)throw Error('Use advanceBatch for independent commands')
     defaults[0]=input
-    advanceBatch(input.ticks??2,!!input.reset,defaults)
+    advanceBatch(input.ticks??2,!!input.reset,defaults,input.warmup??1)
   }
   function bindings(i){
     if(!Number.isInteger(i)||i<0||i>=count)throw RangeError('Invalid AVBD actor')
