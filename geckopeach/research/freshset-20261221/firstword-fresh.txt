@@ -1,0 +1,8 @@
+O -> M (onset), first word "a":
+man: 12 sentences, first word missed 39 -> 13 of 96
+woman: 12 sentences, first word missed 41 -> 14 of 96
+boy: 12 sentences, first word missed 63 -> 25 of 96
+girl: 12 sentences, first word missed 58 -> 16 of 96
+G -> M (G1), every vowel-initial first word (the "a" ones render the same in G and M):
+man: 20 sentences, first word missed 23 -> 26 of 160
+boy: 20 sentences, first word missed 39 -> 39 of 160

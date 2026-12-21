@@ -1699,6 +1699,51 @@ clips `research/pitch-20261221/`.
   low last accent, not from a steady decline.
 - `run.sh` skips UTMOS22 when `mos.json` exists: a second voice group in the same run dir gets no score. Use a new name.
 
+## Held-out set rotation (2026-12-21)
+
+Record: docs/geckopeach-freshset-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-freshset-20261221.md); sets, scripts,
+transcripts, tables `research/freshset-20261221/`.
+
+A confirm set that decides many adoptions stops being held out: master is selected on it, so the next change tends to
+look worse there and the last ones look better than they are (winner's curse). The 150 large-set sentences (Harvard lists
+4, 7-20) decided about 20 adoptions on 2026-12-20/21. Rotate:
+
+| set | file | status (2026-12-21) |
+|---|---|---|
+| Harvard 1-3, 5-6 | `harness/sentences.py` | tuning and 30 held-out (chart); used |
+| Harvard 4, 7-20 (150) | `research/largeset-20261216/sentences.json` | the confirm set to 2026-12-21; now a SCREEN set only |
+| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used once, for the check below |
+| Harvard 36-72 (370) | not written out (`make-sets.py` reads the 720-sentence parquet) | unused; the next rotation. List 46 #10 repeats an earlier sentence |
+| CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | unused before; harder text (names, quotes); 2 start with "a" |
+| CMU ARCTIC, the other ~500 unused | `make-sets.py` | unused |
+
+- Check before you use a set: `scripts/make-sets.py` searches every text file under geckopeach/ and docs/ (and .json.gz)
+  for each sentence (lower case, letters only). The scratchpad can hold clones of OTHER projects with the full Harvard
+  list (chimera's TSP list): exclude those: this project did not use them.
+- Rule for the future: screen and tune on the old 150 (or the 50), confirm ONCE on the fresh 150, and count how many
+  decisions a confirm set has made; after about 10 adoptions on one set, rotate to the next lists.
+- `run.sh fresh|arctic|150 <name> <knobs> <voices>` (`RR=<worktree>` renders another commit), `lane.sh` (judges in
+  turn), `compare.sh` + `summary.py` + `tables.py` (four-judge tables), `firstword.py` (first-word misses),
+  `knobs.mjs` (leave-one-out: `VOICES.<voice>.plan` = master's plan less some keys; the same bytes as master with no
+  key removed). `tools/largeset-eval.py --set fresh|arctic` for commit-against-commit checks (default unchanged).
+
+Result of the check (four judges x clean/tel, 150 fresh sentences; leave-one-out on master 07f5adfa; base 1350af8e =
+the parent of db697b41, the first adoption of the day; "the parent of 4df6126e" is db697b41 itself, which already holds
+`funcIH` for man and woman):
+- The TOTAL gain of 2026-12-21 holds: four-judge mean man -0.69 +- 0.45, woman -0.72 +- 0.42, boy -0.80 +- 0.34, girl
+  -0.80 +- 0.50; no cell worse by 2 SE; UTMOS22 man +0.045, girl +0.036 (2+ SE), woman and boy flat. On 100 ARCTIC
+  prompts (3 judges) larger: man -1.95 +- 0.66, boy -1.33 +- 0.44.
+- It is SMALLER than the sum of the gains claimed on the old 150 (man: claimed -1.47, fresh total -0.69).
+- Held: `funcIH` (-0.43 to -0.66 per voice, 1.7-3.3 SE) and the vowel onset after silence (-0.24 to -0.45; first word
+  "a" missed 39 -> 13 of 96 man, 63 -> 25 boy). Their effect is in the targeted words, so it travels to new text.
+- Did NOT hold: the WER gain of `accentPeakSyl` (man +0.40 +- 0.36, woman +0.21, girl +0.17: none better). Its UTMOS22
+  gain held for the man (+0.048 +- 0.006) and the girl (+0.022 +- 0.009), not for the woman (-0.006 +- 0.007).
+- G1 (`onsetWords` '' for man and boy) has no effect on fresh text (man +0.01 +- 0.06, boy -0.05 +- 0.04).
+- Girl `nuclear` 0.6: WER flat (+0.16 +- 0.30), UTMOS22 +0.034 +- 0.006: the naturalness clause holds.
+- Lesson: gains from a timing or contour change measured as "mean -0.4 +- 0.3 on 150" did not replicate; gains of a
+  segmental fix aimed at counted word errors ("in", initial "a") did. Ask for the targeted-word count as well as the mean.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
