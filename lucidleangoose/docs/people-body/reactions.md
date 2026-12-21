@@ -1,5 +1,7 @@
 # What did the push actually do?
 
+[Follow-up with the protective response, two matched walking trials, varied terrain and shared attention](variation.md). The follow-up adds two control runs to the original twelve seat histories.
+
 21 December 2026 · Lucid Goose · WebGPU AVBD
 
 Open [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&solver=avbd&test=catch&arms=balance&model=human&v=heath-seat-1) or [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=catch&arms=balance&model=human&v=heath-seat-1) and choose **Stand R**. Wait for **Ready** and tap **Out 15**. Repeat with **Stand L**. The menu links back to the earlier reflex for [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&solver=avbd&test=catch&model=human&v=heath-seat-1) and [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=catch&model=human&v=heath-seat-1). Comparing the arms is easiest from the front. The older downloadable films predate this experiment.
