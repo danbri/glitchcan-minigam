@@ -310,9 +310,9 @@
   "from": "N",
   "to": "M",
   "voice": "girl",
-  "cells": 6,
-  "mean": 0.24,
-  "se": 0.34,
+  "cells": 8,
+  "mean": 0.16,
+  "se": 0.3,
   "worst": "HuBERT tel +1.2 +- 0.6",
   "cells_worse_2se": [],
   "utmos22": [

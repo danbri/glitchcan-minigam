@@ -17,4 +17,4 @@
 | onset (O -> M) | girl | 6 | -0.19 +- 0.18 | Moonshine clean +0.6 +- 0.5 | -0.002 +- 0.003 | pass (mean better, < 2 SE) |
 | G1 (G -> M) | man | 8 | +0.01 +- 0.06 | Moonshine clean +0.2 +- 0.2 | -0.000 +- 0.001 | FLAT/worse |
 | G1 (G -> M) | boy | 8 | -0.05 +- 0.04 | Parakeet clean +0.1 +- 0.1 | -0.004 +- 0.002 | pass (mean better, < 2 SE) |
-| nuclear (N -> M) | girl | 6 | +0.24 +- 0.34 | HuBERT tel +1.2 +- 0.6 | +0.034 +- 0.006 | PASS (UTMOS22) |
+| nuclear (N -> M) | girl | 8 | +0.16 +- 0.30 | HuBERT tel +1.2 +- 0.6 | +0.034 +- 0.006 | PASS (UTMOS22) |
