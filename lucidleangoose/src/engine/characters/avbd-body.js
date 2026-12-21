@@ -321,8 +321,22 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   // Call once per batch. The input clock is the existing 240 Hz Heath
   // clock. Hold an impulse over a half step and consume it exactly once.
   function advanceBatch(ticks,reset,inputs,warmup=1){
-    if(!Number.isInteger(ticks)||ticks<0||inputs.length!==count||!Number.isInteger(warmup)||warmup<1||warmup>240)
+    if(!Number.isInteger(ticks)||ticks<0||ticks>480||inputs?.length!==count||!Number.isInteger(warmup)||warmup<1||warmup>240)
       throw RangeError('Invalid AVBD batch command')
+    // Validate the entire batch before consuming a queued impulse, changing
+    // the clock or resetting any actor. The longest dispatch is two seconds.
+    for(let i=0;i<count;i++){
+      if(!inputs[i])throw RangeError('Missing AVBD actor command')
+      const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
+      if(!Number.isFinite(kick)||!Number.isFinite(Math.fround(kick+(reset?0:pushes[i])))||
+        !Number.isFinite(friction)||friction<0||!Number.isFinite(drive)||drive<0||drive>1||
+        !Number.isFinite(tone)||tone<0||tone>2||!Number.isFinite(support)||support<0||support>2)
+        throw RangeError('Invalid AVBD actor command')
+      for(let j=0;j<regionIds.length;j++){
+        const scale=depth?.[regionIds[j]]??1
+        if(!Number.isFinite(scale)||scale<.25||scale>2.5)throw RangeError('Invalid AVBD tissue depth')
+      }
+    }
     if(reset){
       carry=0;pushes.fill(0)
       device.queue.writeBuffer(memory,0,rest);device.queue.writeBuffer(bodies,0,blank)

@@ -54,7 +54,17 @@ try{
       }
       await step(2,true)
       const rest=await step(480)
-      if(split)await step(1,false,true)
+      if(split){
+        await step(1,false,true)
+        // A bad last command must not reset the batch or consume Ana's push.
+        const bad=cmd.slice()
+        for(const input of [{kick:NaN},{friction:-1},{drive:2},{tone:Infinity},{support:-1},{depth:{arm:NaN}}]){
+          bad[bad.length-1]=input
+          let rejected=false
+          try{sim.advanceBatch(2,true,bad)}catch(e){if(e instanceof RangeError)rejected=true;else throw e}
+          if(!rejected)throw Error('Accepted bad input')
+        }
+      }
       const pulse=await step(split?35:36,false,!split)
       await step(264)
       const end=await step(420)

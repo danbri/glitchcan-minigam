@@ -1,4 +1,6 @@
 import test from 'node:test'
+import {stanceSites} from '../scripts/heath-ensemble.mjs'
+import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
 import assert from 'node:assert/strict'
 import {fitLinks,stanceProfile,initialBody,parts,bodyStride,makeBodyAVBD} from '../src/engine/characters/avbd-body.js'
 
@@ -37,5 +39,22 @@ test('upper-body dimensions change the pins and inertia without moving the soles
 test('invalid stance inputs cannot allocate WebGPU buffers',async()=>{
   for(const [mass,count] of [[0,1],[NaN,1],[77,0],[77,1.5],[77,1025]]){
     await assert.rejects(makeBodyAVBD(null,mass,count),RangeError)
+  }
+})
+
+test('both standing streets place the cast in separate, normalized frames',()=>{
+  for(const titan of [false,true]){
+    const data=stanceSites(titan)
+    assert.equal(data[3],+titan)
+    assert.equal(data.length,plaza.size*4)
+    for(let i=0;i<capacity;i++){
+      const k=4*(plaza.people+i)
+      assert.ok(Math.abs(Math.hypot(data[k+2],data[k+3])-1)<1e-6)
+      assert.equal(data[4*(plaza.activity+i)],-1)
+      for(let j=0;j<i;j++){
+        const p=4*(plaza.people+j)
+        assert.ok(Math.hypot(data[k]-data[p],data[k+1]-data[p+1])>=1)
+      }
+    }
   }
 })

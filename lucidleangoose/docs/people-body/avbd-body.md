@@ -13,7 +13,7 @@
 
 [Compare faces](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&exercise=walk&outfit=linen&focus=head&v=heath-body-1). The figures share the F scan, UV map, lower limb lengths, joint layout and controller. The form sliders and the two new presets leave the original Mira unchanged. The heads differ in jaw, chin, cheek, eye sockets, nose, lips, brows, hairline and complexion. The mouth comes from the original scan. A local resampling changes the resting lip gap. The first fringe lift stretched the eyes and a second pass duplicated part of a brow. Check both the blink and the neutral expression after changing the forehead mapping. The scan still limits detail at the eyes, lips and hair.
 
-The new upper body lengths differ by 76 mm. Ana has a shorter reach and a higher shoulder-to-hip width ratio. Mira2 carries more volume at the waist, hips and thighs. Shape controls dress the surface. Segment lengths and mass fractions in the standing solver are still common to the pair. The masses are simulation inputs. The mesh volume does not determine them.
+The new upper body lengths differ by 76 mm. Ana has a shorter reach and a higher shoulder-to-hip width ratio. Mira2 carries more volume at the waist, hips and thighs. Shape controls dress the surface. The initial standing solver used common segment lengths and mass fractions. [The mixed standing solver](avbd-ensemble.md) now uses the fitted trunk length and arm reach. The masses are simulation inputs. The mesh volume does not determine them.
 
 The walk and run links use the 240 Hz Heath gait. The walk has individual pace and arm excursion goals. Running uses one speed goal. Chromium SwiftShader, ten seconds including two shots, with cadence measured across the last two full strides before the first shot.
 
@@ -43,7 +43,7 @@ Both recovered within 0.008 rad of their initial trunk pitch three seconds after
 
 [Lean 4](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/lean/VBD.lean) checks the planar virtual-work identity and the denominator-cleared Schur equation over rationals. It does not certify the WGSL, convergence or floating-point error.
 
-[The Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=ana&v=9) still uses [AVBD for two elbows](cafe-arms.md). The standing batch has one shared mass and clock. Next, give each actor its own dimensions, mass, reflex state and command, then solve a supported weight transfer and a step onto a changed surface before replacing street walking.
+[The Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=ana&v=9) still uses [AVBD for two elbows](cafe-arms.md). [The new 16-person stance](avbd-ensemble.md) gives each actor separate dimensions, mass, reflex state and commands on a common clock. Weight transfer and a step onto a changed surface are still open.
 
 ## Reproduce from lucidleangoose
 
