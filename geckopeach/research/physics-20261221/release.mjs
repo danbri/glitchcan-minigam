@@ -6,6 +6,8 @@ import { plan } from '../../src/planner.js'
 import { Engine } from '../../src/engine.js'
 import { VOICES, vowelsFor } from '../../src/voices.js'
 import { vowelTable } from '../../tools/render.mjs'
+import { applyKnobs } from '../../tools/knobs.mjs'
+if (process.env.PHYS_KNOBS) applyKnobs(JSON.parse(process.env.PHYS_KNOBS))
 const FS = 48000, V = VOICES.man, out = []
 const W = { B: ['a bad day', 'a boot', 'a body'], D: ['a dad', 'a dude', 'a dog'], G: ['a gap', 'a goose', 'a god'], P: ['a pat', 'a pool', 'a pot'], T: ['a tap', 'a tool', 'a top'], K: ['a cat', 'a cool one', 'a cot'], M: ['a mat', 'a moon', 'a mom'], N: ['a nap', 'a noon', 'a not'] }
 console.log('phone word | release command -> opening (ms) | opening re segment end | area at +2 +5 +10 +20 ms after opening (cm2), mean rate 0-10 ms (cm2/s) | oral pressure at opening (share of lung) | fricGain at opening / its peak | noise gain x time after opening (ms at > half) | voicing on at (ms re opening) | closure (ms) planned, made')

@@ -1794,6 +1794,27 @@ clips `research/pitch-20261221/`.
   low last accent, not from a steady decline.
 - `run.sh` skips UTMOS22 when `mos.json` exists: a second voice group in the same run dir gets no score. Use a new name.
 
+## Physics audit (2026-12-21)
+
+Record: docs/geckopeach-physics-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-physics-20261221.md); scripts and tables
+`research/physics-20261221/`. No judge was run; knobs added OFF (byte-identical).
+
+- **Releases open late.** The planner leads closings by their time to contact, not releases: a tip closure opens 16 ms and a
+  body closure 23 ms after the command, so closures are 27-36 ms too long, the /g/ release noise is over before the opening,
+  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it; tune `vot` again with it (try 0.035-0.04).
+- **No coronal locus.** /t d n s z/ have a tip gesture only; F2 at the release is the vowel's (locus slope /n/ 0.93, /d/ 0.83; bdl
+  0.51, 0.53). `GESTURE_KNOBS.corBody` 0.4-0.6 (body towards IH until the release): 0.60-0.45 and 0.61-0.45.
+- **Do not blame the articulator speed.** At bdl's phone times the vowels reach their targets as bdl's do. Minimum jerk with the
+  same event times is worse: the planner must send arrival times first.
+- **F4 is not fitted**: 3.7 kHz in front vowels, 4.15-4.5 kHz in the others; bdl 3.26-3.46 kHz in all. 3-3.5 kHz is 13-38 dB weak, by
+  vowel. Closed form: 17.2 cm, larynx tube 2.6-3.0 cm, piriform branch 4-5 sections, 6 modes, F4 in the fit. The piriform
+  branch is 6 sections (2.19 cm, zero at 4.0 kHz) by rounding, not 2.05 cm.
+- The velum shuts 124 ms into the next vowel: `CONS_KNOBS.nvLead` (test 0.04). `NASAL_KNOBS.piston` 1: nostril radiation load.
+  Do not move the velum junction (`NASAL_KNOBS.at`): the /m/-/n/ contrast at 1-1.3 kHz went away from bdl.
+- Checked, no fault: block rate, LF aliasing, area = d^2 (one unit everywhere), radiation.
+- Measure CV cues on the release found in the signal (`cvaudio.py`), not on the aligner's boundary (4-36 ms late in bdl).
+
 ## Held-out set rotation (2026-12-21)
 
 Record: docs/geckopeach-freshset-20261221.md

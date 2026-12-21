@@ -11,6 +11,8 @@ import { Articulators, OMEGA, ART, IDX, shapeDiameters, diametersToAreas } from 
 import { responseAt } from '../../src/transfer.js'
 import { DIPHTHONGS } from '../../src/phonemes.js'
 import { sectionsFor } from '../../src/tract-core.js'
+import { applyKnobs } from '../../tools/knobs.mjs'
+if (process.env.PHYS_KNOBS) applyKnobs(JSON.parse(process.env.PHYS_KNOBS))
 const FS = 48000, DT = 32 / FS, U = (p) => new URL(p, import.meta.url)
 const TMP = process.env.PHYS_TMP || '.'
 const mode = process.argv[2]
