@@ -129,6 +129,24 @@ export const GESTURE_KNOBS = {
   // way from the rule's target to the fitted one, branch port area included. 0 = off (the rule).
   lFit: 0,
   rFit: 0,
+  // Physics audit (2026-12-21; docs/geckopeach-physics-20261221.md; skill "Physics audit"). 0 = off (the old rules).
+  // relLead: a stop or nasal release command leads the release time by this share of the articulator's own time to break
+  // contact (tip 16 ms, body 23 ms): closures were made on time but opened late, 27 to 36 ms too long.
+  relLead: 0,
+  // corBody: /t d n s z/ move the tongue body (mode weights) this share towards the IH shape until their release; with a
+  // tip bump alone F2 at the release is the vowel's (locus slope 0.97; bdl 0.53): no coronal locus.
+  corBody: 0,
+}
+const COR = new Set(['T', 'D', 'N', 'S', 'Z'])
+// Tongue body targets of a coronal consonant s: the next vowel's (else the last one's) mode weights, moved corBody towards IH.
+function coronalBody(s, table, redOf) {
+  if (!(GK.corBody > 0) || !COR.has(s.p)) return null
+  let v = s.next
+  while (v && !v.isV && v.phrase === s.phrase) v = v.next
+  if (!v || !v.isV || v.phrase !== s.phrase) for (v = s.prev; v && !v.isV; ) v = v.prev
+  if (!v) return null
+  const a = vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, redOf(v), 'p', true)
+  return pick(towards(a, vowelTargets(table, 'IH'), GK.corBody), Q)
 }
 // One target per allophone (onset: a vowel follows in the word; coda: none follows; syl: a coda after an unstressed
 // AH/AX of the same word), fitted in the closed form with the lateral branch open to CMU ARCTIC bdl (man) mid-segment
@@ -152,7 +170,7 @@ export const GESTURE_KNOB_RANGES = {
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelV: [0, 100], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
-  lFit: [0, 1.2], rFit: [0, 1.2],
+  lFit: [0, 1.2], rFit: [0, 1.2], relLead: [0, 1.2], corBody: [0, 0.8],
 }
 // Allophone of a liquid segment (LIQUID_KNOBS).
 function liquidAllo(s) {
@@ -185,6 +203,13 @@ function reachTime(omega, f) {
     else hi = u
   }
   return lo / omega
+}
+// Time from the release command to the opening of a closure g.on held past contact (GESTURE_KNOBS.relLead).
+function breakTime(g) {
+  if (!(GK.relLead > 0)) return 0
+  const o = g.on
+  const t = 'bodyDeg' in o ? reachTime(OMEGA.bodyDeg, 1 - 1 / o.bodyDeg) : 'tipDeg' in o ? reachTime(OMEGA.tipDeg, 1 - 1 / o.tipDeg) : 0.005
+  return GK.relLead * t
 }
 // Time-to-contact of a closing gesture g.on (stops and nasals), from an open vowel tract.
 function contactTime(g, lipFrom) {
@@ -581,6 +606,8 @@ function planRules(phrases, voice, table, opts = {}) {
       let lead = LEAD_BODY
       if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
       else if (s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx') lead = Math.min(lead, s.prev.dur * (CONS[s.prev.p].glide ? GK.glideVowelLead : 0.4))
+      // After a coronal with its own body shape (corBody) the body holds it to the release.
+      else if (GK.corBody > 0 && s.prev && COR.has(s.prev.p) && s.prev.phrase === s.phrase) lead = (s.prev.vot || 0) + (GK.relLead > 0 ? 0 : -0.01)
       // After a back-vowel velar the body holds its raised shape to the release (velarShape), or the pinch is gone.
       else if (s.prev && CONS[s.prev.p]?.place === 'velar' && !FRONT.has(s.p) && GK.velarRelax > 0) lead = 0.01
       add(t0 - lead, 1, { a: pick(tgt, Q) })
@@ -705,7 +732,7 @@ function planRules(phrases, voice, table, opts = {}) {
     const voicedNext = s.next && (s.next.isV || (CONS[s.next.p] && CONS[s.next.p].voiced))
     if (c.manner === 'stop' || c.manner === 'affr') {
       const g = velarShape(fronted(constriction(c, c.flap ? 1.15 : 1.45), c, s), c, s, table)
-      add(t0 - leadFor(g), 2, { a: { ...g.on, velum: 0 } })
+      add(t0 - leadFor(g), 2, { a: { ...g.on, velum: 0, ...coronalBody(s, table, redOf) } })
       // Voiceless: the glottis opens during the closure (Lofqvist 1980), so
       // pressure builds fast, and the release brings frication at the opening
       // and then aspiration. Turbulence follows from areas and pressure in
@@ -749,7 +776,7 @@ function planRules(phrases, voice, table, opts = {}) {
         if (!('lipAp' in og) && s.next && s.next.p === 'R' && s.next.phrase === s.phrase) og.lipAp = GK.rLipAp
         if ('lipAp' in og) og.lipApV = GK.labRelV
       }
-      add(tr, 2, { a: og })
+      add(tr - breakTime(g), 2, { a: og })
       // Labial release towards a small (rounded) target: a short open target first (GESTURE_KNOBS.labRelAp).
       if (c.place === 'labial' && GK.labRelAp > 0 && (c.voiced || GK.labRelOn === 0) && s.next && s.next.phrase === s.phrase) {
         const n = s.next
@@ -812,7 +839,7 @@ function planRules(phrases, voice, table, opts = {}) {
       const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach), shareOf(pv) * pv.dur) : 0
       const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead, reach)
       const vrF = isTip && GK.velarTipF > -1 ? velarRelease(s) : null
-      add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0 } })
+      add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0, ...coronalBody(s, table, redOf) } })
       add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? vAb : K.fricAbduct } })
       add(t0, 2, { s: { voicing: fricV, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
@@ -826,10 +853,10 @@ function planRules(phrases, voice, table, opts = {}) {
     }
     if (c.manner === 'nasal') {
       const g = velarShape(fronted(constriction(c, 1.45), c, s), c, s, table)
-      add(t0 - leadFor(g), 2, { a: g.on })
+      add(t0 - leadFor(g), 2, { a: { ...g.on, ...coronalBody(s, table, redOf) } })
       add(t0 - (s.preA ? K.aPreVelLead : K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM), 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
-      add(t1, 2, { a: off(g) })
+      add(t1 - breakTime(g), 2, { a: off(g) })
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
       // fricative leaks through the nose (/nsh/ in "ten shook" had half the pressure and loud aspiration).
       const obsNext = s.next && ['stop', 'fric', 'affr'].includes(CONS[s.next.p]?.manner)
