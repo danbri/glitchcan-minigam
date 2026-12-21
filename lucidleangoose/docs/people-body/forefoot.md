@@ -5,6 +5,10 @@
 · [Mira2, half speed](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&toe=1&model=sdf&focus=legs&speed=.5&v=heath-toe-1)
 · [Download the paired MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/forefoot.mp4)
 
+[Follow-up · knee loading and the pressure reversal](loading.md) adds a
+measured centre of pressure to the same street view and retains this version
+for comparison.
+
 In **Feet**, watch the trailing heel come up while the ball and toe stay down.
 Gold marks over 10 N across a pair of contacts. Mint and blue distinguish
 right and left. Pause and orbit to see where the ankle and knee actually sit
