@@ -775,7 +775,7 @@ fn matProfile(z:f32,bank:vec3f)->vec2f{
   s.knee.w=condyle.y;
   s.side.roll=vec4f(root.z,lat[0].y,lat[t].y,lat[shin].y);
   s.side.effort=vec4f(talus.z,lat[foot].y,condyle.z,redistribution.x);
-  s.sense.zw=vec2f(cog.x,select(redistribution.x,lambda[0].z,command[base+19u]==3.));
+  s.sense=vec4f(s.sense.xy,cog.x,select(redistribution.x,lambda[0].z,command[base+19u]==3.));
   // This stance has no spine twist rates. Carry the two pitched
   // pivot heights followed by the solved absolute arm rolls instead.
   let sh=rot(q[0].z,vec2f(-.009,.466+s.locomotion.z)).y;
