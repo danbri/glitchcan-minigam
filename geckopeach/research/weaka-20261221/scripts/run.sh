@@ -20,6 +20,15 @@ else:
     f = {'aa': 'avoiced-20261221/arctic-a.json', 'fresh': 'freshset-20261221/sentences.json', 'arctic': 'freshset-20261221/arctic.json', '150': 'largeset-20261216/sentences.json'}[st]
     S = [s['text'] if isinstance(s, dict) else s for s in json.load(open(os.path.join(R, 'geckopeach/research', f)))]
 kn = json.load(open(kf))
+# ONLY=<regex>: render only the sentences that match (lower case); the other clips are symlinked from <set>/MR (the
+# master render), for knobs that can change only those sentences (andDrop, andRel: "and a").
+import re
+only = os.environ.get('ONLY')
+if only:
+    for v in voices:
+        for i, s in enumerate(S):
+            t = os.path.join(out, f'{v}-{i:02d}.flac')
+            if not re.search(only, s.lower()) and not os.path.exists(t): os.symlink(os.path.realpath(os.path.join(os.path.dirname(out), 'MR', f'{v}-{i:02d}.flac')), t)
 items = [{'text': s, 'voice': v, 'out': os.path.join(out, f'{v}-{i:02d}.wav')} for v in voices for i, s in enumerate(S)
          if not os.path.exists(os.path.join(out, f'{v}-{i:02d}.flac'))]
 procs = []
