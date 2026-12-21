@@ -165,3 +165,11 @@ such as `[16,32,64,'adaptive']` enables a mixed batch with diagnostics
 for every island. On a recovery command with `replant:true`, set
 `highStep:true` for the measured response. It is independent of the
 iteration budget.
+
+The previous 35-pair CSV and the new 12-trial step-memory CSV reproduced
+byte for byte in a second run. The street smoke test timed out at the
+All 16 tap while the 70-island trace ran concurrently on SwiftShader.
+On its own the same test passed the individual and collective pushes in
+Titan and switched to the Canary Wharf side and phone views. Run it
+separately when checking this build. The phone controls also ran the
+new trial in the clothed, SDF and splat views at 390 × 680.
