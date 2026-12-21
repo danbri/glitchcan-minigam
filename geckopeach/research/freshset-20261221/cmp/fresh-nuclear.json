@@ -1,4 +1,40 @@
 {
+ "girl|parakeet-tdt|clean": [
+  13.74,
+  13.41,
+  -0.33,
+  0.73
+ ],
+ "girl|parakeet-tdt|tel": [
+  29.23,
+  29.23,
+  0.0,
+  0.95
+ ],
+ "girl|moonshine-base|clean": [
+  30.56,
+  30.89,
+  0.33,
+  0.75
+ ],
+ "girl|moonshine-base|tel": [
+  46.54,
+  46.46,
+  -0.08,
+  1.09
+ ],
+ "girl|hubert-large|clean": [
+  29.23,
+  29.56,
+  0.33,
+  0.52
+ ],
+ "girl|hubert-large|tel": [
+  36.8,
+  37.97,
+  1.17,
+  0.59
+ ],
  "girl|utmos22": [
   3.209,
   3.243,
@@ -6,8 +42,8 @@
   0.006
  ],
  "girl|mean": [
-  null,
-  NaN,
-  0
+  0.24,
+  0.34,
+  6
  ]
 }
