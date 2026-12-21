@@ -5,6 +5,15 @@ description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose
 
 # Tetrapods: one definition, many species
 
+## Species and scale checks from the Heath · 21 December 2026
+
+See [the session guide](../scene-direction/session.md) and [whole-body](../whole-body/SKILL.md). Keep the ape, human and running lion useful as independent tests of one body abstraction.
+
+* Crumb and Crumble refer to the ape work. Use plausible great-ape segment ratios, scapular travel, mobile shoulders, load-bearing hands, knuckle and foot contact, and neck support. Check the skeleton in more than one view against a documented reference. A convincing silhouette or long arms alone cannot establish gorilla plausibility. Preserve an uncertainty list where no measured species data is available.
+* At large human scale recompute mass distribution, lever arms, inertia, feasible muscle force, joint range and stance. Froude similarity is a starting estimate for timing. Check acceleration, traction, turning, air drag and water loading empirically. World scale alone guarantees no particular speed. Reject sliding, level, constant-rate travel that reads as a wheeled machine.
+* Progress from unilateral reach to grip, loaded balance, controlled release and catching. Test light props before a parking bot or loose car part. Keep reactions to yellow taxis, gulls and diving dragons as task-level goals. For juggling, verify a ballistic free interval and a real catch impulse. Test an evasive step while carrying a load. Do not paste a prop onto a hand.
+* For the lion compare actual spinal flexion, scapular excursion, left and right leads, paw sequence, flight, landing forces and tail balance over several speeds. Use the quadruped as a check on portability beyond the standing human controller.
+
 Record and results: `docs/slow-loris-20261215.md` (stock-take, design, costs, captures, what looks wrong).
 Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/anatomy-panel-20261215.md`.
 

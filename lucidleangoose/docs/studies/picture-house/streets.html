@@ -60,6 +60,10 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 #watch a{color:#ffcf88;padding-inline:7px}#watch header select{min-width:80px;flex:none;font-size:15px}
 #watchTarget{flex:1;font-size:13px}
 @media(max-width:420px){nav:has(#flyby:not([hidden])) button,nav a{padding-inline:5px;font-size:12px}}
+#directions{position:fixed;bottom:max(77px,calc(73px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);border-radius:14px;padding:4px 8px;background:#102124ed;white-space:nowrap}
+#revision{font-size:12px;color:#ffcf88;padding-inline:5px}
+#directions button{font-size:14px;padding-inline:9px}
+@media(max-width:360px){#directions button{padding-inline:5px}}
 </style>
 <canvas id="plaza" aria-label="Twelve people and four stall staff. Tap a person to inspect. Drag to orbit and pinch to zoom."></canvas>
 <div id="traceKey" hidden>Gold · heel or forefoot carrying over 10 N</div>
@@ -74,6 +78,7 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
   <a id="source" target="_blank" rel="noopener">Inside a person ↗</a>
 </aside>
 <div id="armLoad" hidden>Wrist +80 g <select id="guestLook" aria-label="Mira2 outfit" hidden><option value="terracotta">Skirt</option><option value="saffron">Knit</option></select></div>
+<section id="directions" hidden aria-label="Direct the crowd"><span id="revision"></span><button value="scatter">Scatter</button><button value="hold">Hold</button><button value="walk">Walk</button></section>
 <section id="watch" hidden aria-label="Visual attention"><header><select id="watcher" aria-label="Watch through"></select><span id="watchTarget">Finding gaze…</span><a id="switchEvent"></a></header><small id="watchPeer"></small></section>
 <section id="shove" aria-label="AVBD standing. Apply a shoulder impulse." hidden>
 <select id="pushDir" aria-label="Shoulder impulse"><option value="11">Push +11 N·s</option><option value="-11">Push −11 N·s</option></select>
@@ -86,5 +91,5 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 <div id="message" role="status">Fitting people and stalls…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=heath-alarm-1"></script>
+<script type="module" src="./streets.js?v=heath-director-1"></script>
 </html>

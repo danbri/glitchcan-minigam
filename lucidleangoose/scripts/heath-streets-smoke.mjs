@@ -49,6 +49,23 @@ try{
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
+  }else if(process.argv.includes('--director')){
+    p.setDefaultTimeout(150000)
+    await p.setViewportSize({width:680,height:525})
+    await p.goto(base+'streets.html?scene=wharf&solver=avbd&test=pushoff&view=all&stride=tendon&pace=varied&event=dragon&direction=scatter')
+    await frame('wharf',2,'start')
+    await p.waitForFunction(()=>+plaza.dataset.frames>=24||plaza.dataset.failed,null,{timeout:240000})
+    await frame('wharf',24,'scatter')
+    await p.tap('#directions [value=hold]')
+    assert.match(await p.textContent('#revision'),/2 · hold/)
+    await p.evaluate(()=>window.lucidDirector.revise({action:'walk',parts:[{person:'Mira2',action:'hold'}]}))
+    assert.match(await p.textContent('#revision'),/3 · walk/)
+    await p.setViewportSize({width:390,height:815})
+    await p.tap('#titan')
+    await frame('titan',1,'director-titan')
+    await p.selectOption('#view','attention')
+    await frame('titan',1,'director-face')
+    assert.equal(await p.isVisible('#directions'),false)
   }else if(process.argv.includes('--attention')){
     p.setDefaultTimeout(150000)
     await p.setViewportSize({width:710,height:530})

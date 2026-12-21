@@ -1,3 +1,4 @@
+import {applyExits} from './heath-director.mjs'
 import {habit} from './heath-habits.mjs'
 import {plaza,capacity} from '../src/engine/characters/heath-plaza.js'
 import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
@@ -81,7 +82,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
     b.querySelector('span').textContent=cast[i].name+' · '+(varied?habit(cast[i]).description:individual?individualPace(cast[i])+'%':cast[i].kg+' kg')
   })
   $('pushAll').onclick=()=>impulse(-1)
-  function step(enc,ticks,reset){
+  function step(enc,ticks,reset,exits){
     if(!ticks&&!reset)return
     if(reset){
       epoch++
@@ -98,6 +99,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
     }
     batch.advanceBatch(ticks,reset,drive,walk?240:180)
     batch.upload()
+    if(exits&&!reset)applyExits(enc,exits,batch)
     batch.encode(enc)
     for(const c of drive)c.kick=0
   }

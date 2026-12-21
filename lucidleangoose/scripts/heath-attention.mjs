@@ -1,3 +1,4 @@
+import {writer,firstNote,participantNames,stageBindings,interpret,expression} from './heath-director.mjs'
 import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
 import {sceneData} from './heath-promenade.mjs'
 
@@ -26,10 +27,11 @@ export function suggestion(reply,seen){
 // One workgroup owns the plaza. Snapshot the previous *visible* signals,
 // then synchronise before independent decisions. Never read a neighbour's
 // chosen ID, private plan or current-frame decision to infer their gaze.
-export const attentionCode=sceneData+/* wgsl */`
+export const attentionShader=stage=>sceneData+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> city:Plaza;
 @group(0) @binding(1) var<storage,read> pose:array<vec4f,32>;
 @group(0) @binding(2) var<storage,read> advice:array<vec2f,16>;
+${stage?stageBindings:''}
 var<workgroup> eye:array<vec3f,16>;
 var<workgroup> showing:array<vec4f,16>;
 var<workgroup> incident:vec4f;
@@ -142,9 +144,11 @@ fn attend(@builtin(local_invocation_index)i:u32){
       if(sustained){via=old.y;}else if(!direct&&guided){via=witness;}
     }
   }
+  ${stage?interpret:''}
   let own=smoothstep(.68,2.25,abs(pose[16u+i].z));
   var startle=max(own,select(0.,priority*(1.-smoothstep(.24,.94,age)),chosen== -2.&&old.x==chosen));
   if(chosen>=0.){startle=max(startle,.45*showing[u32(chosen)].w);}
+  ${stage?expression:''}
   let alarm=mix(old.z,startle,1.-exp(-dt*select(3.,12.,startle>old.z)));
   var demand=vec2f(.037*sin(6.283185*phase),.068);
   if(chosen>=0.){demand=aim(d,eye[u32(chosen)]-eye[i]);}
@@ -183,6 +187,8 @@ fn attend(@builtin(local_invocation_index)i:u32){
 }
 `
 
+export const attentionCode=attentionShader(false)
+
 // City access and strip are unused by the independent AVBD lanes.
 // The same flight samples position the visible object and the stimulus.
 export function prepareAudience(a,place,kind,social){
@@ -192,19 +198,36 @@ export function prepareAudience(a,place,kind,social){
   for(let i=0;i<capacity;i++)a.set([-1,-1,0,-1],4*(plaza.report+i))
   return a
 }
-export async function audience(device,city,hips,cast,compile,scene,fail){
+export async function audience(device,city,hips,cast,compile,scene,fail,stage=false){
   const U=GPUBufferUsage
   const advice=device.createBuffer({size:capacity*8,usage:U.STORAGE|U.COPY_DST})
-  const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(attentionCode),entryPoint:'attend'}})
+  const extra=stage?Array.from({length:2},()=>device.createBuffer({size:capacity*16,usage:U.STORAGE|U.COPY_DST|U.COPY_SRC})):[]
+  const [instructions,exits]=extra
+  const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(attentionShader(stage)),entryPoint:'attend'}})
   const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),
-    entries:[city,hips,advice].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    entries:[city,hips,advice,...extra].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const read=device.createBuffer({size:city.size,usage:U.MAP_READ|U.COPY_DST})
   const $=id=>document.getElementById(id)
   const selector=$('watcher')
-  const names=cast.map(p=>p.source?p.id:p.name)
+  const names=participantNames(cast)
   names.forEach((s,i)=>selector.add(new Option(s,i)))
   selector.value=String(names.indexOf('Mira2'))
   let pending=false,next=0,epoch=0,provider=null,deadline=0,busy=false
+  const director=stage?writer(cast,data=>{
+    device.queue.writeBuffer(instructions,0,data)
+    device.queue.writeBuffer(exits,0,new Float32Array(capacity*4))
+  },(number,action)=>{
+    $('revision').textContent='Note '+number+' · '+action
+  }):null
+  if(director){
+    window.lucidDirector={revise:director.revise,setWriter:director.setWriter}
+    director.revise(firstNote)
+    $('directions').hidden=false
+    for(const b of $('directions').querySelectorAll('button'))b.onclick=()=>{
+      director.revise(b.value==='scatter'?{...firstNote,cue:'now'}:{action:b.value,focus:'path',expression:'calm'})
+      if($('pause').textContent==='Resume')$('pause').click()
+    }
+  }
   // Opt-in host hook. A slow or failed reply never stalls the solver.
   window.lucidAttention={setPolicy(fn){
     if(fn!==null&&typeof fn!=='function')throw TypeError('Expected a policy function or null')
@@ -213,6 +236,7 @@ export async function audience(device,city,hips,cast,compile,scene,fail){
   }}
   function reset(){
     epoch++;next=deadline=0;busy=false
+    director?.revise(firstNote)
     device.queue.writeBuffer(advice,0,new Float32Array(2*capacity))
   }
   function step(enc,close){
@@ -221,7 +245,7 @@ export async function audience(device,city,hips,cast,compile,scene,fail){
     pass.setPipeline(pipe);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end()
   }
   function sample(enc,now,force,close){
-    if(!close&&!provider)return
+    if(!close&&!provider&&!director?.active)return
     if(pending||!force&&now<next)return
     pending=true;next=now+95
     const stamp=epoch
@@ -246,9 +270,9 @@ export async function audience(device,city,hips,cast,compile,scene,fail){
         const ob=observations[+selector.value],peer=ob.neighbour
         $('watchTarget').textContent='Watching '+ob.focus+(ob.via?' · followed '+ob.via:'')+(ob.alarm>.32?' · startled':'')
         $('watchPeer').textContent=peer?peer.person+(peer.startled?' looks startled':' nearby')+(peer.appearsToWatch?' · looking at '+peer.appearsToWatch:''):'No clear cue nearby'
-        if(provider&&!busy&&time>=deadline){
+        if((provider||director?.active)&&!busy&&time>=deadline){
           deadline=time+1;busy=true
-          const policy=provider
+          const policy=director?.active?input=>director.consult(input):provider
           // Only observations are shared. Preserve an independent allowlist.
           const allowed=observations.map(o=>o.visible.slice())
           Promise.resolve().then(()=>policy({place,time,observations})).then(replies=>{
@@ -263,5 +287,5 @@ export async function audience(device,city,hips,cast,compile,scene,fail){
       finally{if(read.mapState==='mapped')read.unmap();pending=false}
     }
   }
-  return {reset,step,sample}
+  return {reset,step,sample,exits}
 }
