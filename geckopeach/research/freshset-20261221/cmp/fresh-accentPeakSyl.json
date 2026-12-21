@@ -1,0 +1,107 @@
+{
+ "man|parakeet-tdt|clean": [
+  6.74,
+  6.99,
+  0.25,
+  0.67
+ ],
+ "man|parakeet-tdt|tel": [
+  11.57,
+  10.82,
+  -0.75,
+  0.79
+ ],
+ "man|moonshine-base|clean": [
+  21.98,
+  23.4,
+  1.42,
+  1.2
+ ],
+ "man|moonshine-base|tel": [
+  29.23,
+  28.31,
+  -0.92,
+  1.2
+ ],
+ "man|utmos22": [
+  3.559,
+  3.606,
+  0.048,
+  0.006
+ ],
+ "man|mean": [
+  -0.0,
+  0.54,
+  4
+ ],
+ "woman|parakeet-tdt|clean": [
+  9.83,
+  9.33,
+  -0.5,
+  0.69
+ ],
+ "woman|parakeet-tdt|tel": [
+  17.65,
+  18.15,
+  0.5,
+  0.93
+ ],
+ "woman|moonshine-base|clean": [
+  27.31,
+  29.48,
+  2.16,
+  1.34
+ ],
+ "woman|moonshine-base|tel": [
+  38.05,
+  37.05,
+  -1.0,
+  1.24
+ ],
+ "woman|utmos22": [
+  3.522,
+  3.516,
+  -0.006,
+  0.007
+ ],
+ "woman|mean": [
+  0.29,
+  0.6,
+  4
+ ],
+ "girl|parakeet-tdt|clean": [
+  13.41,
+  13.41,
+  0.0,
+  0.96
+ ],
+ "girl|parakeet-tdt|tel": [
+  29.48,
+  29.23,
+  -0.25,
+  0.95
+ ],
+ "girl|moonshine-base|clean": [
+  29.73,
+  30.89,
+  1.17,
+  1.09
+ ],
+ "girl|moonshine-base|tel": [
+  46.88,
+  46.46,
+  -0.42,
+  1.43
+ ],
+ "girl|utmos22": [
+  3.221,
+  3.243,
+  0.022,
+  0.009
+ ],
+ "girl|mean": [
+  0.12,
+  0.57,
+  4
+ ]
+}
