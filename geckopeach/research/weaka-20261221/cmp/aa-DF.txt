@@ -1,0 +1,28 @@
+== man  mean -0.46 ± 0.26 (4 cells)  cells pass  UTMOS22 3.520 -> 3.518 (-0.001 ± 0.001)
+  parakeet clean   5.3 ->   4.7   -0.6 ± 0.4
+  parakeet tel     6.7 ->   6.5   -0.3 ± 0.2
+  moonshin clean  20.3 ->  19.6   -0.7 ± 0.3
+  moonshin tel    26.2 ->  25.9   -0.3 ± 0.5
+== woman  mean -0.04 ± 0.21 (4 cells)  cells pass  UTMOS22 3.469 -> 3.471 (+0.001 ± 0.002)
+  parakeet clean   6.1 ->   6.3   +0.2 ± 0.2
+  parakeet tel    10.8 ->  10.8   +0.0 ± 0.1
+  moonshin clean  26.7 ->  26.5   -0.2 ± 0.5
+  moonshin tel    32.3 ->  32.1   -0.2 ± 0.5
+== boy  mean -0.25 ± 0.23 (4 cells)  cells pass  UTMOS22 3.110 -> 3.108 (-0.002 ± 0.002)
+  parakeet clean   9.9 ->   9.5   -0.4 ± 0.4
+  parakeet tel    15.8 ->  15.6   -0.2 ± 0.7
+  moonshin clean  29.9 ->  29.8   -0.2 ± 0.3
+  moonshin tel    41.8 ->  41.6   -0.3 ± 0.3
+== girl  mean -0.23 ± 0.19 (4 cells)  cells pass  UTMOS22 3.121 -> 3.117 (-0.004 ± 0.003)
+  parakeet clean   9.1 ->   9.1   -0.1 ± 0.2
+  parakeet tel    19.3 ->  18.9   -0.4 ± 0.4
+  moonshin clean  28.7 ->  28.4   -0.3 ± 0.2
+  moonshin tel    45.6 ->  45.4   -0.2 ± 0.4
+AM man: medial 'a' missed 71/536; DN 37/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124
+AM woman: medial 'a' missed 96/536; DN 44/148, VC 20/192, NAS 5/24, LIQ 2/40, VFR 13/120, VST 0/4, VC? 0/4, VOW 10/72, VL 22/124
+AM boy: medial 'a' missed 134/536; DN 53/148, VC 34/192, NAS 7/24, LIQ 4/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 31/124
+AM girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124
+DF man: medial 'a' missed 58/536; DN 24/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124
+DF woman: medial 'a' missed 91/536; DN 39/148, VC 20/192, NAS 5/24, LIQ 2/40, VFR 13/120, VST 0/4, VC? 0/4, VOW 10/72, VL 22/124
+DF boy: medial 'a' missed 127/536; DN 46/148, VC 34/192, NAS 7/24, LIQ 4/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 31/124
+DF girl: medial 'a' missed 118/536; DN 41/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124

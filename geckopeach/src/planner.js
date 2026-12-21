@@ -278,6 +278,7 @@ export const VOWEL_KNOBS = {
   // andRel: factor of the release noise and transient of that /d/ (CMU ARCTIC bdl: 2-8 kHz release peak +3 dB re the
   // "a"; the man's +14 dB, the woman's +1 as slt's). 1 = off.
   andRel: 1,
+  andEff: 0,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -297,7 +298,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 3], andN: [0.5, 2.5], andRel: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 3], andN: [0.5, 2.5], andRel: [0, 1], andEff: [-8, 0], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -970,6 +971,13 @@ function planRules(phrases, voice, table, opts = {}) {
     if (!s.isV) continue
     let E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
     if (pros && pros.effort && pros.effort[segs.indexOf(s)] != null) E = pros.effort[segs.indexOf(s)]
+    // andEff (VOWEL_KNOBS; skill "Weak a"): dB added to the vowel of "and" before a medial "a" (CMU ARCTIC: that "a" is
+    // 4-6 dB over the vowel of "and", the engine's -0.6 to +1.1). 0 = off.
+    if (VK.andEff !== 0 && s.word.text.toLowerCase() === 'and') {
+      let n = s.next
+      while (n && !n.isV && n.word === s.word) n = n.next
+      if (n && n.phrase === s.phrase && n.word !== s.word && aMed(n, n.prev)) E += VK.andEff
+    }
     let o = s
     while (o.prev && !o.prev.isV && o.prev.word === s.word) o = o.prev
     // dE: the declination part, split between lung pressure (share declLung) and the fold gain; Rd follows it
