@@ -69,8 +69,10 @@ export async function checkBall(run,island,avbd){
   await impacts(run,body,opts)
   const inertia=(hinge.mass/3+payload)*hinge.length**2
   const grav=[0,-9.81,0]
-  for(const name of ['tennis','volley']){
-    const launch=toss(name)
+  for(const name of ['tennis','volley','heavier']){
+    // Same initial state and restitution as the tennis shot. Change only
+    // inertia so a change in outcome can't be attributed to the throw.
+    const launch=name==='heavier'?{...toss(),mass:.105}:toss(name)
     const {joints,frames,ms}=await run(body,{...opts,steps:600,servo:2},[{payload},{at:300,payload,launch}])
     let low=90,high=0,minJ=1,maxJ=1,worst=0,reaction=0,balance=0,flightError=0
     let previous=launch.velocity,start=launch.position
@@ -108,6 +110,6 @@ export async function checkBall(run,island,avbd){
     console.log('Throw',JSON.stringify({name,ms,before,low,high,final,minJ,maxJ,worst,reaction,balance,flightError,hits}))
     assert.ok(hits.length===1&&Math.abs(before-60)<2&&Math.abs(final-60)<2)
     assert.ok(minJ>.5&&maxJ<1.65&&worst<2e-6&&reaction<1e-6&&balance<2e-6&&flightError<1e-6)
-    assert.ok(name==='tennis'?low>20&&low<40:low<20)
+    assert.ok(name==='tennis'?low>20&&low<40:name==='volley'?low<20:low<30&&hits[0].J>.25)
   }
 }

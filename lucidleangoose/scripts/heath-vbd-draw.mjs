@@ -1,5 +1,6 @@
 import {sweptSection} from '../src/engine/characters/vbd-field.js'
 import {volumes} from '../src/engine/characters/vbd-spindle.js'
+import {sportsBall} from './heath-ball-draw.mjs'
 // Surface evaluation uses the deformed cage directly. The front sheet
 // of the outer layer is hidden only in dissection view. No rest-pose
 // animation, and no CPU vertex uploads after fitting.
@@ -88,7 +89,8 @@ struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) u
   var q=vec3f(0.);
   if(kind==3.){
     let s=sin(PI*t);
-    q=lens.probe.xyz+lens.probe.w*vec3f(s*cos(2.*PI*a),cos(PI*t),s*sin(2.*PI*a));
+    let sphere=${pair?'select(lens.probe,joint.ball,joint.ball.w>0.)':'lens.probe'};
+    q=sphere.xyz+sphere.w*vec3f(s*cos(2.*PI*a),cos(PI*t),s*sin(2.*PI*a));
   }else{
     if(partial&&kind>.5){a=.218+.071*sin(5.*t-.34)+.52*a;}
     let r=i32(v.z);
@@ -97,6 +99,9 @@ struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) u
   }
   q=eye(q);
   ${pair?`if(kind==3.){
+    if(joint.ball.w>0.){
+      return Vertex(project(q),q-eye(joint.ball.xyz),vec2f(a,t),select(5.,6.,joint.ball.w>.07));
+    }
     // Pass the analytic normal and measured load to the ball material.
     return Vertex(project(q),q-eye(lens.probe.xyz),vec2f(a,t),3.+min(1.,joint.reaction.z*.5));
   }`:''}
@@ -112,6 +117,7 @@ fn noise(v:vec2f)->f32{
   return mix(mix(hash(cell),hash(cell+vec2f(1,0)),f.x),
     mix(hash(cell+vec2f(0,1)),hash(cell+1.),f.x),f.y);
 }
+${pair?sportsBall:''}
 @fragment fn shade(v:Vertex)->@location(0) vec4f{
   let uv=v.uv;
   let a=uv.x;let t=uv.y;
@@ -119,6 +125,7 @@ fn noise(v:vec2f)->f32{
   var n=normalize(cross(dpdy(v.q),dpdx(v.q)));
   ${pair?`if(v.kind>2.5){
     let normal=normalize(v.q);
+    if(v.kind>4.5){return sports(normal,v.uv,v.kind>5.5);}
     let base=mix(vec3f(.27,.78,.71),vec3f(1.,.49,.19),v.kind-3.);
     let sun=normalize(vec3f(-.52,.68,.58));
     let spec=pow(max(0.,dot(normal,normalize(sun+vec3f(0,0,1)))),44.);
@@ -260,6 +267,8 @@ struct Face {
     fragment:{module:shader,entryPoint:fragment,targets:[{format,blend}]},
     depthStencil:{format:'depth24plus',depthWriteEnabled:!blend,depthCompare:'less'}})
   const add={srcFactor:'one',dstFactor:'one'}
+  const beads=pair?await make('trailPoint','trailInk',{arrayStride:16,stepMode:'instance',
+    attributes:[{format:'float32x4',offset:0,shaderLocation:0}]}):null
   const [surface,field,dots,meshView,sensor,fixture]=await Promise.all([
     make('surface','shade',{arrayStride:16,attributes:[{format:'float32x4',offset:0,shaderLocation:0}]}),
     make('bound','march',null),
@@ -301,16 +310,20 @@ struct Face {
     pass.setPipeline(sensor);pass.setBindGroup(0,readings);pass.dispatchWorkgroups(1);pass.end()
     encoder.copyBufferToBuffer(stats,0,read,16,8)
   }
-  function draw(pass,aspect,yaw,mode,probe,payload=0){
+  function draw(pass,aspect,yaw,mode,probe,payload=0,trail){
     device.queue.writeBuffer(camera,0,new Float32Array([aspect,yaw,mode,payload,...probe]))
     pass.setBindGroup(0,group)
     pass.setPipeline(surface);pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
     if(mode<2)pass.drawIndexed(count,copies)
-    if(probe[3])pass.drawIndexed(faces.length-count,1,count)
+    if(probe[3]||trail)pass.drawIndexed(faces.length-count,1,count)
     if(fixture){pass.setPipeline(fixture);pass.draw(720,pair?12+2*mesh.hinge.count+24+9:12+mesh.sides+1+7)}
     if(mode===3){pass.setPipeline(field);pass.draw(6,layers*copies)}
     if(mode===2){pass.setPipeline(dots);pass.draw(6,mesh.tets.length)}
     if(mode===4){pass.setPipeline(meshView);pass.draw(12,mesh.tets.length)}
+    if(trail?.count){
+      pass.setPipeline(beads);pass.setVertexBuffer(0,trail.buffer)
+      pass.draw(6,trail.count)
+    }
   }
   return {draw,sample}
 }

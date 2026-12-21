@@ -1,4 +1,4 @@
-var ne=(e,t)=>e.map((r,i)=>r-t[i]),Ee=(e,t)=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2],ie=(e,t)=>[e[1]*t[2]-e[2]*t[1],e[2]*t[0]-e[0]*t[2],e[0]*t[1]-e[1]*t[0]],ce=e=>e?.length===3&&e.every(Number.isFinite);function fe(e,t={}){let{points:r,tets:i,materials:v=[],fixed:g=[],addedMass:x=[]}=e,a=r.length,m=s=>Number.isInteger(s)&&s>=0&&s<a;if(!a||!i.length||!r.every(ce)||!g.every(m))throw Error("Invalid VBD nodes");let z=new Set(g),y=r.map(()=>new Set),k=r.map(()=>[]),b=new Float64Array(a),B=new Float32Array(20*i.length),l=new Uint32Array(B.buffer),c=0;i.forEach((s,P)=>{if(s.length!==4||!s.every(m))throw Error("Invalid tet "+P);let[E,j,V,T]=s.map(U=>r[U]),O=ne(j,E),X=ne(V,E),L=ne(T,E),C=[ie(X,L),ie(L,O),ie(O,X)],Y=Ee(O,C[0]),R=Math.abs(Y)/6;if(!(R>1e-15))throw Error("Degenerate rest tet "+P);c+=R;let{mu:J,lambda:M,rho:A,kd:W=0,fibre:N=[0,1,0],strength:Z=0}={...t,...v[P]};if(![J,M,A,W,Z].every(Number.isFinite)||J<=0||M<=0||A<=0||W<0||Z<0||!ce(N)||!Math.hypot(...N))throw Error("Invalid material "+P);l.set(s,20*P),C.forEach((U,Q)=>B.set([...U.map(f=>f/Y),[R*J,R*M,W][Q]],20*P+4+4*Q)),B.set([...N.map(U=>U/Math.hypot(...N)),Z*R],20*P+16),s.forEach((U,Q)=>{b[U]+=A*R/4,k[U].push(4*P+Q);for(let f of s)f!==U&&y[U].add(f)})});let o=new Int32Array(a).fill(-1),u=[],w=r.map((s,P)=>P).filter(s=>!z.has(s));w.sort((s,P)=>y[P].size-y[s].size);for(let s of w){let P=new Set(Array.from(y[s],j=>o[j])),E=0;for(;P.has(E);)E++;o[s]=E,(u[E]??=[]).push(s)}let I=new Float32Array(a*4),q=new Uint32Array(a*4),h=new Uint32Array(4*i.length),F=0,_=u.flat();for(let s=0;s<a;s++){let P=x[s]??0;if(!b[s]||!Number.isFinite(P)||P<0)throw Error("Invalid mass at vertex "+s);b[s]+=P,I.set([...r[s],z.has(s)?0:b[s]],4*s),q.set([F,k[s].length,_[s]??0,0],4*s),h.set(k[s],F),F+=k[s].length}return{vertices:I,index:q,edges:h,elements:B,colors:u,volume:c,mass:b}}var ue=`
+var ae=(e,t)=>e.map((r,i)=>r-t[i]),Ce=(e,t)=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2],oe=(e,t)=>[e[1]*t[2]-e[2]*t[1],e[2]*t[0]-e[0]*t[2],e[0]*t[1]-e[1]*t[0]],ue=e=>e?.length===3&&e.every(Number.isFinite);function pe(e,t={}){let{points:r,tets:i,materials:c=[],fixed:f=[],addedMass:h=[]}=e,a=r.length,d=s=>Number.isInteger(s)&&s>=0&&s<a;if(!a||!i.length||!r.every(ue)||!f.every(d))throw Error("Invalid VBD nodes");let w=new Set(f),x=r.map(()=>new Set),k=r.map(()=>[]),y=new Float64Array(a),q=new Float32Array(20*i.length),u=new Uint32Array(q.buffer),v=0;i.forEach((s,j)=>{if(s.length!==4||!s.every(d))throw Error("Invalid tet "+j);let[E,B,J,L]=s.map(U=>r[U]),R=ae(B,E),Y=ae(J,E),G=ae(L,E),W=[oe(Y,G),oe(G,R),oe(R,Y)],K=Ce(R,W[0]),C=Math.abs(K)/6;if(!(C>1e-15))throw Error("Degenerate rest tet "+j);v+=C;let{mu:O,lambda:M,rho:_,kd:X=0,fibre:T=[0,1,0],strength:Z=0}={...t,...c[j]};if(![O,M,_,X,Z].every(Number.isFinite)||O<=0||M<=0||_<=0||X<0||Z<0||!ue(T)||!Math.hypot(...T))throw Error("Invalid material "+j);u.set(s,20*j),W.forEach((U,ee)=>q.set([...U.map(p=>p/K),[C*O,C*M,X][ee]],20*j+4+4*ee)),q.set([...T.map(U=>U/Math.hypot(...T)),Z*C],20*j+16),s.forEach((U,ee)=>{y[U]+=_*C/4,k[U].push(4*j+ee);for(let p of s)p!==U&&x[U].add(p)})});let l=new Int32Array(a).fill(-1),m=[],b=r.map((s,j)=>j).filter(s=>!w.has(s));b.sort((s,j)=>x[j].size-x[s].size);for(let s of b){let j=new Set(Array.from(x[s],B=>l[B])),E=0;for(;j.has(E);)E++;l[s]=E,(m[E]??=[]).push(s)}let P=new Float32Array(a*4),z=new Uint32Array(a*4),g=new Uint32Array(4*i.length),I=0,A=m.flat();for(let s=0;s<a;s++){let j=h[s]??0;if(!y[s]||!Number.isFinite(j)||j<0)throw Error("Invalid mass at vertex "+s);y[s]+=j,P.set([...r[s],w.has(s)?0:y[s]],4*s),z.set([I,k[s].length,A[s]??0,0],4*s),g.set(k[s],I),I+=k[s].length}return{vertices:P,index:z,edges:g,elements:q,colors:m,volume:v,mass:y}}var de=`
 struct Normal { load:f32, stiffness:f32, bias:f32, overlap:f32 }
 struct Pair { plane:Normal, sphere:Normal }
 @group(0) @binding(8) var<storage,read_write> normals:array<Pair>;
@@ -65,7 +65,7 @@ fn contact(i:u32,p:vec3f,change:vec3f)->Block{
   }
   return Block(f,H);
 }
-`;var _e=`
+`;var Ne=`
 // One-sided quadratic contact. Tangential IPC smoothing (14\u201317)
 // uses relative displacement against the stationary horizontal plane.
 fn contact(i:u32,p:vec3f,change:vec3f)->Block{
@@ -89,7 +89,7 @@ fn contact(i:u32,p:vec3f,change:vec3f)->Block{
   }
   return Block(f,H);
 }
-`,pe=(e,t,r)=>`
+`,ve=(e,t,r)=>`
 struct History {
   start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
   previous:vec4f, older:vec4f
@@ -159,7 +159,7 @@ fn element(entry:u32,change:vec3f)->Block{
   let loss=e.c.w/step.h;
   return Block(-grad-loss*(H*change),(1.+loss)*H);
 }
-${e?ue:_e}
+${e?de:Ne}
 fn applyBlock(i:u32,change:vec3f,block:Block){
   let p=x[i];
   var c=contact(i,p.xyz,change);
@@ -219,13 +219,13 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
   history[i].prior=history[i].speed;
   history[i].speed=vec4f((x[i].xyz-history[i].start.xyz)/step.h,0.);
 }
-`;function de(e,t,r,i,v){let g=0,x=e.map(a=>{let m=g;return g+=a.length,m});return`
-const starts=array<u32,${x.length+1}>(${[...x,g].map(a=>a+"u")});
+`;function me(e,t,r,i,c){let f=0,h=e.map(a=>{let d=f;return f+=a.length,d});return`
+const starts=array<u32,${h.length+1}>(${[...h,f].map(a=>a+"u")});
 const weights=array<f32,${t.length}>(${t.map(a=>a.toExponential(10))});
 @compute @workgroup_size(64)
 fn island(@builtin(local_invocation_index) lane:u32){
   for(var k=0u;k<${t.length}u;k++){
-    for(var c=0u;c<${x.length}u;c++){
+    for(var c=0u;c<${h.length}u;c++){
       for(var j=starts[c]+lane;j<starts[c+1u];j+=64u){
         let i=nodes[j].z;
         let node=nodes[i];
@@ -243,20 +243,20 @@ fn island(@builtin(local_invocation_index) lane:u32){
       if(x[i].w>0.){extrapolate(i,weights[k]);}
     }
     storageBarrier();`:""}
-    ${v?`if(lane==0u){solveHinge(false);}
+    ${c?`if(lane==0u){solveHinge(false);}
     storageBarrier();`:""}
     ${i?`for(var j=lane;j<arrayLength(&tets);j+=64u){updateVolume(j);}
     storageBarrier();`:""}
   }
 }
-`}function ve({mode:e="hard",alpha:t=.95,gamma:r=.99,start:i=1,beta:v=1}={}){if(!["hard","finite"].includes(e)||![t,r,i,v].every(Number.isFinite)||t<0||t>1||r<0||r>=1||i<=0||i>1||v<0)throw Error("Invalid AVBD volume parameters");return{mode:e,alpha:t,gamma:r,start:i,beta:v}}function me(e){if(!e)return`
+`}function he({mode:e="hard",alpha:t=.95,gamma:r=.99,start:i=1,beta:c=1}={}){if(!["hard","finite"].includes(e)||![t,r,i,c].every(Number.isFinite)||t<0||t>1||r<0||r>=1||i<=0||i>1||c<0)throw Error("Invalid AVBD volume parameters");return{mode:e,alpha:t,gamma:r,start:i,beta:c}}function ge(e){if(!e)return`
 fn bulk(j:u32,J:f32,nominal:f32)->vec2f{return vec2f(nominal*(J-1.),nominal);}
-`;let{mode:t,alpha:r,gamma:i,start:v,beta:g}=e;return`
+`;let{mode:t,alpha:r,gamma:i,start:c,beta:f}=e;return`
 const hard=${t==="hard"};
 const alpha:f32=${r.toExponential(10)};
 const gamma:f32=${i.toExponential(10)};
-const initial:f32=${v.toExponential(10)};
-const beta:f32=${g.toExponential(10)};
+const initial:f32=${c.toExponential(10)};
+const beta:f32=${f.toExponential(10)};
 struct Volume { multiplier:f32, stiffness:f32, bias:f32 }
 @group(0) @binding(7) var<storage,read_write> volumes:array<Volume>;
 
@@ -296,7 +296,109 @@ fn updateVolume(j:u32){
 fn dual(@builtin(global_invocation_id) id:vec3u){
   if(id.x<arrayLength(&tets)){updateVolume(id.x);}
 }
-`}function he(e,t){let{pivot:r=[-.032,-.206,0],offset:i=.048,angle:v=-1.06,lower:g=-1.57,upper:x=.9,first:a=e.tip,count:m=e.sides+1,stiffness:z=3500,length:y=.24,mass:k=.12,drag:b=.019}=t;if(![i,v,g,x,z,y,k,b].every(Number.isFinite)||r?.length!==3||!r.every(Number.isFinite)||!Number.isInteger(a)||a<0||!Number.isInteger(m)||m<1||a+m>e.points.length||g>=x||v<g||v>x||y<=0||k<=0||z<=0||b<0||i<0||i>y)throw Error("Invalid tendon or hinge");let B=t.extensor,l=new Float32Array(32+(B?2:1)*m);l.set([v,0,v,v],0),l.set([...r,i,y,k,b,z/m,g,x],8),new Uint32Array(l.buffer).set([a,m],18);for(let c=0;c<m;c++){let[o,u,w]=e.points[a+c];if(l[32+c]=Math.hypot(o-r[0]-i*Math.cos(v),u-r[1]-i*Math.sin(v),w-r[2]),!(l[32+c]>1e-6))throw Error("Degenerate tendon")}if(B){let{first:c,radius:o,reference:u,split:w,shaft:I}=B;if(!Number.isInteger(c)||c<a+m||c+m>e.points.length||![o,u,I].every(Number.isFinite)||o<=0||o>y||u<g||u>x||g<=-Math.PI||I<=0||!Number.isInteger(w)||w<1||w>=e.tets.length)throw Error("Invalid extensor");new Uint32Array(l.buffer).set([c,w],20),l.set([o,I],22);for(let q=0;q<m;q++){let[h,F,_]=e.points[c+q],s=Math.hypot(h-r[0]+o,F-r[1],_-r[2]);l[32+m+q]=s+o*(Math.PI+u)}}return l}var ae=`
+`}function xe(e){let t=new Float32Array(20);if(e==null)return t;let{position:r,velocity:i,radius:c,mass:f,restitution:h}=e;if(![r,i].every(a=>a?.length===3&&a.every(Number.isFinite))||![c,f,h].every(Number.isFinite)||c<=0||f<=0||h<0||h>1||(t.set([...r,c,...i,f,h]),!t.every(Number.isFinite)||t[3]<=0||t[7]<=0))throw Error("Invalid free ball");return t}var ye=`
+  ball:vec4f,     // position and radius, zero when disabled
+  flight:vec4f,   // velocity and mass
+  material:vec4f, // restitution, integrated normal load, peak impulse, age
+  strike:vec4f,   // time fraction (-1 for no event), J, angular impulse, incident vn
+  normal:vec4f,   // shaft to ball, distance along shaft
+`,be=`
+fn linkInertia()->f32{
+  return (link.rod.y/3.+step.payload)*link.rod.x*link.rod.x;
+}
+// Advance along the predicted relative trajectory by at most the gap
+// divided by a speed bound. The bound includes the speed of the tip.
+// At most one impulsive event per step. Slow contacts use the reduced
+// compliant block in ballLoad instead.
+fn predictBall(q:vec4f)->f32{
+  let h=step.h;
+  let start=link.ball.xyz;
+  let v=link.flight.xyz+h*step.gravity;
+  let m=link.flight.w;
+  link.ball=vec4f(start+h*v,link.ball.w);
+  link.flight=vec4f(v,m);
+  link.strike=vec4f(-1.,0.,0.,0.);
+  link.material.w+=h;
+  let omega=(clamp(q.x+h*q.y,link.limits.x,link.limits.y)-q.x)/h;
+  let bound=length(v)+abs(omega)*link.rod.x;
+  let radius=link.ball.w+link.shaft;
+  var t=0.;
+  for(var j=0u;j<32u;j++){
+    let u=radial(q.x+omega*t);
+    let c=start+v*t;
+    let s=clamp(dot(c-link.pivot.xyz,u),0.,link.rod.x);
+    let r=s*u;
+    let d=c-(link.pivot.xyz+r);
+    let dist=length(d);
+    let gap=dist-radius;
+    if(gap<1e-6){
+      if(dist<1e-8){break;}
+      let n=d/dist;
+      let arm=cross(r,n).z;
+      let vn=dot(v,n)-omega*arm;
+      if(vn>=-.15){break;}
+      let inertia=linkInertia();
+      let impulse=-(1.+link.material.x)*vn/(1./m+arm*arm/inertia);
+      let delta=n*(impulse/m);
+      let moment=-arm*impulse;
+      link.normal=vec4f(n,s);
+      link.impact=vec4f(link.pivot.xyz+r,max(-gap,0.));
+      link.strike=vec4f(t/h,impulse,moment,vn);
+      link.flight=vec4f(v+delta,m);
+      link.ball=vec4f(link.ball.xyz+(h-t)*delta,link.ball.w);
+      // Only the post-impact part of the displacement enters the
+      // angular inertial prediction. Restore the full velocity at finish.
+      return (h-t)*moment/inertia;
+    }
+    if(gap>bound*(h-t)||bound<1e-8){break;}
+    t+=gap/bound;
+  }
+  return 0.;
+}
+fn ballLoad(unit:vec3f,T:f32,report:bool)->vec2f{
+  let h=step.h;
+  let tau=-link.radius*T;
+  if(link.strike.x>=0.){
+    if(report){
+      link.reaction=vec4f(T,tau,link.strike.y/h,link.strike.z/h);
+    }
+    return vec2f(0.);
+  }
+  // Eliminate the free ball displacement along the contact normal
+  // from m*d\xB2/(2*h\xB2) + k*(gap-d)\xB2/2 at each angular iterate.
+  let s=clamp(dot(link.ball.xyz-link.pivot.xyz,unit),0.,link.rod.x);
+  let point=link.pivot.xyz+s*unit;
+  let d=link.ball.xyz-point;
+  let dist=length(d);
+  let n=select(vec3f(-unit.y,unit.x,0.),d/max(dist,1e-9),dist>1e-9);
+  let arm=cross(s*unit,n).z;
+  let m=link.flight.w;
+  let k=step.floor.y;
+  let reduced=k*m/(m+k*h*h);
+  let overlap=max(0.,link.shaft+link.ball.w-dist);
+  let f=reduced*overlap;
+  let torque=-arm*f;
+  if(report){
+    let delta=(h*f/m)*n;
+    link.ball=vec4f(link.ball.xyz+h*delta,link.ball.w);
+    link.flight=vec4f(link.flight.xyz+delta,m);
+    link.normal=vec4f(n,s);
+    link.strike=vec4f(-1.,f*h,torque*h,0.);
+    link.reaction=vec4f(T,tau,f,torque);
+    link.impact=vec4f(point,overlap-h*h*f/m);
+  }
+  return vec2f(torque,select(0.,reduced*arm*arm,overlap>0.));
+}
+fn finishBall(){
+  let hit=link.strike;
+  link.material.y+=hit.y;
+  link.material.z=max(link.material.z,hit.y);
+  let q=link.motion.x;
+  if(hit.x>=0.&&q>link.limits.x&&q<link.limits.y){
+    link.motion.y+=hit.x*hit.z/linkInertia();
+  }
+}
+`;var re=52;function we(e,t){let{pivot:r=[-.032,-.206,0],offset:i=.048,angle:c=-1.06,lower:f=-1.57,upper:h=.9,first:a=e.tip,count:d=e.sides+1,stiffness:w=3500,length:x=.24,mass:k=.12,drag:y=.019}=t;if(![i,c,f,h,w,x,k,y].every(Number.isFinite)||r?.length!==3||!r.every(Number.isFinite)||!Number.isInteger(a)||a<0||!Number.isInteger(d)||d<1||a+d>e.points.length||f>=h||c<f||c>h||x<=0||k<=0||w<=0||y<0||i<0||i>x)throw Error("Invalid tendon or hinge");let q=t.extensor,u=new Float32Array(re+(q?2:1)*d);u.set([c,0,c,c],0),u.set([...r,i,x,k,y,w/d,f,h],8),new Uint32Array(u.buffer).set([a,d],18);for(let v=0;v<d;v++){let[l,m,b]=e.points[a+v];if(u[re+v]=Math.hypot(l-r[0]-i*Math.cos(c),m-r[1]-i*Math.sin(c),b-r[2]),!(u[re+v]>1e-6))throw Error("Degenerate tendon")}if(q){let{first:v,radius:l,reference:m,split:b,shaft:P}=q;if(!Number.isInteger(v)||v<a+d||v+d>e.points.length||![l,m,P].every(Number.isFinite)||l<=0||l>x||m<f||m>h||f<=-Math.PI||P<=0||!Number.isInteger(b)||b<1||b>=e.tets.length)throw Error("Invalid extensor");new Uint32Array(u.buffer).set([v,b],20),u.set([l,P],22);for(let z=0;z<d;z++){let[g,I,A]=e.points[v+z],s=Math.hypot(g-r[0]+l,I-r[1],A-r[2]);u[re+d+z]=s+l*(Math.PI+m)}}return u}var le=`
 struct Hinge {
   motion:vec4f, // angle, angular velocity, start, inertial prediction
   sensed:vec4f, // total tension, tendon torque, gravity torque, signed arm
@@ -306,6 +408,7 @@ struct Hinge {
   rear:u32, split:u32, radius:f32, shaft:f32,
   reaction:vec4f, // rear tension and torque, contact force and torque
   impact:vec4f, // contact point on shaft and penetration
+  ${ye}
   rest:array<f32>
 }
 // On SwiftShader, native sin/cos moved the insertion by up to 9 um,
@@ -318,7 +421,7 @@ fn radial(theta:f32)->vec3f{
   let s=1.+z*(-1./6.+z*(1./120.+z*(-1./5040.+z*(1./362880.+z*(-1./39916800.+z/6227020800.)))));
   return vec3f(c,theta*s,0.);
 }
-`,Ae=`
+`,Me=`
 fn wrapped(j:u32,p:vec3f)->Block{
   let guide=link.pivot.xyz-vec3f(link.radius,0.,0.);
   let d=p-guide;
@@ -334,6 +437,10 @@ fn opposedLoads(unit:vec3f,tangent:vec3f,report:bool)->vec2f{
     let tension=length(wrapped(j,x[link.rear+j].xyz).force);
     T+=tension;
     if(tension>0.){H+=link.rod.w*link.radius*link.radius;}
+  }
+  if(link.ball.w>0.){
+    let b=ballLoad(unit,T,report);
+    return vec2f(b.x-T*link.radius,H+b.y);
   }
   // Sphere against the whole capsule, including either end. At the
   // closest interior point the normal is orthogonal to sliding along it.
@@ -351,12 +458,14 @@ fn opposedLoads(unit:vec3f,tangent:vec3f,report:bool)->vec2f{
   }
   return vec2f(f*arm-T*link.radius,H);
 }
-`;function ge(e,t){return`
-${ae}
+`;function ke(e,t){return`
+${le}
 @group(0) @binding(${e}) var<storage,read_write> link:Hinge;
+${t?be:""}
 fn predictHinge(){
   let q=link.motion;
-  let y=q.x+step.h*q.y;
+  var y=q.x+step.h*q.y;
+  ${t?"if(link.ball.w>0.){y+=predictBall(q);}":""}
   link.motion=vec4f(clamp(y,link.limits.x,link.limits.y),q.y,q.x,y);
 }
 fn strand(i:u32,delta:vec3f)->Block{
@@ -366,7 +475,7 @@ fn strand(i:u32,delta:vec3f)->Block{
   // Force on tissue is opposite the tensile force on the insertion.
   return Block(-k*(ell-link.rest[i])*n,k*((1.-s)*I+s*outer(n)));
 }
-${t?Ae:""}
+${t?Me:""}
 fn loadOnTissue(i:u32,q:vec3f)->Block{
   ${t?"if(i>=link.rear&&i<link.rear+link.count){return wrapped(i-link.rear,q);}":""}
   if(i<link.first||i>=link.first+link.count){return Block(vec3f(),mat3x3f());}
@@ -400,6 +509,7 @@ fn solveHinge(report:bool){
   ${t?"let extra=opposedLoads(unit,tangent,report);otherTorque=extra.x;H+=extra.y;":""}
   if(report){
     link.motion.y=(q.x-q.z)/h;
+    ${t?"if(link.ball.w>0.){finishBall();}":""}
     link.sensed=vec4f(tension,tau,tauG,tau/max(tension,1e-12));
   }else{
     let residual=tau+tauG+otherTorque+inertia*(q.w-q.x)-damping*(q.x-q.z);
@@ -408,8 +518,8 @@ fn solveHinge(report:bool){
 }
 @compute @workgroup_size(1)
 fn hingeSweep(){solveHinge(false);}
-`}async function xe(e,t,r={}){let{dt:i=1/120,iterations:v=5,spectralRadius:g=0,initialVelocity:x=[0,0,0]}=r;if(!Number.isFinite(i)||i<=0||!Number.isInteger(v)||v<1||v>512||!(g>=0&&g<1))throw Error("Invalid VBD integration parameters");let a=r.avbd?ve(r.avbd):null;if(a&&g)throw Error("AVBD requires spectralRadius=0 to avoid unstable dual updates");let{vertices:m,index:z,edges:y,elements:k,colors:b,mass:B,volume:l}=fe(t,r),c=m.length/4,o=GPUBufferUsage,u=new Float32Array(24*c);for(let f=0;f<c;f++)m[4*f+3]&&(u.set(x,24*f+8),u.set(x,24*f+12));let w=e.limits.minUniformBufferOffsetAlignment,I=new ArrayBuffer(w*(b.length+v+1)),q=[],h=0,F=1;b.forEach((f,n)=>{if(new Uint32Array(I,w*n,1)[0]=h,h+=f.length,f.length>e.limits.maxComputeWorkgroupsPerDimension)throw Error("Split the volume into smaller batches")});for(let f=0;f<v;f++)f>0&&(F=f===1?2/(2-g**2):4/(4-g**2*F)),q.push(F),new Float32Array(I,w*(b.length+f),2)[1]=F;let _=r.island===!0&&c<=1024&&b.length>0,s=Math.ceil(t.tets.length/64);if(a&&s>e.limits.maxComputeWorkgroupsPerDimension)throw Error("Split the volume into smaller batches");let P=r.avbd?.contacts===!0,E=r.hinge?he(t,r.hinge):null,j=7+ +!!a+Number(P),V=!!r.hinge?.extensor,T=pe(P,E,V)+me(a)+(E?ge(j,V):"")+(_?de(b,q,g>0,a,E):""),O=e.createShaderModule({label:"Vertex block descent",code:T}),X=(await O.getCompilationInfo()).messages.filter(f=>f.type==="error");if(X.length)throw Error(X.map(f=>f.lineNum+" "+f.message).join(`
-`));let L=["storage","storage","read-only-storage","read-only-storage","read-only-storage","uniform","uniform"],C=[m,u,k,z,y,new Float32Array(16),I];a&&(L.push("storage"),C.push(new Float32Array(3*t.tets.length)),P&&(L.push("storage"),C.push(new Float32Array(8*c)))),E&&(L.push("storage"),C.push(E));let Y=e.createBindGroupLayout({entries:L.map((f,n)=>({binding:n,visibility:GPUShaderStage.COMPUTE,buffer:{type:f,hasDynamicOffset:n===6}}))}),R=e.createPipelineLayout({bindGroupLayouts:[Y]}),J=_?["predict","island","finish"]:["predict","relax","finish","accelerate"];a&&J.push(..._?["warm"]:["warm","dual"]),E&&!_&&J.push("hingeSweep");let M=Object.fromEntries(await Promise.all(J.map(async f=>[f,await e.createComputePipelineAsync({layout:R,compute:{module:O,entryPoint:f}})]))),A=C.map((f,n)=>{let p=(L[n]==="uniform"?o.UNIFORM:o.STORAGE)|o.COPY_DST|(n<2||n===j?o.COPY_SRC:0),d=e.createBuffer({size:f.byteLength,usage:p});return e.queue.writeBuffer(d,0,f),d}),W=e.createBindGroup({layout:Y,entries:A.map((f,n)=>({binding:n,resource:{buffer:f,size:n===6?8:f.size}}))}),N=new Float32Array(16);function Z({gravity:f=r.gravity??[0,-9.81,0],floor:n=-1e3,penalty:p=3500,friction:d=.45,epsilon:S=.02,probe:$=[0,0,0,0],shortening:D=0,payload:G=0,antagonist:re=0}={}){if(N.set(f),N[3]=i,N.set([n,p,d,S],4),N.set($,8),N[12]=D,N[13]=G,N[14]=re,!N.every(Number.isFinite)||f.length!==3||$.length!==4||$[3]<0||S<=0||d<0||p<0||D<0||D>=1||G<0||re<0||re>=1)throw Error("Invalid VBD drive");e.queue.writeBuffer(A[5],0,N)}Z();function U(f,n,p=0){f.copyBufferToBuffer(n,p,A[5],32,16)}function Q(f,n=1,p=null){p&&f.copyBufferToBuffer(p,0,A[5],48,4),V&&p&&f.copyBufferToBuffer(p,4,A[5],56,4);let d=f.beginComputePass(),S=Math.ceil(c/64);d.setBindGroup(0,W,[0]);for(let $=0;$<n;$++){if(a&&(d.setPipeline(M.warm),d.dispatchWorkgroups(s)),d.setPipeline(M.predict),d.dispatchWorkgroups(S),_)d.setPipeline(M.island),d.dispatchWorkgroups(1);else for(let D=0;D<v;D++){d.setPipeline(M.relax);for(let G=0;G<b.length;G++)d.setBindGroup(0,W,[G*w]),d.dispatchWorkgroups(b[G].length);g&&(d.setPipeline(M.accelerate),d.setBindGroup(0,W,[(b.length+D)*w]),d.dispatchWorkgroups(S)),E&&(d.setPipeline(M.hingeSweep),d.dispatchWorkgroups(1)),a&&(d.setPipeline(M.dual),d.dispatchWorkgroups(s))}d.setPipeline(M.finish),d.dispatchWorkgroups(S)}d.end()}return{positions:A[0],history:A[1],colors:b,mass:B,volume:l,dt:i,iterations:v,fused:_,drive:Z,encode:Q,encodeProbe:U,hinge:E?A[j]:null,reset(){e.queue.writeBuffer(A[0],0,m),e.queue.writeBuffer(A[1],0,u),a&&e.queue.writeBuffer(A[7],0,C[7]),P&&e.queue.writeBuffer(A[8],0,C[8]),E&&e.queue.writeBuffer(A[j],0,E)},destroy(){for(let f of A)f.destroy()}}}function ye({layers:e=12,sides:t=12,load:r=.18}={}){if(!Number.isInteger(t)||t<6||t%2||!Number.isInteger(e)||e<6||!Number.isFinite(r)||r<0)throw Error("Invalid VBD specimen");let i=[],v=[],g=[],x=[],a=[],m=[],z=1+2*t,y=.286,k={rho:1060,mu:6500,lambda:45e3,kd:12e-5,strength:54e3},b={rho:1110,mu:48e3,lambda:135e3,kd:12e-5},B={rho:920,mu:1800,lambda:21e3,kd:2e-4},l=(o,u,w)=>o*z+(w-1)*t+(u+t)%t+1;for(let o=0;o<=e;o++){let u=o/e,w=.143-y*u,I=Math.pow(Math.sin(u*Math.PI),1.48)*(1.13-.34*u);i.push([0,w,0]);for(let q of[1,2]){let h=.012+.025*I+(q===2?.005+.005*I:0);for(let F=0;F<t;F++){let _=2*Math.PI*F/t;i.push([h*Math.cos(_),w,.9*h*Math.sin(_)])}}for(let q=0;q<z;q++)o||v.push(q),g.push(o===e?r/z:0)}function c(o,u){let[w,I,q]=o.sort((h,F)=>h-F);x.push([w,I,q,q+z],[w,I,I+z,q+z],[w,w+z,I+z,q+z]);for(let h=0;h<3;h++)a.push([k,B,b][u]),m.push(u)}for(let o=0;o<e;o++)for(let u=0;u<t;u++){let w=l(o,u,1),I=l(o,u+1,1),q=l(o,u,2),h=l(o,u+1,2);c([o*z,w,I],o===0||o===e-1?2:0),c([w,I,h],1),c([w,q,h],1)}return{points:i,tets:x,fixed:v,addedMass:g,materials:a,kinds:m,tip:e*z,row:z,layers:e,sides:t,index:l}}function be(e,t=e.points.flat()){return e.tets.map(([r,i,v,g])=>{let x=o=>[0,1,2].map(u=>t[3*o+u]-t[3*r+u]),[a,m,z]=x(i),[y,k,b]=x(v),[B,l,c]=x(g);return(a*(k*c-b*l)+m*(b*B-y*c)+z*(y*l-k*B))/6})}function we(e,t){return Ce(e,t,0,!0)}var He=`
+`}async function ze(e,t,r={}){let{dt:i=1/120,iterations:c=5,spectralRadius:f=0,initialVelocity:h=[0,0,0]}=r;if(!Number.isFinite(i)||i<=0||!Number.isInteger(c)||c<1||c>512||!(f>=0&&f<1))throw Error("Invalid VBD integration parameters");let a=r.avbd?he(r.avbd):null;if(a&&f)throw Error("AVBD requires spectralRadius=0 to avoid unstable dual updates");let{vertices:d,index:w,edges:x,elements:k,colors:y,mass:q,volume:u}=pe(t,r),v=d.length/4,l=GPUBufferUsage,m=new Float32Array(24*v);for(let p=0;p<v;p++)d[4*p+3]&&(m.set(h,24*p+8),m.set(h,24*p+12));let b=e.limits.minUniformBufferOffsetAlignment,P=new ArrayBuffer(b*(y.length+c+1)),z=[],g=0,I=1;y.forEach((p,S)=>{if(new Uint32Array(P,b*S,1)[0]=g,g+=p.length,p.length>e.limits.maxComputeWorkgroupsPerDimension)throw Error("Split the volume into smaller batches")});for(let p=0;p<c;p++)p>0&&(I=p===1?2/(2-f**2):4/(4-f**2*I)),z.push(I),new Float32Array(P,b*(y.length+p),2)[1]=I;let A=r.island===!0&&v<=1024&&y.length>0,s=Math.ceil(t.tets.length/64);if(a&&s>e.limits.maxComputeWorkgroupsPerDimension)throw Error("Split the volume into smaller batches");let j=r.avbd?.contacts===!0,E=r.hinge?we(t,r.hinge):null,B=7+ +!!a+Number(j),J=!!r.hinge?.extensor,L=ve(j,E,J)+ge(a)+(E?ke(B,J):"")+(A?me(y,z,f>0,a,E):""),R=e.createShaderModule({label:"Vertex block descent",code:L}),Y=(await R.getCompilationInfo()).messages.filter(p=>p.type==="error");if(Y.length)throw Error(Y.map(p=>p.lineNum+" "+p.message).join(`
+`));let G=["storage","storage","read-only-storage","read-only-storage","read-only-storage","uniform","uniform"],W=[d,m,k,w,x,new Float32Array(16),P];a&&(G.push("storage"),W.push(new Float32Array(3*t.tets.length)),j&&(G.push("storage"),W.push(new Float32Array(8*v)))),E&&(G.push("storage"),W.push(E));let K=e.createBindGroupLayout({entries:G.map((p,S)=>({binding:S,visibility:GPUShaderStage.COMPUTE,buffer:{type:p,hasDynamicOffset:S===6}}))}),C=e.createPipelineLayout({bindGroupLayouts:[K]}),O=A?["predict","island","finish"]:["predict","relax","finish","accelerate"];a&&O.push(...A?["warm"]:["warm","dual"]),E&&!A&&O.push("hingeSweep");let M=Object.fromEntries(await Promise.all(O.map(async p=>[p,await e.createComputePipelineAsync({layout:C,compute:{module:R,entryPoint:p}})]))),_=W.map((p,S)=>{let o=(G[S]==="uniform"?l.UNIFORM:l.STORAGE)|l.COPY_DST|(S<2||S===B?l.COPY_SRC:0),n=e.createBuffer({size:p.byteLength,usage:o});return e.queue.writeBuffer(n,0,p),n}),X=e.createBindGroup({layout:K,entries:_.map((p,S)=>({binding:S,resource:{buffer:p,size:S===6?8:p.size}}))}),T=new Float32Array(16);function Z({gravity:p=r.gravity??[0,-9.81,0],floor:S=-1e3,penalty:o=3500,friction:n=.45,epsilon:F=.02,probe:N=[0,0,0,0],shortening:V=0,payload:D=0,antagonist:$=0}={}){if(T.set(p),T[3]=i,T.set([S,o,n,F],4),T.set(N,8),T[12]=V,T[13]=D,T[14]=$,!T.every(Number.isFinite)||p.length!==3||N.length!==4||N[3]<0||F<=0||n<0||o<0||V<0||V>=1||D<0||$<0||$>=1)throw Error("Invalid VBD drive");e.queue.writeBuffer(_[5],0,T)}Z();function U(p,S,o=0){p.copyBufferToBuffer(S,o,_[5],32,16)}function ee(p,S=1,o=null){o&&p.copyBufferToBuffer(o,0,_[5],48,4),J&&o&&p.copyBufferToBuffer(o,4,_[5],56,4);let n=p.beginComputePass(),F=Math.ceil(v/64);n.setBindGroup(0,X,[0]);for(let N=0;N<S;N++){if(a&&(n.setPipeline(M.warm),n.dispatchWorkgroups(s)),n.setPipeline(M.predict),n.dispatchWorkgroups(F),A)n.setPipeline(M.island),n.dispatchWorkgroups(1);else for(let V=0;V<c;V++){n.setPipeline(M.relax);for(let D=0;D<y.length;D++)n.setBindGroup(0,X,[D*b]),n.dispatchWorkgroups(y[D].length);f&&(n.setPipeline(M.accelerate),n.setBindGroup(0,X,[(y.length+V)*b]),n.dispatchWorkgroups(F)),E&&(n.setPipeline(M.hingeSweep),n.dispatchWorkgroups(1)),a&&(n.setPipeline(M.dual),n.dispatchWorkgroups(s))}n.setPipeline(M.finish),n.dispatchWorkgroups(F)}n.end()}return{positions:_[0],history:_[1],colors:y,mass:q,volume:u,dt:i,iterations:c,fused:A,drive:Z,encode:ee,encodeProbe:U,hinge:E?_[B]:null,launchBall(p){if(!J)throw Error("Free ball requires a paired hinge");e.queue.writeBuffer(_[B],128,xe(p))},reset(){e.queue.writeBuffer(_[0],0,d),e.queue.writeBuffer(_[1],0,m),a&&e.queue.writeBuffer(_[7],0,W[7]),j&&e.queue.writeBuffer(_[8],0,W[8]),E&&e.queue.writeBuffer(_[B],0,E)},destroy(){for(let p of _)p.destroy()}}}function Be({layers:e=12,sides:t=12,load:r=.18}={}){if(!Number.isInteger(t)||t<6||t%2||!Number.isInteger(e)||e<6||!Number.isFinite(r)||r<0)throw Error("Invalid VBD specimen");let i=[],c=[],f=[],h=[],a=[],d=[],w=1+2*t,x=.286,k={rho:1060,mu:6500,lambda:45e3,kd:12e-5,strength:54e3},y={rho:1110,mu:48e3,lambda:135e3,kd:12e-5},q={rho:920,mu:1800,lambda:21e3,kd:2e-4},u=(l,m,b)=>l*w+(b-1)*t+(m+t)%t+1;for(let l=0;l<=e;l++){let m=l/e,b=.143-x*m,P=Math.pow(Math.sin(m*Math.PI),1.48)*(1.13-.34*m);i.push([0,b,0]);for(let z of[1,2]){let g=.012+.025*P+(z===2?.005+.005*P:0);for(let I=0;I<t;I++){let A=2*Math.PI*I/t;i.push([g*Math.cos(A),b,.9*g*Math.sin(A)])}}for(let z=0;z<w;z++)l||c.push(z),f.push(l===e?r/w:0)}function v(l,m){let[b,P,z]=l.sort((g,I)=>g-I);h.push([b,P,z,z+w],[b,P,P+w,z+w],[b,b+w,P+w,z+w]);for(let g=0;g<3;g++)a.push([k,q,y][m]),d.push(m)}for(let l=0;l<e;l++)for(let m=0;m<t;m++){let b=u(l,m,1),P=u(l,m+1,1),z=u(l,m,2),g=u(l,m+1,2);v([l*w,b,P],l===0||l===e-1?2:0),v([b,P,g],1),v([b,z,g],1)}return{points:i,tets:h,fixed:c,addedMass:f,materials:a,kinds:d,tip:e*w,row:w,layers:e,sides:t,index:u}}function qe(e,t=e.points.flat()){return e.tets.map(([r,i,c,f])=>{let h=l=>[0,1,2].map(m=>t[3*l+m]-t[3*r+m]),[a,d,w]=h(i),[x,k,y]=h(c),[q,u,v]=h(f);return(a*(k*v-y*u)+d*(y*q-x*v)+w*(x*u-k*q))/6})}function je(e,t){return $e(e,t,0,!0)}var Ve=`
   let dt=drive.w;
   let contact=mix(signal.w,x[6].w,1.-exp(-dt/.04));
   let error=drive.y-x[0].x;
@@ -420,13 +530,13 @@ fn hingeSweep(){solveHinge(false);}
   var request=vec2f(max(drive.x,0.),max(-drive.x,0.));
   if(drive.z>0.){request=clamp(.035+vec2f(effort,-effort),vec2f(.035),vec2f(.36));}
   signal=vec4f(mix(signal.xy,request,1.-exp(-dt/.047)),select(0.,I,drive.z>0.),contact);
-`;async function Ce(e,t,r,i,v=!1){let g=GPUBufferUsage,x=e.createBuffer({size:16,usage:g.STORAGE|g.COPY_DST|g.COPY_SRC}),a=e.createBuffer({size:16,usage:g.UNIFORM|g.COPY_DST}),m=e.createShaderModule({code:`
+`;async function $e(e,t,r,i,c=!1){let f=GPUBufferUsage,h=e.createBuffer({size:16,usage:f.STORAGE|f.COPY_DST|f.COPY_SRC}),a=e.createBuffer({size:16,usage:f.UNIFORM|f.COPY_DST}),d=e.createShaderModule({code:`
 @group(0) @binding(0) var<storage,read> x:array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> signal:vec4f;
 @group(0) @binding(2) var<uniform> drive:vec4f;
 @compute @workgroup_size(1)
 fn sense(){
-  ${v?He:i?`
+  ${c?Ve:i?`
   let d=x[0].x;
   let e=drive.y-d;
   let rate=x[0].y;
@@ -441,12 +551,12 @@ fn sense(){
   let rate=mix(signal.z,v,.16);
   let integral=clamp(signal.w+drive.w*17.*e,0.,.36);
   let effort=clamp(integral+2.4*e+.054*rate,0.,.36);`}
-  ${v?"":`
+  ${c?"":`
   let request=select(drive.x,effort,drive.z>0.);
   let activation=mix(signal.x,request,1.-exp(-drive.w/.047));
   signal=vec4f(activation,d,rate,select(activation,integral,drive.z>0.));`}
-}`}),z=(await m.getCompilationInfo()).messages.filter(l=>l.type==="error");if(z.length)throw Error(z.map(l=>l.message).join(`
-`));let y=await e.createComputePipelineAsync({layout:"auto",compute:{module:m,entryPoint:"sense"}}),k=e.createBindGroup({layout:y.getBindGroupLayout(0),entries:[i?t.hinge:t.positions,x,a].map((l,c)=>({binding:c,resource:{buffer:l}}))});function b(){e.queue.writeBuffer(x,0,new Float32Array([0,v?0:.286,0,0]))}function B(l){let c=l.beginComputePass();c.setPipeline(y),c.setBindGroup(0,k),c.dispatchWorkgroups(1),c.end()}return b(),{sensor:x,reset:b,measureDirect(l,c){e.queue.writeBuffer(a,0,new Float32Array([c,0,-1,t.dt])),B(l)},target(l,c,o){e.queue.writeBuffer(a,0,new Float32Array([l,c,+o,t.dt]))},encode(l,c){for(let o=0;o<c;o++)B(l),t.encode(l,1,x)},destroy(){x.destroy(),a.destroy()}}}var ze=`
+}`}),w=(await d.getCompilationInfo()).messages.filter(u=>u.type==="error");if(w.length)throw Error(w.map(u=>u.message).join(`
+`));let x=await e.createComputePipelineAsync({layout:"auto",compute:{module:d,entryPoint:"sense"}}),k=e.createBindGroup({layout:x.getBindGroupLayout(0),entries:[i?t.hinge:t.positions,h,a].map((u,v)=>({binding:v,resource:{buffer:u}}))});function y(){e.queue.writeBuffer(h,0,new Float32Array([0,c?0:.286,0,0]))}function q(u){let v=u.beginComputePass();v.setPipeline(x),v.setBindGroup(0,k),v.dispatchWorkgroups(1),v.end()}return y(),{sensor:h,reset:y,measureDirect(u,v){e.queue.writeBuffer(a,0,new Float32Array([v,0,-1,t.dt])),q(u)},target(u,v,l){e.queue.writeBuffer(a,0,new Float32Array([u,v,+l,t.dt]))},encode(u,v){for(let l=0;l<v;l++)q(u),t.encode(u,1,h)},destroy(){h.destroy(),a.destroy()}}}var Pe=`
 fn sweptBall(q:vec3f,a:vec4f,b:vec4f)->vec4f{
   let edge=b.xyz-a.xyz;
   let span=length(edge);
@@ -462,7 +572,41 @@ fn sectionDistance(q:vec3f,a:vec4f,b:vec4f)->f32{
   let centre=sweptBall(q,a,b);
   return length(q-centre.xyz)-centre.w;
 }
-`;async function ke(e,t,r,i,v=""){let{sides:g,layers:x,row:a}=i,m=!!i.hinge?.extensor,z=m?2:1,y=GPUBufferUsage,k=e.createBuffer({size:32,usage:y.UNIFORM|y.COPY_DST}),b=new Uint32Array(i.tets.length*8),B=new Float32Array(b.buffer),l=be(i);i.tets.forEach((n,p)=>{b.set(n,8*p),b[8*p+4]=i.kinds[p],B[8*p+5]=1/(6*l[p])});let c=N(b,y.STORAGE),o=e.createBuffer({size:8,usage:y.STORAGE|y.COPY_SRC}),u=e.createShaderModule({code:`
+`;var Ie=`
+fn sports(n:vec3f,uv:vec2f,volley:bool)->vec4f{
+  let a=2.*PI*uv.x;let b=PI*uv.y;
+  let p=vec3f(sin(b)*cos(a),cos(b),sin(b)*sin(a));
+  let grain=hash(uv*vec2f(790.,400.));
+  let sun=normalize(vec3f(-.6,.76,.82));
+  let rim=pow(max(0.,1.-abs(n.z)),3.);
+  var tint=vec3f(.80,.91,.22);
+  if(volley){
+    // Curved, stitched panels around the pole.
+    let band=fract((a+.92*p.y+.34)*3./PI);
+    let piece=fract((uv.y+.06*sin(2.*a))*3.);
+    let groove=min(min(band,1.-band),min(piece,1.-piece));
+    tint=select(vec3f(.09,.31,.53),vec3f(.99,.69,.18),band>.45);
+    if(piece<.31||band>.86||abs(p.y)>.976){tint=vec3f(.98,.96,.87);}
+    tint*=.66+.34*smoothstep(.0,.028,groove);
+  }else{
+    let seam=abs(p.z-.72*(p.x*p.x-p.y*p.y));
+    tint=mix(vec3f(1.,.998,.86),tint,smoothstep(.048,.09,seam));
+  }
+  let sparkle=pow(max(0.,dot(n,normalize(sun+vec3f(0,0,1)))),32.);
+  let colour=tint*(.61+.49*dot(n,sun))+.14*rim+
+    select(.04,.24,volley)*sparkle+select(.12,.05,volley)*(grain-.5);
+  return vec4f(colour,1.);
+}
+struct Bead {@builtin(position) clip:vec4f,@location(0) delta:vec2f}
+@vertex fn trailPoint(@builtin(vertex_index) j:u32,@location(0) b:vec4f)->Bead{
+  let d=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1))[j];
+  return Bead(project(eye(b.xyz)+vec3f(.002*d,0)),d);
+}
+@fragment fn trailInk(v:Bead)->@location(0) vec4f{
+  if(dot(v.delta,v.delta)>1.){discard;}
+  return vec4f(.68,.85,.76,1.);
+}
+`;async function Fe(e,t,r,i,c=""){let{sides:f,layers:h,row:a}=i,d=!!i.hinge?.extensor,w=d?2:1,x=GPUBufferUsage,k=e.createBuffer({size:32,usage:x.UNIFORM|x.COPY_DST}),y=new Uint32Array(i.tets.length*8),q=new Float32Array(y.buffer),u=qe(i);i.tets.forEach((o,n)=>{y.set(o,8*n),y[8*n+4]=i.kinds[n],q[8*n+5]=1/(6*u[n])});let v=Z(y,x.STORAGE),l=e.createBuffer({size:8,usage:x.STORAGE|x.COPY_SRC}),m=e.createShaderModule({code:`
 struct Lens {aspect:f32, yaw:f32, mode:f32, touch:f32, probe:vec4f}
 @group(0) @binding(0) var<storage,read> p:array<vec4f>;
 @group(0) @binding(1) var<uniform> lens:Lens;
@@ -491,22 +635,22 @@ fn extremes(@builtin(local_invocation_index) lane:u32){
   }
   if(lane==0u){stats=r;}
 }
-const sides=${g};
+const sides=${f};
 const row=${a};
-const layers=${x};
+const layers=${h};
 const PI=3.14159265;
 fn eye(q:vec3f)->vec3f{
   let s=sin(lens.yaw);let c=cos(lens.yaw);
   return vec3f(c*q.x+s*q.z,q.y,c*q.z-s*q.x);
 }
 fn project(q:vec3f)->vec4f{
-  ${m?`let scale=min(2.65,lens.aspect*4.6);
-  return vec4f((q.x-.104*cos(lens.yaw))*scale/lens.aspect,(q.y-.037)*scale,.5-q.z,1.);`:v?`let scale=min(2.68,lens.aspect*4.);
+  ${d?`let scale=min(2.65,lens.aspect*4.6);
+  return vec4f((q.x-.104*cos(lens.yaw))*scale/lens.aspect,(q.y-.037)*scale,.5-q.z,1.);`:c?`let scale=min(2.68,lens.aspect*4.);
   return vec4f((q.x-.055*cos(lens.yaw))*scale/lens.aspect,(q.y+.151)*scale,.5-q.z,1.);`:`
   let zoom=min(4.91,lens.aspect*9.);
   return vec4f(q.x*zoom/lens.aspect,(q.y+.008)*zoom,.5-q.z,1);`}
 }
-${v}
+${c}
 fn cubic(a:vec3f,b:vec3f,c:vec3f,d:vec3f,t:f32)->vec3f{
   return b+.5*t*((c-a)+t*((2.*a-5.*b+4.*c-d)+t*(3.*(b-c)+d-a)));
 }
@@ -531,7 +675,8 @@ struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) u
   var q=vec3f(0.);
   if(kind==3.){
     let s=sin(PI*t);
-    q=lens.probe.xyz+lens.probe.w*vec3f(s*cos(2.*PI*a),cos(PI*t),s*sin(2.*PI*a));
+    let sphere=${d?"select(lens.probe,joint.ball,joint.ball.w>0.)":"lens.probe"};
+    q=sphere.xyz+sphere.w*vec3f(s*cos(2.*PI*a),cos(PI*t),s*sin(2.*PI*a));
   }else{
     if(partial&&kind>.5){a=.218+.071*sin(5.*t-.34)+.52*a;}
     let r=i32(v.z);
@@ -539,7 +684,10 @@ struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) u
     if(fract(v.z)>0.){q=mix(q,at(t,a,r+1),fract(v.z));}
   }
   q=eye(q);
-  ${m?`if(kind==3.){
+  ${d?`if(kind==3.){
+    if(joint.ball.w>0.){
+      return Vertex(project(q),q-eye(joint.ball.xyz),vec2f(a,t),select(5.,6.,joint.ball.w>.07));
+    }
     // Pass the analytic normal and measured load to the ball material.
     return Vertex(project(q),q-eye(lens.probe.xyz),vec2f(a,t),3.+min(1.,joint.reaction.z*.5));
   }`:""}
@@ -555,13 +703,15 @@ fn noise(v:vec2f)->f32{
   return mix(mix(hash(cell),hash(cell+vec2f(1,0)),f.x),
     mix(hash(cell+vec2f(0,1)),hash(cell+1.),f.x),f.y);
 }
+${d?Ie:""}
 @fragment fn shade(v:Vertex)->@location(0) vec4f{
   let uv=v.uv;
   let a=uv.x;let t=uv.y;
   let end=min(t,1.-t);
   var n=normalize(cross(dpdy(v.q),dpdx(v.q)));
-  ${m?`if(v.kind>2.5){
+  ${d?`if(v.kind>2.5){
     let normal=normalize(v.q);
+    if(v.kind>4.5){return sports(normal,v.uv,v.kind>5.5);}
     let base=mix(vec3f(.27,.78,.71),vec3f(1.,.49,.19),v.kind-3.);
     let sun=normalize(vec3f(-.52,.68,.58));
     let spec=pow(max(0.,dot(normal,normalize(sun+vec3f(0,0,1)))),44.);
@@ -603,7 +753,7 @@ fn noise(v:vec2f)->f32{
   let fill=vec3f(.25,.38,.44)*stripe+.22*rim;
   return vec4f(rgb*light+fill+gloss*highlight,1.);
 }
-${ze}
+${Pe}
 struct FieldIn {
   @builtin(position) clip:vec4f,@location(0) q:vec3f,
   @location(1) @interpolate(flat) a:vec4f,@location(2) @interpolate(flat) b:vec4f
@@ -684,12 +834,12 @@ struct Face {
   let rgb=mix(vec3f(.73,.82,.77),tint,smoothstep(.0,.08,abs(v.J-1.)));
   let light=.57+.43*abs(dot(n,normalize(vec3f(-.4,.57,.83))));
   return vec4f(select(rgb*light*(.48+.52*inside),vec3f(1.,0.,.6),v.J<=0.),1.);
-}`}),w=(await u.getCompilationInfo()).messages.filter(n=>n.type==="error");if(w.length)throw Error(w.map(n=>n.lineNum+" "+n.message).join(`
-`));let I=[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}},{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"uniform"}},{binding:2,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}],q=[r.positions,k,c];v&&(I.push({binding:4,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}),q.push(r.hinge));let h=e.createBindGroupLayout({entries:I}),F=e.createBindGroup({layout:h,entries:I.map(({binding:n},p)=>({binding:n,resource:{buffer:q[p]}}))}),_=e.createPipelineLayout({bindGroupLayouts:[h]}),s=(n,p,d,S)=>e.createRenderPipelineAsync({layout:_,vertex:{module:u,entryPoint:n,buffers:d?[d]:[]},fragment:{module:u,entryPoint:p,targets:[{format:t,blend:S}]},depthStencil:{format:"depth24plus",depthWriteEnabled:!S,depthCompare:"less"}}),P={srcFactor:"one",dstFactor:"one"},[E,j,V,T,O,X]=await Promise.all([s("surface","shade",{arrayStride:16,attributes:[{format:"float32x4",offset:0,shaderLocation:0}]}),s("bound","march",null),s("splat","density",null,{color:P,alpha:P}),s("tet","colour",null),e.createComputePipelineAsync({layout:"auto",compute:{module:u,entryPoint:"extremes"}}),v?s("fixture","finishPart",null):null]),L=e.createBindGroup({layout:O.getBindGroupLayout(0),entries:[[0,r.positions],[2,c],[3,o]].map(([n,p])=>({binding:n,resource:{buffer:p}}))}),C=[],Y=[];function R(n,p,d){let S=C.length/4;for(let $=0;$<=n;$++)for(let D=0;D<=p;D++){let G=C.length/4;C.push(...d($/n,D/p)),$&&D&&Y.push(G,G-1,G-p-2,G,G-p-2,G-p-1)}return S}let J=m?48:112,M=m?48:96,A=m?56:96;R(J,A,(n,p)=>[n,p,1,0]),R(M,A,(n,p)=>[n,p,2,1]);for(let n of[0,1])R(1,A,(p,d)=>[n,d,1+p,2]),R(M,1,(p,d)=>[p,n,1+d,2]),R(J,1,(p,d)=>[p,n,d,0]);let W=Y.length;R(48,24,(n,p)=>[n,p,0,3]);function N(n,p){let d=e.createBuffer({size:n.byteLength,usage:p|y.COPY_DST});return e.queue.writeBuffer(d,0,n),d}let Z=N(new Float32Array(C),y.VERTEX),U=N(new Uint32Array(Y),y.INDEX);function Q(n,p){let d=n.beginComputePass();d.setPipeline(O),d.setBindGroup(0,L),d.dispatchWorkgroups(1),d.end(),n.copyBufferToBuffer(o,0,p,16,8)}function f(n,p,d,S,$,D=0){e.queue.writeBuffer(k,0,new Float32Array([p,d,S,D,...$])),n.setBindGroup(0,F),n.setPipeline(E),n.setVertexBuffer(0,Z),n.setIndexBuffer(U,"uint32"),S<2&&n.drawIndexed(W,z),$[3]&&n.drawIndexed(Y.length-W,1,W),X&&(n.setPipeline(X),n.draw(720,m?12+2*i.hinge.count+24+9:12+i.sides+1+7)),S===3&&(n.setPipeline(j),n.draw(6,x*z)),S===2&&(n.setPipeline(V),n.draw(6,i.tets.length)),S===4&&(n.setPipeline(T),n.draw(12,i.tets.length))}return{draw:f,sample:Q}}var Be=`
-${ae}
+}`}),b=(await m.getCompilationInfo()).messages.filter(o=>o.type==="error");if(b.length)throw Error(b.map(o=>o.lineNum+" "+o.message).join(`
+`));let P=[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}},{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"uniform"}},{binding:2,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}],z=[r.positions,k,v];c&&(P.push({binding:4,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}),z.push(r.hinge));let g=e.createBindGroupLayout({entries:P}),I=e.createBindGroup({layout:g,entries:P.map(({binding:o},n)=>({binding:o,resource:{buffer:z[n]}}))}),A=e.createPipelineLayout({bindGroupLayouts:[g]}),s=(o,n,F,N)=>e.createRenderPipelineAsync({layout:A,vertex:{module:m,entryPoint:o,buffers:F?[F]:[]},fragment:{module:m,entryPoint:n,targets:[{format:t,blend:N}]},depthStencil:{format:"depth24plus",depthWriteEnabled:!N,depthCompare:"less"}}),j={srcFactor:"one",dstFactor:"one"},E=d?await s("trailPoint","trailInk",{arrayStride:16,stepMode:"instance",attributes:[{format:"float32x4",offset:0,shaderLocation:0}]}):null,[B,J,L,R,Y,G]=await Promise.all([s("surface","shade",{arrayStride:16,attributes:[{format:"float32x4",offset:0,shaderLocation:0}]}),s("bound","march",null),s("splat","density",null,{color:j,alpha:j}),s("tet","colour",null),e.createComputePipelineAsync({layout:"auto",compute:{module:m,entryPoint:"extremes"}}),c?s("fixture","finishPart",null):null]),W=e.createBindGroup({layout:Y.getBindGroupLayout(0),entries:[[0,r.positions],[2,v],[3,l]].map(([o,n])=>({binding:o,resource:{buffer:n}}))}),K=[],C=[];function O(o,n,F){let N=K.length/4;for(let V=0;V<=o;V++)for(let D=0;D<=n;D++){let $=K.length/4;K.push(...F(V/o,D/n)),V&&D&&C.push($,$-1,$-n-2,$,$-n-2,$-n-1)}return N}let M=d?48:112,_=d?48:96,X=d?56:96;O(M,X,(o,n)=>[o,n,1,0]),O(_,X,(o,n)=>[o,n,2,1]);for(let o of[0,1])O(1,X,(n,F)=>[o,F,1+n,2]),O(_,1,(n,F)=>[n,o,1+F,2]),O(M,1,(n,F)=>[n,o,F,0]);let T=C.length;O(48,24,(o,n)=>[o,n,0,3]);function Z(o,n){let F=e.createBuffer({size:o.byteLength,usage:n|x.COPY_DST});return e.queue.writeBuffer(F,0,o),F}let U=Z(new Float32Array(K),x.VERTEX),ee=Z(new Uint32Array(C),x.INDEX);function p(o,n){let F=o.beginComputePass();F.setPipeline(Y),F.setBindGroup(0,W),F.dispatchWorkgroups(1),F.end(),o.copyBufferToBuffer(l,0,n,16,8)}function S(o,n,F,N,V,D=0,$){e.queue.writeBuffer(k,0,new Float32Array([n,F,N,D,...V])),o.setBindGroup(0,I),o.setPipeline(B),o.setVertexBuffer(0,U),o.setIndexBuffer(ee,"uint32"),N<2&&o.drawIndexed(T,w),(V[3]||$)&&o.drawIndexed(C.length-T,1,T),G&&(o.setPipeline(G),o.draw(720,d?12+2*i.hinge.count+24+9:12+i.sides+1+7)),N===3&&(o.setPipeline(J),o.draw(6,h*w)),N===2&&(o.setPipeline(L),o.draw(6,i.tets.length)),N===4&&(o.setPipeline(R),o.draw(12,i.tets.length)),$?.count&&(o.setPipeline(E),o.setVertexBuffer(0,$.buffer),o.draw(6,$.count))}return{draw:S,sample:p}}var Ee=`
+${le}
 @group(0) @binding(4) var<storage,read> joint:Hinge;
 struct Bar {a:vec3f,b:vec3f,ra:f32,rb:f32,tint:vec3f}
-`,Ne=`
+`,Le=`
 fn segment(i:u32)->Bar{
   let u=radial(joint.motion.x);
   let z=vec3f(0,0,1);
@@ -732,7 +882,7 @@ fn segment(i:u32)->Bar{
     }
   }
 }
-`,Se=`
+`,Oe=`
 fn segment(i:u32)->Bar{
   let q=joint.motion.x;
   let u=radial(q);let z=vec3f(0,0,1);
@@ -772,7 +922,7 @@ fn segment(i:u32)->Bar{
     }
   }
 }
-`,qe=`
+`,Ae=`
 struct HardwareVertex {
   @builtin(position) clip:vec4f,@location(0) n:vec3f,
   @location(1) tint:vec3f,@location(2) metal:f32
@@ -805,4 +955,4 @@ struct HardwareVertex {
   let colour=v.tint*fill+v.metal*(.5*gloss+.18*rim+.13*smoothstep(.62,.76,n.y));
   return vec4f(colour,1.);
 }
-`,je=Be+Ne+qe,rt=Be+Se+qe;var K=e=>document.getElementById(e),H=K("stage"),se=K("note"),ee=K("view"),Ie=new URL(location.href),oe=Ie.searchParams,Pe=["cutaway","fat","splats","sdf","volume"];function te(e){H.dataset.failed="true",se.textContent=e.message,se.hidden=!1}function Fe(e){Te(e).catch(te)}async function Te(e){let t=await navigator.gpu?.requestAdapter();if(!t)throw Error("This experiment needs WebGPU. Enable hardware acceleration in Chrome or Edge.");let r=await t.requestDevice();r.onuncapturederror=j=>te(j.error),r.lost.then(()=>te(Error("Device lost. Reload to restart.")));let i=H.getContext("webgpu"),v=navigator.gpu.getPreferredCanvasFormat();i.configure({device:r,format:v,alphaMode:"premultiplied"}),ee.selectedIndex=Math.max(0,Pe.indexOf(oe.get("view")));let g=0,x=0,a=0,m=0,z=0,y=!1,k=!0,b=0,B,l=-.19,c=0,o=await e({el:K,device:r,format:v,query:oe,share:F,redraw:()=>{k=!0}}),{solver:u,controller:w,renderer:I,pair:q}=o,h=r.createBuffer({size:q?56:36,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});function F(){oe.set("view",Pe[ee.selectedIndex]),o.share(),history.replaceState(null,"",Ie)}function _(){u.reset(),w.reset(),b++,g=x=a=z=0,k=!0,o.reset()}_(),K("reset").onclick=()=>{_(),s(!1)};function s(j){y=j,K("pause").textContent=j?"Resume":"Pause",x=0,k=!0}K("pause").onclick=()=>s(!y),ee.onchange=()=>{F(),k=!0},new ResizeObserver(()=>{let j=Math.min(devicePixelRatio,1.7,1600/Math.max(1,H.clientWidth,H.clientHeight));H.width=Math.max(1,Math.round(H.clientWidth*j)),H.height=Math.max(1,Math.round(H.clientHeight*j)),B?.destroy(),B=r.createTexture({size:[H.width,H.height],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT}),k=!0}).observe(H),H.onpointerdown=j=>{H.setPointerCapture(j.pointerId),c=j.clientX},H.onpointermove=j=>{H.hasPointerCapture(j.pointerId)&&(l+=.009*(j.clientX-c),c=j.clientX,k=!0)};async function P(j,V){await h.mapAsync(GPUMapMode.READ);let T=new Float32Array(h.getMappedRange()).slice();if(h.unmap(),V===b){if(!T.every(Number.isFinite))throw Error("Non-finite joint state");K("angle").value=(90+T[0]*180/Math.PI).toFixed(1)+"\xB0",o.measure(T),K("elapsed").textContent=(j*u.dt).toFixed(2)+" s",H.dataset.sampled=j}}function E(j){if(H.dataset.failed||(requestAnimationFrame(E),!B||m>=2||document.hidden))return;y||(a=Math.min(4,a+(x?(j-x)/1e3/u.dt:1))),x=j;let V=y?0:Math.min(Math.floor(a),o.limit?.(g)??4);if(!k&&!V)return;a-=V;let T=r.createCommandEncoder(),{probe:O=[0,0,0,0],payload:X}=o.step(T,g,V);g+=V;let L=T.beginRenderPass({colorAttachments:[{view:i.getCurrentTexture().createView(),clearValue:[0,0,0,0],loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:B.createView(),depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"discard"}});I.draw(L,H.width/H.height,l,ee.selectedIndex,O,X),L.end();let C=(k||j>z)&&h.mapState==="unmapped";C&&(T.copyBufferToBuffer(u.hinge,0,h,0,32),q&&T.copyBufferToBuffer(u.hinge,96,h,32,16),T.copyBufferToBuffer(w.sensor,0,h,q?48:32,q?8:4)),r.queue.submit([T.finish()]),C&&(z=j+90,P(g,b).catch(te)),k=y&&!C,m++,r.queue.onSubmittedWorkDone().then(()=>{m--,H.dataset.failed||(se.hidden=!0)})}requestAnimationFrame(E)}var le=["pull","rest","hold"];Fe(async({el:e,device:t,format:r,query:i,share:v,redraw:g})=>{let x=e("pin"),a=e("mass");["0","24","48"].includes(i.get("pin"))&&(x.value=i.get("pin"));let m=+x.value/1e3;a.value=i.get("load")??40;let z=ye({load:0}),y=await xe(t,z,{hinge:{offset:m},island:!0,avbd:{contacts:!0}}),k=await we(t,y),b=await ke(t,r,y,z,je),B="rest",l=!0;function c(){i.set("load",a.value),i.set("pin",x.value),i.set("action",l?"pull":B)}function o(h){B=h==="hold"&&m===0?"pull":h,e("lockRow").hidden=B!=="hold",e("lock").checked=!1;for(let F of le)e(F).setAttribute("aria-pressed",String(B===F));g()}e("hold").disabled=!m;for(let h of le)e(h).onclick=()=>{l=!1,o(h),v()};function u(){let h=i.get("action");l=!le.includes(h)||h==="pull",o(l?"rest":h)}x.onchange=()=>{i.set("pin",x.value),i.set("load",a.value),location.replace("?"+i)},e("grams").value=a.value+" g",a.oninput=()=>{e("grams").value=a.value+" g",g()},a.onchange=v;function w([h,,,,F,_,s,P,E]){e("drive").value=(E*100).toFixed(1)+"%",e("force").value=F.toFixed(2)+" N",e("torque").value=_.toFixed(3)+" N\xB7m",e("gravity").value=(Math.abs(s)<5e-4?0:s).toFixed(3)+" N\xB7m",e("arm").value=(P*1e3).toFixed(1)+" mm"}function I(h){return l&&h>=90&&(l=!1,o("pull")),l?90-h:4}function q(h,F,_){let s=a.value*.001;return y.drive({payload:s}),k.target(B==="pull"?.32:0,-Math.PI/6,B==="hold"),B==="hold"&&e("lock").checked?_&&y.encode(h,_,k.sensor):k.encode(h,_),{payload:s}}return{controller:k,renderer:b,solver:y,limit:I,reset:u,step:q,measure:w,share:c}});
+`,_e=Ee+Le+Ae,vt=Ee+Oe+Ae;var Q=e=>document.getElementById(e),H=Q("stage"),ce=Q("note"),ie=Q("view"),Se=new URL(location.href),se=Se.searchParams,He=["cutaway","fat","splats","sdf","volume"];function ne(e){H.dataset.failed="true",ce.textContent=e.message,ce.hidden=!1}function Te(e){Ue(e).catch(ne)}async function Ue(e){let t=await navigator.gpu?.requestAdapter();if(!t)throw Error("This experiment needs WebGPU. Enable hardware acceleration in Chrome or Edge.");let r=await t.requestDevice();r.onuncapturederror=B=>ne(B.error),r.lost.then(()=>ne(Error("Device lost. Reload to restart.")));let i=H.getContext("webgpu"),c=navigator.gpu.getPreferredCanvasFormat();i.configure({device:r,format:c,alphaMode:"premultiplied"}),ie.selectedIndex=Math.max(0,He.indexOf(se.get("view")));let f=0,h=0,a=0,d=0,w=0,x=!1,k=!0,y=0,q,u=-.19,v=0,l=await e({el:Q,device:r,format:c,query:se,share:I,redraw:()=>{k=!0,y++}}),{solver:m,controller:b,renderer:P,pair:z}=l,g=r.createBuffer({size:z?64:36,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});function I(){se.set("view",He[ie.selectedIndex]),l.share(),history.replaceState(null,"",Se)}function A(){m.reset(),b.reset(),y++,f=h=a=w=0,k=!0,l.reset()}A(),Q("reset").onclick=()=>{A(),s(!1)};function s(B){x=B,Q("pause").textContent=B?"Resume":"Pause",h=0,k=!0}Q("pause").onclick=()=>s(!x),ie.onchange=()=>{I(),k=!0},new ResizeObserver(()=>{let B=Math.min(devicePixelRatio,1.7,1600/Math.max(1,H.clientWidth,H.clientHeight));H.width=Math.max(1,Math.round(H.clientWidth*B)),H.height=Math.max(1,Math.round(H.clientHeight*B)),q?.destroy(),q=r.createTexture({size:[H.width,H.height],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT}),k=!0}).observe(H),H.onpointerdown=B=>{H.setPointerCapture(B.pointerId),v=B.clientX},H.onpointermove=B=>{H.hasPointerCapture(B.pointerId)&&(u+=.009*(B.clientX-v),v=B.clientX,k=!0)};async function j(B,J){await g.mapAsync(GPUMapMode.READ);let L=new Float32Array(g.getMappedRange()).slice();if(g.unmap(),J===y){if(!L.every(Number.isFinite))throw Error("Non-finite joint state");Q("angle").value=(90+L[0]*180/Math.PI).toFixed(1)+"\xB0",l.measure(L),Q("elapsed").textContent=(B*m.dt).toFixed(2)+" s",H.dataset.sampled=B}}function E(B){if(H.dataset.failed||(requestAnimationFrame(E),!q||d>=2||document.hidden))return;let J=l.rate?.(f)??1;x||(a=Math.min(4,a+(h?(B-h)*J/1e3/m.dt:1))),h=B;let L=x?0:Math.min(Math.floor(a),l.limit?.(f)??4);if(!k&&!L)return;a-=L;let R=r.createCommandEncoder(),{probe:Y=[0,0,0,0],payload:G,trail:W}=l.step(R,f,L);f+=L;let K=R.beginRenderPass({colorAttachments:[{view:i.getCurrentTexture().createView(),clearValue:[0,0,0,0],loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:q.createView(),depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"discard"}});P.draw(K,H.width/H.height,u,ie.selectedIndex,Y,G,W),K.end();let C=(k||B>w)&&g.mapState==="unmapped";C&&(R.copyBufferToBuffer(m.hinge,0,g,0,32),z&&R.copyBufferToBuffer(m.hinge,96,g,32,16),R.copyBufferToBuffer(b.sensor,0,g,z?48:32,z?8:4),z&&R.copyBufferToBuffer(m.hinge,164,g,56,8)),r.queue.submit([R.finish()]),C&&(w=B+90,j(f,y).catch(ne)),k=x&&!C,d++,r.queue.onSubmittedWorkDone().then(()=>{d--,H.dataset.failed||(ce.hidden=!0)})}requestAnimationFrame(E)}var fe=["pull","rest","hold"];Te(async({el:e,device:t,format:r,query:i,share:c,redraw:f})=>{let h=e("pin"),a=e("mass");["0","24","48"].includes(i.get("pin"))&&(h.value=i.get("pin"));let d=+h.value/1e3;a.value=i.get("load")??40;let w=Be({load:0}),x=await ze(t,w,{hinge:{offset:d},island:!0,avbd:{contacts:!0}}),k=await je(t,x),y=await Fe(t,r,x,w,_e),q="rest",u=!0;function v(){i.set("load",a.value),i.set("pin",h.value),i.set("action",u?"pull":q)}function l(g){q=g==="hold"&&d===0?"pull":g,e("lockRow").hidden=q!=="hold",e("lock").checked=!1;for(let I of fe)e(I).setAttribute("aria-pressed",String(q===I));f()}e("hold").disabled=!d;for(let g of fe)e(g).onclick=()=>{u=!1,l(g),c()};function m(){let g=i.get("action");u=!fe.includes(g)||g==="pull",l(u?"rest":g)}h.onchange=()=>{i.set("pin",h.value),i.set("load",a.value),location.replace("?"+i)},e("grams").value=a.value+" g",a.oninput=()=>{e("grams").value=a.value+" g",f()},a.onchange=c;function b([g,,,,I,A,s,j,E]){e("drive").value=(E*100).toFixed(1)+"%",e("force").value=I.toFixed(2)+" N",e("torque").value=A.toFixed(3)+" N\xB7m",e("gravity").value=(Math.abs(s)<5e-4?0:s).toFixed(3)+" N\xB7m",e("arm").value=(j*1e3).toFixed(1)+" mm"}function P(g){return u&&g>=90&&(u=!1,l("pull")),u?90-g:4}function z(g,I,A){let s=a.value*.001;return x.drive({payload:s}),k.target(q==="pull"?.32:0,-Math.PI/6,q==="hold"),q==="hold"&&e("lock").checked?A&&x.encode(g,A,k.sensor):k.encode(g,A),{payload:s}}return{controller:k,renderer:y,solver:x,limit:P,reset:m,step:z,measure:b,share:v}});

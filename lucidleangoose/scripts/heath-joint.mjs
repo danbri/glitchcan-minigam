@@ -1,3 +1,4 @@
+import {ballOffset} from '../src/engine/characters/vbd-ball.js'
 // Shared display loop for the single and paired muscle experiments.
 // No readback is needed to drive the simulation or draw either body.
 const el=id=>document.getElementById(id)
@@ -19,9 +20,9 @@ async function start(setup){
   view.selectedIndex=Math.max(0,views.indexOf(query.get('view')))
   let ticks=0,last=0,due=0,queued=0,next=0,paused=false,dirty=true,generation=0
   let depth,yaw=-.19,drag=0
-  const panel=await setup({el,device,format,query,share,redraw:()=>{dirty=true}})
+  const panel=await setup({el,device,format,query,share,redraw:()=>{dirty=true;generation++}})
   const {solver,controller,renderer,pair}=panel
-  const read=device.createBuffer({size:pair?56:36,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  const read=device.createBuffer({size:pair?64:36,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   function share(){
     query.set('view',views[view.selectedIndex])
     panel.share()
@@ -67,24 +68,26 @@ async function start(setup){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
     if(!depth||queued>=2||document.hidden)return
-    if(!paused)due=Math.min(4,due+(last?(now-last)/1000/solver.dt:1))
+    const rate=panel.rate?.(ticks)??1
+    if(!paused)due=Math.min(4,due+(last?(now-last)*rate/1000/solver.dt:1))
     last=now
     const n=paused?0:Math.min(Math.floor(due),panel.limit?.(ticks)??4)
     if(!dirty&&!n)return
     due-=n
     const enc=device.createCommandEncoder()
-    const {probe=[0,0,0,0],payload}=panel.step(enc,ticks,n)
+    const {probe=[0,0,0,0],payload,trail}=panel.step(enc,ticks,n)
     ticks+=n
     const pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),
       clearValue:[0,0,0,0],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
-    renderer.draw(pass,canvas.width/canvas.height,yaw,view.selectedIndex,probe,payload)
+    renderer.draw(pass,canvas.width/canvas.height,yaw,view.selectedIndex,probe,payload,trail)
     pass.end()
     const take=(dirty||now>next)&&read.mapState==='unmapped'
     if(take){
       enc.copyBufferToBuffer(solver.hinge,0,read,0,32)
       if(pair)enc.copyBufferToBuffer(solver.hinge,96,read,32,16)
       enc.copyBufferToBuffer(controller.sensor,0,read,pair?48:32,pair?8:4)
+      if(pair)enc.copyBufferToBuffer(solver.hinge,4*(ballOffset+9),read,56,8)
     }
     device.queue.submit([enc.finish()])
     if(take){next=now+90;sample(ticks,generation).catch(error)}

@@ -37,10 +37,10 @@ export function sweep(tick,travel=54){
 
 // The toss specifies initial conditions only. Illustrative restitution
 // coefficients for this fixture, without air drag, spin or compliance.
-export function toss(kind='tennis',offset=0){
-  if(kind==='volley')return {position:[.231+offset,.184,0],velocity:[-.16,-1.25,0],
+export function toss(kind='tennis',outward=0){
+  if(kind==='volley')return {position:[.231,.184,0],velocity:[-.16+outward,-1.25,0],
     radius:.105,mass:.270,restitution:.70}
-  if(kind==='tennis')return {position:[.244+offset,.195,0],velocity:[-.52,-1.32,0],
+  if(kind==='tennis')return {position:[.244,.195,0],velocity:[-.52+outward,-1.32,0],
     radius:.0335,mass:.057,restitution:.75}
   throw Error('Unknown ball')
 }
