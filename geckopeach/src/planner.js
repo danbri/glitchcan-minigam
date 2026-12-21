@@ -134,7 +134,6 @@ export const GESTURE_KNOBS = {
 // from the rule's. null: the rule's value. Read only when lFit / rFit > 0; a voice `plan` may set them.
 const LIQ_FIELDS = ['tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg', 'lipAp', 'dq0', 'dq1', 'dq2', 'dq3', 'lat']
 export const LIQUID_KNOBS = Object.fromEntries(['l_onset', 'l_coda', 'l_syl', 'r_onset', 'r_coda'].flatMap((a) => LIQ_FIELDS.map((f) => [a + '_' + f, null])))
-Object.assign(LIQUID_KNOBS, {})
 function liquidTarget(prefix) {
   const t = {}
   for (const f of LIQ_FIELDS) {

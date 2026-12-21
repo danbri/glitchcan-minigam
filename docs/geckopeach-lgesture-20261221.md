@@ -11,9 +11,10 @@ Short answer: **the fit gives a large spectral gain and no intelligibility gain.
 7.6 dB (vowel offset), the largest /l/ gain in the series (the branch alone: 0.06-0.11 dB). But on 50 sentences every
 full-strength target was worse on the judges (four-judge-style mean +0.3 to +0.8 points, Parakeet worse, UTMOS22 -0.006
 to -0.020). Half-way to the target (`lFit` 0.5) was neutral on 50 sentences (mean -0.06, /l r/ words missed 11.2 ->
-10.4 %) and went to the 150-sentence four-judge check: see section 6. /r/: the fit lowered the own-offset /r/ distance
-(8.10 -> 7.43 dB) but raised the vowel-offset one (9.11 -> 9.24 dB); judged in section 5.
-SEE SECTION 6 FOR THE DECISION.
+10.4 %) and went to the 150-sentence four-judge check: man -0.26 +- 0.22 (no cell worse by 2 SE, but the /l r/ words
+did not change: 659 -> 660 missed; UTMOS22 -0.003 +- 0.003), woman +0.91 +- 0.32 (fails; Moonshine telephone +2.2 +- 0.9).
+**Nothing is adopted** (section 6). /r/: the fitted target lost the /r/ (50 sentences: mean +4.5, /l r/ words missed
+11.2 -> 20.5 %; section 5). The knobs stay in the engine, off.
 
 Tools and data: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/lgesture-20261221
 
@@ -84,6 +85,8 @@ same frames: own class offset / vowel offset, dB. Every 3rd vowel frame. Base = 
 |---|---|---|---|---|---|---|
 | base (master) | 7.60 / 10.00 | 7.80 / 10.24 | 6.61 / 9.44 | 7.34 / 10.31 | 8.10 / 9.11 | 7.25 |
 | LA: gest, lFit 1 | 6.86 / 7.62 | 7.01 / 7.90 | 6.15 / 7.15 | 6.19 / 7.47 | 8.11 / 9.05 | 7.14 |
+| LH: gest, lFit 0.25 | 7.17 / 9.16 | 7.36 / 9.44 | 6.22 / 8.52 | 6.92 / 9.49 | 8.10 / 9.10 | 7.20 |
+| LI: gest, coda only | 7.93 / 9.28 | 7.81 / 10.25 | 6.13 / 7.09 | 7.35 / 10.30 | 8.11 / 9.10 | 7.25 |
 | LC: gest, lFit 0.5 | 6.98 / 8.32 | 7.18 / 8.57 | 6.17 / 7.78 | 6.48 / 8.54 | 8.11 / 9.09 | 7.16 |
 | LB: gestlip | 6.80 / 7.59 | 6.95 / 7.90 | 6.03 / 7.10 | 6.20 / 7.41 | 8.10 / 9.06 | 7.13 |
 | LD: gest pooled (one target) | 6.93 / 7.76 | 6.96 / 7.83 | 6.47 / 7.57 | 6.08 / 7.95 | 8.10 / 9.07 | 7.14 |
@@ -106,6 +109,8 @@ reference words with /l r/ (CMUdict) missed over both judges and conditions (`lr
 | **LC gest lFit 0.5** | **-0.06** | -1.0 / -0.8 | +0.8 / +0.8 | +0.001 +- 0.005 | **10.4 %** | 9.6 % |
 | LD pooled | +0.57 | -1.3 / +0.3 | **+1.3 / +2.0** (> 2 SE) | -0.006 +- 0.006 | 10.8 % | 10.1 % |
 | LE bodylat | +0.32 | 0.0 / 0.0 | +0.3 / +1.0 | -0.009 +- 0.006 | 11.4 % | 9.7 % |
+| LH gest lFit 0.25 | -0.25 | -1.8 / -0.5 | +1.0 / +0.3 | **-0.009 +- 0.004** | 10.3 % | 9.4 % |
+| LI gest, coda only, lFit 1 | +0.45 | 0.0 / -0.3 | +1.3 / +0.8 | -0.002 +- 0.004 | 11.2 % | 9.8 % |
 | RB /r/ gestlip, rFit 1 | **+4.52** | **+6.9** / +3.6 | **+2.3 / +5.3** | **-0.057 +- 0.013** | 20.5 % | 11.1 % |
 
 The pattern is the same in every /l/ candidate: Whisper gains about 1 point clean, Parakeet loses 1-3 points (its base is
@@ -113,13 +118,58 @@ very low, 4.3 % clean). A closer spectral match does not make a clearer /l/ for 
 targets cost naturalness (UTMOS22). In the transcripts the misses are mostly function words (a > the), and
 "The lazy cow lay" > "The lazy Cowley and": an /l/ after a vowel heard as part of the vowel.
 
+## 5. /r/
+
+The /r/ target (RB: gestlip per allophone, rFit 1; onset tip 0.89 / 0.5, body 0.62 / 0.31, lips 0.89, branch 0.83 cm^2)
+failed at once on 50 sentences: mean +4.5, three cells worse by more than 2 SE, UTMOS22 -0.057, /l r/ words missed 11.2 ->
+20.5 %. The fit took the /r/ tip degree to its bound and replaced the bunched /r/ constriction by an open tract: the
+spectrum moved towards bdl's (own offset 8.10 -> 7.43 dB) but the /r/ was lost. Not judged further; rFit stays 0.
+
 ## 6. The four-judge rule on 150 sentences (LC: lFit 0.5)
 
-SECTION6
+Large set (Harvard lists 4, 7-20), four judges x clean / telephone, UTMOS22 (`research/prosody3-20261216/scripts/cmp5.py`).
+Base: master (latArea 0.5 in the plans) transcripts, the C3 runs of the lateral study (`research/lateral-20261220/runs150`;
+master renders byte-identical to them, section 1). Tables: `LC-vs-master-150-<voice>.txt`; /l r/ counts:
+`lrwords-150-<voice>.txt`; transcripts `runs150/`.
+
+| cell | man master -> LC | woman master -> LC |
+|---|---|---|
+| Whisper clean | 15.3 -> 14.7 (-0.6 +- 0.5) | 16.3 -> 16.8 (+0.5 +- 0.7) |
+| Whisper tel | 19.0 -> 19.1 (+0.1 +- 0.6) | 21.3 -> 23.0 (+1.6 +- 0.9) |
+| Parakeet clean | 7.4 -> 7.7 (+0.3 +- 0.2) | 9.7 -> 10.5 (+0.8 +- 0.5) |
+| Parakeet tel | 10.2 -> 10.0 (-0.2 +- 0.4) | 15.1 -> 15.5 (+0.4 +- 0.8) |
+| Moonshine clean | 22.4 -> 21.7 (-0.7 +- 0.6) | 25.4 -> 26.0 (+0.5 +- 0.8) |
+| Moonshine tel | 28.2 -> 28.8 (+0.6 +- 0.8) | 32.9 -> 35.1 (**+2.2 +- 0.9**, > 2 SE) |
+| HuBERT clean | 22.1 -> 21.5 (-0.6 +- 0.4) | 20.5 -> 21.3 (+0.8 +- 0.4) |
+| HuBERT tel | 24.3 -> 23.3 (-0.9 +- 0.6) | 25.6 -> 26.0 (+0.4 +- 0.6) |
+| **four-judge mean** | **-0.26 +- 0.22** | **+0.91 +- 0.32** |
+| UTMOS22 | 3.627 -> 3.624 (-0.003 +- 0.003) | 3.561 -> 3.557 (-0.004 +- 0.004) |
+| /l r/ words missed (4 judges x 2 conditions) | 20.6 % -> 20.7 % (659 -> 660 of 3192) | 23.2 % -> 24.3 % (742 -> 776) |
+| other words missed | 15.8 % -> 15.6 % (977 -> 961 of 6176) | 17.8 % -> 18.3 % (1098 -> 1130) |
+
+Woman: the mean is worse by 2.8 SE and Moonshine telephone by 2.4 SE: **fails, not adopted.**
+Man: the mean is better by 1.2 SE and no cell is worse by 2 SE, so the rule as written does not forbid it. **Not
+adopted all the same**, because: the change was made for the /l r/ words and they did not change (659 -> 660), the gain
+is in the other words (-16), which this change does not touch except through coarticulation, so it is most probably
+noise; UTMOS22 falls by 1 SE; and the same knob is worse for the woman. The rule is a necessary condition ("adopt only
+if"), not a sufficient one. To adopt it later for the man: `plan.GESTURE_KNOBS.lFit` 0.5 and the `LIQUID_KNOBS` values of
+`k-LC.json` in his plan (voices.js; plan() maps that table).
+
+Summary: nothing adopted. Every voice renders as before; lFit, rFit and LIQUID_KNOBS stay off for later work.
 
 ## 7. Clips
 
-CLIPS
+64 kb/s MP3, man and woman, Harvard large-set sentences rich in /l r/. "before" = master, "after" = LC (lFit 0.5),
+"full" = LA (lFit 1, the full fitted target; man only).
+
+| sentence | man before | man after (LC) | man full (LA) | woman before | woman after (LC) |
+|---|---|---|---|---|---|
+| 61 "Leaves turn brown and yellow in the fall." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-061-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-061-after.mp3) | [full](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-061-full.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-061-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-061-after.mp3) |
+| 124 "Torn scraps littered the stone floor." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-124-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-124-after.mp3) | [full](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-124-full.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-124-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-124-after.mp3) |
+| 95 "Pure bred poodles have curls." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-095-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-095-after.mp3) | [full](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/man-095-full.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-095-before.mp3) | [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/lgesture-20261221/clips/woman-095-after.mp3) |
+
+Listen to the /l/ in "leaves", "yellow", "fall", "littered", "floor", "poodles", "curls": the full target makes the /l/
+brighter and more open (more like a vowel), which is the change the judges did not reward.
 
 ## 8. Limits and next steps
 

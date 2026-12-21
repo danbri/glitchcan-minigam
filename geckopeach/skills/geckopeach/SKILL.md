@@ -1436,7 +1436,7 @@ clips: `research/lateral-20261220/`.
   (`shapelat` keeps every grid point per frame, `geo.py`).
 - Not useful: `latR` (/r/, worse on the judges alone), `latCoda` (no spectral effect), latArea 0.8 or 0.4 (50 sentences
   no better). A wider /l/ tip (`lDeg` 0.6-0.75) matched bdl's spectrum better than the branch, but lDeg 0.7 cost
-  UTMOS22 -0.022 (3 SE): fit the /l/ gesture and the branch together, with a naturalness guard.
+  UTMOS22 -0.022 (3 SE): fit the /l/ gesture and the branch together, with a naturalness guard (done 2026-12-21, below).
 - 50 sentences with two judges could not see a 0.4-point change (SE 0.4-1.7 per cell); go to the 150-sentence set
   with a short list chosen by mean, failing cells and UTMOS22.
 
@@ -1460,11 +1460,18 @@ transcripts: `research/lgesture-20261221/`. Tools: `tools/lgesture.mjs` (one clo
   allophones want the tip at 0.91 and less closed (0.61-0.76 vs 0.85) and a larger pocket (0.7-1.5 cm^2).
 - But the judges do not reward it: on 50 sentences every full-strength target was worse (mean +0.3 to +0.8; Whisper
   about -1, Parakeet +1 to +3; UTMOS22 -0.006 to -0.020). Lips in the target (gestlip) were the worst. lFit 0.5 was
-  neutral on 50 (mean -0.06, /l r/ missed 11.2 -> 10.4 %). The /l/ spectral match is a third case of "a lower log-mel
+  neutral on 50 (mean -0.06, /l r/ missed 11.2 -> 10.4 %). On 150 (four judges): man -0.26 +- 0.22, no cell worse by
+  2 SE, but /l r/ words missed 659 -> 660 (the gain was in other words: noise) and UTMOS22 -0.003; woman +0.91 +- 0.32,
+  Moonshine tel +2.2 +- 0.9: fails. NOT adopted for any voice. The /l/ spectral match is a third case of "a lower log-mel
   distance is not a better voice" (see "Copy synthesis"); here the articulators stay physical, so the cause is the
   target (bdl's spectrum through this tube and source), not a moved closure.
 - /r/: the fitted tip degree runs to its bound (0.5) and the answer changes with the parameter set; rendered, the own
-  /r/ distance falls (8.10 -> 7.43) but the vowel-offset one rises (9.11 -> 9.24). Do not trust an /r/ target from this fit.
+  /r/ distance falls (8.10 -> 7.43) but the vowel-offset one rises (9.11 -> 9.24). On 50 sentences rFit 1 lost the /r/:
+  mean +4.5, /l r/ words missed 11.2 -> 20.5 %, UTMOS22 -0.057. Do not take an /r/ target from a spectral fit.
+- Check the MECHANISM, not only the rule: a change made for /l r/ words that passes the four-judge mean while the /l r/
+  word count does not move (`lrwords.py`) is noise; the rule is "adopt only if", not "adopt if".
+- Next: a judge-in-the-loop search (intelligibility loss) over lFit and the per-allophone tip degree only, and the
+  /l/ source (Rd, voicing level during /l/), which may cause part of the 5-7 dB low-band excess.
 
 ## Limits
 

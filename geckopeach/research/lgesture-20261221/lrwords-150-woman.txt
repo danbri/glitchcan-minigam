@@ -1,0 +1,4 @@
+C3-woman: /l r/ words missed 23.2% (742/3192), other 17.8% (1098/6176)
+   whisper-small/clean 18.8/13.6  whisper-small/tel 20.8/19.4  parakeet-tdt/clean 10.5/9.2  parakeet-tdt/tel 17.5/13.3  moonshine-base/clean 28.1/21.8  moonshine-base/tel 34.1/28.6  hubert-large/clean 25.3/15.8  hubert-large/tel 30.8/20.5
+LC-woman: /l r/ words missed 24.3% (776/3192), other 18.3% (1130/6176)
+   whisper-small/clean 18.5/14.2  whisper-small/tel 23.1/19.9  parakeet-tdt/clean 11.5/10.0  parakeet-tdt/tel 17.3/13.6  moonshine-base/clean 27.6/22.4  moonshine-base/tel 36.6/30.2  hubert-large/clean 27.3/16.1  hubert-large/tel 32.6/19.9
