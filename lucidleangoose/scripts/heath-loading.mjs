@@ -9,18 +9,19 @@ import {strideWork,heading,supportIntervals,liftWindows} from './heath-stride-wo
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
-const smoothTransfer=process.argv.includes('--smooth')
+const heelResponse=process.argv.includes('--heel')
+const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
 const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true,stride)}))
 const n=bodyHz*20
 const sweeps=process.argv.includes('--fixed64')?64:'adaptive'
 const loading=!process.argv.includes('--previous')
 assert.ok(!stride||loading,'Choose either --stride or --previous')
-const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
+const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,sweeps})
+  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,sweeps})
   const width=sim.memory.size+sim.bodies.size
   const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
   for(const reset of [true,false]){
@@ -58,7 +59,7 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,smoothTra
       return {tick,vx,cx,legs,sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
     })
   })
-},{sweeps,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+},{sweeps,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.
@@ -69,7 +70,7 @@ function retreat(series){
   return back
 }
 const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
-const name=smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'
+const name=heelResponse?'heel':smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'
 if(process.env.LIFTS||smoothTransfer){
   const out=['person,controller,budget,tick,before_bw,entry_bw,after_bw,min_bw,max_bw,peak_change_bw']
   for(const [i,a] of traces.entries()){

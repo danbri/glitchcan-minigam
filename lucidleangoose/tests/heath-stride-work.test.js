@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {heading,strideWork,liftWindows} from '../scripts/heath-stride-work.mjs'
+import {heading,strideWork,liftWindows,ballArrival} from '../scripts/heath-stride-work.mjs'
 import {bodyHz} from '../src/engine/characters/avbd-body.js'
 
 const person={id:'test',massKg:60}
@@ -54,4 +54,18 @@ test('lift windows use both feet, ignore startup and catch a delayed drop',()=>{
   assert.deepEqual(liftWindows(samples,1),[
     {tick:17,before:1,during:1,after:1,min:.5,max:1,jump:.5}
   ])
+})
+
+test('ball approach uses pre-contact speed and preserves signed timing of braking',()=>{
+  const a=Array.from({length:11},(_,tick)=>({legs:[{},{
+    foot:tick<4?-4:tick===4?-2:0,
+    ball:tick<5?10:11,
+    fx:tick===3?-24:tick===4?-12:tick===9?-300:5
+  }]}))
+  const interval={side:1,start:1,end:11}
+  assert.deepEqual(ballArrival(a,interval),[1,'L',-4,4,240,240,-2,24,24/bodyHz+12/bodyHz])
+  a[5].legs[1].foot=-1
+  assert.equal(ballArrival(a,interval)[5],120)
+  assert.equal(ballArrival(a,{...interval,start:4}),null)
+  assert.equal(ballArrival(a,{...interval,end:5}),null)
 })

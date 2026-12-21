@@ -83,3 +83,21 @@ export function liftWindows(samples,massKg){
   }
   return events
 }
+
+// Threshold is shared with the gold contact marks. The speed over the
+// interval ending at first ball contact is already affected by that
+// contact, so report the last complete interval *before* it as well.
+export function ballArrival(samples,{side,start,end}){
+  const at=k=>samples[k].legs[side]
+  const early=start+Math.ceil(.65*(end-start))
+  let ball=start,brake=start,impulse=0
+  while(ball<end&&at(ball).ball<=10)ball++
+  if(ball>=end||ball<=start+1)return null
+  for(let k=start;k<early;k++){
+    if(at(k).fx<at(brake).fx)brake=k
+    impulse+=Math.max(0,-at(k).fx)/bodyHz
+  }
+  const speed=k=>(at(k).foot-at(k-1).foot)*bodyHz
+  return [start,side?'L':'R',at(start).foot,ball-start,speed(ball-1),
+    speed(ball),brake-ball,Math.max(0,-at(brake).fx),impulse]
+}

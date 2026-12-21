@@ -1,5 +1,6 @@
 import {stanceLayout,stateFloats} from './reflex-balance.js'
 import {frontal,lateralImpulse,reportRoll,forefootStride,frontalStride,spreadBody} from './avbd-frontal.js'
+import {ankleStiffness} from './avbd-step.js'
 import {regionIds} from './reflex-tissue.js'
 
 // Standing sagittal experiment. One workgroup per person. Clockwise from
@@ -148,7 +149,7 @@ fn muscle(j:u32)->vec4f{
   let stretch=angle-goal[j];
   let speed=(angle-(start[j].z-start[parent].z))*hz;
   let r=array<f32,5>(.052,KNEE_ARM,${ankleRadius},.036,.032)[i];
-  let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
+  let stiffness=array<f32,5>(1190.,1450.,${ankleStiffness}.,38.,21.)[i];
   let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
   let peak=array<f32,5>(4700.,KNEE_FORCE,${anklePeak}.,1060.,810.)[i];
   let gain=array<f32,5>(.45,1.,.7,0.,0.)[i];
@@ -363,7 +364,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false}={}){
+  if(heelResponse&&!smoothTransfer)throw RangeError('Heel feedback requires smooth transfer')
   if(smoothTransfer&&!longStride)throw RangeError('Smooth transfer requires the long stride controller')
   if(longStride&&!loading)throw RangeError('Long stride requires loading response')
   if(loading&&!forefoot)throw RangeError('Loading response requires a flexible forefoot')
@@ -401,7 +403,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer):plane+advance)
+  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
