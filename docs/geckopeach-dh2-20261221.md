@@ -166,7 +166,10 @@ Lessons:
 3. "Louder /DH/, as slt" helps only up to a point: a /DH/ with slt's total level but an open constriction stops being a
    consonant for the judges. A voiced /DH/ with the closure kept (V3) is neutral to a small gain.
 
-Chart point CHART_POINT
+Chart point 027f627f (30 held-out sentences, clean, one run; `tools/wer-history.py`), against 58fd54c5: man Parakeet
+7.3 -> 6.8, Whisper 11.5 -> 12.4; woman unchanged (9.4 / 12.0; her voice did not change). Showcase (both judges fully
+right): man 12, woman 9 of 30 (unchanged). The 30 sentences hold few "a" after /d n/; one run on 30 sentences is noisier
+than the paired confirm. https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
 
 ## 6. For the owner
 
