@@ -1,0 +1,231 @@
+import {halfStance} from './reflex-lateral.js'
+
+// Spatial variant of the standing island. X anterior, Y up, Z right.
+// 11 links, 10 pins and four independent contact corners per sole.
+// q.w and speed.w carry lateral position and velocity. measure.zw store
+// frontal roll and rate, leaving the first two channels for diagnostics.
+export const frontalStride=19*16
+export function spreadBody(out,offset=0){
+  for(let i=1;i<11;i++)out[offset+16*i+3]=(i%2?1:-1)*(i>=7?.184:halfStance)
+}
+
+export const reportRoll=/* wgsl */`
+  s.rate.w=select(0.,1.,lost());
+  s.locomotion.w= -2.;
+  s.side.roll=vec4f(lat[0].xy,lat[t].y,lat[shin].y);
+  s.side.effort=vec4f(lat[foot].xy,lat[shin].x,lat[t].x);
+  s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
+`
+
+export const frontal=/* wgsl */`
+struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
+struct Spatial {
+  g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
+}
+var<workgroup> lat:array<vec2f,11>;
+var<workgroup> before:array<vec2f,11>;
+var<workgroup> velocity:array<vec2f,11>;
+var<workgroup> basis:array<vec4f,11>;
+var<workgroup> lambda:array<vec4f,19>;
+var<workgroup> residual:array<vec3f,19>;
+var<workgroup> cog:vec2f;
+var<workgroup> demand:vec2f;
+
+fn lost()->bool{
+  return q[0].y<.99||abs(q[0].z)>.65||abs(lat[0].y)>.6;
+}
+fn xyz(i:u32)->vec3f{return vec3f(q[i].xy,lat[i].x);}
+fn orient(i:u32){
+  basis[i]=vec4f(rot(q[i].z,vec2f(1.,0.)),rot(lat[i].y,vec2f(1.,0.)));
+}
+// Rx(roll) Rz(-pitch). The two derivative columns are evaluated at the
+// current iterate, including the roll of the offset hip and shoulder.
+fn arm(i:u32,p:vec3f)->Lever{
+  let b=basis[i];
+  let a=p.x*b.xy+p.y*vec2f(-b.y,b.x);
+  let u=vec2f(b.z,-b.w);
+  let r=a.y*u+p.z*b.wz;
+  return Lever(vec3f(a.x,r),vec3f(a.y,-a.x*u),vec3f(0.,-r.y,r.x));
+}
+fn socket(j:u32)->vec3f{
+  let span=select(select(0.,WIDTH,j<=2u),.184,j==7u||j==8u);
+  return vec3f(links[j].far,select(-span,span,j%2u==1u));
+}
+fn pinGap(j:u32)->vec3f{
+  let p=links[j].parent;
+  return (xyz(j)-xyz(p))+(arm(j,vec3f(links[j].near,0.)).p-arm(p,socket(j)).p);
+}
+fn corner(j:u32)->Lever{
+  let k=j-11u;
+  let p=vec2f(SOLE[(k/2u)%2u],-FLOOR)-vec2f(.047,-.033);
+  return arm(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
+}
+fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
+fn contact(j:u32,pos:vec3f)->vec3f{
+  let u=lambda[j];
+  let trial=u.xyz+u.w*(pos-residual[j]);
+  let normal=min(0.,trial.y);
+  let limit= -command[base+4u]*normal;
+  let t=trial.xz*min(1.,limit/max(1.e-8,length(trial.xz)));
+  return vec3f(t.x,normal,t.y);
+}
+fn addForce(b:ptr<function,Spatial>,a:Lever,f:vec3f,k:f32){
+  (*b).g+=f;
+  (*b).torque+=vec2f(dot(a.pitch,f),dot(a.roll,f));
+  (*b).diag+=k;
+  (*b).turns+=k*vec3f(dot(a.pitch,a.pitch),dot(a.pitch,a.roll),dot(a.roll,a.roll));
+  (*b).u+=k*a.pitch;
+  (*b).v+=k*a.roll;
+}
+// Coronal antagonists. A positive generalized gradient is a negative
+// torque on the child and a positive torque on the parent. The knee
+// has a stiff passive varus/valgus response.
+fn coronal(j:u32)->vec2f{
+  let p=links[j].parent;
+  let theta=lat[j].y-lat[p].y;
+  let w=hz*(theta-(before[j].y-before[p].y));
+  let k=family(j);
+  if(k==1u){return vec2f(6400.*theta+96.*w,6400.+96.*hz);}
+  let stiffness=array<f32,5>(490.,0.,230.,90.,48.)[k];
+  let damping=array<f32,5>(58.,0.,20.,8.,5.)[k];
+  let radius=array<f32,5>(.046,0.,.032,.036,.03)[k];
+  let peak=array<f32,5>(3100.,0.,1060.,1150.,880.)[k];
+  let drive=command[base+5u];
+  let request=select(select(0.,demand.y,k==2u),demand.x,k==0u);
+  let force=drive*(stiffness*theta+damping*w-request)/radius;
+  let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
+  return vec2f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping));
+}
+fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
+  let signOnBody=select(-1.,1.,child);
+  let u=lambda[j];
+  var a:Lever;
+  if(child){a=arm(j,vec3f(links[j].near,0.));}
+  else{a=arm(links[j].parent,socket(j));}
+  addForce(b,a,signOnBody*(u.xyz+u.w*(pinGap(j)-residual[j])),u.w);
+  let m=muscle(j);
+  let r=coronal(j);
+  (*b).torque+=signOnBody*vec2f(m.x,r.x);(*b).turns+=vec3f(m.y,0.,r.y);
+}
+// Eliminate the three translations analytically. The remaining pitch
+// and roll equations form a symmetric 2 by 2 Schur complement.
+fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
+  let f=inertia*(q[i]-predicted);
+  let g=inertia.xz*(lat[i]-lateral);
+  var b=Spatial(vec3f(f.xy,g.x),vec2f(f.z,g.y),inertia.x,
+    vec3f(inertia.z,0.,inertia.z),vec3f(0.),vec3f(0.));
+  if(i>0u){hinge(&b,i,true);}
+  if(i==0u){
+    hinge(&b,1u,false);hinge(&b,2u,false);hinge(&b,7u,false);hinge(&b,8u,false);
+  }else if(i<=4u||i==7u||i==8u){
+    hinge(&b,i+2u,false);
+  }else if(i==5u||i==6u){
+    for(var j=11u+(i-5u)*4u;j<15u+(i-5u)*4u;j++){
+      let a=corner(j);
+      let force=contact(j,xyz(i)+a.p);
+      if(force.y<0.){addForce(&b,a,force,lambda[j].w);}
+    }
+  }
+  let z=b.turns-vec3f(dot(b.u,b.u),dot(b.u,b.v),dot(b.v,b.v))/b.diag;
+  let rhs=b.torque-vec2f(dot(b.u,b.g),dot(b.v,b.g))/b.diag;
+  let turn=(z.zx*rhs-z.y*rhs.yx)/(z.x*z.z-z.y*z.y);
+  let change=(b.g-b.u*turn.x-b.v*turn.y)/b.diag;
+  q[i]-=vec3f(change.xy,turn.x);
+  lat[i]-=vec2f(change.z,turn.y);
+  orient(i);
+}
+fn centre()->vec2f{
+  var c=vec2f(0.);
+  for(var j=0u;j<11u;j++){c+=links[j].mass*vec2f(lat[j].x,velocity[j].x);}
+  return c;
+}
+fn balance(mass:f32){
+  cog=centre();
+  let mid=.5*(lat[5].x+lat[6].x);
+  let z=cog.x-mid;
+  let request=command[base+2u]*WIDTH;
+  let error=request-z;
+  let correction=mass*(6.*error-4.*cog.y);
+  demand=vec2f(correction, -(.28*correction));
+  if(command[base+19u]==0.){demand=vec2f(0.);}
+}
+@compute @workgroup_size(32)
+fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
+  let index=group.x*19u+i;
+  base=group.x*CMD_STRIDE;
+  if(i<11u){
+    links[i]=rigs[group.x*11u+i];
+    let m=memory[index];
+    q[i]=m.q.xyz;rate[i]=m.speed.xyz;
+    lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
+    orient(i);
+  }
+  if(i<19u){lambda[i]=memory[index].dual;}
+  workgroupBarrier();
+  let mass=command[base+1u];
+  let j=min(i,10u);
+  let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
+  for(var tick=0u;tick<u32(command[0]);tick++){
+    let torso=workgroupUniformLoad(&q[0]);
+    let side=workgroupUniformLoad(&lat[0]);
+    if(torso.y<.99||abs(torso.z)>.65||abs(side.y)>.6){break;}
+    if(i==0u){balance(mass);}
+    workgroupBarrier();
+    if(i<11u){start[i]=q[i];before[i]=lat[i];}
+    if(i>0u&&i<19u){
+      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass);}
+      else{
+        let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
+        residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+      }
+      lambda[i]=vec4f(.98*retention*lambda[i].xyz,max(55000.,.98*lambda[i].w));
+    }
+    workgroupBarrier();
+    var predicted=vec3f(0.);
+    var lateral=vec2f(0.);
+    if(i<11u){
+      let kick=select(vec2f(0.),vec2f(command[base+3u],command[base+16u]),tick==0u&&i==0u);
+      let a=arm(i,vec3f(links[7].far,0.));
+      let impulse=vec3f(kick.x,0.,dot(kick,a.pitch.xz));
+      predicted=start[i]+dt*rate[i]+impulse*hz/inertia-vec3f(0.,9.81*dt*dt,0.);
+      lateral=before[i]+dt*velocity[i]+kick.y*vec2f(1.,a.roll.z)*hz/inertia.xz;
+      lat[i]=lateral;q[i]=predicted;orient(i);
+    }
+    workgroupBarrier();
+    for(var sweep=0u;sweep<16u;sweep++){
+      if(i==0u||i==3u||i==4u||i==9u||i==10u){solve(i,inertia,predicted,lateral);}
+      workgroupBarrier();
+      if(i==1u||i==2u||i==5u||i==6u||i==7u||i==8u){solve(i,inertia,predicted,lateral);}
+      workgroupBarrier();
+      if(i>0u&&i<19u){
+        let k=lambda[i].w;
+        if(i<11u){
+          let c=pinGap(i)-residual[i];
+          lambda[i]=vec4f(lambda[i].xyz+k*c,min(420000.,k+1.2e6*length(c)));
+        }else{
+          let pos=solePoint(i);
+          let depth=max(0.,residual[i].y-pos.y);
+          lambda[i]=vec4f(contact(i,pos),min(280000.,k+1.2e6*depth));
+        }
+      }
+      workgroupBarrier();
+    }
+    if(i<11u){rate[i]=(q[i]-start[i])*hz;velocity[i]=(lat[i]-before[i])*hz;}
+    if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
+    workgroupBarrier();
+    if(i==0u){cog=centre();}
+    workgroupBarrier();
+    if(i<2u){publish(i,group.x);}
+    workgroupBarrier();
+  }
+  if(i<11u){
+    memory[index].q=vec4f(q[i],lat[i].x);
+    memory[index].speed=vec4f(rate[i],velocity[i].x);
+    var measure=cog;
+    if(i>0u){measure=vec2f(length(pinGap(i)),coronal(i).x);}
+    memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
+  }
+  if(i<19u){memory[index].dual=lambda[i];}
+  if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
+}
+`
