@@ -439,7 +439,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((tendons?43:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -474,7 +474,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
-      const {ankleLimits,paceScale}=inputs[i]
+      const {ankleLimits,paceScale,captureStep}=inputs[i]
+      if(captureStep!==undefined&&(!tendons||!longStride||typeof captureStep!=='boolean'))
+        throw RangeError('Invalid capture step switch')
       if(ankleLimits!==undefined){
         if(!tendons||ankleLimits?.length!==4)throw RangeError('Expected four routed ankle limits')
         for(let j=0;j<4;j++){
@@ -556,6 +558,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
           // fields retain the common 3400 N scale, including at zero.
           for(let j=0;j<4;j++)words[k+38+j]=inputs[i].ankleLimits?.[j]??anklePeak
           words[k+42]=inputs[i].paceScale??1
+          words[k+43]=inputs[i].captureStep?1:0
         }
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]

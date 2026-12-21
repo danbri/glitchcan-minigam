@@ -4,6 +4,7 @@ import {presets,soloCast as cast,everyday,chestSupport,chestTransfer,stepCommand
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
+import {bindEffort,effortSettings} from './heath-effort-controls.mjs'
 import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,stanceModel,fieldLayout} from '../src/engine/characters/reflex-bind.js'
@@ -352,7 +353,8 @@ const smoothTransfer=heelResponse||propel&&options.get('stride')==='smooth'
 const longStride=smoothTransfer||propel&&options.get('stride')==='long'
 const loading=longStride||propel&&options.get('loading')==='1'
 const forefoot=loading||propel&&options.get('toe')==='1'
-const soleParams=tendons?'&toe=1&loading=1&stride=tendon':heelResponse?'&toe=1&loading=1&stride=heel':smoothTransfer?'&toe=1&loading=1&stride=smooth':longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
+let effort=tendons?effortSettings(options):null
+const soleQuery=tendons?'&toe=1&loading=1&stride=tendon':heelResponse?'&toe=1&loading=1&stride=heel':smoothTransfer?'&toe=1&loading=1&stride=smooth':longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -453,7 +455,12 @@ async function start(){
     film.href='./'+clip+'.mp4'
     film.download='Lucid-Goose-Mira2-'+clip+'.mp4'
     film.textContent=tendons?'Ankle tendons · MP4':heelResponse?'Heel feedback · MP4':smoothTransfer?'Walking · lift-off · MP4':longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
-    $('marketFeet').href+=soleParams
+    $('marketFeet').href+=soleQuery
+    if(tendons){
+      $('marketFeet').href+='&pace=individual'
+      $('marketFeet').textContent='Titan market · individual rates, full strength'
+      $('leverGuide').textContent='The calf and shin use their changing lever arms, shown in millimetres.'
+    }
   }
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)return fault('This live muscle experiment needs WebGPU. Try a current Chrome or Edge browser with hardware acceleration enabled.')
@@ -605,6 +612,7 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
+    const soleParams=soleQuery+(effort?.suffix??'')
     $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
@@ -627,7 +635,7 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-tendon-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-effort-1'
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
@@ -652,7 +660,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-tendon-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-effort-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -746,6 +754,7 @@ async function start(){
         if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
         if(propel){
           $('rollTools').hidden=false
+          if(tendons)bindEffort($,options,data=>{effort=data;controls()})
           roll.onchange=()=>{restart();controls();closeDrawer()}
           $('seeFeet').onclick=()=>{
             $('region').value='6';$('region').onchange()
@@ -1010,6 +1019,10 @@ async function start(){
               '\nPull '+signed(torque,' N·m')
             if(forefoot)canvas.dataset.toeBend=String(f[20]*deg)
             canvas.dataset.footPitch=String(f[4]*deg)
+            if(tendons){
+              canvas.dataset.calfN=String(calf)
+              canvas.dataset.shinN=String(shin)
+            }
             canvas.dataset.moment=String(torque)
             canvas.dataset.roll=propel?roll.value:'short'
           }else if(recover){
@@ -1120,7 +1133,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...effort?.command,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)

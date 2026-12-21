@@ -5,8 +5,8 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 // Capture solver ticks rather than repaint intervals. Resolve flags
 // on the host so the established controller tests use the same shader.
 export async function loadingTrace(rows,n,{sweeps='adaptive',loading=true,stride=true,
-  smoothTransfer=true,heelResponse=true,tendons=true}={}){
-  return withRecoveryPage(page=>page.evaluate(async ({sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
+  smoothTransfer=true,heelResponse=true,tendons=true,inspect=false}={}){
+  return withRecoveryPage(page=>page.evaluate(async ({inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
@@ -46,8 +46,11 @@ export async function loadingTrace(rows,n,{sweeps='adaptive',loading=true,stride
             moment:tendons?data[r+42]:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
             x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
         })
-        return {tick,vx,cx,legs,sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
+        const side=at(16,1)>0?0:1
+        return {tick,vx,cx,legs,...(inspect?{side,
+          lateral:at(16,1)*(at(0,12)+.32*at(0,13)-at(5+side,3)),
+          capture:legs[side].x*.001+.32*vx}:{}),sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
       })
     })
-  },{sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+  },{inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 }

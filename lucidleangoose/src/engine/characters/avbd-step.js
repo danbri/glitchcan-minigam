@@ -59,8 +59,8 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let f=6u-stance;
   let s=5u+stance;
   let gap=ankleX(f)-ankleX(s);${tendons&&longStride?`
-  // Change the rate of the balance and leg demands together. Keep
-  // the original start, final short step and contact gates.
+  // Keep changes in balance, flexion and reach in step. Restore the
+  // original rates for the initial lift and the short braking step.
   let pace=select(1.,command[base+42u],landed&&stepAim.w>.22);`:''}
   let freeLoad=pressure[1u-stance]/weight;
   let power=pressure[stance]/weight;
@@ -75,7 +75,16 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let error=dir*(project()-lat[s].x);
   if(stepState.x==SHIFT){
     stepAim.x=gap;
-    if(power>.78&&freeLoad<.16&&error>-.036&&abs(stepAim.y-ankleX(s))<.065){
+    ${tendons&&longStride?`// The forward capture point can cross the ankle before the
+    // lateral projection is centred. If the rear foot has already
+    // unloaded, a delayed lift leaves no way to recover forward.
+    let capture=sagittal.x+.32*sagittal.y-ankleX(s);
+    // 0.32 s approximates sqrt(COM height / g) at one metre.
+    // Allow up to 75 mm medially (31 mm beyond the inside
+    // edge of the pad) for a recovery step. Still require load.
+    let urgent=command[base+43u]>0.&&landed&&stepAim.w>.22&&
+      freeLoad<.03&&capture>0.&&error>-.075;
+    `:''}if(power>.78&&freeLoad<.16&&${tendons&&longStride?'(error>-.036||urgent)':'error>-.036'}&&abs(stepAim.y-ankleX(s))<.065){
       stepState.x=LIFT;
       stepAim.w=distance;${longStride?`
       // A restart from staggered feet needs room to catch up.

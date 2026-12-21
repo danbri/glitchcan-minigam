@@ -31,7 +31,8 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  const tendons=process.argv.includes('--tendon')
+  const individual=process.argv.includes('--individual')
+  const tendons=individual||process.argv.includes('--tendon')
   const heelResponse=tendons||process.argv.includes('--heel')
   const smoothTransfer=heelResponse||process.argv.includes('--smooth')
   const longStride=smoothTransfer||process.argv.includes('--stride')
@@ -52,8 +53,13 @@ try{
     // Keep the same input, state and presentation assertions.
     p.setDefaultTimeout(120000)
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-tendon-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-effort-1'+(individual?'&pace=individual':'')+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     await frame('titan',3,'roll-pair')
+    if(individual){
+      assert.equal(await p.getAttribute('#plaza','data-pace'),'individual')
+      assert.match(await p.textContent('#anaPush span'),/115%/)
+      assert.match(await p.textContent('#mira2Push span'),/85%/)
+    }
     assert.equal(await p.getAttribute('#plaza','data-stride'),tendons?'tendon':heelResponse?'heel':smoothTransfer?'smooth':longStride?'long':'short')
     assert.equal(await p.getAttribute('#plaza','data-loading'),String(loading))
     assert.equal(await p.getAttribute('#plaza','data-sole'),forefoot?'flexible':'rigid')
