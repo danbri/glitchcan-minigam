@@ -6,7 +6,8 @@ import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const recordRoll=process.argv.includes('--record-roll')
-const forefoot=process.argv.includes('--toe')
+const loading=process.argv.includes('--loading')
+const forefoot=loading||process.argv.includes('--toe')
 const propel=forefoot||recordRoll||process.argv.includes('--pushoff')
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
@@ -74,7 +75,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'&&!recordRoll?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(forefoot?'&toe=1':'')+'&v=heath-toe-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+'&v=heath-load-1')
       await paint(0)
       if(recordRoll){
         assert.ok(out,'Set HEATH_SHOTS for film frames')
@@ -127,7 +128,9 @@ try{
       if(forefoot){
         assert.ok(initial.link.includes('toe=1')&&Number.isFinite(+initial.toeBend))
         assert.ok(!(await p.getAttribute('#compareToe','href')).includes('toe=1'))
-        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),/forefoot.mp4/)
+        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),loading?/loading.mp4/:/forefoot.mp4/)
+        assert.equal(initial.link.includes('loading=1'),loading)
+        assert.equal((await p.getAttribute('#compareLoading','href')).includes('loading=1'),!loading)
       }
       const compare=await p.getAttribute(propel?'#compareStep':'#comparePush','href')
       assert.ok(compare.includes(propel?'test=footfall':'test=pushoff')&&compare.includes('person='+who))

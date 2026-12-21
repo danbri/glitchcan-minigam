@@ -33,7 +33,17 @@ try{
   const guest=crew||process.argv.includes('--guest')
   const loading=process.argv.includes('--loading')
   const forefoot=loading||process.argv.includes('--toe')
-  if(forefoot||process.argv.includes('--roll')){
+  if(process.argv.includes('--offline-gpu')){
+    await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-load-1')
+    for(const scene of ['titan','wharf']){
+      await p.waitForSelector('#plaza[data-failed]',{state:'attached'})
+      assert.equal(await p.getAttribute('#message a:first-of-type','href'),'./loading-'+scene+'.jpg')
+      assert.equal(await p.getAttribute('#message a[download]','href'),'./loading.mp4')
+      assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
+      if(scene==='titan')await p.tap('#wharf')
+    }
+  }else if(forefoot||process.argv.includes('--roll')){
     await p.setViewportSize({width:700,height:540})
     await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-load-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':''))
     await frame('titan',3,'roll-pair')

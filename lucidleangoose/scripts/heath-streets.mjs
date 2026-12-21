@@ -38,11 +38,17 @@ groupSize.value=String(party)
 const sceneName=()=>titan?'titan':'wharf'
 function showStill(){
   const name=sceneName()
-  document.body.style.backgroundImage='url("./'+name+'-walk.jpg")'
+  // The general plaza posters show a different crowd and gait.
+  if(!loading)document.body.style.backgroundImage='url("./'+name+'-walk.jpg")'
   for(const id of ['wharf','titan']){
     const item=byId(id)
     item.setAttribute('aria-pressed',id===name)
-    item.onclick=()=>{if(id!==name)location.search='?scene='+id}
+    item.onclick=()=>{
+      if(id===name)return
+      const url=new URL(location.href)
+      url.searchParams.set('scene',id)
+      location.href=url.href
+    }
   }
 }
 showStill()
@@ -155,6 +161,17 @@ function showError(reason){
   link.href=sceneName()+'-walk.jpg'
   link.textContent='View the still image'
   message.hidden=false;message.textContent=reason.message;message.append(link)
+  if(loading){
+    byId('traceKey').hidden=true
+    byId('shove').hidden=true
+    link.href='./loading-'+sceneName()+'.jpg'
+    link.textContent=titan?'See Titan foot contacts':'See all 16 at Canary Wharf'
+    const film=document.createElement('a')
+    film.href='./loading.mp4'
+    film.download='Lucid-Goose-Mira2-loading.mp4'
+    film.textContent='Download Mira2’s walk · MP4'
+    message.append(film)
+  }
   canvas.dataset.failed='true'
 }
 

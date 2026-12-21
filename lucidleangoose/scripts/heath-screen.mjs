@@ -346,7 +346,9 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
-const forefoot=propel&&options.get('toe')==='1'
+const loading=propel&&options.get('loading')==='1'
+const forefoot=loading||propel&&options.get('toe')==='1'
+const soleParams=loading?'&toe=1&loading=1':forefoot?'&toe=1':''
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -443,10 +445,10 @@ function fault(message){
 async function start(){
   if(forefoot){
     const film=document.querySelector('#pushoffGuide a[download]')
-    film.href='./forefoot.mp4'
-    film.download='Lucid-Goose-Mira2-forefoot.mp4'
-    film.textContent='Flexible sole · MP4'
-    $('marketFeet').href+='&toe=1'
+    film.href=loading?'./loading.mp4':'./forefoot.mp4'
+    film.download='Lucid-Goose-Mira2-'+(loading?'loading':'forefoot')+'.mp4'
+    film.textContent=loading?'Knee and foot · MP4':'Flexible sole · MP4'
+    $('marketFeet').href+=soleParams
   }
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)return fault('This live muscle experiment needs WebGPU. Try a current Chrome or Edge browser with hardware acceleration enabled.')
@@ -468,7 +470,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -611,7 +613,7 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
-      (propel?'&test=pushoff&roll='+roll.value+(forefoot?'&toe=1':''):footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (propel?'&test=pushoff&roll='+roll.value+soleParams:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
@@ -620,11 +622,14 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-toe-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-load-1'
     if(footfall){
-      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+(forefoot?'&toe=1':''),'test=footfall')
+      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
-        $('compareToe').href=$('lab').href.replace('&toe=1','')+(forefoot?'':'&toe=1')
+        const rigid=$('lab').href.replace(soleParams,'')
+        $('compareLoading').href=rigid+'&toe=1'+(loading?'':'&loading=1')
+        $('compareLoading').textContent=loading?'Compare earlier weight transfer':'Try knee yield'
+        $('compareToe').href=rigid+(forefoot?'':'&toe=1')
         $('compareToe').textContent=forefoot?'Try rigid sole':'Try flexible sole'
       }
       $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
@@ -632,7 +637,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-toe-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-load-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -983,6 +988,7 @@ async function start(){
             const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
             $('ankleInfo').textContent=(forefoot?'R foot ':'R toes ')+signed(deg*f[4],'°')+
               (forefoot?'\nToe bend '+signed(-deg*f[20],'°')+'\nBall '+Math.round(f[21])+' N · Tip '+Math.round(f[22])+' N':'')+
+              (loading?'\nHeel '+Math.round(f[32])+' N\nCoP x '+(f[32]+f[33]>10?Math.round(1000*f[35])+' mm':'—'):'')+
               '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+
               '\nCalf '+Math.round(calf)+' N\nShin '+Math.round(shin)+' N'+
               '\nPull '+signed(torque,' N·m')
