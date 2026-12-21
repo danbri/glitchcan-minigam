@@ -241,6 +241,14 @@ Findings:
    a voicing dip or a glottal stop there did nothing; the glottal stop cost UTMOS22); aReduce 0.45 did nothing; "at" strong form inconclusive on 11 sentences; the woman's /B/ of "but"
    has no closure dip; Gr (ramp, no creak) has the same effect in the fast check and was not judged on 150.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-aweak-20261221.md
+   2026-12-21, /DH/ levels and G1: /DH/ set to the CMU ARCTIC level (phrase-initial near-silent and unvoiced; the man's
+   medial 2-8 kHz frication at bdl's level; knobs dhInitVoicing, dhInitGain, dhGain, dhPkDb, off) matched the measures and
+   kept UTMOS22, but FAILED the judges: man D1 +0.39 +- 0.24 (phrase-initial "the" missed 7 -> 11), man D2 +0.18 +- 0.19,
+   woman D1w +0.51 +- 0.17 (2 cells worse). The judges use the loud voiced /DH/ as the cue for "the". G1 (the soft onset on
+   every vowel-initial word after silence, onsetWords '') ADOPTED for man (-0.04 +- 0.10, small) and boy (-0.23 +- 0.16);
+   woman and girl lost 2 SE of UTMOS22. Medial "a": a shorter "a" (aMedDur) is deleted instead, a more open one (aMedRed)
+   does nothing. Open: the /d n/ release into a medial "a"; the woman/girl/boy medial /DH/ is 6-12 dB weaker than slt's.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh-20261221.md
 
 ## 8. Limits to expect
 

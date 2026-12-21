@@ -1639,6 +1639,36 @@ transcripts, clips `research/aweak-20261221/`.
 - Knobs (VOWEL_KNOBS, off by default, byte-identical): `onsetRamp`, `onsetCreak`, `onsetCreakT` (0.04), `onsetWords`
   ('' = every vowel-initial word after silence), `onsetMedial`, `aInit` (reduction of a phrase-initial "a"; not run).
 
+## /DH/ level (2026-12-21)
+
+Record: docs/geckopeach-dh-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh-20261221.md); scripts, tables, transcripts,
+clips `research/dh-20261221/`.
+
+    geckopeach/research/dh-20261221/scripts/meas.sh <name> <knobs.json|-> <voice>   # ARCTIC texts: render, align, awmeas (set its paths)
+    geckopeach/research/dh-20261221/scripts/judges.sh <run dir>                     # four judges in turn, after UTMOS22
+    python3 -I geckopeach/research/dh-20261221/scripts/firstword.py <base run> <run> <voice> <ids>   # first word right?
+
+- Knobs (off by default, byte-identical): CONS_KNOBS `dhInitVoicing` (-1), `dhInitGain`, `dhGain` (1), `dhPkDb` (null:
+  dtPkDb, shared with /TH/); VOWEL_KNOBS `aMedDur` (1), `aMedRed` (-1) for "a" after a voiced consonant.
+- /DH/ at the CMU ARCTIC level FAILS the judges, although the measures match and UTMOS22 does not fall: phrase-initial
+  near-silent unvoiced /DH/ (man D1 voicing 0, gain 0.3) four-judge mean +0.39 +- 0.24, phrase-initial "the" missed
+  7 -> 11 of 464; woman (voicing 0, gain 1) +0.51 +- 0.17, two cells worse; the man's medial 2-8 kHz frication at bdl's
+  level (dhPkDb 0, dhGain 0.6) +0.18 +- 0.19. The judges use the engine's loud voiced /DH/ as the cue for "the". Do not
+  weaken a consonant to the ARCTIC level without the four judges (the lesson of "Function words" again: contrast, not
+  the reference value).
+- ADOPTED: onsetWords '' (the soft onset on every vowel-initial word after silence) for man (-0.04 +- 0.10, a small gain)
+  and boy (-0.23 +- 0.16); first word missed 28 -> 24 and 40 -> 32 of 96. Woman and girl: UTMOS22 -0.006 / -0.005 (2 SE).
+  A plan key needs the whole plan as a knob for a test: `{"VOICES.man.plan": {...}}`.
+- Medial "a" after a voiced sound: a shorter "a" (aMedDur 0.65) is deleted instead of heard as "the" (misses 18 -> 25 of
+  60 in the fast check), a more open one (aMedRed 0.3) does nothing. With creak, voicing dip and glottal stop, five cues
+  failed there.
+- Fault: a duration factor before the `durTable` blend in planRules is lost (durTable 1 = the ARCTIC table value).
+  Put new duration factors after it, and check that a new knob changes the renders (cmp the FLACs) before judging.
+- A near-silent segment: the aligner window then holds the next release, and awmeas reports the release level (boy
+  "-15.9 dB"). Read a 5 ms envelope too. Devoicing with the glottis at vFricAbduct gives more flow: for the short child
+  tracts the frication rose, so set a phrase-initial gain per voice from a measurement.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
