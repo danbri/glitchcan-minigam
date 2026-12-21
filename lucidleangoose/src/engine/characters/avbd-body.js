@@ -342,10 +342,16 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16}={}){
   const profiles=Array.isArray(massKg)?massKg:null
   if(profiles)count=profiles.length
   if(!Number.isInteger(count)||count<1||count>1024)throw RangeError('Invalid AVBD body count')
+  // A batch can compare independent workgroups. Preserve the original
+  // fixed loop and buffer layout unless a spatial budget is requested.
+  const budgeted=sweeps!==16
+  const budgets=Array.isArray(sweeps)?sweeps:Array(count).fill(sweeps)
+  if(budgeted&&(!spatial||budgets.length!==count||!Array.from(budgets).every(b=>[16,32,64,'adaptive'].includes(b))))
+    throw RangeError('Invalid spatial AVBD sweep budget')
   const actors=profiles??Array(count).fill({massKg})
   const rigs=new Float32Array(8*11*count)
   const strideFloats=spatial?frontalStride:bodyStride
@@ -360,7 +366,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -369,7 +375,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial)+(spatial?frontal:plane+advance)
+  const code=shared+layout+limbs+publish(spatial)+(spatial?frontal(budgeted):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
@@ -378,6 +384,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     (buffer,binding)=>({binding,resource:{buffer}}))})
   const blank=new Float32Array(bodies.size/4)
   const words=new Float32Array(commands.size/4)
+  if(budgeted)budgets.forEach((b,i)=>{words[i*cmdBytes/4+28]=b==='adaptive'?0:b})
   const pushes=new Float32Array(count),lateral=new Float32Array(count)
   let carry=0,ticksDue=0
   // Call once per batch. The input clock is the existing 240 Hz Heath

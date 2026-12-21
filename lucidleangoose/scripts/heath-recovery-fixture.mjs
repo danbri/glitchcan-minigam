@@ -1,5 +1,5 @@
 // Contact-triggered lateral recovery. All trajectories are GPU outputs only.
-import {readFileSync,writeFileSync} from 'node:fs'
+import {writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'esbuild'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
@@ -9,25 +9,14 @@ export function trial(p,impulse,transfer=1,config={}){
 }
 
 // Optional numerical audit. At each tick clone the 16-sweep island
-// into two more workgroups before solving. The higher sweep counts
+// into other workgroups before solving. The higher sweep counts
 // each get exactly the same inputs, warm starts and contact history.
 // Only the first group advances the reference trajectory.
 export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}={}){
   const copies=audit?trials.length:0
-  const plugins=[]
-  if(audit){
-    trials=[...trials,...trials,...trials]
-    plugins.push({name:'compare-sweeps',setup(b){
-      b.onLoad({filter:/avbd-frontal\.js$/},({path})=>{
-        const src=readFileSync(path,'utf8')
-        const loop='sweep<16u;'
-        if(src.split(loop).length!==2)throw Error('Check spatial sweep loop')
-        return {contents:src.replace(loop,'sweep<(16u<<(group.x/'+copies+'u));')}
-      })
-    }})
-  }
+  if(audit)trials=[16,32,64,'adaptive'].flatMap(sweeps=>trials.map(t=>({...t,sweeps})))
   const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
-    plugins,write:false,bundle:true,format:'iife',globalName:'fixture'})
+    write:false,bundle:true,format:'iife',globalName:'fixture'})
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
     '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
     '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
@@ -41,7 +30,8 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
       const errors=[]
       device.onuncapturederror=e=>errors.push(e.error.message)
-      const sim=await makeBodyAVBD(device,trials,1,{spatial:true})
+      const sweeps=trials.some(t=>t.sweeps!==undefined)?trials.map(t=>t.sweeps??16):16
+      const sim=await makeBodyAVBD(device,trials,1,{spatial:true,sweeps})
       if(trials.some(t=>t.bank)){
         const bad=[null,{rise:NaN,start:.17,width:.05},{rise:.02,start:-.1,width:.05},
           {rise:.02,start:.16,width:.01},{rise:.01,start:.16,width:0}]
@@ -69,7 +59,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
         for(let k=start;k<=end;k++){
           if(copies&&k>0){
             enc.copyBufferToBuffer(sim.memory,0,scratch,0,bytes)
-            for(const offset of [bytes,2*bytes])enc.copyBufferToBuffer(scratch,0,sim.memory,offset,bytes)
+            for(let offset=bytes;offset<sim.memory.size;offset+=bytes)enc.copyBufferToBuffer(scratch,0,sim.memory,offset,bytes)
           }
           sim.encode(enc)
           if(k<0)continue
@@ -136,6 +126,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
         const shin=t.transfer>0?3:4
         const sample=poses/4+(k*picks.length+picks.indexOf(j))*2
         return {run:at(12,2),longest:at(12,3),sensed:t.bank?centreY(0)-centreY(1):undefined,level:at(12,0),trim:at(12,1),rKnee:at(3,2)-at(1,2),lKnee:at(4,2)-at(2,2),knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
+          sweeps:at(14,3),ex:at(14,0),ey:at(14,1),ez:at(14,2),
           z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,depth,onSlope,cross,
           r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
           retried:at(13,2),margin:at(13,3),outer:Math.max(at(heel,14)*t.transfer,at(heel+2,14)*t.transfer),

@@ -60,6 +60,10 @@ test('invalid stance inputs cannot allocate WebGPU buffers',async()=>{
   for(const [mass,count] of [[0,1],[NaN,1],[77,0],[77,1.5],[77,1025]]){
     await assert.rejects(makeBodyAVBD(null,mass,count),RangeError)
   }
+  for(const sweeps of [null,0,12,16.5,65,'auto',[16],[16,NaN],[,16]]){
+    await assert.rejects(makeBodyAVBD(null,74,2,{spatial:true,sweeps}),/sweep budget/)
+  }
+  await assert.rejects(makeBodyAVBD(null,74,2,{sweeps:'adaptive'}),/sweep budget/)
 })
 
 test('both standing streets place the cast in separate, normalized frames',()=>{

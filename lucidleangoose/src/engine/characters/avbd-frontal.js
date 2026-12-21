@@ -70,7 +70,26 @@ export const lateralImpulse=/* wgsl */`
   s.side.history[4]=tangent;
 `
 
-export const frontal=/* wgsl */`
+// Impulse imbalance in N s. The translation terms from internal pins
+// cancel. The ground multipliers are gradients, opposite to the forces
+// on the shoes. The first tick includes any external shoulder impulse.
+const checkMomentum=/* wgsl */`
+var<workgroup> budget:u32;
+var<workgroup> finished:u32;
+var<workgroup> resultImpulse:vec4f;
+fn impulseError(mass:f32,tick:u32)->vec3f{
+  var dv=vec3f(0.,9.81*dt,0.);
+  for(var j=0u;j<11u;j++){
+    let speed=hz*(xyz(j)-vec3f(start[j].xy,before[j].x));
+    dv+=links[j].mass*(speed-vec3f(rate[j].xy,velocity[j].x));
+  }
+  var ground=vec3f(0.);
+  for(var j=11u;j<19u;j++){ground+=lambda[j].xyz;}
+  let push=vec3f(command[base+3u],0.,command[base+16u]);
+  return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
+}
+`
+export const frontal=(budgeted=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -99,6 +118,7 @@ var<workgroup> retained:array<f32,8>;
 ${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
+${budgeted?checkMomentum:''}
 fn lost()->bool{
   return q[0].y<.99||abs(q[0].z)>.65||abs(lat[0].y)>.6;
 }
@@ -508,6 +528,10 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
+  ${budgeted?`
+  if(i==0u){budget=u32(command[base+28u]);}
+  let fixed=workgroupUniformLoad(&budget);
+  let limit=select(fixed,64u,fixed==0u);`:''}
   let j=min(i,10u);
   let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
   for(var tick=0u;tick<u32(command[0]);tick++){
@@ -550,7 +574,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       lat[i]=lateral;q[i]=predicted;orient(i);
     }
     workgroupBarrier();
-    for(var sweep=0u;sweep<16u;sweep++){
+    for(var sweep=0u;sweep<${budgeted?'limit':'16u'};sweep++){
       if(i==0u||i==3u||i==4u||i==9u||i==10u){solve(i,inertia,predicted,lateral);}
       workgroupBarrier();
       if(i==1u||i==2u||i==5u||i==6u||i==7u||i==8u){solve(i,inertia,predicted,lateral);}
@@ -569,6 +593,18 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
         }
       }
       workgroupBarrier();
+      ${budgeted?`
+      // Check only between complete sweeps, after both colours and
+      // the dual update. Every lane exits the barrier loop together.
+      let count=sweep+1u;
+      if(count==limit||(fixed==0u&&count>=16u&&count%8u==0u)){
+        if(i==0u){
+          let e=impulseError(mass,tick);
+          resultImpulse=vec4f(e,f32(count));
+          finished=select(0u,1u,length(e)<=mass*.00025);
+        }
+        if(workgroupUniformLoad(&finished)!=0u){break;}
+      }`:''}
     }
     if(i<11u){rate[i]=(q[i]-start[i])*hz;velocity[i]=(lat[i]-before[i])*hz;}
     if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
@@ -587,6 +623,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<19u){memory[index].dual=lambda[i];}
   if(i==13u){memory[index].q=hopSense;}
+  ${budgeted?'if(i==14u){memory[index].q=resultImpulse;}':''}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
