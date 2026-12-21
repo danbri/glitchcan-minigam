@@ -579,17 +579,23 @@ fn proj(p:vec3f)->vec4f{
   let v=p-city.eye.xyz;let d=dot(v,city.forward.xyz);
   return vec4f(dot(v,city.right.xyz)*city.right.w,dot(v,city.up.xyz)*city.up.w,d*1.0004-.1,d);
 }
-fn place(f:Dressed)->Dressed{
-  var a=f;
+fn streetRotation()->mat3x3f{
   let walker=city.people[u32(lens.selected)];
   let forward=vec3f(walker.z,0.,walker.w);
   let side=vec3f(-walker.w,0.,walker.z);
-  let m=mat3x3f(forward,vec3f(0,1,0),side);
+  return mat3x3f(forward,vec3f(0,1,0),side);
+}
+fn streetPoint(p:vec3f)->vec3f{
+  let walker=city.people[u32(lens.selected)];
   // A free AVBD trunk moves relative to its contact points. Subtracting
   // the pelvis translation as in a walking loop would drag both feet.
   let travel=select(0.,bodies[0].posture.x,bodies[0].locomotion.w>=0.);
-  a.world=m*(a.world-vec3f(travel,0,0))+vec3f(walker.x,city.activity[u32(lens.selected)].w,walker.y);
-  a.normal=m*a.normal;
+  return streetRotation()*(p-vec3f(travel,0,0))+vec3f(walker.x,city.activity[u32(lens.selected)].w,walker.y);
+}
+fn place(f:Dressed)->Dressed{
+  var a=f;
+  a.world=streetPoint(a.world);
+  a.normal=streetRotation()*a.normal;
   a.pos=proj(a.world);
   return a;
 }

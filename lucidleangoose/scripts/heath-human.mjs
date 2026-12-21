@@ -8,7 +8,7 @@ export const lensCode=/* wgsl */`struct Lens { scale:vec2f, yaw:f32, mode:f32, a
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 `
-export const personShader=(street=false)=>/* wgsl */`
+export const personShader=(street=false,spatialStreet=false)=>/* wgsl */`
 @group(1) @binding(0) var fabrics:texture_2d_array<f32>;
 @group(1) @binding(1) var finish:sampler;
 @group(1) @binding(2) var keyDepth:texture_depth_2d;
@@ -77,7 +77,8 @@ fn fitPerson(v:Tailoring)->Dressed{
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
   let foot=s.ankle.xy+rot(q.x,fit.xy);
-  let shin=s.ankle.xy+rot(q.y,fit.xy);
+  let spatial=${street&&!spatialStreet?'false':'s.locomotion.w< -1.5'};
+  let shin=select(s.ankle.xy+rot(q.y,fit.xy),s.knee.zw+rot(q.y,fit.xy-KNEE),spatial);
   let thigh=s.knee.zw+rot(q.z,fit.xy-KNEE);
   let shoulder=vec2f(-.009,1.346+lens.lengths.x*.001);
   let elbow=vec2f(-.021,shoulder.y-.291*lens.lengths.y);
@@ -97,9 +98,6 @@ fn fitPerson(v:Tailoring)->Dressed{
   let right=bodies[0];
   let sum=right.load.x+right.load.y+left.load.x+left.load.y;
   let anchor=mix(left.ankle.y,right.ankle.y,(right.load.x+right.load.y+.5)/(sum+1.));
-  // Street batches still use the planar model. Compile out the extra
-  // rotations in their colour and shadow passes.
-  let spatial=${street?'false':'s.locomotion.w< -1.5'};
   let offset=select((root.y-anchor)*right.side.roll.wz,vec2f(0.,right.side.roll.x),spatial);
   let centre=vec3f(root,0.)+vec3f(0.,offset);
   let axial=s.spine;

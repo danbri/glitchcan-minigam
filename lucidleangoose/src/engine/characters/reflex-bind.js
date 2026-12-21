@@ -1,6 +1,6 @@
 // Shared four-texel Gaussian layout (engine/gpu-splats.js). A local sphere
 // SDF at 2 sigma and the full Gaussian can consume the same animated buffer.
-import {stanceLayout,stateFloats} from './reflex-balance.js'
+import {stanceLayout,stateFloats,sole,soleDrop} from './reflex-balance.js'
 
 export const fieldLayout=/* wgsl */`
 struct Record { center:vec4f, rotation:vec4f, sigma:vec4f, paint:vec4f }
@@ -45,10 +45,15 @@ export function stanceModel(){
     part(10,.003,.020,z*.89,.011,.021,.021,.09)
     part(1,.011,.233,z,.025,.216,.031,.025,bone)
     part(1,-.007,.228,z+.03*sign,.013,.206,.012,.05)
+    // Proximal tibial flare, tibial tuberosity and head of the
+    // fibula. The narrow shafts alone missed the two insertions.
+    part(1,0,.404,z+.006*sign,.036,.032,.041,0,bone)
+    part(1,.026,.378,z+.009*sign,.021,.038,.019,0,bone)
+    part(1,-.018,.392,z+.032*sign,.017,.025,.016,0,bone)
     part(1,0,0,z,.042,.043,.043,0,joint)
-    part(0,-.042,-.042,z,.056,.04,.05)
+    part(0,sole[0],.04-soleDrop,z,.041,.04,.045)
     part(0,.055,-.037,z,.103,.031,.044,.19,joint)
-    part(0,.128,-.061,z,.07,.021,.057)
+    part(0,sole[1],.021-soleDrop,z,.039,.021,.044)
     for(let j=0;j<2;j++)part(11+j,0,0,z,.024,.07,.016,0,[.58,.092,.044])
     // Offset along each path is a fraction of the current length.
     for(let i=0;i<6;i++){
@@ -159,6 +164,12 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     }
     outputRows[i]=Record(vec4f((nearPoint+farPoint)*.5,1),orientation,vec4f(r*.5,0),paint);
     return;
+  }
+  // In 3D the shank turns about the solved knee, whose Y already
+  // includes roll. Pitch the offset before rolling it exactly once.
+  if(frame==1u&&bodies[body].locomotion.w< -1.5){
+    c=bodies[body].knee.zw;
+    shift-=KNEE;
   }
   c+=rot(a,shift);
   let leg=select(1.,0.,frame==0u);

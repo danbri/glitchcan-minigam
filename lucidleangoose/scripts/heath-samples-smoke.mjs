@@ -49,11 +49,12 @@ try{
       if(balance.dataset.failed)throw Error(document.getElementById('status').textContent)
       if(!frame)return false
       submitted=false
+      const start=performance.now()
       await frame(ms+=dt)
       if(!submitted)return false
       const image=save?balance.toDataURL('image/jpeg',.95):null
       await device.queue.onSubmittedWorkDone()
-      return {image,...balance.dataset}
+      return {image,elapsed:performance.now()-start,...balance.dataset}
     }
     // Copy only the requested records and their triangle corners. Never map
     // a working buffer or add a readback to the shipping animation loop.
@@ -100,6 +101,23 @@ try{
       const index=Math.floor(i*(keys.length-1)/255),face=(keys[index]>>>12)*3
       return [index,...indices.subarray(face,face+3)]
     })
+    // The straight line through the sole is parallel to local +X.
+    // Select its two ends from the actual fitted right shoe.
+    const xyz=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2)
+    const sole=Array.from({length:bytes.length/24},(_,i)=>i).filter(i=>
+      xyz[12*i+3]>0&&xyz[12*i+1]===-820&&bytes[24*i+18]===255)
+    sole.sort((i,j)=>xyz[12*i]-xyz[12*j])
+    const heel=sole[0],toe=sole.at(-1)
+    assert.ok(xyz[12*toe]-xyz[12*heel]>1900)
+    assert.equal(xyz[12*toe+2],xyz[12*heel+2])
+    const shoePitch=async()=>{
+      const {samples,body}=await p.evaluate(row=>snapshot([row]),[0,heel,toe,toe])
+      const v=samples[0],dx=v[20]-v[17],dy=v[21]-v[18],dz=v[22]-v[19]
+      const angle=Math.atan2(-Math.sign(dy)*Math.hypot(dy,dz),dx)
+      const pitch=new Float32Array(new Uint32Array(body).buffer)[4]
+      assert.ok(Math.abs(angle-pitch)<.00002,'fitted sole left solved foot')
+      return {sole:angle*180/Math.PI,foot:pitch*180/Math.PI}
+    }
     let maxError=0
     function check(samples){
       let visible=0
@@ -126,7 +144,8 @@ try{
     }
     await p.goto(root+'reflex.html?solver=avbd&test=pushoff&model=human&person='+person+'&outfit='+look)
     await paint(0)
-    for(let i=0;i<3;i++)await paint(80)
+    // Start the second swing, with the right foot off the ground.
+    for(let i=0;i<17;i++)await paint(80)
     await p.evaluate(()=>document.getElementById('stop').click())
     const view=async(mode,name)=>{
       await p.selectOption('#mode',String(mode),{force:true})
@@ -134,11 +153,21 @@ try{
       assert.equal(+state.mode,mode)
       assert.equal(state.garment,look)
       assert.equal(+state.surfels,mode===12?0:keys.length)
+      if(process.argv.includes('--cost')){
+        const times=[]
+        for(let i=0;i<4;i++){
+          await p.evaluate(()=>document.getElementById('region').onchange())
+          times.push(Math.round((await paint(0)).elapsed))
+        }
+        console.log(person,name,'warm wall ms',times)
+      }
       return p.evaluate(rows=>snapshot(rows),mode===12?[]:rows)
     }
     const mesh=await view(12,'mesh')
     const spaced=await view(14,'samples')
     const surface=await view(13,'surface')
+    const shoe=await shoePitch()
+    assert.ok(shoe.foot>12,person+' should have visible toe-down pitch')
     await p.mouse.move(220,286);await p.mouse.down();await p.mouse.move(325,286);await p.mouse.up()
     await paint(80,person+'-turned')
     const turned=await p.evaluate(rows=>snapshot(rows),rows)
@@ -154,7 +183,7 @@ try{
     assert.notDeepEqual(moving.body,mesh.body)
     const moved=check(moving.samples).filter((c,i)=>c.some((x,j)=>Math.abs(x-centres[i][j])>1e-5)).length
     assert.ok(moved>rows.length/2,'splats failed to follow the moving body')
-    console.log(person,look,{count:keys.length,checked:rows.length,maxError,moved})
+    console.log(person,look,{shoe,count:keys.length,checked:rows.length,maxError,moved})
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

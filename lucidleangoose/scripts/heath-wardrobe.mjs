@@ -2,7 +2,7 @@ import {addFlight} from './heath-ana.mjs'
 import {addAppearance} from './heath-appearance.mjs'
 import {addLayers} from './heath-layers.mjs'
 import {addCoats} from './heath-coats.mjs'
-import {cutter,cutSource} from './heath-cut.mjs'
+import {cutter,cutSource,treadRing} from './heath-cut.mjs'
 import {addRescue} from './heath-rescue.mjs'
 import {addTailoring} from './heath-tailor.mjs'
 import {addSummer,addBag} from './heath-mira2.mjs'
@@ -231,7 +231,7 @@ function shoes(g,s,look,color,f){
   else if(!work)g.loft([[-20,-5,z,40,36],[9,0,z,36,34],[88,-5,s*79,40,38]],
     look==='gi'?'#c7b6a1':sole,'leg','wool')
   const step=([y,x,a,b])=>[y,x,z,a+d,b+d]
-  g.loft([[-82,52,107,44],[-76,52,107,47],[-63,52,107,47],[-58,51,106,46]].map(step),sole,'foot','rubber',{shape:.66})
+  g.loft([treadRing(s),step([-74,52,107,47]),step([-63,52,107,47]),step([-58,51,106,46])],sole,'foot','rubber',{shape:.66})
   g.loft([[-61,52,104,46],[-43,52,103,46],[-31,47,99,45],[-20,28,79,41],[3,10,55,40],
     [22,1,44,38]].map(step),color,'foot','leather',{shape:.76})
   if(work){

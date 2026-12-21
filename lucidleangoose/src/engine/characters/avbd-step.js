@@ -24,11 +24,14 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   // At the longer reach a sudden stop pitches the body over the
   // leading foot. Finish the current step and take one shorter one.
   // Committing that distance at LIFT also clears the extra-step flag.
-  let stop=command[base+29u]==0.;
+  // An optional destination in local metres. Measure the hip rather
+  // than commanding the root or pulling a foot onto its target.
+  let destination=command[base+36u];
+  let stop=command[base+29u]==0.||(destination>0.&&hipX()>=destination);
   let extra=stop&&stepAim.w>.14&&command[base+31u]>0.;
   // Aim for nearly parallel ankle positions when settling. A large
   // stagger leaves the body moving sideways on the next start.
-  let distance=select(command[base+29u],select(.065,.010,rollsFoot()),extra);
+  let distance=select(select(command[base+29u],0.,stop),select(.065,.010,rollsFoot()),extra);
   // Finish an airborne placement before honouring a stop request.
   if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
   if(stepState.x==0.){

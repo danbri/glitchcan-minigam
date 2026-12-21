@@ -21,7 +21,7 @@ const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights})=>
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
   const sim=await fixture.makeBodyAVBD(d,cases,1,{spatial:true,walking:true,sweeps:'adaptive'})
-  for(const invalid of [{toeOff:NaN},{heelLead:.31},{flexion:-1},{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
+  for(const invalid of [{walkTo:-1},{walkTo:Infinity},{toeOff:NaN},{heelLead:.31},{flexion:-1},{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
     let rejected=false
     try{sim.advanceBatch(2,false,[...cases.slice(0,-1),invalid])}
     catch(e){rejected=e instanceof RangeError}

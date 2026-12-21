@@ -1,3 +1,4 @@
+import {treadRing} from './heath-cut.mjs'
 // Two open-water racing suits. All sections are in the walker's rest space (mm).
 // A section is [height, forward offset, lateral offset, depth radius, half width].
 const graphite = '#101929'
@@ -149,7 +150,7 @@ export function slide(g, f, kit, side) {
   const z = side * 77
   const w = f ? 46 : 49
   g.loft(
-    [[-82, 52.5, z, 104, w - 3], [-78, 52.5, z, 107.5, w], [-62, 52.5, z, 107.5, w]],
+    [treadRing(side), [-78, 52.5, z, 107.5, w], [-62, 52.5, z, 107.5, w]],
     graphite, 'foot', 'rubber', { n: 24, shape: 0.54 },
   )
   g.loft([[-66, 52.5, z, 107.5, w + 1], [-61, 52.5, z, 107.5, w + 1]],

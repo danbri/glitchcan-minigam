@@ -47,6 +47,14 @@ export const soloCast=[...cast,mira2,ana]
 // Fitted looks in cast order. A blank selection follows the person.
 export const everyday=['linen','oxford','rollneck','cardigan','hoodie','denim','breton','blouson','crew','overshirt','parka','henley']
 
+const streetOutfits={
+  wharf:everyday,
+  titan:['breton','parka','overshirt','raincoat','henley','trench','linen','denim','hoodie','rollneck','cardigan','oxford']
+}
+export function streetLook(p,i,scene){
+  return p.look??p.uniform??streetOutfits[scene][i]
+}
+
 export function chestSupport(form,exercise,choice='auto'){
   if(choice!=='auto')return {none:0,light:.2,everyday:.64,sport:1.6}[choice]
   return form==='F'?(exercise==='run'?1.6:.64):.2

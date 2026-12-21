@@ -373,7 +373,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?36:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -409,10 +409,11 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
       const length=inputs[i].stepLength??0, pushOff=inputs[i].pushOff??0
-      const {forwardBias=0,armSwing=1,toeOff=0,heelLead=0,flexion=0}=inputs[i]
-      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&(length||pushOff||forwardBias||armSwing!==1||toeOff||heelLead||flexion))||
+      const {forwardBias=0,armSwing=1,toeOff=0,heelLead=0,flexion=0,walkTo=0}=inputs[i]
+      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&(length||pushOff||forwardBias||armSwing!==1||toeOff||heelLead||flexion||walkTo))||
          !Number.isFinite(forwardBias)||forwardBias<0||forwardBias>.5||
          !Number.isFinite(armSwing)||armSwing<0||armSwing>1.5||
+         !Number.isFinite(walkTo)||walkTo<0||walkTo>1000||
          !Number.isFinite(toeOff)||toeOff<0||toeOff>.42||
          !Number.isFinite(heelLead)||heelLead<0||heelLead>.3||
          !Number.isFinite(flexion)||flexion<0||flexion>.35||
@@ -469,6 +470,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+33]=inputs[i].toeOff??0
         words[k+34]=inputs[i].heelLead??0
         words[k+35]=inputs[i].flexion??0
+        words[k+36]=inputs[i].walkTo??0
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
