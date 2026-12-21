@@ -148,6 +148,12 @@ and upward first touch on the left. The splats remain too diffuse to
 judge sole contact precisely. The old height label clipped on mobile
 so we shortened it. The 54 related Node tests and Lean checks passed.
 
+A fresh run reproduced all 48 CSV rows byte for byte. The previous
+uneven-ground comparison also passed. The shared shader passed the
+16-person AVBD standing test on Titan (578,655 triangles), at Canary
+Wharf (584,371) and with phone controls. This checks compatibility.
+The new clearance exercise remains a single-body test.
+
 ## Reproduction
 
 From `lucidleangoose/` with the [bank test tools](bank.md) installed, run
