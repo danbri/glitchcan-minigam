@@ -216,4 +216,19 @@ theorem planar_schur (a b c u v gx gy gz x y t : Rat)
   have h2 := congrArg (fun z => a*v*z) hy
   grind
 
+-- Slot i uses [i*stride, i*stride + size). This quantifies over
+-- byte offsets, so it covers padded command and two-sided pose records.
+theorem batch_disjoint (i j stride size x y : Nat)
+    (before : i < j) (fits : size ≤ stride) (left : x < size) :
+    i * stride + x < j * stride + y := by
+  have h := Nat.mul_le_mul_right stride before
+  rw [Nat.succ_mul] at h
+  omega
+
+-- A horizontal kick K at the rotated shoulder gives the same change
+-- of angular momentum about any origin as translation plus a COM kick.
+theorem shoulder_impulse (height x y c s k : Rat) :
+    (height + (c*y-s*x))*k = height*k + (c*y-s*x)*k := by
+  grind
+
 end VBD

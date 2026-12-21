@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initialBody,parts,bodyStride,makeBodyAVBD} from '../src/engine/characters/avbd-body.js'
+import {fitLinks,stanceProfile,initialBody,parts,bodyStride,makeBodyAVBD} from '../src/engine/characters/avbd-body.js'
 
 test('the two stance chains start joined, at rest and with unit total mass',()=>{
   const state=initialBody()
@@ -19,6 +19,19 @@ test('the two stance chains start joined, at rest and with unit total mass',()=>
     }
     if(i%2===0)assert.deepEqual(state.slice(16*i,16*i+2),state.slice(16*(i-1),16*(i-1)+2))
   }
+})
+
+test('upper-body dimensions change the pins and inertia without moving the soles',()=>{
+  const profile=stanceProfile({kg:74,shape:[-49,.957]})
+  const shape=fitLinks(profile)
+  const base=initialBody(),next=initialBody(shape)
+  assert.equal(profile.massKg,74)
+  assert.deepEqual(next.slice(16,112),base.slice(16,112))
+  assert.ok(Math.abs(shape[7][6]-.417)<1e-9)
+  assert.ok(Math.abs(shape[9][6]+.291*.957)<1e-9)
+  assert.ok(shape[7][2]<parts[7][2])
+  assert.throws(()=>fitLinks({reach:NaN}),RangeError)
+  assert.throws(()=>fitLinks({rise:.5}),RangeError)
 })
 
 test('invalid stance inputs cannot allocate WebGPU buffers',async()=>{

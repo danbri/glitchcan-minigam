@@ -16,16 +16,36 @@ export const parts=[
       [7,.023,.112,.005,-.156,-.012,-.291]].flatMap(row=>
     [row,[row[0]?row[0]+1:0,...row.slice(1)]])
 ]
-const vec=(x,y)=>'vec2f('+x+','+y+')'
-const tree=parts.map(([parent,mass,r,x,y,ax,ay],i)=>{
-  const p=parts[parent]
-  return `Link(${parent}u,${mass},${r*r},${vec(-x,-y)},${vec(ax-p[3],ay-p[4])})`
-})
+// The fitted mesh keeps hip and leg lengths fixed. Its first two shape
+// parameters move the shoulder in mm and scale reach about the shoulder.
+// Keep mass fractions fixed and scale each changed radius of gyration
+// with length, so the parallel translations also change rotational inertia.
+export function fitLinks({rise=0,reach=1}={}){
+  if(!Number.isFinite(rise)||Math.abs(rise)>.15||!Number.isFinite(reach)||reach<.7||reach>1.3)
+    throw RangeError('Invalid AVBD upper-body dimensions')
+  const trunk=(.466+rise)/.466
+  return parts.map(([parent,mass,r,x,y,ax,ay],i)=>{
+    const k=i===0?trunk:i>=7?reach:1
+    const shift=i===7||i===8?rise:0
+    return [parent,mass,r*k,x,y*k,ax,ay*(i>=9?reach:1)+shift]
+  })
+}
+export function stanceProfile(person){
+  return {massKg:person.kg,rise:person.shape[0]*.001,reach:person.shape[1]}
+}
+function packLinks(out,at,links){
+  const ids=new Uint32Array(out.buffer)
+  for(const [parent,mass,r,x,y,ax,ay] of links){
+    ids[at]=parent
+    out.set([mass,r*r,0,-x,-y,ax-links[parent][3],ay-links[parent][4]],at+1)
+    at+=8
+  }
+}
 // Rest positions are used once, at reset. There are no position targets.
-export function initialBody(){
+export function initialBody(links=parts){
   const state=new Float32Array(bodyStride)
-  parts.forEach(([parent,,,x,y,ax,ay],i)=>{
-    const p=parts[parent]
+  links.forEach(([parent,,,x,y,ax,ay],i)=>{
+    const p=links[parent]
     state[i*16]=i?state[parent*16]+ax-p[3]+x:0
     state[i*16+1]=i?state[parent*16+1]+ay-p[4]+y:.962+y
   })
@@ -33,14 +53,16 @@ export function initialBody(){
 }
 
 const code=stanceLayout+/* wgsl */`
-struct Link { parent:u32, mass:f32, gyr:f32, near:vec2f, far:vec2f }
-const links=array<Link,11>(${tree});
+struct Link { parent:u32, mass:f32, gyr:f32, pad0:f32, near:vec2f, far:vec2f }
+var<workgroup> links:array<Link,11>;
+@group(0) @binding(3) var<storage,read> rigs:array<Link>;
+var<private> base:u32;
 struct Record { q:vec4f, speed:vec4f, dual:vec4f, measure:vec4f }
 struct Block { grad:vec3f, diag:vec3f, coupling:vec2f }
 struct Pin { a:vec2f, b:vec2f, gap:vec2f }
 @group(0) @binding(0) var<storage,read_write> memory:array<Record>;
 @group(0) @binding(1) var<storage,read> command:array<f32>;
-@group(0) @binding(2) var<storage,read_write> body:array<Body>;
+@group(0) @binding(2) var<storage,read_write> body:array<Pair>;
 const hz=120.;
 const dt=1./hz;
 const retention=.8;
@@ -78,7 +100,7 @@ fn ground(j:u32)->vec2f{
   let u=dual[j];
   let trial=u.xy+u.z*(floorPoint(j)-bias[j]);
   let normal=min(0.,trial.y);
-  let limit= -command[4]*normal;
+  let limit= -command[base+4u]*normal;
   return vec2f(clamp(trial.x,-limit,limit),normal);
 }
 fn family(j:u32)->u32{return (j-1u)/2u;}
@@ -95,7 +117,7 @@ fn muscle(j:u32)->vec2f{
   let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
   let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
   let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
-  let recruit=command[5];
+  let recruit=command[base+5u];
   let e=recruit*(stiffness*stretch+loss*speed)/r;
   let tension=clamp(vec2f(.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
   let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
@@ -145,22 +167,22 @@ fn control(i:u32,mass:f32)->f32{
   return reference;
 }
 fn layerResponse(old:Column,index:u32,dv:vec2f)->Column{
-  let depth=max(.001,command[8u+index]*SITE_DEPTH[index]);
+  let depth=max(.001,command[base+8u+index]*SITE_DEPTH[index]);
   let tissue=layerCoeff(MUSCLE,.032,.18,.08);
-  return supportedColumn(old,tissue,supportedFat(old,FAT,depth,.18,command[17]),
-    vec3f(dv,0.),dt,select(0.,command[18],index==6u));
+  return supportedColumn(old,tissue,supportedFat(old,FAT,depth,.18,command[base+17u]),
+    vec3f(dv,0.),dt,select(0.,command[base+18u],index==6u));
 }
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
-  let hip=q[0].xy+rot(q[0].z,vec2f(0.,-.288));
-  var s=body[idx];
+  let hip=q[0].xy+rot(q[0].z,links[1].far);
+  var s=body[idx].sides[side];
   let delta=rate[0].xy-s.sense.xy;
   let spin=rate[0].z-s.rate.z;
   let knee=q[shin].xy+rot(q[shin].z,links[shin].near);
   let ankle=q[foot].xy+rot(q[foot].z,links[foot].near);
   let contact=11u+side*2u;
   let heel= -dual[contact].xy;let toe= -dual[contact+1u].xy;
-  s.posture=vec4f(hip,hip+rot(q[0].z,vec2f(-.009,.466)));
+  s.posture=vec4f(hip,q[0].xy+rot(q[0].z,links[7].far));
   s.angle=vec4f(q[foot].z,q[shin].z,q[0].z,s.angle.w+2.);
   s.knee=vec4f(q[t].z,rate[t].z,knee);
   s.ankle=vec4f(ankle,rate[foot].xy);
@@ -180,12 +202,15 @@ fn publish(side:u32,idx:u32){
   }
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
-  body[idx]=s;
+  body[idx].sides[side]=s;
 }
 @compute @workgroup_size(16)
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
   let index=group.x*15u+i;
-  let mass=command[1];
+  base=group.x*CMD_STRIDE;
+  if(i<11u){links[i]=rigs[group.x*11u+i];}
+  workgroupBarrier();
+  let mass=command[base+1u];
   let j=min(i,10u);
   let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
   if(i<11u){q[i]=memory[index].q.xyz;rate[i]=memory[index].speed.xyz;}
@@ -206,8 +231,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     workgroupBarrier();
     var predicted=vec3f(0.);
     if(i<11u){
-      let kick=select(0.,command[3u+21u*group.x],tick==0u&&i==0u);
-      let impulse=kick*vec3f(1.,0.,.178);
+      let kick=select(0.,command[base+3u],tick==0u&&i==0u);
+      let impulse=kick*vec3f(1.,0.,rot(start[i].z,links[7].far).y);
       predicted=start[i]+dt*rate[i]+impulse*hz/inertia-vec3f(0.,9.81*dt*dt,0.);
       q[i]=predicted;
     }
@@ -234,7 +259,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     }
     if(i<11u){rate[i]=(q[i]-start[i])*hz;}
     workgroupBarrier();
-    if(i<2u){publish(i,2u*group.x+i);}
+    if(i<2u){publish(i,group.x);}
     workgroupBarrier();
   }
   if(i<11u){
@@ -247,43 +272,83 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 }
 `
 
+// One workgroup and one aligned pair of render records per person.
+// An aligned binding lets a street material read just its actor's two
+// sides directly, without copying poses or sending them through the CPU.
 export async function makeBodyAVBD(device,massKg=74,count=1){
-  if(!(massKg>0&&Number.isFinite(massKg))||!Number.isInteger(count)||count<1||count>1024)
-    throw RangeError('Invalid AVBD body batch')
+  const profiles=Array.isArray(massKg)?massKg:null
+  if(profiles)count=profiles.length
+  if(!Number.isInteger(count)||count<1||count>1024)throw RangeError('Invalid AVBD body count')
+  const actors=profiles??Array(count).fill({massKg})
+  const rigs=new Float32Array(8*11*count)
+  const rest=new Float32Array(count*bodyStride)
+  const masses=actors.map((p,i)=>{
+    if(!Number.isFinite(p.massKg)||p.massKg<=0)throw RangeError('Invalid AVBD mass')
+    const links=fitLinks(p)
+    packLinks(rigs,i*88,links)
+    rest.set(initialBody(links),i*bodyStride)
+    return p.massKg
+  })
+  const align=device.limits.minStorageBufferOffsetAlignment
+  const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride(21*4)
+  const padding=(bodyBytes-pairBytes)/16
+  const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
+const CMD_STRIDE=${cmdBytes/4}u;`
   const U=GPUBufferUsage
   const store=size=>device.createBuffer({size,usage:U.STORAGE|U.COPY_SRC|U.COPY_DST})
-  const bodies=store(2*count*stateFloats*4),commands=store(count*21*4),memory=store(count*bodyStride*4)
-  const module=device.createShaderModule({label:'AVBD stance',code:code+advance})
+  const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
+  const skeleton=store(rigs.byteLength)
+  device.queue.writeBuffer(skeleton,0,rigs)
+  const module=device.createShaderModule({label:'AVBD stance',code:code+layout+advance})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'simulate'}})
-  const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[memory,commands,bodies].map(
+  const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[memory,commands,bodies,skeleton].map(
     (buffer,binding)=>({binding,resource:{buffer}}))})
-  const rest=new Float32Array(count*bodyStride),blank=new Float32Array(count*2*stateFloats)
-  const initial=initialBody()
-  for(let i=0;i<count;i++)rest.set(initial,i*bodyStride)
-  const words=new Float32Array(21*count)
-  let carry=0,push=0,ticksDue=0
-  function command(index,{ticks=2,reset=false,kick=0,drive=1,friction=.75,depth={},tone=1,support=0}={}){
-    if(index!==0)throw Error('Use one shared clock for this batch')
+  const blank=new Float32Array(bodies.size/4)
+  const words=new Float32Array(commands.size/4)
+  const pushes=new Float32Array(count)
+  let carry=0,ticksDue=0
+  // Call once per batch. The input clock is the existing 240 Hz Heath
+  // clock. Hold an impulse over a half step and consume it exactly once.
+  function advanceBatch(ticks,reset,inputs){
+    if(!Number.isInteger(ticks)||ticks<0||inputs.length!==count)
+      throw RangeError('Invalid AVBD batch command')
     if(reset){
-      carry=push=0
+      carry=0;pushes.fill(0)
       device.queue.writeBuffer(memory,0,rest);device.queue.writeBuffer(bodies,0,blank)
     }
     const step=carry+ticks
     ticksDue=reset?1:Math.floor(step/2)
     carry=reset?0:step%2
-    push+=kick
-    words.set([ticksDue,massKg,0,push,friction,drive,0,0,...regionIds.map(id=>depth[id]??1)])
-    words[17]=tone;words[18]=support
-    if(ticksDue)push=0
+    for(let i=0;i<count;i++){
+      const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
+      const k=i*cmdBytes/4
+      pushes[i]+=kick
+      words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
+      words[k+4]=friction;words[k+5]=drive
+      for(let j=0;j<regionIds.length;j++)words[k+8+j]=depth?.[regionIds[j]]??1
+      words[k+17]=tone;words[k+18]=support
+      if(ticksDue)pushes[i]=0
+    }
+  }
+  const defaults=Array.from({length:count},()=>({}))
+  function command(index,input={}){
+    if(index!==0)throw Error('Use advanceBatch for independent commands')
+    defaults[0]=input
+    advanceBatch(input.ticks??2,!!input.reset,defaults)
+  }
+  function bindings(i){
+    if(!Number.isInteger(i)||i<0||i>=count)throw RangeError('Invalid AVBD actor')
+    return [{buffer:bodies,offset:i*bodyBytes,size:pairBytes},{buffer:commands,offset:i*cmdBytes,size:84}]
   }
   function encode(encoder){
     if(!ticksDue)return
     const pass=encoder.beginComputePass()
     pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(count);pass.end()
   }
-  return {bodies,commands,memory,command,encode,size:bodies.size,
+  return {bodies,commands,memory,command,advanceBatch,bindings,encode,size:bodies.size,
     upload(){device.queue.writeBuffer(commands,0,words)},
-    destroy(){memory.destroy();bodies.destroy();commands.destroy()}}
+    destroy(){memory.destroy();bodies.destroy();commands.destroy();skeleton.destroy()}}
 }
