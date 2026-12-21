@@ -107,7 +107,7 @@ fn family(j:u32)->u32{return (j-1u)/2u;}
 // A signed difference in tendon forces acts on the two links equally
 // and oppositely. Opposing paths gain and lose r*dq metres around a
 // fixed guide. The incremental damping term uses the start of this step.
-fn muscle(j:u32)->vec2f{
+fn muscle(j:u32)->vec4f{
   let i=family(j);
   let parent=links[j].parent;
   let angle=q[j].z-q[parent].z;
@@ -119,12 +119,12 @@ fn muscle(j:u32)->vec2f{
   let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
   let recruit=command[base+5u];
   let e=recruit*(stiffness*stretch+loss*speed)/r;
-  let tension=clamp(vec2f(.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
+  let tension=clamp(vec2f(recruit*.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
   let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
     array<f32,5>(.6,2.55,.93,1.1,.04)[i]);
   let stop=select(0.,2500.,angle!=passive);
-  return vec2f(r*(tension.x-tension.y)+stop*(angle-passive),
-    recruit*(stiffness+loss*hz)+stop);
+  return vec4f(r*(tension.x-tension.y)+stop*(angle-passive),
+    recruit*(stiffness+loss*hz)+stop,tension/peak);
 }
 fn joint(b:ptr<function,Block>,j:u32,child:bool){
   let p=pin(j);let u=dual[j];let m=muscle(j);
@@ -166,9 +166,9 @@ fn control(i:u32,mass:f32)->f32{
   }
   return reference;
 }
-fn layerResponse(old:Column,index:u32,dv:vec2f)->Column{
+fn layerResponse(old:Column,index:u32,dv:vec2f,activeFraction:f32)->Column{
   let depth=max(.001,command[base+8u+index]*SITE_DEPTH[index]);
-  let tissue=layerCoeff(MUSCLE,.032,.18,.08);
+  let tissue=layerCoeff(MUSCLE,.032,.18,activeFraction);
   return supportedColumn(old,tissue,supportedFat(old,FAT,depth,.18,command[base+17u]),
     vec3f(dv,0.),dt,select(0.,command[base+18u],index==6u));
 }
@@ -191,14 +191,22 @@ fn publish(side:u32,idx:u32){
   s.side.support=vec4f(heel.y+toe.y,heel.y+toe.y,0.,0.);
   s.rate=vec4f(rate[foot].z,rate[shin].z,rate[0].z,select(0.,1.,q[0].y<.99||abs(q[0].z)>.65));
   s.sense=vec4f(rate[0].xy,1.,0.);
-  s.locomotion=vec4f(1.-2.*f32(side),0.,0.,-1.);
-  s.thighTissue=layerResponse(s.thighTissue,0u,rate[t].xy-s.speeds.xy);
-  s.calfTissue=layerResponse(s.calfTissue,1u,rate[shin].xy-s.speeds.zw);
+  // A negative stride frequency marks a free stance. Export reach
+  // and shoulder rise in the two otherwise unused locomotion slots.
+  let reach=(links[fore].far.y-links[arm].near.y)/(-.291);
+  s.locomotion=vec4f(1.-2.*f32(side),reach,links[arm].far.y-links[t].far.y-.466,-1.);
+  // Antagonist tensions in the order expected by the anatomical proxy.
+  // A positive clockwise joint moment comes from the second path.
+  s.activation=vec4f(muscle(foot).wz,muscle(t).wz);
+  s.kDrive=vec4f(0.,0.,muscle(shin).zw);
+  s.thighTissue=layerResponse(s.thighTissue,0u,rate[t].xy-s.speeds.xy,s.kDrive.z);
+  s.calfTissue=layerResponse(s.calfTissue,1u,rate[shin].xy-s.speeds.zw,s.activation.x);
   s.speeds=vec4f(rate[t].xy,rate[shin].xy);
+  let flexor=muscle(fore).z;
   for(var i=0u;i<5u;i++){
     let y=array<f32,5>(.075,-.135,-.279,.402,.133)[i];
     let dv=select(delta+vec2f(y*spin,0.),rate[arm].xy-s.guard.zw,i==0u);
-    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,dv);
+    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,dv,select(0.,flexor,i==0u));
   }
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
@@ -312,15 +320,15 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   let carry=0,ticksDue=0
   // Call once per batch. The input clock is the existing 240 Hz Heath
   // clock. Hold an impulse over a half step and consume it exactly once.
-  function advanceBatch(ticks,reset,inputs){
-    if(!Number.isInteger(ticks)||ticks<0||inputs.length!==count)
+  function advanceBatch(ticks,reset,inputs,warmup=1){
+    if(!Number.isInteger(ticks)||ticks<0||inputs.length!==count||!Number.isInteger(warmup)||warmup<1||warmup>240)
       throw RangeError('Invalid AVBD batch command')
     if(reset){
       carry=0;pushes.fill(0)
       device.queue.writeBuffer(memory,0,rest);device.queue.writeBuffer(bodies,0,blank)
     }
     const step=carry+ticks
-    ticksDue=reset?1:Math.floor(step/2)
+    ticksDue=reset?warmup:Math.floor(step/2)
     carry=reset?0:step%2
     for(let i=0;i<count;i++){
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]

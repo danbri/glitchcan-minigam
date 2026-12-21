@@ -585,7 +585,10 @@ fn place(f:Dressed)->Dressed{
   let forward=vec3f(walker.z,0.,walker.w);
   let side=vec3f(-walker.w,0.,walker.z);
   let m=mat3x3f(forward,vec3f(0,1,0),side);
-  a.world=m*(a.world-vec3f(bodies[0].posture.x,0,0))+vec3f(walker.x,city.activity[u32(lens.selected)].w,walker.y);
+  // A free AVBD trunk moves relative to its contact points. Subtracting
+  // the pelvis translation as in a walking loop would drag both feet.
+  let travel=select(0.,bodies[0].posture.x,bodies[0].locomotion.w>=0.);
+  a.world=m*(a.world-vec3f(travel,0,0))+vec3f(walker.x,city.activity[u32(lens.selected)].w,walker.y);
   a.normal=m*a.normal;
   a.pos=proj(a.world);
   return a;

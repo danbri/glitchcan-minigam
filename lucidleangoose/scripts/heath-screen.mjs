@@ -2,7 +2,7 @@ import {faceFor} from './heath-faces.mjs'
 import {presets,soloCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
-import {makeBodyAVBD} from '../src/engine/characters/avbd-body.js'
+import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -243,7 +243,8 @@ function setEquipment(id){
   const standing=id==='balance'
   if(!manualView)$('mode').value=standing?(demo?'4':'0'):'11'
   const view=+$('mode').value
-  if(view>=5)model=view===12?'human':'kit'
+  if(avbd)model='human'
+  else if(view>=5)model=view===12?'human':'kit'
   defaults=model==='human'?subject:presets[model][$('form').value]
   if(!edits.has(defaults))edits.set(defaults,{depth:{...defaults.depth},seed:0,tone:1,support:'auto'})
   profile=edits.get(defaults)
@@ -285,7 +286,7 @@ async function start(){
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,massKg):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}]):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,undefined,moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -293,13 +294,17 @@ async function start(){
   let activity=initial
   $('exercise').value=activity
   $('form').value=subject.form
-  const name=avbd||outfit.value||requestedPerson?'human':options.get('model')
+  const name=avbd?(options.get('model')||'human'):outfit.value||requestedPerson?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
-  const requested=name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
+  const requested=avbd?(name==='sdf'?2:name==='splat'?3:field>=0?5+field:12)
+    :name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
   if(avbd){
     $('power').step='1'
-    $('exercise').hidden=$('layer').hidden=$('mode').closest('label').hidden=true
+    $('exercise').hidden=$('layer').hidden=true
+    for(const option of [...$('mode').options]){
+      if([0,1,4,11].includes(+option.value))option.remove()
+    }
     $('left').parentNode.hidden=$('bend').hidden=true
     $('feedback').querySelector('[value=hold]').remove()
     document.querySelector('[data-stimulus]').closest('fieldset').hidden=true
@@ -368,10 +373,11 @@ async function start(){
   let angle,pitch,drag,orbited=false,dirty=true
   function startCamera(){
     const f=$('form').value==='F'
-    if(mode===12)angle=avbd ? .46 : outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
+    if(avbd)angle=.46
+    else if(mode===12)angle=outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
-    pitch=mode===12 ? .06 : .145
+    pitch=avbd||mode===12 ? .06 : .145
   }
   let shot=0,side=0,sideTicks=0,sequence=0,demoTick=0,auto=demo
   function resize(){
@@ -400,24 +406,24 @@ async function start(){
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
     canvas.dataset.exercise=activity
     canvas.dataset.mass=String(currentKg)
-    canvas.dataset.person=mode===12?subject.id:''
+    canvas.dataset.person=avbd||mode===12?subject.id:''
     $('lab').href='./reflex.html?demo=1'+(avbd?'&solver=avbd':'')+'&exercise='+activity+'&form='+$('form').value+
-      (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
-      (mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
+      (avbd&&mode===2?'&model=sdf':avbd&&mode===3?'&model=splat':mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
+      (avbd||mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-body-1'
-    $('motionSwitch').hidden=mode!==12
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-ensemble-2'
+    $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-body-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-ensemble-2'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
     const kg=+$('mass').value,id=$('exercise').value
     keepPose=keepPose&&!avbd&&activity===id
-    const replace=kg!==currentKg||((moves(id)||moves(activity))&&id!==activity)
+    const replace=avbd||kg!==currentKg||((moves(id)||moves(activity))&&id!==activity)
     if(replace){
       const next=await loadWorld(kg,id)
       if(n!==sequence){next.world.destroy();next.rig.destroy();return}
@@ -498,7 +504,12 @@ async function start(){
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{profile.impulse=+$('power').value;$('force').textContent=$('power').value+' N·s'}
-  $('mode').onchange=()=>{manualView=true;changeSubject()}
+  $('mode').onchange=()=>{
+    manualView=true
+    // Only change the binding. A paused AVBD body must stay at the same tick.
+    if(avbd){selectView();return}
+    changeSubject()
+  }
   quick.onchange=()=>{outfit.value=quick.value;outfit.onchange()}
   outfit.onchange=()=>{quick.value=outfit.value;dirty=true;controls()}
   function selectView(){

@@ -80,7 +80,11 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var a=select(q[min(frame,1u)],q.w,isTrunk);
   if(frame==9u){a=q.z;c=bodies[body].knee.zw;}
   if(frame==10u){
-    let patella=bodies[body].patella;
+    var patella=bodies[body].patella;
+    if(bodies[body].locomotion.w<0.){
+      let cap=capFrame(route(4u,q.y,q.z));
+      patella=vec4f(bodies[body].knee.zw+cap.xy,cap.zw);
+    }
     a=atan2(patella.z,patella.w);c=patella.xy;
   }
   var shift=shape.at.yz;
@@ -98,10 +102,25 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
       vec4f(r.x*.5,distance(distal,proximal)*.25,r.z*.5,0),vec4f(colour,1));
     return;
   }
+  let stance=bodies[body].locomotion.w<0.;
+  let rise=bodies[body].locomotion.z;
+  if(stance&&frame==2u){shift.y+=rise*smoothstep(.0,.526,shift.y);}
   var shapeAngle=a+shape.axes.w;
   ${paired?`if(frame>=13u){
     // The two hinges are the authored joint centres, in the trunk frame.
-    let shoulder=vec2f(0.,.526);let elbow=vec2f(-.052,.252);
+    var shoulder=vec2f(0.,.526);var elbow=vec2f(-.052,.252);
+    if(stance){
+      let reach=bodies[body].locomotion.y;
+      let sh=vec2f(-.009,.466+rise);
+      let el=sh+vec2f(-.012,-.291*reach);
+      if(frame==14u){shift=el+reach*(shift-elbow);}
+      else{
+        let along=(shoulder.y-shift.y)/.274;
+        shift+=mix(sh-shoulder,el-elbow,along);
+      }
+      r.y*=reach;
+      shoulder=sh;elbow=el;
+    }
     let arms=bodies[body].arms;
     if(frame==14u){
       shift=elbow+rot(arms.y,shift-elbow);

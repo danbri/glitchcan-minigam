@@ -56,7 +56,34 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(process.argv.includes('--matched')){
+  if(process.argv.includes('--bindings')){
+    await p.goto(root+'reflex.html?solver=avbd&person=ana&model=sdf&v=heath-ensemble-2')
+    await paint(0)
+    assert.equal(await p.getAttribute('#balance','data-mode'),'2')
+    for(let i=0;i<28;i++)await paint(75)
+    await paint(80,'sdf-rest')
+    const trunk=async()=>Number(await p.getAttribute('#balance','data-trunk'))
+    const rest=await trunk()
+    await p.evaluate(()=>document.getElementById('tennis').click())
+    for(let i=0;i<7;i++)await paint(75)
+    await paint(75,'sdf-push')
+    const angle=await trunk()
+    assert.ok(angle>rest+.015)
+    await p.evaluate(()=>document.getElementById('stop').click())
+    for(const [value,name] of [['3','splats'],['5','street'],['7','titan'],['12','mesh'],['2','sdf']]){
+      await p.evaluate(v=>{const el=document.getElementById('mode');el.value=v;el.onchange()},value)
+      await paint(80,name)
+      if(await p.getAttribute('#balance','data-mode')!==value)await paint(80,name)
+      assert.equal(await p.getAttribute('#balance','data-mode'),value)
+      assert.equal(await trunk(),angle)
+      assert.equal(await p.getAttribute('#balance','data-person'),'ana')
+      await p.mouse.move(225,230);await p.mouse.down();await p.mouse.move(330,230);await p.mouse.up()
+      await paint(0,name+'-turned')
+      await p.mouse.down();await p.mouse.move(225,230);await p.mouse.up()
+      await paint(0)
+    }
+    console.log('All five views held pitch',angle,'rad from rest',rest)
+  }else if(process.argv.includes('--matched')){
     for(const id of ['ana','mira2']){
       await p.goto(root+'reflex.html?person='+id+'&exercise=walk&outfit=linen')
       await paint(0)

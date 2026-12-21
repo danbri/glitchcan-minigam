@@ -65,6 +65,9 @@ fn anchor(id:i32,radius:f32)->vec4f{
   let side=select(-1.,1.,id>=0);
   let s=pose[select(0u,1u,id<0&&arrayLength(&pose)>1u)];
   let q=s.angle.z;
+  let standing=s.locomotion.w<0.;
+  let reach=select(1.,s.locomotion.y,standing);
+  let rise=select(0.,s.locomotion.z,standing);
   let hip=s.posture.xy;
   let lift=(hip.y-s.ankle.y)*s.side.roll.wz;
   let p=vec3f(hip.x,hip.y+lift.x,lift.y);
@@ -73,10 +76,10 @@ fn anchor(id:i32,radius:f32)->vec4f{
     let h=p+vec3f(0.,0.,side*(WIDTH-SPREAD));
     let a=vec3f(s.ankle.xy,side*WIDTH);
     let k=sidePoint(s,vec3f(s.knee.zw,side*.0772),1.,0.);
-    let sh=p+vec3f(rot(q,vec2f(-.009,.503)),side*select(.171,.193,parts[0].b.x>.5));
+    let sh=p+vec3f(rot(q,vec2f(-.009,select(.503,.466+rise,standing))),side*select(.171,.193,parts[0].b.x>.5));
     let upper=q+s.arms.x;let lower=upper+s.arms.y;
-    let el=sh+vec3f(rot(upper,vec2f(-.012,-.318)),side*.046);
-    let wrist=el+vec3f(rot(lower,vec2f(.025,-.258)),side*.006);
+    let el=sh+vec3f(rot(upper,vec2f(-.012,select(-.318,-.291*reach,standing))),side*.046);
+    let wrist=el+vec3f(rot(lower,vec2f(.025,-.258*reach)),side*.006);
     let key=abs(id)-32;
     switch key {
       case 0:{return vec4f(h,q);}
@@ -133,6 +136,7 @@ fn anchor(id:i32,radius:f32)->vec4f{
     }
     default:{}
   }
+  u.y+=rise*smoothstep(.0,.503,u.y);
   return vec4f(p+vec3f(rot(q,u.xy),u.z)+lag,turn);
 }
 `

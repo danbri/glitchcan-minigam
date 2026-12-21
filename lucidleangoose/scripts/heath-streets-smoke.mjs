@@ -31,7 +31,38 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  if(guest||process.argv.includes('--arms')){
+  if(process.argv.includes('--ensemble')){
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&paused=1&v=10')
+    const waitFor=fn=>p.waitForFunction(fn,null,{timeout:120000})
+    await frame('titan',1,'pair')
+    await waitFor(()=>plaza.dataset.anaToe!==undefined)
+    assert.equal(await p.getAttribute('#plaza','data-actors'),'16')
+    assert.equal(await p.getAttribute('#plaza','data-solver'),'avbd')
+    assert.match(await p.innerText('#anaPush'),/Ana · 74 kg/)
+    assert.match(await p.innerText('#mira2Push'),/Mira2 · 110 kg/)
+    await p.tap('#anaPush')
+    await waitFor(()=>+plaza.dataset.anaToe>65)
+    assert.ok(Number(await p.getAttribute('#plaza','data-mira2-toe'))<55)
+    await p.tap('#pause')
+    await p.selectOption('#view','all')
+    const n=Number(await p.getAttribute('#plaza','data-frames'))
+    await p.selectOption('#pushDir','-11')
+    await p.tap('#pushAll')
+    await waitFor(()=>+plaza.dataset.mira2Toe<25)
+    await p.tap('#pause')
+    await frame('titan',n+2,'all')
+    await p.tap('#wharf')
+    await p.selectOption('#view','side')
+    await frame('wharf',1,'side')
+    await p.setViewportSize({width:390,height:815})
+    await p.selectOption('#view','pair')
+    await p.tap('#replay')
+    await frame('wharf',n+5,'phone')
+    assert.ok(await p.evaluate(()=>['shove','view','pushAll','replay'].every(id=>{
+      const rect=document.getElementById(id).getBoundingClientRect()
+      return rect.x>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight
+    })))
+  }else if(guest||process.argv.includes('--arms')){
     await p.goto(base+'streets.html?scene=wharf&view=cafe&arms=avbd&paused=1'+(crew?'&guest=ana':guest?'&guest=mira2':''))
     const buttons=p.locator('#armLoad button')
     const read=async()=>{
