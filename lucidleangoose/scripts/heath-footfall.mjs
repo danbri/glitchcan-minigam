@@ -19,7 +19,7 @@ const people=cast?streetCast:[ana,mira2,streetCast.find(p=>p.id==='eli')]
 const actions=perturb?['steady','push','brake','early','late','resume','passive','ice','reverse']:['steady']
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
   transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride)})))
-const n=bodyHz*(cast?6:perturb?8:20)
+const n=bodyHz*(cast&&!process.argv.includes('--sustained')?6:perturb?8:20)
 const raw=await withRecoveryPage(page=>page.evaluate(async ({smoothTransfer,longStride,cases,n,weights,forefoot,loading,trace})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
@@ -113,7 +113,7 @@ for(const [i,c] of cases.entries()){
       min=Math.min(min,clearance)
       clearance=0;lifted=false
     }
-    assert.ok(r.sweeps===64||r.error<=c.massKg*.0002501)
+    assert.ok(r.sweeps===64||r.error<=Math.min(smoothTransfer ? .01601 :Infinity,c.massKg*.0002501))
   }
   table.push([c.id,c.action,end.k,end.lost?end.k:-1,end.count,(end.x-a[0].x).toFixed(3),
     (samples.reduce((v,r)=>v+r.sweeps,0)/samples.length).toFixed(2),max(r=>r.error).toFixed(4),

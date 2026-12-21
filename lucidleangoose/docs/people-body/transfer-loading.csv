@@ -1,0 +1,4 @@
+person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw
+ana,smooth,24,0.383,73.048,23,22.939,41.06,11.873,52.811,15.209,47.684,1.561
+mira2,smooth,23,0.386,71.127,22,41.248,51.21,24.546,179.336,16.745,47.842,1.715
+eli,smooth,24,0.377,72.6,22,24.049,36.18,14.212,54.054,14.843,47.609,1.481

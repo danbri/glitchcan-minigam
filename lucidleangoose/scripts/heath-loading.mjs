@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 import {parts,bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
-import {strideWork,heading,supportIntervals} from './heath-stride-work.mjs'
+import {strideWork,heading,supportIntervals,liftWindows} from './heath-stride-work.mjs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
@@ -69,13 +69,31 @@ function retreat(series){
   return back
 }
 const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
+const name=smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'
+if(process.env.LIFTS||smoothTransfer){
+  const out=['person,controller,budget,tick,before_bw,entry_bw,after_bw,min_bw,max_bw,peak_change_bw']
+  for(const [i,a] of traces.entries()){
+    const {id,massKg}=rows[i]
+    const events=liftWindows(a,massKg)
+    assert.ok(events.length>=17,id+' missing lift events')
+    for(const {tick,before,during,after,min,max,jump} of events){
+      out.push([id,name,sweeps,tick,...[before,during,after,min,max,jump].map(x=>x.toFixed(5))].join(','))
+    }
+    if(smoothTransfer&&sweeps==='adaptive'){
+      // Bounds on live, unsmoothed reactions in this fixture.
+      assert.ok(mean(events.map(e=>e.min))>.75,id+' abrupt unloading')
+      assert.ok(mean(events.map(e=>e.jump))<.75,id+' support impulse')
+    }
+  }
+  if(process.env.LIFTS)writeFileSync(process.env.LIFTS,out.join('\n')+'\n')
+}
 const work=[heading]
 const table=['person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw']
 const paths=['person,percent,cop_mm,heel_percent,ankle_moment_Nm,knee_deg,forefoot_deg,load_bw']
 for(const [i,a] of traces.entries()){
   const p=rows[i],weight=p.massKg*9.81
   assert.ok(!a.some(r=>r.lost),p.id+' lost balance')
-  if(process.env.WORK)work.push(...strideWork(a,p,smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'))
+  if(process.env.WORK)work.push(...strideWork(a,p,name))
   const steps=supportIntervals(a,weight).map(({start,end,side})=>a.slice(start,end).map(r=>r.legs[side]))
   const walk=a.slice(1).filter((r,k)=>r.count>a[k].count)
   assert.ok(steps.length>=16&&walk.length>=20)
@@ -94,7 +112,7 @@ for(const [i,a] of traces.entries()){
   const speed=(a.at(-1).cx-a[0].cx)*bodyHz/n
   const summary=[walk.length,speed,cadence,steps.length,mean(retreatMM),Math.max(...retreatMM),mean(reload),
     peak(r=>-r.fx),peak(r=>r.knee),Math.max(...a.flatMap(r=>r.legs.map(l=>l.knee))),peak(r=>r.total)/weight]
-  table.push([p.id,smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
+  table.push([p.id,name,...summary.map(x=>+x.toFixed(3))].join(','))
   for(let t=0;t<=100;t++){
     const slice=steps.map(step=>step[Math.round((step.length-1)*t/100)])
     const sample=fn=>mean(slice.map(fn)).toFixed(3)
