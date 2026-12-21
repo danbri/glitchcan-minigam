@@ -1,9 +1,9 @@
-== girl  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.209 -> 3.243 (+0.034 ± 0.006)
+== girl  mean +0.24 ± 0.34 (6 cells)  cells pass  UTMOS22 3.209 -> 3.243 (+0.034 ± 0.006)
   whisper- clean missing
   whisper- tel   missing
-  parakeet clean missing
-  parakeet tel   missing
-  moonshin clean missing
-  moonshin tel   missing
-  hubert-l clean missing
-  hubert-l tel   missing
+  parakeet clean  13.7 ->  13.4   -0.3 ± 0.7
+  parakeet tel    29.2 ->  29.2   +0.0 ± 1.0
+  moonshin clean  30.6 ->  30.9   +0.3 ± 0.8
+  moonshin tel    46.5 ->  46.5   -0.1 ± 1.1
+  hubert-l clean  29.2 ->  29.6   +0.3 ± 0.5
+  hubert-l tel    36.8 ->  38.0   +1.2 ± 0.6

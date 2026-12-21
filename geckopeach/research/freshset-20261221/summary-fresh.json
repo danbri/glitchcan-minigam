@@ -304,5 +304,23 @@
    0.002
   ],
   "verdict": "pass (mean better, < 2 SE)"
+ },
+ {
+  "comparison": "nuclear",
+  "from": "N",
+  "to": "M",
+  "voice": "girl",
+  "cells": 6,
+  "mean": 0.24,
+  "se": 0.34,
+  "worst": "HuBERT tel +1.2 +- 0.6",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.209,
+   3.243,
+   0.034,
+   0.006
+  ],
+  "verdict": "PASS (UTMOS22)"
  }
 ]
