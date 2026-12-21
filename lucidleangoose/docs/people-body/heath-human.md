@@ -207,3 +207,27 @@ node scripts/heath-downloads.mjs
 # Optional rebuild of the comparison. Requires ffmpeg.
 node scripts/heath-motion-sample.mjs
 ```
+
+## What actually survives conversion
+
+The [offline builder](../../scripts/build-heath-human.py) targets those two particular
+GLBs and checks their file hashes. It writes a local packed mesh format, LGH1.
+The first 16 bytes hold the signature and little-endian counts for vertices,
+indices and images. Each 24-byte vertex holds three signed 16-bit positions
+in tenths of a millimetre, a signed side and material code, four signed normal
+bytes, two half-float UV coordinates and eight bytes for the binding and flags.
+The index buffer and length-prefixed images follow. The importer discards
+the original animation clips. It does not infer anatomy from clothing.
+
+| Layer | Where it lives | What is shared |
+| --- | --- | --- |
+| Adapted reference meshes | [F](../studies/picture-house/heath-human-F.bin) and [M](../studies/picture-house/heath-human-M.bin) | Within each family the surface topology, UV layout and source likeness remain recognisable |
+| Cast and outfits | [Profiles](../../scripts/heath-presets.mjs), [faces](../../scripts/heath-faces.mjs), [garments](../../scripts/heath-wardrobe.mjs) | Ana and Mira2 build on the same F head, with separate sculpt offsets, hair, colours and accessories |
+| Dynamics | [Spatial body](../../src/engine/characters/avbd-body.js) | A separate 11-link physical model with mass, reach and shoulder height per profile, fixed leg lengths and simplified actuators |
+| Clothed view | [Vertex and material code](../../scripts/heath-human.mjs) | GPU weights and rest-space tailoring fit the surfaces to the live body |
+| SDF and splat views | [Local primitives](../../src/engine/characters/reflex-bind.js) and [field renderer](../../scripts/heath-screen.mjs) | Hand-authored shapes bound to the same solved frames. They omit the detailed skin, face and clothes |
+
+The next test for a true appearance conversion is to bind fields sampled
+from the fitted mesh to those frames. Compare landmarks and silhouettes
+from front, profile and behind, both at rest and through a step. Keep
+separate checks for the rendered surface and the physical contact pads.
