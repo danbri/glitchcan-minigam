@@ -9,8 +9,8 @@ import {groundAt} from '../src/engine/characters/heath-ground.js'
 import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {sole,stanceHz} from '../src/engine/characters/reflex-balance.js'
 import {regionIds} from '../src/engine/characters/reflex-tissue.js'
-import {presets,cast,chestSupport} from './heath-presets.mjs'
-const subject=cast.find(x=>x.id===process.env.GAIT_PERSON)
+import {presets,soloCast,chestSupport} from './heath-presets.mjs'
+const subject=soloCast.find(x=>x.id===process.env.GAIT_PERSON)
 if(process.env.GAIT_PERSON)assert.ok(subject,'Unknown GAIT_PERSON')
 const form=subject?.form??process.env.GAIT_FORM
 if(form)assert.ok(['F','M'].includes(form),'GAIT_FORM must be F or M')

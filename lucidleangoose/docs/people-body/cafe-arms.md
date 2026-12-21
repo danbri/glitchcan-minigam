@@ -9,7 +9,7 @@ Tap **Nell** or **Robin** at the bottom to add 80 g to the wrist on that side of
 
 ## Mira2
 
-[Try the Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=mira2). Mira2 takes Nell’s seat and inherits her right elbow connection. The two wrist buttons act independently. **Skirt** and **Knit** change the wardrobe without restarting the solver. **Walk Mira2** opens the solo locomotion study with the chosen outfit and its original gait controller.
+[Try the Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=mira2&v=9). Ana now sits opposite Mira2 on either guest link. [Choose Robin explicitly](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=mira2&partner=robin&v=9). Mira2 takes Nell’s seat and inherits her right elbow connection. The two wrist buttons act independently. **Skirt** and **Knit** change the wardrobe without restarting the solver. **Walk Mira2** opens the solo locomotion study with the chosen outfit and its original gait controller.
 
 Mira2 retains Mira’s scan, mass, tissue presets and facial UVs. The supplied sheet guided the cheek and jaw edits, bob, gathered linen, ochre knit and sling bag. Skirt rings follow both legs and bend over seated knees. The print uses rest coordinates. Chair and thigh clearance remain approximate. Neither the skirt nor the bag uses a collision solve.
 
@@ -19,11 +19,11 @@ Run `CHROMIUM=/usr/bin/chromium node scripts/heath-streets-smoke.mjs --guest` to
 
 ## Ana
 
-[Flight coveralls](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&exercise=walk&outfit=flight&v=heath-street-7) · [Without goggles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&exercise=walk&outfit=linen&v=heath-street-7) · [With Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=ana&v=8)
+[Flight coveralls](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&exercise=walk&outfit=flight&v=heath-body-1) · [Without goggles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&exercise=walk&outfit=linen&v=heath-body-1) · [With Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=ana&v=9)
 
 ![Ana walking](cafe/ana.jpg) ![Ana in profile](cafe/ana-profile.jpg)
 
-The supplied sheet guided the cut, scarf, boots, gloves, asymmetric pad and equipment. The goggles belong to the coveralls. Freckles, brow, cropped hair and curls belong to Ana. She uses the F rig and a new preset with an illustrative 74 kg mass. Her profile still shows the shared scan’s smile. The props are attached geometry, with no separate dynamics. The note in the reference is omitted so the hands remain free.
+The supplied sheet guided the cut, scarf, boots, gloves, asymmetric pad and equipment. The goggles belong to the coveralls. Freckles, brow, cropped hair and curls belong to Ana. She uses the F rig and a new preset with an illustrative 74 kg mass. See [the comparison in identical clothes](avbd-body.md) for the revised jaw, eyes, hairline and expression. The props are attached geometry, with no separate dynamics. The note in the reference is omitted so the hands remain free.
 
 The first pass turned the fabric into camouflage because the twill shader overrides its colour. The orange canvas now uses ordinary cloth. Check the goggle clearance, neckline and harness in profile as well as straight on. The seated version replaces Robin and reuses the same left elbow test. Use `--ana` with either smoke script above. To inspect the portraits use `CAST=ana,mira2 node scripts/heath-wardrobe-smoke.mjs --heads`.
 
