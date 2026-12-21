@@ -6,6 +6,7 @@ import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
+const seat=process.argv.includes('--seat')
 const recordRoll=process.argv.includes('--record-roll')
 const effort=process.argv.includes('--effort')
 const tendons=effort||process.argv.includes('--tendon')
@@ -25,7 +26,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({hasTouch:propel||process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:seat||propel||process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -37,13 +38,13 @@ try{
   // Test-only tap on the AVBD compute bindings. Read both sides of the
   // published pose and the persistent solve state, including velocities.
   // No extra queue work while the application itself is running.
-  if(longStride)await p.addInitScript(pairBytes=>{
+  if(longStride||seat)await p.addInitScript(pairBytes=>{
     const original=GPUDevice.prototype.createBindGroup
     let buffers,device
     GPUDevice.prototype.createBindGroup=function(desc){
       const result=original.call(this,desc)
       const b=desc.entries.map(x=>x.resource.buffer)
-      if(b.length===4&&[38*4,44*4].includes(b[1]?.size)&&b[2]?.size===pairBytes&&b[0]&&b[3]){
+      if(b.length===4&&[32*4,38*4,44*4].includes(b[1]?.size)&&b[2]?.size===pairBytes&&b[0]&&b[3]){
         device=this
         buffers=[b[0],b[2]]
       }
@@ -100,7 +101,51 @@ try{
   const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
-  if(propel||process.argv.includes('--footfall')){
+  if(seat){
+    for(const who of ['ana','mira2']){
+      await p.setViewportSize(who==='ana'?{width:390,height:680}:{width:800,height:704})
+      await p.goto(root+'reflex.html?solver=avbd&test=seat&person='+who+'&model=human&v=heath-seat-1')
+      const tap=async id=>{
+        const b=await p.locator('#'+id).boundingBox()
+        assert.ok(b)
+        await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+      }
+      const data=()=>p.evaluate(()=>({...balance.dataset}))
+      await paint(0)
+      await paint(80)
+      await paint(80,who+'-centred')
+      assert.ok(+(await data()).seat>400)
+      await tap('volley')
+      for(let k=0;k<7;k++)await paint(80)
+      await paint(80,who+'-edge')
+      assert.ok(Math.abs(+(await data()).offset-.2)<1e-6)
+      await tap('stop')
+      const paused=await p.evaluate(()=>solverState())
+      for(const value of ['2','3','12']){
+        await p.evaluate(v=>{
+          const m=document.getElementById('mode')
+          m.value=v;m.onchange()
+        },value)
+        await paint(0,who+'-mode-'+value)
+        assert.deepEqual(await p.evaluate(()=>solverState()),paused)
+      }
+      await tap('volley')
+      for(let k=0;k<4;k++)await paint(80)
+      assert.equal(+(await data()).offset,0)
+      await tap('compare')
+      await paint(80)
+      assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
+      await tap('tennis')
+      for(let k=0;k<22&&(await data()).fall!=='1';k++)await paint(80)
+      assert.equal(+(await data()).seat,0)
+      assert.equal((await data()).fall,'1')
+      await tap('standReset')
+      await paint(80)
+      await paint(80)
+      assert.equal((await data()).fall,'0')
+      console.log(who,paused.length,'words unchanged, reset passed')
+    }
+  }else if(propel||process.argv.includes('--footfall')){
     const trial=propel?'pushoff':'footfall'
     const record=process.argv.includes('--record')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')

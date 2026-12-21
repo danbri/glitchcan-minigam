@@ -550,6 +550,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
+  ${seated?'if(i==16u){cushion=memory[index].q;}if(i>=15u&&i<19u){grip[i-15u]=memory[index].speed.xy;}':''}
   ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
   ${forefoot?'if(i==17u||i==18u){bend[i-17u]=memory[index].q.x;}':''}
   if(i==13u){hopSense=memory[index].q;}
@@ -564,6 +565,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   if(i==14u){workSum=memory[index].speed;}
   let fixed=workgroupUniformLoad(&budget);
   let limit=select(fixed,64u,fixed==0u);`:''}
+  ${seated?'if(i<4u&&cushion.w!=command[base+30u]){grip[i]=vec2f(0.);}workgroupBarrier();':''}
   let j=min(i,10u);
   let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
   for(var tick=0u;tick<u32(command[0]);tick++){
@@ -573,7 +575,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       if(tick==0u){return;}
       break;
     }
-    if(i==0u){${walking?'stepBalance':'balance'}(mass);}
+    if(i==0u){${walking?'stepBalance':'balance'}(mass);${seated?'steadySeat(mass*9.81);':''}}
     workgroupBarrier();
     ${forefoot?'if(i<2u){oldBend[i]=bend[i];}':''}
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
@@ -649,6 +651,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     }
     workgroupBarrier();
     if(i==0u){
+      ${seated?`cushion.x= -seatPatch(0u).force.y-seatPatch(2u).force.y;
+      cushion.y= -seatPatch(1u).force.y-seatPatch(3u).force.y;`:''}
       cog=centre();${walking?'':'observeImpact();'}
       ${budgeted?`
       if(tick==0u&&(command[base+16u]!=0.||command[base+3u]!=0.)){workSum=vec4f(0.,0.,0.,1.);}
@@ -660,6 +664,9 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     }
     workgroupBarrier();
     if(i<2u){publish(i,group.x);}
+    ${seated?`workgroupBarrier();
+    if(i<4u){grip[i]=seatPatch(i).strain;}
+    if(i==0u){cushion.w=command[base+30u];}`:''}
     workgroupBarrier();
   }
   if(i<11u){
@@ -670,6 +677,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<${forefoot?23:19}u){memory[index].dual=lambda[i];}
+  ${seated?'if(i==16u){memory[index].q=cushion;}if(i>=15u&&i<19u){memory[index].speed=vec4f(grip[i-15u],0.,0.);}':''}
   ${walking?'if(i==16u){memory[index].q=stepState;memory[index].speed=stepAim;}':''}
   ${forefoot?`if(i==17u||i==18u){
     let side=i-17u;

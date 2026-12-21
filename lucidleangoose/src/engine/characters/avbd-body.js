@@ -298,6 +298,7 @@ fn publish(side:u32,idx:u32){
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
   ${spatial?reportRoll:''}
   ${seated?`
+  s.supportPoint=vec4f(0.,3.,0.,0.);
   s.excitation=vec4f(-seatPatch(side).force.y,-seatPatch(2u+side).force.y,command[base+29u],command[base+30u]);
   `:''}
   ${walking?`
@@ -445,7 +446,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?31:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?32:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -480,7 +481,8 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
-      const {seatOffset=0}=inputs[i]
+      const {seatOffset=0,steadySeat}=inputs[i]
+      if(steadySeat!==undefined&&(!seated||typeof steadySeat!=='boolean'))throw RangeError('Invalid seat balance setting')
       if(!Number.isFinite(seatOffset)||Math.abs(seatOffset)>.8||(!seated&&inputs[i].seatOffset!==undefined)||
         (seated&&(inputs[i].bank||inputs[i].recover||transfer)))
         throw RangeError('Invalid AVBD seat command')
@@ -556,6 +558,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(seated){
         words[k+29]=seatTop
         words[k+30]=inputs[i].seatOffset??0
+        words[k+31]=inputs[i].steadySeat===false?0:1
       }
       if(walking){
         words[k+29]=inputs[i].stepLength??0
