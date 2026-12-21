@@ -770,7 +770,7 @@ function planRules(phrases, voice, table, opts = {}) {
     }
     if (c.manner === 'fric') {
       const isTip = !['labiodental', 'labial', 'velar', 'palatal', 'glottal'].includes(c.place)
-      const dhM = s.p === 'DH' && !phraseInit
+      const dhM = s.p === 'DH' && !phraseInit && !!s.prev && (s.prev.isV || !!CONS[s.prev.p]?.voiced)
       const g = constriction(c, c.place === 'dental' ? (dhM && K.dhMedDeg >= 0 ? K.dhMedDeg : K.dentalDeg) : isTip ? 0.9 : 0.85)
       // Lips: /sh zh/ protrude; /s z/ keep at least a medium opening even before
       // /u/, or the teeth source radiates through a 0.3 cm^2 hole and /su/
