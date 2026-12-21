@@ -243,7 +243,7 @@ export const VOWEL_KNOBS = {
   // onsets rise in 10-20 ms with 40 % irregular, creaky pulses). onsetRamp (s): voicing reaches full in this time (3
   // steps); onsetCreak: creak (score field creakOn, tract-core.js) for onsetCreakT s from the vowel onset; onsetWords:
   // only these words ('' = every vowel-initial word); onsetMedial 1: also after a voiced consonant in the phrase
-  // ("carved a head"). aInit: reduction of a phrase-initial "a" (-1 = off). All 0 / -1 / '' = off.
+  // ("carved a head"; the ramp there starts from a voicing dip to 0.3; onsetMedial 2: from 0, a glottal stop). aInit: reduction of a phrase-initial "a" (-1 = off). All 0 / -1 / '' = off.
   onsetRamp: 0,
   onsetCreak: 0,
   onsetCreakT: 0.04,
@@ -269,7 +269,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 1], aInit: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -597,9 +597,10 @@ function planRules(phrases, voice, table, opts = {}) {
       const onset = (VK.onsetRamp > 0 || VK.onsetCreak > 0) && (!s.prev || s.prev.word !== s.word) &&
         (!VK.onsetWords || VK.onsetWords.split(',').includes(s.word.text.toLowerCase())) &&
         (pInit || (VK.onsetMedial > 0 && !s.prev.isV && !!CONS[s.prev.p]?.voiced))
-      if (onset && pInit && VK.onsetRamp > 0) {
+      if (onset && VK.onsetRamp > 0) {
+        // After silence from 0; inside a phrase (onsetMedial) the voicing dips to 0.3 (onsetMedial 1) or 0 (2: a glottal stop).
         const rt = Math.min(VK.onsetRamp, 0.5 * s.dur)
-        add(t0, 1, { s: { voicing: 0.3, aspiration: asp, fricGain: 0 } })
+        add(t0, 1, { s: { voicing: pInit || VK.onsetMedial < 2 ? 0.3 : 0, aspiration: asp, fricGain: 0 } })
         add(t0 + rt / 2, 1, { s: { voicing: 0.65 } })
         add(t0 + rt, 1, { s: { voicing: 1 } })
       } else add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })

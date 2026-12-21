@@ -237,8 +237,8 @@ Findings:
    150 sentences, four judges: man -0.43 +- 0.18, woman -0.64 +- 0.22 (all 8 cells better for both), boy -0.33 +- 0.13,
    girl -0.51 +- 0.21; UTMOS22 -0.001 to +0.003; phrase-initial "a" missed man 47 -> 18, woman 57 -> 12, boy 81 -> 31,
    girl 78 -> 23 of 112. Chart point 7f37b09a (30 held-out sentences, clean, one run; wer-history.py), against 3746839c: man Parakeet 6.4 -> 6.8, Whisper 12.8 -> 11.5; woman Parakeet 9.4 -> 9.4, Whisper 11.5 -> 12.0. Showcase (both judges fully right): man 11 -> 12, woman 10 -> 9 of 30. One run on 30 sentences is noisier than the paired 150-sentence test. https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
-   Open: "a" after a voiced sound inside a phrase ("carved a head", "on a swim"; 39-60 of 120 missed, unchanged; creak
-   there did nothing); aReduce 0.45 did nothing; "at" strong form inconclusive on 11 sentences; the woman's /B/ of "but"
+   Open: "a" after a voiced sound inside a phrase ("carved a head", "on a swim"; 39-60 of 120 missed, unchanged; creak,
+   a voicing dip or a glottal stop there did nothing; the glottal stop cost UTMOS22); aReduce 0.45 did nothing; "at" strong form inconclusive on 11 sentences; the woman's /B/ of "but"
    has no closure dip; Gr (ramp, no creak) has the same effect in the fast check and was not judged on 150.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-aweak-20261221.md
 

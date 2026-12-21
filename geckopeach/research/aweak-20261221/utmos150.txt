@@ -15,3 +15,6 @@ variant                            man                       woman              
 Ga-man                               -                           -                           -                           -
 Ga                                   -                           -   3.269>3.236 -0.034±0.012*    3.268>3.271 +0.003±0.003
 Gr                                   -                           -   3.269>3.234 -0.036±0.011*   3.268>3.270 +0.002±0.001*
+
+M2 (onsetMedial 2: glottal stop before a medial 'a' after a voiced consonant), man, against Ga-man (the adopted master):
+M2           3.668>3.662 -0.006±0.002*                           -                           -                           -

@@ -129,6 +129,17 @@ field `creakOn` (`src/engine.js` passes it, `src/tract-core.js` Glottis adds cre
 The ramp does most of it; creak alone does half. Creak after a voiced consonant inside a phrase did nothing. aReduce
 0.45 did nothing. Transcripts: `runsquick/`.
 
+After the adoption (master = Ga), the medial "a" after a voiced consonant, man, "a" after a voiced sound missed of 30:
+
+| name | knobs (over the adopted master) | Parakeet | Whisper | UTMOS22, 150 sentences |
+|---|---|---|---|---|
+| master (Ga) | | 3 | 15 | |
+| M1 | onsetMedial 1: voicing dips to 0.3 and ramps over 25 ms, with creak | 5 | 14 | not run |
+| M2 | onsetMedial 2: voicing to 0 (a glottal stop), ramp, creak | 4 | 13 | -0.006 +- 0.002 (drop > 2 SE) |
+
+Neither moved the medial confusion beyond noise, and M2 costs UTMOS22: rejected. (GaM in the first table ran an
+earlier code state in which onsetMedial gave creak only, no ramp.)
+
 ## 6. UTMOS22, 150 sentences (`utmos150.txt`)
 
 | name | man | woman | boy | girl |
@@ -200,7 +211,8 @@ creak.
 
 - "a" after a voiced sound inside a phrase (man 39 of 120 still missed, girl 44 of 90 of three judges): "carved a
   head", "on a swim", "in a high". Creak there did nothing (GaM). Next ideas: the release of the /d n/ into the "a"
-  (a tip release sounds like a dental stop), a shorter "a" (bdl 40 ms, engine 60).
+  (a tip release sounds like a dental stop), a shorter "a" (bdl 40 ms, engine 60). A voicing dip or glottal stop there
+  (M1, M2) did not help and M2 cost UTMOS22.
 - The phrase-initial /DH/ is 15-17 dB too loud and voiced against ARCTIC, and the man's /DH/ has 12-20 dB too much
   2-8 kHz frication everywhere. Matching ARCTIC may make "the" weaker for the judges; not tried.
 - Onset knobs for every vowel-initial word after silence (G1: "In", "Each", "Our") were measured, not judged.

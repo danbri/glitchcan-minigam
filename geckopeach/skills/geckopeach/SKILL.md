@@ -1631,7 +1631,8 @@ transcripts, clips `research/aweak-20261221/`.
   than bdl, and at a phrase start it is 15-17 dB louder and voiced (real: a silent dental closure). Measure before you
   strengthen a consonant.
 - Open: "a" after a voiced sound inside a phrase ("carved a head", "on a swim": man 39 of 120 missed) did not change;
-  creak there (onsetMedial) did nothing. "at" strong (weakOff + at) inconclusive on 11 sentences. The woman's /B/ of
+  creak, a voicing dip or a glottal stop there (onsetMedial 1, 2) did nothing, and the glottal stop cost UTMOS22 (-0.006,
+  3 SE). "at" strong (weakOff + at) inconclusive on 11 sentences. The woman's /B/ of
   "but" has no level dip (no closure heard); "but" is heard as "that".
 - A fast check on only the sentences with the target word (quick.sh, 39 sentences) showed the effect in 2 minutes and
   ranked Ga/Gr/Gc/A45 the same way as the 150-sentence counts. Use it to find the effect, never to adopt.
