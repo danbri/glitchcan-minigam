@@ -176,9 +176,12 @@ export const CONS_KNOBS = {
   latArea: 0,
   latCoda: 1,
   latR: 0,
+  // Function words (2026-12-21; skill "Function words"): velum lead (s) of a nasal in a function word ("in", "and", "on",
+  // "an"); 0 = off, the plain lead (LEAD_VELUM, 0.07 s), which nasalises the whole short vowel before the nasal.
+  funcVelLead: 0,
 }
 export const CONS_KNOB_RANGES = {
-  latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5],
+  latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5], funcVelLead: [0, 0.07],
   tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],

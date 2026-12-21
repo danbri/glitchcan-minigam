@@ -1,0 +1,34 @@
+== C3-man voices man: function words missed 8.1% (300/3720), content 23.7% (1336/5648)
+   whisper-small/clean 6.7/19.7  whisper-small/tel 9.9/22.9  parakeet-tdt/clean 2.8/10.2  parakeet-tdt/tel 4.7/13.2  moonshine-base/clean 10.1/27.6  moonshine-base/tel 13.1/34.4  hubert-large/clean 8.4/29.3  hubert-large/tel 8.8/31.9
+word       n  miss%  del  sub +next  substituted by (top)
+a        344   26.2    6   84    33  the 75, thats 2, this 2, e 2, file 1
+in       160   29.4    1   46    23  and 23, an 5, a 4, dryin 2, them 1
+the     1304    2.8    8   29    32  their 6, they 4, a 4, sleet 1, that 1
+is       152    8.6    1   12    10  as 4, does 1, raoiskes 1, who 1, vizques 1
+to       200    5.0    1    9     3  will 2, play 2, los 2, boatll 1, into 1
+at        40   25.0    1    9     1  in 3, with 2, an 2, n 1, but 1
+but       24   41.7    0   10     3  that 7, the 3
+his       32   25.0    0    8     4  us 2, has 1, her 1, to 1, as 1
+that      32   25.0    0    8     7  the 6, tru 1, vet 1
+and      152    4.6    0    7     4  widened 2, dolan 1, edalan 1, idolan 1, dullen 1
+an         8   87.5    1    6     7  number 5, then 1
+on        80    7.5    0    6     0  in 2, of 2, down 1, an 1
+these     24   25.0    1    5     5  the 2, his 2, v 1
+of       224    2.2    1    4     2  the 3, thef 1
+those     16   31.2    0    5     2  all 1, vols 1, both 1, vhol 1, tho 1
+can       24   20.8    0    5     4  taste 1, faste 1, ten 1, cn 1, con 1
+no        16   25.0    0    4     3  more 3, low 1
+we        40    7.5    0    3     1  leave 1, whoe 1, he 1
+up         8   37.5    0    3     2  from 1, cp 1, pup 1
+you       24    8.3    0    2     2  youve 1, youl 1
+this      16   12.5    1    1     2  his 1
+it        16   12.5    1    1     1  tarped 1
+him        8   25.0    0    2     0  done 1, them 1
+off       16    6.2    0    1     1  as 1
+out       32    3.1    0    1     0  pout 1
+there     32    3.1    0    1     0  they 1
+into      16    6.2    0    1     0  the 1
+than      24    4.2    0    1     1  an 1
+its       16    6.2    0    1     1  carpets 1
+not       16    6.2    0    1     0  no 1
+inserted words (top): the 12, to 7, pen 3, shoe 3, will 3, give 3, for 3, a 3, as 3, who 3, see 2, trying 2  total 107

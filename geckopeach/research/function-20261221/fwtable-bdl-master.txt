@@ -1,0 +1,41 @@
+values: medians; ref | eng ...   dur = word ms, vd = vowel ms, vl = vowel dB re stressed vowels, F1/F2 Hz, c = consonants (ms / dB), b = stop burst 2-8 kHz dB re stressed vowels, sh = share of word+next word time
+the   n69 dur 100 vd 40 vl -3.4 F 425/1434 sh 0.19 DH:60/-21
+      n69 dur 130 vd 70 vl -2.3 F 575/1527 sh 0.18 DH:70/-16
+a     n42 dur 55 vd 55 vl -2.1 F 479/1398 sh 0.11 
+      n42 dur 70 vd 70 vl -2.9 F 580/1541 sh 0.11 
+to    n35 dur 120 vd 40 vl -5.8 F 350/1575 sh 0.24 T:70/-20b-15
+      n35 dur 200 vd 110 vl -4.1 F 387/1030 sh 0.31 T:90/-32b-9
+of    n30 dur 110 vd 40 vl -3.1 F 483/1454 sh 0.32 V:70/-15
+      n30 dur 145 vd 60 vl -2.2 F 581/1517 sh 0.28 V:70/-15
+and   n38 dur 160 vd 65 vl -5.9 F 514/1824 sh 0.31 N:60/-6 D:40/-8b-28
+      n38 dur 210 vd 40 vl -2.3 F 587/1545 sh 0.33 N:120/-6 D:40/-10b-10
+in    n25 dur 120 vd 40 vl -3.3 F 429/1846 sh 0.41 N:70/-4
+      n25 dur 140 vd 60 vl -2.4 F 532/1813 sh 0.39 N:80/-6
+is    n4 dur 175 vd 80 vl -1.4 F 399/1848 sh 0.43 Z:85/-10
+      n4 dur 205 vd 95 vl -3.8 F 441/1999 sh 0.28 Z:85/-9
+on    n2 dur 165 vd 90 vl -1.5 F 630/1157 sh 0.46 N:75/-5
+      n2 dur 125 vd 55 vl -1.5 F 679/1358 sh 0.32 N:70/-7
+at    n9 dur 100 vd 50 vl -3.8 F 477/1598 sh 0.47 T:60/-21b-38
+      n9 dur 120 vd 50 vl -2.6 F 554/1534 sh 0.42 T:70/-21b-35
+with  n13 dur 160 vd 30 vl -6.1 F 424/1283 sh 0.29 W:70/-9 DH:60/-25
+      n13 dur 210 vd 110 vl -3.5 F 432/1866 sh 0.29 W:50/-6 DH:50/-18
+for   n14 dur 170 vd 30 vl -11.6 F 448/1196 sh 0.54 F:70/-30 R:60/-4
+      n14 dur 250 vd 60 vl -1.8 F 533/1009 sh 0.61 F:105/-27 R:80/-4
+it    n17 dur 140 vd 80 vl -1.5 F 427/2142 sh 0.34 T:50/-20b-26
+      n17 dur 170 vd 110 vl -4.1 F 445/1983 sh 0.37 T:90/-27b-24
+was   n34 dur 200 vd 50 vl -1.3 F 405/1374 sh 0.33 W:70/-6 Z:80/-11
+      n34 dur 240 vd 70 vl -2.2 F 545/1465 sh 0.30 W:90/-6 Z:80/-7
+that  n12 dur 200 vd 95 vl -0.5 F 610/1619 sh 0.59 DH:65/-18 T:50/-17b-21
+      n12 dur 225 vd 50 vl -1.7 F 561/1837 sh 0.52 DH:60/-20 T:120/-21b-23
+as    n9 dur 140 vd 60 vl -4.2 F 451/1730 sh 0.41 Z:80/-13
+      n9 dur 170 vd 110 vl -2.3 F 596/1566 sh 0.35 Z:90/-7
+his   n29 dur 200 vd 50 vl -4.3 F 385/1719 sh 0.31 HH:50/-10 Z:100/-12
+      n29 dur 230 vd 80 vl -2.4 F 532/1811 sh 0.28 HH:50/-11 Z:90/-5
+an    n3 dur 90 vd 30 vl -5.3 F 505/1808 sh 0.15 N:60/-7
+      n3 dur 140 vd 30 vl -2.5 F 597/1563 sh 0.17 N:110/-7
+but   n3 dur 190 vd 50 vl +0.7 F 529/1289 sh 0.54 B:90/-27b-12 T:50/-19b-66
+      n3 dur 270 vd 40 vl -3.0 F 499/1464 sh 0.59 B:140/-19b-24 T:90/-38b-3
+from  n6 dur 195 vd 30 vl -3.4 F 444/1171 sh 0.51 F:55/-26 R:40/-12 M:70/-3
+      n6 dur 310 vd 50 vl -1.9 F 586/1514 sh 0.57 F:90/-24 R:90/-4 M:75/-7
+by    n2 dur 225 vd 130 vl -0.9 F 604/1631 sh 0.56 B:95/-36b-11
+      n2 dur 275 vd 185 vl -2.3 F 639/1630 sh 0.47 B:90/-17b-26

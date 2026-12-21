@@ -256,6 +256,10 @@ export const FRONT_KNOBS = {
   // weak form before a consonant drops /d/), the r-coloured forms her for were are your (the planner's reduction
   // takes the r-colour out of a reduced ER: F3 1740 -> 2390 Hz, man; VOWEL_KNOBS.erReduce, open).
   weakOff: 'to and her for were are your',
+  // Function words (2026-12-21; skill "Function words"): these words take the table's `strong` form when they start a
+  // phrase. '' = off. CMU ARCTIC bdl's phrase-initial "a" is a full [V] (F1 627, F2 1263 Hz, 3.7 dB louder than the
+  // engine's weak one), and the judges heard the engine's weak phrase-initial "a" as "the" in 46 of 112 cases (man).
+  initStrong: '',
 }
 const VOWEL_START = (ph) => !!ph && VOWEL_P.test(ph.p)
 export const WEAK_FORMS = {
@@ -286,6 +290,8 @@ export const WEAK_FORMS = {
       that: 'clause', there: 'existential', some: 'quantity',
       have: 'perfect', has: 'perfect', had: 'perfect', do: 'question', does: 'question',
     },
+    // Strong forms used by FRONT_KNOBS.initStrong (Roach 2009 ch. 12: strong "a" is /eI/ or /V/; /V/ = AH1, as bdl).
+    strong: { a: 'AH1' },
     nounAfter: 'a an the',
     coord: 'and or',
     conditions: {
@@ -306,7 +312,9 @@ function applyWeakForms(words, lang) {
   if (!T) return
   const lw = words.map((w) => w.text.toLowerCase())
   const nounAfter = wordSet(T.nounAfter || ''), coord = wordSet(T.coord || ''), off = wordSet(FRONT_KNOBS.weakOff || '')
+  const init = wordSet(FRONT_KNOBS.initStrong || '')
   words.forEach((w, i) => {
+    if (i === 0 && init.has(lw[i]) && T.strong?.[lw[i]]) return void (w.phones = parsePhones(T.strong[lw[i]]))
     const weak = T.forms[lw[i]]
     if (!weak || off.has(lw[i]) || i === words.length - 1) return // last word of the phrase: strong
     if (w.text.length > 1 && w.text === w.text.toUpperCase()) return // written in capitals: contrastive, strong

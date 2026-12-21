@@ -1,0 +1,667 @@
+[
+{
+"dir": "geckopeach/research/lateral-20261220/runs150/C3-man",
+"words": {
+"the": {
+"n": 1304,
+"del": 8,
+"sub": 29,
+"by": {
+"their": 6,
+"sleet": 1,
+"that": 1,
+"they": 4,
+"a": 4,
+"highest": 1,
+"theyve": 1,
+"in": 1,
+"then": 1,
+"host": 1,
+"gray": 1,
+"late": 1,
+"leat": 1,
+"ther": 1,
+"thei": 1,
+"lad": 1,
+"ve": 1,
+"level": 1
+},
+"nextbad": 32
+},
+"to": {
+"n": 200,
+"del": 1,
+"sub": 9,
+"by": {
+"will": 2,
+"play": 2,
+"boatll": 1,
+"into": 1,
+"los": 2,
+"sumto": 1
+},
+"nextbad": 3
+},
+"your": {
+"n": 32,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"of": {
+"n": 224,
+"del": 1,
+"sub": 4,
+"by": {
+"the": 3,
+"thef": 1
+},
+"nextbad": 2
+},
+"off": {
+"n": 16,
+"del": 0,
+"sub": 1,
+"by": {
+"as": 1
+},
+"nextbad": 1
+},
+"his": {
+"n": 32,
+"del": 0,
+"sub": 8,
+"by": {
+"has": 1,
+"us": 2,
+"her": 1,
+"to": 1,
+"as": 1,
+"dirt": 1,
+"captes": 1
+},
+"nextbad": 4
+},
+"you": {
+"n": 24,
+"del": 0,
+"sub": 2,
+"by": {
+"youve": 1,
+"youl": 1
+},
+"nextbad": 2
+},
+"out": {
+"n": 32,
+"del": 0,
+"sub": 1,
+"by": {
+"pout": 1
+},
+"nextbad": 0
+},
+"was": {
+"n": 128,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"and": {
+"n": 152,
+"del": 0,
+"sub": 7,
+"by": {
+"dolan": 1,
+"widened": 2,
+"edalan": 1,
+"idolan": 1,
+"dullen": 1,
+"an": 1
+},
+"nextbad": 4
+},
+"no": {
+"n": 16,
+"del": 0,
+"sub": 4,
+"by": {
+"low": 1,
+"more": 3
+},
+"nextbad": 3
+},
+"there": {
+"n": 32,
+"del": 0,
+"sub": 1,
+"by": {
+"they": 1
+},
+"nextbad": 0
+},
+"is": {
+"n": 152,
+"del": 1,
+"sub": 12,
+"by": {
+"does": 1,
+"as": 4,
+"raoiskes": 1,
+"who": 1,
+"vizques": 1,
+"tend": 1,
+"in": 1,
+"opis": 1,
+"wiskeis": 1
+},
+"nextbad": 10
+},
+"in": {
+"n": 160,
+"del": 1,
+"sub": 46,
+"by": {
+"a": 4,
+"and": 23,
+"them": 1,
+"volume": 1,
+"isnt": 1,
+"an": 5,
+"talled": 1,
+"the": 1,
+"then": 1,
+"on": 1,
+"bayern": 1,
+"o": 1,
+"dryin": 2,
+"en": 1,
+"termen": 1,
+"than": 1
+},
+"nextbad": 23
+},
+"we": {
+"n": 40,
+"del": 0,
+"sub": 3,
+"by": {
+"leave": 1,
+"whoe": 1,
+"he": 1
+},
+"nextbad": 1
+},
+"a": {
+"n": 344,
+"del": 6,
+"sub": 84,
+"by": {
+"the": 75,
+"thats": 2,
+"this": 2,
+"file": 1,
+"e": 2,
+"ta": 1,
+"grop": 1
+},
+"nextbad": 33
+},
+"he": {
+"n": 72,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"with": {
+"n": 88,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"this": {
+"n": 16,
+"del": 1,
+"sub": 1,
+"by": {
+"his": 1
+},
+"nextbad": 2
+},
+"for": {
+"n": 40,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"on": {
+"n": 80,
+"del": 0,
+"sub": 6,
+"by": {
+"in": 2,
+"of": 2,
+"down": 1,
+"an": 1
+},
+"nextbad": 0
+},
+"from": {
+"n": 48,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"those": {
+"n": 16,
+"del": 0,
+"sub": 5,
+"by": {
+"all": 1,
+"vols": 1,
+"both": 1,
+"vhol": 1,
+"tho": 1
+},
+"nextbad": 2
+},
+"were": {
+"n": 32,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"into": {
+"n": 16,
+"del": 0,
+"sub": 1,
+"by": {
+"the": 1
+},
+"nextbad": 0
+},
+"at": {
+"n": 40,
+"del": 1,
+"sub": 9,
+"by": {
+"in": 3,
+"with": 2,
+"n": 1,
+"but": 1,
+"an": 2
+},
+"nextbad": 1
+},
+"are": {
+"n": 16,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"than": {
+"n": 24,
+"del": 0,
+"sub": 1,
+"by": {
+"an": 1
+},
+"nextbad": 1
+},
+"but": {
+"n": 24,
+"del": 0,
+"sub": 10,
+"by": {
+"that": 7,
+"the": 3
+},
+"nextbad": 3
+},
+"it": {
+"n": 16,
+"del": 1,
+"sub": 1,
+"by": {
+"tarped": 1
+},
+"nextbad": 1
+},
+"that": {
+"n": 32,
+"del": 0,
+"sub": 8,
+"by": {
+"the": 6,
+"tru": 1,
+"vet": 1
+},
+"nextbad": 7
+},
+"these": {
+"n": 24,
+"del": 1,
+"sub": 5,
+"by": {
+"the": 2,
+"his": 2,
+"v": 1
+},
+"nextbad": 5
+},
+"its": {
+"n": 16,
+"del": 0,
+"sub": 1,
+"by": {
+"carpets": 1
+},
+"nextbad": 1
+},
+"can": {
+"n": 24,
+"del": 0,
+"sub": 5,
+"by": {
+"taste": 1,
+"faste": 1,
+"ten": 1,
+"cn": 1,
+"con": 1
+},
+"nextbad": 4
+},
+"could": {
+"n": 16,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"be": {
+"n": 24,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"her": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"have": {
+"n": 16,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"by": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"been": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"she": {
+"n": 16,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"an": {
+"n": 8,
+"del": 1,
+"sub": 6,
+"by": {
+"number": 5,
+"then": 1
+},
+"nextbad": 7
+},
+"does": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"not": {
+"n": 16,
+"del": 0,
+"sub": 1,
+"by": {
+"no": 1
+},
+"nextbad": 0
+},
+"will": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"up": {
+"n": 8,
+"del": 0,
+"sub": 3,
+"by": {
+"from": 1,
+"cp": 1,
+"pup": 1
+},
+"nextbad": 2
+},
+"him": {
+"n": 8,
+"del": 0,
+"sub": 2,
+"by": {
+"done": 1,
+"them": 1
+},
+"nextbad": 0
+},
+"they": {
+"n": 32,
+"del": 0,
+"sub": 1,
+"by": {
+"gay": 1
+},
+"nextbad": 0
+},
+"should": {
+"n": 16,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+},
+"has": {
+"n": 8,
+"del": 0,
+"sub": 0,
+"by": {},
+"nextbad": 0
+}
+},
+"inserted": {
+"to": 7,
+"see": 2,
+"peas": 1,
+"the": 12,
+"pen": 3,
+"lab": 1,
+"shoe": 3,
+"will": 3,
+"trying": 2,
+"wrote": 1,
+"give": 3,
+"by": 1,
+"for": 3,
+"jack": 2,
+"a": 3,
+"as": 3,
+"if": 1,
+"who": 3,
+"he": 2,
+"trine": 1,
+"walked": 1,
+"sell": 2,
+"end": 1,
+"so": 1,
+"all": 2,
+"believe": 1,
+"with": 2,
+"not": 1,
+"small": 1,
+"weigh": 2,
+"there": 1,
+"let": 2,
+"wind": 1,
+"lights": 1,
+"worked": 1,
+"blurry": 1,
+"in": 1,
+"blob": 1,
+"car": 1,
+"re": 1,
+"tour": 1,
+"file": 1,
+"is": 1,
+"tryin": 1,
+"carl": 2,
+"bler": 2,
+"and": 1,
+"dallso": 1,
+"elieve": 1,
+"tall": 1,
+"fil": 1,
+"es": 1,
+"bes": 1,
+"tardly": 1,
+"dalor": 1,
+"eleve": 1,
+"fer": 1,
+"too": 1,
+"speed": 1,
+"sol": 1,
+"jak": 1,
+"ill": 1,
+"off": 1
+},
+"cells": {
+"whisper-small/clean": {
+"fw": [
+31,
+465
+],
+"cw": [
+139,
+706
+]
+},
+"whisper-small/tel": {
+"fw": [
+46,
+465
+],
+"cw": [
+162,
+706
+]
+},
+"parakeet-tdt/clean": {
+"fw": [
+13,
+465
+],
+"cw": [
+72,
+706
+]
+},
+"parakeet-tdt/tel": {
+"fw": [
+22,
+465
+],
+"cw": [
+93,
+706
+]
+},
+"moonshine-base/clean": {
+"fw": [
+47,
+465
+],
+"cw": [
+195,
+706
+]
+},
+"moonshine-base/tel": {
+"fw": [
+61,
+465
+],
+"cw": [
+243,
+706
+]
+},
+"hubert-large/clean": {
+"fw": [
+39,
+465
+],
+"cw": [
+207,
+706
+]
+},
+"hubert-large/tel": {
+"fw": [
+41,
+465
+],
+"cw": [
+225,
+706
+]
+}
+},
+"total": {
+"fw": [
+300,
+3720
+],
+"cw": [
+1336,
+5648
+]
+}
+}
+]
