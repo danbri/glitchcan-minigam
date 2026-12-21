@@ -53,3 +53,24 @@ For the 325-node specimen, the default small-island schedule gathers one node pe
 Use `CHROMIUM=/usr/bin/chromium node scripts/heath-vbd-check.mjs --compare`. On Chromium SwiftShader, after one warm-up pair, three alternating runs of 60 active steps took 1,084 / 1,159 / 1,197 ms sorted for the broad schedule and 343 / 349 / 350 ms for the island. Median speedup was 3.32×. Maximum difference over every step, vertex and axis was 5.96e−8 m. These wall times include queue submission to mapped readback of the full trace. They exclude rendering, pipeline construction and command encoding. They are software timings, with no inference about headset frame rate. Use `--island` to repeat the complete numerical checks on that path.
 
 `npm run verify:lean` built the Render library and verified all five emitted files. `node --test --test-isolation=none tests/{heath-*,lion-gait,tissue-response,people-stance}.test.js` passed 43 tests with Chromium configured. The VBD tests cover mass conservation, shape gradients, adjacency, colouring, invalid elements and a damped closed-form case. The JavaScript tests check the implementation and input structures. The Lean theorems establish specific algebraic identities. Neither certifies arbitrary shaders.
+
+### Mesh frame regression · 21 December 2026
+
+A rig import can change axes, origin and element winding together. On the two-tet fixture cycle xyz to zxy, translate by (0.25, −0.125, 0.5) m and swap two indices of the second tet. Rotate gravity and initial velocity too. Compare every component over 20 steps at 120 Hz with six sweeps each. Chromium SwiftShader gave these maxima in micrometres for both separate dispatch and fused island runs.
+
+| Solver | Against transformed GPU baseline | Against independent CPU reference |
+|---|---:|---:|
+| VBD | 1.369 | 1.209 |
+| AVBD | 2.261 | 2.226 |
+
+The CPU tolerance is 3 µm. Comparing two float runs allows twice that. Lean proves the signed volume flips under this rotation and edge swap. Translation cancels in edge differences. This small test does not cover large world coordinates, arbitrary rotations or collisions.
+
+From lucidleangoose run
+
+```sh
+(cd lean && lake build VBD)
+export CHROMIUM=/usr/bin/chromium
+for args in '' '--island' '--avbd' '--avbd --island'; do
+  node scripts/heath-vbd-check.mjs --frame $args || exit 1
+done
+```

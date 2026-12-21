@@ -79,6 +79,32 @@ try{
     if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
+  if(process.argv.includes('--frame')){
+    // Proper rotation, followed by translation for points only. Reverse
+    // one element independently to expose signed rest-volume mistakes.
+    const rotate=([x,y,z])=>[z,x,y]
+    const point=p=>rotate(p).map((v,i)=>v+[.25,-.125,.5][i])
+    const moved={...mesh,points:mesh.points.map(point),
+      tets:mesh.tets.map(([a,b,c,d],i)=>i?[a,c,b,d]:[a,b,c,d])}
+    const opts={...settings,gravity:rotate(settings.gravity),
+      initialVelocity:rotate(settings.initialVelocity)}
+    const base=await run(mesh,settings)
+    const result=await run(moved,opts)
+    assert.deepEqual(result.colors,base.colors)
+    let drift=0,error=0
+    for(const [k,row] of result.frames.entries()){
+      const cpu=reference({...moved,colors:result.colors},{...opts,steps:k+1})
+      for(let j=0;j<row.length;j+=3){
+        const expected=point(base.frames[k].slice(j,j+3))
+        for(let a=0;a<3;a++){
+          drift=Math.max(drift,Math.abs(row[j+a]-expected[a]))
+          error=Math.max(error,Math.abs(row[j+a]-cpu[j+a]))
+        }
+      }
+    }
+    console.log({augmented,island,drift,error})
+    assert.ok(error<3e-6 && drift<6e-6)
+  } else {
   if(process.argv.includes('--ball')){
     const {checkBall}=await import('./heath-ball-check.mjs')
     await checkBall(run,island,avbd)
@@ -280,4 +306,5 @@ try{
     if(servo)assert.ok(Math.abs(length-.26)<.005)
   }
   assert.ok(tips[1]-tips[0]>.04,'Fibre activation must lift the distal load')
+  }
 }finally{await browser.close()}

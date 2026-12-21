@@ -769,4 +769,14 @@ theorem neck_energy (i d k h q v w t : Rat)
   have eq := congrArg (fun z : Rat => 2*w*z) balance
   grind
 
+-- Signed six-volume of three edges from the same apex.
+private def sixVol (a b c d e f g h i : Rat) :=
+  a*(e*i-f*h) + b*(f*g-d*i) + c*(d*h-e*g)
+
+-- Cyclic coordinate change followed by swapping the first two edges.
+theorem frame_winding (a b c d e f g h i : Rat) :
+    sixVol f d e c a b i g h = -sixVol a b c d e f g h i := by
+  unfold sixVol
+  grind
+
 end VBD
