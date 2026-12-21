@@ -117,13 +117,19 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <p id="settleGuide" hidden>Choose Stand R or Stand L. When Ready appears, tap Out 15. Watch the trailing foot as the knees straighten. Unloaded shows the longest time either foot carried less than 1 N after both first carried 40 N each. Tap Steady rise to compare the same hop with faster extension and no roll correction. Both trials sense the height difference. R − L is the estimated height of the right foot above the left. <a href="./settle.mp4" download="Lucid-Goose-steady-rise.mp4">Download Mira2’s comparison</a></p>
 <p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop. <a href="./bank.mp4" download="Lucid-Goose-uneven-ground.mp4">Download Mira2’s comparison</a></p>
 <p id="catchGuide" hidden><a id="armCompare"></a> · Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. After a hop the display records the first half-second of landing. Peak is the total vertical force, rise is the fastest upward trunk speed and knee is work absorbed by the leading knee muscle pair. Try firm or Try soft resets the trial with the other response. Reset repeats this setting. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the firm landing MP4</a> · <a href="./impact.mp4" download="Lucid-Goose-landings.mp4">Download Ana’s firm and soft comparison</a></p>
+<fieldset id="yardPanel" hidden>
+  <legend id="yardTitle">Surface test</legend>
+  <p id="yardInfo"></p>
+  <p><a id="siteLink">Next layout</a> · <a id="planetLink"></a></p>
+  <p>Experimental contact test. The feet sense stone tops. The seated test also senses the orange chair. The rest of the furniture marks future obstacles. The trial stops on loss of balance.</p>
+</fieldset>
 <fieldset id="effortPanel" hidden>
   <legend>Ankle strength and balance</legend>
   <div class="row">
     <label><span>Demand rate <output id="rateValue" for="rate">100%</output></span>
       <input id="rate" type="range" min="70" max="130" step="5" value="100"></label>
     <label>Recovery step<select id="capture">
-      <option value="0">Standard</option><option value="1">Earlier lift</option>
+      <option value="0">Standard</option><option value="1">Earlier lift</option><option value="2">Adapt reach</option>
     </select></label>
     <label><span>Calf limit <output id="calfValue" for="calfN">3400 N</output></span>
       <input id="calfN" type="range" min="0" max="3400" step="50" value="3400"></label>
@@ -132,9 +138,10 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
     <label>Limit on<select id="leg">
       <option value="both">Both legs</option><option value="R">Right only</option><option value="L">Left only</option>
     </select></label>
+    <label>Walking push<select id="walkPush"><option>5</option><option>15</option><option>25</option><option>35</option><option>-15</option><option>-25</option></select></label>
     <button id="restoreEffort">Restore limits</button>
   </div>
-  <p>Change strength during a walk. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
+  <p>Change strength during a walk. Adapt reach also shortens or speeds up the swing as balance changes. Push is in N·s. Negative pushes pull backward. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
 </fieldset>
 <div id="rollTools" hidden>
   <div class="row">
@@ -249,6 +256,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-seat-1"></script>
+<script type="module" src="./reflex.js?v=heath-alarm-1"></script>
 </body>
 </html>

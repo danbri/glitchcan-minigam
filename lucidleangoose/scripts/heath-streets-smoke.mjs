@@ -32,7 +32,8 @@ try{
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
   const individual=process.argv.includes('--individual')
-  const tendons=individual||process.argv.includes('--tendon')
+  const varied=process.argv.includes('--varied')
+  const tendons=varied||individual||process.argv.includes('--tendon')
   const heelResponse=tendons||process.argv.includes('--heel')
   const smoothTransfer=heelResponse||process.argv.includes('--smooth')
   const longStride=smoothTransfer||process.argv.includes('--stride')
@@ -48,13 +49,32 @@ try{
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
+  }else if(process.argv.includes('--attention')){
+    p.setDefaultTimeout(150000)
+    await p.setViewportSize({width:710,height:530})
+    await p.goto(base+'streets.html?scene=wharf&solver=avbd&test=pushoff&view=attention&stride=tendon&pace=varied&event=dragon')
+    await frame('wharf',2,'watch')
+    await p.waitForFunction(()=>plaza.dataset.failed||watchTarget.textContent.includes('dragon'),null,{timeout:240000})
+    await frame('wharf',4,'watch-dragon')
+    await p.tap('#pause')
+    await p.setViewportSize({width:390,height:815})
+    await p.selectOption('#watcher','2')
+    await frame('wharf',5,'watch-ana')
+    await p.selectOption('#view','pair')
+    await frame('wharf',6,'watch-pair')
+    await p.tap('#titan')
+    await p.selectOption('#view','attention')
+    await frame('titan',7,'watch-titan')
+    assert.equal(await p.locator('#switchEvent').innerText(),'Drone')
+    assert.ok(await p.isVisible('#watch'))
   }else if(forefoot||process.argv.includes('--roll')){
     // On software Vulkan a touch can wait behind two crowd frames.
     // Keep the same input, state and presentation assertions.
     p.setDefaultTimeout(120000)
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-effort-1'+(individual?'&pace=individual':'')+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-alarm-1'+(varied?'&pace=varied':individual?'&pace=individual':'')+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     await frame('titan',3,'roll-pair')
+    if(varied)assert.equal(await p.getAttribute('#plaza','data-pace'),'varied')
     if(individual){
       assert.equal(await p.getAttribute('#plaza','data-pace'),'individual')
       assert.match(await p.textContent('#anaPush span'),/115%/)

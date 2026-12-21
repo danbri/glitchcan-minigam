@@ -1,3 +1,4 @@
+import {yard} from './avbd-yard.js'
 import {sitAtReset,seatTop} from './avbd-seat.js'
 import {stanceLayout,stateFloats} from './reflex-balance.js'
 import {frontal,lateralImpulse,reportRoll,forefootStride,frontalStride,spreadBody} from './avbd-frontal.js'
@@ -252,7 +253,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=(spatial,walking,forefoot,tendons,seated)=>/* wgsl */`
+const publish=(spatial,walking,forefoot,tendons,seated,varied)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -299,6 +300,8 @@ fn publish(side:u32,idx:u32){
   ${spatial?reportRoll:''}
   ${seated?`
   s.supportPoint=vec4f(0.,3.,0.,0.);
+  s.guard.x=guardSeat.y;
+  s.spine.w=guardSeat.z;
   s.excitation=vec4f(-seatPatch(side).force.y,-seatPatch(2u+side).force.y,command[base+29u],command[base+30u]);
   `:''}
   ${walking?`
@@ -322,6 +325,7 @@ fn publish(side:u32,idx:u32){
   ${tendons?`// Walking leaves motor free. Publish the same arms and signed
   // active moment for the HUD. Passive stops are excluded.
   s.locomotion.w= -5.;
+  ${varied?'s.spine.w=variation.w;s.lengths.w=variation.x;':''}
   let theta=q[foot].z-q[shin].z;
   let calf=route(0u,theta,0.);
   let shinPath=route(1u,theta,0.);
@@ -413,7 +417,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false,armBalance=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false,armBalance=false,site=null}={}){
   if(armBalance&&(!spatial||walking||seated))throw RangeError('Arm recovery requires a spatial standing trial')
   if(seated&&(!spatial||walking))throw RangeError('Seated AVBD requires a spatial stationary island')
   if(tendons&&!forefoot)throw RangeError('Routed ankles require a flexible forefoot')
@@ -423,6 +427,10 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   if(loading&&!forefoot)throw RangeError('Loading response requires a flexible forefoot')
   if(forefoot&&!walking)throw RangeError('Forefoot requires walking AVBD')
   if(walking&&!spatial)throw RangeError('Walking requires spatial AVBD')
+  if(site){
+    if(!(seated||tendons))throw RangeError('Yard requires seat or routed gait')
+    site=yard(site.seed,site.planet)
+  }
   const profiles=Array.isArray(massKg)?massKg:null
   if(profiles)count=profiles.length
   if(!Number.isInteger(count)||count<1||count>1024)throw RangeError('Invalid AVBD body count')
@@ -433,6 +441,10 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   if(budgeted&&(!spatial||budgets.length!==count||!Array.from(budgets).every(b=>[16,32,64,'adaptive'].includes(b))))
     throw RangeError('Invalid spatial AVBD sweep budget')
   const actors=profiles??Array(count).fill({massKg})
+  const varied=actors.some(p=>p.habit!==undefined)
+  if(varied&&(!tendons||actors.some(({habit:h})=>!Array.isArray(h)||h.length!==3||
+     !Number.isInteger(h[0])||h[0]<0||h[0]>65535||!Number.isFinite(h[1])||h[1]<.1||h[1]>3||
+     !Number.isFinite(h[2])||h[2]<0||h[2]>1)))throw RangeError('Invalid AVBD walking variation')
   const rigs=new Float32Array(8*11*count)
   const strideFloats=forefoot?forefootStride:spatial?frontalStride:bodyStride
   const rest=new Float32Array(count*strideFloats)
@@ -443,11 +455,11 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
     rest.set(initialBody(links),i*strideFloats)
     if(seated)sitAtReset(rest,i*strideFloats,links)
     if(spatial)spreadBody(rest,i*strideFloats)
-    return p.massKg
+    return p.massKg+(site?.kit??0)
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?32:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?32:varied?47:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -456,7 +468,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons,seated)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,seated,armBalance):plane+advance)
+  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons,seated,varied)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,seated,armBalance,varied,site):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
@@ -465,6 +477,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     (buffer,binding)=>({binding,resource:{buffer}}))})
   const blank=new Float32Array(bodies.size/4)
   const words=new Float32Array(commands.size/4)
+  if(varied)actors.forEach((p,i)=>words.set(p.habit,i*cmdBytes/4+44))
   if(budgeted)budgets.forEach((b,i)=>{words[i*cmdBytes/4+28]=b==='adaptive'?0:b})
   const pushes=new Float32Array(count),lateral=new Float32Array(count)
   let carry=0,ticksDue=0
@@ -487,7 +500,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(seatOffset)||Math.abs(seatOffset)>.8||(!seated&&inputs[i].seatOffset!==undefined)||
         (seated&&(inputs[i].bank||inputs[i].recover||transfer)))
         throw RangeError('Invalid AVBD seat command')
-      const {ankleLimits,paceScale,captureStep}=inputs[i]
+      const {ankleLimits,paceScale,captureStep,adaptReach}=inputs[i]
+      if(adaptReach!==undefined&&(!tendons||!longStride||typeof adaptReach!=='boolean'||(adaptReach&&!captureStep)))
+        throw RangeError('Adaptive reach needs the routed recovery step')
       if(captureStep!==undefined&&(!tendons||!longStride||typeof captureStep!=='boolean'))
         throw RangeError('Invalid capture step switch')
       if(ankleLimits!==undefined){
@@ -557,7 +572,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+27]=inputs[i].replant?(inputs[i].highStep?2:1):0
       }
       if(seated){
-        words[k+29]=seatTop
+        words[k+29]=site?.tops[0].top??seatTop
         words[k+30]=inputs[i].seatOffset??0
         words[k+31]=inputs[i].steadySeat===false?0:1
       }
@@ -576,7 +591,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
           // fields retain the common 3400 N scale, including at zero.
           for(let j=0;j<4;j++)words[k+38+j]=inputs[i].ankleLimits?.[j]??anklePeak
           words[k+42]=inputs[i].paceScale??1
-          words[k+43]=inputs[i].captureStep?1:0
+          words[k+43]=inputs[i].adaptReach?2:inputs[i].captureStep?1:0
         }
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]

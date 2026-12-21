@@ -129,6 +129,12 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   let rise=bodies[body].locomotion.z;
   if(stance&&frame==2u){shift.y+=rise*smoothstep(.0,.526,shift.y);}
   var shapeAngle=a+shape.axes.w;
+  if(frame==2u&&stance&&shift.y>.58+rise){
+    let neck=vec2f(0.,.552+rise);
+    let nod=bodies[body].spine.w;
+    shift=neck+rot(nod,shift-neck);
+    shapeAngle+=nod;
+  }
   if(frame==0u&&bodies[body].locomotion.w< -3.5&&shift.x>=MTP.x){
     let extension=bodies[body].tension.x;
     shift=toePoint(shift,extension);

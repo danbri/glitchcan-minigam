@@ -5,12 +5,12 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 // Capture solver ticks rather than repaint intervals. Resolve flags
 // on the host so the established controller tests use the same shader.
 export async function loadingTrace(rows,n,{sweeps='adaptive',loading=true,stride=true,
-  smoothTransfer=true,heelResponse=true,tendons=true,inspect=false}={}){
-  return withRecoveryPage(page=>page.evaluate(async ({inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
+  smoothTransfer=true,heelResponse=true,tendons=true,inspect=false,site=null}={}){
+  return withRecoveryPage(page=>page.evaluate(async ({site,inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
-    const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps})
+    const sim=await fixture.makeBodyAVBD(device,rows,1,{site,spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps})
     const width=sim.memory.size+sim.bodies.size
     const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(const reset of [true,false]){
@@ -47,10 +47,10 @@ export async function loadingTrace(rows,n,{sweeps='adaptive',loading=true,stride
             x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
         })
         const side=at(16,1)>0?0:1
-        return {tick,vx,cx,legs,...(inspect?{side,
+        return {tick,vx,cx,legs,...(inspect?{side,tempo:data[b+27],residual:Math.hypot(at(14,0),at(14,1),at(14,2)),
           lateral:at(16,1)*(at(0,12)+.32*at(0,13)-at(5+side,3)),
           capture:legs[side].x*.001+.32*vx}:{}),sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
       })
     })
-  },{inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+  },{site,inspect,sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 }
