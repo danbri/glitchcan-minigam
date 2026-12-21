@@ -1,0 +1,13 @@
+Master bases of this record (2026-12-21, master 5423c42f; scripts/mkbase.py): clips = master renders (<set>/MR, this
+worktree with all new knobs off; bytecheck.sh against a detached master worktree: SAME), transcripts and UTMOS22 from
+research/avoiced-20261221/runs: aa/AM = man, girl AM; woman AXW; boy AX. fresh/MB, arctic/MB = man, girl MB; woman XW;
+boy X (the runs whose knobs master adopted; the engine did not change after them).
+Check 1 (judgediff.py --check 3, Parakeet, aa): changed 0 per voice; 3/3 unchanged clips per voice and condition give
+the base transcript.
+Check 2 (scratch chk.py, Parakeet clean): clips that the adopted knobs changed (hyp differs between the adopted run and
+the old master run), first 3 per row, re-judged on the master render:
+aa woman AXW 3/3 changed clips give the adopted run transcript
+aa boy AX 3/3 changed clips give the adopted run transcript
+fresh woman XW 3/3 changed clips give the adopted run transcript
+fresh boy X 3/3 changed clips give the adopted run transcript
+arctic woman XW 3/3 changed clips give the adopted run transcript

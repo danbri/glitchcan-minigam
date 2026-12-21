@@ -275,6 +275,9 @@ export const VOWEL_KNOBS = {
   // oral closure, bdl dip -11 dB, slt -2 dB; Roach 2009 ch. 14, elision); andN: factor of its /n/ then. 0, 1 = off.
   andDrop: 0,
   andN: 1,
+  // andRel: factor of the release noise and transient of that /d/ (CMU ARCTIC bdl: 2-8 kHz release peak +3 dB re the
+  // "a"; the man's +14 dB, the woman's +1 as slt's). 1 = off.
+  andRel: 1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -294,7 +297,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 2], andN: [0.5, 2.5], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 3], andN: [0.5, 2.5], andRel: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -397,11 +400,12 @@ function segmentsOf(phrases, rate, table, pros = null) {
     const all = []
     ph.words.forEach((w, wi) => w.phones.forEach((p, k) => all.push({ ...p, word: w, wi, first: k === 0 })))
     // andDrop (VOWEL_KNOBS; skill "Weak a"): the final /d/ of "and" is left out before a medial "a" (1) or before any
-    // vowel-initial word (2) inside the phrase; the /n/ then takes the factor andN in place of aPreDN.
+    // vowel-initial word (2) inside the phrase; the /n/ then takes the factor andN in place of aPreDN. 3: the /d/ before a
+    // medial "a" becomes the flap DX (no burst, 25 ms).
     if (VK.andDrop > 0) for (let i = all.length - 2; i > 0; i--) {
       const s = all[i], n = all[i + 1]
       if (s.p !== 'D' || all[i - 1].p !== 'N' || s.word.text.toLowerCase() !== 'and' || n.wi === s.wi) continue
-      if (VK.andDrop === 1 ? aMed(n, s) : VOWELS.has(n.p)) all.splice(i, 1), (all[i - 1].dDrop = true)
+      if (VK.andDrop === 3 ? aMed(n, s) && (s.p = 'DX') : VK.andDrop === 1 ? aMed(n, s) : VOWELS.has(n.p)) VK.andDrop !== 3 && (all.splice(i, 1), (all[i - 1].dDrop = true))
     }
     // Last vowel of the phrase: its syllable lengthens.
     let lastV = -1
@@ -691,7 +695,9 @@ function planRules(phrases, voice, table, opts = {}) {
     // Release noise and transient by place (tGain, dGain, tdCoda, kGain, bGain; skill: "Stop releases"): 1 = old.
     const coda0 = c.manner === 'stop' && (!s.next || s.next.word !== s.word) && !(s.next && s.next.isV && s.next.phrase === s.phrase)
     const plG = c.manner !== 'stop' || c.flap ? 1 : c.place === 'alveolar' ? (c.voiced ? K.dGain : K.tGain) * (coda0 ? K.tdCoda : 1) : s.p === 'K' ? K.kGain : s.p === 'B' ? K.bGain : 1
-    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG
+    // andRel (VOWEL_KNOBS; skill "Weak a"): release noise and transient of the /d/ of "and" before a medial "a".
+    const andG = VK.andRel !== 1 && s.p === 'D' && s.word.text.toLowerCase() === 'and' && s.next && s.next.word !== s.word && aMed(s.next, s) ? VK.andRel : 1
+    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG * andG
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -739,7 +745,7 @@ function planRules(phrases, voice, table, opts = {}) {
           ...(gcl > 0 ? { gclose: gcl } : {}),
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * andG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
