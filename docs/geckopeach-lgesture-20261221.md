@@ -106,7 +106,7 @@ reference words with /l r/ (CMUdict) missed over both judges and conditions (`lr
 | **LC gest lFit 0.5** | **-0.06** | -1.0 / -0.8 | +0.8 / +0.8 | +0.001 +- 0.005 | **10.4 %** | 9.6 % |
 | LD pooled | +0.57 | -1.3 / +0.3 | **+1.3 / +2.0** (> 2 SE) | -0.006 +- 0.006 | 10.8 % | 10.1 % |
 | LE bodylat | +0.32 | 0.0 / 0.0 | +0.3 / +1.0 | -0.009 +- 0.006 | 11.4 % | 9.7 % |
-| RB /r/ gestlip | RB_MEAN | RB_W | RB_P | RB_U | RB_LR | RB_O |
+| RB /r/ gestlip, rFit 1 | **+4.52** | **+6.9** / +3.6 | **+2.3 / +5.3** | **-0.057 +- 0.013** | 20.5 % | 11.1 % |
 
 The pattern is the same in every /l/ candidate: Whisper gains about 1 point clean, Parakeet loses 1-3 points (its base is
 very low, 4.3 % clean). A closer spectral match does not make a clearer /l/ for every listener, and the full-strength

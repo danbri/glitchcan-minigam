@@ -28,3 +28,9 @@
   whisper- tel    17.3 ->  17.3   +0.0 ± 1.2
   parakeet clean   4.3 ->   4.6   +0.3 ± 0.3
   parakeet tel     6.1 ->   7.1   +1.0 ± 0.7
+## RB {"GESTURE_KNOBS.rFit":1.0,"LIQUID_KNOBS.r_onset_tipPlace":0.889,"LIQUID_KNOBS.r_...
+== man  mean +4.52  FAIL  UTMOS22 3.610 -> 3.553 (-0.057 ± 0.013)  DROP>2SE
+  whisper- clean  14.2 ->  21.1   +6.9 ± 2.0  WORSE>2SE
+  whisper- tel    17.3 ->  20.9   +3.6 ± 1.8
+  parakeet clean   4.3 ->   6.6   +2.3 ± 0.9  WORSE>2SE
+  parakeet tel     6.1 ->  11.5   +5.3 ± 1.8  WORSE>2SE

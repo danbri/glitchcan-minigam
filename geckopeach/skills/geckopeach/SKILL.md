@@ -1440,6 +1440,32 @@ clips: `research/lateral-20261220/`.
 - 50 sentences with two judges could not see a 0.4-point change (SE 0.4-1.7 per cell); go to the 150-sentence set
   with a short list chosen by mean, failing cells and UTMOS22.
 
+### /l r/ gesture fitted with the branch open (2026-12-21)
+
+Record: docs/geckopeach-lgesture-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-lgesture-20261221.md); data, knob files,
+transcripts: `research/lgesture-20261221/`. Tools: `tools/lgesture.mjs` (one closed-form target per allophone),
+`tools/lgknobs.py` (fit -> knobs JSON), `tools/lgdist.mjs` (rendered /l/ distance by allophone, two offsets).
+- Knobs (off): `GESTURE_KNOBS.lFit`, `rFit` (share of the way from the rule's target to the fitted one) and the table
+  `LIQUID_KNOBS` (`l_onset_*`, `l_coda_*`, `l_syl_*`, `r_onset_*`, `r_coda_*`: tip and body place and degree, dq0-dq3
+  mode offsets, lipAp, lat; null = rule). All null in the source; the fitted values are in the `k-*.json` files. A voice
+  `plan` can set LIQUID_KNOBS. With lFit = rFit = 0 every voice renders byte-identical.
+- Fit one target per ALLOPHONE on the mid frames (20-80 % of the segment), not per frame: two-fold cross-validation by
+  sentence is within 0.1-0.5 dB of the fit, so it is not over-fitted. The LM is local: start each larger parameter set
+  from the smaller set's answer (`init`), or a set with more freedom can end worse.
+- Measure /l/ against the VOWELS' static band offset as well as its own (`lgdist.mjs` own / vow). The engine's /l/ has
+  5-7 dB too much energy below 1 kHz relative to bdl's; the own offset hides that.
+- Result: the fitted gesture survives the render (unlike the branch alone): /l/ 7.60 -> 6.86 dB own, 10.0 -> 7.6 dB vow.
+  The data give a clear onset (wider pharynx, dq0 +1.07) and a dark coda (body back 0.48, narrower pharynx); all
+  allophones want the tip at 0.91 and less closed (0.61-0.76 vs 0.85) and a larger pocket (0.7-1.5 cm^2).
+- But the judges do not reward it: on 50 sentences every full-strength target was worse (mean +0.3 to +0.8; Whisper
+  about -1, Parakeet +1 to +3; UTMOS22 -0.006 to -0.020). Lips in the target (gestlip) were the worst. lFit 0.5 was
+  neutral on 50 (mean -0.06, /l r/ missed 11.2 -> 10.4 %). The /l/ spectral match is a third case of "a lower log-mel
+  distance is not a better voice" (see "Copy synthesis"); here the articulators stay physical, so the cause is the
+  target (bdl's spectrum through this tube and source), not a moved closure.
+- /r/: the fitted tip degree runs to its bound (0.5) and the answer changes with the parameter set; rendered, the own
+  /r/ distance falls (8.10 -> 7.43) but the vowel-offset one rises (9.11 -> 9.24). Do not trust an /r/ target from this fit.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
