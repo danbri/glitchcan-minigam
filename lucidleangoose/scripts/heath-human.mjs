@@ -282,13 +282,14 @@ fn flecks(p:vec3f)->f32{
 }
 @fragment fn daylight(f:Dressed)->@location(0) vec4f{
   let texel=textureSample(fabrics,finish,f.uv,clamp(f.layer,0,4)).rgb;
+  return surfaceLight(f,texel,cross(dpdy(f.world),dpdx(f.world)),1.-smoothstep(.001,.006,length(fwidth(f.rest))));
+}
+fn surfaceLight(f:Dressed,texel:vec3f,facet:vec3f,detail:f32)->vec4f{
   var color=select(vec3f(.024,.036,.075),texel,f.layer>=0);
   var n=f.normal*inverseSqrt(max(dot(f.normal,f.normal),1e-12));
   let eye=view()[2];
   let mat=(f.layer-16)/256;
   let p=f.rest;
-  let facet=cross(dpdy(f.world),dpdx(f.world));
-  let detail=1.-smoothstep(.001,.006,length(fwidth(p)));
   var gloss=.038;
   var shine=29.;
   var silk=0.;
@@ -383,7 +384,7 @@ const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2'
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
 export async function humanRenderer(device,module,layout,format,buffer,street=false){
-  const fragment=GPUShaderStage.FRAGMENT
+  const fragment=GPUShaderStage.FRAGMENT|(street?0:GPUShaderStage.COMPUTE)
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
     {binding:1,visibility:fragment,sampler:{}},
@@ -438,15 +439,17 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
-    let vertex,index,length,worn
+    let vertex,index,length,worn,geometry
     function wear(look,id,phone=false){
       const key=look+id+phone
       if(worn===key)return
       const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id,phone):{
         bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
       vertex?.destroy();index?.destroy()
-      vertex=buffer(bytes,GPUBufferUsage.VERTEX)
-      index=buffer(indices,GPUBufferUsage.INDEX)
+      const storage=street?0:GPUBufferUsage.STORAGE
+      vertex=buffer(bytes,GPUBufferUsage.VERTEX|storage)
+      index=buffer(indices,GPUBufferUsage.INDEX|storage)
+      if(!street)geometry={vertex,index,bytes,indices}
       length=indices.length;worn=key
     }
     function render(pass,pipeline,indirect,offset){
@@ -455,6 +458,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       else pass.drawIndexed(length)
     }
     return {wear,textures,
+      get geometry(){return geometry},
       get triangles(){return length/3},
       cast(pass,indirect,offset){render(pass,key,indirect,offset)},
       light(encoder,bodyGroup){

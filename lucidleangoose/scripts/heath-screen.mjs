@@ -1,3 +1,4 @@
+import {makeSurfaceSampler} from '../src/engine/characters/heath-samples.js'
 import {faceFor} from './heath-faces.mjs'
 import {presets,soloCast as cast,everyday,chestSupport,chestTransfer,stepCommand} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
@@ -261,7 +262,12 @@ struct Cloud { @builtin(position) pos:vec4f, @location(0) o:vec3f,
   @location(1) d:vec3f, @location(2) dx:vec3f,@location(3) dy:vec3f,@location(4) colour:vec3f }
 fn local(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)-q.w*v);}
 @vertex fn cloud(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32)->Cloud{
-  let r=records[j];let halfAxis=r.sigma.xyz*2.;
+  let r=records[j];let halfAxis=r.sigma.xyz*select(2.,1.06,lens.mode==14.);
+  if(r.paint.w<=0.){
+    var empty:Cloud;
+    empty.pos=vec4f(0.,0.,2.,1.);
+    return empty;
+  }
   let q=r.rotation;let v=view();
   let a=mat3x3f(local(q,v[0]),local(q,v[1]),local(q,v[2]));
   let uv=quad[i]*vec2f(length(a[0]*halfAxis),length(a[1]*halfAxis))*select(1.,1.65,lens.mode==3.);
@@ -280,6 +286,7 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
   }
   if(r2>1.){discard;}
   let root=t+sqrt((1.-r2)/a);
+  if(lens.mode>=13.){return Shade(vec4f(f.colour,1.),f.pos.z-root*.08);}
   let n=f.o+root*f.d;
   let normal=normalize(vec3f(dot(n,f.dx),dot(n,f.dy),dot(n,f.d)));
   return Shade(vec4f(shade(normal,f.colour,.92),1),f.pos.z-root*.08);
@@ -426,7 +433,7 @@ async function start(){
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const lens=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
-    ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
+    ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT|GPUShaderStage.COMPUTE,buffer:{type}}))})
   function sweepPolicy(){
     if(footfall)return 'adaptive'
     if(!impulseTest)return 16
@@ -444,10 +451,12 @@ async function start(){
   $('form').value=subject.form
   const name=avbd?(options.get('model')||'human'):outfit.value||requestedPerson?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
-  const requested=avbd?(name==='sdf'?2:name==='splat'?3:field>=0&&!transfer?5+field:12)
+  const requested=avbd?(name==='surface'?13:name==='samples'?14:name==='sdf'?2:name==='splat'?3:field>=0&&!transfer?5+field:12)
     :name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
   if(avbd){
+    $('mode').options[0].parentNode.append(new Option('Clothed splats','13'),new Option('Sample spacing','14'))
+    if(requested>=13)$('mode').value=String(requested)
     $('power').step='1'
     $('exercise').hidden=$('layer').hidden=true
     for(const option of [...$('mode').options]){
@@ -502,13 +511,19 @@ async function start(){
       outfits=data;drawOutfit=pipe;connectOutfit();dirty=true
     }).catch(e=>fault(e.message))
   }
-  let renderer
+  let renderer,sampler,pendingSampler
   const people=new Map()
   function preparePerson(){
     const form=$('form').value
-    if(mode!==12||people.has(form))return
-    people.set(form,null)
+    if(mode<13)sampler?.release()
+    if(mode<12)return
     renderer??=humanRenderer(device,module,layout,format,buffer)
+    if(mode>=13&&!pendingSampler){
+      pendingSampler=renderer.then(r=>makeSurfaceSampler(device,code,layout,r.surface))
+        .then(s=>{sampler=s;dirty=true}).catch(e=>fault(e.message))
+    }
+    if(people.has(form))return
+    people.set(form,null)
     renderer.then(r=>r.load(form)).then(person=>{
       people.set(form,person);dirty=true
     }).catch(e=>fault(e.message))
@@ -563,11 +578,11 @@ async function start(){
     canvas.dataset.mass=String(currentKg)
     canvas.dataset.person=avbd||mode===12?subject.id:''
     $('lab').href='./reflex.html?demo=1'+(avbd?'&solver=avbd':'')+'&exercise='+activity+'&form='+$('form').value+
-      (avbd&&mode===2?'&model=sdf':avbd&&mode===3?'&model=splat':mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
+      (avbd&&mode===2?'&model=sdf':avbd&&mode===3?'&model=splat':mode===13?'&model=surface':mode===14?'&model=samples':mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
       (avbd||mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
-      (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
+      (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
       (propel?'&test=pushoff':footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
@@ -576,15 +591,15 @@ async function start(){
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-pushoff-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-surface-1'
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff','test=footfall')
       $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
     }
-    $('motionSwitch').hidden=!avbd&&mode!==12
+    $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-pushoff-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-surface-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -804,8 +819,8 @@ async function start(){
   outfit.onchange=()=>{quick.value=outfit.value;dirty=true;controls()}
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
-    $('supportControls').hidden=mode!==12&&mode!==11&&mode!==4
-    $('change').hidden=$('faceTools').hidden=$('wardrobe').hidden=mode!==12
+    $('supportControls').hidden=mode<12&&mode!==11&&mode!==4
+    $('change').hidden=$('faceTools').hidden=$('wardrobe').hidden=mode<12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
@@ -835,7 +850,7 @@ async function start(){
     $('region').add(new Option('Both feet and knees','6'))
     if(split?options.get('focus')!=='whole':options.get('focus')==='legs'){zoom=6;$('region').value='6';controls()}
   }
-  if(mode===12&&options.get('focus')==='head'){
+  if(mode>=12&&options.get('focus')==='head'){
     zoom=5;$('region').value='5';magnification=1.25;angle=1.53;orbited=true;controls()
   }
   $('region').onchange=()=>{zoom=+$('region').value;magnification=1;dirty=true;controls()}
@@ -986,8 +1001,8 @@ async function start(){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
     if(pending>=2||document.hidden)return
-    const person=mode===12?people.get($('form').value):null
-    if(mode===12&&!person){last=0;return}
+    const person=mode>=12?people.get($('form').value):null
+    if((mode>=12&&!person)||(mode>=13&&!sampler)){last=0;return}
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
     if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
@@ -1045,9 +1060,11 @@ async function start(){
     const pad=platesView&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
     const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(recover&&(zoom===0||zoom===6)?(zoom?1.05:1.57):zoom ? .67 : moves(activity)?1.47:1.08))
     const aim=center-pad/(sy*Math.cos(pitch))
-    const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
+    const gain=chestTransfer(subject.form,activity,draw>=12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,platesView?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
     if(person)person.light(encoder,group)
+    const cloud=draw>=13?sampler.encode(encoder,person,group,world,lens):null
+    canvas.dataset.surfels=String(cloud?.count??0)
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
@@ -1055,7 +1072,11 @@ async function start(){
     pass.setPipeline(floor);pass.draw(6)
     if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
-    if(person){
+    if(cloud){
+      pass.setBindGroup(0,cloud.group)
+      pass.setPipeline(solid)
+      pass.draw(6,cloud.count)
+    }else if(person){
       person.draw(pass,moves(activity))
     }else if(wearsField(draw)){
       pass.setBindGroup(0,outfitGroup)
