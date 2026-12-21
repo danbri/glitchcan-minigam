@@ -222,10 +222,10 @@ core per voice).
 Caution for the woman: two values were judged on the same 150 sentences and the better one was taken (0.25: +0.04;
 0.3: -0.39 +- 0.31). Her gain is 1.3 SE; a little of it can be that choice.
 
-Chart point 5980fe29 (`tools/wer-history.py`, 30 held-out sentences, clean; Parakeet / Whisper small.en): man 6.4 /
-12.8 % (was 5.6 / 14.1 at 4df6126e), woman 9.8 / 16.7 % (unchanged, as it must be). Showcase (`tools/showcase.py`):
-man 11 of 30 sentences fully right on both judges, woman 8 of 30. These 30 sentences cannot resolve a 0.5-point
-change (the 150-sentence result above decides).
+Chart point 3746839c (`tools/wer-history.py`, 30 held-out sentences, clean; Parakeet / Whisper small.en; one point for
+this work, with all three adoptions): man 6.4 / 12.8 % (was 5.6 / 14.1 at 4df6126e), woman 9.4 / 11.5 % (was 9.8 /
+16.7). Showcase (`tools/showcase.py`): man 11 of 30 sentences fully right on both judges, woman 10 of 30 (was 8). These
+30 sentences cannot resolve a change under about 2 points; the 150-sentence results above decide.
 
 ## 8. Lessons
 

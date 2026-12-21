@@ -206,6 +206,7 @@ Findings:
    `accentPeakSyl` 0.25 (150 sentences: mean -0.50 +- 0.37, UTMOS22 +0.039). Also the girl (UTMOS22 +0.035, WER flat -0.05 +- 0.49) and the woman with 0.3 (mean -0.39 +- 0.31, UTMOS22 +0.013); not the boy (0.25: +0.25; 0.3: Whisper clean +1.6, 2 SE).
    Syllable accents take back only a third of the rate cost (+1.92 -> +1.30). Open: the accent height (1-1.7 st over
    ARCTIC), the missing declination and downstep, the large final fall; the owner's listening test of the new man pitch.
+   Chart point 3746839c (30 held-out, clean, Parakeet / Whisper): man 6.4 / 12.8, woman 9.4 / 11.5. Showcase: man 11, woman 10 of 30.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-accent-20261221.md
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.

@@ -1,5 +1,5 @@
 {
- "engine": "5980fe29",
+ "engine": "3746839c",
  "date": "2026-12-21",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -72,7 +72,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 8,
+   "right": 10,
    "sentences": [
     {
      "i": 5,
@@ -103,6 +103,16 @@
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/woman-23.mp3"
+    },
+    {
+     "i": 24,
+     "text": "A saw is a tool used for making boards.",
+     "src": "bench/showcase/woman-24.mp3"
+    },
+    {
+     "i": 25,
+     "text": "The wagon moved on well oiled wheels.",
+     "src": "bench/showcase/woman-25.mp3"
     },
     {
      "i": 26,
