@@ -1,0 +1,24 @@
+== M woman (4 judges)
+  the      6/512   init 1/184  vcd 1/224  vls 4/104  heard: a 2, this 1, with 1, day 1, her 1
+  a       21/120   init 4/48  vcd 13/32  vls 4/40  heard: the 14, rose 1, sewer 1, arose 1, arove 1
+== M girl (4 judges)
+  the     12/512   init 4/184  vcd 1/224  vls 7/104  heard: that 4, a 2, thats 1, saw 1, drew 1
+  a       29/120   init 7/48  vcd 13/32  vls 9/40  heard: the 20, <del> 2, rose 1, rules 1, roof 1
+== M boy (4 judges)
+  the     13/512   init 3/184  vcd 5/224  vls 5/104  heard: their 3, thats 2, <del> 1, beautiful 1, them 1
+  a       45/120   init 19/48  vcd 15/32  vls 11/40  heard: the 27, <del> 5, that 2, e 2, he 1
+== V3w woman (4 judges)
+  the      6/512   init 1/184  vcd 1/224  vls 4/104  heard: a 2, this 1, with 1, day 1, her 1
+  a       23/120   init 2/48  vcd 16/32  vls 5/40  heard: the 16, sewer 2, arose 1, arove 1, te 1
+== V3gb girl (4 judges)
+  the     10/512   init 4/184  vcd 1/224  vls 5/104  heard: a 3, that 2, thats 1, saw 1, drew 1
+  a       30/120   init 6/48  vcd 13/32  vls 11/40  heard: the 22, <del> 2, rose 1, rules 1, mob 1
+== V3gb boy (4 judges)
+  the     13/512   init 4/184  vcd 4/224  vls 5/104  heard: thats 3, their 2, <del> 1, beautiful 1, thei 1
+  a       41/120   init 18/48  vcd 14/32  vls 9/40  heard: the 25, <del> 5, that 2, he 1, tat 1
+== V4gb girl (4 judges)
+  the     32/512   init 4/184  vcd 16/224  vls 12/104  heard: a 6, last 3, that 2, te 2, le 2
+  a       27/120   init 5/48  vcd 13/32  vls 9/40  heard: the 16, <del> 2, rose 1, rules 1, roof 1
+== V4gb boy (4 judges)
+  the     24/512   init 3/184  vcd 15/224  vls 6/104  heard: their 5, thats 3, a 3, thei 2, last 1
+  a       44/120   init 18/48  vcd 16/32  vls 10/40  heard: the 23, <del> 6, that 2, he 1, ha 1

@@ -1,0 +1,12 @@
+QM man: medial 'a' missed 22/116; DN 14/32, VC 5/28, VL 3/56; heard the:20 old:1 in:1
+QM woman: medial 'a' missed 24/116; DN 17/32, VC 3/28, VL 4/56; heard the:15 -:5 of:2 enraged:1 an:1
+QM boy: medial 'a' missed 27/116; DN 21/32, VC 4/28, VL 2/56; heard the:23 -:2 left:1 reach:1
+QM girl: medial 'a' missed 28/116; DN 20/32, VC 6/28, VL 2/56; heard the:23 left:2 in:1 break:1 -:1
+QP55 man: medial 'a' missed 12/116; DN 4/32, VC 5/28, VL 3/56; heard the:8 -:1 old:1 this:1 in:1
+QP55 woman: medial 'a' missed 15/116; DN 8/32, VC 3/28, VL 4/56; heard the:8 -:5 of:1 an:1
+QP55 boy: medial 'a' missed 16/116; DN 10/32, VC 4/28, VL 2/56; heard the:11 burn:1 left:1 an:1 break:1 -:1
+QP55 girl: medial 'a' missed 21/116; DN 13/32, VC 6/28, VL 2/56; heard the:14 -:2 left:2 in:1 break:1 burn:1
+QP40 man: medial 'a' missed 9/116; DN 1/32, VC 5/28, VL 3/56; heard the:7 old:1 in:1
+QP40 woman: medial 'a' missed 18/116; DN 11/32, VC 3/28, VL 4/56; heard -:7 the:7 of:1 reach:1 burned:1 an:1
+QP40 boy: medial 'a' missed 14/116; DN 8/32, VC 4/28, VL 2/56; heard the:8 -:3 left:1 reach:1 burn:1
+QP40 girl: medial 'a' missed 17/116; DN 9/32, VC 6/28, VL 2/56; heard the:9 -:2 burn:2 left:2 burner:1 break:1

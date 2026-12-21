@@ -1,0 +1,18 @@
+== girl  mean +1.75 ± 0.55 (8 cells)  cells FAIL  UTMOS22 3.256 -> 3.268 (+0.012 ± 0.011)
+  whisper- clean  20.1 ->  20.6   +0.5 ± 1.5
+  whisper- tel    29.8 ->  29.8   +0.0 ± 1.5
+  parakeet clean  12.0 ->  13.0   +1.0 ± 1.0
+  parakeet tel    28.0 ->  30.0   +2.0 ± 1.4
+  moonshin clean  25.7 ->  26.0   +0.3 ± 0.9
+  moonshin tel    37.4 ->  43.8   +6.4 ± 2.4  WORSE>2SE
+  hubert-l clean  27.7 ->  30.0   +2.3 ± 1.4
+  hubert-l tel    37.7 ->  39.2   +1.5 ± 1.4
+== boy  mean +0.54 ± 0.40 (8 cells)  cells pass  UTMOS22 3.204 -> 3.215 (+0.011 ± 0.012)
+  whisper- clean  21.9 ->  20.9   -1.0 ± 0.9
+  whisper- tel    29.0 ->  31.8   +2.8 ± 1.7
+  parakeet clean  13.7 ->  13.2   -0.5 ± 0.6
+  parakeet tel    23.4 ->  24.2   +0.8 ± 1.2
+  moonshin clean  24.7 ->  25.2   +0.5 ± 0.9
+  moonshin tel    36.1 ->  37.9   +1.8 ± 1.4
+  hubert-l clean  26.2 ->  26.7   +0.5 ± 0.6
+  hubert-l tel    32.8 ->  32.3   -0.5 ± 1.2
