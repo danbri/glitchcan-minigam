@@ -8,7 +8,7 @@ import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {transferCode} from './heath-surface.mjs'
 import {lensCode,personShader,humanRenderer} from './heath-human.mjs'
 import {kiosks} from './heath-kiosks.mjs'
-import {streetCast,mira2,ana,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {streetCast,mira2,ana,streetLook,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {walkways,cityCode,initialPlaza} from './heath-promenade.mjs'
 import {streets} from './heath-masonry.mjs'
 import {paving} from './heath-station.mjs'
@@ -16,12 +16,14 @@ import {wharf} from './heath-wharf.mjs'
 import {bazaar} from './heath-bazaar.mjs'
 import {visibilityPass,drawStride} from './heath-visibility.mjs'
 
+import {contactCode,contactView} from './heath-contact-view.mjs'
 import {stanceSites,balanceGroup} from './heath-ensemble.mjs'
 
 const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 const standing=params.get('solver')==='avbd'
+const walking=standing&&params.get('test')==='pushoff'
 const walkAna=standing||params.get('guest')==='ana'
 const guest=walkAna||params.get('guest')==='mira2'
 const crew=walkAna||guest&&params.get('partner')!=='robin'
@@ -44,10 +46,6 @@ function showStill(){
 showStill()
 let paused=params.get('paused')==='1',dirty=true
 if(paused)byId('pause').textContent='Resume'
-const outfits={
-  wharf:everyday,
-  titan:['breton','parka','overshirt','raincoat','henley','trench','linen','denim','hoodie','rollneck','cardigan','oxford']
-}
 const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
 const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.19,1.14,23,.4,.2],
@@ -56,17 +54,24 @@ const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.1
   coffee:[-.72,.22,5.35,1.2,4.21,7.14],gifts:[-1.,.17,4.98,1.27,8.45,7.49]}
 let yaw,pitch,distance,aim,focus,centerX,inspect
 if(standing){
-  view.replaceChildren(new Option('AVBD · pair','pair'),new Option('All 16','all'),new Option('Profile','side'))
-  byId('solo').hidden=true
+  view.replaceChildren(new Option(walking?'Walk · pair':'AVBD · pair','pair'),new Option('All 16','all'),new Option(walking?'Feet':'Profile','side'))
+  byId('solo').hidden=walking
+  byId('home').hidden=!walking
   const replay=byId('replay')
   replay.hidden=false;replay.textContent='Reset'
   byId('message').textContent='Settling sixteen bodies…'
 }
 const stanceViews={pair:[.01,.08,3.68,.76,3.3],all:[.16,.39,14.7,.68,-.4],side:[-.65,.11,4.13,.76,3.3]}
+if(walking){
+  stanceViews.pair=[.28,.086,3.96,.8,3.15]
+  stanceViews.all=[.09,.49,14.2,.68,.42]
+  stanceViews.side=[.23,.128,3.18,.39,3.15]
+}
 function resetCamera(){
   if(standing){
     ;[yaw,pitch,distance,aim,focus]=stanceViews[view.value]
-    centerX=0;dirty=true;return
+    byId('traceKey').hidden=!walking||view.value!=='side'
+    centerX=walking&&view.value!=='all'?-1.3:0;dirty=true;return
   }
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
   if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
@@ -97,11 +102,16 @@ view.onchange=()=>{
   history.replaceState(null,'',url)
 }
 resetCamera()
-function camera(){
+function camera(travel=0){
   const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
   const aspect=canvas.width/canvas.height
-  const fy=(solveArms&&view.value==='cafe'?1.86:2.38)*Math.min(1,aspect/.96)
-  return new Float32Array([centerX+distance*b*s,aim+distance*a,focus+distance*b*c,+titan,
+  // Reserve the area above the two touch bars even in short windows.
+  const h=canvas.clientHeight
+  const close=walking&&view.value!=='all'
+  const scale=close?Math.min(1,Math.max(.45,1.38*(1-218/h)),aspect/.85):Math.min(1,aspect/.96)
+  const target=aim-(close?Math.min(.24,40*distance/(2.38*scale*h)):0)
+  const fy=(solveArms&&view.value==='cafe'?1.86:2.38)*scale
+  return new Float32Array([centerX+travel+distance*b*s,target+distance*a,focus+distance*b*c,+titan,
     c,0,-s,fy/aspect, -s*a,b,-c*a,fy, -b*s,-a,-b*c,0])
 }
 const fingers=new Map()
@@ -169,7 +179,7 @@ async function start(){
     if(issues.length)throw Error(issues.map(m=>m.lineNum+' '+m.message).join('\n'))
     return shader
   }
-  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true)+cityCode)
+  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true,walking)+cityCode+(walking?contactCode:''))
   const walkers=await humanRenderer(device,module,layout,format,buffer,true)
   const sources=Promise.all(['F','M'].map(f=>walkers.load(f)))
   const geometry=[{arrayStride:48,attributes:['float32x3','float32x3','float32x4','float32x2'].map((format,shaderLocation)=>({
@@ -181,9 +191,9 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const startMap=()=>standing?stanceSites(titan):initialPlaza(titan,party)
+  const startMap=()=>standing?stanceSites(titan,walking):initialPlaza(titan,party)
   const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array(4*cast.length),U.STORAGE)
-  const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0')
+  const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0',walking?hips:null)
   byId('flyby').onclick=()=>{
     if(titan)return
     device.queue.writeBuffer(city,(4*plaza.event+3)*4,new Float32Array([0]))
@@ -192,7 +202,8 @@ async function start(){
   const routing=standing?null:await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError):null
+  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking):null
+  const trace=walking?await contactView(device,module,layout,format,ensemble):null
   const fitted=await sources
   const cache={}
   const crowd=await Promise.all(cast.map(async(p,i)=>{
@@ -223,12 +234,15 @@ async function start(){
     if(paused)byId('pause').click()
   }
   const wardrobe=byId('guestLook')
-  const lookAt=i=>!standing&&cast[i]===mira2?wardrobe.value:cast[i].look??cast[i].uniform??outfits[sceneName()][i]
+  const lookAt=i=>!standing&&cast[i]===mira2?wardrobe.value:streetLook(cast[i],i,sceneName())
   function updateDraws(){
     const solo=byId('solo')
     const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-footing-1'
-    if(guest)solo.textContent='Walk '+cast[i].name
+    if(standing){
+      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-roll-1'
+      solo.textContent='Walk'
+    }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
     canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
     dirty=true
@@ -340,7 +354,7 @@ async function start(){
     steps+=dt*stanceHz
     const elapsed=Math.floor(steps)
     steps=reset?0:steps-elapsed
-    const lens=camera()
+    const lens=camera(walking&&view.value!=='all'?ensemble.progress:0)
     lens[15]=reset?0:elapsed/stanceHz
     device.queue.writeBuffer(city,0,lens)
     if(ensemble)ensemble.step(enc,elapsed,reset)
@@ -357,6 +371,7 @@ async function start(){
       const step=enc.beginComputePass()
       step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
     }
+    if(walking)ensemble.copyHips(enc,hips)
     visible.encode(enc)
     const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
     shadows.setPipeline(light);shadows.setBindGroup(0,crowd[0].group)
@@ -373,6 +388,7 @@ async function start(){
     for(let i=0;i<crowd.length;i++){
       pass.setBindGroup(0,crowd[i].group);crowd[i].body.draw(pass,false,visible.args,i*drawStride)
     }
+    if(trace&&view.value==='side')trace(pass,crowd)
     pass.end()
     const observe=inspect?.encode(enc,now,dirty||reset)
     const readout=ensemble?ensemble.sample(enc,now,reset||paused):readArms?.(enc,now,reset||paused)

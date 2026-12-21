@@ -226,8 +226,8 @@ the original animation clips. It does not infer anatomy from clothing.
 | Dynamics | [Spatial body](../../src/engine/characters/avbd-body.js) | A separate 11-link physical model with mass, reach and shoulder height per profile, fixed leg lengths and simplified actuators |
 | Clothed view | [Vertex and material code](../../scripts/heath-human.mjs) | GPU weights and rest-space tailoring fit the surfaces to the live body |
 | SDF and splat views | [Local primitives](../../src/engine/characters/reflex-bind.js) and [field renderer](../../scripts/heath-screen.mjs) | Hand-authored shapes bound to the same solved frames. They omit the detailed skin, face and clothes |
+| Fitted Gaussian surface | [GPU sampler](../../src/engine/characters/heath-samples.js) | The solo AVBD study samples the posed triangles, including the clothing and face |
 
-The next test for a true appearance conversion is to bind fields sampled
-from the fitted mesh to those frames. Compare landmarks and silhouettes
-from front, profile and behind, both at rest and through a step. Keep
-separate checks for the rendered surface and the physical contact pads.
+See [fitted surface measurements](surface-splats.md) and the [plaza shoe checks](heel-to-toe.md).
+The street renderer uses the indexed meshes. The original garment geometry
+still supplies shadows in the solo surface comparison.

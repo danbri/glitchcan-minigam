@@ -8,7 +8,7 @@ export const lensCode=/* wgsl */`struct Lens { scale:vec2f, yaw:f32, mode:f32, a
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 `
-export const personShader=(street=false)=>/* wgsl */`
+export const personShader=(street=false,spatialStreet=false)=>/* wgsl */`
 @group(1) @binding(0) var fabrics:texture_2d_array<f32>;
 @group(1) @binding(1) var finish:sampler;
 @group(1) @binding(2) var keyDepth:texture_depth_2d;
@@ -77,7 +77,8 @@ fn fitPerson(v:Tailoring)->Dressed{
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
   let foot=s.ankle.xy+rot(q.x,fit.xy);
-  let shin=s.ankle.xy+rot(q.y,fit.xy);
+  let spatial=${street&&!spatialStreet?'false':'s.locomotion.w< -1.5'};
+  let shin=select(s.ankle.xy+rot(q.y,fit.xy),s.knee.zw+rot(q.y,fit.xy-KNEE),spatial);
   let thigh=s.knee.zw+rot(q.z,fit.xy-KNEE);
   let shoulder=vec2f(-.009,1.346+lens.lengths.x*.001);
   let elbow=vec2f(-.021,shoulder.y-.291*lens.lengths.y);
@@ -97,9 +98,6 @@ fn fitPerson(v:Tailoring)->Dressed{
   let right=bodies[0];
   let sum=right.load.x+right.load.y+left.load.x+left.load.y;
   let anchor=mix(left.ankle.y,right.ankle.y,(right.load.x+right.load.y+.5)/(sum+1.));
-  // Street batches still use the planar model. Compile out the extra
-  // rotations in their colour and shadow passes.
-  let spatial=${street?'false':'s.locomotion.w< -1.5'};
   let offset=select((root.y-anchor)*right.side.roll.wz,vec2f(0.,right.side.roll.x),spatial);
   let centre=vec3f(root,0.)+vec3f(0.,offset);
   let axial=s.spine;
@@ -282,13 +280,14 @@ fn flecks(p:vec3f)->f32{
 }
 @fragment fn daylight(f:Dressed)->@location(0) vec4f{
   let texel=textureSample(fabrics,finish,f.uv,clamp(f.layer,0,4)).rgb;
+  return surfaceLight(f,texel,cross(dpdy(f.world),dpdx(f.world)),1.-smoothstep(.001,.006,length(fwidth(f.rest))));
+}
+fn surfaceLight(f:Dressed,texel:vec3f,facet:vec3f,detail:f32)->vec4f{
   var color=select(vec3f(.024,.036,.075),texel,f.layer>=0);
   var n=f.normal*inverseSqrt(max(dot(f.normal,f.normal),1e-12));
   let eye=view()[2];
   let mat=(f.layer-16)/256;
   let p=f.rest;
-  let facet=cross(dpdy(f.world),dpdx(f.world));
-  let detail=1.-smoothstep(.001,.006,length(fwidth(p)));
   var gloss=.038;
   var shine=29.;
   var silk=0.;
@@ -383,7 +382,7 @@ const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2'
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
 export async function humanRenderer(device,module,layout,format,buffer,street=false){
-  const fragment=GPUShaderStage.FRAGMENT
+  const fragment=GPUShaderStage.FRAGMENT|(street?0:GPUShaderStage.COMPUTE)
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
     {binding:1,visibility:fragment,sampler:{}},
@@ -438,15 +437,17 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
-    let vertex,index,length,worn
+    let vertex,index,length,worn,geometry
     function wear(look,id,phone=false){
       const key=look+id+phone
       if(worn===key)return
       const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id,phone):{
         bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
       vertex?.destroy();index?.destroy()
-      vertex=buffer(bytes,GPUBufferUsage.VERTEX)
-      index=buffer(indices,GPUBufferUsage.INDEX)
+      const storage=street?0:GPUBufferUsage.STORAGE
+      vertex=buffer(bytes,GPUBufferUsage.VERTEX|storage)
+      index=buffer(indices,GPUBufferUsage.INDEX|storage)
+      if(!street)geometry={vertex,index,bytes,indices}
       length=indices.length;worn=key
     }
     function render(pass,pipeline,indirect,offset){
@@ -455,6 +456,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       else pass.drawIndexed(length)
     }
     return {wear,textures,
+      get geometry(){return geometry},
       get triangles(){return length/3},
       cast(pass,indirect,offset){render(pass,key,indirect,offset)},
       light(encoder,bodyGroup){

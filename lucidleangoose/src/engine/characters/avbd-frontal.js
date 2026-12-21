@@ -1,3 +1,4 @@
+import {soleHalfWidth} from './reflex-balance.js'
 import {stepCode} from './avbd-step.js'
 import {halfStance} from './reflex-lateral.js'
 
@@ -153,7 +154,7 @@ fn pinGap(j:u32)->vec3f{
 fn corner(j:u32)->Lever{
   let k=j-11u;
   let p=vec2f(SOLE[(k/2u)%2u],-FLOOR)-vec2f(.047,-.033);
-  return leverAt(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
+  return leverAt(5u+k/4u,vec3f(p,select(-${soleHalfWidth},${soleHalfWidth},k%2u==1u)));
 }
 fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
 // A bank can change under a single sole. Re-evaluate the local normal

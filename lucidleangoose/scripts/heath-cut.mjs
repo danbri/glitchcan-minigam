@@ -1,8 +1,16 @@
+import {sole,soleDrop,soleHalfWidth} from '../src/engine/characters/reflex-balance.js'
+import {halfStance,ankleShift} from '../src/engine/characters/reflex-lateral.js'
 import {capHeight,fitHair} from './heath-appearance.mjs'
 // Build garments once in the fitted atlas frame. Measurements are mm.
 // The vertex layout is shared with the two textured human models. New
 // layers >=16 encode material and blue. Red and green use the UV slots.
 export const materials=['cloth','rubber','metal','reflect','silk','leather','skin','glass','twill','wool','print']
+// The ends of a rounded tread coincide with the midpoints of the two
+// contact edges. Keep the heavier boot's extra width above this ring.
+export function treadRing(side){
+  return [-1000*soleDrop,500*(sole[0]+sole[1]),side*1000*(halfStance-ankleShift),
+    500*(sole[1]-sole[0]),1000*soleHalfWidth]
+}
 const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist','shell','skirt']
 export const shellId=parts.indexOf('shell')
 const add=(a,b)=>a.map((v,i)=>v+b[i])

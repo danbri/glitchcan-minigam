@@ -1,9 +1,10 @@
+import {makeSurfaceSampler} from '../src/engine/characters/heath-samples.js'
 import {faceFor} from './heath-faces.mjs'
 import {presets,soloCast as cast,everyday,chestSupport,chestTransfer,stepCommand} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
-import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
+import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -261,7 +262,12 @@ struct Cloud { @builtin(position) pos:vec4f, @location(0) o:vec3f,
   @location(1) d:vec3f, @location(2) dx:vec3f,@location(3) dy:vec3f,@location(4) colour:vec3f }
 fn local(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)-q.w*v);}
 @vertex fn cloud(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32)->Cloud{
-  let r=records[j];let halfAxis=r.sigma.xyz*2.;
+  let r=records[j];let halfAxis=r.sigma.xyz*select(2.,1.06,lens.mode==14.);
+  if(r.paint.w<=0.){
+    var empty:Cloud;
+    empty.pos=vec4f(0.,0.,2.,1.);
+    return empty;
+  }
   let q=r.rotation;let v=view();
   let a=mat3x3f(local(q,v[0]),local(q,v[1]),local(q,v[2]));
   let uv=quad[i]*vec2f(length(a[0]*halfAxis),length(a[1]*halfAxis))*select(1.,1.65,lens.mode==3.);
@@ -280,6 +286,7 @@ struct Shade { @location(0) rgba:vec4f,@builtin(frag_depth) depth:f32 }
   }
   if(r2>1.){discard;}
   let root=t+sqrt((1.-r2)/a);
+  if(lens.mode>=13.){return Shade(vec4f(f.colour,1.),f.pos.z-root*.08);}
   let n=f.o+root*f.d;
   let normal=normalize(vec3f(dot(n,f.dx),dot(n,f.dy),dot(n,f.d)));
   return Shade(vec4f(shade(normal,f.colour,.92),1),f.pos.z-root*.08);
@@ -324,6 +331,8 @@ const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
+const roll=$('roll')
+if(propel&&[...roll.options].some(o=>o.value===options.get('roll')))roll.value=options.get('roll')
 const split=avbd&&options.get('test')==='drop'
 const impulseTest=avbd&&options.get('test')==='impulse'
 let highStep=impulseTest&&options.get('lift')!=='off'
@@ -426,7 +435,7 @@ async function start(){
   if(errors.length)throw Error(errors.map(m=>m.lineNum+' '+m.message).join('\n'))
   const lens=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
-    ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
+    ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT|GPUShaderStage.COMPUTE,buffer:{type}}))})
   function sweepPolicy(){
     if(footfall)return 'adaptive'
     if(!impulseTest)return 16
@@ -444,10 +453,12 @@ async function start(){
   $('form').value=subject.form
   const name=avbd?(options.get('model')||'human'):outfit.value||requestedPerson?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
-  const requested=avbd?(name==='sdf'?2:name==='splat'?3:field>=0&&!transfer?5+field:12)
+  const requested=avbd?(name==='surface'?13:name==='samples'?14:name==='sdf'?2:name==='splat'?3:field>=0&&!transfer?5+field:12)
     :name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
   if(avbd){
+    $('mode').options[0].parentNode.append(new Option('Clothed splats','13'),new Option('Sample spacing','14'))
+    if(requested>=13)$('mode').value=String(requested)
     $('power').step='1'
     $('exercise').hidden=$('layer').hidden=true
     for(const option of [...$('mode').options]){
@@ -502,13 +513,19 @@ async function start(){
       outfits=data;drawOutfit=pipe;connectOutfit();dirty=true
     }).catch(e=>fault(e.message))
   }
-  let renderer
+  let renderer,sampler,pendingSampler
   const people=new Map()
   function preparePerson(){
     const form=$('form').value
-    if(mode!==12||people.has(form))return
-    people.set(form,null)
+    if(mode<13)sampler?.release()
+    if(mode<12)return
     renderer??=humanRenderer(device,module,layout,format,buffer)
+    if(mode>=13&&!pendingSampler){
+      pendingSampler=renderer.then(r=>makeSurfaceSampler(device,code,layout,r.surface,format))
+        .then(s=>{sampler=s;dirty=true}).catch(e=>fault(e.message))
+    }
+    if(people.has(form))return
+    people.set(form,null)
     renderer.then(r=>r.load(form)).then(person=>{
       people.set(form,person);dirty=true
     }).catch(e=>fault(e.message))
@@ -539,7 +556,7 @@ async function start(){
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function pause(p){paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
+  function pause(p){if(p&&!paused&&footfall)dirty=true;paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
   $('stop').onclick=()=>pause(!paused)
   $('layer').onclick=()=>{
     $('mode').value=mode>=4?'0':'4'
@@ -556,6 +573,7 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
+    $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
@@ -563,28 +581,29 @@ async function start(){
     canvas.dataset.mass=String(currentKg)
     canvas.dataset.person=avbd||mode===12?subject.id:''
     $('lab').href='./reflex.html?demo=1'+(avbd?'&solver=avbd':'')+'&exercise='+activity+'&form='+$('form').value+
-      (avbd&&mode===2?'&model=sdf':avbd&&mode===3?'&model=splat':mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
+      (avbd&&mode===2?'&model=sdf':avbd&&mode===3?'&model=splat':mode===13?'&model=surface':mode===14?'&model=samples':mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
       (avbd||mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
-      (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (propel?'&test=pushoff':footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
+      (propel?'&test=pushoff&roll='+roll.value:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
         bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
+      (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-pushoff-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-roll-1'
     if(footfall){
-      $('compareStep').href=$('lab').href.replace('test=pushoff','test=footfall')
+      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value,'test=footfall')
       $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
     }
-    $('motionSwitch').hidden=!avbd&&mode!==12
+    $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-pushoff-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-roll-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -658,7 +677,7 @@ async function start(){
   $('pause').onclick=()=>pause(!paused)
   $('feedback').onchange=()=>restart()
   $('surface').onchange=()=>restart()
-  $('speed').onchange=()=>{last=0}
+  $('speed').onchange=()=>{last=0;controls()}
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   if(avbd){
     for(const [id,label,direction] of [['volley','← Push',-1],['tennis','Push →',1]]){
@@ -675,6 +694,16 @@ async function start(){
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=footfall
       if(footfall){
+        if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
+        if(propel){
+          $('rollTools').hidden=false
+          roll.onchange=()=>{restart();controls();closeDrawer()}
+          $('seeFeet').onclick=()=>{
+            $('region').value='6';$('region').onchange()
+            $('speed').value='.5';$('speed').onchange()
+            closeDrawer()
+          }
+        }
         $('drawer-title').textContent=propel?'AVBD · push-off':'AVBD · short steps'
         $('demo-tools').setAttribute('aria-label','Forward steps')
         $(propel?'pushoffGuide':'footfallGuide').hidden=false
@@ -804,8 +833,8 @@ async function start(){
   outfit.onchange=()=>{quick.value=outfit.value;dirty=true;controls()}
   function selectView(){
     mode=+$('mode').value;$('tissues').hidden=mode<4;dirty=true
-    $('supportControls').hidden=mode!==12&&mode!==11&&mode!==4
-    $('change').hidden=$('faceTools').hidden=$('wardrobe').hidden=mode!==12
+    $('supportControls').hidden=mode<12&&mode!==11&&mode!==4
+    $('change').hidden=$('faceTools').hidden=$('wardrobe').hidden=mode<12
     if(!orbited)startCamera()
     $('layer').textContent=mode>=4?'Anatomy':'Soft tissue'
     if(wearsField(mode))prepareField()
@@ -835,7 +864,7 @@ async function start(){
     $('region').add(new Option('Both feet and knees','6'))
     if(split?options.get('focus')!=='whole':options.get('focus')==='legs'){zoom=6;$('region').value='6';controls()}
   }
-  if(mode===12&&options.get('focus')==='head'){
+  if(mode>=12&&options.get('focus')==='head'){
     zoom=5;$('region').value='5';magnification=1.25;angle=1.53;orbited=true;controls()
   }
   $('region').onchange=()=>{zoom=+$('region').value;magnification=1;dirty=true;controls()}
@@ -889,7 +918,7 @@ async function start(){
     e.preventDefault()
   }
   // One asynchronous diagnostic only. The GPU advances independently.
-  const read=avbd&&device.createBuffer({size:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  const read=avbd&&device.createBuffer({size:footfall?196:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   let observing=false,nextRead=0
   async function report(source,stamp){
     try{
@@ -918,6 +947,18 @@ async function start(){
             canvas.dataset.contacts=String(contacts)
             canvas.dataset.hipX=String(f[44])
             canvas.dataset.phase=String(phase)
+            // The right leg is always mint. f[4] is absolute foot pitch,
+            // not ankle flexion. Distinguish active moment from rotation.
+            const deg=180/Math.PI
+            const calf=anklePeak*f[16],shin=anklePeak*f[17],torque=ankleRadius*(calf-shin)
+            const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
+            $('ankleInfo').textContent='R toes '+signed(deg*f[4],'°')+
+              '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+
+              '\nCalf '+Math.round(calf)+' N\nShin '+Math.round(shin)+' N'+
+              '\nPull '+signed(torque,' N·m')
+            canvas.dataset.footPitch=String(f[4]*deg)
+            canvas.dataset.moment=String(torque)
+            canvas.dataset.roll=propel?roll.value:'short'
           }else if(recover){
             const stage=Math.floor(f[39])
             const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
@@ -986,8 +1027,8 @@ async function start(){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
     if(pending>=2||document.hidden)return
-    const person=mode===12?people.get($('form').value):null
-    if(mode===12&&!person){last=0;return}
+    const person=mode>=12?people.get($('form').value):null
+    if((mode>=12&&!person)||(mode>=13&&!sampler)){last=0;return}
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
     if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
@@ -1026,7 +1067,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -1045,17 +1086,27 @@ async function start(){
     const pad=platesView&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
     const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(recover&&(zoom===0||zoom===6)?(zoom?1.05:1.57):zoom ? .67 : moves(activity)?1.47:1.08))
     const aim=center-pad/(sy*Math.cos(pitch))
-    const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
+    const gain=chestTransfer(subject.form,activity,draw>=12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,platesView?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
     if(person)person.light(encoder,group)
+    let cloud
+    if(draw>=13){
+      try{cloud=sampler.encode(encoder,person,group,world,lens)}catch(e){fault(e.message);return}
+    }
+    canvas.dataset.surfels=String(cloud?.count??0)
+    const target=context.getCurrentTexture().createView()
     const pass=encoder.beginRenderPass({
-      colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
-      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
+      colorAttachments:[{view:target,clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
+      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:draw===13?'store':'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
+    if(platesView&&draw!==13){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
-    if(person){
+    if(cloud){
+      pass.setBindGroup(0,cloud.group)
+      pass.setPipeline(solid)
+      pass.draw(6,cloud.count)
+    }else if(person){
       person.draw(pass,moves(activity))
     }else if(wearsField(draw)){
       pass.setBindGroup(0,outfitGroup)
@@ -1070,11 +1121,26 @@ async function start(){
     }
     if(!avbd){pass.setPipeline(ball);pass.draw(6)}
     pass.end()
-    const sample=avbd&&!observing&&t>=nextRead
+    if(draw===13){
+      sampler.resolve(encoder,cloud,depth,target)
+      // Test plates against the true closest splat depth. The 2 mm
+      // blending window for skin must never paint over the floor.
+      if(platesView){
+        const ground=encoder.beginRenderPass({
+          colorAttachments:[{view:target,loadOp:'load',storeOp:'store'}],
+          depthStencilAttachment:{view:depth.createView(),depthLoadOp:'load',depthStoreOp:'discard'}})
+        ground.setBindGroup(0,group)
+        ground.setPipeline(plates)
+        ground.draw(bank?.rise?150:30,recover||footfall?1:2)
+        ground.end()
+      }
+    }
+    const sample=avbd&&!observing&&(t>=nextRead||paused&&footfall)
     if(sample){
       observing=true;nextRead=t+70
       encoder.copyBufferToBuffer(world.bodies,0,read,0,184)
       encoder.copyBufferToBuffer(world.bodies,4*(stateFloats+32),read,184,8)
+      if(footfall)encoder.copyBufferToBuffer(world.bodies,48*4,read,192,4)
     }
     device.queue.submit([encoder.finish()])
     if(sample)report(world,epoch).catch(e=>fault(e.message))

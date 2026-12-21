@@ -4,10 +4,11 @@ import {capacity} from '../src/engine/characters/heath-plaza.js'
 import {sceneData} from './heath-promenade.mjs'
 
 export const drawStride=40
-export const visibilityCode=sceneData+/* wgsl */`
+const visibilityShader=walking=>sceneData+/* wgsl */`
 struct Draw {count:u32, instances:u32, first:u32, base:i32, start:u32}
 @group(0) @binding(0) var<storage,read> city:Plaza;
 @group(0) @binding(1) var<storage,read_write> draws:array<Draw>;
+${walking?'@group(0) @binding(2) var<storage,read> hips:array<vec4f>;':''}
 fn inView(center:vec3f,r:f32)->bool{
   let v=center-city.eye.xyz;
   let z=dot(v,city.forward.xyz);
@@ -19,7 +20,7 @@ fn inView(center:vec3f,r:f32)->bool{
 fn cull(@builtin(global_invocation_id) thread:vec3u){
   let i=thread.x;
   if(i>=${capacity}u){return;}
-  let site=city.people[i].xy;
+  let site=city.people[i].xy${walking?'+hips[i].x*city.people[i].zw':''};
   let ground=city.activity[i].w;
   let p=vec3f(site.x,ground+.91,site.y);
   let visible=ground> -5.&&inView(p,1.29);
@@ -30,12 +31,13 @@ fn cull(@builtin(global_invocation_id) thread:vec3u){
   draws[2u*i+1u].instances=select(0u,1u,casts);
 }
 `
-export async function visibilityPass(device,city,compile,enabled){
+export const visibilityCode=visibilityShader(false)
+export async function visibilityPass(device,city,compile,enabled,hips){
   const U=GPUBufferUsage
   const args=device.createBuffer({size:capacity*drawStride,usage:U.INDIRECT|U.STORAGE|U.COPY_DST|U.COPY_SRC})
-  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(visibilityCode),entryPoint:'cull'}})
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(visibilityShader(!!hips)),entryPoint:'cull'}})
   const bindings=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
-    entries:[city,args].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    entries:(hips?[city,args,hips]:[city,args]).map((buffer,binding)=>({binding,resource:{buffer}}))})
   return {
     args,
     prepare(crowd){

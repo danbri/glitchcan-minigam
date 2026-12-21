@@ -47,6 +47,14 @@ export const soloCast=[...cast,mira2,ana]
 // Fitted looks in cast order. A blank selection follows the person.
 export const everyday=['linen','oxford','rollneck','cardigan','hoodie','denim','breton','blouson','crew','overshirt','parka','henley']
 
+const streetOutfits={
+  wharf:everyday,
+  titan:['breton','parka','overshirt','raincoat','henley','trench','linen','denim','hoodie','rollneck','cardigan','oxford']
+}
+export function streetLook(p,i,scene){
+  return p.look??p.uniform??streetOutfits[scene][i]
+}
+
 export function chestSupport(form,exercise,choice='auto'){
   if(choice!=='auto')return {none:0,light:.2,everyday:.64,sport:1.6}[choice]
   return form==='F'?(exercise==='run'?1.6:.64):.2
@@ -71,8 +79,12 @@ export const streetCast=cast.concat([
 // Forward reach biases the equilibrium of the ankle antagonists.
 // Individual preferences change effort, never the physics clock.
 // Keep the same gains on a stop. Only zero the distance command.
-export function stepCommand(person,propel,stop=false){
+// Keep the previous step available for controlled comparisons. Omission
+// removes one extra demand. The underlying antagonists remain active.
+export function stepCommand(person,propel,stop=false,roll='flat'){
   if(!propel)return {stepLength:stop?0:.135}
-  return {stepLength:stop?0:.18,pushOff:.12,armSwing:person.swing,
+  const extra=roll==='flat'?{}:{toeOff:roll==='calf'?0:.28,
+    heelLead:roll==='shin'?0:.14,flexion:roll==='knee'?0:.21}
+  return {stepLength:stop?0:.18,pushOff:roll==='flat' ? .12 : .15,...extra,armSwing:person.swing,
     forwardBias:Math.min(.32,Math.max(.20,.26+1.5*(person.pace-1)))}
 }

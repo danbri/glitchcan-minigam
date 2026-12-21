@@ -468,4 +468,33 @@ theorem ankle_path_work (r peak plantar dorsal foot shin : Rat) :
   dsimp
   grind
 
+-- A carry and an opposing lift change the requested sole pitch. Extra
+-- knee flexion must change clearance without adding its own pitch.
+theorem swing_sole_demand (a k bend carry lift : Rat) :
+    soleDemand a (k + bend) (carry - lift) = carry - lift := by
+  unfold soleDemand
+  grind
+
+-- Right-leg display. Active moment equals the negative work gradient
+-- of the pair. A change in the shank alone also changes both paths.
+theorem ankle_excursion (r foot₀ foot₁ shin₀ shin₁ : Rat) :
+    r * (foot₁ - shin₁) - r * (foot₀ - shin₀) =
+    r * ((foot₁ - foot₀) - (shin₁ - shin₀)) := by
+  grind
+
+-- For any scalar projection of a triangle, the squared extent of its
+-- circumellipse is 2/3 of the sum of squared centred projections.
+-- Multiply by nine to avoid introducing a square root in the v axis.
+theorem triangle_ellipse (a b c : Rat) :
+    let m := (a+b+c)/3
+    (2*a-b-c)^2 + 3*(b-c)^2 =
+      6*((a-m)^2 + (b-m)^2 + (c-m)^2) := by
+  dsimp
+  grind
+
+theorem ellipse_rotation (u v c s : Rat) (h : c*c+s*s=1) :
+    (c*u+s*v)^2 + (c*v-s*u)^2 = u^2 + v^2 := by
+  have e := congrArg (fun x => x*(u^2+v^2)) h
+  grind
+
 end VBD

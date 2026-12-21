@@ -1,10 +1,12 @@
 # Weight transfer and ankle work on the Heath
 
-21 December 2026 · [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&solver=avbd&test=pushoff&v=heath-pushoff-1)
-· [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&v=heath-pushoff-1)
-· [Mira2 in SDF](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&model=sdf&focus=legs&v=heath-pushoff-1)
-· [Eli in splats](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=eli&solver=avbd&test=pushoff&model=splat&focus=legs&v=heath-pushoff-1)
+21 December 2026 · [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&solver=avbd&test=pushoff&roll=flat&v=heath-roll-1)
+· [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&roll=flat&v=heath-roll-1)
+· [Mira2 in SDF](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&model=sdf&focus=legs&roll=flat&v=heath-roll-1)
+· [Eli in splats](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=eli&solver=avbd&test=pushoff&model=splat&focus=legs&roll=flat&v=heath-roll-1)
 · [Download the six-second WebGPU recording](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/pushoff.mp4)
+
+For the newer controller, see [heel-to-toe comparisons and 16 walkers](heel-to-toe.md).
 
 Watch the back heel as the forward shoe takes weight. Tap **Brake**,
 wait for both feet to settle, then **Step**. Tap **Push 5** for a

@@ -54,8 +54,10 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 #shove select{color:#ffdb9d}
 @media(max-width:540px){#shove button,#shove select{padding:6px;font-size:12px}#shove small{font-size:11px}}
 @media(max-width:365px){#shove button,#shove select{padding-inline:3px;font-size:11px}}
+#traceKey{position:fixed;left:50%;top:70px;transform:translateX(-50%);font-size:12px;pointer-events:none;border-radius:10px;padding:5px 11px;background:#102124ed;color:#ffce58;white-space:nowrap}
 </style>
 <canvas id="plaza" aria-label="Twelve people and four stall staff. Tap a person to inspect. Drag to orbit and pinch to zoom."></canvas>
+<div id="traceKey" hidden>Gold · heel or forefoot carrying over 10 N</div>
 <div id="marker" hidden></div>
 <aside id="inspector" aria-label="Inspect a person" hidden>
   <header><select id="person" aria-label="Person"></select><button id="find">Find</button><button id="close" aria-label="Close inspector">×</button></header>
@@ -78,5 +80,5 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 <div id="message" role="status">Fitting people and stalls…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=22"></script>
+<script type="module" src="./streets.js?v=heath-roll-1"></script>
 </html>

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
-const propel=process.argv.includes('--pushoff')
+const recordRoll=process.argv.includes('--record-roll')
+const propel=recordRoll||process.argv.includes('--pushoff')
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
@@ -65,15 +66,38 @@ try{
     const trial=propel?'pushoff':'footfall'
     const record=process.argv.includes('--record')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
-    const views=record?[['ana','human',672,764]]:
+    const views=recordRoll?[['mira2','human',448,600]]:record?[['ana','human',672,764]]:
       [['ana','human',390,680],['mira2','human',820,704],['mira2','sdf',390,680],['eli','splat',390,680]]
     for(const [who,view,width,height] of views){
       const prefix=who+'-'+view
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
-      const extra=view==='human'?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+'&v=heath-pushoff-1')
+      const extra=view==='human'&&!recordRoll?'':'&focus=legs'
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+'&v=heath-roll-1')
       await paint(0)
+      if(recordRoll){
+        assert.ok(out,'Set HEATH_SHOTS for film frames')
+        // Both views start from identical inputs. Skip the first step.
+        for(let k=0;k<20;k++)await paint(1000/16+.00001)
+        // Draw a second binding of each exact solver state, without
+        // advancing the clock or running a second simulation.
+        const bind=mode=>p.evaluate(value=>{
+          const menu=document.getElementById('mode')
+          menu.value=value
+          menu.onchange()
+        },mode)
+        for(let k=0;k<120;k++){
+          const id=String(k).padStart(3,'0')
+          await bind('12')
+          await paint(1000/60+.00001,'human'+id)
+          await bind('2')
+          await paint(0,'sdf'+id)
+        }
+        const info=await p.evaluate(()=>({...balance.dataset}))
+        console.log(view,info.contacts,info.hipX,info.roll)
+        assert.ok(+info.contacts>=3&&+info.fall===0&&info.roll==='full')
+        continue
+      }
       if(record){
         for(let k=0;k<144;k++)await paint(1000/24+.00001,'step'+String(k).padStart(3,'0'))
         const info=await p.evaluate(()=>({...balance.dataset}))
@@ -222,7 +246,7 @@ try{
     const bank=clearance||settle||process.argv.includes('--bank')
     const soft=bank||process.argv.includes('--soft')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
-    const views=record?[['ana','human',1],['mira2','human',1]]:[
+    const views=recordRoll?[['mira2','human',448,600]]:record?[['ana','human',1],['mira2','human',1]]:[
       ['ana','human',1],['mira2','sdf',-1],['ana','splat',1]]
     for(const [who,model,direction] of views){
       const prefix=who+'-'+model

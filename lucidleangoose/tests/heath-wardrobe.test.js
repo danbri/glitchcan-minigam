@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {everyday,cast} from '../scripts/heath-presets.mjs'
 import {looks,dailyLooks,dressSource} from '../scripts/heath-wardrobe.mjs'
+import {sole,soleHalfWidth} from '../src/engine/characters/reflex-balance.js'
+import {halfStance,ankleShift} from '../src/engine/characters/reflex-lateral.js'
 import {materials} from '../scripts/heath-cut.mjs'
 
 const root=new URL('../docs/studies/picture-house/',import.meta.url)
@@ -45,11 +47,15 @@ for(const form of ['F','M'])test(form+' changes outfit without altering the orig
       }
       if(y===-820){
         assert.equal(bytes[offset+18],255,look+' sole must stay on foot')
-        soles[+(tag>0)].push(x)
+        soles[+(tag>0)].push([x,Math.abs(v.getInt16(offset+4,true))])
       }
     }
     for(const foot of soles){
-      assert.ok(Math.min(...foot)<=-500&&Math.max(...foot)>=1550,look+' heel and toe')
+      const centre=Math.round((halfStance-ankleShift)*10000)
+      const x=foot.map(a=>a[0]),z=foot.map(a=>Math.abs(a[1]-centre))
+      assert.deepEqual([Math.min(...x),Math.max(...x)],sole.map(a=>Math.round(a*10000)),look)
+      assert.equal(Math.max(...z),Math.round(soleHalfWidth*10000),look)
+      for(const end of sole)assert.ok(foot.some(([a,b])=>a===Math.round(end*10000)&&b===centre),look)
     }
     if(['linen','breton'].includes(look))assert.ok(forearm>30&&ankle>10,look+' exposed arms and ankles')
     assert.ok(head>500&&garment>4000)

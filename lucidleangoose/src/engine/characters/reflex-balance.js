@@ -20,6 +20,8 @@ export const stateFloats = spineStart + 8
 // Fitted condyle centre relative to the ankle in the neutral atlas.
 export const kneeOffset=[-.00554,.42722]
 export const sole=[-.055,.160]
+export const soleHalfWidth=.044
+export const soleDrop=.082
 export const paths = [
   // Distal and proximal attachments, optional proximal guide, signed
   // wrapping radius, peak bilateral N, passive N/m and loss N s/m.
@@ -101,7 +103,7 @@ fn rot(q:f32,r:vec2f)->vec2f{
 }
 const LEG=.88;
 const SHOULDER=.55;
-const FLOOR=.082;
+const FLOOR=${soleDrop};
 const SOLE=vec2f(${sole});
 const REST=.03;
 const SHANK=.10;
