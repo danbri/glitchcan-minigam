@@ -312,6 +312,7 @@ fn publish(side:u32,idx:u32){
   s.tension=vec4f(bend[side],ball,tip,command[base+37u]*bend[side]);`:''}
   ${tendons?`// Walking leaves motor free. Publish the same arms and signed
   // active moment for the HUD. Passive stops are excluded.
+  s.locomotion.w= -5.;
   let theta=q[foot].z-q[shin].z;
   let calf=route(0u,theta,0.);
   let shinPath=route(1u,theta,0.);
@@ -404,7 +405,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
 export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false}={}){
-  if(tendons&&!walking)throw RangeError('Routed ankles require walking AVBD')
+  if(tendons&&!forefoot)throw RangeError('Routed ankles require a flexible forefoot')
   if(heelResponse&&!smoothTransfer)throw RangeError('Heel feedback requires smooth transfer')
   if(smoothTransfer&&!longStride)throw RangeError('Smooth transfer requires the long stride controller')
   if(longStride&&!loading)throw RangeError('Long stride requires loading response')

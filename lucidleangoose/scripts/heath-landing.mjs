@@ -6,9 +6,10 @@ import {ana,mira2,streetCast} from './heath-presets.mjs'
 import {ballArrival,supportIntervals} from './heath-stride-work.mjs'
 const summary=new Map()
 const people=[ana,mira2,streetCast.find(p=>p.id==='eli')]
-assert.equal(process.argv.length,4,'Supply the two TRACE files from --smooth and --heel')
+const tendons=process.argv[4]==='--tendon'
+assert.equal(process.argv.length,tendons?5:4,'Supply --smooth and --heel traces, or --heel and --tendon traces followed by --tendon')
 console.log('person,trial,heel_tick,side,heel_deg,ball_delay_ticks,before_deg_s,at_contact_deg_s,brake_minus_ball_ticks,peak_braking_N,braking_impulse_Ns')
-for(const [i,key] of ['smooth','heel'].entries()){
+for(const [i,key] of (tendons?['heel','tendon']:['smooth','heel']).entries()){
   const traces=JSON.parse(readFileSync(process.argv[2+i]))
   assert.equal(traces.length,people.length)
   for(const [j,{id,kg}] of people.entries()){
@@ -30,7 +31,11 @@ for(const [i,key] of ['smooth','heel'].entries()){
     assert.ok(metrics.peak<=previous.peak*1.15,id+' braking spike')
     assert.ok(metrics.impulse<=previous.impulse*1.2,id+' braking impulse')
     assert.ok(metrics.delay<=previous.delay+6,id+' delayed ball contact')
-    if(id==='mira2'){
+    if(tendons){
+      // Use the same ceiling for all three actors. A path change
+      // alone does not promise a second 25% drop in Mira2's peak.
+      assert.ok(metrics.rate<1.1*previous.rate,id+' forefoot speed')
+    }else if(id==='mira2'){
       assert.ok(metrics.rate<.75*previous.rate,'fast forefoot descent')
       assert.ok(metrics.peak<.75*previous.peak,'Mira2 braking')
       assert.ok(metrics.impulse<previous.impulse,'Mira2 impulse')

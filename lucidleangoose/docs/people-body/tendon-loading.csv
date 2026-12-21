@@ -1,0 +1,4 @@
+person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw
+ana,tendon,24,0.383,73.177,23,18.973,36.347,10.336,55.058,15.183,47.598,1.574
+mira2,tendon,23,0.385,71.287,22,27.686,32.667,16.939,106.654,17.097,47.782,1.415
+eli,tendon,23,0.376,72.197,22,25.931,39.724,14.325,62.286,14.9,47.638,1.447
