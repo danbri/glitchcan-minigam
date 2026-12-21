@@ -1,0 +1,10 @@
+person,test,loss_tick,contacts,hip_m,transfers,mean_pitch_deg,ends_on_toe,mean_forefoot_fraction,mean_shear_Ns,mean_positive_work_J,mean_absorbed_work_J
+ana,short,-1,8,1.310,8,0.074,2,0.572,1.453,1.948,0.124
+ana,reach,362,1,0.417,0,,0,,,,
+ana,push,-1,9,2.248,9,8.068,9,1.000,2.062,5.324,0.377
+mira2,short,-1,8,1.425,8,-0.305,0,0.477,3.022,2.732,0.229
+mira2,reach,-1,9,2.109,9,0.558,8,0.876,-1.417,2.944,0.630
+mira2,push,-1,9,2.056,9,4.121,9,0.970,0.018,3.326,0.892
+eli,short,-1,8,1.314,8,0.033,2,0.560,1.191,1.612,0.110
+eli,reach,334,1,0.357,0,,0,,,,
+eli,push,-1,9,2.157,9,7.102,9,1.000,1.128,4.468,0.159

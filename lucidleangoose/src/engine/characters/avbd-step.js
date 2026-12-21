@@ -65,7 +65,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
   let bias=select(0.,command[base+31u],stepAim.w>.14);
   let forward=select(.5*bias*stepAim.w,(.65+bias)*stepAim.w,stepState.x>=SWING);
-  stepAim.y=approach(stepAim.y,ankleX(s)+forward,dt*select(.55,.88,bias>0.));
+  // Keep constant evaluation of the original short-step increment.
+  // A runtime f32 multiply changes the roundoff over many steps.
+  stepAim.y=approach(stepAim.y,ankleX(s)+forward,select(dt*.55,f32(dt)*.88,bias>0.));
   stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
   return dir;
 }
