@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {effortSettings} from '../scripts/heath-effort-controls.mjs'
 import {individualPace,walkingOrder} from '../scripts/heath-ensemble.mjs'
-import {ana,mira2,streetCast} from '../scripts/heath-presets.mjs'
+import {tempoProfile,tempoCommand} from '../scripts/heath-tempo.mjs'
+import {ana,mira2,streetCast,soloCast} from '../scripts/heath-presets.mjs'
 import {anklePeak} from '../src/engine/characters/avbd-body.js'
 
 const settings=text=>effortSettings(new URLSearchParams(text))
@@ -33,5 +34,23 @@ test('individual demand rates leave destinations, starts and all other walk inpu
     const {paceScale,captureStep,...unchanged}=command
     assert.ok(captureStep&&paceScale>=.85&&paceScale<=1.15)
     assert.deepEqual({delay,command:unchanged},walkingOrder(p,i,true,true))
+  }
+})
+
+test('quick and varying gait requests retain braking, arm choice and the selected ankle limits',()=>{
+  const effort=settings('capture=2&leg=L&calfN=1400').command
+  for(const person of soloCast){
+    assert.ok(tempoProfile(person).habit.every(Number.isFinite))
+    const fast=tempoCommand(person,'quick',false,effort)
+    const changing=tempoCommand(person,'vary',false,effort)
+    assert.equal(fast.stepLength,.32)
+    assert.equal(fast.paceScale,1.65)
+    assert.equal(fast.armSwing,person.swing)
+    assert.equal(fast.adaptReach,true)
+    assert.deepEqual(fast.ankleLimits,[3400,3400,1400,3400])
+    assert.deepEqual(changing,{...fast,surge:true})
+    assert.equal(tempoCommand(person,'vary',true,effort).stepLength,0)
+    assert.equal(tempoCommand(person,'walk',false,effort).stepLength,.25)
+    assert.equal(tempoCommand(person,'quick',false,settings('rate=130').command).paceScale,1.7)
   }
 })

@@ -48,6 +48,9 @@ a{color:var(--mint);text-underline-offset:.22em}
 #solverWork{white-space:pre-line;color:var(--mint)}
 #sweepBudget,#bankHeight{pointer-events:auto;width:114px;font-size:12px;min-height:34px;padding:2px}
 #compare{pointer-events:auto;min-height:32px;padding:2px 6px;font-size:12px;border-color:#4f7472}
+#tempo{display:flex;gap:4px;pointer-events:auto}
+#tempo button{flex:1;min-width:44px;padding:4px;font-size:13px;color:var(--mint);border-color:#49716b}
+#tempo #gait{min-width:53px}
 #transferPush{display:flex;gap:4px;pointer-events:auto}
 #transferPush button{padding:4px 6px;font-size:12px;min-height:38px}
 #pressure{width:100%;height:5px;appearance:none;border:0;background:#efbb76}
@@ -101,7 +104,8 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </div>
 <div id="status" role="status">Loading the anatomy…</div>
 <div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option><option value="32" hidden>32 mm up</option><option value="36" hidden>36 mm up</option></select><select id="sweepBudget" hidden aria-label="AVBD sweeps per tick"><option value="adaptive">Auto · 16–64</option><option value="16">Fixed · 16</option><option value="32">Fixed · 32</option><option value="64">Fixed · 64</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
-<span id="solverWork" hidden></span><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
+<span id="solverWork" hidden></span>
+<div id="tempo" data-touch-bar hidden><button id="gait" type="button">Brisk</button><button id="playback" type="button">1×</button></div><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
 <div id="demo-tools" data-touch-bar role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
 <button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
@@ -146,6 +150,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
   </div>
   <p>Change strength during a walk. Adapt reach also shortens or speeds up the swing as balance changes. Push is in N·s. Negative pushes pull backward. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
 </fieldset>
+<p id="tempoGuide" hidden>Tap the gait to change it during a walk. Walk asks for 25 cm steps. Brisk asks for 32 cm and faster muscle action. Vary changes the request with the number of landings. The × button changes playback only. Demand rate scales the chosen gait up to a 170% limit.</p>
 <div id="rollTools" hidden>
   <div class="row">
     <label>Step comparison<select id="roll">
@@ -227,7 +232,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <fieldset><legend>Pulse a muscle group</legend>
 <div class="row"><button data-stimulus="1">Calf</button><button data-stimulus="2">Shin</button><button data-stimulus="5">Quadriceps</button><button data-stimulus="6">Knee flexors</button><button data-stimulus="3">Hip extensors</button><button data-stimulus="4">Hip flexors</button></div>
 </fieldset>
-<div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Speed" id="speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
+<div class="row" style="grid-template-columns:1fr 1fr 1fr"><button id="pause">Pause</button><button id="reset">Reset</button><select aria-label="Playback speed" id="speed"><option value="1">1×</option><option value="1.5" hidden>1.5×</option><option value="2" hidden>2×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
 <div class="row"><button id="layer">Anatomy</button><a id="motionSwitch" href="./reflex.html?solver=avbd" hidden>AVBD standing</a><a id="lab" href="./reflex.html">Link to loop ↗</a></div>
 <div class="row"><a href="./lion.html?speed=.25">Running lioness ↗</a><a href="./walk-run-gallop.mp4" download>Archive · comparison MP4</a></div>
 <div class="row"><a href="./streets.html?scene=wharf">Canary Wharf</a><a href="./streets.html?scene=titan">Titan market</a></div>
@@ -258,6 +263,6 @@ document.addEventListener('wheel',event=>{
   if(!drawer.contains(event.target))event.preventDefault()
 },{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-fit-1"></script>
+<script type="module" src="./reflex.js?v=heath-tempo-1"></script>
 </body>
 </html>

@@ -145,7 +145,7 @@ try{
     // Test a deep link before switching layers. A missing shader source
     // previously broke both direct loading and the on-page selector.
     const start=person==='ana'?'surface':'samples'
-    await p.goto(root+'reflex.html?solver=avbd&test=pushoff&model='+start+'&person='+person+'&outfit='+look)
+    await p.goto(root+'reflex.html?solver=avbd&test=pushoff&roll=full&speed=1&model='+start+'&person='+person+'&outfit='+look)
     const first=await paint(0)
     assert.equal(+first.mode,start==='surface'?13:14)
     assert.equal(+first.surfels,keys.length)

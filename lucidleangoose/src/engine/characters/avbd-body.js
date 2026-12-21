@@ -459,7 +459,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?32:varied?47:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?32:varied?48:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -512,14 +512,15 @@ const CMD_STRIDE=${cmdBytes/4}u;`
           if(!Number.isFinite(force)||force<0||force>anklePeak)throw RangeError('Invalid routed ankle limit')
         }
       }
-      if(paceScale!==undefined&&(!tendons||!longStride||!Number.isFinite(paceScale)||paceScale<.7||paceScale>1.3))
+      if(paceScale!==undefined&&(!tendons||!longStride||!Number.isFinite(paceScale)||paceScale<.7||paceScale>1.7))
         throw RangeError('Invalid walking pace scale')
+      if(inputs[i].surge&&(!varied||!longStride))throw RangeError('Variable reach requires a walking habit and long stride')
       const stiffness=inputs[i].toeStiffness
       if(stiffness!==undefined&&(!forefoot||!Number.isFinite(stiffness)||stiffness<5||stiffness>180))
         throw RangeError('Invalid forefoot stiffness')
       const length=inputs[i].stepLength??0, pushOff=inputs[i].pushOff??0
       const {forwardBias=0,armSwing=1,toeOff=0,heelLead=0,flexion=0,walkTo=0}=inputs[i]
-      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&(length||pushOff||forwardBias||armSwing!==1||toeOff||heelLead||flexion||walkTo))||
+      if(!Number.isFinite(length)||length<0||length>(tendons&&longStride ? .32 : .26)||(!walking&&(length||pushOff||forwardBias||armSwing!==1||toeOff||heelLead||flexion||walkTo))||
          !Number.isFinite(forwardBias)||forwardBias<0||forwardBias>.5||
          !Number.isFinite(armSwing)||armSwing<0||armSwing>1.5||
          !Number.isFinite(walkTo)||walkTo<0||walkTo>1000||
@@ -590,6 +591,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
           // R calf, R shin, L calf, L shin in N. Normalized display
           // fields retain the common 3400 N scale, including at zero.
           for(let j=0;j<4;j++)words[k+38+j]=inputs[i].ankleLimits?.[j]??anklePeak
+          if(varied)words[k+47]=inputs[i].surge?1:0
           words[k+42]=inputs[i].paceScale??1
           words[k+43]=inputs[i].adaptReach?2:inputs[i].captureStep?1:0
         }

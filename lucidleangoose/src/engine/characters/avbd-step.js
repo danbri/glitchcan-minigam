@@ -42,7 +42,14 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let extra=stop&&stepAim.w>.14&&command[base+31u]>0.;
   // Aim for nearly parallel ankle positions when settling. A large
   // stagger leaves the body moving sideways on the next start.
-  let distance=select(select(command[base+29u],0.,stop),select(.065,.010,rollsFoot()),extra);
+  ${varied&&longStride?`// Sample the person's intent by completed footfalls. It cannot progress
+  // while stalled. Commit reach only when the existing support gate opens.
+  let surge=command[base+47u]>0.;
+  let progress=stepState.z*.26+f32(u32(command[base+44u])%31u)*.137;
+  let urgency=smoothstep(-.7,.55,gentle(progress,u32(command[base+44u])+503u));
+  let request=command[base+29u]*select(1.,mix(.79,1.,urgency),surge);
+  let distance=select(select(request,0.,stop),select(.065,.010,rollsFoot()),extra);`:
+  'let distance=select(select(command[base+29u],0.,stop),select(.065,.010,rollsFoot()),extra);'}
   // Finish an airborne placement before honouring a stop request.
   if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
   if(stepState.x==0.){
@@ -61,7 +68,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let gap=ankleX(f)-ankleX(s);${tendons&&longStride?`
   // Keep changes in balance, flexion and reach in step. Restore the
   // original rates for the initial lift and the short braking step.
-  let pace=select(1.,command[base+42u]${varied?'*variation.x':''},landed&&stepAim.w>.22);`:''}
+  let pace=select(1.,command[base+42u]${varied?'*variation.x*select(1.,mix(.6,1.,urgency),surge)':''},landed&&stepAim.w>.22);`:''}
   let freeLoad=pressure[1u-stance]/weight;
   let power=pressure[stance]/weight;
   let bottom=11u+(1u-stance)*4u;

@@ -21,7 +21,7 @@ const directions={
 }
 export function habit(p){
   const id=p.id.toLowerCase()
-  const [description,paceScale,frequency,amount,arm,cap]=directions[id]
+  const [description,paceScale,frequency,amount,arm,cap]=directions[id]??['steady',1,1,.65,1,3400]
   const seed=[...id].reduce((x,c)=>(x*31+c.charCodeAt(0))%65521,17)
   return {description,profile:[seed,frequency,amount],
     command:{paceScale,captureStep:true,adaptReach:true,armSwing:p.swing*arm,ankleLimits:Array(4).fill(cap)}}

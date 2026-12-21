@@ -41,7 +41,7 @@ const result=await withRecoveryPage(page=>page.evaluate(async ({tendons,heelResp
   d.queue.submit([reference.finish()])
   reset(n+1)
   for(let i=0,t=0;t<2*n;i++){
-    const ticks=Math.min([1,19,12,21,4,7,13,15][i%8],2*n-t)
+    const ticks=Math.min([1,19,12,21,38,39,13,15][i%8],2*n-t)
     t+=ticks
     const k=Math.floor(t/2)
     const enc=d.createCommandEncoder()

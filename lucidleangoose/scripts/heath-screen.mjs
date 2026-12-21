@@ -7,6 +7,7 @@ import {seatHalfDepth,seatHalfWidth} from '../src/engine/characters/avbd-seat.js
 import {yard} from '../src/engine/characters/avbd-yard.js'
 import {yardCount,yardDrawing} from './heath-yard.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
+import {tempoProfile,tempoCommand} from './heath-tempo.mjs'
 import {bindEffort,effortSettings} from './heath-effort-controls.mjs'
 import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
@@ -383,7 +384,12 @@ const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const armBalance=avbd&&options.get('test')==='catch'&&options.get('arms')==='balance'
 const propel=avbd&&options.get('test')==='pushoff'
-const tendons=propel&&options.get('stride')==='tendon'
+const gaits={quick:'Brisk',vary:'Vary',walk:'Walk'}
+const tempo=propel&&!options.has('yard')&&(Object.hasOwn(gaits,options.get('gait'))||
+  (['surface','samples'].includes(options.get('model'))&&!['stride','roll','toe','loading'].some(k=>options.has(k))))
+let gaitName=tempo&&Object.hasOwn(gaits,options.get('gait'))?options.get('gait'):'quick'
+if(tempo&&!options.has('capture'))options.set('capture','2')
+const tendons=tempo||propel&&options.get('stride')==='tendon'
 const heelResponse=tendons||propel&&options.get('stride')==='heel'
 const smoothTransfer=heelResponse||propel&&options.get('stride')==='smooth'
 const longStride=smoothTransfer||propel&&options.get('stride')==='long'
@@ -539,7 +545,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{site,seated,armBalance,spatial:transfer||seated,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg,...(tempo?tempoProfile(subject):{})}],1,{site,seated,armBalance,spatial:transfer||seated,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -670,7 +676,8 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
-    const soleParams=soleQuery+(effort?.suffix??'')+(tendons&&$('walkPush').value!=='5'?'&push='+$('walkPush').value:'')
+    const soleParams=soleQuery+(tempo?'&gait='+gaitName:'')+(effort?.suffix??'')+
+      (tempo&&!effort.suffix?'&capture=0':'')+(tendons&&$('walkPush').value!=='5'?'&push='+$('walkPush').value:'')
     $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
@@ -690,7 +697,7 @@ async function start(){
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
         bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
         recover?'&test=catch'+(armBalance?'&arms=balance':'')+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
-      (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
+      (footfall&&(tempo||$('speed').value!=='1')?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
       (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-alarm-1'
@@ -798,7 +805,16 @@ async function start(){
   $('pause').onclick=()=>pause(!paused)
   $('feedback').onchange=()=>restart()
   $('surface').onchange=()=>restart()
-  $('speed').onchange=()=>{last=0;controls()}
+  function updateTempo(){
+    const label=gaits[gaitName],speed=$('speed').value
+    $('gait').textContent=label
+    $('gait').setAttribute('aria-label','Gait: '+label+'. Change gait')
+    $('playback').textContent=Number(speed)+'×'
+    $('playback').setAttribute('aria-label','Playback: '+Number(speed)+'×. Change speed')
+    canvas.dataset.gait=gaitName
+    canvas.dataset.playback=speed
+  }
+  $('speed').onchange=()=>{last=0;if(tempo)updateTempo();controls()}
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   if(avbd){
     for(const [id,label,direction] of [['volley','← Push',-1],['tennis','Push →',1]]){
@@ -815,7 +831,23 @@ async function start(){
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=footfall
       if(footfall){
-        if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
+        if(tempo){
+          $('tempo').hidden=$('tempoGuide').hidden=false
+          for(const o of $('speed').options)o.hidden=false
+          const speed=options.get('speed')
+          $('speed').value=['.25','.5','1','1.5','2'].includes(speed)?speed:'1.5'
+          $('gait').onclick=()=>{
+            const names=Object.keys(gaits)
+            gaitName=names[(names.indexOf(gaitName)+1)%names.length]
+            updateTempo();controls()
+          }
+          $('playback').onclick=()=>{
+            const rates=['1','1.5','2']
+            $('speed').value=rates[(rates.indexOf($('speed').value)+1)%rates.length]
+            $('speed').onchange()
+          }
+          updateTempo()
+        }else if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
         if(propel){
           $('rollTools').hidden=false
           if(tendons){
@@ -1204,8 +1236,11 @@ async function start(){
     if((mode>=12&&!person)||(mode>=13&&!sampler)){last=0;return}
     const elapsed=last?Math.min((t-last)*.001,.08):0
     last=t
-    if(!paused)remainder+=elapsed*stanceHz*Number($('speed').value)
-    let ticks=reset?1:paused?0:Math.min(24,pulse||24,sideTicks||24,Math.floor(remainder))
+    const playback=Number($('speed').value)
+    if(!paused)remainder+=elapsed*stanceHz*playback
+    // Cover a full 80 ms frame at 2×, retaining half-step carry in AVBD.
+    const budget=tempo?Math.max(24,Math.ceil(.08*stanceHz*playback)):24
+    let ticks=reset?1:paused?0:Math.min(budget,pulse||budget,sideTicks||budget,Math.floor(remainder))
     // Only the external disturbance is timed. Split the dispatch on
     // the same physics tick on every display. The GPU decides if the
     // landing needs another push, without waiting for a UI readback.
@@ -1240,7 +1275,9 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(seated?{seatOffset,steadySeat}:{}),...effort?.command,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      const step=tempo?tempoCommand(subject,gaitName,braking||reset,effort.command,roll.value):
+        footfall?{...effort?.command,...stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride)}:null
+      world.command(0,{reset,ticks,kick,sideKick,...(seated?{seatOffset,steadySeat}:{}),...step,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
