@@ -30,3 +30,19 @@ excursion per tick reduced the same 53 ticks to 21, with a 4.3 mm
 lift. Ana went from 11 to 9 ticks. Both peak loads stayed the same.
 Mira2 still moved her foot 125 mm. A faster release (0.075) increased
 Mira2's lift to 20.1 mm and her rebound from 0.48 to 0.63 m/s.
+
+## First supported rise
+
+Delaying the release while Ana's second foot was still in the air on a
+15 mm rise left it across the bevel. At five seconds her lighter foot
+carried 21.8% and lateral speed was 18.2 mm/s. I gated the new response
+on both feet having already loaded above 40 N after the hop. This restored
+44.9% and 1.6 mm/s in the initial trial, so I kept the contact condition.
+
+With slower extension, anticipatory ankle effort and opposed changes in
+knee demand, the same 44 routine trials produced 13 second unloadings,
+median zero and maximum 14 ticks. Peak load was unchanged. Anya, however,
+went from 11 to 14 ticks and lifted her foot 7.0 mm on the drop. Mira2
+went from 53 to two ticks. Varying push timing gave six unloadings in
+24 trials, maximum nine ticks. A time window alone cannot tell how much
+flexion the trailing knee can spare during the rebound.

@@ -48,6 +48,8 @@ export const reportRoll=/* wgsl */`
   if(command[base+19u]==3.){
     s.excitation=impact;
     s.lengths.x=level;
+    s.lengths.y=unloaded.y;
+    s.lengths.z=unloaded.x;
     s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -81,6 +83,9 @@ var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
 var<workgroup> level:f32;
 var<workgroup> trim:f32;
+// x = 0 before both soles first load, then current run + 1.
+// y = longest run with either foot unloaded since that first contact.
+var<workgroup> unloaded:vec2f;
 var<private> bank:vec3f;
 var<workgroup> retained:array<f32,8>;
 ${bankCode}
@@ -225,6 +230,12 @@ const ABSORB=4.;
 const RISE=5.;
 const BOTH=6.;
 fn project()->f32{return cog.x+.32*cog.y;}
+// Slower extension needs a base of support. Starting while the other
+// shoe is still in flight can leave it straddling the edge of a ramp.
+fn supportedRise()->bool{return command[base+25u]>0.&&unloaded.x>0.;}
+fn rollWindow()->f32{
+  return select(0.,1.-smoothstep(45.,60.,impact.w),supportedRise());
+}
 fn recovery(pressure:vec2f,weight:f32)->vec2f{
   if(command[base+19u]!=3.){return vec2f(0.);}
   let stance=sign(-lambda[0].x);
@@ -246,7 +257,7 @@ fn recovery(pressure:vec2f,weight:f32)->vec2f{
   else if(phase==RETRACT&&pressure[leg]>.2*weight){phase=ABSORB;}
   else if(phase==ABSORB&&rate[0].y>0.){phase=RISE;}
   else if(phase==BOTH&&command[base+2u]==0.){return vec2f(0.);}
-  else if(phase>=RISE){phase=min(BOTH,phase+.042);}
+  else if(phase>=RISE){phase=min(BOTH,phase+select(.042,.009,supportedRise()));}
   return vec2f(phase,landing);
 }
 // Offsets to antagonistic muscle length demands. No pose is assigned.
@@ -259,7 +270,12 @@ fn recruitment(i:u32)->f32{
   if(phase>=RISE){
     // Resist rapid extension during the rebound after actual flight.
     let arrest=clamp(rate[0].y*.8,0.,.45)*select(.55,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.&&impact.w<60.);
-    let rise=(BOTH-phase)*select(.48,.45,lead)+arrest;
+    // Anticipate outward roll 80 ms ahead. Above the dead band,
+    // extend the lead leg and yield on the other side. The changes
+    // cancel in the mean before the support-height adjustment.
+    let tilt=lambda[0].w*(lat[0].y+.08*velocity[0].y);
+    let bias=1.15*clamp(tilt-.09,0.,.14)*rollWindow();
+    let rise=(BOTH-phase)*select(.48,.45,lead)+arrest+select(bias,-bias,lead);
     let high=select(-1.,1.,i%2u==1u)*(level+trim);
     // The squared hip-to-ankle span changes by about -a*b*Δ(bend²).
     // Invert that change at the nominal resting knee flexion.
@@ -349,7 +365,12 @@ fn balance(mass:f32){
     // Resist adduction of the unloaded leg as the pelvis moves away.
     let spread=(1.-share)*abs(shift)*clamp((lat[5].x-lat[6].x-2.*WIDTH)*(-290.),0.,27.);
     let hip=mix(490.*lean+correction,490.*lean,abs(shift))-share*weight*z+spread*shift;
-    let ankle=mix(-230.*lean-.24*correction,-230.*lean-share*mass*(22.*select(clamp(error,-.014,.014),error,intent!=0.)-5.5*cog.y),abs(shift));
+    var ankle=mix(-230.*lean-.24*correction,-230.*lean-share*mass*(22.*select(clamp(error,-.014,.014),error,intent!=0.)-5.5*cog.y),abs(shift));
+    // Shift pressure towards the edge in the direction of roll.
+    // The coronal antagonist paths still limit the actual moment.
+    if(phase>=RISE&&supportedRise()){
+      ankle+=rollWindow()*clamp(360.*(lat[0].y+.10*velocity[0].y),-50.,50.);
+    }
     // Unloaded leg reaches beyond the projected COM. The trailing leg
     // brakes adduction on the way down to avoid a narrow landing.
     if(phase>=RETRACT&&phase<RISE&&signZ==landing){
@@ -382,9 +403,17 @@ fn balance(mass:f32){
 // Measure the lead knee antagonist work without the passive joint stop.
 fn observeImpact(){
   let phase=lambda[0].z;
-  if(phase==0.){impact=vec4f(0.);return;}
+  if(phase==0.){impact=vec4f(0.);unloaded=vec2f(0.);return;}
   let load= -(dual[11].y+dual[12].y+dual[13].y+dual[14].y);
   if(impact.w==0.&&phase==RETRACT&&load==0.){impact.w= -1.;}
+  // Keep counting after the impact meter's 60 samples.
+  if(impact.w>0.||(impact.w<0.&&load>0.)){
+    let lighter=min(-dual[11].y-dual[12].y,-dual[13].y-dual[14].y);
+    if(unloaded.x>0.){
+      unloaded.x=select(1.,unloaded.x+1.,lighter<1.);
+      unloaded.y=max(unloaded.y,unloaded.x-1.);
+    }else if(lighter>40.){unloaded.x=1.;}
+  }
   if(impact.w<0.&&load>0.){impact.w=1.;}
   else if(impact.w>0.&&impact.w<60.){impact.w+=1.;}
   else{return;}
@@ -410,7 +439,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   if(i==11u){impact=memory[index].q;}
-  if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;}
+  if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
@@ -493,7 +522,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<19u){memory[index].dual=lambda[i];}
   if(i==11u){memory[index].q=impact;}
-  if(i==12u){memory[index].q=vec4f(level,trim,0.,0.);}
+  if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
 }
 `
