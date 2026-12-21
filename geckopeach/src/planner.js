@@ -30,6 +30,8 @@ function nextUses(s) {
   return keys
 }
 const FRIC_GAIN = { F: 'fGain', V: 'vGain', S: 'sGain', Z: 'zGain' }
+// An unstressed "a" right after a voiced consonant (prev: the segment before it in the phrase).
+const aMed = (s, prev) => s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a' && !!prev && !VOWELS.has(prev.p) && !!CONS[prev.p]?.voiced
 // The velum target of a nasal before obstruent n (CONS_KNOBS velumShut, velumShutOn, velumShutFunc): < 0 = overshoot.
 function velumShutFor(n) {
   const nc = n && !n.isV && CONS[n.p]
@@ -250,6 +252,10 @@ export const VOWEL_KNOBS = {
   onsetWords: '',
   onsetMedial: 0,
   aInit: -1,
+  // "a" after a voiced consonant inside a phrase ("carved a head", "on a swim"; skill "/DH/ level", 2026-12-21): duration
+  // factor (aMedDur; bdl 40 ms, the engine 60) and reduction (aMedRed, -1 = off). 1 / -1 = off.
+  aMedDur: 1,
+  aMedRed: -1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -269,7 +275,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -382,6 +388,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' || s.p === 'AX' ? V.durUnstressedLax : V.durUnstressed
         else if (s.stress === 2) d *= V.durSecondary
         if (s.word.func) d *= V.durFunc
+        if (VK.aMedDur !== 1 && aMed(s, all[i - 1])) d *= VK.aMedDur
         if (VK.durTable > 0) d = Math.exp((1 - VK.durTable) * Math.log(d) + VK.durTable * Math.log(tableDur(s.p, s.stress, s.word.func)))
         if (i === lastV) d *= VK.finalLen
         if (s.stress > 0 && !s.word.func) {
@@ -516,6 +523,7 @@ function planRules(phrases, voice, table, opts = {}) {
     if (s.p === 'ER') r *= VK.erReduce
     if (VK.aReduce >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a') r = VK.aReduce
     if (VK.funcIH >= 0 && s.stress === 0 && s.word.func && s.p === 'IH') r = VK.funcIH
+    if (VK.aMedRed >= 0 && s.prev && s.prev.phrase === s.phrase && aMed(s, s.prev)) r = VK.aMedRed
     if (VK.aInit >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a' && (!s.prev || s.prev.phrase !== s.phrase)) r = VK.aInit
     return r
   }
