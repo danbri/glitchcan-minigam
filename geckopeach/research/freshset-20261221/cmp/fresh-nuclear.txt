@@ -1,4 +1,4 @@
-== girl  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== girl  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.209 -> 3.243 (+0.034 ± 0.006)
   whisper- clean missing
   whisper- tel   missing
   parakeet clean missing
