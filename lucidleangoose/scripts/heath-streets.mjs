@@ -61,7 +61,7 @@ function resetCamera(){
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
   let lens=lenses[view.value]
   // Stay on the café side of passing walkers, especially in portrait.
-  if(solveArms&&view.value==='cafe')lens=[1.49,.13,3.16,.95,2.1,-3.9]
+  if(solveArms&&view.value==='cafe')lens=[1.49,.13,2.41,.93,2.1,-3.9]
   if(titan&&view.value==='entrance')lens=[1.23,.14,6.1,1.28,-.72,-6.43]
   // Look over the nearest shoulders and keep the group in portrait frames.
   if(view.value==='coffee'&&party>2)lens=[-1.29,.46,5.7,1.,4.37,6.90]
@@ -80,13 +80,13 @@ resetCamera()
 function camera(){
   const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
   const aspect=canvas.width/canvas.height
-  const fy=2.38*Math.min(1,aspect/.96)
+  const fy=(solveArms&&view.value==='cafe'?1.86:2.38)*Math.min(1,aspect/.96)
   return new Float32Array([centerX+distance*b*s,aim+distance*a,focus+distance*b*c,+titan,
     c,0,-s,fy/aspect, -s*a,b,-c*a,fy, -b*s,-a,-b*c,0])
 }
 const fingers=new Map()
 const span=()=>{const [a,b]=[...fingers.values()];return Math.hypot(b.x-a.x,b.y-a.y)}
-function zoom(by){distance=Math.max(3,Math.min(30,distance*by));dirty=true}
+function zoom(by){distance=Math.max(solveArms&&view.value==='cafe'?2.1:3,Math.min(30,distance*by));dirty=true}
 canvas.onpointerdown=e=>{
   if(fingers.size>=2)return
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,tap:true})
