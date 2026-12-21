@@ -9,6 +9,19 @@ export function spreadBody(out,offset=0){
   for(let i=1;i<11;i++)out[offset+16*i+3]=(i%2?1:-1)*(i>=7?.184:halfStance)
 }
 
+// A level centre, two bevels and level outer strips. All dimensions
+// are in metres in the island frame. Both the renderer and the solver
+// evaluate the same profile at the actual lateral coordinate.
+export const bankCode=/* wgsl */`
+fn matProfile(z:f32,bank:vec3f)->vec2f{
+  let d=abs(z)-bank.y;
+  let run=max(.001,bank.z);
+  let height=bank.x*clamp(d/run,0.,1.);
+  let slope=select(0.,sign(z)*bank.x/run,d>0.&&d<run);
+  return vec2f(height,slope);
+}
+`
+
 export const reportRoll=/* wgsl */`
   // SideRoute uses the opposite moment sign at the left hip.
   s.side.activation=vec4f(coronal(1u).zw,coronal(2u).wz);
@@ -34,7 +47,7 @@ export const reportRoll=/* wgsl */`
   s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
   if(command[base+19u]==3.){
     s.excitation=impact;
-    s.supportPoint.y=1.;
+    s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
@@ -65,6 +78,9 @@ var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
+var<private> bank:vec3f;
+var<workgroup> retained:array<f32,8>;
+${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
@@ -97,6 +113,21 @@ fn corner(j:u32)->Lever{
   return leverAt(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
 }
 fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
+// A bank can change under a single sole. Re-evaluate the local normal
+// during each solve. Rotate the multiplier into the contact frame,
+// project there and rotate back. Velocities are relative to a static mat.
+fn onBank(j:u32,pos:vec3f)->vec4f{
+  let u=lambda[j];
+  let profile=matProfile(pos.z,bank);
+  let n=normalize(vec2f(1.,-profile.y));
+  let t=vec2f(-n.y,n.x);
+  let gap=n.x*(pos.y-profile.x)-retained[j-11u];
+  let normal=min(0.,dot(u.yz,n)+u.w*gap);
+  let dx=pos-residual[j];
+  let raw=vec2f(u.x,dot(u.yz,t))+u.w*vec2f(dx.x,dot(dx.yz,t));
+  let shear=raw*min(1.,-command[base+4u]*normal/max(1.e-8,length(raw)));
+  return vec4f(shear.x,normal*n+shear.y*t,max(0.,-gap));
+}
 fn contact(j:u32,pos:vec3f)->vec3f{
   let u=lambda[j];
   let trial=u.xyz+u.w*(pos-residual[j]);
@@ -162,8 +193,10 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
   }else if(i==5u||i==6u){
     for(var j=11u+(i-5u)*4u;j<15u+(i-5u)*4u;j++){
       let a=corner(j);
-      let force=contact(j,xyz(i)+a.p);
-      if(force.y<0.){addForce(&b,a,force,lambda[j].w);}
+      var force:vec3f;
+      if(bank.x==0.){force=contact(j,xyz(i)+a.p);}
+      else{force=onBank(j,xyz(i)+a.p).xyz;}
+      if(any(force!=vec3f(0.))){addForce(&b,a,force,lambda[j].w);}
     }
   }
   let z=b.turns-vec3f(dot(b.u,b.u),dot(b.u,b.v),dot(b.v,b.v))/b.diag;
@@ -334,6 +367,7 @@ fn observeImpact(){
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
   let index=group.x*19u+i;
   base=group.x*CMD_STRIDE;
+  bank=vec3f(command[base+22u],command[base+23u],command[base+24u]);
   if(i<11u){
     links[i]=rigs[group.x*11u+i];
     let m=memory[index];
@@ -363,8 +397,15 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
         goal[i]=control(i,mass,redistribution.w)+recruitment(i);
       }
       else{
-        let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
-        residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+        let pos=solePoint(i);
+        if(bank.x==0.){
+          let y=command[base+6u+(i-11u)/4u];
+          residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+        }else{
+          let profile=matProfile(pos.z,bank);
+          residual[i]=pos;
+          retained[i-11u]=retention*min(0.,pos.y-profile.x)*inverseSqrt(1.+profile.y*profile.y);
+        }
       }
       lambda[i]=vec4f(.98*retention*lambda[i].xyz,max(55000.,.98*lambda[i].w));
     }
@@ -392,8 +433,10 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
           lambda[i]=vec4f(lambda[i].xyz+k*c,min(420000.,k+1.2e6*length(c)));
         }else{
           let pos=solePoint(i);
-          let depth=max(0.,residual[i].y-pos.y);
-          lambda[i]=vec4f(contact(i,pos),min(280000.,k+1.2e6*depth));
+          var result:vec4f;
+          if(bank.x==0.){result=vec4f(contact(i,pos),max(0.,residual[i].y-pos.y));}
+          else{result=onBank(i,pos);}
+          lambda[i]=vec4f(result.xyz,min(280000.,k+1.2e6*result.w));
         }
       }
       workgroupBarrier();

@@ -31,7 +31,7 @@ export async function recoveryTrace(trials){
       // kDrive.zw holds the two tensions as fractions of peak force.
       const picks=trials.flatMap((t,j)=>t.checkWork?[j]:[])
       const read=device.createBuffer({size:poses+(n+1)*picks.length*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-      const inputs=trials.map(t=>({depth:t.depth}))
+      const inputs=trials.map(t=>({depth:t.depth,bank:t.bank}))
       const started=performance.now()
       function run(ticks,start,end,reset=false){
         const enc=device.createCommandEncoder()
@@ -70,17 +70,28 @@ export async function recoveryTrace(trials){
         const load=s=>[0,1,2,3].reduce((x,i)=>x-at(11+s*4+i,9),0)
         const sole=s=>Math.min(...[0,1,2,3].map(i=>at(11+s*4+i,13)))
         const pins=Math.max(...Array.from({length:10},(_,i)=>at(1+i,12)))
-        let shear=0
+        let shear=0,depth=-Infinity,onSlope=0,cross=0
         for(let i=11;i<19;i++){
+          const z=at(i,14),b=t.bank
+          const u=b?(Math.abs(z)-b.start)/b.width:0
+          const h=b?b.rise*Math.min(1,Math.max(0,u)):0
+          const m=u>0&&u<1?Math.sign(z)*b.rise/b.width:0
+          const norm=Math.hypot(1,m)
+          const normal=(at(i,9)-m*at(i,10))/norm
+          const tangent=(m*at(i,9)+at(i,10))/norm
+          depth=Math.max(depth,(h-at(i,13))/norm)
+          if(m&&normal< -5)onSlope++
+          if(h!==0)cross++
           shear-=at(i,10)
-          if(at(i,9)>0||Math.hypot(at(i,8),at(i,10))>-.75*at(i,9)+.001)throw Error('Friction disk')
+          if(normal>.001||Math.hypot(at(i,8),tangent)>-(t.friction??.75)*normal+.002)
+            throw Error('Friction disk at actor '+j+', tick '+k+', corner '+i)
         }
         const z=parts.reduce((sum,link,i)=>sum+link[1]*at(i,3),0)
         if(Math.abs(z-at(0,12))>1e-5)throw Error('Incorrect published mass centre')
         const shin=t.transfer>0?3:4
         const sample=poses/4+(k*picks.length+picks.indexOf(j))*2
         return {knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
-          z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,
+          z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,depth,onSlope,cross,
           r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
           peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),
           mode:at(0,10),arm:Math.abs(at(7,14)-at(0,14)),edge:at(t.transfer>0?14:17,14),
