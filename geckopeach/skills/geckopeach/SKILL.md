@@ -1669,6 +1669,35 @@ clips `research/dh-20261221/`.
   "-15.9 dB"). Read a 5 ms envelope too. Devoicing with the glottis at vFricAbduct gives more flow: for the short child
   tracts the frication rose, so set a phrase-initial gain per voice from a measurement.
 
+### /DH/ level 2: medial /DH/ and the /d n/ before a medial "a" (2026-12-21, dh2)
+
+Record: docs/geckopeach-dh2-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh2-20261221.md); scripts, tables, transcripts,
+clips `research/dh2-20261221/`.
+
+    geckopeach/research/dh2-20261221/scripts/meas.sh <name> <knobs.json|-> <voice>      # ARCTIC texts: awmeas + relmeas (set paths)
+    python3 -I geckopeach/research/dh2-20261221/scripts/reltable.py <ref r-*.json> <engine r-*.json>   # release into medial "a"/"the"
+    REPO=. python3 -I geckopeach/research/dh2-20261221/scripts/acount.py <base run> <run> --voices man   # medial "a" missed by previous word
+    python3 -I geckopeach/research/dh2-20261221/scripts/judgediff.py <repo> <base run> <run> utmos22,parakeet-tdt,... --check 1
+
+- ADOPTED: `VOWEL_KNOBS.aPreDN` 0.55 (a /d n/ right before a medial "a" at 0.55 of its length) for man, boy, girl;
+  for the boy also `CONS_KNOBS` dhMedVoicing 1, dhMedAbduct 0.2 (a voiced /DH/ after a voiced sound). Fresh set: man
+  -0.26 +- 0.16, boy -0.55 +- 0.33 (aPreDN alone -0.34 +- 0.19), girl -0.17 +- 0.09; UTMOS22 flat. "a" after /d n/ missed
+  15-19 -> 4-6 of 32 (fresh), 37-48 -> 14-22 of 80 (ARCTIC), in all four voices.
+- Woman NOT adopted: aPreDN fresh +0.06 +- 0.14 (ARCTIC -0.32 +- 0.19; "a" after /d n/ 16 -> 8): the record asks the owner.
+- The cue was the CONSONANT BEFORE the "a": the engine's word-final /d n/ is 100-110 ms, CMU ARCTIC 55-60; the release, F1/F2
+  onset, f0 and rise of the "a" were already at the ARCTIC level. A long tip closure released into a vowel = /DH/ + vowel.
+  After five failed cues on the vowel: measure the neighbours of a confused word.
+- Medial /DH/ towards slt: V3 (voicing 1, abduct 0.2) matches slt for the woman in total, 2-8 kHz and 50-400 Hz; the
+  children need dhMedDeg 0.9 too (V4). V4 FAILED (girl +1.75 +- 0.55 on the 50; "the" after voiced heard as "a" 1 -> 16):
+  an open dental is a vowel for the judges. V3: woman flat, girl flat on the fresh set, boy a small gain.
+- Knobs (off by default, byte-identical): CONS_KNOBS `dhMedVoicing`, `dhMedAbduct`, `dhMedDeg` (-1 = off; only a /DH/
+  after a voiced sound, not phrase-initial), VOWEL_KNOBS `aPreDN` (1 = off).
+- Method: a knob that changes a few sentences (aPreDN: 4 of 150) can be confirmed by judging only the changed clips
+  (`judgediff.py`; the judges gave the base transcript again on every unchanged clip re-judged). 6 minutes, not 70.
+- The 50 screen held only 2 sentences that aPreDN changes: use the fast check on the old 150 ("a" sentences) for it.
+- Pitfall met again: `pgrep -f '<pattern>'` inside `bash -c "..."` matches its own command line; wait on a PID.
+
 ## Pitch contour fit (2026-12-21)
 
 Record: docs/geckopeach-pitch-20261221.md

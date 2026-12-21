@@ -270,6 +270,12 @@ Findings:
    woman and girl lost 2 SE of UTMOS22. Medial "a": a shorter "a" (aMedDur) is deleted instead, a more open one (aMedRed)
    does nothing. Open: the /d n/ release into a medial "a"; the woman/girl/boy medial /DH/ is 6-12 dB weaker than slt's.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh-20261221.md
+   2026-12-21, dh2: the medial "a" after /d n/ is FIXED in part. The engine's word-final /d n/ before "a" was 100-110 ms
+   (CMU ARCTIC 55-60); `VOWEL_KNOBS.aPreDN` 0.55 ADOPTED for man, boy, girl (fresh set: -0.26 +- 0.16, -0.34 +- 0.19,
+   -0.17 +- 0.09; "a" after /d n/ missed 15-19 -> 4-6 of 32). Boy also a voiced medial /DH/ (dhMedVoicing 1, dhMedAbduct
+   0.2; with aPreDN -0.55 +- 0.33). Woman: not adopted (fresh +0.06 +- 0.14, ARCTIC -0.32 +- 0.19): owner to decide. An
+   slt-level approximant /DH/ failed (girl +1.75 on the 50). Open: "a" after other voiced consonants ("on a", "with a").
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh2-20261221.md
 
 ## 8. Limits to expect
 
