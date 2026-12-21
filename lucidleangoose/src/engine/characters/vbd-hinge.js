@@ -1,3 +1,6 @@
+import {ballOffset,ballSize,ballLayout,ballKernel} from './vbd-ball.js'
+export const restOffset=ballOffset+ballSize
+
 // A planar rigid link adds one generalized coordinate to the tet solve.
 // Each distal tendon vertex pulls on the same point on the link. Their
 // individual rest lengths are set once at assembly, in metres.
@@ -10,14 +13,14 @@ export function prepareHinge(mesh,config){
     lower>=upper||angle<lower||angle>upper||length<=0||mass<=0||stiffness<=0||drag<0||
     offset<0||offset>length)throw Error('Invalid tendon or hinge')
   const rear=config.extensor
-  const data=new Float32Array(32+(rear?2:1)*count)
+  const data=new Float32Array(restOffset+(rear?2:1)*count)
   data.set([angle,0,angle,angle],0)
   data.set([...pivot,offset,length,mass,drag,stiffness/count,lower,upper],8)
   new Uint32Array(data.buffer).set([first,count],18)
   for(let i=0;i<count;i++){
     const [x,y,z]=mesh.points[first+i]
-    data[32+i]=Math.hypot(x-pivot[0]-offset*Math.cos(angle),y-pivot[1]-offset*Math.sin(angle),z-pivot[2])
-    if(!(data[32+i]>1e-6))throw Error('Degenerate tendon')
+    data[restOffset+i]=Math.hypot(x-pivot[0]-offset*Math.cos(angle),y-pivot[1]-offset*Math.sin(angle),z-pivot[2])
+    if(!(data[restOffset+i]>1e-6))throw Error('Degenerate tendon')
   }
   if(rear){
     const {first:start,radius,reference,split,shaft}=rear
@@ -30,7 +33,7 @@ export function prepareHinge(mesh,config){
     for(let i=0;i<count;i++){
       const [x,y,z]=mesh.points[start+i]
       const free=Math.hypot(x-pivot[0]+radius,y-pivot[1],z-pivot[2])
-      data[32+count+i]=free+radius*(Math.PI+reference)
+      data[restOffset+count+i]=free+radius*(Math.PI+reference)
     }
   }
   return data
@@ -46,6 +49,7 @@ struct Hinge {
   rear:u32, split:u32, radius:f32, shaft:f32,
   reaction:vec4f, // rear tension and torque, contact force and torque
   impact:vec4f, // contact point on shaft and penetration
+  ${ballLayout}
   rest:array<f32>
 }
 // On SwiftShader, native sin/cos moved the insertion by up to 9 um,
@@ -79,6 +83,10 @@ fn opposedLoads(unit:vec3f,tangent:vec3f,report:bool)->vec2f{
     T+=tension;
     if(tension>0.){H+=link.rod.w*link.radius*link.radius;}
   }
+  if(link.ball.w>0.){
+    let b=ballLoad(unit,T,report);
+    return vec2f(b.x-T*link.radius,H+b.y);
+  }
   // Sphere against the whole capsule, including either end. At the
   // closest interior point the normal is orthogonal to sliding along it.
   let s=clamp(dot(step.probe.xyz-link.pivot.xyz,unit),0.,link.rod.x);
@@ -101,9 +109,11 @@ export function hingeKernel(binding,pair){
   return /* wgsl */`
 ${hingeLayout}
 @group(0) @binding(${binding}) var<storage,read_write> link:Hinge;
+${pair?ballKernel:''}
 fn predictHinge(){
   let q=link.motion;
-  let y=q.x+step.h*q.y;
+  var y=q.x+step.h*q.y;
+  ${pair?'if(link.ball.w>0.){y+=predictBall(q);}':''}
   link.motion=vec4f(clamp(y,link.limits.x,link.limits.y),q.y,q.x,y);
 }
 fn strand(i:u32,delta:vec3f)->Block{
@@ -147,6 +157,7 @@ fn solveHinge(report:bool){
   ${pair?`let extra=opposedLoads(unit,tangent,report);otherTorque=extra.x;H+=extra.y;`:''}
   if(report){
     link.motion.y=(q.x-q.z)/h;
+    ${pair?'if(link.ball.w>0.){finishBall();}':''}
     link.sensed=vec4f(tension,tau,tauG,tau/max(tension,1e-12));
   }else{
     let residual=tau+tauG+otherTorque+inertia*(q.w-q.x)-damping*(q.x-q.z);

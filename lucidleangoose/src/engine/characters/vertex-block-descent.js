@@ -2,6 +2,7 @@ import {prepareVolume} from './vbd-mesh.js'
 import {vbdKernel,islandKernel} from './vbd-kernel.js'
 import {volumeConfig,volumeKernel} from './avbd-volume.js'
 import {prepareHinge,hingeKernel} from './vbd-hinge.js'
+import {ballOffset,launchState} from './vbd-ball.js'
 
 // One static topology, shared GPU positions for simulation and consumers.
 // A batch can contain disconnected volumes. Pinned nodes have w=0.
@@ -123,6 +124,10 @@ export async function createVBD(device,mesh,options={}){
   }
   return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
     hinge:hinge?buffers[hingeSlot]:null,
+    launchBall(ball){
+      if(!pair)throw Error('Free ball requires a paired hinge')
+      device.queue.writeBuffer(buffers[hingeSlot],4*ballOffset,launchState(ball))
+    },
     reset(){
       device.queue.writeBuffer(buffers[0],0,vertices)
       device.queue.writeBuffer(buffers[1],0,history)

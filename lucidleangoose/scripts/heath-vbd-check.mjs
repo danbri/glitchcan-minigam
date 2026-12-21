@@ -32,7 +32,7 @@ try{
     const solver=await createVBD(dev,mesh,options)
     const positionBytes=options.jointsOnly?0:solver.positions.size
     const paired=!!options.hinge?.extensor
-    const jointBytes=paired?64:32
+    const jointBytes=options.ballTrace?144:paired?64:32
     const size=positionBytes+(solver.hinge?(jointBytes+(options.servo?(paired?8:4):0)):0)
     const {lengthControl,angleControl,pairControl}=await import('/vbd-feedback.js')
     const ctrl=options.servo?(paired?await pairControl(dev,solver):
@@ -40,7 +40,7 @@ try{
     ctrl?.target(0,solver.hinge?-Math.PI/6:.26,options.servo)
     const copy=dev.createBuffer({size:size*options.steps,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const sequence=Array.isArray(drive)?drive:[drive]
-    const batches=sequence.map(({at=0,reset=false,...input},j)=>{
+    const batches=sequence.map(({at=0,reset=false,launch,...input},j)=>{
       const enc=dev.createCommandEncoder()
       const end=sequence[j+1]?.at??options.steps
       for(let i=at;i<end;i++){
@@ -49,16 +49,17 @@ try{
         if(positionBytes)enc.copyBufferToBuffer(solver.positions,0,copy,i*size,positionBytes)
         if(solver.hinge){
           enc.copyBufferToBuffer(solver.hinge,0,copy,i*size+positionBytes,32)
-          if(paired)enc.copyBufferToBuffer(solver.hinge,96,copy,i*size+positionBytes+32,32)
+          if(paired)enc.copyBufferToBuffer(solver.hinge,96,copy,i*size+positionBytes+32,jointBytes-32)
           if(ctrl)enc.copyBufferToBuffer(ctrl.sensor,0,copy,i*size+positionBytes+jointBytes,paired?8:4)
         }
       }
-      return {input,enc,reset}
+      return {input,enc,reset,launch}
     })
     solver.drive(batches[0].input)
     const start=performance.now()
-    for(const [i,{input,enc,reset}] of batches.entries()){
+    for(const [i,{input,enc,reset,launch}] of batches.entries()){
       if(reset){solver.reset();ctrl?.reset()}
+      if(launch!==undefined)solver.launchBall(launch)
       if(i)solver.drive(input)
       dev.queue.submit([enc.finish()])
     }
@@ -78,6 +79,10 @@ try{
     if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
+  if(process.argv.includes('--ball')){
+    const {checkBall}=await import('./heath-ball-check.mjs')
+    await checkBall(run,island,avbd)
+  }
   if(process.argv.includes('--elbow')){
     const {checkElbow}=await import('./heath-elbow-check.mjs')
     await checkElbow(run,island,avbd)

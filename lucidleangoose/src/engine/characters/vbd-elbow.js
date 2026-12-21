@@ -34,3 +34,13 @@ export function sweep(tick,travel=54){
   const u=Math.max(0,Math.min(1,(tick+1)/travel,(2*travel+119-tick)/travel))
   return obstacle(108-57*u*u*(3-2*u))
 }
+
+// The toss specifies initial conditions only. Illustrative restitution
+// coefficients for this fixture, without air drag, spin or compliance.
+export function toss(kind='tennis',offset=0){
+  if(kind==='volley')return {position:[.231+offset,.184,0],velocity:[-.16,-1.25,0],
+    radius:.105,mass:.270,restitution:.70}
+  if(kind==='tennis')return {position:[.244+offset,.195,0],velocity:[-.52,-1.32,0],
+    radius:.0335,mass:.057,restitution:.75}
+  throw Error('Unknown ball')
+}

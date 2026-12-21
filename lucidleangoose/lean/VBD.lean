@@ -152,4 +152,34 @@ theorem capsule_work (u force : V) (s ds dq : Rat) (normal : dot u force = 0) :
   simp only [dot, add, scale, tangent, cross] at h ⊢
   grind
 
+-- Instantaneous frictionless sphere/link impact. a, b are inverse mass
+-- and inverse hinge inertia. u is the incident ball velocity along n.
+-- j acts along n on the ball and -r*j is its angular reaction.
+theorem impact_velocity (a b u w r e j : Rat)
+    (solve : (a+b*r*r)*j = -(1+e)*(u-r*w)) :
+    (u+a*j) - r*(w-b*r*j) = -e*(u-r*w) := by
+  grind
+
+-- Twice the kinetic energy change has the sign of (1-e)*j*vn.
+-- In particular an elastic impulse with e=1 preserves kinetic energy.
+theorem impact_energy (a b u w r e j : Rat)
+    (solve : (a+b*r*r)*j = -(1+e)*(u-r*w)) :
+    (2*u*j+a*j*j) + (-2*w*r*j+b*r*j*r*j) =
+      (1-e)*j*(u-r*w) := by
+  have h := congrArg (fun x => j*x) solve
+  grind
+
+-- Undo the time weighting of the event's angular velocity change after
+-- reconstructing the average step velocity. d is the impact fraction.
+theorem event_split (w change d : Rat) :
+    (w+(1-d)*change) + d*change = w+change := by
+  grind
+
+-- The reduced normal stiffness exactly eliminates the ball's implicit
+-- displacement in the overlap branch. h2 denotes the squared timestep.
+theorem reduced_contact (m k h2 gap f : Rat)
+    (solve : (m+k*h2)*f = k*m*gap) :
+    m*f = k*(m*gap-h2*f) := by
+  grind
+
 end VBD

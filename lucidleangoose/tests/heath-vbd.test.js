@@ -5,8 +5,21 @@ import {spindle,volumes} from '../src/engine/characters/vbd-spindle.js'
 import {reference} from '../scripts/vbd-reference.mjs'
 import {volumeConfig} from '../src/engine/characters/avbd-volume.js'
 import {createVBD} from '../src/engine/characters/vertex-block-descent.js'
-import {prepareHinge} from '../src/engine/characters/vbd-hinge.js'
-import {elbow,sweep} from '../src/engine/characters/vbd-elbow.js'
+import {prepareHinge,restOffset} from '../src/engine/characters/vbd-hinge.js'
+import {elbow,sweep,toss} from '../src/engine/characters/vbd-elbow.js'
+import {launchState,ballSize,ballOffset} from '../src/engine/characters/vbd-ball.js'
+
+test('A throw initializes only the ball and clears the previous contact history',()=>{
+  const state=launchState(toss('tennis'))
+  assert.equal(ballOffset+ballSize,restOffset)
+  assert.ok(Math.abs(state[7]-.057)<1e-7&&state[8]===.75)
+  assert.deepEqual(state.slice(9),new Float32Array(ballSize-9))
+  assert.deepEqual(launchState(null),new Float32Array(ballSize))
+  for(const invalid of [{velocity:[1,0]},{radius:0},{mass:0},{mass:1e-50},
+    {position:[0,0,NaN]},{restitution:-.1},{restitution:1.1}]){
+    assert.throws(()=>launchState({...toss(),...invalid}),/free ball/)
+  }
+})
 
 test('The posterior cam has its intended wrap and each muscle owns its tet range',()=>{
   for(const sizes of [{},{layers:8,sides:10}]){
@@ -18,7 +31,7 @@ test('The posterior cam has its intended wrap and each muscle owns its tet range
     for(let i=0;i<count;i++){
       const [x,y,z]=points[first+i]
       const fitted=Math.hypot(x+radius,y,z)+radius*(Math.PI+reference)
-      assert.ok(Math.abs(data[32+count+i]-fitted)<1e-7)
+      assert.ok(Math.abs(data[restOffset+count+i]-fitted)<1e-7)
     }
     for(const invalid of [{first:0},{radius:0},{reference:2},{split:-1},{shaft:NaN}]){
       assert.throws(()=>prepareHinge(mesh,{...hinge,extensor:{...extensor,...invalid}}),/extensor/)
@@ -102,7 +115,7 @@ test('The free tendon fan fits its insertion at rest and rejects invalid joints'
     for(let i=0;i<=mesh.sides;i++){
       const [x,y,z]=mesh.points[mesh.tip+i]
       const length=Math.hypot(x-data[8]-offset*Math.cos(data[0]),y-data[9]-offset*Math.sin(data[0]),z-data[10])
-      assert.ok(Math.abs(length-data[32+i])<1e-7)
+      assert.ok(Math.abs(length-data[restOffset+i])<1e-7)
     }
   }
   for(const config of [{offset:.3},{count:100},{mass:0},{pivot:[1,1]},{angle:2},{stiffness:-1}]){
