@@ -35,6 +35,19 @@ export function surfaceKeys(bytes,indices,limit=2**21){
   return keys
 }
 
+// Shared 24-byte LGH1 decode for compute consumers.
+export const tailoringCode=/* wgsl */`
+fn halves(v:u32)->vec2i{
+  return vec2i(bitcast<i32>(v<<16u)>>16u,bitcast<i32>(v)>>16u);
+}
+fn tailoringAt(i:u32)->Tailoring{
+  let b=6u*i;
+  let p=vec4i(halves(sourceWords[b]),halves(sourceWords[b+1u]));
+  return Tailoring(p,unpack4x8snorm(sourceWords[b+2u]),unpack2x16float(sourceWords[b+3u]),
+    unpack4x8unorm(sourceWords[b+4u]),unpack4x8unorm(sourceWords[b+5u]));
+}
+`
+
 // Input vertices use the same LGH1 packing as the mesh vertex stream.
 // Fit once per vertex, then let every cell gather three deformed corners.
 // The output uses the engine's 4 x vec4f splat layout, in world metres.
@@ -44,17 +57,12 @@ export const sampleCode=/* wgsl */`
 @group(2) @binding(2) var<storage,read> cells:array<u32>;
 @group(2) @binding(3) var<storage,read_write> fitted:array<Dressed>;
 @group(2) @binding(4) var<storage,read_write> samples:array<Record>;
-fn halves(v:u32)->vec2i{
-  return vec2i(bitcast<i32>(v<<16u)>>16u,bitcast<i32>(v)>>16u);
-}
+${tailoringCode}
 @compute @workgroup_size(64)
 fn fitVertices(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
   if(i>=arrayLength(&fitted)){return;}
-  let b=6u*i;
-  let p=vec4i(halves(sourceWords[b]),halves(sourceWords[b+1u]));
-  fitted[i]=fitPerson(Tailoring(p,unpack4x8snorm(sourceWords[b+2u]),unpack2x16float(sourceWords[b+3u]),
-    unpack4x8unorm(sourceWords[b+4u]),unpack4x8unorm(sourceWords[b+5u])));
+  fitted[i]=fitPerson(tailoringAt(i));
 }
 // Extract from the largest diagonal term, including near a half turn.
 // Columns are a right-handed orthonormal frame, quaternion order xyzw.

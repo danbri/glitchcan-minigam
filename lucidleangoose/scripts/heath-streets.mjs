@@ -17,6 +17,7 @@ import {streets} from './heath-masonry.mjs'
 import {paving} from './heath-station.mjs'
 import {wharf} from './heath-wharf.mjs'
 import {bazaar} from './heath-bazaar.mjs'
+import {streetFit,streetFitCode} from './heath-street-fit.mjs'
 import {visibilityPass,drawStride} from './heath-visibility.mjs'
 
 import {followPair} from './heath-follow.mjs'
@@ -215,8 +216,9 @@ async function start(){
     device.queue.writeBuffer(b,0,data)
     return b
   }
+  const shared=stage&&params.get('skin')!=='direct'
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
-    ({binding,visibility:V.VERTEX|V.FRAGMENT,buffer:{type}}))})
+    ({binding,visibility:V.VERTEX|V.FRAGMENT|(shared?V.COMPUTE:0),buffer:{type}}))})
   const signLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:V.FRAGMENT,texture:{viewDimension:'2d-array'}}]})
   async function compile(code){
     const shader=device.createShaderModule({code})
@@ -224,8 +226,17 @@ async function start(){
     if(issues.length)throw Error(issues.map(m=>m.lineNum+' '+m.message).join('\n'))
     return shader
   }
-  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true,walking)+cityCode+(walking?contactCode(forefoot,loading):''))
-  const walkers=await humanRenderer(device,module,layout,format,buffer,true)
+  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true,walking)+cityCode+(walking?contactCode(forefoot,loading):'')+(shared?streetFitCode:''))
+  const startMap=()=>{
+    const a=standing?stanceSites(titan,walking):initialPlaza(titan,party)
+    if(stage)stageSites(a)
+    return varied?prepareAudience(a,sceneName(),visitor(),params.get('social')!=='0'):a
+  }
+  const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array((varied?8:4)*cast.length),U.STORAGE)
+  const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0',walking?hips:null)
+  const fit=shared?await streetFit(device,module,layout,visible.args):null
+  canvas.dataset.skin=fit?'shared':'direct'
+  const walkers=await humanRenderer(device,module,layout,format,buffer,true,fit)
   const sources=Promise.all(['F','M'].map(f=>walkers.load(f)))
   const geometry=[{arrayStride:48,attributes:['float32x3','float32x3','float32x4','float32x2'].map((format,shaderLocation)=>({
     shaderLocation,format,offset:[0,12,24,40][shaderLocation]}))}]
@@ -236,14 +247,7 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const startMap=()=>{
-    const a=standing?stanceSites(titan,walking):initialPlaza(titan,party)
-    if(stage)stageSites(a)
-    return varied?prepareAudience(a,sceneName(),visitor(),params.get('social')!=='0'):a
-  }
-  const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array((varied?8:4)*cast.length),U.STORAGE)
   const attention=varied?await audience(device,city,hips,cast,compile,()=>({place:sceneName(),kind:visitor()}),showError,stage):null
-  const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0',walking?hips:null)
   if(closeLook()){yaw=watchAngle();byId('directions').hidden=true}
   byId('flyby').onclick=()=>{
     if(titan&&!varied)return
@@ -299,6 +303,7 @@ async function start(){
       solo.textContent='Walk'
     }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
+    if(fit)canvas.dataset.fitBytes=crowd.reduce((n,{body})=>n+body.pose.vertex.size,0)
     canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
     dirty=true
   }
@@ -445,6 +450,7 @@ async function start(){
       if(view.value!=='all'&&!closeLook())track(enc)
     }
     visible.encode(enc)
+    fit?.encode(enc,crowd)
     const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
     shadows.setPipeline(light);shadows.setBindGroup(0,crowd[0].group)
     shadows.setVertexBuffer(0,architecture);shadows.draw(count)

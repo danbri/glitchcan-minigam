@@ -408,7 +408,7 @@ const hashes={F:'c706c1d9',M:'869ec490'}
 const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2','unorm8x4','unorm8x4']
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
-export async function humanRenderer(device,module,layout,format,buffer,street=false){
+export async function humanRenderer(device,module,layout,format,buffer,street=false,fit=null){
   const fragment=GPUShaderStage.FRAGMENT|(street?0:GPUShaderStage.COMPUTE)
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
@@ -424,9 +424,9 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     layout:camera,vertex:{module,entryPoint,buffers},fragment:{module,entryPoint:pixel,targets:[{format}]},depthStencil
   })
   const [model,path,key]=await Promise.all([
-    draw('dressed','daylight',clothStream),street?null:draw('terrain','pathLight',[]),
+    draw(fit?'sharedSurface':'dressed','daylight',fit?.camera??clothStream),street?null:draw('terrain','pathLight',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
-      vertex:{module,entryPoint:'silhouette',buffers:clothStream},depthStencil:{...depthStencil,depthBias:1,depthBiasSlopeScale:1.5}})
+      vertex:{module,entryPoint:fit?'sharedShadow':'silhouette',buffers:fit?.shadow??clothStream},depthStencil:{...depthStencil,depthBias:1,depthBiasSlopeScale:1.5}})
   ])
   const filtering={minFilter:'linear',magFilter:'linear'}
   const silk=device.createSampler({...filtering,mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'})
@@ -464,26 +464,30 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})
     function instance(){
-    let vertex,index,length,worn,geometry
+    let vertex,index,length,worn,geometry,pose
     function wear(look,id,phone=false){
       const key=look+id+phone
       if(worn===key)return
       const {bytes,indices}=look||(id&&id!=="mira"&&id!=="leon")?dressSource(data,form,look,id,phone):{
         bytes:new Uint8Array(data,16,vertices*24),indices:new Uint32Array(data,16+vertices*24,n)}
-      vertex?.destroy();index?.destroy()
-      const storage=street?0:GPUBufferUsage.STORAGE
+      vertex?.destroy();index?.destroy();pose?.vertex.destroy()
+      const storage=street&&!fit?0:GPUBufferUsage.STORAGE
       vertex=buffer(bytes,GPUBufferUsage.VERTEX|storage)
-      index=buffer(indices,GPUBufferUsage.INDEX|storage)
+      index=buffer(indices,GPUBufferUsage.INDEX|(street?0:storage))
+      pose=fit?.bind(vertex)
       if(!street)geometry={vertex,index,bytes,indices}
       length=indices.length;worn=key
     }
     function render(pass,pipeline,indirect,offset){
-      pass.setPipeline(pipeline);pass.setVertexBuffer(0,vertex);pass.setIndexBuffer(index,'uint32')
+      pass.setPipeline(pipeline);pass.setVertexBuffer(0,pose?.vertex??vertex)
+      if(pose&&pipeline===model)pass.setVertexBuffer(1,vertex)
+      pass.setIndexBuffer(index,'uint32')
       if(indirect)pass.drawIndexedIndirect(indirect,offset)
       else pass.drawIndexed(length)
     }
     return {wear,textures,
       get geometry(){return geometry},
+      get pose(){return pose},
       get triangles(){return length/3},
       cast(pass,indirect,offset){render(pass,key,indirect,offset)},
       light(encoder,bodyGroup){
