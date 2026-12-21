@@ -1,5 +1,5 @@
 import {elbow,toss} from '../src/engine/characters/vbd-elbow.js'
-import {volumes} from '../src/engine/characters/vbd-spindle.js'
+import {spindle,volumes} from '../src/engine/characters/vbd-spindle.js'
 import assert from 'node:assert/strict'
 
 const h=1/120,payload=.04
@@ -111,5 +111,43 @@ export async function checkBall(run,island,avbd){
     assert.ok(hits.length===1&&Math.abs(before-60)<2&&Math.abs(final-60)<2)
     assert.ok(minJ>.5&&maxJ<1.65&&worst<2e-6&&reaction<1e-6&&balance<2e-6&&flightError<1e-6)
     assert.ok(name==='tennis'?low>20&&low<40:name==='volley'?low<20:low<30&&hits[0].J>.25)
+  }
+}
+
+// Only CPU positions move. The readback and feedback paths stay in the
+// same local frame, so compare every sample without undoing a translation.
+export async function checkJointDistance(run,island,avbd){
+  const body=elbow(),single={...spindle({load:0}),index:undefined}
+  const opts={island,avbd,hinge:body.hinge,dt:h,ballTrace:true}
+  const pair={...opts,steps:600,servo:2,jointsOnly:true}
+  const launch=[{payload},{at:300,payload,launch:toss()}]
+  const one={island,avbd,hinge:{pivot:[-.032,-.206,0]},dt:h,steps:240,jointsOnly:true}
+  const flex=[{payload},{at:90,payload,shortening:.32},{at:210,payload}]
+  const near=(await run(body,pair,launch)).joints
+  const nearSingle=(await run(single,one,flex)).joints
+  const hits=rows=>rows.flatMap((j,k)=>j[19]>0&&j[28]>=0?[k]:[])
+  assert.equal(hits(near).length,1)
+  assert.ok(nearSingle[209][0]-nearSingle[89][0]>.3)
+  for(const d of [1e4,1e6]){
+    const worldOrigin=[d,-d/2,d/4]
+    const move=p=>add(p,worldOrigin)
+    const moved=(mesh,options,sequence)=>{
+      const hinge={...options.hinge,pivot:move(options.hinge.pivot)}
+      const world={...mesh,points:mesh.points.map(move),hinge}
+      return run(world,{...options,hinge,worldOrigin},sequence.map(input=>
+        input.launch?{...input,launch:{...input.launch,position:move(input.launch.position)}}:input))
+    }
+    await impacts(moved,body,opts)
+    const far=(await moved(body,pair,launch)).joints
+    const farSingle=(await moved(single,one,flex)).joints
+    assert.deepEqual(hits(far),hits(near))
+    const maximum=(a,b,...cols)=>Math.max(...a.map((j,k)=>Math.max(...cols.map(i=>Math.abs(j[i]-b[k][i])))))
+    const angle=maximum(near,far,0),singleAngle=maximum(nearSingle,farSingle,0)
+    const tension=maximum(near,far,4,8),torque=maximum(near,far,5,9)
+    const centre=maximum(near,far,16,17,18),impulse=maximum(near,far,29)
+    const time=h*maximum(near,far,28)
+    console.log('Distance',JSON.stringify({island,avbd:!!avbd,d,angle,singleAngle,tension,torque,centre,impulse,time}))
+    assert.ok(angle<1e-4&&singleAngle<1e-4&&tension<.005&&torque<.0002)
+    assert.ok(centre<.00025&&impulse<1e-5&&time<1e-6)
   }
 }

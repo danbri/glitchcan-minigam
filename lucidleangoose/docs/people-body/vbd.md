@@ -77,7 +77,7 @@ done
 
 ### Large world coordinates
 
-Pass `{worldOrigin:[x,y,z]}` in metres to createVBD for a compact volume batch. Supply world mesh points, drive floor height and sphere centre in JS double precision. The solver subtracts the fixed origin before float packing. The default floor is 1000 m below the origin. GPU positions, history and encodeProbe input stay local. Add solver.origin on CPU for world readback or subtract the camera position from the origin in double precision before drawing. Keep distant batches separate. Already rounded float inputs cannot regain detail. Nonzero origins reject hinge rigs. Live origin changes and cross-batch collisions remain open.
+Pass `{worldOrigin:[x,y,z]}` in metres to createVBD for a compact volume batch. Supply world mesh points, drive floor height and sphere centre in JS double precision. The solver subtracts the fixed origin before float packing. The default floor is 1000 m below the origin. GPU positions, history and encodeProbe input stay local. Add solver.origin on CPU for world readback or subtract the camera position from the origin in double precision before drawing. Keep distant batches separate. Already rounded float inputs cannot regain detail. Supply explicit hinge pivots and launch centres in world coordinates. The built-in single spindle pivot stays local. Do not translate velocity, gravity, lengths or forces. All GPU contact, hinge and ball samples stay local. Live origin changes and cross-batch collisions remain open.
 
 Chromium SwiftShader, same two-tet setup as above. Translate by (d,d,−d) and compare against the matching near-origin GPU trajectory over all 20 steps. Maximum component differences in mm without rebasing, no external contact, identical for fused and separate dispatches.
 
@@ -91,3 +91,25 @@ Chromium SwiftShader, same two-tet setup as above. Translate by (d,d,−d) and c
 | 1000000 | 104.840 | 105.228 |
 
 With rebasing, both free and combined floor/sphere runs matched their respective near-origin traces exactly through 10000 m. At 1000000 m the largest difference was 0.109 µm rounded up. This measures translation sensitivity only. Lean local_gap covers exact subtraction. Repeat the preceding commands with --distance replacing --frame. Output columns are d, raw drift, local drift and local contact drift, all in metres.
+
+
+### Tendon leverage and ball impact far from the origin
+
+[Try the distant rig](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/elbow.html?test=tennis&world=far&view=splats). Change **Rig origin** to **Local** to repeat with the same throw. The rig and camera move together. Look for a 0.178 N·s hit, a drop from 60° and recovery. The renderer reads the same local state as the solver. A fixed relative camera does not test navigation between distant rigs.
+
+In Chromium with SwiftShader, translate all CPU points by (d, −d/2, d/4) m. Repeat the [nine analytic impact cases](../../scripts/heath-ball-check.mjs), a 240-step single tendon contraction, and a 600-step opposing pair with angle and load feedback. Launch at step 300. Both VBD and AVBD with separate dispatches and fused islands passed at 10,000 and 1,000,000 m. The impact step was unchanged in every pair. Upper bounds on the largest absolute difference from each matching local trace, rounded up across distances and dispatch modes, follow.
+
+| Solver | Single angle (µrad) | Pair angle (µrad) | Tension (mN) | Torque (µN·m) | Ball coordinate (µm) | Impulse (µN·s) | Hit time (µs) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| VBD | 2.15 | 4.00 | 0.195 | 5.09 | 13.36 | 0.328 | 0.107 |
+| AVBD | 2.42 | 1.91 | 0.082 | 3.33 | 15.26 | 0.194 | 0.095 |
+
+Lean `local_moment` checks the cancellation of the origin in the moment about the pivot over exact rationals. The table measures finite precision drift on this fixture. See [ball mechanics](ball.md) for the reference calculation and physical limits.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+for flags in "--island --avbd" "--island" "--avbd" ""; do
+  node scripts/heath-vbd-check.mjs --joint-distance $flags || exit 1
+done
+node scripts/heath-ball-smoke.mjs
+```

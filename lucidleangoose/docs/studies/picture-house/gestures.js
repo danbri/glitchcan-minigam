@@ -6,3 +6,13 @@ for (const type of ['touchstart','touchmove','gesturestart','gesturechange','ges
     }
   }, {capture:true, passive:false})
 }
+
+// Keep the native button click, including keyboard and assistive activation.
+// Handle labels and SVG icons inside controls, including those added later.
+for (const type of ['selectstart','contextmenu','dragstart']) {
+  document.addEventListener(type, event => {
+    const target = event.target
+    if (target.isContentEditable || target.closest?.('input, textarea, select, a[href]')) return
+    if (target.closest?.('button, [role="button"], canvas')) event.preventDefault()
+  }, {capture:true})
+}

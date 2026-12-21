@@ -53,4 +53,8 @@ Use `node scripts/build-heath-screen.mjs`, then `CHROMIUM=/usr/bin/chromium node
 
 [Session decisions and research map](session.md) · [crowds](../goose-crowds/SKILL.md) · [body control](../whole-body/SKILL.md) · [species](../tetrapods/SKILL.md) · [art and verification](../goose-visual-studies/SKILL.md) · [placed worlds](../placed-scenes/SKILL.md) · [Houdini](../houdini-interop/SKILL.md).
 
-The owner rejected the slow centre-out formation and nearly identical buttons. Keep starts distributed, test revisions during motion, and report playback speed separately from physical pace and throughput. Vary the duration and purpose of actions. Give a held neighbour physical space. Follow the [pinch rule](../goose-visual-studies/SKILL.md#pinches-stay-in-the-demo) on every demo.
+The owner rejected the slow centre-out formation and nearly identical buttons. Keep starts distributed, test revisions during motion, and report playback speed separately from physical pace and throughput. Vary the duration and purpose of actions. Give a held neighbour physical space.
+
+Run the [hold and pinch checks](../goose-visual-studies/SKILL.md#pinches-stay-in-the-demo) on every demo.
+Long-press **Hold**, **Walk** and **Scatter** on their labels. Check that iOS keeps the text unselected and
+the magnifier closed. In **All 16**, pinch across the controls, then tap a new direction and verify the revision.

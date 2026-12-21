@@ -112,6 +112,23 @@ of each solve with the impulse it produced. Compare to the ordinary bench.
 
 ## Pinches stay in the demo
 
-Standing owner requirement for every interactive study, including new ones. Pinching must never zoom or resize the browser page or surrounding frame. Use the shared [gesture guard](../../docs/studies/picture-house/gestures.js) early in the document, pan-x pan-y on html and touch-action none on the scene canvas. Route two captured pointers to camera zoom. Retain single-finger drawer scrolling, button taps and native control operation. Keep the parent document untouched. Do not rely on viewport metadata alone.
+For every interactive study, load the shared [styles](../../docs/studies/picture-house/gestures.css) and
+[gesture guard](../../docs/studies/picture-house/gestures.js) early in the demo document. Keep the parent
+document untouched. Use `touch-action: pan-x pan-y` on `html` and `touch-action: none` on the scene canvas.
+Route two captured canvas pointers to camera zoom. Pinching anywhere in the demo must never zoom or resize
+the browser page or surrounding frame. Viewport metadata alone is insufficient.
 
-Test a two-finger spread and squeeze on the scene and across controls while drawers are open. Verify that camera distance changes on canvas, visualViewport.scale and outer dimensions stay constant and the next single drag still works. Include Safari gesture events and Ctrl-wheel trackpad pinch. Check embedded and standalone pages. See scripts/heath-streets-smoke.mjs --director for Chromium coverage. Record untested hardware explicitly.
+Scope `user-select: none`, `-webkit-user-select: none` and `-webkit-touch-callout: none` to play surfaces
+and buttons, including nested labels. Use `data-touch-bar` only on fixed control bars where a finger can
+stay down without scrolling. Preserve selection in prose and editable fields, link menus, native inputs
+and one-finger drawer scrolling. Keep native buttons, visible focus, accessible names and click handlers.
+Cancelling every touch can break taps. Never block keyboard or screen reader activation.
+
+Run `node scripts/heath-gestures-check.mjs` and `node scripts/heath-streets-smoke.mjs --director` in
+`lucidleangoose/`. Check the following in both an iOS in-app browser and Safari. Record any untested devices.
+
+* Hold **Brake** on the label, slide slightly and release. Check for unwanted selection handles, magnifier
+  or callout. Verify the next tap works once. Check keyboard and VoiceOver activation separately.
+* With a drawer open, spread and squeeze on the canvas and across controls. Only the canvas pinch should
+  change camera distance. Check that `visualViewport.scale` and frame dimensions stay constant and the next
+  single drag works. Repeat embedded and standalone. Also test Safari gesture events and Ctrl-wheel trackpad pinch.

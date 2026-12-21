@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>html{touch-action:pan-x pan-y;overscroll-behavior:none}</style><script src="./gestures.js"></script>
+<link rel="stylesheet" href="./gestures.css?v=2">
+<script src="./gestures.js?v=2"></script>
 <title>Opposing muscles · Lucid Goose</title>
 <link rel="icon" href="data:,">
 <style>
@@ -101,9 +102,10 @@ progress{width:100%;height:7px;accent-color:#e4ad67;display:block}
 </div>
 <div class="actions"><button id="pause">Pause</button><button id="reset">Restart</button>
 <select id="method" aria-label="Tissue solver"><option value="avbd">AVBD</option><option value="vbd">VBD</option></select></div>
+<label for="site">Rig origin <select id="site"><option value="local">Local</option><option value="far">+1000, −500, +250 km</option></select></label>
 <p id="detail">The ball turns amber as force rises. Move it with the slider. The gold mark is 60°.</p>
 <a href="./lever.html">Single muscle</a> · <a id="notes" href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/elbow.md">Mechanics and limits</a>
 </aside>
 </main>
-<script type="module" src="./elbow.js?v=3"></script>
+<script type="module" src="./elbow.js?v=4"></script>
 </html>

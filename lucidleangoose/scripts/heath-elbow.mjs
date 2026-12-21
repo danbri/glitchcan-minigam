@@ -10,7 +10,14 @@ mountJoint(async({el,device,format,query,share,redraw})=>{
   const mesh=elbow(),method=el('method'),ball=el('ball'),loop=el('loop')
   const augmented=query.get('solver')!=='vbd'
   method.value=augmented?'avbd':'vbd'
-  const solver=await createVBD(device,mesh,{hinge:mesh.hinge,island:true,avbd:augmented?{contacts:true}:null})
+  const site=el('site')
+  site.value=query.get('world')==='far'?'far':'local'
+  const worldOrigin=site.value==='far'?[1e6,-5e5,2.5e5]:[0,0,0]
+  const place=p=>p.map((x,i)=>x+worldOrigin[i])
+  // Render from the local buffers. World points enter only via the CPU API.
+  const world={...mesh,points:mesh.points.map(place)}
+  const hinge={...mesh.hinge,pivot:place(mesh.hinge.pivot)}
+  const solver=await createVBD(device,world,{worldOrigin,hinge,island:true,avbd:augmented?{contacts:true}:null})
   const controller=await pairControl(device,solver)
   const renderer=await spindleView(device,format,solver,mesh,pairedHardware)
   const U=GPUBufferUsage
@@ -52,6 +59,8 @@ mountJoint(async({el,device,format,query,share,redraw})=>{
   }
   function save(){
     query.set('action',mode);query.set('solver',method.value)
+    if(site.value==='far')query.set('world','far')
+    else query.delete('world')
     if(free)query.set('test',experiment.value)
     else query.delete('test')
     if(free&&!slow.checked)query.set('rate','1')
@@ -79,7 +88,7 @@ mountJoint(async({el,device,format,query,share,redraw})=>{
   function limit(ticks){
     return free&&ticks<due?Math.min(4,due-ticks):4
   }
-  method.onchange=()=>{save();location.replace('?'+query)}
+  site.onchange=method.onchange=()=>{save();location.replace('?'+query)}
   for(const key of modes)el(key).onclick=()=>{choose(key);share()}
   ball.oninput=()=>{loop.checked=false;redraw()}
   ball.onchange=loop.onchange=share
@@ -89,7 +98,8 @@ mountJoint(async({el,device,format,query,share,redraw})=>{
       mode==='yield'?2:mode==='hold'?1:0)
     if(free){
       if(ticks>=due){
-        solver.launchBall(toss(experiment.value,+aim.value))
+        const shot=toss(experiment.value,+aim.value)
+        solver.launchBall({...shot,position:place(shot.position)})
         trace.count=0;launched=ticks;due=ticks+600
       }
       el('flight').textContent=rate(ticks)<1?'0.2× speed':'Throw in '+((due-ticks)/120).toFixed(1)+' s'

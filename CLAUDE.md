@@ -332,6 +332,15 @@ WebGL renders via SwiftShader at ~2 FPS on heavy scenes — fine for screenshots
 - **Error handling:** graceful fallbacks for unsupported features
 - **Naming:** camelCase for variables/functions, descriptive names, consistent prefixes
 
+### Touch controls in every interactive demo
+- A long press on a game button such as **Brake** must not select its text or open the iOS magnifier or callout.
+  Limit selection and callout suppression to controls and play surfaces. Keep prose selectable, links usable and
+  text fields editable. Use native buttons with visible focus, accessible names and normal click and keyboard activation.
+- Keep pinches inside the demo. They must never zoom or resize the page or its frame. Preserve one-finger scrolling
+  in panels. Leave the parent document and keyboard zoom alone.
+- Follow the [shared gesture rules and tests](lucidleangoose/skills/goose-visual-studies/SKILL.md#pinches-stay-in-the-demo).
+  Check holds and pinches in both the iOS in-app browser and Safari.
+
 ## Project Structure
 - Each minigame in its own subdirectory with self-contained assets
 - Common assets/styles shared between games go in root directory (`media/`)

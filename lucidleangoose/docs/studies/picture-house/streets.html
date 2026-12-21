@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>html{touch-action:pan-x pan-y;overscroll-behavior:none}</style><script src="./gestures.js"></script>
+<link rel="stylesheet" href="./gestures.css?v=2">
+<script src="./gestures.js?v=2"></script>
 <title>Canary Wharf &amp; Titan · Lucid Goose</title>
 <link rel="icon" href="data:,">
 <style>
@@ -79,14 +80,14 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
   <a id="source" target="_blank" rel="noopener">Inside a person ↗</a>
 </aside>
 <div id="armLoad" hidden>Wrist +80 g <select id="guestLook" aria-label="Mira2 outfit" hidden><option value="terracotta">Skirt</option><option value="saffron">Knit</option></select></div>
-<section id="directions" hidden aria-label="Direct the crowd"><button id="rate" aria-label="Playback speed">2×</button><span id="revision"></span><button value="scatter">Scatter</button><button value="hold">Hold</button><button value="walk">Walk</button></section>
+<section data-touch-bar id="directions" hidden aria-label="Direct the crowd"><button id="rate" aria-label="Playback speed">2×</button><span id="revision"></span><button value="scatter">Scatter</button><button value="hold">Hold</button><button value="walk">Walk</button></section>
 <section id="watch" hidden aria-label="Visual attention"><header><select id="watcher" aria-label="Watch through"></select><span id="watchTarget">Finding gaze…</span><a id="switchEvent"></a></header><small id="watchPeer"></small></section>
 <section id="shove" aria-label="AVBD standing. Apply a shoulder impulse." hidden>
 <select id="pushDir" aria-label="Shoulder impulse"><option value="11">Push +11 N·s</option><option value="-11">Push −11 N·s</option></select>
 <button id="anaPush"><span>Ana</span><small></small></button><button id="mira2Push"><span>Mira2</span><small></small></button>
 <button id="pushAll">All 16</button></section>
-<nav aria-label="Place"><button id="wharf">Canary Wharf</button><button id="titan">Titan market</button><button id="flyby" hidden>Gull flyby</button><button id="fruit" hidden>Close Fruit</button><button id="roster" hidden aria-controls="inspector" aria-expanded="false">People</button><a id="films" hidden href="./walks.html">Films</a></nav>
-<footer><select id="view" aria-label="Camera"><option value="plaza">Plaza</option><option value="eye">Street level</option><option value="entrance">Tube station</option><option value="cafe">Café</option><option value="coffee">Quay Coffee</option><option value="gifts">Wharf Gifts</option><option value="crossing">Crossing</option><option value="above">Overhead</option></select><button id="pause">Pause</button><button id="replay" hidden>Replay</button>
+<nav data-touch-bar aria-label="Place"><button id="wharf">Canary Wharf</button><button id="titan">Titan market</button><button id="flyby" hidden>Gull flyby</button><button id="fruit" hidden>Close Fruit</button><button id="roster" hidden aria-controls="inspector" aria-expanded="false">People</button><a id="films" hidden href="./walks.html">Films</a></nav>
+<footer data-touch-bar><select id="view" aria-label="Camera"><option value="plaza">Plaza</option><option value="eye">Street level</option><option value="entrance">Tube station</option><option value="cafe">Café</option><option value="coffee">Quay Coffee</option><option value="gifts">Wharf Gifts</option><option value="crossing">Crossing</option><option value="above">Overhead</option></select><button id="pause">Pause</button><button id="replay" hidden>Replay</button>
 <select id="party" aria-label="Coffee party size" hidden><option value="1">Solo</option><option value="2">Pair</option><option value="3">Trio</option><option value="4">Four</option></select>
 <a id="solo" href="reflex.html?person=mira">One walker</a><a id="home" href="./">Heath</a></footer>
 <div id="message" role="status">Fitting people and stalls…</div>

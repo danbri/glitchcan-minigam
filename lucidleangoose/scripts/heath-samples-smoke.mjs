@@ -17,7 +17,7 @@ try{
   const p=await browser.newPage({viewport:{width:446,height:630}})
   await p.route('**/*',r=>{
     const url=r.request().url(),name=new URL(url).pathname.slice(1)
-    if(!url.startsWith(root)||!['gestures.js','reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin'].includes(name)){
+    if(!url.startsWith(root)||!['gestures.js','gestures.css','reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin'].includes(name)){
       return r.fulfill({status:404})
     }
     return r.fulfill({path:base+name})

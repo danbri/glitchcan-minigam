@@ -1,0 +1,18 @@
+/* Standalone or embedded study. Leave single-finger scrolling to the page. */
+html {
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+}
+
+/* iOS can lift a button's label into a text loupe even with page zoom off.
+   Protect the hit target and its icons. Keep prose, links and fields native. */
+:is(button, [role="button"], canvas),
+:is(button, [role="button"]) * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+html :is(button, [role="button"]) { touch-action: pan-x pan-y; }
+canvas, [data-touch-bar] button { touch-action: none; }

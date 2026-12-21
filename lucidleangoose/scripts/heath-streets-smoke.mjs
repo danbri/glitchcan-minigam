@@ -15,7 +15,7 @@ try{
   if(!publicPage)await p.route(base+'**',r=>{
     const path=new URL(r.request().url()).pathname.slice(1)
     if(process.argv.includes('--posters')&&path.endsWith('-walk.jpg'))return r.fulfill({status:204})
-    if(!['gestures.js','streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
+    if(!['gestures.js','gestures.css','streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
     return r.fulfill({path:folder+path})
   })
   const frame=async(scene,n,name)=>{

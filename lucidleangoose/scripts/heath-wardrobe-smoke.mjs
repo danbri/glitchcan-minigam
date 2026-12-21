@@ -30,7 +30,7 @@ try{
   const p=await browser.newPage({hasTouch:seat||propel||process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
-    if(!['gestures.js','reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
+    if(!['gestures.js','gestures.css','reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
     return r.fulfill({path:base+name})
   })
   const errors=[]

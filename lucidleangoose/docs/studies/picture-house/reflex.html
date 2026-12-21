@@ -2,8 +2,9 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<style>html{touch-action:pan-x pan-y;overscroll-behavior:none}</style><script src="./gestures.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="./gestures.css?v=2">
+<script src="./gestures.js?v=2"></script>
 <meta name="theme-color" content="#091719">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23091719'/%3E%3Cpath d='M6 25H26M16 25L21 9' stroke='%2393e4d3' stroke-width='3'/%3E%3Ccircle cx='21' cy='9' r='4' fill='%23ffcb88'/%3E%3C/svg%3E">
 <title>Live balance · Hampstead Heath · Lucid Goose</title>
@@ -30,6 +31,7 @@ a{color:var(--mint);text-underline-offset:.22em}
 #change label{z-index:1;align-self:start;padding:3px 11px 0;pointer-events:none;color:var(--mint);font-size:11px}
 #change select{padding:16px 6px 2px;background:#102326ed;font-size:14px;text-overflow:ellipsis}
 #change select:hover{background:#284649}
+@media(pointer:coarse){#change select{font-size:16px}}
 @container (max-width:720px) and (min-aspect-ratio:1/2){
   #change{grid-template-areas:"person" "outfit";grid-template-columns:minmax(0,1fr);width:clamp(96px,32cqw,166px)}
 }
@@ -100,7 +102,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <div id="status" role="status">Loading the anatomy…</div>
 <div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option><option value="32" hidden>32 mm up</option><option value="36" hidden>36 mm up</option></select><select id="sweepBudget" hidden aria-label="AVBD sweeps per tick"><option value="adaptive">Auto · 16–64</option><option value="16">Fixed · 16</option><option value="32">Fixed · 32</option><option value="64">Fixed · 64</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
 <span id="solverWork" hidden></span><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
-<div id="demo-tools" role="group" aria-label="Exercise and ball controls">
+<div id="demo-tools" data-touch-bar role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
 <button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
 </div>
@@ -253,9 +255,8 @@ document.addEventListener('keydown',event=>{
 })
 // Keep trackpad pinch and touch gestures inside the embedded study.
 document.addEventListener('wheel',event=>{
-  if(event.ctrlKey||!drawer.contains(event.target))event.preventDefault()
+  if(!drawer.contains(event.target))event.preventDefault()
 },{passive:false})
-document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
 <script type="module" src="./reflex.js?v=heath-fit-1"></script>
 </body>

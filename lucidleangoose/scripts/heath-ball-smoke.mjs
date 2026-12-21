@@ -13,7 +13,7 @@ try{
   p.on('pageerror',e=>console.error(e.message))
   await p.route(base+'**',r=>{
     const file=new URL(r.request().url()).pathname.slice(1)
-    if(!['elbow.html','elbow.js'].includes(file))return r.abort()
+    if(!['elbow.html','elbow.js','gestures.js','gestures.css'].includes(file))return r.abort()
     return r.fulfill({path:folder+file})
   })
   const value=async id=>parseFloat(await p.innerText('#'+id))
@@ -26,8 +26,9 @@ try{
   async function next(name,n){
     await shot(name,Number(await p.getAttribute('canvas','data-sampled'))+n)
   }
-  await p.goto(base+'elbow.html?test=tennis')
+  await p.goto(base+'elbow.html?test=tennis&world=far')
   await shot('tennis',305)
+  assert.equal(await p.inputValue('#site'),'far')
   await shot('return',321)
   assert.ok(Math.abs(await value('contact')-.178)<.005)
   await shot('recovered',520)
@@ -60,5 +61,10 @@ try{
   await p.selectOption('#method','vbd')
   await p.waitForURL('**/*solver=vbd*')
   await shot('replay',328)
+  assert.equal(await p.inputValue('#site'),'far')
   assert.ok(await value('contact')>.15)
+  await p.selectOption('#site','local')
+  await p.waitForURL(url=>!url.searchParams.has('world'))
+  await shot('local',328)
+  assert.ok(Math.abs(await value('contact')-.178)<.005)
 }finally{await browser.close()}

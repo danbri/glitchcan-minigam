@@ -65,7 +65,7 @@ fn segment(i:u32)->Bar{
   let R=joint.radius;let a=p[0].xyz;let b=p[(layers+1)*row].xyz;
   let rear=pivot-.047*z;
   switch i {
-    case 0u:{return Bar(rear,rear+vec3f(0,a.y,0),.012,.009,steel);}
+    case 0u:{return Bar(rear,vec3f(rear.x,a.y,rear.z),.012,.009,steel);}
     case 1u:{return Bar(b-.047*z,a-.047*z,.009,.009,steel);}
     case 2u:{return Bar(a-.05*z,a+.013*z,.013,.013,enamel);}
     case 3u:{return Bar(b-.05*z,b+.013*z,.013,.013,enamel);}

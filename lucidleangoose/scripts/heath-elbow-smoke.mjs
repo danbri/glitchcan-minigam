@@ -13,7 +13,7 @@ try{
   p.on('pageerror',e=>console.error(e.message))
   await p.route(base+'**',r=>{
     const file=new URL(r.request().url()).pathname.slice(1)
-    if(!['elbow.html','elbow.js'].includes(file))return r.abort()
+    if(!['elbow.html','elbow.js','gestures.js','gestures.css'].includes(file))return r.abort()
     return r.fulfill({path:folder+file})
   })
   const value=async id=>parseFloat(await p.innerText('#'+id))

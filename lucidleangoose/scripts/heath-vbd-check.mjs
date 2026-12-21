@@ -79,7 +79,10 @@ try{
     if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
-  if(process.argv.includes('--distance')){
+  if(process.argv.includes('--joint-distance')){
+    const {checkJointDistance}=await import('./heath-ball-check.mjs')
+    await checkJointDistance(run,island,avbd)
+  }else if(process.argv.includes('--distance')){
     const hit={floor:.005,probe:[.125,.12,.09,.025]}
     const base=await run(mesh,settings)
     const contact=await run(mesh,settings,hit)
