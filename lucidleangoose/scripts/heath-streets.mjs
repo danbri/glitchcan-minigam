@@ -1,6 +1,7 @@
 import {cafeSides,cafeArms,armDisplay} from './heath-cafe-arms.mjs'
 import {deckMesh} from '../src/engine/characters/heath-threshold.js'
 import {inspector} from './heath-inspect.mjs'
+import {stageSites} from './heath-director.mjs'
 import {audience,prepareAudience} from './heath-attention.mjs'
 import {drone,dragon} from './heath-flyby.mjs'
 import {gull} from './heath-gull.mjs'
@@ -30,6 +31,7 @@ const standing=params.get('solver')==='avbd'
 const walking=standing&&params.get('test')==='pushoff'
 const tendons=walking&&params.get('stride')==='tendon'
 const varied=tendons&&params.get('pace')==='varied'
+const stage=varied&&params.get('direction')==='scatter'
 const individual=tendons&&params.get('pace')==='individual'
 const heelResponse=tendons||walking&&params.get('stride')==='heel'
 const smoothTransfer=heelResponse||walking&&params.get('stride')==='smooth'
@@ -75,6 +77,7 @@ const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.1
 let yaw,pitch,distance,aim,focus,centerX,inspect
 if(standing){
   view.replaceChildren(new Option(walking?'Walk · pair':'AVBD · pair','pair'),new Option('All 16','all'),new Option(walking?'Feet':'Profile','side'))
+  if(stage)view.replaceChildren(new Option('All 16','all'))
   if(varied)view.add(new Option('Attention','attention'))
   byId('solo').hidden=walking
   byId('home').hidden=!walking
@@ -86,12 +89,12 @@ byId('films').hidden=!walking
 const stanceViews={pair:[.01,.08,3.68,.76,3.3],all:[.16,.39,14.7,.68,-.4],side:[-.65,.11,4.13,.76,3.3]}
 if(walking){
   stanceViews.pair=[.28,.086,3.96,.8,3.15]
-  stanceViews.all=[.09,.49,14.2,.68,.42]
+  stanceViews.all=stage?[.04,.72,13.8,.72,.22]:[.09,.49,14.2,.68,.42]
   stanceViews.side=[.23,.128,3.18,.39,3.15]
 }
 if(varied)stanceViews.attention=[1.05,.03,1.36,1.51,0]
 const closeLook=()=>varied&&view.value==='attention'
-const watchAngle=()=>stanceSites(false,true)[(plaza.people+Number(byId('watcher').value))*4+2]*1.05
+const watchAngle=()=>(stage?stageSites(stanceSites(false,true)):stanceSites(false,true))[(plaza.people+Number(byId('watcher').value))*4+2]*1.05
 byId('watcher').onchange=()=>{yaw=watchAngle();dirty=true}
 function resetCamera(){
   if(standing){
@@ -99,7 +102,8 @@ function resetCamera(){
     if(closeLook())yaw=watchAngle()
     byId('traceKey').hidden=!walking||view.value!=='side'
     byId('watch').hidden=!closeLook()
-    if(varied)byId('shove').hidden=closeLook()
+    byId('directions').hidden=!stage||closeLook()
+    if(varied)byId('shove').hidden=stage||closeLook()
     centerX=walking&&view.value!=='all'&&!closeLook()?-1.3:0;dirty=true;return
   }
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
@@ -122,8 +126,8 @@ function resetCamera(){
   inspect?.refresh()
   dirty=true
 }
-const views=standing?stanceViews:lenses
-view.value=Object.hasOwn(views,params.get('view'))?params.get('view'):standing?'pair':solveArms?'cafe':'plaza'
+const views=stage?{all:stanceViews.all,attention:stanceViews.attention}:standing?stanceViews:lenses
+view.value=Object.hasOwn(views,params.get('view'))?params.get('view'):stage?'all':standing?'pair':solveArms?'cafe':'plaza'
 view.onchange=()=>{
   resetCamera()
   const url=new URL(location.href)
@@ -234,12 +238,13 @@ async function start(){
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
   const startMap=()=>{
     const a=standing?stanceSites(titan,walking):initialPlaza(titan,party)
+    if(stage)stageSites(a)
     return varied?prepareAudience(a,sceneName(),visitor(),params.get('social')!=='0'):a
   }
   const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array((varied?8:4)*cast.length),U.STORAGE)
-  const attention=varied?await audience(device,city,hips,cast,compile,()=>({place:sceneName(),kind:visitor()}),showError):null
+  const attention=varied?await audience(device,city,hips,cast,compile,()=>({place:sceneName(),kind:visitor()}),showError,stage):null
   const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0',walking?hips:null)
-  if(closeLook())yaw=watchAngle()
+  if(closeLook()){yaw=watchAngle();byId('directions').hidden=true}
   byId('flyby').onclick=()=>{
     if(titan&&!varied)return
     device.queue.writeBuffer(city,(4*plaza.event+3)*4,new Float32Array([0]))
@@ -249,7 +254,7 @@ async function start(){
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,individual,varied):null
-  if(varied)byId('shove').hidden=closeLook()
+  if(varied)byId('shove').hidden=stage||closeLook()
   if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   if(loading)byId('traceKey').innerHTML='Gold · over 10 N &nbsp; <span style="color:white">▲ Centre of pressure</span>'
   const track=walking?await followPair(device,city,hips,ensemble.pair):null
@@ -418,7 +423,7 @@ async function start(){
     const lens=camera()
     lens[15]=reset?0:elapsed/stanceHz
     device.queue.writeBuffer(city,0,lens)
-    if(ensemble)ensemble.step(enc,elapsed,reset)
+    if(ensemble)ensemble.step(enc,elapsed,reset,attention?.exits)
     else{
       crowd.forEach(({world,p},i)=>{
         const ticks=reset?25+(i*71)%211:elapsed
