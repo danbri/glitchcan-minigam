@@ -209,6 +209,11 @@ stay off (UP2 is still worse than master on WER).
 Checks with the adopted settings: 16 renders (4 sentences x 4 voices) of man and girl equal the P2 knob renders of the
 pre-adoption tree (md5), woman and boy equal master; check.mjs 0 FAIL.
 
+Chart point 5980fe29 (`tools/wer-history.py`, 30 held-out sentences, clean; Parakeet / Whisper small.en): man 6.4 /
+12.8 % (was 5.6 / 14.1 at 4df6126e), woman 9.8 / 16.7 % (unchanged, as it must be). Showcase (`tools/showcase.py`):
+man 11 of 30 sentences fully right on both judges, woman 8 of 30. These 30 sentences cannot resolve a 0.5-point
+change (the 150-sentence result above decides).
+
 ## 8. Lessons
 
 - Measure where the f0 peak IS before changing how the pitch moves. The rate study's guess (the fixed fall runs into

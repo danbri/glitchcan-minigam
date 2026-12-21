@@ -1,5 +1,5 @@
 {
- "engine": "db697b41",
+ "engine": "5980fe29",
  "date": "2026-12-21",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,12 +11,12 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 12,
+   "right": 11,
    "sentences": [
     {
-     "i": 5,
-     "text": "Two blue fish swam in the tank.",
-     "src": "bench/showcase/man-05.mp3"
+     "i": 2,
+     "text": "Press the pants and sew a button on the vest.",
+     "src": "bench/showcase/man-02.mp3"
     },
     {
      "i": 6,
@@ -47,11 +47,6 @@
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/man-23.mp3"
-    },
-    {
-     "i": 24,
-     "text": "A saw is a tool used for making boards.",
-     "src": "bench/showcase/man-24.mp3"
     },
     {
      "i": 25,
