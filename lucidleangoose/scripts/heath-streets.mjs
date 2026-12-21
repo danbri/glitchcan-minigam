@@ -16,6 +16,7 @@ import {wharf} from './heath-wharf.mjs'
 import {bazaar} from './heath-bazaar.mjs'
 import {visibilityPass,drawStride} from './heath-visibility.mjs'
 
+import {followPair} from './heath-follow.mjs'
 import {contactCode,contactView} from './heath-contact-view.mjs'
 import {stanceSites,balanceGroup} from './heath-ensemble.mjs'
 
@@ -24,7 +25,8 @@ const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 const standing=params.get('solver')==='avbd'
 const walking=standing&&params.get('test')==='pushoff'
-const heelResponse=walking&&params.get('stride')==='heel'
+const tendons=walking&&params.get('stride')==='tendon'
+const heelResponse=tendons||walking&&params.get('stride')==='heel'
 const smoothTransfer=heelResponse||walking&&params.get('stride')==='smooth'
 const longStride=smoothTransfer||walking&&params.get('stride')==='long'
 const loading=longStride||walking&&params.get('loading')==='1'
@@ -72,6 +74,7 @@ if(standing){
   replay.hidden=false;replay.textContent='Reset'
   byId('message').textContent='Settling sixteen bodies…'
 }
+byId('films').hidden=!walking
 const stanceViews={pair:[.01,.08,3.68,.76,3.3],all:[.16,.39,14.7,.68,-.4],side:[-.65,.11,4.13,.76,3.3]}
 if(walking){
   stanceViews.pair=[.28,.086,3.96,.8,3.15]
@@ -113,7 +116,7 @@ view.onchange=()=>{
   history.replaceState(null,'',url)
 }
 resetCamera()
-function camera(travel=0){
+function camera(){
   const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch)
   const aspect=canvas.width/canvas.height
   // Reserve the area above the two touch bars even in short windows.
@@ -122,7 +125,7 @@ function camera(travel=0){
   const scale=close?Math.min(1,Math.max(.45,1.38*(1-218/h)),aspect/.85):Math.min(1,aspect/.96)
   const target=aim-(close?Math.min(.24,40*distance/(2.38*scale*h)):0)
   const fy=(solveArms&&view.value==='cafe'?1.86:2.38)*scale
-  return new Float32Array([centerX+travel+distance*b*s,target+distance*a,focus+distance*b*c,+titan,
+  return new Float32Array([centerX+distance*b*s,target+distance*a,focus+distance*b*c,+titan,
     c,0,-s,fy/aspect, -s*a,b,-c*a,fy, -b*s,-a,-b*c,0])
 }
 const fingers=new Map()
@@ -167,7 +170,7 @@ function showError(reason){
   if(loading){
     byId('traceKey').hidden=true
     byId('shove').hidden=true
-    const clip=heelResponse?'heel-response':smoothTransfer?'liftoff':longStride?'stride':'loading'
+    const clip=tendons?'tendon':heelResponse?'heel-response':smoothTransfer?'liftoff':longStride?'stride':'loading'
     link.href='./'+clip+'-'+sceneName()+'.jpg'
     link.textContent=titan?'See Titan foot contacts':'See all 16 at Canary Wharf'
     const film=document.createElement('a')
@@ -225,9 +228,10 @@ async function start(){
   const routing=standing?null:await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse):null
+  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons):null
   if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   if(loading)byId('traceKey').innerHTML='Gold · over 10 N &nbsp; <span style="color:white">▲ Centre of pressure</span>'
+  const track=walking?await followPair(device,city,hips,ensemble.pair):null
   const trace=walking?await contactView(device,module,layout,format,ensemble):null
   const fitted=await sources
   const cache={}
@@ -265,7 +269,7 @@ async function start(){
     const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-footing-1'
     if(standing){
-      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-heel-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
+      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-tendon-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
       solo.textContent='Walk'
     }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
@@ -379,7 +383,7 @@ async function start(){
     steps+=dt*stanceHz
     const elapsed=Math.floor(steps)
     steps=reset?0:steps-elapsed
-    const lens=camera(walking&&view.value!=='all'?ensemble.progress:0)
+    const lens=camera()
     lens[15]=reset?0:elapsed/stanceHz
     device.queue.writeBuffer(city,0,lens)
     if(ensemble)ensemble.step(enc,elapsed,reset)
@@ -396,7 +400,10 @@ async function start(){
       const step=enc.beginComputePass()
       step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
     }
-    if(walking)ensemble.copyHips(enc,hips)
+    if(walking){
+      ensemble.copyHips(enc,hips)
+      if(view.value!=='all')track(enc)
+    }
     visible.encode(enc)
     const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
     shadows.setPipeline(light);shadows.setBindGroup(0,crowd[0].group)

@@ -1,0 +1,5 @@
+stride,tracking,frames,max_midpoint_error_mm,max_frame_jump_mm,backsteps_over_5mm
+heel,held,540,29.026151,21.883309,110
+heel,gpu,540,0.000238,0.000358,0
+tendon,held,540,29.043078,21.927834,110
+tendon,gpu,540,0.000238,0.000358,0

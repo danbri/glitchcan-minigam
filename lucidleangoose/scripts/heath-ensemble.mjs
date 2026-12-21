@@ -37,12 +37,12 @@ export function stanceSites(titan,walk=false){
   return data
 }
 
-export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false,heelResponse=false){
+export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false,heelResponse=false,tendons=false){
   const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
-    walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,smoothTransfer,heelResponse,sweeps:'adaptive'}:undefined)
+    walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,smoothTransfer,heelResponse,tendons,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
   const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot,stride))
-  let ticksSinceStart=0,travel=0
+  let ticksSinceStart=0
   const ids=['ana','mira2'].map(id=>cast.findIndex(p=>p.id===id))
   const $=id=>document.getElementById(id)
   const canvas=$('plaza')
@@ -51,7 +51,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
   canvas.setAttribute('aria-label','Sixteen standing people. Drag to orbit or pinch to zoom.')
   if(walk){
     canvas.dataset.walk='pushoff'
-    canvas.dataset.stride=heelResponse?'heel':smoothTransfer?'smooth':stride?'long':'short'
+    canvas.dataset.stride=tendons?'tendon':heelResponse?'heel':smoothTransfer?'smooth':stride?'long':'short'
     canvas.dataset.loading=String(loading)
     canvas.dataset.sole=forefoot?'flexible':'rigid'
     canvas.setAttribute('aria-label','Sixteen people walking on level paving. Drag to orbit or pinch to zoom.')
@@ -79,7 +79,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
       for(const c of drive)c.kick=0
     }
     if(walk){
-      if(reset){ticksSinceStart=0;travel=0}
+      if(reset)ticksSinceStart=0
       for(const [i,c] of drive.entries()){
         const {delay,command}=orders[i]
         Object.assign(c,command)
@@ -124,7 +124,6 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
           $(id+'Push').querySelector('small').textContent=walk&&!a[5*k]?a[11+2*k]+(a[11+2*k]===1?' step · ':' steps · ')+a[10+2*k].toFixed(1)+' m':text
           canvas.dataset[id+'Toe']=String(share)
         })
-        if(walk)travel=(a[10]+a[12])*.5
       }catch(e){fail(e)}
       finally{pad.unmap();pending=false}
     }
@@ -135,5 +134,5 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
       enc.copyBufferToBuffer(batch.bodies,b.offset+44*4,hips,i*16,16)
     }
   }
-  return {bindings:batch.bindings,memory:batch.memory,forefoot,loading,pair:ids,step,sample,copyHips,get progress(){return travel}}
+  return {bindings:batch.bindings,memory:batch.memory,forefoot,loading,pair:ids,step,sample,copyHips}
 }

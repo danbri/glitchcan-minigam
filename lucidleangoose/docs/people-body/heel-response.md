@@ -1,5 +1,7 @@
 # Heel contact and braking
 
+Follow-up — [Use the drawn ankle paths for tension and leverage](tendon.md).
+
 21 December 2026 · [Titan feet](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=heel&view=side&v=heath-heel-1) · [Wharf crossing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=heel&view=all&v=heath-heel-1) · [Clothed Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&stride=heel&model=human&focus=legs&speed=.5&v=heath-heel-1) · [Anatomy](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&stride=heel&model=sdf&focus=legs&speed=.5&v=heath-heel-1) · [Download MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/heel-response.mp4)
 
 In Titan, switch from **Feet** to **Walk · pair** to remove the overlay.
