@@ -8,13 +8,7 @@ export function trial(p,impulse,transfer=1,config={}){
   return {name:p.name,depth:p.depth,...stanceProfile(p),transfer,recover:true,impulse:impulse*transfer,...config}
 }
 
-// Optional numerical audit. At each tick clone the 16-sweep island
-// into other workgroups before solving. The higher sweep counts
-// each get exactly the same inputs, warm starts and contact history.
-// Only the first group advances the reference trajectory.
-export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}={}){
-  const copies=audit?trials.length:0
-  if(audit)trials=[16,32,64,'adaptive'].flatMap(sweeps=>trials.map(t=>({...t,sweeps})))
+export async function withRecoveryPage(run){
   const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
     write:false,bundle:true,format:'iife',globalName:'fixture'})
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -25,6 +19,18 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
     await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
     await page.goto('https://step.test/')
     await page.addScriptTag({content:outputFiles[0].text})
+    return await run(page)
+  }finally{await browser.close()}
+}
+
+// Optional numerical audit. At each tick clone the 16-sweep island
+// into other workgroups before solving. The higher sweep counts
+// each get exactly the same inputs, warm starts and contact history.
+// Only the first group advances the reference trajectory.
+export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}={}){
+  const copies=audit?trials.length:0
+  if(audit)trials=[16,32,64,'adaptive'].flatMap(sweeps=>trials.map(t=>({...t,sweeps})))
+  return withRecoveryPage(async page=>{
     const result=await page.evaluate(async ({trials,stateFloats,seconds,copies,screen})=>{
       const {makeBodyAVBD,bodyHz,parts}=fixture
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
@@ -150,5 +156,5 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
     if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
     console.log('Elapsed ms',Math.round(result.elapsed))
     return all
-  }finally{await browser.close()}
+  })
 }

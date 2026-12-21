@@ -299,8 +299,16 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const split=avbd&&options.get('test')==='drop'
-const replantTest=avbd&&options.get('test')==='replant'
-let replant=replantTest&&options.get('retry')!=='off'
+const impulseTest=avbd&&options.get('test')==='impulse'
+let highStep=impulseTest&&options.get('lift')!=='off'
+const replantTest=impulseTest||avbd&&options.get('test')==='replant'
+let replant=impulseTest||replantTest&&options.get('retry')!=='off'
+const budget=$('sweepBudget')
+if(impulseTest){
+  budget.hidden=false
+  const value=options.get('sweeps')
+  if([...budget.options].some(o=>o.value===value))budget.value=value
+}
 const clearanceTest=replantTest||avbd&&options.get('test')==='clearance'
 let clearance=replantTest||clearanceTest&&options.get('guard')!=='off'
 const settleTest=clearanceTest||avbd&&options.get('test')==='settle'
@@ -311,6 +319,7 @@ let softLanding=bankTest||recover&&options.get('landing')==='soft'
 const bank=bankTest?{rise:-.02,start:.165,width:.05}:undefined
 if(bankTest){
   const menu=$('bankHeight')
+  if(impulseTest)menu.querySelector('[value="32"]').hidden=false
   if(replantTest)menu.querySelector('[value="36"]').hidden=false
   if(clearanceTest)menu.value='30'
   if([...menu.options].some(o=>!o.hidden&&o.value===options.get('rise')))menu.value=options.get('rise')
@@ -374,7 +383,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -392,9 +401,13 @@ async function start(){
   const lens=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
+  function sweepPolicy(){
+    if(!impulseTest)return 16
+    return [budget.value==='adaptive'?'adaptive':Number(budget.value)]
+  }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,undefined,moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -527,18 +540,19 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
+      (impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+        replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
         bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-margin-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-impulse-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-margin-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-impulse-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -572,6 +586,7 @@ async function start(){
   }
   $('exercise').onchange=()=>{auto=true;setEquipment($('exercise').value);switchWorld().catch(e=>fault(e.message))}
   $('mass').oninput=()=>{profile.kg=+$('mass').value;$('kg').textContent=$('mass').value+' kg'}
+  budget.onchange=()=>switchWorld().catch(e=>fault(e.message))
   $('mass').onchange=()=>switchWorld().catch(e=>fault(e.message))
   function changeSubject(){
     setEquipment($('exercise').value)
@@ -632,14 +647,15 @@ async function start(){
         $('transferGuide').hidden=true
         $('catchGuide').hidden=bankTest
         if(bankTest){
-          $(replantTest?'replantGuide':clearanceTest?'clearanceGuide':settleTest?'settleGuide':'bankGuide').hidden=$('bankHeight').hidden=false
+          $(impulseTest?'impulseGuide':replantTest?'replantGuide':clearanceTest?'clearanceGuide':settleTest?'settleGuide':'bankGuide').hidden=$('bankHeight').hidden=false
           $('bankHeight').onchange=()=>{
             bank.rise=Number($('bankHeight').value)/1000
             restart();controls()
           }
         }else $('compare').removeAttribute('aria-pressed')
         $('compare').onclick=()=>{
-          if(replantTest)replant=!replant
+          if(impulseTest)highStep=!highStep
+          else if(replantTest)replant=!replant
           else if(clearanceTest)clearance=!clearance
           else if(settleTest)settle=!settle
           else if(bankTest)adapt=!adapt
@@ -706,8 +722,9 @@ async function start(){
       if(replantTest)delete canvas.dataset.retried
       $('compare').hidden=!bankTest
       if(bankTest){
-        const active=replantTest?replant:clearanceTest?clearance:settleTest?settle:adapt
-        $('compare').textContent=(replantTest?'2nd hop':clearanceTest?'Clearance':settleTest?'Steady rise':'Height reflex')+(active?' on':' off')
+        if(impulseTest)$('solverWork').hidden=true
+        const active=impulseTest?highStep:replantTest?replant:clearanceTest?clearance:settleTest?settle:adapt
+        $('compare').textContent=(impulseTest?'Step memory':replantTest?'2nd hop':clearanceTest?'Clearance':settleTest?'Steady rise':'Height reflex')+(active?' on':' off')
         $('compare').setAttribute('aria-pressed',String(active))
       }
       $('transferPush').hidden=replantTest
@@ -853,6 +870,13 @@ async function start(){
             $('standState').textContent=f[11]?'Lost · reset':!stand&&!stage?cue:cue+' · '+Math.round(1000*f[38])+' mm'
             if(replantTest){
               canvas.dataset.retried=String(f[20])
+              if(impulseTest){
+                const work=$('solverWork')
+                canvas.dataset.sweeps=String(f[22])
+                canvas.dataset.errorNs=String(f[23])
+                work.hidden=!f[22]
+                work.textContent=f[22].toFixed(1)+' sweeps avg\nMax error '+f[23].toFixed(3)+' N·s'
+              }
               if(!stand)$('standState').textContent='Choose a trial'
               else if(untilPush>0)$('standState').textContent='Push in '+(untilPush/stanceHz).toFixed(1)+' s'
               else if(f[20]&&!f[11])$('standState').textContent=stage===6?'Stance · 2 hops':'2nd hop · '+cue
@@ -946,7 +970,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,settle,clearance,replant,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
