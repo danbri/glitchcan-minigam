@@ -123,7 +123,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
     <label><span>Demand rate <output id="rateValue" for="rate">100%</output></span>
       <input id="rate" type="range" min="70" max="130" step="5" value="100"></label>
     <label>Recovery step<select id="capture">
-      <option value="0">Standard</option><option value="1">Earlier lift</option>
+      <option value="0">Standard</option><option value="1">Earlier lift</option><option value="2">Adapt reach</option>
     </select></label>
     <label><span>Calf limit <output id="calfValue" for="calfN">3400 N</output></span>
       <input id="calfN" type="range" min="0" max="3400" step="50" value="3400"></label>
@@ -132,9 +132,10 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
     <label>Limit on<select id="leg">
       <option value="both">Both legs</option><option value="R">Right only</option><option value="L">Left only</option>
     </select></label>
+    <label>Walking push<select id="walkPush"><option>5</option><option>15</option><option>25</option><option>35</option><option>-15</option><option>-25</option></select></label>
     <button id="restoreEffort">Restore limits</button>
   </div>
-  <p>Change strength during a walk. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
+  <p>Change strength during a walk. Adapt reach also shortens or speeds up the swing as balance changes. Push is in N·s. Negative pushes pull backward. Try 900 N on the right shin and watch the toes lower. Earlier lift lets an unloaded foot step sooner when the body moves past the supporting ankle. Demand rate changes how quickly the muscles are asked to act. Playback speed stays separate.</p>
 </fieldset>
 <div id="rollTools" hidden>
   <div class="row">
@@ -249,6 +250,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-seat-1"></script>
+<script type="module" src="./reflex.js?v=heath-alarm-1"></script>
 </body>
 </html>

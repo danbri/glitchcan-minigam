@@ -487,7 +487,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(seatOffset)||Math.abs(seatOffset)>.8||(!seated&&inputs[i].seatOffset!==undefined)||
         (seated&&(inputs[i].bank||inputs[i].recover||transfer)))
         throw RangeError('Invalid AVBD seat command')
-      const {ankleLimits,paceScale,captureStep}=inputs[i]
+      const {ankleLimits,paceScale,captureStep,adaptReach}=inputs[i]
+      if(adaptReach!==undefined&&(!tendons||!longStride||typeof adaptReach!=='boolean'||(adaptReach&&!captureStep)))
+        throw RangeError('Adaptive reach needs the routed recovery step')
       if(captureStep!==undefined&&(!tendons||!longStride||typeof captureStep!=='boolean'))
         throw RangeError('Invalid capture step switch')
       if(ankleLimits!==undefined){
@@ -576,7 +578,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
           // fields retain the common 3400 N scale, including at zero.
           for(let j=0;j<4;j++)words[k+38+j]=inputs[i].ankleLimits?.[j]??anklePeak
           words[k+42]=inputs[i].paceScale??1
-          words[k+43]=inputs[i].captureStep?1:0
+          words[k+43]=inputs[i].adaptReach?2:inputs[i].captureStep?1:0
         }
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]

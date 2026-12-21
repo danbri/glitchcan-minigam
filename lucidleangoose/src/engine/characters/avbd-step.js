@@ -73,7 +73,24 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   // both ends of the sole. Ease off before the ankles pass.
   swingRoom=smoothstep(.008,.04,height)*(1.-smoothstep(-.07,.035,gap));
   let error=dir*(project()-lat[s].x);
-  if(stepState.x==SHIFT){
+  ${tendons&&longStride?`let placing=command[base+43u]>1.&&landed&&stepAim.w>.22;
+  let projected=sagittal.x+.32*sagittal.y;
+  let rear=projected-ankleX(s);
+  // Projected weight behind the leading heel. In double support
+  // release the weight shift and retain both contacts. In flight,
+  // lower the trailing foot near its present location.
+  let falling=placing&&rear< -.055&&gap<0.&&stepState.x<=SWING;
+  if(falling){
+    if(stepState.x==SHIFT){
+      stepState.w=approach(stepState.w,0.,dt*2.6);
+      stepAim.y=approach(stepAim.y,ankleX(s)+max(.5*gap,rear+.06),dt*1.2);
+      stepAim.z=approach(stepAim.z,0.,dt*1.75);
+      return 0.;
+    }
+    stepState.x=PLACE;
+    stepAim.x=clamp(rear-.054,gap-.04,gap+.055);
+  }
+  `:''}if(stepState.x==SHIFT){
     stepAim.x=gap;
     ${tendons&&longStride?`// The forward capture point can cross the ankle before the
     // lateral projection is centred. If the rear foot has already
@@ -98,13 +115,23 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     // still approaching its target. Predict 40 ms ahead using sensed
     // shoe velocity, only after the ankle has passed its support.
     let longer=stepAim.w>.22&&landed;
-    stepAim.x=approach(stepAim.x,stepAim.w,dt*select(1.28,1.8,longer)${tendons?'*pace':''});
-    let ready=gap>stepAim.w-.048&&abs(rate[f].x)<.65;
-    let arriving=gap>0.&&gap+.04*rate[f].x>stepAim.w-.048;
+    ${tendons?`// Measure the projected mass relative to the moving balance
+    // reference. Only change the swing request while the foot is clear.
+    let drift=sagittal.x+.32*sagittal.y-stepAim.y;
+    let correction=select(0.,drift-clamp(drift,-.045,.075),placing);
+    // A large forward reach can leave the pelvis stranded
+    // behind the heel. Prefer earlier arrival to extra distance.
+    let reach=stepAim.w+clamp(2.*correction,-.30,.012);
+    let hurry=smoothstep(0.,.14,correction);
+    stepAim.x=approach(stepAim.x,reach,dt*select(1.28,1.8+.85*hurry,longer)*pace);`:`let reach=stepAim.w;
+    stepAim.x=approach(stepAim.x,reach,dt*select(1.28,1.8,longer));`}
+    let ready=gap>reach-.048&&abs(rate[f].x)<.65;
+    let arriving=gap>min(0.,reach-.09)&&gap+.04*rate[f].x>reach-.048;
     if(select(ready,arriving,longer)){stepState.x=PLACE;}`:`stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
     if(gap>stepAim.w-.048&&abs(rate[f].x)<.65){stepState.x=PLACE;}`}
   }else if(stepState.x==PLACE&&freeLoad>.08&&stepState.w<.22){
     stepState.x=SHIFT;
+    ${tendons&&longStride?'if(placing&&gap< -.025){dir= -dir;}':''}
     stepState.y= -dir;
     stepState.z+=1.;
     ${loading?"landed=true;":""}
@@ -162,7 +189,7 @@ fn stepBalance(mass:f32){
   // leading foot accepts weight. Parallel feet give no push. Release
   // at LIFT so the unsupported toes can clear the ground.
   thrust=vec2f(0.);
-  if(stepAim.w>.14&&stepState.x==SHIFT){
+  if(stepAim.w>.14&&stepState.x==SHIFT&&intent!=0.){
     let back=select(0u,1u,intent>0.);
     let lead=1u-back;
     let trail=ankleX(5u+back);

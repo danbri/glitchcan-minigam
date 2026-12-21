@@ -12,10 +12,10 @@ export function effortSettings(query){
   const calfN=slider('calfN',0,anklePeak,50,anklePeak)
   const shinN=slider('shinN',0,anklePeak,50,anklePeak)
   const leg=['L','R'].includes(query.get('leg'))?query.get('leg'):'both'
-  const capture=query.get('capture')==='1'?'1':'0'
+  const capture=['1','2'].includes(query.get('capture'))?query.get('capture'):'0'
   const values={rate,calfN,shinN,leg,capture}
   const ankleLimits=['R','L'].flatMap(side=>leg==='both'||leg===side?[calfN,shinN]:[anklePeak,anklePeak])
-  const command={ankleLimits,paceScale:rate/100,captureStep:capture==='1'}
+  const command={ankleLimits,paceScale:rate/100,captureStep:capture!=='0',...(capture==='2'?{adaptReach:true}:{})}
   const suffix=rate===100&&calfN===anklePeak&&shinN===anklePeak&&leg==='both'&&capture==='0'
     ?'':'&'+new URLSearchParams(values)
   return {values,command,suffix}

@@ -646,7 +646,7 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
-    const soleParams=soleQuery+(effort?.suffix??'')
+    const soleParams=soleQuery+(effort?.suffix??'')+(tendons&&$('walkPush').value!=='5'?'&push='+$('walkPush').value:'')
     $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
@@ -669,7 +669,7 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-seat-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-alarm-1'
     if(recover&&!bankTest){
       const link=new URL($('lab').href)
       if(armBalance)link.searchParams.delete('arms')
@@ -700,7 +700,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-seat-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-alarm-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -794,7 +794,12 @@ async function start(){
         if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
         if(propel){
           $('rollTools').hidden=false
-          if(tendons)bindEffort($,options,data=>{effort=data;controls()})
+          if(tendons){
+            const force=$('walkPush')
+            if([...force.options].some(o=>o.value===options.get('push')))force.value=options.get('push')
+            force.onchange=()=>{supportButtons();controls()}
+            bindEffort($,options,data=>{effort=data;controls()})
+          }
           roll.onchange=()=>{restart();controls();closeDrawer()}
           $('seeFeet').onclick=()=>{
             $('region').value='6';$('region').onchange()
@@ -841,7 +846,7 @@ async function start(){
         $(id).onclick=()=>{
           if(footfall){
             if(dir===1)braking=!braking
-            else kick+=5
+            else kick+=tendons?Number($('walkPush').value):5
           }else if(replantTest){
             restart()
             stand=dir
@@ -927,8 +932,9 @@ async function start(){
     for(const [id,dir] of [['volley',1],['tennis',-1]]){
       const b=$(id)
       if(footfall){
-        b.textContent=dir===1?(braking?'Step':'Brake'):'Push 5'
-        b.setAttribute('aria-label',b.title=dir===1?(braking?'Resume stepping':'Stop after this step'):'Push shoulder forward by 5 N·s')
+        const push=tendons?Number($('walkPush').value):5
+        b.textContent=dir===1?(braking?'Step':'Brake'):'Push '+push
+        b.setAttribute('aria-label',b.title=dir===1?(braking?'Resume stepping':'Stop after this step'):'Push shoulder '+(push<0?'backward':'forward')+' by '+Math.abs(push)+' N·s')
         continue
       }
       if(replantTest){
