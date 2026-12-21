@@ -194,6 +194,11 @@ Findings:
    A 15 % faster vowel rate alone did not help UTMOS22.
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.
+   2026-12-21, tried, NOTHING adopted: measured against CMU ARCTIC (the engine's 2-5 kHz band is too periodic, man too lax,
+   woman too tense, H1-H2 rises through the phrase where real speech falls), then screened jitter/shimmer, flow-pulsed
+   upper-band noise at bdl's level, openR, Rd with stress, man Rd 0.5 on 50 sentences. UTMOS22 fell for every step
+   towards the real aperiodicity; noise cost Parakeet tel. Only lead left: man Rd 0.5 for intelligibility (HuBERT clean
+   -2.8 +- 1.3, UTMOS22 -0.024 +- 0.006). Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source2-20261221.md
 5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test.
 6. Learned control (the larger step): fit the engine to real recordings (CMU ARCTIC) or to a neural teacher (Kokoro,
    Apache-2.0) frame by frame with the GPU fit, then train a small text-to-control model. The ceiling test showed:

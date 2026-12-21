@@ -989,6 +989,28 @@ and per-voice source fields `rdLoud`, `openR`, `creak` in voices.js (engine.js p
   half of the first screens compared new renders against an old baseline. Render the baseline again, and `cmp` it,
   whenever HEAD may have moved.
 
+### Voice source 2: measured against ARCTIC (2026-12-21)
+
+Record: docs/geckopeach-source2-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source2-20261221.md); data
+`research/source2-20261221/` (`scripts/srcmeasure.py`: Praat jitter, shimmer, HNR, 2-5 kHz HNR, upper-band envelope
+sync, H1-H2, H1-A3, H1-H2 against phrase position; `scripts/cal.sh`: 16-sentence render + measures in 1 min).
+- Nothing adopted. Measured gaps: the engine's 2-5 kHz band is too periodic (HNR man 7.4 / bdl 5.5, woman 10.2 / slt 5.2;
+  envelope sync 0.87-0.89 against 0.82 / 0.57); man H1-H2 +3.8 against bdl -3.5 (too lax), woman -4.4 against slt +5.3
+  (too tense); real H1-H2 falls through the utterance, the engine's rises.
+- But UTMOS22 penalises each step towards the real aperiodicity, even at bdl's measured level: jitter/shimmer up -0.020,
+  flow-pulsed `hfNoise` 0.07 -0.017 (and Parakeet tel +1.3), 0.12 -0.13; less jitter +0.004 (neutral WER). Upper-band
+  noise costs the telephone band. Do not try to match HNR or jitter again expecting naturalness.
+- Man Rd 0.5 (tenser, towards bdl): UTMOS22 -0.024 +- 0.006 on 50 sentences, but HuBERT clean -2.8 +- 1.3 (with hfNoise).
+  An intelligibility-only lead: test Rd 0.5 alone on 150 sentences with four judges.
+- Praat local jitter of renders has a floor of about 1.8 % (man) from the radiated signal: man jitter 0.005 -> 0.02 moved it
+  1.91 -> 1.99 %. Compare jitter between renders only.
+- Per-voice source knobs now exist: a voice's `source` object (voices.js) overrides SOURCE_KNOBS for that voice
+  (engine.js, `Glottis.sk`); knob names `VOICES.<voice>.<field>` and `VOICES.<voice>.source.<key>` in tools/knobs.mjs.
+  `VOICES.man.plan` as a knob replaces the voice's whole plan: do not use it.
+- `VOICE_KNOBS.declRd` -1 hardly moves the phrase-position slope (0.75 -> 0.95 dB). `effortRd` 0.2: UTMOS22 -0.013 +- 0.004.
+  Man `openR` 0.6: -0.006 +- 0.001.
+
 ## Spectrum and losses (2026-12-16)
 
 Record: docs/geckopeach-spectrum-20261216.md
