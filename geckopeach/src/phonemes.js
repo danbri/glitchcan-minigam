@@ -91,6 +91,12 @@ export const CONS_KNOBS = {
   dhInitGain: 1,
   dhGain: 1,
   dhPkDb: null,
+  // Medial /DH/ (not phrase-initial; 2026-12-21, docs/geckopeach-dh2-20261221.md): slt's is a loud voiced approximant,
+  // the woman's, girl's and boy's 6-12 dB weaker in total. dhMedVoicing: voicing drive (-1 = vFricVoicing);
+  // dhMedAbduct: glottal opening (-1 = vFricAbduct); dhMedDeg: dental constriction degree (-1 = dentalDeg). Off: -1.
+  dhMedVoicing: -1,
+  dhMedAbduct: -1,
+  dhMedDeg: -1,
   dentalDeg: 1, // constriction degree of /th dh/ (1 = contact)
   dentalLead: 0.045, // s: /th dh/ constriction gesture lead
   floor: 0.002, // closure noise floor (breath and room), about -55 dB re a vowel
@@ -235,6 +241,9 @@ export const CONS_KNOB_RANGES = {
   noiseTop: [6000, 14000],
   burstLp: [1500, 20000],
   dhMin: [0.03, 0.08],
+  dhMedVoicing: [-1, 1],
+  dhMedAbduct: [-1, 0.6],
+  dhMedDeg: [-1, 1.05],
   dentalDeg: [0.8, 1.05],
   dentalLead: [0.02, 0.07],
   floor: [0, 0.003],
