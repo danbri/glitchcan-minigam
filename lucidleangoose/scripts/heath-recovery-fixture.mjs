@@ -27,17 +27,17 @@ export async function withRecoveryPage(run){
 // into other workgroups before solving. The higher sweep counts
 // each get exactly the same inputs, warm starts and contact history.
 // Only the first group advances the reference trajectory.
-export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}={}){
+export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false,armBalance=false}={}){
   const copies=audit?trials.length:0
   if(audit)trials=[16,32,64,'adaptive'].flatMap(sweeps=>trials.map(t=>({...t,sweeps})))
   return withRecoveryPage(async page=>{
-    const result=await page.evaluate(async ({trials,stateFloats,seconds,copies,screen})=>{
+    const result=await page.evaluate(async ({trials,stateFloats,seconds,copies,screen,armBalance})=>{
       const {makeBodyAVBD,bodyHz,parts}=fixture
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
       const errors=[]
       device.onuncapturederror=e=>errors.push(e.error.message)
       const sweeps=trials.some(t=>t.sweeps!==undefined)?trials.map(t=>t.sweeps??16):16
-      const sim=await makeBodyAVBD(device,trials,1,{spatial:true,sweeps})
+      const sim=await makeBodyAVBD(device,trials,1,{spatial:true,sweeps,armBalance})
       if(trials.some(t=>t.bank)){
         const bad=[null,{rise:NaN,start:.17,width:.05},{rise:.02,start:-.1,width:.05},
           {rise:.02,start:.16,width:.01},{rise:.01,start:.16,width:0}]
@@ -138,7 +138,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
           retried:at(13,2),margin:at(13,3),outer:Math.max(at(heel,14)*t.transfer,at(heel+2,14)*t.transfer),
           footV:at(shin+2,5),firstVy:at(13,1),launch:at(13,0),leadY:centreY(t.transfer>0?0:1),
           peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),
-          mode:at(0,10),arm:Math.abs(at(7,14)-at(0,14)),edge:at(t.transfer>0?14:17,14),
+          mode:at(0,10),leftArm:Math.abs(at(8,14)-at(0,14)),arm:Math.abs(at(7,14)-at(0,14)),edge:at(t.transfer>0?14:17,14),
           ankle:Math.max(...[5,6].map(i=>Math.abs(at(i,14)-at(i-2,14)))),
           gap:Math.min(...[11,12,13,14].map(i=>at(i,14)))-Math.max(...[15,16,17,18].map(i=>at(i,14))),
           slip:k?Math.max(...Array.from({length:8},(_,i)=>{
@@ -151,7 +151,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}=
       }))
       read.unmap();read.destroy();scratch?.destroy();sim.destroy()
       return {output,elapsed}
-    },{trials,stateFloats,seconds,copies,screen})
+    },{trials,stateFloats,seconds,copies,screen,armBalance})
     const all=result.output
     if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
     console.log('Elapsed ms',Math.round(result.elapsed))

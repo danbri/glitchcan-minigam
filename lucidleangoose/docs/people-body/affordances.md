@@ -188,5 +188,4 @@ outside these parameters is untested. Reconstructing forces from patch
 geometry and comparing against velocity changes across all 160 ticks
 gave maximum residuals of 0.00140 N and 0.000120 N·m on SwiftShader.
 Large angles and deep compression exceed the intended linear regime.
-Next test the contact against the articulated body's own inertia and
-foot loads before using it as a seat sensor for a character.
+The [articulated trial](reactions.md) now measures seat and foot loads together on Ana and Mira2. It begins seated.

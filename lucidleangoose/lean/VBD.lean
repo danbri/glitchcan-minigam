@@ -713,4 +713,41 @@ theorem support_roll (J K T r : Rat) (nz : J + K ≠ 0) :
   have balance : (T-J*r)/(J+K)*(J+K) = T-J*r := Rat.div_mul_cancel nz
   grind
 
+-- Matched push and no-push observations at the same initial state.
+-- The ground impulse differs even on the first tick. Residuals e and
+-- e₀ include unfinished solver iterations and observation error.
+theorem paired_push (m v v₀ start J support control e e₀ : Rat)
+    (loaded : m*(v-start) = J+support+e)
+    (free : m*(v₀-start) = control+e₀) :
+    m*(v-v₀) - (support-control) = J + (e-e₀) := by
+  grind
+
+-- Backward Euler recruitment with activation or release time T.
+-- Each side stays between its previous demand and its new goal.
+theorem shoulder_filter (dt T a b : Rat) (h : 0 < dt) (t : 0 < T) :
+    let c := a + (b-a)*dt/(T+dt)
+    min a b ≤ c ∧ c ≤ max a b := by
+  dsimp
+  have pos : 0 < T + dt := by grind
+  have eq : (b-a)*dt/(T+dt)*(T+dt) = (b-a)*dt :=
+    Rat.div_mul_cancel (by grind)
+  have barrier (x y : Rat) (p : x < y) :
+      0 < (y-x)*(T+dt) := Rat.mul_pos (by grind) pos
+  let c := a + (b-a)*dt/(T+dt)
+  have lo : min a b ≤ c := by
+    apply Classical.byContradiction
+    intro bad
+    have u := barrier c (min a b) (by grind)
+    have v := Rat.mul_nonneg (show 0 ≤ a-min a b by grind) (show 0 ≤ T by grind)
+    have w := Rat.mul_nonneg (show 0 ≤ b-min a b by grind) (show 0 ≤ dt by grind)
+    grind
+  have hi : c ≤ max a b := by
+    apply Classical.byContradiction
+    intro bad
+    have u := barrier (max a b) c (by grind)
+    have v := Rat.mul_nonneg (show 0 ≤ max a b-a by grind) (show 0 ≤ T by grind)
+    have w := Rat.mul_nonneg (show 0 ≤ max a b-b by grind) (show 0 ≤ dt by grind)
+    grind
+  exact ⟨lo,hi⟩
+
 end VBD
