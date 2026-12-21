@@ -8,7 +8,8 @@ import {readFileSync,statSync} from 'node:fs'
 const [dir,movie]=process.argv.slice(2)
 const settle=process.argv.includes('--settle')
 const clearance=process.argv.includes('--clearance')
-const replant=process.argv.includes('--replant')
+const impulse=process.argv.includes('--impulse')
+const replant=impulse||process.argv.includes('--replant')
 const frames=replant?164:134
 const inputs=[]
 for(const name of ['control','sensed']){
@@ -18,11 +19,24 @@ for(const name of ['control','sensed']){
 // Clearance starts during retraction. The other responses wait for contact.
 const same=k=>readFileSync(resolve(dir,'control'+k+'.jpg')).equals(readFileSync(resolve(dir,'sensed'+k+'.jpg')))
 assert.ok(same(clearance?'032':'039')&&!same(String(frames)),'Verify the two recordings')
-if(replant)assert.ok(same('047')&&!same('060'),'Second push changed initial hop or had no effect')
+if(impulse)assert.ok(same('063')&&!same('072'),'First landing or second clearance changed')
+else if(replant)assert.ok(same('047')&&!same('060'),'Second push changed initial hop or had no effect')
 if(settle)assert.ok(same('054')&&!same('080'),'Rise changed before both feet landed or failed to change')
 const text=(s,x,y,size,condition='1',colour='0xe6efe8')=>
   `drawtext=font='DejaVu Sans':fontsize=${size}:fontcolor=${colour}:x=${x}-text_w/2:y=${y}:text='${s}':enable='${condition}'`
-const captions=replant?[
+const captions=impulse?[
+  text('Step memory off',232,20,26,'1','0xffc482'),
+  text('Step memory on',696,20,26,'1','0x84e5cf'),
+  text('Mira2    ·    110 kg    ·    36 mm rise    ·    64 sweeps',464,680,22,'lt(n,18)'),
+  text('←    Shoulder push    ·    15 N·s',464,680,23,'between(n,18,37)'),
+  text('The first shoe lands on the slope',464,680,22,'between(n,38,55)'),
+  text('Second push from the slope',464,680,22,'between(n,56,65)'),
+  text('Shoe catches',232,680,22,'between(n,66,85)','0xffc482'),
+  text('Knee bends earlier',696,680,22,'between(n,66,85)','0x84e5cf'),
+  text('Tilting past the shoe',232,680,22,'between(n,86,118)'),
+  text('Support lost    ·    paused',232,680,22,'gte(n,119)','0xffc482'),
+  text('Both feet carry weight',696,680,22,'gte(n,95)','0x84e5cf'),
+]:replant?[
   text('One hop',232,20,26,'1','0xffc482'),
   text('Second hop available',696,20,26,'1','0x84e5cf'),
   text('Eli    ·    64 kg    ·    30 mm raised edge',464,680,23,'lt(n,18)'),

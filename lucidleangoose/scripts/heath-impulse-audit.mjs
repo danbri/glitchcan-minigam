@@ -14,12 +14,25 @@ for(const [i,t] of trials.entries()){
   const land=ref.findIndex((r,k)=>k>start&&r.samples===1)
   assert.ok(start>1&&land>start&&land+10<ref.length)
   let previousRms=Infinity
-  for(let j=0;j<3;j++){
+  for(const [j,budget] of [16,32,64,'adaptive'].entries()){
     const variant=all[i+trials.length*j]
-    let sum=0,peak=0,worst=0,air=0,airTicks=0
+    let sum=0,peak=0,worst=0,air=0,airTicks=0,sweeps=0
+    // Include the external push and compare the GPU reduction with
+    // differences of successive COM velocities and the eight shears.
+    for(let k=1;k<variant.length;k++){
+      const r=variant[k]
+      const e=t.massKg*(r.v-ref[k-1].v)-r.shear/120-(k===1?t.impulse:0)
+      assert.ok(Math.abs(e-r.ez)<.00005,'signed momentum at '+k)
+      if(budget==='adaptive'){
+        assert.ok(r.sweeps>=16&&r.sweeps<=64&&r.sweeps%8===0)
+        assert.ok(r.sweeps===64||Math.hypot(r.ex,r.ey,r.ez)<=t.massKg*.0002501)
+        if(r.sweeps===16)assert.deepEqual(r,ref[k])
+      }else assert.equal(r.sweeps,budget)
+    }
     for(let k=start;k<=land+10;k++){
       const r=variant[k],prev=ref[k-1]
       const e=t.massKg*(r.v-prev.v)-r.shear/120
+      sweeps+=r.sweeps
       sum+=e*e
       if(Math.abs(e)>peak){peak=Math.abs(e);worst=k}
       if(r.r+r.l===0){air=Math.max(air,Math.abs(e));airTicks++}
@@ -27,9 +40,10 @@ for(const [i,t] of trials.entries()){
     const rms=Math.sqrt(sum/(land+11-start))
     // These are regression bounds for the two recorded impacts.
     // Contact switches can make individual ticks non-monotonic.
-    assert.ok(airTicks>=10&&rms<previousRms,'compare the same flight on '+t.name)
-    assert.ok(peak<[1,.2,.025][j]&&rms<[.16,.04,.006][j], 'lateral impulse on '+t.name)
+    const mean=sweeps/(land+11-start)
+    assert.ok(airTicks>=10&&(budget==='adaptive'?mean<32:rms<previousRms),'compare the same flight on '+t.name)
+    assert.ok(peak<[1,.2,.025,.03][j]&&rms<[.16,.04,.006,.009][j], 'lateral impulse on '+t.name)
     previousRms=rms
-    console.log(t.name,16<<j,{start,land,rms,peak,worst,air,airTicks})
+    console.log(t.name,budget,{start,land,rms,peak,worst,air,airTicks,mean})
   }
 }

@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({hasTouch:process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -56,7 +56,8 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  const replant=process.argv.includes('--replant')
+  const impulse=process.argv.includes('--impulse')
+  const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
   if(process.argv.includes('--record-bank')){
@@ -64,10 +65,11 @@ try{
     await p.setViewportSize({width:464,height:600})
     for(const active of [false,true]){
       const label=active?'sensed':'control'
-      const url=replant?'reflex.html?person=eli&solver=avbd&test=replant&rise=30&v=heath-margin-1':
+      const url=impulse?'reflex.html?person=mira2&solver=avbd&test=impulse&rise=36&sweeps=64&v=heath-impulse-1':
+        replant?'reflex.html?person=eli&solver=avbd&test=replant&rise=30&v=heath-margin-1':
         clearance?'reflex.html?person=ana&solver=avbd&test=clearance&rise=30&v=heath-edge-1':
         'reflex.html?solver=avbd&person=mira2&test='+(settle?'settle':'bank')+'&rise=-20&v=heath-edge-1'
-      await p.goto(root+url+(active?'':replant?'&retry=off':clearance?'&guard=off':settle?'&steady=off':'&reflex=off'))
+      await p.goto(root+url+(active?'':impulse?'&lift=off':replant?'&retry=off':clearance?'&guard=off':settle?'&steady=off':'&reflex=off'))
       await paint(0)
       await p.mouse.move(175,318);await p.mouse.down()
       await p.mouse.move(201,318);await p.mouse.up()
@@ -94,7 +96,12 @@ try{
       const state=await p.evaluate(()=>({...balance.dataset}))
       console.log(label,state)
       assert.equal(+state.fall,active||settle?0:1)
-      if(replant){
+      if(impulse){
+        assert.equal(+state.retried,1)
+        assert.equal(+state.sweeps,64)
+        assert.ok(+state.errorNs>0)
+        if(active)assert.ok(+state.right>150&&+state.left>150)
+      }else if(replant){
         assert.equal(+state.retried,Number(active))
         if(active)assert.ok(+state.right>180&&+state.left>180)
       }else if(clearance){
@@ -105,11 +112,12 @@ try{
     }
   }else if(replant){
     await p.setViewportSize({width:390,height:680})
-    for(const [who,view,rise,side] of [['eli','human',30,'volley'],['mira2','sdf',36,'tennis'],['ana','splat',30,'volley']]){
+    for(const [who,view,rise,side] of [['eli','human',impulse?32:30,'volley'],['mira2','sdf',36,'tennis'],['ana','splat',30,'volley']]){
       const prefix=who+'-'+view
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       const part=view==='sdf'?'&focus=legs':''
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test=replant&rise='+rise+'&model='+view+part+'&v=heath-margin-1')
+      const test=impulse?'impulse':'replant'
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+test+'&rise='+rise+'&model='+view+part+'&v=heath-impulse-1')
       await paint(0)
       const tap=async id=>{
         const box=await p.locator('#'+id).boundingBox()
@@ -129,13 +137,23 @@ try{
       console.log(prefix,state)
       if(out)await p.screenshot({path:out+'/'+prefix+'-meter.png'})
       assert.equal(+state.fall,0)
-      assert.equal(+state.retried,who==='ana'?0:1)
+      assert.equal(+state.retried,who==='ana'||impulse&&who==='eli'?0:1)
+      if(impulse){
+        assert.ok(+state.sweeps>=16&&+state.sweeps<32)
+        assert.ok(+state.errorNs>0&&+state.errorNs<.08)
+        assert.equal(await p.inputValue('#bankHeight'),String(rise))
+      }
       assert.ok(+state.right>120&&+state.left>120)
       assert.equal(+state.samples,60)
-      assert.equal(state.text.includes('Margin'),who!=='ana')
+      assert.equal(state.text.includes('Margin'),!!+state.retried)
       await tap('compare')
       assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
-      assert.ok((await p.getAttribute('#lab','href')).includes('&test=replant&rise='+rise+'&retry=off'))
+      if(impulse){
+        assert.ok((await p.getAttribute('#lab','href')).includes('&test=impulse&rise='+rise+'&sweeps=adaptive&lift=off'))
+        await p.selectOption('#sweepBudget','32')
+        await p.waitForFunction(()=>document.querySelector('#lab').href.includes('&sweeps=32&lift=off'),null,{polling:40})
+        assert.ok(await p.isHidden('#solverWork'))
+      }else assert.ok((await p.getAttribute('#lab','href')).includes('&test=replant&rise='+rise+'&retry=off'))
       await tap('standReset')
     }
   }else if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){

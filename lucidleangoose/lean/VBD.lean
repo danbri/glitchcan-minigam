@@ -383,4 +383,46 @@ theorem outer_margin_frame (d heel toe z speed c : Rat) :
   rw [a, b]
   split <;> split <;> grind
 
+-- Sum the translation gradients for one coordinate, one record per
+-- joint. The child sees +p and the parent sees -p. This cancellation
+-- does not assume an exact solve or small joint gaps.
+def internalGradients : List Rat → Rat
+  | [] => 0
+  | p :: ps => p + internalGradients ps - p
+
+theorem pins_cancel (ps : List Rat) : internalGradients ps = 0 := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih => rw [internalGradients, ih]; grind
+
+-- Combine the residuals of arbitrary subtrees. Change in momentum,
+-- gravitational acceleration, summed ground gradients, and applied
+-- external impulses are signed components along the same world axis.
+def impulseError (dp m g dt ground push : Rat) : Rat :=
+  dp - m*g*dt + dt*ground - push
+
+theorem aggregate_impulse (a b m n g dt f h u v : Rat) (pins : List Rat) :
+    impulseError a m g dt f u + impulseError b n g dt h v +
+      dt * internalGradients pins =
+    impulseError (a+b) (m+n) g dt (f+h) (u+v) := by
+  rw [pins_cancel]
+  unfold impulseError
+  grind
+
+-- A vector test implies the lateral bound. This applies to an early
+-- exit, never to a workgroup forced to stop at its iteration cap.
+theorem lateral_residual_bound (e : V) (budget : Rat)
+    (accepted : dot e e ≤ budget*budget) :
+    e.z*e.z ≤ budget*budget := by
+  unfold dot at accepted
+  have sq (x : Rat) : 0 ≤ x*x := by
+    by_cases h : 0 ≤ x
+    · exact Rat.mul_nonneg h h
+    · have hn : 0 ≤ -x := by grind
+      have hsq := Rat.mul_nonneg hn hn
+      grind
+  have x := sq e.x
+  have y := sq e.y
+  grind
+
 end VBD

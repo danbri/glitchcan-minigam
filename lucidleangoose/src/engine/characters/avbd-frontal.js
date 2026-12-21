@@ -52,7 +52,7 @@ export const reportRoll=/* wgsl */`
     s.lengths.z=unloaded.x;
     s.lengths.w=hopSense.y;
     // Unused by the standing proxy. Keep these in the small UI read.
-    s.tension=vec4f(hopSense.zw,0.,0.);
+    s.tension=vec4f(hopSense.zw,workSum.x/max(1.,workSum.y),workSum.z);
     s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -70,7 +70,26 @@ export const lateralImpulse=/* wgsl */`
   s.side.history[4]=tangent;
 `
 
-export const frontal=/* wgsl */`
+// Impulse imbalance in N s. The translation terms from internal pins
+// cancel. The ground multipliers are gradients, opposite to the forces
+// on the shoes. The first tick includes any external shoulder impulse.
+const checkMomentum=/* wgsl */`
+var<workgroup> budget:u32;
+var<workgroup> finished:u32;
+var<workgroup> resultImpulse:vec4f;
+fn impulseError(mass:f32,tick:u32)->vec3f{
+  var dv=vec3f(0.,9.81*dt,0.);
+  for(var j=0u;j<11u;j++){
+    let speed=hz*(xyz(j)-vec3f(start[j].xy,before[j].x));
+    dv+=links[j].mass*(speed-vec3f(rate[j].xy,velocity[j].x));
+  }
+  var ground=vec3f(0.);
+  for(var j=11u;j<19u;j++){ground+=lambda[j].xyz;}
+  let push=vec3f(command[base+3u],0.,command[base+16u]);
+  return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
+}
+`
+export const frontal=(budgeted=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -89,6 +108,12 @@ var<workgroup> impact:vec4f;
 // z latches a second attempt, w holds the signed support margin
 // when it was requested. Clear both only on return to quiet stance.
 var<workgroup> hopSense:vec4f;
+// Remember the measured step at the decision, before the height
+// estimator restarts relative to the new launch site.
+var<workgroup> extraLift:f32;
+// Total sweeps, ticks and peak impulse error since the external push.
+// Occupies a spare velocity record. Never feeds back into the solve.
+var<workgroup> workSum:vec4f;
 var<workgroup> level:f32;
 var<workgroup> trim:f32;
 // x = 0 before both soles first load, then current run + 1.
@@ -99,6 +124,7 @@ var<workgroup> retained:array<f32,8>;
 ${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
+${budgeted?checkMomentum:''}
 fn lost()->bool{
   return q[0].y<.99||abs(q[0].z)>.65||abs(lat[0].y)>.6;
 }
@@ -274,7 +300,8 @@ fn recovery(pressure:vec2f,weight:f32)->vec2f{
     let swing=q[4u-leg].z-q[2u-leg].z;
     if(margin<.008&&knee>.4&&knee>=swing){
       // Restart the landing instruments, never the physical state.
-      hopSense=vec4f(0.,0.,1.,margin);
+      extraLift=select(0.,smoothstep(.002,.015,landing*level),command[base+27u]==2.);
+      hopSense=vec4f(hopSense.x,0.,1.,margin);
       impact=vec4f(0.);
       unloaded=vec2f(0.);
       return vec2f(DIP,landing);
@@ -288,7 +315,7 @@ fn recovery(pressure:vec2f,weight:f32)->vec2f{
   }else if(phase==DIP&&knee>.74){phase=EXTEND;}
   // Heavier bodies may still have heel or toe pressure near full
   // extension. Start retracting as the knee approaches lockout.
-  else if(phase==EXTEND&&(pressure[leg]<.08*weight||knee<.135)){phase=RETRACT;}
+  else if(phase==EXTEND&&(pressure[leg]<.08*weight||knee<.135+.05*extraLift)){phase=RETRACT;}
   // A rising shoe can graze the bevel hard enough to trigger the
   // force threshold. Keep solving the contact while still retracting.
   else if(phase==RETRACT&&pressure[leg]>.2*weight&&(!clearance()||rate[5u+leg].y<0.)){phase=ABSORB;}
@@ -344,7 +371,9 @@ fn recruitment(i:u32)->f32{
   }
   if(phase==DIP){return array<f32,3>(-.33,.68,-.35)[k];}
   if(phase==EXTEND){return array<f32,3>(.12,-.20,.34)[k];}
-  if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k];}
+  // If the first landing was higher, start flexion earlier and
+  // recruit more hip and knee flexion to clear the obstruction.
+  if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
 fn balance(mass:f32){
@@ -365,7 +394,9 @@ fn balance(mass:f32){
   let leadLeg=select(1u,0u,landing>0.);
   if(phase==DIP&&lambda[0].z!=DIP&&pressure[leadLeg]>.2*weight){
     level=0.;trim=0.;
-    hopSense.x=loadedHeight(leadLeg,pressure[leadLeg]);
+    // During a second push the free shoe has yet to find support.
+    // Keep the original reference until both feet can measure it.
+    if(extraLift==0.){hopSense.x=loadedHeight(leadLeg,pressure[leadLeg]);}
   }
   if(phase>=ABSORB&&min(pressure.x,pressure.y)>.036*weight&&command[base+15u]>0.){
     let difference=loadedHeight(0u,pressure.x)-loadedHeight(1u,pressure.y);
@@ -464,7 +495,7 @@ fn balance(mass:f32){
 // Measure the lead knee antagonist work without the passive joint stop.
 fn observeImpact(){
   let phase=lambda[0].z;
-  if(phase==0.){impact=vec4f(0.);hopSense=vec4f(0.);unloaded=vec2f(0.);return;}
+  if(phase==0.){extraLift=0.;impact=vec4f(0.);hopSense=vec4f(0.);unloaded=vec2f(0.);return;}
   let load= -(dual[11].y+dual[12].y+dual[13].y+dual[14].y);
   if(impact.w==0.&&phase==RETRACT&&load==0.){impact.w= -1.;}
   // Keep counting after the impact meter's 60 samples.
@@ -503,11 +534,17 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   if(i==13u){hopSense=memory[index].q;}
+  if(i==15u){extraLift=memory[index].q.x;}
   if(i==11u){impact=memory[index].q;}
   if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
+  ${budgeted?`
+  if(i==0u){budget=u32(command[base+28u]);}
+  if(i==14u){workSum=memory[index].speed;}
+  let fixed=workgroupUniformLoad(&budget);
+  let limit=select(fixed,64u,fixed==0u);`:''}
   let j=min(i,10u);
   let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
   for(var tick=0u;tick<u32(command[0]);tick++){
@@ -550,7 +587,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       lat[i]=lateral;q[i]=predicted;orient(i);
     }
     workgroupBarrier();
-    for(var sweep=0u;sweep<16u;sweep++){
+    for(var sweep=0u;sweep<${budgeted?'limit':'16u'};sweep++){
       if(i==0u||i==3u||i==4u||i==9u||i==10u){solve(i,inertia,predicted,lateral);}
       workgroupBarrier();
       if(i==1u||i==2u||i==5u||i==6u||i==7u||i==8u){solve(i,inertia,predicted,lateral);}
@@ -569,11 +606,32 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
         }
       }
       workgroupBarrier();
+      ${budgeted?`
+      // Check only between complete sweeps, after both colours and
+      // the dual update. Every lane exits the barrier loop together.
+      let count=sweep+1u;
+      if(count==limit||(fixed==0u&&count>=16u&&count%8u==0u)){
+        if(i==0u){
+          let e=impulseError(mass,tick);
+          resultImpulse=vec4f(e,f32(count));
+          finished=select(0u,1u,length(e)<=mass*.00025);
+        }
+        if(workgroupUniformLoad(&finished)!=0u){break;}
+      }`:''}
     }
     if(i<11u){rate[i]=(q[i]-start[i])*hz;velocity[i]=(lat[i]-before[i])*hz;}
     if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
     workgroupBarrier();
-    if(i==0u){cog=centre();observeImpact();}
+    if(i==0u){
+      cog=centre();observeImpact();
+      ${budgeted?`
+      if(tick==0u&&(command[base+16u]!=0.||command[base+3u]!=0.)){workSum=vec4f(0.,0.,0.,1.);}
+      if(workSum.w>0.){
+        workSum.x+=resultImpulse.w;
+        workSum.y+=1.;
+        workSum.z=max(workSum.z,length(resultImpulse.xyz));
+      }`:''}
+    }
     workgroupBarrier();
     if(i<2u){publish(i,group.x);}
     workgroupBarrier();
@@ -587,6 +645,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<19u){memory[index].dual=lambda[i];}
   if(i==13u){memory[index].q=hopSense;}
+  if(i==15u){memory[index].q.x=extraLift;}
+  ${budgeted?'if(i==14u){memory[index].q=resultImpulse;memory[index].speed=workSum;}':''}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
