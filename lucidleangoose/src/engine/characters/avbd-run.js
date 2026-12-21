@@ -1,6 +1,7 @@
 // AVBDoll, sagittal running. SI, clockwise pitch, gravity down.
 // One tick per dispatch. No position commands, root motor, speed clamp or
 // prescribed flight. Slots 11..14 are heel/toe contacts. 15 is the head.
+import {referenceBank,runControl} from './run-control.js'
 import {fitLinks,packLinks,planarBlocks,stanceProfile} from './avbd-body.js'
 import {sole,soleDrop,stateFloats} from './reflex-balance.js'
 export const runStride=16*16
@@ -36,7 +37,7 @@ export function runningRig(person){
 }
 
 const {shared,plane}=planarBlocks(true)
-const runCode=shared+plane+/* wgsl */`
+const runCode=shared+plane+runControl+/* wgsl */`
 struct Pair { sides:array<Body,2> }
 // Pin coordinates and last solved moments, never read from the display.
 var<workgroup> hipSpeed:f32;
@@ -47,6 +48,8 @@ var<workgroup> path:f32;
 var<workgroup> massKg:f32;
 var<workgroup> drive:f32;
 var<workgroup> prior:array<vec4f,16>;
+var<workgroup> prediction:array<vec2f,16>;
+var<workgroup> solved:u32;
 
 // Moment arm (m), angular stiffness, angular damping, peak moment at 80kg.
 // Opposing tensile paths around a fixed guide. This reduced model has
@@ -70,6 +73,16 @@ fn muscle(j:u32)->vec4f{
   // Common pretension, then let the opposing path go slack near the cap.
   var pair=clamp(vec2f(min(.055*capacity,max(0.,capacity-abs(pull))))+
     max(vec2f(0.),vec2f(pull,-pull)),vec2f(0.),vec2f(capacity));
+  if(family==2u&&controller!=0u){
+    // Series Achilles spring. The previous solved tension encodes the
+    // extension of the tendon at the previous ankle angle. Eliminate
+    // the contractile element's internal position by backward Euler.
+    // The slack and force cap project to a physically feasible stretch.
+    let kt=1450.;
+    let priorEnd=start[j].z-start[p].z+prior[j].z*law.x/(kt*massKg/80.);
+    let stretch=(1785.*(goal[j]-a)+hz*90.*(priorEnd-a))/(kt+1785.+hz*90.);
+    pair=clamp(vec2f(kt*scale*stretch/law.x,-pull),vec2f(0.),vec2f(capacity));
+  }
   // A selective intervention on the positive (toe-down) tensile path.
   // Keep the antagonist, passive limit and goal calculations intact.
   if(family==2u&&f32(elapsed)>=command[base+7u]){pair.x*=command[base+6u];}
@@ -146,12 +159,13 @@ fn publishRunner(side:u32,person:u32){
 @compute @workgroup_size(16)
 fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:vec3u){
   let index=group.x*16u+i;
-  base=group.x*8u;
+  base=group.x*12u;
   let m=memory[index];
   links[i]=rigs[index];dual[i]=m.dual.xyz;prior[i]=m.measure;
   if(pinBody(i)){q[i]=m.q.xyz;rate[i]=m.speed.xyz;}
   if(i==0u){
     elapsed=u32(m.measure.x);age=u32(m.measure.y);stance=u32(m.measure.z);path=m.measure.w;
+    pace=command[base+8u];controller=u32(command[base+9u]);
     massKg=command[base];drive=command[base+1u];
   }
   workgroupBarrier();
@@ -163,11 +177,28 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
   if(pinBody(i)){start[i]=q[i]-vec3f(root.x,0.,0.);q[i]=start[i];}
   if(i==0u){path+=root.x;sense();}
   workgroupBarrier();
+  if(i<2u&&(controller==1u||controller==2u)){
+    if(elapsed%4u==0u){predict(i);}
+    else{
+      let b=group.x*16u+6u*i;
+      forecast[2u*i]=vec3f(memory[b].speed.w,memory[b+1u].speed.w,memory[b+2u].speed.w);
+      forecast[2u*i+1u]=vec3f(memory[b+3u].speed.w,memory[b+4u].speed.w,memory[b+5u].speed.w);
+    }
+  }
+  // The memory slots used to hold the previous forecast can only be
+  // overwritten once every lane has finished reading them.
+  storageBarrier();
+  workgroupBarrier();
   if(i>0u){
     if(pinBody(i)){
       bias[i]=.75*pin(i).gap;
-      let aim=intent(i);
-      goal[i]=select(mix(prior[i].y,aim,select(.45,.72,i==stance+1u)),aim,elapsed==0u);
+      let demand=recruit(i,intent(i));
+      let calf=controller!=0u&&(i==5u||i==6u);
+      // Normalised calf shortening excitation runs from -0.60 to +0.65
+      // radians at the guide. Keep activation as the filtered shortening.
+      let aim=select(demand,clamp(demand,-.6,.65),calf);
+      let gain=select(select(.45,.72,i==stance+1u),.32,calf);
+      goal[i]=select(mix(prior[i].y,aim,gain),aim,elapsed==0u);
     }else{
       let a=floorPoint(i);
       bias[i]=vec2f(a.x,.75*min(0.,a.y));
@@ -180,10 +211,12 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
   if(pinBody(i)){
     let kick=select(0.,command[base+2u],i==0u&&f32(elapsed)==command[base+3u]);
     predicted=start[i]+rate[i]*dt-vec3f(0.,9.81*dt*dt,0.)+kick*hz*vec3f(1.,0.,rot(start[i].z,links[7].far).y)/inertia;
+    prediction[i]=predicted.xy;
     q[i]=predicted;
   }
   workgroupBarrier();
-  for(var sweep=0u;sweep<24u;sweep++){
+  let iterations=select(24u,128u,workgroupUniformLoad(&controller)!=0u);
+  for(var sweep=0u;sweep<iterations;sweep++){
     if(i==0u||i==3u||i==4u||i==9u||i==10u){solve(i,inertia,predicted);}
     workgroupBarrier();
     if(i==1u||i==2u||i==5u||i==6u||i==7u||i==8u||i==15u){solve(i,inertia,predicted);}
@@ -199,6 +232,21 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
       }
     }
     workgroupBarrier();
+    if(iterations>24u&&sweep>=23u&&sweep%8u==7u){
+      if(i==0u){
+        // Internal forces cancel. Test the residual of the *whole* body's
+        // linear impulse against the final contact multipliers (N s).
+        var gap=vec2f(0.);
+        for(var j=0u;j<16u;j++){
+          gap+=links[j].mass*(q[j].xy-prediction[j]);
+        }
+        let contact=dual[11].xy+dual[12].xy+dual[13].xy+dual[14].xy;
+        let residual=gap*(massKg*hz)+contact*dt;
+        let tol=select(.04,.0016,loadBW(0u)+loadBW(1u)<.001);
+        solved=select(0u,sweep+1u,length(residual)<tol);
+      }
+      if(workgroupUniformLoad(&solved)>0u){break;}
+    }
   }
   if(pinBody(i)){
     rate[i]=(q[i]-start[i])*hz;
@@ -218,7 +266,8 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
     let duration=dual[0].x;
     dual[0]=vec3f(select(0.,duration+1.,free),select(dual[0].y,duration,!free&&duration>=3.),0.);
   }
-  memory[index].dual=vec4f(dual[i],0.);
+  if(i<12u){memory[index].speed.w=forecast[i/3u][i%3u];}
+  memory[index].dual=vec4f(dual[i],select(0.,f32(select(iterations,solved,solved>0u)),i==0u));
   workgroupBarrier();
   if(i<2u){publishRunner(i,group.x);}
 }
@@ -233,18 +282,20 @@ export async function runPipeline(device){
 export function makeRunners(device,pipeline,actors){
   const models=actors.map(runningRig),n=models.length
   const buffer=size=>device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST})
-  const memory=buffer(n*runStride*4),bodies=buffer(n*stateFloats*8),rigs=buffer(n*16*32),commands=buffer(n*32)
+  const memory=buffer(n*runStride*4),bodies=buffer(n*stateFloats*8),rigs=buffer(n*16*32),commands=buffer(n*48)
+  const bank=buffer(referenceBank.byteLength)
+  device.queue.writeBuffer(bank,0,referenceBank)
   const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
-    entries:[memory,commands,bodies,rigs].map((buffer,binding)=>({binding,resource:{buffer}}))})
+    entries:[memory,commands,bodies,rigs,bank].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const write=(buf,list)=>list.forEach((data,i)=>device.queue.writeBuffer(buf,i*data.byteLength,data))
   write(rigs,models.map(m=>m.rig))
   function command(rows){
     if(rows.length!==n)throw RangeError('One command per runner')
-    write(commands,rows.map(({drive=1,kick=0,at=0,friction=.88,calf=1,calfAt=0},i)=>{
-      if(![drive,kick,at,friction,calf,calfAt].every(Number.isFinite)||drive<0||drive>1||!Number.isInteger(at)||at<0||friction<0||
-        calf<0||calf>1||!Number.isInteger(calfAt)||calfAt<0)
+    write(commands,rows.map(({drive=1,kick=0,at=0,friction=.88,calf=1,calfAt=0,pace=2.65,controller=0},i)=>{
+      if(![drive,kick,at,friction,calf,calfAt,pace].every(Number.isFinite)||drive<0||drive>1||!Number.isInteger(at)||at<0||friction<0||
+        calf<0||calf>1||!Number.isInteger(calfAt)||calfAt<0||pace<2.4||pace>2.9||![0,1,2,3].includes(controller))
         throw RangeError('Invalid running command')
-      return Float32Array.of(models[i].mass,drive,kick,at,friction,models[i].startX,calf,calfAt)
+      return Float32Array.of(models[i].mass,drive,kick,at,friction,models[i].startX,calf,calfAt,pace,controller,0,0)
     }))
   }
   function reset(){write(memory,models.map(m=>m.rest))}
@@ -255,5 +306,5 @@ export function makeRunners(device,pipeline,actors){
     for(let t=0;t<ticks;t++)pass.dispatchWorkgroups(n)
     pass.end()
   }
-  return {memory,bodies,command,reset,encode,destroy(){for(const b of [memory,bodies,rigs,commands])b.destroy()}}
+  return {memory,bodies,command,reset,encode,destroy(){for(const b of [memory,bodies,rigs,commands,bank])b.destroy()}}
 }
