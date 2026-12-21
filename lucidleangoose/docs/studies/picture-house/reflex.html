@@ -51,6 +51,10 @@ a{color:var(--mint);text-underline-offset:.22em}
 #tempo{display:flex;gap:4px;pointer-events:auto}
 #tempo button{flex:1;min-width:44px;padding:4px;font-size:13px;color:var(--mint);border-color:#49716b}
 #tempo #gait{min-width:53px}
+#tempo button[aria-pressed=true]{background:var(--mint);color:#092426;font-weight:700}
+#reaction.blind :is(#standState,#forces,#pressure,#solverWork,#ankleInfo){display:none}
+#intent{text-align:center;color:var(--mint);font-size:13px}
+#reveal{pointer-events:auto;font-size:13px;padding:4px}
 #transferPush{display:flex;gap:4px;pointer-events:auto}
 #transferPush button{padding:4px 6px;font-size:12px;min-height:38px}
 #pressure{width:100%;height:5px;appearance:none;border:0;background:#efbb76}
@@ -105,7 +109,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <div id="status" role="status">Loading the anatomy…</div>
 <div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option><option value="32" hidden>32 mm up</option><option value="36" hidden>36 mm up</option></select><select id="sweepBudget" hidden aria-label="AVBD sweeps per tick"><option value="adaptive">Auto · 16–64</option><option value="16">Fixed · 16</option><option value="32">Fixed · 32</option><option value="64">Fixed · 64</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
 <span id="solverWork" hidden></span>
-<div id="tempo" data-touch-bar hidden><button id="gait" type="button">Brisk</button><button id="playback" type="button">1×</button></div><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
+<strong id="intent" aria-live="polite" hidden></strong><div id="tempo" data-touch-bar hidden><button id="gait" type="button">Brisk</button><button id="otherGait" type="button" hidden>B</button><button id="playback" type="button">1×</button></div><button type="button" id="reveal" hidden>Reveal intent</button><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
 <div id="demo-tools" data-touch-bar role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
 <button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
@@ -263,6 +267,6 @@ document.addEventListener('wheel',event=>{
   if(!drawer.contains(event.target))event.preventDefault()
 },{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-tempo-1"></script>
+<script type="module" src="./reflex.js?v=heath-judge-1"></script>
 </body>
 </html>

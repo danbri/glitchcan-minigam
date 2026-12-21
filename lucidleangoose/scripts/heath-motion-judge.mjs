@@ -66,13 +66,13 @@ export function poseEnvelope(at,frames,hz){
   return features
 }
 
-export function fitJudge(examples){
+export function fitJudge(examples,width=10){
   if(!examples.length)throw Error('Need labelled poses')
   const keys=['quiet','hurry']
   const avg=a=>a.reduce((s,x)=>s+x,0)/a.length
   const mean=rows=>rows[0].map((_,i)=>avg(rows.map(p=>p[i])))
   const all=examples.map(e=>e.pose)
-  if(!all.every(p=>p.length===10&&p.every(Number.isFinite)))throw Error('Bad motion envelope')
+  if(!all.every(p=>p.length===width&&p.every(Number.isFinite)))throw Error('Bad motion envelope')
   const centre=mean(all)
   const scale=centre.map((c,i)=>Math.max(.01,Math.sqrt(avg(all.map(p=>(p[i]-c)**2)))))
   const means=keys.map(label=>{
@@ -81,7 +81,21 @@ export function fitJudge(examples){
     return mean(group.map(e=>e.pose))
   })
   return pose=>{
+    if(pose.length!==width||!pose.every(Number.isFinite))throw Error('Bad query pose')
     const [q,h]=means.map(m=>m.reduce((s,c,i)=>s+((pose[i]-c)/scale[i])**2,0))
     return q===h?null:keys[Number(q>h)]
   }
+}
+
+// Can an observer recognise how hard the person steps from trunk motion?
+// Only vertical trunk velocity, without ground force, forward speed or phase.
+// Keep the largest decelerations as well as the typical size of a reversal.
+export function trunkMotion(at,frames,hz){
+  const values=[]
+  for(const lag of [1,4,10]){
+    const a=[]
+    for(let t=hz+lag;t<=frames;t++)a.push((at(t,0,5)-at(t-lag,0,5))*hz/lag)
+    values.push(Math.max(...a),Math.min(...a),Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length))
+  }
+  return values
 }

@@ -385,9 +385,12 @@ const avbd=options.get('solver')==='avbd'
 const armBalance=avbd&&options.get('test')==='catch'&&options.get('arms')==='balance'
 const propel=avbd&&options.get('test')==='pushoff'
 const gaits={quick:'Brisk',vary:'Vary',walk:'Walk'}
-const tempo=propel&&!options.has('yard')&&(Object.hasOwn(gaits,options.get('gait'))||
+const trial=propel&&!options.has('yard')&&['trial','matched'].includes(options.get('gait'))?options.get('gait'):null
+const order=trial?(Math.random()<.5?['quiet','hurry']:['hurry','quiet']):null
+const tempo=propel&&!options.has('yard')&&(trial||Object.hasOwn(gaits,options.get('gait'))||
   (['surface','samples'].includes(options.get('model'))&&!['stride','roll','toe','loading'].some(k=>options.has(k))))
-let gaitName=tempo&&Object.hasOwn(gaits,options.get('gait'))?options.get('gait'):'quick'
+let gaitName=trial?order[0]:tempo&&Object.hasOwn(gaits,options.get('gait'))?options.get('gait'):'quick'
+let revealed=false
 if(tempo&&!options.has('capture'))options.set('capture','2')
 const tendons=tempo||propel&&options.get('stride')==='tendon'
 const heelResponse=tendons||propel&&options.get('stride')==='heel'
@@ -676,7 +679,7 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
-    const soleParams=soleQuery+(tempo?'&gait='+gaitName:'')+(effort?.suffix??'')+
+    const soleParams=soleQuery+(tempo?'&gait='+(trial||gaitName):'')+(effort?.suffix??'')+
       (tempo&&!effort.suffix?'&capture=0':'')+(tendons&&$('walkPush').value!=='5'?'&push='+$('walkPush').value:'')
     $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
@@ -700,7 +703,7 @@ async function start(){
       (footfall&&(tempo||$('speed').value!=='1')?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-tempo-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-judge-1'
     if(recover&&!bankTest){
       const link=new URL($('lab').href)
       if(armBalance)link.searchParams.delete('arms')
@@ -731,7 +734,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-tempo-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-judge-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -807,6 +810,17 @@ async function start(){
   $('surface').onchange=()=>restart()
   function updateTempo(){
     const label=gaits[gaitName],speed=$('speed').value
+    if(trial){
+      const first=gaitName===order[0]
+      $('gait').setAttribute('aria-pressed',String(first))
+      $('otherGait').setAttribute('aria-pressed',String(!first))
+      $('intent').textContent=revealed?(first?'A':'B')+' · '+(gaitName==='quiet'?'Quiet':'Hurry'):'Which is quieter?'
+      $('reveal').textContent=revealed?'Hide intent':'Reveal intent'
+      $('reaction').classList.toggle('blind',!revealed)
+      canvas.dataset.gait=first?'A':'B'
+      canvas.dataset.playback=speed
+      return
+    }
     $('gait').textContent=label
     $('gait').setAttribute('aria-label','Gait: '+label+'. Change gait')
     $('playback').textContent=Number(speed)+'×'
@@ -835,7 +849,7 @@ async function start(){
           $('tempo').hidden=$('tempoGuide').hidden=false
           for(const o of $('speed').options)o.hidden=false
           const speed=options.get('speed')
-          $('speed').value=['.25','.5','1','1.5','2'].includes(speed)?speed:'1.5'
+          $('speed').value=['.25','.5','1','1.5','2'].includes(speed)?speed:trial?'1':'1.5'
           $('gait').onclick=()=>{
             const names=Object.keys(gaits)
             gaitName=names[(names.indexOf(gaitName)+1)%names.length]
@@ -845,6 +859,17 @@ async function start(){
             const rates=['1','1.5','2']
             $('speed').value=rates[(rates.indexOf($('speed').value)+1)%rates.length]
             $('speed').onchange()
+          }
+          if(trial){
+            $('playback').hidden=true
+            $('intent').hidden=$('otherGait').hidden=$('reveal').hidden=false
+            $('tempoGuide').textContent='Watch A and B at the same playback rate. Each tap starts that walk again. Guess who is trying to tread lightly. Reveal intent shows the request and live measurements. Reload to shuffle. No answers are recorded.'
+            for(const [i,id] of ['gait','otherGait'].entries()){
+              $(id).textContent=i?'B':'A'
+              $(id).setAttribute('aria-label','Restart walk '+$(id).textContent)
+              $(id).onclick=()=>{gaitName=order[i];restart();updateTempo();controls()}
+            }
+            $('reveal').onclick=()=>{revealed=!revealed;updateTempo()}
           }
           updateTempo()
         }else if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
@@ -1275,7 +1300,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      const step=tempo?tempoCommand(subject,gaitName,braking||reset,effort.command,roll.value):
+      const step=tempo?tempoCommand(subject,gaitName,braking||reset,effort.command,roll.value,trial):
         footfall?{...effort?.command,...stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride)}:null
       world.command(0,{reset,ticks,kick,sideKick,...(seated?{seatOffset,steadySeat}:{}),...step,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
