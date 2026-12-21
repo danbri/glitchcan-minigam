@@ -1,0 +1,1 @@
+ok   speed: 9.6x real time on one core (10.4% of a core per voice)

@@ -91,7 +91,7 @@ export const CONS_KNOBS = {
   dhInitGain: 1,
   dhGain: 1,
   dhPkDb: null,
-  // Medial /DH/ (not phrase-initial; 2026-12-21, docs/geckopeach-dh2-20261221.md): slt's is a loud voiced approximant,
+  // Medial /DH/ after a voiced sound (not phrase-initial; after a voiceless sound slt's is weak, as the engine's; 2026-12-21, docs/geckopeach-dh2-20261221.md): slt's is a loud voiced approximant,
   // the woman's, girl's and boy's 6-12 dB weaker in total. dhMedVoicing: voicing drive (-1 = vFricVoicing);
   // dhMedAbduct: glottal opening (-1 = vFricAbduct); dhMedDeg: dental constriction degree (-1 = dentalDeg). Off: -1.
   dhMedVoicing: -1,

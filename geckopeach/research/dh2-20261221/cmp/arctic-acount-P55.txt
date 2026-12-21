@@ -1,0 +1,8 @@
+M man: medial 'a' missed 46/200; DN 37/80, VC 6/56, VL 3/64; heard the:34 light:5 at:2 -:2 and:1 toward:1
+M woman: medial 'a' missed 58/200; DN 37/80, VC 12/56, VL 9/64; heard the:38 light:5 toward:5 -:4 at:1 away:1
+M boy: medial 'a' missed 70/200; DN 48/80, VC 11/56, VL 11/64; heard the:51 -:5 light:3 doesnt:2 toward:2 him:1
+M girl: medial 'a' missed 73/200; DN 46/80, VC 11/56, VL 16/64; heard the:43 -:5 light:4 toward:2 te:2 at:1
+P55 man: medial 'a' missed 24/200; DN 14/80, VC 7/56, VL 3/64; heard the:11 toward:3 at:2 light:2 -:2 e:2
+P55 woman: medial 'a' missed 36/200; DN 16/80, VC 11/56, VL 9/64; heard the:18 -:3 toward:3 light:2 at:1 away:1
+P55 boy: medial 'a' missed 45/200; DN 22/80, VC 12/56, VL 11/64; heard the:27 -:4 light:2 toward:2 at:1 delight:1
+P55 girl: medial 'a' missed 46/200; DN 19/80, VC 12/56, VL 15/64; heard the:17 light:6 -:4 te:4 toward:3 doesnt:2

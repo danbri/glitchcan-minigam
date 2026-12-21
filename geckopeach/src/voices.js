@@ -31,7 +31,10 @@ export const VOICES = {
       // onsetWords '' (skill "/DH/ level", 2026-12-21; G1): the same onset on EVERY vowel-initial word after silence ("Add",
       // "Oak", "At", "It"; 12 of 150 sentences). 150 sentences: four-judge mean -0.04 +- 0.10 (no cell worse by 2 SE), UTMOS22
       // -0.001 +- 0.002; first word of those sentences missed 28 -> 24 of 96. A small gain. docs/geckopeach-dh-20261221.md.
-      VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '' },
+      // aPreDN 0.55 (skill "/DH/ level", 2026-12-21; dh2): a /d n/ right before a medial "a" at 0.55 of its length (CMU
+      // ARCTIC bdl 60 ms, the engine 110: a long tongue-tip closure then a release was heard as "the"). Fresh set (Harvard
+      // 21-35): four-judge mean -0.26 +- 0.16, no cell worse by 2 SE, UTMOS22 +0.001; "a" after /d n/ missed 15 -> 4 of 32.
+      VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55 },
       // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
       // onset (it was at 0.6 of the vowel, 0.36 syllables; CMU ARCTIC bdl 0.05). 150 sentences: four-judge mean
       // -0.50 +- 0.37, no cell worse by 2 SE, UTMOS22 +0.039 +- 0.005. docs/geckopeach-accent-20261221.md.
@@ -84,7 +87,11 @@ export const VOICES = {
     // worse by more than 2 SE (Parakeet tel +0.4 +- 0.2, at the limit), UTMOS22 +0.002 +- 0.003; initial "a" missed 81 -> 31 of 112.
     // onsetWords '' (skill "/DH/ level", 2026-12-21; G1): the onset on every vowel-initial word after silence. 150 sentences:
     // four-judge mean -0.23 +- 0.16, no cell worse by 2 SE, UTMOS22 -0.001 +- 0.004; first word missed 40 -> 32 of 96.
-    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '' } } },
+    // aPreDN 0.55 and a voiced medial /DH/ (dhMedVoicing 1, dhMedAbduct 0.2; skill "/DH/ level", 2026-12-21; dh2): a /d n/
+    // before a medial "a" at 0.55 of its length; /DH/ after a voiced sound with full voicing and a near-closed glottis
+    // (level -19 -> -13 dB re the vowel, CMU ARCTIC slt -7.5). Fresh set: four-judge mean -0.55 +- 0.33, no cell worse by
+    // 2 SE, UTMOS22 +0.007 +- 0.005 (aPreDN alone -0.34 +- 0.19); "a" after /d n/ missed 19 -> 6 of 32, "the" 40 -> 35 of 1192.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55 }, CONS_KNOBS: { dhMedVoicing: 1, dhMedAbduct: 0.2 } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
@@ -100,7 +107,7 @@ export const VOICES = {
     // the others (last peak 2.9 -> 1.2 st over the median, CMU ARCTIC slt 0.4; final fall 6.7 -> 4.9 st, slt 2.5). 150
     // sentences: UTMOS22 +0.026 +- 0.005; four-judge mean +0.32 +- 0.33 (flat, not better), no cell worse by 2 SE. Adopted for
     // naturalness only. Man, woman, boy: Moonshine worse by 2 SE, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a', aPreDN: 0.55 }, CONS_KNOBS: { latArea: 0.5 } } }, // aPreDN 0.55 (dh2, 2026-12-21): fresh set -0.17 +- 0.09, no cell worse, UTMOS22 0.000; "a" after /d n/ missed 17 -> 6 of 32 (with the voiced medial /DH/: +0.04 +- 0.24, not adopted). funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
