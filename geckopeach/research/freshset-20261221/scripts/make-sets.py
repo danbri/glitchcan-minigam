@@ -5,7 +5,7 @@ harvard.parquet: the 720 IEEE 1969 Harvard sentences in list order, Hugging Face
   research/largeset-20261216/sentences.json word for word; checked).
 arctic-bdl.parquet: MikhailT/cmu-arctic data/bdl-*.parquet (columns file, text; 1131 prompts).
 A sentence is 'used' when its text (lower case, letters only) occurs in any text file (or .json.gz/.txt.gz) under
-geckopeach/ and docs/ of the repo, or under the extra dirs in USED_DIRS (the session scratchpad, less its fresh/ dir that holds these downloads: earlier ARCTIC
+geckopeach/ and docs/ of the repo, or under the extra dirs in USED_DIRS (the session scratchpad, less its fresh/ dir that holds these downloads and chimera/, a clone of another project whose TSP list holds all 720 Harvard sentences: earlier ARCTIC
 reference sets live there and are not committed). Harvard: lists 21-35 (150), none used. ARCTIC: 100 unused prompts of
 6-16 words with no digits, drawn with numpy default_rng(21) from the unused ones, in file order."""
 import sys, os, gzip, json, re
@@ -17,7 +17,7 @@ norm = lambda s: re.sub(r'[^a-z]+', ' ', s.lower()).strip()
 chunks = []
 for root in USED_DIRS:
     for dp, dn, fn in os.walk(root):
-        if 'node_modules' in dp or '/vendor' in dp or 'freshset-20261221' in dp or '/scratchpad/fresh' in dp: continue
+        if 'node_modules' in dp or '/vendor' in dp or 'freshset-20261221' in dp or '/scratchpad/fresh' in dp or '/scratchpad/chimera' in dp: continue
         for f in fn:
             p = os.path.join(dp, f)
             try:
