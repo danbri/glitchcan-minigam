@@ -148,9 +148,9 @@
   "from": "P",
   "to": "M",
   "voice": "man",
-  "cells": 4,
-  "mean": -0.0,
-  "se": 0.54,
+  "cells": 6,
+  "mean": 0.14,
+  "se": 0.44,
   "worst": "Moonshine clean +1.4 +- 1.2",
   "cells_worse_2se": [],
   "utmos22": [
@@ -166,9 +166,9 @@
   "from": "P",
   "to": "M",
   "voice": "woman",
-  "cells": 4,
-  "mean": 0.29,
-  "se": 0.6,
+  "cells": 6,
+  "mean": 0.19,
+  "se": 0.47,
   "worst": "Moonshine clean +2.2 +- 1.3",
   "cells_worse_2se": [],
   "utmos22": [
@@ -184,9 +184,9 @@
   "from": "P",
   "to": "M",
   "voice": "girl",
-  "cells": 4,
-  "mean": 0.12,
-  "se": 0.57,
+  "cells": 6,
+  "mean": 0.1,
+  "se": 0.45,
   "worst": "Moonshine clean +1.2 +- 1.1",
   "cells_worse_2se": [],
   "utmos22": [
@@ -196,5 +196,77 @@
    0.009
   ],
   "verdict": "PASS (UTMOS22)"
+ },
+ {
+  "comparison": "onset",
+  "from": "O",
+  "to": "M",
+  "voice": "man",
+  "cells": 2,
+  "mean": 0.12,
+  "se": 0.16,
+  "worst": "Parakeet clean +0.2 +- 0.2",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.606,
+   3.606,
+   0.0,
+   0.002
+  ],
+  "verdict": "FLAT/worse"
+ },
+ {
+  "comparison": "onset",
+  "from": "O",
+  "to": "M",
+  "voice": "woman",
+  "cells": 2,
+  "mean": -0.21,
+  "se": 0.19,
+  "worst": "Parakeet clean +0.0 +- 0.2",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.52,
+   3.516,
+   -0.004,
+   0.002
+  ],
+  "verdict": "pass (mean better, < 2 SE)"
+ },
+ {
+  "comparison": "onset",
+  "from": "O",
+  "to": "M",
+  "voice": "boy",
+  "cells": 2,
+  "mean": 0.21,
+  "se": 0.29,
+  "worst": "Parakeet clean +0.2 +- 0.3",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.18,
+   3.176,
+   -0.004,
+   0.004
+  ],
+  "verdict": "FLAT/worse"
+ },
+ {
+  "comparison": "onset",
+  "from": "O",
+  "to": "M",
+  "voice": "girl",
+  "cells": 2,
+  "mean": 0.04,
+  "se": 0.23,
+  "worst": "Parakeet clean +0.2 +- 0.3",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.246,
+   3.243,
+   -0.002,
+   0.003
+  ],
+  "verdict": "FLAT/worse"
  }
 ]
