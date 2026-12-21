@@ -68,8 +68,11 @@ fn muscle(j:u32)->vec4f{
   let extension=law.x*(goal[j]-a);
   let pull=scale*(law.y*extension-law.z*law.x*speed)/(law.x*law.x);
   // Common pretension, then let the opposing path go slack near the cap.
-  let pair=clamp(vec2f(min(.055*capacity,max(0.,capacity-abs(pull))))+
+  var pair=clamp(vec2f(min(.055*capacity,max(0.,capacity-abs(pull))))+
     max(vec2f(0.),vec2f(pull,-pull)),vec2f(0.),vec2f(capacity));
+  // A selective intervention on the positive (toe-down) tensile path.
+  // Keep the antagonist, passive limit and goal calculations intact.
+  if(family==2u&&f32(elapsed)>=command[base+7u]){pair.x*=command[base+6u];}
   let stop=a-clamp(a,ranges[family].x,ranges[family].y);
   return vec4f((pair.y-pair.x)*law.x+4000.*stop,
     scale*(law.y+law.z*hz)+select(0.,4000.,stop!=0.),pair);
@@ -237,10 +240,11 @@ export function makeRunners(device,pipeline,actors){
   write(rigs,models.map(m=>m.rig))
   function command(rows){
     if(rows.length!==n)throw RangeError('One command per runner')
-    write(commands,rows.map(({drive=1,kick=0,at=0,friction=.88},i)=>{
-      if(![drive,kick,at,friction].every(Number.isFinite)||drive<0||drive>1||!Number.isInteger(at)||at<0||friction<0)
+    write(commands,rows.map(({drive=1,kick=0,at=0,friction=.88,calf=1,calfAt=0},i)=>{
+      if(![drive,kick,at,friction,calf,calfAt].every(Number.isFinite)||drive<0||drive>1||!Number.isInteger(at)||at<0||friction<0||
+        calf<0||calf>1||!Number.isInteger(calfAt)||calfAt<0)
         throw RangeError('Invalid running command')
-      return Float32Array.of(models[i].mass,drive,kick,at,friction,models[i].startX,0,0)
+      return Float32Array.of(models[i].mass,drive,kick,at,friction,models[i].startX,calf,calfAt)
     }))
   }
   function reset(){write(memory,models.map(m=>m.rest))}

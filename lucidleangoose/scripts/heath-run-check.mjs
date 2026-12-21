@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 
 const seconds=Number(process.env.SECONDS_RUN??10)
 const people=[ana,mira2]
-const cases=[{},{kick:-10,at:360},{drive:0}]
+const cases=[{},{kick:-10,at:360},{drive:0},{calf:.5,calfAt:360},{calf:0,calfAt:360}]
 const rows=cases.flatMap(c=>people.map(p=>({p,c})))
 const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-run.js'],write:false,
   bundle:true,format:'iife',globalName:'runner'})
@@ -60,10 +60,25 @@ try{
       let positive=0,negative=0,flightError=0,peakError=0,neckMin=100,neckMax=-100
       const intervals=[],speed=[],events=[]
       let ticks=0,airSpinError=0
+      let toeImpulse=0,propulsiveImpulse=0,ankleWork=0,freeTicks=0
+      const onset=3*hz,window=hz/2
+      // Combined left + right signed work per joint family, excluding
+      // startup and the immediate transient after an intervention.
+      const workByJoint=Object.fromEntries(['hip','knee','ankle','shoulder','elbow','neck'].map(k=>[k,{positiveJ:0,negativeJ:0}]))
+      const joint=Object.values(workByJoint)
       for(let t=1;t<=n;t++){
         if(get(t,0,12)!==t)break
         ticks=t
         const a=loads(t,0),b=loads(t,1)
+        if(t>onset&&t<=onset+window){
+          for(const foot of [5,6]){
+            const toe=12+2*(foot-5)
+            toeImpulse-=get(t,toe,9)/hz
+            propulsiveImpulse+=Math.max(0,-get(t,toe,8))/hz
+            ankleWork+=.047*get(t,foot,14)*(get(t,foot,6)-get(t,foot-2,6))/hz
+          }
+          if(a+b<.001)freeTicks++
+        }
         let fx=0
         for(let i=11;i<15;i++){
           fx-=get(t,i,8)
@@ -82,6 +97,10 @@ try{
           const arm=[.052,.044,.047,.036,.032,.035][Math.min(5,(i-1)>>1)]
           const work=(get(t,i,14)-get(t,i,15))*arm*(get(t,i,6)-get(t,links[i][0],6))/hz
           positive+=Math.max(0,work);negative+=Math.min(0,work)
+          if(t>4*hz){
+            const family=joint[Math.min(5,(i-1)>>1)]
+            family.positiveJ+=Math.max(0,work);family.negativeJ+=Math.min(0,work)
+          }
         }
         peak=Math.max(peak,a+b)
         if(t%hz===0)speed.push(x(t)-x(t-hz))
@@ -119,7 +138,16 @@ try{
         check(39,ticks);check(41,get(ticks,0,9))
         if(intervals.length)check(41,intervals.at(-1))
       }
-      return {person:p.id,...c,ticks,metres:x(ticks)-x(0),metresEachSecond:speed,
+      if(c.calf!==undefined&&ticks>=onset){
+        const start=(onset*rows.length+index)*stride
+        const original=(onset*rows.length+index%2)*stride
+        for(let k=0;k<stride;k++)if(data[start+k]!==data[original+k])throw Error('Pre-intervention state differs')
+      }
+      const response=ticks>onset?{
+        samples:Math.min(ticks-onset,window),speedBefore:mean(onset,4),speedAfter:mean(Math.min(ticks,onset+window),4),
+        toeNormalNs:toeImpulse,toePropulsiveNs:propulsiveImpulse,plantarNetJ:ankleWork,freeTicks
+      }:null
+      return {person:p.id,...c,ticks,response,workByJoint:ticks>4*hz?workByJoint:null,metres:x(ticks)-x(0),metresEachSecond:speed,
         speed:ticks>2*hz?(x(ticks)-x(2*hz))/(ticks/hz-2):0,
         landings,minStepTicks:events.length>1?Math.min(...events.slice(1).map((t,i)=>t-events[i])):0,
         flights:intervals.length,flightMs:intervals.length?1000*intervals.reduce((a,b)=>a+b)/intervals.length/hz:0,
@@ -133,6 +161,16 @@ try{
   console.log(JSON.stringify(result,(_,x)=>typeof x==='number'?+x.toFixed(5):x,2))
   for(const r of result){
     if(r.drive===0){assert.equal(r.positiveJ,0);assert.ok(r.ticks<120);continue}
+    if(r.calf!==undefined){
+      const before=result.find(x=>x.person===r.person)
+      assert.deepEqual(r.metresEachSecond.slice(0,3),before.metresEachSecond.slice(0,3))
+      if(seconds>=4)assert.equal(r.response.speedBefore,before.response.speedBefore)
+      if(!r.calf&&r.response){
+        assert.equal(r.response.plantarNetJ,0)
+        if(seconds>=4)assert.ok(r.response.toeNormalNs<.5*before.response.toeNormalNs)
+      }
+      continue
+    }
     assert.equal(r.ticks,seconds*bodyHz)
     if(seconds>=5){
       assert.ok(r.flightErrorNs<.003&&r.flightAngularErrorNms<.05)

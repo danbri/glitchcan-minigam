@@ -2,6 +2,41 @@
   {
     "person": "ana",
     "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.63975,
+      "speedAfter": 2.72492,
+      "toeNormalNs": 416.27904,
+      "toePropulsiveNs": 22.79285,
+      "plantarNetJ": -42.96267,
+      "freeTicks": 11
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 1909.14748,
+        "negativeJ": -392.5236
+      },
+      "knee": {
+        "positiveJ": 429.44943,
+        "negativeJ": -931.26784
+      },
+      "ankle": {
+        "positiveJ": 1008.20757,
+        "negativeJ": -1590.7658
+      },
+      "shoulder": {
+        "positiveJ": 118.61586,
+        "negativeJ": -129.19533
+      },
+      "elbow": {
+        "positiveJ": 30.8317,
+        "negativeJ": -19.75251
+      },
+      "neck": {
+        "positiveJ": 0.27959,
+        "negativeJ": -1.40409
+      }
+    },
     "metres": 24.96676,
     "metresEachSecond": [
       1.30001,
@@ -37,6 +72,41 @@
   {
     "person": "mira2",
     "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.62924,
+      "speedAfter": 2.77566,
+      "toeNormalNs": 605.5539,
+      "toePropulsiveNs": 39.23947,
+      "plantarNetJ": -18.62858,
+      "freeTicks": 11
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 2916.29041,
+        "negativeJ": -578.95935
+      },
+      "knee": {
+        "positiveJ": 621.08962,
+        "negativeJ": -1373.19271
+      },
+      "ankle": {
+        "positiveJ": 1492.44222,
+        "negativeJ": -2447.34903
+      },
+      "shoulder": {
+        "positiveJ": 244.23529,
+        "negativeJ": -241.58977
+      },
+      "elbow": {
+        "positiveJ": 55.86262,
+        "negativeJ": -34.00649
+      },
+      "neck": {
+        "positiveJ": 0.37042,
+        "negativeJ": -1.80207
+      }
+    },
     "metres": 25.28032,
     "metresEachSecond": [
       1.35966,
@@ -74,6 +144,41 @@
     "kick": -10,
     "at": 360,
     "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.63975,
+      "speedAfter": 2.63561,
+      "toeNormalNs": 408.4352,
+      "toePropulsiveNs": 26.70091,
+      "plantarNetJ": -25.28142,
+      "freeTicks": 12
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 1919.94309,
+        "negativeJ": -393.06408
+      },
+      "knee": {
+        "positiveJ": 427.50623,
+        "negativeJ": -932.17752
+      },
+      "ankle": {
+        "positiveJ": 1008.58821,
+        "negativeJ": -1610.24122
+      },
+      "shoulder": {
+        "positiveJ": 118.48326,
+        "negativeJ": -129.29359
+      },
+      "elbow": {
+        "positiveJ": 30.81036,
+        "negativeJ": -19.69786
+      },
+      "neck": {
+        "positiveJ": 0.2772,
+        "negativeJ": -1.42502
+      }
+    },
     "metres": 24.87779,
     "metresEachSecond": [
       1.30001,
@@ -111,6 +216,41 @@
     "kick": -10,
     "at": 360,
     "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.62924,
+      "speedAfter": 2.72958,
+      "toeNormalNs": 608.82696,
+      "toePropulsiveNs": 41.47979,
+      "plantarNetJ": 3.31363,
+      "freeTicks": 11
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 2912.46721,
+        "negativeJ": -577.53533
+      },
+      "knee": {
+        "positiveJ": 620.43919,
+        "negativeJ": -1372.83191
+      },
+      "ankle": {
+        "positiveJ": 1495.60521,
+        "negativeJ": -2440.6909
+      },
+      "shoulder": {
+        "positiveJ": 243.91167,
+        "negativeJ": -241.84204
+      },
+      "elbow": {
+        "positiveJ": 55.85597,
+        "negativeJ": -34.05886
+      },
+      "neck": {
+        "positiveJ": 0.36819,
+        "negativeJ": -1.79009
+      }
+    },
     "metres": 25.19794,
     "metresEachSecond": [
       1.35966,
@@ -147,6 +287,8 @@
     "person": "ana",
     "drive": 0,
     "ticks": 31,
+    "response": null,
+    "workByJoint": null,
     "metres": 0.02434,
     "metresEachSecond": [],
     "speed": 0,
@@ -172,6 +314,8 @@
     "person": "mira2",
     "drive": 0,
     "ticks": 32,
+    "response": null,
+    "workByJoint": null,
     "metres": 0.02676,
     "metresEachSecond": [],
     "speed": 0,
@@ -192,5 +336,293 @@
     "peakErrorNs": 0.10365,
     "flightErrorNs": 0,
     "flightAngularErrorNms": 0
+  },
+  {
+    "person": "ana",
+    "calf": 0.5,
+    "calfAt": 360,
+    "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.63975,
+      "speedAfter": 2.93325,
+      "toeNormalNs": 310.93745,
+      "toePropulsiveNs": 25.27563,
+      "plantarNetJ": -47.6261,
+      "freeTicks": 7
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 2772.3685,
+        "negativeJ": -957.38964
+      },
+      "knee": {
+        "positiveJ": 618.34123,
+        "negativeJ": -1291.75049
+      },
+      "ankle": {
+        "positiveJ": 818.30546,
+        "negativeJ": -1025.7034
+      },
+      "shoulder": {
+        "positiveJ": 209.10228,
+        "negativeJ": -169.27466
+      },
+      "elbow": {
+        "positiveJ": 37.63969,
+        "negativeJ": -21.67352
+      },
+      "neck": {
+        "positiveJ": 0.77465,
+        "negativeJ": -8.48027
+      }
+    },
+    "metres": 27.74203,
+    "metresEachSecond": [
+      1.30001,
+      2.41383,
+      2.62657,
+      2.7963,
+      3.00483,
+      3.10113,
+      3.12335,
+      3.11981,
+      3.13198,
+      3.12423
+    ],
+    "speed": 3.00352,
+    "landings": 28,
+    "minStepTicks": 29,
+    "flights": 27,
+    "flightMs": 59.25926,
+    "airborneTicks": 192,
+    "doubleSupportTicks": 2,
+    "peakBW": 6.13147,
+    "penetrationMM": 0.35273,
+    "loadedTravelMM": 1.58035,
+    "cruiseTravelMM": 0.28729,
+    "pinMM": 0.41324,
+    "positiveJ": 7227.67183,
+    "negativeJ": -5465.32075,
+    "neckExcursionDeg": 3.90306,
+    "peakErrorNs": 1.17783,
+    "flightErrorNs": 0.00281,
+    "flightAngularErrorNms": 0.02444
+  },
+  {
+    "person": "mira2",
+    "calf": 0.5,
+    "calfAt": 360,
+    "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.62924,
+      "speedAfter": 2.84117,
+      "toeNormalNs": 449.22547,
+      "toePropulsiveNs": 35.61663,
+      "plantarNetJ": -60.66138,
+      "freeTicks": 9
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 4257.5445,
+        "negativeJ": -1461.35764
+      },
+      "knee": {
+        "positiveJ": 899.87481,
+        "negativeJ": -1921.16734
+      },
+      "ankle": {
+        "positiveJ": 1144.26109,
+        "negativeJ": -1449.88763
+      },
+      "shoulder": {
+        "positiveJ": 422.20331,
+        "negativeJ": -323.06802
+      },
+      "elbow": {
+        "positiveJ": 70.71052,
+        "negativeJ": -41.59386
+      },
+      "neck": {
+        "positiveJ": 1.24769,
+        "negativeJ": -11.21613
+      }
+    },
+    "metres": 27.89736,
+    "metresEachSecond": [
+      1.35966,
+      2.4577,
+      2.63553,
+      2.81734,
+      3.01094,
+      3.09082,
+      3.13193,
+      3.14331,
+      3.13584,
+      3.1143
+    ],
+    "speed": 3.01,
+    "landings": 28,
+    "minStepTicks": 28,
+    "flights": 25,
+    "flightMs": 60,
+    "airborneTicks": 182,
+    "doubleSupportTicks": 2,
+    "peakBW": 5.49549,
+    "penetrationMM": 0.49442,
+    "loadedTravelMM": 7.00289,
+    "cruiseTravelMM": 7.00289,
+    "pinMM": 0.81676,
+    "positiveJ": 11096.78284,
+    "negativeJ": -8239.59609,
+    "neckExcursionDeg": 3.83227,
+    "peakErrorNs": 1.07641,
+    "flightErrorNs": 0.00173,
+    "flightAngularErrorNms": 0.03385
+  },
+  {
+    "person": "ana",
+    "calf": 0,
+    "calfAt": 360,
+    "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.63975,
+      "speedAfter": 2.95632,
+      "toeNormalNs": 101.42341,
+      "toePropulsiveNs": 8.14613,
+      "plantarNetJ": 0,
+      "freeTicks": 9
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 2315.07394,
+        "negativeJ": -868.02766
+      },
+      "knee": {
+        "positiveJ": 898.23402,
+        "negativeJ": -984.84289
+      },
+      "ankle": {
+        "positiveJ": 48.39507,
+        "negativeJ": -735.85191
+      },
+      "shoulder": {
+        "positiveJ": 330.96241,
+        "negativeJ": -201.28195
+      },
+      "elbow": {
+        "positiveJ": 45.65601,
+        "negativeJ": -22.34868
+      },
+      "neck": {
+        "positiveJ": 0.45915,
+        "negativeJ": -4.58151
+      }
+    },
+    "metres": 22.73144,
+    "metresEachSecond": [
+      1.30001,
+      2.41383,
+      2.62657,
+      2.85142,
+      2.42409,
+      2.24208,
+      2.22088,
+      2.21856,
+      2.21783,
+      2.21619
+    ],
+    "speed": 2.3772,
+    "landings": 30,
+    "minStepTicks": 28,
+    "flights": 29,
+    "flightMs": 66.95402,
+    "airborneTicks": 235,
+    "doubleSupportTicks": 4,
+    "peakBW": 5.85585,
+    "penetrationMM": 0.21822,
+    "loadedTravelMM": 12.23493,
+    "cruiseTravelMM": 12.23493,
+    "pinMM": 0.366,
+    "positiveJ": 6336.64001,
+    "negativeJ": -4758.24584,
+    "neckExcursionDeg": 4.51198,
+    "peakErrorNs": 0.65087,
+    "flightErrorNs": 0.02004,
+    "flightAngularErrorNms": 0.04709
+  },
+  {
+    "person": "mira2",
+    "calf": 0,
+    "calfAt": 360,
+    "ticks": 1200,
+    "response": {
+      "samples": 60,
+      "speedBefore": 2.62924,
+      "speedAfter": 2.98049,
+      "toeNormalNs": 183.51962,
+      "toePropulsiveNs": 18.06278,
+      "plantarNetJ": 0,
+      "freeTicks": 10
+    },
+    "workByJoint": {
+      "hip": {
+        "positiveJ": 4553.68278,
+        "negativeJ": -2216.76887
+      },
+      "knee": {
+        "positiveJ": 1951.32804,
+        "negativeJ": -2223.82599
+      },
+      "ankle": {
+        "positiveJ": 44.16375,
+        "negativeJ": -976.55637
+      },
+      "shoulder": {
+        "positiveJ": 643.22119,
+        "negativeJ": -428.80024
+      },
+      "elbow": {
+        "positiveJ": 83.8848,
+        "negativeJ": -52.23264
+      },
+      "neck": {
+        "positiveJ": 0.83465,
+        "negativeJ": -7.80444
+      }
+    },
+    "metres": 25.25212,
+    "metresEachSecond": [
+      1.35966,
+      2.4577,
+      2.63553,
+      2.90637,
+      2.91012,
+      2.74712,
+      2.63768,
+      2.6063,
+      2.5639,
+      2.42774
+    ],
+    "speed": 2.67934,
+    "landings": 30,
+    "minStepTicks": 28,
+    "flights": 18,
+    "flightMs": 67.12963,
+    "airborneTicks": 151,
+    "doubleSupportTicks": 12,
+    "peakBW": 4.58701,
+    "penetrationMM": 0.42052,
+    "loadedTravelMM": 16.60056,
+    "cruiseTravelMM": 16.60056,
+    "pinMM": 0.4093,
+    "positiveJ": 11621.62694,
+    "negativeJ": -9030.79064,
+    "neckExcursionDeg": 5.12885,
+    "peakErrorNs": 0.79057,
+    "flightErrorNs": 0.06219,
+    "flightAngularErrorNms": 0.08407
   }
 ]
