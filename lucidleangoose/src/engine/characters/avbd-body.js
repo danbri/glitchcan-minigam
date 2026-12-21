@@ -7,6 +7,9 @@ import {regionIds} from './reflex-tissue.js'
 // heel/toe contacts, wrapped antagonist pairs. The head rides the trunk.
 // Each block's reference point is its centre of mass.
 export const bodyHz=120
+// SI. The display converts the two normalized tensions from this same pair.
+export const ankleRadius=.047
+export const anklePeak=3400
 export const bodyStride=15*16
 export const parts=[
   // parent, mass fraction, radius of gyration, centre x/y, attachment x/y
@@ -144,10 +147,10 @@ fn muscle(j:u32)->vec4f{
   let angle=q[j].z-q[parent].z;
   let stretch=angle-goal[j];
   let speed=(angle-(start[j].z-start[parent].z))*hz;
-  let r=array<f32,5>(.052,KNEE_ARM,.047,.036,.032)[i];
+  let r=array<f32,5>(.052,KNEE_ARM,${ankleRadius},.036,.032)[i];
   let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
   let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
-  let peak=array<f32,5>(4700.,KNEE_FORCE,3400.,1060.,810.)[i];
+  let peak=array<f32,5>(4700.,KNEE_FORCE,${anklePeak}.,1060.,810.)[i];
   let gain=array<f32,5>(.45,1.,.7,0.,0.)[i];
   let recruit=command[base+5u]*(1.-gain*yielding);
   let e=recruit*(stiffness*stretch+loss*speed)/r;

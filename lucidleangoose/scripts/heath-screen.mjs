@@ -4,7 +4,7 @@ import {presets,soloCast as cast,everyday,chestSupport,chestTransfer,stepCommand
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
-import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
+import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -950,7 +950,7 @@ async function start(){
             // The right leg is always mint. f[4] is absolute foot pitch,
             // not ankle flexion. Distinguish active moment from rotation.
             const deg=180/Math.PI
-            const calf=3400*f[16],shin=3400*f[17],torque=.047*(calf-shin)
+            const calf=anklePeak*f[16],shin=anklePeak*f[17],torque=ankleRadius*(calf-shin)
             const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
             $('ankleInfo').textContent='R toes '+signed(deg*f[4],'°')+
               '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+

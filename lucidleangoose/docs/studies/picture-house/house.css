@@ -26,6 +26,10 @@ sup{font-size:.7em;line-height:0}
 h1,h2{font:normal clamp(3rem,6.3vw,7.4rem)/1.04 Georgia,serif;letter-spacing:-.06em;margin:.42rem 0 1.35rem;text-shadow:0 2px 8px #030b1890}
 #onstage h2{font-size:clamp(2rem,3.5vw,4.2rem);margin-bottom:1rem}
 .actions{gap:.6rem clamp(.9rem,1.7vw,2rem);flex-wrap:wrap}
+#studies{margin-top:.6rem;max-height:clamp(96px,23dvh,220px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--sea) #08132380;background:#08132399;border-radius:6px;padding:0 14px}
+#studies:focus-visible{outline:2px solid var(--sea)}
+#studies .walkers{margin-top:0;flex-wrap:wrap}
+@media(max-height:440px){#studies{max-height:88px}}
 .walkers{display:flex;align-items:center;gap:0 clamp(12px,1.7vw,28px);margin-top:.5rem;text-shadow:0 1px 4px #081323}
 .walkers span{color:var(--sea)}
 .walkers a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.28em}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
-import {bodyHz,stanceProfile} from '../src/engine/characters/avbd-body.js'
+import {bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 
 const people=[ana,mira2,streetCast.find(p=>p.id==='eli')]
@@ -79,7 +79,7 @@ function transferMeasurements(rows,traces){
           shear+=s.shear/bodyHz
           // End-of-tick torque times relative rotation, excluding stops.
           const turn=(s.foot-prev.foot)-(s.shin-prev.shin)
-          const work=.047*3400*(s.plantar-s.dorsal)*turn
+          const work=ankleRadius*anklePeak*(s.plantar-s.dorsal)*turn
           positive+=Math.max(0,work)
           absorbed+=Math.max(0,-work)
         }
@@ -125,11 +125,11 @@ function rollMeasurements(rows,traces){
       const land=swing.at(-1)
       const joint=swing.map(s=>s.foot-s.shin)
       const excursion=Math.max(...joint)-Math.min(...joint)
-      const peak=Math.max(...swing.map(s=>Math.abs(s.plantar-s.dorsal)*3400*.047))
+      const peak=Math.max(...swing.map(s=>Math.abs(s.plantar-s.dorsal)*anklePeak*ankleRadius))
       assert.ok(peak<=159.81)
       events.push([Math.max(...swing.map(s=>s.foot))*deg,-land.foot*deg,
         Math.max(...swing.map(s=>s.shin-s.thigh))*deg,
-        excursion*deg,47*excursion,peak,+(land.heel>land.toe)])
+        excursion*deg,1000*ankleRadius*excursion,peak,+(land.heel>land.toe)])
       start=0
     }
     const sum=i=>events.reduce((n,e)=>n+e[i],0)
