@@ -154,6 +154,11 @@ export const VOICE_KNOBS = {
   // second of its peak after the phrase start (at most to a quarter of its height). CMU ARCTIC bdl/slt: top line through
   // the peaks -1.5 st/s, the engine's -0.6 (the baseline only).
   accentDecl: 0,
+  // Weak "a" after an accent (planner.js, skill "Weak a"; 0 = off): when the next vowel after an accented vowel is a
+  // medial unstressed "a" in the next word, the accent's bump holds its height from the peak for this share of the time
+  // to the middle of that "a", then falls (accentFall). CMU ARCTIC bdl/slt: such an "a" is -0.3 to +0.5 st re the
+  // accented vowel; the engine's -3.1 to -3.9 after /p t k/ (the 200 ms fall runs through the closure).
+  aHold: 0,
   pitchTop: 1.0, // st: the baseline at the start of a phrase (3 tried for the man)
   declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most (5.5 tried for the man)
   declinationRate: 1.6, // st per second: fall of the baseline in a short phrase
@@ -208,6 +213,7 @@ export const VOICE_KNOB_RANGES = {
   accentFallShare: [0, 1],
   nuclear: [0.5, 1.3],
   accentDecl: [0, 3],
+  aHold: [0, 1.5],
   pitchTop: [0, 3],
   declination: [0, 5],
   declinationRate: [0.5, 4],

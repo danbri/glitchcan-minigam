@@ -271,6 +271,10 @@ export const VOWEL_KNOBS = {
   // aPreClus: factor of the /n l m r/ before the word-final /d/ of such a word ("and a", "held a"; CMU ARCTIC N+D of "and"
   // 60-79 ms aligned, the engine 130-160 with aPreDN). 1 = off. CONS_KNOBS.aPreVelLead: velum lead of a nasal in it.
   aPreClus: 1,
+  // andDrop: "and" before a medial "a" (1) or any vowel-initial word (2) loses its final /d/ (CMU ARCTIC "and a": no
+  // oral closure, bdl dip -11 dB, slt -2 dB; Roach 2009 ch. 14, elision); andN: factor of its /n/ then. 0, 1 = off.
+  andDrop: 0,
+  andN: 1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -290,7 +294,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 2], andN: [0.5, 2.5], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -392,6 +396,13 @@ function segmentsOf(phrases, rate, table, pros = null) {
     const ph = phrases[pi]
     const all = []
     ph.words.forEach((w, wi) => w.phones.forEach((p, k) => all.push({ ...p, word: w, wi, first: k === 0 })))
+    // andDrop (VOWEL_KNOBS; skill "Weak a"): the final /d/ of "and" is left out before a medial "a" (1) or before any
+    // vowel-initial word (2) inside the phrase; the /n/ then takes the factor andN in place of aPreDN.
+    if (VK.andDrop > 0) for (let i = all.length - 2; i > 0; i--) {
+      const s = all[i], n = all[i + 1]
+      if (s.p !== 'D' || all[i - 1].p !== 'N' || s.word.text.toLowerCase() !== 'and' || n.wi === s.wi) continue
+      if (VK.andDrop === 1 ? aMed(n, s) : VOWELS.has(n.p)) all.splice(i, 1), (all[i - 1].dDrop = true)
+    }
     // Last vowel of the phrase: its syllable lengthens.
     let lastV = -1
     all.forEach((s, i) => VOWELS.has(s.p) && (lastV = i))
@@ -432,7 +443,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.p === 'L') d *= GK.lDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
-        if (VK.aPreDN !== 1 && (s.p === 'D' || s.p === 'N') && all[i + 1] && aMed(all[i + 1], s)) d *= VK.aPreDN
+        if (s.dDrop) d *= VK.andN
+        else if (VK.aPreDN !== 1 && (s.p === 'D' || s.p === 'N') && all[i + 1] && aMed(all[i + 1], s)) d *= VK.aPreDN
         if (VK.aPreC !== 1 && all[i + 1] && aMed(all[i + 1], s) && VK.aPreCSet.split(' ').includes(s.p)) d *= VK.aPreC
         if (VK.aPreClus !== 1 && ['N', 'L', 'M', 'R'].includes(s.p) && all[i + 1] && all[i + 1].p === 'D' && all[i + 1].wi === s.wi && all[i + 2] && aMed(all[i + 2], all[i + 1])) d *= VK.aPreClus
         if (K.aPreVelLead > 0 && CONS[s.p]?.manner === 'nasal') {
@@ -1056,7 +1068,11 @@ function planRules(phrases, voice, table, opts = {}) {
       // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
       let h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
       if (V.accentDecl > 0) h = Math.max(0.25 * h, h - V.accentDecl * (peak - T0))
-      return { v, peak, rise, h, fall }
+      // aHold: a medial weak "a" right after the accented vowel keeps the accent's height (VOICE_KNOBS.aHold).
+      let hold = 0
+      const nv = vs[vs.indexOf(v) + 1]
+      if (V.aHold > 0 && nv && nv.word !== v.word && aAfter(nv, nv.prev)) hold = Math.max(0, V.aHold * (nv.t0 + 0.5 * nv.dur - peak))
+      return { v, peak, rise, h, fall, hold }
     })
     const cosStep = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * u))
     // The phrase-final movement: from the nuclear peak (or the last vowel) to the end of voicing.
@@ -1070,7 +1086,7 @@ function planRules(phrases, voice, table, opts = {}) {
         let y
         if (x < b.peak) y = b.h * cosStep((x - b.rise) / (b.peak - b.rise))
         else if (b === nb) y = b.h
-        else y = b.h * (1 - cosStep((x - b.peak) / b.fall))
+        else y = b.h * (1 - cosStep((x - b.peak - (b.hold || 0)) / b.fall))
         acc = Math.max(acc, y)
       }
       return acc
