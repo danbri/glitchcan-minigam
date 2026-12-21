@@ -12,11 +12,39 @@ for (const mod of mods)
     if (/_KNOB_RANGES$/.test(k)) rangeTables[k] = v
   }
 const defaults = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, { ...v }]))
+// Per-voice fields: 'VOICES.<voice>.<field>' (e.g. VOICES.man.jitter) and 'VOICES.<voice>.source.<key>' (a voice's own
+// SOURCE_KNOBS overrides). The first value of each touched field is kept and put back on the next applyKnobs.
+const { VOICES } = mods[MODULES.indexOf('../src/voices.js')]
+const voiceSaved = new Map()
+function voiceField(name) {
+  const p = name.split('.').slice(1)
+  if (!VOICES[p[0]] || !(p.length === 2 || (p.length === 3 && p[1] === 'source'))) throw new Error('unknown knob ' + name)
+  return p
+}
 
 // Reset every table to its default, then set the given knobs. Throws on an unknown name.
 export function applyKnobs(knobs = {}) {
   for (const [k, v] of Object.entries(defaults)) Object.assign(tables[k], v)
+  for (const [name, old] of voiceSaved) {
+    const [voice, a, b] = voiceField(name)
+    if (b === undefined) old === undefined ? delete VOICES[voice][a] : (VOICES[voice][a] = old)
+    else if (VOICES[voice].source) old === undefined ? delete VOICES[voice].source[b] : (VOICES[voice].source[b] = old)
+  }
+  voiceSaved.clear()
   for (const [name, val] of Object.entries(knobs)) {
+    if (name.startsWith('VOICES.')) {
+      const [voice, a, b] = voiceField(name)
+      if (b === undefined) {
+        voiceSaved.set(name, VOICES[voice][a])
+        VOICES[voice][a] = val
+      } else {
+        const had = !!VOICES[voice].source
+        VOICES[voice].source = VOICES[voice].source || {}
+        voiceSaved.set(name, had ? VOICES[voice].source[b] : undefined)
+        VOICES[voice].source[b] = val
+      }
+      continue
+    }
     const [t, key] = name.split('.')
     if (!tables[t] || !(key in tables[t])) throw new Error('unknown knob ' + name)
     tables[t][key] = val

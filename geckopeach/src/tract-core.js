@@ -362,6 +362,8 @@ export class Glottis {
   constructor(fs, rng) {
     this.fs = fs
     this.rng = rng
+    // Source knobs for this voice: SOURCE_KNOBS, or a voice's own overrides on top of it (voices.js source; engine.js).
+    this.sk = SK
     this.t = 0 // position in the period, 0..1
     this.f0 = 120
     this.periodF0 = 120
@@ -392,19 +394,19 @@ export class Glottis {
   newPeriod() {
     const g = this.target
     let jit = g.jitter
-    if (SK.jitterLow) jit *= 1 + SK.jitterLow * Math.max(0, 1 - Math.min(1, g.voicing))
+    if (this.sk.jitterLow) jit *= 1 + this.sk.jitterLow * Math.max(0, 1 - Math.min(1, g.voicing))
     let Rd = g.Rd * VOICE_KNOBS.rdScale
     let pmul = 1
     let amul = 1
     const f0rel = this.baseF0 > 0 ? this.f0 / this.baseF0 : 1
-    if (SK.rdF0 && this.baseF0 > 0) Rd *= Math.pow(f0rel, -SK.rdF0)
-    const rdLoud = this.rdLoud ?? SK.rdLoud
-    if (rdLoud) Rd *= Math.pow(Math.min(2, Math.max(SK.loudFloor, g.voicing)), -rdLoud)
-    if (SK.rdOnset && g.voicing > 0.05) Rd *= 1 + SK.rdOnset * Math.max(0, 1 - this.vSlow / g.voicing)
-    if (this.creak > 0 && this.baseF0 > 0 && f0rel < SK.creakF0) {
+    if (this.sk.rdF0 && this.baseF0 > 0) Rd *= Math.pow(f0rel, -this.sk.rdF0)
+    const rdLoud = this.rdLoud ?? this.sk.rdLoud
+    if (rdLoud) Rd *= Math.pow(Math.min(2, Math.max(this.sk.loudFloor, g.voicing)), -rdLoud)
+    if (this.sk.rdOnset && g.voicing > 0.05) Rd *= 1 + this.sk.rdOnset * Math.max(0, 1 - this.vSlow / g.voicing)
+    if (this.creak > 0 && this.baseF0 > 0 && f0rel < this.sk.creakF0) {
       // Creak (vocal fry) at a low phrase end: alternate long/short, strong/weak periods (diplophonia), a pressed
       // pulse and more jitter. c rises from 0 at creakF0 to 1 a fifth of the voice's f0 lower.
-      const c = Math.min(1, (SK.creakF0 - f0rel) / 0.2) * this.creak
+      const c = Math.min(1, (this.sk.creakF0 - f0rel) / 0.2) * this.creak
       this.odd ^= 1
       pmul = 1 + (this.odd ? 0.12 : -0.12) * c
       amul = 1 - (this.odd ? 0.45 : 0) * c
@@ -412,7 +414,7 @@ export class Glottis {
       jit *= 1 + 3 * c
     }
     const j = 1 + jit * this.rng()
-    if (SK.drift > 0) {
+    if (this.sk.drift > 0) {
       // 1/f-like drift: three first-order bands, equal power, updated once per period.
       const T = 1 / Math.max(30, this.f0)
       let c = 0
@@ -421,22 +423,22 @@ export class Glottis {
         this.drifts[i] = a * this.drifts[i] + Math.sqrt(1 - a * a) * 1.732 * this.rng()
         c += this.drifts[i]
       }
-      this.periodF0 = Math.max(30, this.f0 * j * pmul * Math.pow(2, (c * SK.drift) / 1.732 / 1200))
+      this.periodF0 = Math.max(30, this.f0 * j * pmul * Math.pow(2, (c * this.sk.drift) / 1.732 / 1200))
     } else this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander) * pmul)
     this.periodAmp = (1 + g.shimmer * this.rng()) * amul
-    this.shape = lfShape(Math.max(SK.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale)
+    this.shape = lfShape(Math.max(this.sk.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale)
     this.shape.Tp = Math.PI / this.shape.omega
   }
   // Returns the source sample; this.openness is the open-phase gate (0..1).
   step() {
     const g = this.target
-    if (!SK.drift) {
+    if (!this.sk.drift) {
       // Slow wander: a damped random walk, about 1% of f0.
       this.wanderV += 0.00002 * this.rng() - 0.0005 * this.wanderV
       this.wander += this.wanderV / this.fs
       this.wander *= 0.99995
     }
-    if (SK.rdOnset) this.vSlow += (g.voicing - this.vSlow) * (1 - Math.exp(-1000 / (SK.onsetMs * this.fs)))
+    if (this.sk.rdOnset) this.vSlow += (g.voicing - this.vSlow) * (1 - Math.exp(-1000 / (this.sk.onsetMs * this.fs)))
     this.vibPhase += (2 * Math.PI * g.vibratoHz) / this.fs
     const vib = g.vibratoDepth ? Math.pow(2, (g.vibratoDepth * Math.sin(this.vibPhase)) / 12) : 1
     this.f0 = g.f0 * vib
@@ -448,7 +450,7 @@ export class Glottis {
     const sh = this.shape
     const v = lfValue(sh, this.t) * this.periodAmp * g.voicing
     this.openness = this.t < sh.Te ? 1 : 0.25
-    if (SK.aspPulse || SK.hfNoise || this.needFlow || SK.openR < GLOTTAL_REFLECTION) {
+    if (this.sk.aspPulse || this.sk.hfNoise || this.needFlow || this.sk.openR < GLOTTAL_REFLECTION) {
       // Glottal flow pulse, approximately: rises to its peak at Tp, falls to closure at Te.
       const t = this.t
       const Tp = sh.Tp || Math.PI / sh.omega
@@ -464,21 +466,21 @@ export class Glottis {
     }
     const nt = K.aspLp < 19000 ? this.turbLp.run(this.turbBp.run(w)) : this.turbBp.run(w)
     let asp
-    if (SK.aspPulse) {
+    if (this.sk.aspPulse) {
       // Breath noise follows the flow through the vibrating glottis; the jet through an abducted glottis does not.
       const vv = Math.min(1, g.voicing)
-      const gate = 1 - SK.aspPulse * vv + SK.aspPulse * vv * (SK.aspFloor + (1 - SK.aspFloor) * this.flow)
+      const gate = 1 - this.sk.aspPulse * vv + this.sk.aspPulse * vv * (this.sk.aspFloor + (1 - this.sk.aspFloor) * this.flow)
       asp = (n * g.aspiration * gate * 1.2 + nt * g.turb * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4))) * 0.6
     } else asp = (n * g.aspiration + nt * g.turb) * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
-    if (SK.hfNoise) {
+    if (this.sk.hfNoise) {
       // Aperiodic component of voicing (real voices are noisy above 2-3 kHz; WORLD resynthesis of CMU ARCTIC bdl with
       // the aperiodicity removed lost 0.25 UTMOS22): high-passed noise riding on the flow pulse, scaled with voicing.
-      if (this.hfKey !== SK.hfHz) {
-        this.hfKey = SK.hfHz
-        this.hfHp.set(SK.hfHz, this.fs)
+      if (this.hfKey !== this.sk.hfHz) {
+        this.hfKey = this.sk.hfHz
+        this.hfHp.set(this.sk.hfHz, this.fs)
       }
       const hn = this.hfHp.run(this.rng())
-      asp += hn * SK.hfNoise * g.voicing * this.periodAmp * (SK.hfFloor + (1 - SK.hfFloor) * this.flow)
+      asp += hn * this.sk.hfNoise * g.voicing * this.periodAmp * (this.sk.hfFloor + (1 - this.sk.hfFloor) * this.flow)
     }
     return v + asp
   }

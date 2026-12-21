@@ -1,7 +1,7 @@
 // Geckopeach engine: plays a gestural score (planner.js) through the
 // articulators and the DSP core. The AudioWorklet (worklet.js) and the Node
 // tools both run this class, so an offline render is the same sound.
-import { VoiceCore, sectionsFor } from './tract-core.js'
+import { VoiceCore, sectionsFor, SOURCE_KNOBS } from './tract-core.js'
 import { VOICE_KNOBS } from './voices.js'
 import { FormantCore, HybridCore } from './formant.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
@@ -38,6 +38,8 @@ export class Engine {
     this.core.glottis.creak = voice.creak ?? 0
     // Per-voice Rd change with loudness (voices.js rdLoud; else SOURCE_KNOBS.rdLoud).
     this.core.glottis.rdLoud = voice.rdLoud
+    // Per-voice SOURCE_KNOBS overrides (voices.js source); the rest still read the global table at use time.
+    if (voice.source) this.core.glottis.sk = Object.assign(Object.create(SOURCE_KNOBS), voice.source)
     // Per-voice source-tract interaction (voices.js openR: glottal reflection at the flow peak; SOURCE_KNOBS.openR).
     if (voice.openR !== undefined) {
       const tube = this.core.tube || this.core
