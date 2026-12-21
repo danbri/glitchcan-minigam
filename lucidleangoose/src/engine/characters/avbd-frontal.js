@@ -10,13 +10,15 @@ export function spreadBody(out,offset=0){
 }
 
 export const reportRoll=/* wgsl */`
+  // SideRoute uses the opposite moment sign at the left hip.
+  s.side.activation=vec4f(coronal(1u).zw,coronal(2u).wz);
   s.rate.w=select(0.,1.,lost());
   s.locomotion.w= -2.;
   // Spatial view shares a single torso origin, with independent
   // ankle and knee centres per leg. The signs of roll follow Rx.
-  let root=xyz(0u)+arm(0u,vec3f(links[1].far,0.)).p;
-  let condyle=xyz(shin)+arm(shin,vec3f(links[shin].near,0.)).p;
-  let talus=xyz(foot)+arm(foot,vec3f(links[foot].near,0.)).p;
+  let root=xyz(0u)+leverAt(0u,vec3f(links[1].far,0.)).p;
+  let condyle=xyz(shin)+leverAt(shin,vec3f(links[shin].near,0.)).p;
+  let talus=xyz(foot)+leverAt(foot,vec3f(links[foot].near,0.)).p;
   s.posture.y=root.y;
   s.ankle.y=talus.y;
   s.knee.w=condyle.y;
@@ -24,6 +26,17 @@ export const reportRoll=/* wgsl */`
   s.side.effort=vec4f(talus.z,lat[foot].y,condyle.z,redistribution.x);
   s.sense.zw=vec2f(cog.x,redistribution.x);
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
+`
+
+// The seven tissue columns share the same backward-Euler solve. Their
+// lateral acceleration comes from the segment carrying each sample.
+export const lateralImpulse=/* wgsl */`
+  let current=vec4f(velocity[t].x,velocity[shin].x,velocity[arm].x,velocity[0].x);
+  lateral=current-vec4f(s.side.history[0],s.side.history[1],s.side.history[2],s.side.history[3]);
+  let tangent=velocity[0].y*basis[0].z;
+  rollChange=tangent-s.side.history[4];
+  for(var i=0u;i<4u;i++){s.side.history[i]=current[i];}
+  s.side.history[4]=tangent;
 `
 
 export const frontal=/* wgsl */`
@@ -49,7 +62,7 @@ fn orient(i:u32){
 }
 // Rx(roll) Rz(-pitch). The two derivative columns are evaluated at the
 // current iterate, including the roll of the offset hip and shoulder.
-fn arm(i:u32,p:vec3f)->Lever{
+fn leverAt(i:u32,p:vec3f)->Lever{
   let b=basis[i];
   let a=p.x*b.xy+p.y*vec2f(-b.y,b.x);
   let u=vec2f(b.z,-b.w);
@@ -62,12 +75,12 @@ fn socket(j:u32)->vec3f{
 }
 fn pinGap(j:u32)->vec3f{
   let p=links[j].parent;
-  return (xyz(j)-xyz(p))+(arm(j,vec3f(links[j].near,0.)).p-arm(p,socket(j)).p);
+  return (xyz(j)-xyz(p))+(leverAt(j,vec3f(links[j].near,0.)).p-leverAt(p,socket(j)).p);
 }
 fn corner(j:u32)->Lever{
   let k=j-11u;
   let p=vec2f(SOLE[(k/2u)%2u],-FLOOR)-vec2f(.047,-.033);
-  return arm(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
+  return leverAt(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
 }
 fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
 fn contact(j:u32,pos:vec3f)->vec3f{
@@ -89,12 +102,12 @@ fn addForce(b:ptr<function,Spatial>,a:Lever,f:vec3f,k:f32){
 // Coronal antagonists. A positive generalized gradient is a negative
 // torque on the child and a positive torque on the parent. The knee
 // has a stiff passive varus/valgus response.
-fn coronal(j:u32)->vec2f{
+fn coronal(j:u32)->vec4f{
   let p=links[j].parent;
   let theta=lat[j].y-lat[p].y;
   let w=hz*(theta-(before[j].y-before[p].y));
   let k=family(j);
-  if(k==1u){return vec2f(6400.*theta+96.*w,6400.+96.*hz);}
+  if(k==1u){return vec4f(6400.*theta+96.*w,6400.+96.*hz,0.,0.);}
   let stiffness=array<f32,5>(490.,0.,230.,90.,48.)[k];
   let damping=array<f32,5>(58.,0.,20.,8.,5.)[k];
   let radius=array<f32,5>(.046,0.,.032,.036,.03)[k];
@@ -104,14 +117,14 @@ fn coronal(j:u32)->vec2f{
   let request=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
   let force=drive*(stiffness*theta+damping*w-request)/radius;
   let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
-  return vec2f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping));
+  return vec4f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping),tension/peak);
 }
 fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
   let signOnBody=select(-1.,1.,child);
   let u=lambda[j];
   var a:Lever;
-  if(child){a=arm(j,vec3f(links[j].near,0.));}
-  else{a=arm(links[j].parent,socket(j));}
+  if(child){a=leverAt(j,vec3f(links[j].near,0.));}
+  else{a=leverAt(links[j].parent,socket(j));}
   addForce(b,a,signOnBody*(u.xyz+u.w*(pinGap(j)-residual[j])),u.w);
   let m=muscle(j);
   let r=coronal(j);
@@ -228,7 +241,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     var lateral=vec2f(0.);
     if(i<11u){
       let kick=select(vec2f(0.),vec2f(command[base+3u],command[base+16u]),tick==0u&&i==0u);
-      let a=arm(i,vec3f(links[7].far,0.));
+      let a=leverAt(i,vec3f(links[7].far,0.));
       let impulse=vec3f(kick.x,0.,dot(kick,a.pitch.xz));
       predicted=start[i]+dt*rate[i]+impulse*hz/inertia-vec3f(0.,9.81*dt*dt,0.);
       lateral=before[i]+dt*velocity[i]+kick.y*vec2f(1.,a.roll.z)*hz/inertia.xz;

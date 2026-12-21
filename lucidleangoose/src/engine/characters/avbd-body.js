@@ -1,5 +1,5 @@
 import {stanceLayout,stateFloats} from './reflex-balance.js'
-import {frontal,reportRoll,frontalStride,spreadBody} from './avbd-frontal.js'
+import {frontal,lateralImpulse,reportRoll,frontalStride,spreadBody} from './avbd-frontal.js'
 import {regionIds} from './reflex-tissue.js'
 
 // Standing sagittal experiment. One workgroup per person. Clockwise from
@@ -200,11 +200,11 @@ fn control(i:u32,mass:f32,weightShift:f32)->f32{
   }
   return reference;
 }
-fn layerResponse(old:Column,index:u32,dv:vec2f,activeFraction:f32)->Column{
+fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
   let depth=max(.001,command[base+8u+index]*SITE_DEPTH[index]);
   let tissue=layerCoeff(MUSCLE,.032,.18,activeFraction);
   return supportedColumn(old,tissue,supportedFat(old,FAT,depth,.18,command[base+17u]),
-    vec3f(dv,0.),dt,select(0.,command[base+18u],index==6u));
+    dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
 const publish=spatial=>/* wgsl */`
@@ -236,14 +236,18 @@ fn publish(side:u32,idx:u32){
   // A positive clockwise joint moment comes from the second path.
   s.activation=vec4f(muscle(foot).wz,muscle(t).wz);
   s.kDrive=vec4f(0.,0.,muscle(shin).zw);
-  s.thighTissue=layerResponse(s.thighTissue,0u,rate[t].xy-s.speeds.xy,s.kDrive.z);
-  s.calfTissue=layerResponse(s.calfTissue,1u,rate[shin].xy-s.speeds.zw,s.activation.x);
+  var lateral=vec4f(0.);
+  var rollChange=0.;
+  ${spatial?lateralImpulse:''}
+  s.thighTissue=layerResponse(s.thighTissue,0u,vec3f(rate[t].xy-s.speeds.xy,lateral.x),s.kDrive.z);
+  s.calfTissue=layerResponse(s.calfTissue,1u,vec3f(rate[shin].xy-s.speeds.zw,lateral.y),s.activation.x);
   s.speeds=vec4f(rate[t].xy,rate[shin].xy);
   let flexor=muscle(fore).z;
   for(var i=0u;i<5u;i++){
     let y=array<f32,5>(.075,-.135,-.279,.402,.133)[i];
     let dv=select(delta+vec2f(y*spin,0.),rate[arm].xy-s.guard.zw,i==0u);
-    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,dv,select(0.,flexor,i==0u));
+    let dz=select(lateral.w+y*rollChange,lateral.z,i==0u);
+    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,vec3f(dv,dz),select(0.,flexor,i==0u));
   }
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);

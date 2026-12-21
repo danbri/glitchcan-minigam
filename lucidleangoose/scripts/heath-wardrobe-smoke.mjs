@@ -56,7 +56,62 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(process.argv.includes('--record-footing')){
+  if(process.argv.includes('--record-transfer')){
+    assert.ok(out,'Set HEATH_SHOTS to a temporary directory')
+    await p.setViewportSize({width:464,height:600})
+    for(const model of ['human','sdf']){
+      const focus=model==='sdf'?'&focus=legs':''
+      await p.goto(root+'reflex.html?solver=avbd&person=ana&test=transfer&model='+model+focus+'&v=heath-transfer-1')
+      await paint(0)
+      // See the knee and sole from the unloaded side.
+      if(model==='sdf'){
+        await p.mouse.move(175,318);await p.mouse.down();await p.mouse.move(231,322);await p.mouse.up()
+      }else{
+        await p.mouse.move(175,318);await p.mouse.down();await p.mouse.move(201,318);await p.mouse.up()
+      }
+      await paint(0,model+'000')
+      for(let k=1;k<=144;k++){
+        if(k===1||k===73){
+          await p.evaluate(()=>document.getElementById('volley').click())
+          await p.evaluate(()=>paint(0,false))
+        }
+        await paint(1000/24+.000001,model+String(k).padStart(3,'0'))
+        if(k===72||k===144){
+          const a=await p.evaluate(()=>[+balance.dataset.right,+balance.dataset.left,+balance.dataset.centre])
+          console.log(model,k,a)
+          assert.ok(k===72?a[1]===0&&a[2]>.085:a[1]>300&&a[2]<.015)
+        }
+      }
+    }
+  }else if(process.argv.includes('--transfer')){
+    for(const [who,model,direction] of [['ana','human',1],['mira2','sdf',-1],['ana','splat',1]]){
+      const prefix=who+'-'+model
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test=transfer&model='+model+'&v=heath-transfer-1')
+      await paint(0,prefix+'-start')
+      const button=direction===1?'volley':'tennis'
+      async function press(id){
+        await p.evaluate(id=>document.getElementById(id).click(),id)
+        await p.evaluate(()=>paint(0,false))
+      }
+      const values=()=>p.evaluate(()=>[balance.dataset.right,balance.dataset.left,balance.dataset.centre,balance.dataset.fall].map(Number))
+      await press(button)
+      for(let k=1;k<=38;k++)await paint(80,k===15?prefix+'-lift':k===38?prefix+'-hold':null)
+      const a=await values()
+      console.log(prefix,'hold',a)
+      assert.ok(a[direction===1?1:0]===0&&direction*a[2]>.08&&a[3]===0)
+      await p.mouse.move(217,304);await p.mouse.down();await p.mouse.move(119,289);await p.mouse.up()
+      await paint(0,prefix+'-side')
+      if(model==='splat')continue
+      await press('nudge')
+      for(let k=1;k<=25;k++)await paint(80)
+      assert.ok(direction*(await values())[2]>.08)
+      await press(button)
+      for(let k=1;k<=40;k++)await paint(80)
+      const r=await values()
+      console.log(prefix,'return',r)
+      assert.ok(Math.min(r[0],r[1])>300&&Math.abs(r[2])<.02)
+    }
+  }else if(process.argv.includes('--record-footing')){
     assert.ok(out,'Set HEATH_SHOTS to a temporary directory')
     await p.setViewportSize({width:480,height:600})
     for(const reflex of ['off','on']){
