@@ -700,7 +700,7 @@ async function start(){
       (footfall&&(tempo||$('speed').value!=='1')?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-alarm-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-tempo-1'
     if(recover&&!bankTest){
       const link=new URL($('lab').href)
       if(armBalance)link.searchParams.delete('arms')
@@ -731,7 +731,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-alarm-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-tempo-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence

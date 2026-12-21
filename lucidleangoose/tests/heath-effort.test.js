@@ -44,7 +44,7 @@ test('quick and varying gait requests retain braking, arm choice and the selecte
     const fast=tempoCommand(person,'quick',false,effort)
     const changing=tempoCommand(person,'vary',false,effort)
     assert.equal(fast.stepLength,.32)
-    assert.equal(fast.paceScale,1.65)
+    assert.equal(fast.paceScale,1.6)
     assert.equal(fast.armSwing,person.swing)
     assert.equal(fast.adaptReach,true)
     assert.deepEqual(fast.ankleLimits,[3400,3400,1400,3400])

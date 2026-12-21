@@ -10,6 +10,6 @@ export function tempoProfile(person){
 export function tempoCommand(person,gait,stop,effort,roll='full'){
   const base=stepCommand(person,true,stop,roll,true,true)
   if(gait==='walk')return {...base,...effort}
-  return {...base,...effort,stepLength:stop?0:.32,forwardBias:.2,
-    paceScale:Math.min(1.7,1.65*(effort?.paceScale??1)),surge:gait==='vary'}
+  return {...base,...effort,stepLength:stop?0:.32,forwardBias:.17,
+    paceScale:Math.min(1.7,1.6*(effort?.paceScale??1)),surge:gait==='vary'}
 }

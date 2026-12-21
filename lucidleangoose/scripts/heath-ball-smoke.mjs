@@ -33,6 +33,19 @@ try{
   assert.ok(Math.abs(await value('contact')-.178)<.005)
   await shot('recovered',520)
   assert.ok(Math.abs(await value('angle')-60)<2)
+  // Compare both render paths from the same paused solver buffers.
+  await p.tap('#pause')
+  let frozen
+  for(const [index,name] of [[2,'far-splats'],[3,'far-sdf']]){
+    await p.evaluate(()=>{delete stage.dataset.sampled})
+    await p.selectOption('#view',{index})
+    await shot(name,520)
+    const pose=await p.evaluate(()=>[stage.dataset.sampled,angle.value,contact.value])
+    if(frozen)assert.deepEqual(pose,frozen)
+    frozen=pose
+  }
+  await p.selectOption('#view',{index:0})
+  await p.tap('#pause')
   await p.locator('#aim').fill('1.4')
   await p.tap('#throw')
   await next('miss',47)

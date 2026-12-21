@@ -3,8 +3,10 @@
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,stepCommand} from './heath-presets.mjs'
+import {tempoProfile,tempoCommand} from './heath-tempo.mjs'
 
-const tendons=process.argv.includes('--tendon')
+const tempo=process.argv.includes('--tempo')
+const tendons=tempo||process.argv.includes('--tendon')
 const heelResponse=tendons||process.argv.includes('--heel')
 const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
@@ -12,7 +14,9 @@ const loading=stride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const rolling=forefoot||process.argv.includes('--roll')
 const propel=rolling||process.argv.includes('--pushoff')
-const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride)}))
+const rows=[ana,mira2].map((p,i)=>({...stanceProfile(p),depth:p.depth,
+  ...(tempo?{...tempoProfile(p),...tempoCommand(p,i?'vary':'quick',false,{captureStep:true,adaptReach:true})}:
+    stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride))}))
 const result=await withRecoveryPage(page=>page.evaluate(async ({tendons,heelResponse,smoothTransfer,longStride,rows,forefoot,loading})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
