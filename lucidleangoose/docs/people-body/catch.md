@@ -152,7 +152,10 @@ The dressed and splat captures of Ana both reached about 372 N right
 and 356 N left at the last display sample. In the opposite direction
 Mira2's SDF reached 493 N right and 590 N left. Her 390 × 680 emulated
 touch test exercised Stand L, Out 15 and Reset. The splat preview
-remains diffuse with visible gaps around the knees.
+remains diffuse with visible gaps around the knees. The separate street
+smoke test passed both 16-actor views with 578,655 reported triangles
+on Titan and 584,371 at the Wharf, including phone controls. It tests
+the existing standing scene after the shared shader build.
 
 The movie starts 0.3 simulation seconds before the push and samples
 every two solver ticks at 24 fps. Next try a less abrupt landing with
