@@ -1028,7 +1028,8 @@ function planRules(phrases, voice, table, opts = {}) {
       if (V.accentFallSyl > 0) fall = Math.max(0.04, timeAt(sylAt(peak) + V.accentFallSyl) - peak)
       else if (V.accentFallShare > 0 && k + 1 < accents.length) fall = Math.max(0.04, V.accentFallShare * (accents[k + 1].t0 - peak))
       // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
-      const h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
+      let h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
+      if (V.accentDecl > 0) h = Math.max(0.25 * h, h - V.accentDecl * (peak - T0))
       return { v, peak, rise, h, fall }
     })
     const cosStep = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * u))

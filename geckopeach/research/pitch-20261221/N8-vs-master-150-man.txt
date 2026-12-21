@@ -1,0 +1,5 @@
+== man  mean +0.38 ± 0.33 (4 cells)  cells FAIL  UTMOS22 3.667 -> 3.663 (-0.004 ± 0.002)
+  parakeet clean   6.0 ->   6.6   +0.6 ± 0.3
+  parakeet tel     9.1 ->   8.5   -0.6 ± 0.5
+  moonshin clean  21.9 ->  21.1   -0.8 ± 0.8
+  moonshin tel    27.0 ->  29.3   +2.3 ± 0.9  WORSE>2SE

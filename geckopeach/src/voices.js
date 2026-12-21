@@ -96,7 +96,11 @@ export const VOICES = {
     // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
     // onset (was 0.36). 150 sentences: four-judge mean -0.05 +- 0.49 (flat), no cell worse by 2 SE, UTMOS22 +0.035 +- 0.011.
     // Boy: mean +0.25 +- 0.39, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
+    // nuclear 0.6 (skill "Pitch contour fit", 2026-12-21): the last accent of a phrase with two or more accents at 0.6 of
+    // the others (last peak 2.9 -> 1.2 st over the median, CMU ARCTIC slt 0.4; final fall 6.7 -> 4.9 st, slt 2.5). 150
+    // sentences: UTMOS22 +0.026 +- 0.005; four-judge mean +0.32 +- 0.33 (flat, not better), no cell worse by 2 SE. Adopted for
+    // naturalness only. Man, woman, boy: Moonshine worse by 2 SE, not adopted.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
@@ -128,6 +132,10 @@ export const VOICE_KNOBS = {
   accentFallSyl: 0, // > 0: the fall lasts this many syllables after the peak (replaces accentFall)
   accentFallShare: 0, // > 0 (and accentFallSyl 0): the fall lasts this share of the time from the peak to the next accent's vowel onset
   nuclear: 1.0, // extra scale on the last accent of a phrase with more than one accent
+  // Top line in time (planner.js, skill "Pitch contour fit"; 0 = off): each accent's height falls by this many st per
+  // second of its peak after the phrase start (at most to a quarter of its height). CMU ARCTIC bdl/slt: top line through
+  // the peaks -1.5 st/s, the engine's -0.6 (the baseline only).
+  accentDecl: 0,
   pitchTop: 1.0, // st: the baseline at the start of a phrase (3 tried for the man)
   declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most (5.5 tried for the man)
   declinationRate: 1.6, // st per second: fall of the baseline in a short phrase
@@ -181,6 +189,7 @@ export const VOICE_KNOB_RANGES = {
   accentFallSyl: [0, 2],
   accentFallShare: [0, 1],
   nuclear: [0.5, 1.3],
+  accentDecl: [0, 3],
   pitchTop: [0, 3],
   declination: [0, 5],
   declinationRate: [0.5, 4],

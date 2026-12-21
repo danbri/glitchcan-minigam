@@ -1,0 +1,14 @@
+variant                            man                       woman                         boy                        girl
+N6            3.657>3.656 -0.001±0.004    3.552>3.557 +0.005±0.006    3.204>3.216 +0.012±0.008   3.229>3.256 +0.027±0.009*
+== man  mean +0.25 ± 0.51 (2 cells)  cells pass  UTMOS22 3.657 -> 3.656 (-0.001 ± 0.004)
+  parakeet clean   4.8 ->   5.3   +0.5 ± 0.5
+  parakeet tel     7.6 ->   7.6   +0.0 ± 0.9
+== woman  mean +0.38 ± 0.73 (2 cells)  cells pass  UTMOS22 3.552 -> 3.557 (+0.005 ± 0.006)
+  parakeet clean   8.1 ->   8.4   +0.3 ± 0.7
+  parakeet tel    10.9 ->  11.5   +0.5 ± 1.3
+== boy  mean -0.13 ± 0.77 (2 cells)  cells pass  UTMOS22 3.204 -> 3.216 (+0.012 ± 0.008)
+  parakeet clean  13.7 ->  13.7   +0.0 ± 0.9
+  parakeet tel    23.4 ->  23.2   -0.3 ± 1.3
+== girl  mean -0.25 ± 1.00 (2 cells)  cells pass  UTMOS22 3.229 -> 3.256 (+0.027 ± 0.009)
+  parakeet clean  12.2 ->  12.0   -0.3 ± 0.9
+  parakeet tel    28.2 ->  28.0   -0.3 ± 1.6
