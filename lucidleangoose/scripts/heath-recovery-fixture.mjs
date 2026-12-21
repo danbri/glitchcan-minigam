@@ -8,7 +8,7 @@ export function trial(p,impulse,transfer=1,config={}){
   return {name:p.name,depth:p.depth,...stanceProfile(p),transfer,recover:true,impulse:impulse*transfer,...config}
 }
 
-export async function recoveryTrace(trials){
+export async function recoveryTrace(trials,seconds=5){
   const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
     write:false,bundle:true,format:'iife',globalName:'fixture'})
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
@@ -19,7 +19,7 @@ export async function recoveryTrace(trials){
     await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
     await page.goto('https://step.test/')
     await page.addScriptTag({content:outputFiles[0].text})
-    const result=await page.evaluate(async ({trials,stateFloats})=>{
+    const result=await page.evaluate(async ({trials,stateFloats,seconds})=>{
       const {makeBodyAVBD,bodyHz,parts}=fixture
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
       const errors=[]
@@ -35,7 +35,7 @@ export async function recoveryTrace(trials){
           if(!rejected)throw Error('Invalid bank accepted')
         }
       }
-      const n=bodyHz*5
+      const n=bodyHz*seconds
       const poses=(n+1)*sim.memory.size
       // Extra samples for independent quadrature of active knee work.
       // kDrive.zw holds the two tensions as fractions of peak force.
@@ -121,7 +121,7 @@ export async function recoveryTrace(trials){
       }))
       read.unmap();read.destroy();sim.destroy()
       return {output,elapsed}
-    },{trials,stateFloats})
+    },{trials,stateFloats,seconds})
     const all=result.output
     if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
     console.log('Elapsed ms',Math.round(result.elapsed))

@@ -1,30 +1,36 @@
 // Contact on ascent vs a landing. Record actual WebGPU states, including
 // contacts that do not trigger a change of recovery state.
 import assert from 'node:assert/strict'
+import {writeFileSync} from 'node:fs'
 import {ana,mira2,streetCast} from './heath-presets.mjs'
 import {trial,recoveryTrace} from './heath-recovery-fixture.mjs'
+const hold=process.argv.includes('--hold')
 const trials=[]
 function add(p,mm,side=1,config={}){
-  trials.push(trial(p,15,side,{softLanding:true,settle:true,clearance:true,
+  trials.push(trial(p,15,side,{id:p.id,softLanding:true,settle:true,clearance:true,
     bank:{start:.165,width:.05,rise:mm*.001},...config}))
 }
 for(const p of [ana,mira2]){
   for(const side of [1,-1]){
+    if(hold){add(p,30,side);continue}
     add(p,30,side,{clearance:false})
     for(const mm of [30,0,10,-20])add(p,mm,side)
   }
+  if(hold)continue
   add(p,30,1,{early:true})
   add(p,30,1,{late:true})
   for(const mm of [28,32,34,36])add(p,mm,1,{stress:true})
 }
-for(const p of streetCast)add(p,30,1,{stress:true})
-const all=await recoveryTrace(trials)
+if(!hold)for(const p of streetCast)add(p,30,1,{stress:true})
+const all=await recoveryTrace(trials,hold?20:5)
 const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
 let passed=0,street=0,brushes=0,rejected=0,error=0
-console.log('trial name side mm fall firstTick firstVy absorbTick peakN gapMM slipMM depthMM share% speedMMs levelMM launchMM')
+const lines=['trial,id,kg,side,rise_mm,hold_s,clearance,fall_tick,touch_tick,touch_m_s,absorb_tick,peak_N,gap_mm,slip_mm,depth_mm,share_pct,speed_mm_s,level_mm,launch_mm']
+console.log(lines[0])
 for(const [i,rows] of all.entries()){
   const t=trials[i],s=rows.at(-1),weight=t.massKg*9.81
-  const label=[i,t.name,t.transfer,Math.round(t.bank.rise*1000)].join(' ')
+  const label=[i,t.id,t.massKg,t.transfer,Math.round(t.bank.rise*1000),
+    t.early?1.5:t.late?4.5:3,t.clearance].join(',')
   const max=f=>Math.max(...rows.map(f)),min=f=>Math.min(...rows.map(f))
   const land=rows.findIndex(r=>r.samples===1),absorb=rows.findIndex(r=>r.mode===4)
   const fall=rows.findIndex(lost)
@@ -67,15 +73,28 @@ for(const [i,rows] of all.entries()){
       assert.ok(sensed>=absorb&&sensed<rows.findIndex(r=>r.run>0),label+' late height')
     }
     if(t.bank.rise===0)assert.equal(max(r=>Math.abs(r.level)),0)
+    if(hold){
+      const tail=rows.slice(600)
+      const excursion=f=>Math.max(...tail.map(f))-Math.min(...tail.map(f))
+      const lighter=Math.min(...tail.map(r=>Math.min(r.r,r.l)/weight))
+      const drift=Math.max(excursion(r=>r.rz),excursion(r=>r.lz))
+      const speed=Math.max(...tail.map(r=>Math.abs(r.v)))
+      console.log('From 5 to 20 seconds',{lighter,drift,speed})
+      assert.ok(lighter>.25&&drift<.005&&speed<.025,label+' did not hold')
+    }
     passed++
   }else if(!t.clearance&&t.name===ana.name){
     assert.ok(s.firstVy>0&&fall>0,label+' expected a trip in the control')
   }else if(t.stress&&t.bank.rise===.03&&fall<0&&support>.35&&Math.abs(s.v)<.015)street++
-  console.log(label,fall<0?'    ':'FALL'+fall,land,s.firstVy.toFixed(2),absorb,
-    [s.peak,min(r=>r.gap)*1e3,max(r=>r.slip)*1e3,max(r=>r.depth)*1e3,
-      support*100,s.v*1e3,s.level*1e3,s.launch*1e3].map(x=>x.toFixed(2)).join(' '))
+  const metrics=[s.peak,min(r=>r.gap)*1e3,max(r=>r.slip)*1e3,max(r=>r.depth)*1e3,
+    support*100,s.v*1e3,s.level*1e3,s.launch*1e3]
+  lines.push([label,fall<0?'':fall,land,s.firstVy.toFixed(3),absorb,...metrics.map(x=>x.toFixed(2))].join(','))
+  console.log(lines.at(-1))
 }
 
-assert.ok(brushes&&rejected,'Missing upward brushes or force-qualified upward contacts')
-assert.ok(street>=15,'More than one street profile failed')
+if(!hold){
+  assert.ok(brushes&&rejected,'Missing upward brushes or force-qualified upward contacts')
+  assert.ok(street>=15,'More than one street profile failed')
+}
 console.log({passed,street,brushes,rejected,maxHeightErrorMetres:error})
+if(process.env.TABLE)writeFileSync(process.env.TABLE,lines.join('\n')+'\n')
