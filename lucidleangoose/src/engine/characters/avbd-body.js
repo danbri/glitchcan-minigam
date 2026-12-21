@@ -373,7 +373,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?30:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?33:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -408,8 +408,12 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
-      const length=inputs[i].stepLength??0
-      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&length)||
+      const length=inputs[i].stepLength??0, pushOff=inputs[i].pushOff??0
+      const {forwardBias=0,armSwing=1}=inputs[i]
+      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&(length||pushOff||forwardBias||armSwing!==1))||
+         !Number.isFinite(forwardBias)||forwardBias<0||forwardBias>.5||
+         !Number.isFinite(armSwing)||armSwing<0||armSwing>1.5||
+         !Number.isFinite(pushOff)||pushOff<0||pushOff>.25||
          (walking&&(inputs[i].recover||inputs[i].bank||inputs[i].ground)))
         throw RangeError('Invalid AVBD forward step')
       const ground=inputs[i].ground
@@ -454,7 +458,12 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+26]=inputs[i].clearance?1:0
         words[k+27]=inputs[i].replant?(inputs[i].highStep?2:1):0
       }
-      if(walking)words[k+29]=inputs[i].stepLength??0
+      if(walking){
+        words[k+29]=inputs[i].stepLength??0
+        words[k+30]=inputs[i].pushOff??0
+        words[k+31]=inputs[i].forwardBias??0
+        words[k+32]=inputs[i].armSwing??1
+      }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
       words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0

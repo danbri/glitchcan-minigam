@@ -1,5 +1,5 @@
 import {faceFor} from './heath-faces.mjs'
-import {presets,soloCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {presets,soloCast as cast,everyday,chestSupport,chestTransfer,stepCommand} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
@@ -321,7 +321,8 @@ const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
-const footfall=avbd&&options.get('test')==='footfall'
+const propel=avbd&&options.get('test')==='pushoff'
+const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const split=avbd&&options.get('test')==='drop'
 const impulseTest=avbd&&options.get('test')==='impulse'
@@ -408,7 +409,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(footfall?'#footfallGuide a[download]':impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(propel?'#pushoffGuide a[download]':footfall?'#footfallGuide a[download]':impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -567,7 +568,7 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (propel?'&test=pushoff':footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
@@ -575,11 +576,15 @@ async function start(){
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-footfall-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-pushoff-1'
+    if(footfall){
+      $('compareStep').href=$('lab').href.replace('test=pushoff','test=footfall')
+      $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
+    }
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-footfall-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-pushoff-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -670,9 +675,9 @@ async function start(){
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=footfall
       if(footfall){
-        $('drawer-title').textContent='AVBD · short steps'
+        $('drawer-title').textContent=propel?'AVBD · push-off':'AVBD · short steps'
         $('demo-tools').setAttribute('aria-label','Forward steps')
-        $('footfallGuide').hidden=false
+        $(propel?'pushoffGuide':'footfallGuide').hidden=false
       }
       if(recover){
         $('drawer-title').textContent=bankTest?'AVBD · uneven ground':'AVBD · recovery'
@@ -1021,7 +1026,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,stepLength:footfall&&!braking&&!reset ? .135 : 0,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)

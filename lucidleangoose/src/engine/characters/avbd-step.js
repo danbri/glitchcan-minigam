@@ -9,6 +9,7 @@ const PLACE=4.;
 var<workgroup> stepState:vec4f;
 // horizontal aim relative to stance shoe, COM reference, arm offset, step length
 var<workgroup> stepAim:vec4f;
+var<workgroup> thrust:vec2f;
 var<workgroup> sagittal:vec2f;
 fn hipX()->f32{return q[0].x+leverAt(0u,vec3f(links[1].far,0.)).p.x;}
 fn ankleX(i:u32)->f32{return q[i].x+leverAt(i,vec3f(links[i].near,0.)).p.x;}
@@ -16,7 +17,12 @@ fn approach(a:f32,b:f32,d:f32)->f32{return a+clamp(b-a,-d,d);}
 fn stepping(pressure:vec2f,weight:f32)->f32{
   sagittal=vec2f(0.);
   for(var i=0u;i<11u;i++){sagittal+=links[i].mass*vec2f(q[i].x,rate[i].x);}
-  let distance=command[base+29u];
+  // At the longer reach a sudden stop pitches the body over the
+  // leading foot. Finish the current step and take one shorter one.
+  // Committing that distance at LIFT also clears the extra-step flag.
+  let stop=command[base+29u]==0.;
+  let extra=stop&&stepAim.w>.14&&command[base+31u]>0.;
+  let distance=select(command[base+29u],.065,extra);
   // Finish an airborne placement before honouring a stop request.
   if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
   if(stepState.x==0.){
@@ -57,8 +63,11 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   }
   let up=stepState.x==LIFT||stepState.x==SWING;
   stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
-  let forward=select(0.,.65*stepAim.w,stepState.x>=SWING);
-  stepAim.y=approach(stepAim.y,ankleX(s)+forward,dt*.55);
+  let bias=select(0.,command[base+31u],stepAim.w>.14);
+  let forward=select(.5*bias*stepAim.w,(.65+bias)*stepAim.w,stepState.x>=SWING);
+  // Keep constant evaluation of the original short-step increment.
+  // A runtime f32 multiply changes the roundoff over many steps.
+  stepAim.y=approach(stepAim.y,ankleX(s)+forward,select(dt*.55,f32(dt)*.88,bias>0.));
   stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
   return dir;
 }
@@ -71,6 +80,18 @@ fn stepBalance(mass:f32){
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   let weight=mass*9.81;
   let intent=stepping(pressure,weight);
+  // Recruit the trailing plantarflexors in double support as the
+  // leading foot accepts weight. Parallel feet give no push. Release
+  // at LIFT so the unsupported toes can clear the ground.
+  thrust=vec2f(0.);
+  if(stepAim.w>.14&&stepState.x==SHIFT){
+    let back=select(0u,1u,intent>0.);
+    let lead=1u-back;
+    let trail=ankleX(5u+back);
+    let gap=ankleX(5u+lead)-trail;
+    let loadGate=smoothstep(.04,.35,pressure[lead]/weight);
+    thrust[back]=command[base+30u]*loadGate*smoothstep(.06,.15,gap);
+  }
   let load=(pressure.x-pressure.y)/max(1.,pressure.x+pressure.y);
   let sense=mix(lambda[0].y,load,.18);
   lambda[0]=vec4f(0.,sense,0.,0.);
@@ -110,14 +131,16 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let k=family(i);
   let signZ=select(-1.,1.,i%2u==1u);
   let swing=signZ!=stepState.y&&stepState.x>=LIFT;
-  let arm=signZ*stepAim.z;
+  let arm=signZ*stepAim.z*command[base+32u];
   if(k==3u){return .135+arm;}
   if(k==4u){return -.38+min(0.,arm)*.34;}
   let leg=(i-1u)%2u;
   let foot=5u+leg;
   let aim=select(ankleX(foot),ankleX(6u-leg)+stepAim.x,swing);
   let squat=select(0.,.16,!swing&&stepState.x==PLACE)*smoothstep(.0,.30,.45-stepState.w);
-  let knee=.145+squat+select(0.,stepState.w,swing);
+  // The trailing knee yields as the heel rises. Opposite hip and
+  // ankle offsets keep this bend out of the sole pitch demand.
+  let knee=.145+squat+select(1.25*thrust[leg],stepState.w,swing);
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);
   if(k==0u){return theta-.49*knee-.037+select(torso,-(q[0].z-.037),swing);}
@@ -125,6 +148,6 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let ahead=sagittal.x+.43*sagittal.y-stepAim.y-.038;
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
-  return -theta-.51*knee+reflex;
+  return -theta-.51*knee+reflex+thrust[leg];
 }
 `

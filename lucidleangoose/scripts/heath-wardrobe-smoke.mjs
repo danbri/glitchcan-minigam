@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
+const propel=process.argv.includes('--pushoff')
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
@@ -15,7 +16,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({hasTouch:process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:propel||process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -60,7 +61,8 @@ try{
   const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
-  if(process.argv.includes('--footfall')){
+  if(propel||process.argv.includes('--footfall')){
+    const trial=propel?'pushoff':'footfall'
     const record=process.argv.includes('--record')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
     const views=record?[['ana','human',672,764]]:
@@ -70,7 +72,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test=footfall&model='+view+extra+'&v=heath-footfall-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+'&v=heath-pushoff-1')
       await paint(0)
       if(record){
         for(let k=0;k<144;k++)await paint(1000/24+.00001,'step'+String(k).padStart(3,'0'))
@@ -95,7 +97,9 @@ try{
       await tick(15)
       const initial=await p.evaluate(()=>({...balance.dataset,link:lab.href}))
       console.log(prefix,initial)
-      assert.ok(initial.link.includes('test=footfall')&&initial.person===who)
+      assert.ok(initial.link.includes('test='+trial)&&initial.person===who)
+      const compare=await p.getAttribute(propel?'#compareStep':'#comparePush','href')
+      assert.ok(compare.includes(propel?'test=footfall':'test=pushoff')&&compare.includes('person='+who))
       assert.ok(+initial.contacts>=2&&+initial.hipX>.22&&+initial.fall===0)
       if(out)await p.screenshot({path:out+'/'+prefix+'-turn.png'})
       if(view==='splat'){
