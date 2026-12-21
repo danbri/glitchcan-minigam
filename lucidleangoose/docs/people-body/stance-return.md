@@ -5,6 +5,46 @@ standing model. A shoulder impulse triggers a lateral hop. The solver
 can recover and still spend much of the rise on one foot. The question
 here is what happens **after both feet first take weight**.
 
+[Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=settle&rise=-20&v=heath-rise-1) · [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=ana&solver=avbd&test=settle&rise=-20&v=heath-rise-1) · [Knees and feet in SDF](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=settle&rise=-20&model=sdf&focus=legs&v=heath-rise-1) · [Download MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/settle.mp4)
+
+Choose **Stand R**. At **Ready**, tap **Out 15**. Watch the left ankle as
+the body rises. The **Unloaded** reading is the longest time either foot
+carried less than 1 N after both took weight. Tap **Steady rise on** to
+disable it and repeat. Both versions infer surface height from contact.
+Use the solver test to reproduce an exact 3 s hold.
+
+## Matched results
+
+| Measure across 44 uneven landings | Original rise | Steady rise |
+| --- | ---: | ---: |
+| Cases with a second unloading | 41 | 12 |
+| Median longest unloading | 158 ms | 0 ms |
+| Worst unloading | 442 ms | 75 ms |
+| Median maximum sideways travel of trailing foot from first double support | 88.0 mm | 8.0 mm |
+| Median peak torso roll | 7.45° | 6.28° |
+| Median peak rebound speed | 0.415 m/s | 0.347 m/s |
+| Median peak vertical reaction | 2500 N | 2500 N |
+| Median worst slip of a loaded sole corner in one tick | 1.01 mm | 1.27 mm |
+
+All 44 finished supported. The lightest final foot carried 38% of body
+weight. The longest unloading decreased in 41 pairs and was unchanged in
+two. **Alma gained a two-tick gap** (17 ms) on a 10 mm rise. Varying the
+hold to 1.5 and 4.5 s reduced the number of second unloadings from 22 to
+six in 24 further tests. The worst went from 467 to 67 ms. None of those
+24 got longer. No peak impact force increased in either set.
+
+On the 20 mm drop with a 3 s hold, Mira2's left foot went from 53 ticks
+below 1 N to two (ticks 93–145 and 123–124 respectively). Ana went
+from 11 ticks to six. The biggest cost is slip. Mira2's worst slip at
+one loaded corner rose from 0.66 to 3.29 mm per tick. Her foot still
+travelled 47 mm, down from 143 mm. Travel includes movement while
+unloaded. Anya's rebound speed rose slightly from 0.337 to 0.343 m/s.
+
+These are isolated standing trials with an outward impulse. The café,
+walking controller and faces are unchanged. The 30 mm rise still trips
+Ana during flight. A response after two-foot contact cannot prevent
+that collision. Check tangential slip and early swing clearance next.
+
 ## What went wrong
 
 Use commit e248e450, Mira2, Stand R, 3 seconds on one foot, 15 N·s
@@ -83,3 +123,48 @@ and continues after the 60-sample impact instrument stops. The UI reads
 only the published data. The test reconstructs both counters at 120 Hz
 from the eight corners, and compares the two trajectories through first
 double support.
+
+## Reproduce
+
+Use the same tools as [the height experiment](bank.md). The paired
+test runs an unchanged control followed by the new commands in a fresh
+GPU buffer. Both use the same starting state. The four controls without
+height feedback use the original rise and still lose support. The
+routine suite also checks the four level cases and reports four
+30 mm stress cases separately. In the street trials each profile
+keeps its previous side, height and mass. These are separate islands.
+
+To reproduce the extra columns from a saved trace, omit stress, control
+and level trials. Take the maximum of absolute torso roll, the maximum
+horizontal travel of the trailing foot centre from its position at
+first double support (use lz when starting on the right and rz when
+starting on the left), and the maximum of slip for each trial. Compare
+the medians of those maxima. A corner must carry more than 10 N on
+consecutive ticks for the slip calculation.
+
+The paired SwiftShader runs with diagnostic readback took 20.39 and
+21.21 s in the hold suite and 96.63 and 57.77 s in the full suite.
+Other rendering overlapped the latter. These wall times do not measure
+a speedup or predict Quest performance. The comparison film records two
+WebGPU renders at two solver ticks per frame. The recording checks the
+duration readings before encoding, and checks matching frames before
+the response and differing frames afterwards.
+
+From `lucidleangoose/` in Bash, set `out` to a scratch directory.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+out=./.heath-check
+mkdir -p "$out"
+(cd lean && lake build VBD)
+npm run verify:lean
+node scripts/build-heath-screen.mjs
+TRACE="$out/original.json" node scripts/heath-bank-check.mjs
+TRACE="$out/steady.json" node scripts/heath-bank-check.mjs --settle
+node scripts/heath-bank-check.mjs --settle --holds
+HEATH_SHOTS="$out/views" node scripts/heath-wardrobe-smoke.mjs --catch --settle
+HEATH_SHOTS="$out/film" node scripts/heath-wardrobe-smoke.mjs --record-bank --settle
+node scripts/heath-bank-film.mjs "$out/film" "$out/settle.mp4" --settle
+node scripts/heath-streets-smoke.mjs --ensemble
+node --test --test-isolation=none tests/{heath-*,lion-gait,tissue-response,people-stance}.test.js
+```

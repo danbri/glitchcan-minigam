@@ -56,13 +56,14 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
+  const settle=process.argv.includes('--settle')
   if(process.argv.includes('--record-bank')){
     assert.ok(out,'Set HEATH_SHOTS for film frames')
     await p.setViewportSize({width:464,height:600})
     for(const active of [false,true]){
       const label=active?'sensed':'control'
-      const url='reflex.html?solver=avbd&person=mira2&test=bank&rise=-20&v=heath-bank-1'
-      await p.goto(root+url+(active?'':'&reflex=off'))
+      const url='reflex.html?solver=avbd&person=mira2&test='+(settle?'settle':'bank')+'&rise=-20&v=heath-rise-1'
+      await p.goto(root+url+(active?'':settle?'&steady=off':'&reflex=off'))
       await paint(0)
       await p.mouse.move(175,318);await p.mouse.down()
       await p.mouse.move(201,318);await p.mouse.up()
@@ -78,15 +79,16 @@ try{
       // A fall pauses drawing. Let the last diagnostic complete without
       // requiring a further rendered frame from a paused body.
       await p.evaluate(()=>paint(80,false))
-      await p.waitForFunction(flag=>+balance.dataset.fall===flag,active?0:1,{polling:40,timeout:4000})
+      await p.waitForFunction(flag=>+balance.dataset.fall===flag,active||settle?0:1,{polling:40,timeout:4000})
       const state=await p.evaluate(()=>({...balance.dataset}))
       console.log(label,state)
-      assert.equal(+state.fall,active?0:1)
-      assert.ok(Math.abs(+state.level+(active?.020:0))<.003)
+      assert.equal(+state.fall,active||settle?0:1)
+      assert.ok(Math.abs(+state.level+(active||settle?.020:0))<.003)
+      if(settle)assert.equal(+state.unloaded,active?2:53)
     }
   }else if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
     const record=process.argv.includes('--record-catch')
-    const bank=process.argv.includes('--bank')
+    const bank=settle||process.argv.includes('--bank')
     const soft=bank||process.argv.includes('--soft')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
     const views=record?[['ana','human',1],['mira2','human',1]]:[
@@ -95,9 +97,9 @@ try{
       const prefix=who+'-'+model
       if(process.env.VIEW&&prefix!==process.env.VIEW)continue
       await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
-      const experiment=bank?'bank':'catch'
+      const experiment=settle?'settle':bank?'bank':'catch'
       const settings=bank?'&rise=-20'+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
-      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-bank-1')
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-rise-1')
       await paint(0)
       assert.ok((await p.getAttribute('#lab','href')).includes('&test='+experiment))
       const press=async id=>{
@@ -129,6 +131,7 @@ try{
         await paint(count*1000/60+.000001,save?prefix+String(frame).padStart(3,'0'):null)
         k+=count
       }
+      if(settle)for(let k=0;k<14;k++)await paint(75)
       const b=await values()
       console.log(prefix,'landing',b)
       assert.ok(b[3]===0&&b[4]===6&&direction*b[2]>.12&&Math.min(b[0],b[1])>120)
@@ -148,13 +151,34 @@ try{
       }
       if(out&&!record)await p.screenshot({path:out+'/'+prefix+'-meter.png'})
       await press('compare')
-      await paint(80)
+      // The tap already renders reset. Give both modes the same time
+      // on one leg and no extra standing ticks before the comparison.
+      if(settle)await p.waitForFunction(()=>+balance.dataset.stage===0,null,{polling:40,timeout:8000})
+      else await paint(80)
       assert.equal((await values())[4],0)
       if(bank){
         assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
         assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
-        assert.ok((await p.getAttribute('#lab','href')).includes('&reflex=off'))
-        if(model==='sdf'){
+        assert.ok((await p.getAttribute('#lab','href')).includes(settle?'&steady=off':'&reflex=off'))
+        if(settle){
+          assert.ok(+meter.unloaded<=10&&meter.text.includes('Unloaded '),'missing duration')
+          assert.equal(await p.innerText('#compare'),'Steady rise off')
+          await press(direction===1?'volley':'tennis')
+          // First trial holds for 36 × 75 ms plus 18 frames at 60 Hz.
+          for(let k=0;k<40;k++)await paint(75)
+          await press('tip')
+          for(let k=0;k<34;k++)await paint(75)
+          const original=await p.evaluate(()=>({...balance.dataset}))
+          assert.equal(+original.fall,0)
+          assert.ok(+original.unloaded>+meter.unloaded,'steady rise did not reduce loss of support')
+          assert.ok(Math.abs(+original.peak-Number(meter.peak))<.01,original.peak+' vs '+meter.peak)
+          assert.ok(Math.abs(+original.level+direction*.020)<.003)
+          console.log(prefix,'unloaded ticks',original.unloaded,'to',meter.unloaded)
+          if(out)await p.screenshot({path:out+'/'+prefix+'-original.png'})
+          await press('compare')
+          await paint(80)
+          assert.equal(await p.innerText('#compare'),'Steady rise on')
+        }else if(model==='sdf'){
           await press('tennis')
           for(let k=0;k<36;k++)await paint(75)
           await press('tip')

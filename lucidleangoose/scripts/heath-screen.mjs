@@ -299,7 +299,9 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const split=avbd&&options.get('test')==='drop'
-const bankTest=avbd&&options.get('test')==='bank'
+const settleTest=avbd&&options.get('test')==='settle'
+let settle=settleTest&&options.get('steady')!=='off'
+const bankTest=settleTest||avbd&&options.get('test')==='bank'
 const recover=bankTest||avbd&&options.get('test')==='catch'
 let softLanding=bankTest||recover&&options.get('landing')==='soft'
 const bank=bankTest?{rise:-.02,start:.165,width:.05}:undefined
@@ -312,7 +314,7 @@ const transfer=recover||avbd&&options.get('test')==='transfer'
 const platesView=split||transfer
 let stand=0,sideKick=0
 const ground=[0,0]
-let adapt=options.get('reflex')!=='off'||!(split||bankTest)
+let adapt=settleTest||options.get('reflex')!=='off'||!(split||bankTest)
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
 if(!outfit.value||dailyLooks.includes(outfit.value))outfit.querySelector('#specialists').remove()
@@ -366,7 +368,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -500,6 +502,7 @@ async function start(){
   function closeDrawer(){if($('drawer').open)$('drawer').close()}
   function restart(keepPaused=false){
     epoch++
+    nextRead=0
     if(transfer){stand=sideKick=0;supportButtons()}
     if(split){ground.fill(0);$('volley').disabled=$('tennis').disabled=false}
     reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(keepPaused)
@@ -518,15 +521,16 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
+      (settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
+        bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-bank-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-rise-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-bank-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-rise-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -620,14 +624,15 @@ async function start(){
         $('transferGuide').hidden=true
         $('catchGuide').hidden=bankTest
         if(bankTest){
-          $('bankGuide').hidden=$('bankHeight').hidden=false
+          $(settleTest?'settleGuide':'bankGuide').hidden=$('bankHeight').hidden=false
           $('bankHeight').onchange=()=>{
             bank.rise=Number($('bankHeight').value)/1000
             restart();controls()
           }
         }else $('compare').removeAttribute('aria-pressed')
         $('compare').onclick=()=>{
-          if(bankTest)adapt=!adapt
+          if(settleTest)settle=!settle
+          else if(bankTest)adapt=!adapt
           else softLanding=!softLanding
           restart();controls();closeDrawer()
         }
@@ -682,10 +687,12 @@ async function start(){
     if(recover){
       $('nudge').disabled=$('tip').disabled=true
       $('landingResult').hidden=true
+      if(settleTest)delete canvas.dataset.unloaded
       $('compare').hidden=!bankTest
       if(bankTest){
-        $('compare').textContent=adapt?'Height reflex on':'Height reflex off'
-        $('compare').setAttribute('aria-pressed',String(adapt))
+        const active=settleTest?settle:adapt
+        $('compare').textContent=(settleTest?'Steady rise':'Height reflex')+(active?' on':' off')
+        $('compare').setAttribute('aria-pressed',String(active))
       }
       $('transferPush').hidden=false
       canvas.dataset.landing=softLanding?'soft':'firm'
@@ -836,7 +843,10 @@ async function start(){
             if(landed){
               $('peakForce').textContent=(softLanding?'Soft':'Firm')+' peak '+Math.round(f[12])+' N'
               $('riseRate').textContent='Rise '+f[13].toFixed(2)+' m/s'
-              $('kneeWork').textContent='Knee '+f[14].toFixed(1)+' J'
+              if(settleTest){
+                canvas.dataset.unloaded=String(f[25])
+                $('kneeWork').textContent=f[26]===0?'One foot':'Unloaded '+Math.round(f[25]*1000/120)+' ms'
+              }else $('kneeWork').textContent='Knee '+f[14].toFixed(1)+' J'
               if(!bankTest)$('compare').textContent=softLanding?'Try firm':'Try soft'
             }
             canvas.dataset.peak=String(f[12])
@@ -893,7 +903,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,settle,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
