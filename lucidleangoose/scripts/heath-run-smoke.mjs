@@ -35,7 +35,8 @@ try{
       return pending
     }
   })
-  await p.goto('https://heath.test/run.html?person=ana&pace=easy')
+  const beat=process.env.BEAT_TEST==='1'
+  await p.goto('https://heath.test/run.html?person=ana&'+(beat?'bpm=202':'pace=easy'))
   async function check(id,tick){
     await p.waitForFunction(t=>run.dataset.failed||+run.dataset.tick>=t,tick,{timeout:90000})
     const state=await p.locator('#run').evaluate(e=>({...e.dataset}))
@@ -53,18 +54,32 @@ try{
   await p.context().setOffline(true)
   assert.equal(await p.evaluate(()=>navigator.onLine),false)
   assert.equal(await p.getAttribute('#easy','aria-pressed'),'true')
-  await p.tap('#fast')
-  assert.equal(await p.getAttribute('#fast','aria-pressed'),'true')
-  await check('ana',310)
+  const target=beat?'#limit':'#fast'
+  await p.tap(target)
+  assert.equal(await p.getAttribute(target,'aria-pressed'),'true')
+  await check('ana',beat?420:310)
   await p.tap('#pause')
+  if(beat){
+    assert.match(await p.textContent('#foot'),/late/)
+    assert.ok(parseFloat(await p.textContent('#offset'))>60)
+    assert.equal(await p.getAttribute('#run','data-bpm'),'240')
+  }
   await picture('ana')
   await p.tap('#steady')
+  if(beat){
+    assert.equal(await p.getAttribute('#run','data-bpm'),'208')
+    assert.equal(await p.textContent('#offset'),'–')
+    await p.tap('#pause')
+    await check('ana',560)
+    assert.match(await p.textContent('#offset'),/ms/)
+  }
   await p.tap('#mira2')
   await p.setViewportSize({width:816,height:510})
   await check('mira2',250)
   await p.tap('#push')
   await check('mira2',350)
   await p.tap('#pause')
+  if(beat)assert.match(await p.textContent('#foot'),/^[LR] · /)
   await picture('mira2')
   await p.mouse.move(430,265)
   await p.mouse.down()

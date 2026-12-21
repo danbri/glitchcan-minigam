@@ -1,4 +1,5 @@
 import {runPipeline,makeRunners} from '../src/engine/characters/avbd-run.js'
+import {beatFloats,beatObservation,beatPipeline,beatStart,makeBeatSkill} from '../src/engine/characters/run-beat.js'
 import {bodyHz} from '../src/engine/characters/avbd-body.js'
 import {stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {regionIds} from '../src/engine/characters/reflex-tissue.js'
@@ -101,11 +102,15 @@ async function start(){
   const physics=await runPipeline(device)
   const renderer=await humanRenderer(device,module,layout,format,buffer,false,null,{pixel:'trackSurface',vertices:3})
   const mesh=await renderer.load('F')
-  const read=device.createBuffer({size:176,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  const controller=query.get('control')==='baseline'?0:1
+  let bpm=Number(query.get('bpm')),skill
+  const rhythm=controller&&query.has('bpm')
+  if(rhythm)beatStart({bpm})
+  const timing=rhythm?await beatPipeline(device):null
+  const read=device.createBuffer({size:176+(rhythm?beatFloats*4:0),usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   let sim,person,group,depth,epoch=0,paused=false,drive=1,tick=0,clock=0,last=0,push=0
   let dirty=true,rate=1,waiting=0,observing=false,nextRead=0,stopped=false
   let yaw=.29,pitch=.14,zoom=1
-  const controller=query.get('control')==='baseline'?0:1
   const paces={easy:2.4,steady:2.65,fast:2.9}
   let pace=2.65
   function requestPace(id){
@@ -116,7 +121,44 @@ async function start(){
     canvas.dataset.pace=id
   }
   $('pace').hidden=!controller
-  if(controller){
+  function showLanding(observation){
+    const marker=$('timing').querySelector('i')
+    marker.hidden=!observation?.intervals
+    canvas.dataset.rhythm=observation?.status??'listening'
+    if(marker.hidden){
+      $('offset').textContent='–'
+      $('foot').textContent=observation?.foot?'beat one':'listening'
+      return
+    }
+    const ms=observation.lateMS,amount=Math.round(Math.abs(ms))
+    $('offset').textContent=amount>999?(amount/1000).toFixed(1)+' s':amount+' ms'
+    $('foot').textContent=observation.foot+' · '+(!amount?'on time':ms>0?'late':'early')
+    $('timing').style.setProperty('--mark',50+clamp(ms*bodyHz/1000,-10,10)*4.2+'%')
+  }
+  if(rhythm){
+    $('distance').parentElement.hidden=true
+    $('timing').hidden=false
+    $('pace').classList.add('rhythm')
+    $('pace').setAttribute('aria-label','Requested footfalls per minute')
+    $('pace').querySelector('span').hidden=false
+    const beats={easy:202,steady:208,fast:216,limit:240}
+    if(!Object.values(beats).includes(bpm))beats.steady=bpm
+    function select(value){
+      if(value!==bpm){
+        epoch++;skill.cue(0,value);showLanding();nextRead=0;dirty=true
+        bpm=value
+      }
+      canvas.dataset.bpm=String(value)
+      query.delete('pace');query.set('bpm',value)
+      history.replaceState(null,'','?'+query)
+      for(const [id,target] of Object.entries(beats))$(id).setAttribute('aria-pressed',String(value===target))
+    }
+    for(const [id,value] of Object.entries(beats)){
+      $(id).hidden=false;$(id).textContent=String(value)
+      $(id).onclick=()=>select(value)
+    }
+    select(bpm)
+  }else if(controller){
     for(const id of Object.keys(paces))$(id).onclick=()=>requestPace(id)
     requestPace(Object.hasOwn(paces,query.get('pace'))?query.get('pace'):'steady')
   }
@@ -138,14 +180,17 @@ async function start(){
   }
   function restart(){
     epoch++;sim.reset();tick=clock=push=nextRead=0;dirty=true;stopped=false
+    if(skill){skill.reset([{bpm}]);showLanding()}
     pause(false);motors(true);hint('')
     canvas.dataset.stopped='false';canvas.dataset.tick='0'
     for(const key of ['speed','distance','flight'])$(key).textContent='–'
   }
   function choose(actor){
     person=actor
+    skill?.destroy()
     sim?.destroy()
     sim=makeRunners(device,physics,[actor])
+    if(rhythm)skill=makeBeatSkill(device,timing,sim,[{bpm}])
     mesh.wear(actor.look,actor.id)
     device.queue.writeBuffer(settings,8*4,new Float32Array(regionIds.map(key=>actor.depth[key])))
     group=device.createBindGroup({layout,entries:[sim.bodies,lens,null,settings].flatMap((b,binding)=>
@@ -214,6 +259,7 @@ async function start(){
       $('speed').textContent=f[37].toFixed(2)
       $('distance').textContent=(Math.abs(f[36])<.05?0:f[36]).toFixed(1)
       $('flight').textContent=f[41]?String(Math.round(1000*f[41]/bodyHz)):'–'
+      if(skill)showLanding(beatObservation(f.subarray(44),f[11]))
       if(f[11]){
         stopped=true;pause(true);$('pause').textContent='Restart'
         canvas.dataset.stopped='true'
@@ -247,7 +293,8 @@ async function start(){
       sim.command([{drive,kick:push,at:tick,controller,pace}])
       if(push){hintUntil=time+1000;push=0}
       if(hintUntil&&time>hintUntil&&drive){hint('');hintUntil=0}
-      sim.encode(encoder,steps);tick+=steps
+      const runner=skill??sim
+      runner.encode(encoder,steps);tick+=steps
     }
     mesh.light(encoder,group)
     const pass=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),
@@ -258,6 +305,7 @@ async function start(){
     if(sample){
       observing=true;nextRead=time+85
       encoder.copyBufferToBuffer(sim.bodies,0,read,0,176)
+      if(skill)encoder.copyBufferToBuffer(skill.state,0,read,176,skill.state.size)
     }
     device.queue.submit([encoder.finish()])
     if(sample)observe(epoch)
