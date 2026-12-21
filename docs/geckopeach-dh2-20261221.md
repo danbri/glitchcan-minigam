@@ -139,7 +139,7 @@ for a check, 1-2 per voice, judge and condition, gave the base transcript again:
 | P55 | woman | ARCTIC | -0.32 +- 0.19 | | -0.002 +- 0.002 | 37 -> 16 of 80 | |
 | P55 | boy | ARCTIC | -0.57 +- 0.27 | | -0.002 +- 0.003 | 48 -> 22 of 80 | |
 | P55 | girl | ARCTIC | -0.16 +- 0.17 | | -0.009 +- 0.006 | 46 -> 19 of 80 | |
-| PV3 | boy | ARCTIC | ARCTIC_PV3_BOY | | | | |
+| PV3 | boy | ARCTIC | -0.57 +- 0.37 | HuBERT clean +0.8 +- 0.8 | +0.001 +- 0.005 | "the" 44 -> 47 of 440 | (P55 alone -0.57 +- 0.27: the /DH/ part adds nothing here) |
 
 No cell is worse by more than 2 SE in any row of this table.
 
@@ -149,7 +149,7 @@ No cell is worse by more than 2 SE in any row of this table.
 |---|---|---|
 | man | ADOPTED (fresh -0.26 +- 0.16, ARCTIC -0.17 +- 0.14) | not tried (the man's medial /DH/ level is at bdl's: -13.0 against -13.5 dB) |
 | woman | NOT adopted (fresh +0.06 +- 0.14; ARCTIC -0.32 +- 0.19) | NOT adopted (screen +0.16 +- 0.30) |
-| boy | ADOPTED with the /DH/ change (fresh -0.55 +- 0.33) | ADOPTED (with aPreDN; alone not judged on the fresh set) |
+| boy | ADOPTED with the /DH/ change (fresh -0.55 +- 0.33, ARCTIC -0.57 +- 0.37) | ADOPTED (with aPreDN; fresh PV3 - P55 = -0.21, ARCTIC 0.00: a small or no gain) |
 | girl | ADOPTED (fresh -0.17 +- 0.09, ARCTIC -0.16 +- 0.17) | NOT adopted (with aPreDN +0.04 +- 0.24); the approximant (V4) FAILED the screen |
 
 `src/voices.js`: man and girl `plan.VOWEL_KNOBS.aPreDN` 0.55; boy `plan.VOWEL_KNOBS.aPreDN` 0.55 and

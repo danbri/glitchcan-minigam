@@ -1,0 +1,4 @@
+== M boy (4 judges)
+  the     44/440   init 5/72  vcd 30/216  vls 9/152  heard: a 7, are 4, their 4, they 3, theyre 2
+== PV3 boy (4 judges)
+  the     47/440   init 5/72  vcd 28/216  vls 14/152  heard: a 6, are 5, their 4, they 3, ther 3
