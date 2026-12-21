@@ -4,10 +4,10 @@
 | total (B -> M) | woman | 8 | -0.72 +- 0.42 | Whisper clean +0.6 +- 0.7 | -0.005 +- 0.007 | pass (mean better, < 2 SE) |
 | total (B -> M) | boy | 8 | -0.80 +- 0.34 | Parakeet clean +0.0 +- 0.3 | -0.006 +- 0.005 | PASS |
 | total (B -> M) | girl | 8 | -0.80 +- 0.50 | Moonshine clean +0.5 +- 1.2 | +0.036 +- 0.010 | PASS (UTMOS22) |
-| funcIH (F -> M) | man | 6 | -0.58 +- 0.29 | HuBERT tel -0.2 +- 0.4 | -0.003 +- 0.001 | pass (mean better, < 2 SE) |
-| funcIH (F -> M) | woman | 6 | -0.61 +- 0.19 | Moonshine clean -0.4 +- 0.4 | -0.001 +- 0.001 | PASS |
-| funcIH (F -> M) | boy | 6 | -0.46 +- 0.22 | Parakeet clean +0.0 +- 0.2 | -0.002 +- 0.002 | PASS |
-| funcIH (F -> M) | girl | 6 | -0.61 +- 0.22 | Moonshine tel +0.1 +- 0.6 | -0.003 +- 0.002 | PASS |
+| funcIH (F -> M) | man | 8 | -0.54 +- 0.26 | HuBERT tel -0.2 +- 0.4 | -0.003 +- 0.001 | PASS |
+| funcIH (F -> M) | woman | 8 | -0.59 +- 0.18 | Moonshine clean -0.4 +- 0.4 | -0.001 +- 0.001 | PASS |
+| funcIH (F -> M) | boy | 8 | -0.43 +- 0.26 | Parakeet clean +0.0 +- 0.2 | -0.002 +- 0.002 | pass (mean better, < 2 SE) |
+| funcIH (F -> M) | girl | 8 | -0.66 +- 0.24 | Moonshine tel +0.1 +- 0.6 | -0.003 +- 0.002 | PASS |
 | accentPeakSyl (P -> M) | man | 8 | +0.40 +- 0.36 | Whisper tel +1.2 +- 0.8 | +0.048 +- 0.006 | PASS (UTMOS22) |
 | accentPeakSyl (P -> M) | woman | 8 | +0.21 +- 0.39 | Moonshine clean +2.2 +- 1.3 | -0.006 +- 0.007 | FLAT/worse |
 | accentPeakSyl (P -> M) | girl | 8 | +0.17 +- 0.41 | Moonshine clean +1.2 +- 1.1 | +0.022 +- 0.009 | PASS (UTMOS22) |
