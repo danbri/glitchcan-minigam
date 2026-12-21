@@ -1,33 +1,33 @@
-== man  mean -1.95 ± 0.66 (6 cells)  cells pass  UTMOS22 3.471 -> 3.507 (+0.035 ± 0.007)
-  whisper- clean missing
-  whisper- tel   missing
+== man  mean -1.99 ± 0.62 (8 cells)  cells pass  UTMOS22 3.471 -> 3.507 (+0.035 ± 0.007)
+  whisper- clean  16.8 ->  15.2   -1.6 ± 1.3
+  whisper- tel    20.8 ->  18.1   -2.6 ± 1.4
   parakeet clean   7.6 ->   6.2   -1.4 ± 0.6
   parakeet tel     8.7 ->   7.0   -1.8 ± 0.8
   moonshin clean  30.3 ->  28.8   -1.6 ± 1.6
   moonshin tel    32.2 ->  29.0   -3.3 ± 2.1
   hubert-l clean  22.9 ->  21.3   -1.6 ± 0.9
   hubert-l tel    23.0 ->  20.9   -2.1 ± 0.9
-== woman  mean -0.56 ± 0.51 (6 cells)  cells pass  UTMOS22 3.414 -> 3.422 (+0.008 ± 0.008)
-  whisper- clean missing
-  whisper- tel   missing
+== woman  mean -0.86 ± 0.53 (8 cells)  cells pass  UTMOS22 3.414 -> 3.422 (+0.008 ± 0.008)
+  whisper- clean  18.7 ->  17.6   -1.1 ± 1.1
+  whisper- tel    25.4 ->  23.0   -2.4 ± 1.4
   parakeet clean   8.1 ->   7.7   -0.4 ± 0.7
   parakeet tel    13.8 ->  10.1   -3.7 ± 1.1
   moonshin clean  29.3 ->  29.3   +0.0 ± 1.8
   moonshin tel    36.5 ->  34.7   -1.8 ± 1.5
   hubert-l clean  20.8 ->  22.2   +1.5 ± 0.8
   hubert-l tel    22.4 ->  23.5   +1.1 ± 0.9
-== boy  mean -1.33 ± 0.44 (6 cells)  cells pass  UTMOS22 3.094 -> 3.077 (-0.018 ± 0.007)  DROP>2SE
-  whisper- clean missing
-  whisper- tel   missing
+== boy  mean -1.34 ± 0.39 (8 cells)  cells pass  UTMOS22 3.094 -> 3.077 (-0.018 ± 0.007)  DROP>2SE
+  whisper- clean  21.3 ->  20.8   -0.5 ± 0.7
+  whisper- tel    33.4 ->  31.2   -2.2 ± 0.9
   parakeet clean  10.0 ->  10.9   +0.8 ± 0.8
   parakeet tel    19.6 ->  17.3   -2.3 ± 1.0
   moonshin clean  36.1 ->  33.8   -2.3 ± 1.4
   moonshin tel    45.5 ->  43.9   -1.6 ± 1.0
   hubert-l clean  27.9 ->  27.1   -0.8 ± 0.4
   hubert-l tel    31.6 ->  29.8   -1.8 ± 0.8
-== girl  mean -0.83 ± 0.61 (6 cells)  cells pass  UTMOS22 3.096 -> 3.113 (+0.017 ± 0.012)
-  whisper- clean missing
-  whisper- tel   missing
+== girl  mean -0.68 ± 0.56 (8 cells)  cells pass  UTMOS22 3.096 -> 3.113 (+0.017 ± 0.012)
+  whisper- clean  20.2 ->  20.2   +0.0 ± 1.2
+  whisper- tel    37.8 ->  37.3   -0.5 ± 1.9
   parakeet clean  13.3 ->  12.1   -1.2 ± 1.0
   parakeet tel    22.3 ->  19.7   -2.6 ± 1.3
   moonshin clean  36.6 ->  36.2   -0.3 ± 1.3
