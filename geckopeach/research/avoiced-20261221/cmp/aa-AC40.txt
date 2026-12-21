@@ -1,0 +1,28 @@
+== man  mean +0.15 ± 0.06 (4 cells)  cells pass  UTMOS22 3.520 -> 3.522 (+0.003 ± 0.002)
+  parakeet clean   5.3 ->   5.3   +0.0 ± 0.0
+  parakeet tel     6.7 ->   7.0   +0.3 ± 0.2
+  moonshin clean  20.3 ->  20.5   +0.3 ± 0.3
+  moonshin tel    26.2 ->  26.3   +0.1 ± 0.3
+== woman  mean -0.23 ± 0.12 (4 cells)  cells pass  UTMOS22 3.472 -> 3.473 (+0.000 ± 0.002)
+  parakeet clean   6.8 ->   6.4   -0.4 ± 0.3
+  parakeet tel    11.6 ->  11.2   -0.3 ± 0.2
+  moonshin clean  26.1 ->  26.2   +0.2 ± 0.4
+  moonshin tel    34.8 ->  34.5   -0.3 ± 0.4
+== boy  mean -0.08 ± 0.18 (4 cells)  cells pass  UTMOS22 3.105 -> 3.102 (-0.003 ± 0.003)
+  parakeet clean  10.6 ->  10.3   -0.3 ± 0.3
+  parakeet tel    16.5 ->  16.6   +0.1 ± 0.1
+  moonshin clean  30.3 ->  29.8   -0.5 ± 0.4
+  moonshin tel    42.2 ->  42.6   +0.4 ± 0.3
+== girl  mean -0.25 ± 0.24 (4 cells)  cells pass  UTMOS22 3.121 -> 3.118 (-0.003 ± 0.003)
+  parakeet clean   9.1 ->   9.1   -0.1 ± 0.1
+  parakeet tel    19.3 ->  19.2   -0.1 ± 0.4
+  moonshin clean  28.7 ->  28.7   +0.0 ± 0.4
+  moonshin tel    45.6 ->  44.8   -0.8 ± 0.6
+AM man: medial 'a' missed 71/536; DN 37/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124
+AM woman: medial 'a' missed 128/536; DN 70/148, VC 22/192, NAS 6/24, LIQ 2/40, VFR 14/120, VST 0/4, VC? 0/4, VOW 10/72, VL 26/124
+AM boy: medial 'a' missed 146/536; DN 53/148, VC 38/192, NAS 12/24, LIQ 3/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 39/124
+AM girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124
+AC40 man: medial 'a' missed 69/536; DN 37/148, VC 15/192, NAS 3/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 0/4, VOW 2/72, VL 15/124
+AC40 woman: medial 'a' missed 129/536; DN 70/148, VC 23/192, NAS 6/24, LIQ 3/40, VFR 14/120, VST 0/4, VC? 0/4, VOW 10/72, VL 26/124
+AC40 boy: medial 'a' missed 146/536; DN 53/148, VC 38/192, NAS 8/24, LIQ 7/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 39/124
+AC40 girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 7/24, LIQ 6/40, VFR 23/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124

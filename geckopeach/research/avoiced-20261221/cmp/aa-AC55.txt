@@ -1,0 +1,28 @@
+== man  mean +0.10 ± 0.11 (4 cells)  cells pass  UTMOS22 3.520 -> 3.520 (-0.000 ± 0.002)
+  parakeet clean   5.3 ->   5.3   +0.0 ± 0.0
+  parakeet tel     6.7 ->   7.0   +0.3 ± 0.2
+  moonshin clean  20.3 ->  20.4   +0.1 ± 0.1
+  moonshin tel    26.2 ->  26.3   +0.1 ± 0.3
+== woman  mean -0.23 ± 0.17 (4 cells)  cells pass  UTMOS22 3.472 -> 3.472 (-0.001 ± 0.002)
+  parakeet clean   6.8 ->   6.7   -0.1 ± 0.3
+  parakeet tel    11.6 ->  11.0   -0.6 ± 0.3
+  moonshin clean  26.1 ->  26.2   +0.2 ± 0.4
+  moonshin tel    34.8 ->  34.4   -0.4 ± 0.5
+== boy  mean -0.34 ± 0.30 (4 cells)  cells pass  UTMOS22 3.105 -> 3.106 (+0.001 ± 0.002)
+  parakeet clean  10.6 ->  10.2   -0.4 ± 0.4
+  parakeet tel    16.5 ->  16.0   -0.5 ± 0.6
+  moonshin clean  30.3 ->  30.3   +0.0 ± 0.5
+  moonshin tel    42.2 ->  41.7   -0.4 ± 0.5
+== girl  mean -0.02 ± 0.16 (4 cells)  cells pass  UTMOS22 3.121 -> 3.119 (-0.002 ± 0.002)
+  parakeet clean   9.1 ->   9.0   -0.2 ± 0.1
+  parakeet tel    19.3 ->  19.4   +0.2 ± 0.4
+  moonshin clean  28.7 ->  28.5   -0.2 ± 0.4
+  moonshin tel    45.6 ->  45.7   +0.1 ± 0.3
+AM man: medial 'a' missed 71/536; DN 37/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124; VC heard as the:7 and:2 -:2 pal:2 prolimacy:1 bed:1
+AM woman: medial 'a' missed 128/536; DN 70/148, VC 22/192, NAS 6/24, LIQ 2/40, VFR 14/120, VST 0/4, VC? 0/4, VOW 10/72, VL 26/124; VC heard as the:9 -:3 massive:1 and:1 third:1 red:1
+AM boy: medial 'a' missed 146/536; DN 53/148, VC 38/192, NAS 12/24, LIQ 3/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 39/124; VC heard as the:19 -:5 when:2 and:2 his:1 messy:1
+AM girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124; VC heard as the:18 and:2 wed:1 -:1 his:1 of:1
+AC55 man: medial 'a' missed 71/536; DN 37/148, VC 17/192, NAS 5/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 0/4, VOW 2/72, VL 15/124; VC heard as the:7 -:3 and:2 pal:2 missy:1 bed:1
+AC55 woman: medial 'a' missed 127/536; DN 70/148, VC 21/192, NAS 5/24, LIQ 2/40, VFR 14/120, VST 0/4, VC? 0/4, VOW 10/72, VL 26/124; VC heard as the:9 -:3 wrath:1 he:1 and:1 third:1
+AC55 boy: medial 'a' missed 141/536; DN 53/148, VC 33/192, NAS 7/24, LIQ 3/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 39/124; VC heard as the:16 -:2 and:2 at:1 wed:1 from:1
+AC55 girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 7/24, LIQ 6/40, VFR 23/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124; VC heard as the:18 and:2 -:1 wed:1 his:1 of:1

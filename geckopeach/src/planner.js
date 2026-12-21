@@ -268,6 +268,9 @@ export const VOWEL_KNOBS = {
   aPreCSet: 'M NG L R',
   aPreVL: 1,
   aPreVLSet: 'P T K',
+  // aPreClus: factor of the /n l m r/ before the word-final /d/ of such a word ("and a", "held a"; CMU ARCTIC N+D of "and"
+  // 60-79 ms aligned, the engine 130-160 with aPreDN). 1 = off. CONS_KNOBS.aPreVelLead: velum lead of a nasal in it.
+  aPreClus: 1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -287,7 +290,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -431,6 +434,12 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         if (VK.aPreDN !== 1 && (s.p === 'D' || s.p === 'N') && all[i + 1] && aMed(all[i + 1], s)) d *= VK.aPreDN
         if (VK.aPreC !== 1 && all[i + 1] && aMed(all[i + 1], s) && VK.aPreCSet.split(' ').includes(s.p)) d *= VK.aPreC
+        if (VK.aPreClus !== 1 && ['N', 'L', 'M', 'R'].includes(s.p) && all[i + 1] && all[i + 1].p === 'D' && all[i + 1].wi === s.wi && all[i + 2] && aMed(all[i + 2], all[i + 1])) d *= VK.aPreClus
+        if (K.aPreVelLead > 0 && CONS[s.p]?.manner === 'nasal') {
+          let k = i + 1
+          while (all[k] && all[k].wi === s.wi) k++
+          if (all[k] && aMed(all[k], all[k - 1])) s.preA = true
+        }
         if (VK.aPreVL !== 1 && all[i + 1] && aAfter(all[i + 1], s) && !CONS[s.p]?.voiced && VK.aPreVLSet.split(' ').includes(s.p)) d *= VK.aPreVL
         if (s.sonGive) d += s.sonGive // time from the vowel before (VOWEL_KNOBS.sonShift)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
@@ -818,7 +827,7 @@ function planRules(phrases, voice, table, opts = {}) {
     if (c.manner === 'nasal') {
       const g = velarShape(fronted(constriction(c, 1.45), c, s), c, s, table)
       add(t0 - leadFor(g), 2, { a: g.on })
-      add(t0 - (K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM), 2, { a: { velum: 1.0 } })
+      add(t0 - (s.preA ? K.aPreVelLead : K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM), 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       add(t1, 2, { a: off(g) })
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
