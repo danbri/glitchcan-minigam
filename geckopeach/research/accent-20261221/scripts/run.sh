@@ -2,7 +2,7 @@
 # run.sh <50|150> <name> <knobs.json> <voices> <judges>: render the 50 Harvard sentences (harness/sentences.py) or the
 # 150 large-set ones (research/largeset-20261216) with knobs for the voices (2 render workers, nice), 16 kHz FLAC,
 # UTMOS22 (prosody2 mos2.py), then each judge in turn on clean + tel (prosody2 judge2.py). Out: $S/<set>/<name>.
-# At most 2 CPU-heavy processes. Copy of research/rate-20261221/scripts/run.sh (judges "none" = UTMOS22 only). Record: docs/geckopeach-accent-20261221.md.
+# At most 2 CPU-heavy processes (W=1: one render worker). Copy of research/rate-20261221/scripts/run.sh (judges "none" = UTMOS22 only). Record: docs/geckopeach-accent-20261221.md.
 R=${REPO:-$(cd "$(dirname "$0")/../../../.." && pwd)}
 S=${S:-/tmp/claude-0/s/771556418488/scratchpad/acc/runs}
 set=$1; n=$2; kf=$3; vs=$4; js=${5:-parakeet-tdt,whisper-small}
@@ -18,9 +18,10 @@ kn = json.load(open(kf))
 items = [{'text': s, 'voice': v, 'out': os.path.join(out, f'{v}-{i:02d}.wav')} for v in voices for i, s in enumerate(S)
          if not os.path.exists(os.path.join(out, f'{v}-{i:02d}.flac'))]
 procs = []
-for w in range(2):
+W = int(os.environ.get('W', '2'))
+for w in range(W):
     p = subprocess.Popen(['nice', '-n', '10', 'node', os.path.join(R, 'geckopeach/tools/render-batch.mjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    p.stdin.write(json.dumps({'knobs': kn, 'items': items[w::2]}) + '\n'); p.stdin.close(); procs.append(p)
+    p.stdin.write(json.dumps({'knobs': kn, 'items': items[w::W]}) + '\n'); p.stdin.close(); procs.append(p)
 for p in procs: print(p.stdout.read().strip()[:120]); p.wait()
 json.dump({'sentences': S, 'voices': voices}, open(os.path.join(out, 'manifest.json'), 'w'))
 subprocess.run(['python3', '-I', os.path.join(R, 'geckopeach/research/prosody2-20261216/scripts/tof.py'), out])
