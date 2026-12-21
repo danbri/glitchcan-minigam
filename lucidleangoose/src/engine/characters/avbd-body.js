@@ -151,9 +151,34 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
 }
 `
 const advance=/* wgsl */`
+// Signed from side 1 toward side 0. Only the last completed contact
+// reactions reach this reflex. It has no access to the ground heights.
+// x = bend bias in radians, y = filtered load imbalance, z = latency (s).
+var<workgroup> redistribution:vec4f;
+fn respond(mass:f32)->vec4f{
+  let old=redistribution;
+  let r= -(dual[11].y+dual[12].y);
+  let l= -(dual[13].y+dual[14].y);
+  let grip=r+l>.25*9.81*mass;
+  let load=select(0.,(r-l)/max(1.,r+l),grip);
+  let difference=mix(old.y,load,.30);
+  let age=select(0.,min(.1,old.z+dt),abs(difference)>.45||abs(old.x)>.001);
+  // Keep a slower response around equal support to avoid ringing on landing.
+  let gain=.90+.54*smoothstep(.32,.97,abs(difference));
+  let response=select(0.,clamp(gain*difference+1.1*(load-difference),-1.4,1.4),age>=.05);
+  let bend=clamp(old.x+dt*(response-.13*old.x),-.55,.55);
+  return vec4f(bend,difference,age,load);
+}
 fn control(i:u32,mass:f32)->f32{
   let k=family(i);
   var reference=array<f32,5>(-.045,.092,-.067,.135,-.38)[k];
+  if(k<3u){
+    // Shorten the loaded leg. Opposing changes at hip and ankle keep
+    // the foot roughly horizontal. Ground reaction determines the pose.
+    let bend=select(-1.,1.,i%2u==1u)*redistribution.x;
+    let demand=max(bend,-.045);
+    reference+=array<f32,3>(-.49,1.,-.51)[k]*demand;
+  }
   if(k==2u){
     // Plantarflexor reflex from horizontal COM error and velocity.
     // Both feet can lift. No external torque holds the trunk upright.
@@ -191,6 +216,7 @@ fn publish(side:u32,idx:u32){
   s.side.support=vec4f(heel.y+toe.y,heel.y+toe.y,0.,0.);
   s.rate=vec4f(rate[foot].z,rate[shin].z,rate[0].z,select(0.,1.,q[0].y<.99||abs(q[0].z)>.65));
   s.sense=vec4f(rate[0].xy,1.,0.);
+  s.supportPoint=vec4f(command[base+6u+side],0.,0.,0.);
   // A negative stride frequency marks a free stance. Export reach
   // and shoulder rise in the two otherwise unused locomotion slots.
   let reach=(links[fore].far.y-links[arm].near.y)/(-.291);
@@ -222,6 +248,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   let j=min(i,10u);
   let inertia=mass*links[j].mass*hz*hz*vec3f(1.,1.,links[j].gyr);
   if(i<11u){q[i]=memory[index].q.xyz;rate[i]=memory[index].speed.xyz;}
+  if(i==0u){redistribution=memory[index].measure;}
   if(i<15u){dual[i]=memory[index].dual.xyz;}
   workgroupBarrier();
   for(var tick=0u;tick<u32(command[0]);tick++){
@@ -229,11 +256,20 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     // model here, so proceeding through a fall would bury the torso.
     let torso=workgroupUniformLoad(&q[0]);
     if(torso.y<.99||abs(torso.z)>.65){break;}
+    if(i==0u){
+      if(command[base+15u]>0.){redistribution=respond(mass);}
+      else{redistribution=vec4f(0.);}
+    }
+    workgroupBarrier();
     if(i<11u){start[i]=q[i];}
     // Warm start only the supported side of a unilateral constraint.
     if(i>0u&&i<15u){
       if(i<11u){bias[i]=retention*pin(i).gap;goal[i]=control(i,mass);}
-      else{let p=floorPoint(i);bias[i]=vec2f(p.x,retention*min(0.,p.y));}
+      else{
+        let p=floorPoint(i);
+        let floorY=command[base+6u+(i-11u)/2u];
+        bias[i]=vec2f(p.x,floorY+retention*min(0.,p.y-floorY));
+      }
       dual[i]=vec3f(.98*retention*dual[i].xy,max(55000.,.98*dual[i].z));
     }
     workgroupBarrier();
@@ -273,6 +309,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   if(i<11u){
     memory[index].q=vec4f(q[i],1.);
     memory[index].speed=vec4f(rate[i],0.);
+    if(i==0u){memory[index].measure=redistribution;}
     if(i>0u){memory[index].measure=vec4f(pin(i).gap,muscle(i).x,goal[i]);}
   }
   if(i<15u){memory[index].dual=vec4f(dual[i],0.);}
@@ -328,6 +365,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     for(let i=0;i<count;i++){
       if(!inputs[i])throw RangeError('Missing AVBD actor command')
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
+      const ground=inputs[i].ground
+      if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
+        Math.max(Math.abs(ground[0]),Math.abs(ground[1]))>.1))throw RangeError('Invalid AVBD support planes')
       if(!Number.isFinite(kick)||!Number.isFinite(Math.fround(kick+(reset?0:pushes[i])))||
         !Number.isFinite(friction)||friction<0||!Number.isFinite(drive)||drive<0||drive>1||
         !Number.isFinite(tone)||tone<0||tone>2||!Number.isFinite(support)||support<0||support>2)
@@ -350,7 +390,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       pushes[i]+=kick
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
+      words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0
       for(let j=0;j<regionIds.length;j++)words[k+8+j]=depth?.[regionIds[j]]??1
+      words[k+15]=inputs[i].adapt===false?0:1
       words[k+17]=tone;words[k+18]=support
       if(ticksDue)pushes[i]=0
     }
@@ -359,7 +401,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   function command(index,input={}){
     if(index!==0)throw Error('Use advanceBatch for independent commands')
     defaults[0]=input
-    advanceBatch(input.ticks??2,!!input.reset,defaults)
+    advanceBatch(input.ticks??2,!!input.reset,defaults,input.warmup??1)
   }
   function bindings(i){
     if(!Number.isInteger(i)||i<0||i>=count)throw RangeError('Invalid AVBD actor')

@@ -65,7 +65,12 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
   let fall=bodies[0].rate.w;
   let foot=bodies[0].ankle.xy;
   let load=bodies[0].load;
-  if(!travelling()&&o.y/v[2].y<2.){
+  if(lens.selected<0.){
+    let base=o-(o.y+.068)/v[2].y*v[2];
+    let shade=exp(-dot(base.xz,base.xz)*1.7);
+    col+=vec3f(.074,.107,.114)*shade*(.6+.4*edge);
+    col*=1.-.76*exp(-dot(base.xz,base.xz)*10.);
+  }else if(!travelling()&&o.y/v[2].y<2.){
     let d=p.xz-vec2f(foot.x,0);
     let local=vec2f(d.x,abs(d.y)-WIDTH);
     let feet=bodies[0].side.support;
@@ -86,6 +91,46 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
   }
   col+=vec3f(.33,.052,.014)*fall*min(1.,dot(f.xy,f.xy));
   return vec4f(col,1);
+}
+
+// Two instrumented supports. Geometry follows the contact planes.
+struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
+  @location(1) @interpolate(flat) id:u32, @location(2) @interpolate(flat) face:u32 }
+@vertex fn plateVertex(@builtin(vertex_index)i:u32,@builtin(instance_index)id:u32)->Plate{
+  let face=i/6u;
+  let uv=quad[i%6u];
+  let signX=select(-1.,1.,face==2u);
+  let signZ=select(-1.,1.,face==4u);
+  var p=vec3f(uv.x,1.,uv.y);
+  if(face>0u){p=select(vec3f(signX,uv.y,uv.x),vec3f(uv.x,uv.y,signZ),face>=3u);}
+  let height=bodies[id].supportPoint.x;
+  let position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),select(WIDTH,-WIDTH,id==1u)+.092*p.z);
+  return Plate(proj(position),p,id,face);
+}
+@fragment fn platePaint(in:Plate)->@location(0) vec4f{
+  let p=in.p;
+  let s=bodies[in.id];
+  let light=select(vec3f(.35,.94,.84),vec3f(1.,.73,.37),in.id==1u);
+  let force=s.load.x+s.load.y;
+  let load=clamp(force/550.,0.,1.);
+  let side=mix(vec3f(.073,.109,.12),vec3f(.22,.29,.30),.5+.5*p.y);
+  if(in.face>0u){
+    let x=select(p.z,p.x,in.face>=3u);
+    let strip=smoothstep(.44,.59,p.y)*(1.-smoothstep(.62,.76,p.y))*(1.-smoothstep(.78,.89,abs(x)));
+    return vec4f(mix(side,light*(.16+.84*load),strip),1.);
+  }
+  let edge=min((1.-abs(p.x))*.225,(1.-abs(p.z))*.092);
+  let border=1.-smoothstep(.0008,.0027,abs(edge-.007));
+  let d=vec2f(.054+.225*p.x-s.ankle.x,.092*p.z);
+  let shadow=(d-vec2f(.044,0.))*vec2f(6.1,15.);
+  let shade=1.-.74*exp(-dot(shadow,shadow)-20.*max(0.,s.ankle.y-.082-s.supportPoint.x));
+  var col=vec3f(.33,.41,.435)*shade+light*(.13+.33*load)*border;
+  for(var k=0u;k<2u;k++){
+    let x=rot(s.angle.x,vec2f(SOLE[k],-FLOOR)).x;
+    let r=vec2f(d.x-x,d.y)*vec2f(18.,13.);
+    col+=light*clamp(s.load[k]/320.,0.,1.)*exp(-dot(r,r));
+  }
+  return vec4f(col,1.);
 }
 
 struct Surface { @builtin(position) pos:vec4f, @location(0) normal:vec3f, @location(1) paint:vec4f }
@@ -213,6 +258,9 @@ const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
+const split=avbd&&options.get('test')==='drop'
+const ground=[0,0]
+let adapt=options.get('reflex')!=='off'||!split
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
 if(!outfit.value||dailyLooks.includes(outfit.value))outfit.querySelector('#specialists').remove()
@@ -266,7 +314,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector('a[download]').cloneNode(true))
+  status.append(document.querySelector(split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -339,6 +387,7 @@ async function start(){
   const [floor,atlas,line,solid,splats,cover,terrain,ball]=await Promise.all([pipeline('space','stage'),pipeline('atlas','paint',skin),
     pipeline('pathLine','ink'),pipeline('cloud','field'),pipeline('cloud','field',[],true),pipeline('envelope','glaze',skin),
     pipeline('terrain','turf'),pipeline('projectile','ballColour')])
+  const plates=split&&await pipeline('plateVertex','platePaint')
   const meshes=new Map()
   let outfits,drawOutfit,outfitGroup,pendingField
   function connectOutfit(){
@@ -370,14 +419,14 @@ async function start(){
     return b
   }
   let depth,reset=true,paused=false,last=0,remainder=0,kick=0,stimulus=0,pulse=0,strength=.2,mode=0,zoom=0
-  let angle,pitch,drag,orbited=false,dirty=true
+  let angle,pitch,drag,orbited=false,dirty=true,epoch=0
   function startCamera(){
     const f=$('form').value==='F'
-    if(avbd)angle=.46
+    if(avbd)angle=split?1.02:.46
     else if(mode===12)angle=outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
-    pitch=avbd||mode===12 ? .06 : .145
+    pitch=split?.17:avbd||mode===12 ? .06 : .145
   }
   let shot=0,side=0,sideTicks=0,sequence=0,demoTick=0,auto=demo
   function resize(){
@@ -397,6 +446,8 @@ async function start(){
   }
   function closeDrawer(){if($('drawer').open)$('drawer').close()}
   function restart(keepPaused=false){
+    epoch++
+    if(split){ground.fill(0);$('volley').disabled=$('tennis').disabled=false}
     reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(keepPaused)
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
@@ -413,11 +464,12 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-ensemble-2'
+      (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-footing-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-ensemble-2'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-footing-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -500,6 +552,31 @@ async function start(){
       b.onclick=()=>shove(direction)
     }
     $('standReset').onclick=()=>restart()
+    if(split){
+      $('drawer-title').textContent='AVBD · split floor'
+      $('speed').value='.25'
+      $('demo-tools').setAttribute('aria-label','Split floor')
+      $('pressure').setAttribute('aria-label','Right foot share of ground force')
+      $('dropLabel').hidden=$('compare').hidden=false
+      if(['10','20','30'].includes(options.get('drop')))$('dropDepth').value=options.get('drop')
+      $('dropDepth').onchange=()=>{restart();controls();closeDrawer()}
+      function reflect(){
+        $('compare').textContent=adapt?'Load reflex on':'Load reflex off'
+        $('compare').setAttribute('aria-pressed',String(adapt))
+      }
+      reflect()
+      $('compare').onclick=()=>{adapt=!adapt;reflect();restart();controls()}
+      for(const [side,id,name] of [[0,'volley','right'],[1,'tennis','left']]){
+        const b=$(id)
+        b.textContent='Drop '+name
+        b.setAttribute('aria-label',b.title='Drop the floor under the '+name+' foot')
+        b.onclick=()=>{
+          ground[side]=-.001*Number($('dropDepth').value)
+          $('volley').disabled=$('tennis').disabled=true
+          pause(false);closeDrawer()
+        }
+      }
+    }
   }
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
@@ -541,6 +618,10 @@ async function start(){
   applyDepth()
   selectView()
   let magnification=1
+  if(split){
+    $('region').add(new Option('Both feet and knees','6'))
+    if(options.get('focus')!=='whole'){zoom=6;$('region').value='6';controls()}
+  }
   if(mode===12&&options.get('focus')==='head'){
     zoom=5;$('region').value='5';magnification=1.25;angle=1.53;orbited=true;controls()
   }
@@ -596,15 +677,24 @@ async function start(){
   // One asynchronous diagnostic only. The GPU advances independently.
   const read=avbd&&device.createBuffer({size:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   let observing=false,nextRead=0
-  async function report(source){
+  async function report(source,stamp){
     try{
       await read.mapAsync(GPUMapMode.READ)
       const f=new Float32Array(read.getMappedRange())
-      if(source!==world)return
+      if(source!==world||stamp!==epoch)return
       $('standState').textContent=f[11]?'Support lost · reset':'AVBD · '+$('power').value+' N·s'
       const heel=f[32]+f[46],toe=f[33]+f[47]
       $('forces').textContent='Heel '+Math.round(heel)+' N · Toe '+Math.round(toe)+' N'
       $('pressure').value=toe/Math.max(1.,toe+heel)
+      if(split){
+        const right=f[32]+f[33],left=f[46]+f[47]
+        const name=ground[0]?'Right down':ground[1]?'Left down':'Drop'
+        $('standState').textContent=f[11]?'Support lost · reset':name+' · '+$('dropDepth').value+' mm'
+        $('forces').textContent='R '+Math.round(right)+' N · L '+Math.round(left)+' N'
+        $('pressure').value=right/Math.max(1.,right+left)
+        canvas.dataset.right=String(right)
+        canvas.dataset.left=String(left)
+      }
       canvas.dataset.trunk=String(f[6])
       canvas.dataset.load=String(toe+heel)
       if(f[11])pause(true)
@@ -648,7 +738,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,ground:reset?undefined:ground,adapt,warmup:split?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -662,16 +752,20 @@ async function start(){
       groups=outfits.encode(encoder)
     }
     if(draw===2||draw===3)rig.encode(encoder)
-    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648]][zoom]
-    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
+    const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648],[1.10,.365]][zoom]
+    // Reserve the touch bar below the plates in short landscape views.
+    const pad=split&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
+    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
+    const aim=center-pad/(sy*Math.cos(pitch))
     const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
-    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,center,stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
+    device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,split?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
     if(person)person.light(encoder,group)
     const pass=encoder.beginRenderPass({
       colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:[0,0,0,1],loadOp:'clear',storeOp:'store'}],
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
+    if(split){pass.setPipeline(plates);pass.draw(30,2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(person){
       person.draw(pass,moves(activity))
@@ -695,7 +789,7 @@ async function start(){
       encoder.copyBufferToBuffer(world.bodies,4*(stateFloats+32),read,184,8)
     }
     device.queue.submit([encoder.finish()])
-    if(sample)report(world).catch(e=>fault(e.message))
+    if(sample)report(world,epoch).catch(e=>fault(e.message))
     pending++;device.queue.onSubmittedWorkDone().then(()=>pending--)
     dirty=false
     canvas.dataset.form=$('form').value
