@@ -346,9 +346,10 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
-const loading=propel&&options.get('loading')==='1'
+const longStride=propel&&options.get('stride')==='long'
+const loading=longStride||propel&&options.get('loading')==='1'
 const forefoot=loading||propel&&options.get('toe')==='1'
-const soleParams=loading?'&toe=1&loading=1':forefoot?'&toe=1':''
+const soleParams=longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -445,9 +446,9 @@ function fault(message){
 async function start(){
   if(forefoot){
     const film=document.querySelector('#pushoffGuide a[download]')
-    film.href=loading?'./loading.mp4':'./forefoot.mp4'
-    film.download='Lucid-Goose-Mira2-'+(loading?'loading':'forefoot')+'.mp4'
-    film.textContent=loading?'Knee and foot · MP4':'Flexible sole · MP4'
+    film.href=longStride?'./stride.mp4':loading?'./loading.mp4':'./forefoot.mp4'
+    film.download='Lucid-Goose-Mira2-'+(longStride?'stride':loading?'loading':'forefoot')+'.mp4'
+    film.textContent=longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
     $('marketFeet').href+=soleParams
   }
   const adapter=await navigator.gpu?.requestAdapter()
@@ -470,7 +471,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,longStride,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -622,11 +623,13 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-load-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-stride-1'
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
         const rigid=$('lab').href.replace(soleParams,'')
+        $('compareStride').href=rigid+'&toe=1&loading=1'+(longStride?'':'&stride=long')
+        $('compareStride').textContent=longStride?'Compare shorter stride':'Try longer stride'
         $('compareLoading').href=rigid+'&toe=1'+(loading?'':'&loading=1')
         $('compareLoading').textContent=loading?'Compare earlier weight transfer':'Try knee yield'
         $('compareToe').href=rigid+(forefoot?'':'&toe=1')
@@ -637,7 +640,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-load-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-stride-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -1104,7 +1107,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -1121,7 +1124,11 @@ async function start(){
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648],[1.10,.365]][zoom]
     // Reserve the touch bar below the plates in short landscape views.
     const pad=platesView&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
-    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(recover&&(zoom===0||zoom===6)?(zoom?1.05:1.57):zoom ? .67 : moves(activity)?1.47:1.08))
+    // Keep the leading shoe in frame on portrait screens after an orbit.
+    // All bindings share the same minimum width, including the skirt.
+    const minWidth=longStride&&zoom===6 ? .90 :
+      recover&&(zoom===0||zoom===6)?(zoom?1.05:1.57):zoom ? .67 : moves(activity)?1.47:1.08
+    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/minWidth)
     const aim=center-pad/(sy*Math.cos(pitch))
     const gain=chestTransfer(subject.form,activity,draw>=12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,platesView?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))

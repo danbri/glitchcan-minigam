@@ -39,7 +39,7 @@ export function stanceSites(titan,walk=false){
 
 export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false){
   const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
-    walk?{spatial:true,walking:true,forefoot,loading,sweeps:'adaptive'}:undefined)
+    walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
   const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot,stride))
   let ticksSinceStart=0,travel=0

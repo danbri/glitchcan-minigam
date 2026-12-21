@@ -1,6 +1,8 @@
 // A free 3D stance with two rotational DOFs per link. A command
 // requests a distance. Only the antagonists in hinge() supply active torque.
-export const stepCode=(forefoot,loading=false)=>/* wgsl */`
+// Compile the longer reach separately. A runtime mix in the balance
+// controller changes f32 rounding even for the old 0.18 m request.
+export const stepCode=(forefoot,loading=false,longStride=false)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -66,23 +68,22 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     stepAim.x=gap;
     if(power>.78&&freeLoad<.16&&error>-.036&&abs(stepAim.y-ankleX(s))<.065){
       stepState.x=LIFT;
-      stepAim.w=distance;
-      ${loading?`// A restart from staggered feet needs room to catch up.
+      stepAim.w=distance;${longStride?`
+      // A restart from staggered feet needs room to catch up.
       // Subtract the measured gap from this first reach only.
       if(!landed&&distance>.22&&gap< -.035){stepAim.w=clamp(distance+gap,.18,distance);}`:''}
     }
   }else if(stepState.x==LIFT){
     if(freeLoad<.01&&height>.019){stepState.x=SWING;}
   }else if(stepState.x==SWING){
-    ${loading?`// On longer steps, recruit extension while the free foot is
+    ${longStride?`// On longer steps, recruit extension while the free foot is
     // still approaching its target. Predict 40 ms ahead using sensed
     // shoe velocity, only after the ankle has passed its support.
     let longer=stepAim.w>.22&&landed;
     stepAim.x=approach(stepAim.x,stepAim.w,dt*select(1.28,1.8,longer));
     let ready=gap>stepAim.w-.048&&abs(rate[f].x)<.65;
     let arriving=gap>0.&&gap+.04*rate[f].x>stepAim.w-.048;
-    if(select(ready,arriving,longer)){stepState.x=PLACE;}`:`
-    stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
+    if(select(ready,arriving,longer)){stepState.x=PLACE;}`:`stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
     if(gap>stepAim.w-.048&&abs(rate[f].x)<.65){stepState.x=PLACE;}`}
   }else if(stepState.x==PLACE&&freeLoad>.08&&stepState.w<.22){
     stepState.x=SHIFT;
@@ -103,8 +104,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     let dx=stepAim.y-ankleX(s);
     forward=(.65+bias)*stepAim.w;
     if(stepState.x==SHIFT){forward=min(.054,forward);}
-    let longer=stepAim.w>.22;
-    increment=dt*mix(select(1.25,1.4,longer),select(.315,.41,longer),smoothstep(-.045,.04,dx));
+    ${longStride?`let longer=stepAim.w>.22;
+    increment=dt*mix(select(1.25,1.4,longer),select(.315,.41,longer),smoothstep(-.045,.04,dx));`:
+      'increment=dt*mix(1.25,.315,smoothstep(-.045,.04,dx));'}
   }`:''}
   // Keep constant evaluation of the original short-step increment.
   // A runtime f32 multiply changes the roundoff over many steps.
@@ -219,13 +221,13 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
   var demand= -theta-.51*knee+reflex+pitch;
-  ${loading?`if(supporting){
+  ${longStride?`if(supporting){
     // With the higher mass-scaled reflex gain, hand off earlier
     // to avoid driving pressure back towards the heel.
     let longStep=stepAim.w>.22;
     let onset=.025-select(0.,.015*smoothstep(65.,80.,mass),longStep);
     demand-=select(.13,.15,longStep)*(1.-smoothstep(onset,onset+.1,aheadOfFoot));
-  }`:''}
+  }`:loading?'if(supporting){demand-=.13*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
   return demand;
 }
 `

@@ -4,9 +4,11 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
+import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const recordRoll=process.argv.includes('--record-roll')
-const loading=process.argv.includes('--loading')
+const longStride=process.argv.includes('--stride')
+const loading=longStride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const propel=forefoot||recordRoll||process.argv.includes('--pushoff')
 const heads=process.argv.includes('--heads')
@@ -28,6 +30,36 @@ try{
   const errors=[]
   p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,450));errors.push(m.text())}})
+  // Test-only tap on the AVBD compute bindings. Read both sides of the
+  // published pose and the persistent solve state, including velocities.
+  // No extra queue work while the application itself is running.
+  if(longStride)await p.addInitScript(pairBytes=>{
+    const original=GPUDevice.prototype.createBindGroup
+    let buffers,device
+    GPUDevice.prototype.createBindGroup=function(desc){
+      const result=original.call(this,desc)
+      const b=desc.entries.map(x=>x.resource.buffer)
+      if(b.length===4&&b[1]?.size===38*4&&b[2]?.size===pairBytes&&b[0]&&b[3]){
+        device=this
+        buffers=[b[0],b[2]]
+      }
+      return result
+    }
+    window.solverState=async()=>{
+      if(!buffers)throw Error('AVBD bindings missing')
+      const size=buffers[0].size+pairBytes
+      const copy=device.createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+      const enc=device.createCommandEncoder()
+      enc.copyBufferToBuffer(buffers[0],0,copy,0,buffers[0].size)
+      enc.copyBufferToBuffer(buffers[1],0,copy,buffers[0].size,pairBytes)
+      device.queue.submit([enc.finish()])
+      await copy.mapAsync(GPUMapMode.READ)
+      const words=Array.from(new Uint32Array(copy.getMappedRange()))
+      copy.unmap()
+      copy.destroy()
+      return words
+    }
+  },stateFloats*2*4)
   await p.addInitScript(()=>{
     let frame,queue,ms=1000
     const orig=GPUQueue.prototype.submit
@@ -75,7 +107,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'&&!recordRoll?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+'&v=heath-load-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(longStride?'&stride=long':(forefoot?'&toe=1':'')+(loading?'&loading=1':''))+'&v=heath-stride-1')
       await paint(0)
       if(recordRoll){
         assert.ok(out,'Set HEATH_SHOTS for film frames')
@@ -128,7 +160,9 @@ try{
       if(forefoot){
         assert.ok(initial.link.includes('toe=1')&&Number.isFinite(+initial.toeBend))
         assert.ok(!(await p.getAttribute('#compareToe','href')).includes('toe=1'))
-        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),loading?/loading.mp4/:/forefoot.mp4/)
+        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),longStride?/stride.mp4/:loading?/loading.mp4/:/forefoot.mp4/)
+        assert.equal(initial.link.includes('stride=long'),longStride)
+        assert.equal((await p.getAttribute('#compareStride','href')).includes('stride=long'),!longStride)
         assert.equal(initial.link.includes('loading=1'),loading)
         assert.equal((await p.getAttribute('#compareLoading','href')).includes('loading=1'),!loading)
       }
@@ -136,6 +170,18 @@ try{
       assert.ok(compare.includes(propel?'test=footfall':'test=pushoff')&&compare.includes('person='+who))
       assert.ok(+initial.contacts>=2&&+initial.hipX>.22&&+initial.fall===0)
       if(out)await p.screenshot({path:out+'/'+prefix+'-turn.png'})
+      if(longStride&&view==='sdf'){
+        const pose=await p.evaluate(()=>solverState())
+        assert.ok(pose.some(Boolean))
+        for(const mode of ['12','3','2']){
+          await p.selectOption('#mode',mode,{force:true})
+          await paint(0,out?prefix+'-mode'+mode:undefined)
+          assert.deepEqual(await p.evaluate(()=>solverState()),pose,'view changed the solved body')
+        }
+        await tick(1)
+        assert.notDeepEqual(await p.evaluate(()=>solverState()),pose,'frozen body')
+        console.log('AVBD state held across clothing, splats and SDF, words:',pose.length)
+      }
       if(view==='splat'){
         await tap('tennis')
         await tick(40)

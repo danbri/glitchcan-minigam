@@ -17,11 +17,11 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,com
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
   const work=[]
-  // Identical commands in both variants, including the reduced COM lead.
+  // For --stride only the reach request and controller variant change.
   const variants=longer?[rows,longer].map(inputs=>({inputs,loading:true,forefoot:true,sweeps:'adaptive'})):response?[false,true].map(loading=>({loading,forefoot:true,sweeps:'adaptive'})):compare?[false,true].map(forefoot=>({forefoot,sweeps:'adaptive'})):
     [16,32,64,'adaptive'].map(sweeps=>({sweeps}))
   for(const {sweeps,loading,forefoot,inputs=rows} of variants){
-    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking,loading,forefoot})
+    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking,loading,forefoot,longStride:inputs===longer})
     function send(n,commands,reset=false){
       const enc=device.createCommandEncoder()
       sim.advanceBatch(n*2,reset,commands,240)

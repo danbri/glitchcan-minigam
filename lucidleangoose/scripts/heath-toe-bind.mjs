@@ -10,11 +10,11 @@ const {outputFiles}=await build({entryPoints:['src/engine/characters/reflex-bind
 const stride=process.argv.includes('--stride')
 const result=await withRecoveryPage(async page=>{
   await page.addScriptTag({content:outputFiles[0].text})
-  return page.evaluate(async ({loading,input,n})=>{
+  return page.evaluate(async ({longStride,loading,input,n})=>{
     const d=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     d.onuncapturederror=e=>errors.push(e.error.message)
-    const sim=await fixture.makeBodyAVBD(d,[input],1,{spatial:true,walking:true,forefoot:true,loading,sweeps:'adaptive'})
+    const sim=await fixture.makeBodyAVBD(d,[input],1,{spatial:true,walking:true,forefoot:true,loading,longStride,sweeps:'adaptive'})
     const model=binding.stanceModel(true)
     const parts=[]
     for(let i=0;i<model.length;i+=12)if(model[i]===0){
@@ -58,7 +58,7 @@ const result=await withRecoveryPage(async page=>{
       }
     }
     return {frames:n,edges:n*6,maxBend,peakMicrons:peak*1e6}
-  },{loading:stride||process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true,stride),transfer:1},n:2*bodyHz})
+  },{longStride:stride,loading:stride||process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true,stride),transfer:1},n:2*bodyHz})
 })
 console.log(result)
 assert.ok(result.maxBend>.09&&result.peakMicrons<2)

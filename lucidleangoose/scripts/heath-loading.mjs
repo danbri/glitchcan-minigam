@@ -14,11 +14,11 @@ const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,
 const n=bodyHz*20
 const loading=!process.argv.includes('--previous')
 assert.ok(!stride||loading,'Choose either --stride or --previous')
-const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,n,loading,stateFloats,weights,lever})=>{
+const traces=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,n,loading,stateFloats,weights,lever})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,sweeps:'adaptive'})
   const width=sim.memory.size+sim.bodies.size
   const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
   for(const reset of [true,false]){
@@ -56,7 +56,7 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,n,loading,s
       return {tick,vx,cx,legs,count:at(16,2),phase:at(16,0),lost:data[b+11]}
     })
   })
-},{rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+},{longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.
