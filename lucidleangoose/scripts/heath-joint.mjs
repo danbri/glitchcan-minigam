@@ -36,6 +36,9 @@ async function start(setup){
   restart()
   el('reset').onclick=()=>{restart();pause(false)}
   function pause(value){
+    // Mapped data can lag the last submitted simulation tick.
+    if(value)canvas.dataset.pausedAt=ticks
+    else delete canvas.dataset.pausedAt
     paused=value;el('pause').textContent=value?'Resume':'Pause';last=0;dirty=true
   }
   el('pause').onclick=()=>pause(!paused)

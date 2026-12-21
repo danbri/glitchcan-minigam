@@ -78,12 +78,21 @@ fn predict(@builtin(global_invocation_id) id:vec3u){
   let v=history[i].speed.xyz;
   let scale=clamp(dot(v-history[i].prior.xyz,g)/(h*max(dot(g,g),1e-18)),0.,1.);
   let coast=x[i].xyz+h*v;
+  ${drag?'let first=history[i].start.w==0.;':''}
   history[i].start=x[i];
   ${drag?`// Freeze the speed factor of quadratic drag for this tick, but
   // solve the remaining velocity difference implicitly in applyBlock.
   let drag=.5*step.wind.w*bitcast<f32>(nodes[id.x].w)*length(step.wind.xyz-v);`:''}
   history[i].inertial=vec4f(coast+h*h*g,${drag?'drag':'0.'});
-  x[i]=vec4f(coast+scale*h*h*g,x[i].w);
+  ${drag?`// Include drag in the starting guess. Otherwise an unconstrained
+  // translation creates artificial strain in the first colour and
+  // AVBD can retain the resulting spurious pressure.
+  let mixAir=h*drag/(x[i].w+h*drag);
+  let dv=mix(h*g,step.wind.xyz-v,mixAir);
+  let factor=clamp(dot(v-history[i].prior.xyz,dv)/max(dot(dv,dv),1e-18),0.,1.);
+  let guess=v+select(factor,1.,first)*dv;
+  x[i]=vec4f(x[i].xyz+h*guess,x[i].w);`:
+  'x[i]=vec4f(coast+scale*h*h*g,x[i].w);'}
   history[i].previous=x[i];history[i].older=x[i];
 }
 // For an affine tet dF = dx_i g_i^T. det(F) is affine in this

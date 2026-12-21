@@ -99,13 +99,14 @@ export async function createVBD(device,mesh,options={}){
   // Queue before submitting the associated command buffer. All substeps
   // in one submission use this single external input sample.
   function pack(params,{gravity=options.gravity??[0,-9.81,0],floor=origin[1]-1000,penalty=3500,
-    friction=.45,epsilon=.02,probe=[...origin,0],shortening=0,payload=0,antagonist=0,wind=[0,0,0],density=1.225}={}){
+    friction=.45,epsilon=.02,probe=[...origin,0],shortening=0,payload=0,antagonist=0,wind=[0,0,0],density=1.225,dragScale=1}={}){
     params.set(gravity);params[3]=dt
     params.set([floor-origin[1],penalty,friction,epsilon],4)
     params.set([probe[0]-origin[0],probe[1]-origin[1],probe[2]-origin[2],probe[3]],8);params[12]=shortening;params[13]=payload;params[14]=antagonist
-    if(wind.length!==3||!Number.isFinite(density)||density<0||!drag&&wind.some(x=>x!==0))
+    if(wind.length!==3||!Number.isFinite(density)||density<0||
+      !Number.isFinite(dragScale)||dragScale<0||!drag&&(dragScale!==1||wind.some(x=>x!==0)))
       throw Error('Invalid VBD wind or missing drag area')
-    if(drag)params.set([...wind,density],16)
+    if(drag)params.set([...wind,density*dragScale],16)
     if(!params.every(Number.isFinite)||gravity.length!==3||probe.length!==4||probe[3]<0||
       epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1||payload<0||
       antagonist<0||antagonist>=1)throw Error('Invalid VBD drive')

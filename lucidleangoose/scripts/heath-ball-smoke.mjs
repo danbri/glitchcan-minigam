@@ -35,12 +35,15 @@ try{
   assert.ok(Math.abs(await value('angle')-60)<2)
   // Compare both render paths from the same paused solver buffers.
   await p.tap('#pause')
+  const pausedAt=Number(await p.getAttribute('#stage','data-paused-at'))
+  assert.ok(pausedAt>=520)
   let frozen
   for(const [index,name] of [[2,'far-splats'],[3,'far-sdf']]){
     await p.evaluate(()=>{delete stage.dataset.sampled})
     await p.selectOption('#view',{index})
-    await shot(name,520)
+    await shot(name,pausedAt)
     const pose=await p.evaluate(()=>[stage.dataset.sampled,angle.value,contact.value])
+    assert.equal(+pose[0],pausedAt)
     if(frozen)assert.deepEqual(pose,frozen)
     frozen=pose
   }
