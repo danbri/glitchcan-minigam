@@ -1,0 +1,102 @@
+// Contact-triggered lateral recovery. All trajectories are GPU outputs only.
+import {writeFileSync} from 'node:fs'
+import {chromium} from 'playwright'
+import {build} from 'esbuild'
+import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {stanceProfile} from '../src/engine/characters/avbd-body.js'
+export function trial(p,impulse,transfer=1,config={}){
+  return {name:p.name,depth:p.depth,...stanceProfile(p),transfer,recover:true,impulse:impulse*transfer,...config}
+}
+
+export async function recoveryTrace(trials){
+  const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
+    write:false,bundle:true,format:'iife',globalName:'fixture'})
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
+    '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
+  try{
+    const page=await browser.newPage()
+    await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto('https://step.test/')
+    await page.addScriptTag({content:outputFiles[0].text})
+    const result=await page.evaluate(async ({trials,stateFloats})=>{
+      const {makeBodyAVBD,bodyHz,parts}=fixture
+      const device=await (await navigator.gpu.requestAdapter()).requestDevice()
+      const errors=[]
+      device.onuncapturederror=e=>errors.push(e.error.message)
+      const sim=await makeBodyAVBD(device,trials,1,{spatial:true})
+      const n=bodyHz*5
+      const poses=(n+1)*sim.memory.size
+      // Extra samples for independent quadrature of active knee work.
+      // kDrive.zw holds the two tensions as fractions of peak force.
+      const picks=trials.flatMap((t,j)=>t.checkWork?[j]:[])
+      const read=device.createBuffer({size:poses+(n+1)*picks.length*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+      const inputs=trials.map(t=>({depth:t.depth}))
+      const started=performance.now()
+      function run(ticks,start,end,reset=false){
+        const enc=device.createCommandEncoder()
+        sim.advanceBatch(ticks*2,reset,inputs,240)
+        sim.upload()
+        for(let k=start;k<=end;k++){
+          sim.encode(enc)
+          if(k<0)continue
+          enc.copyBufferToBuffer(sim.memory,0,read,k*sim.memory.size,sim.memory.size)
+          picks.forEach((j,m)=>{
+            const side=trials[j].transfer>0?0:1
+            const base=sim.bindings(j)[0].offset+(side*stateFloats+54)*4
+            enc.copyBufferToBuffer(sim.bodies,base,read,poses+(k*picks.length+m)*8,8)
+          })
+        }
+        device.queue.submit([enc.finish()])
+      }
+      run(1,-1,-1,true)
+      trials.forEach((t,i)=>{if(t.late)Object.assign(inputs[i],t)})
+      run(180,-1,-1)
+      trials.forEach((t,i)=>{if(!t.early)Object.assign(inputs[i],t)})
+      run(180,-1,-1)
+      trials.forEach((t,i)=>Object.assign(inputs[i],t))
+      run(180,0,0)
+      inputs.forEach(c=>c.sideKick=c.impulse)
+      run(1,1,1)
+      inputs.forEach(c=>c.sideKick=0)
+      run(1,2,n)
+      await read.mapAsync(GPUMapMode.READ)
+      if(errors.length)throw Error(errors.join('\n'))
+      const elapsed=performance.now()-started
+      const a=new Float32Array(read.getMappedRange())
+      if(!a.every(Number.isFinite))throw Error('Nonfinite trajectory')
+      const output=trials.map((t,j)=>Array.from({length:n+1},(_,k)=>{
+        const at=(i,f)=>a[k*sim.memory.size/4+j*sim.strideFloats+16*i+f]
+        const load=s=>[0,1,2,3].reduce((x,i)=>x-at(11+s*4+i,9),0)
+        const sole=s=>Math.min(...[0,1,2,3].map(i=>at(11+s*4+i,13)))
+        const pins=Math.max(...Array.from({length:10},(_,i)=>at(1+i,12)))
+        let shear=0
+        for(let i=11;i<19;i++){
+          shear-=at(i,10)
+          if(at(i,9)>0||Math.hypot(at(i,8),at(i,10))>-.75*at(i,9)+.001)throw Error('Friction disk')
+        }
+        const z=parts.reduce((sum,link,i)=>sum+link[1]*at(i,3),0)
+        if(Math.abs(z-at(0,12))>1e-5)throw Error('Incorrect published mass centre')
+        const shin=t.transfer>0?3:4
+        const sample=poses/4+(k*picks.length+picks.indexOf(j))*2
+        return {knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
+          z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,
+          r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
+          peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),
+          mode:at(0,10),arm:Math.abs(at(7,14)-at(0,14)),edge:at(t.transfer>0?14:17,14),
+          ankle:Math.max(...[5,6].map(i=>Math.abs(at(i,14)-at(i-2,14)))),
+          gap:Math.min(...[11,12,13,14].map(i=>at(i,14)))-Math.max(...[15,16,17,18].map(i=>at(i,14))),
+          slip:k?Math.max(...Array.from({length:8},(_,i)=>{
+            const prev=f=>a[(k-1)*sim.memory.size/4+j*sim.strideFloats+16*(11+i)+f]
+            return at(i+11,9)<-10&&prev(9)<-10?Math.hypot(at(i+11,12)-prev(12),at(i+11,14)-prev(14)):0
+          })):0}
+      }))
+      read.unmap();read.destroy();sim.destroy()
+      return {output,elapsed}
+    },{trials,stateFloats})
+    const all=result.output
+    if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
+    console.log('Elapsed ms',Math.round(result.elapsed))
+    return all
+  }finally{await browser.close()}
+}

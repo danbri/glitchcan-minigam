@@ -325,7 +325,7 @@ fn observeImpact(){
   let shin=thigh+2u;
   let tension=muscle(shin).zw;
   let angleStep=dt*(rate[shin].z-rate[thigh].z);
-  let absorbed=.044*4900.*(tension.x-tension.y)*angleStep;
+  let absorbed=KNEE_ARM*KNEE_FORCE*(tension.x-tension.y)*angleStep;
   impact.x=max(impact.x,load);
   impact.y=max(impact.y,rate[0].y);
   impact.z+=max(0.,absorbed);

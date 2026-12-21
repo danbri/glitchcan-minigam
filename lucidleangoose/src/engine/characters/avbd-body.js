@@ -131,21 +131,23 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
 }
 `
 const limbs=/* wgsl */`
+var<workgroup> yielding:f32;
+const KNEE_ARM=.044;
+const KNEE_FORCE=4900.;
 fn family(j:u32)->u32{return (j-1u)/2u;}
 // A signed difference in tendon forces acts on the two links equally
 // and oppositely. Opposing paths gain and lose r*dq metres around a
 // fixed guide. The incremental damping term uses the start of this step.
-var<workgroup> yielding:f32;
 fn muscle(j:u32)->vec4f{
   let i=family(j);
   let parent=links[j].parent;
   let angle=q[j].z-q[parent].z;
   let stretch=angle-goal[j];
   let speed=(angle-(start[j].z-start[parent].z))*hz;
-  let r=array<f32,5>(.052,.044,.047,.036,.032)[i];
+  let r=array<f32,5>(.052,KNEE_ARM,.047,.036,.032)[i];
   let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
   let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
-  let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
+  let peak=array<f32,5>(4700.,KNEE_FORCE,3400.,1060.,810.)[i];
   let gain=array<f32,5>(.45,1.,.7,0.,0.)[i];
   let recruit=command[base+5u]*(1.-gain*yielding);
   let e=recruit*(stiffness*stretch+loss*speed)/r;

@@ -58,6 +58,7 @@ try{
   const ana=process.argv.includes('--ana')
   if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
     const record=process.argv.includes('--record-catch')
+    const soft=process.argv.includes('--soft')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
     const views=record?[['ana','human',1],['mira2','human',1]]:[
       ['ana','human',1],['mira2','sdf',-1],['ana','splat',1]]
@@ -65,7 +66,7 @@ try{
       const prefix=who+'-'+model
       if(process.env.VIEW&&prefix!==process.env.VIEW)continue
       await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
-      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test=catch&model='+model+'&v=heath-catch-1')
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test=catch&model='+model+(soft?'&landing=soft':'')+'&v=heath-impact-1')
       await paint(0)
       assert.ok((await p.getAttribute('#lab','href')).includes('&test=catch'))
       const press=async id=>{
@@ -94,9 +95,28 @@ try{
       const b=await values()
       console.log(prefix,'landing',b)
       assert.ok(b[3]===0&&b[4]===6&&direction*b[2]>.12&&Math.min(b[0],b[1])>120)
-      await press('standReset')
+      const meter=await p.evaluate(()=>({...balance.dataset,text:landingResult.innerText}))
+      console.log(prefix,meter.text)
+      assert.equal(meter.landing,soft?'soft':'firm')
+      assert.equal(+meter.samples,60)
+      assert.ok(+meter.peak>1700&&+meter.peak<4100)
+      assert.ok(meter.text.includes(soft?'Soft peak':'Firm peak'))
+      if(out&&!record)await p.screenshot({path:out+'/'+prefix+'-meter.png'})
+      await press('compare')
       await paint(80)
       assert.equal((await values())[4],0)
+      assert.equal(await p.getAttribute('#balance','data-landing'),soft?'firm':'soft')
+      assert.equal((await p.getAttribute('#lab','href')).includes('&landing=soft'),!soft)
+      if(model==='sdf'&&soft){
+        await press('tennis')
+        for(let k=0;k<36;k++)await paint(75)
+        await press('tip')
+        for(let k=0;k<20;k++)await paint(75)
+        const firm=await p.evaluate(()=>({...balance.dataset,text:landingResult.innerText}))
+        assert.ok(firm.text.includes('Firm peak')&&+firm.samples===60&&+firm.peak>+meter.peak)
+        console.log(prefix,'after switching',firm.text)
+      }
+      await press('standReset')
     }
   }else if(process.argv.includes('--record-transfer')){
     assert.ok(out,'Set HEATH_SHOTS to a temporary directory')
