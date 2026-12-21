@@ -13,12 +13,11 @@ export async function createVBD(device,mesh,options={}){
   const avbd=options.avbd?volumeConfig(options.avbd):null
   if(avbd&&spectralRadius)throw Error('AVBD requires spectralRadius=0 to avoid unstable dual updates')
   // Subtract in JS double precision before packing any GPU coordinates.
-  // Storage buffers and encodeProbe stay local. CPU drive takes world inputs.
+  // Storage buffers and encodeProbe stay local. CPU points (including pivot and launches) are in world space.
   const origin=Array.from(options.worldOrigin??[0,0,0])
   if(origin.length!==3||!origin.every(Number.isFinite))throw Error('Invalid VBD world origin')
   Object.freeze(origin)
   if(origin.some(v=>v!==0)){
-    if(options.hinge)throw Error('Nonzero world origin unsupported for hinge rigs')
     mesh={...mesh,points:mesh.points.map(p=>Array.from(p,(x,i)=>x-origin[i]))}
   }
   const {vertices,index,edges,elements,colors,mass,volume}=prepareVolume(mesh,options)
@@ -46,7 +45,7 @@ export async function createVBD(device,mesh,options={}){
   const groups=Math.ceil(mesh.tets.length/64)
   if(avbd&&groups>device.limits.maxComputeWorkgroupsPerDimension)throw Error('Split the volume into smaller batches')
   const contacts=options.avbd?.contacts===true
-  const hinge=options.hinge?prepareHinge(mesh,options.hinge):null
+  const hinge=options.hinge?prepareHinge(mesh,options.hinge,origin):null
   const hingeSlot=7+Number(!!avbd)+Number(contacts)
   const pair=!!options.hinge?.extensor
   const code=vbdKernel(contacts,hinge,pair)+volumeKernel(avbd)+(hinge?hingeKernel(hingeSlot,pair):'')+
@@ -139,7 +138,7 @@ export async function createVBD(device,mesh,options={}){
     },
     launchBall(ball){
       if(!pair)throw Error('Free ball requires a paired hinge')
-      device.queue.writeBuffer(buffers[hingeSlot],4*ballOffset,launchState(ball))
+      device.queue.writeBuffer(buffers[hingeSlot],4*ballOffset,launchState(ball,origin))
     },
     reset(){
       device.queue.writeBuffer(buffers[0],0,vertices)

@@ -815,4 +815,11 @@ theorem frame_winding (a b c d e f g h i : Rat) :
 theorem local_gap (surface vertex origin : Rat) :
     (surface-origin)-(vertex-origin) = surface-vertex := by grind
 
+-- Moment about the hinge for a tendon force or ball impulse. Only the
+-- application point and the pivot change with the coordinate origin.
+theorem local_moment (x y px py ox oy fx fy : Rat) :
+    ((x-ox)-(px-ox))*fy - ((y-oy)-(py-oy))*fx =
+    (x-px)*fy - (y-py)*fx := by
+  rw [local_gap, local_gap]
+
 end VBD

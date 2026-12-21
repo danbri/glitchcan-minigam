@@ -2,14 +2,16 @@
 // the existing hinge allocation to stay within WebGPU storage limits.
 export const ballOffset=32 // f32s
 export const ballSize=20
-export function launchState(ball){
+export function launchState(ball,origin=[0,0,0]){
   const data=new Float32Array(ballSize)
   if(ball==null)return data
   const {position,velocity,radius,mass,restitution}=ball
   if(![position,velocity].every(a=>a?.length===3&&a.every(Number.isFinite))||
     ![radius,mass,restitution].every(Number.isFinite)||radius<=0||mass<=0||
     restitution<0||restitution>1)throw Error('Invalid free ball')
-  data.set([...position,radius,...velocity,mass,restitution])
+  // A translation changes the centre only, before conversion to f32.
+  data.set(Array.from(position,(x,i)=>x-origin[i]))
+  data.set([radius,...velocity,mass,restitution],3)
   if(!data.every(Number.isFinite)||data[3]<=0||data[7]<=0)throw Error('Invalid free ball')
   return data
 }

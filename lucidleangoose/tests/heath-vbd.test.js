@@ -123,8 +123,27 @@ test('The free tendon fan fits its insertion at rest and rejects invalid joints'
   }
 })
 
-test('VBD rejects invalid origins and mixed world and hinge frames before allocation',async()=>{
+test('VBD rejects invalid origins before allocation',async()=>{
   for(const worldOrigin of [[0,1],[NaN,0,1],[0,Infinity,0]])
     await assert.rejects(createVBD(null,{}, {worldOrigin}),/world origin/)
-  await assert.rejects(createVBD(null,{}, {worldOrigin:[1,2,3],hinge:{}}),/hinge rigs/)
+})
+
+test('Rebase world pivots and launches before float packing and preserve local lengths and velocities',()=>{
+  const origin=[1e6,-500000,125000]
+  const move=p=>Float64Array.from(p,(v,i)=>v+origin[i])
+  const body=elbow(),pivot=[.03125,-.015625,.0625]
+  const hinge={...body.hinge,pivot}
+  const relocated={...hinge,pivot:move(pivot)}
+  assert.deepEqual(prepareHinge(body,relocated,origin),prepareHinge(body,hinge))
+  assert.deepEqual([...relocated.pivot],[...move(pivot)])
+  for(const bad of [null,['0',0,0],[Infinity,0,0],[0,NaN,0]])
+    assert.throws(()=>prepareHinge(body,{...hinge,pivot:bad},origin),/hinge/)
+  const single=spindle({load:0})
+  assert.deepEqual(prepareHinge(single,{},origin),prepareHinge(single,{}))
+  for(const name of ['tennis','volley']){
+    const ball=toss(name),world={...ball,position:move(ball.position)}
+    assert.deepEqual(launchState(world,origin),launchState(ball))
+    assert.deepEqual([...world.position],[...move(ball.position)])
+  }
+  assert.deepEqual(launchState(null,origin),launchState(null))
 })

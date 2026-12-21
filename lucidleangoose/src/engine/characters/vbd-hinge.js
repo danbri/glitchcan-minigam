@@ -4,11 +4,15 @@ export const restOffset=ballOffset+ballSize
 // A planar rigid link adds one generalized coordinate to the tet solve.
 // Each distal tendon vertex pulls on the same point on the link. Their
 // individual rest lengths are set once at assembly, in metres.
-export function prepareHinge(mesh,config){
-  const {pivot=[-.032,-.206,0],offset=.048,angle=-1.06,lower=-1.57,upper=.9,
+// The mesh is already local. Only an explicit pivot is a world point.
+// The default is the single spindle fixture's local mounting point.
+export function prepareHinge(mesh,config,origin=[0,0,0]){
+  const pivot=config.pivot===undefined?[-.032,-.206,0]:
+    Array.from(config.pivot??[],(v,i)=>Number.isFinite(v)?v-origin[i]:NaN)
+  const {offset=.048,angle=-1.06,lower=-1.57,upper=.9,
     first=mesh.tip,count=mesh.sides+1,stiffness=3500,length=.24,mass=.12,drag=.019}=config
   if(![offset,angle,lower,upper,stiffness,length,mass,drag].every(Number.isFinite)||
-    pivot?.length!==3||!pivot.every(Number.isFinite)||!Number.isInteger(first)||first<0||
+    pivot.length!==3||!pivot.every(v=>Number.isFinite(Math.fround(v)))||!Number.isInteger(first)||first<0||
     !Number.isInteger(count)||count<1||first+count>mesh.points.length||
     lower>=upper||angle<lower||angle>upper||length<=0||mass<=0||stiffness<=0||drag<0||
     offset<0||offset>length)throw Error('Invalid tendon or hinge')
