@@ -12,7 +12,7 @@ meter waits for actual flight, so this produces no landing score.
 ## Results on a level mat
 
 Measured over the first 60 solver ticks from renewed contact, after
-3 s on the right foot. Speeds are for the trunk, not the mass centre.
+3 s on the right foot. Speeds track the trunk.
 
 | Body | Response | Peak vertical force | Peak upward speed | Active knee work absorbed |
 | --- | --- | ---: | ---: | ---: |
@@ -27,7 +27,6 @@ characters cover 12, 15 and 18 N·s, both sides at 15 N·s and holds of
 1.5, 3 and 4.5 s. The other 16 trials use the street profiles at
 15 N·s on alternating sides. These are separate standing bodies.
 The walking and café controllers have not changed.
-
 
 ## First measurements
 
@@ -53,8 +52,8 @@ remained upright. Trials used Chromium WebGPU with SwiftShader.
 ## Cast failures
 
 The first paired 68-island test took 51.94 seconds. In the 28 routine
-outward trials the peak fell in 26, barely changed for Nell and rose
-from 3216 to 3259 N for Ruth. The other foot sometimes landed just
+outward trials the peak fell in 26, rose from 2635 to 2636 N for Nell
+and rose from 3216 to 3259 N for Ruth. The other foot sometimes landed just
 as extensor strength recovered. Mira2's minimum corner separation
 fell to 15 mm after the early push and became negative at 30 N·s.
 She lost support at 30 N·s despite surviving that test with the
@@ -116,6 +115,12 @@ the knees. The sharp initial load, simplified muscle paths, flat floor,
 absence of yaw and failure of Ana at 30 N·s remain limitations. Try
 unequal landing heights next and measure sensitivity to step size.
 
+In the 390 × 680 touch check, switching the same SDF view back to
+firm gave 3666 N, 0.67 m/s and 49.1 J. The 38 recovery controls, 36
+weight transfers, 54 related Node tests and Lean checks passed. The
+shared bundle also passed the 16-body standing test on Titan (578,655
+triangles) and at Canary Wharf (584,371) with phone controls.
+
 ## Reproduce
 
 Run from `lucidleangoose/` with Chromium, Node, Playwright, esbuild,
@@ -130,6 +135,8 @@ node scripts/heath-catch-check.mjs
 node scripts/heath-transfer-check.mjs
 TRACE=/tmp/paired.json node scripts/heath-impact-check.mjs
 HEATH_SHOTS=/tmp/views node scripts/heath-wardrobe-smoke.mjs --catch --soft
+node scripts/heath-streets-smoke.mjs --ensemble
+node --test --test-isolation=none tests/{heath-*,lion-gait,tissue-response,people-stance}.test.js
 VIEW=ana-human HEATH_SHOTS=/tmp/firm node scripts/heath-wardrobe-smoke.mjs --record-catch
 VIEW=ana-human HEATH_SHOTS=/tmp/soft node scripts/heath-wardrobe-smoke.mjs --record-catch --soft
 node scripts/heath-impact-film.mjs /tmp/firm /tmp/soft /tmp/paired.json /tmp/impact.mp4

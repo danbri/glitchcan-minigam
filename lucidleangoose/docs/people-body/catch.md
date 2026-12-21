@@ -158,6 +158,6 @@ on Titan and 584,371 at the Wharf, including phone controls. It tests
 the existing standing scene after the shared shader build.
 
 The movie starts 0.3 simulation seconds before the push and samples
-every two solver ticks at 24 fps. Next try a less abrupt landing with
-sensed eccentric braking and bound the impulse on sloped or moving
-ground before introducing a walking transfer.
+every two solver ticks at 24 fps. The [landing comparison](impact.md)
+now measures sensed braking and knee work. Sloped or moving ground
+and a walking transfer remain open.
