@@ -47,6 +47,7 @@ export const reportRoll=/* wgsl */`
   s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
   if(command[base+19u]==3.){
     s.excitation=impact;
+    s.lengths.x=level;
     s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -78,6 +79,8 @@ var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
+var<workgroup> level:f32;
+var<workgroup> trim:f32;
 var<private> bank:vec3f;
 var<workgroup> retained:array<f32,8>;
 ${bankCode}
@@ -256,7 +259,19 @@ fn recruitment(i:u32)->f32{
   if(phase>=RISE){
     // Resist rapid extension during the rebound after actual flight.
     let arrest=clamp(rate[0].y*.8,0.,.45)*select(.55,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.&&impact.w<60.);
-    return array<f32,3>(-.49,1.,-.51)[k]*((BOTH-phase)*select(.48,.45,lead)+arrest);
+    let rise=(BOTH-phase)*select(.48,.45,lead)+arrest;
+    let high=select(-1.,1.,i%2u==1u)*(level+trim);
+    // The squared hip-to-ankle span changes by about -a*b*Δ(bend²).
+    // Invert that change at the nominal resting knee flexion.
+    var bend=rise;
+    if(high>0.){
+      let leg=1u+(i-1u)%2u;
+      let a=length(links[leg+2u].far-links[leg].near);
+      let b=length(links[leg+4u].far-links[leg+2u].near);
+      let q0=.092+rise;
+      bend=sqrt(q0*q0+high*(2.*(a+b)/(a*b)))-.092;
+    }
+    return array<f32,3>(-.49,1.,-.51)[k]*bend;
   }
   if(!lead){
     let extra=.10*yielding;
@@ -279,6 +294,25 @@ fn balance(mass:f32){
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
+  // Infer relative support height only from loaded sole corners and
+  // proprioception. The controller never reads the surface profile.
+  if(phase==0.||command[base+15u]==0.){level=0.;trim=0.;}
+  if(phase>=ABSORB&&min(pressure.x,pressure.y)>.036*weight&&command[base+15u]>0.){
+    var sensed=vec2f(0.);
+    for(var j=0u;j<8u;j++){
+      sensed[j/4u]-=lambda[11u+j].y*solePoint(11u+j).y;
+    }
+    let y=sensed/pressure;
+    let difference=y.x-y.y;
+    let measured=select(0.,clamp(difference,-.05,.05),abs(difference)>.001);
+    level=mix(level,measured,.24);
+  }
+  // When only part of a sole is on the bevel, the centre of pressure
+  // can migrate. Slowly trim the effective shortening after the rise.
+  if(phase==BOTH&&impact.w==60.&&abs(level)>.001&&total>.7*weight){
+    let imbalance=(pressure.x-pressure.y)/total;
+    trim=clamp(trim-.005*dt*(imbalance+40.*trim),-.009,.009);
+  }
   // Ease the joint impedance in response to sensed downward speed.
   let lead=select(6u,5u,landing>0.);
   let margin=landing*(lat[lead].x-project())+.044;
@@ -376,6 +410,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   if(i==11u){impact=memory[index].q;}
+  if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;}
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
@@ -458,6 +493,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<19u){memory[index].dual=lambda[i];}
   if(i==11u){memory[index].q=impact;}
+  if(i==12u){memory[index].q=vec4f(level,trim,0.,0.);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
 }
 `

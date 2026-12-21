@@ -56,9 +56,35 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
+  if(process.argv.includes('--record-bank')){
+    assert.ok(out,'Set HEATH_SHOTS for film frames')
+    await p.setViewportSize({width:464,height:600})
+    for(const active of [false,true]){
+      const label=active?'sensed':'control'
+      const url='reflex.html?solver=avbd&person=mira2&test=bank&rise=-20&v=heath-bank-1'
+      await p.goto(root+url+(active?'':'&reflex=off'))
+      await paint(0)
+      await p.mouse.move(175,318);await p.mouse.down()
+      await p.mouse.move(201,318);await p.mouse.up()
+      await p.evaluate(()=>volley.click())
+      for(let k=0;k<36;k++)await paint(75)
+      for(let k=1;k<=134;k++){
+        if(k===19){
+          assert.ok(await p.isEnabled('#tip'))
+          await p.evaluate(()=>tip.click())
+        }
+        await paint(1000/60+.000001,label+String(k).padStart(3,'0'))
+      }
+      await paint(80)
+      const state=await p.evaluate(()=>({...balance.dataset}))
+      console.log(label,state)
+      assert.equal(+state.fall,active?0:1)
+      assert.ok(Math.abs(+state.level+(active?.020:0))<.003)
+    }
+  }else if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
     const record=process.argv.includes('--record-catch')
-    const soft=process.argv.includes('--soft')
+    const bank=process.argv.includes('--bank')
+    const soft=bank||process.argv.includes('--soft')
     if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
     const views=record?[['ana','human',1],['mira2','human',1]]:[
       ['ana','human',1],['mira2','sdf',-1],['ana','splat',1]]
@@ -66,9 +92,11 @@ try{
       const prefix=who+'-'+model
       if(process.env.VIEW&&prefix!==process.env.VIEW)continue
       await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
-      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test=catch&model='+model+(soft?'&landing=soft':'')+'&v=heath-impact-1')
+      const experiment=bank?'bank':'catch'
+      const settings=bank?'&rise=-20'+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-bank-1')
       await paint(0)
-      assert.ok((await p.getAttribute('#lab','href')).includes('&test=catch'))
+      assert.ok((await p.getAttribute('#lab','href')).includes('&test='+experiment))
       const press=async id=>{
         assert.ok(await p.isEnabled('#'+id),id+' disabled')
         if(record)await p.evaluate(id=>document.getElementById(id).click(),id)
@@ -105,6 +133,31 @@ try{
       await press('compare')
       await paint(80)
       assert.equal((await values())[4],0)
+      if(bank){
+        assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
+        assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
+        assert.ok((await p.getAttribute('#lab','href')).includes('&reflex=off'))
+        if(model==='sdf'){
+          await press('tennis')
+          for(let k=0;k<36;k++)await paint(75)
+          await press('tip')
+          for(let k=0;k<50&&(await values())[3]===0;k++)await paint(75)
+          assert.equal((await values())[3],1,'expected lost support without level feedback')
+          await press('compare')
+          await p.selectOption('#bankHeight','10')
+          await paint(80)
+          assert.ok((await p.getAttribute('#lab','href')).includes('&rise=10'))
+          await press('volley')
+          for(let k=0;k<36;k++)await paint(75)
+          await press('tip')
+          for(let k=0;k<25;k++)await paint(75)
+          assert.equal((await values())[3],0)
+          assert.ok(Math.abs(+(await p.getAttribute('#balance','data-level'))-.01)<.002)
+          if(out)await p.screenshot({path:out+'/'+prefix+'-up.png'})
+        }
+        await press('standReset')
+        continue
+      }
       assert.equal(await p.getAttribute('#balance','data-landing'),soft?'firm':'soft')
       assert.equal((await p.getAttribute('#lab','href')).includes('&landing=soft'),!soft)
       if(model==='sdf'&&soft){

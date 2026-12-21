@@ -41,6 +41,7 @@ a{color:var(--mint);text-underline-offset:.22em}
 #demo-tools select{color:var(--mint)}
 #reaction{position:absolute;top:67px;left:12px;border-radius:10px;padding:8px 12px;background:#102326ed;pointer-events:none;display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
 #standState{color:var(--mint);font-size:14px}
+#bankHeight{pointer-events:auto;width:114px;font-size:12px;min-height:34px;padding:2px}
 #compare{pointer-events:auto;min-height:32px;padding:2px 6px;font-size:12px;border-color:#4f7472}
 #transferPush{display:flex;gap:4px;pointer-events:auto}
 #transferPush button{padding:4px 6px;font-size:12px;min-height:38px}
@@ -90,8 +91,8 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
   <label for="quickOutfit">Outfit</label>
 </div>
 <div id="status" role="status">Loading the anatomy…</div>
-<div id="reaction" hidden><strong id="standState">AVBD · standing</strong><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
-<div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span></div></div>
+<div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up · stress</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
+<div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
 <div id="demo-tools" role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
 <button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
@@ -104,6 +105,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Anatomical form<select id="form"><option value="M">M · Adult</option><option value="F">F · Adult</option></select></label>
 <label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="120" step="1" value="74"></label>
 </div>
+<p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop.</p>
 <p id="catchGuide" hidden>Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. After a hop the display records the first half-second of landing. Peak is the total vertical force, rise is the fastest upward trunk speed and knee is work absorbed by the leading knee muscle pair. Try firm or Try soft resets the trial with the other response. Reset repeats this setting. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the firm landing MP4</a> · <a href="./impact.mp4" download="Lucid-Goose-landings.mp4">Download Ana’s firm and soft comparison</a></p>
 <p id="transferGuide" hidden>Choose a supporting foot. Watch the other push first, then lift. The display tracks the centre of mass in millimetres from the middle of the platforms. Mint shows right foot pressure, amber left. Once steady, try a sideways push of 3 or 15 N·s. Choose Both feet to lower the free foot. Reset after a fall. <a href="./transfer.mp4" download="Lucid-Goose-transfer.mp4">Download the comparison MP4</a></p>
 <div id="dropLabel" hidden><p>Drop one side and watch the other knee. Mint is right, amber is left. Load reflex switches the response and resets both platforms. <a href="./footing.mp4" download="Lucid-Goose-footing.mp4">Download the comparison MP4</a></p>
@@ -202,6 +204,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-impact-1"></script>
+<script type="module" src="./reflex.js?v=heath-bank-1"></script>
 </body>
 </html>

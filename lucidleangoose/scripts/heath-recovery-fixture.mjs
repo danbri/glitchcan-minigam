@@ -90,7 +90,7 @@ export async function recoveryTrace(trials){
         if(Math.abs(z-at(0,12))>1e-5)throw Error('Incorrect published mass centre')
         const shin=t.transfer>0?3:4
         const sample=poses/4+(k*picks.length+picks.indexOf(j))*2
-        return {knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
+        return {level:at(12,0),trim:at(12,1),rKnee:at(3,2)-at(1,2),lKnee:at(4,2)-at(2,2),knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
           z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,depth,onSlope,cross,
           r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
           peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),

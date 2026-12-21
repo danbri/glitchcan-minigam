@@ -2,6 +2,7 @@ import {faceFor} from './heath-faces.mjs'
 import {presets,soloCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
+import {bankCode} from '../src/engine/characters/avbd-frontal.js'
 import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
@@ -13,7 +14,7 @@ import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {outdoorCode} from './heath-track.mjs'
 import {fieldBinder,fieldKinds,outfitCode} from '../src/engine/characters/heath-field.js'
 
-const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
+const code=stanceLayout+fieldLayout+groundCode+bankCode+/* wgsl */`
 ${lensCode}
 @group(0) @binding(2) var<storage,read> records:array<Record>;
 fn travelling()->bool{return arrayLength(&bodies)>1u&&bodies[0].locomotion.w>=0.;}
@@ -97,18 +98,30 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) xy:vec2f }
 struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
   @location(1) @interpolate(flat) id:u32, @location(2) @interpolate(flat) face:u32 }
 @vertex fn plateVertex(@builtin(vertex_index)i:u32,@builtin(instance_index)id:u32)->Plate{
-  let face=i/6u;
+  let face=i%30u/6u;
   let uv=quad[i%6u];
   let signX=select(-1.,1.,face==2u);
   let signZ=select(-1.,1.,face==4u);
   var p=vec3f(uv.x,1.,uv.y);
   if(face>0u){p=select(vec3f(signX,uv.y,uv.x),vec3f(uv.x,uv.y,signZ),face>=3u);}
-  let height=bodies[id].supportPoint.x;
-  let position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),select(WIDTH,-WIDTH,id==1u)+.092*p.z);
-  // A single wider pressure mat for a lateral landing. Calibration
-  // lines and the two contact prints stay in world coordinates.
-  let mat=vec3f(position.xy,.72*p.z);
-  return Plate(proj(select(position,mat,bodies[id].supportPoint.y>0.)),p,id,face);
+  let data=bodies[id].supportPoint;
+  var z=select(WIDTH,-WIDTH,id==1u)+.092*p.z;
+  var height=data.x;
+  if(data.y>0.){
+    z=.72*p.z;
+    if(data.x!=0.){
+      // Each bevel is its own strip. Omit the internal end caps.
+      let end=data.z+data.w;
+      let edges=array<f32,6>(-.72,-end,-data.z,data.z,end,.72);
+      let k=i/30u;
+      if((face==3u&&k!=0u)||(face==4u&&k!=4u)){p.y= -1.;}
+      z=mix(edges[k],edges[k+1u],.5+.5*p.z);
+      p.z=z/.72;
+      height=matProfile(z,data.xzw).x;
+    }
+  }
+  let position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),z);
+  return Plate(proj(position),p,id,face);
 }
 @fragment fn platePaint(in:Plate)->@location(0) vec4f{
   let p=in.p;
@@ -126,12 +139,17 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
     let world=vec2f(.054+.225*p.x,.72*p.z);
     let grid=abs(fract(world.y*10.+.5)-.5);
     var color=vec3f(.26,.34,.36)+.073*(1.-smoothstep(.005,.018,grid));
+    let surface=matProfile(world.y,s.supportPoint.xzw);
+    if(surface.y!=0.){
+      let stripe=step(.56,fract(23.*(world.x+abs(world.y))));
+      color=mix(vec3f(.20,.20,.17),vec3f(.86,.62,.25),stripe);
+    }
     for(var j=0u;j<2u;j++){
       let leg=bodies[j];
       let ink=select(vec3f(.35,.94,.84),vec3f(1.,.73,.37),j==1u);
       let d=world-vec2f(leg.ankle.x,leg.side.effort.x);
       let shadow=(d-vec2f(.044,0.))*vec2f(6.1,15.);
-      color*=1.-.74*exp(-dot(shadow,shadow)-20.*max(0.,leg.ankle.y-.082));
+      color*=1.-.74*exp(-dot(shadow,shadow)-20.*max(0.,leg.ankle.y-.082-surface.x));
       for(var k=0u;k<2u;k++){
         let x=rot(leg.angle.x,vec2f(SOLE[k],-FLOOR)).x;
         let r=vec2f(d.x-x,d.y)*vec2f(18.,13.);
@@ -281,13 +299,20 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const split=avbd&&options.get('test')==='drop'
-const recover=avbd&&options.get('test')==='catch'
-let softLanding=recover&&options.get('landing')==='soft'
+const bankTest=avbd&&options.get('test')==='bank'
+const recover=bankTest||avbd&&options.get('test')==='catch'
+let softLanding=bankTest||recover&&options.get('landing')==='soft'
+const bank=bankTest?{rise:-.02,start:.165,width:.05}:undefined
+if(bankTest){
+  const menu=$('bankHeight')
+  if([...menu.options].some(o=>o.value===options.get('rise')))menu.value=options.get('rise')
+  bank.rise=Number(menu.value)/1000
+}
 const transfer=recover||avbd&&options.get('test')==='transfer'
 const platesView=split||transfer
 let stand=0,sideKick=0
 const ground=[0,0]
-let adapt=options.get('reflex')!=='off'||!split
+let adapt=options.get('reflex')!=='off'||!(split||bankTest)
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
 if(!outfit.value||dailyLooks.includes(outfit.value))outfit.querySelector('#specialists').remove()
@@ -492,14 +517,15 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (transfer?(recover?'&test=catch':'&test=transfer')+(zoom===6?'&focus=legs':''):'')+
-      (softLanding?'&landing=soft':'')+
+      (bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
+        recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
+      (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-impact-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-bank-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-impact-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-bank-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -589,12 +615,19 @@ async function start(){
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=false
       if(recover){
-        $('drawer-title').textContent='AVBD · recovery'
+        $('drawer-title').textContent=bankTest?'AVBD · uneven ground':'AVBD · recovery'
         $('transferGuide').hidden=true
-        $('catchGuide').hidden=false
-        $('compare').removeAttribute('aria-pressed')
+        $('catchGuide').hidden=bankTest
+        if(bankTest){
+          $('bankGuide').hidden=$('bankHeight').hidden=false
+          $('bankHeight').onchange=()=>{
+            bank.rise=Number($('bankHeight').value)/1000
+            restart();controls()
+          }
+        }else $('compare').removeAttribute('aria-pressed')
         $('compare').onclick=()=>{
-          softLanding=!softLanding
+          if(bankTest)adapt=!adapt
+          else softLanding=!softLanding
           restart();controls();closeDrawer()
         }
         $('nudge').textContent='In 15'
@@ -641,7 +674,12 @@ async function start(){
   function supportButtons(){
     if(recover){
       $('nudge').disabled=$('tip').disabled=true
-      $('compare').hidden=$('landingResult').hidden=true
+      $('landingResult').hidden=true
+      $('compare').hidden=!bankTest
+      if(bankTest){
+        $('compare').textContent=adapt?'Height reflex on':'Height reflex off'
+        $('compare').setAttribute('aria-pressed',String(adapt))
+      }
       $('transferPush').hidden=false
       canvas.dataset.landing=softLanding?'soft':'firm'
     }
@@ -782,12 +820,16 @@ async function start(){
             const landed=f[15]>0
             $('transferPush').hidden=landed
             $('landingResult').hidden=!landed
-            $('compare').hidden=f[15]!==60
+            $('compare').hidden=!bankTest&&f[15]!==60
+            if(bankTest){
+              canvas.dataset.level=String(f[24])
+              $('sensedLevel').textContent=adapt?'R − L '+Math.round(1000*f[24])+' mm':'No height feedback'
+            }
             if(landed){
               $('peakForce').textContent=(softLanding?'Soft':'Firm')+' peak '+Math.round(f[12])+' N'
               $('riseRate').textContent='Rise '+f[13].toFixed(2)+' m/s'
               $('kneeWork').textContent='Knee '+f[14].toFixed(1)+' J'
-              $('compare').textContent=softLanding?'Try firm':'Try soft'
+              if(!bankTest)$('compare').textContent=softLanding?'Try firm':'Try soft'
             }
             canvas.dataset.peak=String(f[12])
             canvas.dataset.samples=String(f[15])
@@ -843,7 +885,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -870,7 +912,7 @@ async function start(){
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(platesView){pass.setPipeline(plates);pass.draw(30,recover?1:2)}
+    if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(person){
       person.draw(pass,moves(activity))

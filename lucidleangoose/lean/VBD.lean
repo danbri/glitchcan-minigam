@@ -337,4 +337,13 @@ theorem bank_distance (m dz y h c s lift : Rat) (slope : s=c*m) :
   rw [slope]
   grind
 
+-- Linearise the squared hip-to-ankle span in the squared knee angle.
+-- For thigh a and shin b, d² ≈ (a+b)² - a*b*θ². Raising the foot by h
+-- corresponds to subtracting 2*(a+b)*h in this approximation.
+theorem bank_shortening (a b q r h : Rat)
+    (bend : a*b*(r*r-q*q) = 2*(a+b)*h) :
+    (a+b)*(a+b)-a*b*r*r =
+      (a+b)*(a+b)-a*b*q*q-2*(a+b)*h := by
+  grind
+
 end VBD
