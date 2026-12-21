@@ -4,16 +4,17 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,stepCommand} from './heath-presets.mjs'
 
-const loading=process.argv.includes('--loading')
+const stride=process.argv.includes('--stride')
+const loading=stride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const rolling=forefoot||process.argv.includes('--roll')
 const propel=rolling||process.argv.includes('--pushoff')
-const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot)}))
-const result=await withRecoveryPage(page=>page.evaluate(async ({rows,forefoot,loading})=>{
+const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride)}))
+const result=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,forefoot,loading})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,longStride,sweeps:'adaptive'})
   const stride=sim.memory.size+sim.bodies.size
   const n=480
   const usage=GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ
@@ -62,5 +63,5 @@ const result=await withRecoveryPage(page=>page.evaluate(async ({rows,forefoot,lo
   const steps=rows.map((_,j)=>a[n*stride/4+j*sim.strideFloats+16*16+2])
   if(steps.some(x=>x<3))throw Error('Insufficient travel')
   return {ticks:n,checkpoints:checkpoints.length,words:stride/4,worst,steps}
-},{rows,forefoot,loading}))
+},{longStride:stride,rows,forefoot,loading}))
 console.log(result)

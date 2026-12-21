@@ -128,11 +128,10 @@ AVBD solver. The [tetrahedral VBD baseline](vbd.md) runs separately.
 This walk does not yet couple volumetric muscle or fat back to joint forces.
 It establishes no equivalence with Houdini.
 
-Next measure where the forward velocity is lost in double support. Compare
-the fore-aft work of each leg and ankle against the change in centre of mass
-velocity over complete strides. Test longer steps at matched speed and with
-a perturbation before increasing the shared default. Retain the pressure,
-loaded slip, restart and visual checks, particularly for Eli.
+[The longer stride study](stride.md) measured forward work by leg.
+The walkers gained speed on average in double support and lost it in single
+support. The longer walk remains opt-in because early pressure retreat got
+worse for two walkers.
 
 ## Cost and reproduction
 

@@ -31,22 +31,24 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  const loading=process.argv.includes('--loading')
+  const longStride=process.argv.includes('--stride')
+  const loading=longStride||process.argv.includes('--loading')
   const forefoot=loading||process.argv.includes('--toe')
   if(process.argv.includes('--offline-gpu')){
     await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}))
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-load-1')
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-stride-1'+(longStride?'&stride=long':''))
     for(const scene of ['titan','wharf']){
       await p.waitForSelector('#plaza[data-failed]',{state:'attached'})
-      assert.equal(await p.getAttribute('#message a:first-of-type','href'),'./loading-'+scene+'.jpg')
-      assert.equal(await p.getAttribute('#message a[download]','href'),'./loading.mp4')
+      assert.equal(await p.getAttribute('#message a:first-of-type','href'),(longStride?'./stride-':'./loading-')+scene+'.jpg')
+      assert.equal(await p.getAttribute('#message a[download]','href'),longStride?'./stride.mp4':'./loading.mp4')
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
   }else if(forefoot||process.argv.includes('--roll')){
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-load-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-stride-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(longStride?'&stride=long':''))
     await frame('titan',3,'roll-pair')
+    assert.equal(await p.getAttribute('#plaza','data-stride'),longStride?'long':'short')
     assert.equal(await p.getAttribute('#plaza','data-loading'),String(loading))
     assert.equal(await p.getAttribute('#plaza','data-sole'),forefoot?'flexible':'rigid')
     const waitFor=fn=>p.waitForFunction(fn,null,{timeout:180000})

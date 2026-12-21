@@ -363,7 +363,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false}={}){
+  if(longStride&&!loading)throw RangeError('Long stride requires loading response')
   if(loading&&!forefoot)throw RangeError('Loading response requires a flexible forefoot')
   if(forefoot&&!walking)throw RangeError('Forefoot requires walking AVBD')
   if(walking&&!spatial)throw RangeError('Walking requires spatial AVBD')
@@ -399,7 +400,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot,loading):plane+advance)
+  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
