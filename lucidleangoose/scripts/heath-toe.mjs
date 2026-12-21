@@ -7,14 +7,15 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {bodyHz,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 
-const stride=process.argv.includes('--stride')
+const smoothTransfer=process.argv.includes('--smooth')
+const stride=smoothTransfer||process.argv.includes('--stride')
 const commands=[12,28,120].map(toeStiffness=>({...stanceProfile(ana),depth:ana.depth,
   ...stepCommand(ana,true,false,'full',true,stride),transfer:1,toeStiffness}))
-const samples=await withRecoveryPage(page=>page.evaluate(async ({longStride,loading,commands,n,stateFloats})=>{
+const samples=await withRecoveryPage(page=>page.evaluate(async ({smoothTransfer,longStride,loading,commands,n,stateFloats})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,commands,1,{spatial:true,walking:true,forefoot:true,loading,longStride,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(device,commands,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,sweeps:'adaptive'})
   const stride=sim.memory.size+sim.bodies.size
   const read=device.createBuffer({size:(n+1)*stride,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   for(const [from,to] of [[0,0],[1,n]]){
@@ -81,7 +82,7 @@ const samples=await withRecoveryPage(page=>page.evaluate(async ({longStride,load
     return [k,maxAngle*180/Math.PI,maxLoaded*180/Math.PI,maxMoment,maxPosition*1e6,maxLoad,
       residual[Math.floor(residual.length*.95)],residual.at(-1),negative]
   })
-},{longStride:stride,loading:stride||process.argv.includes('--loading'),commands,n:4*bodyHz,stateFloats}))
+},{smoothTransfer,longStride:stride,loading:stride||process.argv.includes('--loading'),commands,n:4*bodyHz,stateFloats}))
 const csv=['k_Nm_per_rad,peak_deg,peak_over_100N_deg,peak_contact_Nm,position_um,load_error_N,p95_residual_Nm,peak_residual_Nm,negative_samples',
   ...samples.map(row=>row.map(x=>+x.toFixed(6)).join(','))].join('\n')+'\n'
 console.log(csv)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {heading,strideWork} from '../scripts/heath-stride-work.mjs'
+import {heading,strideWork,liftWindows} from '../scripts/heath-stride-work.mjs'
 import {bodyHz} from '../src/engine/characters/avbd-body.js'
 
 const person={id:'test',massKg:60}
@@ -44,4 +44,14 @@ test('a gap between contacts is not counted as single support',()=>{
   const samples=walk()
   for(let k=35;k<52;k++)samples[k].legs[0].total=0
   assert.throws(()=>strideWork(samples,person,'gap'),/support interrupted/)
+})
+
+test('lift windows use both feet, ignore startup and catch a delayed drop',()=>{
+  const samples=Array.from({length:30},(_,tick)=>({
+    tick,phase:tick<7||tick>=10&&tick<17?2:3,count:+(tick>10),
+    legs:[{total:tick===20?0:4.905},{total:4.905}]
+  }))
+  assert.deepEqual(liftWindows(samples,1),[
+    {tick:17,before:1,during:1,after:1,min:.5,max:1,jump:.5}
+  ])
 })

@@ -346,10 +346,11 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
-const longStride=propel&&options.get('stride')==='long'
+const smoothTransfer=propel&&options.get('stride')==='smooth'
+const longStride=smoothTransfer||propel&&options.get('stride')==='long'
 const loading=longStride||propel&&options.get('loading')==='1'
 const forefoot=loading||propel&&options.get('toe')==='1'
-const soleParams=longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
+const soleParams=smoothTransfer?'&toe=1&loading=1&stride=smooth':longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -446,9 +447,10 @@ function fault(message){
 async function start(){
   if(forefoot){
     const film=document.querySelector('#pushoffGuide a[download]')
-    film.href=longStride?'./stride.mp4':loading?'./loading.mp4':'./forefoot.mp4'
-    film.download='Lucid-Goose-Mira2-'+(longStride?'stride':loading?'loading':'forefoot')+'.mp4'
-    film.textContent=longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
+    const clip=smoothTransfer?'liftoff':longStride?'stride':loading?'loading':'forefoot'
+    film.href='./'+clip+'.mp4'
+    film.download='Lucid-Goose-Mira2-'+clip+'.mp4'
+    film.textContent=smoothTransfer?'Walking · lift-off · MP4':longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
     $('marketFeet').href+=soleParams
   }
   const adapter=await navigator.gpu?.requestAdapter()
@@ -471,7 +473,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,longStride,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,longStride,smoothTransfer,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -623,11 +625,13 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-stride-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-liftoff-1'
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
         const rigid=$('lab').href.replace(soleParams,'')
+        $('compareTransfer').href=rigid+'&toe=1&loading=1&stride='+(smoothTransfer?'long':'smooth')
+        $('compareTransfer').textContent=smoothTransfer?'Compare abrupt transfer':'Try gradual transfer'
         $('compareStride').href=rigid+'&toe=1&loading=1'+(longStride?'':'&stride=long')
         $('compareStride').textContent=longStride?'Compare shorter stride':'Try longer stride'
         $('compareLoading').href=rigid+'&toe=1'+(loading?'':'&loading=1')
@@ -640,7 +644,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-stride-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-liftoff-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence

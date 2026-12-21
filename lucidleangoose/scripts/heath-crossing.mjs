@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
-import {streetCast,ana,mira2,streetLook,chestSupport} from './heath-presets.mjs'
+import {streetCast,ana,mira2,streetLook,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {contactCode} from './heath-contact-view.mjs'
 import {stanceLayout,stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {dressSource} from './heath-wardrobe.mjs'
@@ -13,22 +13,25 @@ import {transferCode} from './heath-surface.mjs'
 import {cityCode} from './heath-promenade.mjs'
 import {walkingOrder,stanceSites} from './heath-ensemble.mjs'
 
-const stride=process.argv.includes('--stride')
+const smoothTransfer=process.argv.includes('--smooth')
+const stride=smoothTransfer||process.argv.includes('--stride')
 const loading=stride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const edges=forefoot?6:4
 const cast=streetCast.map(p=>p.id==='robin'?ana:p.id==='nell'?mira2:p)
-const map=stanceSites(true,true)
+const titan=!process.argv.includes('--wharf')
+const map=stanceSites(titan,true)
+const looks=cast.map((p,i)=>streetLook(p,i,titan?'titan':'wharf'))
 const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot,stride),...stanceProfile(p),depth:p.depth,
   support:chestSupport(p.form,'balance')}))
-// Get actual heel and toe vertices of both shoes in the Titan outfits.
+// Get actual heel and toe vertices of both shoes in the selected street outfits.
 // Compare the world positions from the shipping vertex path with the
 // mean of the two raw contact corners. Independent CPU lane transform.
 const sources=['F','M'].map(form=>readFileSync('docs/studies/picture-house/heath-human-'+form+'.bin'))
 const packed=cast.flatMap((p,i)=>{
   const src=sources[+(p.form==='M')]
-  const look=streetLook(p,i,'titan')
-  const {bytes}=dressSource(src.buffer.slice(src.byteOffset,src.byteOffset+src.byteLength),p.form,look,p.source??p.id)
+  const look=looks[i]
+  const {bytes}=dressSource(src.buffer.slice(src.byteOffset,src.byteOffset+src.byteLength),p.form,look,p.source??p.id,!titan&&(i===5||i===11))
   const xyz=new Int16Array(bytes.buffer)
   const shoes=[1,-1].map(sign=>{
     const sole=[]
@@ -61,13 +64,15 @@ fn fittedEdge(@builtin(local_invocation_index) j:u32){
     result[${cast.length*edges}u+slot*2u+j]=vec4f(streetPoint(point.xyz),point.w);
   }`:''}
 }`
-const lenses=cast.map((p,i)=>[1,1,1,12,0,0,i,0,...p.shape,1,1,p.face??i,+(p.form==='F')])
+// Neutral tint. Match the scene's shape and garment support uniforms.
+const lenses=cast.map((p,i)=>[1,1,1,12,0,0,i,0,...p.shape,
+  chestTransfer(p.form,'walk',looks[i]),1,p.face??i,+(p.form==='F')])
 const frames=210
-const trace=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,frames,map,lenses,shader,packed,people,forefoot,loading,edges,stateFloats})=>{
+const trace=await withRecoveryPage(page=>page.evaluate(async ({smoothTransfer,longStride,rows,frames,map,lenses,shader,packed,people,forefoot,loading,edges,stateFloats})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,longStride,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,longStride,smoothTransfer,sweeps:'adaptive'})
   const U=GPUBufferUsage
   const module=d.createShaderModule({code:shader})
   const pipeline=await d.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'fittedEdge'}})
@@ -144,7 +149,7 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,f
     }
     return {error,pressureError,points,bend:state[k+20],x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
   }))
-},{longStride:stride,rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,loading,edges,stateFloats,people:plaza.people}))
+},{smoothTransfer,longStride:stride,rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,loading,edges,stateFloats,people:plaza.people}))
 const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')+(loading?',pressure_points,max_cop_error_um':'')]
 let nearest=Infinity
 for(const [i,states] of trace.entries()){

@@ -15,7 +15,7 @@ nav{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 footer{bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
 button,a,select{border:0;border-radius:10px;background:transparent;color:inherit;white-space:nowrap;font:inherit;min-height:42px;padding:10px 14px;text-decoration:none;cursor:pointer}
 button[aria-pressed=true]{color:#102124;background:#a8efda}
-a:hover,button:hover,select:hover{background:#355252}option{background:#18262c}
+a:hover,button:not([aria-pressed=true]):hover,select:hover{background:#355252}option{background:#18262c}
 #message{display:block;top:50%;left:50%;transform:translate(-50%,-50%);padding:20px;text-align:center;width:min(440px,90vw)}
 #message[hidden]{display:none}#message a{display:block;color:#97eed5}
 @media(max-width:550px){button,a,select{font-size:13px;padding:10px 7px}footer select{width:112px}#party{width:76px}nav,footer{max-width:100vw}}@media(max-width:352px){footer a:last-child{display:none}footer select{padding-inline:3px;width:104px}#party{width:68px}}
@@ -80,5 +80,5 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 <div id="message" role="status">Fitting people and stalls…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=heath-stride-1"></script>
+<script type="module" src="./streets.js?v=heath-liftoff-1"></script>
 </html>

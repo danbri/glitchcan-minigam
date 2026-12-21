@@ -66,3 +66,20 @@ export function strideWork(samples,person,condition){
   }
   return rows
 }
+
+// The support law used to switch its lateral target on entering SWING.
+// Measure *total* normal force around this event, independent of how
+// pressure was divided between left and right or between heel and toe.
+// A symmetric window catches a shock shifted off the event tick.
+export function liftWindows(samples,massKg){
+  const load=s=>s.legs.reduce((sum,leg)=>sum+leg.total,0)/(massKg*9.81)
+  const events=[]
+  for(let i=5;i<samples.length-5;i++){
+    if(samples[i-1].phase!==2||samples[i].phase!==3||!samples[i].count)continue
+    const loads=samples.slice(i-5,i+6).map(load)
+    const jumps=loads.slice(1).map((x,k)=>Math.abs(x-loads[k]))
+    events.push({tick:samples[i].tick,before:loads[4],during:loads[5],after:loads[6],
+      min:Math.min(...loads),max:Math.max(...loads),jump:Math.max(...jumps)})
+  }
+  return events
+}

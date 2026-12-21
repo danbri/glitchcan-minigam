@@ -2,6 +2,9 @@
 
 21 December 2026 · [Titan feet](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=long&view=side&v=heath-stride-1) · [Wharf, all 16](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=long&view=all&v=heath-stride-1) · [Mira2 at half speed](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&stride=long&model=sdf&focus=legs&speed=.5&v=heath-stride-1) · [Download MP4](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/stride.mp4)
 
+The [follow-up experiment](liftoff.md) eases the load change at lift-off
+and reports where the result regressed. This page records the original long walk.
+
 In **Feet**, watch the heel lift while the forefoot still bears weight. Gold
 marks an individual heel, ball or tip carrying over 10 N. The white triangle
 tracks the centre of pressure. Switch to **Walk · pair** to hide the overlay.

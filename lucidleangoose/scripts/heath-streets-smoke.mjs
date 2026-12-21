@@ -31,24 +31,28 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  const longStride=process.argv.includes('--stride')
+  const smoothTransfer=process.argv.includes('--smooth')
+  const longStride=smoothTransfer||process.argv.includes('--stride')
   const loading=longStride||process.argv.includes('--loading')
   const forefoot=loading||process.argv.includes('--toe')
   if(process.argv.includes('--offline-gpu')){
     await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}))
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-stride-1'+(longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-liftoff-1'+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     for(const scene of ['titan','wharf']){
       await p.waitForSelector('#plaza[data-failed]',{state:'attached'})
-      assert.equal(await p.getAttribute('#message a:first-of-type','href'),(longStride?'./stride-':'./loading-')+scene+'.jpg')
-      assert.equal(await p.getAttribute('#message a[download]','href'),longStride?'./stride.mp4':'./loading.mp4')
+      assert.equal(await p.getAttribute('#message a:first-of-type','href'),(smoothTransfer?'./liftoff-':longStride?'./stride-':'./loading-')+scene+'.jpg')
+      assert.equal(await p.getAttribute('#message a[download]','href'),smoothTransfer?'./liftoff.mp4':longStride?'./stride.mp4':'./loading.mp4')
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
   }else if(forefoot||process.argv.includes('--roll')){
+    // On software Vulkan a touch can wait behind two crowd frames.
+    // Keep the same input, state and presentation assertions.
+    p.setDefaultTimeout(120000)
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-stride-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-liftoff-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     await frame('titan',3,'roll-pair')
-    assert.equal(await p.getAttribute('#plaza','data-stride'),longStride?'long':'short')
+    assert.equal(await p.getAttribute('#plaza','data-stride'),smoothTransfer?'smooth':longStride?'long':'short')
     assert.equal(await p.getAttribute('#plaza','data-loading'),String(loading))
     assert.equal(await p.getAttribute('#plaza','data-sole'),forefoot?'flexible':'rigid')
     const waitFor=fn=>p.waitForFunction(fn,null,{timeout:180000})
@@ -63,6 +67,9 @@ try{
     await p.tap('#wharf')
     await p.selectOption('#view','all')
     await frame('wharf',1,'roll-all')
+    // Touch can leave :hover on the selected dark-text tab.
+    assert.equal(await p.locator('#wharf[aria-pressed=true]').evaluate(
+      node=>getComputedStyle(node).backgroundColor),'rgb(168, 239, 218)')
     assert.ok(!await p.isVisible('#traceKey'))
     await p.selectOption('#view','pair')
     await p.tap('#replay')
