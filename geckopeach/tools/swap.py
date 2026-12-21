@@ -179,6 +179,7 @@ class Item:
             return synth(s, f)
         if c == 'EcR': return synth(warp(S['Ap'], pairs(it.phA), pairs(it.ph), it.n), R.f0)
         op, k = c.split(':')
+        if op in ('ffix', 'fbrk'): return it.filt(op, k)
         if op == 'hum':  # another person's frames (donor D) in the recording
             s = S['D'] if k == 'all' else mix(R, S['D'], ramp(it.masks()[k]))
             return synth(s, R.f0)
@@ -198,11 +199,35 @@ class Item:
         return synth(s, R.f0)
 
 
-PARTS = ['vow', 'lrwy', 'nas', 'stop', 'fric', 'pause', 'closure', 'release', 'edge30', 'mid30', 'edge15', 'mid15']
+    def filt(it, op, k):
+        """The envelope swap without a vocoder: the raw waveform of the base through a zero-phase time-varying filter
+        whose gain is the envelope ratio (other / base) in the chosen frames and bands, so the excitation stays the
+        base's own and the unchanged signal is exactly the raw one."""
+        a, b, x = (it.S['B'], it.S['R'], it.raw['B']) if op == 'ffix' else (it.S['R'], it.S['B'], it.raw['rec'])
+        n = len(it.raw['rec']); x = np.pad(x, (0, max(0, n - len(x))))[:n]
+        g = np.clip(b.ls - a.ls, -9.2, 6.9) / 2  # log amplitude, -40 .. +30 dB
+        if k == 'nrg': g = g * 0 + ((energy(b.ls) - energy(a.ls)) * np.log(10) / 20)[:, None]
+        elif k == 'ltas': g = g * 0 + (it.ltas['R'] - it.ltas['B'])[None, :] * (.5 if op == 'ffix' else -.5)
+        elif k in BANDS: g = g * it.bandw(k)
+        elif k != 'env': g = g * ramp(it.masks()[k])[:, None]
+        N, H = 400, int(FS * DT)  # 25 ms Hann, 5 ms hop, 1024-point FFT (the bins of the envelope)
+        w = np.hanning(N + 1)[:N]
+        xp = np.pad(x.astype(np.float64), (N // 2, N + 1024)); y = np.zeros(len(xp)); z = np.zeros(len(xp))
+        for i in range(len(g)):
+            fr = np.zeros(1024); fr[312:712] = xp[i * H:i * H + N] * w
+            o = np.fft.irfft(np.fft.rfft(fr) * np.exp(g[i]))
+            j = i * H - 312; lo = max(0, -j); hi = min(1024, len(y) - j)
+            y[j + lo:j + hi] += o[lo:hi]; z[i * H:i * H + N] += w
+        return (y / np.maximum(z, 1e-3))[N // 2:N // 2 + n].astype(np.float32)
+
+
+PARTS = ['vow', 'lrwy', 'nas', 'stop', 'fric', 'pause', 'closure', 'release', 'edge30', 'mid30']
 CONDS = (['raw:rec', 'raw:B', 'raw:A', 'raw:Ap', 'RRR', 'ERR', 'RRE', 'ERE', 'RER', 'EER', 'REE', 'EEE', 'EwE', 'EcR', 'hum:all']
          + ['fix:' + p for p in PARTS] + ['brk:' + p for p in PARTS]
          + [o + ':' + b for o in ('fix', 'brk') for b in list(BANDS) + ['env', 'nrg', 'shape', 'ltas']]
          + ['hum:' + p for p in ('vow', 'lrwy', 'nas', 'stop', 'fric', 'edge30', 'mid30')])
+FCONDS = [o + ':' + k for o in ('ffix', 'fbrk') for k in ['env', 'vow', 'lrwy', 'nas', 'stop', 'fric', 'pause', 'edge30',
+          'mid30'] + list(BANDS) + ['nrg', 'ltas']]
 
 
 # ---------- CTC loss ----------
@@ -280,7 +305,7 @@ def prep(a):
 
 
 def score(a):
-    conds = a.conds.split(',') if a.conds else CONDS
+    conds = FCONDS if a.conds == 'filter' else a.conds.split(',') if a.conds else CONDS
     js = a.judges.split(',')
     done = set()
     if os.path.exists(a.out):
@@ -302,7 +327,9 @@ def score(a):
                 if j == 'utmos22': o['v'] = round(J[j].score(x), 4)
                 elif j.startswith('ctc'):
                     z = ctc_run(J[j], x); lab = ctc_labels(J[j], it.text)
-                    o['v'] = round(float(ctc_nll(log_softmax(z.astype(np.float64)), lab, J[j].blank)) / len(lab), 5); o['h'] = greedy(J[j], z)
+                    lp = log_softmax(z.astype(np.float64))
+                    o['v'] = round(float(ctc_nll(lp, lab, J[j].blank)) / len(lab), 5)  # loss of the text per character
+                    o['g'] = round(float(-lp.max(-1).sum()) / len(lab), 5); o['h'] = greedy(J[j], z)
                 else: o['h'] = J[j].transcribe(x)
                 if 'h' in o: o['e'], o['n'] = text.edits(text.normalise(it.text), text.normalise(o['h'])), len(text.normalise(it.text))
                 f.write(json.dumps(o) + '\n')
@@ -324,5 +351,5 @@ if __name__ == '__main__':
     ap.add_argument('--judges', default='ctc,parakeet-tdt,utmos22'); ap.add_argument('--conds'); ap.add_argument('--ids')
     ap.add_argument('--donor'); ap.add_argument('--shard', default='0/1')
     a = ap.parse_args()
-    if a.cmd == 'list': print(len(CONDS), *CONDS)
+    if a.cmd == 'list': print(len(CONDS), *CONDS, len(FCONDS), *FCONDS)
     else: {'prep': prep, 'score': score, 'wav': wavs}[a.cmd](a)
