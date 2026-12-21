@@ -97,7 +97,10 @@ fn fitPerson(v:Tailoring)->Dressed{
   let right=bodies[0];
   let sum=right.load.x+right.load.y+left.load.x+left.load.y;
   let anchor=mix(left.ankle.y,right.ankle.y,(right.load.x+right.load.y+.5)/(sum+1.));
-  let offset=select((root.y-anchor)*right.side.roll.wz,vec2f(0.,right.side.roll.x),s.locomotion.w< -1.5);
+  // Street batches still use the planar model. Compile out the extra
+  // rotations in their colour and shadow passes.
+  let spatial=${street?'false':'s.locomotion.w< -1.5'};
+  let offset=select((root.y-anchor)*right.side.roll.wz,vec2f(0.,right.side.roll.x),spatial);
   let centre=vec3f(root,0.)+vec3f(0.,offset);
   let axial=s.spine;
   if(hard){
@@ -105,19 +108,22 @@ fn fitPerson(v:Tailoring)->Dressed{
     // this one rigid transformation. Neither body layers nor pack lag.
     var vertex=centre+swivel(vec3f(spine-root,fit.z),axial.y,-.42*axial.z);
     var norm=swivel(vec3f(rot(q.w,v.norm.xy),v.norm.z),axial.y,-.42*axial.z);
-    if(s.locomotion.w< -1.5){
+    if(spatial){
       vertex=spatialPoint(s,vec3f(spine,fit.z),0.,1.);
       norm=vec3f(norm.x,rot(-s.side.roll.y,norm.yz));
     }
     return Dressed(proj(vertex),vertex,norm,v.uv,abs(v.point.w)-2,p);
   }
-  var n=sideNormal(s,vec3f(rot(theta,v.norm.xy),v.norm.z),1.-leg.z,trunk);
   let neutral=vec3f(xy,fit.z);
-  var point=mix(sidePoint(s,neutral,1.-leg.z,0.),neutral+centre-vec3f(root,0.),trunk);
-  if(s.locomotion.w< -1.5){
+  let faceNormal=vec3f(rot(theta,v.norm.xy),v.norm.z);
+  var point:vec3f;
+  var n:vec3f;
+  if(spatial){
     point=spatialPoint(s,neutral,1.-leg.z,trunk);
-    let faceNormal=vec3f(rot(theta,v.norm.xy),v.norm.z);
     n=vec3f(faceNormal.x,rot(-spatialAngle(s,neutral.y,1.-leg.z,trunk),faceNormal.yz));
+  }else{
+    point=mix(sidePoint(s,neutral,1.-leg.z,0.),neutral+centre-vec3f(root,0.),trunk);
+    n=sideNormal(s,faceNormal,1.-leg.z,trunk);
   }
   // The source already has volume. Add only the difference from its
   // reference thickness. Keep the hands out of the hip and belly masks.

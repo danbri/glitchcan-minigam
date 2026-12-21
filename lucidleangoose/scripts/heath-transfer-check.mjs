@@ -103,10 +103,17 @@ try{
     console.log('Lateral column',i,'inner and outer peak mm',peak.map(x=>+(1000*x).toFixed(4)),'symmetry',symmetry)
     assert.ok(rest<1e-6&&symmetry<.00005&&peak[0]>0&&peak[1]>peak[0]&&peak[1]<.015)
   }
-  let pins=0,depth=0,slip=0
+  let pins=0,depth=0,slip=0,momentumError=0
   for(const [i,rows] of all.entries()){
     const t=trials[i],end=rows.at(-1),hold=rows[360],name=i+' '+t.name
     const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
+    if(t.sideKick||t.impulse){
+      const step=t.sideKick?1:361
+      // Contact λ is in newtons. Subtract the lateral ground impulse
+      // to recover the applied impulse from whole-body momentum.
+      const measured=t.massKg*(rows[step].v-rows[step-1].v)-rows[step].shear/120
+      momentumError=Math.max(momentumError,Math.abs(measured-(t.sideKick||t.impulse)))
+    }
     if(t.impulse===15||t.sideKick===45){
       assert.ok(lost(end)&&end.z>end.rz+.044,name+' recheck recovery limit')
       console.log(name,'loss at',rows.findIndex(lost))
@@ -150,5 +157,7 @@ try{
   }
   console.log('Peak pin error, penetration, supporting foot COM lateral excursion mm',
     ...[pins,depth,slip].map(x=>+(1000*x).toFixed(3)))
+  console.log('Largest impulse residual N·s',momentumError.toFixed(4))
+  assert.ok(momentumError<.1)
   assert.ok(pins<.001&&depth<.001&&slip<.004)
 }finally{await browser.close()}

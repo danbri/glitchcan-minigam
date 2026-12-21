@@ -132,7 +132,6 @@ fn spatialPoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
 // Register both ankles to the parallel stance before the frontal rotation.
 // Feet stay fixed. The torso translates with the hips. Blend only on skin.
 fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
-  if(s.locomotion.w< -1.5){return spatialPoint(s,p,leg,trunk);}
   let h=p.y-s.ankle.y;
   let height=s.posture.y-s.ankle.y;
   let side=sign(p.z);
@@ -145,11 +144,15 @@ fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
 fn sideNormal(s:Body,n:vec3f,leg:f32,trunk:f32)->vec3f{
   return vec3f(n.x,mix(n.yz,rollPair(n.yz,s.side.roll),leg*(1.-trunk)));
 }
+fn boundPoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
+  if(s.locomotion.w< -1.5){return spatialPoint(s,p,leg,trunk);}
+  return sidePoint(s,p,leg,trunk);
+}
 fn hipAttachment(s:Body,i:u32,proximal:bool)->vec3f{
   let j=i%2u;
   let p=select(atFemur[j],atPelvis[j],proximal);
   let xy=s.posture.xy+rot(select(s.knee.x,s.angle.z,proximal),p.xy);
-  return sidePoint(s,vec3f(xy,select(p.z,-p.z,i>=2u)),1.,select(0.,1.,proximal));
+  return boundPoint(s,vec3f(xy,select(p.z,-p.z,i>=2u)),1.,select(0.,1.,proximal));
 }
 fn jointPair(i:u32,q:vec4f)->vec2f{
   if(i<2u){return q.xy;}

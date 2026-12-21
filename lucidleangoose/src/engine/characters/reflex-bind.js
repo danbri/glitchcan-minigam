@@ -159,7 +159,7 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     trunk=smoothstep(-.15,.12,c.y-hip.y);
   }
   let s=bodies[body];
-  let center=sidePoint(s,vec3f(c,z),leg,trunk);
+  let center=boundPoint(s,vec3f(c,z),leg,trunk);
   let turn=.5*select(leg*(1.-trunk)*s.side.roll.x,spatialAngle(s,c.y,leg,trunk),s.locomotion.w< -1.5);
   let v=vec3f(sin(turn),0,0);
   orientation=orientation*cos(turn)+vec4f(orientation.w*v+cross(v,orientation.xyz),-dot(v,orientation.xyz));
