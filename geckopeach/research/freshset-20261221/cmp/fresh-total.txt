@@ -1,0 +1,36 @@
+== man  mean -1.02 ± 0.60 (4 cells)  cells pass  UTMOS22 3.561 -> 3.606 (+0.045 ± 0.006)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   7.3 ->   7.0   -0.3 ± 0.6
+  parakeet tel    12.2 ->  10.8   -1.3 ± 0.8
+  moonshin clean  23.1 ->  23.4   +0.3 ± 1.4
+  moonshin tel    31.1 ->  28.3   -2.7 ± 1.3
+  hubert-l clean missing
+  hubert-l tel   missing
+== woman  mean -1.08 ± 0.65 (4 cells)  cells pass  UTMOS22 3.521 -> 3.516 (-0.005 ± 0.007)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean  10.8 ->   9.3   -1.5 ± 0.7
+  parakeet tel    18.9 ->  18.2   -0.7 ± 1.0
+  moonshin clean  28.4 ->  29.5   +1.1 ± 1.4
+  moonshin tel    40.2 ->  37.1   -3.2 ± 1.4
+  hubert-l clean missing
+  hubert-l tel   missing
+== boy  mean -0.65 ± 0.38 (4 cells)  cells pass  UTMOS22 3.182 -> 3.176 (-0.006 ± 0.005)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean  16.3 ->  16.3   +0.0 ± 0.3
+  parakeet tel    27.9 ->  27.6   -0.2 ± 0.7
+  moonshin clean  32.8 ->  32.1   -0.7 ± 0.5
+  moonshin tel    46.1 ->  44.5   -1.6 ± 0.8
+  hubert-l clean missing
+  hubert-l tel   missing
+== girl  mean -0.85 ± 0.61 (4 cells)  cells pass  UTMOS22 3.207 -> 3.243 (+0.036 ± 0.010)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean  13.4 ->  13.4   +0.0 ± 1.0
+  parakeet tel    31.1 ->  29.2   -1.8 ± 1.2
+  moonshin clean  30.4 ->  30.9   +0.5 ± 1.2
+  moonshin tel    48.5 ->  46.5   -2.1 ± 1.5
+  hubert-l clean missing
+  hubert-l tel   missing
