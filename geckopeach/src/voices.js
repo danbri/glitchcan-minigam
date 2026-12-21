@@ -82,7 +82,9 @@ export const VOICES = {
     // funcIH 0.15 (skill "Function words", 2026-12-21). 150 sentences: four-judge mean -0.37 +- 0.20, no cell worse, UTMOS22 -0.001.
     // onsetRamp, onsetCreak, onsetWords 'a' (skill "a and the", 2026-12-21): 150 sentences: four-judge mean -0.33 +- 0.13, no cell
     // worse by more than 2 SE (Parakeet tel +0.4 +- 0.2, at the limit), UTMOS22 +0.002 +- 0.003; initial "a" missed 81 -> 31 of 112.
-    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' } } },
+    // onsetWords '' (skill "/DH/ level", 2026-12-21; G1): the onset on every vowel-initial word after silence. 150 sentences:
+    // four-judge mean -0.23 +- 0.16, no cell worse by 2 SE, UTMOS22 -0.001 +- 0.004; first word missed 40 -> 32 of 96.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '' } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
