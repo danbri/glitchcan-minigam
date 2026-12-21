@@ -24,7 +24,11 @@ export const VOICES = {
       // funcIH 0.15 (skill "Function words", 2026-12-21): an unstressed IH of a function word ("in", weak "his", "him") is
       // reduced 0.15, not 0.6 ("in" F1 532 -> 463 Hz, bdl 429; it was heard as "and"). 150 sentences: four-judge mean
       // -0.50 +- 0.21, all 8 cells better, UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 of 160.
-      VOWEL_KNOBS: { funcIH: 0.15 },
+      // onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a' (skill "a and the", 2026-12-21): a phrase-initial "a" starts with
+      // a 25 ms voicing ramp and 40 ms of creak, not a 5 ms rise (heard as the release of a near-silent /DH/: "A yacht" ->
+      // "The yacht"). 150 sentences: four-judge mean -0.43 +- 0.18, all 8 cells better, UTMOS22 +0.003 +- 0.002;
+      // phrase-initial "a" missed 47 -> 18 of 112. docs/geckopeach-aweak-20261221.md.
+      VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' },
       // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
       // onset (it was at 0.6 of the vowel, 0.36 syllables; CMU ARCTIC bdl 0.05). 150 sentences: four-judge mean
       // -0.50 +- 0.37, no cell worse by 2 SE, UTMOS22 +0.039 +- 0.005. docs/geckopeach-accent-20261221.md.
