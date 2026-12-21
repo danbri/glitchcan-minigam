@@ -28,7 +28,10 @@ export const VOICES = {
       // a 25 ms voicing ramp and 40 ms of creak, not a 5 ms rise (heard as the release of a near-silent /DH/: "A yacht" ->
       // "The yacht"). 150 sentences: four-judge mean -0.43 +- 0.18, all 8 cells better, UTMOS22 +0.003 +- 0.002;
       // phrase-initial "a" missed 47 -> 18 of 112. docs/geckopeach-aweak-20261221.md.
-      VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' },
+      // onsetWords '' (skill "/DH/ level", 2026-12-21; G1): the same onset on EVERY vowel-initial word after silence ("Add",
+      // "Oak", "At", "It"; 12 of 150 sentences). 150 sentences: four-judge mean -0.04 +- 0.10 (no cell worse by 2 SE), UTMOS22
+      // -0.001 +- 0.002; first word of those sentences missed 28 -> 24 of 96. A small gain. docs/geckopeach-dh-20261221.md.
+      VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '' },
       // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
       // onset (it was at 0.6 of the vowel, 0.36 syllables; CMU ARCTIC bdl 0.05). 150 sentences: four-judge mean
       // -0.50 +- 0.37, no cell worse by 2 SE, UTMOS22 +0.039 +- 0.005. docs/geckopeach-accent-20261221.md.
