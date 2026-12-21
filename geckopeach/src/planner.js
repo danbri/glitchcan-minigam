@@ -256,6 +256,9 @@ export const VOWEL_KNOBS = {
   // factor (aMedDur; bdl 40 ms, the engine 60) and reduction (aMedRed, -1 = off). 1 / -1 = off.
   aMedDur: 1,
   aMedRed: -1,
+  // Duration factor of a /d n/ right before such an "a" (docs/geckopeach-dh2-20261221.md: CMU ARCTIC 55-60 ms, the
+  // engine 100-110: a long tongue-tip closure then a release, as /DH/ + vowel). 1 = off.
+  aPreDN: 1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -275,7 +278,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -417,6 +420,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.p === 'L') d *= GK.lDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
+        if (VK.aPreDN !== 1 && (s.p === 'D' || s.p === 'N') && all[i + 1] && aMed(all[i + 1], s)) d *= VK.aPreDN
         if (s.sonGive) d += s.sonGive // time from the vowel before (VOWEL_KNOBS.sonShift)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
         // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
@@ -766,7 +770,8 @@ function planRules(phrases, voice, table, opts = {}) {
     }
     if (c.manner === 'fric') {
       const isTip = !['labiodental', 'labial', 'velar', 'palatal', 'glottal'].includes(c.place)
-      const g = constriction(c, c.place === 'dental' ? K.dentalDeg : isTip ? 0.9 : 0.85)
+      const dhM = s.p === 'DH' && !phraseInit
+      const g = constriction(c, c.place === 'dental' ? (dhM && K.dhMedDeg >= 0 ? K.dhMedDeg : K.dentalDeg) : isTip ? 0.9 : 0.85)
       // Lips: /sh zh/ protrude; /s z/ keep at least a medium opening even before
       // /u/, or the teeth source radiates through a 0.3 cm^2 hole and /su/
       // turned into /hu/ (lips anticipating /u/ fully).
@@ -775,7 +780,8 @@ function planRules(phrases, voice, table, opts = {}) {
       const dhI = s.p === 'DH' && phraseInit
       const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1) * (s.p === 'DH' ? (dhI ? K.dhInitGain : K.dhGain) : 1)
       if (s.p === 'DH' && K.dhPkDb !== null && K.dhPkDb !== undefined) spec.pkDb = K.dhPkDb
-      const fricV = c.voiced ? (dhI && K.dhInitVoicing >= 0 ? K.dhInitVoicing : K.vFricVoicing) : 0
+      const fricV = c.voiced ? (dhI && K.dhInitVoicing >= 0 ? K.dhInitVoicing : dhM && K.dhMedVoicing >= 0 ? K.dhMedVoicing : K.vFricVoicing) : 0
+      const vAb = dhM && K.dhMedAbduct >= 0 ? K.dhMedAbduct : K.vFricAbduct
       // /th dh/: the tongue tip needs about 48 ms to reach a constriction (OMEGA.tipDeg); with the plain lead
       // /dh/ stayed at 0.07 cm^2 (finding 4 of the comprehension audit).
       // Phrase-initial: the constriction is made in the silence before the air flows. With the plain lead the
@@ -787,7 +793,7 @@ function planRules(phrases, voice, table, opts = {}) {
       const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead, reach)
       const vrF = isTip && GK.velarTipF > -1 ? velarRelease(s) : null
       add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0 } })
-      add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
+      add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? vAb : K.fricAbduct } })
       add(t0, 2, { s: { voicing: fricV, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
       if (c.place === 'postalveolar') Object.assign(offT, rel({ ...relLips }))
@@ -795,7 +801,7 @@ function planRules(phrases, voice, table, opts = {}) {
       if (s.next && s.next.isV) {
         add(t1, 3, { s: { fricGain: gain, abduct: voicedNext ? 0 : 1 } })
         add(t1 + 0.012, 3, { s: { fricGain: 0 } })
-      } else add(t1, 2, { s: { fricGain: 0, voicing: voicedNext ? 1 : 0, abduct: voicedNext ? 0 : c.voiced ? K.vFricAbduct : K.fricAbduct } })
+      } else add(t1, 2, { s: { fricGain: 0, voicing: voicedNext ? 1 : 0, abduct: voicedNext ? 0 : c.voiced ? vAb : K.fricAbduct } })
       continue
     }
     if (c.manner === 'nasal') {
