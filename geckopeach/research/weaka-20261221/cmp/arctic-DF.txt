@@ -1,0 +1,44 @@
+== man  mean -0.03 ± 0.03 (8 cells)  cells pass  UTMOS22 3.507 -> 3.507 (-0.000 ± 0.000)
+  whisper- clean  15.2 ->  15.2   +0.0 ± 0.0
+  whisper- tel    17.8 ->  17.8   +0.0 ± 0.0
+  parakeet clean   6.0 ->   6.0   +0.0 ± 0.0
+  parakeet tel     7.2 ->   7.2   +0.0 ± 0.0
+  moonshin clean  28.1 ->  28.0   -0.1 ± 0.1
+  moonshin tel    29.1 ->  29.0   -0.1 ± 0.1
+  hubert-l clean  21.4 ->  21.4   +0.0 ± 0.0
+  hubert-l tel    20.2 ->  20.2   +0.0 ± 0.0
+== woman  mean +0.01 ± 0.01 (8 cells)  cells pass  UTMOS22 3.419 -> 3.420 (+0.001 ± 0.001)
+  whisper- clean  17.2 ->  17.2   +0.0 ± 0.0
+  whisper- tel    22.3 ->  22.3   +0.0 ± 0.0
+  parakeet clean   7.7 ->   7.7   +0.0 ± 0.0
+  parakeet tel     9.9 ->   9.9   +0.0 ± 0.0
+  moonshin clean  29.3 ->  29.3   +0.0 ± 0.0
+  moonshin tel    34.9 ->  35.0   +0.1 ± 0.1
+  hubert-l clean  21.8 ->  21.8   +0.0 ± 0.0
+  hubert-l tel    23.1 ->  23.1   +0.0 ± 0.0
+== boy  mean -0.03 ± 0.03 (8 cells)  cells pass  UTMOS22 3.080 -> 3.080 (+0.001 ± 0.001)
+  whisper- clean  19.7 ->  19.7   +0.0 ± 0.0
+  whisper- tel    29.0 ->  29.0   +0.0 ± 0.0
+  parakeet clean  10.1 ->  10.1   +0.0 ± 0.0
+  parakeet tel    16.3 ->  16.4   +0.1 ± 0.1
+  moonshin clean  32.3 ->  32.2   -0.1 ± 0.1
+  moonshin tel    44.7 ->  44.6   -0.1 ± 0.1
+  hubert-l clean  28.1 ->  28.1   +0.0 ± 0.0
+  hubert-l tel    29.9 ->  29.8   -0.1 ± 0.1
+== girl  mean -0.01 ± 0.01 (8 cells)  cells pass  UTMOS22 3.104 -> 3.104 (+0.000 ± 0.000)
+  whisper- clean  19.9 ->  19.9   +0.0 ± 0.0
+  whisper- tel    38.4 ->  38.3   -0.1 ± 0.1
+  parakeet clean  11.6 ->  11.6   +0.0 ± 0.0
+  parakeet tel    18.8 ->  18.9   +0.1 ± 0.1
+  moonshin clean  35.7 ->  35.6   -0.1 ± 0.1
+  moonshin tel    47.9 ->  47.9   +0.0 ± 0.0
+  hubert-l clean  25.9 ->  25.9   +0.0 ± 0.0
+  hubert-l tel    31.6 ->  31.6   +0.0 ± 0.0
+MB man "and a":6 "and the":2
+MB woman "and a":8
+MB boy "and a":5 "and the":2 "and e":1
+MB girl "and a":6 "then a":1 "and the":1
+DF man "and a":8
+DF woman "and a":7 "when a":1
+DF boy "and a":8
+DF girl "and a":7 "then a":1

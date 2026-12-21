@@ -4,7 +4,7 @@
 import sys, os, json, subprocess
 import numpy as np, soundfile as sf
 R, out = sys.argv[1], sys.argv[2]; specs = [a.split(':') for a in sys.argv[3:]]
-S = [s['text'] if isinstance(s, dict) else s for s in json.load(open(os.path.join(R, 'geckopeach/research/freshset-20261221/sentences.json')))]
+S = [s['text'] if isinstance(s, dict) else s for s in json.load(open(os.path.join(R, 'geckopeach/research', os.environ.get('SETF', 'freshset-20261221/sentences.json'))))]
 os.makedirs(out, exist_ok=True)
 items = [{'text': S[int(i)], 'voice': v, 'out': os.path.join(out, f'{v}-{int(i):02d}.wav')} for v, d, ix in specs for i in ix.split(',')]
 p = subprocess.run(['node', os.path.join(R, 'geckopeach/tools/render-batch.mjs')], input=json.dumps({'knobs': {}, 'items': items}) + '\n', text=True, capture_output=True)

@@ -1732,6 +1732,38 @@ clips `research/avoiced-20261221/`.
   dur texts and not in the 100 confirm prompts. Confirm runs judged only the clips that differ from master (base put
   together from earlier runs, `mergebase.py`): 4-18 clips per voice, a few minutes per run.
 
+### Weak a: "and a" and the pitch of "a" after an accent (2026-12-21, weaka)
+
+Record: docs/geckopeach-weaka-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-weaka-20261221.md); scripts, tables, transcripts,
+clips `research/weaka-20261221/`.
+
+    python3 -I geckopeach/research/weaka-20261221/scripts/andmeas.py <ann.json> <wavdir> <out.json>   # "and" + next word: lengths, dip, release, level, f0
+    python3 -I geckopeach/research/weaka-20261221/scripts/ptable.py r-bdl.json r-<name>-man.json      # f0 of medial "a" re the previous vowel
+    REPO=. python3 -I geckopeach/research/weaka-20261221/scripts/andheard.py <base> <run>             # what "and a" was heard as
+    ONLY='and an? ' geckopeach/research/weaka-20261221/scripts/screen.sh <name> <knobs.json>          # render only matching sentences
+
+- ADOPTED, man, boy, girl: `VOWEL_KNOBS.andDrop` 3 in their `plan` (the /d/ of "and" before a medial "a" is the flap DX).
+  aa screen -0.46 / -0.25 / -0.23, "and a" right 20 -> 25, 19 -> 22, 22 -> 24 of 36; ARCTIC (1 sentence) -0.03 / -0.03 /
+  -0.01. Woman not adopted (-0.04, +0.01). The fresh set has no "and a": not a fresh-set adoption (count stays 4).
+- CMU ARCTIC "and a" has no oral closure (slt level dip 2 dB; aligned D = the 3-frame minimum), and real speech is heard
+  right (1 of 72). The cue for "the" was the engine's closure + release into the vowel: dropping the /d/ or a flap helped;
+  a weaker release (andRel 0.3: the man's is 11 dB over bdl's) changed nothing; a softer "and" (andEff -4; ARCTIC "a" is
+  4-6 dB over the vowel of "and") did nothing or worse. Dropping the /d/ (andDrop 1) cost UTMOS22 2 SE; the flap did not.
+- The low "a" after an accent (-3.5 st; ARCTIC bdl -1.0, slt 0.0) is every accented content word ending in a consonant,
+  not /p t k/ only: the 0.2 s accent fall runs through the final consonant into the "a". `VOICE_KNOBS.aHold` 1 fixes the
+  measure (0 st) and FAILED the screen in every voice (+0.5 to +0.9, 2 cells worse by 2 SE, UTMOS22 -0.008 to -0.025, more
+  medial "a" missed). Again: matching ARCTIC is not what the judges want; the low pitch marks the weak syllable.
+- Knobs (off by default, byte-identical): VOWEL_KNOBS `andDrop` (1 drop before "a", 2 before any vowel, 3 flap before
+  "a"), `andN`, `andRel`, `andEff`; VOICE_KNOBS `aHold`.
+- Only 11 "and a/an" are in all of CMU ARCTIC and none in Harvard 21-35: a fix for a rare pair cannot be confirmed on the
+  held-out sets. Count the target in the confirm sets BEFORE the screen.
+- Method: a master base can be put together from master renders and the saved transcripts of the adopted runs
+  (`mkbase.py`); check it by re-judging clips that the adoptions changed, not only unchanged ones.
+- ONLY= renders only the sentences that a knob can change (the others are symlinked from the master render): a 9-sentence
+  screen took 2 minutes. The aligner (align.py) fails on a render whose phones differ from the text's (andDrop 1): 9 of
+  123 sentences lost.
+
 ## Pitch contour fit (2026-12-21)
 
 Record: docs/geckopeach-pitch-20261221.md

@@ -1,0 +1,54 @@
+== D1
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+D1 man "and a":24 "in a":4 "and -":3 "tai an":1 "in the":1 "and are":1
+D1 woman "and a":25 "and -":3 "cannonball eyeliner":1 "island a":1 "the inner":1 "turned and":1
+D1 boy "and a":19 "and the":6 "at the":2 "in a":1 "and -":1 "in the":1
+D1 girl "and a":23 "on the":2 "and the":2 "lion and":2 "lylan a":1 "and -":1
+== D1N
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+D1N man "and a":25 "and -":3 "in the":2 "- -":1 "and central":1 "sautai a":1
+D1N woman "and a":25 "and -":3 "than a":1 "island a":1 "stop titan":1 "the inner":1
+D1N boy "and a":19 "and the":7 "in the":2 "in a":2 "and -":2 "within the":1
+D1N girl "and a":22 "in the":3 "and -":2 "and the":2 "by the":2 "of the":1
+== DF
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+DF man "and a":25 "in a":6 "and -":1 "and full":1 "than a":1 "and four":1
+DF woman "and a":23 "and the":5 "island a":2 "and -":1 "tipping a":1 "turn the":1
+DF boy "and a":22 "and the":6 "in the":3 "lylan a":1 "and -":1 "and an":1
+DF girl "and a":24 "and the":4 "in a":1 "and -":1 "lylan a":1 "tie can":1
+== R30
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+R30 man "and a":20 "and the":5 "in the":4 "and -":3 "and central":1 "than the":1
+R30 woman "and a":25 "and the":8 "than the":1 "in the":1 "ten dollar":1
+R30 boy "and a":19 "and the":7 "in the":4 "and -":1 "than a":1 "the cart":1
+R30 girl "and a":24 "and the":7 "in the":3 "and car":1 "and world":1
+== E4
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+E4 man "and a":23 "and the":5 "and -":3 "in the":3 "and on":1 "and fender":1
+E4 woman "and a":21 "and the":9 "in the":3 "island the":1 "and four":1 "than the":1
+E4 boy "and a":18 "and the":9 "in the":4 "and -":1 "within the":1 "and cart":1
+E4 girl "and a":21 "and the":9 "in the":3 "and world":1 "and word":1 "the mountain":1
+== DFE4
+AM man "and a":20 "and -":4 "in the":4 "and the":4 "and central":1 "than the":1
+AM woman "and a":22 "and the":8 "and -":1 "and stand":1 "than the":1 "in the":1
+AM boy "and a":19 "and the":9 "and -":2 "in the":2 "to the":1 "within the":1
+AM girl "and a":22 "and the":7 "in the":3 "and car":1 "and world":1 "the cart":1
+DFE4 man "and a":23 "in a":6 "and the":2 "and -":1 "and central":1 "saltai a":1
+DFE4 woman "and a":25 "and the":4 "island a":2 "in the":2 "and -":1 "- -":1
+DFE4 boy "and a":21 "and the":8 "to the":2 "in the":2 "lylan a":1 "and -":1
+DFE4 girl "and a":24 "and the":3 "and -":2 "in a":1 "on the":1 "at an":1
