@@ -95,7 +95,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
   <label for="quickOutfit">Outfit</label>
 </div>
 <div id="status" role="status">Loading the anatomy…</div>
-<div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
+<div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option><option value="36" hidden>36 mm up</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
 <div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
 <div id="demo-tools" role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
@@ -109,6 +109,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Anatomical form<select id="form"><option value="M">M · Adult</option><option value="F">F · Adult</option></select></label>
 <label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="120" step="1" value="74"></label>
 </div>
+<p id="replantGuide" hidden>Tap Right trial or Left trial. After three seconds on one foot the shoulder receives a 15 N·s push. Watch the loaded knee bend again if balance is at risk. Margin shows how far the projected centre of mass was inside the outer shoe edge at that instant. Negative means outside. Tap 2nd hop to switch that response off and run the same trial. <a href="./replant.mp4" download="Lucid-Goose-Eli.mp4">Download Eli’s comparison</a></p>
 <p id="clearanceGuide" hidden>Choose Stand R, wait three seconds and tap Out 15. Watch the outer shoe at the edge. Touch shows its vertical speed at first contact after flight. An upward arrow can mean a scrape. Tap Clearance to reset, then repeat Stand R and Out 15 with the previous response. At 30 mm some people lose balance. <a href="./clearance.mp4" download="Lucid-Goose-Ana-clearance.mp4">Download Ana’s comparison</a></p>
 <p id="settleGuide" hidden>Choose Stand R or Stand L. When Ready appears, tap Out 15. Watch the trailing foot as the knees straighten. Unloaded shows the longest time either foot carried less than 1 N after both first carried 40 N each. Tap Steady rise to compare the same hop with faster extension and no roll correction. Both trials sense the height difference. R − L is the estimated height of the right foot above the left. <a href="./settle.mp4" download="Lucid-Goose-steady-rise.mp4">Download Mira2’s comparison</a></p>
 <p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop. <a href="./bank.mp4" download="Lucid-Goose-uneven-ground.mp4">Download Mira2’s comparison</a></p>
@@ -210,6 +211,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-edge-1"></script>
+<script type="module" src="./reflex.js?v=heath-margin-1"></script>
 </body>
 </html>

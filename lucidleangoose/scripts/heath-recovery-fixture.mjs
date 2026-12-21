@@ -1,5 +1,5 @@
 // Contact-triggered lateral recovery. All trajectories are GPU outputs only.
-import {writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'esbuild'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
@@ -8,9 +8,26 @@ export function trial(p,impulse,transfer=1,config={}){
   return {name:p.name,depth:p.depth,...stanceProfile(p),transfer,recover:true,impulse:impulse*transfer,...config}
 }
 
-export async function recoveryTrace(trials,seconds=5){
+// Optional numerical audit. At each tick clone the 16-sweep island
+// into two more workgroups before solving. The higher sweep counts
+// each get exactly the same inputs, warm starts and contact history.
+// Only the first group advances the reference trajectory.
+export async function recoveryTrace(trials,seconds=5,{audit=false}={}){
+  const copies=audit?trials.length:0
+  const plugins=[]
+  if(audit){
+    trials=[...trials,...trials,...trials]
+    plugins.push({name:'compare-sweeps',setup(b){
+      b.onLoad({filter:/avbd-frontal\.js$/},({path})=>{
+        const src=readFileSync(path,'utf8')
+        const loop='sweep<16u;'
+        if(src.split(loop).length!==2)throw Error('Check spatial sweep loop')
+        return {contents:src.replace(loop,'sweep<(16u<<(group.x/'+copies+'u));')}
+      })
+    }})
+  }
   const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
-    write:false,bundle:true,format:'iife',globalName:'fixture'})
+    plugins,write:false,bundle:true,format:'iife',globalName:'fixture'})
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
     '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
     '--enable-unsafe-swiftshader','--enable-features=Vulkan']})
@@ -19,7 +36,7 @@ export async function recoveryTrace(trials,seconds=5){
     await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
     await page.goto('https://step.test/')
     await page.addScriptTag({content:outputFiles[0].text})
-    const result=await page.evaluate(async ({trials,stateFloats,seconds})=>{
+    const result=await page.evaluate(async ({trials,stateFloats,seconds,copies})=>{
       const {makeBodyAVBD,bodyHz,parts}=fixture
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
       const errors=[]
@@ -42,12 +59,18 @@ export async function recoveryTrace(trials,seconds=5){
       const picks=trials.flatMap((t,j)=>t.checkWork?[j]:[])
       const read=device.createBuffer({size:poses+(n+1)*picks.length*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
       const inputs=trials.map(t=>({depth:t.depth,bank:t.bank}))
+      const bytes=copies*sim.strideFloats*4
+      const scratch=copies?device.createBuffer({size:bytes,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST}):null
       const started=performance.now()
       function run(ticks,start,end,reset=false){
         const enc=device.createCommandEncoder()
         sim.advanceBatch(ticks*2,reset,inputs,240)
         sim.upload()
         for(let k=start;k<=end;k++){
+          if(copies&&k>0){
+            enc.copyBufferToBuffer(sim.memory,0,scratch,0,bytes)
+            for(const offset of [bytes,2*bytes])enc.copyBufferToBuffer(scratch,0,sim.memory,offset,bytes)
+          }
           sim.encode(enc)
           if(k<0)continue
           enc.copyBufferToBuffer(sim.memory,0,read,k*sim.memory.size,sim.memory.size)
@@ -121,9 +144,9 @@ export async function recoveryTrace(trials,seconds=5){
             return at(i+11,9)<-10&&prev(9)<-10?Math.hypot(at(i+11,12)-prev(12),at(i+11,14)-prev(14)):0
           })):0}
       }))
-      read.unmap();read.destroy();sim.destroy()
+      read.unmap();read.destroy();scratch?.destroy();sim.destroy()
       return {output,elapsed}
-    },{trials,stateFloats,seconds})
+    },{trials,stateFloats,seconds,copies})
     const all=result.output
     if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
     console.log('Elapsed ms',Math.round(result.elapsed))

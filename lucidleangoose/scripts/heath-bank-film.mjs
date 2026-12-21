@@ -8,18 +8,33 @@ import {readFileSync,statSync} from 'node:fs'
 const [dir,movie]=process.argv.slice(2)
 const settle=process.argv.includes('--settle')
 const clearance=process.argv.includes('--clearance')
+const replant=process.argv.includes('--replant')
+const frames=replant?164:134
 const inputs=[]
 for(const name of ['control','sensed']){
-  for(let k=1;k<=134;k++)statSync(resolve(dir,name+String(k).padStart(3,'0')+'.jpg'))
+  for(let k=1;k<=frames;k++)statSync(resolve(dir,name+String(k).padStart(3,'0')+'.jpg'))
   inputs.push('-framerate','24','-start_number','1','-i',resolve(dir,name+'%03d.jpg'))
 }
 // Clearance starts during retraction. The other responses wait for contact.
 const same=k=>readFileSync(resolve(dir,'control'+k+'.jpg')).equals(readFileSync(resolve(dir,'sensed'+k+'.jpg')))
-assert.ok(same(clearance?'032':'039')&&!same('134'),'Verify the two recordings')
+assert.ok(same(clearance?'032':'039')&&!same(String(frames)),'Verify the two recordings')
+if(replant)assert.ok(same('047')&&!same('060'),'Second push changed initial hop or had no effect')
 if(settle)assert.ok(same('054')&&!same('080'),'Rise changed before both feet landed or failed to change')
 const text=(s,x,y,size,condition='1',colour='0xe6efe8')=>
   `drawtext=font='DejaVu Sans':fontsize=${size}:fontcolor=${colour}:x=${x}-text_w/2:y=${y}:text='${s}':enable='${condition}'`
-const captions=clearance?[
+const captions=replant?[
+  text('One hop',232,20,26,'1','0xffc482'),
+  text('Second hop available',696,20,26,'1','0x84e5cf'),
+  text('Eli    ·    64 kg    ·    30 mm raised edge',464,680,23,'lt(n,18)'),
+  text('←    Shoulder push    ·    15 N·s',464,680,23,'between(n,18,35)'),
+  text('The shoe lands    ·    The body keeps moving',464,680,22,'between(n,36,46)'),
+  text('Right knee bends again',696,680,22,'between(n,47,55)','0x84e5cf'),
+  text('Second takeoff',696,680,22,'between(n,56,64)','0x84e5cf'),
+  text('Both feet take weight',696,680,22,'between(n,70,115)','0x84e5cf'),
+  text('Weight stays on the edge',232,680,22,'between(n,70,115)','0xffc482'),
+  text('Losing balance',232,680,22,'gte(n,116)','0xffc482'),
+  text('Holding the landing',696,680,22,'gte(n,116)','0x84e5cf'),
+]:clearance?[
   text('Original reach',232,20,26,'1','0xffc482'),
   text('Knee bends before reach',696,20,26,'1','0x84e5cf'),
   text('Ana    ·    30 mm raised edge',464,680,23,'lt(n,18)'),
@@ -59,5 +74,5 @@ const filters=[
   'tpad=stop_mode=clone:stop=18'
 ]
 execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y',...inputs,
-  '-filter_complex',filters.join(','),'-frames:v','152','-c:v','libx264','-crf','16',
+  '-filter_complex',filters.join(','),'-frames:v',String(frames+18),'-c:v','libx264','-crf','16',
   '-pix_fmt','yuv420p','-movflags','+faststart',resolve(movie)])
