@@ -1,0 +1,14 @@
+== Ga-man man (4 judges)
+  a       61/344   init 18/112  vcd 39/120  vls 4/112  heard: the 49, <del> 5, i 1, thats 1, as 1
+  the     34/1304  init 7/464  vcd 16/584  vls 11/256  heard: <del> 6, they 4, their 4, a 3, in 2
+  at      10/40    init 2/8  vcd 8/32  vls 0/0  heard: in 3, with 2, an 2, but 1, that 1
+  in       9/160   init 0/0  vcd 8/120  vls 1/40  heard: <del> 3, and 2, by 1, termendo 1, showing 1
+  but      9/24    init 0/0  vcd 9/24  vls 0/0  heard: that 7, the 2
+  that    11/32    init 0/0  vcd 4/24  vls 7/8  heard: the 7, <del> 1, vat 1, jru 1, vet 1
+== D2-man man (4 judges)
+  a       62/344   init 18/112  vcd 40/120  vls 4/112  heard: the 48, <del> 6, i 1, thats 1, as 1
+  the     30/1304  init 7/464  vcd 15/584  vls 8/256  heard: <del> 7, they 3, their 3, then 2, a 2
+  at      11/40    init 3/8  vcd 8/32  vls 0/0  heard: in 3, with 3, but 2, that 1, n 1
+  in      10/160   init 0/0  vcd 9/120  vls 1/40  heard: <del> 3, and 2, by 1, drawin 1, termento 1
+  but     10/24    init 0/0  vcd 10/24  vls 0/0  heard: that 8, the 2
+  that    12/32    init 0/0  vcd 4/24  vls 8/8  heard: the 8, vet 2, <del> 1, jrun 1
