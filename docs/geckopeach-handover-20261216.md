@@ -129,6 +129,21 @@ Changes on 2026-12-16 (in order):
   point (30 sentences, clean): man Parakeet 7.3 / Whisper 14.5, woman 9.8 / 17.9 (02056feb: 7.3 / 14.5 and 10.3 / 16.7).
   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-duration-20261216.md
 
+### 2026-12-20 evening: diagnosis and the lateral channel
+
+- Copy synthesis (847cecdc, docs/geckopeach-copysynth-20261220.md): fitting 15 control offsets every 20 ms to 25
+  CMU ARCTIC bdl sentences by log-mel distance makes WER worse (B 21.1 -> full2 28.1 %) while the spectral distance
+  falls. Real timing and f0 make this planner worse than its own rules (A 14.5 %). Do not train a control model on
+  log-mel copy targets; use an intelligibility loss.
+- Free area function (db8b49c9, docs/geckopeach-freearea, -copysynth, -lateral-20261220.md): a free area per section lowers the vowel floor
+  only from 5.39 to 5.10 dB; a freer source to 5.00 dB. The shape model is not the main limit; the tube and render
+  dynamics are. A lateral side branch lowers the /l/ closed-form floor from 5.19 to 3.43 dB.
+- Lateral channel (49e141ee, 927bfa50, docs/geckopeach-lateral-20261220.md): a closed side tube at 0.75 of the tract,
+  0.23 long, opened by /l/ (CONS_KNOBS.latArea 0.5). 150 sentences, four judges: man -0.36 +- 0.19 (all 8 cells
+  better), woman -0.41 +- 0.22, girl -0.26 +- 0.30 (weak; adopted because it passes the rule as written), boy +0.02
+  (not adopted). UTMOS22 flat or up. /l r/ words missed: man 21.4 -> 20.6 %. Remaining wip branch: -lateral.
+- Words missed most in every fitted render: short function words ("and", "a", "to", "the").
+
 ## 6. Work running at handover
 
 | work | branch with saved work | state at 17:20 UTC |
