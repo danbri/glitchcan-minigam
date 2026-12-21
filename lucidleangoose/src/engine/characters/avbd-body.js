@@ -360,7 +360,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?22:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?25:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -397,6 +397,11 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
         Math.max(Math.abs(ground[0]),Math.abs(ground[1]))>.1))throw RangeError('Invalid AVBD support planes')
+      const bank=inputs[i].bank
+      if(bank!==undefined&&(!spatial||!bank||!Number.isFinite(bank.rise)||!Number.isFinite(bank.start)||
+        !Number.isFinite(bank.width)||bank.start<0||bank.width<.001||bank.start+bank.width>1||
+        Math.abs(bank.rise)>.06||Math.abs(bank.rise)>.75*bank.width||ground?.[0]||ground?.[1]))
+        throw RangeError('Invalid AVBD bank')
       if(!Number.isFinite(kick)||!Number.isFinite(Math.fround(kick+(reset?0:pushes[i])))||
         !Number.isFinite(friction)||friction<0||!Number.isFinite(drive)||drive<0||drive>1||
         !Number.isFinite(tone)||tone<0||tone>2||!Number.isFinite(support)||support<0||support>2)
@@ -421,7 +426,13 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       words[k+2]=inputs[i].transfer??0;words[k+16]=lateral[i]
       words[k+19]=inputs[i].balance===false?0:inputs[i].recover?3:inputs[i].limitRoll?2:1
       words[k+20]=inputs[i].lift===false?0:1
-      if(spatial)words[k+21]=inputs[i].softLanding?1:0
+      if(spatial){
+        const bank=inputs[i].bank
+        words[k+21]=inputs[i].softLanding?1:0
+        words[k+22]=bank?.rise??0
+        words[k+23]=bank?.start??0
+        words[k+24]=bank?.width??0
+      }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
       words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0

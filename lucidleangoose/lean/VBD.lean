@@ -318,4 +318,32 @@ theorem impact_gain_bounds (a gain : Rat)
   have hi := Rat.mul_nonneg (show 0 ≤ 1 - gain by grind) ha
   constructor <;> grind
 
+-- Rigid rotation between a bank's contact frame and world YZ.
+-- n=(c,-s), t=(s,c). The forward X component is unchanged.
+theorem bank_response (c s normal shear : Rat) (unit : c*c+s*s=1) :
+    let y := c*normal+s*shear
+    let z := -s*normal+c*shear
+    c*y-s*z = normal ∧ s*y+c*z = shear := by
+  have hn := congrArg (fun a => a*normal) unit
+  have ht := congrArg (fun a => a*shear) unit
+  dsimp
+  constructor <;> grind
+
+-- The gap used for normal compression is signed distance to the
+-- local inclined plane. Raising both the surface and the corner
+-- preserves it. Tangential motion along an incline does no normal work.
+theorem bank_distance (m dz y h c s lift : Rat) (slope : s=c*m) :
+    c*((y + m*dz + lift) - (h + lift))-s*dz = c*(y-h) := by
+  rw [slope]
+  grind
+
+-- Linearise the squared hip-to-ankle span in the squared knee angle.
+-- For thigh a and shin b, d² ≈ (a+b)² - a*b*θ². Raising the foot by h
+-- corresponds to subtracting 2*(a+b)*h in this approximation.
+theorem bank_shortening (a b q r h : Rat)
+    (bend : a*b*(r*r-q*q) = 2*(a+b)*h) :
+    (a+b)*(a+b)-a*b*r*r =
+      (a+b)*(a+b)-a*b*q*q-2*(a+b)*h := by
+  grind
+
 end VBD

@@ -112,8 +112,9 @@ headset frame rate. The dressed and splat views of Ana matched the
 2369 N and 29.2 J readings, and Mira2's left-foot SDF trial reached
 2829 N and 55.4 J. The splat proxy remains diffuse, especially around
 the knees. The sharp initial load, simplified muscle paths, flat floor,
-absence of yaw and failure of Ana at 30 N·s remain limitations. Try
-unequal landing heights next and measure sensitivity to step size.
+absence of yaw and failure of Ana at 30 N·s remain limitations. The
+[uneven landing tests](bank.md) now vary height and push timing.
+Sensitivity to the simulation step size remains open.
 
 In the 390 × 680 touch check, switching the same SDF view back to
 firm gave 3666 N, 0.67 m/s and 49.1 J. The 38 recovery controls, 36

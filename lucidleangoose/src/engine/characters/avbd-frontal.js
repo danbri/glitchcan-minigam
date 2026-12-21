@@ -9,6 +9,19 @@ export function spreadBody(out,offset=0){
   for(let i=1;i<11;i++)out[offset+16*i+3]=(i%2?1:-1)*(i>=7?.184:halfStance)
 }
 
+// A level centre, two bevels and level outer strips. All dimensions
+// are in metres in the island frame. Both the renderer and the solver
+// evaluate the same profile at the actual lateral coordinate.
+export const bankCode=/* wgsl */`
+fn matProfile(z:f32,bank:vec3f)->vec2f{
+  let d=abs(z)-bank.y;
+  let run=max(.001,bank.z);
+  let height=bank.x*clamp(d/run,0.,1.);
+  let slope=select(0.,sign(z)*bank.x/run,d>0.&&d<run);
+  return vec2f(height,slope);
+}
+`
+
 export const reportRoll=/* wgsl */`
   // SideRoute uses the opposite moment sign at the left hip.
   s.side.activation=vec4f(coronal(1u).zw,coronal(2u).wz);
@@ -34,7 +47,8 @@ export const reportRoll=/* wgsl */`
   s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
   if(command[base+19u]==3.){
     s.excitation=impact;
-    s.supportPoint.y=1.;
+    s.lengths.x=level;
+    s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
@@ -65,6 +79,11 @@ var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
+var<workgroup> level:f32;
+var<workgroup> trim:f32;
+var<private> bank:vec3f;
+var<workgroup> retained:array<f32,8>;
+${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
@@ -97,6 +116,21 @@ fn corner(j:u32)->Lever{
   return leverAt(5u+k/4u,vec3f(p,select(-.044,.044,k%2u==1u)));
 }
 fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
+// A bank can change under a single sole. Re-evaluate the local normal
+// during each solve. Rotate the multiplier into the contact frame,
+// project there and rotate back. Velocities are relative to a static mat.
+fn onBank(j:u32,pos:vec3f)->vec4f{
+  let u=lambda[j];
+  let profile=matProfile(pos.z,bank);
+  let n=normalize(vec2f(1.,-profile.y));
+  let t=vec2f(-n.y,n.x);
+  let gap=n.x*(pos.y-profile.x)-retained[j-11u];
+  let normal=min(0.,dot(u.yz,n)+u.w*gap);
+  let dx=pos-residual[j];
+  let raw=vec2f(u.x,dot(u.yz,t))+u.w*vec2f(dx.x,dot(dx.yz,t));
+  let shear=raw*min(1.,-command[base+4u]*normal/max(1.e-8,length(raw)));
+  return vec4f(shear.x,normal*n+shear.y*t,max(0.,-gap));
+}
 fn contact(j:u32,pos:vec3f)->vec3f{
   let u=lambda[j];
   let trial=u.xyz+u.w*(pos-residual[j]);
@@ -162,8 +196,10 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
   }else if(i==5u||i==6u){
     for(var j=11u+(i-5u)*4u;j<15u+(i-5u)*4u;j++){
       let a=corner(j);
-      let force=contact(j,xyz(i)+a.p);
-      if(force.y<0.){addForce(&b,a,force,lambda[j].w);}
+      var force:vec3f;
+      if(bank.x==0.){force=contact(j,xyz(i)+a.p);}
+      else{force=onBank(j,xyz(i)+a.p).xyz;}
+      if(any(force!=vec3f(0.))){addForce(&b,a,force,lambda[j].w);}
     }
   }
   let z=b.turns-vec3f(dot(b.u,b.u),dot(b.u,b.v),dot(b.v,b.v))/b.diag;
@@ -223,7 +259,19 @@ fn recruitment(i:u32)->f32{
   if(phase>=RISE){
     // Resist rapid extension during the rebound after actual flight.
     let arrest=clamp(rate[0].y*.8,0.,.45)*select(.55,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.&&impact.w<60.);
-    return array<f32,3>(-.49,1.,-.51)[k]*((BOTH-phase)*select(.48,.45,lead)+arrest);
+    let rise=(BOTH-phase)*select(.48,.45,lead)+arrest;
+    let high=select(-1.,1.,i%2u==1u)*(level+trim);
+    // The squared hip-to-ankle span changes by about -a*b*Δ(bend²).
+    // Invert that change at the nominal resting knee flexion.
+    var bend=rise;
+    if(high>0.){
+      let leg=1u+(i-1u)%2u;
+      let a=length(links[leg+2u].far-links[leg].near);
+      let b=length(links[leg+4u].far-links[leg+2u].near);
+      let q0=.092+rise;
+      bend=sqrt(q0*q0+high*(2.*(a+b)/(a*b)))-.092;
+    }
+    return array<f32,3>(-.49,1.,-.51)[k]*bend;
   }
   if(!lead){
     let extra=.10*yielding;
@@ -246,6 +294,25 @@ fn balance(mass:f32){
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
+  // Infer relative support height only from loaded sole corners and
+  // proprioception. The controller never reads the surface profile.
+  if(phase==0.||command[base+15u]==0.){level=0.;trim=0.;}
+  if(phase>=ABSORB&&min(pressure.x,pressure.y)>.036*weight&&command[base+15u]>0.){
+    var sensed=vec2f(0.);
+    for(var j=0u;j<8u;j++){
+      sensed[j/4u]-=lambda[11u+j].y*solePoint(11u+j).y;
+    }
+    let y=sensed/pressure;
+    let difference=y.x-y.y;
+    let measured=select(0.,clamp(difference,-.05,.05),abs(difference)>.001);
+    level=mix(level,measured,.24);
+  }
+  // When only part of a sole is on the bevel, the centre of pressure
+  // can migrate. Slowly trim the effective shortening after the rise.
+  if(phase==BOTH&&impact.w==60.&&abs(level)>.001&&total>.7*weight){
+    let imbalance=(pressure.x-pressure.y)/total;
+    trim=clamp(trim-.005*dt*(imbalance+40.*trim),-.009,.009);
+  }
   // Ease the joint impedance in response to sensed downward speed.
   let lead=select(6u,5u,landing>0.);
   let margin=landing*(lat[lead].x-project())+.044;
@@ -334,6 +401,7 @@ fn observeImpact(){
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
   let index=group.x*19u+i;
   base=group.x*CMD_STRIDE;
+  bank=vec3f(command[base+22u],command[base+23u],command[base+24u]);
   if(i<11u){
     links[i]=rigs[group.x*11u+i];
     let m=memory[index];
@@ -342,6 +410,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   if(i==11u){impact=memory[index].q;}
+  if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;}
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
@@ -363,8 +432,15 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
         goal[i]=control(i,mass,redistribution.w)+recruitment(i);
       }
       else{
-        let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
-        residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+        let pos=solePoint(i);
+        if(bank.x==0.){
+          let y=command[base+6u+(i-11u)/4u];
+          residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+        }else{
+          let profile=matProfile(pos.z,bank);
+          residual[i]=pos;
+          retained[i-11u]=retention*min(0.,pos.y-profile.x)*inverseSqrt(1.+profile.y*profile.y);
+        }
       }
       lambda[i]=vec4f(.98*retention*lambda[i].xyz,max(55000.,.98*lambda[i].w));
     }
@@ -392,8 +468,10 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
           lambda[i]=vec4f(lambda[i].xyz+k*c,min(420000.,k+1.2e6*length(c)));
         }else{
           let pos=solePoint(i);
-          let depth=max(0.,residual[i].y-pos.y);
-          lambda[i]=vec4f(contact(i,pos),min(280000.,k+1.2e6*depth));
+          var result:vec4f;
+          if(bank.x==0.){result=vec4f(contact(i,pos),max(0.,residual[i].y-pos.y));}
+          else{result=onBank(i,pos);}
+          lambda[i]=vec4f(result.xyz,min(280000.,k+1.2e6*result.w));
         }
       }
       workgroupBarrier();
@@ -415,6 +493,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   }
   if(i<19u){memory[index].dual=lambda[i];}
   if(i==11u){memory[index].q=impact;}
+  if(i==12u){memory[index].q=vec4f(level,trim,0.,0.);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
 }
 `
