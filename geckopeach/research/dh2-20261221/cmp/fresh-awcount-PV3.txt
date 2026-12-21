@@ -1,0 +1,12 @@
+== M girl (4 judges)
+  the     48/1192  init 6/448  vcd 19/464  vls 23/280  heard: <del> 9, their 4, they 3, that 3, so 2
+  a       75/272   init 16/96  vcd 42/80  vls 17/96  heard: the 30, <del> 6, at 3, low 3, and 2
+== M boy (4 judges)
+  the     40/1192  init 9/448  vcd 16/464  vls 15/280  heard: <del> 5, they 3, their 3, would 2, that 2
+  a       82/272   init 25/96  vcd 39/80  vls 18/96  heard: the 36, <del> 8, is 3, road 3, and 2
+== PV3 girl (4 judges)
+  the     41/1192  init 6/448  vcd 13/464  vls 22/280  heard: they 6, <del> 5, that 3, a 3, then 2
+  a       65/272   init 14/96  vcd 31/80  vls 20/96  heard: the 21, <del> 8, at 4, road 3, more 2
+== PV3 boy (4 judges)
+  the     35/1192  init 8/448  vcd 12/464  vls 15/280  heard: <del> 5, they 3, that 3, a 3, would 1
+  a       66/272   init 26/96  vcd 25/80  vls 15/96  heard: the 26, <del> 8, is 3, and 2, more 2
