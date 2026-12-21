@@ -403,12 +403,19 @@ export class Glottis {
     const rdLoud = this.rdLoud ?? this.sk.rdLoud
     if (rdLoud) Rd *= Math.pow(Math.min(2, Math.max(this.sk.loudFloor, g.voicing)), -rdLoud)
     if (this.sk.rdOnset && g.voicing > 0.05) Rd *= 1 + this.sk.rdOnset * Math.max(0, 1 - this.vSlow / g.voicing)
-    if (this.creak > 0 && this.baseF0 > 0 && f0rel < this.sk.creakF0) {
+    const cOn = g.creakOn || 0
+    if ((this.creak > 0 && this.baseF0 > 0 && f0rel < this.sk.creakF0) || cOn > 0) {
       // Creak (vocal fry) at a low phrase end: alternate long/short, strong/weak periods (diplophonia), a pressed
       // pulse and more jitter. c rises from 0 at creakF0 to 1 a fifth of the voice's f0 lower.
-      const c = Math.min(1, (this.sk.creakF0 - f0rel) / 0.2) * this.creak
+      // cOn: creak asked for by the score (planner VOWEL_KNOBS onsetCreak: a creaky vowel onset after silence), with
+      // the period also lengthened (f0 down by 0.25 x cOn); 0 = off.
+      let c = this.creak > 0 && this.baseF0 > 0 && f0rel < this.sk.creakF0 ? Math.min(1, (this.sk.creakF0 - f0rel) / 0.2) * this.creak : 0
+      if (cOn > 0) {
+        c = Math.max(c, Math.min(1, cOn))
+        pmul = 1 - 0.25 * Math.min(1, cOn)
+      }
       this.odd ^= 1
-      pmul = 1 + (this.odd ? 0.12 : -0.12) * c
+      pmul *= 1 + (this.odd ? 0.12 : -0.12) * c
       amul = 1 - (this.odd ? 0.45 : 0) * c
       Rd *= 1 - 0.35 * c
       jit *= 1 + 3 * c
@@ -1002,6 +1009,7 @@ export class VoiceCore {
     // Voicing needs a transglottal pressure drop (Ohala 1983) and an adducted glottis.
     const drive = Math.max(0, lung - P)
     g.voicing = c.voicing * Math.sqrt(drive) * (1 - 0.8 * abduct)
+    g.creakOn = c.creakOn || 0 // planner onsetCreak (score source field creakOn); 0 = off
     // Glottal turbulence: the planner's breathiness, plus the jet through an
     // abducted glottis, both driven by the transglottal drop.
     const vg = drive ** 1.5

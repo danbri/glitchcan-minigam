@@ -116,6 +116,8 @@ export class Engine {
       lips: this.srcT.lips,
       jaw: this.srcT.jaw,
       lung: Math.max(0, this.src.lung),
+      // Creak asked for by the score (planner VOWEL_KNOBS onsetCreak: creaky vowel onset after silence); 0 = off.
+      creakOn: this.srcT.creakOn || 0,
       // Cavity expansion in a voiced stop closure (planner, CONS_KNOBS.vStopExpand): caps the oral pressure.
       expand: Math.max(0, this.src.expand),
       // Glottal closure in a glottalised final stop (planner, CONS_KNOBS.codaGlottal): caps the oral pressure too.

@@ -238,6 +238,18 @@ export const VOWEL_KNOBS = {
   // Reduction share of an unstressed IH in a function word ("in", weak "his", "him"); -1 = off (reduceFunc 0.6, which
   // took "in" to F1 532 Hz, man, against bdl 429, near the engine's "and" at 587: "in" was heard as "and" 46 times in 1200).
   funcIH: -1,
+  // "a" against "the" (2026-12-21; skill "a and the"): a vowel-initial word after silence (phrase start) began with a
+  // 5 ms rise and regular pulses, like the release of the near-silent phrase-initial /DH/ of CMU ARCTIC "the" (bdl/slt
+  // onsets rise in 10-20 ms with 40 % irregular, creaky pulses). onsetRamp (s): voicing reaches full in this time (3
+  // steps); onsetCreak: creak (score field creakOn, tract-core.js) for onsetCreakT s from the vowel onset; onsetWords:
+  // only these words ('' = every vowel-initial word); onsetMedial 1: also after a voiced consonant in the phrase
+  // ("carved a head"). aInit: reduction of a phrase-initial "a" (-1 = off). All 0 / -1 / '' = off.
+  onsetRamp: 0,
+  onsetCreak: 0,
+  onsetCreakT: 0.04,
+  onsetWords: '',
+  onsetMedial: 0,
+  aInit: -1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -257,7 +269,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 1], aInit: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -504,6 +516,7 @@ function planRules(phrases, voice, table, opts = {}) {
     if (s.p === 'ER') r *= VK.erReduce
     if (VK.aReduce >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a') r = VK.aReduce
     if (VK.funcIH >= 0 && s.stress === 0 && s.word.func && s.p === 'IH') r = VK.funcIH
+    if (VK.aInit >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a' && (!s.prev || s.prev.phrase !== s.phrase)) r = VK.aInit
     return r
   }
   const lipsFor = (v) => (v ? pick(vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, v.stress === 0 ? (VK.schwa > 0 ? redOf(v) : 0.35) : 0, 'p', true), LIPS) : { lipAp: 0.6, lipLen: 0.06 })
@@ -579,7 +592,21 @@ function planRules(phrases, voice, table, opts = {}) {
           if (VK.v2vLips > 0 && !labialAfter) add(at, 1, { a: pick(towards(here, there, VK.v2v * VK.v2vLips), LIPS) })
         }
       }
-      add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })
+      // Vowel onset of a vowel-initial word after silence (VOWEL_KNOBS onsetRamp, onsetCreak; off by default).
+      const pInit = !s.prev || s.prev.phrase !== s.phrase
+      const onset = (VK.onsetRamp > 0 || VK.onsetCreak > 0) && (!s.prev || s.prev.word !== s.word) &&
+        (!VK.onsetWords || VK.onsetWords.split(',').includes(s.word.text.toLowerCase())) &&
+        (pInit || (VK.onsetMedial > 0 && !s.prev.isV && !!CONS[s.prev.p]?.voiced))
+      if (onset && pInit && VK.onsetRamp > 0) {
+        const rt = Math.min(VK.onsetRamp, 0.5 * s.dur)
+        add(t0, 1, { s: { voicing: 0.3, aspiration: asp, fricGain: 0 } })
+        add(t0 + rt / 2, 1, { s: { voicing: 0.65 } })
+        add(t0 + rt, 1, { s: { voicing: 1 } })
+      } else add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })
+      if (onset && VK.onsetCreak > 0) {
+        add(t0 - 0.005, 1, { s: { creakOn: VK.onsetCreak } })
+        add(t0 + Math.min(VK.onsetCreakT, 0.6 * s.dur), 1, { s: { creakOn: 0 } })
+      }
       continue
     }
     const c = CONS[s.p]
