@@ -5,6 +5,8 @@ import {volumes} from '../src/engine/characters/vbd-spindle.js'
 // animation, and no CPU vertex uploads after fitting.
 export async function spindleView(device,format,solver,mesh,hardware=''){
   const {sides,layers,row}=mesh
+  const pair=!!mesh.hinge?.extensor
+  const copies=pair?2:1
   const U=GPUBufferUsage
   const camera=device.createBuffer({size:32,usage:U.UNIFORM|U.COPY_DST})
   // Share the same static topology between splats, the cut mesh and
@@ -55,7 +57,8 @@ fn eye(q:vec3f)->vec3f{
   return vec3f(c*q.x+s*q.z,q.y,c*q.z-s*q.x);
 }
 fn project(q:vec3f)->vec4f{
-  ${hardware?`let scale=min(2.68,lens.aspect*4.);
+  ${pair?`let scale=min(2.65,lens.aspect*4.6);
+  return vec4f((q.x-.104*cos(lens.yaw))*scale/lens.aspect,(q.y-.037)*scale,.5-q.z,1.);`:hardware?`let scale=min(2.68,lens.aspect*4.);
   return vec4f((q.x-.055*cos(lens.yaw))*scale/lens.aspect,(q.y+.151)*scale,.5-q.z,1.);`:`
   let zoom=min(4.91,lens.aspect*9.);
   return vec4f(q.x*zoom/lens.aspect,(q.y+.008)*zoom,.5-q.z,1);`}
@@ -64,8 +67,9 @@ ${hardware}
 fn cubic(a:vec3f,b:vec3f,c:vec3f,d:vec3f,t:f32)->vec3f{
   return b+.5*t*((c-a)+t*((2.*a-5.*b+4.*c-d)+t*(3.*(b-c)+d-a)));
 }
+var<private> offset:i32;
 fn slice(i:i32,ring:i32,a:f32)->vec3f{
-  let start=clamp(i,0,layers)*row;
+  let start=offset+clamp(i,0,layers)*row;
   if(ring==0){return p[start].xyz;}
   let s=fract(a)*f32(sides);let k=i32(s)+sides;
   let base=start+1+(ring-1)*sides;
@@ -77,7 +81,8 @@ fn at(t:f32,a:f32,r:i32)->vec3f{
   return cubic(slice(j-1,r,a),slice(j,r,a),slice(j+1,r,a),slice(j+2,r,a),fract(y));
 }
 struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) uv:vec2f,@location(2) kind:f32}
-@vertex fn surface(@location(0) v:vec4f)->Vertex{
+@vertex fn surface(@location(0) v:vec4f,@builtin(instance_index) body:u32)->Vertex{
+  offset=i32(body)*(layers+1)*row;
   var a=v.x;let t=v.y;let kind=v.w;
   let partial=lens.mode<.5;
   var q=vec3f(0.);
@@ -91,6 +96,10 @@ struct Vertex {@builtin(position) clip:vec4f,@location(0) q:vec3f,@location(1) u
     if(fract(v.z)>0.){q=mix(q,at(t,a,r+1),fract(v.z));}
   }
   q=eye(q);
+  ${pair?`if(kind==3.){
+    // Pass the analytic normal and measured load to the ball material.
+    return Vertex(project(q),q-eye(lens.probe.xyz),vec2f(a,t),3.+min(1.,joint.reaction.z*.5));
+  }`:''}
   return Vertex(project(q),q,vec2f(a,t),kind);
 }
 fn hash(v:vec2f)->f32{
@@ -108,6 +117,15 @@ fn noise(v:vec2f)->f32{
   let a=uv.x;let t=uv.y;
   let end=min(t,1.-t);
   var n=normalize(cross(dpdy(v.q),dpdx(v.q)));
+  ${pair?`if(v.kind>2.5){
+    let normal=normalize(v.q);
+    let base=mix(vec3f(.27,.78,.71),vec3f(1.,.49,.19),v.kind-3.);
+    let sun=normalize(vec3f(-.52,.68,.58));
+    let spec=pow(max(0.,dot(normal,normalize(sun+vec3f(0,0,1)))),44.);
+    let rim=pow(1.-abs(normal.z),3.);
+    let colour=base*(.64+.42*dot(normal,sun))+.37*spec+.21*rim;
+    return vec4f(colour,1.);
+  }`:''}
   n=select(-n,n,n.z>0.);
   let fiber=a*107.+.45*sin(t*8.+a*23.)+.3*noise(vec2f(a*47.,t*14.));
   let grain=noise(vec2f(3.*fiber,t*27.));
@@ -154,7 +172,8 @@ fn section(k:i32)->vec4f{
   return vec4f(eye(centre),r/f32(sides));
 }
 @vertex fn bound(@builtin(vertex_index) j:u32,@builtin(instance_index) k:u32)->FieldIn{
-  let a=section(i32(k));let b=section(i32(k)+1);
+  let index=i32(k)+i32(k)/layers;
+  let a=section(index);let b=section(index+1);
   let corner=array<vec2f,6>(vec2f(0,0),vec2f(1,0),vec2f(1,1),vec2f(0,0),vec2f(1,1),vec2f(0,1))[j];
   let xy=mix(min(a.xy-a.w,b.xy-b.w),max(a.xy+a.w,b.xy+b.w),corner);
   let q=vec3f(xy,max(a.z+a.w,b.z+b.w)+.001);
@@ -260,12 +279,14 @@ struct Face {
     }
     return start
   }
-  sheet(112,96,(u,v)=>[u,v,1,0])
-  sheet(96,96,(u,v)=>[u,v,2,1])
+  // The pair is seen at about half the diameter of the single specimen.
+  const around=pair?48:112,outer=pair?48:96,along=pair?56:96
+  sheet(around,along,(u,v)=>[u,v,1,0])
+  sheet(outer,along,(u,v)=>[u,v,2,1])
   for(const end of [0,1]){
-    sheet(1,96,(u,v)=>[end,v,1+u,2])
-    sheet(96,1,(u,v)=>[u,end,1+v,2])
-    sheet(112,1,(u,v)=>[u,end,v,0])
+    sheet(1,along,(u,v)=>[end,v,1+u,2])
+    sheet(outer,1,(u,v)=>[u,end,1+v,2])
+    sheet(around,1,(u,v)=>[u,end,v,0])
   }
   const count=faces.length
   sheet(48,24,(u,v)=>[u,v,0,3])
@@ -284,10 +305,10 @@ struct Face {
     device.queue.writeBuffer(camera,0,new Float32Array([aspect,yaw,mode,payload,...probe]))
     pass.setBindGroup(0,group)
     pass.setPipeline(surface);pass.setVertexBuffer(0,vertices);pass.setIndexBuffer(indices,'uint32')
-    if(mode<2)pass.drawIndexed(count)
+    if(mode<2)pass.drawIndexed(count,copies)
     if(probe[3])pass.drawIndexed(faces.length-count,1,count)
-    if(fixture){pass.setPipeline(fixture);pass.draw(720,12+mesh.sides+1+7)}
-    if(mode===3){pass.setPipeline(field);pass.draw(6,layers)}
+    if(fixture){pass.setPipeline(fixture);pass.draw(720,pair?12+2*mesh.hinge.count+24+9:12+mesh.sides+1+7)}
+    if(mode===3){pass.setPipeline(field);pass.draw(6,layers*copies)}
     if(mode===2){pass.setPipeline(dots);pass.draw(6,mesh.tets.length)}
     if(mode===4){pass.setPipeline(meshView);pass.draw(12,mesh.tets.length)}
   }

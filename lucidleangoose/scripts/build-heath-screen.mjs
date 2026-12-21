@@ -12,3 +12,4 @@ await build({entryPoints:['scripts/heath-screen.mjs'],bundle:true,format:'esm',m
 await build({entryPoints:['scripts/heath-streets.mjs'],bundle:true,format:'esm',minify:true,outfile:'docs/studies/picture-house/streets.js'})
 await build({entryPoints:['scripts/heath-vbd.mjs'],bundle:true,format:'esm',minify:true,outfile:'docs/studies/picture-house/vbd.js'})
 await build({entryPoints:['scripts/heath-lever.mjs'],bundle:true,format:'esm',minify:true,outfile:'docs/studies/picture-house/lever.js'})
+await build({entryPoints:['scripts/heath-elbow.mjs'],bundle:true,format:'esm',minify:true,outfile:'docs/studies/picture-house/elbow.js'})

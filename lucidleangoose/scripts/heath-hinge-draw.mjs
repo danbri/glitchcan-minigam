@@ -2,10 +2,12 @@ import {hingeLayout} from '../src/engine/characters/vbd-hinge.js'
 
 // A fixed bracket behind the specimen, a light rotating link and a
 // brass end load. Every strand uses its actual simulated endpoints.
-export const hardware=/* wgsl */`
+const header=/* wgsl */`
 ${hingeLayout}
 @group(0) @binding(4) var<storage,read> joint:Hinge;
 struct Bar {a:vec3f,b:vec3f,ra:f32,rb:f32,tint:vec3f}
+`
+const lever=/* wgsl */`
 fn segment(i:u32)->Bar{
   let u=radial(joint.motion.x);
   let z=vec3f(0,0,1);
@@ -48,6 +50,52 @@ fn segment(i:u32)->Bar{
     }
   }
 }
+`
+
+// The outer edge of the cam is the solved cable radius. Straight spans
+// use the tissue endpoints, and the arc follows the actual joint angle.
+const elbow=/* wgsl */`
+fn segment(i:u32)->Bar{
+  let q=joint.motion.x;
+  let u=radial(q);let z=vec3f(0,0,1);
+  let pivot=joint.pivot.xyz;let tip=pivot+joint.rod.x*u;
+  let insert=pivot+joint.pivot.w*u;
+  let steel=vec3f(.45,.61,.63);let enamel=vec3f(.14,.29,.31);
+  let gold=vec3f(1.,.62,.19);let ivory=vec3f(.95,.84,.68);
+  let R=joint.radius;let a=p[0].xyz;let b=p[(layers+1)*row].xyz;
+  let rear=pivot-.047*z;
+  switch i {
+    case 0u:{return Bar(rear,rear+vec3f(0,a.y,0),.012,.009,steel);}
+    case 1u:{return Bar(b-.047*z,a-.047*z,.009,.009,steel);}
+    case 2u:{return Bar(a-.05*z,a+.013*z,.013,.013,enamel);}
+    case 3u:{return Bar(b-.05*z,b+.013*z,.013,.013,enamel);}
+    case 4u:{return Bar(pivot,tip,joint.shaft,joint.shaft,ivory);}
+    case 5u:{return Bar(rear,pivot+.014*z,R-.001,R-.001,steel);}
+    case 6u:{return Bar(pivot+.014*z,pivot+.016*z,.017,.017,enamel);}
+    case 7u:{return Bar(pivot+.016*z,pivot+.019*z,.006,.006,gold);}
+    case 8u:{return Bar(insert-.015*z,insert+.015*z,.006,.006,gold);}
+    case 9u:{return Bar(tip-.015*z,tip+.015*z,.013,.013,gold);}
+    case 10u:{return Bar(tip+.015*z,tip+.016*z,.006,.006,enamel);}
+    case 11u:{return Bar(pivot+R*u,pivot+R*u+.017*z,.003,.003,gold);}
+    default:{
+      var j=i-12u;
+      if(j<joint.count){return Bar(p[joint.first+j].xyz,insert,.00165,.00105,ivory);}
+      j-=joint.count;
+      if(j<joint.count){return Bar(p[joint.rear+j].xyz,pivot-vec3f(R,0,0),.00165,.00105,ivory);}
+      j-=joint.count;
+      if(j<24u){
+        let t=PI+f32(j)*(PI+q)/24.;
+        return Bar(pivot+R*radial(t),pivot+R*radial(t+(PI+q)/24.),.002,.002,ivory);
+      }
+      j-=24u;
+      let dir=radial((f32(j)-6.)*PI/12.);
+      let mark=rear+.27*dir;
+      return Bar(mark,mark+dir*select(.008,.017,j%2u==0u),.00145,.00145,select(steel,gold,j==4u));
+    }
+  }
+}
+`
+const finish=/* wgsl */`
 struct HardwareVertex {
   @builtin(position) clip:vec4f,@location(0) n:vec3f,
   @location(1) tint:vec3f,@location(2) metal:f32
@@ -81,3 +129,5 @@ struct HardwareVertex {
   return vec4f(colour,1.);
 }
 `
+export const hardware=header+lever+finish
+export const pairedHardware=header+elbow+finish
