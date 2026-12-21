@@ -122,3 +122,9 @@ test('The free tendon fan fits its insertion at rest and rejects invalid joints'
     assert.throws(()=>prepareHinge(mesh,config),/hinge/)
   }
 })
+
+test('VBD rejects invalid origins and mixed world and hinge frames before allocation',async()=>{
+  for(const worldOrigin of [[0,1],[NaN,0,1],[0,Infinity,0]])
+    await assert.rejects(createVBD(null,{}, {worldOrigin}),/world origin/)
+  await assert.rejects(createVBD(null,{}, {worldOrigin:[1,2,3],hinge:{}}),/hinge rigs/)
+})

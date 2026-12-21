@@ -12,6 +12,15 @@ export async function createVBD(device,mesh,options={}){
      iterations>512||!(spectralRadius>=0&&spectralRadius<1))throw Error('Invalid VBD integration parameters')
   const avbd=options.avbd?volumeConfig(options.avbd):null
   if(avbd&&spectralRadius)throw Error('AVBD requires spectralRadius=0 to avoid unstable dual updates')
+  // Subtract in JS double precision before packing any GPU coordinates.
+  // Storage buffers and encodeProbe stay local. CPU drive takes world inputs.
+  const origin=Array.from(options.worldOrigin??[0,0,0])
+  if(origin.length!==3||!origin.every(Number.isFinite))throw Error('Invalid VBD world origin')
+  Object.freeze(origin)
+  if(origin.some(v=>v!==0)){
+    if(options.hinge)throw Error('Nonzero world origin unsupported for hinge rigs')
+    mesh={...mesh,points:mesh.points.map(p=>Array.from(p,(x,i)=>x-origin[i]))}
+  }
   const {vertices,index,edges,elements,colors,mass,volume}=prepareVolume(mesh,options)
   const n=vertices.length/4,U=GPUBufferUsage
   const history=new Float32Array(24*n)
@@ -75,11 +84,11 @@ export async function createVBD(device,mesh,options={}){
   const params=new Float32Array(16)
   // Queue before submitting the associated command buffer. All substeps
   // in one submission use this single external input sample.
-  function drive({gravity=options.gravity??[0,-9.81,0],floor=-1000,penalty=3500,
-    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0,payload=0,antagonist=0}={}){
+  function drive({gravity=options.gravity??[0,-9.81,0],floor=origin[1]-1000,penalty=3500,
+    friction=.45,epsilon=.02,probe=[...origin,0],shortening=0,payload=0,antagonist=0}={}){
     params.set(gravity);params[3]=dt
-    params.set([floor,penalty,friction,epsilon],4)
-    params.set(probe,8);params[12]=shortening;params[13]=payload;params[14]=antagonist
+    params.set([floor-origin[1],penalty,friction,epsilon],4)
+    params.set([probe[0]-origin[0],probe[1]-origin[1],probe[2]-origin[2],probe[3]],8);params[12]=shortening;params[13]=payload;params[14]=antagonist
     if(!params.every(Number.isFinite)||gravity.length!==3||probe.length!==4||probe[3]<0||
       epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1||payload<0||
       antagonist<0||antagonist>=1)throw Error('Invalid VBD drive')
@@ -122,7 +131,7 @@ export async function createVBD(device,mesh,options={}){
     }
     pass.end()
   }
-  return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
+  return {origin,positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
     hinge:hinge?buffers[hingeSlot]:null,
     // Rotate world gravity into the local frame of a moving support.
     encodeGravity(encoder,source,offset=0){

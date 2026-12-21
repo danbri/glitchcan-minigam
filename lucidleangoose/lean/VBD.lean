@@ -779,4 +779,8 @@ theorem frame_winding (a b c d e f g h i : Rat) :
   unfold sixVol
   grind
 
+-- Per coordinate for a sphere offset or the vertical floor gap.
+theorem local_gap (surface vertex origin : Rat) :
+    (surface-origin)-(vertex-origin) = surface-vertex := by grind
+
 end VBD

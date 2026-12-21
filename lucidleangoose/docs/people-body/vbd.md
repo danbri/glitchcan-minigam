@@ -74,3 +74,20 @@ for args in '' '--island' '--avbd' '--avbd --island'; do
   node scripts/heath-vbd-check.mjs --frame $args || exit 1
 done
 ```
+
+### Large world coordinates
+
+Pass `{worldOrigin:[x,y,z]}` in metres to createVBD for a compact volume batch. Supply world mesh points, drive floor height and sphere centre in JS double precision. The solver subtracts the fixed origin before float packing. The default floor is 1000 m below the origin. GPU positions, history and encodeProbe input stay local. Add solver.origin on CPU for world readback or subtract the camera position from the origin in double precision before drawing. Keep distant batches separate. Already rounded float inputs cannot regain detail. Nonzero origins reject hinge rigs. Live origin changes and cross-batch collisions remain open.
+
+Chromium SwiftShader, same two-tet setup as above. Translate by (d,d,−d) and compare against the matching near-origin GPU trajectory over all 20 steps. Maximum component differences in mm without rebasing, no external contact, identical for fused and separate dispatches.
+
+| d in metres | VBD | AVBD |
+|---:|---:|---:|
+| 1 | .0021 | .0017 |
+| 10 | .093 | .128 |
+| 100 | .439 | .697 |
+| 1000 | 2.212 | 2.139 |
+| 10000 | 39.692 | 62.741 |
+| 1000000 | 104.840 | 105.228 |
+
+With rebasing, both free and combined floor/sphere runs matched their respective near-origin traces exactly through 10000 m. At 1000000 m the largest difference was 0.109 µm rounded up. This measures translation sensitivity only. Lean local_gap covers exact subtraction. Repeat the preceding commands with --distance replacing --frame. Output columns are d, raw drift, local drift and local contact drift, all in metres.

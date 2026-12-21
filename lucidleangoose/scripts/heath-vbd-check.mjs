@@ -79,7 +79,26 @@ try{
     if(![...frames,...joints].every(row=>row.every(Number.isFinite)))throw Error('Non-finite state')
     return {x:frames.at(-1),frames,joints,colors:solver.colors,ms}
   },{mesh:m,options:o,drive})
-  if(process.argv.includes('--frame')){
+  if(process.argv.includes('--distance')){
+    const hit={floor:.005,probe:[.125,.12,.09,.025]}
+    const base=await run(mesh,settings)
+    const contact=await run(mesh,settings,hit)
+    const diff=(a,b,offset=[0,0,0])=>Math.max(...a.frames.flatMap((row,k)=>
+      row.map((v,j)=>Math.abs(v-offset[j%3]-b.frames[k][j]))))
+    assert.ok(diff(contact,base)>.001)
+    for(const d of [1,10,100,1000,10000,1e6]){
+      const worldOrigin=[d,d,-d]
+      const move=p=>p.map((v,i)=>i<3?v+worldOrigin[i]:v)
+      const world={...mesh,points:mesh.points.map(move)}
+      const opts={...settings,worldOrigin}
+      const raw=await run(world,settings)
+      const local=await run(world,opts)
+      const touched=await run(world,opts,{floor:d+hit.floor,probe:move(hit.probe)})
+      const drift=diff(local,base),collision=diff(touched,contact)
+      console.log(d,diff(raw,base,worldOrigin),drift,collision)
+      assert.ok(drift<6e-6 && collision<6e-6)
+    }
+  }else if(process.argv.includes('--frame')){
     // Proper rotation, followed by translation for points only. Reverse
     // one element independently to expose signed rest-volume mistakes.
     const rotate=([x,y,z])=>[z,x,y]
