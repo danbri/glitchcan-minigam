@@ -60,4 +60,4 @@ CAST=ana,mira2 HEATH_SHOTS=/tmp/solos node scripts/heath-wardrobe-smoke.mjs --st
 HEATH_SHOTS=/tmp/views node scripts/heath-wardrobe-smoke.mjs --bindings
 ```
 
-Next, remove support under one foot and measure transfer to the other foot. Test a recovery step on a changed surface before using the standing solver to replace the walking controller.
+[The split-floor trial](footing.md) now tests a loss of support under one foot. A forward recovery step on changed ground remains open.

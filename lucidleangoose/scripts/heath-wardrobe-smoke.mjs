@@ -56,7 +56,26 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(process.argv.includes('--foot-sdf')){
+  if(process.argv.includes('--record-footing')){
+    assert.ok(out,'Set HEATH_SHOTS to a temporary directory')
+    await p.setViewportSize({width:480,height:600})
+    for(const reflex of ['off','on']){
+      await p.goto(root+'reflex.html?solver=avbd&person=ana&test=drop&model=sdf&reflex='+reflex+'&v=heath-footing-1')
+      await paint(0)
+      assert.equal(await p.getAttribute('#balance','data-mode'),'2')
+      assert.equal(await p.getAttribute('#compare','aria-pressed'),String(reflex==='on'))
+      await p.mouse.move(210,330);await p.mouse.down();await p.mouse.move(176,309);await p.mouse.up()
+      await paint(0,reflex+'000')
+      await p.evaluate(()=>document.getElementById('volley').click())
+      // The input resets the render clock. Prime it, then capture one
+      // complete 120 Hz step per frame at quarter speed. No interpolation.
+      await p.evaluate(()=>paint(0,false))
+      for(let k=1;k<=120;k++)await paint(1000/30+.000001,reflex+String(k).padStart(3,'0'))
+      const right=Number(await p.getAttribute('#balance','data-right'))
+      console.log(reflex,'last sampled right load',right)
+      assert.ok(reflex==='on'?right>250:right===0)
+    }
+  }else if(process.argv.includes('--foot-sdf')){
     await p.goto(root+'reflex.html?solver=avbd&person=mira2&test=drop&model=sdf&v=heath-footing-1')
     await paint(0)
     assert.equal(await p.getAttribute('#balance','data-mode'),'2')

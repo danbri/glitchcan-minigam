@@ -1,5 +1,6 @@
 // Drop the supporting plane under just one foot. Record every 120 Hz
 // step in one GPU buffer. No state readbacks drive the response.
+import {writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'esbuild'
 import assert from 'node:assert/strict'
@@ -9,6 +10,13 @@ const trials=[]
 for(const p of [ana,mira2]){
   for(const [mm,side,adapt] of [[0,0,true],[20,0,false],[20,0,true],[20,1,true],[10,0,true],[30,0,true]]){
     trials.push({name:p.name,...stanceProfile(p),mm,side,adapt})
+  }
+}
+for(const p of [ana,mira2]){
+  for(const tick of [12,36,60]){
+    for(const kick of [-11,11]){
+      trials.push({name:p.name,...stanceProfile(p),mm:20,side:0,adapt:true,kick,tick})
+    }
   }
 }
 for(const [i,p] of streetCast.entries()){
@@ -45,7 +53,18 @@ try{
     }
     run(0,0)
     trials.forEach((t,i)=>inputs[i].ground[t.side]=-.001*t.mm)
-    run(1,n)
+    let start=1
+    // Force pulses last one step. Replay the same drop without a push
+    // in adjacent workgroups to isolate the response.
+    const times=[...new Set(trials.map(t=>t.tick).filter(Boolean))].sort((a,b)=>a-b)
+    for(const tick of times){
+      if(tick>start)run(start,tick-1)
+      trials.forEach((t,i)=>inputs[i].kick=t.tick===tick?t.kick:0)
+      run(tick,tick)
+      inputs.forEach(c=>c.kick=0)
+      start=tick+1
+    }
+    run(start,n)
     await read.mapAsync(GPUMapMode.READ)
     if(errors.length)throw Error(errors.join('\n'))
     const a=new Float32Array(read.getMappedRange())
@@ -77,7 +96,15 @@ try{
     const r=rows.at(-1)
     const maxPin=Math.max(...rows.map(r=>r.pins)),depth=-Math.min(...rows.map(r=>Math.min(r.gap,r.other)))
     const land=rows.findIndex((r,k)=>k>1&&r.low>5)
-    const who=t.name+' '+t.mm+' mm side '+t.side
+    const who=t.name+' '+t.mm+' mm side '+t.side+(t.kick?' push '+t.kick+' at '+t.tick:'')
+    if(t.kick){
+      const control=result[trials.findIndex(c=>c.name===t.name&&c.side===0&&c.mm===20&&c.adapt&&!c.kick)]
+      const dx=rows[t.tick+17].x-control[t.tick+17].x
+      console.log(who,'trunk dx mm',+(dx*1000).toFixed(2),'recovery deg',+((r.tilt-control.at(-1).tilt)*180/Math.PI).toFixed(2))
+      assert.ok(Math.abs(rows[t.tick-1].x-control[t.tick-1].x)<1e-5,who+' early contact')
+      assert.ok(Math.sign(t.kick)*dx>.01,who+' push did not move the trunk')
+      assert.ok(Math.abs(r.tilt-control.at(-1).tilt)<.015,who+' recovery')
+    }
     assert.ok(maxPin<.001&&depth<.001,who+' pin or penetration')
     assert.ok(rows.every(s=>s.y>.99&&Math.abs(s.tilt)<.65),who+' fell')
     assert.ok(Math.abs((r.low+r.high)/t.massKg-9.81)<.15,who+' unsupported')
@@ -102,5 +129,11 @@ try{
     }
     console.log(t.name,t.mm,t.side,+t.adapt,'first, final N, gap mm, pitch, pins mm, depth mm',land,
        ...[r.low,r.high,r.gap*1000,r.tilt,maxPin*1000,depth*1000].map(x=>+x.toFixed(3)))
+  }
+  // Same two-second pre-roll, no impulse and one AVBD step per film frame.
+  if(process.env.FOOT_TRACE){
+    const frames=trials.flatMap((t,i)=>t.name==='Ana'&&t.mm===20&&!t.side&&!t.kick?
+      [[t.adapt?'on':'off',result[i].slice(0,121).map(({low,high})=>[low,high])]]:[])
+    writeFileSync(process.env.FOOT_TRACE,JSON.stringify(Object.fromEntries(frames)))
   }
 }finally{await browser.close()}
