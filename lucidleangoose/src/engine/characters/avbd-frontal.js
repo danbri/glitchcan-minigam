@@ -222,10 +222,13 @@ fn recruitment(i:u32)->f32{
   let lead=select(-1.,1.,i%2u==1u)==lambda[0].w;
   if(phase>=RISE){
     // Resist rapid extension during the rebound after actual flight.
-    let arrest=clamp(rate[0].y*.8,0.,.45)*select(.5,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.);
+    let arrest=clamp(rate[0].y*.8,0.,.45)*select(.55,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.&&impact.w<60.);
     return array<f32,3>(-.49,1.,-.51)[k]*((BOTH-phase)*select(.48,.45,lead)+arrest);
   }
-  if(!lead){return array<f32,3>(-.24,.48,-.24)[k];}
+  if(!lead){
+    let extra=.10*yielding;
+    return array<f32,3>(-.5,1.,-.5)[k]*(.48+extra);
+  }
   if(phase==DIP){return array<f32,3>(-.33,.68,-.35)[k];}
   if(phase==EXTEND){return array<f32,3>(.12,-.20,.34)[k];}
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k];}
@@ -244,7 +247,9 @@ fn balance(mass:f32){
   let phase=response.x;
   let landing=response.y;
   // Ease the joint impedance in response to sensed downward speed.
-  let descent=smoothstep(.18,.76,-rate[0].y);
+  let lead=select(6u,5u,landing>0.);
+  let margin=landing*(lat[lead].x-project())+.044;
+  let descent=smoothstep(.04,.55,-rate[0].y)*smoothstep(.03,.058,margin);
   yielding=select(0.,.70*descent,command[base+21u]>0.&&(phase==RETRACT||phase==ABSORB));
   // Activate shoulder abductors while recovering, scaled by sensed
   // lateral speed. They exert the opposite moments on the torso.
@@ -292,6 +297,14 @@ fn balance(mass:f32){
       let aim=landing*(.191-gap);
       let resist=clamp(800.*aim+80.*velocity[5u+j].x,-72.,72.);
       moment[j]=vec2f(hip+resist,ankle);
+      continue;
+    }
+    if(phase==BOTH&&impact.w>0.&&signZ!=landing&&command[base+21u]>0.){
+      let gap=lat[5].x-lat[6].x;
+      let closing=landing*velocity[5u+j].x;
+      let unloaded=1.-smoothstep(.05,.37,pressure[j]/weight);
+      let resist=clamp(1000.*(.18-gap)+82.*closing,0.,61.)*unloaded;
+      moment[j]=vec2f(hip+landing*resist,ankle);
       continue;
     }
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);

@@ -13,6 +13,7 @@ const trials=[ana,mira2].flatMap(p=>[
 ])
 for(const [i,p] of streetCast.entries())trials.push(trial(p,15,i%2?-1:1))
 for(const p of [ana,mira2])trials.push(trial(p,15,1,{early:true}),trial(p,15,-1,{late:true}))
+if(process.env.FAST)trials.splice(0,trials.length,...[0,7,11,16,17,20,32,2,9].map(i=>trials[i]))
 trials.push(...trials.map(t=>({...t,softLanding:true})))
 const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-body.js'],
   write:false,bundle:true,format:'iife',globalName:'fixture'})
@@ -24,13 +25,13 @@ try{
   await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://step.test/')
   await page.addScriptTag({content:outputFiles[0].text})
-  const result=await page.evaluate(async ({trials})=>{
+  const result=await page.evaluate(async ({trials,duration})=>{
     const {makeBodyAVBD,bodyHz,parts}=fixture
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     const errors=[]
     device.onuncapturederror=e=>errors.push(e.error.message)
     const sim=await makeBodyAVBD(device,trials,1,{spatial:true})
-    const n=bodyHz*5
+    const n=bodyHz*duration
     const read=device.createBuffer({size:(n+1)*sim.memory.size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
     const inputs=trials.map(t=>({depth:t.depth}))
     const started=performance.now()
@@ -85,7 +86,7 @@ try{
     }))
     read.unmap();read.destroy();sim.destroy()
     return {output,elapsed}
-  },{trials})
+  },{trials,duration:process.env.FAST?2:5})
   const all=result.output
   if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
   console.log('Elapsed ms',Math.round(result.elapsed))
