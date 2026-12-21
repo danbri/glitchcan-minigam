@@ -82,6 +82,15 @@ export const CONS_KNOBS = {
   noiseTop: 9000, // Hz, fourth-order low-pass on all turbulence noise (frication, bursts, lip jet)
   burstLp: 3500, // Hz, extra low-pass corner on the release transient (20000: off)
   dhMin: 0.055, // s, least duration of /dh/
+  // /DH/ against CMU ARCTIC (2026-12-21; skill "/DH/ level"). Phrase-initial /DH/ in bdl/slt is a near-silent dental
+  // closure (-34 dB re the vowel, no voicing in 50-400 Hz); the engine's was -17.5 dB and voiced. dhInitVoicing: voicing
+  // drive of a phrase-initial /DH/ (-1 = vFricVoicing); dhInitGain: its frication gain factor. The man's /DH/ had 12-20 dB
+  // more 2-8 kHz frication than bdl everywhere: dhGain (frication gain factor of every other /DH/) and dhPkDb (the
+  // dental peak gain for /DH/ only; null = dtPkDb). All off by default (byte-identical).
+  dhInitVoicing: -1,
+  dhInitGain: 1,
+  dhGain: 1,
+  dhPkDb: null,
   dentalDeg: 1, // constriction degree of /th dh/ (1 = contact)
   dentalLead: 0.045, // s: /th dh/ constriction gesture lead
   floor: 0.002, // closure noise floor (breath and room), about -55 dB re a vowel

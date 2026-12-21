@@ -764,7 +764,10 @@ function planRules(phrases, voice, table, opts = {}) {
       // turned into /hu/ (lips anticipating /u/ fully).
       const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: K.shLipLen } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
       // The constriction is formed when the noise starts, not 30 ms later.
-      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1)
+      const dhI = s.p === 'DH' && phraseInit
+      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1) * (s.p === 'DH' ? (dhI ? K.dhInitGain : K.dhGain) : 1)
+      if (s.p === 'DH' && K.dhPkDb !== null && K.dhPkDb !== undefined) spec.pkDb = K.dhPkDb
+      const fricV = c.voiced ? (dhI && K.dhInitVoicing >= 0 ? K.dhInitVoicing : K.vFricVoicing) : 0
       // /th dh/: the tongue tip needs about 48 ms to reach a constriction (OMEGA.tipDeg); with the plain lead
       // /dh/ stayed at 0.07 cm^2 (finding 4 of the comprehension audit).
       // Phrase-initial: the constriction is made in the silence before the air flows. With the plain lead the
@@ -777,7 +780,7 @@ function planRules(phrases, voice, table, opts = {}) {
       const vrF = isTip && GK.velarTipF > -1 ? velarRelease(s) : null
       add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0 } })
       add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
-      add(t0, 2, { s: { voicing: c.voiced ? K.vFricVoicing : 0, aspiration: 0, fricGain: gain, ...spec } })
+      add(t0, 2, { s: { voicing: fricV, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
       if (c.place === 'postalveolar') Object.assign(offT, rel({ ...relLips }))
       add(t1, 2, { a: offT })
