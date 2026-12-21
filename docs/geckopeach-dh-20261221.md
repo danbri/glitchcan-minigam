@@ -148,6 +148,11 @@ engine's own cues; the "a"/"the" contrast now rests on the onset of "a" and on a
 the /DH/ voicing at a phrase start removed a cue for "the" that real speech replaces with context and coarticulation
 the engine does not have.
 
+Chart point 249b278e (30 held-out sentences, clean, one run; `tools/wer-history.py`), against 7f37b09a: man Parakeet
+6.8 -> 7.3, Whisper 11.5 -> 11.5; woman unchanged (9.4 / 12.0). Showcase (both judges fully right): man 12, woman 9 of 30
+(unchanged). One run on 30 sentences is noisier than the paired 150-sentence test.
+https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+
 ## 7. Clips (64 kb/s MP3, 16 kHz)
 
 | sentence | before | after |
