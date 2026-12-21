@@ -283,6 +283,10 @@ Findings:
    girl not adopted. FAILED: shorter, less nasal /n/ in "and a" (heard "at the"). Open: "and a" (most-missed pair), the
    low "a" after /p t k/ (-3.5 st). Fresh set: 4 adoptions so far (rotate after about 10).
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-avoiced-20261221.md
+   2026-12-21, weaka: "and a": the /d/ of "and" before a medial "a" as a flap (`andDrop` 3) ADOPTED for man, boy, girl
+   (aa screen "and a" right 20 -> 25, 19 -> 22, 22 -> 24 of 36; ARCTIC 1 sentence; no "and a" in the fresh set). Woman not
+   adopted. The low "a" after an accent (-3.5 st): `aHold` 1 matches ARCTIC and FAILED the screen in all voices.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-weaka-20261221.md
 
 ## 8. Limits to expect
 
