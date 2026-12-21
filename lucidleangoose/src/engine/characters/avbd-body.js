@@ -1,4 +1,5 @@
 import {stanceLayout,stateFloats} from './reflex-balance.js'
+import {frontal,lateralImpulse,reportRoll,frontalStride,spreadBody} from './avbd-frontal.js'
 import {regionIds} from './reflex-tissue.js'
 
 // Standing sagittal experiment. One workgroup per person. Clockwise from
@@ -52,7 +53,7 @@ export function initialBody(links=parts){
   return state
 }
 
-const code=stanceLayout+/* wgsl */`
+const shared=stanceLayout+/* wgsl */`
 struct Link { parent:u32, mass:f32, gyr:f32, pad0:f32, near:vec2f, far:vec2f }
 var<workgroup> links:array<Link,11>;
 @group(0) @binding(3) var<storage,read> rigs:array<Link>;
@@ -74,6 +75,8 @@ var<workgroup> bias:array<vec2f,15>;
 var<workgroup> goal:array<f32,11>;
 
 
+`
+const plane=/* wgsl */`
 fn pin(j:u32)->Pin{
   let link=links[j];
   let child=q[j];let parent=q[link.parent];
@@ -103,29 +106,6 @@ fn ground(j:u32)->vec2f{
   let limit= -command[base+4u]*normal;
   return vec2f(clamp(trial.x,-limit,limit),normal);
 }
-fn family(j:u32)->u32{return (j-1u)/2u;}
-// A signed difference in tendon forces acts on the two links equally
-// and oppositely. Opposing paths gain and lose r*dq metres around a
-// fixed guide. The incremental damping term uses the start of this step.
-fn muscle(j:u32)->vec4f{
-  let i=family(j);
-  let parent=links[j].parent;
-  let angle=q[j].z-q[parent].z;
-  let stretch=angle-goal[j];
-  let speed=(angle-(start[j].z-start[parent].z))*hz;
-  let r=array<f32,5>(.052,.044,.047,.036,.032)[i];
-  let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
-  let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
-  let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
-  let recruit=command[base+5u];
-  let e=recruit*(stiffness*stretch+loss*speed)/r;
-  let tension=clamp(vec2f(recruit*.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
-  let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
-    array<f32,5>(.6,2.55,.93,1.1,.04)[i]);
-  let stop=select(0.,2500.,angle!=passive);
-  return vec4f(r*(tension.x-tension.y)+stop*(angle-passive),
-    recruit*(stiffness+loss*hz)+stop,tension/peak);
-}
 fn joint(b:ptr<function,Block>,j:u32,child:bool){
   let p=pin(j);let u=dual[j];let m=muscle(j);
   let signOnBody=select(-1.,1.,child);
@@ -150,7 +130,31 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
   q[i]-=vec3f(b.grad.xy/b.diag.xy-turn*z,turn);
 }
 `
-const advance=/* wgsl */`
+const limbs=/* wgsl */`
+fn family(j:u32)->u32{return (j-1u)/2u;}
+// A signed difference in tendon forces acts on the two links equally
+// and oppositely. Opposing paths gain and lose r*dq metres around a
+// fixed guide. The incremental damping term uses the start of this step.
+fn muscle(j:u32)->vec4f{
+  let i=family(j);
+  let parent=links[j].parent;
+  let angle=q[j].z-q[parent].z;
+  let stretch=angle-goal[j];
+  let speed=(angle-(start[j].z-start[parent].z))*hz;
+  let r=array<f32,5>(.052,.044,.047,.036,.032)[i];
+  let stiffness=array<f32,5>(1190.,1450.,960.,38.,21.)[i];
+  let loss=array<f32,5>(116.,84.,74.,4.8,2.4)[i];
+  let peak=array<f32,5>(4700.,4900.,3400.,1060.,810.)[i];
+  let recruit=command[base+5u];
+  let e=recruit*(stiffness*stretch+loss*speed)/r;
+  let tension=clamp(vec2f(recruit*.06*peak)+.5*vec2f(e,-e),vec2f(0.),vec2f(peak));
+  let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
+    array<f32,5>(.6,2.55,.93,1.1,.04)[i]);
+  let stop=select(0.,2500.,angle!=passive);
+  return vec4f(r*(tension.x-tension.y)+stop*(angle-passive),
+    recruit*(stiffness+loss*hz)+stop,tension/peak);
+}
+
 // Signed from side 1 toward side 0. Only the last completed contact
 // reactions reach this reflex. It has no access to the ground heights.
 // x = bend bias in radians, y = filtered load imbalance, z = latency (s).
@@ -169,7 +173,7 @@ fn respond(mass:f32)->vec4f{
   let bend=clamp(old.x+dt*(response-.13*old.x),-.55,.55);
   return vec4f(bend,difference,age,load);
 }
-fn control(i:u32,mass:f32)->f32{
+fn control(i:u32,mass:f32,weightShift:f32)->f32{
   let k=family(i);
   var reference=array<f32,5>(-.045,.092,-.067,.135,-.38)[k];
   if(k<3u){
@@ -178,6 +182,10 @@ fn control(i:u32,mass:f32)->f32{
     let bend=select(-1.,1.,i%2u==1u)*redistribution.x;
     let demand=max(bend,-.045);
     reference+=array<f32,3>(-.49,1.,-.51)[k]*demand;
+    let stance=max(0.,weightShift*select(-1.,1.,i%2u==1u));
+    if(k==0u){reference+=stance*clamp(.95*(q[0].z-.045)+.17*rate[0].z,-.14,.18);}
+    if(k==1u){reference+=stance*.028;}
+    if(k==2u){reference+=stance*.039;}
   }
   if(k==2u){
     // Plantarflexor reflex from horizontal COM error and velocity.
@@ -186,17 +194,20 @@ fn control(i:u32,mass:f32)->f32{
     for(var j=0u;j<11u;j++){
       centre+=links[j].mass*(q[j].x+.32*rate[j].x);
     }
-    let feet=.5*(q[5].x+q[6].x)-.047;
-    reference+=clamp((.011*mass+.095)*(centre-feet-.038),-.18,.18);
+    let feet=select(.5*(q[5].x+q[6].x),mix(q[6].x,q[5].x,.5+.5*weightShift),weightShift!=0.)-.047;
+    let share=weightShift*select(-1.,1.,i==5u);
+    reference+=clamp((.011*mass+.095)*(1.+share)*(centre-feet-.038),-.18,.18);
   }
   return reference;
 }
-fn layerResponse(old:Column,index:u32,dv:vec2f,activeFraction:f32)->Column{
+fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
   let depth=max(.001,command[base+8u+index]*SITE_DEPTH[index]);
   let tissue=layerCoeff(MUSCLE,.032,.18,activeFraction);
   return supportedColumn(old,tissue,supportedFat(old,FAT,depth,.18,command[base+17u]),
-    vec3f(dv,0.),dt,select(0.,command[base+18u],index==6u));
+    dv,dt,select(0.,command[base+18u],index==6u));
 }
+`
+const publish=spatial=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -225,19 +236,26 @@ fn publish(side:u32,idx:u32){
   // A positive clockwise joint moment comes from the second path.
   s.activation=vec4f(muscle(foot).wz,muscle(t).wz);
   s.kDrive=vec4f(0.,0.,muscle(shin).zw);
-  s.thighTissue=layerResponse(s.thighTissue,0u,rate[t].xy-s.speeds.xy,s.kDrive.z);
-  s.calfTissue=layerResponse(s.calfTissue,1u,rate[shin].xy-s.speeds.zw,s.activation.x);
+  var lateral=vec4f(0.);
+  var rollChange=0.;
+  ${spatial?lateralImpulse:''}
+  s.thighTissue=layerResponse(s.thighTissue,0u,vec3f(rate[t].xy-s.speeds.xy,lateral.x),s.kDrive.z);
+  s.calfTissue=layerResponse(s.calfTissue,1u,vec3f(rate[shin].xy-s.speeds.zw,lateral.y),s.activation.x);
   s.speeds=vec4f(rate[t].xy,rate[shin].xy);
   let flexor=muscle(fore).z;
   for(var i=0u;i<5u;i++){
     let y=array<f32,5>(.075,-.135,-.279,.402,.133)[i];
     let dv=select(delta+vec2f(y*spin,0.),rate[arm].xy-s.guard.zw,i==0u);
-    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,dv,select(0.,flexor,i==0u));
+    let dz=select(lateral.w+y*rollChange,lateral.z,i==0u);
+    s.upperTissue[i]=layerResponse(s.upperTissue[i],i+2u,vec3f(dv,dz),select(0.,flexor,i==0u));
   }
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
+  ${spatial?reportRoll:''}
   body[idx].sides[side]=s;
 }
+`
+const advance=/* wgsl */`
 @compute @workgroup_size(16)
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
   let index=group.x*15u+i;
@@ -264,7 +282,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i<11u){start[i]=q[i];}
     // Warm start only the supported side of a unilateral constraint.
     if(i>0u&&i<15u){
-      if(i<11u){bias[i]=retention*pin(i).gap;goal[i]=control(i,mass);}
+      if(i<11u){bias[i]=retention*pin(i).gap;goal[i]=control(i,mass,0.);}
       else{
         let p=floorPoint(i);
         let floorY=command[base+6u+(i-11u)/2u];
@@ -320,18 +338,20 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
   const profiles=Array.isArray(massKg)?massKg:null
   if(profiles)count=profiles.length
   if(!Number.isInteger(count)||count<1||count>1024)throw RangeError('Invalid AVBD body count')
   const actors=profiles??Array(count).fill({massKg})
   const rigs=new Float32Array(8*11*count)
-  const rest=new Float32Array(count*bodyStride)
+  const strideFloats=spatial?frontalStride:bodyStride
+  const rest=new Float32Array(count*strideFloats)
   const masses=actors.map((p,i)=>{
     if(!Number.isFinite(p.massKg)||p.massKg<=0)throw RangeError('Invalid AVBD mass')
     const links=fitLinks(p)
     packLinks(rigs,i*88,links)
-    rest.set(initialBody(links),i*bodyStride)
+    rest.set(initialBody(links),i*strideFloats)
+    if(spatial)spreadBody(rest,i*strideFloats)
     return p.massKg
   })
   const align=device.limits.minStorageBufferOffsetAlignment
@@ -345,7 +365,8 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const module=device.createShaderModule({label:'AVBD stance',code:code+layout+advance})
+  const code=shared+layout+limbs+publish(spatial)+(spatial?frontal:plane+advance)
+  const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
   const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'simulate'}})
@@ -353,7 +374,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     (buffer,binding)=>({binding,resource:{buffer}}))})
   const blank=new Float32Array(bodies.size/4)
   const words=new Float32Array(commands.size/4)
-  const pushes=new Float32Array(count)
+  const pushes=new Float32Array(count),lateral=new Float32Array(count)
   let carry=0,ticksDue=0
   // Call once per batch. The input clock is the existing 240 Hz Heath
   // clock. Hold an impulse over a half step and consume it exactly once.
@@ -365,6 +386,10 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     for(let i=0;i<count;i++){
       if(!inputs[i])throw RangeError('Missing AVBD actor command')
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
+      const {sideKick=0,transfer=0}=inputs[i]
+      if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
+        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer)))
+        throw RangeError('Invalid lateral command')
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
         Math.max(Math.abs(ground[0]),Math.abs(ground[1]))>.1))throw RangeError('Invalid AVBD support planes')
@@ -378,7 +403,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       }
     }
     if(reset){
-      carry=0;pushes.fill(0)
+      carry=0;pushes.fill(0);lateral.fill(0)
       device.queue.writeBuffer(memory,0,rest);device.queue.writeBuffer(bodies,0,blank)
     }
     const step=carry+ticks
@@ -388,13 +413,17 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
       const k=i*cmdBytes/4
       pushes[i]+=kick
+      lateral[i]+=inputs[i].sideKick??0
+      words[k+2]=inputs[i].transfer??0;words[k+16]=lateral[i]
+      words[k+19]=inputs[i].balance===false?0:1
+      words[k+20]=inputs[i].lift===false?0:1
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
       words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0
       for(let j=0;j<regionIds.length;j++)words[k+8+j]=depth?.[regionIds[j]]??1
       words[k+15]=inputs[i].adapt===false?0:1
       words[k+17]=tone;words[k+18]=support
-      if(ticksDue)pushes[i]=0
+      if(ticksDue)pushes[i]=lateral[i]=0
     }
   }
   const defaults=Array.from({length:count},()=>({}))
@@ -412,7 +441,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
     const pass=encoder.beginComputePass()
     pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(count);pass.end()
   }
-  return {bodies,commands,memory,command,advanceBatch,bindings,encode,size:bodies.size,
+  return {bodies,commands,memory,strideFloats,command,advanceBatch,bindings,encode,size:bodies.size,
     upload(){device.queue.writeBuffer(commands,0,words)},
     destroy(){memory.destroy();bodies.destroy();commands.destroy();skeleton.destroy()}}
 }

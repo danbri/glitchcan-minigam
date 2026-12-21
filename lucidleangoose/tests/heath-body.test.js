@@ -1,4 +1,6 @@
 import test from 'node:test'
+import {frontalStride,spreadBody} from '../src/engine/characters/avbd-frontal.js'
+import {halfStance} from '../src/engine/characters/reflex-lateral.js'
 import {stanceSites} from '../scripts/heath-ensemble.mjs'
 import {capacity,plaza} from '../src/engine/characters/heath-plaza.js'
 import assert from 'node:assert/strict'
@@ -21,6 +23,24 @@ test('the two stance chains start joined, at rest and with unit total mass',()=>
     }
     if(i%2===0)assert.deepEqual(state.slice(16*i,16*i+2),state.slice(16*(i-1),16*(i-1)+2))
   }
+})
+
+test('spatial stance spreads each socket without moving the neighbouring body or shifting net mass',()=>{
+  const rest=new Float32Array(2*frontalStride)
+  rest.set(initialBody(),frontalStride)
+  spreadBody(rest,frontalStride)
+  assert.ok(rest.slice(0,frontalStride).every(x=>x===0))
+  assert.equal(frontalStride,16*(parts.length+8))
+  let z=0
+  for(const [i,link] of parts.entries()){
+    const centre=rest[frontalStride+i*16+3]
+    z+=link[1]*centre
+    if(i>0){
+      const span=i>=7?.184:halfStance
+      assert.ok(Math.abs(centre-(i%2?span:-span))<1e-7)
+    }
+  }
+  assert.ok(Math.abs(z)<1e-9)
 })
 
 test('upper-body dimensions change the pins and inertia without moving the soles',()=>{

@@ -111,6 +111,24 @@ const FEMUR=vec2f(0.,LEG)-KNEE;
 const APEX=vec2f(.0336664,.3954484);
 const LIGAMENT=.0177;
 fn segmentAngle(s:Body)->vec4f{return vec4f(s.angle.xy,s.knee.x,s.angle.z);}
+// For spatial AVBD, use the actual moving joint centres. Coordinates
+// in the mesh are already pitched in XY. Complete Rx(roll) about the
+// correct centre, keeping the torso common to both sides.
+fn spatialAngle(s:Body,y:f32,leg:f32,trunk:f32)->f32{
+  let bend=smoothstep(-.05,.05,y-s.knee.w);
+  return mix(mix(s.side.effort.y,mix(s.side.roll.w,s.side.roll.z,bend),leg),s.side.roll.y,trunk);
+}
+fn spatialPoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
+  let side=s.locomotion.x;
+  let a=s.side.effort;
+  let r=s.side.roll;
+  let upper=vec2f(s.posture.y,r.x)+rot(-r.y,vec2f(p.y-s.posture.y,p.z));
+  let local=p.z-side*(WIDTH-SPREAD);
+  let foot=vec2f(s.ankle.y,a.x)+rot(-a.y,vec2f(p.y-s.ankle.y,local));
+  let condyle=vec2f(s.knee.w,a.z);
+  let lower=condyle+rot(-spatialAngle(s,p.y,1.,0.),vec2f(p.y-s.knee.w,local));
+  return vec3f(p.x,mix(mix(foot,lower,leg),upper,trunk));
+}
 // Register both ankles to the parallel stance before the frontal rotation.
 // Feet stay fixed. The torso translates with the hips. Blend only on skin.
 fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
@@ -126,11 +144,15 @@ fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
 fn sideNormal(s:Body,n:vec3f,leg:f32,trunk:f32)->vec3f{
   return vec3f(n.x,mix(n.yz,rollPair(n.yz,s.side.roll),leg*(1.-trunk)));
 }
+fn boundPoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
+  if(s.locomotion.w< -1.5){return spatialPoint(s,p,leg,trunk);}
+  return sidePoint(s,p,leg,trunk);
+}
 fn hipAttachment(s:Body,i:u32,proximal:bool)->vec3f{
   let j=i%2u;
   let p=select(atFemur[j],atPelvis[j],proximal);
   let xy=s.posture.xy+rot(select(s.knee.x,s.angle.z,proximal),p.xy);
-  return sidePoint(s,vec3f(xy,select(p.z,-p.z,i>=2u)),1.,select(0.,1.,proximal));
+  return boundPoint(s,vec3f(xy,select(p.z,-p.z,i>=2u)),1.,select(0.,1.,proximal));
 }
 fn jointPair(i:u32,q:vec4f)->vec2f{
   if(i<2u){return q.xy;}
