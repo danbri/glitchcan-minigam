@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {cast,presets,chestSupport,chestTransfer} from '../scripts/heath-presets.mjs'
+import {ana,mira2,soloCast,cast,presets,chestSupport,chestTransfer} from '../scripts/heath-presets.mjs'
 import {cutSource,materials,shellId} from '../scripts/heath-cut.mjs'
 import {buildWardrobe,dressSource,looks} from '../scripts/heath-wardrobe.mjs'
 import {regionIds} from '../src/engine/characters/reflex-tissue.js'
@@ -9,6 +9,23 @@ import {faceFor} from '../scripts/heath-faces.mjs'
 
 const root=new URL('../docs/studies/picture-house/',import.meta.url)
 const defaults={F:'mira',M:'leon'}
+
+test('the two new portraits have separate identities and default looks on the F scan',()=>{
+  assert.deepEqual(soloCast.slice(0,12),cast)
+  const source=readFileSync(new URL('heath-human-F.bin',root))
+  const data=source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength)
+  const faces=[cast[0],mira2,ana].map(p=>faceFor(p))
+  assert.deepEqual(faces.map(f=>f.id),['mira','mira2','ana'])
+  assert.equal(new Set(faces.map(f=>f.code)).size,3)
+  for(const [person,look] of [[ana,'flight'],[mira2,'terracotta']]){
+    assert.equal(person.look,look)
+    assert.equal(person.form,'F')
+    assert.equal(soloCast.find(p=>p.id===person.id),person)
+    const {indices}=dressSource(data,'F',look,person.id)
+    assert.ok(indices.length/3<50000)
+    assert.equal(faceFor(person,1).id,faceFor(cast[0],1).id)
+  }
+})
 
 test('each named head is repeatable and stays on its own source mesh',()=>{
   for(const p of cast){

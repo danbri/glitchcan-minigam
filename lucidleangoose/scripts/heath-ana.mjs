@@ -73,7 +73,7 @@ export function addFlight(g,f){
   g.box([165,950,-25],[21,68,81],steel,'waist','metal',6)
   g.box([177,950,-25],[9,47,60],hide,'waist','leather',3)
   for(const s of sides){
-    g.pipe([[-4,1410,s*121],[-86,1374,s*115],[-127,1322,s*86],[-137,1254,s*53],
+    g.pipe([[41,1410,s*128],[-6,1430,s*123],[-76,1410,s*115],[-115,1370,s*109],[-133,1322,s*86],[-137,1254,s*56],
       [-137,1160,s*44],[-127,1099,s*70]],19,charcoal,'body','cloth')
     const path=series(15,t=>g.front(1101+t*318,s*(81+52*t),18))
     for(const offset of [-9,9])g.pipe(path.map(([x,y,w])=>[x,y,w+offset]),13,charcoal,'body','cloth',6)
