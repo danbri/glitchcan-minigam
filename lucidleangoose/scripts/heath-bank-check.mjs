@@ -1,13 +1,88 @@
+// One spatial island per person. A fixed bevel under each landing
+// makes the outcome depend on where the foot comes to rest.
 import assert from 'node:assert/strict'
 import {ana,mira2,streetCast} from './heath-presets.mjs'
 import {trial,recoveryTrace} from './heath-recovery-fixture.mjs'
-const config=(mm,start=.165,width=.05)=>({softLanding:true,bank:{start,width,rise:mm*.001}})
-const trials=[ana,mira2].flatMap(p=>[-20,10,15,20,-25,-30,25,30].map(mm=>trial(p,15,1,config(mm))))
-for(const [i,p] of streetCast.entries())for(const mm of [-20,10])trials.push(trial(p,15,i%2?-1:1,config(mm)))
-const all=await recoveryTrace(trials)
-for(const [i,rows] of all.entries()){
- const t=trials[i],s=rows.at(-1),max=f=>Math.max(...rows.map(f))
- const flight=rows.findIndex(r=>r.l+r.r===0)
- const land=rows.findIndex(r=>r.samples===1)
- console.log(i,t.name,...[t.bank.rise*1000,flight,land,s.mode,s.peak,s.rebound*1000,s.z*1000,s.r,s.l,s.v*1000,max(r=>r.depth)*1e6,max(r=>r.slip)*1e6,-max(r=>-r.gap)*1000,max(r=>r.onSlope),s.rz*1000,s.lz*1000,s.level*1000,Math.min(s.r,s.l)/t.massKg*10].map(Math.round))
+const trials=[]
+const mirror=new Map(),matchedControl=new Map()
+function add(p,mm,side,options={}){
+  trials.push(trial(p,15,side,{softLanding:true,bank:{start:.165,width:.05,rise:mm*.001},...options}))
 }
+for(const p of [ana,mira2]){
+  const right=new Map()
+  for(const side of [1,-1]){
+    let paired
+    for(const mm of [0,-20,10,15]){
+      if(side<0)mirror.set(trials.length,right.get(mm))
+      else right.set(mm,trials.length)
+      if(mm===-20)paired=trials.length
+      add(p,mm,side)
+    }
+    matchedControl.set(trials.length,paired)
+    add(p,-20,side,{adapt:false})
+  }
+  for(const mm of [-30,30])add(p,mm,1,{stress:true})
+}
+for(const [i,p] of streetCast.entries())for(const mm of [-20,10])add(p,mm,i%2?-1:1)
+const all=await recoveryTrace(trials)
+const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
+const settled=[]
+let maxError=0,controls=0
+for(const [i,rows] of all.entries()){
+  const t=trials[i],mm=Math.round(t.bank.rise*1000),s=rows.at(-1),weight=t.massKg*9.81
+  const label=[i,t.name,t.transfer,mm].join(' ')
+  const max=f=>Math.max(...rows.map(f))
+  const flight=rows.findIndex(r=>r.l+r.r===0)
+  const land=rows.findIndex(r=>r.samples===1)
+  const cross=rows.findIndex(r=>r.cross>0)
+  const sensed=rows.findIndex(r=>r.level!==0)
+  const fall=rows.findIndex(lost)
+  const depth=max(r=>r.depth),gap=-max(r=>-r.gap),slip=max(r=>r.slip)
+  const share=Math.min(s.r,s.l)/weight
+  if(i<24)console.log(label,JSON.stringify({flight,cross,land,sensed,fall,
+    reaction:[Math.round(s.r),Math.round(s.l)],peak:Math.round(s.peak),mm:Math.round(s.level*1000)}))
+  assert.ok(flight>0&&land>flight,label+' missing hop')
+  // Reconstruct the measured height filter using CPU doubles and the
+  // previous frame's raw eight contact points. No bank parameter enters.
+  let level=0
+  for(let k=1;k<rows.length&&!lost(rows[k-1]);k++){
+    const prev=rows[k-1],now=rows[k]
+    if(t.adapt!==false&&now.mode>=4&&Math.min(prev.r,prev.l)>.036*weight){
+      const d=prev.sensed
+      level+=.24*((Math.abs(d)>.001?Math.max(-.05,Math.min(.05,d)):0)-level)
+    }
+    maxError=Math.max(maxError,Math.abs(now.level-level))
+  }
+  if(t.stress)continue
+  if(t.adapt===false){
+    const matched=all[matchedControl.get(i)]
+    const start=matched.findIndex(r=>r.level!==0)
+    assert.ok(start>land&&rows.slice(0,start).every((r,k)=>
+      Math.abs(r.z-matched[k].z)<1e-5&&Math.abs(r.knee-matched[k].knee)<1e-5),label+' anticipatory response')
+    assert.ok(sensed<0&&fall>land,label+' revisit no-feedback control')
+    controls++
+    continue
+  }
+  assert.ok(fall<0&&s.mode===6&&s.samples===60&&Math.abs(s.v)<.01&&
+    Math.abs(s.r+s.l-weight)<.03*weight&&share>.28,label+' did not settle')
+  assert.ok(rows.every(r=>r.pins<.001)&&depth<.001&&gap>.035&&slip<.008,label+' contact bounds')
+  if(!mm){
+    assert.ok(cross<0&&sensed<0&&rows.every(r=>r.trim===0),label+' false detection')
+    continue
+  }
+  const high=Math.sign(mm*t.transfer)
+  assert.ok(cross>=flight&&cross<land&&sensed>land,label+' sensing sequence')
+  assert.ok(high*s.level>.003&&high*(s.rKnee-s.lKnee)>.1,label+' higher leg did not flex')
+  if(mirror.has(i)){
+    const other=all[mirror.get(i)]
+    assert.ok(rows.every((r,k)=>Math.abs(r.z+other[k].z)<.002&&
+      Math.abs(r.level+other[k].level)<.001),label+' mirror')
+  }
+  settled.push({depth,slip,gap,share,speed:Math.abs(s.v),slope:max(r=>r.onSlope)})
+}
+console.log({recovered:settled.length,controls,maxError,onSlope:settled.filter(r=>r.slope).length})
+for(const k of Object.keys(settled[0])){
+  const values=settled.map(r=>r[k])
+  console.log(k,Math.min(...values),Math.max(...values))
+}
+assert.ok(maxError<1e-6&&controls===4&&settled.length===44&&settled.some(r=>r.slope))

@@ -366,7 +366,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -479,6 +479,7 @@ async function start(){
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
     pitch=transfer?.12:split?.17:avbd||mode===12 ? .06 : .145
+    placeMeter()
   }
   let shot=0,side=0,sideTicks=0,sequence=0,demoTick=0,auto=demo
   function resize(){
@@ -671,7 +672,13 @@ async function start(){
       }
     }
   }
+  function placeMeter(){
+    // Screen X has a -sin(yaw) component along the mat. Keep the
+    // controls away from the landing side, including after an orbit.
+    if(bankTest)$('reaction').classList.toggle('across',stand*Math.sin(angle)>0)
+  }
   function supportButtons(){
+    placeMeter()
     if(recover){
       $('nudge').disabled=$('tip').disabled=true
       $('landingResult').hidden=true
@@ -776,6 +783,7 @@ async function start(){
     if(pointers.size===2)return setZoom(drag.magnification*span()/drag.distance)
     orbited=true
     angle=drag.angle+(e.clientX-drag.x)*.009
+    placeMeter()
     pitch=Math.max(.015,Math.min(.65,drag.pitch+(e.clientY-drag.y)*.005))
     dirty=true
   }

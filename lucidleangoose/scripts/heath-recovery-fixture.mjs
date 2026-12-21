@@ -25,6 +25,16 @@ export async function recoveryTrace(trials){
       const errors=[]
       device.onuncapturederror=e=>errors.push(e.error.message)
       const sim=await makeBodyAVBD(device,trials,1,{spatial:true})
+      if(trials.some(t=>t.bank)){
+        const bad=[null,{rise:NaN,start:.17,width:.05},{rise:.02,start:-.1,width:.05},
+          {rise:.02,start:.16,width:.01},{rise:.01,start:.16,width:0}]
+        for(const bank of bad){
+          let rejected=false
+          try{sim.advanceBatch(2,false,[{bank},...trials.slice(1)])}
+          catch(e){rejected=e instanceof RangeError&&e.message==='Invalid AVBD bank'}
+          if(!rejected)throw Error('Invalid bank accepted')
+        }
+      }
       const n=bodyHz*5
       const poses=(n+1)*sim.memory.size
       // Extra samples for independent quadrature of active knee work.
@@ -81,16 +91,22 @@ export async function recoveryTrace(trials){
           const tangent=(m*at(i,9)+at(i,10))/norm
           depth=Math.max(depth,(h-at(i,13))/norm)
           if(m&&normal< -5)onSlope++
-          if(h!==0)cross++
+          // Only the takeoff foot must clear its edge. An unloaded
+          // trailing shoe can reach the opposite bevel before flight.
+          if(h!==0&&(i<15)===(t.transfer>0))cross++
           shear-=at(i,10)
           if(normal>.001||Math.hypot(at(i,8),tangent)>-(t.friction??.75)*normal+.002)
             throw Error('Friction disk at actor '+j+', tick '+k+', corner '+i)
         }
+        const centreY=side=>[0,1,2,3].reduce((sum,i)=>{
+          const c=11+side*4+i
+          return sum-at(c,9)*at(c,13)
+        },0)/Math.max(.001,load(side))
         const z=parts.reduce((sum,link,i)=>sum+link[1]*at(i,3),0)
         if(Math.abs(z-at(0,12))>1e-5)throw Error('Incorrect published mass centre')
         const shin=t.transfer>0?3:4
         const sample=poses/4+(k*picks.length+picks.indexOf(j))*2
-        return {level:at(12,0),trim:at(12,1),rKnee:at(3,2)-at(1,2),lKnee:at(4,2)-at(2,2),knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
+        return {sensed:t.bank?centreY(0)-centreY(1):undefined,level:at(12,0),trim:at(12,1),rKnee:at(3,2)-at(1,2),lKnee:at(4,2)-at(2,2),knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
           z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,depth,onSlope,cross,
           r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
           peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),

@@ -75,7 +75,10 @@ try{
         }
         await paint(1000/60+.000001,label+String(k).padStart(3,'0'))
       }
-      await paint(80)
+      // A fall pauses drawing. Let the last diagnostic complete without
+      // requiring a further rendered frame from a paused body.
+      await p.evaluate(()=>paint(80,false))
+      await p.waitForFunction(flag=>+balance.dataset.fall===flag,active?0:1,{polling:40,timeout:4000})
       const state=await p.evaluate(()=>({...balance.dataset}))
       console.log(label,state)
       assert.equal(+state.fall,active?0:1)
@@ -135,6 +138,12 @@ try{
       assert.equal((await values())[4],0)
       if(bank){
         assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
+        const panel=await p.locator('#reaction').boundingBox()
+        assert.ok(direction>0?panel.x>195:panel.x+panel.width<195,'panel covers landing side')
+        if(await p.isVisible('#change')){
+          const picker=await p.locator('#change').boundingBox()
+          assert.ok(panel.x+panel.width<=picker.x||panel.y>=picker.y+picker.height,'panel covers wardrobe')
+        }
         assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
         assert.ok((await p.getAttribute('#lab','href')).includes('&reflex=off'))
         if(model==='sdf'){
