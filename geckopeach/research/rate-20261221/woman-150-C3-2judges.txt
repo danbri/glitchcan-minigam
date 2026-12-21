@@ -1,0 +1,5 @@
+== woman  mean +0.02 ± 0.56 (4 cells)  cells pass  UTMOS22 3.560 -> 3.565 (+0.004 ± 0.008)
+  parakeet clean   9.9 ->  10.7   +0.8 ± 0.6
+  parakeet tel    14.9 ->  14.8   -0.1 ± 0.9
+  moonshin clean  24.4 ->  23.2   -1.2 ± 1.2
+  moonshin tel    32.5 ->  33.1   +0.6 ± 1.2

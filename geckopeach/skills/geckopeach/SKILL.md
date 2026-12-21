@@ -1555,7 +1555,8 @@ clips `research/rate-20261221/`. NOTHING ADOPTED.
 - Faster gestures belong with a faster rate (U1 -> U1S: -0.47, Parakeet clean -1.3 +- 0.5; consonant articulators
   only, UC, did better on 50 sentences), but faster vowel modes cost UTMOS22 (artSpeed 1.2 alone: man -0.031, woman
   -0.045 on 150). Consonant articulators alone at the old rate (artSpeedC 1.2): -1.21 on 50 sentences (Whisper), flat on 150
-  (+0.36 over 6 cells) and UTMOS22 man -0.019, woman -0.024 (2 SE); artSpeedC 1.1: UTMOS22 kept, WER +0.51.
+  (+0.36 over 6 cells) and UTMOS22 man -0.019, woman -0.024 (2 SE); artSpeedC 1.1: UTMOS22 kept for all four voices; WER man +0.51, woman +0.02, boy +0.20 (Whisper clean +1.9, 2 SE),
+  girl -0.49 +- 0.46 (rule passes on paper; HuBERT worse; not adopted, open lead).
 - UTMOS22 on 150 sentences punishes every rate change for the woman, boy and girl (-0.03 to -0.06) and stronger
   final lengthening (final 1.15: -0.018 on 50); it is near blind to rate for the man.
 - Three 50-sentence "flat" results (A1 +0.06, W1 -0.06, S0 -0.06) were all worse on 150. Do not skip the 150 set.

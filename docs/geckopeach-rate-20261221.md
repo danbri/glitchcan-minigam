@@ -152,7 +152,7 @@ UTMOS22 (`utmos150-man.txt`; `*` = more than 2 SE):
 | U1 (rate 1.15) | -0.005 +- 0.008 | | | |
 | U1S (rate 1.15, artSpeed 1.15) | -0.009 +- 0.008 | -0.063 +- 0.012 * | -0.048 +- 0.013 * | -0.037 +- 0.014 * |
 | C0 (artSpeedC 1.2) | -0.019 +- 0.007 * | -0.024 +- 0.009 * | | |
-| C3 (artSpeedC 1.1) | -0.007 +- 0.006 | | | |
+| C3 (artSpeedC 1.1) | -0.007 +- 0.006 | +0.004 +- 0.008 | +0.002 +- 0.010 | -0.010 +- 0.010 |
 
 Man, Parakeet-TDT and Moonshine base, clean and telephone (`man-150-2judges.txt`; WER %, master -> variant):
 
@@ -180,6 +180,25 @@ already decides):
 | mean | +0.36 +- 0.41 (6 cells) | +0.51 +- 0.48 (4 cells) |
 
 The C0 gain on 50 sentences (-1.21, mostly Whisper) was gone on 150 (Whisper -0.2 and 0.0).
+
+C3 (artSpeedC 1.1) for the other voices (`woman-150-C3-2judges.txt`, `bg-150-C3-4judges.txt`):
+
+| cell | woman | boy | girl |
+|---|---|---|---|
+| Whisper clean | | +1.9 +- 0.9 * (20.1) | +1.0 +- 0.9 (20.1) |
+| Whisper tel | | -0.7 +- 1.1 | -1.8 +- 1.2 |
+| Parakeet clean | +0.8 +- 0.6 (9.9) | -0.2 +- 0.7 | -0.6 +- 0.7 |
+| Parakeet tel | -0.1 +- 0.9 | +0.1 +- 1.0 | -1.5 +- 1.1 |
+| Moonshine clean | -1.2 +- 1.2 | +0.3 +- 1.3 | -0.4 +- 1.4 |
+| Moonshine tel | +0.6 +- 1.2 | -2.2 +- 1.3 | -1.3 +- 1.5 |
+| HuBERT clean | | +0.9 +- 0.7 | +0.4 +- 0.8 |
+| HuBERT tel | | +1.5 +- 0.9 | +0.2 +- 0.9 |
+| mean | +0.02 +- 0.56 (4 cells) | +0.20 +- 0.37 (8) | -0.49 +- 0.46 (8) |
+
+The girl passes the four-judge rule on paper (mean -0.49 +- 0.46, no cell worse by 2 SE, UTMOS22 -0.010 +- 0.010), but
+it is NOT adopted: the gain is 1 SE, HuBERT (the judge with no language model) is worse in both conditions, the same
+knob is flat or worse for the other three voices, and it does not move the rate, which was the aim. It is the one open
+lead of this work: to adopt it, add `RATE_KNOBS: { artSpeedC: 1.1 }` to the girl's `plan` in `src/voices.js`.
 
 Boy and girl, W2 (vWeak 0.8; UTMOS22 flat), Parakeet and Moonshine (`bg-150-W2-2judges.txt`): boy +1.64 +- 0.78
 (Parakeet clean +2.0 +- 0.9, worse by more than 2 SE), girl +1.75 +- 0.80.
@@ -218,7 +237,8 @@ Nothing adopted, for any voice. Man: every candidate failed the four-judge rule 
 U1, U1S also have cells worse by more than 2 SE). Woman: every candidate tried dropped UTMOS22 by more than 2 SE (S0,
 W2, U1S). Boy and girl: U1S dropped UTMOS22; W2 kept UTMOS22 but the mean WER rose (+1.6, +1.75). Consonant articulator speed:
 1.2 dropped UTMOS22 for man and woman on 150 sentences, 1.1 kept it for the man but the mean WER did not improve
-(+0.51). The knobs stay in the engine for later work, all off.
+(+0.51), woman +0.02, boy +0.20 (Whisper clean worse by more than 2 SE); the girl passes the rule on paper (-0.49 +-
+0.46) and is not adopted (section 5). The knobs stay in the engine for later work, all off.
 
 ## 9. Lessons
 

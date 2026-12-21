@@ -197,7 +197,8 @@ Findings:
    the engine's stress contrast in duration is larger than bdl's). Faster rate, shorter stressed or weak vowels, shorter
    consonants, stronger final lengthening, faster articulators (all or consonant only): on 150 sentences every candidate
    raised the man's four-judge WER (+0.4 to +2.4) or dropped UTMOS22 (woman, boy, girl -0.02 to -0.06). Faster gestures
-   recover part of a faster rate's cost. Next step needs a listening test or the accent timing in syllables (accentFall is
+   recover part of a faster rate's cost. Open: girl `artSpeedC` 1.1 passes the rule on paper (-0.49 +- 0.46, 1 SE; not
+   adopted). Next step needs a listening test or the accent timing in syllables (accentFall is
    a fixed 200 ms). Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-rate-20261221.md
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.
