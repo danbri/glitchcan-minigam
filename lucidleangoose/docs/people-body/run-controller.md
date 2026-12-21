@@ -4,6 +4,24 @@
 
 Try **Easy → Fast → Easy**. Watch metres per second and flight time. The pace buttons change the runner’s request. **1×** changes playback only. Tap **Push** for a single backward 10 N·s shoulder impulse, then **Muscles on** to remove active drive. Restart restores it. Drag to orbit, pinch to zoom. Retry after GPU loss reloads the current runner and pace from rest. This standalone WebGPU study simulates one runner at a time on a level track.
 
+## Running without an AI service
+
+[Run Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=ana&pace=fast&v=3) · [Run Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=mira2&pace=steady&v=3)
+
+No API keys, model service or LLM credits are required. The [fitted coefficients and motion samples](../../src/engine/characters/run-policy.json) are compiled into run.js. WebGPU evaluates them locally on both bodies. Training also runs locally with NumPy and C++ and is optional. The costs are ordinary computation, power and initial file transfer.
+
+The page limits connections to its own origin. The [offline test](../../scripts/heath-run-smoke.mjs) allows only five static GETs on startup and rejects any request during the run. Disconnect after the first step to test the hosted page. Reloading or retrying a lost device requires access to those files again.
+
+For a cold start without internet, serve a local copy. With a checkout, run these commands from `lucidleangoose/` in Bash. The folder contains only the five runtime files, about 1 MB. No npm install or model download is needed.
+
+```sh
+track=$(mktemp -d)
+cp docs/studies/picture-house/{run.html,run.js,gestures.css,gestures.js,heath-human-F.bin} "$track/"
+python3 -m http.server 8765 --directory "$track" --bind 127.0.0.1
+```
+
+Open [the local track](http://127.0.0.1:8765/run.html?person=ana&pace=fast) on that computer in a WebGPU browser. The server only supplies files. See [character credits](heath-human.md) and [motion credits](#offline-evidence-and-reproduction) before redistribution.
+
 ## Where the movement comes from
 
 The [solver](../../src/engine/characters/avbd-run.js) starts from rest with a free trunk, a separate head and ten limb segments. Each link carries its own mass, angular inertia and velocity. The feet supply all ground reaction. Gravity and the optional push are the other external inputs. Time since contact still shapes a hand-written reflex. Changing stance needs measured load on the opposite sole. The actor adjusts shortening requests at joints. No policy sets a link pose, translates the pelvis or schedules flight.

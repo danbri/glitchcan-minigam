@@ -9,6 +9,8 @@ Work under `lucidleangoose/`. Start with [the rehearsal](https://danbri.github.i
 
 ## Divide the work
 
+Keep ordinary play independent of paid AI services. Bundle trained weights and run routine inference locally. Authoring or an explicitly connected scene writer can supply notes. A missing writer must never trigger a paid fallback. Follow the [track's offline test](../../docs/people-body/run-controller.md#running-without-an-ai-service) when adding a controller. Exercise both routine decisions and reactions with networking off.
+
 1. The author or a single optional writer considers the scene. It can maintain longer arcs, relationships, public events, private motives and continuity across cuts. Give it a compact change report and the current revision. A writer can cover an ensemble with a single note and exceptions. There is no requirement for a separate model per character. Keep network inference outside the animation loop.
 2. Compile a small vocabulary of actions and intentions. The stage manager can know the whole cast. Each participant needs a separate view of what they could perceive, remember or be told. A note can suggest looking at a dragon. It cannot make the dragon visible through the back of a head. Never use private beliefs or target IDs to simulate another person's perception.
 3. Local policy handles routine action and immediate danger. Update an observation, choose a feasible target and a fallback, reserve space if available, act, monitor, revise or abandon. The writer needs the discrepancy, such as a blocked exit, rather than a stream of joint samples. Keep running when there is no writer, or it is late, offline or wrong.

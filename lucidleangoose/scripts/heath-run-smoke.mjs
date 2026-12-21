@@ -4,12 +4,28 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
   '--enable-unsafe-webgpu','--use-vulkan=swiftshader','--use-angle=swiftshader',
   '--enable-unsafe-swiftshader','--enable-features=Vulkan','--disk-cache-size=1048576']})
 try{
-  const p=await browser.newPage({viewport:{width:390,height:815},isMobile:true,hasTouch:true})
+  const p=await browser.newPage({viewport:{width:390,height:815},isMobile:true,hasTouch:true,serviceWorkers:'block'})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>console.error(m.text().slice(0,450)))
-  await p.route('https://heath.test/**',r=>r.fulfill({path:'docs/studies/picture-house/'+new URL(r.request().url()).pathname.slice(1)}))
+  // Nothing outside this static directory should ever be necessary. Refuse
+  // all requests during the run, even ones Playwright could serve offline.
+  const files=['gestures.css','gestures.js','heath-human-F.bin','run.html','run.js']
+  const loaded=[]
+  let offline=false
+  p.on('websocket',socket=>errors.push(socket.url()))
+  await p.exposeFunction('reportPolicyViolation',url=>errors.push('CSP blocked '+url))
+  await p.context().route('**/*',route=>{
+    const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1)
+    if(offline||req.method()!=='GET'||url.origin!=='https://heath.test'||!files.includes(file)){
+      errors.push('Unexpected request '+req.method()+' '+url)
+      return route.abort()
+    }
+    loaded.push(file)
+    return route.fulfill({path:'docs/studies/picture-house/'+file})
+  })
   await p.addInitScript(()=>{
+    document.addEventListener('securitypolicyviolation',e=>window.reportPolicyViolation(e.blockedURI))
     let device
     const request=GPUAdapter.prototype.requestDevice,map=GPUBuffer.prototype.mapAsync
     GPUAdapter.prototype.requestDevice=async function(...args){return device=await request.apply(this,args)}
@@ -32,6 +48,10 @@ try{
     if(process.env.PICTURES)await p.screenshot({path:process.env.PICTURES+'/'+name+'.jpg'})
   }
   await check('ana',45)
+  assert.deepEqual(loaded.sort(),files)
+  offline=true
+  await p.context().setOffline(true)
+  assert.equal(await p.evaluate(()=>navigator.onLine),false)
   assert.equal(await p.getAttribute('#easy','aria-pressed'),'true')
   await p.tap('#fast')
   assert.equal(await p.getAttribute('#fast','aria-pressed'),'true')
@@ -64,10 +84,17 @@ try{
   assert.equal(await p.locator('#message button').count(),1)
   assert.ok(await p.locator('#message button').isVisible())
   assert.doesNotMatch(await p.textContent('#message'),/mapAsync/)
+  assert.deepEqual(errors,[])
+  console.log('Five static files at startup. Both runners, pace, push, drive and restart worked offline.')
+  // A full page reload needs access to the static files again.
+  await p.context().setOffline(false)
+  offline=false
+  loaded.length=0
   // Retry must create a new device and recover the current URL, including
   // the runner and pace chosen after startup.
   await Promise.all([p.waitForEvent('load'),p.tap('#message button')])
   await check('mira2',45)
+  assert.deepEqual(loaded.sort(),files)
   assert.equal(await p.getAttribute('#steady','aria-pressed'),'true')
   assert.equal(await p.locator('#message').isVisible(),false)
   assert.deepEqual(errors,[])
