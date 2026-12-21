@@ -55,11 +55,14 @@ try{
     assert.ok(image,'No frame for '+id)
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
-  if(process.argv.includes('--mira2')){
-    await p.goto(root+'reflex.html?person=mira2&exercise=walk')
+  const ana=process.argv.includes('--ana')
+  if(ana||process.argv.includes('--mira2')){
+    await p.goto(root+'reflex.html?person='+(ana?'ana':'mira2')+'&exercise=walk')
     await paint(0,'start')
+    assert.equal(await p.getAttribute('#balance','data-person'),ana?'ana':'mira2')
+    assert.equal(await p.getAttribute('#balance','data-garment'),ana?'flight':'terracotta')
     let angle=1.07
-    for(const [id,exercise] of [['terracotta','walk'],['saffron','run']]){
+    for(const [id,exercise] of ana?[['flight','walk'],['linen','run']]:[['terracotta','walk'],['saffron','run']]){
       await p.selectOption('#exercise',exercise)
       await p.evaluate(id=>{
         const c=document.getElementById('outfit')
@@ -83,7 +86,7 @@ try{
       const c=document.getElementById(id);c.value=v;c.dispatchEvent(new Event('change'))
     },[id,v])
     await choice("region",'5')
-    let angle=ids[0]==='mira2'?1.07:cast.find(p=>p.id===ids[0]).form==='F' ? .08 : Math.PI/2
+    let angle=cast.find(p=>p.id===ids[0]).look?1.07:cast.find(p=>p.id===ids[0]).form==='F' ? .08 : Math.PI/2
     const move=async a=>{
       const x=260
       await p.mouse.move(x,220);await p.mouse.down();await p.mouse.move(x+Math.round((a-angle)/.009),220);await p.mouse.up()

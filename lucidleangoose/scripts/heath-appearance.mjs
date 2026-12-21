@@ -1,6 +1,8 @@
 // Millimetres in the original atlas frame, with +x facing forward.
 // The fringe can fall to the brow while the same surface covers the nape.
+import {addCurls} from './heath-ana.mjs'
 const styles={
+  ana:{colour:'#15161b',lift:3,part:4,wave:7,bob:116,width:.90},
   mira2:{colour:'#39221a',lift:14,part:-8,wave:4,bob:40,width:1.10},
   robin:{colour:'#58392c',lift:8,part:-13,wave:4},
   ruth:{colour:'#796153',lift:3,part:12,wave:3,bob:67,width:.86},
@@ -37,6 +39,15 @@ export function fitHair(v,d,id,look){
   // Shorten the cut all around the nape. A sharp falloff at each side
   // left two long spikes between the back and the side panels.
   const bob=(cut.bob??0)*ramp((Math.hypot(Math.min(0,x),z+10)-67)/45)*low
+  if(id==='ana'){
+    const fringe=ramp((x-65)/37)*ramp((y-1627)/22)*ramp((1775-y)/95)
+    const end=ramp((1555-y)/124)*ramp((Math.hypot(Math.min(0,x),z+10)-45)/47)
+    const wave=side*Math.sin(y*.068+z*.052)
+    v.setInt16(d+4,Math.round(10*(z*(1-.12*side)+4*t+wave*9)),true)
+    v.setInt16(d+2,Math.round(10*(y+curl+bob+22*end+fringe*31)),true)
+    v.setInt16(d,Math.round(10*(x+7*wave-9*fringe+10*end*back)),true)
+    return
+  }
   if(id==='mira2'){
     const flow=Math.sin(.052*y+.016*x+.021*z)
     const ends=side*low
@@ -70,6 +81,7 @@ function spectacles(g,f,round){
 export function addAppearance(g,id,look){
   const cut=styles[id]
   if(!cut||!uncovered(look))return
+  if(id==='ana')addCurls(g)
   if(id==='mira2'){
     // Tapered locks soften the cut edge of the scanned bob. The ends
     // follow the jaw and head in both the colour and shadow passes.

@@ -223,6 +223,11 @@ export function cutSource(data,f,look,id){
           out.fill(0,d+16,d+21)
         }else{
           v.setInt16(d+2,Math.round(10*Math.min(y,822)),true)
+          if(look==='flight'){
+            v.setInt16(d+6,(z<0?-1:1)*(16+256*materials.indexOf('leather')+38+2),true)
+            v.setUint16(d+12,0x3c00+4*44,true)
+            v.setUint16(d+14,0x3c00+4*39,true)
+          }
           if(snug){
             out[d+11]=parts.indexOf('glove')
             v.setInt16(d+6,(z<0?-1:1)*(16+256+45+2),true)

@@ -1,3 +1,4 @@
+import {addFlight} from './heath-ana.mjs'
 import {addAppearance} from './heath-appearance.mjs'
 import {addLayers} from './heath-layers.mjs'
 import {addCoats} from './heath-coats.mjs'
@@ -26,6 +27,7 @@ const patterns={
   breton:['#f5edda','#334356','#294360','#b65440',3],
   terracotta:[],
   saffron:['#d59138','#786d56','#b8762c','#69412c',10],
+  flight:['#c17236','#b96431','#794126','#776046',9],
   titan:['#e6dfc8','#b8b9b1','#a14224','#232f34',17],
   business:['#233750','#233750','#91adba','#533529',0],
   gi:['#eeeae0','#dfdfd8','#263247','#453930',12],
@@ -59,7 +61,7 @@ function subdivide(rows,step){
 }
 const knit=['crew','rollneck','henley','hoodie','saffron']
 const winter=['trench','parka','blouson','raincoat']
-const bottomEdge={saffron:874,trench:728,parka:797,blouson:887,raincoat:772,crew:914,rollneck:906,henley:907,hoodie:849}
+const bottomEdge={flight:897,saffron:874,trench:728,parka:797,blouson:887,raincoat:772,crew:914,rollneck:906,henley:907,hoodie:849}
 const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='business'||knit.includes(look)||look==='cardigan'?'wool':'cloth'
 function coat(g,look,f,[base,,trim,,ease]){
   if(look==='titan')return // Dedicated upper shell and waist seal in heath-rescue.
@@ -169,7 +171,7 @@ function coat(g,look,f,[base,,trim,,ease]){
 function sleeve(g,s,look,f,[base,,trim,,ease]){
   const z=f?215:237,flare=look==='silk'?39:look==='gi'?17:0
   const light=look==='surgeon'||look==='baker'
-  const cuff=shortSleeves[look]??(light?(look==='surgeon'?1138:1008):flare?890:802)
+  const cuff=look==='flight'?975:shortSleeves[look]??(light?(look==='surgeon'?1138:1008):flare?890:802)
   const skin=f?'#cfa993':'#956950'
   const arm=[[803,-19,z+9,31,28],[852,-19,z+7,33,31],[926,-19,z+4,44,41],
     [986,-21,z+1,50,46],[1056,-21,z,43,44],[1123,-24,z-6,52,49],[1196,-24,z-16,60,53],
@@ -182,7 +184,7 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
   const part=flare?'looseArm':'arm'
   const sections=subdivide(clothStart,15).map(([y,x,w,a,b])=>{
     const hang=flare*(1-clamp((y-cuff)/380))
-    const d=9+ease+hang+(look==='saffron'?24*clamp((y-823)/49)*clamp((1370-y)/320):0)
+    const d=9+ease+hang+(look==='flight'?13*clamp((1320-y)/180):0)+(look==='saffron'?24*clamp((y-823)/49)*clamp((1370-y)/320):0)
     return [y,x-hang*.45,s*(w+ease*.65+hang*.64),a+d,b+d]
   })
   const folds=([x,y,w],a)=>{
@@ -221,7 +223,7 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
 }
 
 function shoes(g,s,look,color,f){
-  const work=['fire','titan','fatigues','police'].includes(look)
+  const work=['fire','titan','fatigues','police','flight'].includes(look)
   const z=s*77,d=work?9:0
   const sole=shortSleeves[look]?'#dfd8c8':look==='titan'?'#303839':'#171720'
   if(shortSleeves[look])g.loft([[-20,-5,z,36,33],[33,-3,z,34,32],[133,-8,s*78,40,38]],
@@ -243,8 +245,8 @@ function shoes(g,s,look,color,f){
 }
 
 function trousers(g,s,look,f,[,base,trim,boot,ease]){
-  const loose=look==='saffron'||look==='silk'||look==='gi'||look==='fatigues'
-  const work=['fire','titan','fatigues','police'].includes(look)
+  const loose=look==='flight'||look==='saffron'||look==='silk'||look==='gi'||look==='fatigues'
+  const work=['fire','titan','fatigues','police','flight'].includes(look)
   const start=look==='saffron'?89:work?103:look==='gi'?67:look==='linen'?111:look==='breton'?76:5
   const dim=f?-3:0
   const shape=[[start,-3,78,work?67:51,work?59:47],[145,-8,78,53,49],[245,-18,82,69,63],[342,-14,84,65,61],
@@ -290,6 +292,19 @@ function trousers(g,s,look,f,[,base,trim,boot,ease]){
       g.oval([a-12,427,z],[26,78,59],trim,'leg','rubber')
       for(let y=395;y<=465;y+=23)g.box([a+9,y,z],[9,9,73],ink,'leg','rubber')
     }
+  }
+  if(look==='flight'){
+    if(s===1){
+      for(const y of [372,469])band(y,23,'#4c3b2e',10,'leather')
+      g.loft([[343,76,85,18,49],[381,83,85,32,69],[465,80,85,36,68],[514,73,85,21,49]],
+        '#657174','leg','leather',{shape:.67,n:16})
+      for(const y of [387,418,449,480])g.box([112,y,85],[14,16,88],'#333a3e','leg','rubber')
+    }else{
+      band(711,29,'#3a3029',11,'leather')
+      g.box([95,619,-105],[12,86,88],'#cebc98','leg')
+      for(const y of [605,637])g.box([103,y,-103],[3,6,62],'#574941','leg')
+    }
+    g.pipe([[81,-11,s*118],[98,-4,s*79],[79,-10,s*39]],10,'#964933','foot','leather')
   }
   if(look==='business'||look==='gi'||look==='silk'){
     const edge=look==='business'?0:s*Math.PI/2
@@ -341,6 +356,7 @@ export function buildWardrobe(form,look,id,phone=false){
   else{
     coat(g,look,f,colors)
     if(look==='saffron')addBag(g)
+    if(look==='flight')addFlight(g,f)
     for(const s of sides){
       trousers(g,s,look,f,colors)
       sleeve(g,s,look,f,colors)

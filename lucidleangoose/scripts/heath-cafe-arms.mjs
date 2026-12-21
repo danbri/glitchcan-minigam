@@ -6,7 +6,7 @@ import {elbow} from '../src/engine/characters/vbd-elbow.js'
 import {createVBD} from '../src/engine/characters/vertex-block-descent.js'
 import {pairControl} from '../src/engine/characters/vbd-feedback.js'
 
-export const cafeSides={robin:-1,nell:1,mira2:1}
+export const cafeSides={robin:-1,nell:1,mira2:1,ana:-1}
 const hz=120
 const code=stanceLayout+/* wgsl */`
 @group(0) @binding(0) var<storage,read_write> person:array<Body>;

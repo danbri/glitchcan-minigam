@@ -10,10 +10,10 @@ test('the outfit menu and share links use the same pattern names',()=>{
   const html=readFileSync(new URL('reflex.html',root),'utf8')
   const list=html.split('id="outfit">')[1].split('</select>')[0]
   assert.deepEqual([...list.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),looks)
-  assert.equal(new Set(looks).size,26)
+  assert.equal(new Set(looks).size,27)
   assert.equal(new Set(everyday).size,cast.length)
   assert.equal(everyday[0],'linen')
-  assert.deepEqual(new Set([...everyday,'raincoat','trench','terracotta','saffron']),new Set(dailyLooks))
+  assert.deepEqual(new Set([...everyday,'raincoat','trench','terracotta','saffron','flight']),new Set(dailyLooks))
   const home=readFileSync(new URL('index.html',root),'utf8')
   assert.match(home,/outfit=rollneck/)
   for(const scene of ['wharf','titan'])assert.ok(home.includes('streets.html?scene='+scene))

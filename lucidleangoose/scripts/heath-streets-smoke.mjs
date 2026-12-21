@@ -29,20 +29,22 @@ try{
       if(style)await style.evaluate(el=>el.remove())
     }
   }
-  const guest=process.argv.includes('--guest')
+  const crew=process.argv.includes('--ana')
+  const guest=crew||process.argv.includes('--guest')
   if(guest||process.argv.includes('--arms')){
-    await p.goto(base+'streets.html?scene=wharf&view=cafe&arms=avbd&paused=1'+(guest?'&guest=mira2':''))
+    await p.goto(base+'streets.html?scene=wharf&view=cafe&arms=avbd&paused=1'+(crew?'&guest=ana':guest?'&guest=mira2':''))
     const buttons=p.locator('#armLoad button')
     const read=async()=>{
       const result=await buttons.evaluateAll(list=>list.map(b=>[b.innerText,b.title,b.getAttribute('aria-pressed')]))
       console.log(result)
       assert.equal(result.length,2)
-      for(const [label] of result)assert.match(label,/^(Robin|Nell|Mira2) \d+°$/)
+      for(const [label] of result)assert.match(label,/^(Robin|Nell|Mira2|Ana) \d+°$/)
     }
     await frame('wharf',1,'rest')
     if(guest){
       assert.match(await buttons.first().innerText(),/Mira2/)
-      assert.match(await p.getAttribute('#solo','href'),/person=mira2.*terracotta/)
+      assert.match(await p.getAttribute('#solo','href'),crew?/person=ana.*flight/:/person=mira2.*terracotta/)
+      if(crew)assert.match(await buttons.last().innerText(),/Ana/)
     }
     await read()
     await p.tap('#roster')
@@ -64,7 +66,7 @@ try{
     if(guest){
       const before=await p.getAttribute('#plaza','data-triangles')
       await p.selectOption('#guestLook','saffron')
-      assert.match(await p.getAttribute('#solo','href'),/person=mira2.*saffron/)
+      assert.match(await p.getAttribute('#solo','href'),crew?/person=ana.*flight/:/person=mira2.*saffron/)
       assert.notEqual(await p.getAttribute('#plaza','data-triangles'),before)
       assert.equal(await buttons.last().getAttribute('aria-pressed'),'true')
     }
