@@ -60,6 +60,7 @@ export const CONS_KNOBS = {
   codaGlottalEnd: 0,
   codaExpand: 0,
   codaLabial: 1, // codaGlottal* times this for /p/ (bdl final /p/ releases: 8-12 dB OVER the engine's already, pGain)
+  nvLead: -0.03, // s: the velum starts to shut this long before the end of a nasal that no obstruent follows (-0.03: 30 ms after it, the old rule: the port stays over 0.1 cm^2 for 124 ms of the vowel; docs/geckopeach-physics-20261221.md)
   velumBurst: 0, // 1: a velum opening during an oral closure sets off an oral release transient (the old rule); 0: not (since 2026-12-16)
   codaHold: 0.03, // s: those caps end this long after the release command (the closure has opened by then)
   fricLead: 0.03, // s: a fricative's constriction forms this long before its noise
@@ -224,6 +225,7 @@ export const CONS_KNOB_RANGES = {
   codaExpand: [0, 1],
   codaHold: [0, 0.06],
   codaLabial: [0, 1],
+  nvLead: [-0.03, 0.08],
   velumBurst: [0, 1],
   fricLead: [0, 0.05],
   teethArea: [0.15, 2],

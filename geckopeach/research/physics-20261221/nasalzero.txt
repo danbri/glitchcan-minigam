@@ -1,0 +1,14 @@
+M velum at 0.4 branch cm 7.7 first zero in IY EH AA OW AH: 1935 1020 860 910 810  Fujimura 1962: 750-1250
+M velum at 0.45 branch cm 6.9 first zero in IY EH AA OW AH: 2010 1100 1050 1225 1015  Fujimura 1962: 750-1250
+M velum at 0.5 branch cm 5.8 first zero in IY EH AA OW AH: 2085 1220 1320 1540 1270  Fujimura 1962: 750-1250
+M velum at 0.55 branch cm 5.1 first zero in IY EH AA OW AH: 2135 1315 1510 1685 1420  Fujimura 1962: 750-1250
+N velum at 0.4 branch cm 6.9 first zero in IY EH AA OW AH: 2345 1445 1010 1060 1020  Fujimura 1962: 1450-2200
+N velum at 0.45 branch cm 6.2 first zero in IY EH AA OW AH: 2595 1620 1270 1525 1345  Fujimura 1962: 1450-2200
+N velum at 0.5 branch cm 5.1 first zero in IY EH AA OW AH: 2830 1915 1670 2165 1855  Fujimura 1962: 1450-2200
+N velum at 0.55 branch cm 4.4 first zero in IY EH AA OW AH: 2950 2170 1970 2550 2215  Fujimura 1962: 1450-2200
+NG velum at 0.4 branch cm 2.9 first zero in IY EH AA OW AH: 3765 3510 2680 2205 2485  Fujimura 1962: > 3000
+NG velum at 0.45 branch cm 2.2 first zero in IY EH AA OW AH: >4500 >4500 4300 3970 4110  Fujimura 1962: > 3000
+NG velum at 0.5 branch cm 1.1 first zero in IY EH AA OW AH: >4500 >4500 >4500 >4500 >4500  Fujimura 1962: > 3000
+NG velum at 0.55 branch cm 0.4 first zero in IY EH AA OW AH: >4500 >4500 >4500 >4500 >4500  Fujimura 1962: > 3000
+/m/ in AH, nostril -0.9 N1 302 Hz, bandwidth 178 Hz, peak -7.1 dB
+/m/ in AH, nostril piston N1 298 Hz, bandwidth 104 Hz, peak -2.8 dB
