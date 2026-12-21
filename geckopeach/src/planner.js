@@ -188,6 +188,12 @@ export const VOWEL_KNOBS = {
   // tube moved funcSchwa of the way to the IH/UW mean (as schwa, but for function words only). 0 = off: the neutral
   // tube (F1 575 Hz man; CMU ARCTIC bdl "the" 425, "a" 471).
   funcSchwa: 0,
+  // The same target for the vowel after /DH/ in a function word only ("the", "this", "that", "than", "them"): bdl "the"
+  // F1 425 Hz against "a" 471 (phrase-medial); the engine gave both 575-580, so only /DH/ told them apart. 0 = off.
+  dhSchwa: 0,
+  // Reduction share of the vowel of the article "a" (weak AH0); -1 = off (VOICE_KNOBS.reduceFunc, 0.6). A lower value
+  // keeps it nearer the open AH target, away from the vowel of "the".
+  aReduce: -1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -207,7 +213,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -438,6 +444,7 @@ function planRules(phrases, voice, table, opts = {}) {
     let r = s.stress === 0 ? (s.word.func ? V.reduceFunc : V.reduceUnstressed) : s.word.func ? VK.reduceFuncStressed : 0
     if (s.stress === 0 && (s.p === 'AH' || s.p === 'AX')) r = Math.max(r, VK.reduceSchwa)
     if (s.p === 'ER') r *= VK.erReduce
+    if (VK.aReduce >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a') r = VK.aReduce
     return r
   }
   const lipsFor = (v) => (v ? pick(vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, v.stress === 0 ? (VK.schwa > 0 ? redOf(v) : 0.35) : 0, 'p', true), LIPS) : { lipAp: 0.6, lipLen: 0.06 })
@@ -456,7 +463,8 @@ function planRules(phrases, voice, table, opts = {}) {
       // ways, slt's EY before /l/: "well" heard as "rail", "whale"; skill: "Word-final stops").
       const preL = VK.preL > 0 && s.next?.p === 'L' && s.next.word === s.word && PRE_L.has(a)
       const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : preL ? ['UH', VK.preL] : null
-      const sw = VK.funcSchwa > 0 && s.word.func && s.stress === 0 ? VK.funcSchwa : true
+      const fs = !(s.word.func && s.stress === 0) ? 0 : VK.dhSchwa > 0 && s.prev?.p === 'DH' && s.prev.word === s.word ? VK.dhSchwa : VK.funcSchwa
+      const sw = fs > 0 ? fs : true
       const shape = (key) => {
         const x = vowelTargets(table, a, red, key, sw)
         if (!other) return x

@@ -2,7 +2,7 @@
   python3 -I fwtable.py <ref.json> <eng.json> [<eng2.json> ...] [--words a,the,...]
 """
 import sys, json, numpy as np, collections
-args = [a for a in sys.argv[1:] if not a.startswith('--')]
+args = [a for k, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[k-1] != "--words"]
 W = sys.argv[sys.argv.index('--words') + 1].split(',') if '--words' in sys.argv else 'the,a,to,of,and,in,is,on,at,with,for,it,was,that,as,his,an,but,from,by'.split(',')
 D = [json.load(open(f)) for f in args]
 med = lambda xs: float(np.nanmedian(xs)) if len(xs) else float('nan')
