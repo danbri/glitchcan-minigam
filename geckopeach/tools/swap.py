@@ -25,7 +25,7 @@ DT = FP / 1000
 VOW = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW AX'.split())
 CLASSES = {'vow': VOW, 'lrwy': set('L R W Y'.split()), 'nas': set('M N NG'.split()),
            'stop': set('P T K B D G CH JH'.split()), 'fric': set('F V TH DH S Z SH ZH HH'.split())}
-BANDS = {'b0-1k': (0, 1000), 'b1-2.5k': (1000, 2500), 'b2.5-5k': (2500, 5000), 'b5-8k': (5000, 9000)}
+BANDS = {'b0-1k': (0, 1000), 'b1-2.5k': (1000, 2500), 'b2.5-5k': (2500, 5000), 'b5-8k': (5000, 9000), 'b0-2.5k': (0, 2500), 'b2.5-8k': (2500, 9000)}
 FREQ = None
 
 
@@ -152,6 +152,7 @@ class Item:
             rise = hi[min(n - 1, i0 + 2):i1 + 1] - hi[i0:i0 + len(hi[min(n - 1, i0 + 2):i1 + 1])]
             tb = max(p['t0'], (i0 + int(np.argmax(rise))) * DT - .005) if len(rise) else p['t0']
             clo.append((p['t0'], tb)); rel.append((tb, p['t1']))
+        M['son'] = M['vow'] | M['lrwy'] | M['nas']; M['obs'] = ~M['son']
         M['closure'], M['release'] = mask(n, clo), mask(n, rel)
         it.share = {k: float(m.mean()) for k, m in M.items()}
         return M
@@ -180,6 +181,19 @@ class Item:
         if c == 'EcR': return synth(warp(S['Ap'], pairs(it.phA), pairs(it.ph), it.n), R.f0)
         op, k = c.split(':')
         if op in ('ffix', 'fbrk'): return it.filt(op, k)
+        if op in ('ruleB', 'ruleA'): return it.rule(op, k)
+        if op == 'mod':  # the recording with one property changed, no engine part
+            if k == 'uniform':  # stretched uniformly to the total speech time of the rule timing
+                a0, a1, b0, b1 = it.phA[0]['t0'], it.phA[-1]['t1'], it.ph[0]['t0'], it.ph[-1]['t1']
+                return synth(warp(R, [(b0, b1)], [(a0, a1)], it.nA))
+            s = R.copy()
+            if k[0] == 't':  # envelope smoothed over time, Hann window of k[1:] ms (full width at half maximum)
+                h = np.hanning(2 * int(int(k[1:]) / FP) + 1); h /= h.sum(); q = len(h) // 2
+                s.ls = np.apply_along_axis(lambda v: np.convolve(np.pad(v, q, mode='edge'), h, 'valid'), 0, R.ls)
+            else:  # envelope smoothed over frequency, k[1:] Hz
+                h = np.hanning(2 * int(int(k[1:]) / FREQ[1]) + 1); h /= h.sum(); q = len(h) // 2
+                s.ls = np.apply_along_axis(lambda v: np.convolve(np.pad(v, q, mode='edge'), h, 'valid'), 1, R.ls)
+            return synth(s)
         if op == 'hum':  # another person's frames (donor D) in the recording
             s = S['D'] if k == 'all' else mix(R, S['D'], ramp(it.masks()[k]))
             return synth(s, R.f0)
@@ -199,6 +213,17 @@ class Item:
         return synth(s, R.f0)
 
 
+    def rule(it, op, k):
+        """Gain rules on the raw engine render, no recording used except to choose the rule. decl: 5 dB linear fall
+        from the first phone to the last; pfade: 45 dB down in pauses and after the last phone, 30 ms ramps; both."""
+        x = it.raw['B' if op == 'ruleB' else 'Ap'].copy(); ph = it.ph if op == 'ruleB' else it.phA
+        t = np.arange(len(x)) / FS; g = np.zeros(len(x))
+        if k in ('decl', 'both'): g -= 5 * np.clip((t - ph[0]['t0']) / (ph[-1]['t1'] - ph[0]['t0']), 0, 1)
+        if k in ('pfade', 'both'):
+            for a, b in [(p['t1'], q['t0']) for p, q in zip(ph, ph[1:]) if q['t0'] - p['t1'] > .04] + [(ph[-1]['t1'], 1e3)]:
+                g -= 45 * np.clip((t - a) / .03, 0, 1) * np.clip((b - t) / .03, 0, 1)
+        return (x * 10 ** (g / 20)).astype(np.float32)
+
     def filt(it, op, k):
         """The envelope swap without a vocoder: the raw waveform of the base through a zero-phase time-varying filter
         whose gain is the envelope ratio (other / base) in the chosen frames and bands, so the excitation stays the
@@ -207,6 +232,13 @@ class Item:
         n = len(it.raw['rec']); x = np.pad(x, (0, max(0, n - len(x))))[:n]
         g = np.clip(b.ls - a.ls, -9.2, 6.9) / 2  # log amplitude, -40 .. +30 dB
         if k == 'nrg': g = g * 0 + ((energy(b.ls) - energy(a.ls)) * np.log(10) / 20)[:, None]
+        elif k == 'slow':
+            # Phone-level loudness only: the mean level difference per sonorant, joined linearly, held at the ends.
+            e = energy(b.ls) - energy(a.ls); T, V = [], []
+            for p in it.ph:
+                m = mask(len(g), [(p['t0'], p['t1'])])
+                if p['p'] in CLASSES['vow'] | CLASSES['lrwy'] | CLASSES['nas'] and m.any(): T.append((p['t0'] + p['t1']) / 2); V.append(e[m].mean())
+            g = g * 0 + np.interp(np.arange(len(g)) * DT, T, np.clip(V, -12, 12))[:, None] * np.log(10) / 20
         elif k == 'ltas': g = g * 0 + (it.ltas['R'] - it.ltas['B'])[None, :] * (.5 if op == 'ffix' else -.5)
         elif k in BANDS: g = g * it.bandw(k)
         elif k != 'env': g = g * ramp(it.masks()[k])[:, None]
@@ -224,10 +256,12 @@ class Item:
 PARTS = ['vow', 'lrwy', 'nas', 'stop', 'fric', 'pause', 'closure', 'release', 'edge30', 'mid30']
 CONDS = (['raw:rec', 'raw:B', 'raw:A', 'raw:Ap', 'RRR', 'ERR', 'RRE', 'ERE', 'RER', 'EER', 'REE', 'EEE', 'EwE', 'EcR', 'hum:all']
          + ['fix:' + p for p in PARTS] + ['brk:' + p for p in PARTS]
-         + [o + ':' + b for o in ('fix', 'brk') for b in list(BANDS) + ['env', 'nrg', 'shape', 'ltas']]
+         + [o + ':' + b for o in ('fix', 'brk') for b in list(BANDS)[:4] + ['env', 'nrg', 'shape', 'ltas']]
          + ['hum:' + p for p in ('vow', 'lrwy', 'nas', 'stop', 'fric', 'edge30', 'mid30')])
 FCONDS = [o + ':' + k for o in ('ffix', 'fbrk') for k in ['env', 'vow', 'lrwy', 'nas', 'stop', 'fric', 'pause', 'edge30',
-          'mid30'] + list(BANDS) + ['nrg', 'ltas']]
+          'mid30'] + list(BANDS)[:4] + ['nrg', 'ltas']]
+CONDS2 = ['ruleB:decl', 'ruleB:pfade', 'ruleB:both', 'ruleA:decl', 'ruleA:pfade', 'ruleA:both', 'ffix:slow', 'fbrk:slow', 'mod:uniform',
+          'mod:t30', 'mod:t60', 'mod:f200', 'mod:f500'] + [o + ':' + k for o in ('fix', 'brk') for k in ('son', 'obs', 'b0-2.5k', 'b2.5-8k')]
 
 
 # ---------- CTC loss ----------
@@ -305,7 +339,7 @@ def prep(a):
 
 
 def score(a):
-    conds = FCONDS if a.conds == 'filter' else a.conds.split(',') if a.conds else CONDS
+    conds = FCONDS if a.conds == 'filter' else CONDS2 if a.conds == 'second' else a.conds.split(',') if a.conds else CONDS
     js = a.judges.split(',')
     done = set()
     if os.path.exists(a.out):
