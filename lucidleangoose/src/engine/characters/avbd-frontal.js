@@ -1,3 +1,4 @@
+import {stepCode} from './avbd-step.js'
 import {halfStance} from './reflex-lateral.js'
 
 // Spatial variant of the standing island. X anterior, Y up, Z right.
@@ -89,7 +90,7 @@ fn impulseError(mass:f32,tick:u32)->vec3f{
   return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
 }
 `
-export const frontal=(budgeted=false)=>/* wgsl */`
+export const frontal=(budgeted=false,walking=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -376,6 +377,7 @@ fn recruitment(i:u32)->f32{
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
+${walking?stepCode:''}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
@@ -384,7 +386,7 @@ fn balance(mass:f32){
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   let total=pressure.x+pressure.y;
   let weight=mass*9.81;
-  var intent=command[base+2u];
+  var intent=${walking?'stepping(pressure,weight)':'command[base+2u]'};
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
@@ -430,12 +432,12 @@ fn balance(mass:f32){
   let support=select(intent,still,abs(still)>abs(intent));
   let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,support>0.),abs(support));
   let z=cog.x-mid;
-  let error=intent*WIDTH-z;
+  let error=intent*${walking?'select(WIDTH,.047,stepState.x==PLACE||(stepState.x==SWING&&stepAim.x>stepAim.w-.12))':'WIDTH'}-z;
   let load=(pressure.x-pressure.y)/max(1.,total);
   let sense=mix(lambda[0].y,load,.18);
   // The knee can flex only after load and projected mass agree.
   let ready=dir*sense>.62&&dir*(z+.18*cog.y)>.062&&total>.55*weight&&abs(intent)>.95;
-  let goalBend=select(0.,-dir*.62,ready&&command[base+20u]>0.);
+  let goalBend=${walking?'0.':'select(0.,-dir*.62,ready&&command[base+20u]>0.)'};
   let bend=lambda[0].x+clamp(goalBend-lambda[0].x,-.013,.013);
   lambda[0]=vec4f(bend,sense,phase,landing);
   redistribution=vec4f(bend,0.,0.,sense);
@@ -487,6 +489,25 @@ fn balance(mass:f32){
       moment[j]=vec2f(hip+landing*resist,ankle);
       continue;
     }
+    ${walking?`
+    if(stepState.x==SHIFT){
+      let urge=mass*10.*(error-.28*cog.y);
+      moment[j]=vec2f(hip,-230.*lean-urge);
+      continue;
+    }
+    if(signZ!=intent&&stepState.x>SHIFT){
+      let spread=clamp(.068+signZ*(project()-lat[6u-j].x),.109,.175);
+      let reach=lat[6u-j].x+signZ*spread;
+      let correction=clamp(1400.*(lat[5u+j].x-reach)+92.*velocity[5u+j].x,-135.,135.);
+      moment[j]=vec2f(490.*(lat[1u+j].y-lat[0].y)+correction,-230.*lat[3u+j].y);
+      continue;
+    }
+    if(stepState.x>SHIFT){
+      let hold=490.*lat[1u+j].y-signZ*.085*weight+38.*velocity[0].y;
+      let stabilise=mass*(-24.*error+8.*cog.y);
+      moment[j]=vec2f(hold,-230.*lat[3u+j].y+stabilise);
+      continue;
+    }`:''}
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
   }
 }
@@ -533,6 +554,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
+  ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
   if(i==13u){hopSense=memory[index].q;}
   if(i==15u){extraLift=memory[index].q.x;}
   if(i==11u){impact=memory[index].q;}
@@ -560,7 +582,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i>0u&&i<19u){
       if(i<11u){
         residual[i]=retention*pinGap(i);
-        goal[i]=control(i,mass,redistribution.w)+recruitment(i);
+        goal[i]=${walking?'stepDrive(i,mass)':'control(i,mass,redistribution.w)+recruitment(i)'};
       }
       else{
         let pos=solePoint(i);
@@ -644,6 +666,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<19u){memory[index].dual=lambda[i];}
+  ${walking?'if(i==16u){memory[index].q=stepState;memory[index].speed=stepAim;}':''}
   if(i==13u){memory[index].q=hopSense;}
   if(i==15u){memory[index].q.x=extraLift;}
   ${budgeted?'if(i==14u){memory[index].q=resultImpulse;memory[index].speed=workSum;}':''}
