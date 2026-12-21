@@ -109,6 +109,7 @@ export async function recoveryTrace(trials){
         return {run:at(12,2),longest:at(12,3),sensed:t.bank?centreY(0)-centreY(1):undefined,level:at(12,0),trim:at(12,1),rKnee:at(3,2)-at(1,2),lKnee:at(4,2)-at(2,2),knee:at(shin,2)-at(shin-2,2),tension:t.checkWork?a[sample]-a[sample+1]:undefined,
           z,v:at(0,13),roll:at(0,14),y:at(0,1),pitch:at(0,2),shear,pins,depth,onSlope,cross,
           r:load(0),l:load(1),right:sole(0),left:sole(1),rz:at(5,3),lz:at(6,3),
+          footV:at(shin+2,5),firstVy:at(13,1),launch:at(13,0),leadY:centreY(t.transfer>0?0:1),
           peak:at(11,0),rebound:at(11,1),work:at(11,2),samples:at(11,3),vy:at(0,5),
           mode:at(0,10),arm:Math.abs(at(7,14)-at(0,14)),edge:at(t.transfer>0?14:17,14),
           ankle:Math.max(...[5,6].map(i=>Math.abs(at(i,14)-at(i-2,14)))),

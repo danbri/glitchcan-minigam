@@ -360,4 +360,12 @@ theorem roll_knee_pair (lead trail tilt fade : Rat)
   dsimp
   refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
 
+-- Height change at one shoe, with net loads a and b and vertical
+-- first moments y and z. Clear the common denominator a*b.
+-- The two measurements can have very different loads at takeoff
+-- and landing. Shifting their vertical origin by c cancels exactly.
+theorem launch_height_translation (a b y z c : Rat) :
+    b*(y+a*c)-a*(z+b*c) = b*y-a*z := by
+  grind
+
 end VBD

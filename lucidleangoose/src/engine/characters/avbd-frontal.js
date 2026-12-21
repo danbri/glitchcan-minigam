@@ -50,6 +50,7 @@ export const reportRoll=/* wgsl */`
     s.lengths.x=level;
     s.lengths.y=unloaded.y;
     s.lengths.z=unloaded.x;
+    s.lengths.w=hopSense.y;
     s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -81,6 +82,9 @@ var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
+// Pressure centre height before the push and lead shoe velocity
+// at the first post-flight contact, including a brush on ascent.
+var<workgroup> hopSense:vec2f;
 var<workgroup> level:f32;
 var<workgroup> trim:f32;
 // x = 0 before both soles first load, then current run + 1.
@@ -233,6 +237,16 @@ fn project()->f32{return cog.x+.32*cog.y;}
 // Slower extension needs a base of support. Starting while the other
 // shoe is still in flight can leave it straddling the edge of a ramp.
 fn supportedRise()->bool{return command[base+25u]>0.&&unloaded.x>0.;}
+fn clearance()->bool{return command[base+26u]>0.;}
+fn loadedHeight(leg:u32,pressure:f32)->f32{
+  var y=0.;
+  for(var j=11u+4u*leg;j<15u+4u*leg;j++){y-=lambda[j].y*solePoint(j).y;}
+  return y/pressure;
+}
+// Reach for lower support before the second shoe takes load.
+fn trailExtension()->f32{
+  return select(0.,.2*smoothstep(.005,.03,abs(level)),clearance()&&unloaded.x==0.);
+}
 fn rollWindow()->f32{
   return select(0.,1.-smoothstep(45.,60.,impact.w),supportedRise());
 }
@@ -254,7 +268,9 @@ fn recovery(pressure:vec2f,weight:f32)->vec2f{
   // Heavier bodies may still have heel or toe pressure near full
   // extension. Start retracting as the knee approaches lockout.
   else if(phase==EXTEND&&(pressure[leg]<.08*weight||knee<.135)){phase=RETRACT;}
-  else if(phase==RETRACT&&pressure[leg]>.2*weight){phase=ABSORB;}
+  // A rising shoe can graze the bevel hard enough to trigger the
+  // force threshold. Keep solving the contact while still retracting.
+  else if(phase==RETRACT&&pressure[leg]>.2*weight&&(!clearance()||rate[5u+leg].y<0.)){phase=ABSORB;}
   else if(phase==ABSORB&&rate[0].y>0.){phase=RISE;}
   else if(phase==BOTH&&command[base+2u]==0.){return vec2f(0.);}
   else if(phase>=RISE){phase=min(BOTH,phase+select(.042,.009,supportedRise()));}
@@ -287,6 +303,7 @@ fn recruitment(i:u32)->f32{
       let overlap=smoothstep(.08,.15,residualBend);
       rise-=rollWindow()*clamp(forecast-angle+.19,0.,.16)*overlap;
     }
+    if(!lead&&clearance()&&unloaded.x==0.){rise=max(-.045,rise-trailExtension());}
     let high=select(-1.,1.,i%2u==1u)*(level+trim);
     // The squared hip-to-ankle span changes by about -a*b*Δ(bend²).
     // Invert that change at the nominal resting knee flexion.
@@ -301,7 +318,7 @@ fn recruitment(i:u32)->f32{
     return array<f32,3>(-.49,1.,-.51)[k]*bend;
   }
   if(!lead){
-    let extra=.10*yielding;
+    let extra=.10*yielding-trailExtension();
     return array<f32,3>(-.5,1.,-.5)[k]*(.48+extra);
   }
   if(phase==DIP){return array<f32,3>(-.33,.68,-.35)[k];}
@@ -324,15 +341,20 @@ fn balance(mass:f32){
   // Infer relative support height only from loaded sole corners and
   // proprioception. The controller never reads the surface profile.
   if(phase==0.||command[base+15u]==0.){level=0.;trim=0.;}
+  let leadLeg=select(1u,0u,landing>0.);
+  if(phase==DIP&&lambda[0].z==0.&&pressure[leadLeg]>.2*weight){
+    hopSense.x=loadedHeight(leadLeg,pressure[leadLeg]);
+  }
   if(phase>=ABSORB&&min(pressure.x,pressure.y)>.036*weight&&command[base+15u]>0.){
-    var sensed=vec2f(0.);
-    for(var j=0u;j<8u;j++){
-      sensed[j/4u]-=lambda[11u+j].y*solePoint(11u+j).y;
-    }
-    let y=sensed/pressure;
-    let difference=y.x-y.y;
+    let difference=loadedHeight(0u,pressure.x)-loadedHeight(1u,pressure.y);
     let measured=select(0.,clamp(difference,-.05,.05),abs(difference)>.001);
     level=mix(level,measured,.24);
+  }else if(clearance()&&phase>=ABSORB&&command[base+15u]>0.&&
+           unloaded.x==0.&&impact.w>0.&&pressure[leadLeg]>.2*weight){
+    // Until both feet land, estimate a step up relative to launch.
+    // The ordinary two-shoe measurement takes precedence above.
+    let delta=loadedHeight(leadLeg,pressure[leadLeg])-hopSense.x;
+    level=mix(level,landing*select(0.,min(delta,.045),delta>.001),.24);
   }
   // When only part of a sole is on the bevel, the centre of pressure
   // can migrate. Slowly trim the effective shortening after the rise.
@@ -387,8 +409,14 @@ fn balance(mass:f32){
     if(phase>=RETRACT&&phase<RISE&&signZ==landing){
       let i=5u+j;
       let pos=project()+landing*.067;
-      let abduct=clamp(1200.*(lat[i].x-pos)+34.*velocity[i].x,-180.,180.);
-      moment[j]=vec2f(hip+abduct,-230.*lat[i-2u].y);
+      // Lift the outer edge first. Delay the outward reach until
+      // measured knee flexion shortens the limb. Both requests still
+      // go through the force-limited coronal antagonists.
+      let flexion=q[i-2u].z-q[i-4u].z;
+      let reach=select(1.,smoothstep(.32,.44,flexion),clearance());
+      let edge=select(0.,35.*(1.-smoothstep(.35,.65,flexion)),clearance());
+      let abduct=clamp(1200.*(lat[i].x-pos)+34.*velocity[i].x,-180.,180.)*reach;
+      moment[j]=vec2f(hip+abduct,-230.*lat[i-2u].y-landing*edge);
       continue;
     }
     if(phase>=ABSORB&&phase<BOTH&&signZ!=landing){
@@ -414,7 +442,7 @@ fn balance(mass:f32){
 // Measure the lead knee antagonist work without the passive joint stop.
 fn observeImpact(){
   let phase=lambda[0].z;
-  if(phase==0.){impact=vec4f(0.);unloaded=vec2f(0.);return;}
+  if(phase==0.){impact=vec4f(0.);hopSense=vec2f(0.);unloaded=vec2f(0.);return;}
   let load= -(dual[11].y+dual[12].y+dual[13].y+dual[14].y);
   if(impact.w==0.&&phase==RETRACT&&load==0.){impact.w= -1.;}
   // Keep counting after the impact meter's 60 samples.
@@ -425,7 +453,10 @@ fn observeImpact(){
       unloaded.y=max(unloaded.y,unloaded.x-1.);
     }else if(lighter>40.){unloaded.x=1.;}
   }
-  if(impact.w<0.&&load>0.){impact.w=1.;}
+  if(impact.w<0.&&load>0.){
+    hopSense.y=rate[select(6u,5u,lambda[0].w>0.)].y;
+    impact.w=1.;
+  }
   else if(impact.w>0.&&impact.w<60.){impact.w+=1.;}
   else{return;}
   let thigh=select(2u,1u,lambda[0].w>0.);
@@ -449,6 +480,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
+  if(i==13u){hopSense=memory[index].q.xy;}
   if(i==11u){impact=memory[index].q;}
   if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
   if(i<19u){lambda[i]=memory[index].dual;}
@@ -532,6 +564,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<19u){memory[index].dual=lambda[i];}
+  if(i==13u){memory[index].q=vec4f(hopSense,0.,0.);}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
