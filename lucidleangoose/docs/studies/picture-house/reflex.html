@@ -109,6 +109,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Anatomical form<select id="form"><option value="M">M · Adult</option><option value="F">F · Adult</option></select></label>
 <label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="120" step="1" value="74"></label>
 </div>
+<p id="settleGuide" hidden>Choose Stand R or Stand L. When Ready appears, tap Out 15. Watch the trailing foot as the knees straighten. Unloaded shows the longest time either foot carried less than 1 N after both first carried 40 N each. Tap Steady rise to compare the same hop with faster extension and no roll correction. Both trials sense the height difference. R − L is the estimated height of the right foot above the left. <a href="./settle.mp4" download="Lucid-Goose-steady-rise.mp4">Download Mira2’s comparison</a></p>
 <p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop. <a href="./bank.mp4" download="Lucid-Goose-uneven-ground.mp4">Download Mira2’s comparison</a></p>
 <p id="catchGuide" hidden>Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. After a hop the display records the first half-second of landing. Peak is the total vertical force, rise is the fastest upward trunk speed and knee is work absorbed by the leading knee muscle pair. Try firm or Try soft resets the trial with the other response. Reset repeats this setting. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the firm landing MP4</a> · <a href="./impact.mp4" download="Lucid-Goose-landings.mp4">Download Ana’s firm and soft comparison</a></p>
 <p id="transferGuide" hidden>Choose a supporting foot. Watch the other push first, then lift. The display tracks the centre of mass in millimetres from the middle of the platforms. Mint shows right foot pressure, amber left. Once steady, try a sideways push of 3 or 15 N·s. Choose Both feet to lower the free foot. Reset after a fall. <a href="./transfer.mp4" download="Lucid-Goose-transfer.mp4">Download the comparison MP4</a></p>
@@ -208,6 +209,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-bank-1"></script>
+<script type="module" src="./reflex.js?v=heath-rise-1"></script>
 </body>
 </html>

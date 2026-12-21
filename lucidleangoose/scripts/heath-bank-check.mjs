@@ -32,7 +32,26 @@ if(varied){
   }
   for(const [i,p] of streetCast.entries())for(const mm of [-20,10])add(p,mm,i%2?-1:1)
 }
-const all=await recoveryTrace(trials)
+// --settle pairs the same commands with and without the new response.
+// Keep the original no-height controls unchanged in either run.
+const compare=process.argv.includes('--settle')
+const reference=compare?await recoveryTrace(trials):null
+const all=await recoveryTrace(compare?trials.map(t=>({...t,settle:t.adapt!==false})):trials)
+function measure(rows,label){
+  const both=rows.findIndex(r=>r.samples>0&&r.l>40&&r.r>40)
+  assert.ok(both>0,label+' no double support')
+  let run=0,unloaded=0
+  for(const [k,r] of rows.entries()){
+    if(k>both){
+      run=Math.min(r.r,r.l)<1?run+1:0
+      unloaded=Math.max(unloaded,run)
+    }
+    assert.equal(r.run,k<both?0:run+1,label+' support counter at '+k)
+    assert.equal(r.longest,unloaded,label+' longest unloading at '+k)
+  }
+  return {both,unloaded}
+}
+let shorter=0,longer=0,unchanged=0,peakIncrease=0
 const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
 const settled=[]
 let maxError=0,controls=0
@@ -86,14 +105,16 @@ for(const [i,rows] of all.entries()){
     assert.ok(rows.every((r,k)=>Math.abs(r.z+other[k].z)<.002&&
       Math.abs(r.level+other[k].level)<.001),label+' mirror')
   }
-  // A five-second endpoint hides temporary return to single support.
-  // Count consecutive ticks after both feet first carried at least 40 N.
-  const both=rows.findIndex(r=>r.samples>0&&r.l>40&&r.r>40)
-  assert.ok(both>=land,label+' no double support')
-  let run=0,unloaded=0
-  for(let k=both+1;k<rows.length;k++){
-    run=Math.min(rows[k].r,rows[k].l)<1?run+1:0
-    unloaded=Math.max(unloaded,run)
+  const {both,unloaded}=measure(rows,label)
+  if(compare){
+    const ref=reference[i],old=measure(ref,label+' baseline')
+    assert.equal(both,old.both,label+' changed touchdown')
+    assert.ok(rows.slice(0,both+1).every((r,k)=>Math.abs(r.z-ref[k].z)<1e-6&&
+      Math.abs(r.knee-ref[k].knee)<1e-6),label+' changed before shared support')
+    peakIncrease=Math.max(peakIncrease,s.peak-ref.at(-1).peak)
+    if(unloaded<old.unloaded)shorter++
+    else if(unloaded===old.unloaded)unchanged++
+    else{longer++;console.log('Longer gap',label,old.unloaded,unloaded)}
   }
   settled.push({depth,slip,gap,share,speed:Math.abs(s.v),slope:max(r=>r.onSlope),unloaded})
 }
@@ -103,6 +124,11 @@ console.log({recovered:settled.length,controls,maxError,onSlope:settled.filter(r
 // Observed maxima at 120 Hz, not a biomechanical acceptance threshold.
 // The earlier push on Mira2 produces three extra ticks of single support.
 assert.ok(gaps.at(-1)<=(varied?56:53),'secondary unloading exceeded the baseline')
+if(compare){
+  console.log({shorter,longer,unchanged,peakIncrease})
+  assert.ok(peakIncrease<.01,'rise increased landing peak')
+  assert.ok(gaps.at(-1)<=12&&gaps[gaps.length/2]===0,'frequent or prolonged loss of support')
+}
 for(const k of Object.keys(settled[0])){
   const values=settled.map(r=>r[k])
   console.log(k,Math.min(...values),Math.max(...values))
