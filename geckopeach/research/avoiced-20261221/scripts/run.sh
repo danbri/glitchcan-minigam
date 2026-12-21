@@ -4,7 +4,8 @@
 # judge2.py). Sets: fresh = research/freshset-20261221/sentences.json (Harvard lists 21-35), arctic = arctic.json there
 # (100 CMU ARCTIC prompts), 150 = research/largeset-20261216/sentences.json. RR = the repository whose engine renders
 # (default: this one; a detached worktree of an older commit for the base). Out: $S/<set>/<name>.
-# 50 = harness/sentences.py TRAIN + HELDOUT + HELDOUT2 (the screen set). Copy of research/freshset-20261221/scripts/run.sh.
+# aa = research/avoiced-20261221/arctic-a.json (123 CMU ARCTIC prompts with a medial "a", not in the confirm sets: the
+# screen set of this record). 50 = harness/sentences.py TRAIN + HELDOUT + HELDOUT2 (the screen set). Copy of research/freshset-20261221/scripts/run.sh.
 # Copy of research/dh2-20261221/scripts. Record: docs/geckopeach-avoiced-20261221.md.
 R=${REPO:-$(cd "$(dirname "$0")/../../../.." && pwd)}; RR=${RR:-$R}
 S=${S:-/tmp/claude-0/s/771556418488/scratchpad/av/runs}
@@ -16,7 +17,7 @@ R, out, kf, voices, st, RR = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].
 if st == '50':
     sys.path.insert(0, os.path.join(R, 'geckopeach')); from harness.sentences import TRAIN, HELDOUT, HELDOUT2; S = TRAIN + HELDOUT + HELDOUT2
 else:
-    f = {'fresh': 'freshset-20261221/sentences.json', 'arctic': 'freshset-20261221/arctic.json', '150': 'largeset-20261216/sentences.json'}[st]
+    f = {'aa': 'avoiced-20261221/arctic-a.json', 'fresh': 'freshset-20261221/sentences.json', 'arctic': 'freshset-20261221/arctic.json', '150': 'largeset-20261216/sentences.json'}[st]
     S = [s['text'] if isinstance(s, dict) else s for s in json.load(open(os.path.join(R, 'geckopeach/research', f)))]
 kn = json.load(open(kf))
 items = [{'text': s, 'voice': v, 'out': os.path.join(out, f'{v}-{i:02d}.wav')} for v in voices for i, s in enumerate(S)

@@ -1,0 +1,22 @@
+== boy  mean -0.09 ± 0.09 (8 cells)  cells pass  UTMOS22 3.184 -> 3.185 (+0.002 ± 0.001)
+  whisper- clean  20.8 ->  20.9   +0.1 ± 0.3
+  whisper- tel    31.1 ->  30.8   -0.2 ± 0.2
+  parakeet clean  16.2 ->  15.9   -0.2 ± 0.2
+  parakeet tel    26.6 ->  26.6   +0.0 ± 0.0
+  moonshin clean  31.2 ->  31.2   +0.0 ± 0.0
+  moonshin tel    43.5 ->  43.2   -0.2 ± 0.2
+  hubert-l clean  28.7 ->  28.8   +0.1 ± 0.1
+  hubert-l tel    37.2 ->  37.1   -0.2 ± 0.1
+== girl  mean -0.05 ± 0.06 (8 cells)  cells pass  UTMOS22 3.243 -> 3.243 (-0.000 ± 0.001)
+  whisper- clean  19.4 ->  19.1   -0.3 ± 0.3
+  whisper- tel    32.6 ->  32.3   -0.3 ± 0.2
+  parakeet clean  13.4 ->  13.5   +0.1 ± 0.3
+  parakeet tel    28.9 ->  29.0   +0.1 ± 0.2
+  moonshin clean  30.6 ->  30.4   -0.2 ± 0.2
+  moonshin tel    46.0 ->  46.2   +0.2 ± 0.3
+  hubert-l clean  29.4 ->  29.4   +0.0 ± 0.0
+  hubert-l tel    37.9 ->  38.0   +0.1 ± 0.1
+MB boy: medial 'a' missed 40/176; DN 5/32, VC 17/72, NAS 8/8, VFR 9/64, VOW 0/16, VL 18/56; VC heard as the:10 work:2 words:1 look:1 surfaced:1 rood:1
+MB girl: medial 'a' missed 47/176; DN 6/32, VC 15/72, NAS 8/8, VFR 7/64, VOW 5/16, VL 21/56; VC heard as the:9 words:1 word:1 rud:1 work:1 wod:1
+P40 boy: medial 'a' missed 38/176; DN 4/32, VC 16/72, NAS 8/8, VFR 8/64, VOW 0/16, VL 18/56; VC heard as the:9 work:2 words:1 look:1 rood:1 sas:1
+P40 girl: medial 'a' missed 50/176; DN 8/32, VC 16/72, NAS 8/8, VFR 8/64, VOW 5/16, VL 21/56; VC heard as the:10 words:1 word:1 rud:1 work:1 wod:1

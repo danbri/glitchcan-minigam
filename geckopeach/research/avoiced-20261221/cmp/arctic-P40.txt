@@ -1,0 +1,22 @@
+== boy  mean +0.26 ± 0.22 (8 cells)  cells pass  UTMOS22 3.078 -> 3.086 (+0.008 ± 0.003)
+  whisper- clean  19.7 ->  19.4   -0.3 ± 0.4
+  whisper- tel    29.0 ->  29.7   +0.7 ± 0.4
+  parakeet clean  10.1 ->  10.2   +0.1 ± 0.1
+  parakeet tel    16.4 ->  17.0   +0.5 ± 0.4
+  moonshin clean  32.9 ->  33.6   +0.7 ± 0.7
+  moonshin tel    44.0 ->  44.4   +0.3 ± 0.4
+  hubert-l clean  27.9 ->  28.0   +0.1 ± 0.3
+  hubert-l tel    30.1 ->  30.0   -0.1 ± 0.3
+== girl  mean -0.38 ± 0.20 (8 cells)  cells pass  UTMOS22 3.104 -> 3.110 (+0.007 ± 0.005)
+  whisper- clean  19.9 ->  19.8   -0.1 ± 0.4
+  whisper- tel    38.4 ->  37.2   -1.2 ± 0.7
+  parakeet clean  11.6 ->  11.5   -0.1 ± 0.1
+  parakeet tel    18.8 ->  19.1   +0.3 ± 0.3
+  moonshin clean  35.7 ->  35.2   -0.5 ± 0.4
+  moonshin tel    47.9 ->  47.6   -0.3 ± 0.5
+  hubert-l clean  25.9 ->  25.4   -0.5 ± 0.3
+  hubert-l tel    31.6 ->  31.0   -0.6 ± 0.4
+MB boy: medial 'a' missed 44/200; DN 22/80, VC 11/80, NAS 7/16, LIQ 1/24, VFR 3/40, VOW 4/16, VL 7/24; VC heard as the:9 him:1 new:1
+MB girl: medial 'a' missed 46/200; DN 19/80, VC 16/80, NAS 7/16, LIQ 1/24, VFR 8/40, VOW 4/16, VL 7/24; VC heard as the:10 ideas:1 zucchini:1 -:1 new:1 te:1
+P40 boy: medial 'a' missed 42/200; DN 18/80, VC 11/80, NAS 7/16, LIQ 1/24, VFR 3/40, VOW 6/16, VL 7/24; VC heard as the:9 him:1 new:1
+P40 girl: medial 'a' missed 43/200; DN 19/80, VC 15/80, NAS 7/16, LIQ 1/24, VFR 7/40, VOW 2/16, VL 7/24; VC heard as the:9 ideas:1 zucchini:1 -:1 new:1 te:1
