@@ -1,0 +1,44 @@
+class  n  ref ms  a-e0-man ms  ratio  a-U1-man ms  ratio  a-U1S-man ms  ratio  a-S0-man ms  ratio  a-A1-man ms  ratio
+V all  1976  80  120  1.60  100  1.33  100  1.33  120  1.57  100  1.37
+V stressed medial  716  100  200  1.69  170  1.42  170  1.43  200  1.67  190  1.58
+V stressed final  81  190  350  1.84  300  1.55  300  1.56  350  1.84  350  1.85
+V unstressed medial  425  50  70  1.33  60  1.20  60  1.10  70  1.33  60  1.00
+V unstressed final  60  80  120  1.83  110  1.59  100  1.58  120  1.83  120  1.83
+V function medial  677  60  80  1.50  70  1.25  70  1.25  80  1.50  70  1.20
+V function final  17  130  140  1.62  120  1.38  120  1.46  140  1.62  150  1.54
+C all  3126  80  100  1.14  90  1.00  90  1.00  100  1.14  90  1.00
+C stop vl  552  70  110  1.33  100  1.23  100  1.22  110  1.40  100  1.29
+C stop vd  402  60  100  1.50  90  1.33  90  1.30  100  1.50  90  1.33
+C fric  1039  90  90  1.00  80  0.90  80  0.91  90  1.00  80  0.92
+C nasal  539  80  100  1.22  90  1.11  90  1.12  100  1.22  90  1.14
+C liquid/glide  594  90  90  1.00  80  0.90  80  0.91  90  1.00  80  0.93
+C onset stop vl  245  80  110  1.27  100  1.17  100  1.18  110  1.33  110  1.22
+C coda stop vl  307  70  110  1.36  100  1.29  100  1.25  110  1.43  100  1.33
+C onset stop vd  169  60  110  1.60  100  1.40  100  1.44  110  1.60  100  1.44
+C coda stop vd  233  60  90  1.33  80  1.25  80  1.25  90  1.33  80  1.29
+C onset fric  619  90  100  1.08  90  1.00  80  1.00  100  1.08  90  1.00
+C coda fric  420  90  90  1.00  80  0.83  80  0.83  90  1.00  80  0.87
+C onset nasal  126  80  100  1.16  90  1.10  90  1.11  100  1.14  90  1.11
+C coda nasal  413  80  100  1.22  90  1.11  90  1.13  100  1.25  90  1.14
+C onset liquid/glide  423  90  90  1.00  80  0.91  80  0.91  90  1.00  90  1.00
+C coda liquid/glide  171  80  80  1.00  70  0.86  70  0.88  80  1.00  70  0.88
+C medial  2962  80  100  1.13  80  1.00  85  1.00  100  1.14  90  1.00
+C phrase-final  164  120  155  1.20  140  1.11  140  1.12  160  1.24  150  1.21
+word content  758  410  550  1.32  480  1.15  470  1.15  540  1.31  500  1.21
+word function  681  160  210  1.29  180  1.13  180  1.13  210  1.29  180  1.11
+
+a-e0-man: syllables 1976; articulation rate (pauses out) ref 4.52 eng 3.45 syl/s; speaking rate ref 4.50 eng 3.42 syl/s
+  final lengthening (final / medial stressed vowel): ref 1.90 eng 1.75; weak / stressed vowel (medial): ref 0.60 eng 0.40
+  pauses at phrase breaks: ref n 8 median 125 ms, eng n 8 median 130 ms; word-internal gaps > 30 ms: ref 18 eng 42
+a-U1-man: syllables 1976; articulation rate (pauses out) ref 4.52 eng 3.94 syl/s; speaking rate ref 4.50 eng 3.92 syl/s
+  final lengthening (final / medial stressed vowel): ref 1.90 eng 1.76; weak / stressed vowel (medial): ref 0.60 eng 0.41
+  pauses at phrase breaks: ref n 8 median 125 ms, eng n 8 median 140 ms; word-internal gaps > 30 ms: ref 18 eng 20
+a-U1S-man: syllables 1976; articulation rate (pauses out) ref 4.52 eng 3.94 syl/s; speaking rate ref 4.50 eng 3.92 syl/s
+  final lengthening (final / medial stressed vowel): ref 1.90 eng 1.76; weak / stressed vowel (medial): ref 0.60 eng 0.41
+  pauses at phrase breaks: ref n 8 median 125 ms, eng n 8 median 135 ms; word-internal gaps > 30 ms: ref 18 eng 18
+a-S0-man: syllables 1976; articulation rate (pauses out) ref 4.52 eng 3.45 syl/s; speaking rate ref 4.50 eng 3.42 syl/s
+  final lengthening (final / medial stressed vowel): ref 1.90 eng 1.75; weak / stressed vowel (medial): ref 0.60 eng 0.40
+  pauses at phrase breaks: ref n 8 median 125 ms, eng n 8 median 130 ms; word-internal gaps > 30 ms: ref 18 eng 43
+a-A1-man: syllables 1976; articulation rate (pauses out) ref 4.52 eng 3.79 syl/s; speaking rate ref 4.50 eng 3.77 syl/s
+  final lengthening (final / medial stressed vowel): ref 1.90 eng 1.84; weak / stressed vowel (medial): ref 0.60 eng 0.32
+  pauses at phrase breaks: ref n 8 median 125 ms, eng n 8 median 130 ms; word-internal gaps > 30 ms: ref 18 eng 19

@@ -1,0 +1,36 @@
+== A1 {"RATE_KNOBS.vStress":0.95,"RATE_KNOBS.vWeak":0.8,"RATE_KNOBS.cons":0.9}
+== man  mean +1.73 ± 0.60 (4 cells)  cells FAIL  UTMOS22 3.626 -> 3.618 (-0.008 ± 0.007)
+  parakeet clean   7.2 ->   8.1   +0.9 ± 0.6
+  parakeet tel    10.1 ->  12.6   +2.5 ± 1.1  WORSE>2SE
+  moonshin clean  21.7 ->  24.0   +2.3 ± 1.1  WORSE>2SE
+  moonshin tel    27.8 ->  29.0   +1.2 ± 1.3
+== W2 {"RATE_KNOBS.vWeak":0.8}
+== man  mean +0.81 ± 0.55 (4 cells)  cells pass  UTMOS22 3.626 -> 3.612 (-0.013 ± 0.007)
+  parakeet clean   7.2 ->   7.9   +0.8 ± 0.5
+  parakeet tel    10.1 ->  10.8   +0.7 ± 0.8
+  moonshin clean  21.7 ->  22.7   +1.0 ± 1.2
+  moonshin tel    27.8 ->  28.6   +0.8 ± 1.4
+== S0 {"RATE_KNOBS.artSpeed":1.2}
+== man  mean +0.73 ± 0.49 (4 cells)  cells FAIL  UTMOS22 3.626 -> 3.595 (-0.031 ± 0.007)  DROP>2SE
+  parakeet clean   7.2 ->   7.3   +0.1 ± 0.6
+  parakeet tel    10.1 ->  11.6   +1.5 ± 0.7  WORSE>2SE
+  moonshin clean  21.7 ->  22.4   +0.7 ± 1.1
+  moonshin tel    27.8 ->  28.4   +0.6 ± 1.3
+== U1S {"RATE_KNOBS.rate":1.15,"RATE_KNOBS.artSpeed":1.15}
+== man  mean +1.92 ± 0.64 (4 cells)  cells FAIL  UTMOS22 3.626 -> 3.617 (-0.009 ± 0.008)
+  parakeet clean   7.2 ->   7.4   +0.3 ± 0.6
+  parakeet tel    10.1 ->  12.2   +2.1 ± 0.9  WORSE>2SE
+  moonshin clean  21.7 ->  25.0   +3.3 ± 1.3  WORSE>2SE
+  moonshin tel    27.8 ->  29.8   +2.0 ± 1.3
+== U1 {"RATE_KNOBS.rate":1.15}
+== man  mean +2.39 ± 0.54 (4 cells)  cells FAIL  UTMOS22 3.626 -> 3.621 (-0.005 ± 0.008)
+  parakeet clean   7.2 ->   8.7   +1.5 ± 0.6  WORSE>2SE
+  parakeet tel    10.1 ->  12.4   +2.3 ± 0.9  WORSE>2SE
+  moonshin clean  21.7 ->  24.9   +3.2 ± 1.0  WORSE>2SE
+  moonshin tel    27.8 ->  30.3   +2.5 ± 1.3
+== U1 -> U1S (the articulator speed at rate 1.15)
+== man  mean -0.47 ± 0.53 (4 cells)  cells pass  UTMOS22 3.621 -> 3.617 (-0.004 ± 0.006)
+  parakeet clean   8.7 ->   7.4   -1.3 ± 0.5
+  parakeet tel    12.4 ->  12.2   -0.2 ± 0.7
+  moonshin clean  24.9 ->  25.0   +0.1 ± 1.2
+  moonshin tel    30.3 ->  29.8   -0.5 ± 1.3
