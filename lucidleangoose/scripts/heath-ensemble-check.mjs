@@ -58,7 +58,7 @@ try{
         await step(1,false,true)
         // A bad last command must not reset the batch or consume Ana's push.
         const bad=cmd.slice()
-        for(const input of [{kick:NaN},{friction:-1},{drive:2},{tone:Infinity},{support:-1},{depth:{arm:NaN}}]){
+        for(const input of [{kick:NaN},{friction:-1},{drive:2},{tone:Infinity},{support:-1},{depth:{arm:NaN}},{ground:[]},{ground:[0,NaN]},{ground:[0,-.2]}]){
           bad[bad.length-1]=input
           let rejected=false
           try{sim.advanceBatch(2,true,bad)}catch(e){if(e instanceof RangeError)rejected=true;else throw e}

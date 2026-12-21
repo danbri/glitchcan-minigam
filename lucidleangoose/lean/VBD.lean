@@ -231,4 +231,23 @@ theorem shoulder_impulse (height x y c s k : Rat) :
     (height + (c*y-s*x))*k = height*k + (c*y-s*x)*k := by
   grind
 
+-- Moving the local height origin by a common offset does not
+-- affect the unilateral constraint residual, even at first contact.
+def supportGap (h y z retention : Rat) :=
+  z - (h + retention * min 0 (y-h))
+
+theorem support_translation (h y z retention d : Rat) :
+    supportGap (h+d) (y+d) (z+d) retention = supportGap h y z retention := by
+  unfold supportGap
+  have e : y+d-(h+d) = y-h := by grind
+  rw [e]
+  grind
+
+-- The extra hip, knee and ankle reference rotations cancel across
+-- the chain. Neither the actual sole orientation nor contact is prescribed.
+theorem support_bend (hip knee ankle bend : Rat) :
+    (hip - 49/100*bend) + (knee + bend) + (ankle - 51/100*bend) =
+      hip + knee + ankle := by
+  grind
+
 end VBD
