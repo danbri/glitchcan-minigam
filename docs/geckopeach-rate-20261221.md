@@ -10,7 +10,7 @@ Skill: "Speech rate" in `geckopeach/skills/geckopeach/SKILL.md`
 (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md).
 
 Result: **nothing is adopted.** Each step towards the ARCTIC rate made the judges worse or lowered UTMOS22 on 150
-sentences, for the man and for the woman. The knobs (`RATE_KNOBS` in `src/planner.js`) stay in the engine, all off.
+sentences, for all four voices. The knobs (`RATE_KNOBS` in `src/planner.js`) stay in the engine, all off.
 With the knobs off, all four voices render byte-identical to master.
 
 Main findings:
@@ -22,8 +22,10 @@ Main findings:
    the four-judge WER (man, 150 sentences: +1.7 to +2.4 points). Only shorter weak vowels were near flat (+0.8).
 4. Faster articulators (task item b) help a faster rate: at rate 1.15 they took back 0.5 of the 2.4-point cost
    (Parakeet clean -1.3 +- 0.5). Alone (at the old rate) they cost UTMOS22 (man -0.031, woman -0.045).
-5. UTMOS22 on 150 sentences punishes rate changes for the woman, boy and girl (-0.03 to -0.06), and is near blind to
-   them for the man (-0.005 to -0.013). Stronger phrase-final lengthening (task item c) cost UTMOS22 on 50 sentences.
+5. UTMOS22 on 150 sentences punished every change tried for the woman (-0.02 to -0.06) and the faster rate for the boy
+   and girl (-0.05, -0.04), and is near blind to rate for the man (-0.005 to -0.013). Stronger phrase-final lengthening
+   (task item c) cost UTMOS22 on 50 sentences. Consonant articulators 1.2 x faster at the old rate (`artSpeedC`) looked
+   good on 50 sentences (-1.2 points) and were flat on 150 with a UTMOS22 drop.
 
 ## 1. Method
 
@@ -127,7 +129,14 @@ Rate = aligned articulation rate on the ARCTIC texts where measured (master 3.45
 | F1 | final 1.15 | | -0.018 +- 0.007 (drop) | not judged | |
 | F2 | final 1.15, vStress 0.9, vWeak 0.95 | | -0.014 +- 0.013 | not judged | |
 | U1S2 | rate 1.15, artSpeed 1.35 | | -0.045 +- 0.015 (drop) | not judged | |
-CONS_SPEED_ROWS
+| C0 | artSpeedC 1.2 (consonant articulators only) | 3.45 | +0.010 +- 0.010 | **-1.21 +- 0.64** | none worse (Whisper tel -2.8) |
+| UC | rate 1.15, artSpeedC 1.2 | | +0.006 +- 0.013 | +0.70 +- 0.81 | Whisper clean +2.0 |
+| UC2 | rate 1.15, artSpeedC 1.4 | | -0.018 +- 0.013 | not judged | |
+| C2 | artSpeedC 1.4 | | -0.015 +- 0.010 | not judged | |
+| C0, woman | artSpeedC 1.2 | | -0.005 +- 0.018 | -0.32 +- 0.76 | Whisper tel +0.8 |
+
+At rate 1.15, the consonant articulators alone (UC, +0.70) took back more of the cost than all articulators (U1S, +1.34;
+U1 +1.91). C0 was the only candidate with a gain on 50 sentences.
 
 ## 5. 150 sentences
 
@@ -142,6 +151,8 @@ UTMOS22 (`utmos150-man.txt`; `*` = more than 2 SE):
 | S0 (artSpeed 1.2) | -0.031 +- 0.007 * | -0.045 +- 0.009 * | | |
 | U1 (rate 1.15) | -0.005 +- 0.008 | | | |
 | U1S (rate 1.15, artSpeed 1.15) | -0.009 +- 0.008 | -0.063 +- 0.012 * | -0.048 +- 0.013 * | -0.037 +- 0.014 * |
+| C0 (artSpeedC 1.2) | -0.019 +- 0.007 * | -0.024 +- 0.009 * | | |
+| C3 (artSpeedC 1.1) | -0.007 +- 0.006 | | | |
 
 Man, Parakeet-TDT and Moonshine base, clean and telephone (`man-150-2judges.txt`; WER %, master -> variant):
 
@@ -154,9 +165,27 @@ Man, Parakeet-TDT and Moonshine base, clean and telephone (`man-150-2judges.txt`
 | mean | +1.73 +- 0.60 | +0.81 +- 0.55 | +0.73 +- 0.49 | +2.39 +- 0.54 | +1.92 +- 0.64 |
 
 U1 -> U1S (the articulator speed at the same rate 1.15): mean -0.47 +- 0.53, Parakeet clean -1.3 +- 0.5.
-BG_ROWS
 
-The 50-sentence flat results of A1 (+0.06), W1 and S0 (-0.06) did not hold on 150 sentences: all are worse there.
+Consonant articulators faster, at the old rate (man; C0 also Whisper small.en; HuBERT was stopped, the UTMOS22 drop
+already decides):
+
+| cell | C0 (artSpeedC 1.2) | C3 (artSpeedC 1.1) |
+|---|---|---|
+| Whisper clean (14.3) | -0.2 +- 0.7 | |
+| Whisper tel (18.4) | +0.0 +- 0.9 | |
+| Parakeet clean (7.2) | +0.3 +- 0.6 | -0.1 +- 0.4 |
+| Parakeet tel (10.1) | +0.2 +- 0.7 | +0.9 +- 0.7 |
+| Moonshine clean (21.7) | +0.3 +- 1.1 | +1.1 +- 1.0 |
+| Moonshine tel (27.8) | +1.5 +- 1.4 | +0.2 +- 1.2 |
+| mean | +0.36 +- 0.41 (6 cells) | +0.51 +- 0.48 (4 cells) |
+
+The C0 gain on 50 sentences (-1.21, mostly Whisper) was gone on 150 (Whisper -0.2 and 0.0).
+
+Boy and girl, W2 (vWeak 0.8; UTMOS22 flat), Parakeet and Moonshine (`bg-150-W2-2judges.txt`): boy +1.64 +- 0.78
+(Parakeet clean +2.0 +- 0.9, worse by more than 2 SE), girl +1.75 +- 0.80.
+
+The 50-sentence results of A1 (+0.06), W1 and S0 (-0.06) and C0 (-1.21) did not hold on 150 sentences: all are worse
+or flat there.
 
 ## 6. Did the intended effect occur? (aligned, ARCTIC texts, man; `meas/meas-man-aligned-variants.txt`)
 
@@ -187,7 +216,9 @@ This can be part of the "odd pitch" the owner heard, and part of the cost of a f
 
 Nothing adopted, for any voice. Man: every candidate failed the four-judge rule on 150 sentences (mean worse; A1, S0,
 U1, U1S also have cells worse by more than 2 SE). Woman: every candidate tried dropped UTMOS22 by more than 2 SE (S0,
-W2, U1S). Boy and girl: U1S dropped UTMOS22; W2 BG_DECISION
+W2, U1S). Boy and girl: U1S dropped UTMOS22; W2 kept UTMOS22 but the mean WER rose (+1.6, +1.75). Consonant articulator speed:
+1.2 dropped UTMOS22 for man and woman on 150 sentences, 1.1 kept it for the man but the mean WER did not improve
+(+0.51). The knobs stay in the engine for later work, all off.
 
 ## 9. Lessons
 
@@ -198,7 +229,8 @@ W2, U1S). Boy and girl: U1S dropped UTMOS22; W2 BG_DECISION
   at the same voice, every 10 % of rate costs about 1.5 to 2.5 WER points on the four-judge mean, and the 50-sentence
   screen did not show it for three candidates (A1, W1, S0) that 150 sentences then failed.
 - Faster articulators belong with a faster rate (they took back a fifth of the cost and all of Parakeet clean), but
-  alone they cost UTMOS22. The copy-synthesis lesson ("at bdl's rate gestures undershoot") is right, and it is not the
+  alone they cost UTMOS22. The consonant articulators alone took back more at rate 1.15 (50 sentences) and cost less
+  UTMOS22, but at 1.2 they still cost it on 150 sentences. The copy-synthesis lesson ("at bdl's rate gestures undershoot") is right, and it is not the
   whole cost: at rate 1.15 with faster gestures the judges were still worse.
 - A natural rate will need a different judge or a listening test; with these four judges and UTMOS22, a faster engine
   is a worse engine. Do not try more rate values on these judges without a new idea (accent timing in syllables, a
@@ -207,4 +239,11 @@ W2, U1S). Boy and girl: U1S dropped UTMOS22; W2 BG_DECISION
 ## 10. Clips (64 kbit/s MP3, before = master, after = the variant)
 
 - U1S (rate 1.15, artSpeed 1.15), "Cars and busses stalled in snow drifts." and "A wisp of cloud hung in the blue air.":
-  CLIP_LINKS
+  man: before https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/man-015-before.mp3 , after https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/man-015-after.mp3 ;
+  before https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/man-041-before.mp3 , after https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/man-041-after.mp3 .
+  woman: before https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/woman-015-before.mp3 , after https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/woman-015-after.mp3 ;
+  before https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/woman-041-before.mp3 , after https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/U1S/woman-041-after.mp3 .
+- A1 (weak vowels x 0.8, consonants x 0.9, stressed vowels x 0.95), man, sentence 15: before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/A1/man-015-before.mp3 , after https://danbri.github.io/glitchcan-minigam/geckopeach/research/rate-20261221/clips/A1/man-015-after.mp3 .
+- The owner has not heard these. A listening test of U1S against master is the open question this work cannot answer:
+  the judges say slower is better, and real speech says faster.

@@ -192,6 +192,13 @@ Findings:
 2. DONE (2026-12-20): the vowel before /l/. Shorter vowels before /l/, /r/ and nasals failed for all voices; only `durTense` 0.85 was adopted, for woman and girl (duration record).
 3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
    A 15 % faster vowel rate alone did not help UTMOS22.
+   2026-12-21, tried, NOTHING adopted (knobs `RATE_KNOBS` in planner.js, all off): measured per class with the same
+   aligner (man 3.45 / bdl 4.52 syllables/s; the gap is in the stressed vowels, 1.7 x; consonants and pauses near ARCTIC;
+   the engine's stress contrast in duration is larger than bdl's). Faster rate, shorter stressed or weak vowels, shorter
+   consonants, stronger final lengthening, faster articulators (all or consonant only): on 150 sentences every candidate
+   raised the man's four-judge WER (+0.4 to +2.4) or dropped UTMOS22 (woman, boy, girl -0.02 to -0.06). Faster gestures
+   recover part of a faster rate's cost. Next step needs a listening test or the accent timing in syllables (accentFall is
+   a fixed 200 ms). Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-rate-20261221.md
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.
    2026-12-21, tried, NOTHING adopted: measured against CMU ARCTIC (the engine's 2-5 kHz band is too periodic, man too lax,

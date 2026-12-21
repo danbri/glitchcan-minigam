@@ -34,3 +34,17 @@
   parakeet tel    12.4 ->  12.2   -0.2 ± 0.7
   moonshin clean  24.9 ->  25.0   +0.1 ± 1.2
   moonshin tel    30.3 ->  29.8   -0.5 ± 1.3
+== C0 {"RATE_KNOBS.artSpeedC":1.2}
+== man  mean +0.36 ± 0.41 (6 cells)  cells pass  UTMOS22 3.626 -> 3.607 (-0.019 ± 0.007)  DROP>2SE
+  whisper- clean  14.3 ->  14.1   -0.2 ± 0.7
+  whisper- tel    18.4 ->  18.4   +0.0 ± 0.9
+  parakeet clean   7.2 ->   7.5   +0.3 ± 0.6
+  parakeet tel    10.1 ->  10.2   +0.2 ± 0.7
+  moonshin clean  21.7 ->  22.0   +0.3 ± 1.1
+  moonshin tel    27.8 ->  29.3   +1.5 ± 1.4
+== C3 {"RATE_KNOBS.artSpeedC":1.1}
+== man  mean +0.51 ± 0.48 (4 cells)  cells pass  UTMOS22 3.626 -> 3.618 (-0.007 ± 0.006)
+  parakeet clean   7.2 ->   7.1   -0.1 ± 0.4
+  parakeet tel    10.1 ->  10.9   +0.9 ± 0.7
+  moonshin clean  21.7 ->  22.8   +1.1 ± 1.0
+  moonshin tel    27.8 ->  28.0   +0.2 ± 1.2
