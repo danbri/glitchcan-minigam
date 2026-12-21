@@ -18,6 +18,8 @@ Keep ordinary play independent of paid AI services. Bundle trained weights and r
 
 ## Connect the current rehearsal
 
+For the separate [track timing experiment](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=ana&bpm=208&v=5), use [lucidBeat.cue and observe](../../docs/people-body/physical-skills.md#try-a-scene-instruction). A skill accepts an attempt. Check the result from the world. Compare a learned policy to feedback alone under interruptions and keep physical failures visible even when timing improves. Use the street interface below only in the street rehearsal.
+
 [Stage compiler and motor requests](../../scripts/heath-director.mjs) · [GPU attention and optional host bridge](../../scripts/heath-attention.mjs) · [cast and command order](../../scripts/heath-ensemble.mjs). Run the following in the page context after the scene loads. The first call is a complete direction. The second revises it. Each exception inherits the other fields of that revision.
 
 ```js

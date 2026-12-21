@@ -63,6 +63,10 @@ try{
     assert.match(await p.textContent('#foot'),/late/)
     assert.ok(parseFloat(await p.textContent('#offset'))>60)
     assert.equal(await p.getAttribute('#run','data-bpm'),'240')
+    assert.equal(await p.evaluate(()=>lucidBeat.observe().status),'late')
+    await assert.rejects(p.evaluate(()=>lucidBeat.cue(-5)),/Invalid beat request/)
+  }else{
+    assert.equal(await p.evaluate(()=>typeof window.lucidBeat),'undefined')
   }
   await picture('ana')
   await p.tap('#steady')
@@ -72,6 +76,15 @@ try{
     await p.tap('#pause')
     await check('ana',560)
     assert.match(await p.textContent('#offset'),/ms/)
+    const changed=await p.evaluate(()=>{
+      const tick=lucidBeat.observe().tick
+      const ok=lucidBeat.cue(211)
+      const after=lucidBeat.observe()
+      return ok&&tick===after.tick&&after.bpm===211&&after.lateMS===null
+    })
+    assert.ok(changed)
+    await check('ana',700)
+    assert.ok(await p.evaluate(()=>lucidBeat.observe().intervals>0))
   }
   await p.tap('#mira2')
   await p.setViewportSize({width:816,height:510})
@@ -91,6 +104,10 @@ try{
   assert.equal(await p.textContent('#rate'),'½×')
   await p.tap('#drive')
   await p.waitForFunction(()=>run.dataset.stopped==='true')
+  if(beat){
+    assert.equal(await p.evaluate(()=>lucidBeat.observe().status),'support lost')
+    assert.equal(await p.evaluate(()=>lucidBeat.cue(216)),false)
+  }
   await p.tap('#restart')
   await check('mira2',40)
   assert.equal(await p.getAttribute('#drive','aria-pressed'),'true')

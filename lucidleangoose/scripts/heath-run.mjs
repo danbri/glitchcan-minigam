@@ -121,7 +121,9 @@ async function start(){
     canvas.dataset.pace=id
   }
   $('pace').hidden=!controller
+  let latest
   function showLanding(observation){
+    latest=observation
     const marker=$('timing').querySelector('i')
     marker.hidden=!observation?.intervals
     canvas.dataset.rhythm=observation?.status??'listening'
@@ -142,22 +144,38 @@ async function start(){
     $('pace').setAttribute('aria-label','Requested footfalls per minute')
     $('pace').querySelector('span').hidden=false
     const beats={easy:202,steady:208,fast:216,limit:240}
-    if(!Object.values(beats).includes(bpm))beats.steady=bpm
     function select(value){
+      beatStart({bpm:value})
       if(value!==bpm){
+        if(failed||stopped)return false
         epoch++;skill.cue(0,value);showLanding();nextRead=0;dirty=true
         bpm=value
       }
+      beats.steady=[202,208,216,240].includes(value)?208:value
+      $('steady').textContent=String(+beats.steady.toFixed(2))
       canvas.dataset.bpm=String(value)
       query.delete('pace');query.set('bpm',value)
       history.replaceState(null,'','?'+query)
       for(const [id,target] of Object.entries(beats))$(id).setAttribute('aria-pressed',String(value===target))
+      return true
     }
     for(const [id,value] of Object.entries(beats)){
       $(id).hidden=false;$(id).textContent=String(value)
-      $(id).onclick=()=>select(value)
+      $(id).onclick=()=>select(beats[id])
     }
     select(bpm)
+    // A scene can issue a cue and sample the latest completed observation.
+    // No private buffers, actuator overrides or extra GPU reads.
+    window.lucidBeat=Object.freeze({
+      cue(value){
+        if(failed||stopped)return false
+        return select(value)
+      },
+      observe(){
+        return {person:person.id,tick:Number(canvas.dataset.tick),bpm,foot:null,intervals:0,
+          lateMS:null,status:'listening',...latest,...(failed?{status:'device lost'}:{})}
+      }
+    })
   }else if(controller){
     for(const id of Object.keys(paces))$(id).onclick=()=>requestPace(id)
     requestPace(Object.hasOwn(paces,query.get('pace'))?query.get('pace'):'steady')
