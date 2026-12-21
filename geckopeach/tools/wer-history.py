@@ -87,6 +87,7 @@ COMMITS = [
     ('3746839c', 'earlier accent peak (man, woman, girl)'),
     ('7f37b09a', 'soft onset of a phrase-initial "a" (all voices)'),
     ('249b278e', 'soft onset on every vowel-initial word after silence (man, boy)'),
+    ('58fd54c5', 'lower last accent of a phrase (girl)'),
 ]
 SAMPLE = 0  # index in SENTS of the sentence every sample clip says
 HISTORY = os.path.join(ROOT, 'geckopeach', 'bench', 'history')

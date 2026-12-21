@@ -233,3 +233,11 @@ hybrid-249b278e,Geckopeach hybrid backend,,man,parakeet-tdt,13.2
 249b278e,"soft onset on every vowel-initial word after silence (man, boy)",2026-12-21T09:37:01+00:00,woman,whisper-small,12.0
 formant-249b278e,Geckopeach formant backend,,man,whisper-small,23.5
 hybrid-249b278e,Geckopeach hybrid backend,,man,whisper-small,19.2
+58fd54c5,lower last accent of a phrase (girl),2026-12-21T11:09:58+00:00,man,parakeet-tdt,7.3
+58fd54c5,lower last accent of a phrase (girl),2026-12-21T11:09:58+00:00,woman,parakeet-tdt,9.4
+formant-58fd54c5,Geckopeach formant backend,,man,parakeet-tdt,20.1
+hybrid-58fd54c5,Geckopeach hybrid backend,,man,parakeet-tdt,13.2
+58fd54c5,lower last accent of a phrase (girl),2026-12-21T11:09:58+00:00,man,whisper-small,11.5
+58fd54c5,lower last accent of a phrase (girl),2026-12-21T11:09:58+00:00,woman,whisper-small,12.0
+formant-58fd54c5,Geckopeach formant backend,,man,whisper-small,23.5
+hybrid-58fd54c5,Geckopeach hybrid backend,,man,whisper-small,19.2

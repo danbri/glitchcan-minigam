@@ -187,6 +187,10 @@ Caution for the girl: her WER did not improve (+0.32 +- 0.33, 1 SE worse); Whisp
 She is adopted under the clause "flat on WER, UTMOS22 up by more than 2 SE", as her accent timing was. The judges
 reject the same change for the other three voices.
 
+Chart point 58fd54c5 (`tools/wer-history.py`, 30 held-out sentences, clean, one run; the chart shows only man and
+woman, which this work did not change): man Parakeet 7.3, Whisper 11.5; woman 9.4 / 12.0 (unchanged). Showcase (both
+judges fully right): man 12, woman 9 of 30 (unchanged). https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+
 ## 7. Lessons
 
 - Fit the planned contour first: one variant takes seconds (`fitp.sh`), so the knob that matches most measures at once
