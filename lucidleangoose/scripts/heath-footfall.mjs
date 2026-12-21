@@ -7,7 +7,8 @@ import {stepReturns} from './heath-return.mjs'
 import {stanceProfile,bodyHz,parts} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 
-const forefoot=process.argv.includes('--toe')
+const loading=process.argv.includes('--loading')
+const forefoot=loading||process.argv.includes('--toe')
 const rolling=forefoot||process.argv.includes('--roll')
 const propel=rolling||process.argv.includes('--pushoff')
 const perturb=process.argv.includes('--perturb')
@@ -17,11 +18,11 @@ const actions=perturb?['steady','push','brake','early','late','resume','passive'
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
   transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot)})))
 const n=bodyHz*(cast?6:perturb?8:20)
-const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,forefoot,trace})=>{
+const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,forefoot,loading,trace})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(d,cases,1,{spatial:true,walking:true,forefoot,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(d,cases,1,{spatial:true,walking:true,forefoot,loading,sweeps:'adaptive'})
   for(const invalid of [{toeStiffness:NaN},{toeStiffness:4},{toeStiffness:181},{walkTo:-1},{walkTo:Infinity},{toeOff:NaN},{heelLead:.31},{flexion:-1},{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
     let rejected=false
     try{sim.advanceBatch(2,false,[...cases.slice(0,-1),invalid])}
@@ -87,7 +88,7 @@ const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,for
       feet:[at(5),at(6)],lost:at(0,1)<.99||Math.abs(at(0,2))>.65||Math.abs(at(0,14))>.6,
       sweeps:at(14,3),error:Math.hypot(at(14),at(14,1),at(14,2))}
   }))
-},{cases,n,forefoot,trace:!!process.env.TRACE,weights:process.env.RETURNS?parts.map(p=>p[1]):null}))
+},{cases,n,forefoot,loading,trace:!!process.env.TRACE,weights:process.env.RETURNS?parts.map(p=>p[1]):null}))
 if(process.env.RETURNS)stepReturns(cases,raw,process.env.RETURNS)
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(raw))
 const table=['person,condition,ticks,loss_tick,contacts,distance_m,mean_sweeps,peak_error_Ns,peak_slip_mm,peak_pin_mm,min_clearance_mm,last_phase']

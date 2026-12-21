@@ -1,0 +1,109 @@
+// Direct readback at solver rate. Define stance from the two measured sole
+// loads, independent of the controller's SHIFT/LIFT/SWING/PLACE decisions.
+import assert from 'node:assert/strict'
+import {writeFileSync} from 'node:fs'
+import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
+import {parts,bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
+import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {withRecoveryPage} from './heath-recovery-fixture.mjs'
+
+const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
+const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true)}))
+const n=bodyHz*20
+const loading=!process.argv.includes('--previous')
+const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,n,loading,stateFloats,weights,lever})=>{
+  const device=await (await navigator.gpu.requestAdapter()).requestDevice()
+  const errors=[]
+  device.onuncapturederror=e=>errors.push(e.error.message)
+  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,sweeps:'adaptive'})
+  const width=sim.memory.size+sim.bodies.size
+  const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+  for(const reset of [true,false]){
+    const enc=device.createCommandEncoder()
+    sim.advanceBatch(2,reset,reset?rows.map(()=>({})):rows,240)
+    sim.upload()
+    for(let i=reset?0:1;i<=(reset?0:n);i++){
+      sim.encode(enc)
+      enc.copyBufferToBuffer(sim.memory,0,read,i*width,sim.memory.size)
+      enc.copyBufferToBuffer(sim.bodies,0,read,i*width+sim.memory.size,sim.bodies.size)
+    }
+    device.queue.submit([enc.finish()])
+  }
+  await read.mapAsync(GPUMapMode.READ)
+  const data=new Float32Array(read.getMappedRange())
+  if(errors.length)throw Error(errors.join('\n'))
+  if(!data.every(Number.isFinite))throw Error('Nonfinite')
+  return rows.map((p,i)=>{
+    const offset=sim.bindings(i)[0].offset
+    return Array.from({length:n+1},(_,tick)=>{
+      const base=tick*width/4
+      const at=(j,c)=>data[base+i*sim.strideFloats+16*j+c]
+      const b=base+(sim.memory.size+offset)/4
+      const centre=c=>weights.reduce((sum,m,j)=>sum+m*at(j,c),0)
+      const vx=centre(4),cx=centre(0)
+      const deg=180/Math.PI
+      const legs=[0,1].map(side=>{
+        const r=b+side*stateFloats
+        const heel=data[r+32],ball=data[r+21],tip=data[r+22],total=heel+ball+tip
+        return {total,heel,ball,tip,cop:1000*data[r+35],fx:data[r+34],foot:deg*data[r+4],
+          knee:deg*(data[r+5]-data[r+48]),ankle:deg*(data[r+4]-data[r+5]),
+          moment:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
+          x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
+      })
+      return {tick,vx,cx,legs,count:at(16,2),phase:at(16,0),lost:data[b+11]}
+    })
+  })
+},{rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+
+if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
+// Measure within each continuous support interval before averaging.
+// A 10%-of-stance sample grid can miss almost the entire reversal.
+function supportIntervals(a,weight){
+  const steps=[]
+  for(const side of [0,1]){
+    let start=-1
+    const loaded=r=>r.legs[side].total>.05*weight
+    for(let t=1;t<a.length;t++){
+      if(!loaded(a[t-1])&&loaded(a[t]))start=t
+      if(start<0||loaded(a[t]))continue
+      if(t-start>=.25*bodyHz)steps.push(a.slice(start,t).map(r=>r.legs[side]))
+      start=-1
+    }
+  }
+  return steps
+}
+function retreat(series){
+  let high=-Infinity,back=0
+  for(const x of series){high=Math.max(high,x);back=Math.max(back,high-x)}
+  return back
+}
+const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
+const table=['person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw']
+const paths=['person,percent,cop_mm,heel_percent,ankle_moment_Nm,knee_deg,forefoot_deg,load_bw']
+for(const [i,a] of traces.entries()){
+  const p=rows[i],weight=p.massKg*9.81
+  assert.ok(!a.some(r=>r.lost),p.id+' lost balance')
+  const steps=supportIntervals(a,weight)
+  const walk=a.slice(1).filter((r,k)=>r.count>a[k].count)
+  assert.ok(steps.length>=16&&walk.length>=20)
+  const cadence=60*bodyHz*(walk.length-1)/(walk.at(-1).tick-walk[0].tick)
+  // Look for a return to the rear heel before late push-off. Include
+  // every tick of loading and midstance, including the first full stance.
+  const early=steps.map(step=>step.slice(0,Math.ceil(.65*step.length)))
+  const retreatMM=early.map(step=>retreat(step.map(r=>r.cop)))
+  const reload=early.map(step=>retreat(step.map(r=>-100*r.heel/r.total)))
+  const peak=fn=>mean(early.map(step=>Math.max(...step.map(fn))))
+  const speed=(a.at(-1).cx-a[0].cx)*bodyHz/n
+  const summary=[walk.length,speed,cadence,steps.length,mean(retreatMM),Math.max(...retreatMM),mean(reload),
+    peak(r=>-r.fx),peak(r=>r.knee),Math.max(...a.flatMap(r=>r.legs.map(l=>l.knee))),peak(r=>r.total)/weight]
+  table.push([p.id,loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
+  for(let t=0;t<=100;t++){
+    const slice=steps.map(step=>step[Math.round((step.length-1)*t/100)])
+    const sample=fn=>mean(slice.map(fn)).toFixed(3)
+    paths.push([p.id,t,sample(r=>r.cop),sample(r=>100*r.heel/r.total),sample(r=>r.moment),
+      sample(r=>r.knee),sample(r=>r.bend),sample(r=>r.total/weight)].join(','))
+  }
+}
+console.log(table.join('\n'))
+if(process.env.TABLE)writeFileSync(process.env.TABLE,table.join('\n')+'\n')
+if(process.env.PATHS)writeFileSync(process.env.PATHS,paths.join('\n')+'\n')

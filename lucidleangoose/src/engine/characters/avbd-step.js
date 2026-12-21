@@ -1,6 +1,6 @@
 // A free 3D stance with two rotational DOFs per link. A command
 // requests a distance. Only the antagonists in hinge() supply active torque.
-export const stepCode=forefoot=>/* wgsl */`
+export const stepCode=(forefoot,loading=false)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -78,10 +78,20 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let up=stepState.x==LIFT||stepState.x==SWING;
   stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
   let bias=select(0.,command[base+31u],stepAim.w>.14);
-  let forward=select(.5*bias*stepAim.w,(.65+bias)*stepAim.w,stepState.x>=SWING);
+  var forward=select(.5*bias*stepAim.w,(.65+bias)*stepAim.w,stepState.x>=SWING);
+  var increment=select(dt*.55,f32(dt)*.88,bias>0.);
+  ${loading?`// Move the balance reference across the supporting ankle without
+  // the second acceleration at SWING. In double support stay within
+  // reach of the pressure and lateral balance gate for lifting.
+  if(bias>0.&&stepState.z>0.){
+    let dx=stepAim.y-ankleX(s);
+    forward=(.65+bias)*stepAim.w;
+    if(stepState.x==SHIFT){forward=min(.054,forward);}
+    increment=dt*mix(1.25,.315,smoothstep(-.045,.04,dx));
+  }`:''}
   // Keep constant evaluation of the original short-step increment.
   // A runtime f32 multiply changes the roundoff over many steps.
-  stepAim.y=approach(stepAim.y,ankleX(s)+forward,select(dt*.55,f32(dt)*.88,bias>0.));
+  stepAim.y=approach(stepAim.y,ankleX(s)+forward,increment);
   stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
   return dir;
 }
@@ -172,6 +182,12 @@ fn stepDrive(i:u32,mass:f32)->f32{
     // lifts. Release some plantarflexor demand until it clears.
     if(stepState.x==LIFT){pitch-=.37*max(0.,bend[leg])*trail;}`:''}
   }
+  ${loading?`// After landing let the lead knee yield. Retain dorsiflexor
+  // demand as the heel takes weight. Release both as the balance
+  // reference passes the sensed ankle, independently of elapsed time.
+  let supporting=signZ==stepState.y&&stepAim.w>.14&&stepState.z>0.;
+  let aheadOfFoot=stepAim.y-ankleX(foot);
+  if(supporting){knee+=.11*(1.-smoothstep(.0,.11,aheadOfFoot));}`:''}
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);
   if(k==0u){return theta-.49*knee-.037+select(torso,-(q[0].z-.037),swing);}
@@ -179,6 +195,8 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let ahead=sagittal.x+.43*sagittal.y-stepAim.y-.038;
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
-  return -theta-.51*knee+reflex+pitch;
+  var demand= -theta-.51*knee+reflex+pitch;
+  ${loading?'if(supporting){demand-=.13*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
+  return demand;
 }
 `
