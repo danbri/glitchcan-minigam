@@ -1,3 +1,5 @@
+import {yardWGSL} from './avbd-yard.js'
+import {habitCode} from './avbd-habits.js'
 import {seatCode} from './avbd-seat.js'
 import {soleHalfWidth} from './reflex-balance.js'
 import {solveForefoot} from './avbd-forefoot.js'
@@ -78,12 +80,12 @@ export const lateralImpulse=/* wgsl */`
 // Impulse imbalance in N s. The translation terms from internal pins
 // cancel. The ground multipliers are gradients, opposite to the forces
 // on the shoes. The first tick includes any external shoulder impulse.
-const checkMomentum=(forefoot,seated)=>/* wgsl */`
+const checkMomentum=(forefoot,seated,site)=>/* wgsl */`
 var<workgroup> budget:u32;
 var<workgroup> finished:u32;
 var<workgroup> resultImpulse:vec4f;
 fn impulseError(mass:f32,tick:u32)->vec3f{
-  var dv=vec3f(0.,9.81*dt,0.);
+  var dv=vec3f(0.,${site?.g??9.81}*dt,0.);
   for(var j=0u;j<11u;j++){
     let speed=hz*(xyz(j)-vec3f(start[j].xy,before[j].x));
     dv+=links[j].mass*(speed-vec3f(rate[j].xy,velocity[j].x));
@@ -92,10 +94,10 @@ fn impulseError(mass:f32,tick:u32)->vec3f{
   for(var j=11u;j<${forefoot?23:19}u;j++){ground+=lambda[j].xyz;}
   ${seated?'ground+=seatGradient();':''}
   let push=vec3f(command[base+3u],0.,command[base+16u]);
-  return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
+  return mass*dv+dt*ground${site?'-dt*airLoad()':''}-select(vec3f(0.),push,tick==0u);
 }
 `
-export const frontal=(budgeted=false,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false,armBalance=false)=>/* wgsl */`
+export const frontal=(budgeted=false,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false,armBalance=false,varied=false,site=null)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -165,7 +167,14 @@ var<workgroup> retained:array<f32,${forefoot?12:8}>;
 ${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
-${budgeted?checkMomentum(forefoot,seated):''}
+${site?yardWGSL(site,seated)+`
+// Quadratic drag in still gas. Lump the effective area on the trunk.
+fn airLoad()->vec3f{
+  let v=vec3f(rate[0].xy,velocity[0].x);
+  return -${.5*site.rho*.65}*length(v)*v;
+}
+`:''}
+${budgeted?checkMomentum(forefoot,seated,site):''}
 fn lost()->bool{
   return q[0].y<${seated?'.61':'.99'}||abs(q[0].z)>${seated?'.95':'.65'}||abs(lat[0].y)>.6;
 }
@@ -270,7 +279,7 @@ fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
 }
 // Eliminate the three translations analytically. The remaining pitch
 // and roll equations form a symmetric 2 by 2 Schur complement.
-${seated?seatCode:''}
+${seated?seatCode(site):''}
 ${forefoot?solveForefoot:''}
 fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
   let f=inertia*(q[i]-predicted);
@@ -427,7 +436,8 @@ fn recruitment(i:u32)->f32{
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
-${walking?stepCode(forefoot,loading,longStride,smoothTransfer,heelResponse,tendons):''}
+${varied?habitCode:''}
+${walking?stepCode(forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,varied,site):''}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
@@ -436,7 +446,7 @@ fn balance(mass:f32){
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   ${armBalance?'armResponse(mass*9.81);':''}
   let total=pressure.x+pressure.y;
-  let weight=mass*9.81;
+  let weight=mass*${site?.g??9.81};
   var intent=command[base+2u];
   let response=recovery(pressure,weight);
   let phase=response.x;
@@ -612,7 +622,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       if(tick==0u){return;}
       break;
     }
-    if(i==0u){${walking?'stepBalance':'balance'}(mass);${seated?'steadySeat(mass*9.81);':''}}
+    if(i==0u){${varied?'preferences(body[group.x].sides[0].angle.w/240.);':''}${walking?'stepBalance':'balance'}(mass);${seated?`steadySeat(mass*${site?.g??9.81});`:''}}
     workgroupBarrier();
     ${forefoot?'if(i<2u){oldBend[i]=bend[i];}':''}
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
@@ -628,8 +638,11 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       else{
         let pos=solePoint(i);
         if(bank.x==0.){
-          let y=command[base+6u+shoe(i)-5u];
+          // Freeze the selected top for one tick. Alternating between
+          // two tiles inside the dual iteration can inject momentum.
+          let y=${site?'yardFloor(pos)':'command[base+6u+shoe(i)-5u]'};
           residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
+
         }else{
           let profile=matProfile(pos.z,bank);
           residual[i]=pos;
@@ -645,8 +658,13 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       let kick=select(vec2f(0.),vec2f(command[base+3u],command[base+16u]),tick==0u&&i==0u);
       let a=leverAt(i,vec3f(links[7].far,0.));
       let impulse=vec3f(kick.x,0.,dot(kick,a.pitch.xz));
-      predicted=start[i]+dt*rate[i]+impulse*hz/inertia-vec3f(0.,9.81*dt*dt,0.);
+      predicted=start[i]+dt*rate[i]+impulse*hz/inertia-vec3f(0.,${site?.g??9.81}*dt*dt,0.);
       lateral=before[i]+dt*velocity[i]+kick.y*vec2f(1.,a.roll.z)*hz/inertia.xz;
+      ${site?`if(i==0u){
+        let air=airLoad();
+        predicted+=vec3f(air.xy,0.)/inertia.x;
+        lateral.x+=air.z/inertia.x;
+      }`:''}
       lat[i]=lateral;q[i]=predicted;orient(i);
     }
     workgroupBarrier();

@@ -1,3 +1,4 @@
+import {habit} from './heath-habits.mjs'
 import {plaza,capacity} from '../src/engine/characters/heath-plaza.js'
 import {makeBodyAVBD,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
@@ -43,11 +44,12 @@ export function stanceSites(titan,walk=false){
   return data
 }
 
-export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false,heelResponse=false,tendons=false,individual=false){
-  const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
+export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false,heelResponse=false,tendons=false,individual=false,varied=false){
+  const batch=await makeBodyAVBD(device,cast.map(p=>({...stanceProfile(p),habit:varied?habit(p).profile:undefined})),1,
     walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,smoothTransfer,heelResponse,tendons,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
   const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot,stride,individual))
+  if(varied)orders.forEach(({command},i)=>Object.assign(command,habit(cast[i]).command))
   let ticksSinceStart=0
   const ids=['ana','mira2'].map(id=>cast.findIndex(p=>p.id===id))
   const $=id=>document.getElementById(id)
@@ -56,7 +58,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
   canvas.dataset.actors=String(cast.length)
   canvas.setAttribute('aria-label','Sixteen standing people. Drag to orbit or pinch to zoom.')
   if(walk){
-    if(individual)canvas.dataset.pace='individual'
+    if(individual||varied)canvas.dataset.pace=varied?'varied':'individual'
     canvas.dataset.walk='pushoff'
     canvas.dataset.stride=tendons?'tendon':heelResponse?'heel':smoothTransfer?'smooth':stride?'long':'short'
     canvas.dataset.loading=String(loading)
@@ -76,7 +78,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
   ids.forEach(i=>{
     const b=$(cast[i].id+'Push')
     b.onclick=()=>impulse(i)
-    b.querySelector('span').textContent=cast[i].name+' · '+(individual?individualPace(cast[i])+'%':cast[i].kg+' kg')
+    b.querySelector('span').textContent=cast[i].name+' · '+(varied?habit(cast[i]).description:individual?individualPace(cast[i])+'%':cast[i].kg+' kg')
   })
   $('pushAll').onclick=()=>impulse(-1)
   function step(enc,ticks,reset){

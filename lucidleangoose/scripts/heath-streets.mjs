@@ -18,6 +18,7 @@ import {visibilityPass,drawStride} from './heath-visibility.mjs'
 
 import {followPair} from './heath-follow.mjs'
 import {contactCode,contactView} from './heath-contact-view.mjs'
+import {fitStaff} from './heath-habits.mjs'
 import {stanceSites,balanceGroup} from './heath-ensemble.mjs'
 
 const byId=id=>document.getElementById(id)
@@ -26,6 +27,7 @@ const params=new URLSearchParams(location.search)
 const standing=params.get('solver')==='avbd'
 const walking=standing&&params.get('test')==='pushoff'
 const tendons=walking&&params.get('stride')==='tendon'
+const varied=tendons&&params.get('pace')==='varied'
 const individual=tendons&&params.get('pace')==='individual'
 const heelResponse=tendons||walking&&params.get('stride')==='heel'
 const smoothTransfer=heelResponse||walking&&params.get('stride')==='smooth'
@@ -35,7 +37,8 @@ const forefoot=loading||walking&&params.get('toe')==='1'
 const walkAna=standing||params.get('guest')==='ana'
 const guest=walkAna||params.get('guest')==='mira2'
 const crew=walkAna||guest&&params.get('partner')!=='robin'
-const cast=guest?streetCast.map(p=>p.id==='nell'?mira2:crew&&p.id==='robin'?ana:p):streetCast
+const roster=guest?streetCast.map(p=>p.id==='nell'?mira2:crew&&p.id==='robin'?ana:p):streetCast
+const cast=varied?roster.map(fitStaff):roster
 const solveArms=!standing&&(guest||params.get('arms')==='avbd')
 let titan=params.get('scene')==='titan'
 const groupSize=byId('party')
@@ -229,7 +232,7 @@ async function start(){
   const routing=standing?null:await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,individual):null
+  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,individual,varied):null
   if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   if(loading)byId('traceKey').innerHTML='Gold · over 10 N &nbsp; <span style="color:white">▲ Centre of pressure</span>'
   const track=walking?await followPair(device,city,hips,ensemble.pair):null
@@ -270,7 +273,7 @@ async function start(){
     const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-footing-1'
     if(standing){
-      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-effort-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(individual?'&stride=tendon&pace=individual':tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
+      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-alarm-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(varied?'&stride=tendon&pace=varied':individual?'&stride=tendon&pace=individual':tendons?'&stride=tendon':heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
       solo.textContent='Walk'
     }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)

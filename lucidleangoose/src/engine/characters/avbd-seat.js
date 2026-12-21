@@ -17,7 +17,7 @@ export function sitAtReset(out,base,links){
   })
 }
 
-export const seatCode=/* wgsl */`
+export const seatCode=site=>/* wgsl */`
 // The top is a finite rectangle. The gluteal pads belong to the root,
 // the posterior thigh pads to their respective femurs. Re-evaluate each
 // lever in its own link frame on every AVBD trial.
@@ -34,7 +34,7 @@ fn seatPatch(j:u32)->SeatPatch{
   let arm=leverAt(i,pad);
   let p=xyz(i)+arm.p;
   let gap=p.y-select(.082,.095,pelvis)-command[base+29u];
-  if(gap>=0.||abs(p.x)>${seatHalfDepth}||abs(p.z-command[base+30u])>${seatHalfWidth}){
+  if(gap>=0.||${site?'!overTop(furniture(0u,command[base+30u]),p.xz)':`abs(p.x)>${seatHalfDepth}||abs(p.z-command[base+30u])>${seatHalfWidth}`}){
     return SeatPatch(arm,vec3f(0.),0.,vec2f(0.));
   }
   let a=rot(start[i].z,pad.xy);

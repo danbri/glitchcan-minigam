@@ -151,7 +151,8 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
       let rose=1.-smoothstep(1.5,6.2,abs(y));
       let tint=mix(lip,lip*vec3f(.82,.64,.60),rose);
       let crease=(1.-smoothstep(.16,.96,abs(d)))*span*select(.76,.24,ana);
-      let parting=surprised*(1.-smoothstep(2.2,3.6,abs(d)/max(.05,span)));
+      let aperture=length(vec2f(x*1.42,(d-.4)/4.35));
+      let parting=surprised*(1.-smoothstep(.79,1.07,aperture));
       col=mix(col,mix(tint*(1.-crease),vec3f(.053,.012,.012),.9*parting),mask);
     }
   }

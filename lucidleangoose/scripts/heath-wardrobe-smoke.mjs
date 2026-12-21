@@ -102,7 +102,28 @@ try{
   const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
-  if(process.argv.includes('--alarm')){
+  if(process.argv.includes('--yard')){
+    for(const [planet,seed,trial,person] of [['earth',41,'seat','mira2'],['titan',41,'pushoff','ana'],['earth',902,'pushoff','mira2']]){
+      const tag=planet+'-'+trial
+      await p.setViewportSize({width:trial==='seat'?550:640,height:620})
+      await p.goto(root+'reflex.html?solver=avbd&test='+trial+'&person='+person+'&model=human&stride=tendon&capture=2&push=-15&yard='+seed+'&planet='+planet+'&v=heath-alarm-1')
+      await paint(0)
+      await paint(80,tag+'-start')
+      assert.ok((await p.getAttribute('#lab','href')).includes('yard='+seed))
+      assert.ok((await p.getAttribute('#planetLink','href')).includes(planet==='earth'?'planet=titan':'planet=earth'))
+      if(trial==='seat')await p.locator('#volley').tap()
+      else{
+        assert.equal(await p.inputValue('#capture'),'2')
+        assert.equal(await p.innerText('#tennis'),'Push -15')
+      }
+      for(let i=0;i<(trial==='seat'?5:18);i++)await paint(80)
+      await paint(80,tag+'-action')
+      const data=await p.evaluate(()=>({...balance.dataset}))
+      console.log(tag,data.fall,data.seat,data.hipX)
+      if(trial==='seat')assert.ok(Math.abs(+data.offset-.2)<1e-6)
+      else assert.ok(+data.hipX>0)
+    }
+  }else if(process.argv.includes('--alarm')){
     for(const [who,view] of [['mira2','whole'],['mira2','head'],['ana','head'],['ana','whole']]){
       if(process.env.VIEW&&process.env.VIEW!==who)continue
       await p.setViewportSize({width:view==='whole'?440:480,height:620})

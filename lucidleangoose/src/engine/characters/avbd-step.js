@@ -5,7 +5,7 @@ export const ankleStiffness=960
 // requests a distance. Only the antagonists in hinge() supply active torque.
 // Compile the longer reach separately. A runtime mix in the balance
 // controller changes f32 rounding even for the old 0.18 m request.
-export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false)=>/* wgsl */`
+export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,varied=false,site=null)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -61,7 +61,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let gap=ankleX(f)-ankleX(s);${tendons&&longStride?`
   // Keep changes in balance, flexion and reach in step. Restore the
   // original rates for the initial lift and the short braking step.
-  let pace=select(1.,command[base+42u],landed&&stepAim.w>.22);`:''}
+  let pace=select(1.,command[base+42u]${varied?'*variation.x':''},landed&&stepAim.w>.22);`:''}
   let freeLoad=pressure[1u-stance]/weight;
   let power=pressure[stance]/weight;
   let bottom=11u+(1u-stance)*4u;
@@ -69,6 +69,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
                  min(solePoint(bottom+2u).y,solePoint(bottom+3u).y));
   ${forefoot?`let ball=19u+2u*(1u-stance);
   height=min(height,min(solePoint(ball).y,solePoint(ball+1u).y));`:''}
+  ${site?'height-=yardFloor(xyz(f));':''}
   // Allow the calf to shorten further only with clearance under
   // both ends of the sole. Ease off before the ankles pass.
   swingRoom=smoothstep(.008,.04,height)*(1.-smoothstep(-.07,.035,gap));
@@ -174,7 +175,7 @@ fn stepBalance(mass:f32){
   var pressure=vec2f(0.);
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   ${forefoot?'for(var j=0u;j<4u;j++){pressure[j/2u]-=lambda[19u+j].y;}':''}
-  let weight=mass*9.81;
+  let weight=mass*${site?.g??9.81};
   ${heelResponse?`// Before warm start changes lambda, read both heel corners on lane zero.
   // A normal pointing up acts behind the ankle. lambda.y stores its negative.
   for(var j=0u;j<2u;j++){
@@ -195,7 +196,7 @@ fn stepBalance(mass:f32){
     let trail=ankleX(5u+back);
     let gap=ankleX(5u+lead)-trail;
     let loadGate=smoothstep(.04,.35,pressure[lead]/weight);
-    thrust[back]=command[base+30u]*loadGate*smoothstep(.06,.15,gap);
+    thrust[back]=command[base+30u]${varied?'*variation.z':''}*loadGate*smoothstep(.06,.15,gap);
   }
   let load=(pressure.x-pressure.y)/max(1.,pressure.x+pressure.y);
   let sense=mix(lambda[0].y,load,.18);
@@ -236,7 +237,7 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let k=family(i);
   let signZ=select(-1.,1.,i%2u==1u);
   let swing=signZ!=stepState.y&&stepState.x>=LIFT;
-  let arm=signZ*stepAim.z*command[base+32u];
+  let arm=signZ*stepAim.z*command[base+32u]${varied?'*variation.y':''};
   if(k==3u){return .135+arm;}
   if(k==4u){return -.38+min(0.,arm)*.34;}
   let leg=(i-1u)%2u;
