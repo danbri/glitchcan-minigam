@@ -688,4 +688,19 @@ theorem ankle_envelope (a b calf shin c s : Rat)
   dsimp
   grind
 
+-- One active-set deletion in solveSupport. A includes the positive
+-- inertial term and all remaining springs. At the old minimiser y,
+-- the shallow spring k no longer bears weight. Removing it moves the
+-- minimiser upwards or leaves it unchanged.
+theorem support_release (A b k d y : Rat) (pos : 0 < A)
+    (spring : 0 ≤ k) (free : d ≤ y)
+    (balance : (A+k)*y = b+k*d) : y ≤ b/A := by
+  have nz : A ≠ 0 := by grind
+  have eq : b/A*A = b := Rat.div_mul_cancel nz
+  have lift := Rat.mul_nonneg spring (show 0 ≤ y-d by grind)
+  apply Classical.byContradiction
+  intro h
+  have bad := Rat.mul_pos pos (show 0 < y-b/A by grind)
+  grind
+
 end VBD

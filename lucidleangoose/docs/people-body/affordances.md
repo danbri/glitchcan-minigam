@@ -114,3 +114,49 @@ on the same randomised seat trials, with identical sensory inputs, force
 limits and independent success checks. Start with one nearby person.
 Measure total frame cost before deciding how many nearby people can run
 the skill together.
+
+## First measured part of the seat test
+
+21 December 2026 · [GPU block](../../src/engine/characters/vbd-support.js) ·
+[Reference and fixture](../../scripts/heath-support.mjs) ·
+[Lean proof](../../lean/VBD.lean)
+
+Hold rotation and horizontal motion fixed and minimise the implicit
+vertical energy for one block. For a lift y above the inertial prediction,
+the energy is A y²/2 plus the sum of k max(depth − y, 0)²/2 across
+two pelvis and two thigh samples. A is mass divided by timestep squared.
+A patch outside the horizontal seat face has k = 0. This is a compliant
+VBD subproblem with no persistent multiplier.
+
+For each active set the new y is the stiffness-weighted sum of depths
+divided by A plus total active stiffness. Start with all positive depths.
+Lean's `support_release` proves that discarding a shallow spring cannot
+lower the solution in exact arithmetic. Thus released springs stay out.
+Each changing pass removes at least one patch and the deepest loaded
+patch remains, so four solves suffice. Rounding is checked numerically.
+
+| Bench condition | Vertical force (N) | Side moment (N·m) |
+|---|---:|---:|
+| Centred | 994.74 | 0 |
+| Only the right side supported | 510.81 | 45.97 |
+| Moved clear | 0 | 0 |
+| Below all samples | 0 | 0 |
+
+These are independent single steps with a 75 kg block at 120 Hz,
+15 kN/m per present spring and lateral offsets of ±90 mm. The high
+bench starts with predicted overlap of 20 and 15 mm. Force can exceed
+weight during compression. The fixture computes the moment from GPU
+loads. The block cannot rotate in response. No seat load is yet applied
+to the street walkers. Sparse point samples can miss a narrow support.
+
+Chromium WebGPU via SwiftShader, four fixtures and 4,092 seeded cases
+versus a 60-step double-precision bisection. Maximum absolute lift
+difference 4.72 nm or less, maximum patch force difference 0.000179 N
+or less. These measure numerical agreement only. Next couple the reaction
+and its moment to the pelvis and test a moving surface over multiple ticks.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/heath-support.mjs
+(cd lean && lake build VBD)
+npm run verify:lean
+```
