@@ -211,7 +211,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=spatial=>/* wgsl */`
+const publish=(spatial,walking)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -256,6 +256,12 @@ fn publish(side:u32,idx:u32){
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
   ${spatial?reportRoll:''}
+  ${walking?`
+  // The display reads these after the physics dispatch. The solver
+  // never reads the display counters back to decide a transition.
+  s.excitation=stepState;
+  s.supportPoint=vec4f(0.,2.,0.,0.);
+  s.locomotion.w= -3.;`:''}
   body[idx].sides[side]=s;
 }
 `
@@ -376,7 +382,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial)+(spatial?frontal(budgeted,walking):plane+advance)
+  const code=shared+layout+limbs+publish(spatial,walking)+(spatial?frontal(budgeted,walking):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))

@@ -386,7 +386,7 @@ fn balance(mass:f32){
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   let total=pressure.x+pressure.y;
   let weight=mass*9.81;
-  var intent=${walking?'stepping(pressure,weight)':'command[base+2u]'};
+  var intent=command[base+2u];
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
@@ -432,12 +432,12 @@ fn balance(mass:f32){
   let support=select(intent,still,abs(still)>abs(intent));
   let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,support>0.),abs(support));
   let z=cog.x-mid;
-  let error=intent*${walking?'select(WIDTH,.047,stepState.x==PLACE||(stepState.x==SWING&&stepAim.x>stepAim.w-.12))':'WIDTH'}-z;
+  let error=intent*WIDTH-z;
   let load=(pressure.x-pressure.y)/max(1.,total);
   let sense=mix(lambda[0].y,load,.18);
   // The knee can flex only after load and projected mass agree.
   let ready=dir*sense>.62&&dir*(z+.18*cog.y)>.062&&total>.55*weight&&abs(intent)>.95;
-  let goalBend=${walking?'0.':'select(0.,-dir*.62,ready&&command[base+20u]>0.)'};
+  let goalBend=select(0.,-dir*.62,ready&&command[base+20u]>0.);
   let bend=lambda[0].x+clamp(goalBend-lambda[0].x,-.013,.013);
   lambda[0]=vec4f(bend,sense,phase,landing);
   redistribution=vec4f(bend,0.,0.,sense);
@@ -489,25 +489,6 @@ fn balance(mass:f32){
       moment[j]=vec2f(hip+landing*resist,ankle);
       continue;
     }
-    ${walking?`
-    if(stepState.x==SHIFT){
-      let urge=mass*10.*(error-.28*cog.y);
-      moment[j]=vec2f(hip,-230.*lean-urge);
-      continue;
-    }
-    if(signZ!=intent&&stepState.x>SHIFT){
-      let spread=clamp(.068+signZ*(project()-lat[6u-j].x),.109,.175);
-      let reach=lat[6u-j].x+signZ*spread;
-      let correction=clamp(1400.*(lat[5u+j].x-reach)+92.*velocity[5u+j].x,-135.,135.);
-      moment[j]=vec2f(490.*(lat[1u+j].y-lat[0].y)+correction,-230.*lat[3u+j].y);
-      continue;
-    }
-    if(stepState.x>SHIFT){
-      let hold=490.*lat[1u+j].y-signZ*.085*weight+38.*velocity[0].y;
-      let stabilise=mass*(-24.*error+8.*cog.y);
-      moment[j]=vec2f(hold,-230.*lat[3u+j].y+stabilise);
-      continue;
-    }`:''}
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
   }
 }
@@ -576,7 +557,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       if(tick==0u){return;}
       break;
     }
-    if(i==0u){balance(mass);}
+    if(i==0u){${walking?'stepBalance':'balance'}(mass);}
     workgroupBarrier();
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
     if(i>0u&&i<19u){
@@ -645,7 +626,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
     workgroupBarrier();
     if(i==0u){
-      cog=centre();observeImpact();
+      cog=centre();${walking?'':'observeImpact();'}
       ${budgeted?`
       if(tick==0u&&(command[base+16u]!=0.||command[base+3u]!=0.)){workSum=vec4f(0.,0.,0.,1.);}
       if(workSum.w>0.){
