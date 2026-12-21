@@ -115,7 +115,10 @@ export const VOICES = {
     // the others (last peak 2.9 -> 1.2 st over the median, CMU ARCTIC slt 0.4; final fall 6.7 -> 4.9 st, slt 2.5). 150
     // sentences: UTMOS22 +0.026 +- 0.005; four-judge mean +0.32 +- 0.33 (flat, not better), no cell worse by 2 SE. Adopted for
     // naturalness only. Man, woman, boy: Moonshine worse by 2 SE, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a', aPreDN: 0.55 }, CONS_KNOBS: { latArea: 0.5 } } }, // aPreDN 0.55 (dh2, 2026-12-21): fresh set -0.17 +- 0.09, no cell worse, UTMOS22 0.000; "a" after /d n/ missed 17 -> 6 of 32 (with the voiced medial /DH/: +0.04 +- 0.24, not adopted). funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
+    // aPreC, aPreVL 0.55 (skill "/DH/ level", part "avoiced"): /m ng l r/ and /p t k/ before a medial "a" at 0.55 of their
+    // length. Owner's decision, 2026-12-21: fresh set four-judge mean -0.00 +- 0.24 (flat), ARCTIC 100 -0.28 +- 0.11.
+    // docs/geckopeach-avoiced-20261221.md.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55 }, CONS_KNOBS: { latArea: 0.5 } } }, // aPreDN 0.55 (dh2, 2026-12-21): fresh set -0.17 +- 0.09, no cell worse, UTMOS22 0.000; "a" after /d n/ missed 17 -> 6 of 32 (with the voiced medial /DH/: +0.04 +- 0.24, not adopted). funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one

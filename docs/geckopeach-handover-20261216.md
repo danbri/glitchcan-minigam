@@ -284,6 +284,15 @@ Findings:
    low "a" after /p t k/ (-3.5 st). Fresh set: 4 adoptions so far (rotate after about 10).
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-avoiced-20261221.md
 
+   2026-12-21, later: the girl voice also has aPreC and aPreVL 0.55 (owner's decision: "yes add the shorter consonant to the
+   girl voice"; fresh set flat, ARCTIC -0.28 +- 0.11).
+8. The larger plan (owner, 2026-12-21: "Larger plan - approved. Keep me posted!"): stop the one-knob steps; measure which
+   part of the signal costs quality (replacement test), score with recogniser likelihood, measure all knobs together, and
+   audit the physics (first suspect: articulator speed). Branches wip/geckopeach-swap, -loss, -physics; records
+   docs/geckopeach-swap-20261221.md, -loss-, -physics- when they land.
+9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
+   https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
+
 ## 8. Limits to expect
 
 From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear hitting?"):
