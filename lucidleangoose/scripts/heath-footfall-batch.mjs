@@ -4,7 +4,8 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,stepCommand} from './heath-presets.mjs'
 
-const heelResponse=process.argv.includes('--heel')
+const tendons=process.argv.includes('--tendon')
+const heelResponse=tendons||process.argv.includes('--heel')
 const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
 const loading=stride||process.argv.includes('--loading')
@@ -12,11 +13,11 @@ const forefoot=loading||process.argv.includes('--toe')
 const rolling=forefoot||process.argv.includes('--roll')
 const propel=rolling||process.argv.includes('--pushoff')
 const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride)}))
-const result=await withRecoveryPage(page=>page.evaluate(async ({heelResponse,smoothTransfer,longStride,rows,forefoot,loading})=>{
+const result=await withRecoveryPage(page=>page.evaluate(async ({tendons,heelResponse,smoothTransfer,longStride,rows,forefoot,loading})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,longStride,smoothTransfer,heelResponse,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:'adaptive'})
   const stride=sim.memory.size+sim.bodies.size
   const n=480
   const usage=GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ
@@ -65,5 +66,5 @@ const result=await withRecoveryPage(page=>page.evaluate(async ({heelResponse,smo
   const steps=rows.map((_,j)=>a[n*stride/4+j*sim.strideFloats+16*16+2])
   if(steps.some(x=>x<3))throw Error('Insufficient travel')
   return {ticks:n,checkpoints:checkpoints.length,words:stride/4,worst,steps}
-},{heelResponse,smoothTransfer,longStride:stride,rows,forefoot,loading}))
+},{tendons,heelResponse,smoothTransfer,longStride:stride,rows,forefoot,loading}))
 console.log(result)

@@ -93,7 +93,7 @@ fn impulseError(mass:f32,tick:u32)->vec3f{
   return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
 }
 `
-export const frontal=(budgeted=false,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false)=>/* wgsl */`
+export const frontal=(budgeted=false,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -577,7 +577,11 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       if(i<11u){
         residual[i]=retention*pinGap(i);
         goal[i]=${walking?'stepDrive(i,mass)':'control(i,mass,redistribution.w)+recruitment(i)'};
-      }
+      ${tendons?`  if(i==5u||i==6u){
+          let theta=q[i].z-q[links[i].parent].z;
+          ankleLengths[i-5u]=vec4f(lengthsAt(goal[i]),lengthsAt(theta));
+        }
+      `:''}}
       else{
         let pos=solePoint(i);
         if(bank.x==0.){

@@ -9,7 +9,8 @@ import {strideWork,heading,supportIntervals,liftWindows} from './heath-stride-wo
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
-const heelResponse=process.argv.includes('--heel')
+const tendons=process.argv.includes('--tendon')
+const heelResponse=tendons||process.argv.includes('--heel')
 const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const stride=smoothTransfer||process.argv.includes('--stride')
 const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true,stride)}))
@@ -17,11 +18,11 @@ const n=bodyHz*20
 const sweeps=process.argv.includes('--fixed64')?64:'adaptive'
 const loading=!process.argv.includes('--previous')
 assert.ok(!stride||loading,'Choose either --stride or --previous')
-const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
+const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,sweeps})
+  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps})
   const width=sim.memory.size+sim.bodies.size
   const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
   for(const reset of [true,false]){
@@ -53,13 +54,14 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,heelRespo
         const heel=data[r+32],ball=data[r+21],tip=data[r+22],total=heel+ball+tip
         return {total,heel,ball,tip,cop:1000*data[r+35],fx:data[r+34],foot:deg*data[r+4],
           knee:deg*(data[r+5]-data[r+48]),ankle:deg*(data[r+4]-data[r+5]),
-          moment:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
+          ...(tendons?{calf:data[r+16],shin:data[r+17],calfArm:data[r+40],shinArm:data[r+41],goal:data[r+43]}:{}),
+          moment:tendons?data[r+42]:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
           x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
       })
       return {tick,vx,cx,legs,sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
     })
   })
-},{sweeps,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+},{sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.
@@ -70,7 +72,7 @@ function retreat(series){
   return back
 }
 const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
-const name=heelResponse?'heel':smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'
+const name=tendons?'tendon':heelResponse?'heel':smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'
 if(process.env.LIFTS||smoothTransfer){
   const out=['person,controller,budget,tick,before_bw,entry_bw,after_bw,min_bw,max_bw,peak_change_bw']
   for(const [i,a] of traces.entries()){

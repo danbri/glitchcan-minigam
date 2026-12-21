@@ -134,7 +134,35 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
   q[i]-=vec3f(b.grad.xy/b.diag.xy-turn*z,turn);
 }
 `
-const limbs=/* wgsl */`
+// Same sagittal paths as the anatomical binding. Their signed arms are
+// d(length)/d(clockwise foot pitch). Forces are tensile only. Linearize
+// the tendon lengths within the block Hessian and refresh the Jacobian
+// at every trial pose. No division by the instantaneous lever arm.
+const anklePair=/* wgsl */`
+var<workgroup> ankleLengths:array<vec4f,2>;
+fn lengthsAt(angle:f32)->vec2f{
+  return vec2f(route(0u,angle,0.).len,route(1u,angle,0.).len);
+}
+fn ankleMuscle(j:u32,angle:f32,drive:f32)->vec4f{
+  let reference=ankleLengths[j-5u];
+  let calf=route(0u,angle,0.);
+  let shin=route(1u,angle,0.);
+  let lengthNow=vec2f(calf.len,shin.len);
+  let arm=vec2f(calf.arm,shin.arm);
+  // Nominal lever magnitudes calibrate the pair at a bent stance.
+  // Divide angular stiffness between the two tendon springs.
+  let scale=vec2f(.043,.034);
+  let weight=.5*drive/(scale*scale);
+  let diff=lengthNow-reference.xy;
+  let speed=(lengthNow-reference.zw)*hz;
+  let force=drive*.06*${anklePeak}.*${ankleRadius}/scale+
+    weight*(${ankleStiffness}.*diff+74.*speed);
+  let tension=clamp(force,vec2f(0.),vec2f(${anklePeak}.));
+  let tangent=dot(weight,arm*arm)*(${ankleStiffness}.+74.*hz);
+  return vec4f(dot(arm,tension),tangent,tension/${anklePeak}.);
+}
+`
+const limbs=tendons=>/* wgsl */`
 var<workgroup> yielding:f32;
 const KNEE_ARM=.044;
 const KNEE_FORCE=4900.;
@@ -159,7 +187,11 @@ fn muscle(j:u32)->vec4f{
   let passive=clamp(angle,array<f32,5>(-2.,-.05,-.72,-2.7,-2.6)[i],
     array<f32,5>(.6,2.55,.93,1.1,.04)[i]);
   let stop=select(0.,2500.,angle!=passive);
-  return vec4f(r*(tension.x-tension.y)+stop*(angle-passive),
+  ${tendons?`if(i==2u){
+    let pair=ankleMuscle(j,angle,recruit);
+    return vec4f(pair.x+stop*(angle-passive),pair.y+stop,pair.wz);
+  }
+  `:''}return vec4f(r*(tension.x-tension.y)+stop*(angle-passive),
     recruit*(stiffness+loss*hz)+stop,tension/peak);
 }
 
@@ -215,7 +247,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=(spatial,walking,forefoot)=>/* wgsl */`
+const publish=(spatial,walking,forefoot,tendons)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -278,7 +310,14 @@ fn publish(side:u32,idx:u32){
   s.load.w=select(0.,centreX/max(total,.0001)-ankle.x,total>.0001);
   s.locomotion.w= -4.;
   s.tension=vec4f(bend[side],ball,tip,command[base+37u]*bend[side]);`:''}
-  body[idx].sides[side]=s;
+  ${tendons?`// Walking leaves motor free. Publish the same arms and signed
+  // active moment for the HUD. Passive stops are excluded.
+  let theta=q[foot].z-q[shin].z;
+  let calf=route(0u,theta,0.);
+  let shinPath=route(1u,theta,0.);
+  let arms=vec2f(calf.arm,shinPath.arm);
+  s.motor=vec4f(arms,-dot(arms,s.activation.xy*${anklePeak}.),goal[foot]);
+  `:''}body[idx].sides[side]=s;
 }
 `
 const advance=/* wgsl */`
@@ -364,7 +403,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false}={}){
+  if(tendons&&!walking)throw RangeError('Routed ankles require walking AVBD')
   if(heelResponse&&!smoothTransfer)throw RangeError('Heel feedback requires smooth transfer')
   if(smoothTransfer&&!longStride)throw RangeError('Smooth transfer requires the long stride controller')
   if(longStride&&!loading)throw RangeError('Long stride requires loading response')
@@ -403,7 +443,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse):plane+advance)
+  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))

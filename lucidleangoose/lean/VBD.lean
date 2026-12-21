@@ -633,4 +633,31 @@ theorem heel_feedback_release (moment rate : Rat) (h : moment ≤ 0 ∨ rate ≤
   unfold heelFeedback
   grind
 
+-- At a frozen trial pose, calf and shin have independent signed length
+-- derivatives. A shoe and its shank receive opposite moments. This is
+-- virtual work, not the integrated work across a change of wrapping.
+theorem routed_ankle_work (a b calf shin dFoot dShank : Rat) :
+    let pull := -(a*calf + b*shin)
+    pull*dFoot - pull*dShank =
+      -(calf*(a*(dFoot-dShank)) + shin*(b*(dFoot-dShank))) := by
+  dsimp
+  grind
+
+-- The two Gauss-Newton terms contribute a positive semidefinite
+-- pitch block even if a tendon loses all leverage. The omitted path
+-- curvature and tension clipping are outside this algebraic result.
+theorem routed_ankle_block (a b u v x y : Rat) (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    let h := u*a*a + v*b*b
+    0 ≤ x*(h*x - h*y) + y*(h*y - h*x) := by
+  have sq (c : Rat) : 0 ≤ c*c := by
+    by_cases h : 0 ≤ c
+    · exact Rat.mul_nonneg h h
+    · have hn : 0 ≤ -c := by grind
+      have hsq := Rat.mul_nonneg hn hn
+      grind
+  have first := Rat.mul_nonneg hu (sq (a*(x-y)))
+  have second := Rat.mul_nonneg hv (sq (b*(x-y)))
+  dsimp
+  grind
+
 end VBD
