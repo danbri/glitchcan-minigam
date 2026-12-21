@@ -1,7 +1,37 @@
 {
+ "girl|parakeet-tdt|clean": [
+  12.75,
+  12.12,
+  -0.63,
+  0.76
+ ],
+ "girl|parakeet-tdt|tel": [
+  23.39,
+  19.7,
+  -3.69,
+  1.46
+ ],
+ "girl|moonshine-base|clean": [
+  36.56,
+  36.25,
+  -0.32,
+  0.95
+ ],
+ "girl|moonshine-base|tel": [
+  48.37,
+  47.95,
+  -0.42,
+  1.32
+ ],
+ "girl|utmos22": [
+  3.095,
+  3.113,
+  0.018,
+  0.007
+ ],
  "girl|mean": [
-  null,
-  NaN,
-  0
+  -1.26,
+  0.55,
+  4
  ]
 }

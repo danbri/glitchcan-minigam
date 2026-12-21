@@ -1,4 +1,16 @@
 {
+ "man|whisper-small|clean": [
+  14.54,
+  15.17,
+  0.63,
+  0.73
+ ],
+ "man|whisper-small|tel": [
+  18.02,
+  18.12,
+  0.11,
+  0.97
+ ],
  "man|parakeet-tdt|clean": [
   6.53,
   6.22,
@@ -42,9 +54,21 @@
   0.007
  ],
  "man|mean": [
-  0.04,
-  0.39,
-  6
+  0.12,
+  0.34,
+  8
+ ],
+ "woman|whisper-small|clean": [
+  18.12,
+  17.6,
+  -0.53,
+  0.93
+ ],
+ "woman|whisper-small|tel": [
+  23.92,
+  22.97,
+  -0.95,
+  1.15
  ],
  "woman|parakeet-tdt|clean": [
   7.69,
@@ -89,9 +113,21 @@
   0.008
  ],
  "woman|mean": [
-  0.37,
-  0.41,
-  6
+  0.09,
+  0.42,
+  8
+ ],
+ "girl|whisper-small|clean": [
+  20.34,
+  20.23,
+  -0.11,
+  0.95
+ ],
+ "girl|whisper-small|tel": [
+  37.2,
+  37.3,
+  0.11,
+  1.7
  ],
  "girl|parakeet-tdt|clean": [
   12.33,
@@ -136,8 +172,8 @@
   0.011
  ],
  "girl|mean": [
-  -0.14,
-  0.54,
-  6
+  -0.11,
+  0.46,
+  8
  ]
 }
