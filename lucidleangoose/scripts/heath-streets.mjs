@@ -388,13 +388,15 @@ async function start(){
     const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('view',view.value);history.replaceState(null,'',url)
   }
   new ResizeObserver(()=>{
-    const ratio=Math.min(devicePixelRatio,1.5,1600/Math.max(canvas.clientHeight,canvas.clientWidth))
+    const ratio=Math.min(stage?1:1.5,devicePixelRatio,1.5,1600/Math.max(canvas.clientHeight,canvas.clientWidth))
     canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio))
     canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio))
     depth?.destroy()
     depth=device.createTexture({size:[canvas.width,canvas.height],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT})
     dirty=true
   }).observe(canvas)
+  let rate=stage?2:1
+  byId('rate').onclick=()=>{rate=rate===2?1:2;byId('rate').textContent=rate+'×'}
   let last=0,reset=true,pending=0,frames=0
   let steps=0
   inspect=standing?null:inspector({device,canvas,city,crowd,visible,
@@ -411,7 +413,7 @@ async function start(){
     if(canvas.dataset.failed)return
     requestAnimationFrame(frame)
     if(!depth||document.hidden||pending>=2)return
-    const dt=paused?0:Math.min(.08,(now-last)/1000);last=now
+    const dt=paused?0:Math.min(.08,(now-last)/1000)*rate;last=now
     if(paused&&!dirty)return
     const enc=device.createCommandEncoder()
 

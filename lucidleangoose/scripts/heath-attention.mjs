@@ -218,12 +218,14 @@ export async function audience(device,city,hips,cast,compile,scene,fail,stage=fa
     device.queue.writeBuffer(exits,0,new Float32Array(capacity*4))
   },(number,action)=>{
     $('revision').textContent='Note '+number+' · '+action
+    for(const b of $('directions').querySelectorAll('button[value]'))b.setAttribute('aria-pressed',String(b.value===action))
   }):null
   if(director){
     window.lucidDirector={revise:director.revise,setWriter:director.setWriter}
     director.revise(firstNote)
     $('directions').hidden=false
-    for(const b of $('directions').querySelectorAll('button'))b.onclick=()=>{
+    for(const b of $('directions').querySelectorAll('button[value]'))b.onclick=()=>{
+      if(b.value==='scatter')$('flyby').click()
       director.revise(b.value==='scatter'?{...firstNote,cue:'now'}:{action:b.value,focus:'path',expression:'calm'})
       if($('pause').textContent==='Resume')$('pause').click()
     }

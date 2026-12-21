@@ -1,10 +1,18 @@
 # One writer, sixteen walkers
 
-21 December 2026 · [Direct the rehearsal at Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-director-1) · [Same experiment in Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-director-1)
+21 December 2026 · [Direct the rehearsal at Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-streams-2) · [Same experiment in Titan market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-streams-2)
 
 Let the dragon arrive. Choose **Hold** while people are walking. Try **Walk** or **Scatter**, then change **All 16** to **Attention** and select a name. The button with the visitor's name repeats the flyby. **Reset** starts the experiment again. On slow devices give the simulation time to advance.
 
-## What the instruction changes
+## Revised crossing test
+
+The owner found the original centre-out staging slow and the controls hard to distinguish. The current study starts eight pairs across the plaza with alternating travel directions. A forward check suspends stride requests within 1.35 m of someone in a narrow corridor. This is still straight-line walking. It cannot steer around a blocked route. Walk requests 1.35–2 m, Scatter repeats the visitor and requests a longer trip with a fear response, and Hold lets momentum dissipate. All trips are limited by remaining space. Reset once people reach the edges.
+
+The speed button toggles 2× playback (default) and 1×. Both use 120 Hz physics and the same stride length. The stage caps resolution at one render pixel per CSS pixel, reducing pixel count by 56% where the previous cap was 1.5. This leaves geometry and solver costs unchanged. Software rendering remains very slow.
+
+Rerunning the ten-second revision test with this layout gave 16 responses before revision and zero support failures. The eight walkers advanced another 1.67–2.25 m and the eight holds advanced 0.23–0.49 m during braking. These are simulation distances. The original measurements below document the previous version.
+
+## Original experiment
 
 “Scatter, look at the dragon, show fear” is one structured note. It goes to the whole cast. An optional list of exceptions can change one or more fields per person. [The scene-direction skill](../../skills/scene-direction/SKILL.md) includes an example and the host interface. A single optional writer can see the whole scene once per simulated second at most. There is no model service running. This build uses a local authored direction and manual revisions.
 

@@ -37,6 +37,10 @@ test('Stage directions preserve the lane anchors and separate their centre lines
   for(let i=0;i<16;i++){
     const [x,z,dx,dz]=a.slice(4*(plaza.people+i),4*(plaza.people+i+1))
     assert.ok(Math.abs(Math.hypot(dx,dz)-1)<1e-6)
-    assert.ok((x-.34)*dx>0&&z*dz>0)
+    if(i<8){
+      const [rear,rz,rx,ry]=a.slice(4*(plaza.people+i+8))
+      assert.deepEqual([rz,rx,ry],[z,dx,dz])
+      assert.ok((x-rear)*dx>2)
+    }
   }
 })

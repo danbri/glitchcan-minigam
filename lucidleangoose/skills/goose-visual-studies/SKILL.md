@@ -109,3 +109,9 @@ For [short contacts between frames](../../docs/visual-studies.md#study-04--the-e
 replay both versions at the same instant. Mark the selected point, contact
 candidate and actual load separately. Use the bone transforms from the start
 of each solve with the impulse it produced. Compare to the ordinary bench.
+
+## Pinches stay in the demo
+
+Standing owner requirement for every interactive study, including new ones. Pinching must never zoom or resize the browser page or surrounding frame. Use the shared [gesture guard](../../docs/studies/picture-house/gestures.js) early in the document, pan-x pan-y on html and touch-action none on the scene canvas. Route two captured pointers to camera zoom. Retain single-finger drawer scrolling, button taps and native control operation. Keep the parent document untouched. Do not rely on viewport metadata alone.
+
+Test a two-finger spread and squeeze on the scene and across controls while drawers are open. Verify that camera distance changes on canvas, visualViewport.scale and outer dimensions stay constant and the next single drag still works. Include Safari gesture events and Ctrl-wheel trackpad pinch. Check embedded and standalone pages. See scripts/heath-streets-smoke.mjs --director for Chromium coverage. Record untested hardware explicitly.

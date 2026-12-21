@@ -28,15 +28,14 @@ export function compileNote(note,names){
 export const firstNote={action:'scatter',focus:'visitor',expression:'fear',cue:'arrival'}
 export const participantNames=cast=>cast.map(p=>p.source?p.id:p.name)
 export function stageSites(a){
-  // Two banks face outwards into clear space. The frame of a loaded
-  // foot never rotates when a direction changes. Avoid the west café.
+  // Offset streams share a heading within each aisle. Leave the café clear.
   for(let i=0;i<capacity;i++){
-    const side=i%2?-1:1
-    const row=Math.floor(i/2)
-    const z=(row-3.5)*.93+.125*Math.sin(i*4.34)+.155*side
-    const turn=.19*z+.053*Math.cos(4*i)
-    const width=side>0?1.42:1.04
-    const x=.4+side*(.43+width*((i*37+17)%79)/79)
+    const row=i%8,side=row%2?-1:1
+    const z=(row-3.5)*.96+.09*Math.sin(row*4.34)
+    const turn=.025*Math.cos(4*row)
+    const start=side<0?4.1:z>0?-1.85:-4.05
+    const lead=i<8?2.1+.99*((row*5)%8)/7:0
+    const x=start+side*(lead+.7*((row*3)%8)/7)
     a.set([x,z,side*Math.cos(turn),Math.sin(turn)],4*(plaza.people+i))
   }
   return a
@@ -82,7 +81,7 @@ export const interpret=/* wgsl */`
   if(onset==0.&&release){
     onset=clock+.12+.37*temperament;
     let away=clamp(-dot(d,airborne.xz)/max(.01,range),-1.,1.);
-    let reach=select(.68,1.37+.78*temperament+.27*away,note.x==2.);
+    let reach=select(1.35+.65*temperament,4.4+2.1*temperament+.65*away,note.x==2.);
     // A held note can be replaced. Measure remaining space from the
     // current hip, including clearance to the west café and the aisle.
     let boundary=select(4.85,select(-4.85,-2.53,xy.y>.12&&xy.y<4.),d.x<0.);
@@ -90,7 +89,16 @@ export const interpret=/* wgsl */`
     destination=p.x+min(room,reach);
   }
   let acting=onset>0.&&clock>=onset;
-  let advanceLeg=acting&&note.x>0.&&destination>p.x+.005;
+  // Brake behind a slower walker, including a named hold in a moving group.
+  var clearance=10.;
+  for(var j=0u;j<16u;j++){
+    let gap=eye[j].xz-xy;
+    let ahead=dot(gap,d);
+    if(j!=i&&ahead>0.&&abs(dot(gap,vec2f(-d.y,d.x)))<.57){
+      clearance=min(clearance,ahead);
+    }
+  }
+  let advanceLeg=clearance>1.35&&acting&&note.x>0.&&destination>p.x+.005;
   exits[i]=vec4f(select(0.,.25,advanceLeg),destination,onset,select(0.,note.x,acting));
   if(acting&&note.y==1.&&visible){chosen= -2.;}
   if(acting&&note.y==2.){chosen= -1.;via= -1.;}

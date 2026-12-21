@@ -15,7 +15,7 @@ try{
   if(!publicPage)await p.route(base+'**',r=>{
     const path=new URL(r.request().url()).pathname.slice(1)
     if(process.argv.includes('--posters')&&path.endsWith('-walk.jpg'))return r.fulfill({status:204})
-    if(!['streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
+    if(!['gestures.js','streets.html','streets.js','heath-human-F.bin','heath-human-M.bin','wharf-walk.jpg','titan-walk.jpg'].includes(path))return r.fulfill({status:404})
     return r.fulfill({path:folder+path})
   })
   const frame=async(scene,n,name)=>{
@@ -54,7 +54,20 @@ try{
     await p.setViewportSize({width:680,height:525})
     await p.goto(base+'streets.html?scene=wharf&solver=avbd&test=pushoff&view=all&stride=tendon&pace=varied&event=dragon&direction=scatter')
     await frame('wharf',2,'start')
-    await p.waitForFunction(()=>+plaza.dataset.frames>=24||plaza.dataset.failed,null,{timeout:240000})
+    const session=await p.context().newCDPSession(p)
+    const scale=()=>p.evaluate(()=>visualViewport.scale)
+    const initial=await scale()
+    for(const y of [200,420]){
+      for(const gap of [24,48,96]){
+        await session.send('Input.dispatchTouchEvent',{type:gap===24?'touchStart':'touchMove',
+          touchPoints:[{x:340-gap,y,id:1},{x:340+gap,y,id:2}]})
+      }
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      assert.equal(await scale(),initial)
+    }
+    await p.tap('#rate')
+    assert.equal(await p.textContent('#rate'),'1×')
+    await p.tap('#rate')
     await frame('wharf',24,'scatter')
     await p.tap('#directions [value=hold]')
     assert.match(await p.textContent('#revision'),/2 · hold/)
