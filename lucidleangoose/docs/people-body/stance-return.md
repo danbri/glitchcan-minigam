@@ -150,6 +150,19 @@ WebGPU renders at two solver ticks per frame. The recording checks the
 duration readings before encoding, and checks matching frames before
 the response and differing frames afterwards.
 
+The touch check at 390 × 680 repeated a 20 mm drop with both settings.
+Ana in clothing and splats showed 11 then six ticks below 1 N. Mira2
+in the SDF view, pushing the other way, showed 53 then two. The splat
+proxy remains diffuse. The first replay sent the push 300 ms too early.
+Matching total time with a different frame sequence still left a 0.81 N
+difference in Ana's measured peak. Replaying the same frames passed
+the 0.01 N comparison in all three views. Frame batching sensitivity
+remains open. The solver test runs the flight one tick at a time.
+The Lean build, render plan check and 54 related Node tests passed.
+The 16-person standing test passed Titan (578,655 triangles), Canary
+Wharf (584,371) and phone controls. This checks the shared shader.
+The new response is opt-in on the Heath.
+
 From `lucidleangoose/` in Bash, set `out` to a scratch directory.
 
 ```sh

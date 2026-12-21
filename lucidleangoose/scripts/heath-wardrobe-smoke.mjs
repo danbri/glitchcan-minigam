@@ -116,22 +116,25 @@ try{
       await press(direction===1?'volley':'tennis')
       await p.mouse.move(180,320);await p.mouse.down()
       await p.mouse.move(record?206:model==='sdf'?263:163,317);await p.mouse.up()
-      for(let k=0;k<36;k++)await paint(75)
-      const a=await values()
-      console.log(prefix,'hold',a)
-      assert.ok(a[direction===1?1:0]===0&&direction*a[2]>.08&&a[3]===0)
-      const frames=[18,28,39,48,70,108]
-      for(let k=1;k<=108;){
-        if(k===19)await press('tip')
-        // Exercise irregular frame batching on the uneven mat, retaining
-        // the same impulse and capture ticks as the 60 Hz recording.
-        const count=bank&&!record?Math.min(4,frames.find(f=>f>=k)-k+1):1
-        const frame=k+count-1
-        const save=record||frames.includes(frame)
-        await paint(count*1000/60+.000001,save?prefix+String(frame).padStart(3,'0'):null)
-        k+=count
+      const hop=async capture=>{
+        for(let k=0;k<36;k++)await paint(75)
+        const a=await values()
+        console.log(prefix,'hold',a)
+        assert.ok(a[direction===1?1:0]===0&&direction*a[2]>.08&&a[3]===0)
+        const frames=[18,28,39,48,70,108]
+        for(let k=1;k<=108;){
+          if(k===19)await press('tip')
+          // Exercise irregular frame batching on the uneven mat, retaining
+          // the same impulse and capture ticks as the 60 Hz recording.
+          const count=bank&&!record?Math.min(4,frames.find(f=>f>=k)-k+1):1
+          const frame=k+count-1
+          const save=capture&&(record||frames.includes(frame))
+          await paint(count*1000/60+.000001,save?prefix+String(frame).padStart(3,'0'):null)
+          k+=count
+        }
+        if(settle)for(let k=0;k<14;k++)await paint(75)
       }
-      if(settle)for(let k=0;k<14;k++)await paint(75)
+      await hop(true)
       const b=await values()
       console.log(prefix,'landing',b)
       assert.ok(b[3]===0&&b[4]===6&&direction*b[2]>.12&&Math.min(b[0],b[1])>120)
@@ -164,10 +167,8 @@ try{
           assert.ok(+meter.unloaded<=10&&meter.text.includes('Unloaded '),'missing duration')
           assert.equal(await p.innerText('#compare'),'Steady rise off')
           await press(direction===1?'volley':'tennis')
-          // First trial holds for 36 × 75 ms plus 18 frames at 60 Hz.
-          for(let k=0;k<40;k++)await paint(75)
-          await press('tip')
-          for(let k=0;k<34;k++)await paint(75)
+          // Preserve the exact GPU dispatch boundaries as well as elapsed time.
+          await hop(false)
           const original=await p.evaluate(()=>({...balance.dataset}))
           assert.equal(+original.fall,0)
           assert.ok(+original.unloaded>+meter.unloaded,'steady rise did not reduce loss of support')
