@@ -28,7 +28,7 @@ try{
     let frame,queue,ms=1000
     const orig=GPUQueue.prototype.submit
     GPUQueue.prototype.submit=function(c){queue=this;return orig.call(this,c)}
-    GPUBuffer.prototype.mapAsync=()=>{throw Error('Unexpected CPU feedback')}
+    if(!location.search.includes("solver=avbd"))GPUBuffer.prototype.mapAsync=()=>{throw Error('Unexpected CPU feedback')}
     window.requestAnimationFrame=f=>{frame=f;return 1}
     window.paint=async(dt,save)=>{
       if(balance.dataset.failed)throw Error(document.getElementById('status').textContent)
@@ -56,7 +56,37 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(ana||process.argv.includes('--mira2')){
+  if(process.argv.includes('--matched')){
+    for(const id of ['ana','mira2']){
+      await p.goto(root+'reflex.html?person='+id+'&exercise=walk&outfit=linen')
+      await paint(0)
+      for(let i=0;i<8;i++)await paint(55)
+      await paint(10,id+'-walk')
+      await p.mouse.move(215,220);await p.mouse.down();await p.mouse.move(100,220);await p.mouse.up()
+      await paint(0,id+'-side')
+    }
+  }else if(process.argv.includes('--standing')){
+    for(const id of ['ana','mira2']){
+      await p.goto(root+'reflex.html?solver=avbd&person='+id)
+      await paint(0)
+      assert.equal(await p.getAttribute('#balance','data-solver'),'avbd')
+      for(let i=0;i<31;i++)await paint(65)
+      await paint(65,id+'-rest')
+      const state=async()=>p.evaluate(()=>[Number(balance.dataset.trunk),Number(balance.dataset.load),standState.innerText])
+      const rest=await state()
+      await p.evaluate(()=>document.getElementById('tennis').click())
+      for(let i=0;i<9;i++)await paint(66)
+      await paint(66,id+'-push')
+      const push=await state()
+      console.log(id,rest,push)
+      assert.ok(push[0]>rest[0]+.014)
+      await p.evaluate(()=>document.getElementById('standReset').click())
+      await paint(25)
+      await p.evaluate(()=>document.getElementById('volley').click())
+      for(let i=0;i<7;i++)await paint(66)
+      await paint(66,id+'-back')
+    }
+  }else if(ana||process.argv.includes('--mira2')){
     await p.goto(root+'reflex.html?person='+(ana?'ana':'mira2')+'&exercise=walk')
     await paint(0,'start')
     assert.equal(await p.getAttribute('#balance','data-person'),ana?'ana':'mira2')
@@ -79,7 +109,7 @@ try{
     }
   }else if(heads){
     const ids=process.env.CAST?.split(',')??cast.map(p=>p.id)
-    await p.goto(root+'reflex.html?person='+ids[0]+'&exercise=walk')
+    await p.goto(root+'reflex.html?person='+ids[0]+'&exercise=walk'+(process.env.MATCH?'&outfit=linen':''))
     await paint(0)
     await p.evaluate(()=>document.getElementById('stop').click())
     const choice=(id,v)=>p.evaluate(([id,v])=>{

@@ -198,4 +198,22 @@ theorem elbow_work (q₀ q₁ quarter torque : Rat) :
     (-torque) * ((-quarter-q₁) - (-quarter-q₀)) = torque*(q₁-q₀) := by
   grind
 
+-- A clockwise displacement at lever (x,y) is (y,-x) dq.
+-- Translation and rotation of one AVBD block must give the same work.
+theorem planar_work (x y dx dy dq fx fy : Rat) :
+    fx*(dx + y*dq) + fy*(dy - x*dq) =
+    fx*dx + fy*dy + (y*fx - x*fy)*dq := by
+  grind
+
+-- The planar Hessian has no xy term. Eliminate both translations,
+-- solve the Schur complement for the turn and back substitute. These
+-- hypotheses are the three scalar solves with denominators cleared.
+theorem planar_schur (a b c u v gx gy gz x y t : Rat)
+    (hx : a*x = gx-u*t) (hy : b*y = gy-v*t)
+    (ht : (a*b*c-b*u*u-a*v*v)*t = a*b*gz-b*u*gx-a*v*gy) :
+    a*b*(u*x+v*y+c*t-gz) = 0 := by
+  have h1 := congrArg (fun z => b*u*z) hx
+  have h2 := congrArg (fun z => a*v*z) hy
+  grind
+
 end VBD

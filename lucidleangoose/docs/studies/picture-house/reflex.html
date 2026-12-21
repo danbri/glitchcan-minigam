@@ -39,6 +39,12 @@ a{color:var(--mint);text-underline-offset:.22em}
 #demo-tools :is(button,select){font-size:13px;background:transparent;border:0;white-space:nowrap;padding-inline:clamp(6px,1.9cqw,14px)}
 #demo-tools :is(button,select):hover{background:#284649}
 #demo-tools select{color:var(--mint)}
+#reaction{position:absolute;top:67px;left:12px;border-radius:10px;padding:8px 12px;background:#102326ed;pointer-events:none;display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+#standState{color:var(--mint);font-size:14px}
+#pressure{width:100%;height:5px;appearance:none;border:0;background:#efbb76}
+#pressure::-webkit-progress-bar{background:#efbb76}
+#pressure::-webkit-progress-value{background:#79d7cd}
+@container (max-width:520px){#reaction{font-size:10px;padding:6px;top:64px;left:5px}#standState{font-size:11px}}
 #status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:12px 16px;border-radius:10px;background:#102326ef;text-align:center}
 dialog{position:fixed;inset:0 auto 0 0;width:var(--panel-width);height:100%;max-height:100%;max-width:100%;margin:0;padding:0;background:#102326;color:var(--ink);border:0;border-right:1px solid var(--hair);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog[open]{animation:enter .18s ease-out}
@@ -81,9 +87,10 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
   <label for="quickOutfit">Outfit</label>
 </div>
 <div id="status" role="status">Loading the anatomy…</div>
+<div id="reaction" hidden><strong id="standState">AVBD · standing</strong><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress></div>
 <div id="demo-tools" role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
-<button id="stop">Pause</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
+<button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
 </div>
 </main>
 <dialog id="drawer" aria-labelledby="drawer-title">
@@ -187,6 +194,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-street-7"></script>
+<script type="module" src="./reflex.js?v=heath-body-1"></script>
 </body>
 </html>

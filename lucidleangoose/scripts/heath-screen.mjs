@@ -2,7 +2,8 @@ import {faceFor} from './heath-faces.mjs'
 import {presets,soloCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
-import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
+import {makeBodyAVBD} from '../src/engine/characters/avbd-body.js'
+import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
 import {applyHeathForm} from '../src/engine/characters/heath-forms.js'
@@ -15,8 +16,8 @@ import {fieldBinder,fieldKinds,outfitCode} from '../src/engine/characters/heath-
 const code=stanceLayout+fieldLayout+groundCode+/* wgsl */`
 ${lensCode}
 @group(0) @binding(2) var<storage,read> records:array<Record>;
-fn travelling()->bool{return arrayLength(&bodies)>1u;}
-fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,travelling()&&z<0.)];}
+fn travelling()->bool{return arrayLength(&bodies)>1u&&bodies[0].locomotion.w>=0.;}
+fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,arrayLength(&bodies)>1u&&z<0.)];}
 fn originX()->f32{return select(0.,bodies[0].posture.x,travelling());}
 fn swingArm(s:Body,p:vec3f,world:vec3f,n:vec3f,isArm:bool)->mat2x3f{
   if(!travelling()||!isArm){return mat2x3f(world,n);}
@@ -211,6 +212,7 @@ ${outfitCode}
 const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
+const avbd=options.get('solver')==='avbd'
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
 if(!outfit.value||dailyLooks.includes(outfit.value))outfit.querySelector('#specialists').remove()
@@ -224,7 +226,7 @@ const requestedPerson=cast.find(p=>p.id===options.get('person'))
 let subject=requestedPerson??cast.find(p=>p.form===(options.get('form')==='F'?'F':'M'))
 for(const p of cast)$('person').add(new Option(p.name,p.id))
 $('person').value=subject.id
-const chosen=options.get('exercise')||(outfit.value||requestedPerson?'walk':null)
+const chosen=avbd?'balance':options.get('exercise')||(outfit.value||requestedPerson?'walk':null)
 const demo=options.get('demo')==='1'||!!chosen
 const initial=['balance','shift','walk','run'].includes(chosen)?chosen:'balance'
 const moves=id=>id==='walk'||id==='run'
@@ -252,7 +254,7 @@ function setEquipment(id){
   const baseline=standing&&view!==11&&model!=='human'
   $('mass').value=profile.kg??(baseline?74:defaults.kg)
   $('kg').textContent=$('mass').value+' kg'
-  $('power').value=profile.impulse??(baseline?8:defaults.impulse)
+  $('power').value=profile.impulse??(avbd?Math.round(+ $('mass').value*.175):baseline?8:defaults.impulse)
   $('force').textContent=$('power').value+' N·s'
 }
 function fault(message){
@@ -280,18 +282,29 @@ async function start(){
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
-    const rig=await bindStance(device,world.bodies,undefined,moving)
+    const world=avbd?await makeBodyAVBD(device,massKg):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const rig=await bindStance(device,world.bodies,undefined,moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
   }
   let activity=initial
   $('exercise').value=activity
   $('form').value=subject.form
-  const name=outfit.value||requestedPerson?'human':options.get('model')
+  const name=avbd||outfit.value||requestedPerson?'human':options.get('model')
   const field=fieldKinds.indexOf(name)
   const requested=name==='human'?12:name==='kit'?11:field>=0?5+field:options.get('view')==='tissue'?4:null
   if(requested!==null){manualView=true;$('mode').value=String(requested)}
+  if(avbd){
+    $('power').step='1'
+    $('exercise').hidden=$('layer').hidden=$('mode').closest('label').hidden=true
+    $('left').parentNode.hidden=$('bend').hidden=true
+    $('feedback').querySelector('[value=hold]').remove()
+    document.querySelector('[data-stimulus]').closest('fieldset').hidden=true
+    $('drawer-title').textContent='AVBD · standing'
+    $('reaction').hidden=$('standReset').hidden=false
+    $('speed').value='.5'
+    canvas.dataset.solver='avbd'
+  }
   setEquipment(activity)
   if([...$('support').options].some(o=>o.value===options.get('support'))){
     profile.support=$('support').value=options.get('support')
@@ -352,7 +365,7 @@ async function start(){
   let angle,pitch,drag,orbited=false,dirty=true
   function startCamera(){
     const f=$('form').value==='F'
-    if(mode===12)angle=outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
+    if(mode===12)angle=avbd ? .46 : outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
     pitch=mode===12 ? .06 : .145
@@ -385,7 +398,7 @@ async function start(){
     canvas.dataset.exercise=activity
     canvas.dataset.mass=String(currentKg)
     canvas.dataset.person=mode===12?subject.id:''
-    $('lab').href='./reflex.html?demo=1&exercise='+activity+'&form='+$('form').value+
+    $('lab').href='./reflex.html?demo=1'+(avbd?'&solver=avbd':'')+'&exercise='+activity+'&form='+$('form').value+
       (mode===12?'&model=human':mode===11?'&model=kit':mode===4?'&view=tissue':wearsField(mode)?'&model='+fieldKinds[mode-5]:'')+
       (mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
@@ -395,7 +408,7 @@ async function start(){
   async function switchWorld(keepPose=false){
     const n=++sequence
     const kg=+$('mass').value,id=$('exercise').value
-    keepPose=keepPose&&activity===id
+    keepPose=keepPose&&!avbd&&activity===id
     const replace=kg!==currentKg||((moves(id)||moves(activity))&&id!==activity)
     if(replace){
       const next=await loadWorld(kg,id)
@@ -465,6 +478,15 @@ async function start(){
   $('surface').onchange=()=>restart()
   $('speed').onchange=()=>{last=0}
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
+  if(avbd){
+    for(const [id,label,direction] of [['volley','← Push',-1],['tennis','Push →',1]]){
+      const b=$(id)
+      b.textContent=label
+      b.setAttribute('aria-label',b.title=direction<0?'Push shoulder backward':'Push shoulder forward')
+      b.onclick=()=>shove(direction)
+    }
+    $('standReset').onclick=()=>restart()
+  }
   $('backward').onclick=()=>shove(-1)
   $('forward').onclick=()=>shove(1)
   $('power').oninput=()=>{profile.impulse=+$('power').value;$('force').textContent=$('power').value+' N·s'}
@@ -549,6 +571,23 @@ async function start(){
     else return
     e.preventDefault()
   }
+  // One asynchronous diagnostic only. The GPU advances independently.
+  const read=avbd&&device.createBuffer({size:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  let observing=false,nextRead=0
+  async function report(source){
+    try{
+      await read.mapAsync(GPUMapMode.READ)
+      const f=new Float32Array(read.getMappedRange())
+      if(source!==world)return
+      $('standState').textContent=f[11]?'Support lost · reset':'AVBD · '+$('power').value+' N·s'
+      const heel=f[32]+f[46],toe=f[33]+f[47]
+      $('forces').textContent='Heel '+Math.round(heel)+' N · Toe '+Math.round(toe)+' N'
+      $('pressure').value=toe/Math.max(1.,toe+heel)
+      canvas.dataset.trunk=String(f[6])
+      canvas.dataset.load=String(toe+heel)
+      if(f[11])pause(true)
+    }finally{read.unmap();observing=false}
+  }
   let pending=0
   // Repeat only excitation and external impulses. No pose, root or
   // velocity reset between exercises. Split at exact physics ticks.
@@ -568,7 +607,7 @@ async function start(){
       ticks=Math.min(ticks,[72,480,912,1320,1680].find(t=>t>demoTick)-demoTick)
       demoTick=(demoTick+ticks)%1680
     }
-    if(auto&&ticks&&meshes.size===4&&activity==='balance'){
+    if(!avbd&&auto&&ticks&&meshes.size===4&&activity==='balance'){
       if(demoTick===72){stimulus=6;strength=.7;pulse=240}
       if(demoTick===1008)kick=8
       if(demoTick===1752)kick=-8
@@ -625,8 +664,16 @@ async function start(){
     }else{
       pass.setPipeline(draw===2?solid:splats);pass.draw(6,rig.count)
     }
-    pass.setPipeline(ball);pass.draw(6)
-    pass.end();device.queue.submit([encoder.finish()])
+    if(!avbd){pass.setPipeline(ball);pass.draw(6)}
+    pass.end()
+    const sample=avbd&&!observing&&t>=nextRead
+    if(sample){
+      observing=true;nextRead=t+70
+      encoder.copyBufferToBuffer(world.bodies,0,read,0,184)
+      encoder.copyBufferToBuffer(world.bodies,4*(stateFloats+32),read,184,8)
+    }
+    device.queue.submit([encoder.finish()])
+    if(sample)report(world).catch(e=>fault(e.message))
     pending++;device.queue.onSubmittedWorkDone().then(()=>pending--)
     dirty=false
     canvas.dataset.form=$('form').value

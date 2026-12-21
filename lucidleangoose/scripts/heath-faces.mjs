@@ -44,10 +44,10 @@ fn sculpt(p:vec3f,interest:f32)->vec3f{
   let motion=vec3f(.003*cheek*smile,
     .009*corner*smile+.004*cheek*smile+.006*brow*(interest+effort)-.003*effort*chin,
     side*.11*smile*corner);
-  let portrait=vec3f(.003*nose+.003*cheek+.002*chin-.002*orbit,
-    .002*orbit+.001*mouth+.002*corner,side*(.035*cheek-.045*chin+.045*mouth));
-  let ana=vec3f(.006*nose-.005*cheek+.006*chin-.004*orbit,
-    -.003*orbit-.004*chin-.003*corner,side*(.12*nose+.05*orbit-.05*mouth));
+  let portrait=vec3f(.001*nose+.005*cheek+.002*chin-.002*orbit+.004*mouth,
+    .001*orbit+.001*mouth-.0045*corner,side*(.044*cheek+.04*chin-.04*mouth));
+  let ana=vec3f(.009*nose-.008*cheek+.007*chin-.005*orbit,
+    -.002*orbit-.009*chin-.004*mouth-.003*corner,side*(.12*nose+.095*orbit-.085*mouth));
   return front*(shape+motion+select(vec3f(0.),portrait,lens.face==.5)+select(vec3f(0.),ana,lens.face==.75));
 }
 
@@ -106,6 +106,31 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     vec3f(.81,.6,.47),vec3f(1.21,1.1,.99),vec3f(.39,.22,.16),vec3f(.53,.37,.28),
     vec3f(1.02,.84,.73),vec3f(1.28,1.16,1.12),vec3f(.52,.31,.22),vec3f(1.16,.95,.88))[id];
   var col=base*select(tint,vec3f(1),id<2u);
+  // Rejoin the two scanned lip margins, preserving their native colour
+  // and the surrounding philtrum. Local coordinates in the F atlas.
+  // Mira2 closes her mouth at rest. Ana keeps a slight asymmetric smile.
+  if(native&&(lens.face==.5||lens.face==.75)){
+    let ana=lens.face==.75;
+    let u=uv*1024.-vec2f(501.5,880.);
+    let x=u.x/17.5;
+    let y=u.y-.98*x;
+    let seam=select(.4-1.35*x*x,-.7*x*x-.66*x,ana);
+    let mask=(1.-smoothstep(.88,1.23,abs(x)))*(1.-smoothstep(5.5,9.,abs(y)));
+    if(mask>0.){
+      let span=max(0.,1.-x*x);
+      let gap=select(.0,.84,ana)*span;
+      let opening=max(0.,2.37*span-gap);
+      let d=y-seam;
+      let slide=1.-smoothstep(.0,8.,abs(d));
+      let offset=select(-1.,1.,d>0.)*opening*slide;
+      let src=uv+vec2f(0.,(offset-seam*slide)/1024.);
+      let lip=textureSampleLevel(fabrics,finish,src,layer,0.).rgb;
+      let rose=1.-smoothstep(1.5,6.2,abs(y));
+      let tint=mix(lip,lip*vec3f(.87,.63,.64),rose);
+      let crease=(1.-smoothstep(.16,.96,abs(d)))*span*select(.76,.24,ana);
+      col=mix(col,tint*(1.-crease),mask);
+    }
+  }
   if(lens.face==.5){
     let cheek=1.-smoothstep(.012,.046,length(vec2f(p.y-1.58,abs(p.z+.013)-.053)));
     col*=vec3f(1.06,.94,.87)+cheek*vec3f(.13,-.04,-.03);

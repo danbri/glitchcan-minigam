@@ -207,7 +207,7 @@ async function start(){
   function updateDraws(){
     const solo=byId('solo')
     const i=crew?cast.indexOf(ana):guest?cast.indexOf(mira2):0
-    solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-street-7'
+    solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-body-1'
     if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
     canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
