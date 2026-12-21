@@ -147,6 +147,10 @@ Changes on 2026-12-16 (in order):
   ("in" reduced to the schwa of "and"; "a" and "the" with one vowel). `VOWEL_KNOBS.funcIH` 0.15 ADOPTED for all four
   voices (boy -0.37, girl -0.61): 150 sentences, man -0.50 +- 0.21 (all cells better), woman -0.39 +- 0.18, UTMOS22 -0.001; "in" missed 47 -> 15
   (man). "a" heard as "the" stays open: the "a" changes cost UTMOS22 by 2 SE.
+- "a" heard as "the" (2026-12-21, docs/geckopeach-aweak-20261221.md): the phrase-initial part was an ONSET fault (the
+  engine's "a" after silence rose in 5 ms, like the release of the near-silent phrase-initial /DH/ of real "the"). A
+  25 ms voicing ramp and 40 ms of creak on a phrase-initial "a" (`VOWEL_KNOBS` onsetRamp, onsetCreak, onsetWords 'a')
+  ADOPTED for all four voices (7f37b09a): man -0.43 +- 0.18, woman -0.64, boy -0.33, girl -0.51; UTMOS22 flat.
 
 ## 6. Work running at handover
 
@@ -225,6 +229,18 @@ Findings:
    timing and f0 gives 17.5 % (B, no fit, 21.1 %; A from text 14.5 %; recording 2.0 %), and stronger fits are worse.
    So with this shape model, tube and source the gap is mostly acoustic, and log-mel copy-synthesis targets are not
    good training data. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-copysynth-20261220.md
+7. Function words, "a" heard as "the" (the largest function-word error, 162 of 2752 judgements).
+   2026-12-21, DONE for the phrase-initial "a": measured against CMU ARCTIC, the engine's /DH/ is not weak (inside a phrase
+   its level matches bdl/slt; the man's has 12-20 dB more 2-8 kHz frication; at a phrase start it is 15-17 dB louder and
+   voiced than the near-silent real one). The cue was the onset: the engine's phrase-initial "a" rose in 5 ms, real "a"
+   in 10-20 ms. ADOPTED for all four voices (7f37b09a): `VOWEL_KNOBS` onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'.
+   150 sentences, four judges: man -0.43 +- 0.18, woman -0.64 +- 0.22 (all 8 cells better for both), boy -0.33 +- 0.13,
+   girl -0.51 +- 0.21; UTMOS22 -0.001 to +0.003; phrase-initial "a" missed man 47 -> 18, woman 57 -> 12, boy 81 -> 31,
+   girl 78 -> 23 of 112. Chart point 7f37b09a (30 held-out sentences, clean, one run; wer-history.py), against 3746839c: man Parakeet 6.4 -> 6.8, Whisper 12.8 -> 11.5; woman Parakeet 9.4 -> 9.4, Whisper 11.5 -> 12.0. Showcase (both judges fully right): man 11 -> 12, woman 10 -> 9 of 30. One run on 30 sentences is noisier than the paired 150-sentence test. https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+   Open: "a" after a voiced sound inside a phrase ("carved a head", "on a swim"; 39-60 of 120 missed, unchanged; creak
+   there did nothing); aReduce 0.45 did nothing; "at" strong form inconclusive on 11 sentences; the woman's /B/ of "but"
+   has no closure dip; Gr (ramp, no creak) has the same effect in the fast check and was not judged on 150.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-aweak-20261221.md
 
 ## 8. Limits to expect
 

@@ -217,3 +217,11 @@ hybrid-3746839c,Geckopeach hybrid backend,,man,parakeet-tdt,12.8
 3746839c,"earlier accent peak (man, woman, girl)",2026-12-21T06:16:34+00:00,woman,whisper-small,11.5
 formant-3746839c,Geckopeach formant backend,,man,whisper-small,23.5
 hybrid-3746839c,Geckopeach hybrid backend,,man,whisper-small,20.1
+7f37b09a,"soft onset of a phrase-initial ""a"" (all voices)",2026-12-21T07:42:38+00:00,man,parakeet-tdt,6.8
+7f37b09a,"soft onset of a phrase-initial ""a"" (all voices)",2026-12-21T07:42:38+00:00,woman,parakeet-tdt,9.4
+formant-7f37b09a,Geckopeach formant backend,,man,parakeet-tdt,20.1
+hybrid-7f37b09a,Geckopeach hybrid backend,,man,parakeet-tdt,13.2
+7f37b09a,"soft onset of a phrase-initial ""a"" (all voices)",2026-12-21T07:42:38+00:00,man,whisper-small,11.5
+7f37b09a,"soft onset of a phrase-initial ""a"" (all voices)",2026-12-21T07:42:38+00:00,woman,whisper-small,12.0
+formant-7f37b09a,Geckopeach formant backend,,man,whisper-small,23.5
+hybrid-7f37b09a,Geckopeach hybrid backend,,man,whisper-small,19.2

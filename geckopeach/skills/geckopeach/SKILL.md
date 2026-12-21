@@ -1521,7 +1521,8 @@ transcripts, clips `research/function-20261221/`.
   (man -0.031, 3 SE). A more open "a" (`aReduce` 0.3) helped the judges on 50 sentences.
 - Lesson: UTMOS22 punishes changes to "a". aReduce 0.3 and the strong phrase-initial "a" (`FRONT_KNOBS.initStrong`
   'a', strong form AH1 as bdl's 627/1263 Hz) each cost 2 SE of UTMOS22 on 150 sentences (-0.004 to -0.007), all of it
-  in the 39 sentences with "a". "a"/"the" is still the largest open function-word error.
+  in the 39 sentences with "a". 2026-12-21: the phrase-initial part is fixed by the onset, not the vowel (section
+  "a" and "the"); "a" after a voiced sound is still open.
 - UTMOS22 SE on 150 sentences is 0.001-0.003 for a change that touches a few words: a -0.004 change fails the rule.
   Run UTMOS22 first and stop the judges when it fails (it saved 2 x 25 min here).
 - Consonant cues are not lost: the /t/ releases of "to", "at", "it" are as strong as bdl's or stronger; "and" has a
@@ -1618,7 +1619,10 @@ transcripts, clips `research/aweak-20261221/`.
   near-silent /DH/ (CMU ARCTIC: 34 dB under the vowel, unvoiced), so what is heard is an abrupt release into the vowel.
   The engine's phrase-initial "a" rose in 5 ms with regular pulses: the same abrupt onset. Real "a" rises in 10-20 ms.
 - ADOPTED, all four voices (`plan.VOWEL_KNOBS` onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'): voicing 0.3 -> 0.65 -> 1
-  over 25 ms and 40 ms of creak (score field `creakOn`, Glottis in tract-core.js) at a phrase-initial "a". RESULTS_SKILL
+  over 25 ms and 40 ms of creak (score field `creakOn`, Glottis in tract-core.js) at a phrase-initial "a". 150 sentences, four judges: man -0.43 +- 0.18,
+  woman -0.64 +- 0.22, boy -0.33 +- 0.13, girl -0.51 +- 0.21, no cell worse by more than 2 SE (boy Parakeet tel +0.4 +- 0.2,
+  at the limit); UTMOS22 -0.001 to +0.003. Phrase-initial "a" missed (of 112): man 47 -> 18, woman 57 -> 12, boy 81 -> 31,
+  girl 78 -> 23; "the" unchanged.
 - The ramp does most of it (Parakeet fast check: ramp alone = both); creak alone does half. Gr (ramp only) has the same
   UTMOS22; it was not judged on 150 sentences.
 - UTMOS22 did not fall (-0.001 to +0.003). Change the onset of a few words, not the vowel of every "a": the earlier

@@ -1,5 +1,5 @@
 {
- "engine": "3746839c",
+ "engine": "7f37b09a",
  "date": "2026-12-21",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 11,
+   "right": 12,
    "sentences": [
     {
      "i": 2,
@@ -49,6 +49,11 @@
      "src": "bench/showcase/man-23.mp3"
     },
     {
+     "i": 24,
+     "text": "A saw is a tool used for making boards.",
+     "src": "bench/showcase/man-24.mp3"
+    },
+    {
      "i": 25,
      "text": "The wagon moved on well oiled wheels.",
      "src": "bench/showcase/man-25.mp3"
@@ -72,7 +77,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 10,
+   "right": 9,
    "sentences": [
     {
      "i": 5,
@@ -103,11 +108,6 @@
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/woman-23.mp3"
-    },
-    {
-     "i": 24,
-     "text": "A saw is a tool used for making boards.",
-     "src": "bench/showcase/woman-24.mp3"
     },
     {
      "i": 25,

@@ -174,7 +174,7 @@ and passed for every voice); its UTMOS22 is as good, so the creak can be dropped
 Adopted: `src/voices.js`, each voice's `plan.VOWEL_KNOBS` gets onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'. The adopted
 renders of all four voices equal the judged Ga renders (16-bit FLAC, difference 0 on 4 sentences per voice). check.mjs: 0 FAIL; cost unchanged (about 10 % of a core per voice).
 
-CHART_LINE
+Chart point 7f37b09a (30 held-out sentences, clean, one run; wer-history.py), against 3746839c: man Parakeet 6.4 -> 6.8, Whisper 12.8 -> 11.5; woman Parakeet 9.4 -> 9.4, Whisper 11.5 -> 12.0. Showcase (both judges fully right): man 11 -> 12, woman 10 -> 9 of 30. One run on 30 sentences is noisier than the paired 150-sentence test. https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
 
 ## 8. "at", "but", "that"
 
