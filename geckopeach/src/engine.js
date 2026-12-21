@@ -80,6 +80,7 @@ export class Engine {
   }
   apply(e) {
     if (e.a) this.art.set(e.a)
+    if (e.speed !== undefined) this.art.speed = e.speed // RATE_KNOBS.artSpeed (planner.js)
     if (e.s) Object.assign(this.srcT, e.s)
     if (e.f0 !== undefined) this.f0T = e.f0
     if (e.label) this.label = e.label

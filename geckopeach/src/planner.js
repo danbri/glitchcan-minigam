@@ -262,6 +262,16 @@ export const VOWEL_KNOB_RANGES = {
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
 const VK = VOWEL_KNOBS
+// Speech rate and timing structure (2026-12-21; record docs/geckopeach-rate-20261221.md, the geckopeach skill, "Speech
+// rate"). All 1 = off (the rules before). Factors on the planned segment durations: vStress a stressed content-word vowel
+// that is not the phrase's last, vWeak an unstressed or function-word vowel that is not the last, cons a consonant before
+// the phrase's last vowel, final the last vowel and the consonants after it (phrase-final syllable), pause the pause after a
+// phrase. The VOT part of a voiceless stop keeps its length. rate: as plan() opts.rate (all segments and the VOT).
+// artSpeed: times every articulator's natural frequency (articulators.js OMEGA, Articulators.speed), sent as a score event
+// at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan).
+export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1 }
+export const RATE_KNOB_RANGES = { rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6] }
+const RK = RATE_KNOBS
 const TENSE = new Set(['IY', 'EY', 'AE', 'AA', 'AO', 'OW', 'UW', 'ER', 'AY', 'AW', 'OY'])
 const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
 // Median vowel durations (ms) in CMU ARCTIC bdl, not phrase-final: [stressed content word, unstressed content word,
@@ -405,6 +415,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
           d += s.vot
         }
       }
+      const rf = isV ? (i === lastV ? RK.final : s.stress > 0 && !s.word.func ? RK.vStress : RK.vWeak) : i > lastV && lastV >= 0 ? RK.final : RK.cons
+      if (rf !== 1) d = s.vot ? (d - s.vot) * rf + s.vot : d * rf
       if (s.vot) s.vot /= rate
       let dur = d / rate
       const pd = pros && pros.dur ? pros.dur[segs.length] : null
@@ -440,7 +452,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
 export function plan(phrases, voice, table, opts = {}) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
-  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS }
+  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS }
   const saved = []
   for (const [t, o] of Object.entries(ov)) for (const [k, v] of Object.entries(o)) { saved.push([tabs[t], k, tabs[t][k]]); tabs[t][k] = v }
   try {
@@ -450,7 +462,7 @@ export function plan(phrases, voice, table, opts = {}) {
   }
 }
 function planRules(phrases, voice, table, opts = {}) {
-  const rate = opts.rate || 1
+  const rate = (opts.rate || 1) * RK.rate
   const pros = opts.prosody || null
   if (pros && pros.breaks && pros.breaks.length) phrases = splitPhrases(phrases, pros.breaks)
   const base = voice.f0 * (opts.pitch || 1)
@@ -468,6 +480,7 @@ function planRules(phrases, voice, table, opts = {}) {
   // sound starts from the closure or constriction, not from an open tract.
   add(0, 0, { a: { ...NEUTRAL, ...lips0 }, s: { lung: 0, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd }, f0: base })
   add(0.01, 0, { s: { lung: 1 } })
+  if (RK.artSpeed !== 1) add(0, 0, { speed: RK.artSpeed })
   // Timing pass.
   for (const s of segs) {
     s.t0 = t
@@ -475,7 +488,7 @@ function planRules(phrases, voice, table, opts = {}) {
     s.t1 = t
     if (s.end) {
       const pp = pros && pros.pause ? pros.pause[segs.indexOf(s)] : null
-      t += pp != null ? pp : PAUSE[s.end] || 0.3
+      t += pp != null ? pp : RK.pause !== 1 ? (PAUSE[s.end] || 0.3) * RK.pause : PAUSE[s.end] || 0.3
     }
   }
   // The lip setting each segment releases to: the next vowel's.
