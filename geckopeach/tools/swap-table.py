@@ -9,7 +9,7 @@ import argparse, json, os
 import numpy as np
 
 ap = argparse.ArgumentParser(); ap.add_argument('files', nargs='+'); ap.add_argument('--out'); ap.add_argument('--only', action='store_true', help='only conditions with every shown judge')
-ap.add_argument('--show', default='ctcx,ctc2x,ctc,wer:parakeet-tdt,wer:ctc,utmos22')
+ap.add_argument('--show', default='ctc,ctc2,wer:parakeet-tdt,wer:ctc,wer:ctc2,utmos22')
 a = ap.parse_args()
 D = {}
 for f in a.files:
