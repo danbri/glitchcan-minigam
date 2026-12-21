@@ -67,14 +67,24 @@ fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
   let tick=fract(t/span+fract(.38+lens.face*.231))*span;
   let close=smoothstep(.0,.066,tick)*(1.-smoothstep(.085,.204,tick));
   // Balancing needs vision. Reserve the protective blink for ball impacts.
-  let alarm=select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.);
+  let alarm=looking().z;
   let blink=select(max(close,min(.81,bodies[0].guard.y*1.5)),close,bodies[0].locomotion.w< -1.5)*(1.-alarm);
+  // The two scans have opposite UV directions in both eyes. Move the
+  // interior of the palpebral opening and leave its corners anchored.
+  var tracked=col;
+  let turn=looking().xy;
+  let maskEye=1.-smoothstep(.46,1.,length(q/vec2f(11.,4.7)));
+  let sampleUV=uv+vec2f(7.,-5.)*turn*select(-1.,1.,f)/size;
+  if(maskEye>0.&&dot(turn,turn)>.00001){
+    let colour=textureSampleLevel(fabrics,finish,sampleUV,layer,0.).rgb;
+    tracked=mix(col,colour,maskEye);
+  }
   if(alarm>.02&&f&&abs(q.x)<13.){
     let open=alarm*(1.-smoothstep(6.,13.,abs(q.x)))*(1.-smoothstep(4.,8.,abs(q.y)));
-    let iris=textureSampleLevel(fabrics,finish,uv-vec2f(0.,.27*open*q.y/size),layer,0.).rgb;
-    return mix(col,iris,open);
+    let iris=textureSampleLevel(fabrics,finish,sampleUV-vec2f(0.,.27*open*q.y/size),layer,0.).rgb;
+    return mix(tracked,iris,open);
   }
-  if(blink<.015){return col;}
+  if(blink<.015){return tracked;}
   let x=q.x/select(13.,11.,f);
   let y=q.y-1.9*x*x;
   let h=4.6*max(0.,1.-x*x);
@@ -83,7 +93,7 @@ fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
   let lidUV=uv+vec2f(0.,select(1.,-1.,f)*(y+h+1.6)/size);
   let lid=textureSampleLevel(fabrics,finish,lidUV,layer,0.).rgb;
   let lash=1.-smoothstep(.17,1.25,abs(edge-y));
-  return mix(col,lid*(1.-.54*lash),mask*(1.-smoothstep(edge,edge+1.,y)));
+  return mix(tracked,lid*(1.-.54*lash),mask*(1.-smoothstep(edge,edge+1.,y)));
 }
 fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
   let female=lens.female>.5;
@@ -140,7 +150,7 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     let mask=(1.-smoothstep(.88,1.23,abs(x)))*(1.-smoothstep(5.5,9.,abs(y)));
     if(mask>0.){
       let span=max(0.,1.-x*x);
-      let surprised=select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.);
+      let surprised=looking().z;
       let gap=mix(select(.0,.84,ana),2.37,surprised)*span;
       let opening=max(0.,2.37*span-gap);
       let d=y-seam;

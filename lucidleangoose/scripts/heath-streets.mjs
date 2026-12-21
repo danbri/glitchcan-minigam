@@ -1,6 +1,8 @@
 import {cafeSides,cafeArms,armDisplay} from './heath-cafe-arms.mjs'
 import {deckMesh} from '../src/engine/characters/heath-threshold.js'
 import {inspector} from './heath-inspect.mjs'
+import {audience,prepareAudience} from './heath-attention.mjs'
+import {drone,dragon} from './heath-flyby.mjs'
 import {gull} from './heath-gull.mjs'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
 import {stanceLayout,makeStance,stanceHz} from '../src/engine/characters/reflex-balance.js'
@@ -41,6 +43,7 @@ const roster=guest?streetCast.map(p=>p.id==='nell'?mira2:crew&&p.id==='robin'?an
 const cast=varied?roster.map(fitStaff):roster
 const solveArms=!standing&&(guest||params.get('arms')==='avbd')
 let titan=params.get('scene')==='titan'
+const visitor=()=>params.get('event')==='dragon'?'dragon':titan?'drone':'gull'
 const groupSize=byId('party')
 let party=Math.min(4,Math.max(1,Math.trunc(Number(params.get('party'))||2)))
 groupSize.value=String(party)
@@ -72,6 +75,7 @@ const lenses={plaza:[.39,.17,15.1,1.15,0],eye:[.025,.025,9.5,1.32,.15],above:[.1
 let yaw,pitch,distance,aim,focus,centerX,inspect
 if(standing){
   view.replaceChildren(new Option(walking?'Walk · pair':'AVBD · pair','pair'),new Option('All 16','all'),new Option(walking?'Feet':'Profile','side'))
+  if(varied)view.add(new Option('Attention','attention'))
   byId('solo').hidden=walking
   byId('home').hidden=!walking
   const replay=byId('replay')
@@ -85,11 +89,18 @@ if(walking){
   stanceViews.all=[.09,.49,14.2,.68,.42]
   stanceViews.side=[.23,.128,3.18,.39,3.15]
 }
+if(varied)stanceViews.attention=[1.05,.03,1.36,1.51,0]
+const closeLook=()=>varied&&view.value==='attention'
+const watchAngle=()=>stanceSites(false,true)[(plaza.people+Number(byId('watcher').value))*4+2]*1.05
+byId('watcher').onchange=()=>{yaw=watchAngle();dirty=true}
 function resetCamera(){
   if(standing){
     ;[yaw,pitch,distance,aim,focus]=stanceViews[view.value]
+    if(closeLook())yaw=watchAngle()
     byId('traceKey').hidden=!walking||view.value!=='side'
-    centerX=walking&&view.value!=='all'?-1.3:0;dirty=true;return
+    byId('watch').hidden=!closeLook()
+    if(varied)byId('shove').hidden=closeLook()
+    centerX=walking&&view.value!=='all'&&!closeLook()?-1.3:0;dirty=true;return
   }
   for(const k of ['coffee','gifts'])view.querySelector('[value='+k+']').hidden=titan
   if(titan&&['coffee','gifts'].includes(view.value))view.value='entrance'
@@ -134,7 +145,7 @@ function camera(){
 }
 const fingers=new Map()
 const span=()=>{const [a,b]=[...fingers.values()];return Math.hypot(b.x-a.x,b.y-a.y)}
-function zoom(by){distance=Math.max(solveArms&&view.value==='cafe'?2.1:3,Math.min(30,distance*by));dirty=true}
+function zoom(by){distance=Math.max(closeLook()?.74:solveArms&&view.value==='cafe'?2.1:3,Math.min(30,distance*by));dirty=true}
 canvas.onpointerdown=e=>{
   if(fingers.size>=2)return
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,tap:true})
@@ -221,11 +232,16 @@ async function start(){
   const [wall,sky,light]=await Promise.all([pipeline('block','walls',geometry),pipeline('firmament','horizon',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:'caster',buffers:geometry},depthStencil:{...depthStencil,depthBias:2,depthBiasSlopeScale:2}})])
-  const startMap=()=>standing?stanceSites(titan,walking):initialPlaza(titan,party)
-  const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array(4*cast.length),U.STORAGE)
+  const startMap=()=>{
+    const a=standing?stanceSites(titan,walking):initialPlaza(titan,party)
+    return varied?prepareAudience(a,sceneName(),visitor(),params.get('social')!=='0'):a
+  }
+  const city=buffer(startMap(),U.STORAGE|U.COPY_SRC),hips=buffer(new Float32Array((varied?8:4)*cast.length),U.STORAGE)
+  const attention=varied?await audience(device,city,hips,cast,compile,()=>({place:sceneName(),kind:visitor()}),showError):null
   const visible=await visibilityPass(device,city,compile,params.get('cull')!=='0',walking?hips:null)
+  if(closeLook())yaw=watchAngle()
   byId('flyby').onclick=()=>{
-    if(titan)return
+    if(titan&&!varied)return
     device.queue.writeBuffer(city,(4*plaza.event+3)*4,new Float32Array([0]))
     if(paused)byId('pause').click()
   }
@@ -233,6 +249,7 @@ async function start(){
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
   const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,individual,varied):null
+  if(varied)byId('shove').hidden=closeLook()
   if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   if(loading)byId('traceKey').innerHTML='Gold · over 10 N &nbsp; <span style="color:white">▲ Centre of pressure</span>'
   const track=walking?await followPair(device,city,hips,ensemble.pair):null
@@ -294,7 +311,16 @@ async function start(){
   }
   function dress(){
     const name=sceneName()
-    byId("flyby").hidden=standing||titan
+    byId("flyby").hidden=!varied&&(standing||titan)
+    if(varied){
+      byId('flyby').textContent=visitor()==='dragon'?'Dragon':titan?'Drone':'Gull'
+      const toggle=new URL(location.href)
+      toggle.searchParams.set('event',visitor()==='dragon'?'usual':'dragon')
+      toggle.searchParams.set('scene',name)
+      toggle.searchParams.set('view','attention')
+      byId('switchEvent').href=toggle.href
+      byId('switchEvent').textContent=visitor()==='dragon'?(titan?'Drone':'Gull'):'Dragon'
+    }
     byId("fruit").hidden=standing||!titan
     byId("fruit").textContent='Close Fruit'
     closed=false
@@ -308,7 +334,8 @@ async function start(){
     const {vertices,signs:cards}=streets(g=>{
       ;(titan?bazaar:wharf)(g)
       deckMesh(g)
-      if(!titan){paving(g);kiosks(g);gull(g)}
+      if(varied)({gull,dragon,drone})[visitor()](g)
+      if(!titan){paving(g);kiosks(g);if(!varied)gull(g)}
       else g.box([0,-.126,0],[126,.25,126],titan?'#cda17c':'#9b9c98',0,'paving')
     })
     architecture?.destroy();letters?.destroy()
@@ -331,6 +358,7 @@ async function start(){
   }
   dress()
   function restart(){
+    attention?.reset()
     device.queue.writeBuffer(city,0,startMap())
     setRamp()
     if(closed)device.queue.writeBuffer(city,plaza.access*16,new Float32Array([1]))
@@ -406,7 +434,8 @@ async function start(){
     }
     if(walking){
       ensemble.copyHips(enc,hips)
-      if(view.value!=='all')track(enc)
+      attention?.step(enc,closeLook())
+      if(view.value!=='all'&&!closeLook())track(enc)
     }
     visible.encode(enc)
     const shadows=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:walkers.shadow,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}})
@@ -426,11 +455,13 @@ async function start(){
     }
     if(trace&&view.value==='side')trace(pass,crowd)
     pass.end()
+    const monitor=attention?.sample(enc,now,dirty||reset,closeLook())
     const observe=inspect?.encode(enc,now,dirty||reset)
     const readout=ensemble?ensemble.sample(enc,now,reset||paused):readArms?.(enc,now,reset||paused)
     device.queue.submit([enc.finish()])
     readout?.().catch(showError)
     observe?.().catch(showError)
+    monitor?.().catch(showError)
     pending++;dirty=reset=false
     const scene=sceneName()
     device.queue.onSubmittedWorkDone().then(()=>{

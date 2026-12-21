@@ -55,6 +55,11 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:540px){#shove button,#shove select{padding:6px;font-size:12px}#shove small{font-size:11px}}
 @media(max-width:365px){#shove button,#shove select{padding-inline:3px;font-size:11px}}
 #traceKey{position:fixed;left:50%;top:70px;transform:translateX(-50%);font-size:12px;pointer-events:none;border-radius:10px;padding:5px 11px;background:#102124ed;color:#ffce58;white-space:nowrap}
+#watch{position:fixed;bottom:max(78px,calc(72px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);background:#102124ed;border-radius:14px;padding:6px 10px;width:min(95vw,364px);font-size:14px}
+#watch header{justify-content:space-between}#watch small{display:block;color:#a8efda;padding:0 6px 5px}
+#watch a{color:#ffcf88;padding-inline:7px}#watch header select{min-width:80px;flex:none;font-size:15px}
+#watchTarget{flex:1;font-size:13px}
+@media(max-width:420px){nav:has(#flyby:not([hidden])) button,nav a{padding-inline:5px;font-size:12px}}
 </style>
 <canvas id="plaza" aria-label="Twelve people and four stall staff. Tap a person to inspect. Drag to orbit and pinch to zoom."></canvas>
 <div id="traceKey" hidden>Gold · heel or forefoot carrying over 10 N</div>
@@ -69,6 +74,7 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
   <a id="source" target="_blank" rel="noopener">Inside a person ↗</a>
 </aside>
 <div id="armLoad" hidden>Wrist +80 g <select id="guestLook" aria-label="Mira2 outfit" hidden><option value="terracotta">Skirt</option><option value="saffron">Knit</option></select></div>
+<section id="watch" hidden aria-label="Visual attention"><header><select id="watcher" aria-label="Watch through"></select><span id="watchTarget">Finding gaze…</span><a id="switchEvent"></a></header><small id="watchPeer"></small></section>
 <section id="shove" aria-label="AVBD standing. Apply a shoulder impulse." hidden>
 <select id="pushDir" aria-label="Shoulder impulse"><option value="11">Push +11 N·s</option><option value="-11">Push −11 N·s</option></select>
 <button id="anaPush"><span>Ana</span><small></small></button><button id="mira2Push"><span>Mira2</span><small></small></button>

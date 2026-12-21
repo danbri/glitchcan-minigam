@@ -141,6 +141,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
     for(let i=0;i<cast.length;i++){
       const b=batch.bindings(i)[0]
       enc.copyBufferToBuffer(batch.bodies,b.offset+44*4,hips,i*16,16)
+      if(varied)enc.copyBufferToBuffer(batch.bodies,b.offset+8*4,hips,(cast.length+i)*16,16)
     }
   }
   return {bindings:batch.bindings,memory:batch.memory,forefoot,loading,pair:ids,step,sample,copyHips}

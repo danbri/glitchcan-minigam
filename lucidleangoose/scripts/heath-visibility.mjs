@@ -27,7 +27,18 @@ fn cull(@builtin(global_invocation_id) thread:vec3u){
   // Project an upright body along -KEY down to the paving. Include
   // neighbouring surfaces that might receive a shadow before it lands.
   let casts=visible||(ground> -5.&&inView(p+vec3f(.45,-.45,-.96),2.28));
-  draws[2u*i].instances=select(0u,1u,visible);
+  // Cut away a bystander between the portrait lens and its subject.
+  // Keep the person in the simulation, attention pass and shadow map.
+  var blocks=false;
+  ${walking?`if(city.access.y==1.&&city.access.z>0.&&city.access.z!=f32(i+1u)){
+    let j=u32(city.access.z)-1u;
+    let lane=city.people[j];
+    let ray=lane.xy+(hips[j].z+.045)*lane.zw-city.eye.xz;
+    let offset=site-city.eye.xz;
+    let t=dot(offset,ray)/max(.001,dot(ray,ray));
+    blocks=t> -.12&&t<1.&&length(offset-t*ray)<.43;
+  }`:''}
+  draws[2u*i].instances=select(0u,1u,visible&&!blocks);
   draws[2u*i+1u].instances=select(0u,1u,casts);
 }
 `

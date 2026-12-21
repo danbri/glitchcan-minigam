@@ -14,6 +14,13 @@ export const personShader=(street=false,spatialStreet=false)=>/* wgsl */`
 @group(1) @binding(2) var keyDepth:texture_depth_2d;
 @group(1) @binding(3) var visibility:sampler_comparison;
 
+fn looking()->vec3f{
+  ${street?`if(city.access.y==1.){
+    let i=u32(lens.selected);
+    return vec3f(city.agendas[i].xy,city.report[i].z);
+  }`:''}
+  return vec3f(0.,0.,select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.));
+}
 ${faceCode}
 struct Tailoring {
   @location(0) point:vec4i, @location(1) norm:vec4f,
@@ -73,11 +80,11 @@ fn fitPerson(v:Tailoring)->Dressed{
   let layer=abs(v.point.w)-2;
   var fit=proportions(p,arms,legs,hard,athlete);
   let gaze=${street?"city.social[u32(lens.selected)]":"vec4f(0.)"};
-  if(layer<16&&p.y>1.46){fit+=sculpt(p,min(1.,abs(gaze.x)*1.65));}
+  if(layer<16&&p.y>1.46){fit+=sculpt(p,min(1.,abs(gaze.x)*1.65)*(1.-looking().z));}
   // The clothing and facial scan share the solver's cervical pivot.
   // Brow lift and jaw opening use the same recruitment as the arms.
-  if(s.supportPoint.y==3.&&p.y>1.44&&layer<16){
-    let alarm=s.guard.x*smoothstep(.035,.092,p.x);
+  if(p.y>1.44&&layer<16&&looking().z>.001){
+    let alarm=looking().z*smoothstep(.035,.092,p.x);
     let jaw=alarm*(1.-smoothstep(1.517,1.556,p.y))*(1.-smoothstep(.034,.078,abs(p.z)));
     let brow=alarm*smoothstep(1.602,1.633,p.y)*(1.-smoothstep(1.643,1.68,p.y));
     let lips=alarm*(1.-smoothstep(.018,.043,abs(p.y-1.533)));

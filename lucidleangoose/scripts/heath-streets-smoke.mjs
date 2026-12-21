@@ -49,6 +49,24 @@ try{
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
+  }else if(process.argv.includes('--attention')){
+    p.setDefaultTimeout(150000)
+    await p.setViewportSize({width:710,height:530})
+    await p.goto(base+'streets.html?scene=wharf&solver=avbd&test=pushoff&view=attention&stride=tendon&pace=varied&event=dragon')
+    await frame('wharf',2,'watch')
+    await p.waitForFunction(()=>plaza.dataset.failed||watchTarget.textContent.includes('dragon'),null,{timeout:240000})
+    await frame('wharf',4,'watch-dragon')
+    await p.tap('#pause')
+    await p.setViewportSize({width:390,height:815})
+    await p.selectOption('#watcher','2')
+    await frame('wharf',5,'watch-ana')
+    await p.selectOption('#view','pair')
+    await frame('wharf',6,'watch-pair')
+    await p.tap('#titan')
+    await p.selectOption('#view','attention')
+    await frame('titan',7,'watch-titan')
+    assert.equal(await p.locator('#switchEvent').innerText(),'Drone')
+    assert.ok(await p.isVisible('#watch'))
   }else if(forefoot||process.argv.includes('--roll')){
     // On software Vulkan a touch can wait behind two crowd frames.
     // Keep the same input, state and presentation assertions.

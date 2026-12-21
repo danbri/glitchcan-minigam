@@ -639,6 +639,15 @@ fn tread(p:vec3f,m:f32)->vec3f{
   }
   if(m== -5.){
     if(city.incident.w>4.85){return vec3f(0,-8.,0.);}
+    if(city.access.y==1.){
+      // Approach the lane from the front. Local +X is the bill or nose.
+      let x=city.incident.x;
+      let pitch=atan(.028*x);
+      let frame=rot(pitch,p.xy);
+      let beat=select(select(flap(p.z),0.,city.eye.w>.5),
+        .42*sin(6.*city.incident.w-abs(p.z)*1.3)*abs(p.z),city.strip.w>2.);
+      return city.incident.xyz+vec3f(-.994*frame.x+.109*p.z,frame.y+beat,-.109*frame.x-.994*p.z);
+    }
     let shoulder=.06*sign(p.z);
     let wing=rot(flap(p.z),p.yz-vec2f(0,shoulder))+vec2f(0,shoulder);
     return city.incident.xyz+flightFrame(vec3f(p.x,wing));

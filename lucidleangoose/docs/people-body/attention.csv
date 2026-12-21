@@ -1,0 +1,7 @@
+event,social,watchers,via_neighbour,peak_alarm,max_yaw_rad,max_eye_rad,still_tracking
+gull,0,5,0,0.1903,1.041,0.4,0
+gull,1,5,2,0.1903,1.0407,0.4,0
+drone,0,5,0,0.2009,1.0408,0.4,0
+drone,1,4,2,0.2007,1.0406,0.4,0
+dragon,0,16,0,0.982,1.0637,0.4,0
+dragon,1,16,0,0.982,1.0637,0.4,0
