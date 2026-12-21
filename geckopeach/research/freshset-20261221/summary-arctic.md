@@ -9,4 +9,4 @@
 | accentPeakSyl (P -> M) | girl | 8 | -0.11 +- 0.46 | Moonshine clean +1.5 +- 1.3 | -0.002 +- 0.011 | pass (mean better, < 2 SE) |
 | G1 (G -> M) | man | 8 | -0.25 +- 0.22 | Parakeet clean +0.5 +- 0.4 | -0.001 +- 0.004 | pass (mean better, < 2 SE) |
 | G1 (G -> M) | boy | 8 | -0.57 +- 0.27 | Parakeet clean +0.5 +- 0.6 | -0.015 +- 0.007 | PASS |
-| nuclear (N -> M) | girl | 6 | -0.77 +- 0.41 | HuBERT clean +0.8 +- 0.6 | +0.018 +- 0.007 | PASS (UTMOS22) |
+| nuclear (N -> M) | girl | 8 | -0.62 +- 0.36 | HuBERT clean +0.8 +- 0.6 | +0.018 +- 0.007 | PASS (UTMOS22) |

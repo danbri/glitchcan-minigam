@@ -1733,16 +1733,26 @@ the parent of db697b41, the first adoption of the day; "the parent of 4df6126e" 
 `funcIH` for man and woman):
 - The TOTAL gain of 2026-12-21 holds: four-judge mean man -0.69 +- 0.45, woman -0.72 +- 0.42, boy -0.80 +- 0.34, girl
   -0.80 +- 0.50; no cell worse by 2 SE; UTMOS22 man +0.045, girl +0.036 (2+ SE), woman and boy flat. On 100 ARCTIC
-  prompts (3 judges) larger: man -1.95 +- 0.66, boy -1.33 +- 0.44.
-- It is SMALLER than the sum of the gains claimed on the old 150 (man: claimed -1.47, fresh total -0.69).
+  prompts: man -1.99 +- 0.62, woman -0.86 +- 0.53, boy -1.34 +- 0.39, girl -0.68 +- 0.56 (boy UTMOS22 -0.018 +- 0.007).
+- It is SMALLER than the sum of the gains claimed on the old 150 (man: claimed -1.47, fresh total -0.69; woman -1.42 against -0.72).
 - Held: `funcIH` (-0.43 to -0.66 per voice, 1.7-3.3 SE) and the vowel onset after silence (-0.24 to -0.45; first word
   "a" missed 39 -> 13 of 96 man, 63 -> 25 boy). Their effect is in the targeted words, so it travels to new text.
-- Did NOT hold: the WER gain of `accentPeakSyl` (man +0.40 +- 0.36, woman +0.21, girl +0.17: none better). Its UTMOS22
-  gain held for the man (+0.048 +- 0.006) and the girl (+0.022 +- 0.009), not for the woman (-0.006 +- 0.007).
-- G1 (`onsetWords` '' for man and boy) has no effect on fresh text (man +0.01 +- 0.06, boy -0.05 +- 0.04).
-- Girl `nuclear` 0.6: WER flat (+0.16 +- 0.30), UTMOS22 +0.034 +- 0.006: the naturalness clause holds.
+- Did NOT hold: the WER gain of `accentPeakSyl` (fresh: man +0.40 +- 0.36, woman +0.21, girl +0.17; ARCTIC +0.12,
+  +0.09, -0.11: none better). Its UTMOS22 gain held for the man (+0.048 / +0.039 fresh / ARCTIC), weakly for the girl
+  (+0.022 / -0.002), not for the woman (-0.006 / +0.010), whose ARCTIC HuBERT clean is worse by 2 SE (+1.6 +- 0.8): the
+  record asks the owner to remove the woman's `accentPeakSyl` 0.3. Call the man's a naturalness change, not a WER gain.
+- G1 (`onsetWords` '' for man and boy): no effect on fresh Harvard text (+0.01 +- 0.06, -0.05 +- 0.04), a gain on ARCTIC
+  (man -0.25 +- 0.22, boy -0.57 +- 0.27; more vowel-initial phrases after a pause). Boy UTMOS22 -0.015 +- 0.007 there.
+- Girl `nuclear` 0.6: WER flat on fresh (+0.16 +- 0.30), -0.62 +- 0.36 on ARCTIC, UTMOS22 +0.034 / +0.018: holds.
+- `funcIH` and the onset were not run on ARCTIC (time).
 - Lesson: gains from a timing or contour change measured as "mean -0.4 +- 0.3 on 150" did not replicate; gains of a
   segmental fix aimed at counted word errors ("in", initial "a") did. Ask for the targeted-word count as well as the mean.
+  UTMOS22 gains replicated better than WER gains.
+- Use two new sets of different text: G1 showed only on ARCTIC (vowel-initial phrases), the "a" onset only on Harvard.
+- Pitfalls met: `pgrep -f <pattern>` in a waiting subshell matches the subshell's own command line (wait on a PID with
+  `kill -0`); a `kill -STOP`ed process keeps a pending SIGTERM; editing a bash script while it runs makes bash read
+  garbage at the old offset (harmless here, a syntax error). Judge cost per 4-voice run of 150 sentences, two conditions,
+  two threads: Parakeet 10 min, Moonshine 5, HuBERT 15-20, Whisper small 36.
 
 ## Limits
 

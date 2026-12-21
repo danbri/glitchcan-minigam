@@ -32,9 +32,12 @@ for name in TITLE:
                 u = '%+.3f +- %.3f' % (r['utmos22'][2], r['utmos22'][3]) if r['utmos22'] else '-'
                 print(f"| {r['voice']} | {st} | {r['cells']} | {r['mean']:+.2f} +- {r['se']:.2f} | {r['worst']} | {u} | {r['verdict']} |")
     else:
-        print('| voice | at adoption (150 set): mean / UTMOS22 | fresh: cells | fresh: mean WER change +- SE | fresh: worst cell | fresh: UTMOS22 change +- SE | fresh: rule |\n|---|---|---|---|---|---|---|')
+        ar = {r['voice']: r for r in A if r['comparison'] == name}
+        print('| voice | at adoption (150 set): mean / UTMOS22 | fresh: cells | fresh: mean WER change +- SE | fresh: worst cell | fresh: UTMOS22 change +- SE | fresh: rule | ARCTIC (100): mean; worst; UTMOS22; rule |\n|---|---|---|---|---|---|---|---|')
         for r in rows:
             o = OLD.get((name, r['voice']), ('-', '-'))
             u = '%+.3f +- %.3f' % (r['utmos22'][2], r['utmos22'][3]) if r['utmos22'] else '-'
-            print(f"| {r['voice']} | {o[0]} / {o[1]} | {r['cells']} | {r['mean']:+.2f} +- {r['se']:.2f} | {r['worst']} | {u} | {r['verdict']} |")
+            a = ar.get(r['voice'])
+            at = ('%+.2f +- %.2f; %s; %+.3f +- %.3f; %s' % (a['mean'], a['se'], a['worst'], a['utmos22'][2], a['utmos22'][3], a['verdict'])) if a else 'not run'
+            print(f"| {r['voice']} | {o[0]} / {o[1]} | {r['cells']} | {r['mean']:+.2f} +- {r['se']:.2f} | {r['worst']} | {u} | {r['verdict']} | {at} |")
     print()
