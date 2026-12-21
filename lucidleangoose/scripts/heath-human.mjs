@@ -76,7 +76,15 @@ fn fitPerson(v:Tailoring)->Dressed{
   if(layer<16&&p.y>1.46){fit+=sculpt(p,min(1.,abs(gaze.x)*1.65));}
   let root=s.posture.xy;
   let spine=root+rot(q.w,fit.xy-vec2f(0,LEG));
-  let foot=s.ankle.xy+rot(q.x,fit.xy);
+  // The distal part of the shoe follows the pad solved by AVBD.
+  // Spread the bend through a short strip just behind the joint.
+  var extension=0.;
+  var sole=fit.xy;
+  if(s.locomotion.w< -3.5&&leg.z>0.&&fit.x>.070){
+    extension=s.tension.x*smoothstep(.070,MTP.x,fit.x);
+    sole=toePoint(sole,extension);
+  }
+  let foot=s.ankle.xy+rot(q.x,sole);
   let spatial=${street&&!spatialStreet?'false':'s.locomotion.w< -1.5'};
   let shin=select(s.ankle.xy+rot(q.y,fit.xy),s.knee.zw+rot(q.y,fit.xy-KNEE),spatial);
   let thigh=s.knee.zw+rot(q.z,fit.xy-KNEE);
@@ -89,7 +97,7 @@ fn fitPerson(v:Tailoring)->Dressed{
   let radius=joint+rot(upper,elbow-shoulder)+rot(lower,fit.xy-elbow);
   let xy=spine+leg.x*(thigh-spine)+leg.y*(shin-spine)+leg.z*(foot-spine)+
                 arm.x*(humerus-spine)+arm.y*(radius-spine);
-  let theta=q.w+dot(leg,q.zyx-vec3f(q.w))+dot(arm,vec2f(upper,lower)-vec2f(q.w));
+  let theta=q.w-leg.z*extension+dot(leg,q.zyx-vec3f(q.w))+dot(arm,vec2f(upper,lower)-vec2f(q.w));
   let trunk=clamp(1.-legs,0.,1.);
   // Use one origin across both halves of the torso even in flight.
   // Use the loaded ankle as the reference for lateral sway. Previously

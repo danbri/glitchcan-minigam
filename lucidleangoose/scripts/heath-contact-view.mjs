@@ -1,9 +1,9 @@
-import {frontalStride} from '../src/engine/characters/avbd-frontal.js'
+import {frontalStride,forefootStride} from '../src/engine/characters/avbd-frontal.js'
 
 // Feet view only. Show the heel and forefoot at the midpoints of their
 // two actual solver contacts. A marker's load is the sum at that edge.
 // No second solver, interpolation from an earlier frame or CPU readback.
-export const contactCode=/* wgsl */`
+export const contactCode=forefoot=>/* wgsl */`
 struct SolvedLink { q:vec4f, speed:vec4f, dual:vec4f, measure:vec4f }
 @group(1) @binding(4) var<storage,read> solved:array<SolvedLink>;
 struct Ink { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) color:vec3f }
@@ -11,18 +11,22 @@ fn edgeCentre(i:u32)->vec3f{return .5*(solved[i].measure.xyz+solved[i+1u].measur
 fn edgeLoad(i:u32)->f32{return -(solved[i].dual.y+solved[i+1u].dual.y);}
 @vertex fn traceLeg(@builtin(vertex_index) vertex:u32,@builtin(instance_index) leg:u32)->Ink{
   let s=bodies[leg];
-  let first=u32(lens.selected)*${frontalStride/16}u+11u+4u*leg;
+  let offset=u32(lens.selected)*${(forefoot?forefootStride:frontalStride)/16}u;
+  let first=offset+11u+4u*leg;
+  let ball=offset+19u+2u*leg;
+  let lines=${forefoot?5:4}u;
   let hip=vec3f(s.posture.x,vec2f(s.posture.y,s.side.roll.x)+rot(-s.side.roll.y,vec2f(0.,s.locomotion.x*WIDTH)));
-  let nodes=array<vec3f,5>(hip,vec3f(s.knee.zw,s.side.effort.z),
-    vec3f(s.ankle.xy,s.side.effort.x),edgeCentre(first),edgeCentre(first+2u));
+  let nodes=array<vec3f,${forefoot?6:5}>(hip,vec3f(s.knee.zw,s.side.effort.z),
+    vec3f(s.ankle.xy,s.side.effort.x),edgeCentre(first),${forefoot?'edgeCentre(ball),':''}edgeCentre(first+2u));
   let i=vertex/6u;
-  let dotMark=i>=4u;
-  let a=streetPoint(nodes[select(i,i-4u,dotMark)]);
-  let b=streetPoint(nodes[min(i+1u,4u)]);
+  let dotMark=i>=lines;
+  let a=streetPoint(nodes[select(i,i-lines,dotMark)]);
+  let b=streetPoint(nodes[min(i+1u,lines)]);
   let t=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),
     vec2f(1,1),vec2f(-1,1),vec2f(-1,-1))[vertex%6u];
-  let weight=select(edgeLoad(first),edgeLoad(first+2u),i==8u);
-  let loaded=i>=7u&&weight>10.;
+  var weight=select(edgeLoad(first),edgeLoad(first+2u),i==2u*lines);
+  ${forefoot?'if(i==lines+4u){weight=edgeLoad(ball);}':''}
+  let loaded=i>=lines+3u&&weight>10.;
   let color=select(select(vec3f(.55,1.,.93),vec3f(.67,.84,1.),leg==1u),vec3f(1.,.72,.07),loaded);
   let across=city.right.xyz;let up=city.up.xyz;
   if(dotMark){
@@ -54,7 +58,7 @@ export async function contactView(device,module,layout,format,ensemble){
     pass.setBindGroup(1,links)
     for(const index of ensemble.pair){
       pass.setBindGroup(0,crowd[index].group)
-      pass.draw(9*6,2)
+      pass.draw((ensemble.forefoot?11:9)*6,2)
     }
   }
 }

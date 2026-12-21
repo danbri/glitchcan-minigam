@@ -1,5 +1,5 @@
 import {stanceLayout,stateFloats} from './reflex-balance.js'
-import {frontal,lateralImpulse,reportRoll,frontalStride,spreadBody} from './avbd-frontal.js'
+import {frontal,lateralImpulse,reportRoll,forefootStride,frontalStride,spreadBody} from './avbd-frontal.js'
 import {regionIds} from './reflex-tissue.js'
 
 // Standing sagittal experiment. One workgroup per person. Clockwise from
@@ -214,7 +214,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=(spatial,walking)=>/* wgsl */`
+const publish=(spatial,walking,forefoot)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -265,6 +265,18 @@ fn publish(side:u32,idx:u32){
   s.excitation=stepState;
   s.supportPoint=vec4f(0.,2.,0.,0.);
   s.locomotion.w= -3.;`:''}
+  ${forefoot?`
+  // y of load still aggregates the whole forefoot for old consumers.
+  let ball= -(lambda[19u+side*2u].y+lambda[20u+side*2u].y);
+  let tip= -(lambda[13u+side*4u].y+lambda[14u+side*4u].y);
+  let rear=11u+side*4u;
+  let pad=19u+side*2u;
+  s.lengths= -vec4f(lambda[rear].y,lambda[pad].y,lambda[rear+2u].y,0.);
+  let centreX=heel.y*solePoint(rear).x+ball*solePoint(pad).x+tip*solePoint(rear+2u).x;
+  let total=heel.y+ball+tip;
+  s.load.w=select(0.,centreX/max(total,.0001)-ankle.x,total>.0001);
+  s.locomotion.w= -4.;
+  s.tension=vec4f(bend[side],ball,tip,command[base+37u]*bend[side]);`:''}
   body[idx].sides[side]=s;
 }
 `
@@ -351,7 +363,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false}={}){
+  if(forefoot&&!walking)throw RangeError('Forefoot requires walking AVBD')
   if(walking&&!spatial)throw RangeError('Walking requires spatial AVBD')
   const profiles=Array.isArray(massKg)?massKg:null
   if(profiles)count=profiles.length
@@ -364,7 +377,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
     throw RangeError('Invalid spatial AVBD sweep budget')
   const actors=profiles??Array(count).fill({massKg})
   const rigs=new Float32Array(8*11*count)
-  const strideFloats=spatial?frontalStride:bodyStride
+  const strideFloats=forefoot?forefootStride:spatial?frontalStride:bodyStride
   const rest=new Float32Array(count*strideFloats)
   const masses=actors.map((p,i)=>{
     if(!Number.isFinite(p.massKg)||p.massKg<=0)throw RangeError('Invalid AVBD mass')
@@ -376,7 +389,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -385,7 +398,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial,walking)+(spatial?frontal(budgeted,walking):plane+advance)
+  const code=shared+layout+limbs+publish(spatial,walking,forefoot)+(spatial?frontal(budgeted,walking,forefoot):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
@@ -411,6 +424,9 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
+      const stiffness=inputs[i].toeStiffness
+      if(stiffness!==undefined&&(!forefoot||!Number.isFinite(stiffness)||stiffness<5||stiffness>180))
+        throw RangeError('Invalid forefoot stiffness')
       const length=inputs[i].stepLength??0, pushOff=inputs[i].pushOff??0
       const {forwardBias=0,armSwing=1,toeOff=0,heelLead=0,flexion=0,walkTo=0}=inputs[i]
       if(!Number.isFinite(length)||length<0||length>.26||(!walking&&(length||pushOff||forwardBias||armSwing!==1||toeOff||heelLead||flexion||walkTo))||
@@ -474,6 +490,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+34]=inputs[i].heelLead??0
         words[k+35]=inputs[i].flexion??0
         words[k+36]=inputs[i].walkTo??0
+        if(forefoot)words[k+37]=inputs[i].toeStiffness??28
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive

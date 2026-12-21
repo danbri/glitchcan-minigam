@@ -6,7 +6,8 @@ import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const recordRoll=process.argv.includes('--record-roll')
-const propel=recordRoll||process.argv.includes('--pushoff')
+const forefoot=process.argv.includes('--toe')
+const propel=forefoot||recordRoll||process.argv.includes('--pushoff')
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
@@ -73,7 +74,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'&&!recordRoll?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+'&v=heath-roll-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(forefoot?'&toe=1':'')+'&v=heath-toe-1')
       await paint(0)
       if(recordRoll){
         assert.ok(out,'Set HEATH_SHOTS for film frames')
@@ -94,7 +95,8 @@ try{
           await paint(0,'sdf'+id)
         }
         const info=await p.evaluate(()=>({...balance.dataset}))
-        console.log(view,info.contacts,info.hipX,info.roll)
+        console.log(view,info.contacts,info.hipX,info.roll,info.toeBend)
+        if(forefoot)assert.ok(Number.isFinite(+info.toeBend))
         assert.ok(+info.contacts>=3&&+info.fall===0&&info.roll==='full')
         continue
       }
@@ -122,6 +124,11 @@ try{
       const initial=await p.evaluate(()=>({...balance.dataset,link:lab.href}))
       console.log(prefix,initial)
       assert.ok(initial.link.includes('test='+trial)&&initial.person===who)
+      if(forefoot){
+        assert.ok(initial.link.includes('toe=1')&&Number.isFinite(+initial.toeBend))
+        assert.ok(!(await p.getAttribute('#compareToe','href')).includes('toe=1'))
+        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),/forefoot.mp4/)
+      }
       const compare=await p.getAttribute(propel?'#compareStep':'#comparePush','href')
       assert.ok(compare.includes(propel?'test=footfall':'test=pushoff')&&compare.includes('person='+who))
       assert.ok(+initial.contacts>=2&&+initial.hipX>.22&&+initial.fall===0)

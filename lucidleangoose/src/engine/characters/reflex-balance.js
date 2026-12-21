@@ -105,6 +105,9 @@ const LEG=.88;
 const SHOULDER=.55;
 const FLOOR=${soleDrop};
 const SOLE=vec2f(${sole});
+// Metatarsophalangeal axis in the ankle frame. Extension is toe-up.
+const MTP=vec2f(.100,-.060);
+fn toePoint(p:vec2f,extension:f32)->vec2f{return MTP+rot(-extension,p-MTP);}
 const REST=.03;
 const SHANK=.10;
 const THIGH=-.04;

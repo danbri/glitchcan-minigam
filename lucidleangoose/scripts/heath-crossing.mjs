@@ -12,9 +12,11 @@ import {transferCode} from './heath-surface.mjs'
 import {cityCode} from './heath-promenade.mjs'
 import {walkingOrder,stanceSites} from './heath-ensemble.mjs'
 
+const forefoot=process.argv.includes('--toe')
+const edges=forefoot?6:4
 const cast=streetCast.map(p=>p.id==='robin'?ana:p.id==='nell'?mira2:p)
 const map=stanceSites(true,true)
-const rows=cast.map((p,i)=>({...walkingOrder(p,i),...stanceProfile(p),depth:p.depth,
+const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot),...stanceProfile(p),depth:p.depth,
   support:chestSupport(p.form,'balance')}))
 // Get actual heel and toe vertices of both shoes in the Titan outfits.
 // Compare the world positions from the shipping vertex path with the
@@ -25,12 +27,17 @@ const packed=cast.flatMap((p,i)=>{
   const look=streetLook(p,i,'titan')
   const {bytes}=dressSource(src.buffer.slice(src.byteOffset,src.byteOffset+src.byteLength),p.form,look,p.source??p.id)
   const xyz=new Int16Array(bytes.buffer)
-  return [1,-1].flatMap(sign=>{
+  const shoes=[1,-1].map(sign=>{
     const sole=[]
     for(let j=0;j<bytes.length;j+=24)if(xyz[j/2+1]===-820&&Math.sign(xyz[j/2+3])===sign)sole.push(j)
     sole.sort((a,b)=>xyz[a/2]-xyz[b/2])
-    return [sole[0],sole.at(-1)].flatMap(j=>Array.from(new Uint32Array(bytes.buffer,j,6)))
+    // The cap fan's centre at the bend line, between its two edges.
+    const ball=sole.find(j=>xyz[j/2]===1000&&xyz[j/2+2]===xyz[sole[0]/2+2])
+    if(forefoot)assert.notEqual(ball,undefined,p.id)
+    return [sole[0],sole.at(-1),ball]
   })
+  const samples=[...shoes.flatMap(s=>s.slice(0,2)),...shoes.map(s=>s[2])]
+  return samples.slice(0,edges).flatMap(j=>Array.from(new Uint32Array(bytes.buffer,j,6)))
 })
 const shader=stanceLayout+lensCode+transferCode+personShader(true,true)+cityCode+`
 @group(0) @binding(4) var<storage,read> words:array<u32>;
@@ -38,9 +45,9 @@ const shader=stanceLayout+lensCode+transferCode+personShader(true,true)+cityCode
 fn halves(v:u32)->vec2i{
   return vec2i(bitcast<i32>(v<<16u)>>16u,bitcast<i32>(v)>>16u);
 }
-@compute @workgroup_size(4)
+@compute @workgroup_size(${edges})
 fn fittedEdge(@builtin(local_invocation_index) j:u32){
-  let i=u32(lens.selected)*4u+j;
+  let i=u32(lens.selected)*${edges}u+j;
   let b=6u*i;
   let v=Tailoring(vec4i(halves(words[b]),halves(words[b+1u])),unpack4x8snorm(words[b+2u]),
     unpack2x16float(words[b+3u]),unpack4x8unorm(words[b+4u]),unpack4x8unorm(words[b+5u]));
@@ -48,11 +55,11 @@ fn fittedEdge(@builtin(local_invocation_index) j:u32){
 }`
 const lenses=cast.map((p,i)=>[1,1,1,12,0,0,i,0,...p.shape,1,1,p.face??i,+(p.form==='F')])
 const frames=210
-const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,lenses,shader,packed,people})=>{
+const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,lenses,shader,packed,people,forefoot,edges})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(d,rows,1,{spatial:true,walking:true,forefoot,sweeps:'adaptive'})
   const U=GPUBufferUsage
   const module=d.createShaderModule({code:shader})
   const pipeline=await d.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'fittedEdge'}})
@@ -62,7 +69,7 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,l
     return {buffer}
   }
   const vertices=store(new Uint32Array(packed)),city=store(new Float32Array(map))
-  const result=store(new Float32Array(rows.length*16),U.STORAGE|U.COPY_SRC)
+  const result=store(new Float32Array(rows.length*edges*4),U.STORAGE|U.COPY_SRC)
   const groups=rows.map((_,i)=>{
     const [pose,controls]=sim.bindings(i)
     const lens=store(new Float32Array(lenses[i]),U.UNIFORM)
@@ -94,18 +101,18 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,l
     const site=(people+i)*4
     const links=(n*size+sim.bodies.size)/4
     let error=0
-    for(let j=0;j<4;j++){
+    for(let j=0;j<edges;j++){
       const l=links+i*sim.strideFloats+(11+2*j)*16+12
       const mid=axis=>(state[l+axis]+state[l+axis+16])*.5
-      const index=links+sim.memory.size/4+16*i+4*j
+      const index=links+sim.memory.size/4+4*edges*i+4*j
       const x=map[site]+map[site+2]*mid(0)-map[site+3]*mid(2)
       const z=map[site+1]+map[site+3]*mid(0)+map[site+2]*mid(2)
       error=Math.max(error,Math.hypot(state[index]-x,state[index+1]-mid(1),state[index+2]-z))
     }
-    return {error,x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
+    return {error,bend:state[k+20],x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
   }))
-},{rows,frames,map:Array.from(map),lenses,shader,packed,people:plaza.people}))
-const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um']
+},{rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,edges,people:plaza.people}))
+const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')]
 let nearest=Infinity
 for(const [i,states] of trace.entries()){
   const last=states.at(-1)
@@ -116,13 +123,14 @@ for(const [i,states] of trace.entries()){
   }
   output.push([cast[i].id,rows[i].command.walkTo.toFixed(3),last.steps,last.x.toFixed(3),last.phase,
     +states.some(r=>r.lost),Math.round(Math.max(...states.map(r=>r.pitch))*180/Math.PI),
-    (1e6*Math.max(...states.map(r=>r.error))).toFixed(3)].join(','))
+    (1e6*Math.max(...states.map(r=>r.error))).toFixed(3),...(forefoot?[(Math.max(...states.map(r=>r.bend))*180/Math.PI).toFixed(2)]:[])].join(','))
 }
 console.log(output.join('\n'),'\nMinimum horizontal separation of lane centres',nearest)
 assert.ok(nearest>.8)
 for(const [i,states] of trace.entries()){
   const last=states.at(-1)
   assert.ok(states.every(s=>Number.isFinite(s.x)&&!s.lost&&s.error<.000005),cast[i].id)
+  if(forefoot)assert.ok(states.some(s=>s.bend>.05),cast[i].id)
   assert.ok(last.steps>=4&&last.phase===0&&last.x>=rows[i].command.walkTo,cast[i].id)
 }
 if(process.env.TABLE)writeFileSync(process.env.TABLE,output.join('\n')+'\n')

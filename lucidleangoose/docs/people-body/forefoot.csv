@@ -1,0 +1,4 @@
+person,condition,ticks,loss_tick,contacts,distance_m,mean_sweeps,peak_error_Ns,peak_slip_mm,peak_pin_mm,min_clearance_mm,last_phase
+ana,steady,2400,-1,23,6.296,22.57,0.0279,0.24,0.29,39.9,3
+mira2,steady,2400,-1,23,5.815,23.37,0.0385,0.08,0.45,40.9,2
+eli,steady,2400,-1,23,6.063,24.54,0.0396,0.29,0.24,40.0,2

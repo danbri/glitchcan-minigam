@@ -24,6 +24,7 @@ const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 const standing=params.get('solver')==='avbd'
 const walking=standing&&params.get('test')==='pushoff'
+const forefoot=walking&&params.get('toe')==='1'
 const walkAna=standing||params.get('guest')==='ana'
 const guest=walkAna||params.get('guest')==='mira2'
 const crew=walkAna||guest&&params.get('partner')!=='robin'
@@ -179,7 +180,7 @@ async function start(){
     if(issues.length)throw Error(issues.map(m=>m.lineNum+' '+m.message).join('\n'))
     return shader
   }
-  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true,walking)+cityCode+(walking?contactCode:''))
+  const module=await compile(stanceLayout+lensCode+transferCode+personShader(true,walking)+cityCode+(walking?contactCode(forefoot):''))
   const walkers=await humanRenderer(device,module,layout,format,buffer,true)
   const sources=Promise.all(['F','M'].map(f=>walkers.load(f)))
   const geometry=[{arrayStride:48,attributes:['float32x3','float32x3','float32x4','float32x2'].map((format,shaderLocation)=>({
@@ -202,7 +203,8 @@ async function start(){
   const routing=standing?null:await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking):null
+  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot):null
+  if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   const trace=walking?await contactView(device,module,layout,format,ensemble):null
   const fitted=await sources
   const cache={}
@@ -240,7 +242,7 @@ async function start(){
     const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-footing-1'
     if(standing){
-      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-roll-1'
+      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-toe-1'+(forefoot?'&toe=1':'')
       solo.textContent='Walk'
     }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
