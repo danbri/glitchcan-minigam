@@ -1,6 +1,6 @@
 {
- "engine": "aadaa687",
- "date": "2026-12-20",
+ "engine": "5f6e4ef8",
+ "date": "2026-12-21",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
   "parakeet-tdt",
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 11,
+   "right": 12,
    "sentences": [
     {
      "i": 5,
@@ -32,6 +32,11 @@
      "i": 9,
      "text": "Read verse out loud for pleasure.",
      "src": "bench/showcase/man-09.mp3"
+    },
+    {
+     "i": 14,
+     "text": "The lazy cow lay in the cool grass.",
+     "src": "bench/showcase/man-14.mp3"
     },
     {
      "i": 16,
@@ -72,7 +77,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 7,
+   "right": 8,
    "sentences": [
     {
      "i": 5,
@@ -83,6 +88,11 @@
      "i": 6,
      "text": "Her purse was full of useless trash.",
      "src": "bench/showcase/woman-06.mp3"
+    },
+    {
+     "i": 9,
+     "text": "Read verse out loud for pleasure.",
+     "src": "bench/showcase/woman-09.mp3"
     },
     {
      "i": 17,

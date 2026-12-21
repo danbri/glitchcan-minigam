@@ -193,3 +193,11 @@ aadaa687,"shorter tense vowels (woman, girl)",2026-12-20T18:18:57+00:00,man,whis
 aadaa687,"shorter tense vowels (woman, girl)",2026-12-20T18:18:57+00:00,woman,whisper-small,17.9
 formant-aadaa687,Geckopeach formant backend,,man,whisper-small,21.8
 hybrid-aadaa687,Geckopeach hybrid backend,,man,whisper-small,21.8
+5f6e4ef8,lateral channel for /l/,2026-12-20T23:56:22+00:00,man,parakeet-tdt,5.1
+5f6e4ef8,lateral channel for /l/,2026-12-20T23:56:22+00:00,woman,parakeet-tdt,11.1
+formant-5f6e4ef8,Geckopeach formant backend,,man,parakeet-tdt,19.2
+hybrid-5f6e4ef8,Geckopeach hybrid backend,,man,parakeet-tdt,12.4
+5f6e4ef8,lateral channel for /l/,2026-12-20T23:56:22+00:00,man,whisper-small,15.0
+5f6e4ef8,lateral channel for /l/,2026-12-20T23:56:22+00:00,woman,whisper-small,16.7
+formant-5f6e4ef8,Geckopeach formant backend,,man,whisper-small,21.8
+hybrid-5f6e4ef8,Geckopeach hybrid backend,,man,whisper-small,21.4
