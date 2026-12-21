@@ -65,7 +65,8 @@ a{color:var(--mint);text-underline-offset:.22em}
 @container (max-width:720px) and (min-aspect-ratio:1/2){
   #change:not([hidden])~#reaction.across{top:125px}
 }
-#status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:12px 16px;border-radius:10px;background:#102326ef;text-align:center}
+#status{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;padding:12px 16px;border-radius:10px;background:#102326ef;text-align:center}
+#status button{margin:4px;color:#082324;background:var(--mint)}
 dialog{position:fixed;inset:0 auto 0 0;width:var(--panel-width);height:100%;max-height:100%;max-width:100%;margin:0;padding:0;background:#102326;color:var(--ink);border:0;border-right:1px solid var(--hair);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog[open]{animation:enter .18s ease-out}
 @keyframes enter{from{transform:translateX(-100%)}to{transform:translateX(0)}}
@@ -267,6 +268,6 @@ document.addEventListener('wheel',event=>{
   if(!drawer.contains(event.target))event.preventDefault()
 },{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-judge-1"></script>
+<script type="module" src="./reflex.js?v=heath-reset-1"></script>
 </body>
 </html>

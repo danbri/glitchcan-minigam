@@ -40,7 +40,7 @@ export function fitLinks({rise=0,reach=1}={}){
 export function stanceProfile(person){
   return {massKg:person.kg,rise:person.shape[0]*.001,reach:person.shape[1]}
 }
-function packLinks(out,at,links){
+export function packLinks(out,at,links){
   const ids=new Uint32Array(out.buffer)
   for(const [parent,mass,r,x,y,ax,ay] of links){
     ids[at]=parent
@@ -59,9 +59,12 @@ export function initialBody(links=parts){
   return state
 }
 
+// The running variant puts the separate head in slot 15, beyond the
+// four sole constraints. Keep identical blocks for the eleven-link model.
+export function planarBlocks(run=false){
 const shared=stanceLayout+/* wgsl */`
 struct Link { parent:u32, mass:f32, gyr:f32, pad0:f32, near:vec2f, far:vec2f }
-var<workgroup> links:array<Link,11>;
+var<workgroup> links:array<Link,${run?16:11}>;
 @group(0) @binding(3) var<storage,read> rigs:array<Link>;
 var<private> base:u32;
 struct Record { q:vec4f, speed:vec4f, dual:vec4f, measure:vec4f }
@@ -73,12 +76,12 @@ struct Pin { a:vec2f, b:vec2f, gap:vec2f }
 const hz=120.;
 const dt=1./hz;
 const retention=.8;
-var<workgroup> q:array<vec3f,11>;
-var<workgroup> start:array<vec3f,11>;
-var<workgroup> rate:array<vec3f,11>;
-var<workgroup> dual:array<vec3f,15>;
-var<workgroup> bias:array<vec2f,15>;
-var<workgroup> goal:array<f32,11>;
+var<workgroup> q:array<vec3f,${run?16:11}>;
+var<workgroup> start:array<vec3f,${run?16:11}>;
+var<workgroup> rate:array<vec3f,${run?16:11}>;
+var<workgroup> dual:array<vec3f,${run?16:15}>;
+var<workgroup> bias:array<vec2f,${run?16:15}>;
+var<workgroup> goal:array<f32,${run?16:11}>;
 
 
 `
@@ -122,7 +125,7 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
   var b=Block(inertia*(q[i]-predicted),inertia,vec2f(0.));
   if(i>0u){joint(&b,i,true);}
   if(i==0u){
-    joint(&b,1u,false);joint(&b,2u,false);joint(&b,7u,false);joint(&b,8u,false);
+    joint(&b,1u,false);joint(&b,2u,false);joint(&b,7u,false);joint(&b,8u,false);${run?'joint(&b,15u,false);':''}
   }else if(i<=4u||i==7u||i==8u){
     joint(&b,i+2u,false);
   }else if(i==5u||i==6u){
@@ -136,6 +139,9 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
   q[i]-=vec3f(b.grad.xy/b.diag.xy-turn*z,turn);
 }
 `
+return {shared,plane}
+}
+const {shared,plane}=planarBlocks()
 // Same sagittal paths as the anatomical binding. Their signed arms are
 // d(length)/d(clockwise foot pitch). Forces are tensile only. Linearize
 // the tendon lengths within the block Hessian and refresh the Jacobian

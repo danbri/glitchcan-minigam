@@ -9,7 +9,7 @@ import {yardCount,yardDrawing} from './heath-yard.mjs'
 import {bankCode} from '../src/engine/characters/avbd-frontal.js'
 import {tempoProfile,tempoCommand} from './heath-tempo.mjs'
 import {bindEffort,effortSettings} from './heath-effort-controls.mjs'
-import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
+import {makeBodyAVBD,stanceProfile,anklePeak,ankleRadius,bodyHz} from '../src/engine/characters/avbd-body.js'
 import {makeStance,stateFloats,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,stanceModel,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -504,10 +504,25 @@ function setEquipment(id){
   $('power').value=profile.impulse??(avbd?Math.round(+ $('mass').value*.175):baseline?8:defaults.impulse)
   $('force').textContent=$('power').value+' N·s'
 }
-function fault(message){
+// A pending read or fence can fail before or after device.lost fires.
+// Keep one recovery action in place even if other resources then fail.
+let gpuStopped=false
+function gpuFault(){
+  fault('GPU connection interrupted.',true)
+}
+function fault(message,interrupted=false){
+  if(gpuStopped)return
+  gpuStopped=interrupted
   const status=$('status')
   status.hidden=false
   status.textContent=message+' '
+  if(interrupted){
+    const retry=document.createElement('button')
+    retry.type='button'
+    retry.textContent='Retry simulation'
+    retry.onclick=()=>location.reload()
+    status.append(retry,document.createElement('br'))
+  }
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
   status.append(document.querySelector(propel?'#pushoffGuide a[download]':footfall?'#footfallGuide a[download]':impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
@@ -530,7 +545,7 @@ async function start(){
   const adapter=await navigator.gpu?.requestAdapter()
   if(!adapter)return fault('This live muscle experiment needs WebGPU. Try a current Chrome or Edge browser with hardware acceleration enabled.')
   const device=await adapter.requestDevice()
-  device.lost.then(()=>fault('GPU connection lost. Reload to restart the simulation.'))
+  device.lost.then(gpuFault)
   device.onuncapturederror=e=>fault(e.error.message)
   const context=canvas.getContext('webgpu'),format=navigator.gpu.getPreferredCanvasFormat()
   context.configure({device,format})
@@ -703,7 +718,7 @@ async function start(){
       (footfall&&(tempo||$('speed').value!=='1')?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-judge-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+(site?'&yard='+site.seed+'&planet='+site.planet:'')+'&v=heath-reset-1'
     if(recover&&!bankTest){
       const link=new URL($('lab').href)
       if(armBalance)link.searchParams.delete('arms')
@@ -734,7 +749,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-judge-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-reset-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -1135,9 +1150,9 @@ async function start(){
   let observing=false,nextRead=0
   async function report(source,stamp){
     try{
-      await read.mapAsync(GPUMapMode.READ)
+      try{await read.mapAsync(GPUMapMode.READ)}catch{return gpuFault()}
+      if(canvas.dataset.failed||source!==world||stamp!==epoch)return
       const f=new Float32Array(read.getMappedRange())
-      if(source!==world||stamp!==epoch)return
       $('standState').textContent=f[11]?'Support lost · reset':'AVBD · '+$('power').value+' N·s'
       const heel=f[32]+f[46],toe=f[33]+f[47]
       $('forces').textContent='Heel '+Math.round(heel)+' N · Toe '+Math.round(toe)+' N'
@@ -1247,16 +1262,47 @@ async function start(){
       canvas.dataset.trunk=String(f[6])
       canvas.dataset.load=String(toe+heel)
       if(f[11])pause(true)
-    }finally{read.unmap();observing=false}
+    }finally{
+      if(read.mapState==='mapped')read.unmap()
+      observing=false
+    }
   }
   let pending=0
+  async function submitted(){
+    pending++
+    try{await device.queue.onSubmittedWorkDone()}
+    catch{gpuFault()}
+    finally{pending--}
+  }
+  // Two seconds of standing still. Bound both the work per dispatch and
+  // the queue depth. Only the first slice initializes the solver. The
+  // following slices use the 240 Hz input clock for the 120 Hz body.
+  async function settleBody(source,stamp,command){
+    const steps=4
+    for(let i=0;i<2*bodyHz;i+=steps){
+      const encoder=device.createCommandEncoder()
+      source.command(0,{...command,reset:i===0,warmup:steps,ticks:steps*stanceHz/bodyHz,kick:0,sideKick:0})
+      source.upload()
+      source.encode(encoder)
+      device.queue.submit([encoder.finish()])
+      if((i+steps)%(2*steps)===0){
+        await submitted()
+        if(canvas.dataset.failed||source!==world||stamp!==epoch)return
+      }
+    }
+    // Draw the settled state before starting the playback clock. Leave
+    // pushes requested during reset queued for the first live tick.
+    reset=false;dirty=true;last=0
+  }
   // Repeat only excitation and external impulses. No pose, root or
   // velocity reset between exercises. Split at exact physics ticks.
   const cycle=[72,312,1008,1752,2520]
-  async function frame(t){
+  function frame(t){
     if(canvas.dataset.failed)return
-    requestAnimationFrame(frame)
-    if(pending>=2||document.hidden)return
+    drawFrame(t).then(()=>requestAnimationFrame(frame),e=>fault(e.message))
+  }
+  async function drawFrame(t){
+    if(pending>=2||document.hidden||(reset&&platesView&&pending))return
     const person=mode>=12?people.get($('form').value):null
     if((mode>=12&&!person)||(mode>=13&&!sampler)){last=0;return}
     const elapsed=last?Math.min((t-last)*.001,.08):0
@@ -1296,18 +1342,21 @@ async function start(){
       canvas.dataset.outfit=outfit.value
       canvas.dataset.garment=clothes
     }
-    const encoder=device.createCommandEncoder()
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
       const step=tempo?tempoCommand(subject,gaitName,braking||reset,effort.command,roll.value,trial):
         footfall?{...effort?.command,...stepCommand(subject,propel,braking||reset,roll.value,forefoot,longStride)}:null
-      world.command(0,{reset,ticks,kick,sideKick,...(seated?{seatOffset,steadySeat}:{}),...step,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      const command={reset,ticks,kick,sideKick,...(seated?{seatOffset,steadySeat}:{}),...step,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
-        stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
-      world.upload();world.encode(encoder)
+        stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0}
+      if(reset&&platesView)return settleBody(world,epoch,command)
+      world.command(0,command)
+      world.upload()
       kick=shot=sideKick=0;sideTicks=Math.max(0,sideTicks-ticks);reset=false;pulse=Math.max(0,pulse-ticks)
     }
+    const encoder=device.createCommandEncoder()
+    if(ticks)world.encode(encoder)
     const mesh=meshes.get((wearsCover(mode)?'cover':'atlas')+$('form').value)
     const draw=wearsField(mode)&&!outfits||!mesh&&(mode<2||wearsCover(mode))?2:mode
     let groups=0
@@ -1384,11 +1433,12 @@ async function start(){
     }
     device.queue.submit([encoder.finish()])
     if(sample)report(world,epoch).catch(e=>fault(e.message))
-    pending++;device.queue.onSubmittedWorkDone().then(()=>pending--)
+    submitted()
     dirty=false
     canvas.dataset.form=$('form').value
     canvas.dataset.mode=String(draw)
     canvas.dataset.ready='true'
+    if(platesView&&!canvas.dataset.failed)$('status').hidden=true
   }
   requestAnimationFrame(frame)
   async function loadMesh(kind,url){
@@ -1405,6 +1455,6 @@ async function start(){
     dirty=true
   }
   await Promise.all([loadMesh('atlas','./heath-body.bin?v=0c957c1d'),loadMesh('cover','./heath-envelope.bin?v=b90c18f4')])
-  if(!canvas.dataset.failed)$('status').hidden=true
+  if(!canvas.dataset.failed&&!platesView)$('status').hidden=true
 }
 start().catch(e=>fault(e.message))
