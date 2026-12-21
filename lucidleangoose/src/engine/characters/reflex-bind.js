@@ -159,8 +159,13 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     trunk=smoothstep(-.15,.12,c.y-hip.y);
   }
   let s=bodies[body];
-  let center=boundPoint(s,vec3f(c,z),leg,trunk);
-  let turn=.5*select(leg*(1.-trunk)*s.side.roll.x,spatialAngle(s,c.y,leg,trunk),s.locomotion.w< -1.5);
+  var center=boundPoint(s,vec3f(c,z),leg,trunk);
+  var turn=.5*select(leg*(1.-trunk)*s.side.roll.x,spatialAngle(s,c.y,leg,trunk),s.locomotion.w< -1.5);
+  if(s.locomotion.w< -1.5&&s.supportPoint.y>0.&&frame>=13u){
+    let arm=armRoll(s,vec2f(c.y,z),select(0.,1.,frame==14u));
+    center=vec3f(c.x,arm.xy);
+    turn=.5*arm.z;
+  }
   let v=vec3f(sin(turn),0,0);
   orientation=orientation*cos(turn)+vec4f(orientation.w*v+cross(v,orientation.xyz),-dot(v,orientation.xyz));
   outputRows[i]=Record(vec4f(center,1),orientation,vec4f(r*.5,0),paint);

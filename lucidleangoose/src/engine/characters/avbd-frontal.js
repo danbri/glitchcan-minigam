@@ -25,6 +25,13 @@ export const reportRoll=/* wgsl */`
   s.side.roll=vec4f(root.z,lat[0].y,lat[t].y,lat[shin].y);
   s.side.effort=vec4f(talus.z,lat[foot].y,condyle.z,redistribution.x);
   s.sense.zw=vec2f(cog.x,select(redistribution.x,lambda[0].z,command[base+19u]==3.));
+  // This stance has no spine twist rates. Carry the two pitched
+  // pivot heights followed by the solved absolute arm rolls instead.
+  let sh=rot(q[0].z,vec2f(-.009,.466+s.locomotion.z)).y;
+  let el=rot(q[arm].z,vec2f(-.012,-.291*s.locomotion.y)).y;
+  s.spineRate=vec4f(sh,el,lat[arm].y,lat[fore].y);
+  let strain=abs(lat[arm].y-lat[0].y);
+  s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
   s.supportPoint.y=select(0.,1.,command[base+19u]==3.);
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
 `
@@ -52,6 +59,7 @@ var<workgroup> basis:array<vec4f,11>;
 var<workgroup> lambda:array<vec4f,19>;
 var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
+var<workgroup> brace:f32;
 var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
@@ -115,7 +123,8 @@ fn coronal(j:u32)->vec4f{
   let peak=array<f32,5>(3100.,0.,1060.,1150.,880.)[k];
   let drive=command[base+5u];
   let cmd=moment[(j-1u)%2u];
-  let request=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
+  let effort=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
+  let request=select(effort,select(brace,-brace,j==7u),k==3u);
   let force=drive*(stiffness*theta+damping*w-request)/radius;
   let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
   // A compliant joint limit still acts when muscle recruitment is zero.
@@ -227,6 +236,9 @@ fn balance(mass:f32){
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
+  // Activate shoulder abductors while recovering, scaled by sensed
+  // lateral speed. They exert the opposite moments on the torso.
+  brace=select(0.,(22.+26.*smoothstep(.06,.32,abs(cog.y)))*min(1.,BOTH-phase),phase>0.);
   if(phase>=RISE){intent=0.;}
   else if(phase>0.){intent=landing;}
   let dir=sign(intent);
