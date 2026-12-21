@@ -1531,6 +1531,39 @@ transcripts, clips `research/function-20261221/`.
   (VOWEL_KNOBS), `funcVelLead` (CONS_KNOBS), `initStrong` (FRONT_KNOBS, with `WEAK_FORMS.en.strong`); all off by default.
 - A 50-sentence gain of 0.4-0.7 points can vanish on 150 (AH Parakeet: flat). H1 kept its gain.
 
+## Speech rate (2026-12-21)
+
+Record: docs/geckopeach-rate-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-rate-20261221.md); scripts, tables, transcripts,
+clips `research/rate-20261221/`. NOTHING ADOPTED.
+
+    python3 -I geckopeach/research/rate-20261221/scripts/rmeas.py <arctic ann.json> <aligned.json> [...] [--md]   # per class, rate, final lengthening, pauses
+    geckopeach/research/rate-20261221/scripts/run.sh 50|150 <name> <knobs.json> <voices> <judges|none>
+
+- Knobs `RATE_KNOBS` (planner.js, all 1 = off, byte-identical): `vStress vWeak cons final pause rate` (duration factors by
+  class; the VOT keeps its length), `artSpeed` (all articulators' natural frequency) and `artSpeedC` (consonant
+  articulators only), sent as a score event at t = 0, so a voice plan can set them although the articulators run at
+  render time. A voice plan can hold `RATE_KNOBS` (plan() `tabs`).
+- Where the gap is (same aligner both sides, 150 ARCTIC sentences): articulation rate man 3.45 / bdl 4.52, woman 3.60 /
+  slt 4.82. Stressed medial vowels 1.69 / 1.67 x, weak vowels 1.33-1.75 x, consonants 1.14 / 1.17 x (stops 1.3-1.6 x,
+  fricatives and liquids 1.0 x), pauses equal, final lengthening man 1.75 (bdl 1.90), woman 1.82 (slt 1.80).
+- The engine has MORE stress contrast in duration than ARCTIC (man weak/stressed 0.40, bdl 0.60). "Shorten the weak
+  syllables more" moves the man away from bdl; the ARCTIC direction is to shorten the stressed vowels most.
+- The judges reward slow speech: on 150 sentences (man, Parakeet + Moonshine) rate 1.15 +2.4 points, shorter stressed
+  vowels + consonants (A1) +1.7, shorter weak vowels only (W2 vWeak 0.8) +0.8; boy and girl W2 +1.6 / +1.75. Consonant
+  shortening is the largest cost (cons 0.85 alone +1.8 on 50): the planned consonants are already at bdl's lengths.
+- Faster gestures belong with a faster rate (U1 -> U1S: -0.47, Parakeet clean -1.3 +- 0.5; consonant articulators
+  only, UC, did better on 50 sentences), but faster vowel modes cost UTMOS22 (artSpeed 1.2 alone: man -0.031, woman
+  -0.045 on 150). Consonant articulators alone (artSpeedC 1.2): CONS_SPEED_SKILL
+- UTMOS22 on 150 sentences punishes every rate change for the woman, boy and girl (-0.03 to -0.06) and stronger
+  final lengthening (final 1.15: -0.018 on 50); it is near blind to rate for the man.
+- Three 50-sentence "flat" results (A1 +0.06, W1 -0.06, S0 -0.06) were all worse on 150. Do not skip the 150 set.
+- Pitch (not changed): `accentFall` is 200 ms and `accentAlign` 0.6 of the stressed vowel, in seconds and shares, not
+  syllables; at 4.5 syllables/s the fall runs into the next accent. A faster rate needs the accent timing first.
+- Do not try more rate values on these judges without a new idea (accent timing in syllables, a rate-dependent gesture
+  plan, human ratings): the aligned rate and class ratios DID move to ARCTIC (A1: weak vowels and consonants at bdl's
+  values) and the judges got worse all the same.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

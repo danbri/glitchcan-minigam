@@ -268,9 +268,10 @@ const VK = VOWEL_KNOBS
 // the phrase's last vowel, final the last vowel and the consonants after it (phrase-final syllable), pause the pause after a
 // phrase. The VOT part of a voiceless stop keeps its length. rate: as plan() opts.rate (all segments and the VOT).
 // artSpeed: times every articulator's natural frequency (articulators.js OMEGA, Articulators.speed), sent as a score event
-// at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan).
-export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1 }
-export const RATE_KNOB_RANGES = { rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6] }
+// at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan). artSpeedC: the same for the
+// consonant articulators only (lips, tongue tip and body constrictions, velum), not the vowel modes q0-q3.
+export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1, artSpeedC: 1 }
+export const RATE_KNOB_RANGES = { rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6], artSpeedC: [0.8, 1.6] }
 const RK = RATE_KNOBS
 const TENSE = new Set(['IY', 'EY', 'AE', 'AA', 'AO', 'OW', 'UW', 'ER', 'AY', 'AW', 'OY'])
 const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
@@ -480,7 +481,7 @@ function planRules(phrases, voice, table, opts = {}) {
   // sound starts from the closure or constriction, not from an open tract.
   add(0, 0, { a: { ...NEUTRAL, ...lips0 }, s: { lung: 0, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd }, f0: base })
   add(0.01, 0, { s: { lung: 1 } })
-  if (RK.artSpeed !== 1) add(0, 0, { speed: RK.artSpeed })
+  if (RK.artSpeed !== 1 || RK.artSpeedC !== 1) add(0, 0, { speed: RK.artSpeed, speedC: RK.artSpeedC })
   // Timing pass.
   for (const s of segs) {
     s.t0 = t

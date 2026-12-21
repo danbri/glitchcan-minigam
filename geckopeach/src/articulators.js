@@ -143,6 +143,7 @@ export class Articulators {
     this.target = Float64Array.from(this.x)
     this.omega = Float64Array.from(ART, (a) => OMEGA[a])
     this.speed = 1
+    this.speedC = 1 // consonant articulators only (planner.js RATE_KNOBS.artSpeedC)
   }
   set(targets) {
     for (const k in targets) if (k in IDX) this.target[IDX[k]] = targets[k]
@@ -154,7 +155,7 @@ export class Articulators {
     const h = dt / sub
     for (let s = 0; s < sub; s++) {
       for (let i = 0; i < this.n; i++) {
-        const w = this.omega[i] * this.speed * (i < MODES ? VOICE_KNOBS.vowelSpeed : 1)
+        const w = this.omega[i] * this.speed * (i < MODES ? VOICE_KNOBS.vowelSpeed : this.speedC)
         const a = w * w * (this.target[i] - this.x[i]) - 2 * w * this.v[i]
         this.v[i] += a * h
         this.x[i] += this.v[i] * h
