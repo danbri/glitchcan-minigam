@@ -961,15 +961,36 @@ function planRules(phrases, voice, table, opts = {}) {
       return o.t0
     }
     const A = 12 * Math.log2(1 + (voice.accent || 0.2) * V.accent)
+    // Syllable clock of the phrase (accent timing in syllables; skill "Accent timing"): the vowel onsets are at 0, 1,
+    // 2 ..., linear between; before the first onset and after the last one, one syllable = that vowel's own duration
+    // (or the time to the next onset). Used only when accentPeakSyl, accentRiseSyl, accentFallSyl or accentFallShare > 0.
+    const sylT = vs.map((v) => v.t0)
+    const nV = sylT.length
+    const sylLen = (k) => (k + 1 < nV ? sylT[k + 1] - sylT[k] : vs[nV - 1].dur)
+    const sylAt = (x) => {
+      if (x <= sylT[0]) return (x - sylT[0]) / sylLen(0)
+      let k = 0
+      while (k + 1 < nV && x >= sylT[k + 1]) k++
+      return k + (x - sylT[k]) / sylLen(k)
+    }
+    const timeAt = (y) => {
+      const k = Math.max(0, Math.min(nV - 1, Math.floor(y)))
+      return sylT[k] + (y - k) * sylLen(k)
+    }
     const bumps = accents.map((v, k) => {
       const isNuc = v === nuclear && accents.length > 1
       // Tonal crowding: a nuclear accent on the last vowel peaks earlier.
       const align = v === lastV ? Math.min(V.accentAlign, 0.35) : V.accentAlign
-      const peak = v.t0 + align * v.dur
-      const rise = Math.max(onsetOf(v) - 0.03, peak - 0.22)
+      let peak = v.t0 + align * v.dur
+      if (V.accentPeakSyl > 0) peak = timeAt(vs.indexOf(v) + (v === lastV ? Math.min(V.accentPeakSyl, 0.35) : V.accentPeakSyl))
+      let rise = Math.max(onsetOf(v) - 0.03, peak - 0.22)
+      if (V.accentRiseSyl > 0) rise = Math.min(peak - 0.02, timeAt(sylAt(peak) - V.accentRiseSyl))
+      let fall = V.accentFall
+      if (V.accentFallSyl > 0) fall = Math.max(0.04, timeAt(sylAt(peak) + V.accentFallSyl) - peak)
+      else if (V.accentFallShare > 0 && k + 1 < accents.length) fall = Math.max(0.04, V.accentFallShare * (accents[k + 1].t0 - peak))
       // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
       const h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
-      return { v, peak, rise, h, fall: V.accentFall }
+      return { v, peak, rise, h, fall }
     })
     const cosStep = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * u))
     // The phrase-final movement: from the nuclear peak (or the last vowel) to the end of voicing.

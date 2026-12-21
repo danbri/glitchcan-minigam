@@ -97,6 +97,13 @@ export const VOICE_KNOBS = {
   accentAlign: 0.6, // accent peak, as a fraction of the stressed vowel (0.45 tried for the man; skill "Prosody 2")
   accentStep: 1, // (harness run man-judgement16, 2026-12-16; was 0.88) downstep: each accent of a phrase is this share of the one before
   accentFall: 0.2, // s: fall time of an accent's bump after its peak (not the last accent of a phrase)
+  // Accent timing in syllables (planner.js, skill "Accent timing"; 0 = off, the seconds and shares above). A phrase's
+  // syllable clock puts its vowel onsets at 0, 1, 2 ... CMU ARCTIC bdl/slt: peak at 0.05 syllables after the vowel
+  // onset (engine 0.35), rise 0.6-0.8 syllables, fall to the valley 1.1-1.2 syllables (half-time 0.4-0.5).
+  accentPeakSyl: 0, // > 0: the peak is this many syllables after the stressed vowel's onset (replaces accentAlign)
+  accentRiseSyl: 0, // > 0: the rise starts this many syllables before the peak
+  accentFallSyl: 0, // > 0: the fall lasts this many syllables after the peak (replaces accentFall)
+  accentFallShare: 0, // > 0 (and accentFallSyl 0): the fall lasts this share of the time from the peak to the next accent's vowel onset
   nuclear: 1.0, // extra scale on the last accent of a phrase with more than one accent
   pitchTop: 1.0, // st: the baseline at the start of a phrase (3 tried for the man)
   declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most (5.5 tried for the man)
@@ -146,6 +153,10 @@ export const VOICE_KNOB_RANGES = {
   accentAlign: [0.2, 0.9],
   accentStep: [0.6, 1],
   accentFall: [0.1, 0.6],
+  accentPeakSyl: [0, 0.8],
+  accentRiseSyl: [0, 1.5],
+  accentFallSyl: [0, 2],
+  accentFallShare: [0, 1],
   nuclear: [0.5, 1.3],
   pitchTop: [0, 3],
   declination: [0, 5],
