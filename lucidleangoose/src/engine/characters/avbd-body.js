@@ -388,7 +388,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
       const {sideKick=0,transfer=0}=inputs[i]
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
-        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer)))
+        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll)))
         throw RangeError('Invalid lateral command')
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
@@ -415,7 +415,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       pushes[i]+=kick
       lateral[i]+=inputs[i].sideKick??0
       words[k+2]=inputs[i].transfer??0;words[k+16]=lateral[i]
-      words[k+19]=inputs[i].balance===false?0:inputs[i].recover?2:1
+      words[k+19]=inputs[i].balance===false?0:inputs[i].recover?3:inputs[i].limitRoll?2:1
       words[k+20]=inputs[i].lift===false?0:1
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive

@@ -270,4 +270,32 @@ theorem pitch_roll_schur (a b c x y p r : Rat)
   have h4 := congrArg (fun v => c*v) hr
   constructor <;> grind
 
+-- The reduced lateral balance controller uses a constant projection
+-- horizon. Reflecting about any line swaps stance and reverses the
+-- landing target. The signed distance to the outer edge is unchanged.
+def projectedGap (z v foot side horizon width : Rat) :=
+  side * (z + horizon*v - foot) - width
+
+theorem projected_mirror (z v foot side horizon width d : Rat) :
+    projectedGap (d-z) (-v) (d-foot) (-side) horizon width =
+    projectedGap z v foot side horizon width := by
+  unfold projectedGap
+  grind
+
+theorem projected_landing (z v side horizon lead width : Rat)
+    (unit : side*side = 1) :
+    projectedGap z v (z + horizon*v + side*lead) side horizon width =
+      -lead-width := by
+  unfold projectedGap
+  have h := congrArg (fun x => x*lead) unit
+  grind
+
+-- Project the impulse after subtracting measured ground shear.
+-- This is a COM identity, independent of the internal joint moments.
+theorem lateral_impulse (mass dt shear impulse v w horizon : Rat)
+    (h : mass*(w-v) = impulse + dt*shear) :
+    mass*(horizon*w-horizon*v) - horizon*dt*shear = horizon*impulse := by
+  have eq := congrArg (fun x => horizon*x) h
+  grind
+
 end VBD

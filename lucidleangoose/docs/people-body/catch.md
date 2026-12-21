@@ -17,3 +17,10 @@ prototype had peak vertical forces of 3886 N and 3892 N, and still
 drifted at 14 and 9 mm/s after landing. The next test replaces its
 fixed timing with sensed knee and foot states and checks later drift.
 These are WebGPU results on Chromium SwiftShader at 120 simulation Hz.
+
+Pressure sensing alone kept Robin and Ruth extending against the floor
+to the point of knee hyperextension. Fourteen of sixteen street profiles
+stood through that first recovery test. A second cue to start retraction
+below 0.135 rad of bend restored both in an isolated six-profile run.
+The 15 N·s limit-only control still toppled at ticks 137 and 147 for Ana
+and Mira2. Keeping the ankle within range alone did not restore balance.
