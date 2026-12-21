@@ -1,0 +1,81 @@
+ms after release: 4 8 12 16 20 25 30 40 50 60
+voiced stops lab bdl  n= 10 release-boundary  -12 ms, rise  39 dB | F1/F1mid 1.06 0.88 0.83 0.92 0.94 0.98 0.99 1.00 1.00 1.01 | |F2-mid| % 18 13 8 8 8 7 4 3 1 2 | level re mid dB -15 -13 -11 -4 -0 +1 +1 +1 +1 +1 | locus slope 0.77 int 268
+                        slope SE 0.11
+voiced stops lab A    n= 26 release-boundary   +5 ms, rise  37 dB | F1/F1mid 2.85 2.27 0.62 0.67 0.77 0.85 0.91 0.98 1.00 0.99 | |F2-mid| % 33 25 17 12 8 5 3 1 1 1 | level re mid dB -10 -8 -6 -3 -3 -0 -1 -1 -0 -1 | locus slope 0.36 int 1023
+                        slope SE 0.20
+voiced stops lab R1   n= 26 release-boundary   -0 ms, rise  37 dB | F1/F1mid 2.67 2.23 0.64 0.67 0.74 0.84 0.90 0.97 1.00 1.01 | |F2-mid| % 38 28 18 15 11 6 4 1 0 1 | level re mid dB -11 -9 -6 -3 -2 -1 -0 -0 +0 -0 | locus slope 0.24 int 1256
+                        slope SE 0.13
+voiced stops lab C4   n= 26 release-boundary   +0 ms, rise  37 dB | F1/F1mid 2.77 2.33 0.67 0.67 0.74 0.84 0.89 0.97 0.99 1.01 | |F2-mid| % 38 28 17 11 10 6 4 2 1 1 | level re mid dB -12 -9 -6 -3 -2 -0 -1 -0 +0 -0 | locus slope 0.21 int 1334
+                        slope SE 0.17
+voiced stops lab C6   n= 26 release-boundary   +0 ms, rise  37 dB | F1/F1mid 2.70 2.25 0.65 0.67 0.74 0.83 0.90 0.98 1.00 1.01 | |F2-mid| % 38 33 18 11 10 6 3 1 1 1 | level re mid dB -12 -9 -7 -3 -2 -1 -0 -0 +0 -0 | locus slope 0.16 int 1437
+                        slope SE 0.16
+voiced stops alv bdl  n= 24 release-boundary  -12 ms, rise  37 dB | F1/F1mid 1.11 1.00 0.94 0.92 0.94 0.95 0.99 1.00 0.99 0.99 | |F2-mid| % 11 6 8 6 6 5 5 3 3 2 | level re mid dB -12 -10 -5 -3 -1 -1 +0 +1 +1 -0 | locus slope 0.53 int 886
+                        slope SE 0.11
+voiced stops alv A    n= 55 release-boundary  +15 ms, rise  49 dB | F1/F1mid 1.45 0.78 0.81 0.90 0.97 1.00 1.00 1.00 0.99 0.97 | |F2-mid| % 43 7 3 1 2 1 1 1 2 1 | level re mid dB +0 -2 -1 +0 -0 +0 -0 -1 -1 -2 | locus slope 0.83 int 259
+                        slope SE 0.06
+voiced stops alv R1   n= 55 release-boundary   -1 ms, rise  47 dB | F1/F1mid 0.85 0.75 0.81 0.87 0.90 0.93 0.95 1.00 1.00 1.00 | |F2-mid| % 32 4 3 3 3 2 2 1 1 2 | level re mid dB -2 -2 -1 -1 -2 -1 -1 +0 +0 -1 | locus slope 0.66 int 579
+                        slope SE 0.08
+voiced stops alv C4   n= 55 release-boundary   -1 ms, rise  48 dB | F1/F1mid 0.73 0.74 0.79 0.85 0.90 0.93 0.96 0.99 0.99 1.00 | |F2-mid| % 24 7 5 4 4 4 3 2 1 2 | level re mid dB -2 -3 -1 -1 -1 -1 -0 +0 -0 -1 | locus slope 0.61 int 740
+                        slope SE 0.03
+voiced stops alv C6   n= 55 release-boundary   -1 ms, rise  47 dB | F1/F1mid 0.76 0.72 0.79 0.86 0.89 0.92 0.96 0.99 0.99 1.00 | |F2-mid| % 25 8 7 7 6 4 4 2 2 2 | level re mid dB -2 -3 -1 -1 -1 -1 -0 +0 +0 -1 | locus slope 0.45 int 1061
+                        slope SE 0.03
+voiced stops vel bdl  n= 10 release-boundary  -36 ms, rise  43 dB | F1/F1mid 1.77 1.49 1.15 0.72 0.69 0.70 0.79 0.86 0.89 0.96 | |F2-mid| % 34 27 32 28 26 24 23 16 14 10 | level re mid dB -14 -13 -16 -16 -11 -4 -1 +1 -0 +0 | locus slope 0.84 int 606
+                        slope SE 0.26
+voiced stops vel A    n= 14 release-boundary  +23 ms, rise  41 dB | F1/F1mid 0.58 0.72 0.81 0.94 0.96 0.99 1.01 1.03 1.01 1.00 | |F2-mid| % 15 13 10 8 5 4 5 6 8 6 | level re mid dB -8 -4 -3 -1 -1 +0 -1 +1 -0 -1 | locus slope 0.80 int 407
+                        slope SE 0.17
+voiced stops vel R1   n= 14 release-boundary   -1 ms, rise  38 dB | F1/F1mid 0.59 0.67 0.77 0.86 0.92 0.95 0.96 1.00 1.02 1.02 | |F2-mid| % 16 13 9 8 7 6 3 2 3 4 | level re mid dB -8 -7 -3 -2 -1 -1 -0 -0 +0 +0 | locus slope 0.73 int 568
+                        slope SE 0.16
+voiced stops vel C4   n= 14 release-boundary   -1 ms, rise  39 dB | F1/F1mid 0.68 0.69 0.79 0.86 0.93 0.96 0.97 1.01 1.01 1.01 | |F2-mid| % 12 9 7 6 6 5 2 2 5 6 | level re mid dB -8 -5 -2 -2 -1 -1 -0 -0 +0 -1 | locus slope 0.73 int 579
+                        slope SE 0.16
+voiced stops vel C6   n= 14 release-boundary   -1 ms, rise  37 dB | F1/F1mid 0.62 0.69 0.78 0.86 0.92 0.95 0.97 1.00 1.01 1.01 | |F2-mid| % 13 10 8 7 6 4 3 2 5 6 | level re mid dB -9 -5 -3 -2 -1 -1 -0 -0 +0 -1 | locus slope 0.72 int 582
+                        slope SE 0.16
+nasals M         bdl  n= 29 release-boundary   -6 ms, rise  14 dB | F1/F1mid 0.93 0.93 0.97 0.97 1.01 0.99 1.01 1.00 1.00 1.00 | |F2-mid| % 9 7 7 4 4 4 3 2 2 2 | level re mid dB -4 -1 -1 -1 -1 -0 -2 -1 +1 +0 | locus slope 0.80 int 250
+                        slope SE 0.04
+nasals M         A    n= 41 release-boundary  +15 ms, rise  11 dB | F1/F1mid 0.73 0.81 0.86 0.89 0.92 0.94 0.97 0.99 0.99 0.99 | |F2-mid| % 15 11 8 6 4 3 3 3 3 5 | level re mid dB -4 -1 -2 -0 -0 -1 +0 -0 -0 -0 | locus slope 0.68 int 305
+                        slope SE 0.08
+nasals M         R1   n= 41 release-boundary  +12 ms, rise  11 dB | F1/F1mid 0.74 0.82 0.86 0.89 0.91 0.95 0.96 0.99 0.99 0.99 | |F2-mid| % 14 10 8 6 5 3 2 2 2 2 | level re mid dB -5 -1 -2 -1 -1 -0 -0 -0 -1 -0 | locus slope 0.75 int 222
+                        slope SE 0.05
+nasals M         C4   n= 41 release-boundary  +12 ms, rise  11 dB | F1/F1mid 0.74 0.82 0.86 0.90 0.92 0.94 0.95 0.97 0.98 1.00 | |F2-mid| % 15 13 9 6 5 3 3 2 2 4 | level re mid dB -5 -1 -2 -1 -1 -1 -1 -0 -1 -0 | locus slope 0.70 int 264
+                        slope SE 0.07
+nasals M         C6   n= 41 release-boundary  +12 ms, rise  11 dB | F1/F1mid 0.74 0.81 0.86 0.89 0.91 0.94 0.95 0.97 0.98 0.99 | |F2-mid| % 15 12 10 7 5 3 3 2 3 4 | level re mid dB -6 -1 -3 -1 -1 -1 -0 -1 -2 -1 | locus slope 0.67 int 286
+                        slope SE 0.08
+nasals N         bdl  n= 30 release-boundary   -4 ms, rise  15 dB | F1/F1mid 0.85 0.93 0.94 0.97 1.00 0.99 1.00 1.01 1.00 1.00 | |F2-mid| % 17 13 10 9 8 6 5 3 2 2 | level re mid dB -2 -1 -4 -0 -1 -0 +0 -1 +0 +0 | locus slope 0.51 int 918
+                        slope SE 0.07
+nasals N         A    n= 48 release-boundary  +18 ms, rise  19 dB | F1/F1mid 0.88 0.95 0.98 0.98 1.00 0.98 1.00 0.99 0.98 0.95 | |F2-mid| % 3 2 1 1 1 1 2 3 4 5 | level re mid dB -2 +1 +0 -0 +1 -0 +1 +0 -0 -0 | locus slope 0.93 int 117
+                        slope SE 0.02
+nasals N         R1   n= 48 release-boundary   +2 ms, rise  19 dB | F1/F1mid 0.88 0.94 0.98 0.98 1.00 0.99 1.01 1.00 0.99 0.98 | |F2-mid| % 4 3 3 2 2 2 2 1 2 3 | level re mid dB -2 +0 +0 -0 +2 -0 +1 +1 -0 -0 | locus slope 0.87 int 213
+                        slope SE 0.02
+nasals N         C4   n= 48 release-boundary   +3 ms, rise  20 dB | F1/F1mid 0.88 0.94 0.97 0.97 1.00 0.99 1.01 1.01 1.00 0.98 | |F2-mid| % 6 6 5 5 4 3 2 2 4 4 | level re mid dB -2 +0 +1 -0 +1 -0 +1 +1 +0 -0 | locus slope 0.60 int 787
+                        slope SE 0.03
+nasals N         C6   n= 48 release-boundary   +2 ms, rise  20 dB | F1/F1mid 0.87 0.92 0.96 0.96 0.99 0.97 1.01 1.01 1.00 0.98 | |F2-mid| % 8 9 8 7 5 4 3 2 3 4 | level re mid dB -2 +0 +0 -0 +1 -0 +1 +1 +0 -0 | locus slope 0.45 int 1096
+                        slope SE 0.04
+P                bdl  n= 20 release-boundary  -32 ms, rise  34 dB | F1/F1mid 1.86 1.67 1.06 1.14 1.48 0.98 1.13 1.07 1.10 1.01 | |F2-mid| % 44 31 24 17 17 9 8 7 4 3 | level re mid dB -16 -15 -16 -17 -17 -15 -13 -6 -2 -3 | locus slope 0.20 int 1351
+                        slope SE 0.17
+P                A    n= 29 release-boundary  -27 ms, rise  31 dB | F1/F1mid 2.02 1.95 1.99 1.91 1.00 0.98 0.84 0.93 0.98 1.00 | |F2-mid| % 33 37 33 35 12 9 4 3 2 2 | level re mid dB -26 -27 -29 -30 -19 -18 -15 -2 -1 -0 | locus slope 0.05 int 1792
+                        slope SE 0.08
+P                R1   n= 29 release-boundary  -32 ms, rise  30 dB | F1/F1mid 1.95 1.93 2.11 1.95 1.88 1.07 0.95 0.88 0.97 0.98 | |F2-mid| % 38 36 30 22 34 9 6 5 3 2 | level re mid dB -25 -27 -28 -29 -27 -15 -12 -6 -1 -1 | locus slope 0.07 int 1743
+                        slope SE 0.07
+P                C4   n= 29 release-boundary  -32 ms, rise  30 dB | F1/F1mid 1.99 1.93 2.01 1.99 1.87 1.02 0.97 0.89 0.97 0.99 | |F2-mid| % 40 40 25 22 24 7 6 5 2 2 | level re mid dB -25 -27 -29 -29 -27 -16 -15 -6 -2 -1 | locus slope 0.14 int 1638
+                        slope SE 0.08
+P                C6   n= 29 release-boundary  -32 ms, rise  29 dB | F1/F1mid 1.96 1.96 1.99 1.91 1.73 1.12 1.01 0.87 0.97 0.99 | |F2-mid| % 42 38 25 25 34 9 6 3 2 2 | level re mid dB -25 -27 -28 -28 -27 -16 -15 -6 -1 -1 | locus slope 0.18 int 1579
+                        slope SE 0.08
+T                bdl  n= 52 release-boundary  -25 ms, rise  45 dB | F1/F1mid 1.88 1.48 1.18 1.16 1.06 1.06 1.02 1.00 1.00 0.99 | |F2-mid| % 28 23 19 16 16 16 12 9 5 3 | level re mid dB -13 -11 -12 -11 -11 -11 -6 -3 -3 -1 | locus slope 0.02 int 1936
+                        slope SE 0.14
+T                A    n=106 release-boundary  -17 ms, rise  44 dB | F1/F1mid 2.75 2.21 1.82 1.06 0.97 1.00 1.01 0.99 1.01 1.01 | |F2-mid| % 54 35 25 9 6 5 4 2 2 1 | level re mid dB -6 -11 -15 -17 -12 -8 -6 -3 -0 -0 | locus slope 0.03 int 2070
+                        slope SE 0.13
+T                R1   n=106 release-boundary  -33 ms, rise  43 dB | F1/F1mid 2.54 2.23 2.02 1.40 1.29 1.26 1.12 1.03 0.99 1.01 | |F2-mid| % 48 34 32 13 11 9 8 5 3 2 | level re mid dB -7 -10 -13 -16 -15 -14 -17 -10 -5 -1 | locus slope 0.05 int 2067
+                        slope SE 0.13
+T                C4   n=106 release-boundary  -33 ms, rise  43 dB | F1/F1mid 2.56 2.21 1.99 1.23 1.24 1.15 1.13 0.99 0.98 1.00 | |F2-mid| % 47 44 36 19 15 12 12 5 4 3 | level re mid dB -6 -9 -13 -15 -14 -14 -16 -9 -5 -1 | locus slope 0.08 int 2097
+                        slope SE 0.11
+T                C6   n=106 release-boundary  -33 ms, rise  43 dB | F1/F1mid 2.59 2.02 1.79 1.24 1.23 1.16 1.08 0.99 0.98 1.00 | |F2-mid| % 50 37 29 23 19 16 14 8 5 3 | level re mid dB -7 -9 -12 -15 -14 -14 -16 -8 -5 -1 | locus slope 0.09 int 2054
+                        slope SE 0.09
+K                bdl  n= 20 release-boundary  -46 ms, rise  47 dB | F1/F1mid 1.87 1.85 1.57 1.48 1.33 1.39 1.40 1.15 0.80 0.89 | |F2-mid| % 26 37 27 23 27 23 23 22 13 10 | level re mid dB -16 -20 -19 -18 -18 -19 -20 -19 -14 -5 | locus slope 0.62 int 902
+                        slope SE 0.22
+K                A    n= 38 release-boundary  -29 ms, rise  50 dB | F1/F1mid 2.34 2.45 2.09 1.23 1.05 1.01 0.89 0.97 0.98 0.99 | |F2-mid| % 17 16 15 13 11 8 7 6 5 4 | level re mid dB -9 -13 -17 -17 -19 -21 -19 -2 +0 -0 | locus slope 0.33 int 1330
+                        slope SE 0.11
+K                R1   n= 38 release-boundary  -52 ms, rise  48 dB | F1/F1mid 2.33 2.45 2.32 1.79 1.39 1.28 1.21 1.10 1.02 0.96 | |F2-mid| % 23 25 26 23 17 16 14 9 8 5 | level re mid dB -8 -13 -17 -19 -16 -14 -15 -12 -19 -5 | locus slope 0.10 int 1691
+                        slope SE 0.10
+K                C4   n= 38 release-boundary  -53 ms, rise  47 dB | F1/F1mid 2.31 2.40 2.36 1.77 1.35 1.18 1.19 1.14 1.01 0.95 | |F2-mid| % 24 24 28 25 16 15 13 9 9 7 | level re mid dB -10 -14 -18 -19 -17 -14 -16 -12 -19 -4 | locus slope 0.14 int 1644
+                        slope SE 0.14
+K                C6   n= 38 release-boundary  -52 ms, rise  47 dB | F1/F1mid 2.26 2.36 2.37 1.89 1.42 1.21 1.17 1.08 1.02 0.94 | |F2-mid| % 23 25 28 26 19 15 14 9 8 5 | level re mid dB -10 -14 -18 -18 -17 -15 -14 -12 -19 -4 | locus slope 0.17 int 1591
+                        slope SE 0.14
