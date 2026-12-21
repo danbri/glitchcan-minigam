@@ -3,6 +3,7 @@ import {chromium} from 'playwright'
 import {build} from 'esbuild'
 import {ana,mira2} from './heath-presets.mjs'
 import {bodyHz} from '../src/engine/characters/avbd-body.js'
+import {stateFloats,armsStart,spineStart} from '../src/engine/characters/reflex-balance.js'
 import {runStride} from '../src/engine/characters/avbd-run.js'
 import assert from 'node:assert/strict'
 
@@ -21,20 +22,21 @@ try{
   await page.route('https://run.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://run.test/')
   await page.addScriptTag({content:outputFiles[0].text})
-  const result=await page.evaluate(async({rows,hz,n,stride})=>{
+  const result=await page.evaluate(async({rows,hz,n,stride,stateFloats,armsStart,spineStart})=>{
     const dev=await(await navigator.gpu.requestAdapter()).requestDevice()
     dev.pushErrorScope('validation')
     const pipeline=await runner.runPipeline(dev)
     const sim=runner.makeRunners(dev,pipeline,rows.map(r=>r.p))
     sim.command(rows.map(r=>r.c))
     const size=sim.memory.size
-    const read=dev.createBuffer({size:size*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
+    const read=dev.createBuffer({size:size*(n+1)+sim.bodies.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(let a=0;a<=n;a+=40){
       const enc=dev.createCommandEncoder()
       for(let i=a;i<Math.min(a+40,n+1);i++){
         if(i)sim.encode(enc,1)
         enc.copyBufferToBuffer(sim.memory,0,read,size*i,size)
       }
+      if(a+40>n)enc.copyBufferToBuffer(sim.bodies,0,read,size*(n+1),sim.bodies.size)
       dev.queue.submit([enc.finish()])
       if(a%200===0)await dev.queue.onSubmittedWorkDone()
     }
@@ -46,12 +48,18 @@ try{
       const {links,mass}=runner.runningRig(p)
       const get=(t,i,k)=>data[(t*rows.length+index)*stride+16*i+k]
       const mean=(t,k)=>links.reduce((s,l,i)=>s+l[1]*get(t,i,k),0)
+      // Angular momentum about the instantaneous centre of mass, clockwise.
+      function angular(t){
+        const x=mean(t,0),y=mean(t,1),vx=mean(t,4),vy=mean(t,5)
+        return mass*links.reduce((h,[,fraction,r],i)=>h+fraction*(
+          (get(t,i,1)-y)*(get(t,i,4)-vx)-(get(t,i,0)-x)*(get(t,i,5)-vy)+r*r*get(t,i,6)),0)
+      }
       const x=t=>mean(t,0)+get(t,0,15)
       const loads=(t,i)=>-(get(t,11+2*i,9)+get(t,12+2*i,9))/(9.81*mass)
       let peak=0,slip=0,cruiseSlip=0,penetration=0,pin=0,landings=0,dual=0,air=0,flight=0,last=-1
       let positive=0,negative=0,flightError=0,peakError=0,neckMin=100,neckMax=-100
       const intervals=[],speed=[],events=[]
-      let ticks=0
+      let ticks=0,airSpinError=0
       for(let t=1;t<=n;t++){
         if(get(t,0,12)!==t)break
         ticks=t
@@ -80,7 +88,10 @@ try{
         if(t<=2*hz)continue
         const neck=get(t,15,2)-get(t,0,2)
         neckMin=Math.min(neckMin,neck);neckMax=Math.max(neckMax,neck)
-        if(a+b<.001){air++;flight++;flightError=Math.max(flightError,err)}
+        if(a+b<.001){
+          air++;flight++;flightError=Math.max(flightError,err)
+          if(a+b===0&&c.at!==t-1)airSpinError=Math.max(airSpinError,Math.abs(angular(t)-angular(t-1)))
+        }
         else{
           if(flight>=3)intervals.push(flight)
           flight=0
@@ -93,22 +104,38 @@ try{
           }
         }
       }
+      // Cross-check what skinning actually receives after the final dispatch.
+      for(const side of [0,1]){
+        const base=(n+1)*size/4+(index*2+side)*stateFloats
+        const check=(k,v)=>{
+          if(Math.abs(data[base+k]-v)>1e-5)throw Error(p.id+' pose mismatch '+side+' '+k)
+        }
+        check(4,get(ticks,5+side,2));check(5,get(ticks,3+side,2))
+        check(6,get(ticks,0,2));check(48,get(ticks,1+side,2))
+        check(armsStart,get(ticks,7+side,2)-get(ticks,0,2))
+        check(armsStart+1,get(ticks,9+side,2)-get(ticks,7+side,2))
+        check(spineStart+3,get(ticks,15,2)-get(ticks,0,2))
+        check(36,x(ticks)-x(0));check(37,mean(ticks,4))
+        check(39,ticks);check(41,get(ticks,0,9))
+        if(intervals.length)check(41,intervals.at(-1))
+      }
       return {person:p.id,...c,ticks,metres:x(ticks)-x(0),metresEachSecond:speed,
         speed:ticks>2*hz?(x(ticks)-x(2*hz))/(ticks/hz-2):0,
         landings,minStepTicks:events.length>1?Math.min(...events.slice(1).map((t,i)=>t-events[i])):0,
         flights:intervals.length,flightMs:intervals.length?1000*intervals.reduce((a,b)=>a+b)/intervals.length/hz:0,
         airborneTicks:air,doubleSupportTicks:dual,peakBW:peak,penetrationMM:1000*penetration,
         loadedTravelMM:slip*1000,cruiseTravelMM:cruiseSlip*1000,pinMM:pin*1000,positiveJ:positive,negativeJ:negative,
-        neckExcursionDeg:ticks>2*hz?(neckMax-neckMin)*180/Math.PI:0,peakErrorNs:peakError,flightErrorNs:flightError}
+        neckExcursionDeg:ticks>2*hz?(neckMax-neckMin)*180/Math.PI:0,peakErrorNs:peakError,flightErrorNs:flightError,flightAngularErrorNms:airSpinError}
     })
     read.unmap();read.destroy();sim.destroy()
     return results
-  },{rows,hz:bodyHz,n:seconds*bodyHz,stride:runStride})
+  },{rows,hz:bodyHz,n:seconds*bodyHz,stride:runStride,stateFloats,armsStart,spineStart})
   console.log(JSON.stringify(result,(_,x)=>typeof x==='number'?+x.toFixed(5):x,2))
   for(const r of result){
     if(r.drive===0){assert.equal(r.positiveJ,0);assert.ok(r.ticks<120);continue}
     assert.equal(r.ticks,seconds*bodyHz)
     if(seconds>=5){
+      assert.ok(r.flightErrorNs<.003&&r.flightAngularErrorNms<.05)
       assert.ok(r.speed>2&&r.doubleSupportTicks===0&&r.flights>=(seconds-2)*2)
       assert.ok(r.neckExcursionDeg>1&&r.positiveJ>0&&r.negativeJ<0)
     }

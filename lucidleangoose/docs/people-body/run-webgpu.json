@@ -31,7 +31,8 @@
     "negativeJ": -4935.78307,
     "neckExcursionDeg": 1.57288,
     "peakErrorNs": 0.42506,
-    "flightErrorNs": 0.00057
+    "flightErrorNs": 0.00057,
+    "flightAngularErrorNms": 0.02137
   },
   {
     "person": "mira2",
@@ -65,7 +66,8 @@
     "negativeJ": -7526.03847,
     "neckExcursionDeg": 1.33445,
     "peakErrorNs": 0.38927,
-    "flightErrorNs": 0.00088
+    "flightErrorNs": 0.00088,
+    "flightAngularErrorNms": 0.03062
   },
   {
     "person": "ana",
@@ -101,7 +103,8 @@
     "negativeJ": -4928.96585,
     "neckExcursionDeg": 2.72017,
     "peakErrorNs": 0.42506,
-    "flightErrorNs": 0.0009
+    "flightErrorNs": 0.0009,
+    "flightAngularErrorNms": 0.02165
   },
   {
     "person": "mira2",
@@ -137,7 +140,8 @@
     "negativeJ": -7502.0103,
     "neckExcursionDeg": 2.25035,
     "peakErrorNs": 0.40933,
-    "flightErrorNs": 0.00084
+    "flightErrorNs": 0.00084,
+    "flightAngularErrorNms": 0.03108
   },
   {
     "person": "ana",
@@ -161,7 +165,8 @@
     "negativeJ": 0,
     "neckExcursionDeg": 0,
     "peakErrorNs": 0.01125,
-    "flightErrorNs": 0
+    "flightErrorNs": 0,
+    "flightAngularErrorNms": 0
   },
   {
     "person": "mira2",
@@ -185,6 +190,7 @@
     "negativeJ": 0,
     "neckExcursionDeg": 0,
     "peakErrorNs": 0.10365,
-    "flightErrorNs": 0
+    "flightErrorNs": 0,
+    "flightAngularErrorNms": 0
   }
 ]

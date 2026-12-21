@@ -408,7 +408,7 @@ const hashes={F:'c706c1d9',M:'869ec490'}
 const clothStream=[{arrayStride:24,attributes:['sint16x4','snorm8x4','float16x2','unorm8x4','unorm8x4']
   .map((format,shaderLocation)=>({format,shaderLocation,offset:[0,8,12,16,20][shaderLocation]}))}]
 
-export async function humanRenderer(device,module,layout,format,buffer,street=false,fit=null){
+export async function humanRenderer(device,module,layout,format,buffer,street=false,fit=null,track=null){
   const fragment=GPUShaderStage.FRAGMENT|(street?0:GPUShaderStage.COMPUTE)
   const surface=device.createBindGroupLayout({entries:[
     {binding:0,visibility:fragment,texture:{viewDimension:'2d-array'}},
@@ -424,7 +424,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     layout:camera,vertex:{module,entryPoint,buffers},fragment:{module,entryPoint:pixel,targets:[{format}]},depthStencil
   })
   const [model,path,key]=await Promise.all([
-    draw(fit?'sharedSurface':'dressed','daylight',fit?.camera??clothStream),street?null:draw('terrain','pathLight',[]),
+    draw(fit?'sharedSurface':'dressed','daylight',fit?.camera??clothStream),street?null:draw('terrain',track?.pixel??'pathLight',[]),
     device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),
       vertex:{module,entryPoint:fit?'sharedShadow':'silhouette',buffers:fit?.shadow??clothStream},depthStencil:{...depthStencil,depthBias:1,depthBiasSlopeScale:1.5}})
   ])
@@ -499,7 +499,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
       },
       draw(pass,moving,indirect,offset){
         pass.setBindGroup(1,textures)
-        if(moving){pass.setPipeline(path);pass.draw(128*128*6)}
+        if(moving){pass.setPipeline(path);pass.draw(track?.vertices??128*128*6)}
         render(pass,model,indirect,offset)
       }
     }

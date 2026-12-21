@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Running · AVBDoll · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./gestures.css?v=2">
+<script src="./gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.25 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526f5;--line:#ffffff29}
+body{margin:0;overflow:hidden;overscroll-behavior:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;inset-inline:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;z-index:1}
+header{top:max(env(safe-area-inset-top),12px);justify-content:space-between;padding:0 14px}
+footer{bottom:max(env(safe-area-inset-bottom),14px)}
+nav,.data{background:var(--panel);border:1px solid var(--line);border-radius:15px;display:flex;align-items:center;gap:2px;padding:4px}
+nav{pointer-events:auto}
+button{font:inherit;font-size:14px;border-radius:10px;min-height:44px;min-width:44px;cursor:pointer;color:inherit;background:transparent;border:0;padding:0 13px}
+button:hover{background:#ffffff11}
+button:focus-visible,a:focus-visible{outline:2px solid #ffbe79}
+button[aria-pressed=true]{color:#102526;background:var(--mint);font-weight:650}
+#drive[aria-pressed=false]{background:#ffca9a;color:#2c1810}
+.data{font-variant-numeric:tabular-nums;gap:0;padding:8px 2px}
+.data div{min-width:80px;text-align:center}
+.data div+div{border-left:1px solid var(--line)}
+strong{font-weight:600}small{display:block;font-size:11px;color:var(--mint);margin-top:2px}
+#message{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);max-width:90%;width:max-content;background:var(--panel);padding:16px;border-radius:12px;text-align:center;z-index:3}
+#message button{background:var(--mint);color:#102526;display:block;margin:10px auto 0}
+#hint{position:fixed;inset-inline:0;bottom:max(84px,calc(67px + env(safe-area-inset-bottom)));text-align:center;pointer-events:none}
+#hint span{background:var(--panel);padding:5px 12px;border-radius:8px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:530px){
+  header{padding:0 7px;gap:4px}button{font-size:13px;padding:0 8px}
+  .data div{min-width:62px}.data strong{font-size:13px}.data small{font-size:10px}
+  footer nav{max-width:calc(100% - 8px)}
+}
+@media(max-width:365px){button{padding:0 5px;font-size:12px}.data div{min-width:55px}}
+@media(max-height:530px){header{top:6px;align-items:start}.data{flex-direction:column;width:76px;gap:10px}.data div+div{border:0}
+footer{bottom:6px}#hint{bottom:65px}}
+</style>
+<canvas id="run" aria-label="Running on a level track. Drag to orbit the runner. Pinch to zoom."></canvas>
+<header>
+  <nav data-touch-bar aria-label="Choose a runner"><button id="ana">Ana</button><button id="mira2">Mira2</button></nav>
+  <section class="data" aria-label="Measured motion">
+    <div><strong id="speed">–</strong><small>m/s</small></div>
+    <div><strong id="distance">–</strong><small>metres</small></div>
+    <div><strong id="flight">–</strong><small>flight ms</small></div>
+  </section>
+</header>
+<div id="message" role="status">Preparing the runner…</div>
+<div id="hint" hidden><span></span></div>
+<footer>
+  <nav data-touch-bar aria-label="Run controls">
+    <button id="pause">Pause</button>
+    <button id="restart">Restart</button>
+    <button id="rate" aria-label="Change playback speed">1×</button>
+    <button id="push" title="Backward shoulder impulse of 10 N·s">Push</button>
+    <button id="drive" aria-pressed="true">Muscles on</button>
+  </nav>
+</footer>
+<script type="module" src="./run.js?v=1"></script>
+</html>

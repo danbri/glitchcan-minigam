@@ -31,7 +31,8 @@ export function runningRig(person){
     }
   })
   for(let i=0;i<16;i++)if(links[i][1])rest[i*16+1]-=floor
-  return {mass:profile.massKg,links,rig,rest,rise,reach}
+  const startX=links.reduce((sum,l,i)=>sum+l[1]*rest[i*16],0)
+  return {mass:profile.massKg,links,rig,rest,rise,reach,startX}
 }
 
 const {shared,plane}=planarBlocks(true)
@@ -130,7 +131,12 @@ fn publishRunner(side:u32,person:u32){
   s.spine.w=q[15].z-q[0].z;
   s.load=vec4f(heel.y,toe.y,heel.x+toe.x,dot(vec2f(heel.y,toe.y),SOLE)/max(1.,heel.y+toe.y));
   s.locomotion=vec4f(1.-2.*f32(side),0.,0.,0.);
-  s.sense=vec4f(path+hip.x,hipSpeed,loadBW(0u)+loadBW(1u),f32(elapsed+1u));
+  var centre=vec2f(0.);
+  for(var i=0u;i<16u;i++){centre+=links[i].mass*vec2f(q[i].x,rate[i].x);}
+  s.sense=vec4f(path+centre.x-command[base+5u],centre.y,loadBW(0u)+loadBW(1u),f32(elapsed+1u));
+  s.supportPoint.x=path;
+  s.motor=vec4f(dual[0].xy,loadBW(0u),loadBW(1u));
+  s.rate.w=select(0.,1.,q[0].y<.76||abs(q[0].z)>.91);
   body[person].sides[side]=s;
 }
 
@@ -202,6 +208,13 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
       memory[index].q.w=length(pin(i).gap);
     }
   }else{memory[index].measure=vec4f(floorPoint(i),0.,0.);}
+  // The root has no pin. Store a diagnostic flight clock in its unused
+  // multiplier slot. It has no influence on the controller.
+  if(i==0u){
+    let free=loadBW(0u)+loadBW(1u)<.001;
+    let duration=dual[0].x;
+    dual[0]=vec3f(select(0.,duration+1.,free),select(dual[0].y,duration,!free&&duration>=3.),0.);
+  }
   memory[index].dual=vec4f(dual[i],0.);
   workgroupBarrier();
   if(i<2u){publishRunner(i,group.x);}
@@ -227,7 +240,7 @@ export function makeRunners(device,pipeline,actors){
     write(commands,rows.map(({drive=1,kick=0,at=0,friction=.88},i)=>{
       if(![drive,kick,at,friction].every(Number.isFinite)||drive<0||drive>1||!Number.isInteger(at)||at<0||friction<0)
         throw RangeError('Invalid running command')
-      return Float32Array.of(models[i].mass,drive,kick,at,friction,0,0,0)
+      return Float32Array.of(models[i].mass,drive,kick,at,friction,models[i].startX,0,0)
     }))
   }
   function reset(){write(memory,models.map(m=>m.rest))}

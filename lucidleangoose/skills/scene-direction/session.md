@@ -12,6 +12,7 @@ Keep the new work at Hampstead Heath on Earth −1. South Dock is historical. A 
 
 | Question | Read first | Avoid this inference |
 |---|---|---|
+| Is there a physical run? | [Running, tests and learned control roadmap](../../docs/people-body/run.md) | A visible stride proves flight, or a pair of capped joint forces establishes a learned muscle policy |
 | What did the walker actually do? | [Push accounting](../../docs/people-body/reactions.md), [new comparisons](../../docs/people-body/variation.md), [whole-body](../whole-body/SKILL.md) | Matching step counters or staying upright in a short film proves correct impulse response. |
 | What makes a place usable? | [Affordances](../../docs/people-body/affordances.md), [placed scenes](../placed-scenes/SKILL.md) | A semantic chair label guarantees safe sitting or standing up. |
 | What did a visitor know? | [Crowds](../goose-crowds/SKILL.md), [street assignments](../../docs/people-body/heath-human.md), [direction](SKILL.md) | A screen full of AVBD walkers has inherited the older planner, till transactions and routing. |
