@@ -1669,6 +1669,36 @@ clips `research/dh-20261221/`.
   "-15.9 dB"). Read a 5 ms envelope too. Devoicing with the glottis at vFricAbduct gives more flow: for the short child
   tracts the frication rose, so set a phrase-initial gain per voice from a measurement.
 
+## Pitch contour fit (2026-12-21)
+
+Record: docs/geckopeach-pitch-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-pitch-20261221.md); scripts, tables, transcripts,
+clips `research/pitch-20261221/`.
+
+    F=<scratch> D=<dir with bdl/ slt/ ann.json> geckopeach/research/pitch-20261221/scripts/fitp.sh <name> <abs knobs.json|-> <voice>   # planned contour + measures, seconds
+    python3 -I geckopeach/research/pitch-20261221/scripts/sub.py <run> <run>-x <voices>   # judge some voices of a run only
+    python3 -I geckopeach/research/pitch-20261221/scripts/lastword.py <base run> <run> <voice> [judges]   # last-word misses +- SE
+
+- Against CMU ARCTIC (planned contour, 150 sentences) the largest pitch gap is the LAST accent: 2-2.5 st too high in every
+  voice (man 2.6 st over the median, bdl 0.6; slt voices 2.5-2.9, slt 0.4). The first accent is only 0.7-1 st too high.
+  So the top line is flat (-0.6 st/s, ARCTIC -1.5) and the final fall large (6.3-6.7 st; bdl 4.8, slt 2.5). Rises are
+  0.9-1.7 st taller. The man's range is smaller than bdl's (5.7 against 7.3 st): bdl's comes from the declination.
+- The existing `nuclear` (scale of the last accent of a phrase with 2+ accents) fits four measures at once: 0.6 moves the
+  last peak, final fall, top line and step two thirds of the way to ARCTIC (renders confirm, Praat + aligner).
+- ADOPTED, girl only, for naturalness: `nuclear` 0.6 in her `plan` (UTMOS22 +0.026 +- 0.005; four-judge mean +0.32 +- 0.33,
+  flat, 1 SE worse; no cell worse by 2 SE). Remove it from her `plan` for the strict reading of "intelligibility first".
+- NOT adopted: man (UTMOS22 falls with every step towards bdl; N8 Moonshine tel +2.3 +- 0.9), woman (N6 Moonshine clean
+  +1.5 +- 0.7; N8 UTMOS22 +0.011 but mean +0.37 +- 0.22), boy (N6 Moonshine clean +1.5 +- 0.7, though UTMOS22 +0.016).
+  A taller last accent (1.2) also costs Moonshine and UTMOS22: master is a local optimum of these judges both ways.
+- The Moonshine cost is spread over the middle words, not the last word (lastword.py). The 150 sentences have decided
+  many adoptions; a selection effect (winner's curse) can make any new change look worse there. Use a fresh set to check.
+- UTMOS22 penalises smaller accents (accent 1.1-1.2), downstep (accentStep 0.88), a higher final low (finalLow -1.5/-2)
+  and slt's small final fall (N5F15: -0.024 to -0.051) in every voice: do not fit all ARCTIC pitch measures at once.
+- New knob (off, byte-identical): VOICE_KNOBS `accentDecl` (st/s: accent height falls with time from the phrase start, at
+  most to a quarter). It shrinks every accent after the first (man UTMOS22 -0.023 at 0.5): ARCTIC's top line comes from a
+  low last accent, not from a steady decline.
+- `run.sh` skips UTMOS22 when `mos.json` exists: a second voice group in the same run dir gets no score. Use a new name.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

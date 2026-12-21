@@ -212,6 +212,13 @@ Findings:
    ARCTIC), the missing declination and downstep, the large final fall; the owner's listening test of the new man pitch.
    Chart point 3746839c (30 held-out, clean, Parakeet / Whisper): man 6.4 / 12.8, woman 9.4 / 11.5. Showcase: man 11, woman 10 of 30.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-accent-20261221.md
+   2026-12-21, accent heights, declination, final fall (pitch record): the largest gap to CMU ARCTIC is the LAST accent
+   (2-2.5 st too high in every voice; first accent 0.7-1 st). The existing `nuclear` 0.6 fits last peak, final fall, top
+   line and step two thirds of the way. ADOPTED for the girl only, for naturalness (UTMOS22 +0.026 +- 0.005, four-judge
+   mean +0.32 +- 0.33, flat). Man, woman, boy: Moonshine worse by 2 SE (also with a TALLER last accent, 1.2); the man's
+   UTMOS22 falls with every step towards bdl. Smaller accents, downstep, a higher final low and the new `accentDecl`
+   (top line in time, off) lower UTMOS22. Open: a fresh sentence set (the 150 set may favour master by selection), accent
+   height by information structure. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-pitch-20261221.md
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.
    2026-12-21, tried, NOTHING adopted: measured against CMU ARCTIC (the engine's 2-5 kHz band is too periodic, man too lax,
