@@ -194,6 +194,9 @@ export const VOWEL_KNOBS = {
   // Reduction share of the vowel of the article "a" (weak AH0); -1 = off (VOICE_KNOBS.reduceFunc, 0.6). A lower value
   // keeps it nearer the open AH target, away from the vowel of "the".
   aReduce: -1,
+  // Reduction share of an unstressed IH in a function word ("in", weak "his", "him"); -1 = off (reduceFunc 0.6, which
+  // took "in" to F1 532 Hz, man, against bdl 429, near the engine's "and" at 587: "in" was heard as "and" 46 times in 1200).
+  funcIH: -1,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -213,7 +216,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -445,6 +448,7 @@ function planRules(phrases, voice, table, opts = {}) {
     if (s.stress === 0 && (s.p === 'AH' || s.p === 'AX')) r = Math.max(r, VK.reduceSchwa)
     if (s.p === 'ER') r *= VK.erReduce
     if (VK.aReduce >= 0 && s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a') r = VK.aReduce
+    if (VK.funcIH >= 0 && s.stress === 0 && s.word.func && s.p === 'IH') r = VK.funcIH
     return r
   }
   const lipsFor = (v) => (v ? pick(vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, v.stress === 0 ? (VK.schwa > 0 ? redOf(v) : 0.35) : 0, 'p', true), LIPS) : { lipAp: 0.6, lipLen: 0.06 })
