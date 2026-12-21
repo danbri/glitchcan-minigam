@@ -130,7 +130,8 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f){
   q[i]-=vec3f(b.grad.xy/b.diag.xy-turn*z,turn);
 }
 `
-const limbs=/* wgsl */`fn family(j:u32)->u32{return (j-1u)/2u;}
+const limbs=/* wgsl */`
+fn family(j:u32)->u32{return (j-1u)/2u;}
 // A signed difference in tendon forces acts on the two links equally
 // and oppositely. Opposing paths gain and lose r*dq metres around a
 // fixed guide. The incremental damping term uses the start of this step.
@@ -172,7 +173,7 @@ fn respond(mass:f32)->vec4f{
   let bend=clamp(old.x+dt*(response-.13*old.x),-.55,.55);
   return vec4f(bend,difference,age,load);
 }
-fn control(i:u32,mass:f32)->f32{
+fn control(i:u32,mass:f32,weightShift:f32)->f32{
   let k=family(i);
   var reference=array<f32,5>(-.045,.092,-.067,.135,-.38)[k];
   if(k<3u){
@@ -181,6 +182,10 @@ fn control(i:u32,mass:f32)->f32{
     let bend=select(-1.,1.,i%2u==1u)*redistribution.x;
     let demand=max(bend,-.045);
     reference+=array<f32,3>(-.49,1.,-.51)[k]*demand;
+    let stance=max(0.,weightShift*select(-1.,1.,i%2u==1u));
+    if(k==0u){reference+=stance*clamp(.95*(q[0].z-.045)+.17*rate[0].z,-.14,.18);}
+    if(k==1u){reference+=stance*.028;}
+    if(k==2u){reference+=stance*.039;}
   }
   if(k==2u){
     // Plantarflexor reflex from horizontal COM error and velocity.
@@ -189,8 +194,9 @@ fn control(i:u32,mass:f32)->f32{
     for(var j=0u;j<11u;j++){
       centre+=links[j].mass*(q[j].x+.32*rate[j].x);
     }
-    let feet=.5*(q[5].x+q[6].x)-.047;
-    reference+=clamp((.011*mass+.095)*(centre-feet-.038),-.18,.18);
+    let feet=select(.5*(q[5].x+q[6].x),mix(q[6].x,q[5].x,.5+.5*weightShift),weightShift!=0.)-.047;
+    let share=weightShift*select(-1.,1.,i==5u);
+    reference+=clamp((.011*mass+.095)*(1.+share)*(centre-feet-.038),-.18,.18);
   }
   return reference;
 }
@@ -272,7 +278,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i<11u){start[i]=q[i];}
     // Warm start only the supported side of a unilateral constraint.
     if(i>0u&&i<15u){
-      if(i<11u){bias[i]=retention*pin(i).gap;goal[i]=control(i,mass);}
+      if(i<11u){bias[i]=retention*pin(i).gap;goal[i]=control(i,mass,0.);}
       else{
         let p=floorPoint(i);
         let floorY=command[base+6u+(i-11u)/2u];

@@ -250,4 +250,24 @@ theorem support_bend (hip knee ankle bend : Rat) :
       hip + knee + ankle := by
   grind
 
+-- Pitch about -Z first, then roll about X. For a point with sagittal
+-- position (x,y) and rolled position (x,h,z), the two columns of its
+-- Jacobian and the two generalized moments must preserve virtual work.
+theorem pitch_roll_work (x y h z c s dx dy dz dp dr fx fy fz : Rat) :
+    fx*(dx+y*dp)+fy*(dy-x*c*dp-z*dr)+fz*(dz-x*s*dp+h*dr) =
+      fx*dx+fy*dy+fz*dz+(y*fx-x*c*fy-x*s*fz)*dp+(h*fz-z*fy)*dr := by
+  grind
+
+-- The two residuals of the reduced rotational solve, scaled by its
+-- determinant. A positive determinant is needed to divide in WGSL.
+theorem pitch_roll_schur (a b c x y p r : Rat)
+    (hp : (a*c-b*b)*p = c*x-b*y)
+    (hr : (a*c-b*b)*r = a*y-b*x) :
+    (a*c-b*b)*(a*p+b*r-x) = 0 ∧ (a*c-b*b)*(b*p+c*r-y) = 0 := by
+  have h1 := congrArg (fun v => a*v) hp
+  have h2 := congrArg (fun v => b*v) hr
+  have h3 := congrArg (fun v => b*v) hp
+  have h4 := congrArg (fun v => c*v) hr
+  constructor <;> grind
+
 end VBD

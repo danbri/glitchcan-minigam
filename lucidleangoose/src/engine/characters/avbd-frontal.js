@@ -12,8 +12,17 @@ export function spreadBody(out,offset=0){
 export const reportRoll=/* wgsl */`
   s.rate.w=select(0.,1.,lost());
   s.locomotion.w= -2.;
-  s.side.roll=vec4f(lat[0].xy,lat[t].y,lat[shin].y);
-  s.side.effort=vec4f(lat[foot].xy,lat[shin].x,lat[t].x);
+  // Spatial view shares a single torso origin, with independent
+  // ankle and knee centres per leg. The signs of roll follow Rx.
+  let root=xyz(0u)+arm(0u,vec3f(links[1].far,0.)).p;
+  let condyle=xyz(shin)+arm(shin,vec3f(links[shin].near,0.)).p;
+  let talus=xyz(foot)+arm(foot,vec3f(links[foot].near,0.)).p;
+  s.posture.y=root.y;
+  s.ankle.y=talus.y;
+  s.knee.w=condyle.y;
+  s.side.roll=vec4f(root.z,lat[0].y,lat[t].y,lat[shin].y);
+  s.side.effort=vec4f(talus.z,lat[foot].y,condyle.z,redistribution.x);
+  s.sense.zw=vec2f(cog.x,redistribution.x);
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
 `
 
@@ -29,7 +38,7 @@ var<workgroup> basis:array<vec4f,11>;
 var<workgroup> lambda:array<vec4f,19>;
 var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
-var<workgroup> demand:vec2f;
+var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
   return q[0].y<.99||abs(q[0].z)>.65||abs(lat[0].y)>.6;
@@ -91,7 +100,8 @@ fn coronal(j:u32)->vec2f{
   let radius=array<f32,5>(.046,0.,.032,.036,.03)[k];
   let peak=array<f32,5>(3100.,0.,1060.,1150.,880.)[k];
   let drive=command[base+5u];
-  let request=select(select(0.,demand.y,k==2u),demand.x,k==0u);
+  let cmd=moment[(j-1u)%2u];
+  let request=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
   let force=drive*(stiffness*theta+damping*w-request)/radius;
   let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
   return vec2f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping));
@@ -141,13 +151,43 @@ fn centre()->vec2f{
 }
 fn balance(mass:f32){
   cog=centre();
-  let mid=.5*(lat[5].x+lat[6].x);
+  // Keep the previous support reference while the unloaded knee
+  // extends. Releasing a request never zeros the pose or its velocity.
+  let intent=command[base+2u];
+  let dir=sign(intent);
+
+  let still=clamp(lambda[0].x/(-.11),-1.,1.);
+  let support=select(intent,still,abs(still)>abs(intent));
+  let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,support>0.),abs(support));
   let z=cog.x-mid;
-  let request=command[base+2u]*WIDTH;
-  let error=request-z;
-  let correction=mass*(6.*error-4.*cog.y);
-  demand=vec2f(correction, -(.28*correction));
-  if(command[base+19u]==0.){demand=vec2f(0.);}
+  let error=intent*WIDTH-z;
+  var pressure=vec2f(0.);
+  for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
+  let total=pressure.x+pressure.y;
+  let load=(pressure.x-pressure.y)/max(1.,total);
+  let weight=mass*9.81;
+  let sense=mix(lambda[0].y,load,.18);
+  // The knee can flex only after load and projected mass agree.
+  let ready=dir*sense>.62&&dir*(z+.18*cog.y)>.062&&total>.55*weight&&abs(intent)>.95;
+  let goalBend=select(0.,-dir*.62,ready&&command[base+20u]>0.);
+  let bend=lambda[0].x+clamp(goalBend-lambda[0].x,-.013,.013);
+  lambda[0]=vec4f(bend,sense,0.,0.);
+  redistribution=vec4f(bend,0.,0.,sense);
+  // Both legs accelerate the COM at first. As it approaches the
+  // supporting foot, transfer the gravity moment to that hip and
+  // use inversion/eversion at that ankle to damp the remaining error.
+  let correction=mass*(6.*error-3.3*cog.y);
+  let lean=z/.77;
+  let shift=sign(z)*smoothstep(.034,.09,abs(z))*max(abs(intent),abs(still));
+  for(var j=0u;j<2u;j++){
+    let signZ=1.-2.*f32(j);
+    let share=.5*(1.+shift*signZ);
+    // Resist adduction of the unloaded leg as the pelvis moves away.
+    let spread=(1.-share)*abs(shift)*clamp((lat[5].x-lat[6].x-2.*WIDTH)*(-290.),0.,27.);
+    let hip=mix(490.*lean+correction,490.*lean,abs(shift))-share*weight*z+spread*shift;
+    let ankle=mix(-230.*lean-.24*correction,-230.*lean-share*mass*(22.*select(clamp(error,-.014,.014),error,intent!=0.)-5.5*cog.y),abs(shift));
+    moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
+  }
 }
 @compute @workgroup_size(32)
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
@@ -168,12 +208,15 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   for(var tick=0u;tick<u32(command[0]);tick++){
     let torso=workgroupUniformLoad(&q[0]);
     let side=workgroupUniformLoad(&lat[0]);
-    if(torso.y<.99||abs(torso.z)>.65||abs(side.y)>.6){break;}
+    if(torso.y<.99||abs(torso.z)>.65||abs(side.y)>.6){
+      if(tick==0u){return;}
+      break;
+    }
     if(i==0u){balance(mass);}
     workgroupBarrier();
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
     if(i>0u&&i<19u){
-      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass);}
+      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass,redistribution.w);}
       else{
         let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
         residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
@@ -221,7 +264,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   if(i<11u){
     memory[index].q=vec4f(q[i],lat[i].x);
     memory[index].speed=vec4f(rate[i],velocity[i].x);
-    var measure=cog;
+    var measure=centre();
     if(i>0u){measure=vec2f(length(pinGap(i)),coronal(i).x);}
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
