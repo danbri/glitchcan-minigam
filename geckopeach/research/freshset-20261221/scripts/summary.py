@@ -15,6 +15,7 @@ for sp in specs:
         if f'{v}|mean' not in d: continue
         m, se, n = d[f'{v}|mean']
         cells = [(k.split('|')[1], k.split('|')[2], x) for k, x in d.items() if k.startswith(v + '|') and k.count('|') == 2]
+        if not cells: continue
         worst = max(cells, key=lambda c: c[2][2] / max(c[2][3], 1e-9))
         bad = [c for c in cells if c[2][2] > 2 * c[2][3]]
         u = d.get(f'{v}|utmos22')
