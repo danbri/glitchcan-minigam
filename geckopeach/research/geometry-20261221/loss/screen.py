@@ -26,6 +26,8 @@ if cmd == 'run':
         print(q, R.new, round(time.time() - t0), flush=True)
         json.dump(fps, open(os.path.join(lossrun.WORK, 'fp-%s-%s-%d.json' % (os.path.basename(vf)[:-5], s, k)), 'w'))
 else:
+    LM = [] if 'mos' in sys.argv else MS[:4]
+    if not LM: MS = ['utmos22']; sys.argv.remove('mos')
     vf, ss, n, sd = sys.argv[2], sys.argv[3].split(','), int(sys.argv[4]), int(sys.argv[5]); base = sys.argv[6] if len(sys.argv) > 6 else 'base'
     C, FP = {}, {}
     for f in glob.glob(os.path.join(lossrun.WORK, 'cache-*.jsonl')):
@@ -42,9 +44,10 @@ else:
         print('%s: %d sentences, %d seeds. loss in nats per character; change +- SE (z)' % (s, len(I), sd))
         print('| variant | w2v2 clean | w2v2 tel | hubert clean | hubert tel | all four | UTMOS22 |\n|---|---|---|---|---|---|---|')
         B = {m: val(base, m) for m in MS}
-        print('| %s | ' % base + ' | '.join('%.3f' % ((B[m] * CH).sum() / CH.sum()) for m in MS[:4]) + ' | %.3f | %.3f |' % (sum((B[m] * CH).sum() for m in MS[:4]) / 4 / CH.sum(), B['utmos22'].mean()))
+        print('| %s | ' % base + ' | '.join('%.3f' % ((B[m] * CH).sum() / CH.sum()) for m in LM) + (' | %.3f' % (sum((B[m] * CH).sum() for m in LM) / 4 / CH.sum()) if LM else '') + ' | %.3f |' % B['utmos22'].mean())
         for v in V:
             if v == base: continue
-            X = {m: val(v, m) for m in MS}; o = [paired(B[m] * CH, X[m] * CH, CH) for m in MS[:4]]
-            o.append(paired(sum(B[m] for m in MS[:4]) / 4 * CH, sum(X[m] for m in MS[:4]) / 4 * CH, CH)); u = paired(B['utmos22'], X['utmos22'], np.ones(len(I)))
+            X = {m: val(v, m) for m in MS}; o = [paired(B[m] * CH, X[m] * CH, CH) for m in LM]
+            if LM: o.append(paired(sum(B[m] for m in LM) / 4 * CH, sum(X[m] for m in LM) / 4 * CH, CH))
+            u = paired(B['utmos22'], X['utmos22'], np.ones(len(I)))
             print('| %s | ' % v + ' | '.join('%+.3f +- %.3f (%+.1f)' % x for x in o + [u]) + ' |')

@@ -154,7 +154,9 @@ export function fitGeo(c, log = () => {}) {
 export const GEO = {
   base: { cm: 15.8, side: 6 }, a: { cm: 17.2, lar: 2.6 }, b: { cm: 17.2, lar: 3.0 }, bl: { cm: 17.2, lar: 3.0, ms: 'lar' }, al: { cm: 17.2, lar: 2.6, ms: 'lar' },
   b4l: { cm: 17.2, lar: 3.0, side: 4, ms: 'lar' }, b4: { cm: 17.2, lar: 3.0, side: 4 }, c5: { cm: 16.5, lar: 2.6 }, c5l: { cm: 16.5, lar: 2.6, ms: 'lar' }, d5l: { cm: 16.5, lar: 3.0, ms: 'lar' },
-  blh: { cm: 17.2, lar: 3.0, ms: 'lar', f4: 'h95' }, b4r: { cm: 17.2, lar: 3.0, side: 4, ms: 'lar', rg: 0.97 }, b4rw: { cm: 17.2, lar: 3.0, side: 4, ms: 'lar', rg: 0.97, d0: 0.6, d1: 0.8 },
+  blh: { cm: 17.2, lar: 3.0, ms: 'lar', f4: 'h95' },
+  // third set: narrower larynx tube; F4 alone in the old tube
+  k1: { cm: 17.2, lar: 3.0, side: 4, rg: 0.97, d0: 0.4, d1: 0.5 }, k2: { cm: 16.8, lar: 2.8, side: 4, rg: 0.97, d0: 0.4, d1: 0.5 }, k3: { cm: 17.2, lar: 2.8, side: 4, rg: 0.97, d0: 0.4, d1: 0.5, sideA: 0.3 }, o4: { cm: 15.8, lar: 2.05, side: 6, f4: 'h95' }, o4b: { cm: 15.8, lar: 2.05, side: 6 }, m1: { cm: 17.2, lar: 2.05, side: 6, rg: 0.97 }, b4r: { cm: 17.2, lar: 3.0, side: 4, ms: 'lar', rg: 0.97 }, b4rw: { cm: 17.2, lar: 3.0, side: 4, ms: 'lar', rg: 0.97, d0: 0.6, d1: 0.8 },
   // second set: around a and b (modes from 0.08)
   g1: { cm: 17.2, lar: 2.6, side: 4 }, g2: { cm: 17.2, lar: 2.6, side: 4, rg: 0.97 }, g3: { cm: 17.2, lar: 3.0, side: 4, rg: 0.97 }, g4: { cm: 16.8, lar: 2.6, side: 4, rg: 0.97 }, g5: { cm: 16.8, lar: 3.0, side: 4, rg: 0.97 }, g6: { cm: 16.5, lar: 3.0, side: 4, rg: 0.97 },
   g7: { cm: 17.2, lar: 2.8, side: 4, d0: 0.6, d1: 0.8 }, g8: { cm: 17.2, lar: 2.8, side: 4, rg: 0.97, d0: 0.6, d1: 0.8 }, g9: { cm: 17.2, lar: 2.8, side: 4, sideA: 0.3, rg: 0.97 }, h1: { cm: 17.2, lar: 2.8, side: 0, sideA: 0, rg: 0.97 }, h2: { cm: 17.2, lar: 2.8, side: 4, d0: 0.4, d1: 0.5, rg: 0.97 },

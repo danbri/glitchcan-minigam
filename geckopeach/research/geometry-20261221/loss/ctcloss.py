@@ -16,7 +16,7 @@ import argparse, itertools, json, os, re, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..'))
 from harness import augment, judges  # noqa: E402
 from harness.text import num2words  # noqa: E402
 
