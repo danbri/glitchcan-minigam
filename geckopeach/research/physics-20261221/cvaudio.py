@@ -35,5 +35,6 @@ for k in G:
         ok = ~np.isnan(a[:, 2 + n]) & ~np.isnan(a[:, 2 + 2 * n]); sl = np.polyfit(a[ok, 2 + 2 * n], a[ok, 2 + n + 2], 1)
         dv = np.nanmedian(100 * np.abs(a[:, 2 + n:2 + 2 * n] / a[:, [2 + 2 * n]] - 1), 0)
         print(f'{k:17s}{c:4s} n={len(a):3d} release-boundary {q[0]:+4.0f} ms, rise {q[1]:3.0f} dB | F1/F1mid', *(f'{x:.2f}' for x in q[2:2 + n]), '| |F2-mid| %', *(f'{x:.0f}' for x in dv), '| level re mid dB', *(f'{x:+.0f}' for x in q[3 + 2 * n:]), f'| locus slope {sl[0]:.2f} int {sl[1]:.0f}')
-        out[f'{k}|{c}'] = dict(n=len(a), rel=float(q[0]), F1=[round(float(x), 3) for x in q[2:2 + n]], dF2=[round(float(x), 1) for x in dv], lev=[round(float(x), 1) for x in q[3 + 2 * n:]], slope=round(float(sl[0]), 2), icpt=round(float(sl[1])))
+        idx=np.flatnonzero(ok); bs=[np.polyfit(a[j,2+2*n],a[j,4+n],1)[0] for j in (np.random.default_rng(b).choice(idx,len(idx)) for b in range(300))]; print(f'{"":24s}slope SE {np.std(bs):.2f}')
+        out[f'{k}|{c}'] = dict(n=len(a), rel=float(q[0]), F1=[round(float(x), 3) for x in q[2:2 + n]], dF2=[round(float(x), 1) for x in dv], lev=[round(float(x), 1) for x in q[3 + 2 * n:]], slope=round(float(sl[0]), 2), slopeSE=round(float(np.std(bs)), 2), icpt=round(float(sl[1])))
 json.dump(out, open('cvaudio.json', 'w'))
