@@ -11,7 +11,7 @@ canvas:not([data-frames]),canvas[data-failed]{opacity:0}
 canvas:not([data-frames])~footer,canvas[data-failed]~footer{display:none}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 nav,footer,#message{position:fixed;display:flex;align-items:center;gap:3px;background:#102124e8;backdrop-filter:blur(14px);border-radius:14px;box-shadow:0 4px 30px #0002;padding:4px;max-width:98vw}
-nav{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+nav a{color:#a8efda}nav{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 footer{bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
 button,a,select{border:0;border-radius:10px;background:transparent;color:inherit;white-space:nowrap;font:inherit;min-height:42px;padding:10px 14px;text-decoration:none;cursor:pointer}
 button[aria-pressed=true]{color:#102124;background:#a8efda}
@@ -73,12 +73,12 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 <select id="pushDir" aria-label="Shoulder impulse"><option value="11">Push +11 N·s</option><option value="-11">Push −11 N·s</option></select>
 <button id="anaPush"><span>Ana</span><small></small></button><button id="mira2Push"><span>Mira2</span><small></small></button>
 <button id="pushAll">All 16</button></section>
-<nav aria-label="Place"><button id="wharf">Canary Wharf</button><button id="titan">Titan market</button><button id="flyby" hidden>Gull flyby</button><button id="fruit" hidden>Close Fruit</button><button id="roster" hidden aria-controls="inspector" aria-expanded="false">People</button></nav>
+<nav aria-label="Place"><button id="wharf">Canary Wharf</button><button id="titan">Titan market</button><button id="flyby" hidden>Gull flyby</button><button id="fruit" hidden>Close Fruit</button><button id="roster" hidden aria-controls="inspector" aria-expanded="false">People</button><a id="films" hidden href="./walks.html">Films</a></nav>
 <footer><select id="view" aria-label="Camera"><option value="plaza">Plaza</option><option value="eye">Street level</option><option value="entrance">Tube station</option><option value="cafe">Café</option><option value="coffee">Quay Coffee</option><option value="gifts">Wharf Gifts</option><option value="crossing">Crossing</option><option value="above">Overhead</option></select><button id="pause">Pause</button><button id="replay" hidden>Replay</button>
 <select id="party" aria-label="Coffee party size" hidden><option value="1">Solo</option><option value="2">Pair</option><option value="3">Trio</option><option value="4">Four</option></select>
 <a id="solo" href="reflex.html?person=mira">One walker</a><a id="home" href="./">Heath</a></footer>
 <div id="message" role="status">Fitting people and stalls…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=heath-heel-1"></script>
+<script type="module" src="./streets.js?v=heath-tendon-1"></script>
 </html>

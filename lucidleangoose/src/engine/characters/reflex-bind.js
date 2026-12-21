@@ -69,6 +69,18 @@ export function stanceModel(forefoot=false){
 }
 
 const code=paired=>stanceLayout+fieldLayout+/* wgsl */`
+// Evaluate the very same sagittal route in the shank frame as AVBD.
+// The first sample rides the solved foot and the last rides the shin.
+// Blend only the pin residual and roll near the ankle. This projection
+// adds no torsional leverage to the sagittal actuator.
+fn ankleSample(s:Body,path:Route,u:f32)->vec3f{
+  let local=pathPoint(path,u);
+  let z=s.locomotion.x*pathDepth(path,u);
+  let atFoot=s.ankle.xy+rot(s.angle.y,local);
+  let atShin=s.knee.zw+rot(s.angle.y,local-KNEE);
+  let t=smoothstep(0.,min(.1,path.span),u*path.len);
+  return spatialPoint(s,vec3f(mix(atFoot,atShin,t),z),t,0.);
+}
 struct Part { at:vec4f, axes:vec4f, paint:vec4f }
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<storage,read> model:array<Part>;
@@ -150,7 +162,9 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
   var orientation=vec4f(0,0,rot(.5*shapeAngle,vec2f(1.,0.)).yx);
   if(frame>=3u&&frame<=8u){
     let j=frame-3u;let pair=jointPair(j,q);
-    let path=route(j,pair.x,pair.y);
+    let routed=j<2u&&bodies[body].locomotion.w< -4.5;
+    let angles=select(pair,vec2f(pair.x-pair.y,0.),routed);
+    let path=route(j,angles.x,angles.y);
     let rest=restLength(j);
     let start=max(0.,shift.y-r.y);let finish=min(1.,shift.y+r.y);
     let p=vec3f(pathPoint(path,start),sign(z)*pathDepth(path,start));
@@ -161,8 +175,12 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     let pivot=vec3f(jointOrigin(j,s),0.);
     let h=pivot+p;
     let k=pivot+t;
-    let nearPoint=boundPoint(s,h,smoothstep(-.035,.07,h.y-ankle.y),smoothstep(-.15,.12,h.y-hip.y));
-    let farPoint=boundPoint(s,k,smoothstep(-.035,.07,k.y-ankle.y),smoothstep(-.15,.12,k.y-hip.y));
+    var nearPoint=boundPoint(s,h,smoothstep(-.035,.07,h.y-ankle.y),smoothstep(-.15,.12,h.y-hip.y));
+    var farPoint=boundPoint(s,k,smoothstep(-.035,.07,k.y-ankle.y),smoothstep(-.15,.12,k.y-hip.y));
+    if(routed){
+      nearPoint=ankleSample(s,path,start);
+      farPoint=ankleSample(s,path,finish);
+    }
     let d=farPoint-nearPoint;
     let dir=select(d,-d,d.y<0.)*inverseSqrt(max(1.e-16,dot(d,d)));
     orientation=normalize(vec4f(dir.z,0.,-dir.x,1.+dir.y));

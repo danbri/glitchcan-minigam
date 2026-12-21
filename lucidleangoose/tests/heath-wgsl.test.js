@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {stepCode} from '../src/engine/characters/avbd-step.js'
-import {reportRoll} from '../src/engine/characters/avbd-frontal.js'
+import {frontal,reportRoll} from '../src/engine/characters/avbd-frontal.js'
 
 // Chromium accepts some writes to multi-component swizzles. Other
 // WebGPU implementations treat the left hand side as a vector value.
@@ -27,4 +27,15 @@ test('the short walk keeps its constant balance law when the longer reach is ava
   assert.ok(!short.includes('let arriving='))
   assert.ok(long.includes('let arriving='))
   assert.doesNotMatch(long,/\.(?:[xyzw]{2,4}|[rgba]{2,4})\s*[+*/-]?=(?!=)/)
+})
+
+test('ankle targets and initial lengths are frozen before the first spatial sweep',()=>{
+  const heel=frontal(true,true,true,true,true,true,true)
+  const tendon=frontal(true,true,true,true,true,true,true,true)
+  assert.ok(!heel.includes('ankleLengths'))
+  const goal=tendon.indexOf('goal[i]=stepDrive(i,mass)')
+  const snapshot=tendon.indexOf('ankleLengths[i-5u]=vec4f(lengthsAt(goal[i]),lengthsAt(theta))')
+  const barrier=tendon.indexOf('workgroupBarrier()',goal)
+  const solve=tendon.indexOf('solve(i,',goal)
+  assert.ok(goal>0&&goal<snapshot&&snapshot<barrier&&barrier<solve)
 })

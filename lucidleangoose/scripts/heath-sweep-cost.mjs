@@ -3,7 +3,8 @@
 import {streetCast,mira2,ana,stepCommand} from './heath-presets.mjs'
 import {trial,withRecoveryPage} from './heath-recovery-fixture.mjs'
 const eli=streetCast.find(p=>p.id==='eli')
-const heel=process.argv.includes('--heel')
+const tendon=process.argv.includes('--tendon')
+const heel=tendon||process.argv.includes('--heel')
 const transfer=heel||process.argv.includes('--smooth')
 const distance=transfer||process.argv.includes('--stride')
 const response=distance||process.argv.includes('--loading')
@@ -13,7 +14,7 @@ const walking=propel||process.argv.includes('--footfall')
 const trials=walking?[ana,mira2,eli].map(p=>trial(p,0,1,{recover:false,...stepCommand(p,propel,false,compare?'full':'flat',compare)})):[[eli,30],[eli,32],[mira2,36]].map(([p,mm])=>trial(p,15,1,{
   softLanding:true,settle:true,clearance:true,replant:true,highStep:true,
   bank:{start:.165,width:.05,rise:mm*.001}}))
-const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,compare,response,longer,transfer,heel})=>{
+const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,compare,response,longer,transfer,heel,tendon})=>{
   const {makeBodyAVBD}=fixture
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
@@ -23,11 +24,11 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,com
   // For --smooth and --heel both worlds get the same 0.25 m commands.
   const variants=transfer?[false,true].map(enabled=>({
     inputs:longer,loading:true,forefoot:true,sweeps:'adaptive',
-    smoothTransfer:heel||enabled,heelResponse:heel&&enabled
+    smoothTransfer:heel||enabled,heelResponse:tendon||(heel&&enabled),tendons:tendon&&enabled
   })):longer?[rows,longer].map(inputs=>({inputs,loading:true,forefoot:true,sweeps:'adaptive'})):response?[false,true].map(loading=>({loading,forefoot:true,sweeps:'adaptive'})):compare?[false,true].map(forefoot=>({forefoot,sweeps:'adaptive'})):
     [16,32,64,'adaptive'].map(sweeps=>({sweeps}))
-  for(const {sweeps,loading,forefoot,smoothTransfer=false,heelResponse=false,inputs=rows} of variants){
-    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking,loading,forefoot,longStride:inputs===longer,smoothTransfer,heelResponse})
+  for(const {sweeps,loading,forefoot,smoothTransfer=false,heelResponse=false,tendons=false,inputs=rows} of variants){
+    const sim=await makeBodyAVBD(device,rows,1,{spatial:true,sweeps,walking,loading,forefoot,longStride:inputs===longer,smoothTransfer,heelResponse,tendons})
     function send(n,commands,reset=false){
       const enc=device.createCommandEncoder()
       sim.advanceBatch(n*2,reset,commands,240)
@@ -60,7 +61,7 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,com
     await check(600)
     copy(true)
     const kick=inputs.map(t=>({...t,sideKick:t.impulse}))
-    work.push({sweeps,loading,forefoot,smoothTransfer,heelResponse,reach:inputs[0].stepLength,times:[],async time(){
+    work.push({sweeps,loading,forefoot,smoothTransfer,heelResponse,tendons,reach:inputs[0].stepLength,times:[],async time(){
       copy(false)
       await device.queue.onSubmittedWorkDone()
       const start=performance.now()
@@ -80,10 +81,10 @@ const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking,com
   }
   if(errors.length)throw Error(errors.join('\n'))
   device.destroy()
-  return work.map(({sweeps,loading,forefoot,smoothTransfer,heelResponse,reach,times})=>{
+  return work.map(({sweeps,loading,forefoot,smoothTransfer,heelResponse,tendons,reach,times})=>{
     const [,a,b]=times.toSorted((a,b)=>a-b)
-    return {sweeps,loading,forefoot,smoothTransfer,heelResponse,reach,times,medianMs:(a+b)/2}
+    return {sweeps,loading,forefoot,smoothTransfer,heelResponse,tendons,reach,times,medianMs:(a+b)/2}
   })
-},{rows:trials,walking,compare,response,transfer,heel,longer:distance?[ana,mira2,eli].map((p,i)=>({
+},{rows:trials,walking,compare,response,transfer,heel,tendon,longer:distance?[ana,mira2,eli].map((p,i)=>({
   ...trials[i],...stepCommand(p,true,false,'full',true,true)})):null}))
 console.log(JSON.stringify(report))

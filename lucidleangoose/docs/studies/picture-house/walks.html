@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102122">
+<title>Walking films · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fffaea;background:#102122;font:16px/1.45 system-ui,sans-serif}
+main{max-width:930px;margin:auto;padding:20px clamp(16px,4vw,38px) 48px}
+nav,article,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+nav{border-bottom:1px solid #395352;font-size:14px;padding-bottom:12px}
+a,button,summary{color:#a5f3dc;cursor:pointer;text-underline-offset:4px}
+h1,h2{font:normal clamp(36px,7vw,60px)/1 Georgia,serif;letter-spacing:-.04em;margin:24px 0 16px}h2{font-size:28px}
+p{margin:10px 0;color:#d2e3de}section{display:grid;align-items:center;gap:8px 32px}
+video{width:100%;aspect-ratio:896/600;background:#091619;border-radius:12px}
+a.save,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;font:600 15px/1.15 system-ui,sans-serif;text-decoration:none;background:#243f3d;color:#aff7df;padding:10px 14px;border:0}
+a.zip{width:100%;color:#112321;background:#9aecd3;margin-top:6px}
+article{padding:16px 0;border-top:1px solid #395352}
+.actions{justify-content:start;font-size:15px;gap:14px}
+small{color:#bed2cb}summary{padding:16px 0}details{border-top:1px solid #395352}
+:focus-visible{outline:3px solid #ffd185;outline-offset:3px}
+@media(min-width:715px){section{grid-template-columns:1.15fr 1fr}}
+@media(max-width:714px){section{display:flex;flex-direction:column-reverse}article strong{width:100%}video{max-height:38vh}h2{margin-top:18px}}
+</style>
+<main>
+<nav><a href="./#studies">Lucid Goose · Heath</a><a href="./streets.html?scene=titan&amp;solver=avbd&amp;test=pushoff&amp;stride=tendon&amp;view=side&amp;v=heath-tendon-1">Open live scene</a></nav>
+<h1>Walking films</h1>
+<section>
+<video aria-label="Mira2 walking side by side with the muscle view" controls playsinline preload="metadata" src="./tendon.mp4"></video>
+<div>
+<strong>On iPhone or iPad</strong>
+<p>In Safari, download the ZIP. Open <b>Files → Downloads</b> and tap <b>ankle-films.zip</b> to unpack it. Open a film, then choose <b>Share → Save Video</b> to add it to Photos.</p>
+<a class="save zip" href="./ankle-films.zip" download="ankle-films.zip">Download both films · ZIP</a>
+</div>
+</section>
+<h2>Mira2’s ankle</h2>
+<article><strong>Mira2 · shoes and muscles, half speed</strong>
+<div class="actions"><a href="./tendon.mp4">Play</a><a class="save" href="./tendon.mp4" download="tendon.mp4">Download MP4</a></div></article>
+<article><strong>Mira2 · earlier fixed leverage, half speed</strong>
+<div class="actions"><a href="./heel-response.mp4">Play</a><a class="save" href="./heel-response.mp4" download="heel-response.mp4">Download MP4</a></div></article>
+<details>
+<summary>Earlier films · individual MP4 downloads</summary>
+<article>Weight transfer<a class="save" href="./liftoff.mp4" download="liftoff.mp4">Download MP4</a></article>
+<article>Longer stride<a class="save" href="./stride.mp4" download="stride.mp4">Download MP4</a></article>
+<article>Knee and foot<a class="save" href="./loading.mp4" download="loading.mp4">Download MP4</a></article>
+<article>Flexible sole<a class="save" href="./forefoot.mp4" download="forefoot.mp4">Download MP4</a></article>
+<article>Heel to toe<a class="save" href="./heel-to-toe.mp4" download="heel-to-toe.mp4">Download MP4</a></article>
+<article>Ana · push-off<a class="save" href="./pushoff.mp4" download="pushoff.mp4">Download MP4</a></article>
+<article>Ana · first steps<a class="save" href="./footfall.mp4" download="footfall.mp4">Download MP4</a></article>
+<article>Mira2 · step response<a class="save" href="./impulse.mp4" download="impulse.mp4">Download MP4</a></article>
+<article>Eli · replanting<a class="save" href="./replant.mp4" download="replant.mp4">Download MP4</a></article>
+<article>Toe clearance<a class="save" href="./clearance.mp4" download="clearance.mp4">Download MP4</a></article>
+<article>Settling after a step<a class="save" href="./settle.mp4" download="settle.mp4">Download MP4</a></article>
+<article>Uneven ground<a class="save" href="./bank.mp4" download="bank.mp4">Download MP4</a></article>
+<article>Landing forces<a class="save" href="./impact.mp4" download="impact.mp4">Download MP4</a></article>
+<article>Recovering from a push<a class="save" href="./catch.mp4" download="catch.mp4">Download MP4</a></article>
+<article>Standing on one foot<a class="save" href="./transfer.mp4" download="transfer.mp4">Download MP4</a></article>
+<article>Floor drop<a class="save" href="./footing.mp4" download="footing.mp4">Download MP4</a></article>
+<article>Walk, run and gallop<a class="save" href="./walk-run-gallop.mp4" download="walk-run-gallop.mp4">Download MP4</a></article>
+<article>South Dock · archive<a class="save" href="./south-dock.mp4" download="south-dock.mp4">Download MP4</a></article>
+</details>
+<p><small>The two views in each film use the same simulation frame. The recordings play at half speed.</small></p>
+</main>
+<script type="module">
+// Some in-app browsers open videos in a player even on download links.
+// Prepare a File on demand. A fresh tap then invokes the native share sheet.
+if(navigator.share&&navigator.canShare?.({files:[new File(['x'],'walk.mp4',{type:'video/mp4'})]})){
+  for(const row of document.querySelectorAll('.actions')){
+    const link=row.querySelector('[download]')
+    const button=document.createElement('button')
+    button.textContent='Prepare share'
+    button.type='button'
+    row.append(button)
+    let file
+    button.onclick=async()=>{
+      try{
+        if(file){
+          await navigator.share({files:[file]})
+          return
+        }
+        button.disabled=true
+        button.textContent='Preparing…'
+        const response=await fetch(link.href)
+        if(!response.ok)throw Error('Unavailable')
+        file=new File([await response.blob()],link.download,{type:'video/mp4'})
+        if(!navigator.canShare({files:[file]}))throw Error('Unsupported')
+        button.textContent='Share video…'
+      }catch(e){
+        if(e.name!=='AbortError')button.replaceWith('Use the ZIP above to save this film.')
+      }finally{button.disabled=false}
+    }
+  }
+}
+</script>
+</html>

@@ -346,12 +346,13 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
-const heelResponse=propel&&options.get('stride')==='heel'
+const tendons=propel&&options.get('stride')==='tendon'
+const heelResponse=tendons||propel&&options.get('stride')==='heel'
 const smoothTransfer=heelResponse||propel&&options.get('stride')==='smooth'
 const longStride=smoothTransfer||propel&&options.get('stride')==='long'
 const loading=longStride||propel&&options.get('loading')==='1'
 const forefoot=loading||propel&&options.get('toe')==='1'
-const soleParams=heelResponse?'&toe=1&loading=1&stride=heel':smoothTransfer?'&toe=1&loading=1&stride=smooth':longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
+const soleParams=tendons?'&toe=1&loading=1&stride=tendon':heelResponse?'&toe=1&loading=1&stride=heel':smoothTransfer?'&toe=1&loading=1&stride=smooth':longStride?'&toe=1&loading=1&stride=long':loading?'&toe=1&loading=1':forefoot?'&toe=1':''
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
 const roll=$('roll')
@@ -448,10 +449,10 @@ function fault(message){
 async function start(){
   if(forefoot){
     const film=document.querySelector('#pushoffGuide a[download]')
-    const clip=heelResponse?'heel-response':smoothTransfer?'liftoff':longStride?'stride':loading?'loading':'forefoot'
+    const clip=tendons?'tendon':heelResponse?'heel-response':smoothTransfer?'liftoff':longStride?'stride':loading?'loading':'forefoot'
     film.href='./'+clip+'.mp4'
     film.download='Lucid-Goose-Mira2-'+clip+'.mp4'
-    film.textContent=heelResponse?'Heel feedback · MP4':smoothTransfer?'Walking · lift-off · MP4':longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
+    film.textContent=tendons?'Ankle tendons · MP4':heelResponse?'Heel feedback · MP4':smoothTransfer?'Walking · lift-off · MP4':longStride?'Longer stride · MP4':loading?'Knee and foot · MP4':'Flexible sole · MP4'
     $('marketFeet').href+=soleParams
   }
   const adapter=await navigator.gpu?.requestAdapter()
@@ -474,7 +475,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -626,12 +627,15 @@ async function start(){
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-heel-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-tendon-1'
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
         const rigid=$('lab').href.replace(soleParams,'')
-        $('heelComparison').hidden=!smoothTransfer
+        $('tendonComparison').hidden=!heelResponse
+        $('compareTendon').href=rigid+'&toe=1&loading=1&stride='+(tendons?'heel':'tendon')
+        $('compareTendon').textContent=tendons?'Compare fixed leverage':'Try anatomical ankle paths'
+        $('heelComparison').hidden=!smoothTransfer||tendons
         $('compareHeel').href=rigid+'&toe=1&loading=1&stride='+(heelResponse?'smooth':'heel')
         $('compareHeel').textContent=heelResponse?'Turn heel feedback off':'Try heel feedback'
         $('compareTransfer').href=rigid+'&toe=1&loading=1&stride='+(smoothTransfer?'long':'smooth')
@@ -648,7 +652,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-heel-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-tendon-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -995,13 +999,14 @@ async function start(){
             // The right leg is always mint. f[4] is absolute foot pitch,
             // not ankle flexion. Distinguish active moment from rotation.
             const deg=180/Math.PI
-            const calf=anklePeak*f[16],shin=anklePeak*f[17],torque=ankleRadius*(calf-shin)
+            const calf=anklePeak*f[16],shin=anklePeak*f[17],torque=tendons?f[42]:ankleRadius*(calf-shin)
             const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
             $('ankleInfo').textContent=(forefoot?'R foot ':'R toes ')+signed(deg*f[4],'°')+
               (forefoot?'\nToe bend '+signed(-deg*f[20],'°')+'\nBall '+Math.round(f[21])+' N · Tip '+Math.round(f[22])+' N':'')+
               (loading?'\nHeel '+Math.round(f[32])+' N\nCoP x '+(f[32]+f[33]>10?Math.round(1000*f[35])+' mm':'—'):'')+
               '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+
-              '\nCalf '+Math.round(calf)+' N\nShin '+Math.round(shin)+' N'+
+              '\nCalf '+Math.round(calf)+' N'+(tendons?' · '+(-1000*f[40]).toFixed(1)+' mm':'')+
+              '\nShin '+Math.round(shin)+' N'+(tendons?' · '+(1000*f[41]).toFixed(1)+' mm':'')+
               '\nPull '+signed(torque,' N·m')
             if(forefoot)canvas.dataset.toeBend=String(f[20]*deg)
             canvas.dataset.footPitch=String(f[4]*deg)
