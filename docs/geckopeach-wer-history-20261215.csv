@@ -201,3 +201,11 @@ hybrid-5f6e4ef8,Geckopeach hybrid backend,,man,parakeet-tdt,12.4
 5f6e4ef8,lateral channel for /l/,2026-12-20T23:56:22+00:00,woman,whisper-small,16.7
 formant-5f6e4ef8,Geckopeach formant backend,,man,whisper-small,21.8
 hybrid-5f6e4ef8,Geckopeach hybrid backend,,man,whisper-small,21.4
+4df6126e,"function-word /I/ (man, woman)",2026-12-21T02:03:20+00:00,man,parakeet-tdt,5.6
+4df6126e,"function-word /I/ (man, woman)",2026-12-21T02:03:20+00:00,woman,parakeet-tdt,9.8
+formant-db697b41,Geckopeach formant backend,,man,parakeet-tdt,19.7
+hybrid-db697b41,Geckopeach hybrid backend,,man,parakeet-tdt,12.4
+4df6126e,"function-word /I/ (man, woman)",2026-12-21T02:03:20+00:00,man,whisper-small,14.1
+4df6126e,"function-word /I/ (man, woman)",2026-12-21T02:03:20+00:00,woman,whisper-small,16.7
+formant-db697b41,Geckopeach formant backend,,man,whisper-small,21.8
+hybrid-db697b41,Geckopeach hybrid backend,,man,whisper-small,18.4

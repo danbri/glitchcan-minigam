@@ -83,6 +83,7 @@ COMMITS = [
     ('02056feb', 'aspirated VOT before r l w'),
     ('aadaa687', 'shorter tense vowels (woman, girl)'),
     ('5f6e4ef8', 'lateral channel for /l/'),
+    ('4df6126e', 'function-word /I/ (man, woman)'),
 ]
 SAMPLE = 0  # index in SENTS of the sentence every sample clip says
 HISTORY = os.path.join(ROOT, 'geckopeach', 'bench', 'history')

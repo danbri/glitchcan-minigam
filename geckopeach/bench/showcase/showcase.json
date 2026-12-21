@@ -1,5 +1,5 @@
 {
- "engine": "5f6e4ef8",
+ "engine": "db697b41",
  "date": "2026-12-21",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -32,11 +32,6 @@
      "i": 9,
      "text": "Read verse out loud for pleasure.",
      "src": "bench/showcase/man-09.mp3"
-    },
-    {
-     "i": 14,
-     "text": "The lazy cow lay in the cool grass.",
-     "src": "bench/showcase/man-14.mp3"
     },
     {
      "i": 16,
@@ -72,6 +67,11 @@
      "i": 27,
      "text": "A cup of sugar makes sweet fudge.",
      "src": "bench/showcase/man-27.mp3"
+    },
+    {
+     "i": 29,
+     "text": "Both lost their lives in the raging storm.",
+     "src": "bench/showcase/man-29.mp3"
     }
    ]
   },
