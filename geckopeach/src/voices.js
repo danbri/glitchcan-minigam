@@ -21,6 +21,10 @@ export const VOICES = {
       // latArea 0.5 (skill "Lateral channel", 2026-12-20): /l/ opens a closed side pocket at 0.75 of the tract, 0.23 long.
       // 150 sentences: four-judge mean -0.36 +- 0.19, all 8 cells better, UTMOS22 +0.007 +- 0.001; /l r/ words missed 21.4 -> 20.6 %.
       CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
+      // funcIH 0.15 (skill "Function words", 2026-12-21): an unstressed IH of a function word ("in", weak "his", "him") is
+      // reduced 0.15, not 0.6 ("in" F1 532 -> 463 Hz, bdl 429; it was heard as "and"). 150 sentences: four-judge mean
+      // -0.50 +- 0.21, all 8 cells better, UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 of 160.
+      VOWEL_KNOBS: { funcIH: 0.15 },
       GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
@@ -52,7 +56,9 @@ export const VOICES = {
       // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85 (CMU ARCTIC slt:
       // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences on the votCR 1.6 base: four-judge mean
       // -0.15 +- 0.41 (before votCR -0.45 +- 0.41), no cell worse by 2 SE, UTMOS22 -0.002 +- 0.009. docs/geckopeach-duration-20261216.md.
-      VOWEL_KNOBS: { durTense: 0.85 },
+      // funcIH 0.15 (skill "Function words", 2026-12-21): unstressed IH of a function word reduced 0.15, not 0.6. 150
+      // sentences: four-judge mean -0.39 +- 0.18, no cell worse by 2 SE, UTMOS22 -0.001 +- 0.001; "in" missed 49 -> 17 of 160.
+      VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
