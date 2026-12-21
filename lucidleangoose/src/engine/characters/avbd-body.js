@@ -1,3 +1,4 @@
+import {sitAtReset,seatTop} from './avbd-seat.js'
 import {stanceLayout,stateFloats} from './reflex-balance.js'
 import {frontal,lateralImpulse,reportRoll,forefootStride,frontalStride,spreadBody} from './avbd-frontal.js'
 import {ankleStiffness} from './avbd-step.js'
@@ -251,7 +252,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=(spatial,walking,forefoot,tendons)=>/* wgsl */`
+const publish=(spatial,walking,forefoot,tendons,seated)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -296,6 +297,9 @@ fn publish(side:u32,idx:u32){
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
   ${spatial?reportRoll:''}
+  ${seated?`
+  s.excitation=vec4f(-seatPatch(side).force.y,-seatPatch(2u+side).force.y,command[base+29u],command[base+30u]);
+  `:''}
   ${walking?`
   // The display reads these after the physics dispatch. The solver
   // never reads the display counters back to decide a transition.
@@ -408,7 +412,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false}={}){
+  if(seated&&(!spatial||walking))throw RangeError('Seated AVBD requires a spatial stationary island')
   if(tendons&&!forefoot)throw RangeError('Routed ankles require a flexible forefoot')
   if(heelResponse&&!smoothTransfer)throw RangeError('Heel feedback requires smooth transfer')
   if(smoothTransfer&&!longStride)throw RangeError('Smooth transfer requires the long stride controller')
@@ -434,12 +439,13 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
     const links=fitLinks(p)
     packLinks(rigs,i*88,links)
     rest.set(initialBody(links),i*strideFloats)
+    if(seated)sitAtReset(rest,i*strideFloats,links)
     if(spatial)spreadBody(rest,i*strideFloats)
     return p.massKg
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((seated?31:tendons?44:forefoot?38:walking?37:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -448,7 +454,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons):plane+advance)
+  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons,seated)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,seated):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
@@ -474,6 +480,10 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
+      const {seatOffset=0}=inputs[i]
+      if(!Number.isFinite(seatOffset)||Math.abs(seatOffset)>.8||(!seated&&inputs[i].seatOffset!==undefined)||
+        (seated&&(inputs[i].bank||inputs[i].recover||transfer)))
+        throw RangeError('Invalid AVBD seat command')
       const {ankleLimits,paceScale,captureStep}=inputs[i]
       if(captureStep!==undefined&&(!tendons||!longStride||typeof captureStep!=='boolean'))
         throw RangeError('Invalid capture step switch')
@@ -542,6 +552,10 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+25]=inputs[i].settle?1:0
         words[k+26]=inputs[i].clearance?1:0
         words[k+27]=inputs[i].replant?(inputs[i].highStep?2:1):0
+      }
+      if(seated){
+        words[k+29]=seatTop
+        words[k+30]=inputs[i].seatOffset??0
       }
       if(walking){
         words[k+29]=inputs[i].stepLength??0
