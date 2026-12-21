@@ -1,0 +1,14 @@
+== Ga woman (4 judges)
+  a       61/344   init 12/112  vcd 44/120  vls 5/112  heard: the 40, <del> 10, an 2, of 2, te 2
+  the     35/1304  init 6/464  vcd 17/584  vls 12/256  heard: <del> 7, a 6, their 3, dwindle 2, highest 2
+  at      11/40    init 2/8  vcd 9/32  vls 0/0  heard: in 4, with 2, tat 1, the 1, burying 1
+  in      15/160   init 0/0  vcd 10/120  vls 5/40  heard: a 4, <del> 3, and 2, the 1, point 1
+  but      4/24    init 0/0  vcd 4/24  vls 0/0  heard: that 3, with 1
+  that    12/32    init 0/0  vcd 4/24  vls 8/8  heard: the 8, souleh 1, jron 1, bep 1, tigh 1
+== D1w woman (4 judges)
+  a       65/344   init 12/112  vcd 46/120  vls 7/112  heard: the 43, <del> 10, an 2, of 2, e 2
+  the     38/1304  init 9/464  vcd 18/584  vls 11/256  heard: <del> 7, a 6, their 4, dwindle 2, but 2
+  at      11/40    init 2/8  vcd 9/32  vls 0/0  heard: in 4, with 2, tat 1, the 1, burying 1
+  in      16/160   init 0/0  vcd 10/120  vls 6/40  heard: a 4, <del> 3, and 2, the 1, point 1
+  but      4/24    init 0/0  vcd 4/24  vls 0/0  heard: that 3, with 1
+  that    11/32    init 0/0  vcd 3/24  vls 8/8  heard: the 8, souleh 1, bep 1, tigh 1

@@ -1,0 +1,9 @@
+== Ga man (2 judges)
+  a       30/172   init 9/56  vcd 18/60  vls 3/56  heard: the 23, <del> 3, i 1, thats 1, old 1
+  the      1/88    init 0/32  vcd 1/40  vls 0/16  heard: a 1
+== R3 man (2 judges)
+  a       28/172   init 10/56  vcd 18/60  vls 0/56  heard: the 21, <del> 3, i 1, thats 1, old 1
+  the      1/88    init 0/32  vcd 1/40  vls 0/16  heard: a 1
+== A65 man (2 judges)
+  a       42/172   init 9/56  vcd 25/60  vls 8/56  heard: <del> 21, the 15, i 1, thats 1, old 1
+  the      0/88    init 0/32  vcd 0/40  vls 0/16  heard: 

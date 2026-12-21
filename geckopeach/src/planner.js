@@ -388,8 +388,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' || s.p === 'AX' ? V.durUnstressedLax : V.durUnstressed
         else if (s.stress === 2) d *= V.durSecondary
         if (s.word.func) d *= V.durFunc
-        if (VK.aMedDur !== 1 && aMed(s, all[i - 1])) d *= VK.aMedDur
         if (VK.durTable > 0) d = Math.exp((1 - VK.durTable) * Math.log(d) + VK.durTable * Math.log(tableDur(s.p, s.stress, s.word.func)))
+        if (VK.aMedDur !== 1 && aMed(s, all[i - 1])) d *= VK.aMedDur
         if (i === lastV) d *= VK.finalLen
         if (s.stress > 0 && !s.word.func) {
           if (TENSE.has(s.p)) d *= VK.durTense

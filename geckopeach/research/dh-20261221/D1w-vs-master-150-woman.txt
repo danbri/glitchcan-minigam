@@ -1,0 +1,9 @@
+== woman  mean +0.51 ± 0.17 (8 cells)  cells FAIL  UTMOS22 3.572 -> 3.571 (-0.001 ± 0.001)
+  whisper- clean  14.3 ->  15.1   +0.9 ± 0.5
+  whisper- tel    20.2 ->  20.2   +0.0 ± 0.3
+  parakeet clean   9.6 ->   9.6   +0.0 ± 0.3
+  parakeet tel    14.3 ->  14.4   +0.1 ± 0.5
+  moonshin clean  21.9 ->  23.8   +1.9 ± 0.7  WORSE>2SE
+  moonshin tel    30.6 ->  30.7   +0.2 ± 0.5
+  hubert-l clean  19.8 ->  20.5   +0.7 ± 0.3  WORSE>2SE
+  hubert-l tel    24.8 ->  25.2   +0.4 ± 0.2
