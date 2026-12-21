@@ -7,8 +7,9 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {bodyHz,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 
+const stride=process.argv.includes('--stride')
 const commands=[12,28,120].map(toeStiffness=>({...stanceProfile(ana),depth:ana.depth,
-  ...stepCommand(ana,true,false,'full',true),transfer:1,toeStiffness}))
+  ...stepCommand(ana,true,false,'full',true,stride),transfer:1,toeStiffness}))
 const samples=await withRecoveryPage(page=>page.evaluate(async ({loading,commands,n,stateFloats})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
@@ -80,7 +81,7 @@ const samples=await withRecoveryPage(page=>page.evaluate(async ({loading,command
     return [k,maxAngle*180/Math.PI,maxLoaded*180/Math.PI,maxMoment,maxPosition*1e6,maxLoad,
       residual[Math.floor(residual.length*.95)],residual.at(-1),negative]
   })
-},{loading:process.argv.includes('--loading'),commands,n:4*bodyHz,stateFloats}))
+},{loading:stride||process.argv.includes('--loading'),commands,n:4*bodyHz,stateFloats}))
 const csv=['k_Nm_per_rad,peak_deg,peak_over_100N_deg,peak_contact_Nm,position_um,load_error_N,p95_residual_Nm,peak_residual_Nm,negative_samples',
   ...samples.map(row=>row.map(x=>+x.toFixed(6)).join(','))].join('\n')+'\n'
 console.log(csv)

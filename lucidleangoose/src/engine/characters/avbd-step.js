@@ -67,6 +67,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     if(power>.78&&freeLoad<.16&&error>-.036&&abs(stepAim.y-ankleX(s))<.065){
       stepState.x=LIFT;
       stepAim.w=distance;
+      ${loading?`// A restart from staggered feet needs room to catch up.
+      // Subtract the measured gap from this first reach only.
+      if(!landed&&distance>.22&&gap< -.035){stepAim.w=clamp(distance+gap,.18,distance);}`:''}
     }
   }else if(stepState.x==LIFT){
     if(freeLoad<.01&&height>.019){stepState.x=SWING;}
@@ -88,9 +91,6 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     ${loading?"landed=true;":""}
     dir= -dir;
   }
-  ${loading?`if(stepAim.w>.22&&landed&&stepState.x==PLACE){
-    stepAim.x=approach(stepAim.x,stepAim.w,dt*1.8);
-  }`:''}
   let up=stepState.x==LIFT||stepState.x==SWING;
   stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
   let bias=select(0.,command[base+31u],stepAim.w>.14);
@@ -219,7 +219,13 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
   var demand= -theta-.51*knee+reflex+pitch;
-  ${loading?'if(supporting){demand-=select(.13,.15,stepAim.w>.22)*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
+  ${loading?`if(supporting){
+    // With the higher mass-scaled reflex gain, hand off earlier
+    // to avoid driving pressure back towards the heel.
+    let longStep=stepAim.w>.22;
+    let onset=.025-select(0.,.015*smoothstep(65.,80.,mass),longStep);
+    demand-=select(.13,.15,longStep)*(1.-smoothstep(onset,onset+.1,aheadOfFoot));
+  }`:''}
   return demand;
 }
 `

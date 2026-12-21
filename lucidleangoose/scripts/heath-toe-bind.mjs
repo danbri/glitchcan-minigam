@@ -7,6 +7,7 @@ import {stanceProfile,bodyHz} from '../src/engine/characters/avbd-body.js'
 import {mira2,stepCommand} from './heath-presets.mjs'
 const {outputFiles}=await build({entryPoints:['src/engine/characters/reflex-bind.js'],
   bundle:true,write:false,format:'iife',globalName:'binding'})
+const stride=process.argv.includes('--stride')
 const result=await withRecoveryPage(async page=>{
   await page.addScriptTag({content:outputFiles[0].text})
   return page.evaluate(async ({loading,input,n})=>{
@@ -57,7 +58,7 @@ const result=await withRecoveryPage(async page=>{
       }
     }
     return {frames:n,edges:n*6,maxBend,peakMicrons:peak*1e6}
-  },{loading:process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true),transfer:1},n:2*bodyHz})
+  },{loading:stride||process.argv.includes('--loading'),input:{...stanceProfile(mira2),depth:mira2.depth,...stepCommand(mira2,true,false,'full',true,stride),transfer:1},n:2*bodyHz})
 })
 console.log(result)
 assert.ok(result.maxBend>.09&&result.peakMicrons<2)

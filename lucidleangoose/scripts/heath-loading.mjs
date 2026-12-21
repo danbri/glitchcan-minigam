@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 import {parts,bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
-import {strideWork,heading} from './heath-stride-work.mjs'
+import {strideWork,heading,supportIntervals} from './heath-stride-work.mjs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
@@ -61,20 +61,6 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,n,loading,s
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.
 // A 10%-of-stance sample grid can miss almost the entire reversal.
-function supportIntervals(a,weight){
-  const steps=[]
-  for(const side of [0,1]){
-    let start=-1
-    const loaded=r=>r.legs[side].total>.05*weight
-    for(let t=1;t<a.length;t++){
-      if(!loaded(a[t-1])&&loaded(a[t]))start=t
-      if(start<0||loaded(a[t]))continue
-      if(t-start>=.25*bodyHz)steps.push(a.slice(start,t).map(r=>r.legs[side]))
-      start=-1
-    }
-  }
-  return steps
-}
 function retreat(series){
   let high=-Infinity,back=0
   for(const x of series){high=Math.max(high,x);back=Math.max(back,high-x)}
@@ -88,7 +74,7 @@ for(const [i,a] of traces.entries()){
   const p=rows[i],weight=p.massKg*9.81
   assert.ok(!a.some(r=>r.lost),p.id+' lost balance')
   if(process.env.WORK)work.push(...strideWork(a,p,stride?'stride':loading?'loading':'previous'))
-  const steps=supportIntervals(a,weight)
+  const steps=supportIntervals(a,weight).map(({start,end,side})=>a.slice(start,end).map(r=>r.legs[side]))
   const walk=a.slice(1).filter((r,k)=>r.count>a[k].count)
   assert.ok(steps.length>=16&&walk.length>=20)
   const cadence=60*bodyHz*(walk.length-1)/(walk.at(-1).tick-walk[0].tick)

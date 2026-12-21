@@ -6,9 +6,8 @@ import {bodyHz} from '../src/engine/characters/avbd-body.js'
 
 export const heading='person,condition,touchdown_tick,foot,other_touchdown_tick,advance_m,v_start_m_s,v_min_m_s,v_end_m_s,double_s,single_s,delta_v_double_m_s,delta_v_single_m_s,lead_double_J,trail_double_J,lead_single_J,trail_single_J,delta_forward_KE_J,impulse_residual_Ns,work_residual_J,lead_ankle_J,trail_ankle_J'
 
-export function strideWork(samples,person,condition){
-  const mass=person.massKg
-  const cutoff=.05*mass*9.81
+export function supportIntervals(samples,weight){
+  const cutoff=.05*weight
   const contacts=[]
   for(const side of [0,1]){
     let start
@@ -16,12 +15,18 @@ export function strideWork(samples,person,condition){
       if(r.legs[side].total>cutoff){
         start??=r.tick
       }else if(start!==undefined){
-        if(start>0&&r.tick-start>=bodyHz*.25)contacts.push({start,side})
+        if(start>0&&r.tick-start>=bodyHz*.25)contacts.push({start,side,end:r.tick})
         start=undefined
       }
     }
   }
-  contacts.sort((a,b)=>a.start-b.start)
+  return contacts.sort((a,b)=>a.start-b.start)
+}
+
+export function strideWork(samples,person,condition){
+  const mass=person.massKg
+  const cutoff=.05*mass*9.81
+  const contacts=supportIntervals(samples,mass*9.81)
   const rows=[]
   for(let k=1;k<contacts.length;k++){
     const {start,side}=contacts[k-1],end=contacts[k].start
