@@ -31,6 +31,7 @@ function nextUses(s) {
 }
 const FRIC_GAIN = { F: 'fGain', V: 'vGain', S: 'sGain', Z: 'zGain' }
 // An unstressed "a" right after a voiced consonant (prev: the segment before it in the phrase).
+const aAfter = (s, prev) => s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a' && !!prev && !VOWELS.has(prev.p)
 const aMed = (s, prev) => s.stress === 0 && s.word.func && s.word.text.toLowerCase() === 'a' && !!prev && !VOWELS.has(prev.p) && !!CONS[prev.p]?.voiced
 // The velum target of a nasal before obstruent n (CONS_KNOBS velumShut, velumShutOn, velumShutFunc): < 0 = overshoot.
 function velumShutFor(n) {
@@ -259,6 +260,14 @@ export const VOWEL_KNOBS = {
   // Duration factor of a /d n/ right before such an "a" (docs/geckopeach-dh2-20261221.md: CMU ARCTIC 55-60 ms, the
   // engine 100-110: a long tongue-tip closure then a release, as /DH/ + vowel). 1 = off.
   aPreDN: 1,
+  // The same for the other consonants right before a medial "a" (docs/geckopeach-avoiced-20261221.md; CMU ARCTIC, 160
+  // tokens: /m ng/ 85 ms, the engine 110-135; /l r/ 75-90, the engine 110-120; /p t k/ 60, the engine 110-120). aPreC:
+  // factor of a voiced consonant in aPreCSet (phones, space-separated) before an "a" as aPreDN's; aPreVL: factor of a
+  // voiceless consonant in aPreVLSet before an unstressed "a" inside the phrase (its VOT is not changed). 1 = off.
+  aPreC: 1,
+  aPreCSet: 'M NG L R',
+  aPreVL: 1,
+  aPreVLSet: 'P T K',
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -278,7 +287,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -421,6 +430,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         if (VK.aPreDN !== 1 && (s.p === 'D' || s.p === 'N') && all[i + 1] && aMed(all[i + 1], s)) d *= VK.aPreDN
+        if (VK.aPreC !== 1 && all[i + 1] && aMed(all[i + 1], s) && VK.aPreCSet.split(' ').includes(s.p)) d *= VK.aPreC
+        if (VK.aPreVL !== 1 && all[i + 1] && aAfter(all[i + 1], s) && !CONS[s.p]?.voiced && VK.aPreVLSet.split(' ').includes(s.p)) d *= VK.aPreVL
         if (s.sonGive) d += s.sonGive // time from the vowel before (VOWEL_KNOBS.sonShift)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
         // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
