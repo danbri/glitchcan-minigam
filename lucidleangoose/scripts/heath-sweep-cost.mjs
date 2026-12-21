@@ -1,10 +1,11 @@
 // Wall clock for one second of three simultaneous recovery or walking
 // trials, without graphics, pipeline compilation or pose readback.
-import {streetCast,mira2,ana} from './heath-presets.mjs'
+import {streetCast,mira2,ana,stepCommand} from './heath-presets.mjs'
 import {trial,withRecoveryPage} from './heath-recovery-fixture.mjs'
 const eli=streetCast.find(p=>p.id==='eli')
-const walking=process.argv.includes('--footfall')
-const trials=walking?[ana,mira2,eli].map(p=>trial(p,0,1,{recover:false,stepLength:.135})):[[eli,30],[eli,32],[mira2,36]].map(([p,mm])=>trial(p,15,1,{
+const propel=process.argv.includes('--pushoff')
+const walking=propel||process.argv.includes('--footfall')
+const trials=walking?[ana,mira2,eli].map(p=>trial(p,0,1,{recover:false,...stepCommand(p,propel)})):[[eli,30],[eli,32],[mira2,36]].map(([p,mm])=>trial(p,15,1,{
   softLanding:true,settle:true,clearance:true,replant:true,highStep:true,
   bank:{start:.165,width:.05,rise:mm*.001}}))
 const report=await withRecoveryPage(page=>page.evaluate(async ({rows,walking})=>{

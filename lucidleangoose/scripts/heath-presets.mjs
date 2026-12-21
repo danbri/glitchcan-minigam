@@ -67,3 +67,12 @@ export const streetCast=cast.concat([
   for(const k of [2,4,5,8,9])shape[k]*=width
   return {...person,id:['Dev','Anna','Jane','Saleh'][i],source:person.id,uniform,shape,kg,face:index+24}
 }))
+
+// Forward reach biases the equilibrium of the ankle antagonists.
+// Individual preferences change effort, never the physics clock.
+// Keep the same gains on a stop. Only zero the distance command.
+export function stepCommand(person,propel,stop=false){
+  if(!propel)return {stepLength:stop?0:.135}
+  return {stepLength:stop?0:.18,pushOff:.12,armSwing:person.swing,
+    forwardBias:Math.min(.32,Math.max(.20,.26+1.5*(person.pace-1)))}
+}

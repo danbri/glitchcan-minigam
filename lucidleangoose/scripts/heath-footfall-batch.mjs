@@ -2,9 +2,10 @@
 // boundaries and asynchronous reads never act as a step or reset cue.
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
-import {ana,mira2} from './heath-presets.mjs'
+import {ana,mira2,stepCommand} from './heath-presets.mjs'
 
-const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,stepLength:.135}))
+const propel=process.argv.includes('--pushoff')
+const rows=[ana,mira2].map(p=>({...stanceProfile(p),depth:p.depth,...stepCommand(p,propel)}))
 const result=await withRecoveryPage(page=>page.evaluate(async rows=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]

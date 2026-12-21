@@ -4,21 +4,22 @@ import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile,bodyHz} from '../src/engine/characters/avbd-body.js'
-import {ana,mira2,streetCast} from './heath-presets.mjs'
+import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 
+const propel=process.argv.includes('--pushoff')
 const perturb=process.argv.includes('--perturb')
 const cast=process.argv.includes('--cast')
 const people=cast?streetCast:[ana,mira2,streetCast.find(p=>p.id==='eli')]
 const actions=perturb?['steady','push','brake','early','late','resume','passive','ice','reverse']:['steady']
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
-  transfer:action==='reverse'?-1:1,depth:p.depth,stepLength:.135})))
+  transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel)})))
 const n=bodyHz*(cast?6:perturb?8:20)
 const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
   const sim=await fixture.makeBodyAVBD(d,cases,1,{spatial:true,walking:true,sweeps:'adaptive'})
-  for(const invalid of [{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
+  for(const invalid of [{armSwing:Infinity},{forwardBias:-1},{pushOff:.3},{pushOff:NaN},{stepLength:-1},{stepLength:NaN},{stepLength:.5},{recover:true},{ground:[0,.01]}]){
     let rejected=false
     try{sim.advanceBatch(2,false,[...cases.slice(0,-1),invalid])}
     catch(e){rejected=e instanceof RangeError}
@@ -108,6 +109,11 @@ if(!cast)for(const [i,c] of cases.entries()){
   }else if(c.action==='resume'){
     assert.ok(a[600].phase===0&&end.count>=a[600].count+2,label)
   }else{
-    assert.ok(end.count>=(perturb?7:18)&&end.x-a[0].x>(perturb?1:3),label)
+    const distance=end.x-a[0].x
+    assert.ok(end.count>=(perturb?7:18)&&distance>(perturb?1:3),label)
+    if(propel&&!perturb){
+      assert.ok(end.count>=21&&distance>5,label)
+      assert.ok(a.every(r=>r.slip<.001&&r.pin<.001),label+' contact error')
+    }
   }
 }
