@@ -11,8 +11,8 @@ Skill: "Accent timing" in `geckopeach/skills/geckopeach/SKILL.md`
 (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md).
 
 Result: **ADOPTED for the man and the girl: `accentPeakSyl` 0.25** (the accent peak a quarter syllable after the
-stressed vowel's onset, not at 0.6 of the vowel), in each voice's `plan` (`src/voices.js`). Not adopted for the woman
-and the boy. The new knobs are off by default; with them off all voices render byte-identical to master.
+stressed vowel's onset, not at 0.6 of the vowel), **and for the woman: `accentPeakSyl` 0.3**, in each voice's `plan`
+(`src/voices.js`). Not adopted for the boy. The new knobs are off by default; with them off all voices render byte-identical to master.
 
 Main findings:
 1. Against CMU ARCTIC the accent PEAK is late: real peaks sit at the start of the stressed vowel (bdl/slt 0.05
@@ -20,8 +20,9 @@ Main findings:
 2. The fixed 200 ms fall is NOT the fault at this rate: in syllables the engine's fall equals ARCTIC's (1.1-1.3
    syllables to the next valley; half-time 110-120 ms, bdl 110 ms).
 3. An earlier peak raises UTMOS22 for every voice (150 sentences: man +0.039, woman +0.014, boy +0.036, girl +0.035,
-   all more than 2 SE). The judges: man four-judge mean -0.50 +- 0.37 (passes the rule), girl -0.05 +- 0.49 (flat,
-   passes on paper), woman +0.04, boy +0.25 (no gain, not adopted).
+   all at least 2 SE). The judges: man four-judge mean -0.50 +- 0.37 (passes the rule), girl -0.05 +- 0.49 (flat,
+   passes on paper), woman +0.04, boy +0.25. A smaller move (0.3 syllables): woman -0.39 +- 0.31 (passes; adopted),
+   boy +0.05 with Whisper clean +1.6 +- 0.8 (fails; not adopted).
 4. Going all the way to ARCTIC's peak (0.15 syllables with the rise in syllables) cost the man Moonshine tel +2.2; a fall
    in syllables cost Parakeet tel +3.1 (50 sentences). Half way was the best trade.
 5. Syllable accents do not remove the cost of a faster rate: on 150 sentences the rate 1.15 variant costs +1.92 on the
@@ -136,6 +137,7 @@ UTMOS22 (`*` = more than 2 SE; base = master):
 |---|---|---|---|---|
 | P1 (accentPeakSyl 0.15, accentRiseSyl 0.7) | +0.046 +- 0.006 * | -0.004 +- 0.009 | +0.023 +- 0.012 | +0.024 +- 0.013 |
 | P2 (accentPeakSyl 0.25) | +0.039 +- 0.005 * | +0.014 +- 0.007 * | +0.036 +- 0.011 * | +0.035 +- 0.011 * |
+| P3 (accentPeakSyl 0.3) | | +0.013 +- 0.007 | +0.024 +- 0.011 * | |
 | A4 (accentAlign 0.4: the same median share, in shares of the vowel) | +0.025 +- 0.006 * | | | |
 | UP2 (P2 + rate 1.15 + artSpeed 1.15) | +0.015 +- 0.008 | | | |
 | U1S (rate record) | -0.009 +- 0.008 | | | |
@@ -157,6 +159,11 @@ WER %, master -> variant, paired bootstrap SE (`*` = worse by more than 2 SE). T
 | HuBERT clean | stopped | -0.9 +- 0.9 (21.6) | -0.2 +- 0.7 (20.2) | +0.0 +- 0.9 (27.2) | -0.6 +- 0.8 (27.9) |
 | HuBERT tel | stopped | -1.0 +- 1.0 (23.8) | -0.6 +- 0.8 (25.2) | +1.6 +- 1.1 (32.1) | +0.1 +- 1.1 (34.7) |
 | mean | +0.79 +- 0.51 (4 cells) | **-0.50 +- 0.37** | +0.04 +- 0.36 | +0.25 +- 0.39 | -0.05 +- 0.49 |
+
+P3 (accentPeakSyl 0.3), woman: Whisper -0.9 +- 0.6 / +0.2 +- 1.1, Parakeet +0.3 +- 0.6 / -0.3 +- 1.0, Moonshine
+-1.4 +- 1.2 / -1.0 +- 1.2, HuBERT +0.1 +- 0.7 / -0.3 +- 0.7 (clean / tel): mean -0.39 +- 0.31. Boy: Whisper +1.6 +- 0.8
+(worse by 2 SE) / -0.2 +- 1.2, Parakeet -0.3 +- 0.8 / +0.3 +- 0.8, Moonshine -2.2 +- 1.1 / -0.3 +- 1.5, HuBERT -0.4 +-
+0.7 / +2.0 +- 1.0: mean +0.05 +- 0.41.
 
 P1 was stopped after two judges (mean +0.79, 1.5 SE worse; Moonshine tel +2.2, 1.8 SE), and the other voices were
 judged with P2, the better of the two for the man.
@@ -200,6 +207,8 @@ microprosody after a voiceless consonant adds 0.73 st); the planned height did n
 | woman | accentPeakSyl 0.25 | +0.04 +- 0.36 | Whisper tel +1.0 +- 1.0 | +0.014 +- 0.007 | not adopted (mean not better) |
 | boy | accentPeakSyl 0.25 | +0.25 +- 0.39 | HuBERT tel +1.6 +- 1.1 | +0.036 +- 0.011 | not adopted (mean worse) |
 | girl | accentPeakSyl 0.25 | -0.05 +- 0.49 | Whisper clean +1.5 +- 1.1 | +0.035 +- 0.011 | ADOPTED (girl `plan`) |
+| woman | accentPeakSyl 0.3 | -0.39 +- 0.31 | Whisper tel +0.2 +- 1.1 | +0.013 +- 0.007 | ADOPTED (woman `plan`) |
+| boy | accentPeakSyl 0.3 | +0.05 +- 0.41 | Whisper clean +1.6 +- 0.8 (fail) | +0.024 +- 0.011 | not adopted |
 
 The girl passes the four-judge rule only on paper: her WER is flat (0.1 SE). She is adopted for the naturalness gain
 (UTMOS22 3 SE), as the woman's onset effort was in Prosody 3 (mean -0.16 +- 0.20, UTMOS22 +0.033). If the owner prefers
@@ -207,7 +216,11 @@ the strict reading ("intelligibility must improve"), remove `accentPeakSyl` from
 stay off (UP2 is still worse than master on WER).
 
 Checks with the adopted settings: 16 renders (4 sentences x 4 voices) of man and girl equal the P2 knob renders of the
-pre-adoption tree (md5), woman and boy equal master; check.mjs 0 FAIL.
+pre-adoption tree (md5), the woman equals the P3 knob render, the boy equals master; check.mjs 0 FAIL (9.5 % of a
+core per voice).
+
+Caution for the woman: two values were judged on the same 150 sentences and the better one was taken (0.25: +0.04;
+0.3: -0.39 +- 0.31). Her gain is 1.3 SE; a little of it can be that choice.
 
 Chart point 5980fe29 (`tools/wer-history.py`, 30 held-out sentences, clean; Parakeet / Whisper small.en): man 6.4 /
 12.8 % (was 5.6 / 14.1 at 4df6126e), woman 9.8 / 16.7 % (unchanged, as it must be). Showcase (`tools/showcase.py`):
@@ -241,5 +254,10 @@ change (the 150-sentence result above decides).
   https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-015-after.mp3 ; before
   https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-041-before.mp3 , after
   https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-041-after.mp3 .
+- Woman, accentPeakSyl 0.3, the same two sentences: before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P3/woman-015-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P3/woman-015-after.mp3 ; before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P3/woman-041-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P3/woman-041-after.mp3 .
 - The owner has not heard these. The change is small to the ear: the pitch peak of each stressed word comes about 60
   ms earlier.

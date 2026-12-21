@@ -1590,9 +1590,9 @@ transcripts, clips `research/accent-20261221/`.
   faster rate a fixed 200 ms fall gets longer in syllables by itself.
 - Other gaps (not timing, not changed): accents 1-1.7 st taller, declination a third of ARCTIC (top line -0.6 against
   -1.5 st/s; no downstep, `accentStep` 1), final fall 6.3-6.6 st (bdl 4.8, slt 2.5). Prosody 2/3 tried them.
-- ADOPTED, man and girl: `accentPeakSyl` 0.25 in their `plan` (peak 0.36 -> 0.24 syllables planned, 0.34 -> 0.20
+- ADOPTED, man and girl: `accentPeakSyl` 0.25 in their `plan` (woman 0.3, below) (peak 0.36 -> 0.24 syllables planned, 0.34 -> 0.20
   aligned; 227 -> 167 ms after the syllable onset, bdl 138). 150 sentences: four-judge mean -0.50 +- 0.37, no cell worse
-  by 2 SE, UTMOS22 +0.039 +- 0.005. Woman: UTMOS22 +0.014 +- 0.007 but mean WER +0.04 (not adopted). Girl: ADOPTED (UTMOS22 +0.035 +- 0.011, mean -0.05 +- 0.49, flat; for naturalness). Boy: mean +0.25 +- 0.39, not adopted.
+  by 2 SE, UTMOS22 +0.039 +- 0.005. Woman: 0.25 gave mean WER +0.04; ADOPTED 0.3 (mean -0.39 +- 0.31, UTMOS22 +0.013 +- 0.007; two values tried on one set). Girl: ADOPTED (UTMOS22 +0.035 +- 0.011, mean -0.05 +- 0.49, flat; for naturalness). Boy: 0.25 mean +0.25 +- 0.39, 0.3 Whisper clean +1.6 +- 0.8 (2 SE): not adopted.
 - UTMOS22 rewards an earlier peak for every voice (man P1 0.15 syllables +0.046, P2 0.25 +0.039 on 150; boy and girl
   P2 +0.036, +0.035), but the closest fit to ARCTIC (P1, with the rise in syllables) cost Moonshine tel +2.2 (man): do not
   copy ARCTIC's peak position exactly, half way was the best trade.

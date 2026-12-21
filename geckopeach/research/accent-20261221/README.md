@@ -2,7 +2,7 @@
 
 Record: docs/geckopeach-accent-20261221.md
 (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-accent-20261221.md). Lessons: the geckopeach
-skill, "Accent timing". ADOPTED: `accentPeakSyl` 0.25 in the man's and the girl's `plan` (src/voices.js).
+skill, "Accent timing". ADOPTED: `accentPeakSyl` 0.25 in the man's and the girl's `plan`, 0.3 in the woman's (src/voices.js).
 
 | file | what it is |
 |---|---|
@@ -13,7 +13,7 @@ skill, "Accent timing". ADOPTED: `accentPeakSyl` 0.25 in the man's and the girl'
 | knobs/*.json | the variants (names as in the record) |
 | meas/*.md | tables: master against ARCTIC, the variants (planned), man aligned P1/P2; meas/*.json.gz: per-accent measures |
 | screen50-man.txt, runs50/ | 50-sentence screen of the man (UTMOS22, Parakeet + Whisper) |
-| runs150/ | 150-sentence UTMOS22 and transcripts (P1 man two judges, P2 all voices four judges, UP2 man two judges, A4 UTMOS22 only). Bases: rate-20261221 runs150/M-man (man), function-20261221 runs150/H1 (woman) and H1bg (boy, girl) |
-| clips/P2 | before (master) / after (adopted) MP3 pairs, man and girl |
+| runs150/ | 150-sentence UTMOS22 and transcripts (P1 man two judges, P2 all voices four judges, UP2 man two judges, A4 UTMOS22 only, P3 woman and boy four judges). Bases: rate-20261221 runs150/M-man (man), function-20261221 runs150/H1 (woman) and H1bg (boy, girl) |
+| clips/P2, clips/P3 | before (master) / after (adopted) MP3 pairs: man and girl (0.25), woman (0.3) |
 
 ARCTIC audio and renders stay in the scratchpad; they are not committed. Phone references: duration-20261216 (bdl/slt ann.json).

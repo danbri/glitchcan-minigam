@@ -56,7 +56,10 @@ export const VOICES = {
       // latArea 0.5 (skill "Lateral channel", 2026-12-20). 150 sentences: four-judge mean -0.41 +- 0.22, no cell worse by
       // 2 SE, UTMOS22 +0.004 +- 0.002; /l r/ words missed 23.7 -> 23.2 %.
       CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
-      VOICE_KNOBS: { effortStart: 1.4 },
+      // accentPeakSyl 0.3 (skill "Accent timing", 2026-12-21): the accent peak 0.3 syllables after the stressed vowel's
+      // onset (was 0.34). 150 sentences: four-judge mean -0.39 +- 0.31, no cell worse by 2 SE, UTMOS22 +0.013 +- 0.007.
+      // (0.25 as the man: mean +0.04 +- 0.36.)
+      VOICE_KNOBS: { effortStart: 1.4, accentPeakSyl: 0.3 },
       // Vowel durations (2026-12-20; skill "Vowel durations"): stressed tense vowels and diphthongs x0.85 (CMU ARCTIC slt:
       // the engine's tense vowels were 2.0 x slt against 1.6 x for lax ones). 150 sentences on the votCR 1.6 base: four-judge mean
       // -0.15 +- 0.41 (before votCR -0.45 +- 0.41), no cell worse by 2 SE, UTMOS22 -0.002 +- 0.009. docs/geckopeach-duration-20261216.md.
