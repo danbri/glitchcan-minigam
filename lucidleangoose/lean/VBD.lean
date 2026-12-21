@@ -822,4 +822,32 @@ theorem local_moment (x y px py ox oy fx fy : Rat) :
     (x-px)*fy - (y-py)*fx := by
   rw [local_gap, local_gap]
 
+-- Islands share topology with local indices below n. Each island
+-- stores its own state in a contiguous block of n entries.
+theorem island_index_bounds (n b i : Nat) (hi : i < n) :
+    b*n ≤ b*n+i ∧ b*n+i < (b+1)*n := by
+  rw [Nat.succ_mul]
+  omega
+
+theorem island_index_lt (n b c i j : Nat) (hi : i < n) (before : b < c) :
+    b*n+i < c*n+j :=
+  batch_disjoint b c n n i j before (Nat.le_refl n) hi
+
+theorem island_index_ne (n b c i j : Nat) (hi : i < n) (hj : j < n)
+    (distinct : (b,i) ≠ (c,j)) : b*n+i ≠ c*n+j := by
+  rcases Nat.lt_trichotomy b c with h | h | h
+  · exact Nat.ne_of_lt (island_index_lt n b c i j hi h)
+  · subst c
+    intro eq
+    exact distinct (congrArg (fun k => (b,k)) (Nat.add_left_cancel eq))
+  · exact Nat.ne_of_gt (island_index_lt n c b j i hj h)
+
+-- One implicit drag step with fixed wind velocity u. The signs of m
+-- and d make both loss terms nonnegative in the wind frame.
+theorem wind_drag_energy (m d u v w : Rat) (_mass : 0 < m) (_drag : 0 ≤ d)
+    (balance : m*(w-v) = d*(u-w)) :
+    m*((w-u)^2-(v-u)^2+(w-v)^2) + 2*d*(w-u)^2 = 0 := by
+  have eq := congrArg (fun z : Rat => 2*(w-u)*z) balance
+  grind
+
 end VBD

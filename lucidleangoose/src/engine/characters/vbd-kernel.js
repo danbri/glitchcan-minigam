@@ -29,7 +29,7 @@ fn contact(i:u32,p:vec3f,change:vec3f)->Block{
 // Chen, Liu, Yang & Yuksel, Vertex Block Descent, arXiv:2403.06321v4.
 // One 16-lane workgroup owns one free vertex. Colour dispatches are
 // ordered. Only a vertex's own workgroup reads and writes its block.
-export const vbdKernel=(contacts,hinge,pair)=>/* wgsl */`
+export const vbdKernel=(contacts,hinge,pair,copies=1,drag=false)=>/* wgsl */`
 struct History {
   start:vec4f, inertial:vec4f, speed:vec4f, prior:vec4f,
   previous:vec4f, older:vec4f
@@ -41,7 +41,7 @@ struct Parameters {
   floor:vec4f,
   // Centre and radius of a spherical indenter. Zero radius disables it.
   probe:vec4f,
-  shortening:f32,payload:f32,antagonist:f32
+  shortening:f32,payload:f32,antagonist:f32${drag?', wind:vec4f':''}
 }
 struct Phase { start:u32, omega:f32 }
 @group(0) @binding(0) var<storage,read_write> x:array<vec4f>;
@@ -49,22 +49,40 @@ struct Phase { start:u32, omega:f32 }
 @group(0) @binding(2) var<storage,read> tets:array<Tet>;
 @group(0) @binding(3) var<storage,read> nodes:array<vec4u>;
 @group(0) @binding(4) var<storage,read> incident:array<u32>;
-@group(0) @binding(5) var<uniform> step:Parameters;
+// Each independent island has its own dynamics. Tet connectivity,
+// colours and material data remain local and shared by every copy.
+const copies=${copies}u;
+${copies>1?`@group(0) @binding(5) var<uniform> inputs:array<Parameters,copies>;
+var<private> step:Parameters;
+var<private> nodeBase:u32;
+var<private> tetBase:u32;
+fn beginCopy(b:u32){
+  nodeBase=b*(arrayLength(&x)/copies);
+  tetBase=b*arrayLength(&tets);
+  step=inputs[b];
+}`:`@group(0) @binding(5) var<uniform> step:Parameters;
+const nodeBase=0u;
+const tetBase=0u;
+fn beginCopy(b:u32){}`}
 @group(0) @binding(6) var<uniform> phase:Phase;
 const I=mat3x3f(vec3f(1,0,0),vec3f(0,1,0),vec3f(0,0,1));
 fn outer(v:vec3f)->mat3x3f{return mat3x3f(v*v.x,v*v.y,v*v.z);}
 @compute @workgroup_size(64)
 fn predict(@builtin(global_invocation_id) id:vec3u){
-  let i=id.x;
+  beginCopy(id.y);
+  let i=nodeBase+id.x;
   ${hinge?'if(i==0u){predictHinge();}':''}
-  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  if(id.x>=arrayLength(&x)/copies||x[i].w==0.){return;}
   ${contacts?'warmContacts(i,x[i].xyz);':''}
   let g=step.gravity;let h=step.h;
   let v=history[i].speed.xyz;
   let scale=clamp(dot(v-history[i].prior.xyz,g)/(h*max(dot(g,g),1e-18)),0.,1.);
   let coast=x[i].xyz+h*v;
   history[i].start=x[i];
-  history[i].inertial=vec4f(coast+h*h*g,0.);
+  ${drag?`// Freeze the speed factor of quadratic drag for this tick, but
+  // solve the remaining velocity difference implicitly in applyBlock.
+  let drag=.5*step.wind.w*bitcast<f32>(nodes[id.x].w)*length(step.wind.xyz-v);`:''}
+  history[i].inertial=vec4f(coast+h*h*g,${drag?'drag':'0.'});
   x[i]=vec4f(coast+scale*h*h*g,x[i].w);
   history[i].previous=x[i];history[i].older=x[i];
 }
@@ -72,8 +90,9 @@ fn predict(@builtin(global_invocation_id) id:vec3u){
 // particular rank-one direction. Its local second derivative vanishes.
 struct Block {force:vec3f,h:mat3x3f}
 fn deformation(e:Tet)->mat3x3f{
-  let p=x[e.id.x].xyz;
-  return mat3x3f(x[e.id.y].xyz-p,x[e.id.z].xyz-p,x[e.id.w].xyz-p)*transpose(mat3x3f(e.a.xyz,e.b.xyz,e.c.xyz));
+  let ids=e.id+vec4u(nodeBase);
+  let p=x[ids.x].xyz;
+  return mat3x3f(x[ids.y].xyz-p,x[ids.z].xyz-p,x[ids.w].xyz-p)*transpose(mat3x3f(e.a.xyz,e.b.xyz,e.c.xyz));
 }
 fn element(entry:u32,change:vec3f)->Block{
   let e=tets[entry>>2u];
@@ -105,6 +124,9 @@ fn applyBlock(i:u32,change:vec3f,block:Block){
   var c=contact(i,p.xyz,change);
   ${hinge?`let strandLoad=loadOnTissue(i,p.xyz);
   c.force+=strandLoad.force;c.h+=strandLoad.h;`:''}
+  ${drag?`let drag=history[i].inertial.w;
+  c.force+=drag*(step.wind.xyz-change/step.h);
+  c.h+=drag/step.h*I;`:''}
   let inertia=p.w/(step.h*step.h);
   let f=block.force+c.force+inertia*(history[i].inertial.xyz-p.xyz);
   let H=block.h+c.h+inertia*I;
@@ -139,8 +161,9 @@ fn relax(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_index) lan
 }
 @compute @workgroup_size(64)
 fn accelerate(@builtin(global_invocation_id) id:vec3u){
-  let i=id.x;
-  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  beginCopy(id.y);
+  let i=nodeBase+id.x;
+  if(id.x>=arrayLength(&x)/copies||x[i].w==0.){return;}
   extrapolate(i,phase.omega);
 }
 fn extrapolate(i:u32,omega:f32){
@@ -153,9 +176,10 @@ fn extrapolate(i:u32,omega:f32){
 }
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id:vec3u){
-  let i=id.x;
+  beginCopy(id.y);
+  let i=nodeBase+id.x;
   ${hinge?'if(i==0u){solveHinge(true);}':''}
-  if(i>=arrayLength(&x)||x[i].w==0.){return;}
+  if(id.x>=arrayLength(&x)/copies||x[i].w==0.){return;}
   history[i].prior=history[i].speed;
   history[i].speed=vec4f((x[i].xyz-history[i].start.xyz)/step.h,0.);
 }
@@ -171,12 +195,14 @@ export function islandKernel(colors,weights,accelerated,augmented,hinge){
 const starts=array<u32,${starts.length+1}>(${[...starts,count].map(v=>v+'u')});
 const weights=array<f32,${weights.length}>(${weights.map(v=>v.toExponential(10))});
 @compute @workgroup_size(64)
-fn island(@builtin(local_invocation_index) lane:u32){
+fn island(@builtin(local_invocation_index) lane:u32,@builtin(workgroup_id) group:vec3u){
+  beginCopy(group.y);
   for(var k=0u;k<${weights.length}u;k++){
     for(var c=0u;c<${starts.length}u;c++){
       for(var j=starts[c]+lane;j<starts[c+1u];j+=64u){
-        let i=nodes[j].z;
-        let node=nodes[i];
+        let local=nodes[j].z;
+        let i=nodeBase+local;
+        let node=nodes[local];
         let change=x[i].xyz-history[i].start.xyz;
         var b=Block(vec3f(0.),mat3x3f());
         for(var l=0u;l<node.y;l++){
@@ -187,7 +213,7 @@ fn island(@builtin(local_invocation_index) lane:u32){
       }
       storageBarrier();
     }
-    ${accelerated?`for(var i=lane;i<arrayLength(&x);i+=64u){
+    ${accelerated?`for(var i=nodeBase+lane;i<nodeBase+arrayLength(&x)/copies;i+=64u){
       if(x[i].w>0.){extrapolate(i,weights[k]);}
     }
     storageBarrier();`:''}

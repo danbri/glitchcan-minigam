@@ -147,3 +147,29 @@ test('Rebase world pivots and launches before float packing and preserve local l
   }
   assert.deepEqual(launchState(null,origin),launchState(null))
 })
+
+test('Repeated volume islands reject invalid layouts and unsupported hinges before allocation',async()=>{
+  const mesh=spindle({layers:6,sides:6})
+  for(const options of [{copies:0},{copies:1.5},{copies:3},{copies:3,island:true,hinge:{}}]){
+    await assert.rejects(createVBD(null,mesh,options),/copies/)
+  }
+  const limits={maxComputeWorkgroupsPerDimension:65535,maxStorageBufferBindingSize:134217728,
+    maxBufferSize:268435456,maxUniformBufferBindingSize:65536}
+  for(const [m,copies] of [[mesh,1025],[{...mesh,dragArea:mesh.points.map(()=>0)},820],[spindle({layers:42}),2]]){
+    await assert.rejects(createVBD({limits},m,{copies,island:true}),/island or buffer/)
+  }
+})
+
+test('Effective aerodynamic area preserves node connectivity and occupies one spare f32',()=>{
+  const mesh=spindle({layers:6,sides:6}),plain=prepareVolume(mesh)
+  const dragArea=mesh.points.map((_,i)=>i*1e-6)
+  const loaded=prepareVolume({...mesh,dragArea})
+  const floats=new Float32Array(loaded.index.buffer)
+  for(const [i,area] of dragArea.entries()){
+    assert.equal(floats[4*i+3],Math.fround(area))
+    assert.deepEqual(loaded.index.subarray(4*i,4*i+3),plain.index.subarray(4*i,4*i+3))
+  }
+  for(const bad of [[],...[-1,NaN,Infinity,1e40].map(a=>dragArea.map(()=>a))]){
+    assert.throws(()=>prepareVolume({...mesh,dragArea:bad}),/drag area/)
+  }
+})

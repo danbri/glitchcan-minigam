@@ -58,5 +58,13 @@ export function prepareVolume(mesh,defaults={}){
     edges.set(incidence[i],offset)
     offset+=incidence[i].length
   }
+  // Effective cross-section times drag coefficient (m²). Keep the
+  // optional value in the unused fourth word of each node record.
+  if(mesh.dragArea!==undefined){
+    if(mesh.dragArea.length!==n||!mesh.dragArea.every(a=>Number.isFinite(Math.fround(a))&&a>=0))
+      throw Error('Invalid VBD drag area')
+    const floats=new Float32Array(index.buffer)
+    for(let i=0;i<n;i++)floats[4*i+3]=mesh.dragArea[i]
+  }
   return {vertices,index,edges,elements,colors,volume,mass}
 }

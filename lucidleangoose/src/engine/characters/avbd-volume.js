@@ -27,32 +27,33 @@ struct Volume { multiplier:f32, stiffness:f32, bias:f32 }
 // A finite constraint has zero bias and no Lagrange multiplier.
 @compute @workgroup_size(64)
 fn warm(@builtin(global_invocation_id) id:vec3u){
+  beginCopy(id.y);
   let j=id.x;
   if(j>=arrayLength(&tets)){return;}
-  let e=tets[j];let u=volumes[j];
+  let e=tets[j];let u=volumes[tetBase+j];
   let k=max(initial*e.b.w,gamma*u.stiffness);
   var bias=0.;
   if(hard){bias=alpha*(determinant(deformation(e))-1.);}
-  volumes[j]=Volume(alpha*gamma*u.multiplier,k,bias);
+  volumes[tetBase+j]=Volume(alpha*gamma*u.multiplier,k,bias);
 }
 
 // Return the pressure coefficient and its derivative for one local
 // block. The Hessian of the volume constraint itself is zero here.
 fn bulk(j:u32,J:f32,nominal:f32)->vec2f{
-  let u=volumes[j];
+  let u=volumes[tetBase+j];
   return vec2f(u.multiplier+u.stiffness*(J-1.-u.bias),u.stiffness);
 }
 
 // All colours have finished. Each tet has a single writer and sees the
 // same final positions. No limit on the bilateral pressure multiplier.
 fn updateVolume(j:u32){
-  let e=tets[j];let u=volumes[j];
+  let e=tets[j];let u=volumes[tetBase+j];
   let C=determinant(deformation(e))-1.-u.bias;
   let k=u.stiffness+beta*e.b.w*abs(C);
   if(hard){
-    volumes[j]=Volume(u.multiplier+u.stiffness*C,k,u.bias);
+    volumes[tetBase+j]=Volume(u.multiplier+u.stiffness*C,k,u.bias);
   }else{
-    volumes[j]=Volume(0.,min(e.b.w,k),0.);
+    volumes[tetBase+j]=Volume(0.,min(e.b.w,k),0.);
   }
 }
 @compute @workgroup_size(64)
