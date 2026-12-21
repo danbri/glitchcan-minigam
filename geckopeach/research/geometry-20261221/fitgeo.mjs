@@ -11,7 +11,7 @@ export const S = sectionLength(L.FS), H = L.H95.m, W = [1, 1, 0.6, 0.6]
 // Geometry in cm -> the geom object of articulators.js (fractions of the tract), whole sections.
 export function geomOf(c) {
   const n = sectionsFor(c.cm, L.FS), T = n * S, lar = c.lar ?? LARYNX.len * T
-  return { tractCm: c.cm, larynx: { len: lar / T, d0: c.d0 ?? 0.5, d1: c.d1 ?? 0.6, ramp: (c.ramp ?? 0.79) / T }, side: { at: (Math.floor(lar / S) + 0.5) / n, len: (c.side ?? 5) / n, area: c.sideA ?? 0.6 }, modeStart: c.ms === 'lar' ? lar / T : c.ms ?? 0.08, rg: c.rg ?? 0.9 }
+  return { tractCm: c.cm, larynx: { len: lar / T, d0: c.d0 ?? 0.5, d1: c.d1 ?? 0.6, ramp: (c.ramp ?? 0.79) / T }, side: { at: (Math.round(lar / S) + (c.sj ?? 1)) / n, len: (c.side ?? 5) / n, area: c.sideA ?? 0.6 }, modeStart: c.ms === 'lar' ? lar / T : c.ms ?? 0.08, rg: c.rg ?? 0.9 }
 }
 // Area function with K free cosine weights (articulators.js shapeDiameters, vowels only).
 export function areaK(p, g, n) {
@@ -159,6 +159,7 @@ export const GEO = {
   g1: { cm: 17.2, lar: 2.6, side: 4 }, g2: { cm: 17.2, lar: 2.6, side: 4, rg: 0.97 }, g3: { cm: 17.2, lar: 3.0, side: 4, rg: 0.97 }, g4: { cm: 16.8, lar: 2.6, side: 4, rg: 0.97 }, g5: { cm: 16.8, lar: 3.0, side: 4, rg: 0.97 }, g6: { cm: 16.5, lar: 3.0, side: 4, rg: 0.97 },
   g7: { cm: 17.2, lar: 2.8, side: 4, d0: 0.6, d1: 0.8 }, g8: { cm: 17.2, lar: 2.8, side: 4, rg: 0.97, d0: 0.6, d1: 0.8 }, g9: { cm: 17.2, lar: 2.8, side: 4, sideA: 0.3, rg: 0.97 }, h1: { cm: 17.2, lar: 2.8, side: 0, sideA: 0, rg: 0.97 }, h2: { cm: 17.2, lar: 2.8, side: 4, d0: 0.4, d1: 0.5, rg: 0.97 },
   h3: { cm: 16.8, lar: 2.6, side: 4, f4: 'h95', rg: 0.97 }, h4: { cm: 16.8, lar: 2.3, side: 4, rg: 0.97 }, h5: { cm: 17.6, lar: 3.0, side: 4, rg: 0.97 },
+  g3j: { cm: 17.2, lar: 3.0, side: 4, rg: 0.97, sj: 0 }, g3n: { cm: 17.2, lar: 3.0, side: 4 }, g3h: { cm: 17.2, lar: 3.0, side: 4, rg: 0.97, f4: 'h95' },
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const [out, re] = process.argv.slice(2), res = existsSync(out) ? JSON.parse(readFileSync(out)) : {}
