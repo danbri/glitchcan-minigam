@@ -572,4 +572,16 @@ theorem load_ramp_order (x y : Rat) (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1
   rw [← factor] at prod
   grind
 
+-- Split the change in forward COM kinetic energy into the two ground
+-- impulses and the remaining error of the finite iteration. This uses
+-- midpoint COM velocity even when the discrete contact changes sides.
+theorem step_work (mass initial finalVel lead trail residual : Rat)
+    (balance : mass*(finalVel-initial) = lead+trail+residual) :
+    let mid := (initial+finalVel)/2
+    mass*(finalVel^2-initial^2)/2 = lead*mid+trail*mid+residual*mid := by
+  dsimp
+  calc
+    _ = mass*(finalVel-initial)*((initial+finalVel)/2) := by grind
+    _ = _ := by rw [balance]; grind
+
 end VBD

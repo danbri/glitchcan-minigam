@@ -19,10 +19,10 @@ const lanes=[
   [3.07,1.02,1],[-3.46,-1.02,-1],[4.4,.04,-1],[1.28,.04,-1],
   [-2.1,.04,-1],[-4.48,-2.15,1],[-1.26,-2.15,1],[1.9,-2.15,1]
 ]
-export function walkingOrder(p,i,forefoot=false){
+export function walkingOrder(p,i,forefoot=false,stride=false){
   const front=p.id==='ana'||p.id==='mira2'
   const delay=p.id==='ana'?0:p.id==='mira2'?84:(i*71+37)%403
-  return {delay,command:{...stepCommand(p,true,false,'full',forefoot),transfer:i%3===1?-1:1,
+  return {delay,command:{...stepCommand(p,true,false,'full',forefoot,stride),transfer:i%3===1?-1:1,
     walkTo:front?2.25:1.28+((i*17)%51)*.011}}
 }
 export function stanceSites(titan,walk=false){

@@ -13,12 +13,13 @@ import {transferCode} from './heath-surface.mjs'
 import {cityCode} from './heath-promenade.mjs'
 import {walkingOrder,stanceSites} from './heath-ensemble.mjs'
 
-const loading=process.argv.includes('--loading')
+const stride=process.argv.includes('--stride')
+const loading=stride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const edges=forefoot?6:4
 const cast=streetCast.map(p=>p.id==='robin'?ana:p.id==='nell'?mira2:p)
 const map=stanceSites(true,true)
-const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot),...stanceProfile(p),depth:p.depth,
+const rows=cast.map((p,i)=>({...walkingOrder(p,i,forefoot,stride),...stanceProfile(p),depth:p.depth,
   support:chestSupport(p.form,'balance')}))
 // Get actual heel and toe vertices of both shoes in the Titan outfits.
 // Compare the world positions from the shipping vertex path with the

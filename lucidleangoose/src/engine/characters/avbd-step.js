@@ -71,8 +71,16 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   }else if(stepState.x==LIFT){
     if(freeLoad<.01&&height>.019){stepState.x=SWING;}
   }else if(stepState.x==SWING){
+    ${loading?`// On longer steps, recruit extension while the free foot is
+    // still approaching its target. Predict 40 ms ahead using sensed
+    // shoe velocity, only after the ankle has passed its support.
+    let longer=stepAim.w>.22&&landed;
+    stepAim.x=approach(stepAim.x,stepAim.w,dt*select(1.28,1.8,longer));
+    let ready=gap>stepAim.w-.048&&abs(rate[f].x)<.65;
+    let arriving=gap>0.&&gap+.04*rate[f].x>stepAim.w-.048;
+    if(select(ready,arriving,longer)){stepState.x=PLACE;}`:`
     stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
-    if(gap>stepAim.w-.048&&abs(rate[f].x)<.65){stepState.x=PLACE;}
+    if(gap>stepAim.w-.048&&abs(rate[f].x)<.65){stepState.x=PLACE;}`}
   }else if(stepState.x==PLACE&&freeLoad>.08&&stepState.w<.22){
     stepState.x=SHIFT;
     stepState.y= -dir;
@@ -80,6 +88,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     ${loading?"landed=true;":""}
     dir= -dir;
   }
+  ${loading?`if(stepAim.w>.22&&landed&&stepState.x==PLACE){
+    stepAim.x=approach(stepAim.x,stepAim.w,dt*1.8);
+  }`:''}
   let up=stepState.x==LIFT||stepState.x==SWING;
   stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
   let bias=select(0.,command[base+31u],stepAim.w>.14);
@@ -92,7 +103,8 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     let dx=stepAim.y-ankleX(s);
     forward=(.65+bias)*stepAim.w;
     if(stepState.x==SHIFT){forward=min(.054,forward);}
-    increment=dt*mix(1.25,.315,smoothstep(-.045,.04,dx));
+    let longer=stepAim.w>.22;
+    increment=dt*mix(select(1.25,1.4,longer),select(.315,.41,longer),smoothstep(-.045,.04,dx));
   }`:''}
   // Keep constant evaluation of the original short-step increment.
   // A runtime f32 multiply changes the roundoff over many steps.
@@ -207,7 +219,7 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
   let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
   var demand= -theta-.51*knee+reflex+pitch;
-  ${loading?'if(supporting){demand-=.13*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
+  ${loading?'if(supporting){demand-=select(.13,.15,stepAim.w>.22)*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
   return demand;
 }
 `

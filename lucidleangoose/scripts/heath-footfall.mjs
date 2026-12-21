@@ -7,7 +7,8 @@ import {stepReturns} from './heath-return.mjs'
 import {stanceProfile,bodyHz,parts} from '../src/engine/characters/avbd-body.js'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 
-const loading=process.argv.includes('--loading')
+const stride=process.argv.includes('--stride')
+const loading=stride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
 const rolling=forefoot||process.argv.includes('--roll')
 const propel=rolling||process.argv.includes('--pushoff')
@@ -16,7 +17,7 @@ const cast=process.argv.includes('--cast')
 const people=cast?streetCast:[ana,mira2,streetCast.find(p=>p.id==='eli')]
 const actions=perturb?['steady','push','brake','early','late','resume','passive','ice','reverse']:['steady']
 const cases=people.flatMap(p=>actions.map(action=>({id:p.id,action,...stanceProfile(p),
-  transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot)})))
+  transfer:action==='reverse'?-1:1,depth:p.depth,...stepCommand(p,propel,false,rolling?'full':'flat',forefoot,stride)})))
 const n=bodyHz*(cast?6:perturb?8:20)
 const raw=await withRecoveryPage(page=>page.evaluate(async ({cases,n,weights,forefoot,loading,trace})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()

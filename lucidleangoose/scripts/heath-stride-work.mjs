@@ -1,0 +1,63 @@
+// One sample per physics step. Forward kinetic energy of the centre of
+// mass only. A contact's contribution is F · vCOM, not local work at
+// the sole. The latter is nearly zero when the supporting foot sticks.
+import assert from 'node:assert/strict'
+import {bodyHz} from '../src/engine/characters/avbd-body.js'
+
+export const heading='person,condition,touchdown_tick,foot,other_touchdown_tick,advance_m,v_start_m_s,v_min_m_s,v_end_m_s,double_s,single_s,delta_v_double_m_s,delta_v_single_m_s,lead_double_J,trail_double_J,lead_single_J,trail_single_J,delta_forward_KE_J,impulse_residual_Ns,work_residual_J,lead_ankle_J,trail_ankle_J'
+
+export function strideWork(samples,person,condition){
+  const mass=person.massKg
+  const cutoff=.05*mass*9.81
+  const contacts=[]
+  for(const side of [0,1]){
+    let start
+    for(const r of samples){
+      if(r.legs[side].total>cutoff){
+        start??=r.tick
+      }else if(start!==undefined){
+        if(start>0&&r.tick-start>=bodyHz*.25)contacts.push({start,side})
+        start=undefined
+      }
+    }
+  }
+  contacts.sort((a,b)=>a.start-b.start)
+  const rows=[]
+  for(let k=1;k<contacts.length;k++){
+    const {start,side}=contacts[k-1],end=contacts[k].start
+    assert.notEqual(side,contacts[k].side,'missing opposite foot')
+    const first=samples[start-1],last=samples[end-1]
+    let minimum=first.vx,impulseError=0,workError=0
+    const ticks=[0,0],delta=[0,0],work=[0,0,0,0],ankle=[0,0]
+    for(let t=start;t<end;t++){
+      const a=samples[t-1],b=samples[t]
+      const dv=b.vx-a.vx,mid=.5*(a.vx+b.vx)
+      minimum=Math.min(minimum,b.vx)
+      // These measurements are for walking, with one continuous stance
+      // from this contact through the next touchdown. Reject flight.
+      assert.ok(b.legs[side].total>cutoff,person.id+' support interrupted')
+      const single=+(b.legs[1-side].total<=cutoff)
+      ticks[single]++
+      delta[single]+=dv
+      let impulse=0
+      for(const j of [0,1]){
+        const i=j===0?side:1-side
+        const u=b.legs[i]
+        const dp=u.fx/bodyHz
+        impulse+=dp
+        work[2*single+j]+=dp*mid
+        ankle[j]+=u.moment*(u.ankle-a.legs[i].ankle)*Math.PI/180
+      }
+      const residual=mass*dv-impulse
+      impulseError+=residual
+      workError+=residual*mid
+    }
+    const energy=mass*.5*(last.vx**2-first.vx**2)
+    assert.ok(Math.abs(energy-work.reduce((a,b)=>a+b)-workError)<1e-8)
+    assert.ok(Math.abs(workError)<.2,person.id+' unresolved forward work')
+    const numbers=[last.cx-first.cx,first.vx,minimum,last.vx,...ticks.map(n=>n/bodyHz),...delta,...work,
+      energy,impulseError,workError,...ankle]
+    rows.push([person.id,condition,start,side?'L':'R',end,...numbers.map(x=>x.toFixed(6))].join(','))
+  }
+  return rows
+}

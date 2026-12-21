@@ -5,12 +5,15 @@ import {writeFileSync} from 'node:fs'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
 import {parts,bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {strideWork,heading} from './heath-stride-work.mjs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
-const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true)}))
+const stride=process.argv.includes('--stride')
+const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true,stride)}))
 const n=bodyHz*20
 const loading=!process.argv.includes('--previous')
+assert.ok(!stride||loading,'Choose either --stride or --previous')
 const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,n,loading,stateFloats,weights,lever})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
@@ -78,11 +81,13 @@ function retreat(series){
   return back
 }
 const mean=xs=>xs.reduce((s,x)=>s+x,0)/xs.length
+const work=[heading]
 const table=['person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw']
 const paths=['person,percent,cop_mm,heel_percent,ankle_moment_Nm,knee_deg,forefoot_deg,load_bw']
 for(const [i,a] of traces.entries()){
   const p=rows[i],weight=p.massKg*9.81
   assert.ok(!a.some(r=>r.lost),p.id+' lost balance')
+  if(process.env.WORK)work.push(...strideWork(a,p,stride?'stride':loading?'loading':'previous'))
   const steps=supportIntervals(a,weight)
   const walk=a.slice(1).filter((r,k)=>r.count>a[k].count)
   assert.ok(steps.length>=16&&walk.length>=20)
@@ -101,7 +106,7 @@ for(const [i,a] of traces.entries()){
   const speed=(a.at(-1).cx-a[0].cx)*bodyHz/n
   const summary=[walk.length,speed,cadence,steps.length,mean(retreatMM),Math.max(...retreatMM),mean(reload),
     peak(r=>-r.fx),peak(r=>r.knee),Math.max(...a.flatMap(r=>r.legs.map(l=>l.knee))),peak(r=>r.total)/weight]
-  table.push([p.id,loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
+  table.push([p.id,stride?'stride':loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
   for(let t=0;t<=100;t++){
     const slice=steps.map(step=>step[Math.round((step.length-1)*t/100)])
     const sample=fn=>mean(slice.map(fn)).toFixed(3)
@@ -109,6 +114,7 @@ for(const [i,a] of traces.entries()){
       sample(r=>r.knee),sample(r=>r.bend),sample(r=>r.total/weight)].join(','))
   }
 }
+if(process.env.WORK)writeFileSync(process.env.WORK,work.join('\n')+'\n')
 console.log(table.join('\n'))
 if(process.env.TABLE)writeFileSync(process.env.TABLE,table.join('\n')+'\n')
 if(process.env.PATHS)writeFileSync(process.env.PATHS,paths.join('\n')+'\n')
