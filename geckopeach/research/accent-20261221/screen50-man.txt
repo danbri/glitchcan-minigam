@@ -1,0 +1,75 @@
+# 50-sentence screen, man (UTMOS22 paired difference re master, then Parakeet-TDT + Whisper small.en clean/tel)
+
+variant                            man  
+F1            3.607>3.609 +0.002±0.010 
+F2            3.607>3.613 +0.005±0.009 
+P1           3.607>3.667 +0.060±0.011* 
+P2           3.607>3.661 +0.054±0.008* 
+FP           3.607>3.630 +0.023±0.011* 
+U1S           3.607>3.609 +0.002±0.015 
+UF1           3.607>3.599 -0.008±0.015 
+UFP           3.607>3.624 +0.017±0.013 
+UP1          3.607>3.635 +0.028±0.014* 
+
+## P1 re master
+== man  mean -0.13 ± 0.90 (4 cells)  cells pass  UTMOS22 3.607 -> 3.667 (+0.060 ± 0.011)
+  whisper- clean  13.2 ->  12.7   -0.5 ± 1.9
+  whisper- tel    17.0 ->  17.8   +0.8 ± 2.1
+  parakeet clean   4.8 ->   5.1   +0.3 ± 1.1
+  parakeet tel     6.9 ->   5.9   -1.0 ± 1.3
+
+## P2 re master
+== man  mean -0.51 ± 0.66 (4 cells)  cells pass  UTMOS22 3.607 -> 3.661 (+0.054 ± 0.008)
+  whisper- clean  13.2 ->  12.2   -1.0 ± 1.4
+  whisper- tel    17.0 ->  15.8   -1.3 ± 1.7
+  parakeet clean   4.8 ->   4.3   -0.5 ± 0.9
+  parakeet tel     6.9 ->   7.6   +0.8 ± 1.0
+
+## FP re master
+== man  mean +0.70 ± 0.80 (4 cells)  cells pass  UTMOS22 3.607 -> 3.630 (+0.023 ± 0.011)
+  whisper- clean  13.2 ->  14.2   +1.0 ± 1.5
+  whisper- tel    17.0 ->  17.0   +0.0 ± 1.9
+  parakeet clean   4.8 ->   5.3   +0.5 ± 1.2
+  parakeet tel     6.9 ->   8.1   +1.3 ± 1.2
+
+## F1 re master
+== man  mean +0.06 ± 0.66 (4 cells)  cells FAIL  UTMOS22 3.607 -> 3.609 (+0.002 ± 0.010)
+  whisper- clean  13.2 ->  10.9   -2.3 ± 1.4
+  whisper- tel    17.0 ->  15.5   -1.5 ± 1.3
+  parakeet clean   4.8 ->   5.9   +1.0 ± 0.7
+  parakeet tel     6.9 ->   9.9   +3.1 ± 1.4  WORSE>2SE
+
+## UP1 re master
+== man  mean +1.91 ± 1.00 (4 cells)  cells pass  UTMOS22 3.607 -> 3.635 (+0.028 ± 0.014)
+  whisper- clean  13.2 ->  15.3   +2.0 ± 1.3
+  whisper- tel    17.0 ->  19.1   +2.0 ± 2.4
+  parakeet clean   4.8 ->   6.1   +1.3 ± 1.2
+  parakeet tel     6.9 ->   9.2   +2.3 ± 1.4
+
+## UFP re master
+== man  mean +1.59 ± 1.08 (4 cells)  cells pass  UTMOS22 3.607 -> 3.624 (+0.017 ± 0.013)
+  whisper- clean  13.2 ->  15.3   +2.0 ± 1.3
+  whisper- tel    17.0 ->  17.8   +0.8 ± 2.4
+  parakeet clean   4.8 ->   5.6   +0.8 ± 1.1
+  parakeet tel     6.9 ->   9.7   +2.8 ± 1.5
+
+## U1S re master
+== man  mean +1.34 ± 0.80 (4 cells)  cells pass  UTMOS22 3.607 -> 3.609 (+0.002 ± 0.015)
+  whisper- clean  13.2 ->  15.3   +2.0 ± 1.4
+  whisper- tel    17.0 ->  19.1   +2.0 ± 2.2
+  parakeet clean   4.8 ->   5.6   +0.8 ± 1.0
+  parakeet tel     6.9 ->   7.4   +0.5 ± 1.1
+
+## UP1 re U1S
+== man  mean +0.57 ± 0.82 (4 cells)  cells pass  UTMOS22 3.609 -> 3.635 (+0.026 ± 0.010)
+  whisper- clean  15.3 ->  15.3   +0.0 ± 1.4
+  whisper- tel    19.1 ->  19.1   +0.0 ± 2.3
+  parakeet clean   5.6 ->   6.1   +0.5 ± 1.0
+  parakeet tel     7.4 ->   9.2   +1.8 ± 1.3
+
+## UFP re U1S
+== man  mean +0.25 ± 0.79 (4 cells)  cells pass  UTMOS22 3.609 -> 3.624 (+0.015 ± 0.010)
+  whisper- clean  15.3 ->  15.3   +0.0 ± 1.5
+  whisper- tel    19.1 ->  17.8   -1.3 ± 2.1
+  parakeet clean   5.6 ->   5.6   +0.0 ± 0.8
+  parakeet tel     7.4 ->   9.7   +2.3 ± 1.2
