@@ -1,4 +1,40 @@
 {
+ "man|parakeet-tdt|clean": [
+  6.99,
+  6.99,
+  0.0,
+  0.12
+ ],
+ "man|parakeet-tdt|tel": [
+  10.74,
+  10.82,
+  0.08,
+  0.08
+ ],
+ "man|moonshine-base|clean": [
+  23.15,
+  23.4,
+  0.25,
+  0.19
+ ],
+ "man|moonshine-base|tel": [
+  28.48,
+  28.31,
+  -0.17,
+  0.2
+ ],
+ "man|hubert-large|clean": [
+  24.65,
+  24.56,
+  -0.08,
+  0.14
+ ],
+ "man|hubert-large|tel": [
+  27.14,
+  27.23,
+  0.08,
+  0.25
+ ],
  "man|utmos22": [
   3.606,
   3.606,
@@ -6,9 +42,45 @@
   0.001
  ],
  "man|mean": [
-  null,
-  NaN,
-  0
+  0.03,
+  0.07,
+  6
+ ],
+ "boy|parakeet-tdt|clean": [
+  16.24,
+  16.32,
+  0.08,
+  0.08
+ ],
+ "boy|parakeet-tdt|tel": [
+  27.73,
+  27.64,
+  -0.08,
+  0.14
+ ],
+ "boy|moonshine-base|clean": [
+  32.14,
+  32.06,
+  -0.08,
+  0.08
+ ],
+ "boy|moonshine-base|tel": [
+  44.8,
+  44.55,
+  -0.25,
+  0.24
+ ],
+ "boy|hubert-large|clean": [
+  30.14,
+  30.22,
+  0.08,
+  0.08
+ ],
+ "boy|hubert-large|tel": [
+  37.22,
+  37.05,
+  -0.17,
+  0.12
  ],
  "boy|utmos22": [
   3.18,
@@ -17,8 +89,8 @@
   0.002
  ],
  "boy|mean": [
-  null,
-  NaN,
-  0
+  -0.07,
+  0.06,
+  6
  ]
 }
