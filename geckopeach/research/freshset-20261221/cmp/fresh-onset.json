@@ -1,4 +1,16 @@
 {
+ "man|parakeet-tdt|clean": [
+  6.74,
+  6.99,
+  0.25,
+  0.22
+ ],
+ "man|parakeet-tdt|tel": [
+  10.82,
+  10.82,
+  0.0,
+  0.24
+ ],
  "man|utmos22": [
   3.606,
   3.606,
@@ -6,9 +18,21 @@
   0.002
  ],
  "man|mean": [
-  null,
-  NaN,
-  0
+  0.12,
+  0.16,
+  2
+ ],
+ "woman|parakeet-tdt|clean": [
+  9.33,
+  9.33,
+  0.0,
+  0.23
+ ],
+ "woman|parakeet-tdt|tel": [
+  18.57,
+  18.15,
+  -0.42,
+  0.28
  ],
  "woman|utmos22": [
   3.52,
@@ -17,9 +41,21 @@
   0.002
  ],
  "woman|mean": [
-  null,
-  NaN,
-  0
+  -0.21,
+  0.19,
+  2
+ ],
+ "boy|parakeet-tdt|clean": [
+  16.07,
+  16.32,
+  0.25,
+  0.32
+ ],
+ "boy|parakeet-tdt|tel": [
+  27.48,
+  27.64,
+  0.17,
+  0.56
  ],
  "boy|utmos22": [
   3.18,
@@ -28,9 +64,21 @@
   0.004
  ],
  "boy|mean": [
-  null,
-  NaN,
-  0
+  0.21,
+  0.29,
+  2
+ ],
+ "girl|parakeet-tdt|clean": [
+  13.24,
+  13.41,
+  0.17,
+  0.31
+ ],
+ "girl|parakeet-tdt|tel": [
+  29.31,
+  29.23,
+  -0.08,
+  0.31
  ],
  "girl|utmos22": [
   3.246,
@@ -39,8 +87,8 @@
   0.003
  ],
  "girl|mean": [
-  null,
-  NaN,
-  0
+  0.04,
+  0.23,
+  2
  ]
 }
