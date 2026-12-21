@@ -1,18 +1,18 @@
-== man  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== man  mean -0.30 ± 0.26 (6 cells)  cells pass  UTMOS22 3.508 -> 3.507 (-0.001 ± 0.004)
   whisper- clean missing
   whisper- tel   missing
-  parakeet clean missing
-  parakeet tel   missing
-  moonshin clean missing
-  moonshin tel   missing
-  hubert-l clean missing
-  hubert-l tel   missing
-== boy  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+  parakeet clean   5.7 ->   6.2   +0.5 ± 0.4
+  parakeet tel     7.1 ->   7.0   -0.1 ± 0.4
+  moonshin clean  29.4 ->  28.8   -0.6 ± 0.8
+  moonshin tel    30.0 ->  29.0   -1.1 ± 1.2
+  hubert-l clean  21.2 ->  21.3   +0.1 ± 0.4
+  hubert-l tel    21.5 ->  20.9   -0.6 ± 0.4
+== boy  mean -0.51 ± 0.31 (6 cells)  cells pass  UTMOS22 3.091 -> 3.077 (-0.015 ± 0.007)  DROP>2SE
   whisper- clean missing
   whisper- tel   missing
-  parakeet clean missing
-  parakeet tel   missing
-  moonshin clean missing
-  moonshin tel   missing
-  hubert-l clean missing
-  hubert-l tel   missing
+  parakeet clean  10.3 ->  10.9   +0.5 ± 0.6
+  parakeet tel    18.3 ->  17.3   -1.1 ± 0.8
+  moonshin clean  34.5 ->  33.8   -0.6 ± 1.2
+  moonshin tel    44.2 ->  43.9   -0.2 ± 0.5
+  hubert-l clean  27.7 ->  27.1   -0.6 ± 0.4
+  hubert-l tel    30.9 ->  29.8   -1.1 ± 0.7
