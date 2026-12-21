@@ -1,0 +1,28 @@
+== man  mean +0.59 ± 0.33 (4 cells)  cells pass  UTMOS22 3.520 -> 3.516 (-0.004 ± 0.004)
+  parakeet clean   5.3 ->   5.7   +0.4 ± 0.5
+  parakeet tel     6.7 ->   7.3   +0.6 ± 0.5
+  moonshin clean  20.3 ->  20.5   +0.2 ± 0.7
+  moonshin tel    26.2 ->  27.4   +1.2 ± 0.6
+== woman  mean +0.82 ± 0.43 (4 cells)  cells FAIL  UTMOS22 3.472 -> 3.469 (-0.004 ± 0.003)
+  parakeet clean   6.8 ->   7.1   +0.3 ± 0.5
+  parakeet tel    11.6 ->  11.4   -0.2 ± 0.8
+  moonshin clean  26.1 ->  27.4   +1.3 ± 0.8
+  moonshin tel    34.8 ->  36.5   +1.8 ± 0.8  WORSE>2SE
+== boy  mean +1.17 ± 0.54 (4 cells)  cells FAIL  UTMOS22 3.105 -> 3.106 (+0.001 ± 0.003)
+  parakeet clean  10.6 ->  11.5   +0.8 ± 0.8
+  parakeet tel    16.5 ->  17.4   +0.8 ± 0.4  WORSE>2SE
+  moonshin clean  30.3 ->  31.1   +0.8 ± 1.1
+  moonshin tel    42.2 ->  44.4   +2.3 ± 0.9  WORSE>2SE
+== girl  mean +1.28 ± 0.45 (4 cells)  cells pass  UTMOS22 3.121 -> 3.115 (-0.006 ± 0.004)
+  parakeet clean   9.1 ->  10.0   +0.8 ± 0.5
+  parakeet tel    19.3 ->  20.4   +1.1 ± 0.8
+  moonshin clean  28.7 ->  30.2   +1.5 ± 0.9
+  moonshin tel    45.6 ->  47.3   +1.7 ± 1.0
+AM man: medial 'a' missed 71/536; DN 37/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124
+AM woman: medial 'a' missed 128/536; DN 70/148, VC 22/192, NAS 6/24, LIQ 2/40, VFR 14/120, VST 0/4, VC? 0/4, VOW 10/72, VL 26/124
+AM boy: medial 'a' missed 146/536; DN 53/148, VC 38/192, NAS 12/24, LIQ 3/40, VFR 21/120, VST 2/4, VC? 0/4, VOW 16/72, VL 39/124
+AM girl: medial 'a' missed 123/536; DN 46/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124
+AN man: medial 'a' missed 85/536; DN 51/148, VC 17/192, NAS 4/24, LIQ 2/40, VFR 10/120, VST 0/4, VC? 1/4, VOW 2/72, VL 15/124
+AN woman: medial 'a' missed 141/536; DN 83/148, VC 21/192, NAS 6/24, LIQ 2/40, VFR 13/120, VST 0/4, VC? 0/4, VOW 10/72, VL 27/124
+AN boy: medial 'a' missed 162/536; DN 72/148, VC 36/192, NAS 11/24, LIQ 3/40, VFR 21/120, VST 1/4, VC? 0/4, VOW 16/72, VL 38/124
+AN girl: medial 'a' missed 144/536; DN 67/148, VC 37/192, NAS 10/24, LIQ 4/40, VFR 22/120, VST 1/4, VC? 0/4, VOW 9/72, VL 31/124
