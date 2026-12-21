@@ -1,6 +1,8 @@
 # AVBDoll running · 21 December 2026
 
-Try [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=ana&v=1) or [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=mira2&v=1). WebGPU required. Switch runners to reset from rest. Tap 1× twice to examine contact at quarter speed. Drag to orbit and pinch to zoom. **Push** applies a backward 10 N·s shoulder impulse. **Muscles on** cuts active force when tapped. The run ends at loss of support. Restart restores the drive. Speed and distance come from the current centre of mass. Flight is the last completed interval, in simulated milliseconds.
+**Current study** · [Running with the fitted actor, adversarial reward and short motion forecasts](run-controller.md). The measurements below describe the earlier controller.
+
+Try [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=ana&control=baseline&v=2) or [Mira2](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=mira2&control=baseline&v=2). WebGPU required. Switch runners to reset from rest. Tap 1× twice to examine contact at quarter speed. Drag to orbit and pinch to zoom. **Push** applies a backward 10 N·s shoulder impulse. **Muscles on** cuts active force when tapped. The run ends at loss of support. Restart restores the drive. Speed and distance come from the current centre of mass. Flight is the last completed interval, in simulated milliseconds.
 
 The [GPU solver](../../src/engine/characters/avbd-run.js) adds a twelfth link for the head. Its separate mass (8.2% of body mass) comes out of the original trunk fraction. Link centres, inertias, attachment offsets and rest geometry are in SI units. The contact and pin blocks are shared with the previous sagittal solver. Shoulder rise and reach come from the same rig used to dress Ana and Mira2.
 
@@ -57,6 +59,8 @@ CHROMIUM=/usr/bin/chromium node scripts/heath-run-smoke.mjs
 The audit compares the two final published poses against the native link buffers for every trial, including relative cervical and elbow angles, and checks distance, velocity and the flight clock. The angular momentum residual per unforced, zero-load sample reached 0.0214 and 0.0306 N·m·s after launch in the two baseline runs. [Lean](../../lean/Run.lean) checks the exact local algebra for common preload, opposing motor work, pin moment error and horizontal rebasing. These proofs do not establish convergence or float accuracy. The touch test switches runners, changes orientation, perturbs the runner, cuts drive, restarts and destroys the device with a read pending. WebGPU tests use software graphics. Headset and phone performance remain unmeasured.
 
 ## What can move to the browser?
+
+This section records the original plan. See the [follow-up experiments and failures](run-controller.md#interventions-and-failures) for the resulting controller.
 
 This baseline contains no learned weights. The following sizes are from upstream source and configuration. No checkpoint or training data was downloaded. The target is a controller for the body we actually solve.
 

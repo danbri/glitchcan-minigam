@@ -64,5 +64,11 @@ try{
   assert.equal(await p.locator('#message button').count(),1)
   assert.ok(await p.locator('#message button').isVisible())
   assert.doesNotMatch(await p.textContent('#message'),/mapAsync/)
+  // Retry must create a new device and recover the current URL, including
+  // the runner and pace chosen after startup.
+  await Promise.all([p.waitForEvent('load'),p.tap('#message button')])
+  await check('mira2',45)
+  assert.equal(await p.getAttribute('#steady','aria-pressed'),'true')
+  assert.equal(await p.locator('#message').isVisible(),false)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

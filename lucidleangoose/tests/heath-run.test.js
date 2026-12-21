@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import {runningRig,runStride} from '../src/engine/characters/avbd-run.js'
 import {sole,soleDrop} from '../src/engine/characters/reflex-balance.js'
 import {ana,mira2} from '../scripts/heath-presets.mjs'
+import {referenceBank} from '../src/engine/characters/run-control.js'
+import policy from '../src/engine/characters/run-policy.json' with {type:'json'}
+import training from '../docs/people-body/run-training.json' with {type:'json'}
+import motion from '../docs/people-body/run-reference.json' with {type:'json'}
 
 for(const p of [ana,mira2])test(p.id+' starts at rest, with closed pins and one grounded toe',()=>{
   const {links,mass,rig,rest,rise}=runningRig(p)
@@ -33,4 +37,21 @@ for(const p of [ana,mira2])test(p.id+' starts at rest, with closed pins and one 
   near(Math.min(...pads),0)
   assert.equal(pads.filter(h=>h<1e-5).length,1)
   assert.equal(pads.indexOf(Math.min(...pads))%2,1)
+})
+
+test('live policy uses the fitted actor and only the two training recordings',()=>{
+  assert.equal(policy.actor.length,22)
+  assert.deepEqual(policy.actor,training.withPrior.actor)
+  assert.equal(training.testClip,'16_35')
+  const rows=[]
+  for(const name of ['02_03','09_01']){
+    const {frames,hz}=motion.clips.find(c=>c.id===name)
+    for(let i=1;i+4<frames.length;i+=2)for(const side of [0,1]){
+      const pose=j=>frames[j].filter((_,k)=>k%2===side)
+      const rate=k=>hz*(pose(i+1)[k]-pose(i-1)[k])/2
+      rows.push(...pose(i),.06*rate(0),.08*rate(1),Number(name==='09_01'),...pose(i+2),...pose(i+4))
+    }
+  }
+  assert.equal(referenceBank.length,rows.length)
+  rows.forEach((x,i)=>assert.ok(Math.abs(x-referenceBank[i])<6e-7,'Reference mismatch at '+i))
 })

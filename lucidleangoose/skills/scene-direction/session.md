@@ -12,7 +12,7 @@ Keep the new work at Hampstead Heath on Earth −1. South Dock is historical. A 
 
 | Question | Read first | Avoid this inference |
 |---|---|---|
-| Is there a physical run? | [Running, tests and learned control roadmap](../../docs/people-body/run.md) | A visible stride proves flight, or a pair of capped joint forces establishes a learned muscle policy |
+| Is there a physical run? | [Track, policy, measurements and limits](../../docs/people-body/run-controller.md) · [Earlier controller](../../docs/people-body/run.md) | A visible stride proves flight, or a pair of capped joint forces establishes a learned muscle policy |
 | What did the walker actually do? | [Push accounting](../../docs/people-body/reactions.md), [new comparisons](../../docs/people-body/variation.md), [whole-body](../whole-body/SKILL.md) | Matching step counters or staying upright in a short film proves correct impulse response. |
 | What makes a place usable? | [Affordances](../../docs/people-body/affordances.md), [placed scenes](../placed-scenes/SKILL.md) | A semantic chair label guarantees safe sitting or standing up. |
 | What did a visitor know? | [Crowds](../goose-crowds/SKILL.md), [street assignments](../../docs/people-body/heath-human.md), [direction](SKILL.md) | A screen full of AVBD walkers has inherited the older planner, till transactions and routing. |
@@ -27,6 +27,9 @@ Read the [matched-speed failures](../../docs/people-body/motion-judge.md) and th
 * In blind tests withhold the request, identity, camera, HUD and playback cues. Compare at overlapping physical speeds. Separate entire policies and characters between training and evaluation. Report per-body confusion and failed pushes, including motion rejected by the physical screen. Never call a count of repeated runs a count of independent policies.
 * Require momentum and angular momentum accounting across redirection, separation and impact. Test stance compression, impulse, unloaded flight and a controlled catch before calling a gait an aerial run. For dancing test synchronisation, deceleration, pauses and weight transfer. For sparring start with a moving pad, recoil and recovery. Account for torso, head and limb inertia. A larger swing setting alone cannot establish intent.
 * Treat the director's note as a task. Replan from the achieved state, as in the CLoSD feedback loop. A learned controller may request excitation changes within bounds. Keep physical feedback live when a motion reference, scene plan or generative model fails.
+
+* On the Heath track, use `RUN_POLICY=1 node scripts/heath-run-check.mjs` to test what the live page selects. The default test reproduces the earlier reflex. Keep the 30 Hz forecasts, 120 Hz muscle requests and wall-clock rendering separate. Remove the forecast, learned corrections and drive independently. Compare against paired unpushed runs from identical state and inspect actual skinning inputs.
+* This MuscleMimic, AMP and CLoSD experiment adapts recruitment, offline adversarial reward and closed-loop forecasting to a small planar model. Retain the held-out clip and test new bodies. Never infer human biomechanics from a lower motion distance alone. Check loaded travel and signed joint work. The weak calf paradoxically speeds up these runners before support fails.
 
 ## Body and behaviour research priorities
 
