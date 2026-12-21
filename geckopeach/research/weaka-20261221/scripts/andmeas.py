@@ -5,7 +5,8 @@ vowel; nas = N middle level re the next vowel middle (dB); dip = the lowest 5 ms
 the next word re the next vowel middle; clos = ms of 5 ms frames under (next vowel middle - 12 dB) in that span (the
 oral closure); burst = the highest 2-8 kHz 5 ms level from the D onset to 15 ms after the next word's onset re the next
 vowel's 2-8 kHz level; lowc = 50-400 Hz level at the dip frame re the vowel (voicing in the closure); F2/F3 of the next
-vowel 10 ms after its onset and at its middle; f0 of the next vowel re the AE/AH of "and" (st).
+vowel 10 ms after its onset and at its middle; f0 of the next vowel re the AE/AH of "and" (st); lev = the next vowel's
+middle level re the AE/AH middle (dB).
   python3 -I andmeas.py <ann.json> <wavdir> <out.json> [--fmax 5000] [--f0 60,300]
 Summary: andtable.py. Record: docs/geckopeach-weaka-20261221.md.
 """
@@ -57,7 +58,7 @@ for s in json.load(open(ann)):
              'lowc': db(lb, fr[i], fr[i] + 0.005) - mid(lb, v),
              'f2on': g(2, v['t0'] + 0.01), 'f2': g(2, (v['t0'] + v['t1'])/2), 'f3on': g(3, v['t0'] + 0.01), 'f3': g(3, (v['t0'] + v['t1'])/2),
              'f1on': g(1, v['t0'] + 0.01),
-             'f0rel': float(12*np.log2(fv/fa)) if fv and fa else None}
+             'f0rel': float(12*np.log2(fv/fa)) if fv and fa else None, 'lev': vm - mid(x, av) if av else None}
         rows.append(r)
 json.dump(rows, open(outf, 'w'))
 print(len(rows), 'tokens', {c: sum(r['cls'] == c for r in rows) for c in 'A V DH C'.split()})
