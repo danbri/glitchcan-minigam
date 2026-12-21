@@ -1,9 +1,9 @@
 """F1-F3 (Burg, Praat via parselmouth: 5 formants to 5000 Hz, 25 ms) of the CMU ARCTIC bdl vowels of ref.json at the
-vowel middle and as a track, and F4 with the 3-4 kHz level by vowel. python3 bdlform.py <wav dir> <out.json>"""
+vowel middle and as a track, and F4 with the 3-4 kHz level by vowel. python3 bdlform.py <wav dir> <out.json> <ref.json>"""
 import json, sys
 import numpy as np, parselmouth
 from pathlib import Path
-ref = json.loads((Path(__file__).parent / '../copysynth-20261220/ref.json').read_text())
+ref = json.loads(Path(sys.argv[3]).read_text())
 V = 'AA AE AH AO EH ER IH IY UH UW EY OW'.split()
 rows = []
 for r in ref:

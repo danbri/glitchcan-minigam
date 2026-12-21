@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs'
 import * as L from './lib.mjs'
 import { ACOUSTIC, sectionLength } from '../../src/tract-core.js'
-import { responseAt } from '../../src/transfer.js'
+import { responseAt, DEFAULTS } from '../../src/transfer.js'
 const S = sectionLength(L.FS), H = L.H95.m
 export function shapeK(p, geo, n) {
   const K = geo.K, A = new Float64Array(n), T = n * S
@@ -54,7 +54,7 @@ function nm(fn, x0, st, it) {
 }
 let seed = 1; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 export function fit(v, geo, n) {
-  const T = H[v].slice(0, 4), K = geo.K, W = [1, 1, 0.6, geo.w4 ?? 0]
+  const T = geo.f4T ? [...H[v].slice(0, 3), geo.f4T] : H[v].slice(0, 4), K = geo.K, W = [1, 1, 0.6, geo.w4 ?? 0]
   const cl = (p) => p.map((x, i) => i < K ? Math.max(-QB[i], Math.min(QB[i], x)) : i === K ? Math.max(0.25, Math.min(geo.lipMax ?? 2.8, x)) : Math.max(0.04, Math.min(0.16, x)))
   const loss = (p) => {
     const q = cl(p), f = forms(shapeK(q, geo, n), geo.w4 ? 4 : 3); let e = 0
@@ -78,21 +78,25 @@ export const GEO = {
   lar26p5F4: { larCm: 2.6, side: 5, w4: 0.6 }, lar30p5F4: { larCm: 3.0, side: 5, w4: 0.6 }, lar26p5K6F4: { larCm: 2.6, side: 5, K: 6, w4: 0.6 },
   L165lar26p5F4: { cm: 16.5, larCm: 2.6, side: 5, w4: 0.6 }, L165lar26p5K6F4: { cm: 16.5, larCm: 2.6, side: 5, K: 6, w4: 0.6 }, L172lar26p5K6F4: { cm: 17.2, larCm: 2.6, side: 5, K: 6, w4: 0.6 }, L172lar30p5K6F4: { cm: 17.2, larCm: 3.0, side: 5, K: 6, w4: 0.6 }, L172lar30p5F4: { cm: 17.2, larCm: 3.0, side: 5, w4: 0.6 },
   L165lar30p5K6F4: { cm: 16.5, larCm: 3.0, side: 5, K: 6, w4: 0.6 },
+  // second set: F4 target 3400 Hz in every vowel (CMU ARCTIC bdl, f4.py: 3260-3460 Hz), and the closed-glottis reflection
+  B0_v4: { f4T: 3400, w4: 0.6 }, B1_L172lar26: { cm: 17.2, larCm: 2.6, side: 5, K: 6, w4: 0.6, f4T: 3400 }, B2_L172lar30: { cm: 17.2, larCm: 3.0, side: 5, K: 6, w4: 0.6, f4T: 3400 }, B3_L172lar30K4: { cm: 17.2, larCm: 3.0, side: 5, w4: 0.6, f4T: 3400 },
+  B4_L172lar26rg97: { cm: 17.2, larCm: 2.6, side: 5, K: 6, w4: 0.6, f4T: 3400, rg: 0.97 }, B5_L172lar30rg97: { cm: 17.2, larCm: 3.0, side: 5, K: 6, w4: 0.6, f4T: 3400, rg: 0.97 }, B6_base_rg97: { rg: 0.97 }, B7_L165lar30rg97: { cm: 16.5, larCm: 3.0, side: 5, K: 6, w4: 0.6, f4T: 3400, rg: 0.97 }, B8_L172lar30p4: { cm: 17.2, larCm: 3.0, side: 4, K: 6, w4: 0.6, f4T: 3400, rg: 0.97 },
   widelarp5F4: { d0: 0.7, d1: 0.9, side: 5, w4: 0.6 }, L172widelarp5F4: { cm: 17.2, d0: 0.7, d1: 0.9, side: 5, w4: 0.6 },
 }
 const BDL = [-17.9, -15.1, -15.3, -17.2, -27.0, -33.8, -35.1]
 export function evalGeo(geo0) {
   const geo = { ...BASE, ...geo0 }, n = Math.round(geo.cm / S), save = { ...ACOUSTIC }
   ACOUSTIC.sideLen = (geo.side + 0.01) / n; ACOUSTIC.sideArea = geo.sideA; ACOUSTIC.sideAt = (geo.larCm / S + 0.45) / n
+  const rg0 = DEFAULTS.glottalReflection; DEFAULTS.glottalReflection = geo.rg ?? rg0
   const f0 = 108, harm = L.lfHarm(0.65, 0.5, f0, 73), sum = L.BANDS.map(() => 0), rows = {}
   const e = [[], [], [], []], B = [[], [], [], []], l4 = []
   for (const v of L.VOW) {
     const p = fit(v, geo, n), A = shapeK(p, geo, n), pk = L.peaks(A, { df: 10 })
     const b = L.bandPower(A, harm, f0), t = b.reduce((a, c) => a + c, 0); b.forEach((x, i) => (sum[i] += x / t))
-    for (let k = 0; k < 4; k++) e[k].push(100 * Math.log((pk[k]?.f ?? 5600) / H[v][k])), B[k].push(pk[k]?.bw)
+    for (let k = 0; k < 4; k++) e[k].push(100 * Math.log((pk[k]?.f ?? 5600) / (k === 3 && geo.f4T ? geo.f4T : H[v][k]))), B[k].push(pk[k]?.bw)
     l4.push(L.toDb(b)[5]); rows[v] = { p: p.map((x) => +x.toFixed(3)), F: pk.slice(0, 5).map((x) => L.r0(x.f)), dB: pk.slice(0, 5).map((x) => +(x.db - pk[0].db).toFixed(1)) }
   }
-  Object.assign(ACOUSTIC, save)
+  Object.assign(ACOUSTIC, save); DEFAULTS.glottalReflection = rg0
   const rms = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length), bd = L.toDb(sum)
   return { n, errRms: e.map((a) => +rms(a).toFixed(1)), B: B.map((a) => L.r0(L.med(a))), bands: bd.map((x) => +x.toFixed(1)), hfErr: +rms(BDL.map((x, i) => bd[i + 3] - x)).toFixed(1), b335: [Math.min(...l4), Math.max(...l4)].map((x) => +x.toFixed(0)), rows }
 }
