@@ -107,6 +107,6 @@ HEATH_SHOTS=/tmp/steps node scripts/heath-wardrobe-smoke.mjs --record-roll
 ffmpeg -framerate 30 -i /tmp/steps/human%03d.jpg -framerate 30 -i /tmp/steps/sdf%03d.jpg -filter_complex hstack -pix_fmt yuv420p -c:v libx264 -crf 17 -movflags +faststart /tmp/heel-to-toe.mp4
 ```
 
-Next measure the real pressure progression and speed against a human gait
-reference. A separate forefoot link and toe joint should change contact,
-moment and work together. Keep the midpoint checks on both segments.
+The [flexible forefoot follow-up](forefoot.md) adds a passive toe hinge,
+measures the three pressure regions and checks both segments against the
+renderer. Comparison to a measured human walk is still open.
