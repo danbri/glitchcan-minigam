@@ -25,6 +25,10 @@ export const VOICES = {
       // reduced 0.15, not 0.6 ("in" F1 532 -> 463 Hz, bdl 429; it was heard as "and"). 150 sentences: four-judge mean
       // -0.50 +- 0.21, all 8 cells better, UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 of 160.
       VOWEL_KNOBS: { funcIH: 0.15 },
+      // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
+      // onset (it was at 0.6 of the vowel, 0.36 syllables; CMU ARCTIC bdl 0.05). 150 sentences: four-judge mean
+      // -0.50 +- 0.37, no cell worse by 2 SE, UTMOS22 +0.039 +- 0.005. docs/geckopeach-accent-20261221.md.
+      VOICE_KNOBS: { accentPeakSyl: 0.25 },
       GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
