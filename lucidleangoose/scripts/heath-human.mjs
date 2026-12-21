@@ -120,7 +120,13 @@ fn fitPerson(v:Tailoring)->Dressed{
   var n:vec3f;
   if(spatial){
     point=spatialPoint(s,neutral,1.-leg.z,trunk);
-    n=vec3f(faceNormal.x,rot(-spatialAngle(s,neutral.y,1.-leg.z,trunk),faceNormal.yz));
+    var roll=spatialAngle(s,neutral.y,1.-leg.z,trunk);
+    if(arms>0.&&s.supportPoint.y>0.){
+      let swing=armRoll(s,neutral.yz,arm.y/arms);
+      point=vec3f(point.x,mix(point.yz,swing.xy,arms));
+      roll=mix(roll,swing.z,arms);
+    }
+    n=vec3f(faceNormal.x,rot(-roll,faceNormal.yz));
   }else{
     point=mix(sidePoint(s,neutral,1.-leg.z,0.),neutral+centre-vec3f(root,0.),trunk);
     n=sideNormal(s,faceNormal,1.-leg.z,trunk);

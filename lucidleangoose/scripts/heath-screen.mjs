@@ -105,7 +105,10 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
   if(face>0u){p=select(vec3f(signX,uv.y,uv.x),vec3f(uv.x,uv.y,signZ),face>=3u);}
   let height=bodies[id].supportPoint.x;
   let position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),select(WIDTH,-WIDTH,id==1u)+.092*p.z);
-  return Plate(proj(position),p,id,face);
+  // A single wider pressure mat for a lateral landing. Calibration
+  // lines and the two contact prints stay in world coordinates.
+  let mat=vec3f(position.xy,.72*p.z);
+  return Plate(proj(select(position,mat,bodies[id].supportPoint.y>0.)),p,id,face);
 }
 @fragment fn platePaint(in:Plate)->@location(0) vec4f{
   let p=in.p;
@@ -118,6 +121,24 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
     let x=select(p.z,p.x,in.face>=3u);
     let strip=smoothstep(.44,.59,p.y)*(1.-smoothstep(.62,.76,p.y))*(1.-smoothstep(.78,.89,abs(x)));
     return vec4f(mix(side,light*(.16+.84*load),strip),1.);
+  }
+  if(s.supportPoint.y>0.){
+    let world=vec2f(.054+.225*p.x,.72*p.z);
+    let grid=abs(fract(world.y*10.+.5)-.5);
+    var color=vec3f(.26,.34,.36)+.073*(1.-smoothstep(.005,.018,grid));
+    for(var j=0u;j<2u;j++){
+      let leg=bodies[j];
+      let ink=select(vec3f(.35,.94,.84),vec3f(1.,.73,.37),j==1u);
+      let d=world-vec2f(leg.ankle.x,leg.side.effort.x);
+      let shadow=(d-vec2f(.044,0.))*vec2f(6.1,15.);
+      color*=1.-.74*exp(-dot(shadow,shadow)-20.*max(0.,leg.ankle.y-.082));
+      for(var k=0u;k<2u;k++){
+        let x=rot(leg.angle.x,vec2f(SOLE[k],-FLOOR)).x;
+        let r=vec2f(d.x-x,d.y)*vec2f(18.,13.);
+        color+=ink*clamp(leg.load[k]/320.,0.,1.)*exp(-dot(r,r));
+      }
+    }
+    return vec4f(color,1.);
   }
   let edge=min((1.-abs(p.x))*.225,(1.-abs(p.z))*.092);
   let border=1.-smoothstep(.0008,.0027,abs(edge-.007));
@@ -260,7 +281,8 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const split=avbd&&options.get('test')==='drop'
-const transfer=avbd&&options.get('test')==='transfer'
+const recover=avbd&&options.get('test')==='catch'
+const transfer=recover||avbd&&options.get('test')==='transfer'
 const platesView=split||transfer
 let stand=0,sideKick=0
 const ground=[0,0]
@@ -318,7 +340,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -469,13 +491,13 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (transfer?'&test=transfer'+(zoom===6?'&focus=legs':''):'')+
+      (transfer?(recover?'&test=catch':'&test=transfer')+(zoom===6?'&focus=legs':''):'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-transfer-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-catch-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-transfer-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-catch-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -564,7 +586,16 @@ async function start(){
       $('demo-tools').setAttribute('aria-label','Weight transfer')
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=false
-      $('nudge').onclick=()=>perturb(3)
+      if(recover){
+        $('drawer-title').textContent='AVBD · recovery'
+        $('transferGuide').hidden=true
+        $('catchGuide').hidden=false
+        $('nudge').textContent='In 15'
+        $('tip').textContent='Out 15'
+        $('nudge').title='Push toward the free side by 15 N·s'
+        $('tip').title='Push toward the supporting side by 15 N·s'
+      }
+      $('nudge').onclick=()=>perturb(recover?-15:3)
       $('tip').onclick=()=>perturb(15)
       for(const [id,dir] of [['volley',1],['tennis',-1]]){
         $(id).onclick=()=>{
@@ -601,6 +632,7 @@ async function start(){
     }
   }
   function supportButtons(){
+    if(recover)$('nudge').disabled=$('tip').disabled=true
     for(const [id,dir] of [['volley',1],['tennis',-1]]){
       const b=$(id)
       b.disabled=stand===-dir
@@ -727,6 +759,15 @@ async function start(){
         if(transfer){
           const label=stand===1?'Right':stand===-1?'Left':'Both'
           $('standState').textContent=f[11]?'Lost · reset':label+' · '+Math.round(1000*f[38])+' mm'
+          if(recover){
+            const stage=Math.floor(f[39])
+            const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
+              (stand===1?left:right)===0&&!stage&&!f[11]
+            const cue=stage?['','Bend','Push off','Retract','Land','Rise','Both'][stage]:ready?'Ready':stand?'Shifting':'Stand L or R'
+            $('standState').textContent=f[11]?'Lost · reset':cue+' · '+Math.round(1000*f[38])+' mm'
+            $('nudge').disabled=$('tip').disabled=!ready
+            canvas.dataset.stage=String(stage)
+          }
           canvas.dataset.centre=String(f[38])
           canvas.dataset.fall=String(f[11])
         }
@@ -778,7 +819,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,recover,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -795,7 +836,7 @@ async function start(){
     const [height,center]=[[2.35,.83],[.72,.28],[.8,.942],[.58,.533],[.98,1.36],person?[.55,1.604+subject.shape[0]*.001]:[.60,1.648],[1.10,.365]][zoom]
     // Reserve the touch bar below the plates in short landscape views.
     const pad=platesView&&(zoom===6||zoom===1||zoom===0)?Math.min(.28,68/canvas.clientHeight):0
-    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(zoom ? .67 : moves(activity)?1.47:1.08))
+    const aspect=canvas.width/canvas.height,sy=magnification*Math.min(2*(1-pad)/height,2*aspect/(recover&&(zoom===0||zoom===6)?(zoom?1.05:1.57):zoom ? .67 : moves(activity)?1.47:1.08))
     const aim=center-pad/(sy*Math.cos(pitch))
     const gain=chestTransfer(subject.form,activity,draw===12?outfit.value:'')
     device.queue.writeBuffer(lens,0,new Float32Array([sy/aspect,sy,angle,draw,.02,aim,platesView?-1:stimulus,pitch,...subject.shape,gain,person&&outfit.value==="titan"?0:1,face.code,+(subject.form==='F')]))
@@ -805,7 +846,7 @@ async function start(){
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(platesView){pass.setPipeline(plates);pass.draw(30,2)}
+    if(platesView){pass.setPipeline(plates);pass.draw(30,recover?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(person){
       person.draw(pass,moves(activity))

@@ -24,7 +24,18 @@ export const reportRoll=/* wgsl */`
   s.knee.w=condyle.y;
   s.side.roll=vec4f(root.z,lat[0].y,lat[t].y,lat[shin].y);
   s.side.effort=vec4f(talus.z,lat[foot].y,condyle.z,redistribution.x);
-  s.sense.zw=vec2f(cog.x,redistribution.x);
+  s.sense.zw=vec2f(cog.x,select(redistribution.x,lambda[0].z,command[base+19u]==3.));
+  // This stance has no spine twist rates. Carry the two pitched
+  // pivot heights followed by the solved absolute arm rolls instead.
+  let sh=rot(q[0].z,vec2f(-.009,.466+s.locomotion.z)).y;
+  let el=rot(q[arm].z,vec2f(-.012,-.291*s.locomotion.y)).y;
+  s.spineRate=vec4f(sh,el,lat[arm].y,lat[fore].y);
+  let strain=abs(lat[arm].y-lat[0].y);
+  s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
+  if(command[base+19u]==3.){
+    s.supportPoint.y=1.;
+    s.motor=vec4f(moment[side],lambda[0].xy);
+  }
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
 `
 
@@ -51,6 +62,7 @@ var<workgroup> basis:array<vec4f,11>;
 var<workgroup> lambda:array<vec4f,19>;
 var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
+var<workgroup> brace:f32;
 var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
@@ -114,10 +126,13 @@ fn coronal(j:u32)->vec4f{
   let peak=array<f32,5>(3100.,0.,1060.,1150.,880.)[k];
   let drive=command[base+5u];
   let cmd=moment[(j-1u)%2u];
-  let request=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
+  let effort=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
+  let request=select(effort,select(brace,-brace,j==7u),k==3u);
   let force=drive*(stiffness*theta+damping*w-request)/radius;
   let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
-  return vec4f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping),tension/peak);
+  // A compliant joint limit still acts when muscle recruitment is zero.
+  let stop=select(0.,3200.,command[base+19u]>1.&&k==2u&&abs(theta)>.31);
+  return vec4f(radius*(tension.x-tension.y)+stop*(theta-clamp(theta,-.31,.31)),1.5*drive*(stiffness+hz*damping)+stop,tension/peak);
 }
 fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
   let signOnBody=select(-1.,1.,child);
@@ -162,29 +177,86 @@ fn centre()->vec2f{
   for(var j=0u;j<11u;j++){c+=links[j].mass*vec2f(lat[j].x,velocity[j].x);}
   return c;
 }
+// lambda[0] has no joint. Its channels are bend, load, recovery state
+// and the side that was supporting the perturbation. The last fraction
+// of recovery unloads the knee reference gradually after absorption.
+const DIP=1.;
+const EXTEND=2.;
+const RETRACT=3.;
+const ABSORB=4.;
+const RISE=5.;
+const BOTH=6.;
+fn project()->f32{return cog.x+.32*cog.y;}
+fn recovery(pressure:vec2f,weight:f32)->vec2f{
+  if(command[base+19u]!=3.){return vec2f(0.);}
+  let stance=sign(-lambda[0].x);
+  let foot=select(6u,5u,stance>0.);
+  let over=stance*(project()-lat[foot].x);
+  var phase=lambda[0].z;
+  var landing=lambda[0].w;
+  let leg=select(1u,0u,landing>0.);
+  let knee=q[3u+leg].z-q[1u+leg].z;
+  // A 44 mm half sole less 8 mm margin. Only respond to measured
+  // outward motion relative to the foot centre or an inward reversal.
+  if(phase==0.&&abs(lambda[0].x)>.56&&stance*lambda[0].y>.8&&abs(over)>.036&&abs(cog.y)>.1){
+    phase=select(BOTH,DIP,over>0.);
+    landing=stance;
+  }else if(phase==DIP&&knee>.74){phase=EXTEND;}
+  // Heavier bodies may still have heel or toe pressure near full
+  // extension. Start retracting as the knee approaches lockout.
+  else if(phase==EXTEND&&(pressure[leg]<.08*weight||knee<.135)){phase=RETRACT;}
+  else if(phase==RETRACT&&pressure[leg]>.2*weight){phase=ABSORB;}
+  else if(phase==ABSORB&&rate[0].y>0.){phase=RISE;}
+  else if(phase==BOTH&&command[base+2u]==0.){return vec2f(0.);}
+  else if(phase>=RISE){phase=min(BOTH,phase+.042);}
+  return vec2f(phase,landing);
+}
+// Offsets to antagonistic muscle length demands. No pose is assigned.
+// Tuples are hip, knee and ankle in radians of equivalent excursion.
+fn recruitment(i:u32)->f32{
+  let phase=lambda[0].z;
+  if(phase==0.||i>6u){return 0.;}
+  let k=family(i);
+  let lead=select(-1.,1.,i%2u==1u)==lambda[0].w;
+  if(phase>=RISE){
+    return array<f32,3>(-.49,1.,-.51)[k]*(BOTH-phase)*select(.48,.45,lead);
+  }
+  if(!lead){return array<f32,3>(-.24,.48,-.24)[k];}
+  if(phase==DIP){return array<f32,3>(-.33,.68,-.35)[k];}
+  if(phase==EXTEND){return array<f32,3>(.12,-.20,.34)[k];}
+  if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k];}
+  return array<f32,3>(-.22,.45,-.23)[k];
+}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
   // extends. Releasing a request never zeros the pose or its velocity.
-  let intent=command[base+2u];
+  var pressure=vec2f(0.);
+  for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
+  let total=pressure.x+pressure.y;
+  let weight=mass*9.81;
+  var intent=command[base+2u];
+  let response=recovery(pressure,weight);
+  let phase=response.x;
+  let landing=response.y;
+  // Activate shoulder abductors while recovering, scaled by sensed
+  // lateral speed. They exert the opposite moments on the torso.
+  brace=select(0.,(22.+26.*smoothstep(.06,.32,abs(cog.y)))*min(1.,BOTH-phase),phase>0.);
+  if(phase>=RISE){intent=0.;}
+  else if(phase>0.){intent=landing;}
   let dir=sign(intent);
-
   let still=clamp(lambda[0].x/(-.11),-1.,1.);
   let support=select(intent,still,abs(still)>abs(intent));
   let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,support>0.),abs(support));
   let z=cog.x-mid;
   let error=intent*WIDTH-z;
-  var pressure=vec2f(0.);
-  for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
-  let total=pressure.x+pressure.y;
   let load=(pressure.x-pressure.y)/max(1.,total);
-  let weight=mass*9.81;
   let sense=mix(lambda[0].y,load,.18);
   // The knee can flex only after load and projected mass agree.
   let ready=dir*sense>.62&&dir*(z+.18*cog.y)>.062&&total>.55*weight&&abs(intent)>.95;
   let goalBend=select(0.,-dir*.62,ready&&command[base+20u]>0.);
   let bend=lambda[0].x+clamp(goalBend-lambda[0].x,-.013,.013);
-  lambda[0]=vec4f(bend,sense,0.,0.);
+  lambda[0]=vec4f(bend,sense,phase,landing);
   redistribution=vec4f(bend,0.,0.,sense);
   // Both legs accelerate the COM at first. As it approaches the
   // supporting foot, transfer the gravity moment to that hip and
@@ -199,6 +271,22 @@ fn balance(mass:f32){
     let spread=(1.-share)*abs(shift)*clamp((lat[5].x-lat[6].x-2.*WIDTH)*(-290.),0.,27.);
     let hip=mix(490.*lean+correction,490.*lean,abs(shift))-share*weight*z+spread*shift;
     let ankle=mix(-230.*lean-.24*correction,-230.*lean-share*mass*(22.*select(clamp(error,-.014,.014),error,intent!=0.)-5.5*cog.y),abs(shift));
+    // Unloaded leg reaches beyond the projected COM. The trailing leg
+    // brakes adduction on the way down to avoid a narrow landing.
+    if(phase>=RETRACT&&phase<RISE&&signZ==landing){
+      let i=5u+j;
+      let pos=project()+landing*.067;
+      let abduct=clamp(1200.*(lat[i].x-pos)+34.*velocity[i].x,-180.,180.);
+      moment[j]=vec2f(hip+abduct,-230.*lat[i-2u].y);
+      continue;
+    }
+    if(phase>=ABSORB&&phase<BOTH&&signZ!=landing){
+      let gap=lat[5].x-lat[6].x;
+      let aim=landing*(.191-gap);
+      let resist=clamp(800.*aim+80.*velocity[5u+j].x,-72.,72.);
+      moment[j]=vec2f(hip+resist,ankle);
+      continue;
+    }
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
   }
 }
@@ -229,7 +317,10 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     workgroupBarrier();
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
     if(i>0u&&i<19u){
-      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass,redistribution.w);}
+      if(i<11u){
+        residual[i]=retention*pinGap(i);
+        goal[i]=control(i,mass,redistribution.w)+recruitment(i);
+      }
       else{
         let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
         residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);

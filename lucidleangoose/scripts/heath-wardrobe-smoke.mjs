@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:process.argv.includes('--catch'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -56,7 +56,49 @@ try{
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
   const ana=process.argv.includes('--ana')
-  if(process.argv.includes('--record-transfer')){
+  if(process.argv.includes('--catch')||process.argv.includes('--record-catch')){
+    const record=process.argv.includes('--record-catch')
+    if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
+    const views=record?[['ana','human',1],['mira2','human',1]]:[
+      ['ana','human',1],['mira2','sdf',-1],['ana','splat',1]]
+    for(const [who,model,direction] of views){
+      const prefix=who+'-'+model
+      if(process.env.VIEW&&prefix!==process.env.VIEW)continue
+      await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test=catch&model='+model+'&v=heath-catch-1')
+      await paint(0)
+      assert.ok((await p.getAttribute('#lab','href')).includes('&test=catch'))
+      const press=async id=>{
+        assert.ok(await p.isEnabled('#'+id),id+' disabled')
+        if(record)await p.evaluate(id=>document.getElementById(id).click(),id)
+        else{
+          const box=await p.locator('#'+id).boundingBox()
+          assert.ok(box&&box.x>=0&&box.x+box.width<=390,id+' clipped')
+          await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+        }
+        await p.evaluate(()=>paint(0,false))
+      }
+      const values=()=>p.evaluate(()=>[balance.dataset.right,balance.dataset.left,balance.dataset.centre,balance.dataset.fall,balance.dataset.stage].map(Number))
+      await press(direction===1?'volley':'tennis')
+      await p.mouse.move(180,320);await p.mouse.down()
+      await p.mouse.move(record?206:model==='sdf'?263:163,317);await p.mouse.up()
+      for(let k=0;k<36;k++)await paint(75)
+      const a=await values()
+      console.log(prefix,'hold',a)
+      assert.ok(a[direction===1?1:0]===0&&direction*a[2]>.08&&a[3]===0)
+      for(let k=1;k<=108;k++){
+        if(k===19)await press('tip')
+        const save=record||[18,28,39,48,70,108].includes(k)
+        await paint(1000/60+.000001,save?prefix+String(k).padStart(3,'0'):null)
+      }
+      const b=await values()
+      console.log(prefix,'landing',b)
+      assert.ok(b[3]===0&&b[4]===6&&direction*b[2]>.12&&Math.min(b[0],b[1])>120)
+      await press('standReset')
+      await paint(80)
+      assert.equal((await values())[4],0)
+    }
+  }else if(process.argv.includes('--record-transfer')){
     assert.ok(out,'Set HEATH_SHOTS to a temporary directory')
     await p.setViewportSize({width:464,height:600})
     for(const model of ['human','sdf']){

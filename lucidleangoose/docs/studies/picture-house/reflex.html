@@ -103,6 +103,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <label>Anatomical form<select id="form"><option value="M">M · Adult</option><option value="F">F · Adult</option></select></label>
 <label><span>Body mass <output id="kg" for="mass">74 kg</output></span><input id="mass" type="range" min="50" max="120" step="1" value="74"></label>
 </div>
+<p id="catchGuide" hidden>Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. Reset for another trial. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the recovery MP4</a></p>
 <p id="transferGuide" hidden>Choose a supporting foot. Watch the other push first, then lift. The display tracks the centre of mass in millimetres from the middle of the platforms. Mint shows right foot pressure, amber left. Once steady, try a sideways push of 3 or 15 N·s. Choose Both feet to lower the free foot. Reset after a fall. <a href="./transfer.mp4" download="Lucid-Goose-transfer.mp4">Download the comparison MP4</a></p>
 <div id="dropLabel" hidden><p>Drop one side and watch the other knee. Mint is right, amber is left. Load reflex switches the response and resets both platforms. <a href="./footing.mp4" download="Lucid-Goose-footing.mp4">Download the comparison MP4</a></p>
 <label>Platform drop<select id="dropDepth"><option value="10">10 mm</option><option value="20" selected>20 mm</option><option value="30">30 mm</option></select></label></div>
@@ -200,6 +201,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-transfer-1"></script>
+<script type="module" src="./reflex.js?v=heath-catch-1"></script>
 </body>
 </html>

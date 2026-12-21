@@ -66,7 +66,8 @@ fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
   let span=3.72+1.65*variate(lens.face+27.).z;
   let tick=fract(t/span+fract(.38+lens.face*.231))*span;
   let close=smoothstep(.0,.066,tick)*(1.-smoothstep(.085,.204,tick));
-  let blink=max(close,min(.81,bodies[0].guard.y*1.5));
+  // Balancing needs vision. Reserve the protective blink for ball impacts.
+  let blink=select(max(close,min(.81,bodies[0].guard.y*1.5)),close,bodies[0].locomotion.w< -1.5);
   if(blink<.015){return col;}
   let x=q.x/select(13.,11.,f);
   let y=q.y-1.9*x*x;

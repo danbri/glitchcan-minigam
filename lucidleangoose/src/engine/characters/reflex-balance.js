@@ -129,6 +129,20 @@ fn spatialPoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
   let lower=condyle+rot(-spatialAngle(s,p.y,1.,0.),vec2f(p.y-s.knee.w,local));
   return vec3f(p.x,mix(mix(foot,lower,leg),upper,trunk));
 }
+// For a spatial standing island, the pitch transform has already
+// placed the vertex in XY. Roll each remaining lever about its own
+// joint in YZ. Return the roll as well for normals and splat frames.
+fn armRoll(s:Body,p:vec2f,fore:f32)->vec3f{
+  let a=s.spineRate;
+  let span=.184*s.locomotion.x;
+  let root=vec2f(s.posture.y,s.side.roll.x);
+  let shoulder=root+rot(-s.side.roll.y,vec2f(a.x,span));
+  let local=p-vec2f(root.x+a.x,span);
+  let upper=shoulder+rot(-a.z,local);
+  let elbow=shoulder+rot(-a.z,vec2f(a.y,0.));
+  let lower=elbow+rot(-a.w,local-vec2f(a.y,0.));
+  return mix(vec3f(upper,a.z),vec3f(lower,a.w),fore);
+}
 // Register both ankles to the parallel stance before the frontal rotation.
 // Feet stay fixed. The torso translates with the hips. Blend only on skin.
 fn sidePoint(s:Body,p:vec3f,leg:f32,trunk:f32)->vec3f{
