@@ -1473,6 +1473,42 @@ transcripts: `research/lgesture-20261221/`. Tools: `tools/lgesture.mjs` (one clo
 - Next: a judge-in-the-loop search (intelligibility loss) over lFit and the per-allophone tip degree only, and the
   /l/ source (Rd, voicing level during /l/), which may cause part of the 5-7 dB low-band excess.
 
+## Function words (2026-12-21)
+
+Record: docs/geckopeach-function-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-function-20261221.md); scripts, tables,
+transcripts, clips `research/function-20261221/`.
+
+    REPO=. python3 -I geckopeach/research/function-20261221/scripts/fwerr.py <base run> [<run>] --voices man   # misses per function word, heard as what
+    python3 -I geckopeach/research/function-20261221/scripts/fwmeas.py <aligned.json> <wavdir> <out.json>    # dur, level, F1/F2, burst, share
+    python3 -I geckopeach/research/function-20261221/scripts/fwtable.py <ref.json> <eng.json> ...
+    geckopeach/research/function-20261221/scripts/run.sh 50|150 <name> <knobs.json> <voices> <judges>
+
+- Function words are NOT missed more than content words (man 8.1 % of tokens against 23.7 %). They head the per-word
+  error lists because they are frequent and two words carry most misses: "a" heard as "the" (162 of 2752 judgements,
+  most at the start of a sentence) and "in" heard as "and" (46). Count per word before you guess a cause.
+- They are not too short and not too weak: their share of the time of (word + next word) and their vowel level re the
+  stressed vowels match CMU ARCTIC bdl/slt (same aligner on both sides). Do not add a minimum duration or level.
+- The fault was vowel QUALITY. Every weak function-word vowel reduced towards the neutral tube (reduceFunc 0.6, F1
+  575 Hz man), so "a", "the", "of" had one vowel, and "in" (CMUdict IH0) reached F1 532 (bdl 429), next to "and".
+- ADOPTED: `VOWEL_KNOBS.funcIH` 0.15 for man and woman (voices.js `plan`): an unstressed IH in a function word
+  ("in", weak "his", "him") is reduced 0.15. "in" 532/1813 -> 463/1945 Hz (man). 150 sentences: man -0.50 +- 0.21 (all
+  8 cells better), woman -0.39 +- 0.18; UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 and 49 -> 17 of 160.
+- Lesson: the judges need a CONTRAST between confusable words, not each word at its ARCTIC value. A closer schwa for
+  every function word (`funcSchwa` 1, towards bdl's 425-480 Hz) made "a" more like "the" (misses up) and cost UTMOS22
+  (man -0.031, 3 SE). A more open "a" (`aReduce` 0.3) helped the judges on 50 sentences.
+- Lesson: UTMOS22 punishes changes to "a". aReduce 0.3 and the strong phrase-initial "a" (`FRONT_KNOBS.initStrong`
+  'a', strong form AH1 as bdl's 627/1263 Hz) each cost 2 SE of UTMOS22 on 150 sentences (-0.004 to -0.007), all of it
+  in the 39 sentences with "a". "a"/"the" is still the largest open function-word error.
+- UTMOS22 SE on 150 sentences is 0.001-0.003 for a change that touches a few words: a -0.004 change fails the rule.
+  Run UTMOS22 first and stop the judges when it fails (it saved 2 x 25 min here).
+- Consonant cues are not lost: the /t/ releases of "to", "at", "it" are as strong as bdl's or stronger; "and" has a
+  /d/ release 18 dB over bdl's and a /n/ twice as long. Not changed.
+- Off and not useful: `CONS_KNOBS.funcVelLead` (velum lead in function words; no change of the vowel), `dhSchwa`
+  (closer vowel after /DH/ only; with aReduce, UTMOS22 -0.017). Knobs `funcSchwa dhSchwa aReduce funcIH`
+  (VOWEL_KNOBS), `funcVelLead` (CONS_KNOBS), `initStrong` (FRONT_KNOBS, with `WEAK_FORMS.en.strong`); all off by default.
+- A 50-sentence gain of 0.4-0.7 points can vanish on 150 (AH Parakeet: flat). H1 kept its gain.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

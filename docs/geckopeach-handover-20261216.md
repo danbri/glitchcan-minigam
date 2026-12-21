@@ -143,6 +143,10 @@ Changes on 2026-12-16 (in order):
   better), woman -0.41 +- 0.22, girl -0.26 +- 0.30 (weak; adopted because it passes the rule as written), boy +0.02
   (not adopted). UTMOS22 flat or up. /l r/ words missed: man 21.4 -> 20.6 %. Remaining wip branch: -lateral.
 - Words missed most in every fitted render: short function words ("and", "a", "to", "the").
+- Function words (2026-12-21, docs/geckopeach-function-20261221.md): not too short or weak; the fault is vowel quality
+  ("in" reduced to the schwa of "and"; "a" and "the" with one vowel). `VOWEL_KNOBS.funcIH` 0.15 ADOPTED for man and
+  woman: 150 sentences, man -0.50 +- 0.21 (all cells better), woman -0.39 +- 0.18, UTMOS22 -0.001; "in" missed 47 -> 15
+  (man). "a" heard as "the" stays open: the "a" changes cost UTMOS22 by 2 SE.
 
 ## 6. Work running at handover
 

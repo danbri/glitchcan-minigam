@@ -7,7 +7,15 @@ Data, scripts, transcripts and clips: `geckopeach/research/function-20261221/`
 (https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/function-20261221).
 Skill: "Function words" in `geckopeach/skills/geckopeach/SKILL.md`.
 
-RESULTS: see sections 4 to 6 (filled in as the work ran).
+Result: **`VOWEL_KNOBS.funcIH` 0.15 (an unstressed IH of a function word is reduced 0.15 in place of 0.6) is ADOPTED
+for the man and the woman.** 150 sentences, four judges: man mean -0.50 +- 0.21 (all 8 cells better), woman -0.39 +-
+0.18 (no cell worse by 2 SE); UTMOS22 -0.001 +- 0.001 for both. "in" missed: man 47 -> 15, woman 49 -> 17 of 160
+judgements. Boy and girl: section 6. The other candidates (closer schwa for all function words, closer schwa after /DH/,
+a more open "a", a strong phrase-initial "a") are NOT adopted: they cost UTMOS22.
+
+Main finding: function words are not too short and not too weak (their share of the time and their level match CMU
+ARCTIC). The fault is vowel quality: every weak function-word vowel goes to the same neutral-tube vowel, so "a" sounds
+like "the" and "in" like "and".
 
 ## 1. Method
 
@@ -104,3 +112,108 @@ Causes, per type:
 | AD | `aReduce` 0.3 + `dhSchwa` 1 | "a" reduced less (stays nearer the open AH); the vowel after /DH/ ("the", "that", "them") towards the IH/UW mean | "the" 510, "a" 585/1390 |
 | A1 | `VOWEL_KNOBS.aReduce` 0.3 | the vowel of "a" reduced 0.3 (not 0.6) | "a" 585/1390 (F2 down 150 Hz) |
 | H1 | `VOWEL_KNOBS.funcIH` 0.15 | an unstressed IH in a function word reduced 0.15 (not 0.6) | "in" 532/1813 -> 463/1945 (bdl 429/1846); "his" 532 -> 462 |
+
+## 5. Screen: 50 sentences, Parakeet + Whisper, clean + telephone (change re master, mean of the 4 cells)
+
+| name | man mean | man UTMOS22 | woman mean | woman UTMOS22 | decision |
+|---|---|---|---|---|---|
+| S1 | +0.45 (Parakeet +1.5 / +1.8) | -0.031 +- 0.009 (drop) | +0.45 | -0.017 +- 0.011 | rejected |
+| I1 | -0.38 | -0.008 +- 0.004 | -0.32 | -0.006 +- 0.007 | to 150 (with A1, as IA) |
+| AD | -0.25 | -0.017 +- 0.007 (drop) | +0.32 | -0.019 +- 0.010 | rejected |
+| A1 | -0.70 | -0.001 +- 0.002 | -0.38 | -0.005 +- 0.004 | to 150 (as IA, AH) |
+| H1 | -0.38 | -0.002 +- 0.002 | -0.45 | +0.001 +- 0.002 | to 150 |
+
+- S1 made "a" WORSE ("a" missed man 25.0 -> 28.3 %, woman 31.7 -> 40.0 %): a closer vowel in "a" is more like "the".
+  A1 (a more open "a") made it better (25.0 -> 20.0 %, 31.7 -> 28.3 %). The judges need the CONTRAST, not the ARCTIC
+  value of each word.
+- H1: "in" missed man 4 -> 1, woman 12 -> 4 (of 40).
+- Tables: `<name>-vs-B-50.txt`; transcripts `runs50/`.
+
+## 6. Four-judge rule, 150 sentences (`<name>-vs-master-150-<voice>.txt`; transcripts `runs150/`)
+
+Bases: master = lateral-20261220 `runs150/C3-man`, `C3-woman`, `C3-girl`, duration-20261216 `runs/B` (boy); UTMOS22
+per clip of a fresh master render is identical to them.
+
+UTMOS22 first:
+
+| name | knobs | man | woman |
+|---|---|---|---|
+| IA | aReduce 0.3, initStrong 'a' | -0.004 +- 0.002 (drop) | -0.007 +- 0.003 (drop) |
+| AH | aReduce 0.3, funcIH 0.15 | -0.004 +- 0.002 (drop) | -0.005 +- 0.002 (drop) |
+| H1 | funcIH 0.15 | -0.001 +- 0.001 | -0.001 +- 0.001 |
+
+The drop of IA and AH is in the 39 sentences with "a" (man -0.011 to -0.014, woman -0.016 to -0.026 per sentence);
+the sentences with "in", "his", "him" change by -0.004 to -0.007. So the "a" changes cost UTMOS22 and are not adopted.
+IA was stopped before its judges ran; AH was stopped after Parakeet (man +0.13 +- 0.35, woman -0.09 +- 0.31: flat).
+
+H1, all 8 cells:
+
+| cell | man master -> H1 | woman master -> H1 |
+|---|---|---|
+| Whisper clean | 15.3 -> 14.3 (-1.0 +- 0.4) | 16.3 -> 15.4 (-0.9 +- 0.4) |
+| Whisper tel | 19.0 -> 18.4 (-0.7 +- 0.3) | 21.3 -> 21.3 (-0.1 +- 0.4) |
+| Parakeet clean | 7.4 -> 7.2 (-0.3 +- 0.3) | 9.7 -> 9.9 (+0.2 +- 0.2) |
+| Parakeet tel | 10.2 -> 10.1 (-0.1 +- 0.3) | 15.1 -> 14.9 (-0.3 +- 0.5) |
+| Moonshine clean | 22.4 -> 21.7 (-0.7 +- 0.5) | 25.4 -> 24.4 (-1.0 +- 0.5) |
+| Moonshine tel | 28.2 -> 27.8 (-0.3 +- 0.6) | 32.9 -> 32.5 (-0.3 +- 0.4) |
+| HuBERT clean | 22.1 -> 21.6 (-0.5 +- 0.3) | 20.5 -> 20.2 (-0.3 +- 0.3) |
+| HuBERT tel | 24.3 -> 23.8 (-0.4 +- 0.4) | 25.6 -> 25.2 (-0.4 +- 0.4) |
+| **four-judge mean** | **-0.50 +- 0.21** | **-0.39 +- 0.18** |
+| UTMOS22 | 3.627 -> 3.626 (-0.001 +- 0.001) | 3.561 -> 3.560 (-0.001 +- 0.001) |
+
+Misses per function word, master -> H1 (4 judges x 2 conditions; `fwerr-H1-150-<voice>.txt`):
+
+| word | tokens | man | woman |
+|---|---|---|---|
+| in | 160 | 47 -> 15 ("and" 23 -> 3) | 49 -> 17 |
+| his | 32 | 8 -> 1 | 3 -> 1 |
+| him | 8 | 2 -> 4 | 5 -> 6 |
+| a | 344 | 90 -> 91 | 106 -> 104 |
+| the | 1304 | 37 -> 36 | 44 -> 42 |
+| is | 152 | 13 -> 14 | 9 -> 10 |
+| to | 200 | 10 -> 12 | 11 -> 10 |
+| all function words | 3720 | 300 -> 269 (8.1 -> 7.2 %) | 370 -> 334 (9.9 -> 9.0 %) |
+| content words | 5648 | 1336 -> 1322 | 1470 -> 1463 |
+
+Both voices pass: adopted (`src/voices.js`, man and woman `plan.VOWEL_KNOBS.funcIH` 0.15). With the new defaults the
+man and woman renders equal the judged H1 renders (16-bit FLAC, maximum difference 1 LSB on 4 sentences x 2 voices),
+and the boy and girl renders are byte-identical to master.
+
+BOYGIRL
+
+## 7. Clips (64 kb/s MP3; before = master, after = funcIH 0.15)
+
+| sentence | man | woman |
+|---|---|---|
+| 15 "Cars and busses stalled in snow drifts." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-015-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-015-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-015-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-015-after.mp3) |
+| 128 "They felt gay when the ship arrived in port." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-128-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-128-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-128-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-128-after.mp3) |
+| 41 "A wisp of cloud hung in the blue air." | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-041-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/man-041-after.mp3) | [before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-041-before.mp3), [after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/woman-041-after.mp3) |
+
+Listen to "in": before, its vowel is near the schwa of "and"; after, it is a clear short [I].
+
+## 8. Open
+
+- "a" heard as "the" (162 of 2752 judgements) is still the largest function-word error. A more open "a" (aReduce
+  0.3) and a strong phrase-initial "a" (initStrong) helped the judges on 50 sentences, but cost UTMOS22 by 2 SE on 150.
+  Try a smaller value (aReduce 0.45) or an "a" with a different cue (length, a glottal onset after silence) with
+  UTMOS22 as the first gate.
+- "at" heard as "in" (25 % missed), "but"/"that" heard as "that"/"the": not studied.
+- The /d/ of "and" is released 18 dB stronger than bdl's and its /n/ is twice as long: not changed (the judges miss
+  "and" in only 5-7 %; earlier work found that matching ARCTIC release levels costs the judges).
+- `funcVelLead` (velum lead in function words) moved no measure and was not screened. `funcSchwa` and `dhSchwa`
+  (closer schwa) cost UTMOS22 by 2-3 SE.
+
+## 9. How to run again
+
+    S=/tmp/.../dur   # bdl/, slt/ from research/coda-d-20261216/cref.py + vowel-render.mjs --annotate (duration README)
+    VOICE=man node geckopeach/research/duration-20261216/scripts/dur-plan.mjs . $S/bdl e.json [knobs.json] --wav w
+    python3 -I geckopeach/research/duration-20261216/scripts/align.py e.json w a.json
+    python3 -I geckopeach/research/function-20261221/scripts/fwmeas.py a.json w m.json [--fmax 5500]
+    python3 -I geckopeach/research/function-20261221/scripts/fwtable.py m-bdl.json m.json [m2.json ...]
+    REPO=. python3 -I geckopeach/research/function-20261221/scripts/fwerr.py <base run> [<run>] --voices man
+    geckopeach/research/function-20261221/scripts/run.sh 50|150 <name> <knobs.json> man,woman <judges>
+    VOICES=man python3 -I geckopeach/research/prosody3-20261216/scripts/cmp5.py <base run> <run>
+    python3 -I geckopeach/research/function-20261221/scripts/clips.py . <knobs.json> <outdir> man,woman 15,41,128
+
+Wall time (4 shared cores): ARCTIC render + align + measure 2 min per voice; a 50-sentence candidate with two judges and
+two voices 9-10 min; a 150-sentence candidate with four judges and two voices 40 min (Whisper is half of it).
