@@ -1,0 +1,962 @@
+{
+  "seed": 4729,
+  "seconds": 6,
+  "rounds": 3,
+  "chosen": [
+    2,
+    17
+  ],
+  "pool": [
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.25,
+        "pushOff": 0.15,
+        "toeOff": 0.28,
+        "heelLead": 0.14,
+        "flexion": 0.21,
+        "armSwing": 1.13,
+        "forwardBias": 0.20925,
+        "captureStep": true,
+        "adaptReach": true,
+        "paceScale": 1
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.387084,
+        "peak": 1.556709,
+        "rise": 32.110609,
+        "slipMM": 0.025735,
+        "pinMM": 0.243476
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.32,
+        "pushOff": 0.15,
+        "toeOff": 0.28,
+        "heelLead": 0.14,
+        "flexion": 0.21,
+        "armSwing": 1.13,
+        "forwardBias": 0.17,
+        "captureStep": true,
+        "adaptReach": true,
+        "paceScale": 1.6,
+        "surge": false
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.50079,
+        "peak": 1.995707,
+        "rise": 41.197144,
+        "slipMM": 0.303661,
+        "pinMM": 0.243476
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2455,
+        "paceScale": 1.042,
+        "forwardBias": 0.2044,
+        "pushOff": 0.1677,
+        "heelLead": 0.0585,
+        "toeOff": 0.2512,
+        "flexion": 0.2564,
+        "armSwing": 0.5896
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.3786,
+        "peak": 1.496148,
+        "rise": 29.985842,
+        "slipMM": 0.818909,
+        "pinMM": 0.243655
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2577,
+        "paceScale": 1.0748,
+        "forwardBias": 0.1772,
+        "pushOff": 0.0921,
+        "heelLead": 0.0743,
+        "toeOff": 0.1274,
+        "flexion": 0.2651,
+        "armSwing": 1.064
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.382036,
+        "peak": 1.648307,
+        "rise": 37.804804,
+        "slipMM": 0.25099,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.3179,
+        "paceScale": 1.0229,
+        "forwardBias": 0.1711,
+        "pushOff": 0.0946,
+        "heelLead": 0.1615,
+        "toeOff": 0.1582,
+        "flexion": 0.2968,
+        "armSwing": 0.7905
+      },
+      "trace": {
+        "down": false,
+        "landings": 6,
+        "flight": 0,
+        "speed": 0.430327,
+        "peak": 1.956168,
+        "rise": 40.807444,
+        "slipMM": 0.268272,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2549,
+        "paceScale": 1.3557,
+        "forwardBias": 0.1561,
+        "pushOff": 0.0766,
+        "heelLead": 0.0847,
+        "toeOff": 0.2167,
+        "flexion": 0.143,
+        "armSwing": 0.9922
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.415339,
+        "peak": 1.532759,
+        "rise": 29.896416,
+        "slipMM": 0.2695,
+        "pinMM": 0.243446
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.31,
+        "paceScale": 0.8657,
+        "forwardBias": 0.1538,
+        "pushOff": 0.1058,
+        "heelLead": 0.1026,
+        "toeOff": 0.2201,
+        "flexion": 0.259,
+        "armSwing": 0.8629
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.392802,
+        "peak": 1.874601,
+        "rise": 41.464241,
+        "slipMM": 0.12474,
+        "pinMM": 0.243267
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2579,
+        "paceScale": 0.9756,
+        "forwardBias": 0.2097,
+        "pushOff": 0.1844,
+        "heelLead": 0.0538,
+        "toeOff": 0.3479,
+        "flexion": 0.207,
+        "armSwing": 0.5653
+      },
+      "trace": {
+        "down": false,
+        "landings": 6,
+        "flight": 0,
+        "speed": 0.389221,
+        "peak": 1.533964,
+        "rise": 31.500484,
+        "slipMM": 0.498516,
+        "pinMM": 0.243504
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.3124,
+        "paceScale": 1.6972,
+        "forwardBias": 0.1897,
+        "pushOff": 0.1016,
+        "heelLead": 0.1172,
+        "toeOff": 0.3149,
+        "flexion": 0.2943,
+        "armSwing": 1.2728
+      },
+      "trace": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.502103,
+        "peak": 2.107104,
+        "rise": 50.304708,
+        "slipMM": 0.363709,
+        "pinMM": 0.243327
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2971,
+        "paceScale": 1.0029,
+        "forwardBias": 0.2025,
+        "pushOff": 0.1206,
+        "heelLead": 0.1896,
+        "toeOff": 0.3391,
+        "flexion": 0.1346,
+        "armSwing": 0.5352
+      },
+      "trace": {
+        "down": false,
+        "landings": 6,
+        "flight": 0,
+        "speed": 0.427,
+        "peak": 1.850454,
+        "rise": 45.431661,
+        "slipMM": 0.218049,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2811,
+        "paceScale": 0.9702,
+        "forwardBias": 0.2067,
+        "pushOff": 0.1004,
+        "heelLead": 0.2193,
+        "toeOff": 0.2047,
+        "flexion": 0.2152,
+        "armSwing": 1.0287
+      },
+      "trace": {
+        "down": false,
+        "landings": 6,
+        "flight": 0,
+        "speed": 0.405537,
+        "peak": 1.675696,
+        "rise": 29.674527,
+        "slipMM": 0.240562,
+        "pinMM": 0.243506
+      }
+    },
+    {
+      "round": 0,
+      "action": {
+        "stepLength": 0.2803,
+        "paceScale": 1.378,
+        "forwardBias": 0.1626,
+        "pushOff": 0.2011,
+        "heelLead": 0.0564,
+        "toeOff": 0.26,
+        "flexion": 0.1968,
+        "armSwing": 0.8684
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.431371,
+        "peak": 1.534274,
+        "rise": 36.69396,
+        "slipMM": 0.209856,
+        "pinMM": 0.243327
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.2655,
+        "paceScale": 1.1346,
+        "forwardBias": 0.1785,
+        "pushOff": 0.1219,
+        "heelLead": 0.0749,
+        "toeOff": 0.3041,
+        "flexion": 0.1834,
+        "armSwing": 0.9588
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.409326,
+        "peak": 1.509068,
+        "rise": 35.853231,
+        "slipMM": 0.401982,
+        "pinMM": 0.243326
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.256,
+        "paceScale": 1.1492,
+        "forwardBias": 0.2127,
+        "pushOff": 0.21,
+        "heelLead": 0.0834,
+        "toeOff": 0.3387,
+        "flexion": 0.225,
+        "armSwing": 0.8285
+      },
+      "trace": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.415794,
+        "peak": 1.705587,
+        "rise": 33.300149,
+        "slipMM": 1.545197,
+        "pinMM": 0.243327
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.2549,
+        "paceScale": 1.0739,
+        "forwardBias": 0.2193,
+        "pushOff": 0.1576,
+        "heelLead": 0.0947,
+        "toeOff": 0.2698,
+        "flexion": 0.2132,
+        "armSwing": 0.9573
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.401255,
+        "peak": 1.569948,
+        "rise": 38.929043,
+        "slipMM": 0.6129,
+        "pinMM": 0.243804
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.258,
+        "paceScale": 1.2161,
+        "forwardBias": 0.1885,
+        "pushOff": 0.1666,
+        "heelLead": 0.0435,
+        "toeOff": 0.2855,
+        "flexion": 0.1865,
+        "armSwing": 0.792
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.409386,
+        "peak": 1.441336,
+        "rise": 31.82957,
+        "slipMM": 0.294296,
+        "pinMM": 0.243148
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.2424,
+        "paceScale": 1.4811,
+        "forwardBias": 0.1774,
+        "pushOff": 0.1403,
+        "heelLead": 0.0513,
+        "toeOff": 0.2301,
+        "flexion": 0.2568,
+        "armSwing": 0.6201
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.402896,
+        "peak": 1.518203,
+        "rise": 30.550903,
+        "slipMM": 1.631327,
+        "pinMM": 0.243476
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.3069,
+        "paceScale": 1.7,
+        "forwardBias": 0.1956,
+        "pushOff": 0.1471,
+        "heelLead": 0.0577,
+        "toeOff": 0.3165,
+        "flexion": 0.1964,
+        "armSwing": 1.1441
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.497544,
+        "peak": 1.700227,
+        "rise": 42.283372,
+        "slipMM": 0.783653,
+        "pinMM": 0.243535
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.2997,
+        "paceScale": 1.7,
+        "forwardBias": 0.1693,
+        "pushOff": 0.1115,
+        "heelLead": 0.1012,
+        "toeOff": 0.2762,
+        "flexion": 0.1624,
+        "armSwing": 1.1664
+      },
+      "trace": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.48479,
+        "peak": 2.306538,
+        "rise": 47.122684,
+        "slipMM": 1.028114,
+        "pinMM": 0.243445
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.2883,
+        "paceScale": 1.6312,
+        "forwardBias": 0.1816,
+        "pushOff": 0.21,
+        "heelLead": 0.1499,
+        "toeOff": 0.2544,
+        "flexion": 0.1949,
+        "armSwing": 1.0728
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.480323,
+        "peak": 1.528141,
+        "rise": 45.844219,
+        "slipMM": 0.403474,
+        "pinMM": 0.243505
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.3102,
+        "paceScale": 1.5137,
+        "forwardBias": 0.1636,
+        "pushOff": 0.1803,
+        "heelLead": 0.0956,
+        "toeOff": 0.2667,
+        "flexion": 0.1878,
+        "armSwing": 0.8882
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.479111,
+        "peak": 2.234289,
+        "rise": 43.798508,
+        "slipMM": 0.866061,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 1,
+      "action": {
+        "stepLength": 0.32,
+        "paceScale": 1.5035,
+        "forwardBias": 0.1753,
+        "pushOff": 0.21,
+        "heelLead": 0.1011,
+        "toeOff": 0.2405,
+        "flexion": 0.227,
+        "armSwing": 1.0834
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.486787,
+        "peak": 1.61542,
+        "rise": 48.462586,
+        "slipMM": 0.170618,
+        "pinMM": 0.243446
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.2559,
+        "paceScale": 1.2137,
+        "forwardBias": 0.1818,
+        "pushOff": 0.1699,
+        "heelLead": 0.0646,
+        "toeOff": 0.3026,
+        "flexion": 0.1902,
+        "armSwing": 0.668
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.411966,
+        "peak": 1.467176,
+        "rise": 37.798445,
+        "slipMM": 0.441782,
+        "pinMM": 0.243565
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.24,
+        "paceScale": 1.0508,
+        "forwardBias": 0.1411,
+        "pushOff": 0.065,
+        "heelLead": 0.04,
+        "toeOff": 0.2973,
+        "flexion": 0.2386,
+        "armSwing": 0.7391
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.357148,
+        "peak": 1.492959,
+        "rise": 35.040082,
+        "slipMM": 0.444778,
+        "pinMM": 0.243327
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.2508,
+        "paceScale": 1.1069,
+        "forwardBias": 0.172,
+        "pushOff": 0.1034,
+        "heelLead": 0.0573,
+        "toeOff": 0.2726,
+        "flexion": 0.1886,
+        "armSwing": 0.921
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.385518,
+        "peak": 1.495157,
+        "rise": 30.597463,
+        "slipMM": 0.498367,
+        "pinMM": 0.243148
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.2455,
+        "paceScale": 1.2589,
+        "forwardBias": 0.1866,
+        "pushOff": 0.1156,
+        "heelLead": 0.0617,
+        "toeOff": 0.2258,
+        "flexion": 0.1794,
+        "armSwing": 0.8413
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.398795,
+        "peak": 1.372432,
+        "rise": 36.827552,
+        "slipMM": 0.704537,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.2516,
+        "paceScale": 1.1748,
+        "forwardBias": 0.1573,
+        "pushOff": 0.0648,
+        "heelLead": 0.0493,
+        "toeOff": 0.307,
+        "flexion": 0.1913,
+        "armSwing": 0.9163
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.39207,
+        "peak": 1.608275,
+        "rise": 27.21872,
+        "slipMM": 0.290542,
+        "pinMM": 0.243386
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.3135,
+        "paceScale": 1.6368,
+        "forwardBias": 0.1747,
+        "pushOff": 0.1679,
+        "heelLead": 0.0744,
+        "toeOff": 0.2767,
+        "flexion": 0.31,
+        "armSwing": 1.1974
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.4873,
+        "peak": 1.535948,
+        "rise": 37.426827,
+        "slipMM": 0.161948,
+        "pinMM": 0.243476
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.3139,
+        "paceScale": 1.7,
+        "forwardBias": 0.1863,
+        "pushOff": 0.1331,
+        "heelLead": 0.1136,
+        "toeOff": 0.3494,
+        "flexion": 0.2062,
+        "armSwing": 1.1122
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.511659,
+        "peak": 2.049457,
+        "rise": 42.063387,
+        "slipMM": 1.028786,
+        "pinMM": 0.243446
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.3079,
+        "paceScale": 1.6966,
+        "forwardBias": 0.1899,
+        "pushOff": 0.1213,
+        "heelLead": 0.1243,
+        "toeOff": 0.2871,
+        "flexion": 0.2901,
+        "armSwing": 1.1392
+      },
+      "trace": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.49847,
+        "peak": 2.077793,
+        "rise": 43.712588,
+        "slipMM": 1.078662,
+        "pinMM": 0.243447
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.32,
+        "paceScale": 1.617,
+        "forwardBias": 0.2023,
+        "pushOff": 0.152,
+        "heelLead": 0.1433,
+        "toeOff": 0.351,
+        "flexion": 0.2351,
+        "armSwing": 1.0855
+      },
+      "trace": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.516635,
+        "peak": 2.117849,
+        "rise": 43.266937,
+        "slipMM": 1.317553,
+        "pinMM": 0.243535
+      }
+    },
+    {
+      "round": 2,
+      "action": {
+        "stepLength": 0.3127,
+        "paceScale": 1.5772,
+        "forwardBias": 0.1784,
+        "pushOff": 0.1301,
+        "heelLead": 0.083,
+        "toeOff": 0.2988,
+        "flexion": 0.2405,
+        "armSwing": 1.2442
+      },
+      "trace": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.486479,
+        "peak": 1.764303,
+        "rise": 49.9058,
+        "slipMM": 0.222268,
+        "pinMM": 0.243446
+      }
+    }
+  ],
+  "validation": [
+    {
+      "person": "mira2",
+      "kick": 0,
+      "walk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.394472,
+        "peak": 1.990084,
+        "rise": 34.006502,
+        "slipMM": 0.06886,
+        "pinMM": 0.280919
+      },
+      "brisk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.517203,
+        "peak": 2.12407,
+        "rise": 44.377734,
+        "slipMM": 0.06886,
+        "pinMM": 0.280919
+      },
+      "a": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.51805,
+        "peak": 1.711641,
+        "rise": 48.801718,
+        "slipMM": 0.070693,
+        "pinMM": 0.271579
+      },
+      "b": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.397244,
+        "peak": 2.061807,
+        "rise": 37.997108,
+        "slipMM": 0.06885,
+        "pinMM": 0.280859
+      },
+      "guess": [
+        "hurry",
+        "quiet"
+      ],
+      "actual": [
+        "hurry",
+        "quiet"
+      ]
+    },
+    {
+      "person": "ana",
+      "kick": 5,
+      "walk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.391034,
+        "peak": 1.581601,
+        "rise": 32.110609,
+        "slipMM": 0.025735,
+        "pinMM": 0.243476
+      },
+      "brisk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.502656,
+        "peak": 1.995707,
+        "rise": 41.197144,
+        "slipMM": 0.299826,
+        "pinMM": 0.243476
+      },
+      "a": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.380081,
+        "peak": 1.496148,
+        "rise": 29.985842,
+        "slipMM": 0.818909,
+        "pinMM": 0.243655
+      },
+      "b": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.496941,
+        "peak": 1.700227,
+        "rise": 45.669677,
+        "slipMM": 0.783653,
+        "pinMM": 0.243535
+      },
+      "guess": [
+        "quiet",
+        "hurry"
+      ],
+      "actual": [
+        "quiet",
+        "hurry"
+      ]
+    },
+    {
+      "person": "mira2",
+      "kick": 5,
+      "walk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.395226,
+        "peak": 1.990084,
+        "rise": 34.006502,
+        "slipMM": 0.06886,
+        "pinMM": 0.280919
+      },
+      "brisk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.522365,
+        "peak": 2.038651,
+        "rise": 44.377734,
+        "slipMM": 0.06886,
+        "pinMM": 0.280919
+      },
+      "a": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.399832,
+        "peak": 1.93258,
+        "rise": 36.434185,
+        "slipMM": 0.06885,
+        "pinMM": 0.280859
+      },
+      "b": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.52135,
+        "peak": 1.778923,
+        "rise": 51.211357,
+        "slipMM": 0.070693,
+        "pinMM": 0.271579
+      },
+      "guess": [
+        "quiet",
+        "hurry"
+      ],
+      "actual": [
+        "quiet",
+        "hurry"
+      ]
+    },
+    {
+      "person": "mira2",
+      "kick": -5,
+      "walk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.393213,
+        "peak": 1.990084,
+        "rise": 34.006502,
+        "slipMM": 0.06886,
+        "pinMM": 0.280919
+      },
+      "brisk": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.513776,
+        "peak": 2.068636,
+        "rise": 44.377734,
+        "slipMM": 0.06921,
+        "pinMM": 0.280919
+      },
+      "a": {
+        "down": false,
+        "landings": 7,
+        "flight": 0,
+        "speed": 0.514413,
+        "peak": 1.877467,
+        "rise": 48.801718,
+        "slipMM": 0.070693,
+        "pinMM": 0.271579
+      },
+      "b": {
+        "down": false,
+        "landings": 8,
+        "flight": 0,
+        "speed": 0.395297,
+        "peak": 1.93258,
+        "rise": 36.434185,
+        "slipMM": 0.06885,
+        "pinMM": 0.280859
+      },
+      "guess": [
+        "hurry",
+        "quiet"
+      ],
+      "actual": [
+        "hurry",
+        "quiet"
+      ]
+    }
+  ]
+}
