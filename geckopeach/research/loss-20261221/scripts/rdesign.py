@@ -11,9 +11,26 @@ import lossrun, sets
 SENT = sets.MAP + sets.VAL[40:] + sets._o[110:]  # 100; the 50 LINE sentences stay out
 MS = ['w2v2-base|clean', 'w2v2-base|tel', 'utmos22']
 
-def knobs():
+DROP = ('RATE_KNOBS.pause',)  # after the last phrase only silence
+
+def knobs(scaled=True):
+    """{knob: [value, minus, plus, lo, hi]}: the live knobs with steps of about equal audibility: the 8 % step times
+    2 dB / (its local log-mel change, audible.py), between x0.5 and x3, cut at the range ends. Timing knobs keep 8 %."""
+    p = os.path.join(lossrun.WORK, 'steps.json')
+    if scaled and os.path.exists(p): return json.load(open(p))
     T = json.load(open(os.path.join(lossrun.WORK, 'knobtable.json'))); live = json.load(open(os.path.join(lossrun.WORK, 'live.json')))
-    return {k: t for k, t in T.items() if live[k] >= 0.03}
+    T = {k: t for k, t in T.items() if live[k] >= 0.03 and k not in DROP}
+    if not scaled: return T
+    aud = {**json.load(open(os.path.join(lossrun.WORK, 'aud-0.json'))), **json.load(open(os.path.join(lossrun.WORK, 'aud-1.json')))}
+    o = {}
+    for k, (v, a, b, lo, hi) in T.items():
+        d, _, dt = aud[k]
+        m = 1 if dt > 0.002 else float(np.clip(2 / max(d, 0.01), 0.5, 3))
+        h = m * (0.05 if k.startswith('SHAPE') and not k.endswith('.4') else 0.15 if k.startswith('SHAPE') else 0.08 * (hi - lo))
+        a, b = max(lo, v - h), min(hi, v + h)
+        o[k] = [v, None if v - a < 0.3 * h else a, None if b - v < 0.3 * h else b, lo, hi]
+    json.dump(o, open(p, 'w'), indent=0)
+    return o
 
 def signs(r, i, K):
     return np.random.default_rng([r, i, 20261221]).choice([-1, 1], K)
