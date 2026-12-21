@@ -102,6 +102,25 @@ corner carried more than 5 N of normal load on the bevel itself.
 | Mira2 down 20 mm | 58 | 64 | 476 / 606 N | 27.5° / 5.3° |
 | Mira2 up 10 mm | 54 | 66 | 522 / 561 N | 5.2° / 18.5° |
 
+**Secondary loss of load remains a problem.** Starting after both feet
+first exceed 40 N in the landing window, count the longest consecutive
+run with either foot under 1 N. In 41 of 44 trials this happened again.
+The median run across all 44 was 19 ticks (158 ms). Mira2's 20 mm drop
+reached 53 ticks (442 ms) and her higher foot lifted about 18 mm.
+Even on the level mat hers unloaded for 41 ticks. Final balance alone
+is too weak a criterion. Keep both the five-second outcome and this
+duration in the regression test. A further control experiment should
+regulate extension against trunk roll and the trailing foot's load.
+
+Moving the push from 3 s to 1.5 s and 4.5 s tested Ana and Mira2
+on both sides at −20, +10 and +15 mm. All 24 recovered. At five
+seconds the lighter foot carried at least 43.5% of body weight.
+A second unloading occurred in 22 of 24 trials, with a median of
+21 ticks across all 24. On either side, Mira2's earlier push onto
+the 20 mm drop set a new maximum of 56 ticks (467 ms). The test
+records separate ceilings of 53 and 56 ticks for these two sets.
+These are observed limits. A better controller should lower them.
+
 With height feedback off both characters lost support after the
 20 mm drop in both directions. Ana reached the stop threshold at tick
 466 and Mira2 at 231 in the rightward test. A red screen freezes
@@ -133,6 +152,15 @@ demo reports asynchronously. The movie pairs two WebGPU runs of Mira2,
 two solver ticks per frame at 24 fps. It checks for identical images in
 flight and different images at the end, then holds the last pair.
 
+The 24 timing trials took 43.52 s with full readback. The 68-body
+flat control reproduced the prior median force and rebound changes.
+The 36 transfers, 54 Node tests and Lean checks passed. Chromium at
+390 × 680 exercised the left and right touch controls, the menu, the
+height toggle and the dressed, SDF and splat views. The splat proxy
+still looks diffuse. The first 16-person street test timed out tapping
+Canary Wharf during concurrent rendering. The isolated repeat passed
+Titan (578,655 triangles) and Wharf (584,371) including phone controls.
+
 From `lucidleangoose/` with Node, esbuild, Chromium, Playwright, Lean
 and FFmpeg available, run
 
@@ -142,8 +170,11 @@ export CHROMIUM=/usr/bin/chromium
 npm run verify:lean
 node scripts/build-heath-screen.mjs
 TRACE=/tmp/bank.json node scripts/heath-bank-check.mjs
+node scripts/heath-bank-check.mjs --holds
 node scripts/heath-impact-check.mjs
 node scripts/heath-transfer-check.mjs
+node scripts/heath-streets-smoke.mjs --ensemble
+node --test --test-isolation=none tests/{heath-*,lion-gait,tissue-response,people-stance}.test.js
 HEATH_SHOTS=/tmp/bank-views node scripts/heath-wardrobe-smoke.mjs --catch --bank
 HEATH_SHOTS=/tmp/bank-film node scripts/heath-wardrobe-smoke.mjs --record-bank
 node scripts/heath-bank-film.mjs /tmp/bank-film /tmp/bank.mp4

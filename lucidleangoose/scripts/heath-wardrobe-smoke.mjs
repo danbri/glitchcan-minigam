@@ -118,10 +118,16 @@ try{
       const a=await values()
       console.log(prefix,'hold',a)
       assert.ok(a[direction===1?1:0]===0&&direction*a[2]>.08&&a[3]===0)
-      for(let k=1;k<=108;k++){
+      const frames=[18,28,39,48,70,108]
+      for(let k=1;k<=108;){
         if(k===19)await press('tip')
-        const save=record||[18,28,39,48,70,108].includes(k)
-        await paint(1000/60+.000001,save?prefix+String(k).padStart(3,'0'):null)
+        // Exercise irregular frame batching on the uneven mat, retaining
+        // the same impulse and capture ticks as the 60 Hz recording.
+        const count=bank&&!record?Math.min(4,frames.find(f=>f>=k)-k+1):1
+        const frame=k+count-1
+        const save=record||frames.includes(frame)
+        await paint(count*1000/60+.000001,save?prefix+String(frame).padStart(3,'0'):null)
+        k+=count
       }
       const b=await values()
       console.log(prefix,'landing',b)
@@ -132,18 +138,20 @@ try{
       assert.equal(+meter.samples,60)
       assert.ok(+meter.peak>1700&&+meter.peak<4100)
       assert.ok(meter.text.includes(soft?'Soft peak':'Firm peak'))
-      if(out&&!record)await p.screenshot({path:out+'/'+prefix+'-meter.png'})
-      await press('compare')
-      await paint(80)
-      assert.equal((await values())[4],0)
       if(bank){
-        assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
         const panel=await p.locator('#reaction').boundingBox()
         assert.ok(direction>0?panel.x>195:panel.x+panel.width<195,'panel covers landing side')
         if(await p.isVisible('#change')){
           const picker=await p.locator('#change').boundingBox()
           assert.ok(panel.x+panel.width<=picker.x||panel.y>=picker.y+picker.height,'panel covers wardrobe')
         }
+      }
+      if(out&&!record)await p.screenshot({path:out+'/'+prefix+'-meter.png'})
+      await press('compare')
+      await paint(80)
+      assert.equal((await values())[4],0)
+      if(bank){
+        assert.ok(Math.abs(+meter.level+direction*.02)<.003,'wrong level estimate')
         assert.equal(await p.getAttribute('#compare','aria-pressed'),'false')
         assert.ok((await p.getAttribute('#lab','href')).includes('&reflex=off'))
         if(model==='sdf'){

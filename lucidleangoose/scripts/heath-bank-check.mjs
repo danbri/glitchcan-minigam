@@ -8,22 +8,30 @@ const mirror=new Map(),matchedControl=new Map()
 function add(p,mm,side,options={}){
   trials.push(trial(p,15,side,{softLanding:true,bank:{start:.165,width:.05,rise:mm*.001},...options}))
 }
-for(const p of [ana,mira2]){
-  const right=new Map()
-  for(const side of [1,-1]){
-    let paired
-    for(const mm of [0,-20,10,15]){
-      if(side<0)mirror.set(trials.length,right.get(mm))
-      else right.set(mm,trials.length)
-      if(mm===-20)paired=trials.length
-      add(p,mm,side)
-    }
-    matchedControl.set(trials.length,paired)
-    add(p,-20,side,{adapt:false})
+const varied=process.argv.includes('--holds')
+if(varied){
+  for(const p of [ana,mira2])for(const side of [1,-1])for(const mm of [-20,10,15]){
+    add(p,mm,side,{early:true})
+    add(p,mm,side,{late:true})
   }
-  for(const mm of [-30,30])add(p,mm,1,{stress:true})
+}else{
+  for(const p of [ana,mira2]){
+    const right=new Map()
+    for(const side of [1,-1]){
+      let paired
+      for(const mm of [0,-20,10,15]){
+        if(side<0)mirror.set(trials.length,right.get(mm))
+        else right.set(mm,trials.length)
+        if(mm===-20)paired=trials.length
+        add(p,mm,side)
+      }
+      matchedControl.set(trials.length,paired)
+      add(p,-20,side,{adapt:false})
+    }
+    for(const mm of [-30,30])add(p,mm,1,{stress:true})
+  }
+  for(const [i,p] of streetCast.entries())for(const mm of [-20,10])add(p,mm,i%2?-1:1)
 }
-for(const [i,p] of streetCast.entries())for(const mm of [-20,10])add(p,mm,i%2?-1:1)
 const all=await recoveryTrace(trials)
 const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
 const settled=[]
@@ -78,11 +86,27 @@ for(const [i,rows] of all.entries()){
     assert.ok(rows.every((r,k)=>Math.abs(r.z+other[k].z)<.002&&
       Math.abs(r.level+other[k].level)<.001),label+' mirror')
   }
-  settled.push({depth,slip,gap,share,speed:Math.abs(s.v),slope:max(r=>r.onSlope)})
+  // A five-second endpoint hides temporary return to single support.
+  // Count consecutive ticks after both feet first carried at least 40 N.
+  const both=rows.findIndex(r=>r.samples>0&&r.l>40&&r.r>40)
+  assert.ok(both>=land,label+' no double support')
+  let run=0,unloaded=0
+  for(let k=both+1;k<rows.length;k++){
+    run=Math.min(rows[k].r,rows[k].l)<1?run+1:0
+    unloaded=Math.max(unloaded,run)
+  }
+  settled.push({depth,slip,gap,share,speed:Math.abs(s.v),slope:max(r=>r.onSlope),unloaded})
 }
-console.log({recovered:settled.length,controls,maxError,onSlope:settled.filter(r=>r.slope).length})
+const gaps=settled.map(r=>r.unloaded).sort((a,b)=>a-b)
+console.log({recovered:settled.length,controls,maxError,onSlope:settled.filter(r=>r.slope).length,
+  unloadedAgain:gaps.filter(x=>x>0).length,medianTicks:(gaps[gaps.length/2-1]+gaps[gaps.length/2])/2})
+// Observed maxima at 120 Hz, not a biomechanical acceptance threshold.
+// The earlier push on Mira2 produces three extra ticks of single support.
+assert.ok(gaps.at(-1)<=(varied?56:53),'secondary unloading exceeded the baseline')
 for(const k of Object.keys(settled[0])){
   const values=settled.map(r=>r[k])
   console.log(k,Math.min(...values),Math.max(...values))
 }
-assert.ok(maxError<1e-6&&controls===4&&settled.length===44&&settled.some(r=>r.slope))
+assert.ok(maxError<1e-6&&settled.some(r=>r.slope))
+assert.equal(controls,varied?0:4)
+assert.equal(settled.length,varied?24:44)
