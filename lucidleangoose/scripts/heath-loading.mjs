@@ -3,10 +3,9 @@
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {ana,mira2,streetCast,stepCommand} from './heath-presets.mjs'
-import {parts,bodyHz,stanceProfile,anklePeak,ankleRadius} from '../src/engine/characters/avbd-body.js'
-import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {bodyHz,stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {strideWork,heading,supportIntervals,liftWindows} from './heath-stride-work.mjs'
-import {withRecoveryPage} from './heath-recovery-fixture.mjs'
+import {loadingTrace} from './heath-loading-trace.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
 const tendons=process.argv.includes('--tendon')
@@ -18,50 +17,7 @@ const n=bodyHz*20
 const sweeps=process.argv.includes('--fixed64')?64:'adaptive'
 const loading=!process.argv.includes('--previous')
 assert.ok(!stride||loading,'Choose either --stride or --previous')
-const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,tendons,heelResponse,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
-  const device=await (await navigator.gpu.requestAdapter()).requestDevice()
-  const errors=[]
-  device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps})
-  const width=sim.memory.size+sim.bodies.size
-  const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
-  for(const reset of [true,false]){
-    const enc=device.createCommandEncoder()
-    sim.advanceBatch(2,reset,reset?rows.map(()=>({})):rows,240)
-    sim.upload()
-    for(let i=reset?0:1;i<=(reset?0:n);i++){
-      sim.encode(enc)
-      enc.copyBufferToBuffer(sim.memory,0,read,i*width,sim.memory.size)
-      enc.copyBufferToBuffer(sim.bodies,0,read,i*width+sim.memory.size,sim.bodies.size)
-    }
-    device.queue.submit([enc.finish()])
-  }
-  await read.mapAsync(GPUMapMode.READ)
-  const data=new Float32Array(read.getMappedRange())
-  if(errors.length)throw Error(errors.join('\n'))
-  if(!data.every(Number.isFinite))throw Error('Nonfinite')
-  return rows.map((p,i)=>{
-    const offset=sim.bindings(i)[0].offset
-    return Array.from({length:n+1},(_,tick)=>{
-      const base=tick*width/4
-      const at=(j,c)=>data[base+i*sim.strideFloats+16*j+c]
-      const b=base+(sim.memory.size+offset)/4
-      const centre=c=>weights.reduce((sum,m,j)=>sum+m*at(j,c),0)
-      const vx=centre(4),cx=centre(0)
-      const deg=180/Math.PI
-      const legs=[0,1].map(side=>{
-        const r=b+side*stateFloats
-        const heel=data[r+32],ball=data[r+21],tip=data[r+22],total=heel+ball+tip
-        return {total,heel,ball,tip,cop:1000*data[r+35],fx:data[r+34],foot:deg*data[r+4],
-          knee:deg*(data[r+5]-data[r+48]),ankle:deg*(data[r+4]-data[r+5]),
-          ...(tendons?{calf:data[r+16],shin:data[r+17],calfArm:data[r+40],shinArm:data[r+41],goal:data[r+43]}:{}),
-          moment:tendons?data[r+42]:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
-          x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
-      })
-      return {tick,vx,cx,legs,sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
-    })
-  })
-},{sweeps,tendons,heelResponse,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+const traces=await loadingTrace(rows,n,{sweeps,tendons,heelResponse,smoothTransfer,stride,loading})
 
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.

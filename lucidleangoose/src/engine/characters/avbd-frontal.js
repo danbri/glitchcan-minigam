@@ -388,7 +388,7 @@ fn recruitment(i:u32)->f32{
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
-${walking?stepCode(forefoot,loading,longStride,smoothTransfer,heelResponse):''}
+${walking?stepCode(forefoot,loading,longStride,smoothTransfer,heelResponse,tendons):''}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
