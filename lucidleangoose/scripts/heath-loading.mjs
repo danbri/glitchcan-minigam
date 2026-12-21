@@ -9,16 +9,18 @@ import {strideWork,heading,supportIntervals} from './heath-stride-work.mjs'
 import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 
 const actors=[ana,mira2,streetCast.find(p=>p.id==='eli')]
-const stride=process.argv.includes('--stride')
+const smoothTransfer=process.argv.includes('--smooth')
+const stride=smoothTransfer||process.argv.includes('--stride')
 const rows=actors.map(p=>({id:p.id,...stanceProfile(p),depth:p.depth,transfer:1,...stepCommand(p,true,false,'full',true,stride)}))
 const n=bodyHz*20
+const sweeps=process.argv.includes('--fixed64')?64:'adaptive'
 const loading=!process.argv.includes('--previous')
 assert.ok(!stride||loading,'Choose either --stride or --previous')
-const traces=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,n,loading,stateFloats,weights,lever})=>{
+const traces=await withRecoveryPage(page=>page.evaluate(async ({sweeps,smoothTransfer,longStride,rows,n,loading,stateFloats,weights,lever})=>{
   const device=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   device.onuncapturederror=e=>errors.push(e.error.message)
-  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,sweeps:'adaptive'})
+  const sim=await fixture.makeBodyAVBD(device,rows,1,{spatial:true,walking:true,forefoot:true,loading,longStride,smoothTransfer,sweeps})
   const width=sim.memory.size+sim.bodies.size
   const read=device.createBuffer({size:width*(n+1),usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
   for(const reset of [true,false]){
@@ -53,10 +55,10 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({longStride,rows,
           moment:lever*(data[r+16]-data[r+17]),bend:deg*data[r+20],
           x:1000*(cx-data[r]),ref:1000*(at(16,5)-data[r])}
       })
-      return {tick,vx,cx,legs,count:at(16,2),phase:at(16,0),lost:data[b+11]}
+      return {tick,vx,cx,legs,sweeps:at(14,3),count:at(16,2),phase:at(16,0),lost:data[b+11]}
     })
   })
-},{longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
+},{sweeps,smoothTransfer,longStride:stride,rows,n,loading,stateFloats,weights:parts.map(p=>p[1]),lever:ankleRadius*anklePeak}))
 
 if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(traces))
 // Measure within each continuous support interval before averaging.
@@ -73,7 +75,7 @@ const paths=['person,percent,cop_mm,heel_percent,ankle_moment_Nm,knee_deg,forefo
 for(const [i,a] of traces.entries()){
   const p=rows[i],weight=p.massKg*9.81
   assert.ok(!a.some(r=>r.lost),p.id+' lost balance')
-  if(process.env.WORK)work.push(...strideWork(a,p,stride?'stride':loading?'loading':'previous'))
+  if(process.env.WORK)work.push(...strideWork(a,p,smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous'))
   const steps=supportIntervals(a,weight).map(({start,end,side})=>a.slice(start,end).map(r=>r.legs[side]))
   const walk=a.slice(1).filter((r,k)=>r.count>a[k].count)
   assert.ok(steps.length>=16&&walk.length>=20)
@@ -92,7 +94,7 @@ for(const [i,a] of traces.entries()){
   const speed=(a.at(-1).cx-a[0].cx)*bodyHz/n
   const summary=[walk.length,speed,cadence,steps.length,mean(retreatMM),Math.max(...retreatMM),mean(reload),
     peak(r=>-r.fx),peak(r=>r.knee),Math.max(...a.flatMap(r=>r.legs.map(l=>l.knee))),peak(r=>r.total)/weight]
-  table.push([p.id,stride?'stride':loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
+  table.push([p.id,smoothTransfer?'smooth':stride?'stride':loading?'loading':'previous',...summary.map(x=>+x.toFixed(3))].join(','))
   for(let t=0;t<=100;t++){
     const slice=steps.map(step=>step[Math.round((step.length-1)*t/100)])
     const sample=fn=>mean(slice.map(fn)).toFixed(3)

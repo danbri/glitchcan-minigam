@@ -2,11 +2,13 @@
 // requests a distance. Only the antagonists in hinge() supply active torque.
 // Compile the longer reach separately. A runtime mix in the balance
 // controller changes f32 rounding even for the old 0.18 m request.
-export const stepCode=(forefoot,loading=false,longStride=false)=>/* wgsl */`
+export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
-const PLACE=4.;
+const PLACE=4.;${smoothTransfer?`
+// Only lane zero evaluates stepping and its associated balance law.
+var<private> lateralTarget:f32;`:''}
 // phase, side in stance (+1 right), actual footfalls, knee recruitment
 var<workgroup> stepState:vec4f;
 // horizontal aim relative to stance shoe, COM reference, arm offset, step length
@@ -112,7 +114,14 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   // A runtime f32 multiply changes the roundoff over many steps.
   stepAim.y=approach(stepAim.y,ankleX(s)+forward,increment);
   stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
-  return dir;
+  ${smoothTransfer?`lateralTarget=select(WIDTH,.039,stepState.x>=SWING);
+  if(landed&&stepAim.w>.22&&(stepState.x==LIFT||stepState.x==SWING)){
+    // Transfer smoothly as the trailing shoe clears the floor. Keep
+    // the new support target as the feet pass and clearance falls.
+    let release=max(smoothstep(.005,.035,height),smoothstep(-.16,-.07,gap));
+    lateralTarget=mix(WIDTH,.039,release);
+  }
+  `:''}return dir;
 }
 // Coronal control shares the pressure filter and bounded hip and
 // ankle antagonists with standing. Aim towards the loaded shoe on
@@ -142,7 +151,7 @@ fn stepBalance(mass:f32){
   redistribution=vec4f(0.,0.,0.,sense);
   let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,intent>0.),abs(intent));
   let z=cog.x-mid;
-  let error=intent*select(WIDTH,.039,stepState.x>=SWING)-z;
+  let error=intent*${smoothTransfer?'lateralTarget':'select(WIDTH,.039,stepState.x>=SWING)'}-z;
   let lean=z/.77;
   let shift=sign(z)*smoothstep(.034,.09,abs(z))*abs(intent);
   for(var j=0u;j<2u;j++){

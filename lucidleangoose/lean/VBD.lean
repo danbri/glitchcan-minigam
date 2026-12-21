@@ -584,4 +584,28 @@ theorem step_work (mass initial finalVel lead trail residual : Rat)
     _ = mass*(finalVel-initial)*((initial+finalVel)/2) := by grind
     _ = _ := by rw [balance]; grind
 
+-- As the free shoe rises, its normalized clearance x contributes
+-- smoothstep(x) to the lateral support target. This bounds the size of
+-- one change of target, given the change in the normalized input. It
+-- doesn't assume the real shoe has constant or even positive velocity.
+theorem support_ramp_change (x y : Rat) (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
+    0 ≤ loadRamp y - loadRamp x ∧
+    2*(loadRamp y - loadRamp x) ≤ 3*(y-x) := by
+  have order := load_ramp_order x y hx hxy hy
+  have sq (a : Rat) : 0 ≤ a*a := by
+    by_cases h : 0 ≤ a
+    · exact Rat.mul_nonneg h h
+    · have hn : 0 ≤ -a := by grind
+      have hsq := Rat.mul_nonneg hn hn
+      grind
+  have u := sq (x+y-1)
+  have v := sq (y-x)
+  have slack : 0 ≤ (y-x)*(3*((x+y-1)*(x+y-1))+(y-x)*(y-x)) :=
+    Rat.mul_nonneg (by grind) (by grind)
+  have factor : 3*(y-x)-2*(loadRamp y - loadRamp x) =
+      (y-x)*(3*((x+y-1)*(x+y-1))+(y-x)*(y-x)) := by
+    unfold loadRamp
+    grind
+  grind
+
 end VBD
