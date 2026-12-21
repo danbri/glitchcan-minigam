@@ -415,7 +415,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       pushes[i]+=kick
       lateral[i]+=inputs[i].sideKick??0
       words[k+2]=inputs[i].transfer??0;words[k+16]=lateral[i]
-      words[k+19]=inputs[i].balance===false?0:1
+      words[k+19]=inputs[i].balance===false?0:inputs[i].recover?2:1
       words[k+20]=inputs[i].lift===false?0:1
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive

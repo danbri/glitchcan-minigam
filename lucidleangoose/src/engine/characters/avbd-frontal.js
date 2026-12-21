@@ -117,7 +117,8 @@ fn coronal(j:u32)->vec4f{
   let request=select(select(0.,cmd.y,k==2u),cmd.x,k==0u);
   let force=drive*(stiffness*theta+damping*w-request)/radius;
   let tension=clamp(vec2f(drive*.06*peak)+vec2f(force,-force),vec2f(0.),vec2f(peak));
-  return vec4f(radius*(tension.x-tension.y),1.5*drive*(stiffness+hz*damping),tension/peak);
+  let stop=select(0.,3200.,command[base+19u]>1.&&k==2u&&abs(theta)>.31);
+  return vec4f(radius*(tension.x-tension.y)+stop*(theta-clamp(theta,-.31,.31)),1.5*drive*(stiffness+hz*damping)+stop,tension/peak);
 }
 fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
   let signOnBody=select(-1.,1.,child);
@@ -166,7 +167,18 @@ fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
   // extends. Releasing a request never zeros the pose or its velocity.
-  let intent=command[base+2u];
+  var intent=command[base+2u];
+  let stance=sign(-lambda[0].x);
+  let foot=select(6u,5u,stance>0.);
+  let over=stance*(cog.x+.32*cog.y-lat[foot].x);
+  var phase=lambda[0].z;
+  var landing=lambda[0].w;
+  if(command[base+19u]>1.&&phase==0.&&abs(lambda[0].x)>.56&&abs(over)>.036&&abs(cog.y)>.1){
+    phase=select(100.,1.,over>0.);
+    landing=stance;
+  }
+  if(phase>=100.){intent=0.;}
+  else if(phase>0.){intent=landing;}
   let dir=sign(intent);
 
   let still=clamp(lambda[0].x/(-.11),-1.,1.);
@@ -184,7 +196,8 @@ fn balance(mass:f32){
   let ready=dir*sense>.62&&dir*(z+.18*cog.y)>.062&&total>.55*weight&&abs(intent)>.95;
   let goalBend=select(0.,-dir*.62,ready&&command[base+20u]>0.);
   let bend=lambda[0].x+clamp(goalBend-lambda[0].x,-.013,.013);
-  lambda[0]=vec4f(bend,sense,0.,0.);
+  if(phase>0.&&phase<100.){phase+=1.;if(phase>66.){phase=100.;}}
+  lambda[0]=vec4f(bend,sense,phase,landing);
   redistribution=vec4f(bend,0.,0.,sense);
   // Both legs accelerate the COM at first. As it approaches the
   // supporting foot, transfer the gravity moment to that hip and
@@ -199,6 +212,13 @@ fn balance(mass:f32){
     let spread=(1.-share)*abs(shift)*clamp((lat[5].x-lat[6].x-2.*WIDTH)*(-290.),0.,27.);
     let hip=mix(490.*lean+correction,490.*lean,abs(shift))-share*weight*z+spread*shift;
     let ankle=mix(-230.*lean-.24*correction,-230.*lean-share*mass*(22.*select(clamp(error,-.014,.014),error,intent!=0.)-5.5*cog.y),abs(shift));
+    if(phase>0.&&phase<100.&&signZ==landing){
+      let i=5u+j;
+      let pos=cog.x+.32*cog.y+landing*.067;
+      let abduct=clamp(1200.*(lat[i].x-pos)+34.*velocity[i].x,-180.,180.);
+      moment[j]=vec2f(hip+select(abduct,0.,phase<35.),select(-230.*lat[i-2u].y,ankle,phase<35.));
+      continue;
+    }
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
   }
 }
@@ -229,7 +249,18 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     workgroupBarrier();
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
     if(i>0u&&i<19u){
-      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass,redistribution.w);}
+      if(i<11u){residual[i]=retention*pinGap(i);goal[i]=control(i,mass,redistribution.w);
+        let stage=lambda[0].z;
+        if(stage>0.&&stage<100.&&i<=6u){
+          let k=family(i);
+          if(select(-1.,1.,i%2u==1u)==lambda[0].w){
+            if(stage<20.){goal[i]+=array<f32,3>(-.33,.68,-.35)[k];}
+            else if(stage<35.){goal[i]+=array<f32,3>(.12,-.20,.34)[k];}
+            else if(stage<50.){goal[i]+=array<f32,3>(-.34,.68,-.48)[k];}
+          }else{
+            goal[i]+=array<f32,3>(-.16,.32,-.16)[k];
+          }
+        }}
       else{
         let pos=solePoint(i);let y=command[base+6u+(i-11u)/4u];
         residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
