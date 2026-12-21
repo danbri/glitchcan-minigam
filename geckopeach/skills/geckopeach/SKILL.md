@@ -1562,9 +1562,47 @@ clips `research/rate-20261221/`. NOTHING ADOPTED.
 - Three 50-sentence "flat" results (A1 +0.06, W1 -0.06, S0 -0.06) were all worse on 150. Do not skip the 150 set.
 - Pitch (not changed): `accentFall` is 200 ms and `accentAlign` 0.6 of the stressed vowel, in seconds and shares, not
   syllables; at 4.5 syllables/s the fall runs into the next accent. A faster rate needs the accent timing first.
+  Tried 2026-12-21 ("Accent timing"): accents in syllables took back a third of the rate cost (+1.92 -> +1.30), not all.
 - Do not try more rate values on these judges without a new idea (accent timing in syllables, a rate-dependent gesture
   plan, human ratings): the aligned rate and class ratios DID move to ARCTIC (A1: weak vowels and consonants at bdl's
   values) and the judges got worse all the same.
+
+## Accent timing (2026-12-21)
+
+Record: docs/geckopeach-accent-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-accent-20261221.md); scripts, tables,
+transcripts, clips `research/accent-20261221/`.
+
+    VOICE=man node geckopeach/research/accent-20261221/scripts/aplan.mjs <repo> <dir with ann.json> <out.json> [knobs.json] [--wav <dir>]   # planner times + planned f0
+    python3 -I geckopeach/research/accent-20261221/scripts/ameas.py praat <ann.json> <wavdir> man <out.json>   # Praat f0 + phone times
+    python3 -I geckopeach/research/accent-20261221/scripts/ameas.py plan <aplan out.json> <out.json>          # the planned contour
+    python3 -I geckopeach/research/accent-20261221/scripts/ameas.py table <a.json> <b.json> ... [--md]
+    geckopeach/research/accent-20261221/scripts/run.sh 50|150 <name> <knobs.json> <voices> <judges|none>   # W=1: one render worker
+
+- Knobs (VOICE_KNOBS, 0 = off, byte-identical): `accentPeakSyl` (peak this many syllables after the stressed vowel's
+  onset, on the phrase's syllable clock: vowel onsets at 0, 1, 2 ...; replaces `accentAlign`), `accentRiseSyl`,
+  `accentFallSyl` (rise and fall length in syllables; replace the 220 ms rise limit and `accentFall`),
+  `accentFallShare` (fall = share of the time to the next accent's vowel onset).
+- Against CMU ARCTIC (150 sentences, the same aligner and Praat on both sides): the real accent peak is at the START of
+  the stressed vowel (8 ms after its onset, 0.05 syllables; 118-138 ms after the syllable's first consonant), widely
+  spread; the engine's was at 110-134 ms (0.34-0.36 syllables). That was the timing fault, not the fall: in syllables
+  the engine's fall equals ARCTIC (1.1-1.3 syllables to the next valley; half-time 110-120 ms, bdl 110), and at a
+  faster rate a fixed 200 ms fall gets longer in syllables by itself.
+- Other gaps (not timing, not changed): accents 1-1.7 st taller, declination a third of ARCTIC (top line -0.6 against
+  -1.5 st/s; no downstep, `accentStep` 1), final fall 6.3-6.6 st (bdl 4.8, slt 2.5). Prosody 2/3 tried them.
+- ADOPTED, man and girl: `accentPeakSyl` 0.25 in their `plan` (peak 0.36 -> 0.24 syllables planned, 0.34 -> 0.20
+  aligned; 227 -> 167 ms after the syllable onset, bdl 138). 150 sentences: four-judge mean -0.50 +- 0.37, no cell worse
+  by 2 SE, UTMOS22 +0.039 +- 0.005. Woman: UTMOS22 +0.014 +- 0.007 but mean WER +0.04 (not adopted). Girl: ADOPTED (UTMOS22 +0.035 +- 0.011, mean -0.05 +- 0.49, flat; for naturalness). Boy: mean +0.25 +- 0.39, not adopted.
+- UTMOS22 rewards an earlier peak for every voice (man P1 0.15 syllables +0.046, P2 0.25 +0.039 on 150; boy and girl
+  P2 +0.036, +0.035), but the closest fit to ARCTIC (P1, with the rise in syllables) cost Moonshine tel +2.2 (man): do not
+  copy ARCTIC's peak position exactly, half way was the best trade.
+- The same median peak share with `accentAlign` 0.4 (in shares of the vowel) gave UTMOS22 +0.025, P2 +0.039 (+0.014 +-
+  0.004 over A4): the syllable clock puts a closed syllable's peak later in its vowel and the nuclear accent earlier.
+- A fall in syllables (`accentFallSyl` 1.0, ARCTIC's half-time) failed on 50 sentences (Parakeet tel +3.1). Syllable
+  accents do not remove the cost of a faster rate: rate 1.15 + artSpeed 1.15 costs +1.92 on the master base and +1.30 +-
+  0.67 on the P2 base (Parakeet + Moonshine, 150 sentences), and UTMOS22 drops (-0.024 re P2).
+- Lesson (again): 50-sentence screens of 4 cells cannot rank P1 against P2 (-0.13 and -0.50, SE 0.9); on 150 P1 failed
+  and P2 passed. Run UTMOS22 on 150 for all voices first (5 min each), then the judges, Whisper last.
 
 ## Limits
 

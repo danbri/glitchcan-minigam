@@ -10,7 +10,22 @@ Data, scripts, transcripts, tables and clips: `geckopeach/research/accent-202612
 Skill: "Accent timing" in `geckopeach/skills/geckopeach/SKILL.md`
 (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md).
 
-RESULT_SUMMARY
+Result: **ADOPTED for the man and the girl: `accentPeakSyl` 0.25** (the accent peak a quarter syllable after the
+stressed vowel's onset, not at 0.6 of the vowel), in each voice's `plan` (`src/voices.js`). Not adopted for the woman
+and the boy. The new knobs are off by default; with them off all voices render byte-identical to master.
+
+Main findings:
+1. Against CMU ARCTIC the accent PEAK is late: real peaks sit at the start of the stressed vowel (bdl/slt 0.05
+   syllables after the vowel onset), the engine's at 0.34-0.36 syllables (110-134 ms into the vowel).
+2. The fixed 200 ms fall is NOT the fault at this rate: in syllables the engine's fall equals ARCTIC's (1.1-1.3
+   syllables to the next valley; half-time 110-120 ms, bdl 110 ms).
+3. An earlier peak raises UTMOS22 for every voice (150 sentences: man +0.039, woman +0.014, boy +0.036, girl +0.035,
+   all more than 2 SE). The judges: man four-judge mean -0.50 +- 0.37 (passes the rule), girl -0.05 +- 0.49 (flat,
+   passes on paper), woman +0.04, boy +0.25 (no gain, not adopted).
+4. Going all the way to ARCTIC's peak (0.15 syllables with the rise in syllables) cost the man Moonshine tel +2.2; a fall
+   in syllables cost Parakeet tel +3.1 (50 sentences). Half way was the best trade.
+5. Syllable accents do not remove the cost of a faster rate: on 150 sentences the rate 1.15 variant costs +1.92 on the
+   old accents and +1.30 on the new ones (man, Parakeet + Moonshine). The rest of the rate cost is elsewhere.
 
 ## 1. Method
 
@@ -91,7 +106,7 @@ Syllable clock: vowel onsets of the phrase at 0, 1, 2 ...; linear between; befor
 one syllable is that vowel's time to the next onset (or its own duration). So the timing scales with the rate and with
 the segments of each syllable (a coda consonant makes the syllable longer, and the peak later in ms).
 With all four at 0 the planner takes the old path: 12 large-set sentences x 4 voices give the same md5 as master
-47bf60af (`de03f1ea...`), and check.mjs has 0 FAIL (CHECK_SPEED).
+47bf60af (`de03f1ea...`), and check.mjs has 0 FAIL (speed 9.7-10.2 % of a core per voice with the adopted settings).
 
 ## 4. Screen: man, 50 sentences (`screen50-man.txt`, `runs50/`)
 
@@ -103,7 +118,7 @@ WER: mean change over 4 cells (Parakeet, Whisper x clean, tel), master -> varian
 | F1 | accentFallSyl 1.0 | 0.36 | 0.46 | +0.002 +- 0.010 | +0.06 +- 0.66 | Parakeet tel +3.1 +- 1.4 (fail) |
 | F2 | accentFallSyl 0.7 | 0.36 | 0.37 | +0.005 +- 0.009 | not judged | |
 | P1 | accentPeakSyl 0.15, accentRiseSyl 0.7 | 0.14 | 0.33 | **+0.060 +- 0.011** | -0.13 +- 0.90 | Whisper tel +0.8 |
-| P2 | accentPeakSyl 0.25 | 0.24 | 0.32 | **+0.054 +- 0.008** | -0.50 (approx.) | Parakeet tel +0.8 |
+| P2 | accentPeakSyl 0.25 | 0.24 | 0.32 | **+0.054 +- 0.008** | -0.50 | Parakeet tel +0.8 |
 | FP | F1 + P1 | 0.15 | 0.50 | +0.023 +- 0.011 | +0.70 +- 0.80 | Parakeet tel +1.3 |
 | U1S | rate 1.15, artSpeed 1.15 (rate record) | 0.36 | 0.38 | +0.002 +- 0.015 | +1.34 +- 0.80 | Whisper +2.0 |
 | UF1 | U1S + F1 | | | -0.008 +- 0.015 | not judged | |
@@ -115,20 +130,111 @@ in syllables does not take back the cost of the faster rate; an earlier peak rai
 
 ## 5. 150 sentences
 
-RESULTS_150
+UTMOS22 (`*` = more than 2 SE; base = master):
+
+| name | man | woman | boy | girl |
+|---|---|---|---|---|
+| P1 (accentPeakSyl 0.15, accentRiseSyl 0.7) | +0.046 +- 0.006 * | -0.004 +- 0.009 | +0.023 +- 0.012 | +0.024 +- 0.013 |
+| P2 (accentPeakSyl 0.25) | +0.039 +- 0.005 * | +0.014 +- 0.007 * | +0.036 +- 0.011 * | +0.035 +- 0.011 * |
+| A4 (accentAlign 0.4: the same median share, in shares of the vowel) | +0.025 +- 0.006 * | | | |
+| UP2 (P2 + rate 1.15 + artSpeed 1.15) | +0.015 +- 0.008 | | | |
+| U1S (rate record) | -0.009 +- 0.008 | | | |
+
+P2 against A4 (man): +0.014 +- 0.004. With the same median peak share (0.40 of the vowel), the syllable clock puts the
+peak later in the vowel of a closed syllable and earlier in the nuclear accent (last-accent share 0.27 against 0.36),
+and UTMOS22 prefers it.
+
+WER %, master -> variant, paired bootstrap SE (`*` = worse by more than 2 SE). Transcripts: `runs150/`.
+
+| cell | man P1 | man P2 | woman P2 | boy P2 | girl P2 |
+|---|---|---|---|---|---|
+| Whisper clean | stopped | -0.9 +- 0.7 (14.3) | -0.2 +- 0.9 (15.4) | +0.3 +- 0.9 (20.1) | +1.5 +- 1.1 (20.1) |
+| Whisper tel | stopped | +0.0 +- 0.7 (18.4) | +1.0 +- 1.0 (21.3) | +0.3 +- 1.1 (30.6) | +0.3 +- 1.3 (32.8) |
+| Parakeet clean | +0.7 +- 0.6 (7.2) | -0.7 +- 0.6 | +0.3 +- 0.6 (9.9) | -1.4 +- 0.8 (15.1) | -1.3 +- 0.7 (14.9) |
+| Parakeet tel | -0.2 +- 0.9 (10.1) | -0.2 +- 0.7 | -0.7 +- 1.0 (14.9) | -0.2 +- 0.9 (22.6) | -0.7 +- 1.3 (25.9) |
+| Moonshine clean | +0.4 +- 1.0 (21.7) | +0.7 +- 1.0 | +0.4 +- 1.2 (24.4) | -0.2 +- 1.2 (30.2) | -0.3 +- 1.3 (29.4) |
+| Moonshine tel | +2.2 +- 1.2 (27.8) | -1.1 +- 1.1 | +0.2 +- 1.2 (32.5) | +1.4 +- 1.5 (41.6) | +0.5 +- 1.6 (42.9) |
+| HuBERT clean | stopped | -0.9 +- 0.9 (21.6) | -0.2 +- 0.7 (20.2) | +0.0 +- 0.9 (27.2) | -0.6 +- 0.8 (27.9) |
+| HuBERT tel | stopped | -1.0 +- 1.0 (23.8) | -0.6 +- 0.8 (25.2) | +1.6 +- 1.1 (32.1) | +0.1 +- 1.1 (34.7) |
+| mean | +0.79 +- 0.51 (4 cells) | **-0.50 +- 0.37** | +0.04 +- 0.36 | +0.25 +- 0.39 | -0.05 +- 0.49 |
+
+P1 was stopped after two judges (mean +0.79, 1.5 SE worse; Moonshine tel +2.2, 1.8 SE), and the other voices were
+judged with P2, the better of the two for the man.
+
+Rate (man, Parakeet + Moonshine, 4 cells; `runs150/UP2-man`):
+
+| comparison | mean | worst cell | UTMOS22 |
+|---|---|---|---|
+| U1S re master (rate record) | +1.92 +- 0.64 | Moonshine clean +3.3 +- 1.3 *, Parakeet tel +2.1 +- 0.9 * | -0.009 +- 0.008 |
+| UP2 re master | +0.98 +- 0.63 | Moonshine clean +2.0 +- 1.2 | +0.015 +- 0.008 |
+| UP2 re U1S (the accent change at rate 1.15) | -0.94 +- 0.53 | none worse | +0.024 +- 0.006 |
+| UP2 re P2 (the rate cost on the P2 base) | +1.30 +- 0.67 | Moonshine tel +2.3 +- 1.4 | -0.024 +- 0.007 (drop) |
+
+So the earlier peak helps at both rates (re master -0.33 on these 4 cells at rate 1, -0.94 at rate 1.15), and the
+cost of the faster rate falls from +1.92 to +1.30: a third, not all. A faster rate is still worse on these judges.
 
 ## 6. Did the intended effect occur? (man, ARCTIC texts; Praat on the renders, aligner times)
 
-EFFECT
+Full table: `meas/man-aligned-P1-P2.md`; planned contours of all variants: `meas/man-variants-planned.md`, `meas/planned-P2.md`.
+
+| measure | bdl | master | P2 | P1 |
+|---|---|---|---|---|
+| accent peak re vowel onset, ms | 8 | 127 | 68 | 18 |
+| accent peak, share of the vowel (not last) | 0.15 | 0.64 | 0.36 | 0.10 |
+| accent peak, share of the vowel (last accent) | 0.05 | 0.40 | 0.27 | 0.12 |
+| accent peak re syllable onset, ms | 138 | 227 | 167 | 130 |
+| accent peak on the syllable clock | 0.05 | 0.34 | 0.20 | 0.05 |
+| rise, ms / syllables | 180 / 0.78 | 270 / 0.91 | 240 / 0.82 | 210 / 0.75 |
+| fall half-time, ms / syllables | 110 / 0.48 | 120 / 0.34 | 130 / 0.38 | 130 / 0.40 |
+| rise, st | 3.1 | 4.3 | 4.4 | 4.6 |
+
+Yes: the peak moved as planned (P2 about half way to bdl, P1 onto bdl's median). The rise and the half-fall also moved
+towards bdl. The accents got a little taller as Praat reads them (the peak now sits near the vowel onset, where the
+microprosody after a voiceless consonant adds 0.73 st); the planned height did not change (4.0 st).
 
 ## 7. Decision
 
-DECISION
+| voice | knobs | four-judge mean (150) | worst cell | UTMOS22 | decision |
+|---|---|---|---|---|---|
+| man | accentPeakSyl 0.25 | -0.50 +- 0.37 | Moonshine clean +0.7 +- 1.0 | +0.039 +- 0.005 | ADOPTED (man `plan`) |
+| woman | accentPeakSyl 0.25 | +0.04 +- 0.36 | Whisper tel +1.0 +- 1.0 | +0.014 +- 0.007 | not adopted (mean not better) |
+| boy | accentPeakSyl 0.25 | +0.25 +- 0.39 | HuBERT tel +1.6 +- 1.1 | +0.036 +- 0.011 | not adopted (mean worse) |
+| girl | accentPeakSyl 0.25 | -0.05 +- 0.49 | Whisper clean +1.5 +- 1.1 | +0.035 +- 0.011 | ADOPTED (girl `plan`) |
+
+The girl passes the four-judge rule only on paper: her WER is flat (0.1 SE). She is adopted for the naturalness gain
+(UTMOS22 3 SE), as the woman's onset effort was in Prosody 3 (mean -0.16 +- 0.20, UTMOS22 +0.033). If the owner prefers
+the strict reading ("intelligibility must improve"), remove `accentPeakSyl` from the girl's `plan`. The rate variants
+stay off (UP2 is still worse than master on WER).
+
+Checks with the adopted settings: 16 renders (4 sentences x 4 voices) of man and girl equal the P2 knob renders of the
+pre-adoption tree (md5), woman and boy equal master; check.mjs 0 FAIL.
 
 ## 8. Lessons
 
-LESSONS
+- Measure where the f0 peak IS before changing how the pitch moves. The rate study's guess (the fixed fall runs into
+  the next accent) was not the fault at this rate; the late peak was. Measure timing on a syllable clock and in ms: the
+  fall was equal to ARCTIC in ms and in syllables, the peak was 0.3 syllables late.
+- Real accent peaks spread widely (bdl quartiles -0.10 to 0.86 of the vowel, a second group after the vowel); the
+  engine puts every peak at the same share. Only the median was fitted here; a spread was not tried.
+- UTMOS22 rewards an earlier peak for all four voices; the judges are flat or better with the half-way setting and
+  worse with the full ARCTIC setting (man Moonshine tel +2.2). Fit half way first.
+- The syllable clock matters: the same median share in shares of the vowel (`accentAlign` 0.4) gave less UTMOS22
+  (+0.025 against +0.039, difference +0.014 +- 0.004).
+- A 50-sentence screen (4 cells, SE 0.9) could not rank P1 against P2; on 150 sentences P1 failed and P2 passed.
+- Syllable accents took back a third of the rate cost. Do not expect pitch timing to make a faster rate free.
 
 ## 9. Clips (64 kbit/s MP3, before = master, after = the adopted setting)
 
-CLIPS
+- Man, accentPeakSyl 0.25, "Cars and busses stalled in snow drifts." (large set 15): before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/man-015-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/man-015-after.mp3 .
+- Man, "A wisp of cloud hung in the blue air." (41): before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/man-041-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/man-041-after.mp3 .
+- Girl, the same two sentences: before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-015-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-015-after.mp3 ; before
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-041-before.mp3 , after
+  https://danbri.github.io/glitchcan-minigam/geckopeach/research/accent-20261221/clips/P2/girl-041-after.mp3 .
+- The owner has not heard these. The change is small to the ear: the pitch peak of each stressed word comes about 60
+  ms earlier.

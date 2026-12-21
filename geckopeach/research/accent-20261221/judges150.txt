@@ -1,0 +1,113 @@
+# 150 sentences: UTMOS22 and the four-judge rule (cmp5.py), base = master
+variant                            man  
+P1           3.626>3.672 +0.046±0.006* 
+P2           3.626>3.665 +0.039±0.005* 
+A4           3.626>3.651 +0.025±0.006* 
+UP2           3.626>3.641 +0.015±0.008 
+U1S           3.626>3.617 -0.009±0.008 
+variant                            man                       woman                         boy                        girl
+P1w                                  -    3.560>3.557 -0.004±0.009                           -                           -
+P2w                                  -   3.560>3.574 +0.014±0.007*                           -                           -
+variant                            man                       woman                         boy                        girl
+P1bg                                 -                           -    3.233>3.256 +0.023±0.012    3.233>3.257 +0.024±0.013
+P2bg                                 -                           -   3.233>3.269 +0.036±0.011*   3.233>3.268 +0.035±0.011*
+## P2 re A4
+variant                            man  
+P2           3.651>3.665 +0.014±0.004* 
+
+## P1 re M (man)
+== man  mean +0.79 ± 0.51 (4 cells)  cells pass  UTMOS22 3.626 -> 3.672 (+0.046 ± 0.006)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   7.2 ->   7.9   +0.7 ± 0.6
+  parakeet tel    10.1 ->   9.9   -0.2 ± 0.9
+  moonshin clean  21.7 ->  22.1   +0.4 ± 1.0
+  moonshin tel    27.8 ->  30.1   +2.2 ± 1.2
+  hubert-l clean missing
+  hubert-l tel   missing
+
+## P2 re M (man)
+== man  mean -0.50 ± 0.37 (8 cells)  cells pass  UTMOS22 3.626 -> 3.665 (+0.039 ± 0.005)
+  whisper- clean  14.3 ->  13.4   -0.9 ± 0.7
+  whisper- tel    18.4 ->  18.4   +0.0 ± 0.7
+  parakeet clean   7.2 ->   6.5   -0.7 ± 0.6
+  parakeet tel    10.1 ->   9.9   -0.2 ± 0.7
+  moonshin clean  21.7 ->  22.4   +0.7 ± 1.0
+  moonshin tel    27.8 ->  26.7   -1.1 ± 1.1
+  hubert-l clean  21.6 ->  20.8   -0.9 ± 0.9
+  hubert-l tel    23.8 ->  22.8   -1.0 ± 1.0
+
+## UP2 re M (man)
+== man  mean +0.98 ± 0.63 (4 cells)  cells pass  UTMOS22 3.626 -> 3.641 (+0.015 ± 0.008)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   7.2 ->   7.3   +0.2 ± 0.7
+  parakeet tel    10.1 ->  10.6   +0.5 ± 0.9
+  moonshin clean  21.7 ->  23.7   +2.0 ± 1.2
+  moonshin tel    27.8 ->  29.0   +1.2 ± 1.4
+  hubert-l clean missing
+  hubert-l tel   missing
+
+## U1S re M (man)
+== man  mean +1.92 ± 0.64 (4 cells)  cells FAIL  UTMOS22 3.626 -> 3.617 (-0.009 ± 0.008)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   7.2 ->   7.4   +0.3 ± 0.6
+  parakeet tel    10.1 ->  12.2   +2.1 ± 0.9  WORSE>2SE
+  moonshin clean  21.7 ->  25.0   +3.3 ± 1.3  WORSE>2SE
+  moonshin tel    27.8 ->  29.8   +2.0 ± 1.3
+  hubert-l clean missing
+  hubert-l tel   missing
+
+## UP2 re U1S (man)
+== man  mean -0.94 ± 0.53 (4 cells)  cells pass  UTMOS22 3.617 -> 3.641 (+0.024 ± 0.006)
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   7.4 ->   7.3   -0.1 ± 0.4
+  parakeet tel    12.2 ->  10.6   -1.6 ± 0.7
+  moonshin clean  25.0 ->  23.7   -1.3 ± 1.1
+  moonshin tel    29.8 ->  29.0   -0.8 ± 1.1
+  hubert-l clean missing
+  hubert-l tel   missing
+
+## UP2 re P2 (man)
+== man  mean +1.30 ± 0.67 (4 cells)  cells pass  UTMOS22 3.665 -> 3.641 (-0.024 ± 0.007)  DROP>2SE
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   6.5 ->   7.3   +0.9 ± 0.8
+  parakeet tel     9.9 ->  10.6   +0.7 ± 0.8
+  moonshin clean  22.4 ->  23.7   +1.4 ± 1.5
+  moonshin tel    26.7 ->  29.0   +2.3 ± 1.4
+  hubert-l clean missing
+  hubert-l tel   missing
+
+## P2w re Mw (woman)
+== woman  mean +0.04 ± 0.36 (8 cells)  cells pass  UTMOS22 3.560 -> 3.574 (+0.014 ± 0.007)
+  whisper- clean  15.4 ->  15.2   -0.2 ± 0.9
+  whisper- tel    21.3 ->  22.3   +1.0 ± 1.0
+  parakeet clean   9.9 ->  10.2   +0.3 ± 0.6
+  parakeet tel    14.9 ->  14.2   -0.7 ± 1.0
+  moonshin clean  24.4 ->  24.9   +0.4 ± 1.2
+  moonshin tel    32.5 ->  32.7   +0.2 ± 1.2
+  hubert-l clean  20.2 ->  20.1   -0.2 ± 0.7
+  hubert-l tel    25.2 ->  24.6   -0.6 ± 0.8
+
+## P2bg re Mbg (boy,girl)
+== boy  mean +0.25 ± 0.39 (8 cells)  cells pass  UTMOS22 3.233 -> 3.269 (+0.036 ± 0.011)
+  whisper- clean  20.1 ->  20.4   +0.3 ± 0.9
+  whisper- tel    30.6 ->  30.9   +0.3 ± 1.1
+  parakeet clean  15.1 ->  13.7   -1.4 ± 0.8
+  parakeet tel    22.6 ->  22.5   -0.2 ± 0.9
+  moonshin clean  30.2 ->  30.1   -0.2 ± 1.2
+  moonshin tel    41.6 ->  43.0   +1.4 ± 1.5
+  hubert-l clean  27.2 ->  27.2   +0.0 ± 0.9
+  hubert-l tel    32.1 ->  33.7   +1.6 ± 1.1
+== girl  mean -0.05 ± 0.49 (8 cells)  cells pass  UTMOS22 3.233 -> 3.268 (+0.035 ± 0.011)
+  whisper- clean  20.1 ->  21.6   +1.5 ± 1.1
+  whisper- tel    32.8 ->  33.1   +0.3 ± 1.3
+  parakeet clean  14.9 ->  13.6   -1.3 ± 0.7
+  parakeet tel    25.9 ->  25.2   -0.7 ± 1.3
+  moonshin clean  29.4 ->  29.0   -0.3 ± 1.3
+  moonshin tel    42.9 ->  43.4   +0.5 ± 1.6
+  hubert-l clean  27.9 ->  27.3   -0.6 ± 0.8
+  hubert-l tel    34.7 ->  34.8   +0.1 ± 1.1

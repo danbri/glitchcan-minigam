@@ -77,7 +77,10 @@ export const VOICES = {
     // four-judge mean -1.17 +- 0.51, no cell worse by 2 SE, UTMOS22 +0.006 +- 0.013.
     // Lateral channel (2026-12-20; skill "Lateral channel"): latArea 0.5. 150 sentences: four-judge mean -0.26 +- 0.30 (within
     // noise), no cell worse by 2 SE (Parakeet tel +1.6 +- 1.0), UTMOS22 +0.001 +- 0.003. Boy: mean +0.02, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001
+    // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
+    // onset (was 0.36). 150 sentences: four-judge mean -0.05 +- 0.49 (flat), no cell worse by 2 SE, UTMOS22 +0.035 +- 0.011.
+    // Boy: mean +0.25 +- 0.39, not adopted.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
