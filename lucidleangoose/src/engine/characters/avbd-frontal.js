@@ -32,7 +32,10 @@ export const reportRoll=/* wgsl */`
   s.spineRate=vec4f(sh,el,lat[arm].y,lat[fore].y);
   let strain=abs(lat[arm].y-lat[0].y);
   s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
-  s.supportPoint.y=select(0.,1.,command[base+19u]==3.);
+  if(command[base+19u]==3.){
+    s.supportPoint.y=1.;
+    s.motor=vec4f(moment[side],lambda[0].xy);
+  }
   s.side.support=vec4f(-dual[13].y-dual[14].y,-dual[11].y-dual[12].y,cog.x,cog.y);
 `
 

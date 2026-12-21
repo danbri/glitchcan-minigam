@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:process.argv.includes('--catch'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -70,7 +70,12 @@ try{
       assert.ok((await p.getAttribute('#lab','href')).includes('&test=catch'))
       const press=async id=>{
         assert.ok(await p.isEnabled('#'+id),id+' disabled')
-        await p.evaluate(id=>document.getElementById(id).click(),id)
+        if(record)await p.evaluate(id=>document.getElementById(id).click(),id)
+        else{
+          const box=await p.locator('#'+id).boundingBox()
+          assert.ok(box&&box.x>=0&&box.x+box.width<=390,id+' clipped')
+          await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+        }
         await p.evaluate(()=>paint(0,false))
       }
       const values=()=>p.evaluate(()=>[balance.dataset.right,balance.dataset.left,balance.dataset.centre,balance.dataset.fall,balance.dataset.stage].map(Number))

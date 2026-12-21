@@ -761,7 +761,8 @@ async function start(){
           $('standState').textContent=f[11]?'Lost · reset':label+' · '+Math.round(1000*f[38])+' mm'
           if(recover){
             const stage=Math.floor(f[39])
-            const ready=stand&&stand*f[38]>.078&&(stand===1?left:right)===0&&!stage&&!f[11]
+            const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
+              (stand===1?left:right)===0&&!stage&&!f[11]
             const cue=stage?['','Bend','Push off','Retract','Land','Rise','Both'][stage]:ready?'Ready':stand?'Shifting':'Stand L or R'
             $('standState').textContent=f[11]?'Lost · reset':cue+' · '+Math.round(1000*f[38])+' mm'
             $('nudge').disabled=$('tip').disabled=!ready
