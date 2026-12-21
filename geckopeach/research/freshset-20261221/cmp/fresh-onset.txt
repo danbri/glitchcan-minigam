@@ -1,4 +1,4 @@
-== man  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== man  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.606 -> 3.606 (+0.000 ± 0.002)
   whisper- clean missing
   whisper- tel   missing
   parakeet clean missing
@@ -7,7 +7,7 @@
   moonshin tel   missing
   hubert-l clean missing
   hubert-l tel   missing
-== woman  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== woman  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.520 -> 3.516 (-0.004 ± 0.002)
   whisper- clean missing
   whisper- tel   missing
   parakeet clean missing
@@ -16,7 +16,7 @@
   moonshin tel   missing
   hubert-l clean missing
   hubert-l tel   missing
-== boy  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== boy  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.180 -> 3.176 (-0.004 ± 0.004)
   whisper- clean missing
   whisper- tel   missing
   parakeet clean missing
@@ -25,7 +25,7 @@
   moonshin tel   missing
   hubert-l clean missing
   hubert-l tel   missing
-== girl  mean +nan ± nan (0 cells)  cells pass  UTMOS22 missing
+== girl  mean +nan ± nan (0 cells)  cells pass  UTMOS22 3.246 -> 3.243 (-0.002 ± 0.003)
   whisper- clean missing
   whisper- tel   missing
   parakeet clean missing
