@@ -231,11 +231,13 @@ void Body::ctrl(){
  age++;
 }
 
-extern "C" void rollout(const double *policy,const double *examples,int count,int n,double kg,double rise,double reach,double friction,double pace,double disturbance,int at,double *out){
+extern "C" void rollout(const double *policy,const double *examples,int count,int n,double kg,double rise,double reach,double friction,double pace,double disturbance,int at,int cue,double *out){
  Body b{};
  b.policy=policy;b.examples=examples;b.count=count;b.pace=pace;b.at=at;b.disturbance=disturbance;
  b.reset(kg,rise,reach,friction);
  for(int t=0;t<n;t++){
+   // Optional request reversal for the second stage of training.
+   if(cue>0&&t>=cue)b.pace+=clamp((5.3-pace)-b.pace,-.0025,.0025);
    V pads[4];bool loaded[4];
    for(int j=0;j<4;j++){
      loaded[j]=b.dual[j+12].y<-20;pads[j]=b.sole(j+12);

@@ -165,7 +165,15 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
   if(pinBody(i)){q[i]=m.q.xyz;rate[i]=m.speed.xyz;}
   if(i==0u){
     elapsed=u32(m.measure.x);age=u32(m.measure.y);stance=u32(m.measure.z);path=m.measure.w;
-    pace=command[base+8u];controller=u32(command[base+9u]);
+    controller=u32(command[base+9u]);
+    // Pace is a planning request, never a change to a body's velocity.
+    // Budget speed on known low-grip surfaces. Slew the request between
+    // strides so a new cue cannot reverse an ankle request in one tick.
+    let last=memory[group.x*16u+11u].measure.z;
+    let grip=clamp((command[base+4u]-.75)/.13,0.,1.);
+    let next=min(command[base+8u],2.4+.5*grip);
+    let step=.0025;
+    pace=select(clamp(next,last-step,last+step),next,elapsed==0u);
     massKg=command[base];drive=command[base+1u];
   }
   workgroupBarrier();
@@ -258,7 +266,7 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
       memory[index].measure=vec4f(msc.x,goal[i],msc.zw);
       memory[index].q.w=length(pin(i).gap);
     }
-  }else{memory[index].measure=vec4f(floorPoint(i),0.,0.);}
+  }else{memory[index].measure=vec4f(floorPoint(i),select(0.,pace,i==11u),0.);}
   // The root has no pin. Store a diagnostic flight clock in its unused
   // multiplier slot. It has no influence on the controller.
   if(i==0u){

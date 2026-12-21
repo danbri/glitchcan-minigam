@@ -15,7 +15,19 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 header,footer{position:fixed;inset-inline:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;z-index:1}
 header{top:max(env(safe-area-inset-top),12px);justify-content:space-between;padding:0 14px}
-footer{bottom:max(env(safe-area-inset-bottom),14px)}
+footer{bottom:max(env(safe-area-inset-bottom),14px);flex-wrap:wrap}
+#pace{background:#162d32eb}
+#pace button{min-width:64px}
+#pace button[aria-pressed=true]{background:#ffd3a4}
+@media(max-width:680px){
+  footer{flex-direction:column;gap:6px}
+  #hint{transform:translateY(-60px)}
+}
+@media(max-height:520px) and (min-width:540px){
+  footer{flex-direction:row}
+  footer button,#pace button{padding-inline:6px;min-width:44px;font-size:13px}
+  #hint{transform:none}
+}
 nav,.data{background:var(--panel);border:1px solid var(--line);border-radius:15px;display:flex;align-items:center;gap:2px;padding:4px}
 nav{pointer-events:auto}
 button{font:inherit;font-size:14px;border-radius:10px;min-height:44px;min-width:44px;cursor:pointer;color:inherit;background:transparent;border:0;padding:0 13px}
@@ -53,6 +65,9 @@ footer{bottom:6px}#hint{bottom:65px}}
 <div id="message" role="status">Preparing the runner…</div>
 <div id="hint" hidden><span></span></div>
 <footer>
+  <nav data-touch-bar id="pace" aria-label="Requested running pace">
+    <button id="easy">Easy</button><button id="steady">Steady</button><button id="fast">Fast</button>
+  </nav>
   <nav data-touch-bar aria-label="Run controls">
     <button id="pause">Pause</button>
     <button id="restart">Restart</button>
@@ -61,5 +76,5 @@ footer{bottom:6px}#hint{bottom:65px}}
     <button id="drive" aria-pressed="true">Muscles on</button>
   </nav>
 </footer>
-<script type="module" src="./run.js?v=1"></script>
+<script type="module" src="./run.js?v=2"></script>
 </html>

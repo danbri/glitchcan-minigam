@@ -105,6 +105,23 @@ async function start(){
   let sim,person,group,depth,epoch=0,paused=false,drive=1,tick=0,clock=0,last=0,push=0
   let dirty=true,rate=1,waiting=0,observing=false,nextRead=0,stopped=false
   let yaw=.29,pitch=.14,zoom=1
+  const controller=query.get('control')==='baseline'?0:1
+  const paces={easy:2.4,steady:2.65,fast:2.9}
+  let pace=2.65
+  function requestPace(id){
+    pace=paces[id]
+    query.set('pace',id)
+    history.replaceState(null,'','?'+query)
+    for(const name of Object.keys(paces))$(name).setAttribute('aria-pressed',String(id===name))
+    canvas.dataset.pace=id
+  }
+  $('pace').hidden=!controller
+  if(controller){
+    for(const id of Object.keys(paces))$(id).onclick=()=>requestPace(id)
+    requestPace(Object.hasOwn(paces,query.get('pace'))?query.get('pace'):'steady')
+  }
+  canvas.dataset.control=controller?'learned':'baseline'
+
   function pause(value){
     paused=value;last=0
     if(paused)nextRead=0
@@ -227,7 +244,7 @@ async function start(){
     const encoder=device.createCommandEncoder()
     if(steps){
       if(tick)clock-=steps
-      sim.command([{drive,kick:push,at:tick}])
+      sim.command([{drive,kick:push,at:tick,controller,pace}])
       if(push){hintUntil=time+1000;push=0}
       if(hintUntil&&time>hintUntil&&drive){hint('');hintUntil=0}
       sim.encode(encoder,steps);tick+=steps

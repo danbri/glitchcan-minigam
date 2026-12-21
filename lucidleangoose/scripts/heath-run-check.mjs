@@ -9,7 +9,11 @@ import assert from 'node:assert/strict'
 
 const seconds=Number(process.env.SECONDS_RUN??10)
 const people=[ana,mira2]
-const cases=[{},{kick:-10,at:360},{drive:0},{calf:.5,calfAt:360},{calf:0,calfAt:360}]
+const learned=process.env.RUN_POLICY==='1'
+const cases=learned?[
+  {},{kick:-10,at:360},{kick:10,at:414},{drive:0},{pace:2.4},{pace:2.9},{switchPace:true,pace:2.4},
+  {friction:.74,kick:-7,at:391},{friction:.74},{controller:2},{controller:3},{calf:.5,calfAt:360},{calf:0,calfAt:360}
+].map(c=>({controller:1,...c})):[{},{kick:-10,at:360},{drive:0},{calf:.5,calfAt:360},{calf:0,calfAt:360}]
 const rows=cases.flatMap(c=>people.map(p=>({p,c})))
 const {outputFiles}=await build({entryPoints:['src/engine/characters/avbd-run.js'],write:false,
   bundle:true,format:'iife',globalName:'runner'})
@@ -31,6 +35,8 @@ try{
     const size=sim.memory.size
     const read=dev.createBuffer({size:size*(n+1)+sim.bodies.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
     for(let a=0;a<=n;a+=40){
+      // The next submitted sample has index a. Only the command changes.
+      if(a===360||a===840)sim.command(rows.map(({c})=>c.switchPace?{...c,pace:a===360?2.9:2.4}:c))
       const enc=dev.createCommandEncoder()
       for(let i=a;i<Math.min(a+40,n+1);i++){
         if(i)sim.encode(enc,1)
@@ -60,6 +66,12 @@ try{
       let positive=0,negative=0,flightError=0,peakError=0,neckMin=100,neckMax=-100
       const intervals=[],speed=[],events=[]
       let ticks=0,airSpinError=0
+      let totalSweeps=0,longest=0,tendonPeak=0,release=0,calfPositive=0,loss=0
+      let beforeFlight=0,repeatFoot=0,lastLanding=-1,predictionDelta=0,maxResponse=0
+      let changes=0
+      const energy=(t,i)=>Math.pow(.047*get(t,i,14),2)/(2*1450*mass/80)
+      const baseIndex=rows.findIndex(r=>r.p.id===p.id&&r.c.friction===c.friction&&!r.c.kick)
+      const baseline=(t,i,k)=>data[(t*rows.length+baseIndex)*stride+16*i+k]
       let toeImpulse=0,propulsiveImpulse=0,ankleWork=0,freeTicks=0
       const onset=3*hz,window=hz/2
       // Combined left + right signed work per joint family, excluding
@@ -70,6 +82,43 @@ try{
         if(get(t,0,12)!==t)break
         ticks=t
         const a=loads(t,0),b=loads(t,1)
+        if(c.controller){
+          const iterations=get(t,0,11)
+          totalSweeps+=iterations;longest=Math.max(longest,iterations)
+          for(let i=0;i<12;i++){
+            if(t>1&&get(t,i,7)!==get(t-1,i,7)){
+              if((t-1)%4)throw Error('Plan changed between controller updates')
+              if(i===0)changes++
+            }
+            if(c.kick&&t>c.at&&t<=c.at+hz/2){
+              predictionDelta=Math.max(predictionDelta,Math.abs(get(t,i,7)-baseline(t,i,7)))
+            }
+          }
+          if(c.kick&&t>c.at&&t<=c.at+hz/2)
+            maxResponse=Math.max(maxResponse,Math.abs(get(t,0,2)-baseline(t,0,2)))
+          for(const i of [5,6]){
+            const joules=energy(t,i)
+            tendonPeak=Math.max(tendonPeak,joules)
+            const delta=.047*(get(t,i,14)-get(t-1,i,14))
+            loss+=delta*delta/(2*1450*mass/80)
+            // Count only active, loaded ankle extension after peak compression.
+            if(t>4*hz&&loads(t,i-5)>.05&&get(t,i,6)>get(t,i-2,6)){
+              release+=Math.max(0,energy(t-1,i)-joules)
+              calfPositive+=.047*get(t,i,14)*(get(t,i,6)-get(t,i-2,6))/hz
+            }
+          }
+          if(t>2*hz){
+            if(a+b<.001)beforeFlight++
+            else if(a+b>.10){
+              if(beforeFlight>=3){
+                const landing=a>b?0:1
+                if(landing===lastLanding)repeatFoot++
+                lastLanding=landing
+              }
+              beforeFlight=0
+            }
+          }
+        }
         if(t>onset&&t<=onset+window){
           for(const foot of [5,6]){
             const toe=12+2*(foot-5)
@@ -147,7 +196,13 @@ try{
         samples:Math.min(ticks-onset,window),speedBefore:mean(onset,4),speedAfter:mean(Math.min(ticks,onset+window),4),
         toeNormalNs:toeImpulse,toePropulsiveNs:propulsiveImpulse,plantarNetJ:ankleWork,freeTicks
       }:null
-      return {person:p.id,...c,ticks,response,workByJoint:ticks>4*hz?workByJoint:null,metres:x(ticks)-x(0),metresEachSecond:speed,
+      if(c.controller===1&&c.kick&&ticks>=c.at){
+        for(let k=0;k<stride;k++)if(get(c.at,0,k)!==baseline(c.at,0,k))throw Error('Different pre-push state')
+      }
+      const diagnostics=c.controller?{meanSweeps:totalSweeps/ticks,longest,repeatFoot,changes,
+        peakTendonJ:tendonPeak,releasedDuringLoadedExtensionJ:release,positiveLoadedCalfJ:calfPositive,
+        tendonNumericalLossJ:loss,peakPlanDifferenceRad:predictionDelta,peakTrunkDifferenceRad:maxResponse}:undefined
+      return {person:p.id,...c,ticks,diagnostics,response,workByJoint:ticks>4*hz?workByJoint:null,metres:x(ticks)-x(0),metresEachSecond:speed,
         speed:ticks>2*hz?(x(ticks)-x(2*hz))/(ticks/hz-2):0,
         landings,minStepTicks:events.length>1?Math.min(...events.slice(1).map((t,i)=>t-events[i])):0,
         flights:intervals.length,flightMs:intervals.length?1000*intervals.reduce((a,b)=>a+b)/intervals.length/hz:0,
@@ -161,18 +216,45 @@ try{
   console.log(JSON.stringify(result,(_,x)=>typeof x==='number'?+x.toFixed(5):x,2))
   for(const r of result){
     if(r.drive===0){assert.equal(r.positiveJ,0);assert.ok(r.ticks<120);continue}
+    if(learned&&r.controller>1){
+      // Distinguish removal of the forecast from removal of the entire policy.
+      const full=result.find(x=>x.person===r.person)
+      if(seconds>=10){
+        assert.equal(r.ticks,full.ticks)
+        if(r.controller===2)assert.ok(Math.abs(full.flightMs-r.flightMs)>3)
+        if(r.controller===3)assert.ok(full.speed-r.speed>.2)
+      }
+      continue
+    }
     if(r.calf!==undefined){
       const before=result.find(x=>x.person===r.person)
       assert.deepEqual(r.metresEachSecond.slice(0,3),before.metresEachSecond.slice(0,3))
       if(seconds>=4)assert.equal(r.response.speedBefore,before.response.speedBefore)
       if(!r.calf&&r.response){
         assert.equal(r.response.plantarNetJ,0)
-        if(seconds>=4)assert.ok(r.response.toeNormalNs<.5*before.response.toeNormalNs)
+        if(!learned&&seconds>=4)assert.ok(r.response.toeNormalNs<.5*before.response.toeNormalNs)
       }
       continue
     }
     assert.equal(r.ticks,seconds*bodyHz)
     if(seconds>=5){
+      if(learned&&seconds===10){
+        const d=r.diagnostics
+        assert.equal(d.changes,299)
+        assert.equal(d.repeatFoot,0)
+        assert.ok(d.peakTendonJ>0&&d.releasedDuringLoadedExtensionJ>0&&d.positiveLoadedCalfJ>0)
+        assert.ok(r.cruiseTravelMM<1&&r.pinMM<.5&&r.penetrationMM<.5)
+        assert.ok(r.peakErrorNs<.05&&d.meanSweeps<30)
+        if(r.kick){
+          const control=result.find(a=>a.person===r.person&&a.friction===r.friction&&!a.kick)
+          assert.ok(d.peakPlanDifferenceRad>.01&&d.peakTrunkDifferenceRad>.005)
+          assert.ok(Math.abs(r.metresEachSecond.at(-1)-control.metresEachSecond.at(-1))<.1)
+        }
+        if(r.switchPace){
+          const metres=r.metresEachSecond
+          assert.ok(metres[6]-metres[2]>.2&&metres[6]-metres[9]>.2)
+        }
+      }
       assert.ok(r.flightErrorNs<.003&&r.flightAngularErrorNms<.05)
       assert.ok(r.speed>2&&r.doubleSupportTicks===0&&r.flights>=(seconds-2)*2)
       assert.ok(r.neckExcursionDeg>1&&r.positiveJ>0&&r.negativeJ<0)

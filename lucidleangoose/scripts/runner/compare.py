@@ -20,6 +20,11 @@ def compare(actor):
 def summary(path):
     data=json.loads(Path(path).read_text())
     assert np.array_equal(data.pop('bank'),bank)
+    if 'initial' in data:
+        # Select the same 90% interpolation in both arms of the experiment.
+        # Selected on CPU contact error and peak load, without mocap scoring.
+        data['beforeInterpolation']=data['actor']
+        data['actor']=(.9*np.asarray(data['actor'])+.1*np.asarray(data['initial']['actor'])).round(7).tolist()
     data['results']=compare(data['actor'])
     data['heldOutMean']=float(np.mean([r['heldOut'] for r in data['results']]))
     print(path,data['heldOutMean'])

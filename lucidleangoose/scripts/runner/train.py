@@ -26,15 +26,15 @@ temp=tempfile.TemporaryDirectory()
 so=Path(temp.name)/'rollout.so'
 subprocess.run(['g++','-std=c++17','-O3','-fno-math-errno','-fPIC','-shared',str(here/'rollout.cpp'),'-o',str(so)],check=True)
 forward=c.CDLL(str(so)).rollout
-forward.argtypes=[c.c_void_p,c.c_void_p,c.c_int,c.c_int]+[c.c_double]*6+[c.c_int,c.c_void_p]
+forward.argtypes=[c.c_void_p,c.c_void_p,c.c_int,c.c_int]+[c.c_double]*6+[c.c_int,c.c_int,c.c_void_p]
 forward.restype=None
-def roll(p,kg=74,pace=2.65,kick=0,n=600,friction=.88,at=300):
+def roll(p,kg=74,pace=2.65,kick=0,n=600,friction=.88,at=300,cue=0):
     assert kg in (74,110)
     out=np.zeros((n,24))
     p=np.ascontiguousarray(p,dtype=np.float64)
     assert len(p)==22
     rise,reach=(-.049,.957) if kg==74 else (.027,1.035)
-    forward(p.ctypes.data,bank.ctypes.data,len(bank),n,kg,rise,reach,friction,pace,kick,at,out.ctypes.data)
+    forward(p.ctypes.data,bank.ctypes.data,len(bank),n,kg,rise,reach,friction,pace,kick,at,cue,out.ctypes.data)
     return out
 
 # Each coefficient is a change in rest length expressed as radians or
@@ -89,10 +89,11 @@ def metrics(a):
     _,d=motion(a)
     return dict(speed=b[:,8].mean(),peak=a[:,6:8].sum(1).max(),slip=b[:,12].max(),
                 flight=(b[:,6:8].sum(1)<.001).mean(),tracking=d)
-def train_actor(rounds,size,seed,weight):
+def train_actor(rounds,size,seed,weight,previous=None):
     rng=np.random.default_rng(seed)
-    mu=initial.copy()
-    dev=(high-low)*.12
+    refining=previous is not None
+    mu=initial.copy() if not refining else np.array(previous['actor'])
+    dev=(high-low)*(.024 if refining else .12)
     best=mu.copy()
     log=[]
     neg=motion(roll(best))[0]
@@ -106,13 +107,20 @@ def train_actor(rounds,size,seed,weight):
             if gen%2:scenarios=scenarios[2:]+scenarios[:2]
             if gen<rounds//2:scenarios=scenarios[:2]
             if gen>=rounds*3//4:scenarios+=[(74,2.65),(110,2.65)]
+            if refining:
+                scenarios=[(74,2.65),(110,2.65),(74,2.9),(110,2.9),(74,2.4),(110,2.4)]
             def evaluate(p):
                 values=[]
                 obs=[]
                 for i,(kg,pace) in enumerate(scenarios):
-                    a=roll(p,kg,pace,0 if gen%3 else (6 if i%2 else -6),
-                           n=420 if gen<rounds//2 else 536,at=268)
-                    value,features=score(a,pace,judge,weight)
+                    cue=252+gen%5*9 if refining and i>=2 else 0
+                    kick=(6 if (i+gen)%2 else -6) if refining and i<2 else 0
+                    if not refining:kick=0 if gen%3 else (6 if i%2 else -6)
+                    a=roll(p,kg,pace,kick,n=675 if refining else 420 if gen<rounds//2 else 536,at=268,cue=cue)
+                    value,features=score(a,2.65 if cue else pace,judge,weight)
+                    if cue:
+                        value+=12*(a[-90:,8].mean()-(5.3-pace))**2+12*(a[180:cue,8].mean()-pace)**2
+                        value+=1.2*max(0,a[:,6:8].sum(1).max()-2.8)**2
                     values.append(value)
                     if features is not None:obs.append(features[::4])
                 return np.mean(values)*.75+.25*max(values),obs
@@ -134,10 +142,15 @@ if __name__=='__main__':
     parser.add_argument('--rounds',type=int,default=48)
     parser.add_argument('--size',type=int,default=48)
     parser.add_argument('--weight',type=float,default=1.6)
+    parser.add_argument('--refine',type=Path,help='Use a fitted actor to start cue reversal training')
     args=parser.parse_args()
-    result,judge,history=train_actor(args.rounds,args.size,8179,args.weight)
+    prior=json.loads(args.refine.read_text()) if args.refine else None
+    if prior:assert prior['ampWeight']==args.weight
+    result,judge,history=train_actor(args.rounds,args.size,8179,args.weight,prior)
     report={'ampWeight':args.weight,'rounds':args.rounds,'size':args.size,'actor':result.round(7).tolist(),'critic':judge.round(7).tolist(),
             'history':np.round(history,5).tolist(),'bank':bank.tolist()}
+    if prior:
+        report['initial']={k:v for k,v in prior.items() if k!='bank'}
     args.output.write_text(json.dumps(report,indent=1)+'\n')
     print(result)
     for kg in (74,110):
