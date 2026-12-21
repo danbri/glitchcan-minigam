@@ -176,7 +176,7 @@ later, and the planner sends commands to START, not times to ARRIVE. So a better
 
 ## 6. Order of work
 
-1. `relLead` 1 with a new search of `vot` (0.035-0.047), then `corBody` 0.4-0.6. Judge on 150 sentences, clean and telephone. Expected: intelligibility
+1. `relLead` 1 with a new search of `vot` (0.035-0.047), then `corBody` 0.4-0.6. Screen on the 150 sentences, confirm on the fresh set (Harvard 21-35). Expected: intelligibility
    (stops and nasals are in most missed words). This is an estimate from the acoustic measurement, not a judged result.
 2. With both on, repeat the speech-rate test. The old test had about 20 ms of false closure in every tip and body consonant.
 3. `nvLead` 0.04 and `NASAL_KNOBS.piston` 1.

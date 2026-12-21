@@ -199,6 +199,10 @@ Findings:
 
 ## 7. Open leads, in order of value
 
+- Physics audit (2026-12-21, docs/geckopeach-physics-20261221.md; knobs OFF, not judged): `GESTURE_KNOBS.relLead` 1 with a new `vot`
+  (releases open 16-24 ms late now), then `corBody` 0.4-0.6 (/t d n s z/ have no F2 locus now), then the speech-rate test
+  again with both; `CONS_KNOBS.nvLead` 0.04; a 17.2 cm geometry with F4 in the fit.
+
 1. DONE (2026-12-20): the stop releases. `votCR` 1.6 adopted for man and woman (02056feb); release levels set to the ARCTIC values made the judges worse (release record).
 2. DONE (2026-12-20): the vowel before /l/. Shorter vowels before /l/, /r/ and nasals failed for all voices; only `durTense` 0.85 was adopted, for woman and girl (duration record).
 3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
