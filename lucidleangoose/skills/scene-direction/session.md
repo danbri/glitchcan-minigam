@@ -19,6 +19,14 @@ Keep the new work at Hampstead Heath on Earth −1. South Dock is historical. A 
 | How should it look? | [Visual studies](../goose-visual-studies/SKILL.md), [tetrapods](../tetrapods/SKILL.md), [material studies](../../docs/visual-studies.md) | One flattering front view establishes a good profile, gait or silhouette. |
 | What can we borrow? | [Motion sources](../../docs/people-body/motion-sources.md), [Houdini exchange](../houdini-interop/SKILL.md) | A recording must prescribe bone angles at runtime, or any Houdini capability has already been reproduced. |
 
+## Can a judge tell the action from the result?
+
+Read the [matched-speed failures](../../docs/people-body/motion-judge.md) and the [comparison with FX, games and learned control](../../docs/people-body/motion-control-references.md). The goal is a character whose momentum changes the next decision. Treat the actor, contact solver, planner, observer and visual binding as distinct. A label recogniser can reward a meaningless twitch. A motion prior can reward beautiful movement that misses its goal. Keep task outcome, physical admissibility and perceived style independent.
+
+* In blind tests withhold the request, identity, camera, HUD and playback cues. Compare at overlapping physical speeds. Separate entire policies and characters between training and evaluation. Report per-body confusion and failed pushes, including motion rejected by the physical screen. Never call a count of repeated runs a count of independent policies.
+* Require momentum and angular momentum accounting across redirection, separation and impact. Test stance compression, impulse, unloaded flight and a controlled catch before calling a gait an aerial run. For dancing test synchronisation, deceleration, pauses and weight transfer. For sparring start with a moving pad, recoil and recovery. Account for torso, head and limb inertia. A larger swing setting alone cannot establish intent.
+* Treat the director's note as a task. Replan from the achieved state, as in the CLoSD feedback loop. A learned controller may request excitation changes within bounds. Keep physical feedback live when a motion reference, scene plan or generative model fails.
+
 ## Body and behaviour research priorities
 
 * Start with the owner's v44 Anatomy Lab idea of reusable sensing and acting blocks. Aim for high-quality muscle, fat, fascia, tendon, ligament, joint, bone, skin and garment behaviour. Make each layer inspectable. A plausible goal is a controller for a declared task family with contact, abort and recovery. General unscripted humanoid manipulation is still a research goal. The [underactuated robotics notes](https://underactuated.csail.mit.edu/) are useful for studying balance and the transition between contact modes.

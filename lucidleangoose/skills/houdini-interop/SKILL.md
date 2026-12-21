@@ -5,6 +5,10 @@ description: Plan and test two-way character and FX data exchange between Houdin
 
 # Houdini interoperability
 
+## Direction of control
+
+Use the [primary-source comparison](../../docs/people-body/motion-control-references.md) to distinguish animated bones driving muscle activation, muscle forces driving an articulated body, clip-driven ragdoll motors and skin deformation. Record who supplied each channel and which values were requested, inferred, solved or cached. Preserve timestamps and units. Inspect constraint work, ground forces and muscle recruitment separately from pose similarity. The availability of trained deformers or procedural animation in a DCC does not establish an autonomous locomotion policy. The shared talk remains background only.
+
 ## Solver boundaries from the Heath · 21 December 2026
 
 Follow [the session research map](../scene-direction/session.md). The goal is modular interchange between a mature FX authoring system and real-time WebGPU. The resemblance to Otis is a direction for research. Never claim solver equivalence or import support from a talk, a screenshot or a shared acronym.

@@ -72,3 +72,5 @@ node scripts/heath-motion-smoke.mjs
 ```
 
 Each test uses a two-second standing warm-up, full heel-to-toe feedback and adaptive sweeps. Mean speed uses centre-of-mass displacement from second one to six. Peak load uses the largest sum over one foot's six pads. Rate of rise uses the largest four-tick difference over 33.3 ms. Loading events count the rise through 20% of body weight after unloading below 2%, independently of the UI counter. Flight samples mean combined support below 2%. The perturbation is one fore-aft shoulder impulse just after second three. The same command can respond differently to new contact or load. It cannot choose a new action family.
+
+[Comparison with Houdini 21, games, learned physics controllers and the proposed running test](motion-control-references.md)
