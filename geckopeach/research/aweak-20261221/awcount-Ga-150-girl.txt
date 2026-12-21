@@ -1,0 +1,14 @@
+== P2-bg girl (4 judges)
+  a      153/344   init 78/112  vcd 60/120  vls 15/112  heard: the 120, <del> 9, i 4, tha 4, te 2
+  the     53/1304  init 13/464  vcd 27/584  vls 13/256  heard: a 11, <del> 8, they 5, that 2, is 2
+  at      10/40    init 2/8  vcd 8/32  vls 0/0  heard: with 4, burying 2, tat 1, the 1, n 1
+  in      27/160   init 0/0  vcd 21/120  vls 6/40  heard: and 4, the 4, being 2, been 2, <del> 2
+  but     11/24    init 0/0  vcd 11/24  vls 0/0  heard: that 6, the 2, club 1, break 1, with 1
+  that     8/32    init 0/0  vcd 0/24  vls 8/8  heard: the 7, tigh 1
+== Ga girl (4 judges)
+  a       98/344   init 23/112  vcd 60/120  vls 15/112  heard: the 70, <del> 8, i 3, in 2, e 2
+  the     52/1304  init 13/464  vcd 27/584  vls 12/256  heard: a 11, <del> 8, they 5, that 2, is 2
+  at      10/40    init 2/8  vcd 8/32  vls 0/0  heard: with 4, burying 2, tat 1, the 1, n 1
+  in      27/160   init 0/0  vcd 21/120  vls 6/40  heard: and 4, the 4, being 2, been 2, <del> 2
+  but     11/24    init 0/0  vcd 11/24  vls 0/0  heard: that 6, the 2, club 1, break 1, with 1
+  that     8/32    init 0/0  vcd 0/24  vls 8/8  heard: the 7, tigh 1

@@ -1,0 +1,14 @@
+== H1bg boy (4 judges)
+  a      147/344   init 81/112  vcd 52/120  vls 14/112  heard: the 118, <del> 10, i 2, there 2, e 2
+  the     42/1304  init 9/464  vcd 20/584  vls 13/256  heard: <del> 7, that 6, a 6, is 3, they 2
+  at      14/40    init 5/8  vcd 9/32  vls 0/0  heard: with 5, but 2, <del> 1, tat 1, the 1
+  in      35/160   init 0/0  vcd 22/120  vls 13/40  heard: <del> 7, and 4, the 3, a 3, drawing 2
+  but      7/24    init 0/0  vcd 7/24  vls 0/0  heard: that 4, club 1, the 1, with 1
+  that     7/32    init 0/0  vcd 0/24  vls 7/8  heard: the 6, tihe 1
+== Ga boy (4 judges)
+  a       97/344   init 31/112  vcd 52/120  vls 14/112  heard: the 71, <del> 8, i 5, thats 2, e 2
+  the     41/1304  init 9/464  vcd 20/584  vls 12/256  heard: <del> 7, that 6, a 6, is 3, they 2
+  at      14/40    init 5/8  vcd 9/32  vls 0/0  heard: with 5, but 2, <del> 1, tat 1, the 1
+  in      34/160   init 0/0  vcd 21/120  vls 13/40  heard: <del> 7, and 4, the 3, a 3, drawing 2
+  but      7/24    init 0/0  vcd 7/24  vls 0/0  heard: that 4, club 1, the 1, with 1
+  that     7/32    init 0/0  vcd 0/24  vls 7/8  heard: the 6, tihe 1

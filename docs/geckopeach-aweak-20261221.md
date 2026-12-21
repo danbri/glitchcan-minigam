@@ -11,8 +11,8 @@ Skill: "a and the" in `geckopeach/skills/geckopeach/SKILL.md`
 Earlier work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-function-20261221.md
 
 Result: **a soft, creaky voice onset of a phrase-initial "a" (`VOWEL_KNOBS` onsetRamp 0.025, onsetCreak 0.6,
-onsetWords 'a') is ADOPTED for all four voices.** 150 sentences, four judges: RESULTS_LINE.
-Phrase-initial "a" missed (4 judges x 2 conditions, 112 judgements): INIT_LINE. UTMOS22 did not fall for any voice
+onsetWords 'a') is ADOPTED for all four voices.** 150 sentences, four judges: man -0.43 +- 0.18 (all 8 cells better), woman -0.64 +- 0.22 (all 8 better), boy -0.33 +- 0.13, girl -0.51 +- 0.21 (no cell worse by more than 2 SE; boy Parakeet tel +0.4 +- 0.2 is at the limit).
+Phrase-initial "a" missed (4 judges x 2 conditions, 112 judgements): man 47 -> 18, woman 57 -> 12, boy 81 -> 31, girl 78 -> 23. UTMOS22 did not fall for any voice
 (-0.001 to +0.003). Earlier "a" changes (a more open "a", a strong phrase-initial "a") had cost 2 SE of UTMOS22.
 
 Main finding: the confusion after silence was not a weak /DH/ and not the vowel. The engine's vowel onset after silence
@@ -142,17 +142,37 @@ first 25-40 ms of 14 sentences, not the vowel quality of every "a".
 
 ## 7. Four-judge rule, 150 sentences, Ga against master (`Ga-vs-master-150-<voice>.txt`; transcripts `runs150/`)
 
-CELLS_TABLE
+| cell | man | woman | boy | girl |
+|---|---|---|---|---|
+| Whisper clean | 13.4 -> 12.7 (-0.7 +- 0.3) | 14.5 -> 14.3 (-0.3 +- 0.1) | 20.1 -> 19.6 (-0.5 +- 0.3) | 21.6 -> 21.0 (-0.6 +- 0.6) |
+| Whisper tel | 18.4 -> 18.3 (-0.1 +- 0.2) | 21.4 -> 20.2 (-1.2 +- 0.5) | 30.6 -> 30.5 (-0.1 +- 0.5) | 33.1 -> 32.2 (-0.9 +- 0.5) |
+| Parakeet clean | 6.5 -> 6.1 (-0.4 +- 0.2) | 10.2 -> 9.6 (-0.7 +- 0.3) | 15.1 -> 14.9 (-0.3 +- 0.2) | 13.6 -> 13.2 (-0.4 +- 0.3) |
+| Parakeet tel | 9.9 -> 9.3 (-0.6 +- 0.4) | 14.6 -> 14.3 (-0.3 +- 0.3) | 22.6 -> 23.1 (+0.4 +- 0.2) | 25.2 -> 25.4 (+0.3 +- 0.5) |
+| Moonshine clean | 22.4 -> 21.8 (-0.6 +- 0.4) | 23.1 -> 21.9 (-1.1 +- 0.5) | 30.2 -> 29.5 (-0.8 +- 0.7) | 29.0 -> 28.0 (-1.0 +- 0.7) |
+| Moonshine tel | 26.7 -> 26.6 (-0.1 +- 0.4) | 31.5 -> 30.6 (-0.9 +- 0.6) | 41.6 -> 40.6 (-0.9 +- 0.4) | 43.4 -> 42.2 (-1.2 +- 0.5) |
+| HuBERT clean | 20.8 -> 20.1 (-0.7 +- 0.3) | 20.3 -> 19.8 (-0.5 +- 0.4) | 27.2 -> 27.1 (-0.2 +- 0.3) | 27.3 -> 27.2 (-0.2 +- 0.3) |
+| HuBERT tel | 22.8 -> 22.5 (-0.3 +- 0.4) | 24.9 -> 24.8 (-0.2 +- 0.4) | 32.1 -> 31.8 (-0.3 +- 0.3) | 34.8 -> 34.8 (+0.0 +- 0.3) |
+| **four-judge mean** | **-0.43 +- 0.18** | **-0.64 +- 0.22** | **-0.33 +- 0.13** | **-0.51 +- 0.21** |
+| UTMOS22 | 3.665 -> 3.668 (+0.003 +- 0.002) | 3.574 -> 3.572 (-0.001 +- 0.003) | 3.233 -> 3.236 (+0.002 +- 0.003) | 3.268 -> 3.271 (+0.003 +- 0.003) |
+
+The boy's Parakeet tel (+0.4 +- 0.2) is at the 2 SE limit; cmp5.py (unrounded values) passes it.
 
 "a" missed, master -> Ga (4 judges x 2 conditions; `awcount-Ga-150-<voice>.txt`):
 
-AWCOUNT_TABLE
+| "a" | man | woman | boy | girl |
+|---|---|---|---|---|
+| sentence-initial (112) | 47 -> 18 | 57 -> 12 | 81 -> 31 | 78 -> 23 |
+| after a voiced sound (120) | 40 -> 39 | 46 -> 44 | 52 -> 52 | 60 -> 60 |
+| after a voiceless sound (112) | 4 -> 4 | 5 -> 5 | 14 -> 14 | 15 -> 15 |
+| heard as "the" (344) | 76 -> 49 | 80 -> 40 | 118 -> 71 | 120 -> 70 |
+| all "a" missed (344) | 91 -> 61 | 108 -> 61 | 147 -> 97 | 153 -> 98 |
+| "the" missed (1304) | 34 -> 34 | 35 -> 35 | 42 -> 41 | 53 -> 52 |
 
 "the" did not change (no new "the" heard as "a"). Gr was not judged on 150 sentences (Ga was taken to the judges first
 and passed for every voice); its UTMOS22 is as good, so the creak can be dropped later if a listener dislikes it.
 
-Adopted: `src/voices.js`, each voice's `plan.VOWEL_KNOBS` gets onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'. The man's
-adopted renders equal the judged Ga renders (16-bit FLAC, difference 0 on 4 sentences).
+Adopted: `src/voices.js`, each voice's `plan.VOWEL_KNOBS` gets onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'. The adopted
+renders of all four voices equal the judged Ga renders (16-bit FLAC, difference 0 on 4 sentences per voice). check.mjs: 0 FAIL; cost unchanged (about 10 % of a core per voice).
 
 CHART_LINE
 

@@ -69,13 +69,17 @@ export const VOICES = {
       // -0.15 +- 0.41 (before votCR -0.45 +- 0.41), no cell worse by 2 SE, UTMOS22 -0.002 +- 0.009. docs/geckopeach-duration-20261216.md.
       // funcIH 0.15 (skill "Function words", 2026-12-21): unstressed IH of a function word reduced 0.15, not 0.6. 150
       // sentences: four-judge mean -0.39 +- 0.18, no cell worse by 2 SE, UTMOS22 -0.001 +- 0.001; "in" missed 49 -> 17 of 160.
-      VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 },
+      // onsetRamp, onsetCreak, onsetWords 'a' (skill "a and the", 2026-12-21): soft, creaky onset of a phrase-initial "a".
+      // 150 sentences: four-judge mean -0.64 +- 0.22, all 8 cells better, UTMOS22 -0.001 +- 0.003; initial "a" missed 57 -> 12 of 112.
+      VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
   boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2,
     // funcIH 0.15 (skill "Function words", 2026-12-21). 150 sentences: four-judge mean -0.37 +- 0.20, no cell worse, UTMOS22 -0.001.
-    plan: { VOWEL_KNOBS: { funcIH: 0.15 } } },
+    // onsetRamp, onsetCreak, onsetWords 'a' (skill "a and the", 2026-12-21): 150 sentences: four-judge mean -0.33 +- 0.13, no cell
+    // worse by more than 2 SE (Parakeet tel +0.4 +- 0.2, at the limit), UTMOS22 +0.002 +- 0.003; initial "a" missed 81 -> 31 of 112.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
@@ -87,7 +91,7 @@ export const VOICES = {
     // accentPeakSyl 0.25 (skill "Accent timing", 2026-12-21): the accent peak 0.25 syllables after the stressed vowel's
     // onset (was 0.36). 150 sentences: four-judge mean -0.05 +- 0.49 (flat), no cell worse by 2 SE, UTMOS22 +0.035 +- 0.011.
     // Boy: mean +0.25 +- 0.39, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one

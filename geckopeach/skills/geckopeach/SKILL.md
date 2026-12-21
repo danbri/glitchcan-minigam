@@ -1604,6 +1604,36 @@ transcripts, clips `research/accent-20261221/`.
 - Lesson (again): 50-sentence screens of 4 cells cannot rank P1 against P2 (-0.13 and -0.50, SE 0.9); on 150 P1 failed
   and P2 passed. Run UTMOS22 on 150 for all voices first (5 min each), then the judges, Whisper last.
 
+## "a" and "the" (2026-12-21)
+
+Record: docs/geckopeach-aweak-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-aweak-20261221.md); scripts, tables,
+transcripts, clips `research/aweak-20261221/`.
+
+    REPO=. python3 -I geckopeach/research/aweak-20261221/scripts/awcount.py <base run> <run> --voices man [--words a,the,at]   # misses by position, heard as what
+    python3 -I geckopeach/research/aweak-20261221/scripts/awmeas.py <aligned.json> <wavdir> <out.json>   # onset rise, /DH/ level and bands, F1/F2, f0
+    geckopeach/research/aweak-20261221/scripts/quick.sh <name> <knobs.json> man [judges] [words]        # only the sentences with the word: 1-2 min
+
+- "a" heard as "the" was an ONSET fault, not a vowel or /DH/ fault. A real phrase-initial "the" starts with a
+  near-silent /DH/ (CMU ARCTIC: 34 dB under the vowel, unvoiced), so what is heard is an abrupt release into the vowel.
+  The engine's phrase-initial "a" rose in 5 ms with regular pulses: the same abrupt onset. Real "a" rises in 10-20 ms.
+- ADOPTED, all four voices (`plan.VOWEL_KNOBS` onsetRamp 0.025, onsetCreak 0.6, onsetWords 'a'): voicing 0.3 -> 0.65 -> 1
+  over 25 ms and 40 ms of creak (score field `creakOn`, Glottis in tract-core.js) at a phrase-initial "a". RESULTS_SKILL
+- The ramp does most of it (Parakeet fast check: ramp alone = both); creak alone does half. Gr (ramp only) has the same
+  UTMOS22; it was not judged on 150 sentences.
+- UTMOS22 did not fall (-0.001 to +0.003). Change the onset of a few words, not the vowel of every "a": the earlier
+  open "a" (aReduce 0.3) and strong "a" (initStrong) cost 2 SE. aReduce 0.45 did nothing in the fast check.
+- The engine's /DH/ is NOT weak: inside a phrase its level matches ARCTIC, the man's has 12-20 dB more 2-8 kHz frication
+  than bdl, and at a phrase start it is 15-17 dB louder and voiced (real: a silent dental closure). Measure before you
+  strengthen a consonant.
+- Open: "a" after a voiced sound inside a phrase ("carved a head", "on a swim": man 39 of 120 missed) did not change;
+  creak there (onsetMedial) did nothing. "at" strong (weakOff + at) inconclusive on 11 sentences. The woman's /B/ of
+  "but" has no level dip (no closure heard); "but" is heard as "that".
+- A fast check on only the sentences with the target word (quick.sh, 39 sentences) showed the effect in 2 minutes and
+  ranked Ga/Gr/Gc/A45 the same way as the 150-sentence counts. Use it to find the effect, never to adopt.
+- Knobs (VOWEL_KNOBS, off by default, byte-identical): `onsetRamp`, `onsetCreak`, `onsetCreakT` (0.04), `onsetWords`
+  ('' = every vowel-initial word after silence), `onsetMedial`, `aInit` (reduction of a phrase-initial "a"; not run).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
