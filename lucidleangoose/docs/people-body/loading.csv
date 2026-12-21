@@ -1,0 +1,7 @@
+person,controller,landings,mean_speed_m_s,cadence_spm,stances,mean_retreat_mm,max_retreat_mm,heel_reload_pp,peak_braking_N,mean_peak_knee_deg,max_knee_deg,peak_normal_bw
+ana,previous,23,0.315,71.384,22,159.061,162.095,98.35,264.228,12.553,47.256,1.692
+mira2,previous,23,0.291,70.151,22,156.032,159.847,97.35,159.201,16.95,47.462,1.633
+eli,previous,23,0.303,69.535,22,157.47,161.047,97.921,221.362,11.7,47.357,1.742
+ana,loading,22,0.295,68.603,21,36.494,56.454,21,129.627,15.444,47.326,1.549
+mira2,loading,23,0.299,71.642,22,20.592,36.574,12.566,123.134,21.681,47.37,1.621
+eli,loading,22,0.29,69.041,21,62.331,83.979,37.991,111.468,15.417,47.237,1.673
