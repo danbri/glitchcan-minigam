@@ -83,6 +83,29 @@ The loss guard freezes a trial at a low trunk or large pitch or roll.
 Eli’s passive collapse hit a 28.33 N·s residual at the sweep cap.
 The adaptive stopping threshold is not a guarantee at the cap.
 
+## Cost and scope
+
+[Wall time](../../scripts/heath-sweep-cost.mjs) in ms for one simulated
+second of Ana, Mira2 and Eli together. Restore the same state for
+each repeat within a policy after three seconds of walking. Check
+the physics clock of every body before and after timing so an early
+freeze cannot count as a speed improvement. Samples include dispatch,
+command uploads and waiting for the queue. They exclude drawing,
+compilation and readback.
+
+| Sweep policy | Four samples in ms | Median in ms |
+| --- | --- | ---: |
+| 16 | 367, 231, 419, 257 | 312 |
+| 32 | 607, 687, 490, 462 | 548.5 |
+| 64 | 1041, 996, 874, 897 | 946.5 |
+| Adaptive | 604, 522, 435, 408 | 478.5 |
+
+The adaptive policy is the one used for the longer contact tests.
+The short timing window alone cannot establish that a cheaper policy
+works over 20 seconds. These are software Vulkan results. Hardware
+GPU throughput, mobile frame time, VR comfort and parity with a
+production muscle solver remain unmeasured.
+
 ## Failed attempts
 
 The first Ana test with a 160 mm request crossed her free shoe
@@ -93,7 +116,7 @@ centre still on the previous side. The new leg took most of the
 weight before her mass could cross and she fell back. It is
 possible to lift both shoes in turn and still fail the transfer.
 
-Lean checks the signed landing aim in the unclamped region
+[Lean](../../lean/VBD.lean) checks the signed landing aim in the unclamped region
 and its mirror symmetry. These identities concern the control
 input. The foot itself can miss the aim.
 
@@ -146,3 +169,14 @@ walking:true, sweeps:'adaptive'})`. Give each actor a `stepLength` in
 metres, initially 0 for warmup and then 0.135. Set it to 0 to brake.
 A negative `transfer` chooses left support from parallel feet.
 The forward variant currently accepts level ground only.
+
+
+## Next test
+
+The current 0.17–0.19 m/s is a cautious exercise. First measure the
+heel and toe loads through the whole stance and the actual shoe pitch
+at liftoff. Try an articulated toe and a trailing ankle push controlled
+by load and projected mass. Compare longer steps on the same three
+bodies, both starts, varied brake points and zero drive. Keep the
+short-step trial reproducible. Validate actual stride timing against
+recorded walks before using it for the street crowd.
