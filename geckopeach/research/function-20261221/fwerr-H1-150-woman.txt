@@ -1,0 +1,21 @@
+== C3-woman voices woman: function words missed 9.9% (370/3720), content 26.0% (1470/5648)
+   whisper-small/clean 6.9/21.0  whisper-small/tel 11.2/25.6  parakeet-tdt/clean 4.5/13.0  parakeet-tdt/tel 7.7/19.4  moonshine-base/clean 12.7/31.3  moonshine-base/tel 18.1/38.7  hubert-large/clean 7.1/26.9  hubert-large/tel 11.4/32.3
+== H1 voices woman: function words missed 9.0% (334/3720), content 25.9% (1463/5648)
+   whisper-small/clean 5.4/20.4  whisper-small/tel 9.9/26.3  parakeet-tdt/clean 4.5/13.2  parakeet-tdt/tel 7.3/19.0  moonshine-base/clean 11.0/30.6  moonshine-base/tel 16.3/38.8  hubert-large/clean 6.5/26.9  hubert-large/tel 11.0/32.0
+word       n  miss%  del  sub +next  substituted by (top)   | B: miss% del sub
+a        344   30.8    6  100    44  the 87, te 2, an 1, water 1, race 1   |  30.2    7   97 (-2)
+in       160   30.6    4   45    28  and 23, the 6, an 4, a 3, any 1   |  10.6    5   12 (-32)
+the     1304    3.4    9   35    29  a 8, they 6, their 3, highest 2, dwindle 2   |   3.2    8   34 (-2)
+on        80   18.8    2   13     3  than 3, of 3, in 2, an 2, and 1   |  18.8    2   13 (+0)
+to       200    5.5    1   10     6  until 3, into 2, bottle 1, will 1, for 1   |   5.0    1    9 (-1)
+that      32   34.4    0   11     7  the 9, script 1, tet 1   |  34.4    0   11 (+0)
+of       224    4.5    0   10     6  the 6, black 1, perfect 1, tougher 1, tryin 1   |   4.5    0   10 (+0)
+and      152    6.6    0   10     7  an 3, than 1, the 1, reaction 1, carlsen 1   |   7.2    0   11 (+1)
+at        40   25.0    0   10     2  in 4, that 2, meet 1, burying 1, as 1   |  25.0    0   10 (+0)
+is       152    5.9    0    9     3  his 2, turned 1, theirs 1, ended 1, as 1   |   6.6    0   10 (+1)
+no        16   50.0    0    8     5  low 2, a 2, more 2, and 1, of 1   |  50.0    0    8 (+0)
+there     32   21.9    0    7     1  they 3, then 1, buy 1, thel 1, ther 1   |  28.1    0    9 (+2)
+he        72    9.7    1    6     7  it 3, is 2, aint 1   |   9.7    1    6 (+0)
+those     16   37.5    0    6     2  both 4, thoe 1, bol 1   |  37.5    0    6 (+0)
+inserted words (top): the 9, i 5, give 5, a 5, cast 4, leave 3, more 3, as 3, if 3, cars 2, let 2, will 2  total 115
+B inserted (top): the 12, i 6, give 5, a 5, leave 4, cast 4, more 3, as 3, if 3, cars 2, let 2, will 2  total 121
