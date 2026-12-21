@@ -7,6 +7,11 @@ Run from the repository root (each step is resumable; renders and transcripts ar
     nice -n 15 python3 geckopeach/tools/largeset-eval.py judge --work <dir> --judge parakeet-tdt [--conds clean,tel]
     nice -n 15 python3 geckopeach/tools/largeset-eval.py judge --work <dir> --judge whisper-small   # one process per judge
     python3 geckopeach/tools/largeset-eval.py report                                  # results.json + results.md
+Other sentence sets (flag --set, default largeset = the behaviour above): --set fresh = the 150 Harvard sentences of
+lists 21-35 (research/freshset-20261221/sentences.json, held out since 2026-12-21), --set arctic = 100 CMU ARCTIC
+prompts (research/freshset-20261221/arctic.json). Their transcripts and results go to research/freshset-20261221/
+largeset-eval-<set>/. --engines sha:label,sha:label and --voices man,woman,boy,girl replace ENGINES and VOICES.
+    python3 geckopeach/tools/largeset-eval.py render --set fresh --engines 1350af8e:base,07f5adfa:master --voices man,woman,boy,girl --work <dir>
 Sentences: geckopeach/research/largeset-20261216/sentences.json (Harvard lists 4 and 7-20; lists 1-3, 5 and the
 part of list 6 in harness/sentences.py are used for tuning or as held-out sets). Engines: ENGINES below, rendered
 with each commit's own tools/render.mjs renderText() (the RENDERER of tools/wer-history.py), peak 0.7, resampled
@@ -32,8 +37,28 @@ STEPS = list(zip(ENGINES, ENGINES[1:])) + [(ENGINES[0], (ENGINES[-1][0], 'net: %
 VOICES = ('man', 'woman')
 
 
+SENTENCES = os.path.join(OUT, 'sentences.json')
+SET_LABEL = 'Harvard sentences, lists 4 and 7-20'
+SETS = {'fresh': ('freshset-20261221/sentences.json', 'freshset-20261221/largeset-eval-fresh', 'Harvard sentences, lists 21-35'),
+        'arctic': ('freshset-20261221/arctic.json', 'freshset-20261221/largeset-eval-arctic', 'CMU ARCTIC prompts')}
+
+
+def use_set(name, engines=None, voices=None):
+    """Point the module at another sentence set (--set) and engine/voice lists; the default keeps the 2026-12-16 check."""
+    global OUT, SENTENCES, SET_LABEL, ENGINES, STEPS, VOICES
+    if name != 'largeset':
+        f, o, SET_LABEL = SETS[name]
+        SENTENCES = os.path.join(ROOT, 'geckopeach', 'research', f)
+        OUT = os.path.join(ROOT, 'geckopeach', 'research', o)
+        os.makedirs(OUT, exist_ok=True)
+    if engines:
+        ENGINES = [tuple(e.split(':', 1)) if ':' in e else (e, e) for e in engines.split(',')]
+        STEPS = list(zip(ENGINES, ENGINES[1:])) + [(ENGINES[0], (ENGINES[-1][0], 'net: %s -> %s' % (ENGINES[0][0], ENGINES[-1][0])))]
+    if voices: VOICES = tuple(voices.split(','))
+
+
 def sentences():
-    return [s['text'] for s in json.load(open(os.path.join(OUT, 'sentences.json')))]
+    return [s['text'] if isinstance(s, dict) else s for s in json.load(open(SENTENCES))]
 
 
 def renderer():
@@ -138,7 +163,9 @@ def report():
                     diffs.append({'judge': jn, 'cond': c, 'voice': v, 'from': a, 'to': b, 'change': lb,
                                   'diff': round(float(d), 2), 'se': round(se, 2), 'z': round(float(d / se), 2) if se else 0.0,
                                   'worse_sent': int((eb > ea).sum()), 'better_sent': int((eb < ea).sum())})
-    res = {'sentences': 'sentences.json (Harvard lists 4, 7-20; %d sentences)' % len(S), 'engines': ENGINES,
+    desc = ('sentences.json (Harvard lists 4, 7-20; %d sentences)' % len(S) if SENTENCES == os.path.join(OUT, 'sentences.json')
+            else '%s (%s; %d sentences)' % (os.path.relpath(SENTENCES, ROOT), SET_LABEL, len(S)))
+    res = {'sentences': desc, 'engines': ENGINES,
            'bootstrap': '2000 sentence resamples, seed 0, corpus-WER difference', 'cells': cells, 'diffs': diffs}
     # mean change over judges x conditions per voice and step (the four-judge rule's mean)
     summ = []
@@ -151,7 +178,7 @@ def report():
                          'cells_better_2se': sum(d['z'] < -2 for d in ds)})
     res['summary'] = summ
     json.dump(res, open(os.path.join(OUT, 'results.json'), 'w'), indent=1)
-    L = ['# Large-set WER (%d Harvard sentences, lists 4 and 7-20)' % len(S), '',
+    L = ['# Large-set WER (%d %s)' % (len(S), SET_LABEL), '',
          'Corpus WER in %. Engines: ' + ', '.join('%s (%s)' % e for e in ENGINES) + '.', '',
          '| judge | condition | voice | ' + ' | '.join(l for _, l in ENGINES) + ' |', '|---|---|---|' + '---|' * len(ENGINES)]
     keys = sorted({(c['judge'], c['cond'], c['voice']) for c in cells}, key=lambda k: (k[1] != 'clean', k[1], k[2], k[0]))
@@ -179,7 +206,11 @@ if __name__ == '__main__':
     ap.add_argument('--work', default=None)
     ap.add_argument('--judge', default='parakeet-tdt')
     ap.add_argument('--conds', default='clean,tel')
+    ap.add_argument('--set', default='largeset', choices=['largeset', 'fresh', 'arctic'])
+    ap.add_argument('--engines', default=None, help='sha:label,sha:label (default: ENGINES)')
+    ap.add_argument('--voices', default=None, help='man,woman,... (default: man,woman)')
     a = ap.parse_args()
+    use_set(a.set, a.engines, a.voices)
     if a.step == 'render': render(a.work)
     elif a.step == 'judge': judge(a.work, a.judge, a.conds.split(','))
     else: report()
