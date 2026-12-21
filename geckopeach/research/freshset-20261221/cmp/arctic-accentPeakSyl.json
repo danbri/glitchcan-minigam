@@ -1,13 +1,31 @@
 {
+ "man|utmos22": [
+  3.467,
+  3.507,
+  0.039,
+  0.007
+ ],
  "man|mean": [
   null,
   NaN,
   0
  ],
+ "woman|utmos22": [
+  3.412,
+  3.422,
+  0.01,
+  0.008
+ ],
  "woman|mean": [
   null,
   NaN,
   0
+ ],
+ "girl|utmos22": [
+  3.115,
+  3.113,
+  -0.002,
+  0.011
  ],
  "girl|mean": [
   null,
