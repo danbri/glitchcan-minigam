@@ -5,6 +5,14 @@ description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Eart
 
 # Placed scenes in #moglob
 
+## The Heath and two kinds of place knowledge · 21 December 2026
+
+Use [scene-direction](../scene-direction/SKILL.md) and [the current study record](../../docs/people-body/variation.md). Hampstead Heath on Earth −1 is the entry point for new body work. Do not move it back to South Dock. Distinguish the public study, a venue inside the globe and a deployed simulation in a production world.
+
+* A shared place graph can supply real London locations, businesses, opening state, entrances and consistent Tube flow. A fictional equivalent can supply Titan services and equipment. Keep map facts separate from transient geometry and local sensory evidence. An agent may know every business and still have to detect an unexpected step, blocked route, moving seat or person in their path.
+* Vary surface height, orientation, friction, edge position and support motion. Use seeds shared by renderer and solver. Reserve unseen combinations for testing. Compare the same seed with a single factor changed before varying everything. Record at least one failure. The current yard has top contacts, two small risers and an operator-moved chair. General side contact, free furniture, grasp and sit transitions remain open.
+* Keep the indoor street study distinct from the Titan exterior physics profile. Gravity, gas density, drag, equipment load and mobility constraints affect the motor task. The illustrative exterior assumes 1.352 m/s², 5.3 kg/m³ and 12 kg of equipment. Suit appearance alone is no evidence of a pressure envelope, life support or validated Titan locomotion.
+
 Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
 
 ## Files

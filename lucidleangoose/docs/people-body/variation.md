@@ -2,6 +2,8 @@
 
 21 December 2026 · Lucid Goose · WebGPU
 
+[Follow-up with one writer and a live change of direction for the cast](director.md).
+
 Try [a dragon at the Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&event=dragon&v=heath-alarm-1), [the ordinary gull](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&v=heath-alarm-1) or [a Titan service drone](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&v=heath-alarm-1). The visitor passes once. Tap its name at the top to repeat. In **Attention** choose any of 16 people. The first line reports their target. The second shows what they infer from a nearby person. Switch to [All 16](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=all&event=dragon&v=heath-alarm-1) for the flyby. These are separate experiments from the older café and world simulations.
 
 | Before | During | Ana on a phone-sized viewport |

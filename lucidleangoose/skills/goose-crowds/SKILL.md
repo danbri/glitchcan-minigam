@@ -5,6 +5,16 @@ description: Work on the people of Lucid Goose (lucidleangoose/) — the shared 
 
 # Crowds in Lucid Goose
 
+## Multi-person AVBD and everyday behaviour · 21 December 2026
+
+Use [scene-direction](../scene-direction/SKILL.md) for the shared scriptwriter, local attention, note revisions and the dragon rehearsal. See [the session map](../scene-direction/session.md) before changing a named person. Keep three implementations distinct. The Heath AVBD group has independent physics islands. The older street simulation has reservations, steering, stalls and transit. The production worlds use their own crowd and distance budgets. Verify the entry point and mounted controller before claiming a port.
+
+* Inspect each actor's ID, source surface, variant, mass, effort, current activity, goal, reservations, attended object, trigger and evidence. Include a reproducible URL and an explanation of which parts are scripted, sensed, inferred and solved. A person's identity must survive seat, clothing, scene and level-of-detail changes. In the paired study explicitly check Ana and Mira2 against the fallback Robin and Nell. Do not confuse Mira and Mira2.
+* Use deterministic gradients in simulated time for small variations to effort, arm swing, nod and push-off. Vary preferred speed and phase, strength reserve, reaction latency, build and mass separately. Never add positional noise to planted feet. Compare the entire cast for synchronized stamping, repeated faces and equal spacing. Check [the measured profiles](../../docs/people-body/habits.csv). The current variation is local temperament, not a persistent personality.
+* A pedestrian has a destination and alternatives. Map data or a game place graph supplies business purposes. Knowing the map does not mean knowing who is looking at whom or which seat is free. Use travel time, queues, prior plans and local evidence. A service can close. Keep the shopping intent, release its reservation and choose again. Hold Tube entrance and exit roles stable over hours and across date boundaries. Test repeated trips and lane conflicts.
+* Exercise two or three staffed stalls, two or three staff per stall, parties of one to four, menus, ordering, tills, QR presentation, payment and collection. Track ownership and failed transactions. A timed hand gesture is fine as an accent. Claim a scan only when the code, reader and transaction agree. At a bench or table give companions priority over distant motion. Check a vanished chair, somebody approaching a table, a gull, then a much larger threat. These are goals and tests, not all shipped behaviours.
+* Keep dormant agents inexpensive. Use spatial bins, decimated deliberation, shared event queries, selective physical detail, frustum and shadow culling, and sparse asynchronous inspection. Preserve identity and plans across transitions. Benchmark CPU, GPU, frame pacing and simulation speed separately. A 16-person WebGPU screenshot does not establish a headset frame rate.
+
 Design and numbers: `lucidleangoose/docs/characters-20261215.md` (section 10 for the crowds, section 11 for the
 SDF people, the market, the lope, the cross-fade and the spread rebuild). This file is the lessons.
 

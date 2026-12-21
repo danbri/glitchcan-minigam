@@ -5,6 +5,16 @@ description: Plan and test two-way character and FX data exchange between Houdin
 
 # Houdini interoperability
 
+## Solver boundaries from the Heath · 21 December 2026
+
+Follow [the session research map](../scene-direction/session.md). The goal is modular interchange between a mature FX authoring system and real-time WebGPU. The resemblance to Otis is a direction for research. Never claim solver equivalence or import support from a talk, a screenshot or a shared acronym.
+
+* Keep [VBD](../../docs/people-body/vbd.md) and [AVBD](../../docs/people-body/avbd.md) distinct. VBD means Vertex Block Descent. For augmented constraints use the [Utah AVBD project](https://graphics.cs.utah.edu/research/projects/avbd/) and independent numerical checks. A probe on a tetrahedral muscle, an articulated endpoint, eleven rigid links and a crowd of such bodies are different evidence. None proves coupled volumetric whole-body musculature.
+* Define data and execution nodes with topology, coordinate convention, SI units, rest lengths and shapes, attachment frames, wrap points, constitutive parameters, state lifetime and external inputs. Carry identifiers through analysis, simulation, SDF evaluation, surface fitting, Gaussian splats and caches. Separate fixed inputs, dynamic GPU state, readbacks and diagnostics. Use an explicit ordering for constraint colours, contacts, dual updates, sensors, control and draw.
+* Reuse tissue integration where appropriate. Distinguish passive fat, active fibre direction and shortening limits, anisotropy, tendon stiffness, compression, volume and sliding boundaries. Test under load and on release. Compare thickness and displacement separately. Preserve a low-cost reduced model for a crowd. Escalate fidelity locally and measure any transition in contact, volume and stored energy.
+* Use Lean 4 in `lean/VBD.lean` for the local mathematics and check the emitted shared plans with `npm run verify:lean`. State hypotheses and numerical tolerances. Compare the CPU oracle with actual WGSL across devices, timestep groupings and adversarial contacts. A proof over rationals does not cover f32 rounding, shader layout, parallel barriers, compiler restrictions or perceptual accuracy. Check for prohibited WGSL swizzle writes and reserved identifiers before sharing a link.
+* Test an offline fixture round trip first. Then compare against an independently exported Houdini asset when one is available. Report any unsupported field, approximation or lost semantic.
+
 Work from `lucidleangoose/`. No Houdini installation is needed to develop the Lucid side. No Houdini import, export or round trip has been validated here. Treat names in an incoming file as data and never run embedded scripts or load arbitrary digital assets.
 
 [Background on the complete Houdini 21 talk](background.md) is for general context only. Keep it out of code citations, mathematical justifications, default values and acceptance criteria. Use published methods, independent derivations and test fixtures for implementation. Check Houdini-specific details against the versioned manuals and eventually an actual export. Distinguish observed fields from proposed mappings.
