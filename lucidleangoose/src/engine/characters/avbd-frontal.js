@@ -51,6 +51,8 @@ export const reportRoll=/* wgsl */`
     s.lengths.y=unloaded.y;
     s.lengths.z=unloaded.x;
     s.lengths.w=hopSense.y;
+    // Unused by the standing proxy. Keep these in the small UI read.
+    s.tension=vec4f(hopSense.zw,0.,0.);
     s.supportPoint=vec4f(bank.x,1.,bank.yz);
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -84,7 +86,9 @@ var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
 // Pressure centre height before the push and lead shoe velocity
 // at the first post-flight contact, including a brush on ascent.
-var<workgroup> hopSense:vec2f;
+// z latches a second attempt, w holds the signed support margin
+// when it was requested. Clear both only on return to quiet stance.
+var<workgroup> hopSense:vec4f;
 var<workgroup> level:f32;
 var<workgroup> trim:f32;
 // x = 0 before both soles first load, then current run + 1.
@@ -259,6 +263,23 @@ fn recovery(pressure:vec2f,weight:f32)->vec2f{
   var landing=lambda[0].w;
   let leg=select(1u,0u,landing>0.);
   let knee=q[3u+leg].z-q[1u+leg].z;
+  // One extra push is possible after actual flight. A rising body
+  // can still carry enough lateral momentum to leave the new stance.
+  // Wait for support and a flexed stance knee before asking it to act.
+  if(command[base+27u]>0.&&phase>=RISE&&impact.w>0.&&hopSense.z==0.&&
+     command[base+2u]!=0.&&landing*cog.y>.035&&pressure[leg]>.7*weight){
+    let heel=select(15u,12u,landing>0.);
+    let outer=max(landing*solePoint(heel).z,landing*solePoint(heel+2u).z);
+    let margin=outer-landing*project();
+    let swing=q[4u-leg].z-q[2u-leg].z;
+    if(margin<.008&&knee>.4&&knee>=swing){
+      // Restart the landing instruments, never the physical state.
+      hopSense=vec4f(0.,0.,1.,margin);
+      impact=vec4f(0.);
+      unloaded=vec2f(0.);
+      return vec2f(DIP,landing);
+    }
+  }
   // A 44 mm half sole less 8 mm margin. Only respond to measured
   // outward motion relative to the foot centre or an inward reversal.
   if(phase==0.&&abs(lambda[0].x)>.56&&stance*lambda[0].y>.8&&abs(over)>.036&&abs(cog.y)>.1){
@@ -342,7 +363,8 @@ fn balance(mass:f32){
   // proprioception. The controller never reads the surface profile.
   if(phase==0.||command[base+15u]==0.){level=0.;trim=0.;}
   let leadLeg=select(1u,0u,landing>0.);
-  if(phase==DIP&&lambda[0].z==0.&&pressure[leadLeg]>.2*weight){
+  if(phase==DIP&&lambda[0].z!=DIP&&pressure[leadLeg]>.2*weight){
+    level=0.;trim=0.;
     hopSense.x=loadedHeight(leadLeg,pressure[leadLeg]);
   }
   if(phase>=ABSORB&&min(pressure.x,pressure.y)>.036*weight&&command[base+15u]>0.){
@@ -442,7 +464,7 @@ fn balance(mass:f32){
 // Measure the lead knee antagonist work without the passive joint stop.
 fn observeImpact(){
   let phase=lambda[0].z;
-  if(phase==0.){impact=vec4f(0.);hopSense=vec2f(0.);unloaded=vec2f(0.);return;}
+  if(phase==0.){impact=vec4f(0.);hopSense=vec4f(0.);unloaded=vec2f(0.);return;}
   let load= -(dual[11].y+dual[12].y+dual[13].y+dual[14].y);
   if(impact.w==0.&&phase==RETRACT&&load==0.){impact.w= -1.;}
   // Keep counting after the impact meter's 60 samples.
@@ -480,7 +502,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
-  if(i==13u){hopSense=memory[index].q.xy;}
+  if(i==13u){hopSense=memory[index].q;}
   if(i==11u){impact=memory[index].q;}
   if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
   if(i<19u){lambda[i]=memory[index].dual;}
@@ -564,7 +586,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<19u){memory[index].dual=lambda[i];}
-  if(i==13u){memory[index].q=vec4f(hopSense,0.,0.);}
+  if(i==13u){memory[index].q=hopSense;}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}

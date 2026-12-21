@@ -368,4 +368,19 @@ theorem launch_height_translation (a b y z c : Rat) :
     b*(y+a*c)-a*(z+b*c) = b*y-a*z := by
   grind
 
+-- Signed distance from the projected centre of mass to the outer
+-- edge of a planted shoe. Select the farther of heel and toe after
+-- orienting the lateral coordinate towards the supporting side.
+def outerMargin (side heel toe z speed : Rat) : Rat :=
+  (if side*heel ≤ side*toe then side*toe else side*heel) - side*(z + 32/100*speed)
+
+theorem outer_margin_frame (d heel toe z speed c : Rat) :
+    outerMargin (-d) (c-heel) (c-toe) (c-z) (-speed) =
+    outerMargin d heel toe z speed := by
+  unfold outerMargin
+  have a : -d*(c-heel) = d*heel-d*c := by grind
+  have b : -d*(c-toe) = d*toe-d*c := by grind
+  rw [a, b]
+  split <;> split <;> grind
+
 end VBD
