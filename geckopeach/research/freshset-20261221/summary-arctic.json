@@ -168,9 +168,9 @@
   "from": "N",
   "to": "M",
   "voice": "girl",
-  "cells": 6,
-  "mean": -0.77,
-  "se": 0.41,
+  "cells": 8,
+  "mean": -0.62,
+  "se": 0.36,
   "worst": "HuBERT clean +0.8 +- 0.6",
   "cells_worse_2se": [],
   "utmos22": [

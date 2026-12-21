@@ -47,6 +47,13 @@ noisy).
 - **The four-judge rule.** Adopt a change only if the four-judge mean WER improves and no judge-condition cell is worse
   by more than 2 paired-bootstrap SE. For naturalness work, UTMOS22 must also rise by more than 2 SE. Decide per voice.
   Confirm on the 150-sentence set: several 50-sentence effects were noise.
+- **Held-out set rotation (2026-12-21).** The 150 large-set sentences (Harvard lists 4, 7-20) decided about 20 adoptions
+  on 2026-12-20/21, so they are no longer held out; use them as a screen set only. The new confirm set is Harvard lists
+  21-35 (`research/freshset-20261221/sentences.json`, 150, used once), with 100 unused CMU ARCTIC prompts
+  (`arctic.json`) as a second check; lists 36-72 are the next rotation. `largeset-eval.py --set fresh|arctic`.
+  On the fresh set the total gain of 2026-12-21 holds (four-judge mean -0.69 to -0.80 per voice), but it is about half
+  of the sum of the claimed gains; `accentPeakSyl` and G1 gave no WER gain there.
+  Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-freshset-20261221.md
 - The crest-factor safety check (under 19 dB) rejects candidates that win by distortion. It exists because an early
   tuner found a "reward hack".
 
@@ -219,6 +226,13 @@ Findings:
    UTMOS22 falls with every step towards bdl. Smaller accents, downstep, a higher final low and the new `accentDecl`
    (top line in time, off) lower UTMOS22. Open: a fresh sentence set (the 150 set may favour master by selection), accent
    height by information structure. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-pitch-20261221.md
+   2026-12-21, fresh held-out check of the day's adoptions (Harvard lists 21-35 and 100 unused CMU ARCTIC prompts; the
+   old 150 had decided about 20 adoptions): the total gain holds (fresh four-judge mean -0.69 to -0.80 per voice, ARCTIC
+   -0.68 to -1.99, no cell worse by 2 SE) but is about half the sum of the claimed gains. `funcIH` and the vowel onset
+   hold; `accentPeakSyl` is a naturalness change only (man UTMOS22 +0.048), and for the WOMAN it fails (ARCTIC HuBERT
+   clean +1.6 +- 0.8, no UTMOS22 gain): the owner is asked whether to remove the woman's `accentPeakSyl` 0.3. G1 shows
+   only on ARCTIC; girl `nuclear` holds. Master was not changed.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-freshset-20261221.md
 4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
    cycle-to-cycle variation, aspiration), not from tube losses.
    2026-12-21, tried, NOTHING adopted: measured against CMU ARCTIC (the engine's 2-5 kHz band is too periodic, man too lax,
@@ -279,6 +293,8 @@ From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear 
   wer-history.py and showcase.py in a separate worktree, check that the CSV has no lost rows, commit, push, and send
   the owner new samples. Add each commit once only: a duplicate entry writes duplicate rows to the CSV and the JSON.
 - The machine has 4 cores. Run one judge process per agent at a time, with `nice`.
+- Confirm adoptions on the fresh set (Harvard 21-35, `research/freshset-20261221/`), not on the old 150 (now a screen
+  set); rotate to lists 36-72 after about 10 adoptions (skill section "Held-out set rotation").
 - Keep the bench page and the hub working on a phone.
 
 ## 10. Housekeeping the owner must do
