@@ -276,6 +276,13 @@ Findings:
    0.2; with aPreDN -0.55 +- 0.33). Woman: not adopted (fresh +0.06 +- 0.14, ARCTIC -0.32 +- 0.19): owner to decide. An
    slt-level approximant /DH/ failed (girl +1.75 on the 50). Open: "a" after other voiced consonants ("on a", "with a").
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-dh2-20261221.md
+   2026-12-21, avoiced: the consonant before a medial "a", all classes, against 123 new CMU ARCTIC prompts. /d n/ and /p t k/
+   before "a" are x2 the ARCTIC length, /m ng l r/ x1.3-1.6, /v dh z/ near ARCTIC. ADOPTED: woman aPreDN, aPreC, aPreVL 0.55
+   (fresh -0.15 +- 0.17; medial "a" missed 54 -> 42 of 176), boy aPreC, aPreVL 0.55 (fresh -0.19 +- 0.28; 40 -> 31). Girl not
+   adopted (fresh -0.00, ARCTIC -0.28 +- 0.11: owner to decide); man: no candidate passed the screen; aPreDN 0.4 for boy and
+   girl not adopted. FAILED: shorter, less nasal /n/ in "and a" (heard "at the"). Open: "and a" (most-missed pair), the
+   low "a" after /p t k/ (-3.5 st). Fresh set: 4 adoptions so far (rotate after about 10).
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-avoiced-20261221.md
 
 ## 8. Limits to expect
 

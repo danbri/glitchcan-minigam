@@ -1698,6 +1698,40 @@ clips `research/dh2-20261221/`.
 - The 50 screen held only 2 sentences that aPreDN changes: use the fast check on the old 150 ("a" sentences) for it.
 - Pitfall met again: `pgrep -f '<pattern>'` inside `bash -c "..."` matches its own command line; wait on a PID.
 
+### /DH/ level 3: the consonant before a medial "a", all classes (2026-12-21, avoiced)
+
+Record: docs/geckopeach-avoiced-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-avoiced-20261221.md); scripts, tables, transcripts,
+clips `research/avoiced-20261221/`.
+
+    F=<scratch>/av geckopeach/research/avoiced-20261221/scripts/meas.sh <name> <knobs.json|-> <voice>   # 123 ARCTIC prompts with medial "a"
+    python3 -I geckopeach/research/avoiced-20261221/scripts/reltable.py r-bdl.json r-<name>-man.json     # by consonant group
+    REPO=. python3 -I geckopeach/research/avoiced-20261221/scripts/acount2.py <base> <run> --voices man  # misses by PREVIOUS PHONE
+    geckopeach/research/avoiced-20261221/scripts/screen.sh <name> <knobs.json>    # aa screen set, changed clips only
+    geckopeach/research/avoiced-20261221/scripts/confirm.sh fresh|arctic <name> <knobs.json> <voices>   # four judges, changed clips
+
+- ADOPTED: woman `VOWEL_KNOBS` aPreDN, aPreC, aPreVL 0.55 (fresh -0.15 +- 0.17, ARCTIC -0.24 +- 0.21; medial "a" missed
+  54 -> 42 of 176, 58 -> 31 of 200); boy aPreC, aPreVL 0.55 (fresh -0.19 +- 0.28, ARCTIC -0.00 +- 0.11; 40 -> 31, 44 -> 37).
+  UTMOS22 flat. Girl NOT adopted (fresh -0.00 +- 0.24, ARCTIC -0.28 +- 0.11: the record asks the owner). Man: no candidate
+  passed the screen. aPreDN 0.4 for boy/girl: fresh -0.09 / -0.05 (under 1 SE), ARCTIC +0.26 / -0.38: not adopted.
+- Knobs (VOWEL_KNOBS, off by default, byte-identical): `aPreC` (factor, 1 = off) on the phones of `aPreCSet` ('M NG L R')
+  right before a medial "a" after them; `aPreVL` / `aPreVLSet` ('P T K'): the same for a voiceless consonant (closure
+  only, VOT kept); `aPreClus`: the /n l m r/ before the final /d/ of that word; CONS_KNOBS `aPreVelLead` (s, 0 = off):
+  velum lead of a nasal in the word before the "a".
+- Measured (aligned, against bdl/slt, 160 tokens): before a medial "a" the engine's /d n/ and /p t k/ are x2 the ARCTIC
+  length (100-120 against 50-60 ms), /m ng/ x1.3-1.6, /l r/ x1.2-1.6, /v dh z/ at ARCTIC for woman and children (man
+  x1.33). All consonants of the same renders: x1.13-1.33. Compare a gap with the engine's general slowness first.
+- Classify by the previous PHONE, not the spelling: "make a", "smoke a", "like a" (/k/) were half of the "voiced" misses
+  of dh2's spelling classes. /m ng l r/ before "a" are rare in text (17 of 123 aa sentences; none in the old 150).
+- FAILED: a shorter, less nasal /n/ in "and a" (aPreClus 0.5, aPreVelLead 0.02): screen +0.6 to +1.3, "and a" heard "at
+  the" (55 times, master 0). The aligned /n/ of "and" is 100-120 ms (ARCTIC 30-40) because the vowel is nasal from the
+  0.07 s velum lead, but the long murmur is what keeps "and" from being "at".
+- After /p t k/ the engine's "a" is 3.5-3.8 st under the previous vowel (ARCTIC about 0): the accent bump falls through
+  the closure. Open.
+- Screen set `research/avoiced-20261221/arctic-a.json` (aa): 123 CMU ARCTIC prompts with a medial "a", not in the 150
+  dur texts and not in the 100 confirm prompts. Confirm runs judged only the clips that differ from master (base put
+  together from earlier runs, `mergebase.py`): 4-18 clips per voice, a few minutes per run.
+
 ## Pitch contour fit (2026-12-21)
 
 Record: docs/geckopeach-pitch-20261221.md
@@ -1742,7 +1776,7 @@ look worse there and the last ones look better than they are (winner's curse). T
 |---|---|---|
 | Harvard 1-3, 5-6 | `harness/sentences.py` | tuning and 30 held-out (chart); used |
 | Harvard 4, 7-20 (150) | `research/largeset-20261216/sentences.json` | the confirm set to 2026-12-21; now a SCREEN set only |
-| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used once, for the check below |
+| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2): rotate after about 10 |
 | Harvard 36-72 (370) | not written out (`make-sets.py` reads the 720-sentence parquet) | unused; the next rotation. List 46 #10 repeats an earlier sentence |
 | CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | unused before; harder text (names, quotes); 2 start with "a" |
 | CMU ARCTIC, the other ~500 unused | `make-sets.py` | unused |
