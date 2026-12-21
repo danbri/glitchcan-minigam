@@ -2,7 +2,7 @@
 // settings whose tract gives target formants F1..F3. Browser-safe; used by
 // tools/train-vowels.mjs (Node) and train.html (WebGPU search + this refinement).
 import { shapeDiameters, diametersToAreas, NEUTRAL } from './articulators.js'
-import { formantsCPU } from './transfer.js'
+import { formantsCPU, DEFAULTS } from './transfer.js'
 
 const FS = 48000
 export const BOUNDS = [
@@ -16,10 +16,10 @@ export function paramsToState(p) {
   return { ...NEUTRAL, q0: p[0], q1: p[1], q2: p[2], q3: p[3], lipAp: p[4], lipLen: p[5] }
 }
 
-// geom: per-group tract geometry ({ pharynx }, articulators.js tractWarp); null = the man's uniform tract.
-export function formantsOf(p, n, fs = FS, geom = null) {
+// geom: per-group tract geometry ({ pharynx }, articulators.js tractWarp; or GEOMETRIES); null = the man's uniform tract.
+export function formantsOf(p, n, fs = FS, geom = null, count = 3) {
   const d = shapeDiameters(paramsToState(p), n, undefined, geom)
-  return formantsCPU(diametersToAreas(d), fs, 3)
+  return formantsCPU(diametersToAreas(d), fs, count, geom ? { ...DEFAULTS, geom } : DEFAULTS)
 }
 
 function clampP(p) {

@@ -2,7 +2,8 @@
 // it uses, unless `shapes` names another group: see vowelsFor), a tract length,
 // and source settings. Tract lengths match tools/train-vowels.mjs TRACT_CM for
 // voices that play their own group's shapes; change both together, then retrain.
-// Optional per-voice fields: shapes, pharynx (non-uniform tract; equal to the group's PHARYNX in train-vowels.mjs), lipNoise, wall (voice bar level), fricLevel
+// Optional per-voice fields: geometry (a tract of its own: length, larynx tube, piriform branch, shape modes; articulators.js
+// GEOMETRIES, with the vowel shapes of the same name), shapes, pharynx (non-uniform tract; equal to the group's PHARYNX in train-vowels.mjs), lipNoise, wall (voice bar level), fricLevel
 // (supraglottal noise level), returnScale (LF return phase), openReflection
 // (glottal reflection in the open phase, on/off), openR (glottal reflection at the flow peak, smooth: source-tract
 // interaction), rdLoud (Rd x voicing^-rdLoud), creak; engine.js and planner.js read them. The source fields of man
@@ -251,12 +252,15 @@ export const VOICE_KNOB_RANGES = {
 const mixed = new WeakMap()
 export function vowelsFor(vowelTable, voice) {
   const own = vowelTable.groups[voice.group]
-  if (!voice.shapes || voice.shapes === voice.group) return own
+  // A voice with its own tract geometry (articulators.js GEOMETRIES) plays the shapes trained in it, under the same name.
+  const shapes = voice.geometry ? voice.geometry.shapes || voice.geometry : voice.shapes
+  if (!shapes || shapes === voice.group) return own
+  if (!vowelTable.groups[shapes]) throw new Error('no vowel shapes ' + shapes)
   let m = mixed.get(vowelTable)
   if (!m) mixed.set(vowelTable, (m = {}))
-  const key = voice.group + '/' + voice.shapes + '/' + (voice.shapeMix ?? 1)
+  const key = voice.group + '/' + shapes + '/' + (voice.shapeMix ?? 1)
   if (!m[key]) {
-    const src = vowelTable.groups[voice.shapes]
+    const src = vowelTable.groups[shapes]
     m[key] = {}
     // shapeMix: share of the other group's shape (1 = all of it); the rest is the voice's own fit.
     const w = voice.shapeMix ?? 1

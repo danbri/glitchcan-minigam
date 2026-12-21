@@ -12,13 +12,14 @@
 // fitting a voice to a recording, and rendering many voices offline.
 
 import { BOUNDS, W } from './fit.js'
-import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, latJunction, latSections, wallJunctions, RHO_C } from './tract-core.js'
-import { LARYNX, PHARYNX_U } from './articulators.js'
+import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, sideAreaOf, latJunction, latSections, wallJunctions, RHO_C } from './tract-core.js'
+import { LARYNX, PHARYNX_U, MODE_START } from './articulators.js'
 export { BOUNDS }
 
 // Built at kernel creation from ACOUSTIC (tract-core.js) and LARYNX
 // (articulators.js), so it follows the CPU model when those change.
-// geom: optional { pharynx } (articulators.js tractWarp); the warp code is emitted only for pharynx != 1.
+// geom: optional { pharynx } (articulators.js tractWarp; the warp code is emitted only for pharynx != 1) or a tract
+// geometry of articulators.js GEOMETRIES (larynx, side, modeStart, modes; rg is a uniform, set in run()).
 const warpWgsl = (geom) => {
   const r = geom?.pharynx
   if (!r || r === 1) return 'fn warp(x: f32) -> f32 { return x; }\nconst WARPED: bool = false;'
@@ -27,6 +28,12 @@ const warpWgsl = (geom) => {
 fn warp(x: f32) -> f32 { if (x < PF) { return x * PU / PF; } return PU + (x - PF) * (1.0 - PU) / (1.0 - PF); }
 const WARPED: bool = true;`
 }
+// The mode sum of shapeDiameters: 4 weights on cos 1-4, or geom.modes (4 rows of J cosine weights).
+const modesWgsl = (geom) => {
+  const M = geom?.modes || [0, 1, 2, 3].map((k) => [0, 1, 2, 3].map((j) => +(j === k)))
+  return M[0].map((_, j) => `(${M.map((r, k) => `q${k} * ${num(r[j])}`).join(' + ')}) * cos(${j + 1}.0 * PI * u)`).join(' + ')
+}
+const num = (x) => `(${Number(x).toFixed(8)})`
 // lat: lateral branch port area (cm^2; transfer.js o.lat), a constant of the kernel; 0 = shut (vowels).
 export const wgslSource = (n, geom = null, lat = 0) => /* wgsl */ `
 struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: f32, loss: f32, lipSmall: f32, lipLarge: f32, lipArea: f32 };
@@ -36,18 +43,19 @@ struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: 
 
 const PI: f32 = 3.14159265358979;
 
-const LX_LEN: f32 = ${LARYNX.len};
-const LX_D0: f32 = ${LARYNX.d0};
-const LX_D1: f32 = ${LARYNX.d1};
-const LX_RAMP: f32 = ${LARYNX.ramp};
+const MODE_START: f32 = ${geom?.modeStart ?? MODE_START};
+const LX_LEN: f32 = ${(geom?.larynx || LARYNX).len};
+const LX_D0: f32 = ${(geom?.larynx || LARYNX).d0};
+const LX_D1: f32 = ${(geom?.larynx || LARYNX).d1};
+const LX_RAMP: f32 = ${(geom?.larynx || LARYNX).ramp};
 const RADIATION: bool = ${ACOUSTIC.radiation ? 'true' : 'false'};
 const RAD_L: f32 = ${(ACOUSTIC.radScale * 8) / (3 * Math.PI ** 1.5 * SOUND_SPEED)};
-const SIDE_A: f32 = ${ACOUSTIC.sideArea};
-const SIDE_AT: u32 = ${sideJunction(n)}u;
-const SIDE_M2: f32 = ${2 * sideSections(n)};
+const SIDE_A: f32 = ${sideAreaOf(geom)};
+const SIDE_AT: u32 = ${sideJunction(n, geom)}u;
+const SIDE_M2: f32 = ${2 * sideSections(n, geom)};
 // Lateral branch (tract-core.js latJunction, latSections; transfer.js o.lat).
 const LAT_A: f32 = ${+lat > 0 ? +lat : 0};
-const LAT_AT: u32 = ${latJunction(n)}u;
+const LAT_AT: u32 = ${latJunction(n, geom)}u;
 const LAT_M2: f32 = ${2 * latSections(n)};
 const VISC: f32 = ${ACOUSTIC.viscous || 0};
 const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
@@ -56,7 +64,7 @@ const HF_D: f32 = ${ACOUSTIC.hfLoss || 0};
 const WALL: f32 = ${ACOUSTIC.wall || 0};
 const WALL_EVERY: u32 = ${ACOUSTIC.wallEvery || 3}u;
 const WALL_SKIP1: u32 = ${Math.round(n * 0.4)}u;
-const WALL_SKIP2: u32 = ${ACOUSTIC.sideArea > 0 ? sideJunction(n) : 100000}u;
+const WALL_SKIP2: u32 = ${sideAreaOf(geom) > 0 ? sideJunction(n, geom) : 100000}u;
 const WALL_MIN_A: f32 = ${ACOUSTIC.wallMinA ?? 1};
 const WALL_K: f32 = ${((ACOUSTIC.wall || 0) * RHO_C * (ACOUSTIC.wallEvery || 3) * SOUND_SPEED) / (2 * (ACOUSTIC.wallRes || 1000))};
 const WALL_MASS: f32 = ${ACOUSTIC.wallMass ?? 1.5};
@@ -90,10 +98,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   for (var i = 0u; i < n; i++) {
     let x = warp((f32(i) + 0.5) / f32(n));
     var d = neutralDiameter(x);
-    if (x > 0.08 && x < 0.99) {
-      let u = (x - 0.08) / (0.99 - 0.08);
+    if (x > MODE_START && x < 0.99) {
+      let u = (x - MODE_START) / (0.99 - MODE_START);
       let taper = min(1.0, min(4.0 * u, 6.0 * (1.0 - u)));
-      let m = q0 * cos(PI * u) + q1 * cos(2.0 * PI * u) + q2 * cos(3.0 * PI * u) + q3 * cos(4.0 * PI * u);
+      let m = ${modesWgsl(geom)};
       d += m * taper;
     }
     d = max(0.08, d);
@@ -233,7 +241,7 @@ export async function createFormantKernel(device) {
   // One pipeline per section count (the side branch place and length depend on n).
   const pipes = new Map()
   async function pipelineFor(n, geom, lat = 0) {
-    const key = n + '/' + (geom?.pharynx ?? 1) + '/' + lat
+    const key = n + '/' + JSON.stringify(geom) + '/' + lat
     if (pipes.has(key)) return pipes.get(key)
     const module = device.createShaderModule({ code: wgslSource(n, geom, lat) })
     const info = await module.getCompilationInfo?.()
@@ -257,7 +265,7 @@ export async function createFormantKernel(device) {
       f32[3] = o.fMin ?? 80
       f32[4] = o.fMax ?? 5000
       f32[5] = o.df ?? 10
-      f32[6] = o.glottalReflection ?? GLOTTAL_REFLECTION
+      f32[6] = o.geom?.rg ?? o.glottalReflection ?? GLOTTAL_REFLECTION
       f32[7] = o.loss ?? ACOUSTIC.loss
       f32[8] = LIP.small
       f32[9] = LIP.large

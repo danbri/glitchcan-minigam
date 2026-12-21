@@ -24,7 +24,7 @@
 // setControl, render), so engine.js swaps them in.
 
 import { Glottis, VoiceCore, makeRng, AIR } from './tract-core.js'
-import { formantsCPU } from './transfer.js'
+import { formantsCPU, DEFAULTS } from './transfer.js'
 import { CONS_KNOBS as K } from './phonemes.js'
 import { LARYNX } from './articulators.js'
 
@@ -148,8 +148,9 @@ function placeOf(c, s) {
 // equations, so the formant backend gets the same frication, burst and
 // voicing drive from the same control values.
 class Air {
-  constructor(n, fs, blockLen) {
+  constructor(n, fs, blockLen, geom = null) {
     this.n = n
+    this.larynx = geom?.larynx || LARYNX
     this.fs = fs
     this.blockLen = blockLen
     this.P = 0
@@ -160,7 +161,7 @@ class Air {
   update(c) {
     let m = 1e9
     // Narrowest supraglottal section, past the larynx tube (as VoiceCore).
-    const start = Math.round(this.n * (LARYNX.len + LARYNX.ramp))
+    const start = Math.round(this.n * (this.larynx.len + this.larynx.ramp))
     for (let i = start; i < this.n; i++) if (c.areas[i] < m) m = c.areas[i]
     const dt = this.blockLen / this.fs
     const lung = c.lung ?? 1
@@ -258,10 +259,10 @@ class Parallel {
 // locus, as in a real stop transition.
 const MIN_AREA = 0.06
 let openBuf = null
-function tractFormants(areas, fs, last) {
+function tractFormants(areas, fs, last, o) {
   if (!openBuf || openBuf.length !== areas.length) openBuf = new Float64Array(areas.length)
   for (let i = 0; i < areas.length; i++) openBuf[i] = Math.max(MIN_AREA, areas[i])
-  const f = formantsCPU(openBuf, fs, 3, undefined, { fMin: 80, fMax: 4800, df: 15 })
+  const f = formantsCPU(openBuf, fs, 3, o, { fMin: 80, fMax: 4800, df: 15 })
   for (let k = 0; k < 3; k++) if (!(f[k] < 4790)) f[k] = last[k]
   if (f[1] < f[0] + 150) f[1] = f[0] + 150
   if (f[2] < f[1] + 200) f[2] = f[1] + 200
@@ -269,7 +270,7 @@ function tractFormants(areas, fs, last) {
 }
 
 export class FormantCore {
-  // opts.parallelOnly: render only the parallel branch (used by HybridCore).
+  // opts.parallelOnly: render only the parallel branch (used by HybridCore). opts.geom: tract geometry (articulators.js).
   constructor(fs, n, seed = 7, opts = {}) {
     this.fs = fs
     this.n = n
@@ -280,8 +281,11 @@ export class FormantCore {
     this.blockPos = 0
     // Tract length from the section count (n sections of 35000 / (2 fs) cm).
     const tractCm = (n * 35000) / (fs * 2)
-    this.scale = 15.8 / tractCm
-    this.air = new Air(n, fs, this.blockLen)
+    // A voice with its own geometry keeps the tables' man scale (the tables are fitted to speech, not to the tube).
+    const geom = opts.geom || null
+    this.scale = 15.8 / (geom?.nominalCm ?? tractCm)
+    this.tubeOpts = geom ? { ...DEFAULTS, geom } : undefined
+    this.air = new Air(n, fs, this.blockLen, geom)
     this.par = new Parallel(fs, this.scale, makeRng(seed * 31 + 5))
     this.par.burstDecay = Math.exp(-1 / (0.005 * fs))
     this.cas = [new Res(), new Res(), new Res(), new Res(), new Res(), new Res()]
@@ -331,7 +335,7 @@ export class FormantCore {
     this.frameAt -= dt
     if (this.frameAt <= 0) {
       this.frameAt = FK.frameMs / 1000
-      this.F = tractFormants(c.areas, this.fs, this.F)
+      this.F = tractFormants(c.areas, this.fs, this.F, this.tubeOpts)
     }
     const k = 1 - Math.exp(-dt / 0.004)
     for (let i = 0; i < 3; i++) this.Fs[i] += (this.F[i] - this.Fs[i]) * k
@@ -392,9 +396,9 @@ export class FormantCore {
 // The tube for voiced sound and glottal noise, the formant parallel branch for
 // supraglottal frication and release bursts.
 export class HybridCore {
-  constructor(fs, n, seed = 7) {
-    this.tube = new VoiceCore(fs, n, seed)
-    this.par = new FormantCore(fs, n, seed + 1, { parallelOnly: true })
+  constructor(fs, n, seed = 7, opts = {}) {
+    this.tube = new VoiceCore(fs, n, seed, opts)
+    this.par = new FormantCore(fs, n, seed + 1, { ...opts, parallelOnly: true })
     this.glottis = this.tube.glottis
     this.blockLen = this.tube.blockLen
     this.tmp = new Float32Array(this.blockLen)

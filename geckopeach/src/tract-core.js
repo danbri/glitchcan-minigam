@@ -93,19 +93,19 @@ export const LATERAL_KNOB_RANGES = { at: [0.6, 0.9], len: [0.04, 0.32] }
 // The closed form (velum shut) sees neither, so no retraining. Read when a Tract is built. at 0.4, piston 0 = off.
 export const NASAL_KNOBS = { at: 0.4, piston: 0 }
 export const NASAL_KNOB_RANGES = { at: [0.4, 0.55], piston: [0, 1] }
-export function velumJunction(n) {
+export function velumJunction(n, geom = null) {
   let v = Math.round(n * NASAL_KNOBS.at)
-  if (NASAL_KNOBS.at !== 0.4) while (wallJunctions(n).includes(v) || v === latJunction(n) || v === sideJunction(n)) v++
+  if (NASAL_KNOBS.at !== 0.4) while (wallJunctions(n, geom).includes(v) || v === latJunction(n, geom) || v === sideJunction(n, geom)) v++
   return v
 }
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
 // Wall ports (ACOUSTIC.wall) of an n-section tract: junction indices (not the velum or side-branch junctions).
-export function wallJunctions(n) {
+export function wallJunctions(n, geom = null) {
   if (!ACOUSTIC.wall) return []
   const out = []
   const v = Math.round(n * 0.4)
-  const sp = ACOUSTIC.sideArea > 0 ? sideJunction(n) : -1
+  const sp = sideAreaOf(geom) > 0 ? sideJunction(n, geom) : -1
   for (let i = ACOUSTIC.wallEvery; i < n; i += ACOUSTIC.wallEvery) if (i !== v && i !== sp) out.push(i)
   return out
 }
@@ -163,14 +163,15 @@ export function lipFilter(A, F, out = new Float64Array(3)) {
   out[2] = (-K * (r + 1) + r) / d0
   return out
 }
-// Side branch geometry in sections for an n-section tract.
-export const sideJunction = (n) => Math.max(2, Math.round(n * ACOUSTIC.sideAt))
-export const sideSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.sideLen))
+// Side branch geometry in sections for an n-section tract. geom: a voice's tract geometry (articulators.js GEOMETRIES) or null.
+export const sideJunction = (n, geom = null) => Math.max(2, Math.round(n * (geom?.side?.at ?? ACOUSTIC.sideAt)))
+export const sideSections = (n, geom = null) => Math.max(1, Math.round(n * (geom?.side?.len ?? ACOUSTIC.sideLen)))
+export const sideAreaOf = (geom) => geom?.side?.area ?? ACOUSTIC.sideArea
 // Lateral branch junction (LATERAL_KNOBS.at), moved forward off a wall, velum or piriform junction; and its length.
-export function latJunction(n) {
-  const w = wallJunctions(n)
+export function latJunction(n, geom = null) {
+  const w = wallJunctions(n, geom)
   const v = Math.round(n * 0.4)
-  const sp = ACOUSTIC.sideArea > 0 ? sideJunction(n) : -1
+  const sp = sideAreaOf(geom) > 0 ? sideJunction(n, geom) : -1
   let j = Math.max(2, Math.min(n - 2, Math.round(n * LATERAL_KNOBS.at)))
   while ((w.includes(j) || j === v || j === sp) && j < n - 2) j++
   return j
@@ -567,7 +568,9 @@ export class Tract {
     this.tOld = new Float64Array(n + 1).fill(1)
     this.kNew = new Float64Array(n + 1)
     this.tNew = new Float64Array(n + 1).fill(1)
-    this.glottalReflection = opts.glottalReflection ?? GLOTTAL_REFLECTION
+    const geom = opts.geom || null // per-voice tract geometry (articulators.js GEOMETRIES)
+    this.glottalReflection = opts.glottalReflection ?? geom?.rg ?? GLOTTAL_REFLECTION
+    this.outGain = geom?.outGain ?? null // null: ACOUSTIC.outGain, read at use time
     this.lipReflection = lipReflectionFor(2)
     this.noseReflection = -0.9
     this.nosePiston = NASAL_KNOBS.piston > 0
@@ -590,20 +593,20 @@ export class Tract {
     this.lipY = 0
     this.par = 0
     // Piriform side branch: a closed uniform tube joined at section sideAt.
-    this.sideArea = ACOUSTIC.sideArea
-    this.sideAt = sideJunction(n)
-    this.ns = sideSections(n)
+    this.sideArea = sideAreaOf(geom)
+    this.sideAt = sideJunction(n, geom)
+    this.ns = sideSections(n, geom)
     this.SR = new Float64Array(this.ns)
     this.SL = new Float64Array(this.ns)
     // Lateral branch (LATERAL_KNOBS): port area set per block by setAreas (0 = off).
     this.latArea = 0
-    this.latAt = latJunction(n)
+    this.latAt = latJunction(n, geom)
     this.nl = latSections(n)
     this.LR = new Float64Array(this.nl)
     this.LL = new Float64Array(this.nl)
     this.latLive = false
     // Velum at 40% of the tract from the glottis; nose length scaled with the tract.
-    this.velumAt = velumJunction(n)
+    this.velumAt = velumJunction(n, geom)
     this.nn = Math.max(8, Math.round(n * 0.64))
     this.NR = new Float64Array(this.nn)
     this.NL = new Float64Array(this.nn)
@@ -630,7 +633,7 @@ export class Tract {
     this.subBuf = null
     this.subPos = 0
     // Wall ports (ACOUSTIC.wall).
-    this.wj = Int32Array.from(wallJunctions(n))
+    this.wj = Int32Array.from(wallJunctions(n, geom))
     const nw = this.wj.length
     this.wAw = new Float64Array(nw)
     this.wAwOld = new Float64Array(nw)
@@ -914,7 +917,7 @@ export class Tract {
       this.noseY = y
       this.noseOut = (x - y) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
     } else this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
-    return (this.lipOut + this.noseOut) * ACOUSTIC.outGain
+    return (this.lipOut + this.noseOut) * (this.outGain ?? ACOUSTIC.outGain)
   }
   // Inject a pressure impulse (normalised) into the right-going wave at i.
   push(i, p) {
@@ -940,12 +943,17 @@ export const AIR = {
 // The voice: glottis + tract + frication + bursts + radiation, one audio
 // sample at a time. Control values come from setControl() once per block.
 export class VoiceCore {
-  constructor(fs, n, seed = 7) {
+  // opts.geom: per-voice tract geometry (articulators.js GEOMETRIES) or null.
+  constructor(fs, n, seed = 7, opts = {}) {
     this.fs = fs
     this.n = n
+    const geom = opts.geom || null
+    this.rg = geom?.rg ?? GLOTTAL_REFLECTION // reflection of the closed glottis
+    const lx = geom?.larynx || LARYNX
+    this.pharynxAt = lx.len + lx.ramp // end of the larynx tube, fraction of the tract
     this.rng = makeRng(seed)
     this.glottis = new Glottis(fs, this.rng)
-    this.tract = new Tract(n, fs)
+    this.tract = new Tract(n, fs, { geom })
     this.fricLp = 0
     this.fricHp = 0
     this.fricPrev = 0
@@ -964,7 +972,7 @@ export class VoiceCore {
     this.bLpHz = 0
     this.wall = 0
     this.wallS = new Float64Array(8)
-    this.openReflection = GLOTTAL_REFLECTION // per voice (voices.js openReflection), set by engine.js
+    this.openReflection = this.rg // per voice (voices.js openReflection), set by engine.js
     this.wallScale = 1 // per voice (voices.js wall), set by engine.js
     this.burstPrev = 0
     this.fric = { gain: 0, at: n - 2, freq: 5000, outside: false }
@@ -991,7 +999,7 @@ export class VoiceCore {
     // Narrowest supraglottal section, past the larynx tube.
     let m = 1e9
     let at = this.n - 1
-    const start = Math.round(this.n * (LARYNX.len + LARYNX.ramp))
+    const start = Math.round(this.n * this.pharynxAt)
     for (let i = start; i < this.n; i++) {
       if (c.areas[i] < m) {
         m = c.areas[i]
@@ -1030,7 +1038,7 @@ export class VoiceCore {
     // An abducted glottis couples the tract to the trachea and adds flow resistance: the glottal end reflects less
     // and the formants widen (/h/ is the following vowel with broad, low-level formants). Without this the /h/
     // noise had sharp formant peaks, 2-8 kHz 6-8 dB over real /h/ (skill: "/h/ onset").
-    this.tract.glottalReflection = GLOTTAL_REFLECTION + (K.openGlottisR - GLOTTAL_REFLECTION) * abduct
+    this.tract.glottalReflection = this.rg + (K.openGlottisR - this.rg) * abduct
     this.closedReflection = this.tract.glottalReflection
     const P = this.oralPressure
     // Voicing needs a transglottal pressure drop (Ohala 1983) and an adducted glottis.
@@ -1135,14 +1143,16 @@ export class VoiceCore {
       const vib = Math.min(1, this.glottis.target.voicing)
       // Source-tract coupling: in the open phase the glottis is a lower impedance, so less of the wave returning
       // to it is reflected (per voice, voices.js openReflection; default = the closed value, no coupling).
-      if (this.openReflection !== GLOTTAL_REFLECTION)
-        tr.glottalReflection = GLOTTAL_REFLECTION - (GLOTTAL_REFLECTION - this.openReflection) * vib * (this.glottis.openness === 1 ? 1 : 0)
-      else if ((this.openR ?? SK.openR) < GLOTTAL_REFLECTION)
+      const rg = this.rg
+      const oR = this.openR ?? (SK.openR < GLOTTAL_REFLECTION ? SK.openR : rg)
+      if (this.openReflection !== rg)
+        tr.glottalReflection = rg - (rg - this.openReflection) * vib * (this.glottis.openness === 1 ? 1 : 0)
+      else if (oR < rg)
         // Source-tract interaction: the reflection falls with the flow through the glottis (smooth, not on/off).
-        tr.glottalReflection = this.closedReflection - (this.closedReflection - (this.openR ?? SK.openR)) * vib * this.glottis.flow
+        tr.glottalReflection = this.closedReflection - (this.closedReflection - oR) * vib * this.glottis.flow
       if (SK.subglottal > 0) {
         const r = tr.glottalReflection
-        tr.subT = SK.subglottal * Math.sqrt(Math.max(0, GLOTTAL_REFLECTION * GLOTTAL_REFLECTION - r * r))
+        tr.subT = SK.subglottal * Math.sqrt(Math.max(0, rg * rg - r * r))
         tr.subSrc = SK.subSrc
         if (!tr.subN) tr.subglottalSetup(SK.subLen, this.n)
       }

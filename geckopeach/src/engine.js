@@ -4,7 +4,7 @@
 import { VoiceCore, sectionsFor, SOURCE_KNOBS } from './tract-core.js'
 import { VOICE_KNOBS } from './voices.js'
 import { FormantCore, HybridCore } from './formant.js'
-import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
+import { Articulators, shapeDiameters, diametersToAreas, geometryOf, IDX } from './articulators.js'
 
 const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15, lateral: 0.012 }
 
@@ -22,9 +22,11 @@ export class Engine {
   }
   setVoice(voice, seed = 7) {
     this.voice = voice
-    this.n = sectionsFor(voice.tractCm, this.fs)
+    // Tract geometry: voices.js geometry (articulators.js GEOMETRIES) or pharynx (tractWarp); null = the shared tract.
+    this.geom = geometryOf(voice)
+    this.n = sectionsFor(this.geom?.tractCm ?? voice.tractCm, this.fs)
     const Core = this.backend === 'formant' ? FormantCore : this.backend === 'hybrid' ? HybridCore : VoiceCore
-    this.core = new Core(this.fs, this.n, seed)
+    this.core = new Core(this.fs, this.n, seed, { geom: this.geom })
     this.core.glottis.target.jitter = voice.jitter
     this.core.glottis.target.shimmer = voice.shimmer
     // Per-voice level of the voice bar (radiation through the walls during a closure; voices.js wall).
@@ -46,8 +48,6 @@ export class Engine {
       tube.openR = voice.openR
       this.core.glottis.needFlow = voice.openR < 0.9
     }
-    // Non-uniform tract scaling (voices.js pharynx; articulators.js tractWarp). Absent: the uniform tract.
-    this.geom = voice.pharynx && voice.pharynx !== 1 ? { pharynx: voice.pharynx } : null
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
