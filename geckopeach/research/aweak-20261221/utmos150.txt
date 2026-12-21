@@ -1,0 +1,17 @@
+UTMOS22, 150 large-set sentences, paired difference +- bootstrap SE (* = |diff| > 2 SE). Bases: accent P2-man (man), P3-woman (woman), function H1bg (boy), accent P2-bg (girl): current master.
+variant                            man                       woman                         boy                        girl
+Ga-man        3.665>3.668 +0.003±0.002                           -                           -                           -
+Ga                                   -                           -                           -                           -
+Gr           3.665>3.667 +0.002±0.001*                           -                           -                           -
+variant                            man                       woman                         boy                        girl
+Ga-man                               -                           -                           -                           -
+Ga                                   -    3.574>3.572 -0.001±0.003                           -                           -
+Gr                                   -   3.574>3.576 +0.002±0.001*                           -                           -
+variant                            man                       woman                         boy                        girl
+Ga-man                               -                           -                           -                           -
+Ga                                   -                           -    3.233>3.236 +0.002±0.003   3.233>3.271 +0.038±0.011*
+Gr                                   -                           -    3.233>3.234 +0.001±0.000   3.233>3.270 +0.037±0.011*
+variant                            man                       woman                         boy                        girl
+Ga-man                               -                           -                           -                           -
+Ga                                   -                           -   3.269>3.236 -0.034±0.012*    3.268>3.271 +0.003±0.003
+Gr                                   -                           -   3.269>3.234 -0.036±0.011*   3.268>3.270 +0.002±0.001*
