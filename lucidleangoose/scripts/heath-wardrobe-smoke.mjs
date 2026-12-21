@@ -212,8 +212,11 @@ try{
         assert.ok(await p.evaluate(()=>drawer.scrollWidth<=drawer.clientWidth))
         if(out)await p.screenshot({path:out+'/'+prefix+'-controls.png'})
         const state=await p.evaluate(()=>solverState())
+        const floats=words=>new Float32Array(new Uint32Array(words).buffer)
+        const right=state.length-2*stateFloats
+        assert.ok(floats(state)[right+16]>0,'the right calf must be pulling before the cut')
         await p.evaluate(()=>{
-          const input=document.getElementById('shinN')
+          const input=document.getElementById('calfN')
           input.value='0'
           input.dispatchEvent(new Event('input'))
         })
@@ -221,13 +224,14 @@ try{
         assert.deepEqual(await p.evaluate(()=>solverState()),state,'moving slider directly set a pose')
         await tick(2)
         // Both sides are in the same state buffer, selected by solved side.
-        const pose=new Float32Array(new Uint32Array(await p.evaluate(()=>solverState())).buffer)
-        assert.equal(pose[pose.length-2*stateFloats+17],0,'right shin has no force')
-        assert.equal(await p.textContent('#shinValue'),'0 N')
+        const pose=floats(await p.evaluate(()=>solverState()))
+        assert.equal(pose[right+16],0,'right calf has no force')
+        assert.ok(pose[right+7]>floats(state)[right+7],'clock must advance through the cut')
+        assert.equal(await p.textContent('#calfValue'),'0 N')
         await p.evaluate(()=>document.getElementById('restoreEffort').click())
         assert.equal(await p.inputValue('#shinN'),'3400')
         await tap('close')
-        console.log('Reduced the right shin to zero without resetting the body')
+        console.log('Right calf',3400*floats(state)[right+16],'N to zero without resetting the body')
         continue
       }
       if(view==='splat'){
