@@ -40,10 +40,7 @@ export function fitHair(v,d,id,look){
   if(id==='mira2'){
     const flow=Math.sin(.052*y+.016*x+.021*z)
     const ends=side*low
-    // Eyelid and fringe overlap vertically in this atlas. Limit the
-    // extra lift to the hair island until clear of the upper eyelid.
-    const hair=v.getUint16(d+12,true)<0x36e0&&v.getUint16(d+14,true)>0x39c0
-    const fringe=ramp((x-56)/42)*(hair?ramp((y-1590)/42):ramp((y-1634)/22))*ramp((1775-y)/81)
+    const fringe=ramp((x-56)/42)*ramp((y-1627)/21)*ramp((1775-y)/81)
     v.setInt16(d+4,Math.round(10*(z+side*Math.sign(z)*(10+9*flow+9*low)+cut.part*t)),true)
     v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob+8*ends*flow+fringe*(23+7*Math.cos(.046*z)))),true)
     v.setInt16(d,Math.round(10*(x+.2*bob*back+6*t+ends*(19+12*flow)-fringe*6)),true)
