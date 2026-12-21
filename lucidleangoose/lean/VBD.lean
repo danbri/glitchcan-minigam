@@ -447,4 +447,25 @@ theorem step_aim (s width z speed support : Rat) (h : s*s = 1) :
   rw [Rat.mul_add, ← Rat.mul_assoc, h]
   grind
 
+-- During loaded push-off the knee bends by another 5/4 of the
+-- requested plantarflexion. Check the change in the absolute pitch
+-- demand with hip stabilization and balance reflex held fixed.
+def soleDemand (a k u : Rat) : Rat :=
+  (a - 49/100*k) + k + (-a - 51/100*k + u)
+
+theorem heel_lift_request (a k u : Rat) :
+    soleDemand a (k + 5/4*u) u - soleDemand a k 0 = u := by
+  unfold soleDemand
+  grind
+
+-- The active work read back from the two normalized tensions must
+-- agree with minus tendon force times change of path length. The
+-- increments here are rotations of the foot and shank in world space.
+theorem ankle_path_work (r peak plantar dorsal foot shin : Rat) :
+    let shortening := r*(foot-shin)
+    r*peak*(plantar-dorsal)*(foot-shin) =
+      -(peak*plantar*(-shortening) + peak*dorsal*shortening) := by
+  dsimp
+  grind
+
 end VBD
