@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {ana,mira2,streetCast} from './heath-presets.mjs'
 import {trial,recoveryTrace} from './heath-recovery-fixture.mjs'
 const eli=streetCast.find(p=>p.id==='eli')
+const screen=process.argv.includes('--screen')
 const long=process.argv.includes('--hold')
 const trials=[]
 function pair(p,mm,side=1,impulse=15,extra={}){
@@ -16,14 +17,14 @@ for(const side of [1,-1]){
   pair(eli,30,side)
   pair(mira2,36,side)
 }
-if(!long){
+if(!long&&!screen){
   for(const p of streetCast)if(p!==eli)pair(p,30)
   for(const mm of [0,-20,10,15,28,32,34,36])pair(eli,mm)
   for(const p of [ana,mira2])pair(p,30)
   for(const n of [13,14,16,17])pair(eli,30,1,n)
   for(const timing of [{early:true},{late:true}])pair(eli,30,1,15,timing)
 }
-const all=await recoveryTrace(trials,long?20:5)
+const all=await recoveryTrace(trials,long?20:5,{screen})
 const lost=r=>r.y<.99||Math.abs(r.roll)>.6||Math.abs(r.pitch)>.65
 const lines=['id,kg,side,rise_mm,impulse_Ns,hold_s,control_loss_tick,loss_tick,trigger_tick,margin_mm,flight_tick,landing_tick,takeoff_peak_N,landing_peak_N,slip_mm,share_pct,speed_mm_s']
 let unchanged=0,rescued=0,slips=0,failed=0

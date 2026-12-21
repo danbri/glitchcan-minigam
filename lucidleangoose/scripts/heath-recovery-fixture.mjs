@@ -12,7 +12,7 @@ export function trial(p,impulse,transfer=1,config={}){
 // into two more workgroups before solving. The higher sweep counts
 // each get exactly the same inputs, warm starts and contact history.
 // Only the first group advances the reference trajectory.
-export async function recoveryTrace(trials,seconds=5,{audit=false}={}){
+export async function recoveryTrace(trials,seconds=5,{audit=false,screen=false}={}){
   const copies=audit?trials.length:0
   const plugins=[]
   if(audit){
@@ -36,7 +36,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false}={}){
     await page.route('https://step.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}))
     await page.goto('https://step.test/')
     await page.addScriptTag({content:outputFiles[0].text})
-    const result=await page.evaluate(async ({trials,stateFloats,seconds,copies})=>{
+    const result=await page.evaluate(async ({trials,stateFloats,seconds,copies,screen})=>{
       const {makeBodyAVBD,bodyHz,parts}=fixture
       const device=await (await navigator.gpu.requestAdapter()).requestDevice()
       const errors=[]
@@ -82,9 +82,14 @@ export async function recoveryTrace(trials,seconds=5,{audit=false}={}){
         }
         device.queue.submit([enc.finish()])
       }
+      // The on-screen trial starts the transfer as soon as reset
+      // finishes. The timing sweep also accommodates a 4.5 s hold.
+      if(screen)inputs.forEach((c,i)=>Object.assign(c,trials[i],{transfer:0}))
       run(1,-1,-1,true)
-      trials.forEach((t,i)=>{if(t.late)Object.assign(inputs[i],t)})
-      run(180,-1,-1)
+      if(!screen){
+        trials.forEach((t,i)=>{if(t.late)Object.assign(inputs[i],t)})
+        run(180,-1,-1)
+      }
       trials.forEach((t,i)=>{if(!t.early)Object.assign(inputs[i],t)})
       run(180,-1,-1)
       trials.forEach((t,i)=>Object.assign(inputs[i],t))
@@ -146,7 +151,7 @@ export async function recoveryTrace(trials,seconds=5,{audit=false}={}){
       }))
       read.unmap();read.destroy();scratch?.destroy();sim.destroy()
       return {output,elapsed}
-    },{trials,stateFloats,seconds,copies})
+    },{trials,stateFloats,seconds,copies,screen})
     const all=result.output
     if(process.env.TRACE)writeFileSync(process.env.TRACE,JSON.stringify(all))
     console.log('Elapsed ms',Math.round(result.elapsed))
