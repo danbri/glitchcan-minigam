@@ -26,8 +26,8 @@ export function addCurls(g){
   for(let j=0;j<11;j++){
     const a=j*2.4
     const curl=series(13,t=>{
-      const r=64+30*Math.sin(t*4.6)+12*Math.cos(j)
-      return [16+r*Math.cos(a+t*.77),1687+64*Math.sin(t*3.15)+14*Math.sin(j*4),-10+r*Math.sin(a+t*.77)]
+      const r=58+25*Math.sin(t*4.6)+9*Math.cos(j)
+      return [16+r*Math.cos(a+t*.77),1687+52*Math.sin(t*3.15)+8*Math.sin(j*4),-10+r*Math.sin(a+t*.77)]
     })
     g.pipe(curl,3+j%4,'#18171a','head','wool',5)
   }

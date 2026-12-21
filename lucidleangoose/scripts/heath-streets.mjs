@@ -19,8 +19,9 @@ import {visibilityPass,drawStride} from './heath-visibility.mjs'
 const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
-const crew=params.get('guest')==='ana'
-const guest=crew||params.get('guest')==='mira2'
+const walkAna=params.get('guest')==='ana'
+const guest=walkAna||params.get('guest')==='mira2'
+const crew=walkAna||guest&&params.get('partner')!=='robin'
 const cast=guest?streetCast.map(p=>p.id==='nell'?mira2:crew&&p.id==='robin'?ana:p):streetCast
 const solveArms=guest||params.get('arms')==='avbd'
 let titan=params.get('scene')==='titan'
@@ -206,7 +207,7 @@ async function start(){
   const lookAt=i=>cast[i]===mira2?wardrobe.value:cast[i].look??cast[i].uniform??outfits[sceneName()][i]
   function updateDraws(){
     const solo=byId('solo')
-    const i=crew?cast.indexOf(ana):guest?cast.indexOf(mira2):0
+    const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-body-1'
     if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)

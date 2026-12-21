@@ -224,7 +224,10 @@ for(const o of quick.options)o.textContent=o.textContent.split(' · ')[0]
 $('change').append(quick)
 const requestedPerson=cast.find(p=>p.id===options.get('person'))
 let subject=requestedPerson??cast.find(p=>p.form===(options.get('form')==='F'?'F':'M'))
-for(const p of cast)$('person').add(new Option(p.name,p.id))
+// Keep the pair adjacent at the top of the live selector on their links.
+const pair=p=>p.id==='mira2'||p.id==='ana'
+const choices=requestedPerson&&pair(requestedPerson)?[...cast.filter(pair),...cast.filter(p=>!pair(p))]:cast
+for(const p of choices)$('person').add(new Option(p.name,p.id))
 $('person').value=subject.id
 const chosen=avbd?'balance':options.get('exercise')||(outfit.value||requestedPerson?'walk':null)
 const demo=options.get('demo')==='1'||!!chosen
@@ -403,7 +406,12 @@ async function start(){
       (mode===12?'&person='+subject.id+(profile.seed?'&face='+profile.seed:''):'')+
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
-      (mode===12&&outfit.value?'&outfit='+outfit.value:'')
+      (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-body-1'
+    $('motionSwitch').hidden=mode!==12
+    $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
+    $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-body-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -515,14 +523,17 @@ async function start(){
   })
   function applyDepth(){
     for(const update of sliders)update()
-    if(paused){world.command(0,{depth:depths});world.upload()}
+    if(paused){world.command(0,{depth:depths,ticks:avbd?0:1});world.upload()}
     dirty=true
   }
   $('depthReset').onclick=()=>{Object.assign(depths,defaults.depth);applyDepth()}
   applyDepth()
   selectView()
   let magnification=1
-  $('region').onchange=()=>{zoom=+$('region').value;magnification=1;dirty=true}
+  if(mode===12&&options.get('focus')==='head'){
+    zoom=5;$('region').value='5';magnification=1.25;angle=1.53;orbited=true;controls()
+  }
+  $('region').onchange=()=>{zoom=+$('region').value;magnification=1;dirty=true;controls()}
   for(const b of document.querySelectorAll('[data-stimulus]')){
     b.onclick=()=>{stimulus=+b.dataset.stimulus;strength=.2;pulse=18;auto=false;pause(false);closeDrawer()}
   }

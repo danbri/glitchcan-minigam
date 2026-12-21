@@ -17,6 +17,10 @@ test('the two new portraits have separate identities and default looks on the F 
   const faces=[cast[0],mira2,ana].map(p=>faceFor(p))
   assert.deepEqual(faces.map(f=>f.id),['mira','mira2','ana'])
   assert.equal(new Set(faces.map(f=>f.code)).size,3)
+  // The same garments must still receive different silhouette and motor inputs.
+  assert.ok(ana.shape[0]<mira2.shape[0]&&ana.shape[2]>mira2.shape[2])
+  assert.ok(ana.shape[3]<mira2.shape[3]&&ana.shape[6]<mira2.shape[6])
+  assert.ok(ana.pace>mira2.pace&&ana.swing>mira2.swing)
   for(const [person,look] of [[ana,'flight'],[mira2,'terracotta']]){
     assert.equal(person.look,look)
     assert.equal(person.form,'F')
@@ -41,7 +45,7 @@ test('each named head is repeatable and stays on its own source mesh',()=>{
 
 test('the F scan keeps the face and hair joined where its UV islands meet',()=>{
   const data=Uint8Array.from(readFileSync(new URL('heath-human-F.bin',root))).buffer
-  for(const {id} of cast.filter(p=>p.form==='F')){
+  for(const {id} of soloCast.filter(p=>p.form==='F')){
     const {bytes}=cutSource(data,true,'trench',id)
     const positions=new Map(),v=new DataView(bytes.buffer)
     for(let i=0;i<bytes.length;i+=24){

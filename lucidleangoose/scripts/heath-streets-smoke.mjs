@@ -44,7 +44,7 @@ try{
     if(guest){
       assert.match(await buttons.first().innerText(),/Mira2/)
       assert.match(await p.getAttribute('#solo','href'),crew?/person=ana.*flight/:/person=mira2.*terracotta/)
-      if(crew)assert.match(await buttons.last().innerText(),/Ana/)
+      assert.match(await buttons.last().innerText(),/Ana/)
     }
     await read()
     await p.tap('#roster')

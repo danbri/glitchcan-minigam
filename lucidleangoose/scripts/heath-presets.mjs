@@ -40,7 +40,7 @@ export const cast=[
 ]
 // Keep the original twelve in their existing street and face slots.
 export const mira2={...cast[0],name:'Mira2',id:'mira2',face:.5,look:'terracotta',
-  pace:.96,swing:.89,shape:[27,1.035,.96,1.10, 1.09,1.02,1.085,1.06, 1.005,1.015,1.025,1]}
+  pace:.96,swing:.89,shape:[27,1.035,.98,1.18, 1.25,1.09,1.16,1.14, 1.005,1.015,1.025,1]}
 export const ana={...adult('Ana','F',74,1.13,1.045,[-49,.957,1.045,.948, .94,1.035,.95,1.055, .965,.942,1.045,1],
   [.82,1.13,1.08,.71,.95,1.1,.9]),face:.75,look:'flight'}
 export const soloCast=[...cast,mira2,ana]

@@ -45,9 +45,9 @@ fn sculpt(p:vec3f,interest:f32)->vec3f{
     .009*corner*smile+.004*cheek*smile+.006*brow*(interest+effort)-.003*effort*chin,
     side*.11*smile*corner);
   let portrait=vec3f(.001*nose+.005*cheek+.002*chin-.002*orbit+.004*mouth,
-    .001*orbit+.001*mouth-.0045*corner,side*(.044*cheek+.04*chin-.04*mouth));
+    (.001+.068*(z-.034))*orbit+.001*mouth-.006*corner,side*(.044*cheek+.04*chin-.04*mouth));
   let ana=vec3f(.009*nose-.008*cheek+.007*chin-.005*orbit,
-    -.002*orbit-.009*chin-.004*mouth-.003*corner,side*(.12*nose+.095*orbit-.085*mouth));
+    (-.003-.073*(z-.034))*orbit-.009*chin-.004*mouth-.003*corner,side*(.12*nose+.095*orbit-.085*mouth));
   return front*(shape+motion+select(vec3f(0.),portrait,lens.face==.5)+select(vec3f(0.),ana,lens.face==.75));
 }
 
@@ -106,6 +106,21 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     vec3f(.81,.6,.47),vec3f(1.21,1.1,.99),vec3f(.39,.22,.16),vec3f(.53,.37,.28),
     vec3f(1.02,.84,.73),vec3f(1.28,1.16,1.12),vec3f(.52,.31,.22),vec3f(1.16,.95,.88))[id];
   var col=base*select(tint,vec3f(1),id<2u);
+  var eyeUV=uv;
+  // The fringe and forehead share a boundary. Lifting it adds skin
+  // above the eyes. Keep the eyelids at their measured height rather
+  // than stretching the pixels across the new strip of forehead.
+  if(native&&(lens.face==.5||lens.face==.75)&&p.y>1.614&&p.x>.08){
+    let u=uv.x*1024.;
+    let top=840.+.089*(u-483.)-(p.y-1.618)*560.;
+    let remap=vec2f(uv.x,max(top,834.)/1024.);
+    let eyelid=textureSampleLevel(fabrics,finish,remap,layer,0.).rgb;
+    let skinTone=textureSampleLevel(fabrics,finish,vec2f(506.,835.)/1024.,layer,0.).rgb;
+    let forehead=mix(eyelid,skinTone,smoothstep(1.622,1.630,p.y));
+    let repair=smoothstep(1.614,1.624,p.y)*smoothstep(.08,.115,p.x);
+    col=mix(col,forehead,repair);
+    eyeUV=mix(uv,vec2f(remap.x,top/1024.),repair);
+  }
   // Rejoin the two scanned lip margins, preserving their native colour
   // and the surrounding philtrum. Local coordinates in the F atlas.
   // Mira2 closes her mouth at rest. Ana keeps a slight asymmetric smile.
@@ -126,13 +141,19 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
       let src=uv+vec2f(0.,(offset-seam*slide)/1024.);
       let lip=textureSampleLevel(fabrics,finish,src,layer,0.).rgb;
       let rose=1.-smoothstep(1.5,6.2,abs(y));
-      let tint=mix(lip,lip*vec3f(.87,.63,.64),rose);
+      let tint=mix(lip,lip*vec3f(.82,.64,.60),rose);
       let crease=(1.-smoothstep(.16,.96,abs(d)))*span*select(.76,.24,ana);
       col=mix(col,tint*(1.-crease),mask);
     }
   }
   if(lens.face==.5){
     let cheek=1.-smoothstep(.012,.046,length(vec2f(p.y-1.58,abs(p.z+.013)-.053)));
+    if(native&&p.x>.085&&p.y>1.623){
+      let z=abs(p.z+.013);
+      let arc=abs(p.y-1.638-.006*sin((z-.021)*76.));
+      let mask=smoothstep(.009,.022,z)*(1.-smoothstep(.048,.069,z));
+      col=mix(col,vec3f(.064,.030,.018),.74*mask*(1.-smoothstep(.001,.005,arc)));
+    }
     col*=vec3f(1.06,.94,.87)+cheek*vec3f(.13,-.04,-.03);
   }
   if(lens.face==.75){
@@ -149,7 +170,7 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
       col=mix(col,vec3f(.024,.015,.013),.87*mask*(1.-smoothstep(.002,.006,brow)));
     }
   }
-  if(native&&p.y>1.58&&p.y<1.65&&p.x>.055){return lids(col,uv,layer);}
+  if(native&&p.y>1.58&&p.y<1.65&&p.x>.055){return lids(col,eyeUV,layer);}
   return col;
 }
 `

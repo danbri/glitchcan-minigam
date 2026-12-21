@@ -40,21 +40,24 @@ export function fitHair(v,d,id,look){
   // left two long spikes between the back and the side panels.
   const bob=(cut.bob??0)*ramp((Math.hypot(Math.min(0,x),z+10)-67)/45)*low
   if(id==='ana'){
-    const fringe=ramp((x-65)/37)*ramp((y-1627)/22)*ramp((1775-y)/95)
+    const fringe=ramp((x-86)/36)*ramp((y-1623)/10)*ramp((1775-y)/97)
+    const sweep=fringe*ramp((z+75)/69)
     const end=ramp((1555-y)/124)*ramp((Math.hypot(Math.min(0,x),z+10)-45)/47)
     const wave=side*Math.sin(y*.068+z*.052)
-    v.setInt16(d+4,Math.round(10*(z*(1-.12*side)+4*t+wave*9)),true)
-    v.setInt16(d+2,Math.round(10*(y+curl+bob+22*end+fringe*31)),true)
+    v.setInt16(d+4,Math.round(10*(z*(1-.12*side)+4*t+wave*9-9*sweep)),true)
+    v.setInt16(d+2,Math.round(10*(y+curl+bob+22*end+fringe*14+10*sweep)),true)
     v.setInt16(d,Math.round(10*(x+7*wave-9*fringe+10*end*back)),true)
     return
   }
   if(id==='mira2'){
     const flow=Math.sin(.052*y+.016*x+.021*z)
     const ends=side*low
-    const fringe=ramp((x-56)/42)*ramp((y-1627)/21)*ramp((1775-y)/81)
-    v.setInt16(d+4,Math.round(10*(z+side*Math.sign(z)*(10+9*flow+9*low)+cut.part*t)),true)
-    v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob+8*ends*flow+fringe*(23+7*Math.cos(.046*z)))),true)
-    v.setInt16(d,Math.round(10*(x+.2*bob*back+6*t+ends*(19+12*flow)-fringe*6)),true)
+    // Lift the part above the brow arch and fan it out over the temples.
+    const fringe=ramp((x-78)/39)*ramp((y-1622)/12)*ramp((1775-y)/105)
+    const part=ramp((z+82)/53)*ramp((56-z)/62)
+    v.setInt16(d+4,Math.round(10*(z+side*Math.sign(z)*(10+9*flow+9*low)+cut.part*t+fringe*11*Math.tanh((z+21)/27))),true)
+    v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob+8*ends*flow+fringe*(6+16*part))),true)
+    v.setInt16(d,Math.round(10*(x+.2*bob*back+6*t+ends*(19+12*flow)-fringe*(4+8*part))),true)
     return
   }
   const width=(1-(cut.width??1))*side

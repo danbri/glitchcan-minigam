@@ -41,7 +41,16 @@ try{
             hip:at(1,2)-tilt,arm:at(7,2)-tilt,elbow:at(9,2)-at(7,2),tip:at(11,12)}
         }
         const v=inspect(0)
-        if(count>1)v.control=inspect(1)
+        if(count>1){
+          v.control=inspect(count-1)
+          for(let j=1;j<count-1;j++){
+            if(Math.abs(inspect(j).tilt-v.control.tilt)>1e-5)throw Error('Untouched controls diverged')
+          }
+        }
+        for(let j=0;j<count;j++)for(let i=11;i<=14;i++){
+          const k=j*bodyStride+16*i+8
+          if(a[k+1]>0||Math.abs(a[k])>-.75*a[k+1]+.001)throw Error('Invalid friction cone')
+        }
         read.unmap()
         return v
       }
@@ -72,10 +81,24 @@ try{
     if(errors.length)throw Error(errors.join('\n'))
     return results
   },{counts:(process.env.COUNTS||'2,16').split(',').map(Number),kick:Number(process.env.KICK??13),mass:Number(process.env.MASS??110)})
-  for(const {rows} of data){
+  const mass=Number(process.env.MASS??110),kick=Number(process.env.KICK??13)
+  for(const {count,rows,times} of data){
+    console.log(count,'bodies, median two ticks with readback',times.slice().sort((a,b)=>a-b)[4].toFixed(2),'ms')
     if(!rows.length)continue
     const rest=rows[5]
     assert.ok(rest.y>1.2&&Math.abs(rest.tilt)<.08)
-    assert.ok(Math.max(...rows.map(r=>r.pins))<.004)
+    assert.ok(Math.max(...rows.map(r=>r.pins))<.001,'separated joint')
+    assert.ok(Math.max(...rows.map(r=>r.penetration))<.001,'foot below floor')
+    assert.ok(Math.abs((rest.heel+rest.toe)/mass-9.81)<.12,'ground force')
+    if(Math.abs(kick)/mass>=.1&&Math.abs(kick)/mass<=.18){
+      const direction=Math.sign(kick),after=rows[8],last=rows.at(-1)
+      assert.ok((after.x-rest.x)*direction>.012,'no trunk response')
+      assert.ok((after.toe-rest.toe)*direction>mass,'no pressure response')
+      for(const joint of ['hip','knee','ankle','elbow']){
+        assert.ok(Math.abs(after[joint]-rest[joint])>.001,'rigid '+joint)
+      }
+      assert.ok(Math.abs(last.tilt-rest.tilt)<.008,'did not recover')
+      if(count>1)assert.ok(Math.abs(after.control.tilt-rest.tilt)<.005,'push leaked to neighbour')
+    }
   }
 }finally{await browser.close()}
