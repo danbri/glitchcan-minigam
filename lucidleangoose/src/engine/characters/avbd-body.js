@@ -360,7 +360,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false}={}){
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?27:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -392,7 +392,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       const {kick=0,drive=1,friction=.75,depth,tone=1,support=0}=inputs[i]
       const {sideKick=0,transfer=0}=inputs[i]
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
-        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance)))
+        !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
@@ -434,6 +434,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+24]=bank?.width??0
         words[k+25]=inputs[i].settle?1:0
         words[k+26]=inputs[i].clearance?1:0
+        words[k+27]=inputs[i].replant?1:0
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
