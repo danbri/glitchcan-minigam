@@ -1,0 +1,12 @@
+C3: /l r/ words missed 11.2% (60/536), other 9.2% (95/1036)
+   whisper-small/clean 17.2/10.8  whisper-small/tel 17.2/15.4  parakeet-tdt/clean 5.2/3.9  parakeet-tdt/tel 5.2/6.6
+LA: /l r/ words missed 11.0% (59/536), other 9.9% (103/1036)
+   whisper-small/clean 14.2/11.2  whisper-small/tel 16.4/15.1  parakeet-tdt/clean 6.7/5.0  parakeet-tdt/tel 6.7/8.5
+LB: /l r/ words missed 11.8% (63/536), other 9.8% (102/1036)
+   whisper-small/clean 14.9/10.8  whisper-small/tel 17.2/14.7  parakeet-tdt/clean 6.7/4.6  parakeet-tdt/tel 8.2/9.3
+LC: /l r/ words missed 10.4% (56/536), other 9.6% (99/1036)
+   whisper-small/clean 14.2/11.2  whisper-small/tel 15.7/15.1  parakeet-tdt/clean 6.0/4.6  parakeet-tdt/tel 6.0/7.3
+LD: /l r/ words missed 10.8% (58/536), other 10.1% (105/1036)
+   whisper-small/clean 13.4/11.2  whisper-small/tel 15.7/16.2  parakeet-tdt/clean 6.7/5.0  parakeet-tdt/tel 7.5/8.1
+LE: /l r/ words missed 11.4% (61/536), other 9.7% (100/1036)
+   whisper-small/clean 15.7/11.6  whisper-small/tel 18.7/15.1  parakeet-tdt/clean 5.2/4.2  parakeet-tdt/tel 6.0/7.7
