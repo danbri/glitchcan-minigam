@@ -425,4 +425,26 @@ theorem lateral_residual_bound (e : V) (budget : Rat)
   have y := sq e.y
   grind
 
+-- Signed reach for the free sole in the X forward, Z right frame.
+-- The side s is +1 on the right, -1 on the left. Compare the
+-- projected centre with the loaded shoe before limiting the spread.
+def stepSpread (s width z speed support : Rat) : Rat :=
+  width + s * (z + 32/100 * speed - support)
+
+theorem step_spread_reflect (s width z speed support c : Rat) :
+    stepSpread (-s) width (c-z) (-speed) (c-support) =
+    stepSpread s width z speed support := by
+  unfold stepSpread
+  grind
+
+-- In the unsaturated region the planned position depends only
+-- on the capture estimate and the signed margin, not on the stance
+-- frame. This says nothing about the resulting contact point.
+theorem step_aim (s width z speed support : Rat) (h : s*s = 1) :
+    support + s * stepSpread s width z speed support =
+    z + 32/100 * speed + s * width := by
+  unfold stepSpread
+  rw [Rat.mul_add, ← Rat.mul_assoc, h]
+  grind
+
 end VBD

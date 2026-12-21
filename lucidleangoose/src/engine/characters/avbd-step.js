@@ -1,0 +1,130 @@
+// A free 3D stance with two rotational DOFs per link. A command
+// requests a distance. Only the antagonists in hinge() supply active torque.
+export const stepCode=/* wgsl */`
+const SHIFT=1.;
+const LIFT=2.;
+const SWING=3.;
+const PLACE=4.;
+// phase, side in stance (+1 right), actual footfalls, knee recruitment
+var<workgroup> stepState:vec4f;
+// horizontal aim relative to stance shoe, COM reference, arm offset, step length
+var<workgroup> stepAim:vec4f;
+var<workgroup> sagittal:vec2f;
+fn hipX()->f32{return q[0].x+leverAt(0u,vec3f(links[1].far,0.)).p.x;}
+fn ankleX(i:u32)->f32{return q[i].x+leverAt(i,vec3f(links[i].near,0.)).p.x;}
+fn approach(a:f32,b:f32,d:f32)->f32{return a+clamp(b-a,-d,d);}
+fn stepping(pressure:vec2f,weight:f32)->f32{
+  sagittal=vec2f(0.);
+  for(var i=0u;i<11u;i++){sagittal+=links[i].mass*vec2f(q[i].x,rate[i].x);}
+  let distance=command[base+29u];
+  // Finish an airborne placement before honouring a stop request.
+  if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
+  if(stepState.x==0.){
+    stepAim.y=.5*(ankleX(5u)+ankleX(6u));
+    if(distance==0.){return 0.;}
+    stepState.x=SHIFT;
+    // Restart from the loaded forward foot when the shoes are staggered.
+    let lead=ankleX(5u)-ankleX(6u);
+    stepState.y=select(select(1.,-1.,command[base+2u]<0.),sign(lead),abs(lead)>.035);
+  }
+  var dir=stepState.y;
+  let stance=select(1u,0u,dir>0.);
+  let f=6u-stance;
+  let s=5u+stance;
+  let gap=ankleX(f)-ankleX(s);
+  let freeLoad=pressure[1u-stance]/weight;
+  let power=pressure[stance]/weight;
+  let bottom=11u+(1u-stance)*4u;
+  let height=min(min(solePoint(bottom).y,solePoint(bottom+1u).y),
+                 min(solePoint(bottom+2u).y,solePoint(bottom+3u).y));
+  let error=dir*(project()-lat[s].x);
+  if(stepState.x==SHIFT){
+    stepAim.x=gap;
+    if(power>.78&&freeLoad<.16&&error>-.036&&abs(stepAim.y-ankleX(s))<.065){
+      stepState.x=LIFT;
+      stepAim.w=distance;
+    }
+  }else if(stepState.x==LIFT){
+    if(freeLoad<.01&&height>.019){stepState.x=SWING;}
+  }else if(stepState.x==SWING){
+    stepAim.x=approach(stepAim.x,stepAim.w,dt*1.28);
+    if(gap>stepAim.w-.048&&abs(rate[f].x)<.65){stepState.x=PLACE;}
+  }else if(stepState.x==PLACE&&freeLoad>.08&&stepState.w<.22){
+    stepState.x=SHIFT;
+    stepState.y= -dir;
+    stepState.z+=1.;
+    dir= -dir;
+  }
+  let up=stepState.x==LIFT||stepState.x==SWING;
+  stepState.w=approach(stepState.w,select(0.,.49,up),dt*select(2.6,4.2,up));
+  let forward=select(0.,.65*stepAim.w,stepState.x>=SWING);
+  stepAim.y=approach(stepAim.y,ankleX(s)+forward,dt*.55);
+  stepAim.z=approach(stepAim.z,clamp(1.2*(ankleX(5u)-ankleX(6u)),-.31,.31),dt*1.75);
+  return dir;
+}
+// Coronal control shares the pressure filter and bounded hip and
+// ankle antagonists with standing. Aim towards the loaded shoe on
+// lift, then shift the pressure outwards to initiate the return.
+fn stepBalance(mass:f32){
+  cog=centre();
+  var pressure=vec2f(0.);
+  for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
+  let weight=mass*9.81;
+  let intent=stepping(pressure,weight);
+  let load=(pressure.x-pressure.y)/max(1.,pressure.x+pressure.y);
+  let sense=mix(lambda[0].y,load,.18);
+  lambda[0]=vec4f(0.,sense,0.,0.);
+  redistribution=vec4f(0.,0.,0.,sense);
+  let mid=mix(.5*(lat[5].x+lat[6].x),select(lat[6].x+WIDTH,lat[5].x-WIDTH,intent>0.),abs(intent));
+  let z=cog.x-mid;
+  let error=intent*select(WIDTH,.039,stepState.x>=SWING)-z;
+  let lean=z/.77;
+  let shift=sign(z)*smoothstep(.034,.09,abs(z))*abs(intent);
+  for(var j=0u;j<2u;j++){
+    let signZ=1.-2.*f32(j);
+    if(stepState.x<=SHIFT){
+      let share=.5*(1.+shift*signZ);
+      let spread=(1.-share)*abs(shift)*clamp((lat[5].x-lat[6].x-2.*WIDTH)*(-290.),0.,27.);
+      let correct=mass*(6.*error-3.3*cog.y);
+      let hip=mix(490.*lean+correct,490.*lean,abs(shift))-share*weight*z+spread*shift;
+      let urge=select(mass*(6.*error-4.*cog.y),mass*10.*(error-.28*cog.y),intent!=0.);
+      moment[j]=vec2f(hip,-230.*lean-urge);
+    }else if(signZ!=intent){
+      // The projected COM steers the free hip. Keep room between
+      // the two soles even when the predicted crossing is small.
+      let spread=clamp(.068+signZ*(project()-lat[6u-j].x),.109,.175);
+      let reach=lat[6u-j].x+signZ*spread;
+      let correct=clamp(1400.*(lat[5u+j].x-reach)+92.*velocity[5u+j].x,-135.,135.);
+      moment[j]=vec2f(490.*(lat[1u+j].y-lat[0].y)+correct,-230.*lat[3u+j].y);
+    }else{
+      let hold=490.*lat[1u+j].y-signZ*.085*weight+38.*velocity[0].y;
+      let stabilise=mass*(-24.*error+8.*cog.y);
+      moment[j]=vec2f(hold,-230.*lat[3u+j].y+stabilise);
+    }
+    if(command[base+19u]==0.){moment[j]=vec2f(0.);}
+  }
+}
+// Joint equilibria, not angle constraints. Hip and ankle have
+// opposing offsets to shorten the leg while keeping the sole level.
+fn stepDrive(i:u32,mass:f32)->f32{
+  let k=family(i);
+  let signZ=select(-1.,1.,i%2u==1u);
+  let swing=signZ!=stepState.y&&stepState.x>=LIFT;
+  let arm=signZ*stepAim.z;
+  if(k==3u){return .135+arm;}
+  if(k==4u){return -.38+min(0.,arm)*.34;}
+  let leg=(i-1u)%2u;
+  let foot=5u+leg;
+  let aim=select(ankleX(foot),ankleX(6u-leg)+stepAim.x,swing);
+  let squat=select(0.,.16,!swing&&stepState.x==PLACE)*smoothstep(.0,.30,.45-stepState.w);
+  let knee=.145+squat+select(0.,stepState.w,swing);
+  let theta=clamp((hipX()-aim)/.87,-.41,.41);
+  let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);
+  if(k==0u){return theta-.49*knee-.037+select(torso,-(q[0].z-.037),swing);}
+  if(k==1u){return knee;}
+  let ahead=sagittal.x+.43*sagittal.y-stepAim.y-.038;
+  let share=clamp(.5+.5*signZ*lambda[0].y,0.,1.);
+  let reflex=clamp((.022*mass+.14)*2.*share*ahead,-.21,.21);
+  return -theta-.51*knee+reflex;
+}
+`

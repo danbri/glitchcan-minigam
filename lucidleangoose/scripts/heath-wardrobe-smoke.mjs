@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:[
 try{
   const base='docs/studies/picture-house/'
   const root=remote?'https://danbri.github.io/glitchcan-minigam/lucidleangoose/'+base:'https://heath.test/'
-  const p=await browser.newPage({hasTouch:process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
+  const p=await browser.newPage({hasTouch:process.argv.includes('--footfall')||process.argv.includes('--impulse')||process.argv.includes('--catch')||process.argv.includes('--replant'),viewport:heads?{width:564,height:485}:{width:446,height:630}})
   if(!remote)await p.route(root+'**',r=>{
     const name=new URL(r.request().url()).pathname.slice(1)
     if(!['reflex.html','reflex.js','heath-body.bin','heath-envelope.bin','heath-human-F.bin','heath-human-M.bin'].includes(name))return r.fulfill({status:404})
@@ -60,7 +60,64 @@ try{
   const replant=impulse||process.argv.includes('--replant')
   const clearance=process.argv.includes('--clearance')
   const settle=process.argv.includes('--settle')
-  if(process.argv.includes('--record-bank')){
+  if(process.argv.includes('--footfall')){
+    const record=process.argv.includes('--record')
+    if(record)assert.ok(out,'Set HEATH_SHOTS for film frames')
+    const views=record?[['ana','human',672,764]]:
+      [['ana','human',390,680],['mira2','human',820,704],['mira2','sdf',390,680],['eli','splat',390,680]]
+    for(const [who,view,width,height] of views){
+      const prefix=who+'-'+view
+      if(process.env.VIEW&&process.env.VIEW!==prefix)continue
+      await p.setViewportSize({width,height})
+      const extra=view==='human'?'':'&focus=legs'
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test=footfall&model='+view+extra+'&v=heath-footfall-1')
+      await paint(0)
+      if(record){
+        for(let k=0;k<144;k++)await paint(1000/24+.00001,'step'+String(k).padStart(3,'0'))
+        const info=await p.evaluate(()=>({...balance.dataset}))
+        console.log(info)
+        assert.ok(+info.contacts>=5&&+info.fall===0)
+        continue
+      }
+      const tick=async n=>{
+        for(let i=0;i<n;i++)await paint(1000/16+.00001)
+      }
+      const tap=async id=>{
+        const box=await p.locator('#'+id).boundingBox()
+        assert.ok(box&&box.x>=0&&box.x+box.width<=width&&box.y+box.height<=height,id+' clipped')
+        await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+        await p.evaluate(()=>paint(0,false))
+      }
+      await tick(25)
+      if(out)await p.screenshot({path:out+'/'+prefix+'-start.png'})
+      await p.mouse.move(176,308);await p.mouse.down()
+      await p.mouse.move(view==='human'?256:133,318);await p.mouse.up()
+      await tick(15)
+      const initial=await p.evaluate(()=>({...balance.dataset,link:lab.href}))
+      console.log(prefix,initial)
+      assert.ok(initial.link.includes('test=footfall')&&initial.person===who)
+      assert.ok(+initial.contacts>=2&&+initial.hipX>.22&&+initial.fall===0)
+      if(out)await p.screenshot({path:out+'/'+prefix+'-turn.png'})
+      if(view==='splat'){
+        await tap('tennis')
+        await tick(40)
+        assert.ok(+(await p.getAttribute('#balance','data-contacts'))>=4)
+      }else{
+        await tap('volley')
+        await tick(40)
+        assert.equal(await p.getAttribute('#balance','data-phase'),'0')
+        assert.equal(await p.getAttribute('#balance','data-fall'),'0')
+        const count=+(await p.getAttribute('#balance','data-contacts'))
+        await tap('volley')
+        await tick(46)
+        assert.ok(+(await p.getAttribute('#balance','data-contacts'))>count)
+      }
+      assert.equal(await p.getAttribute('#balance','data-fall'),'0')
+      await tap('standReset')
+      await tick(4)
+      assert.equal(await p.getAttribute('#balance','data-contacts'),'0')
+    }
+  }else if(process.argv.includes('--record-bank')){
     assert.ok(out,'Set HEATH_SHOTS for film frames')
     await p.setViewportSize({width:464,height:600})
     for(const active of [false,true]){

@@ -57,6 +57,7 @@ test('upper-body dimensions change the pins and inertia without moving the soles
 })
 
 test('invalid stance inputs cannot allocate WebGPU buffers',async()=>{
+  await assert.rejects(makeBodyAVBD(null,74,1,{walking:true}),/requires spatial/)
   for(const [mass,count] of [[0,1],[NaN,1],[77,0],[77,1.5],[77,1025]]){
     await assert.rejects(makeBodyAVBD(null,mass,count),RangeError)
   }

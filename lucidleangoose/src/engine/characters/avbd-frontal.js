@@ -1,3 +1,4 @@
+import {stepCode} from './avbd-step.js'
 import {halfStance} from './reflex-lateral.js'
 
 // Spatial variant of the standing island. X anterior, Y up, Z right.
@@ -89,7 +90,7 @@ fn impulseError(mass:f32,tick:u32)->vec3f{
   return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
 }
 `
-export const frontal=(budgeted=false)=>/* wgsl */`
+export const frontal=(budgeted=false,walking=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -376,6 +377,7 @@ fn recruitment(i:u32)->f32{
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
+${walking?stepCode:''}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
@@ -533,6 +535,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
+  ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
   if(i==13u){hopSense=memory[index].q;}
   if(i==15u){extraLift=memory[index].q.x;}
   if(i==11u){impact=memory[index].q;}
@@ -554,13 +557,13 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       if(tick==0u){return;}
       break;
     }
-    if(i==0u){balance(mass);}
+    if(i==0u){${walking?'stepBalance':'balance'}(mass);}
     workgroupBarrier();
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
     if(i>0u&&i<19u){
       if(i<11u){
         residual[i]=retention*pinGap(i);
-        goal[i]=control(i,mass,redistribution.w)+recruitment(i);
+        goal[i]=${walking?'stepDrive(i,mass)':'control(i,mass,redistribution.w)+recruitment(i)'};
       }
       else{
         let pos=solePoint(i);
@@ -623,7 +626,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
     workgroupBarrier();
     if(i==0u){
-      cog=centre();observeImpact();
+      cog=centre();${walking?'':'observeImpact();'}
       ${budgeted?`
       if(tick==0u&&(command[base+16u]!=0.||command[base+3u]!=0.)){workSum=vec4f(0.,0.,0.,1.);}
       if(workSum.w>0.){
@@ -644,6 +647,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<19u){memory[index].dual=lambda[i];}
+  ${walking?'if(i==16u){memory[index].q=stepState;memory[index].speed=stepAim;}':''}
   if(i==13u){memory[index].q=hopSense;}
   if(i==15u){memory[index].q.x=extraLift;}
   ${budgeted?'if(i==14u){memory[index].q=resultImpulse;memory[index].speed=workSum;}':''}

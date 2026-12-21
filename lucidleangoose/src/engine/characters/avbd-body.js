@@ -211,7 +211,7 @@ fn layerResponse(old:Column,index:u32,dv:vec3f,activeFraction:f32)->Column{
     dv,dt,select(0.,command[base+18u],index==6u));
 }
 `
-const publish=spatial=>/* wgsl */`
+const publish=(spatial,walking)=>/* wgsl */`
 fn publish(side:u32,idx:u32){
   let t=1u+side;let shin=t+2u;let foot=t+4u;let arm=t+6u;let fore=t+8u;
   let hip=q[0].xy+rot(q[0].z,links[1].far);
@@ -256,6 +256,12 @@ fn publish(side:u32,idx:u32){
   s.guard=vec4f(0.,0.,rate[arm].xy);
   s.cloth=dressStep(s.cloth,delta,delta+vec2f(.178*spin,0.),vec2f(0.),rate[0].x,dt);
   ${spatial?reportRoll:''}
+  ${walking?`
+  // The display reads these after the physics dispatch. The solver
+  // never reads the display counters back to decide a transition.
+  s.excitation=stepState;
+  s.supportPoint=vec4f(0.,2.,0.,0.);
+  s.locomotion.w= -3.;`:''}
   body[idx].sides[side]=s;
 }
 `
@@ -342,7 +348,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false}={}){
+  if(walking&&!spatial)throw RangeError('Walking requires spatial AVBD')
   const profiles=Array.isArray(massKg)?massKg:null
   if(profiles)count=profiles.length
   if(!Number.isInteger(count)||count<1||count>1024)throw RangeError('Invalid AVBD body count')
@@ -366,7 +373,7 @@ export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweep
   })
   const align=device.limits.minStorageBufferOffsetAlignment
   const stride=bytes=>count===1?bytes:Math.ceil(bytes/align)*align
-  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((budgeted?29:spatial?28:21)*4)
+  const pairBytes=2*stateFloats*4,bodyBytes=stride(pairBytes),cmdBytes=stride((walking?30:budgeted?29:spatial?28:21)*4)
   const padding=(bodyBytes-pairBytes)/16
   const layout=`struct Pair { sides:array<Body,2>${padding?', pad:array<vec4f,'+padding+'>':''} }
 const CMD_STRIDE=${cmdBytes/4}u;`
@@ -375,7 +382,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+limbs+publish(spatial)+(spatial?frontal(budgeted):plane+advance)
+  const code=shared+layout+limbs+publish(spatial,walking)+(spatial?frontal(budgeted,walking):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))
@@ -401,6 +408,10 @@ const CMD_STRIDE=${cmdBytes/4}u;`
       if(!Number.isFinite(sideKick)||!Number.isFinite(Math.fround(sideKick+(reset?0:lateral[i])))||
         !Number.isFinite(transfer)||Math.abs(transfer)>1||(!spatial&&(sideKick||transfer||inputs[i].recover||inputs[i].limitRoll||inputs[i].softLanding||inputs[i].settle||inputs[i].clearance||inputs[i].replant)))
         throw RangeError('Invalid lateral command')
+      const length=inputs[i].stepLength??0
+      if(!Number.isFinite(length)||length<0||length>.26||(!walking&&length)||
+         (walking&&(inputs[i].recover||inputs[i].bank||inputs[i].ground)))
+        throw RangeError('Invalid AVBD forward step')
       const ground=inputs[i].ground
       if(ground!==undefined&&(!ground||ground.length!==2||!Number.isFinite(ground[0])||!Number.isFinite(ground[1])||
         Math.max(Math.abs(ground[0]),Math.abs(ground[1]))>.1))throw RangeError('Invalid AVBD support planes')
@@ -443,6 +454,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+26]=inputs[i].clearance?1:0
         words[k+27]=inputs[i].replant?(inputs[i].highStep?2:1):0
       }
+      if(walking)words[k+29]=inputs[i].stepLength??0
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
       words[k+6]=inputs[i].ground?.[0]??0;words[k+7]=inputs[i].ground?.[1]??0
