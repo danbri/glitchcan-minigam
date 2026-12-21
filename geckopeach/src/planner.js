@@ -225,6 +225,10 @@ export const VOWEL_KNOBS = {
   reduceSchwa: 0, // an unstressed AH (CMUdict's schwa) moves at least this share towards the reduction target
   reduceFuncStressed: 0, // a function word with dictionary stress 1 or 2 is reduced this much (bdl reduces it)
   erReduce: 1, // share of the reduction applied to ER (0: an unstressed ER keeps its r-colour; skill "Weak forms")
+  // Function words (2026-12-21; skill "Function words"): an unstressed function-word vowel reduces towards the neutral
+  // tube moved funcSchwa of the way to the IH/UW mean (as schwa, but for function words only). 0 = off: the neutral
+  // tube (F1 575 Hz man; CMU ARCTIC bdl "the" 425, "a" 471).
+  funcSchwa: 0,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -244,7 +248,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -276,7 +280,7 @@ export function vowelTargets(table, v, reduce = 0, key = 'p', schwa = false) {
   const row = table[v] || table.AH
   const p = row[key] || row.p
   const k = 1 - reduce
-  const z = schwa ? schwaShape(table) : [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
+  const z = schwa ? schwaShape(table, schwa === true ? VK.schwa : schwa) : [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
   return {
     q0: p[0] * k + z[0] * reduce,
     q1: p[1] * k + z[1] * reduce,
@@ -289,11 +293,11 @@ export function vowelTargets(table, v, reduce = 0, key = 'p', schwa = false) {
 // Reduced-vowel target: the neutral tube moved VOWEL_KNOBS.schwa of the way to the mean of the trained IH and UW
 // shapes (man 458/1559/2509 Hz, woman 526/1807/2867). The neutral tube has F1 571 Hz (man): reduction towards it
 // RAISED F1 of unstressed IY and UW, while CMU ARCTIC bdl's reduced vowels have a low F1 (AH0 441/1500, UW0 344/1504).
-function schwaShape(table) {
+function schwaShape(table, w = VK.schwa) {
   const a = (table.IH || table.AH).p
   const b = (table.UW || table.AH).p
   const n = [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
-  return n.map((x, i) => x + ((a[i] + b[i]) / 2 - x) * VK.schwa)
+  return n.map((x, i) => x + ((a[i] + b[i]) / 2 - x) * w)
 }
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]))
@@ -493,8 +497,9 @@ function planRules(phrases, voice, table, opts = {}) {
       // ways, slt's EY before /l/: "well" heard as "rail", "whale"; skill: "Word-final stops").
       const preL = VK.preL > 0 && s.next?.p === 'L' && s.next.word === s.word && PRE_L.has(a)
       const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : preL ? ['UH', VK.preL] : null
+      const sw = VK.funcSchwa > 0 && s.word.func && s.stress === 0 ? VK.funcSchwa : true
       const shape = (key) => {
-        const x = vowelTargets(table, a, red, key, true)
+        const x = vowelTargets(table, a, red, key, sw)
         if (!other) return x
         const y = towards(x, vowelTargets(table, other[0], red, 'p', true), other[1])
         // preL moves the tongue body only: UH's lip rounding lowered F3 and made "help" "earths", "well" "whirl".
@@ -731,7 +736,7 @@ function planRules(phrases, voice, table, opts = {}) {
     if (c.manner === 'nasal') {
       const g = velarShape(fronted(constriction(c, 1.45), c, s), c, s, table)
       add(t0 - leadFor(g), 2, { a: g.on })
-      add(t0 - LEAD_VELUM, 2, { a: { velum: 1.0 } })
+      add(t0 - (K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM), 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       add(t1, 2, { a: off(g) })
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
