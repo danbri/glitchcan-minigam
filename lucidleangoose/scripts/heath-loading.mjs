@@ -91,6 +91,11 @@ for(const [i,a] of traces.entries()){
   // every tick of loading and midstance, including the first full stance.
   const early=steps.map(step=>step.slice(0,Math.ceil(.65*step.length)))
   const retreatMM=early.map(step=>retreat(step.map(r=>r.cop)))
+  // Regression bounds for these three fixtures, not physiological limits.
+  if(loading){
+    assert.ok(mean(retreatMM)<70&&Math.max(...retreatMM)<90,p.id+' pressure reversal')
+    assert.ok(steps.every(step=>step.some(r=>r.tip>10)),p.id+' never reached the tip')
+  }
   const reload=early.map(step=>retreat(step.map(r=>-100*r.heel/r.total)))
   const peak=fn=>mean(early.map(step=>Math.max(...step.map(fn))))
   const speed=(a.at(-1).cx-a[0].cx)*bodyHz/n

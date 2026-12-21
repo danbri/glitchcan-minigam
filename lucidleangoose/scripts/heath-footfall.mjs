@@ -131,6 +131,7 @@ if(!cast)for(const [i,c] of cases.entries()){
     assert.ok(end.phase===0&&Math.abs(end.x-a[n-bodyHz].x)<.012,label)
   }else if(c.action==='resume'){
     assert.ok(a[600].phase===0&&end.count>=a[600].count+2,label)
+    if(loading)assert.ok(a.every(r=>r.slip<.001&&r.pin<.001),label+' restart contact')
   }else{
     const distance=end.x-a[0].x
     assert.ok(end.count>=(perturb?7:18)&&distance>(perturb?1:3),label)

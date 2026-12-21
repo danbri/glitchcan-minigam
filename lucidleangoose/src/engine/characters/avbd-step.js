@@ -9,6 +9,9 @@ const PLACE=4.;
 var<workgroup> stepState:vec4f;
 // horizontal aim relative to stance shoe, COM reference, arm offset, step length
 var<workgroup> stepAim:vec4f;
+// A cumulative footfall count includes earlier bouts. A restart from
+// two planted shoes has no incoming heel strike to absorb.
+${loading?'var<workgroup> landed:bool;':''}
 var<workgroup> swingRoom:f32;
 var<workgroup> thrust:vec2f;
 var<workgroup> sagittal:vec2f;
@@ -35,6 +38,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   // Finish an airborne placement before honouring a stop request.
   if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
   if(stepState.x==0.){
+    ${loading?"landed=false;":""}
     stepAim.y=.5*(ankleX(5u)+ankleX(6u));
     if(distance==0.){return 0.;}
     stepState.x=SHIFT;
@@ -73,6 +77,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
     stepState.x=SHIFT;
     stepState.y= -dir;
     stepState.z+=1.;
+    ${loading?"landed=true;":""}
     dir= -dir;
   }
   let up=stepState.x==LIFT||stepState.x==SWING;
@@ -83,7 +88,7 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   ${loading?`// Move the balance reference across the supporting ankle without
   // the second acceleration at SWING. In double support stay within
   // reach of the pressure and lateral balance gate for lifting.
-  if(bias>0.&&stepState.z>0.){
+  if(bias>0.&&landed){
     let dx=stepAim.y-ankleX(s);
     forward=(.65+bias)*stepAim.w;
     if(stepState.x==SHIFT){forward=min(.054,forward);}
@@ -162,7 +167,10 @@ fn stepDrive(i:u32,mass:f32)->f32{
   let leg=(i-1u)%2u;
   let foot=5u+leg;
   let aim=select(ankleX(foot),ankleX(6u-leg)+stepAim.x,swing);
-  let squat=select(0.,.16,!swing&&stepState.x==PLACE)*smoothstep(.0,.30,.45-stepState.w);
+  // On the final short placement, flex the supporting knee further.
+  // Otherwise the unloaded shoe can hover until the trunk rolls past it.
+  let depth=${loading?'select(.16,.21,stepAim.w<=.065)':'.16'};
+  let squat=select(0.,depth,!swing&&stepState.x==PLACE)*smoothstep(.0,.30,.45-stepState.w);
   // The trailing knee yields as the heel rises. Opposite hip and
   // ankle offsets keep this bend out of the sole pitch demand.
   var knee=.145+squat+select(1.25*thrust[leg],stepState.w,swing);
@@ -185,9 +193,12 @@ fn stepDrive(i:u32,mass:f32)->f32{
   ${loading?`// After landing let the lead knee yield. Retain dorsiflexor
   // demand as the heel takes weight. Release both as the balance
   // reference passes the sensed ankle, independently of elapsed time.
-  let supporting=signZ==stepState.y&&stepAim.w>.14&&stepState.z>0.;
+  let supporting=signZ==stepState.y&&stepAim.w>.14&&landed;
   let aheadOfFoot=stepAim.y-ankleX(foot);
-  if(supporting){knee+=.11*(1.-smoothstep(.0,.11,aheadOfFoot));}`:''}
+  // The filtered pressure share rises from zero on heel strike.
+  // A full knee demand on the first contact tick can unload the heel.
+  let accept=smoothstep(.0,.22,.5+.5*signZ*lambda[0].y);
+  if(supporting){knee+=.11*accept*(1.-smoothstep(.0,.11,aheadOfFoot));}`:''}
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);
   if(k==0u){return theta-.49*knee-.037+select(torso,-(q[0].z-.037),swing);}

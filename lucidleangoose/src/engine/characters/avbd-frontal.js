@@ -549,7 +549,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
   ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
   ${forefoot?'if(i==17u||i==18u){bend[i-17u]=memory[index].q.x;}':''}
   if(i==13u){hopSense=memory[index].q;}
-  if(i==15u){extraLift=memory[index].q.x;}
+  if(i==15u){extraLift=memory[index].q.x;${loading?'landed=memory[index].q.y>0.;':''}}
   if(i==11u){impact=memory[index].q;}
   if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
   if(i<${forefoot?23:19}u){lambda[i]=memory[index].dual;}
@@ -668,7 +668,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].q=vec4f(bend[side],hz*(bend[side]-oldBend[side]),0.,0.);
   }`:''}
   if(i==13u){memory[index].q=hopSense;}
-  if(i==15u){memory[index].q.x=extraLift;}
+  if(i==15u){memory[index].q.x=extraLift;${loading?'memory[index].q.y=select(0.,1.,landed);':''}}
   ${budgeted?'if(i==14u){memory[index].q=resultImpulse;memory[index].speed=workSum;}':''}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
