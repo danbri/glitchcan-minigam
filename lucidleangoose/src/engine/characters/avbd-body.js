@@ -413,7 +413,8 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
 // One workgroup and one aligned pair of render records per person.
 // An aligned binding lets a street material read just its actor's two
 // sides directly, without copying poses or sending them through the CPU.
-export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false}={}){
+export async function makeBodyAVBD(device,massKg=74,count=1,{spatial=false,sweeps=16,walking=false,forefoot=false,loading=false,longStride=false,smoothTransfer=false,heelResponse=false,tendons=false,seated=false,armBalance=false}={}){
+  if(armBalance&&(!spatial||walking||seated))throw RangeError('Arm recovery requires a spatial standing trial')
   if(seated&&(!spatial||walking))throw RangeError('Seated AVBD requires a spatial stationary island')
   if(tendons&&!forefoot)throw RangeError('Routed ankles require a flexible forefoot')
   if(heelResponse&&!smoothTransfer)throw RangeError('Heel feedback requires smooth transfer')
@@ -455,7 +456,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
   const bodies=store(count*bodyBytes),commands=store(count*cmdBytes),memory=store(rest.byteLength)
   const skeleton=store(rigs.byteLength)
   device.queue.writeBuffer(skeleton,0,rigs)
-  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons,seated)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,seated):plane+advance)
+  const code=shared+layout+(tendons?anklePair:'')+limbs(tendons)+publish(spatial,walking,forefoot,tendons,seated)+(spatial?frontal(budgeted,walking,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,seated,armBalance):plane+advance)
   const module=device.createShaderModule({label:'AVBD stance',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'))

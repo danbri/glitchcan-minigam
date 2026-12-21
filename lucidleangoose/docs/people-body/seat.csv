@@ -1,4 +1,4 @@
-person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_knee_extensor_N
+person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_R_knee_extensor_N
 ana,centred,-1,450.74083,275.49341,275.47895,453.77013,272.48905,0,0.00306,16,624.73422
 ana,right,-1,450.74083,275.49341,359.82324,423.04004,303.29423,1.41153,0.00494,16,867.76723
 ana,left,-1,450.74083,275.49341,359.83386,423.03488,303.30786,1.41152,0.00494,16,849.07711

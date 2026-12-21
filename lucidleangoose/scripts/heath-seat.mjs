@@ -49,7 +49,7 @@ const traces=await withRecoveryPage(page=>page.evaluate(async ({rows,stateFloats
 const deg=180/Math.PI
 const seat=a=>a[4]+a[5]+a[6]+a[7],feet=a=>a[8]+a[9]
 const angle=a=>Math.abs(a[3])*deg
-console.log('person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_knee_extensor_N')
+console.log('person,trial,loss_tick_after_change,initial_seat_N,initial_feet_N,peak_feet_N,final_seat_N,final_feet_N,peak_roll_deg,max_impulse_error_Ns,mean_sweeps,peak_R_knee_extensor_N')
 for(const [i,history] of traces.entries()){
   const p=rows[i],base=i-i%cases.length
   const lost=history.findIndex(a=>a[10])

@@ -376,6 +376,7 @@ const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
+const armBalance=avbd&&options.get('test')==='catch'&&options.get('arms')==='balance'
 const propel=avbd&&options.get('test')==='pushoff'
 const tendons=propel&&options.get('stride')==='tendon'
 const heelResponse=tendons||propel&&options.get('stride')==='heel'
@@ -514,7 +515,7 @@ async function start(){
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{seated,spatial:transfer||seated,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{seated,armBalance,spatial:transfer||seated,walking:footfall,forefoot,loading,longStride,smoothTransfer,heelResponse,tendons,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,stanceModel(forefoot),moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -664,11 +665,17 @@ async function start(){
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
         bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
-        recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
+        recover?'&test=catch'+(armBalance?'&arms=balance':'')+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-effort-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-seat-1'
+    if(recover&&!bankTest){
+      const link=new URL($('lab').href)
+      if(armBalance)link.searchParams.delete('arms')
+      else link.searchParams.set('arms','balance')
+      $('armCompare').href=link.href
+    }
     if(footfall){
       $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value+soleParams,'test=footfall')
       if(propel){
@@ -693,7 +700,7 @@ async function start(){
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-effort-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-seat-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -803,6 +810,10 @@ async function start(){
         $('drawer-title').textContent=bankTest?'AVBD · uneven ground':'AVBD · recovery'
         $('transferGuide').hidden=true
         $('catchGuide').hidden=bankTest
+        if(!bankTest){
+          $('armCompare').textContent=armBalance?'Compare the earlier shoulder reflex':'Try pressure-driven shoulders'
+          if(armBalance)$('drawer-title').textContent='AVBD · arm balance'
+        }
         if(bankTest){
           $(impulseTest?'impulseGuide':replantTest?'replantGuide':clearanceTest?'clearanceGuide':settleTest?'settleGuide':'bankGuide').hidden=$('bankHeight').hidden=false
           $('bankHeight').onchange=()=>{

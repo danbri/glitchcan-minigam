@@ -6,6 +6,7 @@ import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {soloCast as cast} from './heath-presets.mjs'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
+const balanced=process.argv.includes('--arms')
 const seat=process.argv.includes('--seat')
 const recordRoll=process.argv.includes('--record-roll')
 const effort=process.argv.includes('--effort')
@@ -406,10 +407,11 @@ try{
       if(process.env.VIEW&&prefix!==process.env.VIEW)continue
       await p.setViewportSize(record?{width:464,height:600}:{width:390,height:680})
       const experiment=clearance?'clearance':settle?'settle':bank?'bank':'catch'
-      const settings=bank?(clearance?'&rise=30':'&rise=-20')+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
-      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-edge-1')
+      const settings=balanced?'&arms=balance':bank?(clearance?'&rise=30':'&rise=-20')+(model==='sdf'?'&focus=legs':''):soft?'&landing=soft':''
+      await p.goto(root+'reflex.html?solver=avbd&person='+who+'&test='+experiment+'&model='+model+settings+'&v=heath-seat-1')
       await paint(0)
       assert.ok((await p.getAttribute('#lab','href')).includes('&test='+experiment))
+      if(balanced)assert.ok((await p.getAttribute('#lab','href')).includes('&arms=balance'))
       const press=async id=>{
         assert.ok(await p.isEnabled('#'+id),id+' disabled')
         if(record)await p.evaluate(id=>document.getElementById(id).click(),id)
