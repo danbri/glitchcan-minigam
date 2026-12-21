@@ -122,12 +122,54 @@ export const GESTURE_KNOBS = {
   labRelAp: 0,
   labRelDur: 0.015,
   labRelOn: 0, // 0: /p b/; 1: /b/ only (a /p/ opens during its aspiration, before the vowel's voicing)
+  // Fitted /l r/ targets per allophone (LIQUID_KNOBS below; skill "Lateral channel", 2026-12-21): share of the
+  // way from the rule's target to the fitted one, branch port area included. 0 = off (the rule).
+  lFit: 0,
+  rFit: 0,
+}
+// One target per allophone (onset: a vowel follows in the word; coda: none follows; syl: a coda after an unstressed
+// AH/AX of the same word), fitted in the closed form with the lateral branch open to CMU ARCTIC bdl (man) mid-segment
+// frames: tools/lgesture.mjs, docs/geckopeach-lgesture-20261221.md. Keys <l|r>_<allophone>_<field>: absolute tip and
+// body place and degree, lip aperture (cm^2), branch port area `lat` (cm^2); dq0-dq3: offsets of the 4 mode weights
+// from the rule's. null: the rule's value. Read only when lFit / rFit > 0; a voice `plan` may set them.
+const LIQ_FIELDS = ['tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg', 'lipAp', 'dq0', 'dq1', 'dq2', 'dq3', 'lat']
+export const LIQUID_KNOBS = Object.fromEntries(['l_onset', 'l_coda', 'l_syl', 'r_onset', 'r_coda'].flatMap((a) => LIQ_FIELDS.map((f) => [a + '_' + f, null])))
+Object.assign(LIQUID_KNOBS, {})
+function liquidTarget(prefix) {
+  const t = {}
+  for (const f of LIQ_FIELDS) {
+    const v = LIQUID_KNOBS[prefix + '_' + f]
+    if (v === null || v === undefined) continue
+    if (f.startsWith('dq')) (t.dq = t.dq || [0, 0, 0, 0])[+f[2]] = v
+    else t[f] = v
+  }
+  return t
 }
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelV: [0, 100], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
+  lFit: [0, 1.2], rFit: [0, 1.2],
+}
+// Allophone of a liquid segment (LIQUID_KNOBS).
+function liquidAllo(s) {
+  const coda = !(s.next && s.next.isV && s.next.word === s.word)
+  const pv = s.prev
+  if (coda && pv && pv.isV && pv.word === s.word && pv.stress === 0 && (pv.p === 'AH' || pv.p === 'AX')) return 'syl'
+  return coda ? 'coda' : 'onset'
+}
+// Rule target `a` (articulator keys) moved share f towards the fitted target t; lat: the branch port area likewise.
+function liquidMix(a, lat, t, f) {
+  if (!(f > 0) || !t) return { a, lat }
+  const o = { ...a }
+  for (const k of ['tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg', 'lipAp']) {
+    if (t[k] === undefined) continue
+    const r = k in o ? o[k] : k === 'bodyDeg' ? 0 : k === 'bodyPlace' ? GK.lBodyPlace : null
+    o[k] = r === null ? t[k] : r + f * (t[k] - r)
+  }
+  if (t.dq) for (let j = 0; j < 4; j++) if ('q' + j in o) o['q' + j] += f * t.dq[j]
+  return { a: o, lat: t.lat === undefined ? lat : lat + f * (t.lat - lat) }
 }
 const GK = GESTURE_KNOBS
 const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
@@ -386,7 +428,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
 export function plan(phrases, voice, table, opts = {}) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
-  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V }
+  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS }
   const saved = []
   for (const [t, o] of Object.entries(ov)) for (const [k, v] of Object.entries(o)) { saved.push([tabs[t], k, tabs[t][k]]); tabs[t][k] = v }
   try {
@@ -713,16 +755,21 @@ function planRules(phrases, voice, table, opts = {}) {
         const lb = GK.lBodyDeg > 0 ? { bodyPlace: GK.lBodyPlace, bodyDeg: GK.lBodyDeg } : {}
         // After a velar (/gl kl/) the body is still in the closure: its /l/ position waits for the release.
         const bodyBusy = s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
+        const coda = !(s.next && s.next.isV && s.next.word === s.word)
+        // Fitted allophone target (GESTURE_KNOBS lFit, LIQUID_KNOBS); lFit 0: the rule target and latArea unchanged.
+        const lm = liquidMix({ tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) }, K.latArea * (coda ? K.latCoda : 1), GK.lFit > 0 ? liquidTarget('l_' + liquidAllo(s)) : null, GK.lFit)
+        const lT = lm.a
+        const bodyDegL = GK.lBodyDeg > 0 || (lT.bodyDeg || 0) > 0
         if (bodyBusy && GK.lBodyDeg > 0) {
           const vrL = GK.velarTipL > -1 ? velarRelease(s) : null
-          add(vrL === null ? t0 - aLead(GK.lLead) : Math.max(t0 - aLead(GK.lLead), vrL + GK.velarTipL), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg } })
-          add(t0 + GK.lVelarGap, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
-        } else add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
-        add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
+          const { tipPlace, tipDeg, ...lBody } = lT
+          add(vrL === null ? t0 - aLead(GK.lLead) : Math.max(t0 - aLead(GK.lLead), vrL + GK.velarTipL), 2, { a: { tipPlace, tipDeg } })
+          add(t0 + GK.lVelarGap, 2, { a: lBody })
+        } else add(t0 - aLead(GK.lLead), 2, { a: lT })
+        add(t1, 2, { a: rel(bodyDegL ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
         // Lateral channel (CONS_KNOBS latArea): the side pocket opens with the tip gesture and shuts at its release.
-        if (K.latArea > 0) {
-          const coda = !(s.next && s.next.isV && s.next.word === s.word)
-          add(t0 - aLead(GK.lLead), 2, { s: { lateral: K.latArea * (coda ? K.latCoda : 1) } })
+        if (lm.lat > 0) {
+          add(t0 - aLead(GK.lLead), 2, { s: { lateral: lm.lat } })
           add(t1, 2, { s: { lateral: 0 } })
         }
       } else if (c.rhotic) {
@@ -733,14 +780,16 @@ function planRules(phrases, voice, table, opts = {}) {
         const pcl = s.prev && !s.prev.isV && CONS[s.prev.p]
         const labPrev = (GK.labRelAp > 0 || GK.labRelV > 0) && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
         const rT = { ...vowelTargets(table, 'ER'), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
+        const rm = liquidMix(rT, K.latR, GK.rFit > 0 ? liquidTarget(liquidAllo(s) === 'onset' ? 'r_onset' : 'r_coda') : null, GK.rFit)
+        Object.assign(rT, rm.a)
         if (labPrev) delete rT.lipAp
         // After a /t/ with a VOT (votCR) the /r/ tip gesture is that stop's release: it starts at the release, or the
         // /t/ closure held through the VOT and /tr/ kept no aspiration.
         const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
         add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { a: rT })
         add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
-        if (K.latR > 0) {
-          add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { s: { lateral: K.latR } })
+        if (rm.lat > 0) {
+          add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { s: { lateral: rm.lat } })
           add(t1, 2, { s: { lateral: 0 } })
         }
       } else {
