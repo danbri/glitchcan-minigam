@@ -750,4 +750,23 @@ theorem shoulder_filter (dt T a b : Rat) (h : 0 < dt) (t : 0 < T) :
     grind
   exact ⟨lo,hi⟩
 
+-- One implicit cervical pitch update in steadySeat. This isolates
+-- the secondary degree of freedom at a fixed demand t for one tick.
+theorem neck_balance (i d k h q v t : Rat) (nz : i+h*(d+h*k) ≠ 0) :
+    let w := (i*v+h*k*(t-q))/(i+h*(d+h*k))
+    i*(w-v) = h*(k*(t-(q+h*w))-d*w) := by
+  dsimp
+  have eq : (i*v+h*k*(t-q))/(i+h*(d+h*k))*(i+h*(d+h*k)) =
+      i*v+h*k*(t-q) := Rat.div_mul_cancel nz
+  grind
+
+-- Twice the energy change plus the dissipated terms vanishes.
+-- For positive coefficients and step length each loss is nonnegative.
+theorem neck_energy (i d k h q v w t : Rat)
+    (balance : i*(w-v) = h*(k*(t-(q+h*w))-d*w)) :
+    i*(w^2-v^2)+k*((q+h*w-t)^2-(q-t)^2)+i*(w-v)^2+
+      k*(h*w)^2+2*h*d*w^2 = 0 := by
+  have eq := congrArg (fun z : Rat => 2*w*z) balance
+  grind
+
 end VBD
