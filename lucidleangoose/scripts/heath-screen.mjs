@@ -282,6 +282,7 @@ const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
 const split=avbd&&options.get('test')==='drop'
 const recover=avbd&&options.get('test')==='catch'
+let softLanding=recover&&options.get('landing')==='soft'
 const transfer=recover||avbd&&options.get('test')==='transfer'
 const platesView=split||transfer
 let stand=0,sideKick=0
@@ -492,12 +493,13 @@ async function start(){
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
       (transfer?(recover?'&test=catch':'&test=transfer')+(zoom===6?'&focus=legs':''):'')+
+      (softLanding?'&landing=soft':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-catch-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-impact-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
     $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-catch-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-impact-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -590,6 +592,11 @@ async function start(){
         $('drawer-title').textContent='AVBD · recovery'
         $('transferGuide').hidden=true
         $('catchGuide').hidden=false
+        $('compare').removeAttribute('aria-pressed')
+        $('compare').onclick=()=>{
+          softLanding=!softLanding
+          restart();controls();closeDrawer()
+        }
         $('nudge').textContent='In 15'
         $('tip').textContent='Out 15'
         $('nudge').title='Push toward the free side by 15 N·s'
@@ -632,7 +639,12 @@ async function start(){
     }
   }
   function supportButtons(){
-    if(recover)$('nudge').disabled=$('tip').disabled=true
+    if(recover){
+      $('nudge').disabled=$('tip').disabled=true
+      $('compare').hidden=$('landingResult').hidden=true
+      $('transferPush').hidden=false
+      canvas.dataset.landing=softLanding?'soft':'firm'
+    }
     for(const [id,dir] of [['volley',1],['tennis',-1]]){
       const b=$(id)
       b.disabled=stand===-dir
@@ -763,10 +775,22 @@ async function start(){
             const stage=Math.floor(f[39])
             const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
               (stand===1?left:right)===0&&!stage&&!f[11]
-            const cue=stage?['','Bend','Push off','Retract','Land','Rise','Both'][stage]:ready?'Ready':stand?'Shifting':'Stand L or R'
-            $('standState').textContent=f[11]?'Lost · reset':cue+' · '+Math.round(1000*f[38])+' mm'
+            const cue=stage?['','Bend','Push off','Retract','Land','Rise','Both'][stage]:ready?'Ready':stand?'Shifting':(softLanding?'Soft':'Firm')+' · Stand L or R'
+            $('standState').textContent=f[11]?'Lost · reset':!stand&&!stage?cue:cue+' · '+Math.round(1000*f[38])+' mm'
             $('nudge').disabled=$('tip').disabled=!ready
             canvas.dataset.stage=String(stage)
+            const landed=f[15]>0
+            $('transferPush').hidden=landed
+            $('landingResult').hidden=!landed
+            $('compare').hidden=f[15]!==60
+            if(landed){
+              $('peakForce').textContent=(softLanding?'Soft':'Firm')+' peak '+Math.round(f[12])+' N'
+              $('riseRate').textContent='Rise '+f[13].toFixed(2)+' m/s'
+              $('kneeWork').textContent='Knee '+f[14].toFixed(1)+' J'
+              $('compare').textContent=softLanding?'Try firm':'Try soft'
+            }
+            canvas.dataset.peak=String(f[12])
+            canvas.dataset.samples=String(f[15])
           }
           canvas.dataset.centre=String(f[38])
           canvas.dataset.fall=String(f[11])
@@ -819,7 +843,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,recover,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)

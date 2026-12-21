@@ -33,6 +33,7 @@ export const reportRoll=/* wgsl */`
   let strain=abs(lat[arm].y-lat[0].y);
   s.guard.y=select(0.,smoothstep(.05,.39,strain),command[base+19u]==3.);
   if(command[base+19u]==3.){
+    s.excitation=impact;
     s.supportPoint.y=1.;
     s.motor=vec4f(moment[side],lambda[0].xy);
   }
@@ -63,6 +64,7 @@ var<workgroup> lambda:array<vec4f,19>;
 var<workgroup> residual:array<vec3f,19>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
+var<workgroup> impact:vec4f;
 var<workgroup> moment:array<vec2f,2>;
 
 fn lost()->bool{
@@ -219,9 +221,14 @@ fn recruitment(i:u32)->f32{
   let k=family(i);
   let lead=select(-1.,1.,i%2u==1u)==lambda[0].w;
   if(phase>=RISE){
-    return array<f32,3>(-.49,1.,-.51)[k]*(BOTH-phase)*select(.48,.45,lead);
+    // Resist rapid extension during the rebound after actual flight.
+    let arrest=clamp(rate[0].y*.8,0.,.45)*select(.55,1.,lead)*command[base+21u]*select(0.,1.,impact.w>0.&&impact.w<60.);
+    return array<f32,3>(-.49,1.,-.51)[k]*((BOTH-phase)*select(.48,.45,lead)+arrest);
   }
-  if(!lead){return array<f32,3>(-.24,.48,-.24)[k];}
+  if(!lead){
+    let extra=.10*yielding;
+    return array<f32,3>(-.5,1.,-.5)[k]*(.48+extra);
+  }
   if(phase==DIP){return array<f32,3>(-.33,.68,-.35)[k];}
   if(phase==EXTEND){return array<f32,3>(.12,-.20,.34)[k];}
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k];}
@@ -239,6 +246,11 @@ fn balance(mass:f32){
   let response=recovery(pressure,weight);
   let phase=response.x;
   let landing=response.y;
+  // Ease the joint impedance in response to sensed downward speed.
+  let lead=select(6u,5u,landing>0.);
+  let margin=landing*(lat[lead].x-project())+.044;
+  let descent=smoothstep(.04,.55,-rate[0].y)*smoothstep(.03,.058,margin);
+  yielding=select(0.,.70*descent,command[base+21u]>0.&&(phase==RETRACT||phase==ABSORB));
   // Activate shoulder abductors while recovering, scaled by sensed
   // lateral speed. They exert the opposite moments on the torso.
   brace=select(0.,(22.+26.*smoothstep(.06,.32,abs(cog.y)))*min(1.,BOTH-phase),phase>0.);
@@ -287,8 +299,36 @@ fn balance(mass:f32){
       moment[j]=vec2f(hip+resist,ankle);
       continue;
     }
+    if(phase==BOTH&&impact.w>0.&&signZ!=landing&&command[base+21u]>0.){
+      let gap=lat[5].x-lat[6].x;
+      let closing=landing*velocity[5u+j].x;
+      let unloaded=1.-smoothstep(.05,.37,pressure[j]/weight);
+      let resist=clamp(1000.*(.18-gap)+82.*closing,0.,61.)*unloaded;
+      moment[j]=vec2f(hip+landing*resist,ankle);
+      continue;
+    }
     moment[j]=select(vec2f(0.),vec2f(hip,ankle),command[base+19u]>0.);
   }
+}
+// A contact has no independent pose. Store the 120 Hz instrument
+// in corner 11's unused q. w = 0 waiting, -1 airborne, 1..60 samples.
+// Measure the lead knee antagonist work without the passive joint stop.
+fn observeImpact(){
+  let phase=lambda[0].z;
+  if(phase==0.){impact=vec4f(0.);return;}
+  let load= -(dual[11].y+dual[12].y+dual[13].y+dual[14].y);
+  if(impact.w==0.&&phase==RETRACT&&load==0.){impact.w= -1.;}
+  if(impact.w<0.&&load>0.){impact.w=1.;}
+  else if(impact.w>0.&&impact.w<60.){impact.w+=1.;}
+  else{return;}
+  let thigh=select(2u,1u,lambda[0].w>0.);
+  let shin=thigh+2u;
+  let tension=muscle(shin).zw;
+  let angleStep=dt*(rate[shin].z-rate[thigh].z);
+  let absorbed=KNEE_ARM*KNEE_FORCE*(tension.x-tension.y)*angleStep;
+  impact.x=max(impact.x,load);
+  impact.y=max(impact.y,rate[0].y);
+  impact.z+=max(0.,absorbed);
 }
 @compute @workgroup_size(32)
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
@@ -301,6 +341,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     lat[i]=vec2f(m.q.w,m.measure.z);velocity[i]=vec2f(m.speed.w,m.measure.w);
     orient(i);
   }
+  if(i==11u){impact=memory[index].q;}
   if(i<19u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
@@ -360,7 +401,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i<11u){rate[i]=(q[i]-start[i])*hz;velocity[i]=(lat[i]-before[i])*hz;}
     if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
     workgroupBarrier();
-    if(i==0u){cog=centre();}
+    if(i==0u){cog=centre();observeImpact();}
     workgroupBarrier();
     if(i<2u){publish(i,group.x);}
     workgroupBarrier();
@@ -373,6 +414,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
   if(i<19u){memory[index].dual=lambda[i];}
+  if(i==11u){memory[index].q=impact;}
   if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
 }
 `
