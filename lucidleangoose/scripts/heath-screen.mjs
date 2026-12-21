@@ -19,7 +19,12 @@ ${lensCode}
 @group(0) @binding(2) var<storage,read> records:array<Record>;
 fn travelling()->bool{return arrayLength(&bodies)>1u&&bodies[0].locomotion.w>=0.;}
 fn bodyAt(z:f32)->Body{return bodies[select(0u,1u,arrayLength(&bodies)>1u&&z<0.)];}
-fn originX()->f32{return select(0.,bodies[0].posture.x,travelling());}
+fn strideView()->bool{return bodies[0].locomotion.w< -2.5;}
+fn originX()->f32{return select(0.,bodies[0].posture.x,travelling()||strideView());}
+fn originZ()->f32{
+  if(!strideView()){return 0.;}
+  return .5*(bodies[0].side.effort.x+bodies[1].side.effort.x);
+}
 fn swingArm(s:Body,p:vec3f,world:vec3f,n:vec3f,isArm:bool)->mat2x3f{
   if(!travelling()||!isArm){return mat2x3f(world,n);}
   let weight=mix(1.,smoothstep(.125,.191,abs(p.z)),smoothstep(1.17,1.24,p.y))*(1.-smoothstep(1.207,1.36,p.y));
@@ -36,7 +41,7 @@ fn view()->mat3x3f{
   return mat3x3f(right,cross(eye,right),eye);
 }
 fn proj(p:vec3f)->vec4f{
-  let v=transpose(view())*(p-vec3f(lens.aim,0)-vec3f(originX(),0,0));
+  let v=transpose(view())*(p-vec3f(lens.aim,0)-vec3f(originX(),0,originZ()));
   return vec4f(v.xy*lens.scale,.5-.08*v.z,1);
 }
 fn shade(n:vec3f,c:vec3f,ao:f32)->vec3f{
@@ -120,11 +125,16 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
       height=matProfile(z,data.xzw).x;
     }
   }
-  let position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),z);
+  var position=vec3f(.054+.225*p.x,mix(-.068,height,.5+.5*p.y),z);
+  if(strideView()){
+    position.x=originX()+4.*p.x;
+    position.z=originZ()+.72*p.z;
+  }
   return Plate(proj(position),p,id,face);
 }
 @fragment fn platePaint(in:Plate)->@location(0) vec4f{
   let p=in.p;
+  let pixel=clamp(fwidth(p.x)*4.,.002,.07);
   let s=bodies[in.id];
   let light=select(vec3f(.35,.94,.84),vec3f(1.,.73,.37),in.id==1u);
   let force=s.load.x+s.load.y;
@@ -136,9 +146,22 @@ struct Plate { @builtin(position) pos:vec4f, @location(0) p:vec3f,
     return vec4f(mix(side,light*(.16+.84*load),strip),1.);
   }
   if(s.supportPoint.y>0.){
-    let world=vec2f(.054+.225*p.x,.72*p.z);
+    var world=vec2f(.054+.225*p.x,.72*p.z);
+    if(strideView()){world=vec2f(originX()+4.*p.x,originZ()+.72*p.z);}
     let grid=abs(fract(world.y*10.+.5)-.5);
     var color=vec3f(.26,.34,.36)+.073*(1.-smoothstep(.005,.018,grid));
+    if(strideView()){
+      // World-fixed marks every 25 cm. Distinguish rolling contact
+      // from slipping on a featureless belt as the camera follows.
+      let marks=abs(fract(4.*world.x+.5)-.5);
+      let metre=abs(fract(world.x+.5)-.5);
+      let rail=abs(p.z);
+      let gauge=smoothstep(.53,.59,rail);
+      color=mix(vec3f(.19,.28,.30),vec3f(.105,.175,.205),gauge);
+      color+=vec3f(.19,.23,.21)*(1.-smoothstep(.003,.015,abs(rail-.59)));
+      color+=vec3f(.55,.38,.20)*(1.-smoothstep(0.,.03+pixel*2.,marks))*gauge*.03/(.03+pixel);
+      color+=vec3f(.12,.13,.125)*(1.-smoothstep(0.,.007+pixel,metre));
+    }
     let surface=matProfile(world.y,s.supportPoint.xzw);
     if(surface.y!=0.){
       let stripe=step(.56,fract(23.*(world.x+abs(world.y))));
@@ -298,6 +321,8 @@ const $=id=>document.getElementById(id)
 const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const avbd=options.get('solver')==='avbd'
+const footfall=avbd&&options.get('test')==='footfall'
+let braking=false
 const split=avbd&&options.get('test')==='drop'
 const impulseTest=avbd&&options.get('test')==='impulse'
 let highStep=impulseTest&&options.get('lift')!=='off'
@@ -325,7 +350,7 @@ if(bankTest){
   if([...menu.options].some(o=>!o.hidden&&o.value===options.get('rise')))menu.value=options.get('rise')
   bank.rise=Number(menu.value)/1000
 }
-const transfer=recover||avbd&&options.get('test')==='transfer'
+const transfer=footfall||recover||avbd&&options.get('test')==='transfer'
 const platesView=split||transfer
 let stand=0,sideKick=0,untilPush=0
 const ground=[0,0]
@@ -383,7 +408,7 @@ function fault(message){
   status.hidden=false
   status.textContent=message+' '
   if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
-  status.append(document.querySelector(impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
+  status.append(document.querySelector(footfall?'#footfallGuide a[download]':impulseTest?'#impulseGuide a[download]':replantTest?'#replantGuide a[download]':clearanceTest?'#clearanceGuide a[download]':settleTest?'#settleGuide a[download]':bankTest?'#bankGuide a[download]':recover?'#catchGuide a[download]':transfer?'#transferGuide a[download]':split?'#dropLabel a[download]':'a[href="./walk-run-gallop.mp4"]').cloneNode(true))
   canvas.dataset.failed='true'
 }
 
@@ -402,12 +427,13 @@ async function start(){
   const layout=device.createBindGroupLayout({entries:['read-only-storage','uniform','read-only-storage','read-only-storage'].map((type,binding)=>
     ({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))})
   function sweepPolicy(){
+    if(footfall)return 'adaptive'
     if(!impulseTest)return 16
     return [budget.value==='adaptive'?'adaptive':Number(budget.value)]
   }
   async function loadWorld(massKg,exercise){
     const moving=moves(exercise)
-    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
+    const world=avbd?await makeBodyAVBD(device,[{...stanceProfile(subject),massKg}],1,{spatial:transfer,walking:footfall,sweeps:sweepPolicy()}):await makeStance(device,moving?2:1,{massKg,gait:moving?gaitCode(exercise==='run'):null})
     const rig=await bindStance(device,world.bodies,undefined,moving||avbd)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,rig.records,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {world,rig,group}
@@ -495,7 +521,7 @@ async function start(){
   let angle,pitch,drag,orbited=false,dirty=true,epoch=0
   function startCamera(){
     const f=$('form').value==='F'
-    if(avbd)angle=transfer?1.34:split?1.02:.46
+    if(avbd)angle=footfall ? .68 : transfer?1.34:split?1.02:.46
     else if(mode===12)angle=outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
@@ -522,6 +548,7 @@ async function start(){
   function restart(keepPaused=false){
     epoch++
     nextRead=0
+    if(footfall)braking=false
     if(transfer){stand=sideKick=untilPush=0;supportButtons()}
     if(split){ground.fill(0);$('volley').disabled=$('tennis').disabled=false}
     reset=true;stimulus=pulse=kick=remainder=demoTick=shot=side=sideTicks=0;pause(keepPaused)
@@ -540,7 +567,7 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode===12&&outfit.value?'&outfit='+outfit.value:'')+
-      (impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
@@ -548,11 +575,11 @@ async function start(){
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-impulse-1'
+      (mode===12&&zoom===5?'&focus=head':'')+'&v=heath-footfall-1'
     $('motionSwitch').hidden=!avbd&&mode!==12
-    $('motionSwitch').textContent=avbd?'Walk':'AVBD standing'
+    $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-impulse-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-footfall-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -641,7 +668,12 @@ async function start(){
       $('speed').value='1'
       $('demo-tools').setAttribute('aria-label','Weight transfer')
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
-      $('transferPush').hidden=$('transferGuide').hidden=false
+      $('transferPush').hidden=$('transferGuide').hidden=footfall
+      if(footfall){
+        $('drawer-title').textContent='AVBD · short steps'
+        $('demo-tools').setAttribute('aria-label','Forward steps')
+        $('footfallGuide').hidden=false
+      }
       if(recover){
         $('drawer-title').textContent=bankTest?'AVBD · uneven ground':'AVBD · recovery'
         $('transferGuide').hidden=true
@@ -671,7 +703,10 @@ async function start(){
       $('tip').onclick=()=>perturb(15)
       for(const [id,dir] of [['volley',1],['tennis',-1]]){
         $(id).onclick=()=>{
-          if(replantTest){
+          if(footfall){
+            if(dir===1)braking=!braking
+            else kick+=5
+          }else if(replantTest){
             restart()
             stand=dir
             untilPush=3*stanceHz
@@ -732,6 +767,11 @@ async function start(){
     }
     for(const [id,dir] of [['volley',1],['tennis',-1]]){
       const b=$(id)
+      if(footfall){
+        b.textContent=dir===1?(braking?'Step':'Brake'):'Push 5'
+        b.setAttribute('aria-label',b.title=dir===1?(braking?'Resume stepping':'Stop after this step'):'Push shoulder forward by 5 N·s')
+        continue
+      }
       if(replantTest){
         b.textContent=dir===1?'Right trial':'Left trial'
         b.setAttribute('aria-label',b.title='Apply a 15 N·s push after three seconds on the '+(dir===1?'right':'left')+' foot')
@@ -862,7 +902,18 @@ async function start(){
         if(transfer){
           const label=stand===1?'Right':stand===-1?'Left':'Both'
           $('standState').textContent=f[11]?'Lost · reset':label+' · '+Math.round(1000*f[38])+' mm'
-          if(recover){
+          if(footfall){
+            const phase=f[12],contacts=f[14]
+            const side=f[13]===1?'L':'R'
+            const name=['Stand','Shift','Lift '+side,'Swing '+side,'Land '+side][phase]
+            $('standState').textContent=f[11]?'Lost · reset':name+' · '+contacts
+            const work=$('solverWork')
+            work.hidden=false
+            work.textContent='Hip X '+f[44].toFixed(2)+' m'
+            canvas.dataset.contacts=String(contacts)
+            canvas.dataset.hipX=String(f[44])
+            canvas.dataset.phase=String(phase)
+          }else if(recover){
             const stage=Math.floor(f[39])
             const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
               (stand===1?left:right)===0&&!stage&&!f[11]
@@ -970,7 +1021,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,stepLength:footfall&&!braking&&!reset ? .135 : 0,recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -997,7 +1048,7 @@ async function start(){
       depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}})
     pass.setBindGroup(0,group)
     pass.setPipeline(floor);pass.draw(6)
-    if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover?1:2)}
+    if(platesView){pass.setPipeline(plates);pass.draw(bank?.rise?150:30,recover||footfall?1:2)}
     if(moves(activity)&&!person){pass.setPipeline(terrain);pass.draw(128*128*6)}
     if(person){
       person.draw(pass,moves(activity))
