@@ -31,17 +31,18 @@ try{
   }
   const crew=process.argv.includes('--ana')
   const guest=crew||process.argv.includes('--guest')
-  const smoothTransfer=process.argv.includes('--smooth')
+  const heelResponse=process.argv.includes('--heel')
+  const smoothTransfer=heelResponse||process.argv.includes('--smooth')
   const longStride=smoothTransfer||process.argv.includes('--stride')
   const loading=longStride||process.argv.includes('--loading')
   const forefoot=loading||process.argv.includes('--toe')
   if(process.argv.includes('--offline-gpu')){
     await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}))
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-liftoff-1'+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=side&loading=1&v=heath-heel-1'+(heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     for(const scene of ['titan','wharf']){
       await p.waitForSelector('#plaza[data-failed]',{state:'attached'})
-      assert.equal(await p.getAttribute('#message a:first-of-type','href'),(smoothTransfer?'./liftoff-':longStride?'./stride-':'./loading-')+scene+'.jpg')
-      assert.equal(await p.getAttribute('#message a[download]','href'),smoothTransfer?'./liftoff.mp4':longStride?'./stride.mp4':'./loading.mp4')
+      assert.equal(await p.getAttribute('#message a:first-of-type','href'),(heelResponse?'./heel-response-':smoothTransfer?'./liftoff-':longStride?'./stride-':'./loading-')+scene+'.jpg')
+      assert.equal(await p.getAttribute('#message a[download]','href'),heelResponse?'./heel-response.mp4':smoothTransfer?'./liftoff.mp4':longStride?'./stride.mp4':'./loading.mp4')
       assert.ok(!await p.isVisible('#traceKey')&&!await p.isVisible('#shove'))
       if(scene==='titan')await p.tap('#wharf')
     }
@@ -50,9 +51,9 @@ try{
     // Keep the same input, state and presentation assertions.
     p.setDefaultTimeout(120000)
     await p.setViewportSize({width:700,height:540})
-    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-liftoff-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
+    await p.goto(base+'streets.html?scene=titan&solver=avbd&test=pushoff&view=pair&v=heath-heel-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':''))
     await frame('titan',3,'roll-pair')
-    assert.equal(await p.getAttribute('#plaza','data-stride'),smoothTransfer?'smooth':longStride?'long':'short')
+    assert.equal(await p.getAttribute('#plaza','data-stride'),heelResponse?'heel':smoothTransfer?'smooth':longStride?'long':'short')
     assert.equal(await p.getAttribute('#plaza','data-loading'),String(loading))
     assert.equal(await p.getAttribute('#plaza','data-sole'),forefoot?'flexible':'rigid')
     const waitFor=fn=>p.waitForFunction(fn,null,{timeout:180000})

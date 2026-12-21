@@ -27,6 +27,7 @@ test('the two stance chains start joined, at rest and with unit total mass',()=>
 
 test('the compliant forefoot adds only two contact pairs and needs the walking driver',async()=>{
   assert.equal(forefootStride,frontalStride+4*16)
+  await assert.rejects(makeBodyAVBD(null,74,1,{heelResponse:true}),/requires smooth transfer/)
   await assert.rejects(makeBodyAVBD(null,74,1,{smoothTransfer:true}),/requires the long stride controller/)
   await assert.rejects(makeBodyAVBD(null,74,1,{spatial:true,walking:true,forefoot:true,longStride:true}),/requires loading response/)
   await assert.rejects(makeBodyAVBD(null,74,1,{spatial:true,walking:true,loading:true}),/requires a flexible forefoot/)

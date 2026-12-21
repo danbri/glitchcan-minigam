@@ -1,8 +1,11 @@
+// Nominal pitch stiffness in N m/rad, shared by the actuator and heel feedback.
+export const ankleStiffness=960
+
 // A free 3D stance with two rotational DOFs per link. A command
 // requests a distance. Only the antagonists in hinge() supply active torque.
 // Compile the longer reach separately. A runtime mix in the balance
 // controller changes f32 rounding even for the old 0.18 m request.
-export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false)=>/* wgsl */`
+export const stepCode=(forefoot,loading=false,longStride=false,smoothTransfer=false,heelResponse=false)=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -17,7 +20,8 @@ var<workgroup> stepAim:vec4f;
 // two planted shoes has no incoming heel strike to absorb.
 ${loading?'var<workgroup> landed:bool;':''}
 var<workgroup> swingRoom:f32;
-var<workgroup> thrust:vec2f;
+var<workgroup> thrust:vec2f;${heelResponse?`
+var<workgroup> heelMoment:vec2f;`:''}
 var<workgroup> sagittal:vec2f;
 fn rollsFoot()->bool{
   return command[base+33u]>0.||command[base+34u]>0.||command[base+35u]>0.;
@@ -132,7 +136,16 @@ fn stepBalance(mass:f32){
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
   ${forefoot?'for(var j=0u;j<4u;j++){pressure[j/2u]-=lambda[19u+j].y;}':''}
   let weight=mass*9.81;
-  let intent=stepping(pressure,weight);
+  ${heelResponse?`// Before warm start changes lambda, read both heel corners on lane zero.
+  // A normal pointing up acts behind the ankle. lambda.y stores its negative.
+  for(var j=0u;j<2u;j++){
+    let h=11u+4u*j;
+    let axle=ankleX(5u+j);
+    let t0=(solePoint(h).x-axle)*lambda[h].y;
+    let t1=(solePoint(h+1u).x-axle)*lambda[h+1u].y;
+    heelMoment[j]=max(0.,t0+t1);
+  }
+  `:''}let intent=stepping(pressure,weight);
   // Recruit the trailing plantarflexors in double support as the
   // leading foot accepts weight. Parallel feet give no push. Release
   // at LIFT so the unsupported toes can clear the ground.
@@ -237,6 +250,12 @@ fn stepDrive(i:u32,mass:f32)->f32{
     let onset=.025-select(0.,.015*smoothstep(65.,80.,mass),longStep);
     demand-=select(.13,.15,longStep)*(1.-smoothstep(onset,onset+.1,aheadOfFoot));
   }`:loading?'if(supporting){demand-=.13*(1.-smoothstep(.025,.125,aheadOfFoot));}':''}
-  return demand;
+  ${heelResponse?`// Oppose a lowering forefoot through the dorsiflexor pair. The input
+  // is the last completed tick. A rising shoe or unloaded heel gives
+  // zero correction. Saturate at 1 rad/s and limit extra demand to .06 rad.
+  if(supporting&&stepAim.w>.22){
+    demand-=min(heelMoment[leg]/${ankleStiffness}.,.06)*clamp(rate[foot].z,0.,1.);
+  }
+  `:''}return demand;
 }
 `

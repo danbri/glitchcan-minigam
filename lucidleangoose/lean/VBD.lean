@@ -608,4 +608,29 @@ theorem support_ramp_change (x y : Rat) (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y �
     grind
   grind
 
+-- Heel pressure from both corners contributes a moment about the ankle.
+-- The pitch rate is in rad/s, with a positive rate lowering the toes.
+-- This is a control bound, independent of subsequent actuator saturation.
+def heelFeedback (moment rate : Rat) : Rat :=
+  min (max 0 moment / 960) (3/50) * min (max 0 rate) 1
+
+theorem heel_feedback_bound (moment rate : Rat) :
+    0 ≤ heelFeedback moment rate ∧ heelFeedback moment rate ≤ 3/50 ∧
+    960 * heelFeedback moment rate ≤ max 0 moment := by
+  let angle := min (max 0 moment / 960) (3/50)
+  let gain := min (max 0 rate) 1
+  have a : 0 ≤ angle := by unfold angle; grind
+  have b : 0 ≤ gain := by unfold gain; grind
+  have c : 0 ≤ 1 - gain := by unfold gain; grind
+  have lo := Rat.mul_nonneg a b
+  have hi := Rat.mul_nonneg a c
+  have limit : angle ≤ 3/50 ∧ 960*angle ≤ max 0 moment := by unfold angle; grind
+  change 0 ≤ angle*gain ∧ angle*gain ≤ 3/50 ∧ 960*(angle*gain) ≤ max 0 moment
+  grind
+
+theorem heel_feedback_release (moment rate : Rat) (h : moment ≤ 0 ∨ rate ≤ 0) :
+    heelFeedback moment rate = 0 := by
+  unfold heelFeedback
+  grind
+
 end VBD

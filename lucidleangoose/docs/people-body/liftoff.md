@@ -70,8 +70,8 @@ She gained little around lift and the heel loading got worse. The
 did little to reduce the energy taken up by the leading ankle. After
 omitting the first two intervals, that ankle absorbed 16.16 J per step
 for Mira2 compared with 15.87 J [previously](stride-work.csv).
-Next examine her shoe pitch speed at ball contact and antagonist damping
-under load. Retain the three individual regressions, including braking,
+The [heel feedback experiment](heel-response.md) follows her shoe pitch
+speed to ball contact and measures braking impulse for all three bodies. Retain the three individual regressions, including braking,
 before considering a change to defaults.
 
 ## Numerical controls

@@ -7,7 +7,8 @@ import {soloCast as cast} from './heath-presets.mjs'
 import {stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const recordRoll=process.argv.includes('--record-roll')
-const smoothTransfer=process.argv.includes('--smooth')
+const heelResponse=process.argv.includes('--heel')
+const smoothTransfer=heelResponse||process.argv.includes('--smooth')
 const longStride=smoothTransfer||process.argv.includes('--stride')
 const loading=longStride||process.argv.includes('--loading')
 const forefoot=loading||process.argv.includes('--toe')
@@ -108,7 +109,7 @@ try{
       if(process.env.VIEW&&process.env.VIEW!==prefix)continue
       await p.setViewportSize({width,height})
       const extra=view==='human'&&!recordRoll?'':'&focus=legs'
-      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':(forefoot?'&toe=1':'')+(loading?'&loading=1':''))+'&v=heath-liftoff-1')
+      await p.goto(root+'reflex.html?person='+who+'&solver=avbd&test='+trial+'&model='+view+extra+(heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':(forefoot?'&toe=1':'')+(loading?'&loading=1':''))+'&v=heath-heel-1')
       await paint(0)
       if(recordRoll){
         assert.ok(out,'Set HEATH_SHOTS for film frames')
@@ -161,9 +162,11 @@ try{
       if(forefoot){
         assert.ok(initial.link.includes('toe=1')&&Number.isFinite(+initial.toeBend))
         assert.ok(!(await p.getAttribute('#compareToe','href')).includes('toe=1'))
-        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),smoothTransfer?/liftoff.mp4/:longStride?/stride.mp4/:loading?/loading.mp4/:/forefoot.mp4/)
+        assert.match(await p.getAttribute('#pushoffGuide a[download] >> nth=0','href'),heelResponse?/heel-response\.mp4/:smoothTransfer?/liftoff.mp4/:longStride?/stride.mp4/:loading?/loading.mp4/:/forefoot.mp4/)
         assert.equal(initial.link.includes('stride=long'),longStride&&!smoothTransfer)
-        assert.equal(initial.link.includes('stride=smooth'),smoothTransfer)
+        assert.equal(initial.link.includes('stride=smooth'),smoothTransfer&&!heelResponse)
+        assert.equal(initial.link.includes('stride=heel'),heelResponse)
+        if(smoothTransfer)assert.ok((await p.getAttribute('#compareHeel','href')).includes(heelResponse?'stride=smooth':'stride=heel'))
         assert.ok((await p.getAttribute('#compareTransfer','href')).includes(smoothTransfer?'stride=long':'stride=smooth'))
         assert.equal((await p.getAttribute('#compareStride','href')).includes('stride=long'),!longStride)
         assert.equal(initial.link.includes('loading=1'),loading)

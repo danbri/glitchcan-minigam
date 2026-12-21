@@ -37,9 +37,9 @@ export function stanceSites(titan,walk=false){
   return data
 }
 
-export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false){
+export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false,stride=false,smoothTransfer=false,heelResponse=false){
   const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
-    walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,smoothTransfer,sweeps:'adaptive'}:undefined)
+    walk?{spatial:true,walking:true,forefoot,loading,longStride:stride,smoothTransfer,heelResponse,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
   const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot,stride))
   let ticksSinceStart=0,travel=0
@@ -51,7 +51,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
   canvas.setAttribute('aria-label','Sixteen standing people. Drag to orbit or pinch to zoom.')
   if(walk){
     canvas.dataset.walk='pushoff'
-    canvas.dataset.stride=smoothTransfer?'smooth':stride?'long':'short'
+    canvas.dataset.stride=heelResponse?'heel':smoothTransfer?'smooth':stride?'long':'short'
     canvas.dataset.loading=String(loading)
     canvas.dataset.sole=forefoot?'flexible':'rigid'
     canvas.setAttribute('aria-label','Sixteen people walking on level paving. Drag to orbit or pinch to zoom.')

@@ -24,7 +24,8 @@ const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
 const standing=params.get('solver')==='avbd'
 const walking=standing&&params.get('test')==='pushoff'
-const smoothTransfer=walking&&params.get('stride')==='smooth'
+const heelResponse=walking&&params.get('stride')==='heel'
+const smoothTransfer=heelResponse||walking&&params.get('stride')==='smooth'
 const longStride=smoothTransfer||walking&&params.get('stride')==='long'
 const loading=longStride||walking&&params.get('loading')==='1'
 const forefoot=loading||walking&&params.get('toe')==='1'
@@ -166,7 +167,7 @@ function showError(reason){
   if(loading){
     byId('traceKey').hidden=true
     byId('shove').hidden=true
-    const clip=smoothTransfer?'liftoff':longStride?'stride':'loading'
+    const clip=heelResponse?'heel-response':smoothTransfer?'liftoff':longStride?'stride':'loading'
     link.href='./'+clip+'-'+sceneName()+'.jpg'
     link.textContent=titan?'See Titan foot contacts':'See all 16 at Canary Wharf'
     const film=document.createElement('a')
@@ -224,7 +225,7 @@ async function start(){
   const routing=standing?null:await device.createComputePipelineAsync({layout:'auto',compute:{module:await compile(walkways),entryPoint:'steer'}})
   const route=routing&&device.createBindGroup({layout:routing.getBindGroupLayout(0),
     entries:[city,hips].map((buffer,binding)=>({binding,resource:{buffer}}))})
-  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer):null
+  const ensemble=standing?await balanceGroup(device,cast,()=>{if(paused)byId('pause').click()},showError,walking,forefoot,loading,longStride,smoothTransfer,heelResponse):null
   if(forefoot)byId('traceKey').textContent='Gold · heel, ball or tip carrying over 10 N'
   if(loading)byId('traceKey').innerHTML='Gold · over 10 N &nbsp; <span style="color:white">▲ Centre of pressure</span>'
   const trace=walking?await contactView(device,module,layout,format,ensemble):null
@@ -264,7 +265,7 @@ async function start(){
     const i=walkAna?cast.indexOf(ana):guest?cast.indexOf(mira2):0
     solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)+'&v=heath-footing-1'
     if(standing){
-      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-liftoff-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
+      solo.href='./streets.html?scene='+sceneName()+'&solver=avbd&test=pushoff&view=pair&v=heath-heel-1'+(forefoot?'&toe=1':'')+(loading?'&loading=1':'')+(heelResponse?'&stride=heel':smoothTransfer?'&stride=smooth':longStride?'&stride=long':'')
       solo.textContent='Walk'
     }else if(guest)solo.textContent='Walk '+cast[i].name
     visible.prepare(crowd)
