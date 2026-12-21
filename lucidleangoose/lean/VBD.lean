@@ -346,4 +346,18 @@ theorem bank_shortening (a b q r h : Rat)
       (a+b)*(a+b)-a*b*q*q-2*(a+b)*h := by
   grind
 
+-- Opposite changes in knee demand before the height correction.
+-- The 1.15 gain times the clipped 0.14 rad forecast limits either
+-- change to 0.161 rad, including the fade at the end of absorption.
+theorem roll_knee_pair (lead trail tilt fade : Rat)
+    (ht : 0 ≤ tilt) (hc : tilt ≤ 14/100)
+    (hf : 0 ≤ fade) (hu : fade ≤ 1) :
+    let b := 115/100 * tilt * fade
+    (lead-b) + (trail+b) = lead+trail ∧
+    lead-161/1000 ≤ lead-b ∧ lead-b ≤ lead ∧ trail ≤ trail+b := by
+  have lo := Rat.mul_nonneg ht hf
+  have hi := Rat.mul_nonneg ht (show 0 ≤ 1-fade by grind)
+  dsimp
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
+
 end VBD

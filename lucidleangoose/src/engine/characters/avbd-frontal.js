@@ -275,7 +275,18 @@ fn recruitment(i:u32)->f32{
     // cancel in the mean before the support-height adjustment.
     let tilt=lambda[0].w*(lat[0].y+.08*velocity[0].y);
     let bias=1.15*clamp(tilt-.09,0.,.14)*rollWindow();
-    let rise=(BOTH-phase)*select(.48,.45,lead)+arrest+select(bias,-bias,lead);
+    var rise=(BOTH-phase)*select(.48,.45,lead)+arrest+select(bias,-bias,lead);
+    // The trailing leg may still have a flexion demand from single
+    // support. Compare the combined demand to the current knee angle
+    // so that the rebound does not tuck this shoe back under the body.
+    if(!lead&&supportedRise()){
+      let leg=1u+(i-1u)%2u;
+      let angle=q[leg+2u].z-q[leg].z;
+      let residualBend= -lambda[0].w*redistribution.x;
+      let forecast=.092+rise+residualBend;
+      let overlap=smoothstep(.08,.15,residualBend);
+      rise-=rollWindow()*clamp(forecast-angle+.19,0.,.16)*overlap;
+    }
     let high=select(-1.,1.,i%2u==1u)*(level+trim);
     // The squared hip-to-ankle span changes by about -a*b*Δ(bend²).
     // Invert that change at the nominal resting knee flexion.

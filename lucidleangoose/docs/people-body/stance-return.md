@@ -46,3 +46,40 @@ went from 11 to 14 ticks and lifted her foot 7.0 mm on the drop. Mira2
 went from 53 to two ticks. Varying push timing gave six unloadings in
 24 trials, maximum nine ticks. A time window alone cannot tell how much
 flexion the trailing knee can spare during the rebound.
+
+## What changes in the solver
+
+The spatial AVBD command `settle:true` enables a response after flight,
+once both feet have carried more than 40 N simultaneously. The ordinary
+`bank` and `catch` tests remain reproducible. The new `settle` experiment
+uses height feedback and the soft landing in both modes.
+
+* Once the torso starts rising and both feet have taken weight, reduce the
+  release of knee demand from 0.042 to 0.009 of the excursion per tick.
+* Estimate torso roll 80 ms ahead from the solved angle and angular speed.
+  For outward tilt beyond 0.09 rad, request up to 0.161 rad more extension
+  from the leading leg and the opposite change from the trailing leg.
+  The ankle pair shifts pressure towards the edge in the direction of
+  roll using a 100 ms estimate and a 50 N·m request limit. These changes
+  fade over impact samples 45 to 60.
+* Check how much of the one-foot flexion demand remains. If it overlaps
+  the rebound, compare total demand with the measured trailing knee angle.
+  Reserve 0.19 rad for extension and reduce the extra bend by at most
+  0.16 rad. Fade that correction as the original demand falls from 0.15
+  to 0.08 rad. This brought Anya's longest gap to five ticks and her
+  second lift to 0.8 mm.
+
+All three adjustments change antagonist demands. No command pins the
+foot or sets a joint angle. The coefficients are experimental. The
+[Lean lemma](../../lean/VBD.lean) `roll_knee_pair` checks cancellation and
+the bound on the opposed bias before the trailing and height corrections.
+It says nothing about the final motion, rounding or stability.
+
+The GPU uses two spare contact state slots per person to keep the current
+and longest consecutive runs with either foot below 1 N. Zero in the
+first slot means we have yet to see both feet loaded. Once both exceed
+40 N it stores one plus the current run. This survives display batching
+and continues after the 60-sample impact instrument stops. The UI reads
+only the published data. The test reconstructs both counters at 120 Hz
+from the eight corners, and compares the two trajectories through first
+double support.
