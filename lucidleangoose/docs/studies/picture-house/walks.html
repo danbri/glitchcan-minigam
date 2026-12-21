@@ -12,11 +12,11 @@ nav{border-bottom:1px solid #395352;font-size:14px;padding-bottom:12px}
 a,button,summary{color:#a5f3dc;cursor:pointer;text-underline-offset:4px}
 h1,h2{font:normal clamp(36px,7vw,60px)/1 Georgia,serif;letter-spacing:-.04em;margin:24px 0 16px}h2{font-size:28px}
 p{margin:10px 0;color:#d2e3de}section{display:grid;align-items:center;gap:8px 32px}
-video{width:100%;aspect-ratio:896/600;background:#091619;border-radius:12px}
+video{width:100%;aspect-ratio:5/4;background:#091619;border-radius:12px}
 a.save,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;font:600 15px/1.15 system-ui,sans-serif;text-decoration:none;background:#243f3d;color:#aff7df;padding:10px 14px;border:0}
 a.zip{width:100%;color:#112321;background:#9aecd3;margin-top:6px}
 article{padding:16px 0;border-top:1px solid #395352}
-.actions{justify-content:start;font-size:15px;gap:14px}
+.actions{justify-content:start;font-size:15px;gap:12px}.actions button{padding-inline:10px;font-size:14px}
 small{color:#bed2cb}summary{padding:16px 0}details{border-top:1px solid #395352}
 :focus-visible{outline:3px solid #ffd185;outline-offset:3px}
 @media(min-width:715px){section{grid-template-columns:1.15fr 1fr}}
@@ -26,14 +26,16 @@ small{color:#bed2cb}summary{padding:16px 0}details{border-top:1px solid #395352}
 <nav><a href="./#studies">Lucid Goose · Heath</a><a href="./streets.html?scene=titan&amp;solver=avbd&amp;test=pushoff&amp;stride=tendon&amp;view=side&amp;v=heath-tendon-1">Open live scene</a></nav>
 <h1>Walking films</h1>
 <section>
-<video aria-label="Mira2 walking side by side with the muscle view" controls playsinline preload="metadata" src="./tendon.mp4"></video>
+<video aria-label="Ana and Mira2 walking through Titan market" controls playsinline preload="none" poster="./titan-frame.jpg" src="./titan-walk.mp4"></video>
 <div>
 <strong>On iPhone or iPad</strong>
-<p>In Safari, download the ZIP. Open <b>Files → Downloads</b> and tap <b>ankle-films.zip</b> to unpack it. Open a film, then choose <b>Share → Save Video</b> to add it to Photos.</p>
-<a class="save zip" href="./ankle-films.zip" download="ankle-films.zip">Download both films · ZIP</a>
+<p>In Safari, download the ZIP. Open <b>Files → Downloads</b> and tap <b>walks.zip</b> to unpack it. Open a film, then choose <b>Share → Save Video</b> to add it to Photos.</p>
+<a class="save zip" href="./walks.zip" download="walks.zip">Download all three films · ZIP</a>
 </div>
 </section>
-<h2>Mira2’s ankle</h2>
+<h2>Latest recordings</h2>
+<article><strong>Ana and Mira2 · tracking camera</strong>
+<div class="actions"><a href="./titan-walk.mp4">Play</a><a class="save" href="./titan-walk.mp4" download="titan-walk.mp4">Download MP4</a></div></article>
 <article><strong>Mira2 · shoes and muscles, half speed</strong>
 <div class="actions"><a href="./tendon.mp4">Play</a><a class="save" href="./tendon.mp4" download="tendon.mp4">Download MP4</a></div></article>
 <article><strong>Mira2 · earlier fixed leverage, half speed</strong>
@@ -59,7 +61,7 @@ small{color:#bed2cb}summary{padding:16px 0}details{border-top:1px solid #395352}
 <article>Walk, run and gallop<a class="save" href="./walk-run-gallop.mp4" download="walk-run-gallop.mp4">Download MP4</a></article>
 <article>South Dock · archive<a class="save" href="./south-dock.mp4" download="south-dock.mp4">Download MP4</a></article>
 </details>
-<p><small>The two views in each film use the same simulation frame. The recordings play at half speed.</small></p>
+<p><small>The player shows five seconds of the Titan market simulation. Each frame advances the solver by five ticks. Live speed depends on your device.</small></p>
 </main>
 <script type="module">
 // Some in-app browsers open videos in a player even on download links.
@@ -68,7 +70,7 @@ if(navigator.share&&navigator.canShare?.({files:[new File(['x'],'walk.mp4',{type
   for(const row of document.querySelectorAll('.actions')){
     const link=row.querySelector('[download]')
     const button=document.createElement('button')
-    button.textContent='Prepare share'
+    button.textContent='Prepare to share'
     button.type='button'
     row.append(button)
     let file

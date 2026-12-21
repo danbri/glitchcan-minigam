@@ -2,6 +2,21 @@
 
 21 December 2026 · [Titan feet](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&solver=avbd&test=pushoff&stride=tendon&view=side&v=heath-tendon-1) · [Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&view=all&v=heath-tendon-1) · [Mira2’s shoes](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&stride=tendon&model=human&focus=legs&speed=.5&v=heath-tendon-1) · [Mira2’s muscles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/reflex.html?person=mira2&solver=avbd&test=pushoff&stride=tendon&model=sdf&focus=legs&speed=.5&v=heath-tendon-1) · [Save the films in Safari](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/walks.html)
 
+[Play the five-second Titan crossing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/titan-walk.mp4) · [Save three MP4s as a ZIP](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/walks.zip)
+
+The film shows **Walk · pair** with anatomical ankles. It captures
+the street canvas at exactly five 120 Hz simulation ticks per frame,
+after the staggered start. No generated in-between frames or camera
+corrections were applied to the recording. This is a controlled replay,
+not a measurement of playback speed on a device.
+
+The [roofline check](../../scripts/heath-film-motion.py) measures how
+the background moves between frames. In the encoded MP4 it shifted
+left by 0.023 to 0.703 pixels per frame. None of the 119 transitions
+reversed direction. The source frames also had zero reversals. This
+tests camera motion in this shot only. The separate test below
+measures how closely the camera follows the two walkers.
+
 ## Why both people jumped backwards
 
 The close street cameras used the average of Ana’s and Mira2’s last
@@ -158,6 +173,10 @@ node scripts/heath-streets-smoke.mjs --offline-gpu --tendon
 VIEW=mira2-sdf HEATH_SHOTS=/tmp/phone node scripts/heath-wardrobe-smoke.mjs --tendon
 HEATH_SHOTS=/tmp/film node scripts/heath-wardrobe-smoke.mjs --record-roll --tendon
 ffmpeg -framerate 30 -i /tmp/film/human%03d.jpg -framerate 30 -i /tmp/film/sdf%03d.jpg -filter_complex hstack -pix_fmt yuv420p -c:v libx264 -crf 17 -movflags +faststart /tmp/tendon.mp4
+HEATH_SHOTS=/tmp/titan node scripts/heath-camera-film.mjs
+ffmpeg -framerate 24 -i /tmp/titan/titan%03d.jpg -pix_fmt yuv420p -c:v libx264 -crf 16 -movflags +faststart /tmp/titan-walk.mp4
+python3 scripts/heath-film-motion.py /tmp/titan
+python3 scripts/heath-film-motion.py docs/studies/picture-house/titan-walk.mp4
 python3 scripts/heath-film-zip.py
 node scripts/heath-downloads-smoke.mjs
 ```
@@ -165,4 +184,5 @@ node scripts/heath-downloads-smoke.mjs
 Byte equality here refers to reruns with the same browser and software
 Vulkan build. Other GPUs can differ. The download test disables page
 JavaScript, taps all featured links in Chromium and checks the bytes.
-It does not exercise iOS Photos or the native share sheet.
+A second pass checks file type, byte count and a fresh tap with a mock
+share target. It does not exercise iOS Photos or the native share sheet.

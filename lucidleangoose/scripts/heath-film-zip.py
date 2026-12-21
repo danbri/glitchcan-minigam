@@ -17,3 +17,4 @@ def package(name, films):
 
 
 package("ankle-films.zip", ankle)
+package("walks.zip", ["titan-walk.mp4", *ankle])
