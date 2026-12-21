@@ -1,6 +1,6 @@
 // A free 3D stance with two rotational DOFs per link. A command
 // requests a distance. Only the antagonists in hinge() supply active torque.
-export const stepCode=/* wgsl */`
+export const stepCode=forefoot=>/* wgsl */`
 const SHIFT=1.;
 const LIFT=2.;
 const SWING=3.;
@@ -50,8 +50,10 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let freeLoad=pressure[1u-stance]/weight;
   let power=pressure[stance]/weight;
   let bottom=11u+(1u-stance)*4u;
-  let height=min(min(solePoint(bottom).y,solePoint(bottom+1u).y),
+  var height=min(min(solePoint(bottom).y,solePoint(bottom+1u).y),
                  min(solePoint(bottom+2u).y,solePoint(bottom+3u).y));
+  ${forefoot?`let ball=19u+2u*(1u-stance);
+  height=min(height,min(solePoint(ball).y,solePoint(ball+1u).y));`:''}
   // Allow the calf to shorten further only with clearance under
   // both ends of the sole. Ease off before the ankles pass.
   swingRoom=smoothstep(.008,.04,height)*(1.-smoothstep(-.07,.035,gap));
@@ -90,6 +92,7 @@ fn stepBalance(mass:f32){
   cog=centre();
   var pressure=vec2f(0.);
   for(var j=0u;j<8u;j++){pressure[j/4u]-=lambda[11u+j].y;}
+  ${forefoot?'for(var j=0u;j<4u;j++){pressure[j/2u]-=lambda[19u+j].y;}':''}
   let weight=mass*9.81;
   let intent=stepping(pressure,weight);
   // Recruit the trailing plantarflexors in double support as the

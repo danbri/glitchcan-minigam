@@ -497,4 +497,37 @@ theorem ellipse_rotation (u v c s : Rat) (h : c*c+s*s=1) :
   have e := congrArg (fun x => x*(u^2+v^2)) h
   grind
 
+-- Eliminate the two coupled rotations from the toe row. Reuse the
+-- two solutions A v = b and A w = c to recover both rotations.
+theorem toe_schur (a₁₁ a₁₂ a₂₂ b₁ b₂ c₁ c₂ d h v₁ v₂ w₁ w₂ : Rat)
+    (hv₁ : a₁₁*v₁ + a₁₂*v₂ = b₁) (hv₂ : a₁₂*v₁ + a₂₂*v₂ = b₂)
+    (hw₁ : a₁₁*w₁ + a₁₂*w₂ = c₁) (hw₂ : a₁₂*w₁ + a₂₂*w₂ = c₂)
+    (pivot : d - (c₁*w₁ + c₂*w₂) ≠ 0) :
+    let t := (h - (c₁*v₁ + c₂*v₂)) / (d - (c₁*w₁ + c₂*w₂))
+    let x₁ := v₁ - w₁*t
+    let x₂ := v₂ - w₂*t
+    a₁₁*x₁ + a₁₂*x₂ + c₁*t = b₁ ∧
+      a₁₂*x₁ + a₂₂*x₂ + c₂*t = b₂ ∧
+      c₁*x₁ + c₂*x₂ + d*t = h := by
+  let t := (h - (c₁*v₁ + c₂*v₂)) / (d - (c₁*w₁ + c₂*w₂))
+  have ht : t * (d - (c₁*w₁ + c₂*w₂)) = h - (c₁*v₁ + c₂*v₂) :=
+    Rat.div_mul_cancel pivot
+  change a₁₁*(v₁-w₁*t) + a₁₂*(v₂-w₂*t) + c₁*t = b₁ ∧
+    a₁₂*(v₁-w₁*t) + a₂₂*(v₂-w₂*t) + c₂*t = b₂ ∧
+    c₁*(v₁-w₁*t) + c₂*(v₂-w₂*t) + d*t = h
+  have hw₁t := congrArg (fun z => z*t) hw₁
+  have hw₂t := congrArg (fun z => z*t) hw₂
+  refine ⟨?_, ?_, ?_⟩ <;> grind
+
+-- Work against the backward Euler torque equals stored spring energy
+-- change plus the implicit spring loss and the damping loss.
+theorem toe_elastic_work (k damping dt angle old : Rat) (timeStep : dt ≠ 0) :
+    2*dt * (k*angle + damping*((angle-old)/dt)) * (angle-old) =
+      dt*k*(angle^2 - old^2) + (dt*k + 2*damping)*(angle-old)^2 := by
+  have hdt : (angle-old)/dt*dt = angle-old := Rat.div_mul_cancel timeStep
+  calc
+    _ = dt*k*(angle^2 - old^2 + (angle-old)^2) +
+        2*damping*((angle-old)/dt*dt)*(angle-old) := by grind
+    _ = _ := by rw [hdt]; grind
+
 end VBD

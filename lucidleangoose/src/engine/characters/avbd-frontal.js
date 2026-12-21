@@ -1,4 +1,5 @@
 import {soleHalfWidth} from './reflex-balance.js'
+import {solveForefoot} from './avbd-forefoot.js'
 import {stepCode} from './avbd-step.js'
 import {halfStance} from './reflex-lateral.js'
 
@@ -7,6 +8,7 @@ import {halfStance} from './reflex-lateral.js'
 // q.w and speed.w carry lateral position and velocity. measure.zw store
 // frontal roll and rate, leaving the first two channels for diagnostics.
 export const frontalStride=19*16
+export const forefootStride=23*16
 export function spreadBody(out,offset=0){
   for(let i=1;i<11;i++)out[offset+16*i+3]=(i%2?1:-1)*(i>=7?.184:halfStance)
 }
@@ -75,7 +77,7 @@ export const lateralImpulse=/* wgsl */`
 // Impulse imbalance in N s. The translation terms from internal pins
 // cancel. The ground multipliers are gradients, opposite to the forces
 // on the shoes. The first tick includes any external shoulder impulse.
-const checkMomentum=/* wgsl */`
+const checkMomentum=forefoot=>/* wgsl */`
 var<workgroup> budget:u32;
 var<workgroup> finished:u32;
 var<workgroup> resultImpulse:vec4f;
@@ -86,12 +88,12 @@ fn impulseError(mass:f32,tick:u32)->vec3f{
     dv+=links[j].mass*(speed-vec3f(rate[j].xy,velocity[j].x));
   }
   var ground=vec3f(0.);
-  for(var j=11u;j<19u;j++){ground+=lambda[j].xyz;}
+  for(var j=11u;j<${forefoot?23:19}u;j++){ground+=lambda[j].xyz;}
   let push=vec3f(command[base+3u],0.,command[base+16u]);
   return mass*dv+dt*ground-select(vec3f(0.),push,tick==0u);
 }
 `
-export const frontal=(budgeted=false,walking=false)=>/* wgsl */`
+export const frontal=(budgeted=false,walking=false,forefoot=false)=>/* wgsl */`
 struct Lever { p:vec3f, pitch:vec3f, roll:vec3f }
 struct Spatial {
   g:vec3f, torque:vec2f, diag:f32, turns:vec3f, u:vec3f, v:vec3f
@@ -100,8 +102,8 @@ var<workgroup> lat:array<vec2f,11>;
 var<workgroup> before:array<vec2f,11>;
 var<workgroup> velocity:array<vec2f,11>;
 var<workgroup> basis:array<vec4f,11>;
-var<workgroup> lambda:array<vec4f,19>;
-var<workgroup> residual:array<vec3f,19>;
+var<workgroup> lambda:array<vec4f,${forefoot?23:19}>;
+var<workgroup> residual:array<vec3f,${forefoot?23:19}>;
 var<workgroup> cog:vec2f;
 var<workgroup> brace:f32;
 var<workgroup> impact:vec4f;
@@ -122,11 +124,11 @@ var<workgroup> trim:f32;
 // y = longest run with either foot unloaded since that first contact.
 var<workgroup> unloaded:vec2f;
 var<private> bank:vec3f;
-var<workgroup> retained:array<f32,8>;
+var<workgroup> retained:array<f32,${forefoot?12:8}>;
 ${bankCode}
 var<workgroup> moment:array<vec2f,2>;
 
-${budgeted?checkMomentum:''}
+${budgeted?checkMomentum(forefoot):''}
 fn lost()->bool{
   return q[0].y<.99||abs(q[0].z)>.65||abs(lat[0].y)>.6;
 }
@@ -151,12 +153,19 @@ fn pinGap(j:u32)->vec3f{
   let p=links[j].parent;
   return (xyz(j)-xyz(p))+(leverAt(j,vec3f(links[j].near,0.)).p-leverAt(p,socket(j)).p);
 }
+fn shoe(j:u32)->u32{
+  ${forefoot?'if(j>=19u){return 5u+(j-19u)/2u;}':''}
+  return 5u+(j-11u)/4u;
+}
 fn corner(j:u32)->Lever{
   let k=j-11u;
-  let p=vec2f(SOLE[(k/2u)%2u],-FLOOR)-vec2f(.047,-.033);
-  return leverAt(5u+k/4u,vec3f(p,select(-${soleHalfWidth},${soleHalfWidth},k%2u==1u)));
+  var local=vec2f(SOLE[(k/2u)%2u],-FLOOR);
+  ${forefoot?`if(j>=19u){local=toePoint(vec2f(MTP.x,-FLOOR),bend[shoe(j)-5u]);}
+  else if(k%4u>=2u){local=toePoint(local,bend[k/4u]);}`:''}
+  let p=local-vec2f(.047,-.033);
+  return leverAt(shoe(j),vec3f(p,select(-${soleHalfWidth},${soleHalfWidth},k%2u==1u)));
 }
-fn solePoint(j:u32)->vec3f{return xyz(5u+(j-11u)/4u)+corner(j).p;}
+fn solePoint(j:u32)->vec3f{return xyz(shoe(j))+corner(j).p;}
 // A bank can change under a single sole. Re-evaluate the local normal
 // during each solve. Rotate the multiplier into the contact frame,
 // project there and rotate back. Velocities are relative to a static mat.
@@ -224,6 +233,7 @@ fn hinge(b:ptr<function,Spatial>,j:u32,child:bool){
 }
 // Eliminate the three translations analytically. The remaining pitch
 // and roll equations form a symmetric 2 by 2 Schur complement.
+${forefoot?solveForefoot:''}
 fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
   let f=inertia*(q[i]-predicted);
   let g=inertia.xz*(lat[i]-lateral);
@@ -235,13 +245,13 @@ fn solve(i:u32,inertia:vec3f,predicted:vec3f,lateral:vec2f){
   }else if(i<=4u||i==7u||i==8u){
     hinge(&b,i+2u,false);
   }else if(i==5u||i==6u){
-    for(var j=11u+(i-5u)*4u;j<15u+(i-5u)*4u;j++){
+    ${forefoot?'solveShoe(i,b);return;':`for(var j=11u+(i-5u)*4u;j<15u+(i-5u)*4u;j++){
       let a=corner(j);
       var force:vec3f;
       if(bank.x==0.){force=contact(j,xyz(i)+a.p);}
       else{force=onBank(j,xyz(i)+a.p).xyz;}
       if(any(force!=vec3f(0.))){addForce(&b,a,force,lambda[j].w);}
-    }
+    }`}
   }
   let z=b.turns-vec3f(dot(b.u,b.u),dot(b.u,b.v),dot(b.v,b.v))/b.diag;
   let rhs=b.torque-vec2f(dot(b.u,b.g),dot(b.v,b.g))/b.diag;
@@ -378,7 +388,7 @@ fn recruitment(i:u32)->f32{
   if(phase==RETRACT){return array<f32,3>(-.37,.75,-.48)[k]*(1.+.18*extraLift);}
   return array<f32,3>(-.22,.45,-.23)[k];
 }
-${walking?stepCode:''}
+${walking?stepCode(forefoot):''}
 fn balance(mass:f32){
   cog=centre();
   // Keep the previous support reference while the unloaded knee
@@ -526,7 +536,7 @@ fn observeImpact(){
 }
 @compute @workgroup_size(32)
 fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:vec3u){
-  let index=group.x*19u+i;
+  let index=group.x*${forefoot?23:19}u+i;
   base=group.x*CMD_STRIDE;
   bank=vec3f(command[base+22u],command[base+23u],command[base+24u]);
   if(i<11u){
@@ -537,11 +547,12 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     orient(i);
   }
   ${walking?'if(i==16u){stepState=memory[index].q;stepAim=memory[index].speed;}':''}
+  ${forefoot?'if(i==17u||i==18u){bend[i-17u]=memory[index].q.x;}':''}
   if(i==13u){hopSense=memory[index].q;}
   if(i==15u){extraLift=memory[index].q.x;}
   if(i==11u){impact=memory[index].q;}
   if(i==12u){level=memory[index].q.x;trim=memory[index].q.y;unloaded=memory[index].q.zw;}
-  if(i<19u){lambda[i]=memory[index].dual;}
+  if(i<${forefoot?23:19}u){lambda[i]=memory[index].dual;}
   workgroupBarrier();
   let mass=command[base+1u];
   ${budgeted?`
@@ -560,8 +571,9 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     }
     if(i==0u){${walking?'stepBalance':'balance'}(mass);}
     workgroupBarrier();
+    ${forefoot?'if(i<2u){oldBend[i]=bend[i];}':''}
     if(i<11u){start[i]=q[i];before[i]=lat[i];}
-    if(i>0u&&i<19u){
+    if(i>0u&&i<${forefoot?23:19}u){
       if(i<11u){
         residual[i]=retention*pinGap(i);
         goal[i]=${walking?'stepDrive(i,mass)':'control(i,mass,redistribution.w)+recruitment(i)'};
@@ -569,7 +581,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       else{
         let pos=solePoint(i);
         if(bank.x==0.){
-          let y=command[base+6u+(i-11u)/4u];
+          let y=command[base+6u+shoe(i)-5u];
           residual[i]=vec3f(pos.x,y+retention*min(0.,pos.y-y),pos.z);
         }else{
           let profile=matProfile(pos.z,bank);
@@ -596,7 +608,7 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       workgroupBarrier();
       if(i==1u||i==2u||i==5u||i==6u||i==7u||i==8u){solve(i,inertia,predicted,lateral);}
       workgroupBarrier();
-      if(i>0u&&i<19u){
+      if(i>0u&&i<${forefoot?23:19}u){
         let k=lambda[i].w;
         if(i<11u){
           let c=pinGap(i)-residual[i];
@@ -624,7 +636,9 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
       }`:''}
     }
     if(i<11u){rate[i]=(q[i]-start[i])*hz;velocity[i]=(lat[i]-before[i])*hz;}
-    if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;}
+    if(i<4u){dual[11u+i]=lambda[11u+2u*i].xyz+lambda[12u+2u*i].xyz;
+      ${forefoot?'if(i%2u==1u){dual[11u+i]+=lambda[18u+i].xyz+lambda[19u+i].xyz;}':''}
+    }
     workgroupBarrier();
     if(i==0u){
       cog=centre();${walking?'':'observeImpact();'}
@@ -647,13 +661,17 @@ fn simulate(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) group:
     if(i>0u){measure=vec2f(length(pinGap(i)),coronal(i).x);}
     memory[index].measure=vec4f(measure,lat[i].y,velocity[i].y);
   }
-  if(i<19u){memory[index].dual=lambda[i];}
+  if(i<${forefoot?23:19}u){memory[index].dual=lambda[i];}
   ${walking?'if(i==16u){memory[index].q=stepState;memory[index].speed=stepAim;}':''}
+  ${forefoot?`if(i==17u||i==18u){
+    let side=i-17u;
+    memory[index].q=vec4f(bend[side],hz*(bend[side]-oldBend[side]),0.,0.);
+  }`:''}
   if(i==13u){memory[index].q=hopSense;}
   if(i==15u){memory[index].q.x=extraLift;}
   ${budgeted?'if(i==14u){memory[index].q=resultImpulse;memory[index].speed=workSum;}':''}
   if(i==11u){memory[index].q=impact;}
   if(i==12u){memory[index].q=vec4f(level,trim,unloaded);}
-  if(i>=11u&&i<19u){memory[index].measure=vec4f(solePoint(i),0.);}
+  if(i>=11u&&i<${forefoot?23:19}u){memory[index].measure=vec4f(solePoint(i),0.);}
 }
 `
