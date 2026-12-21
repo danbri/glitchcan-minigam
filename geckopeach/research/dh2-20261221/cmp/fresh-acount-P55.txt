@@ -1,0 +1,8 @@
+M man: medial 'a' missed 44/176; DN 15/32, VC 20/48, VL 9/96; heard the:16 more:3 -:2 dont:2 at:2 maper:2
+M woman: medial 'a' missed 54/176; DN 16/32, VC 22/48, VL 16/96; heard the:18 more:4 i:2 mood:2 road:2 up:2
+M boy: medial 'a' missed 57/176; DN 19/32, VC 20/48, VL 18/96; heard the:21 -:5 road:3 dont:2 more:2 is:2
+M girl: medial 'a' missed 59/176; DN 17/32, VC 25/48, VL 17/96; heard the:20 at:3 low:3 -:3 more:2 are:2
+P55 man: medial 'a' missed 32/176; DN 4/32, VC 20/48, VL 8/96; heard the:6 more:3 -:2 dont:2 at:2 and:2
+P55 woman: medial 'a' missed 48/176; DN 8/32, VC 22/48, VL 18/96; heard the:12 i:2 original:2 more:2 up:2 maper:2
+P55 boy: medial 'a' missed 45/176; DN 6/32, VC 20/48, VL 19/96; heard the:13 -:4 dont:2 road:2 is:2 are:2
+P55 girl: medial 'a' missed 47/176; DN 6/32, VC 25/48, VL 16/96; heard the:11 road:3 at:3 -:3 more:2 are:2
