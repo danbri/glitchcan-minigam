@@ -41,6 +41,7 @@ a{color:var(--mint);text-underline-offset:.22em}
 #demo-tools select{color:var(--mint)}
 #reaction{position:absolute;top:67px;left:12px;border-radius:10px;padding:8px 12px;background:#102326ed;pointer-events:none;display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
 #standState{color:var(--mint);font-size:14px}
+#ankleInfo{white-space:pre-line;line-height:1.45;border-top:1px solid var(--hair);padding-top:4px}
 #solverWork{white-space:pre-line;color:var(--mint)}
 #sweepBudget,#bankHeight{pointer-events:auto;width:114px;font-size:12px;min-height:34px;padding:2px}
 #compare{pointer-events:auto;min-height:32px;padding:2px 6px;font-size:12px;border-color:#4f7472}
@@ -97,7 +98,7 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 </div>
 <div id="status" role="status">Loading the anatomy…</div>
 <div id="reaction" hidden><strong id="standState">AVBD · standing</strong><select id="bankHeight" aria-label="Outer ground height" hidden><option value="-30">30 mm down</option><option value="-20" selected>20 mm down</option><option value="-10">10 mm down</option><option value="0">Level</option><option value="10">10 mm up</option><option value="15">15 mm up</option><option value="30">30 mm up</option><option value="32" hidden>32 mm up</option><option value="36" hidden>36 mm up</option></select><select id="sweepBudget" hidden aria-label="AVBD sweeps per tick"><option value="adaptive">Auto · 16–64</option><option value="16">Fixed · 16</option><option value="32">Fixed · 32</option><option value="64">Fixed · 64</option></select><button id="compare" type="button" aria-pressed="true" hidden>Reflex on</button><span id="forces">Heel and toe · N</span><progress id="pressure" aria-label="Toe share of ground force" max="1" value="0"></progress><div id="transferPush" hidden><button id="nudge" title="Push sideways by 3 N·s">Push 3</button><button id="tip" title="Push sideways by 15 N·s">Push 15</button></div>
-<span id="solverWork" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
+<span id="solverWork" hidden></span><span id="ankleInfo" hidden></span><div id="landingResult" hidden><strong id="peakForce"></strong><br><span id="riseRate"></span><br><span id="kneeWork"></span><div id="sensedLevel"></div></div></div>
 <div id="demo-tools" role="group" aria-label="Exercise and ball controls">
 <select id="exercise" aria-label="Exercise loop"><option value="balance">Balance</option><option value="shift">Shift</option><option value="walk">Walk</option><option value="run">Run</option></select>
 <button id="stop">Pause</button><button id="standReset" hidden>Reset</button><button id="volley" aria-label="Launch volleyball" title="Launch volleyball">Volley</button><button id="tennis" aria-label="Launch tennis ball" title="Launch tennis ball">Tennis</button>
@@ -116,7 +117,20 @@ footer{display:grid;gap:6px;border-top:1px solid var(--hair);padding-top:12px}
 <p id="settleGuide" hidden>Choose Stand R or Stand L. When Ready appears, tap Out 15. Watch the trailing foot as the knees straighten. Unloaded shows the longest time either foot carried less than 1 N after both first carried 40 N each. Tap Steady rise to compare the same hop with faster extension and no roll correction. Both trials sense the height difference. R − L is the estimated height of the right foot above the left. <a href="./settle.mp4" download="Lucid-Goose-steady-rise.mp4">Download Mira2’s comparison</a></p>
 <p id="bankGuide" hidden>Choose Stand R or Stand L. At Ready, tap Out 15 to hop across the striped slope. R − L estimates how much higher the right foot is than the left. Toggle Height reflex to repeat the test without this adjustment. The higher leg usually needs to bend more. A 30 mm rise can catch the shoe mid-hop. <a href="./bank.mp4" download="Lucid-Goose-uneven-ground.mp4">Download Mira2’s comparison</a></p>
 <p id="catchGuide" hidden>Choose Stand R or Stand L. At Ready, push the shoulder out towards the supporting side or in towards the free leg. Both apply 15 N·s. The mat marks 10 cm intervals. Read the centre of mass in mm from the original midline. After a hop the display records the first half-second of landing. Peak is the total vertical force, rise is the fastest upward trunk speed and knee is work absorbed by the leading knee muscle pair. Try firm or Try soft resets the trial with the other response. Reset repeats this setting. <a href="./catch.mp4" download="Lucid-Goose-recovery.mp4">Download the firm landing MP4</a> · <a href="./impact.mp4" download="Lucid-Goose-landings.mp4">Download Ana’s firm and soft comparison</a></p>
-<p id="pushoffGuide" hidden>Watch the back heel as the other shoe takes weight. The bar shows the right foot’s share. Each mark is 25 cm. Brake asks for one short settling step after landing. Push 5 gives a forward impulse of 5 N·s. Reset after a fall. <a id="compareStep" href="?solver=avbd&amp;test=footfall">Compare short steps</a> · <a href="./pushoff.mp4" download="Lucid-Goose-Ana-push-off.mp4">Download Ana’s push-off · MP4</a></p>
+<div id="rollTools" hidden>
+  <div class="row">
+    <label>Step comparison<select id="roll">
+      <option value="full">Heel to toe</option>
+      <option value="flat">Earlier push-off</option>
+      <option value="calf">No calf carry</option>
+      <option value="shin">No toe lift</option>
+      <option value="knee">No extra bend</option>
+    </select></label>
+    <button id="seeFeet">Follow feet · ½×</button>
+  </div>
+  <p>Each comparison restarts from rest. Remove one extra demand at a time. The muscle pairs still work. In the leg view, watch the right foot. Arrows show where the toes point and which way the muscles pull.</p>
+</div>
+<p id="pushoffGuide" hidden>Watch the heel rise as the other shoe takes weight. The toes lift before the next heel contact. The bar shows the right foot’s share. Each mark is 25 cm. Brake asks for one short settling step after landing. Push 5 gives a forward impulse of 5 N·s. Reset after a fall. <a id="compareStep" href="?solver=avbd&amp;test=footfall">Compare short steps</a> · <a href="./pushoff.mp4" download="Lucid-Goose-Ana-push-off.mp4">Earlier push-off · MP4</a></p>
 <p id="footfallGuide" hidden>Short forward steps on level ground. The count advances on contact. The bar shows the right foot’s share of the load. Marks along the edges are 25 cm apart. Brake asks for a stop after landing. Push 5 applies a forward impulse of 5 N·s. If the figure falls, tap Reset. <a id="comparePush" href="?solver=avbd&amp;test=pushoff">Try push-off</a> · <a href="./footfall.mp4" download="Lucid-Goose-Ana-steps.mp4">Download Ana’s steps · MP4</a></p>
 <p id="transferGuide" hidden>Choose a supporting foot. Watch the other push first, then lift. The display tracks the centre of mass in millimetres from the middle of the platforms. Mint shows right foot pressure, amber left. Once steady, try a sideways push of 3 or 15 N·s. Choose Both feet to lower the free foot. Reset after a fall. <a href="./transfer.mp4" download="Lucid-Goose-transfer.mp4">Download the comparison MP4</a></p>
 <div id="dropLabel" hidden><p>Drop one side and watch the other knee. Mint is right, amber is left. Load reflex switches the response and resets both platforms. <a href="./footing.mp4" download="Lucid-Goose-footing.mp4">Download the comparison MP4</a></p>
@@ -215,6 +229,6 @@ document.addEventListener('wheel',event=>{
 },{passive:false})
 document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false})
 </script>
-<script type="module" src="./reflex.js?v=heath-pushoff-1"></script>
+<script type="module" src="./reflex.js?v=heath-roll-1"></script>
 </body>
 </html>

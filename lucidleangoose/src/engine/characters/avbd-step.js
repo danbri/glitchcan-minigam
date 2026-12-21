@@ -9,8 +9,12 @@ const PLACE=4.;
 var<workgroup> stepState:vec4f;
 // horizontal aim relative to stance shoe, COM reference, arm offset, step length
 var<workgroup> stepAim:vec4f;
+var<workgroup> swingRoom:f32;
 var<workgroup> thrust:vec2f;
 var<workgroup> sagittal:vec2f;
+fn rollsFoot()->bool{
+  return command[base+33u]>0.||command[base+34u]>0.||command[base+35u]>0.;
+}
 fn hipX()->f32{return q[0].x+leverAt(0u,vec3f(links[1].far,0.)).p.x;}
 fn ankleX(i:u32)->f32{return q[i].x+leverAt(i,vec3f(links[i].near,0.)).p.x;}
 fn approach(a:f32,b:f32,d:f32)->f32{return a+clamp(b-a,-d,d);}
@@ -22,7 +26,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   // Committing that distance at LIFT also clears the extra-step flag.
   let stop=command[base+29u]==0.;
   let extra=stop&&stepAim.w>.14&&command[base+31u]>0.;
-  let distance=select(command[base+29u],.065,extra);
+  // Aim for nearly parallel ankle positions when settling. A large
+  // stagger leaves the body moving sideways on the next start.
+  let distance=select(command[base+29u],select(.065,.010,rollsFoot()),extra);
   // Finish an airborne placement before honouring a stop request.
   if(distance==0.&&stepState.x==SHIFT){stepState.x=0.;stepState.y=0.;stepState.w=0.;}
   if(stepState.x==0.){
@@ -43,6 +49,9 @@ fn stepping(pressure:vec2f,weight:f32)->f32{
   let bottom=11u+(1u-stance)*4u;
   let height=min(min(solePoint(bottom).y,solePoint(bottom+1u).y),
                  min(solePoint(bottom+2u).y,solePoint(bottom+3u).y));
+  // Allow the calf to shorten further only with clearance under
+  // both ends of the sole. Ease off before the ankles pass.
+  swingRoom=smoothstep(.008,.04,height)*(1.-smoothstep(-.07,.035,gap));
   let error=dir*(project()-lat[s].x);
   if(stepState.x==SHIFT){
     stepAim.x=gap;
@@ -142,15 +151,17 @@ fn stepDrive(i:u32,mass:f32)->f32{
   // ankle offsets keep this bend out of the sole pitch demand.
   var knee=.145+squat+select(1.25*thrust[leg],stepState.w,swing);
   var pitch=thrust[leg];
-  if(swing&&stepAim.w>.14&&(command[base+33u]>0.||command[base+34u]>0.)){
+  if(swing&&stepAim.w>.14&&rollsFoot()){
     let gap=ankleX(foot)-ankleX(6u-leg);
     // Hand off to the free ankle as the knee recruits. A sudden
     // change in calf demand here can slide a still-loaded toe.
     let trail=1.-smoothstep(-.16,-.02,gap);
     let lifted=smoothstep(.0,.25,stepState.w);
-    let push=command[base+30u];
+    // A short starting step has no prior loaded push to carry over.
+    let push=command[base+30u]*smoothstep(.085,.16,-stepAim.x);
     knee+=mix(1.25*push,command[base+35u],lifted)*trail;
     pitch+=mix(push,command[base+33u],lifted)*trail-command[base+34u]*smoothstep(.03,.17,gap);
+    pitch+=.85*command[base+33u]*swingRoom;
   }
   let theta=clamp((hipX()-aim)/.87,-.41,.41);
   let torso=clamp(.90*(q[0].z-.037)+.13*rate[0].z,-.19,.19);

@@ -75,8 +75,8 @@ export const streetCast=cast.concat([
 // removes one extra demand. The underlying antagonists remain active.
 export function stepCommand(person,propel,stop=false,roll='flat'){
   if(!propel)return {stepLength:stop?0:.135}
-  const extra=roll==='flat'?{}:{toeOff:roll==='calf'?0:.30,
-    heelLead:roll==='shin'?0:.14,flexion:roll==='knee'?0:.24}
-  return {stepLength:stop?0:.18,pushOff:roll==='flat'?.12:.18,...extra,armSwing:person.swing,
+  const extra=roll==='flat'?{}:{toeOff:roll==='calf'?0:.28,
+    heelLead:roll==='shin'?0:.14,flexion:roll==='knee'?0:.21}
+  return {stepLength:stop?0:.18,pushOff:roll==='flat' ? .12 : .15,...extra,armSwing:person.swing,
     forwardBias:Math.min(.32,Math.max(.20,.26+1.5*(person.pace-1)))}
 }

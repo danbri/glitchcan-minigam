@@ -331,6 +331,8 @@ const avbd=options.get('solver')==='avbd'
 const propel=avbd&&options.get('test')==='pushoff'
 const footfall=propel||avbd&&options.get('test')==='footfall'
 let braking=false
+const roll=$('roll')
+if(propel&&[...roll.options].some(o=>o.value===options.get('roll')))roll.value=options.get('roll')
 const split=avbd&&options.get('test')==='drop'
 const impulseTest=avbd&&options.get('test')==='impulse'
 let highStep=impulseTest&&options.get('lift')!=='off'
@@ -554,7 +556,7 @@ async function start(){
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function pause(p){paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
+  function pause(p){if(p&&!paused&&footfall)dirty=true;paused=p;$('stop').textContent=$('pause').textContent=paused?'Resume':'Pause';last=0}
   $('stop').onclick=()=>pause(!paused)
   $('layer').onclick=()=>{
     $('mode').value=mode>=4?'0':'4'
@@ -571,6 +573,7 @@ async function start(){
   }
   $('reset').onclick=()=>{restart();closeDrawer()}
   function controls(){
+    $('ankleInfo').hidden=!footfall||zoom!==6
     const gait=moves(activity)
     for(const id of ['left','right','bend','feedback','surface'])$(id).disabled=gait
     for(const b of document.querySelectorAll('[data-stimulus]'))b.disabled=gait
@@ -583,23 +586,24 @@ async function start(){
       (profile.support==='auto'?'':'&support='+profile.support)+
       (profile.tone===1?'':'&tone='+profile.tone)+
       (mode>=12&&outfit.value?'&outfit='+outfit.value:'')+
-      (propel?'&test=pushoff':footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
+      (propel?'&test=pushoff&roll='+roll.value:footfall?'&test=footfall':impulseTest?'&test=impulse&rise='+$('bankHeight').value+'&sweeps='+budget.value+(highStep?'':'&lift=off'):
         replantTest?'&test=replant&rise='+$('bankHeight').value+(replant?'':'&retry=off'):
         clearanceTest?'&test=clearance&rise='+$('bankHeight').value+(clearance?'':'&guard=off'):
         settleTest?'&test=settle&rise='+$('bankHeight').value+(settle?'':'&steady=off'):
         bankTest?'&test=bank&rise='+$('bankHeight').value+(adapt?'':'&reflex=off'):
         recover?'&test=catch'+(softLanding?'&landing=soft':''):transfer?'&test=transfer':'')+
+      (footfall&&$('speed').value!=='1'?'&speed='+$('speed').value:'')+
       (transfer&&zoom===6?'&focus=legs':'')+
       (split?'&test=drop&drop='+$('dropDepth').value+(adapt?'':'&reflex=off')+(zoom===0?'&focus=whole':''):'')+
-      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-surface-1'
+      (mode>=12&&zoom===5?'&focus=head':'')+'&v=heath-roll-1'
     if(footfall){
-      $('compareStep').href=$('lab').href.replace('test=pushoff','test=footfall')
+      $('compareStep').href=$('lab').href.replace('test=pushoff&roll='+roll.value,'test=footfall')
       $('comparePush').href=$('lab').href.replace('test=footfall','test=pushoff')
     }
     $('motionSwitch').hidden=!avbd&&mode<12
     $('motionSwitch').textContent=footfall?'Earlier walk':avbd?'Walk':'AVBD standing'
     $('motionSwitch').href='./reflex.html?person='+subject.id+(avbd?'&exercise=walk':'&solver=avbd')+
-      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-surface-1'
+      (outfit.value?'&outfit='+outfit.value:'')+'&v=heath-roll-1'
   }
   async function switchWorld(keepPose=false){
     const n=++sequence
@@ -673,7 +677,7 @@ async function start(){
   $('pause').onclick=()=>pause(!paused)
   $('feedback').onchange=()=>restart()
   $('surface').onchange=()=>restart()
-  $('speed').onchange=()=>{last=0}
+  $('speed').onchange=()=>{last=0;controls()}
   const shove=sign=>{kick+=sign*Number($('power').value);pause(false);closeDrawer()}
   if(avbd){
     for(const [id,label,direction] of [['volley','← Push',-1],['tennis','Push →',1]]){
@@ -690,6 +694,16 @@ async function start(){
       $('pressure').setAttribute('aria-label','Right foot share of ground force')
       $('transferPush').hidden=$('transferGuide').hidden=footfall
       if(footfall){
+        if(['.5','.25'].includes(options.get('speed')))$('speed').value=options.get('speed')
+        if(propel){
+          $('rollTools').hidden=false
+          roll.onchange=()=>{restart();controls();closeDrawer()}
+          $('seeFeet').onclick=()=>{
+            $('region').value='6';$('region').onchange()
+            $('speed').value='.5';$('speed').onchange()
+            closeDrawer()
+          }
+        }
         $('drawer-title').textContent=propel?'AVBD · push-off':'AVBD · short steps'
         $('demo-tools').setAttribute('aria-label','Forward steps')
         $(propel?'pushoffGuide':'footfallGuide').hidden=false
@@ -904,7 +918,7 @@ async function start(){
     e.preventDefault()
   }
   // One asynchronous diagnostic only. The GPU advances independently.
-  const read=avbd&&device.createBuffer({size:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  const read=avbd&&device.createBuffer({size:footfall?196:192,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
   let observing=false,nextRead=0
   async function report(source,stamp){
     try{
@@ -933,6 +947,18 @@ async function start(){
             canvas.dataset.contacts=String(contacts)
             canvas.dataset.hipX=String(f[44])
             canvas.dataset.phase=String(phase)
+            // The right leg is always mint. f[4] is absolute foot pitch,
+            // not ankle flexion. Distinguish active moment from rotation.
+            const deg=180/Math.PI
+            const calf=3400*f[16],shin=3400*f[17],torque=.047*(calf-shin)
+            const signed=(x,unit)=>(Math.abs(x)<.5?'0':(x>0?'↓ ':'↑ ')+Math.round(Math.abs(x)))+unit
+            $('ankleInfo').textContent='R toes '+signed(deg*f[4],'°')+
+              '\nAnkle '+signed(deg*(f[4]-f[5]),'°')+'\nKnee '+Math.round(deg*(f[5]-f[48]))+'°'+
+              '\nCalf '+Math.round(calf)+' N\nShin '+Math.round(shin)+' N'+
+              '\nPull '+signed(torque,' N·m')
+            canvas.dataset.footPitch=String(f[4]*deg)
+            canvas.dataset.moment=String(torque)
+            canvas.dataset.roll=propel?roll.value:'short'
           }else if(recover){
             const stage=Math.floor(f[39])
             const ready=stand&&stand*f[38]>.078&&-stand*f[42]>.59&&stand*f[43]>.8&&
@@ -1041,7 +1067,7 @@ async function start(){
     if(ticks){
       if(!reset)remainder-=ticks
       const control=$('feedback').value
-      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
+      world.command(0,{reset,ticks,kick,sideKick,...(footfall?stepCommand(subject,propel,braking||reset,roll.value):{}),recover,softLanding,settle,clearance,replant,highStep,bank,transfer:reset?0:stand,ground:reset||footfall?undefined:ground,adapt,warmup:platesView?240:1,reflex:control==='on',drive:control==='off'?0:1,friction:+$('surface').value,
         swing:person?subject.swing:1,pace:person?subject.pace:1,tone:profile.tone,support:chestSupport(subject.form,activity,profile.support),
         stimulus,amplitude:pulse ? strength : 0,depth:depths,shot,shift:sideTicks?side:0})
       world.upload();world.encode(encoder)
@@ -1109,11 +1135,12 @@ async function start(){
         ground.end()
       }
     }
-    const sample=avbd&&!observing&&t>=nextRead
+    const sample=avbd&&!observing&&(t>=nextRead||paused&&footfall)
     if(sample){
       observing=true;nextRead=t+70
       encoder.copyBufferToBuffer(world.bodies,0,read,0,184)
       encoder.copyBufferToBuffer(world.bodies,4*(stateFloats+32),read,184,8)
+      if(footfall)encoder.copyBufferToBuffer(world.bodies,48*4,read,192,4)
     }
     device.queue.submit([encoder.finish()])
     if(sample)report(world,epoch).catch(e=>fault(e.message))

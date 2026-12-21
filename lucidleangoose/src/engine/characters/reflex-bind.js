@@ -137,27 +137,32 @@ fn bind(@builtin(global_invocation_id) gid:vec3u){
     let start=max(0.,shift.y-r.y);let finish=min(1.,shift.y+r.y);
     let p=vec3f(pathPoint(path,start),sign(z)*pathDepth(path,start));
     let t=vec3f(pathPoint(path,finish),sign(z)*pathDepth(path,finish));
-    c=jointOrigin(j,bodies[body])+(p.xy+t.xy)*.5;
-    z=.5*(p.z+t.z);
-    let dir=normalize(t-p);
+    // Transform both ends before fitting the path. Adjacent pieces
+    // then share the same endpoint, even across a rolling joint.
+    let s=bodies[body];
+    let pivot=vec3f(jointOrigin(j,s),0.);
+    let h=pivot+p;
+    let k=pivot+t;
+    let nearPoint=boundPoint(s,h,smoothstep(-.035,.07,h.y-ankle.y),smoothstep(-.15,.12,h.y-hip.y));
+    let farPoint=boundPoint(s,k,smoothstep(-.035,.07,k.y-ankle.y),smoothstep(-.15,.12,k.y-hip.y));
+    let d=farPoint-nearPoint;
+    let dir=select(d,-d,d.y<0.)*inverseSqrt(max(1.e-16,dot(d,d)));
     orientation=normalize(vec4f(dir.z,0.,-dir.x,1.+dir.y));
-    a=atan2(t.x-p.x,t.y-p.y);
-    // A constant-volume belly and a thin tendon on the same two anchors.
     let stretch=sqrt(rest/path.len);
-    shift.y=0.;
-    r=vec3f(r.x*stretch,distance(p,t)*.5,r.z*stretch);
+    // Overlap the tapered caps of tendon pieces. Meeting at the tips
+    // alone left a visible chain of beads under magnification.
+    let halfLength=.5*length(d)*select(1.32,1.,shape.axes.x>.01);
+    r=vec3f(r.x*stretch,halfLength,r.z*stretch);
     if(shape.axes.x>.01){
-      let activity=muscleActivity(bodies[body],j);
+      let activity=muscleActivity(s,j);
       paint=vec4f(mix(paint.xyz,vec3f(1.,.71,.105),clamp(2.4*activity,0.,1.)),1.);
     }
+    outputRows[i]=Record(vec4f((nearPoint+farPoint)*.5,1),orientation,vec4f(r*.5,0),paint);
+    return;
   }
   c+=rot(a,shift);
-  var leg=select(1.,0.,frame==0u);
-  var trunk=select(0.,1.,isTrunk);
-  if(frame>=3u&&frame<=8u){
-    leg=smoothstep(-.035,.07,c.y-ankle.y);
-    trunk=smoothstep(-.15,.12,c.y-hip.y);
-  }
+  let leg=select(1.,0.,frame==0u);
+  let trunk=select(0.,1.,isTrunk);
   let s=bodies[body];
   var center=boundPoint(s,vec3f(c,z),leg,trunk);
   var turn=.5*select(leg*(1.-trunk)*s.side.roll.x,spatialAngle(s,c.y,leg,trunk),s.locomotion.w< -1.5);
