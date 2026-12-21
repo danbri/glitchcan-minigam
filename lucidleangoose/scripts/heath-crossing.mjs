@@ -5,7 +5,8 @@ import {withRecoveryPage} from './heath-recovery-fixture.mjs'
 import {stanceProfile} from '../src/engine/characters/avbd-body.js'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
 import {streetCast,ana,mira2,streetLook,chestSupport} from './heath-presets.mjs'
-import {stanceLayout} from '../src/engine/characters/reflex-balance.js'
+import {contactCode} from './heath-contact-view.mjs'
+import {stanceLayout,stateFloats} from '../src/engine/characters/reflex-balance.js'
 import {dressSource} from './heath-wardrobe.mjs'
 import {lensCode,personShader} from './heath-human.mjs'
 import {transferCode} from './heath-surface.mjs'
@@ -40,7 +41,7 @@ const packed=cast.flatMap((p,i)=>{
   const samples=[...shoes.flatMap(s=>s.slice(0,2)),...shoes.map(s=>s[2])]
   return samples.slice(0,edges).flatMap(j=>Array.from(new Uint32Array(bytes.buffer,j,6)))
 })
-const shader=stanceLayout+lensCode+transferCode+personShader(true,true)+cityCode+`
+const shader=stanceLayout+lensCode+transferCode+personShader(true,true)+cityCode+(loading?contactCode(true,true):'')+`
 @group(0) @binding(4) var<storage,read> words:array<u32>;
 @group(0) @binding(5) var<storage,read_write> result:array<vec4f>;
 fn halves(v:u32)->vec2i{
@@ -53,10 +54,15 @@ fn fittedEdge(@builtin(local_invocation_index) j:u32){
   let v=Tailoring(vec4i(halves(words[b]),halves(words[b+1u])),unpack4x8snorm(words[b+2u]),
     unpack2x16float(words[b+3u]),unpack4x8unorm(words[b+4u]),unpack4x8unorm(words[b+5u]));
   result[i]=vec4f(place(fitPerson(v)).world,1.);
+  ${loading?`if(j<2u){
+    let slot=u32(lens.selected);
+    let point=pressurePoint(slot,j);
+    result[${cast.length*edges}u+slot*2u+j]=vec4f(streetPoint(point.xyz),point.w);
+  }`:''}
 }`
 const lenses=cast.map((p,i)=>[1,1,1,12,0,0,i,0,...p.shape,1,1,p.face??i,+(p.form==='F')])
 const frames=210
-const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,lenses,shader,packed,people,forefoot,loading,edges})=>{
+const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,lenses,shader,packed,people,forefoot,loading,edges,stateFloats})=>{
   const d=await (await navigator.gpu.requestAdapter()).requestDevice()
   const errors=[]
   d.onuncapturederror=e=>errors.push(e.error.message)
@@ -70,7 +76,9 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,l
     return {buffer}
   }
   const vertices=store(new Uint32Array(packed)),city=store(new Float32Array(map))
-  const result=store(new Float32Array(rows.length*edges*4),U.STORAGE|U.COPY_SRC)
+  const solved=loading?d.createBindGroup({layout:pipeline.getBindGroupLayout(1),
+    entries:[{binding:4,resource:{buffer:sim.memory}}]}):null
+  const result=store(new Float32Array(rows.length*(edges+(loading?2:0))*4),U.STORAGE|U.COPY_SRC)
   const groups=rows.map((_,i)=>{
     const [pose,controls]=sim.bindings(i)
     const lens=store(new Float32Array(lenses[i]),U.UNIFORM)
@@ -87,6 +95,7 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,l
     sim.encode(enc)
     const pass=enc.beginComputePass()
     pass.setPipeline(pipeline)
+    if(solved)pass.setBindGroup(1,solved)
     for(const group of groups){pass.setBindGroup(0,group);pass.dispatchWorkgroups(1)}
     pass.end()
     enc.copyBufferToBuffer(sim.bodies,0,read,n*size,sim.bodies.size)
@@ -110,10 +119,32 @@ const trace=await withRecoveryPage(page=>page.evaluate(async ({rows,frames,map,l
       const z=map[site+1]+map[site+3]*mid(0)+map[site+2]*mid(2)
       error=Math.max(error,Math.hypot(state[index]-x,state[index+1]-mid(1),state[index+2]-z))
     }
-    return {error,bend:state[k+20],x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
+    let pressureError=0,points=0
+    if(loading)for(const leg of [0,1]){
+      const index=links+sim.memory.size/4+4*(edges*rows.length+2*i+leg)
+      const pose=k+leg*stateFloats
+      const sum=[0,0,0]
+      let load=0
+      for(const pair of [11+4*leg,13+4*leg,19+2*leg])for(const edge of [0,1]){
+        const p=links+i*sim.strideFloats+16*(pair+edge)
+        const force= -state[p+9]
+        load+=force
+        for(let dim=0;dim<3;dim++)sum[dim]+=force*state[p+12+dim]
+      }
+      if(Math.abs(load-state[index+3])>.001||Math.abs(load-state[pose+32]-state[pose+33])>.001)
+        throw Error('Contact load mismatch')
+      if(load<=10)continue
+      points++
+      const [x,y,z]=sum.map(v=>v/load)
+      const dx=map[site]+map[site+2]*x-map[site+3]*z-state[index]
+      const dz=map[site+1]+map[site+3]*x+map[site+2]*z-state[index+2]
+      pressureError=Math.max(pressureError,Math.hypot(dx,y-state[index+1],dz),
+        Math.abs(x-state[pose]-state[pose+35]))
+    }
+    return {error,pressureError,points,bend:state[k+20],x:state[k+44],lost:state[k+11],steps:state[k+14],phase:state[k+12],pitch:state[k+4]}
   }))
-},{rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,loading,edges,people:plaza.people}))
-const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')]
+},{rows,frames,map:Array.from(map),lenses,shader,packed,forefoot,loading,edges,stateFloats,people:plaza.people}))
+const output=['person,brake_after_m,steps,final_hip_m,last_phase,lost,peak_pitch_deg,max_edge_error_um'+(forefoot?',peak_R_toe_deg':'')+(loading?',pressure_points,max_cop_error_um':'')]
 let nearest=Infinity
 for(const [i,states] of trace.entries()){
   const last=states.at(-1)
@@ -124,13 +155,15 @@ for(const [i,states] of trace.entries()){
   }
   output.push([cast[i].id,rows[i].command.walkTo.toFixed(3),last.steps,last.x.toFixed(3),last.phase,
     +states.some(r=>r.lost),Math.round(Math.max(...states.map(r=>r.pitch))*180/Math.PI),
-    (1e6*Math.max(...states.map(r=>r.error))).toFixed(3),...(forefoot?[(Math.max(...states.map(r=>r.bend))*180/Math.PI).toFixed(2)]:[])].join(','))
+    (1e6*Math.max(...states.map(r=>r.error))).toFixed(3),...(forefoot?[(Math.max(...states.map(r=>r.bend))*180/Math.PI).toFixed(2)]:[]),
+    ...(loading?[states.reduce((n,r)=>n+r.points,0),(1e6*Math.max(...states.map(r=>r.pressureError))).toFixed(3)]:[])].join(','))
 }
 console.log(output.join('\n'),'\nMinimum horizontal separation of lane centres',nearest)
 assert.ok(nearest>.8)
 for(const [i,states] of trace.entries()){
   const last=states.at(-1)
   assert.ok(states.every(s=>Number.isFinite(s.x)&&!s.lost&&s.error<.000005),cast[i].id)
+  if(loading)assert.ok(states.every(s=>s.pressureError<.000005)&&states.some(s=>s.points===2),cast[i].id)
   if(forefoot)assert.ok(states.some(s=>s.bend>.05),cast[i].id)
   assert.ok(last.steps>=4&&last.phase===0&&last.x>=rows[i].command.walkTo,cast[i].id)
 }

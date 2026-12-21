@@ -530,4 +530,46 @@ theorem toe_elastic_work (k damping dt angle old : Rat) (timeStep : dt ≠ 0) :
         2*damping*((angle-old)/dt*dt)*(angle-old) := by grind
     _ = _ := by rw [hdt]; grind
 
+-- In the flat walking trial each heel, ball and tip pair has a common
+-- forward coordinate after pitch and roll. The solo readout aggregates
+-- pairs, while the street marker weighs six points. Their moments must
+-- agree about any ankle, including after translating the whole lane.
+theorem sole_centre_moment (h b t h₁ h₂ b₁ b₂ t₁ t₂ ankle shift : Rat)
+    (loaded : (h₁+h₂)+(b₁+b₂)+(t₁+t₂) ≠ 0) :
+    let force := (h₁+h₂)+(b₁+b₂)+(t₁+t₂)
+    let centre := ((h₁+h₂)*h+(b₁+b₂)*b+(t₁+t₂)*t)/force
+    (centre-ankle)*force =
+      h₁*((h+shift)-(ankle+shift)) + h₂*((h+shift)-(ankle+shift)) +
+      b₁*((b+shift)-(ankle+shift)) + b₂*((b+shift)-(ankle+shift)) +
+      t₁*((t+shift)-(ankle+shift)) + t₂*((t+shift)-(ankle+shift)) := by
+  dsimp
+  have normalize :
+      ((h₁+h₂)*h+(b₁+b₂)*b+(t₁+t₂)*t)/((h₁+h₂)+(b₁+b₂)+(t₁+t₂)) *
+        ((h₁+h₂)+(b₁+b₂)+(t₁+t₂)) = (h₁+h₂)*h+(b₁+b₂)*b+(t₁+t₂)*t :=
+    Rat.div_mul_cancel loaded
+  grind
+
+-- Successive pressure shares in the clamped range. The difference
+-- factors into the change times a sum of nonnegative terms. This says
+-- nothing about monotonicity of the actual contact reaction.
+def loadRamp (u : Rat) := u*u*(3-2*u)
+
+theorem load_ramp_order (x y : Rat) (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
+    loadRamp x ≤ loadRamp y := by
+  have factor : loadRamp y - loadRamp x =
+      (y-x)*(2*x*(1-x)+2*y*(1-y)+x*(1-y)+y*(1-x)) := by
+    unfold loadRamp
+    grind
+  have ly : 0 ≤ y := by grind
+  have rx : 0 ≤ 1-x := by grind
+  have ry : 0 ≤ 1-y := by grind
+  have h₁ := Rat.mul_nonneg hx rx
+  have h₂ := Rat.mul_nonneg ly ry
+  have h₃ := Rat.mul_nonneg hx ry
+  have h₄ := Rat.mul_nonneg ly rx
+  have hs : 0 ≤ 2*x*(1-x)+2*y*(1-y)+x*(1-y)+y*(1-x) := by grind
+  have prod := Rat.mul_nonneg (show 0 ≤ y-x by grind) hs
+  rw [← factor] at prod
+  grind
+
 end VBD

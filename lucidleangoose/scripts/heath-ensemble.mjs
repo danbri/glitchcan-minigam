@@ -37,9 +37,9 @@ export function stanceSites(titan,walk=false){
   return data
 }
 
-export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false){
+export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=false,loading=false){
   const batch=await makeBodyAVBD(device,cast.map(stanceProfile),1,
-    walk?{spatial:true,walking:true,forefoot,sweeps:'adaptive'}:undefined)
+    walk?{spatial:true,walking:true,forefoot,loading,sweeps:'adaptive'}:undefined)
   const drive=cast.map(p=>({depth:p.depth,support:chestSupport(p.form,'balance'),kick:0}))
   const orders=cast.map((p,i)=>walkingOrder(p,i,forefoot))
   let ticksSinceStart=0,travel=0
@@ -51,6 +51,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
   canvas.setAttribute('aria-label','Sixteen standing people. Drag to orbit or pinch to zoom.')
   if(walk){
     canvas.dataset.walk='pushoff'
+    canvas.dataset.loading=String(loading)
     canvas.dataset.sole=forefoot?'flexible':'rigid'
     canvas.setAttribute('aria-label','Sixteen people walking on level paving. Drag to orbit or pinch to zoom.')
     $('shove').setAttribute('aria-label','Walking balance. Apply a forward shoulder impulse.')
@@ -119,7 +120,7 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
             canvas.dataset[id+'X']=a[10+2*k].toFixed(3)
           }
           const text=a[5*k]?'Reset needed':heel+toe<1?'Airborne':share+'% on toes'
-          $(id+'Push').querySelector('small').textContent=walk&&!a[5*k]?a[11+2*k]+' steps · '+a[10+2*k].toFixed(1)+' m':text
+          $(id+'Push').querySelector('small').textContent=walk&&!a[5*k]?a[11+2*k]+(a[11+2*k]===1?' step · ':' steps · ')+a[10+2*k].toFixed(1)+' m':text
           canvas.dataset[id+'Toe']=String(share)
         })
         if(walk)travel=(a[10]+a[12])*.5
@@ -133,5 +134,5 @@ export async function balanceGroup(device,cast,play,fail,walk=false,forefoot=fal
       enc.copyBufferToBuffer(batch.bodies,b.offset+44*4,hips,i*16,16)
     }
   }
-  return {bindings:batch.bindings,memory:batch.memory,forefoot,pair:ids,step,sample,copyHips,get progress(){return travel}}
+  return {bindings:batch.bindings,memory:batch.memory,forefoot,loading,pair:ids,step,sample,copyHips,get progress(){return travel}}
 }
