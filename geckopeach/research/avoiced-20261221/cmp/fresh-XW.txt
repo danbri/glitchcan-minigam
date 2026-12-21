@@ -1,0 +1,11 @@
+== woman  mean -0.15 ± 0.17 (8 cells)  cells pass  UTMOS22 3.516 -> 3.520 (+0.003 ± 0.002)
+  whisper- clean  12.8 ->  12.9   +0.1 ± 0.1
+  whisper- tel    21.1 ->  21.3   +0.2 ± 0.1
+  parakeet clean   9.3 ->   9.6   +0.2 ± 0.2
+  parakeet tel    18.2 ->  17.9   -0.2 ± 0.4
+  moonshin clean  29.5 ->  29.1   -0.3 ± 0.7
+  moonshin tel    37.1 ->  36.8   -0.2 ± 0.6
+  hubert-l clean  23.3 ->  23.1   -0.2 ± 0.2
+  hubert-l tel    28.8 ->  28.1   -0.7 ± 0.3
+MB woman: medial 'a' missed 54/176; DN 16/32, VC 14/72, NAS 8/8, VFR 6/64, VOW 3/16, VL 21/56
+XW woman: medial 'a' missed 42/176; DN 8/32, VC 12/72, NAS 4/8, VFR 8/64, VOW 3/16, VL 19/56

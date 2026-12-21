@@ -77,7 +77,11 @@ export const VOICES = {
       // sentences: four-judge mean -0.39 +- 0.18, no cell worse by 2 SE, UTMOS22 -0.001 +- 0.001; "in" missed 49 -> 17 of 160.
       // onsetRamp, onsetCreak, onsetWords 'a' (skill "a and the", 2026-12-21): soft, creaky onset of a phrase-initial "a".
       // 150 sentences: four-judge mean -0.64 +- 0.22, all 8 cells better, UTMOS22 -0.001 +- 0.003; initial "a" missed 57 -> 12 of 112.
-      VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a' },
+      // aPreDN, aPreC, aPreVL 0.55 (skill "/DH/ level", part "avoiced", 2026-12-21): /d n/, /m ng l r/ and /p t k/ right before a
+      // medial "a" at 0.55 of their length (CMU ARCTIC slt 50, 85, 60 ms; the engine 100, 135, 110). Fresh set: four-judge
+      // mean -0.15 +- 0.17, no cell worse by 2 SE, UTMOS22 +0.003 +- 0.002; medial "a" missed 54 -> 42 of 176 (ARCTIC 100:
+      // -0.24 +- 0.21, 58 -> 31 of 200). docs/geckopeach-avoiced-20261221.md.
+      VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55 },
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
@@ -91,7 +95,11 @@ export const VOICES = {
     // before a medial "a" at 0.55 of its length; /DH/ after a voiced sound with full voicing and a near-closed glottis
     // (level -19 -> -13 dB re the vowel, CMU ARCTIC slt -7.5). Fresh set: four-judge mean -0.55 +- 0.33, no cell worse by
     // 2 SE, UTMOS22 +0.007 +- 0.005 (aPreDN alone -0.34 +- 0.19); "a" after /d n/ missed 19 -> 6 of 32, "the" 40 -> 35 of 1192.
-    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55 }, CONS_KNOBS: { dhMedVoicing: 1, dhMedAbduct: 0.2 } } },
+    // aPreC, aPreVL 0.55 (skill "/DH/ level", part "avoiced", 2026-12-21): /m ng l r/ and /p t k/ right before a medial "a"
+    // at 0.55 of their length (CMU ARCTIC slt 85 and 60 ms; the boy 135 and 115). Fresh set: four-judge mean -0.19 +- 0.28,
+    // no cell worse by 2 SE, UTMOS22 +0.000 +- 0.002; medial "a" missed 40 -> 31 of 176 (ARCTIC 100: -0.00 +- 0.11, 44 -> 37
+    // of 200). docs/geckopeach-avoiced-20261221.md.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55 }, CONS_KNOBS: { dhMedVoicing: 1, dhMedAbduct: 0.2 } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,

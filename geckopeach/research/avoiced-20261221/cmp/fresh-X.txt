@@ -1,0 +1,22 @@
+== boy  mean -0.19 ± 0.28 (8 cells)  cells pass  UTMOS22 3.184 -> 3.184 (+0.000 ± 0.002)
+  whisper- clean  20.8 ->  20.0   -0.8 ± 0.5
+  whisper- tel    31.1 ->  31.1   +0.1 ± 0.5
+  parakeet clean  16.2 ->  16.6   +0.4 ± 0.4
+  parakeet tel    26.6 ->  26.4   -0.2 ± 0.2
+  moonshin clean  31.2 ->  31.4   +0.2 ± 0.4
+  moonshin tel    43.5 ->  43.0   -0.4 ± 0.5
+  hubert-l clean  28.7 ->  28.1   -0.6 ± 0.3
+  hubert-l tel    37.2 ->  37.1   -0.1 ± 0.2
+== girl  mean -0.00 ± 0.24 (8 cells)  cells pass  UTMOS22 3.243 -> 3.242 (-0.001 ± 0.001)
+  whisper- clean  19.4 ->  19.5   +0.1 ± 0.4
+  whisper- tel    32.6 ->  32.6   -0.1 ± 0.5
+  parakeet clean  13.4 ->  13.4   +0.0 ± 0.3
+  parakeet tel    28.9 ->  29.0   +0.1 ± 0.3
+  moonshin clean  30.6 ->  30.6   +0.1 ± 0.3
+  moonshin tel    46.0 ->  46.1   +0.1 ± 0.5
+  hubert-l clean  29.4 ->  29.3   -0.1 ± 0.1
+  hubert-l tel    37.9 ->  37.7   -0.2 ± 0.5
+MB boy: medial 'a' missed 40/176; DN 5/32, VC 17/72, NAS 8/8, VFR 9/64, VOW 0/16, VL 18/56
+MB girl: medial 'a' missed 47/176; DN 6/32, VC 15/72, NAS 8/8, VFR 7/64, VOW 5/16, VL 21/56
+X boy: medial 'a' missed 31/176; DN 5/32, VC 17/72, NAS 8/8, VFR 9/64, VOW 0/16, VL 9/56
+X girl: medial 'a' missed 42/176; DN 6/32, VC 14/72, NAS 7/8, VFR 7/64, VOW 5/16, VL 17/56

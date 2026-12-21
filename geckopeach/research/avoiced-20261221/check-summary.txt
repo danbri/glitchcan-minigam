@@ -1,0 +1,9 @@
+ok   woman (formant): stable over every phoneme, peak 13.4 dB over vowel RMS
+ok   boy (formant): stable over every phoneme, peak 13.8 dB over vowel RMS
+ok   girl (formant): stable over every phoneme, peak 15.3 dB over vowel RMS
+ok   man (hybrid): stable over every phoneme, peak 13.4 dB over vowel RMS
+ok   woman (hybrid): stable over every phoneme, peak 12.1 dB over vowel RMS
+ok   boy (hybrid): stable over every phoneme, peak 13.6 dB over vowel RMS
+ok   girl (hybrid): stable over every phoneme, peak 15.0 dB over vowel RMS
+ok   speed: 8.5x real time on one core (11.8% of a core per voice)
+FAIL lines: 0
