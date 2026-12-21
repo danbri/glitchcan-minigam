@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {everyday,cast} from '../scripts/heath-presets.mjs'
-import {looks,dressSource} from '../scripts/heath-wardrobe.mjs'
+import {looks,dailyLooks,dressSource} from '../scripts/heath-wardrobe.mjs'
 import {materials} from '../scripts/heath-cut.mjs'
 
 const root=new URL('../docs/studies/picture-house/',import.meta.url)
@@ -10,9 +10,10 @@ test('the outfit menu and share links use the same pattern names',()=>{
   const html=readFileSync(new URL('reflex.html',root),'utf8')
   const list=html.split('id="outfit">')[1].split('</select>')[0]
   assert.deepEqual([...list.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),looks)
-  assert.equal(new Set(looks).size,22)
+  assert.equal(new Set(looks).size,24)
   assert.equal(new Set(everyday).size,cast.length)
-  assert.deepEqual(new Set(everyday),new Set(looks.slice(0,12)))
+  assert.equal(everyday[0],'linen')
+  assert.deepEqual(new Set([...everyday,'raincoat','trench']),new Set(dailyLooks))
   const home=readFileSync(new URL('index.html',root),'utf8')
   assert.match(home,/outfit=rollneck/)
   for(const scene of ['wharf','titan'])assert.ok(home.includes('streets.html?scene='+scene))
@@ -28,7 +29,7 @@ for(const form of ['F','M'])test(form+' changes outfit without altering the orig
     assert.equal(bytes.length%24,0)
     assert.equal(indices.length%3,0)
     const soles=[[],[]]
-    let head=0,garment=0
+    let head=0,garment=0,forearm=0,ankle=0
     for(let offset=0;offset<bytes.length;offset+=24){
       const x=v.getInt16(offset,true),y=v.getInt16(offset+2,true)
       const tag=v.getInt16(offset+6,true),layer=Math.abs(tag)-2
@@ -38,6 +39,10 @@ for(const form of ['F','M'])test(form+' changes outfit without altering the orig
       assert.ok(total<=256)
       if(layer<16&&y>15000)head++
       if(layer>=16)garment++
+      if(Math.floor((layer-16)/256)===materials.indexOf('skin')){
+        if(y>8500&&y<11700&&Math.abs(v.getInt16(offset+4,true))>1700)forearm++
+        if(y>200&&y<700)ankle++
+      }
       if(y===-820){
         assert.equal(bytes[offset+18],255,look+' sole must stay on foot')
         soles[+(tag>0)].push(x)
@@ -46,6 +51,7 @@ for(const form of ['F','M'])test(form+' changes outfit without altering the orig
     for(const foot of soles){
       assert.ok(Math.min(...foot)<=-500&&Math.max(...foot)>=1550,look+' heel and toe')
     }
+    if(['linen','breton'].includes(look))assert.ok(forearm>30&&ankle>10,look+' exposed arms and ankles')
     assert.ok(head>500&&garment>4000)
     assert.ok(indices.every(i=>i<bytes.length/24))
     counts.push(indices.length/3)

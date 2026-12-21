@@ -21,6 +21,8 @@ const patterns={
   parka:['#414e46','#435268','#323c32','#3c3129',15],
   blouson:['#664338','#313239','#362b28','#412f26',7],
   raincoat:['#b88439','#344450','#795028','#312d2a',12],
+  linen:['#609f98','#dbcfb8','#508983','#f3ece1',6],
+  breton:['#f5edda','#334356','#294360','#b65440',3],
   titan:['#e6dfc8','#b8b9b1','#a14224','#232f34',17],
   business:['#233750','#233750','#91adba','#533529',0],
   gi:['#eeeae0','#dfdfd8','#263247','#453930',12],
@@ -33,6 +35,8 @@ const patterns={
   baker:['#efe8db','#343944','#3b4752','#171821',4]
 }
 export const looks=Object.keys(patterns)
+export const dailyLooks=looks.slice(0,looks.indexOf('titan'))
+const shortSleeves={linen:1190,breton:1240}
 const sides=[-1,1]
 const clamp=x=>Math.max(0,Math.min(1,x))
 function sample(rows,y){
@@ -57,7 +61,7 @@ const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='busines
 function coat(g,look,f,[base,,trim,,ease]){
   if(look==='titan')return // Dedicated upper shell and waist seal in heath-rescue.
   const gi=look==='gi',silk=look==='silk',office=look==='business'
-  const bottom=bottomEdge[look]??(gi?759:office?817:look==='fire'?807:look==='surgeon'?837:855)
+  const bottom=bottomEdge[look]??(look==='linen'?879:look==='breton'?913:gi?759:office?817:look==='fire'?807:look==='surgeon'?837:855)
   const shape=[
     [bottom,-7,0,140+Math.max(0,855-bottom)*.21,201+Math.max(0,855-bottom)*.22],[921,-7,0,136,193],[984,0,0,129,f?162:184],
     [1052,2,0,f?112:131,f?144:172],[1109,4,0,f?108:129,f?144:173],
@@ -85,6 +89,14 @@ function coat(g,look,f,[base,,trim,,ease]){
   const seam=(y,h,c,m='cloth',ext=3)=>g.loft(subdivide([sample(shape,y),sample(shape,y+h)],14)
     .map(([v,x,z,a,b])=>[v,x,z,a+ext,b+ext]),c,'waist',m,{caps:false,n:48,warp:shaped})
   seam(bottom,7,office||winter.includes(look)||look==='denim'?base:trim)
+  if(look==='linen'){
+    for(const z of [-11,11])g.pipe(cut.map(([y])=>g.front(y,z,3)),1.5,trim,'waist')
+    for(let y=944;y<1420;y+=74)g.oval(g.front(y,0,5),[2.5,5,5],'#f4e8d0','waist','cloth',8)
+  }
+  if(look==='breton'){
+    for(let y=969;y<1340;y+=46)seam(y,11,trim,'cloth',1.7)
+    seam(1416,9,trim,'cloth',2)
+  }
   if(knit.includes(look)){
     seam(bottom+2,41,trim,'wool',2)
     const high=look==='rollneck'
@@ -153,7 +165,8 @@ function coat(g,look,f,[base,,trim,,ease]){
 
 function sleeve(g,s,look,f,[base,,trim,,ease]){
   const z=f?215:237,flare=look==='silk'?39:look==='gi'?17:0
-  const light=look==='surgeon'||look==='baker',cuff=light?(look==='surgeon'?1138:1008):flare?890:802
+  const light=look==='surgeon'||look==='baker'
+  const cuff=shortSleeves[look]??(light?(look==='surgeon'?1138:1008):flare?890:802)
   const skin=f?'#cfa993':'#956950'
   const arm=[[803,-19,z+9,31,28],[852,-19,z+7,33,31],[926,-19,z+4,44,41],
     [986,-21,z+1,50,46],[1056,-21,z,43,44],[1123,-24,z-6,52,49],[1196,-24,z-16,60,53],
@@ -181,7 +194,8 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
     const at=v=>{const [,x,w,a,b]=sample(sections,v);return [v,x,w,a+r,b+r]}
     g.loft([at(y),at(y+h)],color,part,mat,{caps:false,n:28})
   }
-  band(cuff-4,light?38:24,look==='business'?'#e3e8ed':look==='denim'?base:trim)
+  band(cuff-4,shortSleeves[look]?9:light?38:24,look==='business'?'#e3e8ed':look==='denim'?base:trim)
+  if(look==='breton')for(const y of [1291,1337])band(y,11,trim)
   if(look==='silk')band(cuff+31,7,trim,'silk')
   if(look==='fire'||look==='police'){
     for(const y of [908,1214]){
@@ -203,11 +217,13 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
   }
 }
 
-function shoes(g,s,look,color){
+function shoes(g,s,look,color,f){
   const work=['fire','titan','fatigues','police'].includes(look)
   const z=s*77,d=work?9:0
-  const sole=look==='titan'?'#303839':'#171720'
-  if(!work)g.loft([[-20,-5,z,40,36],[9,0,z,36,34],[88,-5,s*79,40,38]],
+  const sole=shortSleeves[look]?'#dfd8c8':look==='titan'?'#303839':'#171720'
+  if(shortSleeves[look])g.loft([[-20,-5,z,36,33],[33,-3,z,34,32],[133,-8,s*78,40,38]],
+    f?'#cfa993':'#956950','leg','skin')
+  else if(!work)g.loft([[-20,-5,z,40,36],[9,0,z,36,34],[88,-5,s*79,40,38]],
     look==='gi'?'#c7b6a1':sole,'leg','wool')
   const step=([y,x,a,b])=>[y,x,z,a+d,b+d]
   g.loft([[-82,52,107,44],[-76,52,107,47],[-63,52,107,47],[-58,51,106,46]].map(step),sole,'foot','rubber',{shape:.66})
@@ -226,7 +242,7 @@ function shoes(g,s,look,color){
 function trousers(g,s,look,f,[,base,trim,boot,ease]){
   const loose=look==='silk'||look==='gi'||look==='fatigues'
   const work=['fire','titan','fatigues','police'].includes(look)
-  const start=work?103:look==='gi'?67:5
+  const start=work?103:look==='gi'?67:look==='linen'?111:look==='breton'?76:5
   const dim=f?-3:0
   const shape=[[start,-3,78,work?67:51,work?59:47],[145,-8,78,53,49],[245,-18,82,69,63],[342,-14,84,65,61],
     [420,-4,86,69,62],[480,-1,87,73,64],[565,-1,89,81,73],[677,-1,92,93,86],[764,-3,94,105,95],
@@ -272,7 +288,7 @@ function trousers(g,s,look,f,[,base,trim,boot,ease]){
     const line=rows.filter(([y])=>y<820).map(([y,x,z,a,b])=>warp([x+a*Math.cos(edge),y,z+b*Math.sin(edge)],edge))
     g.pipe(line,look==='business'?1.5:3,look==='silk'?brass:base,'leg',cloth(look))
   }
-  shoes(g,s,look,boot)
+  shoes(g,s,look,boot,f)
 }
 
 // Broad cut at the back, split at the front. Bound the silk to the

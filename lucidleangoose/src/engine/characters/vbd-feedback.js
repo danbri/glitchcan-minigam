@@ -71,6 +71,10 @@ fn sense(){
   reset()
   return {
     sensor,reset,
+    // An agent may supply one scalar setpoint from GPU storage.
+    encodeTarget(encoder,source,offset=0){
+      encoder.copyBufferToBuffer(source,offset,control,4,4)
+    },
     measureDirect(encoder,strain){
       device.queue.writeBuffer(control,0,new Float32Array([strain,0,-1,solver.dt]))
       observe(encoder)

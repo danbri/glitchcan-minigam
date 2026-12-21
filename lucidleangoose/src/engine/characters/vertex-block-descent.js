@@ -124,6 +124,10 @@ export async function createVBD(device,mesh,options={}){
   }
   return {positions:buffers[0],history:buffers[1],colors,mass,volume,dt,iterations,fused,drive,encode,encodeProbe,
     hinge:hinge?buffers[hingeSlot]:null,
+    // Rotate world gravity into the local frame of a moving support.
+    encodeGravity(encoder,source,offset=0){
+      encoder.copyBufferToBuffer(source,offset,buffers[5],0,12)
+    },
     launchBall(ball){
       if(!pair)throw Error('Free ball requires a paired hinge')
       device.queue.writeBuffer(buffers[hingeSlot],4*ballOffset,launchState(ball))

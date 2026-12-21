@@ -51,6 +51,11 @@ fn gather(o:Body,cmd:Command,intent:vec4f,weight:f32,acc:vec2f,gesture:f32,seat:
   let talk=side*abs(gesture);
   let rest=select(vec2f(-.02,-.39),vec2f(-.40,-1.27),seat>0.);
   s.arms=armMotor(o.arms,rest+talk*vec2f(-.61,-.97),cmd.drive);
+  // When a volume owns the elbow, only the shoulder motor contributes.
+  // The spine and tissue see the last completed elbow solve until the next one.
+  if(seat>0.&&s.locomotion.x==cmd.solvedArm){
+    s.arms.y=o.arms.y;s.arms.w=o.arms.w;
+  }
   return s;
 }
 fn settle(a:ptr<function,Body>,b:ptr<function,Body>,cmd:Command,task:vec4f){

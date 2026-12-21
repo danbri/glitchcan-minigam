@@ -1,7 +1,7 @@
 import {faceFor} from './heath-faces.mjs'
 import {presets,cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
-import {looks} from './heath-wardrobe.mjs'
+import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
 import {bindStance,fieldLayout} from '../src/engine/characters/reflex-bind.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
@@ -213,7 +213,7 @@ const canvas=$('balance')
 const options=new URLSearchParams(location.search)
 const outfit=$('outfit')
 if(looks.includes(options.get('outfit')))outfit.value=options.get('outfit')
-if(!outfit.value||everyday.includes(outfit.value))outfit.querySelector('#specialists').remove()
+if(!outfit.value||dailyLooks.includes(outfit.value))outfit.querySelector('#specialists').remove()
 const quick=outfit.cloneNode(true)
 quick.id='quickOutfit'
 quick.value=outfit.value
@@ -259,7 +259,7 @@ function fault(message){
   const status=$('status')
   status.hidden=false
   status.textContent=message+' '
-  if(outfit.value&&!everyday.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
+  if(outfit.value&&!dailyLooks.includes(outfit.value)){const sheet=$('wardrobeSheet').cloneNode(true);sheet.removeAttribute('id');status.append(sheet,' · ')}
   status.append(document.querySelector('a[download]').cloneNode(true))
   canvas.dataset.failed='true'
 }

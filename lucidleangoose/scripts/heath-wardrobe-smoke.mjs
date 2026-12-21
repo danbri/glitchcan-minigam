@@ -3,8 +3,8 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {cast,everyday} from './heath-presets.mjs'
-import {looks} from './heath-wardrobe.mjs'
+import {cast} from './heath-presets.mjs'
+import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
 const out=process.env.HEATH_SHOTS
@@ -43,8 +43,8 @@ try{
   })
   const selected=process.env.LOOKS?process.env.LOOKS.split(','):looks
   // Specialist links retain access to old looks. Normal entry shows only everyday clothes.
-  const first=selected.find(id=>!everyday.includes(id))||selected[0]
-  const menu=everyday.includes(first)?looks.filter(x=>everyday.includes(x)):looks
+  const first=selected.find(id=>!dailyLooks.includes(id))||selected[0]
+  const menu=dailyLooks.includes(first)?dailyLooks:looks
   const paint=async(dt,id)=>{
     let image
     for(let i=0;i<500;i++){

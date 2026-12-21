@@ -13,7 +13,8 @@ export const delayTicks = 12
 export const tissueStart = 68 + 6*delayTicks
 export const sideStart = tissueStart + regionIds.length*tissueFloats
 export const ballStart = sideStart + lateralFloats(delayTicks)
-export const clothStart = ballStart + 24
+export const armsStart = ballStart + 12
+export const clothStart = armsStart + 12
 export const spineStart = clothStart + 16
 export const stateFloats = spineStart + 8
 // Fitted condyle centre relative to the ankle in the neutral atlas.
@@ -253,7 +254,7 @@ ${massCode(massKg,crowd)}
 const CAP=${parameter('peak')};
 const K=${parameter('k')};
 const D=${parameter('d')};
-struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32, swing:f32, pace:f32${crowd?', walker:u32, massKg:f32':''} }
+struct Command { ticks:u32, reset:u32, reflex:u32, kick:f32, friction:f32, drive:f32, stimulus:u32, amplitude:f32, depth:array<f32,7>, shift:f32, shot:u32, tone:f32, support:f32, swing:f32, pace:f32${crowd?', walker:u32, massKg:f32, solvedArm:f32':''} }
 ${lateralDynamics}
 @group(0) @binding(0) var<storage,read_write> state:array<Body>;
 @group(0) @binding(1) var<storage,read> input:array<Command>;
@@ -527,7 +528,7 @@ export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}
   const size=count*stateFloats*4
   const usage=GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST
   const bodies=device.createBuffer({label:'Stance frames',size,usage})
-  const stride=crowd?23:21
+  const stride=crowd?24:21
   const commands=device.createBuffer({label:'Stance input',size:count*stride*4,usage})
   async function compile(){
     const code=gait?dynamicsCode(massKg,!!crowd)+gait:massKg===74?stanceCode:dynamicsCode(massKg)
@@ -553,7 +554,7 @@ export async function makeStance(device,count=1,{massKg=74,gait=null,crowd=null}
     if(!(Number.isFinite(swing)&&swing>=.5&&swing<=1.5&&Number.isFinite(pace)&&pace>=.9&&pace<=1.1))
       throw RangeError('Invalid walking preference')
     const i=stride*id
-    if(crowd){words[i+21]=crowd.index;values[i+22]=massKg}
+    if(crowd){words[i+21]=crowd.index;values[i+22]=massKg;values[i+23]=crowd.solvedArm??0}
     values[i+19]=swing;values[i+20]=pace
     values[i+17]=tone;values[i+18]=support
     words[i+16]=shot

@@ -1,6 +1,6 @@
 import {streetCast as cast} from './heath-presets.mjs'
 import {plaza} from '../src/engine/characters/heath-plaza.js'
-import {stateFloats} from '../src/engine/characters/reflex-balance.js'
+import {stateFloats,armsStart} from '../src/engine/characters/reflex-balance.js'
 import {regionIds,regionDepths} from '../src/engine/characters/reflex-tissue.js'
 import {drawStride} from './heath-visibility.mjs'
 import {places,nearestPlace,market,purposes,services} from './heath-places.mjs'
@@ -156,8 +156,12 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
   function update(){
     if(!snapshot||selected<0)return
     const {data,body,triangles,models,shadows}=snapshot
-    const {titan,party,look}=current(selected)
+    const {titan,party,look,arm}=current(selected)
     const rows=describePerson(data,selected,titan,party,look,body)[page]
+    if(arm&&page==='body'){
+      const flexion=-body[(arm<0?stateFloats:0)+armsStart+1]*180/Math.PI
+      rows.splice(1,0,[arm<0?'Left elbow':'Right elbow',Math.round(flexion)+'° · AVBD muscle pair at 120 Hz'])
+    }
     const seg=project(data,selected,canvas.clientWidth,canvas.clientHeight)
     if(seg&&canvas.clientWidth>690){
       const x=seg.top.x
@@ -206,7 +210,7 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
     el('basis').textContent={
       now:'The GPU reports an attention target. Eye direction can lag.',
       plan:'Goals and gestures are assigned. Open counters, neighbours and space to land affect decisions.',
-      body:'Forces come from the 240 Hz solver. Tissue depth and clothing are preset.'
+      body:'Stance runs at 240 Hz. Tissue depth and clothing are preset.'
     }[page]
     update()
   }

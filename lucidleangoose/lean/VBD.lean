@@ -182,4 +182,20 @@ theorem reduced_contact (m k h2 gap f : Rat)
     m*f = k*(m*gap-h2*f) := by
   grind
 
+-- The upper arm rotates clockwise in the street frame. Transforming
+-- the world force into its local axes must preserve the signed moment.
+-- This uses the transpose, so it also holds for approximate c and s.
+theorem support_moment (r force : V) (c s : Rat) :
+    let world : V := ⟨c*r.x+s*r.y, c*r.y-s*r.x, r.z⟩
+    let localForce : V := ⟨c*force.x-s*force.y, s*force.x+c*force.y, force.z⟩
+    (cross world force).z = dot (tangent r) localForce := by
+  simp only [cross, dot, tangent]
+  grind
+
+-- The constant change of zero in the elbow angle cancels in a step.
+-- Reversing both the angular convention and the torque preserves work.
+theorem elbow_work (q₀ q₁ quarter torque : Rat) :
+    (-torque) * ((-quarter-q₁) - (-quarter-q₀)) = torque*(q₁-q₀) := by
+  grind
+
 end VBD

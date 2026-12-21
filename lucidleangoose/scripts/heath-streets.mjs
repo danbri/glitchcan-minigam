@@ -1,3 +1,4 @@
+import {cafeSides,cafeArms,armDisplay} from './heath-cafe-arms.mjs'
 import {deckMesh} from '../src/engine/characters/heath-threshold.js'
 import {inspector} from './heath-inspect.mjs'
 import {gull} from './heath-gull.mjs'
@@ -18,6 +19,7 @@ import {visibilityPass,drawStride} from './heath-visibility.mjs'
 const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
+const solveArms=params.get('arms')==='avbd'
 let titan=params.get('scene')==='titan'
 const groupSize=byId('party')
 let party=Math.min(4,Math.max(1,Math.trunc(Number(params.get('party'))||2)))
@@ -37,7 +39,7 @@ let paused=params.get('paused')==='1',dirty=true
 if(paused)byId('pause').textContent='Resume'
 const outfits={
   wharf:everyday,
-  titan:['crew','parka','overshirt','raincoat','henley','trench','blouson','denim','hoodie','rollneck','cardigan','oxford']
+  titan:['breton','parka','overshirt','raincoat','henley','trench','linen','denim','hoodie','rollneck','cardigan','oxford']
 }
 const palette=[[1,1,1],[.79,.87,1.14],[.75,.63,.55],[1.68,.7,.65],[1,1,1],[1.94,.62,.36],
   [.64,1.17,1.12],[.95,1,1],[1,1,1],[1.2,1.03,.84],[.94,.84,.73],[1.08,.71,.47],[.41,.81,.71],[1.25,.95,.63],[1.35,.63,.53],[.58,.72,1.25]]
@@ -58,6 +60,8 @@ function resetCamera(){
   byId('home').hidden=!groupSize.hidden
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
   let lens=lenses[view.value]
+  // Stay on the café side of passing walkers, especially in portrait.
+  if(solveArms&&view.value==='cafe')lens=[1.49,.13,3.16,.95,2.1,-3.9]
   if(titan&&view.value==='entrance')lens=[1.23,.14,6.1,1.28,-.72,-6.43]
   // Look over the nearest shoulders and keep the group in portrait frames.
   if(view.value==='coffee'&&party>2)lens=[-1.29,.46,5.7,1.,4.37,6.90]
@@ -65,7 +69,7 @@ function resetCamera(){
   inspect?.refresh()
   dirty=true
 }
-view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):'plaza'
+view.value=Object.hasOwn(lenses,params.get('view'))?params.get('view'):solveArms?'cafe':'plaza'
 view.onchange=()=>{
   resetCamera()
   const url=new URL(location.href)
@@ -170,12 +174,14 @@ async function start(){
   const fitted=await sources
   const cache={}
   const crowd=await Promise.all(cast.map(async(p,i)=>{
-    const world=await makeStance(device,2,{massKg:p.kg,gait:gaitCode(false,true),crowd:{city,index:i,cache}})
+    const world=await makeStance(device,2,{massKg:p.kg,gait:gaitCode(false,true),crowd:{city,index:i,cache,solvedArm:solveArms?cafeSides[p.id]:0}})
     const body=fitted[+(p.form==='M')]()
     const lens=buffer(new Float32Array(24),U.UNIFORM)
     const group=device.createBindGroup({layout,entries:[world.bodies,lens,city,world.commands].map((buffer,binding)=>({binding,resource:{buffer}}))})
     return {body,lens,group,world,p}
   }))
+  const arms=solveArms?await cafeArms(device,city,crowd,compile):null
+  const readArms=arms&&armDisplay(device,arms,()=>{if(paused)byId('pause').click()})
   let architecture,letters,signs,count,depth,paintFruit
   let closed=false
   function setRamp(){
@@ -274,7 +280,7 @@ async function start(){
       device.queue.writeBuffer(city,plaza.strip*16,new Float32Array(data))
       inspect.refresh()
     },
-    current:i=>({titan,party,view:view.value,look:cast[i].uniform??outfits[sceneName()][i]}),
+    current:i=>({titan,party,arm:arms&&cafeSides[cast[i].id],view:view.value,look:cast[i].uniform??outfits[sceneName()][i]}),
     invalidate:()=>{dirty=true},
     locate:(x,z,y)=>{centerX=x;focus=z;aim=y;distance=3.95;pitch=.16;dirty=true}})
   byId('roster').hidden=false
@@ -302,6 +308,7 @@ async function start(){
       }
       enc.copyBufferToBuffer(world.bodies,28*4,hips,i*16,16)
     })
+    arms?.encode(enc,elapsed,reset)
     const step=enc.beginComputePass()
     step.setPipeline(routing);step.setBindGroup(0,route);step.dispatchWorkgroups(1);step.end()
     visible.encode(enc)
@@ -322,7 +329,9 @@ async function start(){
     }
     pass.end()
     const observe=inspect.encode(enc,now,dirty||reset)
+    const readout=readArms?.(enc,now,reset||paused)
     device.queue.submit([enc.finish()])
+    readout?.().catch(showError)
     observe?.().catch(showError)
     pending++;dirty=reset=false
     const scene=sceneName()
