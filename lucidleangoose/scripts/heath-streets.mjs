@@ -8,7 +8,7 @@ import {gaitCode} from '../src/engine/characters/heath-gait.js'
 import {transferCode} from './heath-surface.mjs'
 import {lensCode,personShader,humanRenderer} from './heath-human.mjs'
 import {kiosks} from './heath-kiosks.mjs'
-import {streetCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {streetCast,mira2,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {walkways,cityCode,initialPlaza} from './heath-promenade.mjs'
 import {streets} from './heath-masonry.mjs'
 import {paving} from './heath-station.mjs'
@@ -19,7 +19,9 @@ import {visibilityPass,drawStride} from './heath-visibility.mjs'
 const byId=id=>document.getElementById(id)
 const canvas=byId('plaza'),message=byId('message'),view=byId('view')
 const params=new URLSearchParams(location.search)
-const solveArms=params.get('arms')==='avbd'
+const guest=params.get('guest')==='mira2'
+const cast=guest?streetCast.map(p=>p.id==='nell'?mira2:p):streetCast
+const solveArms=guest||params.get('arms')==='avbd'
 let titan=params.get('scene')==='titan'
 const groupSize=byId('party')
 let party=Math.min(4,Math.max(1,Math.trunc(Number(params.get('party'))||2)))
@@ -61,7 +63,7 @@ function resetCamera(){
   view.querySelector('[value=entrance]').textContent=titan?'Market stalls':'Tube station'
   let lens=lenses[view.value]
   // Stay on the café side of passing walkers, especially in portrait.
-  if(solveArms&&view.value==='cafe')lens=[1.49,.13,2.41,.93,2.1,-3.9]
+  if(solveArms&&view.value==='cafe')lens=[guest?1.93:1.49,.13,2.41,.93,2.1,-3.9]
   if(titan&&view.value==='entrance')lens=[1.23,.14,6.1,1.28,-.72,-6.43]
   // Look over the nearest shoulders and keep the group in portrait frames.
   if(view.value==='coffee'&&party>2)lens=[-1.29,.46,5.7,1.,4.37,6.90]
@@ -199,6 +201,29 @@ async function start(){
     inspect?.refresh()
     if(paused)byId('pause').click()
   }
+  const wardrobe=byId('guestLook')
+  const lookAt=i=>cast[i]===mira2?wardrobe.value:cast[i].uniform??outfits[sceneName()][i]
+  function updateDraws(){
+    const solo=byId('solo')
+    const i=guest?cast.indexOf(mira2):0
+    solo.href='reflex.html?person='+cast[i].id+'&exercise=walk&outfit='+lookAt(i)
+    if(guest)solo.textContent='Walk Mira2'
+    visible.prepare(crowd)
+    canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
+    dirty=true
+  }
+  if(guest){
+    wardrobe.hidden=false
+    wardrobe.value=params.get('outfit')==='saffron'?'saffron':mira2.look
+    wardrobe.onchange=()=>{
+      crowd[cast.indexOf(mira2)].body.wear(wardrobe.value,mira2.id)
+      updateDraws()
+      const url=new URL(location.href)
+      url.searchParams.set('outfit',wardrobe.value)
+      history.replaceState(null,'',url)
+      inspect?.refresh()
+    }
+  }
   function dress(){
     const name=sceneName()
     byId("flyby").hidden=titan
@@ -207,12 +232,11 @@ async function start(){
     closed=false
     for(const id of ['wharf','titan'])byId(id).setAttribute('aria-pressed',id===name)
     crowd.forEach(({body,p,lens},i)=>{
-      const look=p.uniform??outfits[name][i]
+      const look=lookAt(i)
       body.wear(look,p.source??p.id,!titan&&(i===5||i===11))
       const gain=chestTransfer(p.form,'walk',look)
-      device.queue.writeBuffer(lens,0,new Float32Array([...palette[i],12,0,0,i,0,...p.shape,gain,1,p.face??i,+(p.form==='F')]))
+      device.queue.writeBuffer(lens,0,new Float32Array([...(p===mira2?[1,1,1]:palette[i]),12,0,0,i,0,...p.shape,gain,1,p.face??i,+(p.form==='F')]))
     })
-    byId('solo').href='reflex.html?person='+cast[0].id+'&outfit='+outfits[name][0]
     const {vertices,signs:cards}=streets(g=>{
       ;(titan?bazaar:wharf)(g)
       deckMesh(g)
@@ -235,9 +259,7 @@ async function start(){
     const fruit=cards.findIndex(card=>card.text==='FRUIT')
     paintFruit=()=>paint(closed?{...cards[fruit],text:'CLOSED',background:'#912c24'}:cards[fruit],fruit)
     signs=device.createBindGroup({layout:signLayout,entries:[{binding:0,resource:letters.createView({dimension:'2d-array'})}]})
-    visible.prepare(crowd)
-    canvas.dataset.triangles=count/3+crowd.reduce((sum,{body})=>sum+body.triangles,0)
-    dirty=true
+    updateDraws()
   }
   dress()
   function restart(){
@@ -280,7 +302,7 @@ async function start(){
       device.queue.writeBuffer(city,plaza.strip*16,new Float32Array(data))
       inspect.refresh()
     },
-    current:i=>({titan,party,arm:arms&&cafeSides[cast[i].id],view:view.value,look:cast[i].uniform??outfits[sceneName()][i]}),
+    current:i=>({titan,party,arm:arms&&cafeSides[cast[i].id],view:view.value,look:lookAt(i)}),
     invalidate:()=>{dirty=true},
     locate:(x,z,y)=>{centerX=x;focus=z;aim=y;distance=3.95;pitch=.16;dirty=true}})
   byId('roster').hidden=false

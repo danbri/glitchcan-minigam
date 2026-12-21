@@ -4,6 +4,7 @@ import {addCoats} from './heath-coats.mjs'
 import {cutter,cutSource} from './heath-cut.mjs'
 import {addRescue} from './heath-rescue.mjs'
 import {addTailoring} from './heath-tailor.mjs'
+import {addSummer,addBag} from './heath-mira2.mjs'
 import {addSwim} from './heath-swim.mjs'
 
 // Coat, trousers, bindings, boot and extra ease at each seam (mm).
@@ -23,6 +24,8 @@ const patterns={
   raincoat:['#b88439','#344450','#795028','#312d2a',12],
   linen:['#609f98','#dbcfb8','#508983','#f3ece1',6],
   breton:['#f5edda','#334356','#294360','#b65440',3],
+  terracotta:[],
+  saffron:['#d59138','#786d56','#b8762c','#69412c',10],
   titan:['#e6dfc8','#b8b9b1','#a14224','#232f34',17],
   business:['#233750','#233750','#91adba','#533529',0],
   gi:['#eeeae0','#dfdfd8','#263247','#453930',12],
@@ -54,9 +57,9 @@ function subdivide(rows,step){
   }
   return result
 }
-const knit=['crew','rollneck','henley','hoodie']
+const knit=['crew','rollneck','henley','hoodie','saffron']
 const winter=['trench','parka','blouson','raincoat']
-const bottomEdge={trench:728,parka:797,blouson:887,raincoat:772,crew:914,rollneck:906,henley:907,hoodie:849}
+const bottomEdge={saffron:874,trench:728,parka:797,blouson:887,raincoat:772,crew:914,rollneck:906,henley:907,hoodie:849}
 const cloth=look=>look==='silk'?'silk':look==='fatigues'?'twill':look==='business'||knit.includes(look)||look==='cardigan'?'wool':'cloth'
 function coat(g,look,f,[base,,trim,,ease]){
   if(look==='titan')return // Dedicated upper shell and waist seal in heath-rescue.
@@ -99,7 +102,7 @@ function coat(g,look,f,[base,,trim,,ease]){
   }
   if(knit.includes(look)){
     seam(bottom+2,41,trim,'wool',2)
-    const high=look==='rollneck'
+    const high=look==='rollneck'||look==='saffron'
     g.loft([[1390,-9,0,94,109],[1416,-7,0,98,105],
       [1437,-5,0,86,88],[high?1493:1446,-4,0,high?80:86,high?79:87]],trim,'body','wool',{n:32,caps:false})
     if(high)g.loft([[1448,-4,0,88,87],[1479,-4,0,85,85],[1489,-4,0,79,78]],base,'body','wool',{caps:false})
@@ -179,7 +182,7 @@ function sleeve(g,s,look,f,[base,,trim,,ease]){
   const part=flare?'looseArm':'arm'
   const sections=subdivide(clothStart,15).map(([y,x,w,a,b])=>{
     const hang=flare*(1-clamp((y-cuff)/380))
-    const d=9+ease+hang
+    const d=9+ease+hang+(look==='saffron'?24*clamp((y-823)/49)*clamp((1370-y)/320):0)
     return [y,x-hang*.45,s*(w+ease*.65+hang*.64),a+d,b+d]
   })
   const folds=([x,y,w],a)=>{
@@ -240,9 +243,9 @@ function shoes(g,s,look,color,f){
 }
 
 function trousers(g,s,look,f,[,base,trim,boot,ease]){
-  const loose=look==='silk'||look==='gi'||look==='fatigues'
+  const loose=look==='saffron'||look==='silk'||look==='gi'||look==='fatigues'
   const work=['fire','titan','fatigues','police'].includes(look)
-  const start=work?103:look==='gi'?67:look==='linen'?111:look==='breton'?76:5
+  const start=look==='saffron'?89:work?103:look==='gi'?67:look==='linen'?111:look==='breton'?76:5
   const dim=f?-3:0
   const shape=[[start,-3,78,work?67:51,work?59:47],[145,-8,78,53,49],[245,-18,82,69,63],[342,-14,84,65,61],
     [420,-4,86,69,62],[480,-1,87,73,64],[565,-1,89,81,73],[677,-1,92,93,86],[764,-3,94,105,95],
@@ -268,7 +271,12 @@ function trousers(g,s,look,f,[,base,trim,boot,ease]){
     const ring=v=>{const [,x,z,a,b]=sample(rows,v);return [v,x,z,a+r,b+r]}
     g.loft([ring(y),ring(y+h)],c,'leg',mat,{caps:false,n:30})
   }
-  band(start-4,21,loose?trim:base)
+  if(look==='saffron'){
+    band(start-5,59,'#625744',10)
+    band(start+49,8,base,11)
+    g.box([-4,703,188*s],[127,123,17],'#73664e','leg','cloth',8)
+    g.box([-4,754,198*s],[134,32,6],'#645841','leg','cloth',4)
+  }else band(start-4,21,loose?trim:base)
   if(look==='fire'||look==='titan'){
     band(180,73,look==='fire'?lime:trim)
     band(198,35,silver,8,'reflect')
@@ -329,8 +337,10 @@ export function buildWardrobe(form,look,id,phone=false){
     [[1368,-23,0,68,62],[1415,-32,0,71,56],[1442,-32,0,59,48]],
     f?'#cfa993':'#976b55','head','skin')
   if(look==='swim')addSwim(g,f)
+  else if(look==='terracotta')addSummer(g,f)
   else{
     coat(g,look,f,colors)
+    if(look==='saffron')addBag(g)
     for(const s of sides){
       trousers(g,s,look,f,colors)
       sleeve(g,s,look,f,colors)

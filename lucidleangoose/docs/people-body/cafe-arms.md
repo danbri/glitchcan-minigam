@@ -7,6 +7,16 @@ Tap **Nell** or **Robin** at the bottom to add 80 g to the wrist on that side of
 ![Wharf café with a loaded wrist](cafe/wharf.jpg)
 ![The same people and controls in Titan market](cafe/titan.jpg)
 
+## Mira2
+
+[Try the Titan café](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=titan&view=cafe&arms=avbd&guest=mira2). Mira2 takes Nell’s seat and inherits her right elbow connection. The two wrist buttons act independently. **Skirt** and **Knit** change the wardrobe without restarting the solver. **Walk Mira2** opens the solo locomotion study with the chosen outfit and its original gait controller.
+
+Mira2 retains Mira’s scan, mass, tissue presets and facial UVs. The supplied sheet guided the cheek and jaw edits, bob, gathered linen, ochre knit and sling bag. Skirt rings follow both legs and bend over seated knees. The print uses rest coordinates. Chair and thigh clearance remain approximate. Neither the skirt nor the bag uses a collision solve.
+
+![Mira2 in Titan market](cafe/mira2.jpg)
+
+Run `CHROMIUM=/usr/bin/chromium node scripts/heath-streets-smoke.mjs --guest` to check both streets, a wardrobe change with an active load, the solo link and phone controls. `node scripts/heath-wardrobe-smoke.mjs --mira2` checks both cuts at four angles. The first pass raised the eyes with the fringe and hid the back strap in the sweater. The revised cut lifts the fringe above the eyelids and wraps the strap around the back contour.
+
 ## What changed
 
 The street already has twelve residents and four staff. The opt-in port changes Robin’s left elbow and Nell’s right elbow. The other arms, gait and stance keep their reduced models. The same solved state feeds the close mesh, clothing and shadow. The figures use their existing skinned meshes. Binding their external SDF or splat surfaces to these tissue volumes remains future work.

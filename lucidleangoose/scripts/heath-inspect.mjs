@@ -11,11 +11,10 @@ const roles=['Walking','To the Tube','Descending','Ascending','Crossing the squa
 const point=(x,z)=>x.toFixed(1)+' / '+z.toFixed(1)+' m'
 const rate=v=>Math.round(v*100)+'%'
 const mapLink='https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/'
-const profile=i=>cast[i].id.toLowerCase()
 
 // These labels describe the same assignments as initialPlaza. Everything
 // that changes (including whom they attend to) comes from a GPU snapshot.
-function assignment(i,titan,party){
+function assignment(i,titan,party,names){
   if(i>=12)return (i%2?'Prepare orders':'Serve customers')+' at '+
     (titan?['Noodles','Fruit']:['Quay Coffee','Wharf Gifts'])[Math.floor((i-12)/2)]
   if(i===2||i===6)return 'Stay at the café with '+names[i===2?6:2]+'. Take turns gesturing.'
@@ -29,8 +28,8 @@ function assignment(i,titan,party){
   return i===10?'Walk across the plaza.':'Take the down lane. Return on the up lane and cross the square.'
 }
 
-export function describePerson(d,i,titan,party,look,b){
-  const p=cast[i],list=places[titan?'titan':'wharf']
+export function describePerson(d,i,titan,party,look,b,people=cast,labels=names){
+  const p=people[i],list=places[titan?'titan':'wharf']
   const [x,z]=field(d,'people',i),[job,dwell,,visit]=field(d,'jobs',i)
   const [,gx,gz]=field(d,'paths',i)
   const [peer,risk,gull,event]=field(d,'report',i)
@@ -44,7 +43,7 @@ export function describePerson(d,i,titan,party,look,b){
   const target=job===1||job===2?'Station entrance':job===3?'Station exit':
     job===5||job===9?site.name:job===6?'Jules':job===10||job===11?till.name:
     slot?market[slot-1].name:job===7&&i===3?'Jules':job===7||job===8?nearestPlace(list,gx,gz).name:point(gx,gz)
-  const stimulus=gull>.12?'Gull nearby':peer>=0?names[peer]:'No social target'
+  const stimulus=gull>.12?'Gull nearby':peer>=0?labels[peer]:'No social target'
   const reply=['','Waiting for a clear tread','Yielding before stepping','Phone within range','Scan accepted','Steering round the café'][event]
   const action=reply||((job===2||job===3)?'Riding a moving tread':support>0?'Seated':
     support===0?'Standing':risk>.38?'Slowing for another person':'Walking')
@@ -61,7 +60,7 @@ export function describePerson(d,i,titan,party,look,b){
     now.push(['Till',paid?'Scan accepted':Math.round(since*1000)+' ms in range · '+count+' scans'])
   }
   const plan=[
-    ['Assigned',assignment(i,titan,party)],
+    ['Assigned',assignment(i,titan,party,labels)],
     ['Timed',job===9?'Service gestures':job===5?'Gesture and response rhythm':
       (job===10||job===7)?dwell.toFixed(1)+' s until next decision':'Stride rhythm and destination sequence'],
     ['Steering',rate(risk)+' conflict signal · '+rate(room)+' pace input'],
@@ -74,7 +73,7 @@ export function describePerson(d,i,titan,party,look,b){
       const j=market.indexOf(p)+1
       if(j===1&&closed)return p.name+' closed'
       const booked=cast.findIndex((_,k)=>field(d,'agendas',k)[1]===j)
-      if(booked>=0)return p.name+' · '+names[booked]
+      if(booked>=0)return p.name+' · '+labels[booked]
       const nearby=cast.slice(0,12).some((_,k)=>{
         const [u,v]=field(d,'people',k)
         return k!==i&&Math.hypot(u-p.x,v-p.z)<1.35
@@ -133,6 +132,8 @@ export function pick(d,x,y,w,h){
 // Use the live state, never a second copy of the planner. No mapping while
 // closed. At most one small asynchronous read is in flight while inspecting.
 export function inspector({device,canvas,city,crowd,visible,current,invalidate,locate,cable}){
+  const roster=crowd.map(c=>c.p)
+  const names=roster.map(p=>p.source?p.id:p.name)
   const el=id=>document.getElementById(id)
   const drawer=el('inspector'),marker=el('marker'),menu=el('person'),grid=el('readings')
   const tabs=Array.from(drawer.querySelectorAll('[data-page]'))
@@ -146,7 +147,7 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
     selected=i;menu.value=String(i);marker.hidden=true;drawer.hidden=i<0
     el('roster').setAttribute('aria-expanded',String(i>=0))
     const url=new URL(location.href)
-    if(i>=0)url.searchParams.set('person',profile(i))
+    if(i>=0)url.searchParams.set('person',roster[i].id.toLowerCase())
     else url.searchParams.delete('person')
     history.replaceState(null,'',url)
     grid.replaceChildren();drawer.scrollTop=0
@@ -157,7 +158,7 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
     if(!snapshot||selected<0)return
     const {data,body,triangles,models,shadows}=snapshot
     const {titan,party,look,arm}=current(selected)
-    const rows=describePerson(data,selected,titan,party,look,body)[page]
+    const rows=describePerson(data,selected,titan,party,look,body,roster,names)[page]
     if(arm&&page==='body'){
       const flexion=-body[(arm<0?stateFloats:0)+armsStart+1]*180/Math.PI
       rows.splice(1,0,[arm<0?'Left elbow':'Right elbow',Math.round(flexion)+'° · AVBD muscle pair at 120 Hz'])
@@ -216,7 +217,7 @@ export function inspector({device,canvas,city,crowd,visible,current,invalidate,l
   }
   el('source').href=mapLink+'docs/people-body/heath-human.md#inside-a-person'
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected>=0)select(-1)})
-  const initial=cast.findIndex((_,i)=>profile(i)===params.get('person')?.toLowerCase())
+  const initial=cast.findIndex((_,i)=>roster[i].id.toLowerCase()===params.get('person')?.toLowerCase())
   if(initial>=0)select(initial)
   return {
     refresh,

@@ -1,5 +1,5 @@
 import {faceFor} from './heath-faces.mjs'
-import {presets,cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
+import {presets,soloCast as cast,everyday,chestSupport,chestTransfer} from './heath-presets.mjs'
 import {humanCode,humanRenderer,lensCode} from './heath-human.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 import {makeStance,stanceHz,stanceLayout} from '../src/engine/characters/reflex-balance.js'
@@ -352,7 +352,7 @@ async function start(){
   let angle,pitch,drag,orbited=false,dirty=true
   function startCamera(){
     const f=$('form').value==='F'
-    if(mode===12)angle=outfit.value ? 1.07 : f ? .08 : Math.PI/2
+    if(mode===12)angle=outfit.value||subject.look ? 1.07 : f ? .08 : Math.PI/2
     else if(mode===11)angle=f ? .18 : .08
     else angle=moves(activity) ? .43 : activity==='shift' ? 1.45 : .91
     pitch=mode===12 ? .06 : .145
@@ -578,7 +578,7 @@ async function start(){
     if(!ticks&&!dirty)return
     const face=faceFor(subject,profile.seed)
     if(person){
-      const clothes=outfit.value||everyday[cast.indexOf(subject)]
+      const clothes=outfit.value||subject.look||everyday[cast.indexOf(subject)]
       try{person.wear(clothes,face.id)}catch(e){fault(e.message);return}
       canvas.dataset.outfit=outfit.value
       canvas.dataset.garment=clothes

@@ -1,6 +1,7 @@
 // Millimetres in the original atlas frame, with +x facing forward.
 // The fringe can fall to the brow while the same surface covers the nape.
 const styles={
+  mira2:{colour:'#39221a',lift:14,part:-8,wave:4,bob:40,width:1.10},
   robin:{colour:'#58392c',lift:8,part:-13,wave:4},
   ruth:{colour:'#796153',lift:3,part:12,wave:3,bob:67,width:.86},
   eli:{colour:'#29242a',lift:20,part:9,wave:2},
@@ -36,6 +37,18 @@ export function fitHair(v,d,id,look){
   // Shorten the cut all around the nape. A sharp falloff at each side
   // left two long spikes between the back and the side panels.
   const bob=(cut.bob??0)*ramp((Math.hypot(Math.min(0,x),z+10)-67)/45)*low
+  if(id==='mira2'){
+    const flow=Math.sin(.052*y+.016*x+.021*z)
+    const ends=side*low
+    // Eyelid and fringe overlap vertically in this atlas. Limit the
+    // extra lift to the hair island until clear of the upper eyelid.
+    const hair=v.getUint16(d+12,true)<0x36e0&&v.getUint16(d+14,true)>0x39c0
+    const fringe=ramp((x-56)/42)*(hair?ramp((y-1590)/42):ramp((y-1634)/22))*ramp((1775-y)/81)
+    v.setInt16(d+4,Math.round(10*(z+side*Math.sign(z)*(10+9*flow+9*low)+cut.part*t)),true)
+    v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob+8*ends*flow+fringe*(23+7*Math.cos(.046*z)))),true)
+    v.setInt16(d,Math.round(10*(x+.2*bob*back+6*t+ends*(19+12*flow)-fringe*6)),true)
+    return
+  }
   const width=(1-(cut.width??1))*side
   v.setInt16(d+4,Math.round(10*(z*(1-width)+cut.part*t)),true)
   v.setInt16(d+2,Math.round(10*(y+cut.lift*t+curl+bob)),true)
@@ -60,6 +73,21 @@ function spectacles(g,f,round){
 export function addAppearance(g,id,look){
   const cut=styles[id]
   if(!cut||!uncovered(look))return
+  if(id==='mira2'){
+    // Tapered locks soften the cut edge of the scanned bob. The ends
+    // follow the jaw and head in both the colour and shadow passes.
+    for(const s of [-1,1]){
+      const z=s*92-10
+      for(let j=0;j<3;j++){
+        const rows=Array.from({length:17},(_,i)=>{
+          const t=i/16,u=t*Math.PI,w=Math.sin(u),curl=Math.sin(2.6*u+.47*j+.4*s)
+          const x=42+28*t+14*curl-13*j-27*t**5
+          return [1442+18*j+216*t,x,z+s*(23*w+4*j-8*curl-17*t),1+10*w,1+9*w]
+        })
+        g.loft(rows,j===1?'#49332c':'#3b2924','head','wool',{n:8,caps:false})
+      }
+    }
+  }
   if(!look&&cut.width){
     g.loft([[1411,-8,0,43,42],[1439,-11,0,54,54],[1488,-10,0,54,55],[1539,0,0,57,56]],
       '#cfa993','head','skin',{n:20})

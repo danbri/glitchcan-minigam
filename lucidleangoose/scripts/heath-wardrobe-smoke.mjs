@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {cast} from './heath-presets.mjs'
+import {soloCast as cast} from './heath-presets.mjs'
 import {looks,dailyLooks} from './heath-wardrobe.mjs'
 const heads=process.argv.includes('--heads')
 const remote=process.argv.includes('--remote')
@@ -55,7 +55,26 @@ try{
     assert.ok(image,'No frame for '+id)
     if(out&&id)writeFileSync(out+'/'+id+'.jpg',Buffer.from(image.split(',')[1],'base64'))
   }
-  if(heads){
+  if(process.argv.includes('--mira2')){
+    await p.goto(root+'reflex.html?person=mira2&exercise=walk')
+    await paint(0,'start')
+    let angle=1.07
+    for(const [id,exercise] of [['terracotta','walk'],['saffron','run']]){
+      await p.selectOption('#exercise',exercise)
+      await p.evaluate(id=>{
+        const c=document.getElementById('outfit')
+        c.value=id;c.dispatchEvent(new Event('change'))
+      },id)
+      for(const [i,a] of [1.07,.03,2.96,4.34].entries()){
+        const x=215
+        await p.mouse.move(x,220);await p.mouse.down();await p.mouse.move(x+Math.round((a-angle)/.009),220);await p.mouse.up()
+        angle=a
+        for(let j=0;j<5;j++)await paint(55)
+        await paint(20,id+i)
+        assert.equal(await p.getAttribute('#balance','data-garment'),id)
+      }
+    }
+  }else if(heads){
     const ids=process.env.CAST?.split(',')??cast.map(p=>p.id)
     await p.goto(root+'reflex.html?person='+ids[0]+'&exercise=walk')
     await paint(0)
@@ -64,7 +83,7 @@ try{
       const c=document.getElementById(id);c.value=v;c.dispatchEvent(new Event('change'))
     },[id,v])
     await choice("region",'5')
-    let angle=cast.find(p=>p.id===ids[0]).form==='F' ? .08 : Math.PI/2
+    let angle=ids[0]==='mira2'?1.07:cast.find(p=>p.id===ids[0]).form==='F' ? .08 : Math.PI/2
     const move=async a=>{
       const x=260
       await p.mouse.move(x,220);await p.mouse.down();await p.mouse.move(x+Math.round((a-angle)/.009),220);await p.mouse.up()

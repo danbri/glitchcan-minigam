@@ -181,6 +181,25 @@ fn fitPerson(v:Tailoring)->Dressed{
       point+=vec3f(delta.x,delta.y+lift,0.);
     }
   }
+  if(piece==14){
+    // A single surface over both legs. Interpolate the two knee-to-ankle
+    // paths and widen the ring by their separation. A seated thigh lifts
+    // the front across the lap, then the hem falls down over the shins.
+    let fall=smoothstep(.0,.20,.942-p.y);
+    let thighT=clamp((LEG-p.y)/(LEG-KNEE.y),0.,1.);
+    let shinT=clamp(1.-p.y/KNEE.y,0.,1.);
+    let l=mix(mix(root,left.knee.zw,thighT),left.ankle.xy,shinT);
+    let r=mix(mix(root,right.knee.zw,thighT),right.ankle.xy,shinT);
+    let bend=smoothstep(.33,.57,p.y);
+    let tilt=.5*mix(left.angle.y+right.angle.y,left.knee.x+right.knee.x,bend);
+    let radius=rot(tilt,vec2f(fit.x,0.));
+    let span=clamp(p.x/.093,-1.,1.);
+    let drape=.5*(l+r)+radius+.5*vec2f(abs(l.x-r.x)*span,offset.x*2.);
+    let trail=smoothstep(.02,.61,.85-p.y);
+    let hem=vec2f(clamp(s.cloth.cape.x*.064,-.04,.04),s.cloth.bag.y)*trail;
+    point=mix(point,vec3f(drape.x+hem.x,drape.y,fit.z+offset.y+hem.y),fall);
+    n=vec3f(rot(fall*(tilt-theta),n.xy),n.z);
+  }
   if(piece==9){
     let t=clamp((1.02-p.y)/.22,0.,1.);
     point+=t*vec3f(max(s.cloth.hem.x,s.cloth.hem.y)+s.cloth.bag.x,0.,s.cloth.bag.y);
@@ -276,6 +295,25 @@ fn flecks(p:vec3f)->f32{
       color=select(vec3f(.044,.056,.031),vec3f(.13,.143,.074),dye>-.98);
       color=select(color,vec3f(.089,.069,.048),dye>.31);
       color=select(color,vec3f(.30,.262,.14),dye>1.16);
+    }
+    if(mat==10){
+      // A scattered block print in rest space. Sixteen repeats meet at
+      // the back seam. Filter out fine stems at street distances.
+      let st=vec2f(atan2(p.z,p.x)*2.546479,8.*p.y);
+      let tile=vec2f(st.x+.5*floor(st.y),st.y);
+      let key=modf(floor(tile.x)*.25+floor(tile.y)*.75+10.).fract;
+      let u=fract(tile)-.5;
+      let stem=abs(u.x+.084*sin(u.y*7.));
+      let leaf=length(vec2f(abs(u.x)-.119,(u.y+u.x*.74)*1.8));
+      let sprig=min(stem+.051,leaf)+max(abs(u.y)-.258,0.);
+      let diamond=abs(abs(u.x)+.68*abs(u.y)-.17);
+      let a=atan2(u.y,u.x);
+      let bloom=length(u)-.052*cos(5.*a);
+      let mark=select(select(sprig-.082,diamond-.035,key==.25),bloom-.147,key==.5);
+      let dye=select(select(vec3f(.087,.215,.144),vec3f(.932,.486,.091),key==.25),
+        select(vec3f(.074,.395,.503),vec3f(1.,.60,.15),length(u)<.061),key==.5);
+      let fade=mix(.043,.009,detail);
+      color=mix(color,dye,(1.-smoothstep(-fade,fade,mark))*(.66+.29*detail));
     }
     if(mat==9){color*=1.+.11*detail*cos(611.*(p.z+p.x*.74));}
   }

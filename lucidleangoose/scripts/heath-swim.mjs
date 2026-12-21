@@ -80,7 +80,7 @@ function suit(g, f, kit) {
   )
 }
 
-function arm(g, f, kit, side) {
+export function arm(g, f, kit, side, bare=false) {
   const rows = [
     [795, -18, 225, 26, 21], [808, -18, 225, 32, 25], [826, -19, 225, 31, 25],
     [855, -20, 224, 31, 26], [907, -20, 223, 36, 31], [955, -18, 222, 41, 37],
@@ -94,7 +94,8 @@ function arm(g, f, kit, side) {
     const k = f ? 1 : 1 + Math.min(0.16, 0.065 + (y - 795) * 0.0003)
     return [y, x, side * (z + (f ? 0 : y < 955 ? 20 : 22)), rx * k, rz * k]
   })
-  g.loft(f ? rows : rows.slice(0, 16), kit.skin, 'arm', 'skin', { n: 20 })
+  g.loft(f || bare ? rows : rows.slice(0, 16), kit.skin, 'arm', 'skin', { n: 20 })
+  if(bare)return
   if (!f) {
     const sleeve = rows.slice(14).map(([y, x, z, rx, rz]) => [y, x, z, rx + 4, rz + 4])
     g.loft(sleeve, kit.panel, 'arm', 'cloth', { n: 24 })
@@ -111,7 +112,7 @@ function arm(g, f, kit, side) {
   }
 }
 
-function leg(g, f, kit, side) {
+export function leg(g, f, kit, side, bare=false) {
   // Narrow Achilles, asymmetric calf belly and the forward step at the kneecap.
   const shin = [
     [-19, 1, 77, 33, 25], [1, 0, 77, 35, 29], [17, -2, 77, 34, 30],
@@ -133,6 +134,7 @@ function leg(g, f, kit, side) {
     return [y, x, side * z, rx * k, rz * k]
   }
   g.loft(shin.map(fit), kit.skin, 'leg', 'skin', { n: 20 })
+  if(bare)return
   const shorts = thigh.map(fit)
   g.loft(shorts, kit.suit, 'leg', 'cloth', { n: 24 })
   const panels = shorts.slice(0, 10)
@@ -143,7 +145,7 @@ function leg(g, f, kit, side) {
     kit.trim, 'leg', 'silk', { n: 24 })
 }
 
-function slide(g, f, kit, side) {
+export function slide(g, f, kit, side) {
   const z = side * 77
   const w = f ? 46 : 49
   g.loft(

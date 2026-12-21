@@ -2,8 +2,8 @@ import {capHeight,fitHair} from './heath-appearance.mjs'
 // Build garments once in the fitted atlas frame. Measurements are mm.
 // The vertex layout is shared with the two textured human models. New
 // layers >=16 encode material and blue. Red and green use the UV slots.
-export const materials=['cloth','rubber','metal','reflect','silk','leather','skin','glass','twill','wool']
-const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist','shell']
+export const materials=['cloth','rubber','metal','reflect','silk','leather','skin','glass','twill','wool','print']
+const parts=['source','body','head','pack','arm','leg','foot','robe','apron','tie','looseArm','glove','waist','shell','skirt']
 export const shellId=parts.indexOf('shell')
 const add=(a,b)=>a.map((v,i)=>v+b[i])
 const sub=(a,b)=>a.map((v,i)=>v-b[i])

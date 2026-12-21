@@ -38,6 +38,10 @@ export const cast=[
   adult('Alma','F',77,0.71,1.03,[5,1.03,.95,1.05, 1.09,1.03,1,1.01, .94,1.06,.92,.81],[1.4,1.1,1.3,.95,1.45,1.1,1.15]),
   adult('Finn','M',104,0.93,0.985,[-78,.93,1.04,1.11, 1.29,1.06,1.06,1.02, 1.08,1.04,.91,.92],[1.55,1.9,1.55,1.75,1.65,1.8,1.15])
 ]
+// Keep the original twelve in their existing street and face slots.
+export const mira2={...cast[0],name:'Mira2',id:'mira2',face:.5,look:'terracotta',
+  shape:[0,1,1,1, 1,1,1,1, .99,.95,1.025,1]}
+export const soloCast=[...cast,mira2]
 // Fitted looks in cast order. A blank selection follows the person.
 export const everyday=['linen','oxford','rollneck','cardigan','hoodie','denim','breton','blouson','crew','overshirt','parka','henley']
 

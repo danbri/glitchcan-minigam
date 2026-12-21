@@ -46,7 +46,7 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 #armLoad button[aria-pressed=true]{background:#a8efda}
 #armLoad span{font-variant-numeric:tabular-nums}
 #inspector:not([hidden])~#armLoad{display:none}
-@media(max-width:550px){#armLoad{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}#armLoad button{min-width:84px}}
+@media(max-width:550px){#armLoad{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}#armLoad button{min-width:74px;padding:0 5px}#guestLook{padding:0 3px;width:63px}}
 </style>
 <canvas id="plaza" aria-label="Twelve people and four stall staff. Tap a person to inspect. Drag to orbit and pinch to zoom."></canvas>
 <div id="marker" hidden></div>
@@ -59,7 +59,7 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
   <small id="work"></small>
   <a id="source" target="_blank" rel="noopener">Inside a person ↗</a>
 </aside>
-<div id="armLoad" hidden>Wrist +80 g </div>
+<div id="armLoad" hidden>Wrist +80 g <select id="guestLook" aria-label="Mira2 outfit" hidden><option value="terracotta">Skirt</option><option value="saffron">Knit</option></select></div>
 <nav aria-label="Place"><button id="wharf">Canary Wharf</button><button id="titan">Titan market</button><button id="flyby" hidden>Gull flyby</button><button id="fruit" hidden>Close Fruit</button><button id="roster" hidden aria-controls="inspector" aria-expanded="false">People</button></nav>
 <footer><select id="view" aria-label="Camera"><option value="plaza">Plaza</option><option value="eye">Street level</option><option value="entrance">Tube station</option><option value="cafe">Café</option><option value="coffee">Quay Coffee</option><option value="gifts">Wharf Gifts</option><option value="crossing">Crossing</option><option value="above">Overhead</option></select><button id="pause">Pause</button><button id="replay" hidden>Replay</button>
 <select id="party" aria-label="Coffee party size" hidden><option value="1">Solo</option><option value="2">Pair</option><option value="3">Trio</option><option value="4">Four</option></select>
@@ -67,5 +67,5 @@ dt{font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 <div id="message" role="status">Fitting people and stalls…</div>
 <!-- Clothed meshes adapted from Free 018 Kana Walk by ddd and MALE CHARACTER V10 by prajivtv, CC BY 4.0.
      Credits, source links and changes at https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/heath-human.md -->
-<script type="module" src="./streets.js?v=6"></script>
+<script type="module" src="./streets.js?v=7"></script>
 </html>

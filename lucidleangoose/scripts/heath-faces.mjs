@@ -3,6 +3,10 @@ import {cast} from './heath-presets.mjs'
 // A face variant changes the head, glasses and hair without changing mass.
 // Keep the source UVs attached to the cheek, eye and lip vertices.
 export function faceFor(subject,seed=0){
+  if(subject.id==='mira2'){
+    if(!seed)return {id:subject.id,code:subject.face}
+    subject=cast[0]
+  }
   const pool=cast.filter(s=>s.form===subject.form)
   const next=pool[(pool.indexOf(subject)+seed)%pool.length]
   return {id:next.id,code:cast.indexOf(next)+12*seed}
@@ -29,7 +33,7 @@ fn sculpt(p:vec3f,interest:f32)->vec3f{
   let chin=1.-smoothstep(lip-.021,lip,p.y);
   let cheek=smoothstep(.012,.054,z)*(1.-smoothstep(.006,.042,abs(p.y-lip-.029)));
   let orbit=eye*smoothstep(.0,.024,z)*(1.-smoothstep(.041,.067,z));
-  let id=select(1.,0.,lens.face<.5);
+  let id=select(1.,0.,lens.face<=.5);
   let shape=id*vec3f(.014*a.x*nose+.022*a.y*cheek+.013*a.z*chin+.007*b.z*orbit,
     .010*b.x*orbit+.007*b.y*mouth-.014*b.w*chin+.007*a.x*nose,
     side*(.32*a.w*mouth+.22*b.z*orbit+.26*b.y*chin+.38*b.x*nose));
@@ -40,7 +44,9 @@ fn sculpt(p:vec3f,interest:f32)->vec3f{
   let motion=vec3f(.003*cheek*smile,
     .009*corner*smile+.004*cheek*smile+.006*brow*(interest+effort)-.003*effort*chin,
     side*.11*smile*corner);
-  return front*(shape+motion);
+  let portrait=vec3f(.003*nose+.003*cheek+.002*chin-.002*orbit,
+    .002*orbit+.001*mouth+.002*corner,side*(.035*cheek-.045*chin+.045*mouth));
+  return front*(shape+motion+select(vec3f(0.),portrait,lens.face==.5));
 }
 
 // Only the native UV islands can have eyelids. Sample the actual adjacent
@@ -79,6 +85,7 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     // tips of the scan. Keep its luminance out of the shortened bobs.
     let end=smoothstep(1.47,1.55,p.y);
     let fibre=mix(min(base,vec3f(.098,.053,.036)),base,end);
+    if(lens.face==.5){return fibre*vec3f(.47,.44,.48);}
     if(id<2u){return fibre;}
     let dye=array<vec3f,12>(
       vec3f(1),vec3f(1),vec3f(.86,.61,.48),vec3f(.89,.85,.88),
@@ -95,7 +102,11 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
     vec3f(1.14,.96,.85),vec3f(1.07,.88,.79),vec3f(1.16,1.01,.93),vec3f(.66,.4,.31),
     vec3f(.81,.6,.47),vec3f(1.21,1.1,.99),vec3f(.39,.22,.16),vec3f(.53,.37,.28),
     vec3f(1.02,.84,.73),vec3f(1.28,1.16,1.12),vec3f(.52,.31,.22),vec3f(1.16,.95,.88))[id];
-  let col=base*select(tint,vec3f(1),id<2u);
+  var col=base*select(tint,vec3f(1),id<2u);
+  if(lens.face==.5){
+    let cheek=1.-smoothstep(.012,.046,length(vec2f(p.y-1.58,abs(p.z+.013)-.053)));
+    col*=vec3f(1.06,.94,.87)+cheek*vec3f(.13,-.04,-.03);
+  }
   if(native&&p.y>1.58&&p.y<1.65&&p.x>.055){return lids(col,uv,layer);}
   return col;
 }
