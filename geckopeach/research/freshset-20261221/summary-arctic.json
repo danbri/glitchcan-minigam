@@ -76,10 +76,10 @@
   "from": "P",
   "to": "M",
   "voice": "man",
-  "cells": 2,
-  "mean": -0.37,
-  "se": 0.35,
-  "worst": "Parakeet tel -0.4 +- 0.5",
+  "cells": 6,
+  "mean": 0.04,
+  "se": 0.39,
+  "worst": "HuBERT clean +0.7 +- 0.8",
   "cells_worse_2se": [],
   "utmos22": [
    3.467,
@@ -94,34 +94,72 @@
   "from": "P",
   "to": "M",
   "voice": "woman",
-  "cells": 2,
-  "mean": -0.95,
-  "se": 0.48,
-  "worst": "Parakeet clean +0.0 +- 0.6",
-  "cells_worse_2se": [],
+  "cells": 6,
+  "mean": 0.37,
+  "se": 0.41,
+  "worst": "HuBERT clean +1.6 +- 0.8",
+  "cells_worse_2se": [
+   "HuBERT clean"
+  ],
   "utmos22": [
    3.412,
    3.422,
    0.01,
    0.008
   ],
-  "verdict": "pass (mean better, < 2 SE)"
+  "verdict": "FAIL"
  },
  {
   "comparison": "accentPeakSyl",
   "from": "P",
   "to": "M",
   "voice": "girl",
-  "cells": 2,
-  "mean": -0.79,
-  "se": 0.79,
-  "worst": "Parakeet clean -0.2 +- 0.9",
+  "cells": 6,
+  "mean": -0.14,
+  "se": 0.54,
+  "worst": "Moonshine clean +1.5 +- 1.3",
   "cells_worse_2se": [],
   "utmos22": [
    3.115,
    3.113,
    -0.002,
    0.011
+  ],
+  "verdict": "pass (mean better, < 2 SE)"
+ },
+ {
+  "comparison": "G1",
+  "from": "G",
+  "to": "M",
+  "voice": "man",
+  "cells": 6,
+  "mean": -0.3,
+  "se": 0.26,
+  "worst": "Parakeet clean +0.5 +- 0.4",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.508,
+   3.507,
+   -0.001,
+   0.004
+  ],
+  "verdict": "pass (mean better, < 2 SE)"
+ },
+ {
+  "comparison": "G1",
+  "from": "G",
+  "to": "M",
+  "voice": "boy",
+  "cells": 6,
+  "mean": -0.51,
+  "se": 0.31,
+  "worst": "Parakeet clean +0.5 +- 0.6",
+  "cells_worse_2se": [],
+  "utmos22": [
+   3.091,
+   3.077,
+   -0.015,
+   0.007
   ],
   "verdict": "pass (mean better, < 2 SE)"
  }
