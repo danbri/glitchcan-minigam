@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Opposing muscles · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f7f4e6;background:#0c191b;font:15px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,415px);height:100dvh}
+figure{margin:0;position:relative;min-height:0;background:radial-gradient(ellipse at 51% 45%,#304944,#122629 64%,#0a171a)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,footer{display:flex;align-items:center;gap:12px;justify-content:space-between;position:absolute;inset:16px 20px auto;pointer-events:none;font-size:13px}
+nav>*{pointer-events:auto}
+footer{inset:auto 20px 18px;color:#bed4cb}
+a{color:#a1e2cd;text-underline-offset:4px}
+#note{position:absolute;top:35%;left:10%;width:80%;background:#0a171aef;padding:18px;border-radius:10px;overflow-wrap:anywhere}
+aside{background:#101f21;border-left:1px solid #354648;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,2.7vw,34px)}
+small{color:#9dc4b9;text-transform:uppercase;font-size:11px;letter-spacing:.13em}
+h1{font:normal clamp(30px,3.1vw,44px)/1.14 Georgia,serif;letter-spacing:-.04em;margin:8px 0 14px}
+p{font-size:14px;color:#bfd2cc;margin:10px 0 18px}
+button,select{font:inherit;font-size:14px;min-height:42px;color:inherit;background:#1a3133;border:1px solid #476360;border-radius:8px;padding:8px 10px;cursor:pointer}
+select:hover,button:hover{border-color:#91c7be}
+button:disabled{opacity:.45}
+button[aria-pressed=true]{background:#a1e2cd;color:#102927;border-color:transparent}
+label,.actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px}
+.actions button{flex:1;padding-inline:4px;white-space:nowrap}
+input{margin:5px 0;width:100%;accent-color:#a1e2cd;cursor:pointer}
+#loop{width:18px;height:18px;margin:0}
+#loopRow{justify-content:flex-start;font-size:14px}
+#loopRow[hidden]{display:none}
+output{font-variant-numeric:tabular-nums;color:#a1e2cd}
+#values{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;border-block:1px solid #375151;margin:16px 0;padding:14px 0;font-size:12px;color:#b8cbc7}
+#values output{display:block;font-size:21px;color:#fff4df}
+#values #angle{color:#ffbd72}
+#detail{font-size:13px;line-height:1.52}
+@media(max-width:740px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:49dvh minmax(0,1fr)}
+  aside{padding:14px 16px 28px}
+  h1{font-size:28px;margin:3px 0}
+  nav,footer{inset:8px 10px auto;font-size:11px}
+  footer{inset:auto 10px 7px}
+  #values{margin:10px 0;padding:7px 0;gap:5px 12px}
+  #values output{font-size:18px}
+  p{font-size:13px;margin:6px 0}
+}
+progress{width:100%;height:7px;accent-color:#e4ad67;display:block}
+#rearbar{accent-color:#8ed8c5}
+#behavior{min-height:2.8em;margin-bottom:0}
+#values{margin:10px 0}
+#values #contact{color:#94e3cf}
+#loopRow{gap:10px}
+#ball{touch-action:pan-y;min-height:24px}
+@media(min-width:741px) and (max-height:820px){
+  aside{padding:16px 22px}
+  h1{margin:4px 0;font-size:31px}
+  p{margin:6px 0 10px}
+  #values{padding:10px 0;gap:8px 14px}
+  label,.actions{margin-top:8px}
+}
+</style>
+<main>
+<figure>
+<canvas id="stage" aria-label="Two muscles pull on opposite sides of a hinge. A moving ball meets the beam. Drag to turn."></canvas>
+<nav><a href="./">‹ Heath</a><select id="view" aria-label="Tissue view"><option>Cutaway</option><option>Fat layer</option><option>Splats</option><option>SDF proxy</option><option>Volume change</option></select></nav>
+<div id="note" role="status">Preparing WebGPU…</div>
+<footer><span>Drag to turn</span><span id="elapsed">0.00 s</span></footer>
+</figure>
+<aside>
+<small>Lucid Goose &nbsp; / &nbsp; WebGPU</small>
+
+<h1>Opposing muscles</h1>
+<p>The ball turns amber as the force rises. Compare the two ways of holding the lever, or pull with either muscle.</p>
+<div class="actions"><button id="yield">Yield to touch</button><button id="hold">Hold firm</button></div>
+<div class="actions"><button id="flex">Flex</button><button id="extend">Extend</button></div>
+<p id="behavior" aria-live="polite"></p>
+<div id="values">
+<span>Lift from vertical<output id="angle">—</output></span>
+<span>Ball force<output id="contact">—</output></span>
+<span>Flexor drive<output id="front">—</output><progress id="frontbar" aria-label="Flexor drive" max=".36" value="0"></progress></span>
+<span>Extensor drive<output id="rear">—</output><progress id="rearbar" aria-label="Extensor drive" max=".36" value="0"></progress></span>
+<span>Front tension<output id="frontforce">—</output></span>
+<span>Rear tension<output id="rearforce">—</output></span>
+</div>
+<label for="ball">Ball angle <output id="where">108°</output></label>
+<input id="ball" type="range" min="51" max="108" step="1" value="108">
+<label id="loopRow"><input type="checkbox" id="loop" checked> Repeat the push every 6.9 s</label>
+<div class="actions"><button id="pause">Pause</button><button id="reset">Restart</button>
+<select id="method" aria-label="Tissue solver"><option value="avbd">AVBD</option><option value="vbd">VBD</option></select></div>
+<p id="detail">Drag the slider to move the ball yourself. The rear tendon wraps around the silver wheel. The gold mark is 60°.</p>
+<a href="./lever.html">Single muscle</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/elbow.md">Mechanics and limits</a>
+</aside>
+</main>
+<script type="module" src="./elbow.js?v=1"></script>
+</html>

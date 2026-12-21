@@ -38,7 +38,8 @@ export async function createVBD(device,mesh,options={}){
   const contacts=options.avbd?.contacts===true
   const hinge=options.hinge?prepareHinge(mesh,options.hinge):null
   const hingeSlot=7+Number(!!avbd)+Number(contacts)
-  const code=vbdKernel(contacts,hinge)+volumeKernel(avbd)+(hinge?hingeKernel(hingeSlot):'')+
+  const pair=!!options.hinge?.extensor
+  const code=vbdKernel(contacts,hinge,pair)+volumeKernel(avbd)+(hinge?hingeKernel(hingeSlot,pair):'')+
     (fused?islandKernel(colors,weights,spectralRadius>0,avbd,hinge):'')
   const module=device.createShaderModule({label:'Vertex block descent',code})
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error')
@@ -74,12 +75,13 @@ export async function createVBD(device,mesh,options={}){
   // Queue before submitting the associated command buffer. All substeps
   // in one submission use this single external input sample.
   function drive({gravity=options.gravity??[0,-9.81,0],floor=-1000,penalty=3500,
-    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0,payload=0}={}){
+    friction=.45,epsilon=.02,probe=[0,0,0,0],shortening=0,payload=0,antagonist=0}={}){
     params.set(gravity);params[3]=dt
     params.set([floor,penalty,friction,epsilon],4)
-    params.set(probe,8);params[12]=shortening;params[13]=payload
+    params.set(probe,8);params[12]=shortening;params[13]=payload;params[14]=antagonist
     if(!params.every(Number.isFinite)||gravity.length!==3||probe.length!==4||probe[3]<0||
-      epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1||payload<0)throw Error('Invalid VBD drive')
+      epsilon<=0||friction<0||penalty<0||shortening<0||shortening>=1||payload<0||
+      antagonist<0||antagonist>=1)throw Error('Invalid VBD drive')
     device.queue.writeBuffer(buffers[5],0,params)
   }
   drive()
@@ -90,8 +92,9 @@ export async function createVBD(device,mesh,options={}){
   }
   function encode(encoder,steps=1,driveBuffer=null){
     // A sensor kernel can override shortening, leaving all positions and
-    // mechanical history in place. The optional signal is one f32.
+    // mechanical history in place. A pair consumes two adjacent f32s.
     if(driveBuffer)encoder.copyBufferToBuffer(driveBuffer,0,buffers[5],48,4)
+    if(pair&&driveBuffer)encoder.copyBufferToBuffer(driveBuffer,4,buffers[5],56,4)
     const pass=encoder.beginComputePass()
     const count=Math.ceil(n/64)
     pass.setBindGroup(0,group,[0])

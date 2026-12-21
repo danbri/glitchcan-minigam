@@ -6,6 +6,28 @@ import {reference} from '../scripts/vbd-reference.mjs'
 import {volumeConfig} from '../src/engine/characters/avbd-volume.js'
 import {createVBD} from '../src/engine/characters/vertex-block-descent.js'
 import {prepareHinge} from '../src/engine/characters/vbd-hinge.js'
+import {elbow,sweep} from '../src/engine/characters/vbd-elbow.js'
+
+test('The posterior cam has its intended wrap and each muscle owns its tet range',()=>{
+  for(const sizes of [{},{layers:8,sides:10}]){
+    const mesh=elbow(sizes),{hinge,tets,points}=mesh,{extensor,count}=hinge
+    const data=prepareHinge(mesh,hinge)
+    const {first,radius,reference,split}=extensor
+    assert.deepEqual([...new Uint32Array(data.buffer,80,2)],[first,split])
+    tets.forEach((tet,i)=>assert.ok(tet.every(v=>(v>=points.length/2)===(i>=split))))
+    for(let i=0;i<count;i++){
+      const [x,y,z]=points[first+i]
+      const fitted=Math.hypot(x+radius,y,z)+radius*(Math.PI+reference)
+      assert.ok(Math.abs(data[32+count+i]-fitted)<1e-7)
+    }
+    for(const invalid of [{first:0},{radius:0},{reference:2},{split:-1},{shaft:NaN}]){
+      assert.throws(()=>prepareHinge(mesh,{...hinge,extensor:{...extensor,...invalid}}),/extensor/)
+    }
+  }
+  assert.deepEqual(sweep(-1),sweep(227))
+  assert.deepEqual(sweep(53),sweep(173))
+  assert.ok(sweep(-1)[1]>0&&sweep(53)[1]<0)
+})
 
 test('VBD colour dispatches have disjoint force elements and complete incidence',()=>{
   const mesh=spindle(),prepared=prepareVolume(mesh)
@@ -80,7 +102,7 @@ test('The free tendon fan fits its insertion at rest and rejects invalid joints'
     for(let i=0;i<=mesh.sides;i++){
       const [x,y,z]=mesh.points[mesh.tip+i]
       const length=Math.hypot(x-data[8]-offset*Math.cos(data[0]),y-data[9]-offset*Math.sin(data[0]),z-data[10])
-      assert.ok(Math.abs(length-data[20+i])<1e-7)
+      assert.ok(Math.abs(length-data[32+i])<1e-7)
     }
   }
   for(const config of [{offset:.3},{count:100},{mass:0},{pivot:[1,1]},{angle:2},{stiffness:-1}]){
