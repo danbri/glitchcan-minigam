@@ -8,9 +8,10 @@ Data, scripts, transcripts and clips: `geckopeach/research/function-20261221/`
 Skill: "Function words" in `geckopeach/skills/geckopeach/SKILL.md`.
 
 Result: **`VOWEL_KNOBS.funcIH` 0.15 (an unstressed IH of a function word is reduced 0.15 in place of 0.6) is ADOPTED
-for the man and the woman.** 150 sentences, four judges: man mean -0.50 +- 0.21 (all 8 cells better), woman -0.39 +-
+for all four voices.** 150 sentences, four judges: man mean -0.50 +- 0.21 (all 8 cells better), woman -0.39 +-
 0.18 (no cell worse by 2 SE); UTMOS22 -0.001 +- 0.001 for both. "in" missed: man 47 -> 15, woman 49 -> 17 of 160
-judgements. Boy and girl: section 6. The other candidates (closer schwa for all function words, closer schwa after /DH/,
+judgements. Boy -0.37 +- 0.20, girl -0.61 +- 0.18 (no cell worse by 2 SE, UTMOS22 -0.001 +- 0.001); "in" missed boy
+61 -> 35, girl 62 -> 33. The other candidates (closer schwa for all function words, closer schwa after /DH/,
 a more open "a", a strong phrase-initial "a") are NOT adopted: they cost UTMOS22.
 
 Main finding: function words are not too short and not too weak (their share of the time and their level match CMU
@@ -179,7 +180,33 @@ Both voices pass: adopted (`src/voices.js`, man and woman `plan.VOWEL_KNOBS.func
 man and woman renders equal the judged H1 renders (16-bit FLAC, maximum difference 1 LSB on 4 sentences x 2 voices),
 and the boy and girl renders are byte-identical to master.
 
-BOYGIRL
+Chart point e424d6e0 for engine 4df6126e (30 held-out sentences, clean, one run; wer-history.py): man Parakeet 5.1 -> 5.6,
+Whisper 15.0 -> 14.1; woman Parakeet 11.1 -> 9.8, Whisper 16.7 -> 16.7 (5f6e4ef8 -> 4df6126e). Showcase (both judges
+fully right): man 12 of 30, woman 8 of 30. One run on 30 sentences is noisier than the paired 150-sentence test.
+https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+
+Boy and girl (bases: duration-20261216 `runs/B` boy, lateral-20261220 `runs150/C3-girl`; transcripts `runs150/H1bg`):
+
+| cell | boy master -> H1 | girl master -> H1 |
+|---|---|---|
+| Whisper clean | 21.2 -> 20.1 (-1.1 +- 0.7) | 20.8 -> 20.1 (-0.8 +- 0.3) |
+| Whisper tel | 31.0 -> 30.6 (-0.4 +- 0.3) | 34.2 -> 32.8 (-1.4 +- 0.5) |
+| Parakeet clean | 15.0 -> 15.1 (+0.1 +- 0.4) | 15.1 -> 14.9 (-0.3 +- 0.4) |
+| Parakeet tel | 22.6 -> 22.6 (+0.0 +- 0.4) | 27.2 -> 25.9 (-1.4 +- 0.5) |
+| Moonshine clean | 30.8 -> 30.2 (-0.6 +- 0.5) | 29.9 -> 29.4 (-0.5 +- 0.4) |
+| Moonshine tel | 42.2 -> 41.6 (-0.6 +- 0.6) | 43.5 -> 42.9 (-0.6 +- 0.7) |
+| HuBERT clean | 27.5 -> 27.2 (-0.3 +- 0.3) | 28.1 -> 27.9 (-0.2 +- 0.3) |
+| HuBERT tel | 32.2 -> 32.1 (-0.1 +- 0.3) | 34.5 -> 34.7 (+0.2 +- 0.4) |
+| **four-judge mean** | **-0.37 +- 0.20** | **-0.61 +- 0.18** |
+| UTMOS22 | 3.234 -> 3.233 (-0.001 +- 0.001) | 3.234 -> 3.233 (-0.001 +- 0.001) |
+| "in" missed (of 160) | 61 -> 35 | 62 -> 33 |
+
+Both pass: adopted (boy `plan.VOWEL_KNOBS` { funcIH: 0.15 }, girl `funcIH` added to its plan). The adopted renders
+equal the judged ones (1 LSB, 4 sentences each). Girl and boy clips, sentence 15:
+[girl before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/girl-015-before.mp3),
+[girl after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/girl-015-after.mp3),
+[boy before](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/boy-015-before.mp3),
+[boy after](https://danbri.github.io/glitchcan-minigam/geckopeach/research/function-20261221/clips/boy-015-after.mp3).
 
 ## 7. Clips (64 kb/s MP3; before = master, after = funcIH 0.15)
 

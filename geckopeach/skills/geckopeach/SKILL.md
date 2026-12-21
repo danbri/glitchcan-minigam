@@ -1513,7 +1513,7 @@ transcripts, clips `research/function-20261221/`.
   stressed vowels match CMU ARCTIC bdl/slt (same aligner on both sides). Do not add a minimum duration or level.
 - The fault was vowel QUALITY. Every weak function-word vowel reduced towards the neutral tube (reduceFunc 0.6, F1
   575 Hz man), so "a", "the", "of" had one vowel, and "in" (CMUdict IH0) reached F1 532 (bdl 429), next to "and".
-- ADOPTED: `VOWEL_KNOBS.funcIH` 0.15 for man and woman (voices.js `plan`): an unstressed IH in a function word
+- ADOPTED: `VOWEL_KNOBS.funcIH` 0.15 for all four voices (voices.js `plan`; boy -0.37 +- 0.20, girl -0.61 +- 0.18): an unstressed IH in a function word
   ("in", weak "his", "him") is reduced 0.15. "in" 532/1813 -> 463/1945 Hz (man). 150 sentences: man -0.50 +- 0.21 (all
   8 cells better), woman -0.39 +- 0.18; UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 and 49 -> 17 of 160.
 - Lesson: the judges need a CONTRAST between confusable words, not each word at its ARCTIC value. A closer schwa for

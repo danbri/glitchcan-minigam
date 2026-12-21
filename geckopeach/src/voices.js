@@ -62,7 +62,9 @@ export const VOICES = {
     } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
-  boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2 },
+  boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2,
+    // funcIH 0.15 (skill "Function words", 2026-12-21). 150 sentences: four-judge mean -0.37 +- 0.20, no cell worse, UTMOS22 -0.001.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15 } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
@@ -71,7 +73,7 @@ export const VOICES = {
     // four-judge mean -1.17 +- 0.51, no cell worse by 2 SE, UTMOS22 +0.006 +- 0.013.
     // Lateral channel (2026-12-20; skill "Lateral channel"): latArea 0.5. 150 sentences: four-judge mean -0.26 +- 0.30 (within
     // noise), no cell worse by 2 SE (Parakeet tel +1.6 +- 1.0), UTMOS22 +0.001 +- 0.003. Boy: mean +0.02, not adopted.
-    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85 }, CONS_KNOBS: { latArea: 0.5 } } },
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15 }, CONS_KNOBS: { latArea: 0.5 } } }, // funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
