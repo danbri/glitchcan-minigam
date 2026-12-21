@@ -441,7 +441,7 @@ const CMD_STRIDE=${cmdBytes/4}u;`
         words[k+24]=bank?.width??0
         words[k+25]=inputs[i].settle?1:0
         words[k+26]=inputs[i].clearance?1:0
-        words[k+27]=inputs[i].replant?1:0
+        words[k+27]=inputs[i].replant?(inputs[i].highStep?2:1):0
       }
       words[k]=ticksDue;words[k+1]=masses[i];words[k+3]=pushes[i]
       words[k+4]=friction;words[k+5]=drive
