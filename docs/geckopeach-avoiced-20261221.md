@@ -142,6 +142,10 @@ fresh sentences against XW, boy 7 + 1 against X, girl and man 3 each against mas
 adoption (`meas/r-A-*.json`): woman /d n/ 100 -> 70, /m ng/ 135 -> 95, /l r/ 110 -> 90, /p t k/ 110 -> 80 ms; boy /m ng/
 135 -> 95, /l r/ 120 -> 90, /p t k/ 115 -> 80 (slt 50, 85, 90, 60).
 
+Chart point a6a3cb92 (30 held-out sentences, clean, one run; `tools/wer-history.py`), against 027f627f: woman Parakeet
+9.4 -> 9.0, Whisper 12.0 -> 11.5; man unchanged (6.8 / 12.4; his voice did not change). Showcase (both judges fully
+right): man 12, woman 9 of 30 (unchanged). https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+
 Lessons:
 1. Classify a word error by the PHONE before it, not the spelling: "make a", "smoke a" are /k/ + "a", and they were half
    of the "voiced" misses of dh2. The voiced class other than /d n/ was not the large fault; /p t k/ before "a" was.

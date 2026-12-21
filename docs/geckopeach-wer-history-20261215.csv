@@ -249,3 +249,11 @@ hybrid-6a790ee2,Geckopeach hybrid backend,,man,parakeet-tdt,12.4
 027f627f,"shorter /d n/ before a medial ""a"" (man, boy, girl)",2026-12-21T19:01:18+00:00,woman,whisper-small,12.0
 formant-6a790ee2,Geckopeach formant backend,,man,whisper-small,21.4
 hybrid-6a790ee2,Geckopeach hybrid backend,,man,whisper-small,19.7
+a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:03:12+00:00,man,parakeet-tdt,6.8
+a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:03:12+00:00,woman,parakeet-tdt,9.0
+formant-b5134443,Geckopeach formant backend,,man,parakeet-tdt,20.1
+hybrid-b5134443,Geckopeach hybrid backend,,man,parakeet-tdt,12.4
+a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:03:12+00:00,man,whisper-small,12.4
+a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:03:12+00:00,woman,whisper-small,11.5
+formant-b5134443,Geckopeach formant backend,,man,whisper-small,21.4
+hybrid-b5134443,Geckopeach hybrid backend,,man,whisper-small,19.7
