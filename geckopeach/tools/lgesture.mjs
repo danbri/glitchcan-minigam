@@ -9,7 +9,7 @@
 // Parametrisations (each fitted on the mid frames, 20-80 % of the segment, two folds by sentence):
 //   base   the frame's own state, branch shut;  lat  + one branch area;  tip  + tip place and degree;
 //   gest   tip + body place and degree + 4 mode offsets (relative to the frame's state) + branch area;
-//   gestlip  gest + an absolute lip aperture.
+//   gestlip  gest + an absolute lip aperture;  bodylat  gest with the tip held at the frame's state (the rule's tip).
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { modelFrame, makeAna, centre } from './freearea-cf.mjs'
@@ -38,6 +38,7 @@ const SETS = {
   tiplat: ['tipPlace', 'tipDeg', 'lat'],
   gest0: ['tipPlace', 'tipDeg', 'q0', 'q1', 'q2', 'q3', 'bodyPlace', 'bodyDeg'],
   gest: ['tipPlace', 'tipDeg', 'q0', 'q1', 'q2', 'q3', 'bodyPlace', 'bodyDeg', 'lat'],
+  bodylat: ['q0', 'q1', 'q2', 'q3', 'bodyPlace', 'bodyDeg', 'lat'],
   gestlip: ['tipPlace', 'tipDeg', 'q0', 'q1', 'q2', 'q3', 'bodyPlace', 'bodyDeg', 'lipAp', 'lat'],
 }
 
