@@ -55,6 +55,26 @@ finds the part that keeps a fixed relation with the beat: one cycle in 4 beats, 
 | Extreme poses | Joints near their stops, a leaning trunk and a turned pelvis cost |
 | Steps and falls | Each step costs; a fall ends the trial |
 
+## Final test: pass rule
+
+Written and pushed on 22 December 2026, before any run of the final test. No program has played music of families 8 to 12 to a practised network at that time.
+
+Test: `danceexam3 <policy> 240 2 unheard <policy without the sense of the beat>`. 240 dances of 20 s, all twelve bodies, music of families 8 to 12, 20 % of the bars have a surprise (jump, stop, fill, quiet, loud). Then 30 dances to
+noise. Each motion is measured against its own track and against a track that the dancer did not hear.
+
+| number | rule | what must hold |
+|---|---|---|
+| 1 | She listens | The share of motion in time is larger with her own track than with the other track in 90 % of the dances, and 1.5 times larger on average |
+| 2 | Timing | Turning points: mean error at most 40 ms, order at least 0.25, and at least 3 times the order against the other track |
+| 3 | Energy | The speed follows the strength of the music with a correlation of 0.3 or more. In a stop (after 1.5 s) the speed is at most 25 %, in noise at most 35 % |
+| 4 | Safety | Falls in at most 1 % of the dances, at most 1 step a minute |
+| 5 | Variety | At least 4 kinds of motion (exponential of the entropy). Styles differ more than tracks do (ratio above 1) |
+| 6 | New tempo | After a jump of the tempo, half of the dances are back in time in 3 s |
+| 7 | Controls | Share in time and kinds of motion are both better than with reflexes only, the scripted bounce, and without the sense of the beat |
+| 8 | Physics | Deepest overlap: 5 mm in the ground, 15 mm between her own parts |
+
+Order is the length of the mean arrow of all turning points on the circle of the half beat: 1 is all at the same place, 0 is no relation. The record gives each number, also when the rule fails.
+
 ## Rebuild the page
 
 ```sh
