@@ -321,6 +321,34 @@ Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost wor
 other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.032 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
 RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
 
+### Pay for a good pose in the hold, Ana only (2026-12-22, evening)
+
+The owner decided: Ana only, the other people are suspended. The practice still uses 15 random bodies near hers, so that small changes of mass,
+strength and limb length do not break the skill.
+
+**What did not work.** A cost for a bad pose after the win taught her to drop the core, because the drop ended the cost. A pay of
+0.2 / (1 + discomfort) had almost no slope at her bad pose, so the wrist stayed bent (`cost-trials/p1` to `p3`).
+**What worked.** For each step that she holds the core she gets 0.05 plus up to 0.3. The second part goes down in a straight line as the discomfort
+of all joints goes up; trunk and neck count twice, and the raised left arm and an upward palm also count.
+`task.rs`, `Env::step`, `ease`. Before the win the costs stay 0.02 (discomfort) and 0.5 (effort).
+
+75 minutes of practice (run 51172368663), 600 practice cases, exact body sense. No falls. In brackets: late and noisy body sense.
+Seeds 1 and 3 started from `ana-hold` (wrist already straight), seeds 2 and 4 from `ana-hold2` (wrist still bent).
+
+| Network | Wins | Still up after 3 s, of the wins | Wrist side beyond 80 %, whole trial | Hold: trunk | neck | forearm or wrist | palm up | left arm away |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| on the page before (`people-inner`) | 99.0 (88.2) | 98.1 | 29.6 | 70 | 96 | 100 | - | - |
+| seed 1 (`ana-long1`) | 99.5 (97.7) | 98.7 | 3.3 | 0.0 | 0.0 | 0.4 | 0.2 | 39 |
+| seed 2 | 99.2 (96.2) | 98.3 | 3.5 | 0.7 | 87 | 58 | 78 | 100 |
+| seed 3 (`ana-long3`) | 98.8 (96.0) | 97.8 | 2.6 | 0.0 | 0.1 | 0.3 | 0.6 | 15 |
+| seed 4 | 98.8 (96.3) | 99.0 | 3.4 | 0.0 | 84 | 55 | 78 | 96 |
+
+All numbers are in %. The start decides the pose that practice finds: seeds 2 and 4 keep the old habit.
+
+**Overlap is not solved.** 84 to 88 % of the wins stay under 3 mm (74 to 78 % with the late body sense). The pass rule needs 95 %. `jab3` shows
+the cause: a finger or the thumb knocks on the floor of the bin or on rubbish for one or two control steps, never while she grips. The next stage has an
+extra cost that starts at 1.5 mm, in two sizes (`KNOCK`).
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
