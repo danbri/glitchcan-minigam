@@ -69,3 +69,25 @@ two thirds of the images with movement showed the background, which moves when h
 movement counts less when her head travels fast (her balance organ gives the speed; factor exp(-(v / 0.2 m/s)^2)), and a red pop counts only
 when two images in a row show it. High levels at home fell from 5 to 2 of 30 bins. So the first confirmation is not valid for the present code. The
 second one is one run on the page bins 281-400 (`state3 ana-eyes.pi 120 all 280`), with the same limits. Both results stay here.
+
+### Result of the second confirmation
+
+Full output: `rummage/ana/state/confirm2.txt` (120 new bins, one run).
+
+| case | looks at it: home / danger (of 120) | danger sooner by | pulls: home less by | effort: home less by | wins: no state / home / danger |
+|---|---|---|---|---|---|
+| dark ball 12 cm, 2 m/s | 1 / 85 | 0.82 s (t -16.4) confirmed | 1.6 (t 15.9) | -0.01 (t 0.0) NOT confirmed | 118 / 115 / 120 |
+| still red ball 6 cm | 3 / 44 | 0.32 s (t -6.9) confirmed | 1.8 (t 8.0) | 0.62 (t 1.7) NOT confirmed | 120 / 115 / 117 |
+| red ball 12 cm, 2 m/s | 41 / 119 | 0.85 s (t -17.9) confirmed | 3.6 (t 7.4) | 3.46 (t 4.1) | 117 / 107 / 90, home fails the limit |
+
+- The eyes do what was asked: sooner in danger, fewer glances at home. This holds for one network and hand-chosen numbers.
+- The muscles do not: at home she needs the same effort, because the trial is longer (56 steps against 50), and she loses some wins.
+- Cause, on bins 1-120 (used before): the softer balance reflex at rest gave most falls and effort. It is removed. Slower eyes alone also make the
+  trial longer. The network practised only in the usual state, so each change of her body at rest is a disturbance to it.
+
+## Practice with the state on: the rule, before the result (2026-12-22)
+
+Job `ana-state`, 90 minutes from `ana-eyes`: seeds 1-3 with the state (a random place in three of four trials; at rest effort costs up to four
+times as much; in some trials a ball from the side), seeds 4-6 the same time without it. Test: `state3` on the page bins 401-520, and the seven sets.
+"Less effort at home" is confirmed when, for at least 2 of the 3 seeds with the state, home needs less effort than danger with t above 3 in all three
+cases, and at home she wins at most 5 % fewer bins than with no state. The skill is kept when the mean of the seven sets is at most 1 point below seeds 4-6.
