@@ -242,14 +242,59 @@ and Ian: at rims of 0.60 to 0.72 m no trial of the network ended by a fall or by
 
 ## 7. Practice
 
-### 7.1 Running: one shared network from the best network
+### 7.1 One shared network: result
 
-[Run 51033896527](https://github.com/danbri/glitchcan-minigam/actions/runs/51033896527) on GitHub Actions, started 22 December, 10:27 UTC: job `people-shared`, 3 seeds, 240 minutes.
-The start is the new network of Ana (`checkpoints/ana-start.pi` and `.vf`), on the final body. All twelve are in practice; of each 19 new trials Ian gets 3, Ana, Anya, Nell, Alma
-and Robin get 2, and the others 1 (a choice). The log shows the wins of Ana and of Ian separately (60 bins each). There is no size input: a network can find the size only from what it sees
-(its hand, the bin) and feels.
+[Run 51033896527](https://github.com/danbri/glitchcan-minigam/actions/runs/51033896527) on GitHub Actions, 22 December, 10:27 to 14:30 UTC: job `people-shared`, 3 seeds, 240 minutes, 62 to 76 million
+control steps for each seed. The start was the network of Ana (`checkpoints/ana-start.pi` and `.vf`), on the final body. All twelve were in practice; of each 19 new trials Ian got 3, Ana, Anya, Nell, Alma and Robin
+2, and the others 1 (a choice). There is no size input: the network can find the size only from what it sees (its hand, the bin) and feels.
 
-Twelve separate networks are not started. They wait for the comparison of the eyes, and only the people for whom the shared network is clearly below Ana get one.
+Test ([run 51082948156](https://github.com/danbri/glitchcan-minigam/actions/runs/51082948156)): the same 200 unseen bins for each person and each network, no help, start from quiet standing. The error of one number is about +-4 points near 90 % and
++-7 points near 50 %. Seed 3 was chosen before this test, from the mean of its last 15 practice exams (92.2 %; seeds 1 and 2: 92.1 and 91.9 %). All data: `rummage/people/shared-win.txt`.
+
+| Person | zero-shot: same bin | falls | hip-height bin | **shared, seed 3**: same bin | falls | hip-height bin | seed 1: same bin | seed 2: same bin | shared, seed 3, with steps | script |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ana | 92 % | 0 % | 92 % | 94 % | 0 % | 94 % | 94 % | 94 % | 94 % | 56 % |
+| Anya | 41 % | 12 % | 49 % | 90 % | 0 % | 88 % | 89 % | 91 % | 90 % | 36 % |
+| Nell | 54 % | 0 % | 55 % | 94 % | 0 % | 92 % | 90 % | 92 % | 94 % | 46 % |
+| Jules | 74 % | 0 % | 84 % | 94 % | 0 % | 96 % | 90 % | 94 % | 94 % | 47 % |
+| Ruth | 75 % | 0 % | 83 % | 94 % | 0 % | 95 % | 95 % | 92 % | 94 % | 52 % |
+| Alma | 58 % | 0 % | 75 % | 89 % | 0 % | 93 % | 90 % | 90 % | 89 % | 45 % |
+| Eli | 88 % | 2 % | 90 % | 93 % | 0 % | 94 % | 93 % | 92 % | 93 % | 54 % |
+| Leon | 80 % | 0 % | 80 % | 94 % | 0 % | 94 % | 94 % | 97 % | 94 % | 54 % |
+| Omar | 84 % | 0 % | 84 % | 98 % | 0 % | 98 % | 96 % | 96 % | 98 % | 57 % |
+| Robin | 52 % | 2 % | 60 % | 98 % | 0 % | 96 % | 92 % | 96 % | 98 % | 46 % |
+| Ian | 20 % | 1 % | 20 % | 91 % | 0 % | 90 % | 89 % | 90 % | 92 % | 38 % |
+| Finn | 78 % | 0 % | 84 % | 95 % | 0 % | 96 % | 94 % | 94 % | 95 % | 46 % |
+| Mean | 66 % | 1 % | 71 % | 94 % | 0 % | 94 % | 92 % | 93 % | 94 % | 48 % |
+
+- **The shared network wins 89 % or more with each body.** The three seeds agree within the error. No person fell on the same bin with seed 3.
+- **Ana does not get worse:** 94 % with the shared network, 92 % with her own. This difference is inside the error.
+- **No separate networks.** The plan was a network of its own only for a person clearly below Ana. The lowest is Alma, 89 %, against Ana's 94 %: this difference is at the limit of the error. So there is
+  no "tuned" column. The stopped runs (7.2) are not a fair comparison: old start, shorter practice.
+- The step reflex changes nothing for the shared network at these rims (0.62 to 0.72 m), because it does not fall there.
+- The script here is the newer one (tuned with steps on CI), so its numbers are higher than in 6.1.
+
+**High rims.** Wins with the step reflex on, 40 bins for each rim (60 for "Ana: before"; error up to +-16 points). "Before" is the network of Ana. Data: `rims-shared.txt`.
+
+| Rim | Ana: before | Ana: shared | Anya: before | Anya: shared | Ian: before | Ian: shared |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 90 % | 95 % | 52 % | 95 % | 12 % | 92 % |
+| 0.64 m | 91 % | 100 % | 62 % | 92 % | 27 % | 97 % |
+| 0.68 m | 91 % | 92 % | 45 % | 90 % | 22 % | 95 % |
+| 0.72 m | 90 % | 100 % | 17 % | 92 % | 15 % | 92 % |
+| 0.76 m | 55 % | 92 % | 2 % | 85 % | 17 % | 97 % |
+| 0.80 m | 3 % | 90 % | 0 % | 75 % | 15 % | 82 % |
+| 0.84 m | 0 % | 62 % | 0 % | 15 % | 0 % | 70 % |
+| 0.88 m | 0 % | 50 % | 0 % | 0 % | 0 % | 45 % |
+
+The shared network also wins at 0.76 to 0.84 m, where Ana's own network fails. A possible reason, not tested: for a small person the same bin is higher in units of the body, so the shared practice had more bins that are high for the body; and it was longer. Falls were 0 % at all these rims, except Anya at 0.88 m (12 %); trials that end because the
+feet left the bin are not counted in this table.
+
+**Still wrong: the hand knocks hard.** Of the wins in 60 bins, those with less than 3 mm of overlap in the soft contact (condition 5 of the pass rule for Ana) are 3 of 56 for Ana, 4 of 56 for Anya and 0 of
+53 for Ian. The middle of the largest overlap in a trial is 5.2, 4.3 and 8.6 mm; with the network of Ana before this practice it was 4.2, 3.8 and 7.0 mm. This practice had no cost for knocks. The next practice has one (`people3 knocks`, `knocks.txt`).
+
+**Not practised: the time after a win.** A practice trial ends at the win (core over the rim and held for the hold time). On the page the network goes on, and Robin threw the core back into the bin 1.2 s after the win. The page now says
+"lifted it, then dropped it". A remedy is practice that continues for a few seconds after the win; it is not done.
 
 ### 7.2 Stopped: practice from the old network
 

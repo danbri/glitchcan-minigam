@@ -1,0 +1,6 @@
+start2 Ana: 57 wins of 60, 7 of them under 3 mm; overlap middle 4.2 mm, largest 7.7 mm
+shared-3 Ana: 56 wins of 60, 3 of them under 3 mm; overlap middle 5.2 mm, largest 8.4 mm
+start2 Anya: 24 wins of 60, 10 of them under 3 mm; overlap middle 3.8 mm, largest 13.3 mm
+shared-3 Anya: 56 wins of 60, 4 of them under 3 mm; overlap middle 4.3 mm, largest 6.2 mm
+start2 Ian: 7 wins of 60, 0 of them under 3 mm; overlap middle 7.0 mm, largest 10.4 mm
+shared-3 Ian: 53 wins of 60, 0 of them under 3 mm; overlap middle 8.6 mm, largest 12.0 mm

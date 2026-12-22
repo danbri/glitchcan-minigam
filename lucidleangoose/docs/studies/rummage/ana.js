@@ -72,7 +72,7 @@ const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thum
 let mode = 0, seed = 1, said = ''
 function tell() {
   if (odds.open) return
-  const s = now_, name = ['Practised', 'Script', 'Reflex only'][mode], what = !s[7] ? 'The calculation failed' : s[2] ? who.name + ' fell' : s[1] ? who.name + ' has it' : s[3] ? 'Holding the core' : s[0] >= 11.9 * Math.sqrt(who.len) ? 'Time is up' : s[0] < .4 ? 'Standing' : 'Reaching', feel = ZONES.filter((_, i) => s[TOUCH + i] > .25)
+  const s = now_, name = ['Practised', 'Script', 'Reflex only'][mode], what = !s[7] ? 'The calculation failed' : s[2] ? who.name + ' fell' : s[1] ? who.name + (s[OBJ + 1] > s[13] ? ' has it' : ' lifted it, then dropped it') : s[3] ? 'Holding the core' : s[0] >= 11.9 * Math.sqrt(who.len) ? 'Time is up' : s[0] < .4 ? 'Standing' : 'Reaching', feel = ZONES.filter((_, i) => s[TOUCH + i] > .25)
   const left = Math.round(s.slice(FEET + 4, FEET + 8).reduce((a, b) => a + b, 0) / 10) * 10, right = Math.round(s.slice(FEET, FEET + 4).reduce((a, b) => a + b, 0) / 10) * 10, line = `${name} · ${s[0].toFixed(0)} s`
   if (what + line !== said) { said = what + line; says.replaceChildren(what, Object.assign(document.createElement('small'), { textContent: line })) }
   $('#feel').textContent = s[2] ? 'The trial is lost. The arms, chin and knees protect the body by a designed reflex, not by practice.' : `Left foot ${left} N, right foot ${right} N. ` + (feel.length ? `Touch: ${feel.join(', ')}.` : 'No touch on the hand.')
@@ -115,11 +115,12 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
-  const HERS = 'ana-policy.bin?v=4', get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=7'), get(HERS)])
+  const HERS = 'ana-policy.bin?v=4', OURS = 'people-policy.bin?v=1', // Ana's own network; the one that all twelve practised with
+     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=7'), get(HERS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
   // Each person can have a network file of their own (people.js); without one, the network of Ana.
   const nets = { [HERS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
-  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; await learn(next.net ?? HERS); w.bin_who(n); who = next; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom.'); said = ''; if (odds.open) await openOdds(); $('#odds').hidden = n > 0 // the map was measured with Ana only
+  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; await learn(n ? OURS : HERS); w.bin_who(n); who = next; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom.'); said = ''; if (odds.open) await openOdds(); $('#odds').hidden = n > 0 // the map was measured with Ana only
     await human(); fresh(); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m, ${p.mass.toFixed(0)} kg`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked))
   await be(+pick.value); let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }

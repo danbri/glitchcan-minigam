@@ -1,0 +1,37 @@
+bdl 99 755
+rms 100 755
+aew 100 755
+p311 98 757
+p334 94 757
+p345 96 755
+p360 99 757
+jmk 100 755
+p311m1 97 757
+p334m1 97 757
+p345m1 98 755
+p360m1 95 757
+e_man 100 751
+e_man168 100 751
+e_old 100 751
+e_manV 100 751
+e_manP 100 747
+e_manF 100 749
+simple measures 547 of 739
+e_man 545 measures: outside 43 %, fault 16.0 %, median |d| 1.10
+e_man168 545 measures: outside 42 %, fault 14.3 %, median |d| 1.10
+e_old 545 measures: outside 44 %, fault 16.5 %, median |d| 1.11
+e_manV 545 measures: outside 45 %, fault 15.2 %, median |d| 1.12
+e_manP 541 measures: outside 42 %, fault 15.7 %, median |d| 1.08
+e_manF 545 measures: outside 37 %, fault 9.9 %, median |d| 1.00
+jmk 547 measures: outside 42 %, fault 9.9 %, median |d| 1.07
+one man against six: bdl 547 measures: outside 28 %, fault 2.4 %, median |d| 0.80
+one man against six: rms 547 measures: outside 18 %, fault 2.0 %, median |d| 0.62
+one man against six: aew 547 measures: outside 32 %, fault 3.8 %, median |d| 0.87
+one man against six: p311 545 measures: outside 41 %, fault 8.8 %, median |d| 1.07
+one man against six: p334 547 measures: outside 28 %, fault 1.8 %, median |d| 0.83
+one man against six: p345 547 measures: outside 27 %, fault 1.8 %, median |d| 0.70
+one man against six: p360 547 measures: outside 22 %, fault 2.2 %, median |d| 0.66
+robust faults of e_man 84 , also outside with jmk 82 , also outside the four ARCTIC men 82
+share with |d| over 4: engine e_man 8.4 % jmk 6.4 % , one man against six 1.1 2.0 2.4 2.8 0.5 1.1 2.2
+share with |d| over 6: engine e_man 3.7 % jmk 0.5 % , one man against six 0.0 0.9 0.7 0.7 0.0 0.0 0.2
+share with |d| over 8: engine e_man 2.0 % jmk 0.4 % , one man against six 0.0 0.5 0.2 0.2 0.0 0.0 0.0

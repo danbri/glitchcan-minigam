@@ -15,6 +15,7 @@ start point for the next session. Work that still runs is marked "running" (stat
 | Tract shape with a correct fourth resonance: built, not adopted, test voice `man168` | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md |
 | Combined man setting | https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222 |
 | Own values of the woman, boy and girl | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md |
+| Reference values from seven real men: which faults are real and which are only a difference to one man | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md |
 
 ## 1. Is the project on track?
 
