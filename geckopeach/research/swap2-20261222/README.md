@@ -29,7 +29,7 @@ has a node at its centre (two for diphthongs and for stops: closure and release)
 log envelope) is the SHAPES; the envelope minus the path is the MOVEMENT. shp + mov = the whole envelope. shp@k and mov@k do this for
 one class. lin and law: only the nodes, joined by straight lines, or held with 60 ms cosine changes on the boundaries (no other movement).
 Before the split each envelope gets a floor 40 dB under the base's median vowel frame, and a hybrid may not be louder than the louder of its two
-signals within 30 ms (added 2026-12-22, 14:05 UTC, after a look at the sample peaks and before any score).
+signals within 30 ms (added 2026-12-22, 13:54 UTC, after a look at the sample peaks and before any score).
 Left out, because the first test showed them empty: over 5 kHz, 2.5-5 kHz, loudness contour, long-term spectrum, gain rules, pauses.
 
 Tiers: A (live engine, 31 conditions) and O (old engine, 15) on all sentences; B (controls, 74) and S (second base, 52) on the subset.
