@@ -170,7 +170,8 @@ def judge(a):
     if os.path.exists(a.out):
         for l in open(a.out): o = json.loads(l); done.add((o['b'], o['id'], o['c'], o['j']))
     C = a.conds.split(',') if a.conds else TIERS[a.tier]
-    J = mos.get(a.judge, threads=1) if a.judge == 'utmos22' else judges.get('hubert-large' if a.judge == 'ctc' else a.judge, threads=1)
+    th = 2 if os.getloadavg()[0] < 3 else 1  # the machine is shared
+    J = mos.get(a.judge, threads=th) if a.judge == 'utmos22' else judges.get('hubert-large' if a.judge == 'ctc' else a.judge, threads=th)
     out = open(a.out, 'a'); t0 = time.time(); k = 0
     for r, _ in refs(a.work, a.base):
         Z = np.load(os.path.join(a.work, 'clips', a.base, a.tier, r['id'] + '.npz')); ref = text.normalise(r['text'])
