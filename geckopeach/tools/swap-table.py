@@ -21,7 +21,7 @@ M = [m for m in a.show.split(',') if any(JN(m) in s for s in D['raw:rec'].values
 full = lambda c, i: i in D[c] and all(JN(m) in D[c][i] for m in M)
 if a.only: D = {c: v for c, v in D.items() if all(any(JN(m) in s for s in v.values()) for m in M)}
 nmax = max(sum(full(c, i) for i in D[c]) for c in D)
-D = {c: v for c, v in D.items() if sum(full(c, i) for i in v) >= .8 * nmax or c in ('raw:rec', 'raw:B', 'RRR', 'ERR')}
+D = {c: v for c, v in D.items() if sum(full(c, i) for i in v) >= .8 * nmax or c in ('raw:rec', 'raw:B', 'raw:Ap', 'RRR', 'ERR')}
 ids = sorted(i for i in D['raw:rec'] if all(full(c, i) for c in D))
 rng = np.random.default_rng(0); BS = rng.integers(0, len(ids), (4000, len(ids)))
 
