@@ -1,0 +1,4 @@
+job ana-chances seed 8 minutes 15 commit f14afa3e61aeb82b67fd44d897b09d9f1a989ce2
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+45 rounds in 907 s; wins over all cells: practised 42.2 %, script 18.1 %
