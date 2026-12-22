@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-chances, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-chances, ana-eyes-lessons, ana-eyes-practice, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: ${{ startsWith(inputs.job, 'ana-eyes') && 6 || 20 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -60,6 +61,11 @@ jobs:
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
+            ana-eyes-lessons) # the wide retina learns from her old eyes. Seeds 1-3 attention, 4-6 one dense layer, 7-9 no colour, 10-12 no field beyond 25 degrees, 13-15 no detail
+              v=(attention dense nocolour narrow coarse); ./target/release/see3 ../docs/studies/rummage/ana-policy.bin "$out/policy" "$MINUTES" 4 $(((SEED - 1) % 3 + 1)) "${v[$(((SEED - 1) / 3))]}" ;;
+            ana-eyes-practice) # the same practice for two kinds of sight: seeds 1-3 wide retina (after the lessons), 4-6 the two old images
+              if (( SEED <= 3 )); then f=../docs/people-body/rummage/ana/eyes-lesson; else cp ../docs/studies/rummage/ana-policy.bin old.pi; f=old; fi
+              ./target/release/train3 "$out/policy" "$MINUTES" $(((SEED - 1) % 3 + 1)) 4 "$f" ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;
