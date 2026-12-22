@@ -134,6 +134,8 @@ of each solve with the impulse it produced. Compare to the ordinary bench.
 
 ## Pinches stay in the demo
 
+The camera itself (what each gesture does) is defined in the [camera-gestures skill](../camera-gestures/SKILL.md).
+
 For every interactive study, load the shared [styles](../../docs/studies/picture-house/gestures.css) and
 [gesture guard](../../docs/studies/picture-house/gestures.js) early in the demo document. Keep the parent
 document untouched. Use `touch-action: pan-x pan-y` on `html` and `touch-action: none` on the scene canvas.
