@@ -201,6 +201,14 @@ class Item:
         M = it.masks()
         if k in M: s = mix(a, b, ramp(M[k]))
         elif k in BANDS: W = it.bandw(k); s = a.copy(); s.ls = a.ls * (1 - W) + b.ls * W
+        elif k == 'edge30lo':
+            W = ramp(M['edge30'])[:, None] * it.bandw('b0-2.5k'); s = a.copy(); s.ls = a.ls * (1 - W) + b.ls * W
+        elif k == 'dtw':  # the base's own frames, moved in time (at most 60 ms) to the best match with the other signal
+            u = it.dtw(a, b); s = warp(a, [(x * DT, x * DT) for x in u], [(i * DT, i * DT) for i in range(it.n)], it.n)
+        elif k == 'gv':  # sonorant frames: deviation from the mean spectrum scaled per bin to the other signal's SD
+            z = np.clip(it.ltas['sd' + ('R' if op == 'fix' else 'B')] / it.ltas['sd' + ('B' if op == 'fix' else 'R')], .5, 2)
+            mu = it.ltas['mu' + ('B' if op == 'fix' else 'R')]; W = ramp(M['son'])[:, None]
+            s = a.copy(); s.ls = a.ls + W * (z - 1)[None, :] * (a.ls - mu[None, :])
         elif k == 'env': s = a.copy(); s.ls = b.ls
         elif k == 'ap': s = b.copy(); s.ls = a.ls
         elif k in ('nrg', 'shape'):
@@ -212,6 +220,37 @@ class Item:
         else: raise KeyError(c)
         return synth(s, R.f0)
 
+
+    def dtw(it, a, b, r=12):
+        """For each frame of b, the frame index of a that matches it: dynamic time warping within +-r frames on 24
+        mel-band log spectra (mean over the sentence removed), path averaged per b frame and smoothed over 25 ms."""
+        c = 2595 * np.log10(1 + FREQ / 700); e = np.linspace(c[4], c[-1], 26)
+        W = np.maximum(0, 1 - np.abs(c[None, :] - e[1:-1, None]) / (e[1] - e[0])); W /= W.sum(1, keepdims=True)
+        def feat(s):
+            f = np.maximum(s.ls, s.ls.max() - 14) @ W.T
+            return f - f.mean(0)
+        A, B, n = feat(a), feat(b), it.n
+        C = np.full((n, 2 * r + 1), np.inf)
+        for q in range(2 * r + 1):
+            i = np.arange(n); j = i + q - r; ok = (j >= 0) & (j < n)
+            C[ok, q] = np.sqrt(((B[i[ok]] - A[j[ok]]) ** 2).mean(1)) + .01 * abs(q - r)
+        D = np.full_like(C, np.inf); P = np.zeros(C.shape, int); D[0] = C[0]
+        for i in range(n):
+            for q in range(2 * r + 1):
+                if not np.isfinite(C[i, q]): continue
+                o = [(D[i - 1, q], 0)] if i else [(0 if q == r else np.inf, 0)]     # both advance
+                if i and q + 1 <= 2 * r: o.append((D[i - 1, q + 1] + .05, 1))       # b advances alone
+                if q: o.append((D[i, q - 1] + .05, 2))                              # a advances alone
+                v, P[i, q] = min(o); D[i, q] = v + C[i, q]
+        i, q, path = n - 1, int(np.argmin(D[n - 1])), {}
+        while i >= 0:
+            path.setdefault(i, []).append(i + q - r)
+            if i == 0: break
+            k = P[i, q]
+            if k == 2: q -= 1
+            else: i -= 1; q += k == 1
+        u = np.array([np.mean(path[i]) for i in range(n)])
+        return np.maximum.accumulate(np.convolve(np.pad(u, 2, mode='edge'), np.ones(5) / 5, 'valid'))
 
     def rule(it, op, k):
         """Gain rules on the raw engine render, no recording used except to choose the rule. decl: 5 dB linear fall
@@ -262,6 +301,7 @@ FCONDS = [o + ':' + k for o in ('ffix', 'fbrk') for k in ['env', 'vow', 'lrwy', 
           'mid30'] + list(BANDS)[:4] + ['nrg', 'ltas']]
 CONDS2 = ['ruleB:decl', 'ruleB:pfade', 'ruleB:both', 'ruleA:decl', 'ruleA:pfade', 'ruleA:both', 'ffix:slow', 'fbrk:slow', 'mod:uniform',
           'mod:t30', 'mod:t60', 'mod:f200', 'mod:f500'] + [o + ':' + k for o in ('fix', 'brk') for k in ('son', 'obs', 'b0-2.5k', 'b2.5-8k')]
+CONDS3 = [o + ':' + k for o in ('fix', 'brk', 'hum') for k in ('edge15', 'mid15')] + [o + ':' + k for o in ('fix', 'brk') for k in ('edge30lo', 'dtw', 'gv')]
 
 
 # ---------- CTC loss ----------
@@ -323,23 +363,25 @@ def load(a):
 
 
 def prep(a):
-    acc, share, dist = {}, {}, []
+    acc, son, share = {}, {}, {}
     for it in load(a):
         m = classmask(it.n, it.ph, 'vow')
         for c in ('R', 'B', 'D'):
             if c in it.S: acc.setdefault(c, []).append(it.S[c].ls[m] if len(it.S[c].v) == it.n else it.S[c].ls[m[:len(it.S[c].v)]])
-        it.masks()
+        M = it.masks()
+        for c in 'RB': son.setdefault(c, []).append(it.S[c].ls[M['son']])
         for k, v in it.share.items(): share.setdefault(k, []).append(v * it.n)
         share.setdefault('n', []).append(it.n)
     k = np.hanning(41); k /= k.sum()  # smooth over about 300 Hz
     sm = lambda v: np.convolve(np.pad(v, 20, mode='edge'), k, 'valid')
-    np.savez(os.path.join(a.dir, 'ltas.npz'), **{c: sm(np.concatenate(v).mean(0)) for c, v in acc.items()})
+    np.savez(os.path.join(a.dir, 'ltas.npz'), **{c: sm(np.concatenate(v).mean(0)) for c, v in acc.items()},
+             **{'mu' + c: np.concatenate(v).mean(0) for c, v in son.items()}, **{'sd' + c: sm(np.concatenate(v).std(0)) for c, v in son.items()})
     N = sum(share.pop('n'))
     print(json.dumps({k: round(sum(v) / N, 3) for k, v in share.items()}))
 
 
 def score(a):
-    conds = FCONDS if a.conds == 'filter' else CONDS2 if a.conds == 'second' else a.conds.split(',') if a.conds else CONDS
+    conds = FCONDS if a.conds == 'filter' else CONDS2 if a.conds == 'second' else CONDS3 if a.conds == 'third' else a.conds.split(',') if a.conds else CONDS
     js = a.judges.split(',')
     done = set()
     if os.path.exists(a.out):
