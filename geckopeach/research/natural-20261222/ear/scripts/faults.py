@@ -5,8 +5,13 @@ from scipy.ndimage import convolve1d
 from scipy.signal import firwin, fftconvolve, stft, istft
 from scipy.optimize import brentq
 FS = 16000
+_C = {}
 def an(x):
-    x = np.ascontiguousarray(x, np.float64); f, t = pw.harvest(x, FS, 60, 400, 5.0); f = pw.stonemask(x, f, t, FS); return f, pw.cheaptrick(x, f, t, FS), pw.d4c(x, f, t, FS)
+    x = np.ascontiguousarray(x, np.float64); k = hash(x.tobytes())
+    if k not in _C: _C.clear(); _C[k] = _an(x)
+    return tuple(a.copy() for a in _C[k])
+def _an(x):
+    f, t = pw.harvest(x, FS, 60, 400, 5.0); f = pw.stonemask(x, f, t, FS); return f, pw.cheaptrick(x, f, t, FS), pw.d4c(x, f, t, FS)
 def syn(f, sp, ap): return pw.synthesize(np.ascontiguousarray(f), np.ascontiguousarray(sp), np.ascontiguousarray(ap), FS, 5.0)
 def smooth(a, ms, axis=0): n = int(ms / 5) | 1; w = np.hanning(n + 2)[1:-1]; return convolve1d(a, w / w.sum(), axis=axis, mode='nearest')
 def world(x, r): return syn(*an(x))

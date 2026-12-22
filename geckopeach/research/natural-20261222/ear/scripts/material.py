@@ -13,7 +13,7 @@ for s in 'bdl rms aew clb slt ljm lnh'.split():
     if os.path.exists(f'{W}/norm/real-{s}/{S[-1]}.wav') and (s not in ('bdl', 'rms', 'clb', 'slt') or os.path.exists(f'{W}/norm/real-{s}+slow/{SUB[-1]}.wav')): continue
     for r in pq.read_table(f'{W}/pq/{s}.parquet').to_pylist():
         i = r['file'][:-4].split('-')[-1]
-        if i not in S: continue
+        if i not in S or (os.path.exists(f'{W}/norm/real-{s}/{i}.wav') and (i not in SUB or s not in ('bdl', 'rms', 'clb', 'slt') or os.path.exists(f'{W}/norm/real-{s}+slow/{i}.wav'))): continue
         x, fs = sf.read(io.BytesIO(r['audio']['bytes'])); put('real-' + s, i, x, fs)
         if s in ('bdl', 'rms', 'clb', 'slt') and i in SUB:
             y = r16(x, fs)
