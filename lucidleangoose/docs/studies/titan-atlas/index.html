@@ -346,6 +346,9 @@
         border-radius: 50%;
         animation: spin 1.4s infinite linear;
       }
+      main:not(.error) .stills {
+        display: none;
+      }
       main.error:before {
         display: none;
       }
@@ -555,6 +558,7 @@
       <small>Mapping Titan</small>
       <span id="error" hidden></span>
       <a href="../titan-flight/" hidden>Fly through Aster Vale in WebGL2</a>
+      <div class="stills">Orchid Walk stills · <a href="orchid-walk.jpg">Square</a> · <a href="orchid-close.jpg">Close</a></div>
     </main>
     <script src="atlas.js?v=orchid1" defer></script>
   </body>

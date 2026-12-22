@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 25 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 27 Planet theorems.
 
 ## Terrain cache
 
