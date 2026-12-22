@@ -26,3 +26,7 @@ All scripts use the render worker and the cached runner of research/loss-2026122
   search and for the start point, the other three were not used at all.
 - Rule for each voice: `new` is adopted only if its four-judge mean (clean and telephone) is better than `G` by more than 1.645 SE AND
   its clean mean is not worse than `G`. Else the voice keeps G as the release work decides. One run, no other setting.
+- Change at 11:12 UTC, before any confirm score was read: tools/check.mjs has a limit of 15 % for the distance between a tuned vowel shape
+  and the measured vowel, and OW (all three voices) and IY (boy, girl) were over it (up to 21 %). `scripts/constrain.mjs` makes the offsets of
+  such a vowel smaller by one factor (largest move 14.5 %). The boy's run had started (about 40 sentences) with the unconstrained setting; it was
+  stopped, its scores were not read, and "new" starts again with the constrained setting. The base and G clips stay valid.
