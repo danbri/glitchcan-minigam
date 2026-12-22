@@ -197,7 +197,7 @@ from them having weird upside down wrist/hand poses."
 
 Code: `src/d3/felt.rs` and `src/d3/comfort.rs`. With `Case.dull` = 0 and `Case.weary` below 0 the noise, the delay and the tiredness are off, and `same3` gives the same fingerprints as before.
 
-**New inputs (129), all with zero weights in an older network, so at step 0 it does exactly the same:**
+**New inputs (191), all with zero weights in an older network, so at step 0 it does exactly the same:**
 
 | Input | Number | Meaning |
 |---|---:|---|
@@ -205,16 +205,17 @@ Code: `src/d3/felt.rs` and `src/d3/comfort.rs`. With `Case.dull` = 0 and `Case.w
 | Capacity | 62 | force that the muscle still has against its fresh value at usual strength (includes the strength setting and the tiredness) |
 | Distance from rest | 31 | 0 in the resting posture, -1 and 1 at the ends of the range; for the shoulder also the edge of the reach cone and of the arm turn |
 | Ache | 5 | right arm, left arm, trunk and neck, right leg, left leg: rises in about 4 s to the worst discomfort of the limb, goes in about 2 s |
+| Own drives | 62 | the drives that she sent in the last step, exact and immediate, because they are her own commands |
 
 **Late and noisy.** What she feels is an old state of her body with an error: joint angles and speeds, and from them muscle length and speed, the place of the hand, trunk tilt; also load and
-capacity. The posture and step reflexes use the same felt body.
+capacity.
 
 | Value (person of 22 years) | Size | Source |
 |---|---|---|
 | Error of a joint angle | 0.8 degrees (one standard deviation), it changes in about 1 s | my choice; mean errors in position tests are 2 to 2.5 degrees for young adults (Rahlf et al. 2019, seen through a web search: https://pmc.ncbi.nlm.nih.gov/articles/PMC7739624), but these tests also contain memory and aim |
 | Error of a joint speed | 1.7 degrees/s | my choice |
 | Error of load and of capacity | 8 % and 10 % | my choice |
-| Delay | 40 ms at dullness 1, 60 ms at 2, 80 ms at 3 | my choice, near the nerve path from the leg |
+| Delay | 20 ms at dullness 0.5, 40 ms at 1, 60 ms at 2, 80 ms at 3 | my choice, near the nerve path from the leg |
 | Growth with age | x 1.76 from 22 to 65 years, a straight line, not above 2.1 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
 
 **Tiredness.** The three-compartment model: active, tired and resting muscle. dMF/dt = F MA - R MF, and the tired part cannot act, so it limits the force in the simulation. F and R for each joint are from
@@ -222,8 +223,29 @@ table 1 of Frey-Law, Looft and Heitsman 2012 (according to PubMed, https://doi.o
 (Looft, Herkert and Frey-Law 2018, according to PubMed, https://doi.org/10.1016/j.jbiomech.2018.06.005; the two numbers came through a web search). Choices: hip and neck use the general values, the forearm turn and wrist use the hand;
 the target of a muscle is taken as its present activation. A trial has only 12 s, so half of the wider practice trials start with some tired muscles: each of right arm, left arm, trunk and legs up to 70 %.
 
+**The reflexes keep the exact state for now (this is a gap, not a result).** With the posture and step reflexes on the felt body she falls (`inner3`, `rummage/ana/inner3-1.txt`, `inner3-why.txt`, `inner3-2.txt`;
+quiet standing for 20 s, and a push of 8 N·s):
+
+| Reflex on the felt body, Ana, dullness 1 | Quiet: falls | Push: falls |
+|---|---:|---:|
+| noise only | 0 of 6 | 0 of 6 |
+| delay 40 ms only | 0 of 6 | 1 of 6 |
+| both | 4 of 6 | 4 of 6 |
+| noise and a delay of 20 ms | 0 of 12 | 0 of 12 |
+| the same at dullness 1.76 | 3 of 12 | 2 of 12 |
+| the same, Alma (76) and Finn (78) | 6 and 8 of 12 | 8 and 8 of 12 |
+
+So a retuned reflex with 20 ms can work for younger bodies; for the old ones the gains must be found again. Until then the reflexes are exact.
+
+**The delay breaks the present networks; the noise does not** (`rummage/ana/inner-why.txt`, Ana with the new eyes, 90 Practice cases): nothing 98.9 % wins, noise only 98.9 %, delay of 20 ms 86.7 %,
+delay of 40 ms 26.7 %. All twelve bodies with noise and delay by age (`inner-base2.txt`, 300 cases): the shared network 95.3 % to 9.7 %, the new-eyes network 83.7 % to 12.3 %. They learned with immediate senses, so they must
+practise with late ones. For this practice the dullness goes from 0 to 1.5 (a fifth of the cases up to 3.5), and she gets her own last drives as an input.
+
+**Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
+Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
+
 **Discomfort cost in practice.** For each step 0.004 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.7) / 0.3 above 0.7. Weight 3 for forearm turn and wrist, 1 for the
-other joints of arms, trunk and neck, 0 for fingers and legs. The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
+other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.016 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
 RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
 
 ## Balance reflex
