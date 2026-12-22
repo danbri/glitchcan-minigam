@@ -191,3 +191,6 @@ import AirExit
 #print axioms Planet.mirror_intercept
 #print axioms Planet.mirror_forward
 #print axioms Planet.tide_range
+#print axioms Planet.armDet_bound
+#print axioms Planet.armRadius_positive
+#print axioms Planet.armTorque_signed

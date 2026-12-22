@@ -655,6 +655,56 @@ theorem tide_range (mean amplitude wave : Rat)
   have hi := Rat.mul_le_mul_of_nonneg_left unit.2 amp
   grind
 
+/-! Orchard arm (src/engine/orchard.js). Exact decimal parameters in SI units.
+    The inputs m and c represent the palm load and the cosine of elbow flexion. -/
+def armCoupling (m : Rat) : Rat :=
+  2785 / 10000 * (154 / 100 * (151 / 1000) + m * (364 / 1000))
+
+def armDet (m c : Rat) : Rat :=
+  let A : Rat := 2785 / 10000
+  let B : Rat := 364 / 1000
+  let ca : Rat := 126 / 1000
+  let cb : Rat := 151 / 1000
+  let I := 18 / 1000 + 154 / 100 * cb * cb + m * B * B
+  let H := armCoupling m
+  let J := 21 / 1000 + 202 / 100 * ca * ca + (154 / 100 + m) * A * A + I + 2 * H * c
+  let K := I + H * c
+  I * J - K * K
+
+/-- A straight elbow minimizes the determinant. The lower bound covers
+    the empty hand, a 165 g apple and any other nonnegative load. -/
+theorem armDet_bound (m c : Rat) (load : 0 ≤ m) (cosine : -1 ≤ c ∧ c ≤ 1) :
+    49 / 10000 < armDet m c := by
+  have flat : 49 / 10000 < armDet m 1 := by
+    unfold armDet armCoupling
+    grind
+  have h : 0 ≤ armCoupling m := by
+    unfold armCoupling
+    grind
+  have slack := Rat.mul_nonneg (Rat.mul_nonneg h h)
+    (Rat.mul_nonneg (show 0 ≤ 1 - c by grind) (show 0 ≤ 1 + c by grind))
+  unfold armDet at *
+  grind
+
+/-- Both angle corrections preserve the sign of the nominal tendon radius.
+    Use the elbow sine for the first expression and the joint cosine for the second. -/
+theorem armRadius_positive (r t : Rat) (radius : 0 < r) (unit : -1 ≤ t ∧ t ≤ 1) :
+    0 < r * (72 / 100 + 28 / 100 * t) ∧ 0 < r * (94 / 100 + 6 / 100 * t) :=
+  ⟨Rat.mul_pos radius (by grind), Rat.mul_pos radius (by grind)⟩
+
+def armTorque (rf re flex ext : Rat) : Rat := rf * flex - re * ext
+
+/-- Flexor and extensor tension increments have opposite effects on joint
+    torque before gravity, Coriolis and damping terms. -/
+theorem armTorque_signed (rf re flex ext inc : Rat)
+    (hf : 0 < rf) (he : 0 < re) (increase : 0 < inc) :
+    armTorque rf re flex (ext + inc) < armTorque rf re flex ext ∧
+    armTorque rf re flex ext < armTorque rf re (flex + inc) ext := by
+  have f := Rat.mul_pos hf increase
+  have e := Rat.mul_pos he increase
+  unfold armTorque
+  grind
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))
