@@ -71,14 +71,16 @@ impl Judge {
 /// Ana alone (owner, 22 December 2026: the other characters are suspended), with the mass of her body as it is and 3 and 6 % less and more. The strength changes in each trial. ALL=1 or WHO=all: the twelve people.
 pub fn anas() -> Vec<Arc<Model>> { [1.0, 0.94, 0.97, 1.03, 1.06].map(|k| { let mut p = super::people::CAST[0]; p.mass *= k; Arc::new(super::people::person(&p)) }).to_vec() }
 pub fn stage(strength: f64, seed: u64) -> Case { Case { rim: 0.6, near: 40.0, side: 0.0, width: 0.3, span: 0.3, depth: 0.2, core: [0.5; 2], turn: 0.0, strength, mu: 0.8, junk: 0, push: [0.0; 2], when: 0, light: 1.0, seed, steps: true, dull: 0.0, weary: 0.0 } }
+/// Torque request for a level head, arms that hang at `h` (flexion, abduction, turn, elbow) and an open relaxed hand. Also for `ana-page`.
+pub fn upright(s: &Sim, h: [f64; 4]) -> [f64; NJ] { let mut t = [0.0; NJ]; if s.tumble.is_some() { return t; } let look = s.neck_aim(); let r = &s.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); t[NECK] = s.reflex.p[14] * ((0.06 - pitch).clamp(-0.7, 0.9) - look[0]);
+        let c = r; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); for i in 0..4 { t[ARM + i] = 8.0 * (h[i] - s.q[ARM + i]); t[LARM + i] = 8.0 * (h[i] - [hang, 0.05, 0.0, 0.25][i]); }
+        for (j, k, q) in [(7, 1.5, 0.1), (8, 1.5, 0.0), (9, 1.5, 0.0), (10, 0.15, 0.35), (11, 0.15, 0.4), (12, 0.15, 0.1)] { t[j] = k * (q - s.q[j]) - 0.06 * k * s.qd[j + 6]; } t }
 impl Dancer {
     pub fn new(m: &Arc<Model>, strength: f64, seed: u64, style: Style) -> Dancer { let mut s = Sim::new(m.clone(), stage(strength, seed)); s.stepper = Some(Stepper::new(STEP)); s.reflex.p[13] = 0.5; s.reflex.p[15] = 50.0; let home = Self::home(&style); for i in 0..4 { s.q[ARM + i] = home[i]; s.q[LARM + i] = home[i]; } s.q[NECK] = 0.08; for l in [RLEG, LLEG] { s.q[l + 1] = WIDE; s.q[l + 5] = WIDE; s.q[l] += 0.5 * REST - 0.06; s.q[l + 3] += REST - 0.05; s.q[l + 4] += 0.5 * REST; } s.wish = [0.0, REST, WIDE]; s.ground(); let origin = s.mid_feet(); Dancer { sim: s, style, wish: style, feet: [0.0; 8], ache: [0.0; 5], mean: [0.0, 0.0, 0.1, 0.1, -0.3, -0.3, 0.0, 0.1], nod: 0.0, hold: [0.0; 2], was: None, v: [0.0; NC], origin, last: [0.0; NDO], work: 0.0, jerk: 0.0, qd: [0.0; NJ] } }
     /// Relaxed place of an arm (flexion, abduction, turn, elbow). DESIGNED: a weak posture tone (8 N m/rad) pulls to it; the style says how high.
     fn home(z: &Style) -> [f64; 4] { let h = 0.6 * z[9]; [0.05 + 0.2 * h * h, 0.08 + 0.1 * h, 0.1, 0.30 + 0.35 * h] }
     /// Posture tone that is not in the shared reflex: level head, arms, open relaxed hand.
-    pub fn tone(&self) -> [f64; NJ] { let s = &self.sim; let mut t = [0.0; NJ]; if s.tumble.is_some() { return t; } let look = s.neck_aim(); let r = &s.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); t[NECK] = s.reflex.p[14] * ((0.06 - pitch).clamp(-0.7, 0.9) - look[0]);
-        let c = r; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); let h = Self::home(&self.style); for i in 0..4 { t[ARM + i] = 8.0 * (h[i] - s.q[ARM + i]); t[LARM + i] = 8.0 * (h[i] - [hang, 0.05, 0.0, 0.25][i]); }
-        for (j, k, q) in [(7, 1.5, 0.1), (8, 1.5, 0.0), (9, 1.5, 0.0), (10, 0.15, 0.35), (11, 0.15, 0.4), (12, 0.15, 0.1)] { t[j] = k * (q - s.q[j]) - 0.06 * k * s.qd[j + 6]; } t }
+    pub fn tone(&self) -> [f64; NJ] { upright(&self.sim, Self::home(&self.style)) }
     /// Seconds in one control step for this body.
     pub fn dt(&self) -> f64 { SUB as f64 * DT * self.sim.model.dim.time() }
     fn places(&self) -> [f64; NC] { let s = &self.sim; let k = &s.kin; let m = s.mid_feet(); let p = &k.r[PELVIS]; let c = &k.r[CHEST]; let yaw = |r: &M3| libm::atan2(-r[2][0], r[0][0]); let rel = |b: usize| { let q = if b == PALM { s.place(PALM, [0.0, -0.08, 0.0]) } else { s.place(b, [0.0, -0.32, 0.0]) }; tmv(c, sub(q, s.place(CHEST, [0.0, 0.25, 0.0]))) }; let (a, b) = (rel(PALM), rel(LUPPER + 1)); let h = &k.r[HEAD];

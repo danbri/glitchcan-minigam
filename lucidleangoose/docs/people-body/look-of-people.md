@@ -63,3 +63,5 @@ Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet
 - Open: the arm (shoulder seam, folds and width of the sleeve), hard collar.
 
 Skin, 23:15 UTC, after the third Gemini text: light spreads under the skin with a different reach for red, green and blue; ears and nostrils let light through; pores from `micro` in `faces/skin.js`; forehead, nose and chin shine a little, cheeks are matt. Pictures: `docs/people-body/ana/look-2-*.jpg`. Open: neck tendons, collar, weave of the cloth, single hard hairs at the forehead, brows look too pale from 1 m.
+
+Eyes, 23:30 UTC, after the fourth Gemini text ("mildly cross-eyed"): the pupil stands 4 degrees outward of the line of sight (angle kappa, `wanted` in `faces/face.js`). Brows darker from 1 m. Sleeve edge, belt, ankles, relaxed hand: hands subagent. Hair line: hair subagent. Resting stance: dance subagent.

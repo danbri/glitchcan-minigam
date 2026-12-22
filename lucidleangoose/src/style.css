@@ -861,5 +861,6 @@ body:has(#titan-city) #error { z-index: 31; }
   border-radius: 2rem;
   white-space: nowrap;
 }
+#ana-settings input[type='range'],
 #atlas-river input { min-width: 0; width: 55%; }
 #settingsPanel select[id^="atlas-"] { max-width: 60%; }
