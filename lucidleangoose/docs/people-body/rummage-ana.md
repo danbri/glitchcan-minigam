@@ -225,6 +225,10 @@ whole body median 0.25 N, 99 % 0.9 N of 726 N).
 **New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.82 m), and a fifth has a strength above 130 %; 9 % have both.
 The test sets do not change.
 
+**The other bodies** (measured by the agent of `twelve-people.md`, network of 10:18 UTC, 40 bins for each rim, Anya, Nell, Alma and Ian). At rims of 0.60 to 0.72 m
+no trial ended by a fall or by leaving. At 0.76 to 0.80 m, 0 to 20 % left the bin. The script that is told the rim still wins at 0.80 m (Anya 30 %, Nell 62 %, Alma 47 %, Ian 45 %),
+so the wider practice is possible for them. Ian needs own values of this script: with Ana's values it wins only about 30 % at 0.60 to 0.68 m, less than the usual script.
+
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
 the place where she must press to stop is inside her soles, for 10 control steps (1/3 s). A **fall** ends the trial as a failure. The limit is 12 s.
 Every trial starts from quiet standing. The test cases are not used for practice, for tuning, or to choose a network.
