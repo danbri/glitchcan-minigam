@@ -37,7 +37,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** A push along [x, z]; the face is startled. */
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
     /** The point that a camera looks at, in metres of the world. */
-    pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.94); return c },
+    pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.84); return c },
     point: place,
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
