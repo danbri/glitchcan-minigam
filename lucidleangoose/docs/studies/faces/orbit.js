@@ -15,6 +15,8 @@ export function orbit(T, canvas, camera, o) {
   const near = o.near ?? .16, most = o.most ?? 9, up = o.up ?? 0, floor = o.floor ?? .05, calm = matchMedia('(prefers-reduced-motion: reduce)')
   let W = 1, H = 1, fresh = true, l = o.far, easing = 0
   const fit = () => o.fit?.(W / H) ?? 1
+  // The face view always shows the whole head and all of the hair: 0.29 m above the head point and 0.24 m to each side, in any shape of picture.
+  const faceFar = () => Math.max(o.face ?? .75, Math.max(.29 / Math.max(.2, 1 - 2 * up / H), .24 * H / W) / Math.tan(camera.fov * Math.PI / 360) / fit())
   const turn = (yaw, pitch) => { goal.yaw = view.yaw += yaw; goal.pitch = view.pitch = clamp(view.pitch + pitch, -1.3, 1.5); easing = 0 }
   const metre = () => 2 * view.far * fit() * Math.tan(camera.fov * Math.PI / 360) / H // world size of one pixel at the pivot
   const hold = () => { slide.clampLength(0, o.reach ?? 2.5); to.copy(slide); goal.far = view.far; easing = 0 }
@@ -23,12 +25,12 @@ export function orbit(T, canvas, camera, o) {
   const zoom = (k, x, y) => { const was = view.far; view.far = clamp(was * k, near, most); k = view.far / was; const r = canvas.getBoundingClientRect(), m = metre() / k; const dx = x === undefined ? 0 : x - r.left - r.width / 2, dy = y === undefined ? 0 : y - r.top - r.height / 2 + up; slide.addScaledVector(right, dx * m * (1 - k)).addScaledVector(upward, -dy * m * (1 - k)); hold() }
   const follow = on => { if (view.on !== on) { view.on = on; api.on?.(on) } }
   const target = () => view.on === 'head' ? o.head() : o.body()
-  function show(what) { glide = null; const eye = pivot.clone(); follow(what === 'face' && o.head ? 'head' : 'body'); base.copy(target()); slide.copy(eye).sub(base); to.set(0, 0, 0); Object.assign(goal, what === 'face' ? { yaw: view.yaw, pitch: clamp(view.pitch, -.15, .25), far: o.face ?? .75 } : { ...start, yaw: start.yaw + 2 * Math.PI * Math.round((view.yaw - start.yaw) / (2 * Math.PI)) }); easing = 1 }
+  function show(what) { glide = null; const eye = pivot.clone(); follow(what === 'face' && o.head ? 'head' : 'body'); base.copy(target()); slide.copy(eye).sub(base); to.set(0, 0, 0); Object.assign(goal, what === 'face' ? { yaw: view.yaw, pitch: clamp(view.pitch, -.15, .25), far: faceFar() } : { ...start, yaw: start.yaw + 2 * Math.PI * Math.round((view.yaw - start.yaw) / (2 * Math.PI)) }); easing = 1 }
   function centre(x, y) {
     const r = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera)
     const list = o.pick?.().filter(Boolean) ?? []; for (const m of list) { m.geometry?.computeBoundingSphere?.() } const hit = ray.intersectObjects(list, false)[0]; let p = hit?.point; const h = o.head?.(), size = o.headSize ?? .2
     if (h && (!p || p.distanceTo(h) > size)) { const q = ray.ray.closestPointToPoint(h, new T.Vector3()); if (q.distanceTo(h) < .14 && (!p || q.distanceTo(camera.position) < p.distanceTo(camera.position))) p = q } // hair and face can be separate meshes
-    if (!p) return show(home); const eye = pivot.clone(); follow(h && p.distanceTo(h) < size ? 'head' : 'body'); base.copy(target()); slide.copy(eye).sub(base); to.copy(p).sub(base); Object.assign(goal, { yaw: view.yaw, pitch: view.pitch, far: Math.min(view.far, view.on === 'head' ? o.face ?? .75 : 1.6) }); easing = 1
+    if (!p) return show(home); const eye = pivot.clone(); follow(h && p.distanceTo(h) < size ? 'head' : 'body'); base.copy(target()); slide.copy(eye).sub(base); to.copy(p).sub(base); Object.assign(goal, { yaw: view.yaw, pitch: view.pitch, far: Math.min(view.far, view.on === 'head' ? faceFar() : 1.6) }); easing = 1
   }
 
   // ---- Gestures: the table in skills/camera-gestures.
