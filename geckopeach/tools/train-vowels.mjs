@@ -11,8 +11,8 @@
 //   node geckopeach/tools/train-vowels.mjs --geometry man172             # refit only the shapes of a tract geometry
 //
 // Tract geometries (articulators.js GEOMETRIES; geckopeach skill, "Tract geometry"): a geometry has a shape table of the same
-// name in vowels.json. GEOM_FIT names the speaker group, the F4 target (Hz, all vowels; ER at most F4_ER) and the weight of the
-// pull towards the group's own log area function. The modes of the geometry are fixed here; they were made by
+// name in vowels.json. GEOM_FIT names the speaker group (F1-F3 means, F4 means in `f4` of the means file) and the weight of the pull towards
+// the group's own log area function. The modes of the geometry are fixed here; they were made by
 // research/geometry-20261221/fitgeo.mjs. Every other table is kept.
 //
 // Groups other than the man: non-uniform tract (PHARYNX, articulators.js tractWarp), and a fit prior towards the
@@ -34,8 +34,7 @@ export const PHARYNX = { man: 1, woman: 1, boy: 0.906, girl: 0.906 }
 export const PRIOR = { woman: 1, boy: 1, girl: 1 } // weight of the pull towards the man's shape (fit.js loss, opts.prior)
 export const LIP_MAX = { woman: 2.3, boy: 2.3, girl: 2.3 } // cm
 export const TOL = { woman: 0.01, boy: 0.025, girl: 0.025 } // formant dead band (log error; fit.js loss opts.tol), 0 = plain least squares
-export const GEOM_FIT = {}
-export const F4_ER = 3335
+export const GEOM_FIT = { man168: { group: 'man', prior: 0.002 } }
 async function main() {
   const data = JSON.parse(readFileSync(here('../data/hillenbrand1995-means.json'), 'utf8'))
   const traj = JSON.parse(readFileSync(here('../data/hillenbrand1995-trajectories.json'), 'utf8'))
@@ -57,7 +56,7 @@ async function main() {
   }
   const tables = Object.keys(old.groups).filter((g) => !data.groups[g]) // shape tables of tract geometries
   const gx = process.argv.indexOf('--geometry')
-  if (gx > 0) return trainGeometry(process.argv[gx + 1], old, traj)
+  if (gx > 0) return trainGeometry(process.argv[gx + 1], old, traj, data.f4)
   let s = 1
   const rng = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1
   for (const [group, vowels] of Object.entries(data.groups)) {
@@ -103,15 +102,15 @@ async function main() {
 
 // Refit the 12 vowels of one tract geometry: F1-F4 of the steady shape with a pull towards the group's own area function, then
 // the 20 % and 80 % shapes with a pull towards the steady one; durations kept.
-function trainGeometry(name, old, traj) {
+function trainGeometry(name, old, traj, f4) {
   const geom = GEOMETRIES[name]
-  const { group, f4, prior } = GEOM_FIT[name]
+  const { group, prior } = GEOM_FIT[name]
   const n = sectionsFor(geom.tractCm, FS)
   const n0 = sectionsFor(TRACT_CM[group], FS)
   const r6 = (q) => q.map((x) => +x.toFixed(6))
   const table = (old.groups[name] = {})
   for (const [v, row] of Object.entries(old.groups[group])) {
-    const F4 = v === 'ER' ? Math.min(f4, F4_ER) : f4
+    const F4 = f4[group][v]
     const target = [...row.target, F4]
     const res = { p: r6(fitVowelF4(target, n, geom, { p: row.p, n: n0, w: prior })), target }
     res.got = formantsOf(res.p, n, FS, geom, 4).map(Math.round)

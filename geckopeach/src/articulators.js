@@ -69,7 +69,24 @@ export const LARYNX = { len: 0.13, d0: 0.5, d1: 0.6, ramp: 0.05 }
 //   rg         reflection of the closed glottis in place of GLOTTAL_REFLECTION
 //   outGain    level of the tube against the sources that bypass it, in place of ACOUSTIC.outGain
 // tract-core.js, transfer.js, gpu-fit.js (WGSL) and formant.js read the same object.
-export const GEOMETRIES = {}
+// man168: 16.8 cm (46 sections at 48 kHz), larynx tube 3.0 cm, piriform branch 1.46 cm, closed glottis 0.97, F4 in the vowel
+// fit. The old man's tube (15.8 cm, 2.05 cm, 2.19 cm, 0.9, F1-F3) had F4 at 3.7-4.0 kHz with the 3-3.5 kHz band 22 dB under
+// CMU ARCTIC bdl. modes: the 4 main directions of 12 vowels fitted with 6 cosines (SVD), near cos 1-4 with some cos 5-6.
+export const GEOMETRIES = {
+  man168: {
+    tractCm: 16.8,
+    nominalCm: 15.8,
+    larynx: { len: 0.17888, d0: 0.5, d1: 0.6, ramp: 0.04711 },
+    side: { at: 0.19565, len: 0.08696, area: 0.6 },
+    rg: 0.97,
+    modes: [
+      [0.961, -0.07281, -0.00625, -0.0063, 0.25624, 0.07375],
+      [-0.07281, 0.81997, -0.01058, 0.00349, 0.38612, 0.41609],
+      [-0.00625, -0.01058, 0.99897, -0.00139, 0.04338, 0.00492],
+      [-0.0063, 0.00349, -0.00139, 0.99371, 0.0733, -0.08436],
+    ],
+  },
+}
 export function geometryOf(voice) {
   const g = typeof voice.geometry === 'string' ? GEOMETRIES[voice.geometry] : voice.geometry
   if (voice.geometry && !g) throw new Error('unknown tract geometry ' + voice.geometry)
