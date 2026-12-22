@@ -302,6 +302,11 @@ Findings:
    within 30 ms of phone boundaries (all of the word errors, 87 % of the naturalness gap); prosody gives 13 %. Real parts
    help naturalness only together (real prosody or loudness alone lowers UTMOS22), so change the sonorants as one group.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
+   The loss and the map of all knobs are done (nothing in the engine changed): one joint step of 359 small knob moves for the
+   man gives four-judge WER 18.1 -> 15.1 % (-3.0 +- 0.6) and UTMOS22 +0.146 +- 0.012 on 100 unused sentences (Harvard 36-45, now
+   used). The gain is in vowel shapes and consonants; leave out the acoustic part (formants too narrow). Next: the combined
+   confirm run (research/combo-20261222), a listening check, then a second round from the new point.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md
 9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
    https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
 
