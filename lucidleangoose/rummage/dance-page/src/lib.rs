@@ -8,7 +8,7 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[allow(static_mut_refs)] fn model() -> Arc<Model> { unsafe { MODEL.get_or_insert_with(|| Arc::new(ana())).clone() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
 /// Read the network from the room. 1: its size is right.
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_learned() -> u32 { unsafe { let n = Net::load(&BYTES).0; let ok = n.n[0] == NIN && *n.n.last().unwrap() == NDO; if ok { PI = Some(n); } ok as u32 } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_learned() -> u32 { unsafe { let n = Net::load(&BYTES).0; let ok = (n.n[0] == NIN || n.n[0] + 10 == NIN) && *n.n.last().unwrap() == NDO; if ok { PI = Some(n); } ok as u32 } }
 #[no_mangle] pub extern "C" fn d_who(n: usize) { unsafe { MODEL = Some(Arc::new(person(&CAST[n % CAST.len()]))); } }
 #[no_mangle] pub extern "C" fn d_rest(b: usize, k: usize) -> f64 { model().links[b].rest[k] }
 /// Stand up again. The hearing goes on.
@@ -26,7 +26,7 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[no_mangle] pub extern "C" fn d_push(x: f64, z: f64) { let s = &mut app().d.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
 /// One control step (1/30 s x sqrt(len)). mode 0: the network. 1: reflexes only.
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_step(mode: u32) { let a = app(); if !a.d.sim.finite() { return; } a.t += a.d.dt(); let _ = &a.rng; if !a.down && a.d.sim.fallen() { a.down = true; a.d.sim.drop(); }
-    let mut act = [0f32; NDO]; if let (0, false, Some(p)) = (mode, a.down, unsafe { PI.as_ref() }) { let t = unsafe { TAPE.get_or_insert_with(Tape::default) }; let (ear, feel) = a.l.now(); let mut o = [0f32; NIN]; a.d.sense(&ear, &feel, &mut o); p.run(&o, t); act.copy_from_slice(t.a.last().unwrap()); } a.d.step(&act, None); }
+    let mut act = [0f32; NDO]; if let (0, false, Some(p)) = (mode, a.down, unsafe { PI.as_ref() }) { let t = unsafe { TAPE.get_or_insert_with(Tape::default) }; let (ear, feel) = a.l.now(); let mut o = [0f32; NIN]; a.d.sense(&ear, &feel, &mut o); think(p, &o, t); act.copy_from_slice(t.a.last().unwrap()); } a.d.step(&act, None); }
 /// [0 time, 1 fell, 2 contacts, 3 finite, 4 inner pulse (beats), 5 its speed (beats/s), 6 how sure, 7 loudness, 8..14 hearing (3 levels, 3 onsets), 14 steps with a foot], from 24: 17 links x (place, rotation rows); from 228: 62 activations;
 /// from 290: contacts x (place, force N), at most 40; from 450: 10 style numbers.
 #[no_mangle] pub extern "C" fn d_state() -> *const f32 { let a = app(); let s = &a.d.sim; let p = &a.l.pulse; let mut o = vec![0f32; 460]; let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.b == GROUND && c.lam[0] / DT > 1.0).take(40).collect();
