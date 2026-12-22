@@ -10,11 +10,15 @@ static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static 
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_learned() { unsafe { PI = Some(Brain::load(&BYTES).0); } }
 /// Choose the person (number in people.rs). Call it before bin_rest and bin_new.
 #[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } }
-fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length][k as usize % 7] }
+fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length, Cut::Red, Cut::Wide, Cut::Fine][k as usize % 10] }
 /// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
 #[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }
 #[no_mangle] pub extern "C" fn bin_strength(s: f64) { let a = app(); if !a.down { a.env.sim.case.strength = s; } }
 #[no_mangle] pub extern "C" fn bin_sense(k: u32) { let a = app(); a.seen = cut(k); a.env.cut = a.seen; a.env.sim.case.light = if a.seen == Cut::Dim { 0.2 } else { 1.0 }; }
+/// The wide retina: [0 in use, 1 eyes turned to her right (rad), 2 eyes down (rad), 3 strength of the red pop that holds the eyes, 4 the policy holds the reflex back (0 to 1)],
+/// from 8: 480 pixels x (brightness, redness, pop), from 1448: the share of attention of the 40 patches (mean of the 4 heads).
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_sight() -> *const f32 { static mut OUT: [f32; 1488] = [0.0; 1488]; let a = app(); let o = unsafe { &mut OUT }; o.fill(0.0);
+    if a.mode == 0 { if let Some(f) = &a.env.fov { let e = &f.eyes; o[..5].copy_from_slice(&[1.0, e.yaw as f32, e.down as f32, e.red as f32, e.calm as f32]); o[8..8 + eye::NSEEN].copy_from_slice(&f.img); for (i, x) in a.tr.seen.a.iter().enumerate() { o[8 + eye::NSEEN + i % eye::NPATCH] += 0.25 * x; } } } o.as_ptr() }
 /// An impulse (N s) at the chest.
 #[no_mangle] pub extern "C" fn bin_push(x: f64, z: f64) { let s = &mut app().env.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
 #[no_mangle] pub extern "C" fn bin_rest(b: usize, k: usize) -> f64 { model().0.links[b].rest[k] }

@@ -1,0 +1,12 @@
+//! Diagnosis: what would better sight give? oracle3 <policy .pi> [threads] [cases]. The belief is replaced by the truth, or by truth plus a fixed error.
+use rummage::{d3::{body::*, brain::*, eye, task::*}, sim::Rng}; use std::sync::Arc;
+fn main() {
+    let a: Vec<String> = std::env::args().collect(); let pi = Brain::load(&std::fs::read(&a[1]).unwrap()).0; let th: usize = a.get(2).map_or(1, |x| x.parse().unwrap()); let n: usize = a.get(3).map_or(80, |x| x.parse().unwrap()); let m = Arc::new(ana()); let r = Arc::new(eye::rays());
+    // name, truth in place of belief, error (mm), senses removed
+    for (name, oracle, err, cut) in [("her own belief", false, 0.0, Cut::None), ("truth", true, 0.0, Cut::None), ("truth, eyes closed", true, 0.0, Cut::Sight), ("truth + 20 mm", true, 20.0, Cut::None), ("truth + 40 mm", true, 40.0, Cut::None), ("truth + 80 mm", true, 80.0, Cut::None), ("own belief, eyes closed", false, 0.0, Cut::Sight)] {
+        let v: Vec<(bool, bool, [f64; 4])> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| { let (m, r, pi) = (&m, &r, &pi); s.spawn(move || (w..n).step_by(th).map(|i| {
+            let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + (i as u64 + 1) * 7919)); c.rim = 0.67; c.strength = 1.0; c.junk = 1; let mut e = Env::new(m, r, c, cut); let mut tr = Trace::default(); let mut g = Rng(i as u64); let k = err / 1000.0; let off = [k * 0.6 * g.normal(), k * 0.5 * g.normal(), k * 0.6 * g.normal()]; let mut miss = [0.0; 4];
+            while !e.done { let t = e.truth(); if oracle { for j in 0..NBEL { e.belief[j] = t[j] + if j < 3 { off[j] * [6.0, 5.0, 6.0][j] } else { 0.0 }; } } let b = e.belief; let lifted = e.had; let d = (0..3).map(|j| ((t[j] - b[j]) / [6.0, 5.0, 6.0][j]).powi(2)).sum::<f64>().sqrt(); if !lifted { miss[0] += d; miss[1] += 1.0; } if e.t == 60 { miss[2] = d; } if e.t == 90 { miss[3] = d; } pi.act(&mut e, &mut tr); } (e.won, e.fell, miss) }).collect::<Vec<_>>()) }).collect(); h.into_iter().flat_map(|h| h.join().unwrap()).collect() });
+        let sum = |f: &dyn Fn(&(bool, bool, [f64; 4])) -> f64| v.iter().map(f).sum::<f64>(); println!("{name}: wins {} of {n}, falls {}, belief error before the first grip {:.0} mm, at 2 s {:.0} mm, at 3 s {:.0} mm", sum(&|x| x.0 as u8 as f64), sum(&|x| x.1 as u8 as f64), 1e3 * sum(&|x| x.2[0]) / sum(&|x| x.2[1]), 1e3 * sum(&|x| x.2[2]) / n as f64, 1e3 * sum(&|x| x.2[3]) / n as f64);
+    }
+}

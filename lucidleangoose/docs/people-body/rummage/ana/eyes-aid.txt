@@ -1,0 +1,7 @@
+help 0: wins 65 of 100, grip 69
+help 1: wins 81 of 100, grip 85
+help 2: wins 65 of 100, grip 69
+help 3: wins 82 of 100, grip 86
+help 7: wins 78 of 100, grip 86
+help 9: wins 80 of 100, grip 86
+help 15: wins 84 of 100, grip 87

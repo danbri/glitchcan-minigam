@@ -1,0 +1,11 @@
+//! Why does she lose? why3 <policy .pi> [threads] [cases] [practice|all]. One line for each lost trial: where the hand was, in the bin, against the core.
+use rummage::{d3::{body::*, brain::*, eye, math::*, task::*}, sim::Rng}; use std::sync::Arc;
+fn main() {
+    let a: Vec<String> = std::env::args().collect(); let pi = Brain::load(&std::fs::read(&a[1]).unwrap()).0; let th: usize = a.get(2).map_or(1, |x| x.parse().unwrap()); let n: usize = a.get(3).map_or(80, |x| x.parse().unwrap()); let set = a.get(4).map_or("page".into(), |x| x.clone()); let m = Arc::new(ana()); let r = Arc::new(eye::rays());
+    let v: Vec<(usize, bool, String)> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| { let (m, r, pi, set) = (&m, &r, &pi, &set); s.spawn(move || (w..n).step_by(th).map(|i| {
+        let mut g = Rng(8_800_000_000 + (i as u64 + 1) * 7919); let mut c = draw(Set::Practice, &mut g); match set.as_str() { "page" => { c.rim = 0.67; c.strength = 1.0; c.junk = 1; } "all" => { c.rim = g.range(0.55, 0.80); c.strength = g.range(0.5, 1.5); } _ => {} }
+        let mut e = Env::new(m, r, c, Cut::None); let mut tr = Trace::default(); let (mut near, mut inside, mut first, mut touched, mut held, mut dropped) = (9.0f64, 0, 0, 0, 0, 0); let mut at = [0.0; 3]; let mut was = false;
+        while !e.done { pi.act(&mut e, &mut tr); let d = sub(e.sim.grip(), e.sim.objs[0].x); if e.sim.grip()[1] < c.rim { inside += 1; if first == 0 { first = e.t; } if len(d) < near { near = len(d); at = d; } } touched += [FINGER, FINGER2, THUMB, PALM].iter().any(|b| e.sim.push(*b, 100) > 0.05) as usize; let g = e.gripped(); held += g as usize; if was && !g { dropped += 1; } was = g; }
+        (i, e.won, format!("case {i}: rim {:.2} strength {:.2} junk {} core at {:.2},{:.2} of the floor | in the bin {inside} steps from step {first}, nearest {:.0} mm ({:.0} {:.0} {:.0}), touched the core {touched} steps, gripped {held}, lost the grip {dropped}, raised {:.0} mm, fell {}", c.rim, c.strength, c.junk, c.core[0], c.core[1], near * 1e3, at[0] * 1e3, at[1] * 1e3, at[2] * 1e3, e.top * 1e3, e.fell)) }).collect::<Vec<_>>()) }).collect(); let mut v: Vec<_> = h.into_iter().flat_map(|h| h.join().unwrap()).collect(); v.sort_by_key(|x| x.0); v });
+    for x in v.iter().filter(|x| !x.1) { println!("{}", x.2); } println!("won {} of {n}", v.iter().filter(|x| x.1).count());
+}

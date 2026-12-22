@@ -1,0 +1,4 @@
+//! What would a privileged teacher win? aid3 <policy .pi> <cases>. The old images look at the true core (1), have no noise (2), are not late (4); 8 = the belief is the truth too.
+use rummage::d3::{body::*, brain::*, eye, task::*, trial::*}; use std::sync::Arc;
+fn main() { let a: Vec<String> = std::env::args().collect(); let pi = Brain::load(&std::fs::read(&a[1]).unwrap()).0; let n: usize = a[2].parse().unwrap(); let m = Arc::new(ana()); let r = Arc::new(eye::rays());
+    for aid in [0u8, 1, 2, 3, 7, 9, 15] { let (mut w, mut g) = (0, 0); for i in 0..n { let mut e = Env::new(&m, &r, Bins::Check.case(i), Cut::None); e.aid = aid; let mut t = Trace::default(); while !e.done { if aid & 8 > 0 { e.belief = e.truth(); } pi.act(&mut e, &mut t); } w += e.won as usize; g += e.had as usize; } println!("help {aid}: wins {w} of {n}, grip {g}"); } }
