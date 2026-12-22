@@ -68,12 +68,14 @@ P0 = ['env', 'b0-2.5k', 'b2.5-8k', 'edge15', 'edge30', 'mid15', 'mid30'] + CL + 
 for b in ('bdl', 'aew'):
     if (b, 'ERR', JN['M']) not in D: continue
     block(f'{b}: levels', b, 'ERR', 'RRR', ['raw:rec', 'raw:B', 'raw:Ap', 'RRR', 'ERR', 'EEE', 'REE'])
-    block(f'{b}: prosody', b, 'ERR', 'RRR', ['RRR', 'RRE', 'RER', 'REE', 'ERR', 'ERE', 'EER', 'EEE', 'RRD', 'RDR', 'RDD', 'lin:R', 'lin:D', 'lin:E', 'law:R', 'law:D', 'law:E'], 'MP')
+    block(f'{b}: prosody', b, 'ERR', 'RRR', ['RRR', 'RRE', 'RER', 'REE', 'ERR', 'ERE', 'EER', 'EEE', 'RRD', 'RDR', 'RDD', 'lin:R', 'lin:D', 'lin:E', 'law:R', 'law:D', 'law:E'], 'M')
+    block(f'{b}: prosody and simple laws, two judges', b, 'ERR', 'RRR', ['RER', 'RDR', 'REE', 'EEE', 'EcR', 'lin:R', 'lin:D', 'lin:E', 'law:R', 'law:D', 'law:E'], 'MP')
     A_ = [c for c in P0 + SP if c not in ('closure', 'release', 'mid15')]
     block(f'{b}: engine with real parts', b, 'ERR', 'RRR', ['fix:' + p for p in A_])
     block(f'{b}: the same with Whisper', b, 'ERR', 'RRR', ['fix:' + p for p in A_ if (b, 'fix:' + p, JN['W']) in D], 'MPHW')
     block(f'{b}: engine with real parts, subset', b, 'ERR', 'RRR', ['fix:closure', 'fix:release', 'fix:mid15'], 'MP')
-    block(f'{b}: engine with the second man\'s parts', b, 'ERR', 'RRR', ['fixD:' + p for p in P0 + SP], 'MP')
+    block(f'{b}: engine with the second man\'s parts', b, 'ERR', 'RRR', ['fixD:' + p for p in P0], 'MP')
+    block(f'{b}: engine with the second man\'s parts, split by class', b, 'ERR', 'RRR', ['fixD:' + p for p in SP], 'M')
     block(f'{b}: recording with engine parts (gain is negative = damage)', b, 'RRR', 'ERR', ['brk:' + p for p in P0], 'MP')
     block(f'{b}: recording with the second man\'s parts', b, 'RRR', 'ERR', ['hum:' + p for p in P0], 'MP')
     if (b, 'ERR:old', JN['M']) in D: block(f'{b}: OLD engine with real parts', b, 'ERR:old', 'RRR', ['fix:' + p + ':old' for p in P0])
@@ -92,5 +94,10 @@ for b in ('bdl', 'aew'):
     contrast(f'{b}: old engine against live engine (+ = the live engine is better, or the old one gained more from the part)', b,
              [('gap', [('ERR:old', 1), ('ERR', -1)]), ('raw, at the recorded prosody', [('raw:B:old', 1), ('raw:B', -1)]), ('rule prosody (EEE)', [('EEE:old', 1), ('EEE', -1)])]
              + [(f'gain old - gain live: {p}', [('ERR:old', 1), (f'fix:{p}:old', -1), ('ERR', -1), (f'fix:{p}', 1)]) for p in P0] + [('d1 old - d1 live', [('fix:mov:old', 1), ('fix:shp:old', -1), ('fix:mov', -1), ('fix:shp', 1)])])
+contrast('bdl: timing', 'bdl', [('rule timing on real envelopes: RER - RRR', [('RER', 1), ('RRR', -1)]), ('a second man\'s timing on real envelopes: RDR - RRR', [('RDR', 1), ('RRR', -1)]), ('rule timing - second man\'s timing', [('RER', 1), ('RDR', -1)]),
+    ('engine at the recorded times - engine at its own times (ERR - EEE)', [('ERR', 1), ('EEE', -1)]), ('engine frames of the slow rate moved to the recorded times (ERR - EcR)', [('ERR', 1), ('EcR', -1)]), ('EcR - EEE (the same frames, only shorter)', [('EcR', 1), ('EEE', -1)]),
+    ('timing x envelope: (ERR - EEE) - (RRR - REE)', [('ERR', 1), ('EEE', -1), ('RRR', -1), ('REE', 1)]), ('rule f0 on real frames (RRE - RRR)', [('RRE', 1), ('RRR', -1)]), ('rule f0 on the engine (ERE - ERR)', [('ERE', 1), ('ERR', -1)])])
+block('bdl: engine variants at its own times, raw audio (added after the first scores)', 'bdl', 'raw:Ap', 'raw:rec', ['rawA:' + v for v in ('fast15', 'fastc15', 'hyper12', 'rate12', 'rate12fast15')], 'MP')
+contrast('bdl: rate and speed', 'bdl', [('rate 1.2: fast articulators', [('rawA:rate12', 1), ('rawA:rate12fast15', -1)]), ('interaction speed x rate', [('rawA:rate12', 1), ('rawA:rate12fast15', -1), ('raw:Ap', -1), ('rawA:fast15', 1)]), ('interaction q15 x c15 at the recorded times', [('ERR:fastq15', 1), ('ERR:fastc15', 1), ('ERR', -1), ('ERR:fast15', -1)])])
 block('bdl: engine variants at the recorded times (added after the first scores)', 'bdl', 'ERR', 'RRR', ['ERR:' + v for v in ('fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12', 'hyper08', 'lead10')], 'MP')
 if a.out: open(os.path.join(a.out, 'tables.md'), 'w').write('\n'.join(OUT) + '\n')

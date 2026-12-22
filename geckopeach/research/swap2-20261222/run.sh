@@ -19,6 +19,9 @@ $P judge $W bdl B parakeet-tdt $O/parakeet-tdt.jsonl $SUB --conds $(l B 'RDR|RER
 [ -d $W/bdl/A-rate12fast15 ] || nice -n 10 node $X/scripts/variants.mjs /home/user/wt-swap2 $W/bdl fast15,fastc15,hyper12,rate12,rate12fast15 A
 $P make $W bdl W
 for j in moonshine-base parakeet-tdt; do $P judge $W bdl W $j $O/$j.jsonl; done
+[ -d $W/bdl/B-relLF ] || { nice -n 10 node $X/scripts/variants.mjs /home/user/wt-swap2 $W/bdl relL,relF,relLF A; nice -n 10 node $X/scripts/variants.mjs /home/user/wt-swap2 $W/bdl relL,relF,relLF B; }
+$P make $W bdl X
+for j in moonshine-base parakeet-tdt; do $P judge $W bdl X $j $O/$j.jsonl; done
 $P judge $W bdl A ctc $O/ctc.jsonl --conds $H
 $P judge $W bdl O ctc $O/ctc.jsonl --conds $HO
 $P judge $W bdl A utmos22 $O/utmos22.jsonl

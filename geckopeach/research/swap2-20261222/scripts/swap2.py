@@ -35,8 +35,10 @@ OLDP = [p for p in MAINP if p not in ('env', 'b2.5-8k')]
 F = lambda op, ps, s='': [f'{op}:{p}{s}' for p in ps]
 VAR = ['fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12', 'hyper08', 'lead10']
 VARA = ['fast15', 'fastc15', 'hyper12', 'rate12', 'rate12fast15']
+REL = ['relL', 'relF', 'relLF']
 TIERS = {
     'W': ['rawA:' + v for v in VARA],  # added after the first scores: variants at the engine's own times, no WORLD (base raw:Ap)
+    'X': [f'rawA:{v}' for v in REL] + [f'rawB:{v}' for v in REL],  # added after the first scores: earlier openings, raw (bases raw:Ap, raw:B)
     'V': ['ERR:' + v for v in VAR],  # added after the first scores: engine variants of variants.mjs, as ERR
     'A': ['raw:rec', 'raw:B', 'raw:Ap', 'RRR', 'ERR', 'EEE', 'REE'] + F('fix', MAINP) + F('fix', SPLIT),
     'O': ['raw:B:old', 'ERR:old', 'EEE:old'] + F('fix', OLDP, ':old'),
@@ -162,8 +164,8 @@ def items(work, base, need):
 def make(a):
     out = os.path.join(a.work, 'clips', a.base, a.tier); os.makedirs(out, exist_ok=True); C = TIERS[a.tier]
     need = {'A': ['B', 'Ap'], 'O': ['-old', 'B-old', 'Ap-old'], 'B': ['B', 'Bt', 'Ap', 'Af'], 'S': ['B'], 'V': ['B-' + v for v in VAR]}.get(a.tier)
-    if a.tier == 'W':
-        for r, _ in refs(a.work, a.base): np.savez_compressed(os.path.join(out, r['id'] + '.npz'), **{c: np.round(load16k(os.path.join(a.work, a.base, 'A-' + c[5:], r['id'] + '.wav')) * 32767).astype(np.int16) for c in C})
+    if a.tier in 'WX':
+        for r, _ in refs(a.work, a.base): np.savez_compressed(os.path.join(out, r['id'] + '.npz'), **{c: np.round(load16k(os.path.join(a.work, a.base, c[3] + '-' + c[5:], r['id'] + '.wav')) * 32767).astype(np.int16) for c in C})
         return
     for r, d in refs(a.work, a.base):
         f = os.path.join(out, r['id'] + '.npz')
