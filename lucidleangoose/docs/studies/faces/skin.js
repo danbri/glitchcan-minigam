@@ -13,19 +13,19 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), num = v => v.toFixed(5)
 
 // Melanin and blood of each person. Choices inside the ranges of Jacques: 1 to 6 % light, 11 to 16 % middle, 18 to 43 % dark skin.
-export const PEOPLE_SKIN = { Ana: { mel: 0.024, blood: 0.0135, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: 0.008, blood: 0.0145, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: 0.32, blood: 0.022, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: 0.058, blood: 0.0135, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: 0.145, blood: 0.019, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: 0.185, blood: 0.015, oil: .32, pore: .75, fuzz: .9 },
-  Eli: { mel: 0.085, blood: 0.017, oil: .75, pore: .8, fuzz: .7 }, Leon: { mel: 0.022, blood: 0.0135, oil: .55, pore: .75, fuzz: .7 }, Omar: { mel: 0.125, blood: 0.019, oil: .6, pore: .9, fuzz: .7 }, Robin: { mel: 0.023, blood: 0.019, oil: .62, pore: 1, fuzz: .7 }, Ian: { mel: 0.012, blood: 0.014, oil: .35, pore: .85, fuzz: .8 }, Finn: { mel: 0.019, blood: 0.0165, oil: .4, pore: 1, fuzz: .8 } }
+export const PEOPLE_SKIN = { Ana: { mel: .022, blood: .0112, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
+  Eli: { mel: .076, blood: .018, oil: .75, pore: .8, fuzz: .7 }, Leon: { mel: .021, blood: .0112, oil: .55, pore: .75, fuzz: .7 }, Omar: { mel: .125, blood: .024, oil: .6, pore: .9, fuzz: .7 }, Robin: { mel: .021, blood: .0158, oil: .62, pore: 1, fuzz: .7 }, Ian: { mel: .01, blood: .0112, oil: .35, pore: .85, fuzz: .8 }, Finn: { mel: .016, blood: .0128, oil: .4, pore: 1, fuzz: .8 } }
 
 // Extinction of blood pigment with and without oxygen, cm-1 per mol/l, each 10 nm from 400 (compilation of S. Prahl, OMLC).
 const HBO2 = [266232, 466840, 480360, 246072, 102580, 62816, 44480, 33209, 26629, 23684, 20933, 20035, 24202, 39957, 53236, 43016, 32613, 44496, 50104, 14401, 3200, 1506, 942, 610, 442, 368, 320, 294, 278, 276, 290]
 const HB = [223296, 303956, 407560, 528600, 413280, 103292, 23389, 16156, 14550, 16684, 20862, 25774, 31590, 39036, 46592, 53412, 53788, 45072, 37020, 28324, 14677, 9444, 6510, 5149, 4345, 3750, 3227, 2795, 2408, 2052, 1794]
-const EPI = .006, PATH = 3.0, RED = [610, 540, 460], GRAMS = 150 / 64500, VESSEL = .0015 // cm of epidermis; mean way through it in and out, in thicknesses (choice); wavelengths of the screen colours; mol/l of haemoglobin in blood; radius of a small vessel in cm: strong absorption uses only its outer part
+const EPI = .006, PATH = 3.0, RED = [610, 540, 460], GRAMS = 150 / 64500, VESSEL = .0006 // cm of epidermis; mean way through it in and out, in thicknesses (choice); wavelengths of the screen colours; mol/l of haemoglobin in blood; radius of a small vessel in cm: strong absorption uses only its outer part
 const melanosome = l => 6.6e11 * l ** -3.33, flesh = l => .244 + 85.3 * Math.exp(-(l - 154) / 66.2), blood = (l, oxy) => { const i = clamp(Math.round((l - 400) / 10), 0, 30); const a = 2.303 * GRAMS * (oxy * HBO2[i] + (1 - oxy) * HB[i]), q = 2 * a * VESSEL; return a * (1 - Math.exp(-q)) / q }, spread = l => 46 * (l / 500) ** -1.421 // cm-1
-const dull = (l, b, oxy) => b * blood(l, oxy) + (1 - b) * flesh(l) // absorption of the dermis
+const dull = (l, b, oxy) => b * blood(l, oxy) + (1 - b) * flesh(l) + 2.2 * Math.exp(-(((l - 462) / 40) ** 2)) // absorption of the dermis; the last term is yellow pigment (carotene), its amount is a choice
 /** Share of light that comes back at one wavelength (nm). */
 export function reflect(l, mel, b, oxy = .75) {
   const s = spread(l), a = s / (s + dull(l, b, oxy)), q = Math.sqrt(3 * (1 - a)), A = 3.25, back = .5 * a * (1 + Math.exp(-4 / 3 * A * q)) * Math.exp(-q) // dipole for a half space, index 1.4
-  const x = (mel * melanosome(l) + (1 - mel) * flesh(l)) * EPI, dark = x * (1.8 + (PATH - 1.8) / (1 + 2 * x)), /* light with a long way is lost first, so the mean way becomes shorter */ top = .5 * s * EPI * (1 - Math.exp(-dark)) / dark // light that turns back inside the epidermis
+  const x = (mel * melanosome(l) + (1 - mel) * flesh(l)) * EPI, dark = x * (1.8 + (PATH - 1.8) / (1 + 2 * x)), /* light with a long way is lost first, so the mean way becomes shorter */ top = .38 * s * EPI * (1 - Math.exp(-dark)) / dark // light that turns back inside the epidermis
   return top + back * (1 - top) ** 2 * Math.exp(-dark)
 }
 /** How far light goes sideways in the dermis, in mm, for red, green and blue. */
@@ -111,8 +111,8 @@ const SURFACE = light => `
   amp = (smoothstep(vec2(.03, .04), vec2(.34, .40), vFold) + age * vec2(.30, .24)) * (.55 + .75 * breakup); float lip = smoothstep(.40, .80, texture2D(map, vMapUv, 1.6).g + .10 * (sk_noise(vMapUv * vec2(300., 150.)) - .5)) * skin, m = mine.r * 2. - 1., b = mine.g * 2. - 1.; skLip = lip;
   // state: heat and effort open the vessels, danger closes them, cold makes nose and ears red
   float hot = zone.b * flush + .16 * flush, blood = base.y * exp(3. * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.4, 1.3, smoothstep(.03, .2, base.x)) * m) + .3 * max(0., m - .45);
-  float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.004 + .014 * tired); float blue = clamp(.10 + under * (.35 + .6 * tired) + .25 * pale, 0., 1.);
-  skMel = mix(skMel, skMel * .35 + .012 + .18 * base.x, lip); blood = mix(blood, .085 * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.75 + .5 * sk_noise(vMapUv * vec2(420., 60.))), lip);
+  float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.003 + .010 * tired); float blue = clamp(.10 + under * (.35 + .6 * tired) + .25 * pale, 0., 1.);
+  skMel = mix(skMel, skMel * .35 + .012 + .18 * base.x, lip); blood = mix(blood, .05 * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.75 + .5 * sk_noise(vMapUv * vec2(420., 60.))), lip);
   skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), lipColour, lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
   // hair in the skin
   vec2 mm = vMapUv * ${size2}; vec4 p1 = texture2D(tiny, mm / 20. + self);
