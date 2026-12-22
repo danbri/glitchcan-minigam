@@ -129,7 +129,8 @@ impl Sim {
             for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= share * dot(k.s[j + 6].w, mw); }
             let want = [STAND[0], 0.0, 0.0, STAND[1], STAND[2], 0.0]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } } }
         for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
-        const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 3.0 * (self.q[LARM + j] - [0.0, 0.05, 0.0, 0.25][j]); } }
+        let c = &k.r[CHEST]; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); // the free arm hangs when the trunk bends
+        const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 8.0 * (self.q[LARM + j] - [hang, 0.05, 0.0, 0.25][j]); } }
         let look = self.neck_aim(); for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - look[j]) - 1.5 * self.qd[6 + NECK + j]; }
         t
     }
