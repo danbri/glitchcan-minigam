@@ -1,19 +1,19 @@
 //! The apple-core task for the standing body: cases, senses, the training judge and the scripted opponent.
-use super::{body::*, eye, math::*, mood::{self, Mood}, step::{Phase, Stepper, STEP}, world::*};
+use super::{body::*, eye, hand, math::*, mood::{self, Mood}, step::{Phase, Stepper, STEP}, world::*};
 use crate::sim::Rng;
 use libm::exp;
 use std::sync::Arc;
 /// The policy drives each antagonist pair (one signed value: more on one muscle, less on the other) and the co-contraction of four groups.
 /// The last outputs drive no muscle: they are a small memory that she writes and reads at the next step (what she is doing, where her hand goes).
-pub const NDRIVE: usize = NJ + 4; pub const NMEM: usize = 13; pub const NACT: usize = NDRIVE + NMEM;
+pub const NDRIVE: usize = BJ + 4; pub const NMEM: usize = 13; pub const NACT: usize = NDRIVE + NMEM;
 /// What she believes: core (x, y, z), rim height, near wall, side of the bin. It is her own network output of the step before.
 pub const NBEL: usize = 6;
 pub const NT: usize = 11; /// The newest inputs come first: joint angles (share of the range) and the capacity of each muscle. An older network gets them with zero weights (brain.rs).
-pub const NINNER: usize = NJ + NM + NJ + 5 + NM;
+pub const NINNER: usize = BJ + BM + BJ + 5 + BM;
 /// Cost of effort for each control step. Environment EFFORT changes it.
 pub fn effort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("EFFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.5)) }
 /// Cost of discomfort for each control step. Environment COMFORT changes it for a trial of the cost.
-pub fn comfort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("COMFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.02)) } pub const NBODY: usize = NINNER + 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
+pub fn comfort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("COMFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.02)) } pub const NBODY: usize = NINNER + 3 * BM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
@@ -68,7 +68,7 @@ impl Env {
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
         sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } sim.still = REAL; let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -103,29 +103,29 @@ impl Env {
         if not(Cut::Fine) { for v in e.whole.iter().filter(|v| e.ecc[v[v.len() - 1]] < 0.21) { let mut m = [0.0; 3]; for n in v { m = add(m, mul(col[*n], 1.0 / v.len() as f64)); } for n in v { col[*n] = m; } } }
         eye::nerve_wide(&col, &mut f.rng, &mut f.coming); self.fov = Some(f); }
     /// The thumb and a finger press the core from opposite sides.
-    pub fn gripped(&self) -> bool { let mut n = [[0.0; 3]; 2]; for c in &self.sim.contacts { if c.b == CORE && (c.a == THUMB || c.a == FINGER || c.a == FINGER2) { let k = (c.a == THUMB) as usize; n[k] = add(n[k], mul(c.n, c.lam[0] / DT)); } } let (a, b) = (len(n[0]), len(n[1])); a > 0.3 && b > 0.3 && dot(n[0], n[1]) < -0.3 * a * b }
+    pub fn gripped(&self) -> bool { let mut n = [[0.0; 3]; 2]; for c in &self.sim.contacts { if c.b == CORE && super::hand::finger_or_thumb(c.a).is_some() { let k = super::hand::finger_or_thumb(c.a).unwrap(); n[k] = add(n[k], mul(c.n, c.lam[0] / DT)); } } let (a, b) = (len(n[0]), len(n[1])); a > 0.3 && b > 0.3 && dot(n[0], n[1]) < -0.3 * a * b }
     /// The point where she must press to stop is inside the soles.
     pub fn steady(&self) -> bool { let k = &self.sim.kin; let m = self.sim.mid_feet(); let x = k.com[0] + 0.32 * k.vcom[0] - m[0]; let z = k.com[2] + 0.32 * k.vcom[2] - m[2]; x > -0.10 && x < 0.115 && z.abs() < 0.13 }
     fn way(&self) -> f64 { let c = &self.sim.case; let g = self.sim.grip(); let k = self.sim.objs[0].x; let (x0, x1, z0, z1) = (c.near + 0.03, c.near + c.width - 0.03, c.side - c.span / 2.0 + 0.03, c.side + c.span / 2.0 - 0.03);
         if (g[0] > x0 && g[0] < x1 && g[2] > z0 && g[2] < z1) || k[1] > c.rim { len(sub(g, k)) } else { let top = [k[0].clamp(x0 + 0.04, x1 - 0.04), c.rim + 0.10, k[2].clamp(z0 + 0.04, z1 - 0.04)]; len(sub(g, top)) + len(sub(top, k)) } }
-    fn potential(&self) -> f64 { let k = self.sim.objs[0].x; let goal = self.sim.case.rim + 0.10; let up = ((k[1] - self.core0) / (goal - self.core0)).clamp(0.0, 1.0); let d = self.way(); let r = &self.sim.kin.r[PALM]; let down = r[1][1]; let t = |b| (self.sim.push(b, CORE) > 0.15) as u8 as f64;
-        -2.0 * d + 0.5 * exp(-(d / 0.04) * (d / 0.04)) + 0.15 * down.min(0.9) + if self.gripped() { 0.9 + 4.0 * up } else { 0.15 * (t(THUMB) + (t(FINGER) + t(FINGER2)).min(1.0)) } }
+    fn potential(&self) -> f64 { let k = self.sim.objs[0].x; let goal = self.sim.case.rim + 0.10; let up = ((k[1] - self.core0) / (goal - self.core0)).clamp(0.0, 1.0); let d = self.way(); let r = &self.sim.palm_two(); let down = r[1][1]; let mut on = [false; 2]; for b in 0..NB { if let Some(k) = super::hand::finger_or_thumb(b) { on[k] |= self.sim.push(b, CORE) > 0.15; } }
+        -2.0 * d + 0.5 * exp(-(d / 0.04) * (d / 0.04)) + 0.15 * down.min(0.9) + if self.gripped() { 0.9 + 4.0 * up } else { 0.15 * (on[1] as u8 as f64 + on[0] as u8 as f64) } }
     /// Go on after a win for n control steps. True when she still has the core above the rim and stands.
     pub fn keeps(&mut self, n: usize, mut act: impl FnMut(&mut Env)) -> bool { if !self.won { return false; } self.after = n; self.done = false; while !self.done { act(self); } self.won && !self.dropped && !self.fell && !self.left }
     /// One control step (1/30 s). Returns the reward of the training judge.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> f64 {
         let dim = self.sim.model.dim; self.sent = *drive; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } if let Some(m) = &self.mood { for j in 0..NJ { (asked[2 * j], asked[2 * j + 1]) = m.tone(asked[2 * j], asked[2 * j + 1]); } self.sim.reflex = m.gains(); if let Some(f) = self.fov.as_ref().filter(|f| f.eyes.why > 0) { let g = m.eyes().head * 0.5; let k = NECK + 1; asked[2 * k] -= g * f.eyes.yaw; asked[2 * k + 1] += g * f.eyes.yaw; } } let given = &asked; // the same drive gives the same share of the load of her own body
         let mut tc = [0.0; NT]; let mut sh = [0.0; 6]; let mut ft = [0.0; 8]; let w = 1.0 / (SUB as f64 * DT);
-        let (mut knock, mut jab) = (0.0f64, 0.0f64); let shove = len(self.sim.ext); for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { if c.b == STATIC { jab = jab.max(-c.gap - 0.0020); } else { knock = knock.max(-c.gap - 0.0025); } } let f = c.lam[0]; if f <= 0.0 { continue; }
+        let (mut knock, mut jab) = (0.0f64, 0.0f64); let shove = len(self.sim.ext); for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { let deep = if REAL && hand::skin(c.zone) { c.spring() / 1.5e4 } else { -c.gap }; if c.b == STATIC { jab = jab.max(deep - 0.0020); } else { knock = knock.max(deep - 0.0025); } } let f = c.lam[0]; if f <= 0.0 { continue; }
             if c.zone >= 30 { ft[c.zone - 30] += f * w; continue; } if c.a < NB && c.b == STATIC && c.zone >= 7 { self.lean += c.n[1].max(0.0) * f; }
-            for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.kin.r[PALM]; let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
+            for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.palm_two(); let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
         let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z] * dim.mass, if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z] * dim.mass, 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
-        if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = self.sim.felt.as_ref().map_or(&self.sim.q, |f| &f.q); self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
+        if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = &hand::seen(self.sim.felt.as_ref().map_or(&self.sim.q, |f| &f.q)); self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
         self.t += 1; if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
         // Discomfort (comfort.rs) of the true pose. After the win it makes the pay for holding smaller instead of costing: a cost there taught her to drop the core, because a drop ends the cost.
-        let far = super::comfort::away(&self.sim.model, &self.sim.q); let ill = (0..NJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>(); let up = -self.sim.kin.r[PALM][1][2]; let ease = 0.2 / (1.0 + ill + 3.0 * up.max(0.0));
+        let far = super::comfort::away(&self.sim.model, &self.sim.q); let ill = (0..BJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>(); let up = -self.sim.kin.r[PALM][1][2]; let ease = 0.2 / (1.0 + ill + 3.0 * up.max(0.0));
         if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.05 + ease } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Before the win: forearm and wrist cost in full, the joints that a reach must bend a quarter. With the full cost for all, one of two networks stopped reaching (run 51139224939).
         // A person who reaches down has the palm down or to the side.
@@ -134,7 +134,7 @@ impl Env {
         let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
         // Effort against the capacity that is left (comfort.rs).
         let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= effort_cost() * effort;
-        // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
+        // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
         self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= self.pain;
         if let Some(m) = &self.mood { r -= 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
@@ -149,12 +149,12 @@ impl Env {
     /// What her other senses tell the Mood: a push on the skin of her chest (N s), her feet and balance, pain.
     fn rouse(&mut self, pain: f64, push: f64) { let k = &self.sim.kin; let f = self.sim.mid_feet(); let out = |a: usize, lo: f64, hi: f64| { let x = k.com[a] + 0.32 * k.vcom[a] - f[a]; (x - hi).max(lo - x).max(0.0) }; let off = out(0, -0.10, 0.115).max(out(2, -0.13, 0.13)); let firm = off == 0.0 && self.feet[..4].iter().sum::<f64>() > -3.6 && self.feet[4..].iter().sum::<f64>() > -3.6; let dt = SUB as f64 * DT * self.sim.model.dim.time();
         // Tiredness as she feels it: the limb that has lost the largest share of its capacity.
-        let s = &self.sim; let (mut lost, mut n) = ([0.0; 5], [0.0; 5]); for m in 0..NM { let k = super::comfort::limb(m / 2); lost[k] += 1.0 - s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) / s.case.strength; n[k] += 1.0; } let tired = (0..5).map(|k| lost[k] / n[k]).fold(0.0, f64::max);
+        let s = &self.sim; let (mut lost, mut n) = ([0.0; 5], [0.0; 5]); for m in 0..BM { let k = super::comfort::limb(m / 2); lost[k] += 1.0 - s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) / s.case.strength; n[k] += 1.0; } let tired = (0..5).map(|k| lost[k] / n[k]).fold(0.0, f64::max);
         let m = self.mood.as_mut().unwrap(); m.feel(2, push / 6.0); m.feel(3, off / 0.08); m.feel(4, pain); m.feel(5, tired); m.step(dt, firm); }
     /// Let her have a state between rest and danger. `place`: -1 home, 0 nothing special, 1 dangerous.
     pub fn stir(&mut self, place: f64) { self.mood = Some(Box::new(Mood::new(place, self.sim.reflex))); }
     /// Her own hand from her joint angles and her known limb lengths, from a point between her feet: place, fingers direction, palm direction.
-    pub fn hand(&self) -> [f64; 9] { let k = self.sim.felt.as_ref().map_or(&self.sim.kin, |f| &f.kin); let r = &k.r[PALM]; let g = sub(add(k.p[PALM], mv(r, mul(GRIP, self.sim.model.dim.hand))), self.origin); [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
+    pub fn hand(&self) -> [f64; 9] { let k = self.sim.felt.as_ref().map_or(&self.sim.kin, |f| &f.kin); let r = &hand::palm_view(&k.r[PALM]); let g = sub(add(k.p[PALM], mv(&k.r[PALM], mul(hand::meet_view(), self.sim.model.dim.hand))), self.origin); [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
     /// The truth behind the belief. The training judge uses it as the target; the policy never gets it.
     pub fn truth(&self) -> [f64; NBEL] { let k = sub(self.sim.objs[0].x, self.origin); let c = &self.sim.case; Self::scale([k[0], k[1] + self.origin[1], k[2], c.rim, c.near - self.origin[0], c.side - self.origin[2]]) }
     fn scale(k: [f64; NBEL]) -> [f64; NBEL] { [(k[0] - 0.42) * 6.0, (k[1] - 0.45) * 5.0, (k[2] - 0.11) * 6.0, (k[3] - 0.67) * 8.0, (k[4] - 0.25) * 8.0, (k[5] - 0.11) * 8.0] }
@@ -165,11 +165,11 @@ impl Env {
     pub fn sense(&self, o: &mut [f32]) {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
         let (q, kin, len, speed, force) = match &s.felt { Some(f) => (&f.q, &f.kin, &f.len, &f.speed, &f.force), None => (&s.q, &s.kin, &s.len, &s.speed, &s.force) };
-        for j in 0..NJ { let (lo, hi) = super::human::range(&s.model, q, j); put(2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1), cut == Cut::Angle); } for m in 0..NM { put(2.0 * (s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) - 1.0), cut == Cut::Left); }
-        let far = super::comfort::away(&s.model, q); for d in far { put(d, cut == Cut::Comfort); } for a in self.ache { put(2.0 * a, cut == Cut::Comfort); }
+        let felt_q = q; let q = &hand::seen(q); for j in 0..BJ { let (lo, hi) = super::human::range(&s.model, q, j); put(2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1), cut == Cut::Angle); } for m in 0..BM { put(2.0 * (s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) - 1.0), cut == Cut::Left); }
+        let far = super::comfort::away(&s.model, felt_q); for d in far { put(d, cut == Cut::Comfort); } for a in self.ache { put(2.0 * a, cut == Cut::Comfort); }
         // The drives that she sent in the last step. She knows them at once, so she can work with senses that are late.
-        for u in self.sent { put(u, cut == Cut::Sent); }
-        for m in 0..NM { put(3.0 * (len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
+        for u in self.sent[..BM].iter().copied() { put(u, cut == Cut::Sent); }
+        for m in 0..BM { put(3.0 * (len[m] - 1.0), cut == Cut::Length); } for m in 0..BM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * speed[m], cut == Cut::Speed); } for m in 0..BM { put(2.0 * force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
         let t = cut == Cut::Touch; for z in 0..NT { put(self.touch[z], t); } for z in 0..NT { put(2.0 * self.fast[z], t); } for z in 0..NT { put(4.0 * self.slow[z], t); } for x in self.shear { put(x, t); }
         for x in self.feet { put(x, cut == Cut::Feet); }
         let b = cut == Cut::Balance; let r = &kin.r[CHEST]; put(2.0 * r[1][0], b); put(2.0 * (r[1][1] - 0.8), b); put(2.0 * r[1][2], b); let w = tmv(r, kin.vel[CHEST].w); for a in 0..3 { put(0.7 * w[a], b); }
@@ -197,10 +197,10 @@ impl Env {
 /// Greatest change of excitation for a drive of 1, for each pair.
 pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.10, 3..=6 => 0.14, 7..=9 => 0.18, 10..=12 => 0.30, 13..=16 => 0.10, 17..=28 => 0.05, _ => 0.18 } }
 pub fn drive(a: &[f32]) -> [f64; NM] {
-    let mut u = [0.0; NM]; for j in 0..NJ { let g = gain(j) * (a[j] as f64).clamp(-4.0, 4.0); let grp = match j { 0..=2 | 29.. => 0, 3..=9 => 1, 10..=12 => 2, _ => 3 }; let co = if grp == 0 && j > 28 { 0.0 } else { 0.05 * (a[NJ + grp] as f64).clamp(0.0, 4.0) }; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u
+    let mut u = [0.0; NM]; for j in 0..BJ { let g = gain(j) * (a[j] as f64).clamp(-4.0, 4.0); let grp = match j { 0..=2 | 29.. => 0, 3..=9 => 1, 10..=12 => 2, _ => 3 }; let co = if grp == 0 && j > 28 { 0.0 } else { 0.05 * (a[BJ + grp] as f64).clamp(0.0, 4.0) }; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u
 }
 /// The action of the policy that does the same as a torque request of the script.
-pub fn as_action(e: &Env, extra: &[f64; NJ]) -> [f32; NACT] { let g = e.sim.as_drive(extra); let mut a = [0f32; NACT]; for j in 0..NJ { a[j] = (g[j] / gain(j)).clamp(-3.0, 3.0) as f32; } a }
+pub fn as_action(e: &Env, extra: &[f64; NJ]) -> [f32; NACT] { let g = e.sim.as_drive(extra); let mut a = [0f32; NACT]; for j in 0..BJ { a[j] = (g[j] / gain(j)).clamp(-3.0, 3.0) as f32; } a }
 /// The scripted opponent. The same muscles, the same reflex, the same senses. From the same pixels a simple detector takes the centre of
 /// the reddest patch and puts it on a floor of the usual height. It moves the hand by torque requests, feels for a contact, closes,
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
@@ -230,14 +230,14 @@ impl Script {
             0 => { let ring = [[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 1.0], [-1.0, -1.0]][self.tries % 7];  self.base = [self.est[0] + p[16] + p[14] * ring[0], p[2], self.est[2] + p[17] + p[15] * ring[1]]; if self.t > p[18] || self.tries > 0 { // first back and up, then over the bin
                     let up = g[1] < p[2] - 0.08 && g[0] < 0.30; let aim = if up { [0.12, p[2] + 0.05, self.base[2]] } else { self.base }; self.goal = toward(self.goal, aim, 0.9 * dt); if (len(sub(g, self.base)) < 0.04 || self.t > 3.5) && len(sub(self.goal, self.base)) < 0.01 { self.phase = 1; self.t = 0.0; } } }
             1 => { self.goal[1] = (self.goal[1] - p[3] * dt).max(g[1] - 0.12); if (hand > p[4] && g[1] < 0.60 + self.told) || g[1] < 0.36 + self.told || self.t > 4.0 { self.phase = 2; self.t = 0.0; self.goal[1] = g[1]; } }
-            2 => { close = true; if self.t > p[5] { let q = &s.q; let w = q[HAND].min(q[HAND + 1]) + q[HAND + 2]; let ok = w > p[7] && w < p[8]; self.t = 0.0; self.phase = if ok { 3 } else { 4 }; } }
+            2 => { close = true; if self.t > p[5] { let q = |j| s.as_two(j).0; let w = q(HAND).min(q(HAND + 1)) + q(HAND + 2); let ok = w > p[7] && w < p[8]; self.t = 0.0; self.phase = if ok { 3 } else { 4 }; } }
             3 => { close = true; self.goal[1] = (self.goal[1] + p[9] * dt).min(p[2] + 0.06); }
             _ => { self.goal[1] += 0.5 * dt; if self.goal[1] > p[2] - 0.05 { self.tries += 1; self.phase = 0; self.t = 0.0; } } }
         // The wanted force and moment on the hand, carried through arm, trunk and hips; the reflex keeps the balance.
-        let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[20] * dt)); let big = len(self.sum); if big > 160.0 { self.sum = mul(self.sum, 160.0 / big); } let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 200.0 { mul(f, 200.0 / l) } else { f }; let r = &s.kin.r[PALM]; let up = [r[0][1], r[1][1], r[2][1]]; let fw = [r[0][0], r[1][0], r[2][0]]; let w = s.kin.vel[PALM].w;
+        let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[20] * dt)); let big = len(self.sum); if big > 160.0 { self.sum = mul(self.sum, 160.0 / big); } let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 200.0 { mul(f, 200.0 / l) } else { f }; let r = &s.palm_two(); let up = [r[0][1], r[1][1], r[2][1]]; let fw = [r[0][0], r[1][0], r[2][0]]; let w = s.kin.vel[PALM].w;
         let n = sub(mul(add(cross(up, [0.0, 1.0, 0.0]), mul(cross(fw, [1.0, 0.0, 0.0]), 0.5)), p[12]), mul(w, 0.08 * p[12])); let wr = Sf { n: add(cross(sub(g, s.x), f), n), f }; let mut t = [0.0; NJ]; for d in s.model.depth[HAND + 6].iter().filter(|d| **d >= 6) { t[d - 6] = s.kin.s[*d].dot(wr); }
         for (l, k) in [(RLEG, 0.5), (LLEG, 0.5)] { for j in l..l + 3 { t[j] = -k * s.kin.s[j + 6].dot(wr); } }
-        for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[6] } else { 2.0 * (-p[13] - s.q[j]) }; } t[NECK] = 2.0; t
+        for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[6] } else { 2.0 * (-p[13] - s.as_two(j).0) }; } t[NECK] = 2.0; t
     }
 }
 /// Tuned on practice cases only: script3, CI run 50971107850, seed 1 (40 minutes, 4 threads): 202 of 400 practice cases, 20 falls.

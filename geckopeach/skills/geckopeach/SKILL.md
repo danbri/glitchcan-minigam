@@ -2046,11 +2046,13 @@ Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-202612
   One speaker is not a reference: the men differ by 13 dB for /s/.
 - The gains are in research/hiss-20261222/adopted.json (`CONS_KNOBS.sGain`, `CONS.CH.gain` ...). A voice may hold `CONS.<phone>.gain` in `values`: use it for /sh ch jh th/, because their
   shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
-- `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs`.
+- `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs` measures one setting.
 - The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
-- `node tools/check.mjs --only hiss` (17 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- `node tools/check.mjs --only hiss` (20 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
 - Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
   (`aspGain` is shared with /h/) and the burst window of /b g/.
+- The woman is NOT repaired (KNOWN in check.mjs): her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that test again.
+- The man has a rare click (raw peak 1.2) where /t/ goes into /b/ ("first believe", seed 7 only of four). Not a hiss gain; not repaired.
 
 ## Limits
 
