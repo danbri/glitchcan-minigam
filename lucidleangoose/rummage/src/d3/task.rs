@@ -105,13 +105,13 @@ pub fn drive(a: &[f32]) -> [f64; NM] {
 /// the reddest patch and puts it on a floor of the usual height. It moves the hand by torque requests, feels for a contact, closes,
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
 pub const NS: usize = 21;
-#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], phase: u8, t: f64, est: V3, seen: f64, tries: usize, goal: V3, base: V3, sum: V3 }
+#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, t: f64, pub est: V3, seen: f64, tries: usize, pub goal: V3, base: V3, sum: V3 }
 /// red level, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
 pub const P0: [f64; NS] = [0.9, 0.3, 0.87, 0.30, 0.25, 0.40, 1.2, -0.35, 0.55, 0.35, 300.0, 60.0, 6.0, 0.6, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) { // the detector
-        let p = &self.p; let r = &e.sim.kin.r[HEAD]; let o = e.sim.place(HEAD, EYES); let (mut s, mut w) = ([0.0; 3], 0.0); for f in [1usize, 0] { for n in f * eye::W * eye::H..(f + 1) * eye::W * eye::H { let red = e.image[2 * n + 1] as f64; if red > p[0] { let d = mv(r, e.rays[n]); if d[1] < -0.2 { let x = add(o, mul(d, (p[19] - o[1]) / d[1])); if x[0] > 0.2 && x[0] < 0.75 && x[2] > -0.25 && x[2] < 0.45 { let k = (red - p[0]).min(1.5); s = add(s, mul(x, k)); w += k; } } } } if w > 0.3 { break; } }
+        let p = &self.p; let r = &e.sim.kin.r[HEAD]; let o = e.sim.place(HEAD, EYES); let (mut s, mut w) = ([0.0; 3], 0.0); for f in [1usize, 0] { for n in f * eye::W * eye::H..(f + 1) * eye::W * eye::H { let red = e.image[2 * n + 1] as f64; if red > p[0] { let d = mv(r, mul(add(e.rays[4 * n], e.rays[4 * n + 3]), 0.5)); if d[1] < -0.2 { let x = add(o, mul(d, (p[19] - o[1]) / d[1])); if x[0] > 0.2 && x[0] < 0.75 && x[2] > -0.25 && x[2] < 0.45 { let k = (red - p[0]).min(1.5); s = add(s, mul(x, k)); w += k; } } } } if w > 0.3 { break; } }
         if w > 0.3 { let x = mul(s, 1.0 / w); let k = if self.seen == 0.0 { 1.0 } else { p[1] }; self.est = add(self.est, mul(sub(x, self.est), k)); self.seen += 1.0; } }
     pub fn act(&mut self, e: &Env) -> [f64; NJ] {
         let p = self.p; let dt = SUB as f64 * DT; self.t += dt; let s = &e.sim; let g = s.grip(); let hand = e.touch[..7].iter().cloned().fold(0.0, f64::max); let mut close = false; if e.t == 0 { self.goal = g; }
@@ -119,12 +119,12 @@ impl Script {
         match self.phase {
             0 => { let ring = [[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 1.0], [-1.0, -1.0]][self.tries % 7];  self.base = [self.est[0] + p[16] + p[14] * ring[0], p[2], self.est[2] + p[17] + p[15] * ring[1]]; if self.t > p[18] || self.tries > 0 { // first back and up, then over the bin
                     let up = g[1] < p[2] - 0.08 && g[0] < 0.30; let aim = if up { [0.12, p[2] + 0.05, self.base[2]] } else { self.base }; self.goal = toward(self.goal, aim, 0.9 * dt); if (len(sub(g, self.base)) < 0.04 || self.t > 3.5) && len(sub(self.goal, self.base)) < 0.01 { self.phase = 1; self.t = 0.0; } } }
-            1 => { self.goal[1] -= p[3] * dt; if (hand > p[4] && g[1] < 0.62) || self.goal[1] < 0.30 { self.phase = 2; self.t = 0.0; self.goal[1] = g[1]; } }
+            1 => { self.goal[1] = (self.goal[1] - p[3] * dt).max(g[1] - 0.12); if (hand > p[4] && g[1] < 0.60) || g[1] < 0.36 || self.t > 4.0 { self.phase = 2; self.t = 0.0; self.goal[1] = g[1]; } }
             2 => { close = true; if self.t > p[5] { let q = &s.q; let w = q[HAND].min(q[HAND + 1]) + q[HAND + 2]; let ok = w > p[7] && w < p[8]; self.t = 0.0; self.phase = if ok { 3 } else { 4 }; } }
             3 => { close = true; self.goal[1] = (self.goal[1] + p[9] * dt).min(p[2] + 0.06); }
             _ => { self.goal[1] += 0.5 * dt; if self.goal[1] > p[2] - 0.05 { self.tries += 1; self.phase = 0; self.t = 0.0; } } }
         // The wanted force and moment on the hand, carried through arm, trunk and hips; the reflex keeps the balance.
-        let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[20] * dt)); let big = len(self.sum); if big > 70.0 { self.sum = mul(self.sum, 70.0 / big); } let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 140.0 { mul(f, 140.0 / l) } else { f }; let r = &s.kin.r[PALM]; let up = [r[0][1], r[1][1], r[2][1]]; let fw = [r[0][0], r[1][0], r[2][0]]; let w = s.kin.vel[PALM].w;
+        let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[20] * dt)); let big = len(self.sum); if big > 160.0 { self.sum = mul(self.sum, 160.0 / big); } let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 200.0 { mul(f, 200.0 / l) } else { f }; let r = &s.kin.r[PALM]; let up = [r[0][1], r[1][1], r[2][1]]; let fw = [r[0][0], r[1][0], r[2][0]]; let w = s.kin.vel[PALM].w;
         let n = sub(mul(add(cross(up, [0.0, 1.0, 0.0]), mul(cross(fw, [1.0, 0.0, 0.0]), 0.5)), p[12]), mul(w, 0.08 * p[12])); let wr = Sf { n: add(cross(sub(g, s.x), f), n), f }; let mut t = [0.0; NJ]; for d in s.model.depth[HAND + 6].iter().filter(|d| **d >= 6) { t[d - 6] = s.kin.s[*d].dot(wr); }
         for (l, k) in [(RLEG, 0.5), (LLEG, 0.5)] { for j in l..l + 3 { t[j] = -k * s.kin.s[j + 6].dot(wr); } }
         for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[6] } else { 2.0 * (-p[13] - s.q[j]) }; } t[NECK] = 2.0; t

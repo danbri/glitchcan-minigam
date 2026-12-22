@@ -53,7 +53,7 @@ impl Sim {
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
         let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0 };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
-        s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.35;
+        s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
     }
     /// Put the lower sole on the ground, and the feet under the mass centre.
@@ -121,9 +121,11 @@ impl Sim {
             let want = [STAND[0], 0.0, 0.0, STAND[1], STAND[2], 0.0]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } }
         for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
         const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 3.0 * (self.q[LARM + j] - [0.0, 0.05, 0.0, 0.25][j]); } }
-        for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - [0.35, 0.0][j]) - 1.5 * self.qd[6 + NECK + j]; }
+        let look = self.neck_aim(); for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - look[j]) - 1.5 * self.qd[6 + NECK + j]; }
         t
     }
+    /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).
+    pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(0.52 - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
     /// Excitations that give the torques of the reflex plus `extra` for a body of nominal strength, with a little co-contraction.
     pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
         let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s])).min(1.0); } } u
