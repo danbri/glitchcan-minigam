@@ -5,6 +5,10 @@ description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose
 
 # Tetrapods: one definition, many species
 
+## Testing a muscle that crosses two joints
+
+Use [Claudio’s case and measurements](../../docs/claudio.md) and [his tests](../../tests/claudio-body.test.js). Express both attachment offsets in their actual bone frames. Derive both signed arms from one length and feed both rates into one Hill unit. Show the actual offsets in the anatomy view. Disable that unit on one side and compare angles and contralateral load in a free stance with posture springs off. Sweep the full range and check instantaneous power. Keep small tissue masses positive through serialization. The public character sheet is approved. The source photos remain private.
+
 ## Species and scale checks from the Heath · 21 December 2026
 
 See [the session guide](../scene-direction/session.md) and [whole-body](../whole-body/SKILL.md). Keep the ape, human and running lion useful as independent tests of one body abstraction.
