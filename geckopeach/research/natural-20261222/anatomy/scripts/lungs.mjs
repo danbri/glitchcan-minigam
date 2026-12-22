@@ -6,7 +6,7 @@ import { textToPhrases } from '../../../../src/g2p.js'
 import { plan } from '../../../../src/planner.js'
 import { VOICES, vowelsFor } from '../../../../src/voices.js'
 import { Engine } from '../../../../src/engine.js'
-import { withFolds, FOLDS } from './folds.mjs'
+import { withFolds, withInhale, FOLDS } from './folds.mjs'
 import { save, VT } from './render.mjs'
 export const CHEST = {
   frc: 2.4, cl: 0.1, // l at rest; l/cmH2O (the numbers of lucidleangoose/tonguegym air.rs)
@@ -18,7 +18,7 @@ export const CHEST = {
   f0P: 3.5, // Hz per cmH2O: passive effect of the lung pressure on pitch
   gapIn: 0.45, // cm: half gap of the folds at the peak of the inhalation
   jaw: { lipAp: 1.6 }, velum: 0.35,
-  gain: 0.0003, // level of the inhalation noise, fitted to 39 readers (breath.py)
+  gain: 0.00017, // level of the inhalation noise, fitted to 39 readers (breath.py)
 }
 // groups: durations of speech, s. Returns the time line {t0,t1: speech; b0,b1: inhalation before it; vol: litres taken}
 export function schedule(durs, q = CHEST) {
@@ -37,7 +37,7 @@ export function body(G, t, q = CHEST) {
 }
 export function paragraph(sentences, o = {}, seed = 1, voice = 'man', fs = 48000) {
   const q = { ...CHEST, ...o.chest }, v = VOICES[voice], sc = sentences.map((s) => plan(textToPhrases(s), v, vowelsFor(VT, v), {})), e = new Engine(fs, v, seed)
-  if (o.folds) withFolds(e, o.foldOpts || {})
+  if (o.folds) withFolds(e, o.foldOpts || {}); else if (o.breath) withInhale(e)
   const ev = [], segs = [], speech = []; let G = null, total
   // speech span of a sentence score: first to last sounding segment
   const span = sc.map((s) => { const p = s.segments.filter((x) => x.p !== 'sil' && x.p !== '_' && x.p !== 'SIL' && x.p !== 'pau'); return [p[0].t0, p[p.length - 1].t1] })
@@ -54,7 +54,7 @@ export function paragraph(sentences, o = {}, seed = 1, voice = 'man', fs = 48000
   ev.sort((a, b) => a.t - b.t); e.play({ events: ev, segments: segs, duration: total })
   const log = []
   if (G) {
-    const set = e.core.setControl; let last = -1
+    const set = e.core.setControl.bind(e.core); let last = -1
     e.core.setControl = (c) => {
       const B = body(G, e.time, q); if (e.time - last >= 0.01) { log.push({ ...B, jaw: Math.max(0, B.inhale) }); last = e.time }
       if (B.ps > 0) { const r = B.ps / FOLDS.p0; c.lung *= r; c.f0 += q.f0P * (B.ps - FOLDS.p0) }

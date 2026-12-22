@@ -120,3 +120,7 @@ function inhale(F, q, s, fs) {
   s.x += 0.35 * (F.rng() - s.x); s.y += 0.04 * (s.x - s.y); s.k += q.nLp * (s.x - s.y - s.k); s.d = (s.d || 0) + 0.3 * (s.k - (s.d || 0))
   const Un = Re > q.reC ? gain * q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * s.d : 0, d1 = (Un - (s.p || 0)) * fs; s.p = Un; return d1 / q.mfdr
 }
+// The inhalation alone, with the present LF source: the level is relative to the pulse of that source.
+export function withInhale(e) {
+  const g = e.core.glottis, step = g.step.bind(g), F = { rng: g.rng, air: null }, q = { ...FOLDS }, s = { x: 0, y: 0, k: 0 }; g.step = (...a) => { const y = step(...a); return F.air ? inhale(F, q, s, e.fs) : y }; e.folds = F; return e
+}
