@@ -99,7 +99,8 @@ jobs:
               export STEPS=1 PEOPLE=all SOFT=0 COMFORT=0.02 EFFORT=0.5; (( SEED < 3 )) || export COMFORT=0.04; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
               for x in 0 1; do echo "INNER=$x comfort $COMFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
             ana-long) # the long run for Ana alone, with 15 bodies near hers in the practice (people.rs, near). COMFORT and EFFORT have their usual values
-              export STEPS=1 SOFT=0; STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-hold
+              # Odd seeds start from ana-hold, even seeds from ana-hold2
+              export STEPS=1 SOFT=0; i=ana-hold; (( SEED % 2 )) || i=ana-hold2; STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/$i
               for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done; PEOPLE=near ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 one; ./target/release/state3 "$out/policy.pi" 120 side 760 || true ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
             # Dance to live sound, twelve bodies (docs/people-body/dance.md). dance: practise, from the saved network if there is one (START=0 in the seed: seeds above 8 start from zero).

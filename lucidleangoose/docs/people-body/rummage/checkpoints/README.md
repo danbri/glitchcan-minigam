@@ -14,3 +14,5 @@ The step reflex and the balance reflex are not networks. Their tuned values are 
 - `ana-eyes.pi`, `ana-eyes.vf`: wide retina with attention and red pops, no old images. 25 minutes of lessons, then 245 minutes of practice from `ana-start` (run 51035863741, seed 2). Record: `docs/people-body/ana-eyes.md`.
 - `ana-state.pi/.vf`: `ana-eyes` after 90 minutes of practice with the body state (run 51112248915, seed 3). Record: `../../state.md`.
 - `people-inner.pi/.vf`: all twelve bodies, new eyes, late and noisy senses, hold after the win; CI run 51116279037 seed 2 (60 minutes from `ana-eyes`). Start of `wrist-try` and of the long run.
+- `ana-hold.pi/.vf`: `people-inner` after 60 minutes with discomfort cost 0.02 and effort cost 0.5 (run 51139224939, seed 2). The wrist is straight in the hold; Ana wins 96.0 %. Start of the runs for Ana alone (`ana-long`).
+- `ana-hold2.pi/.vf`: `people-inner` after 60 minutes with pay for holding that depends on the pose (run 51155616768, seed 2). Ana wins 99.0 %, with late senses 95.0 %; the wrist is still bent and the palm up in the hold.
