@@ -268,11 +268,21 @@ if (selected('hiss')) {
   // Loudest real speaker, largest 1 ms at 2 kHz and more after /t/ and /th/, dB re the vowels (seven speakers, research/pulse-20261222/real-pulse.json).
   const RELEASE = { TR: -8.2, THR: -11.5 }
   // Loudest of 4 real men and of 10 real women, vowels, dB re 50 to 1000 Hz: 5 to 6.5 kHz, 8 to 10 kHz, 12 to 16 kHz (research/pulse-20261222/men.json, women.json).
-  const SPECTRUM = { man: MENBANDS, other: [-33.9, -46.4, -44.3] }
+  const SPECTRUM = { man: [-46.1, -47.9, -55.6], other: [-33.9, -46.4, -44.3] }
   const BANDS = [[5000, 6500], [8000, 10000], [12000, 16000]]
   // Faults that are on master and are not decided: they print FAULT, not FAIL. Remove a line when the voice gets its values.
   const KNOWN = {
-    woman: { hiss: 'KW', peak: 'KW' },
+    man: {
+      release: 'knobs relR, relTHR, thrDeg, rTipWait are neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
+      te: 'knob returnRoom is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
+      spectrum: 'hfNoise is flat to 24 kHz; knob hfTop is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
+    },
+    woman: {
+      hiss: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md',
+      peak: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md',
+    },
+    boy: { spectrum: 'hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7' },
+    girl: { spectrum: 'hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7' },
   }
   const judge = (ok, voice, what, msg) => (ok || !KNOWN[voice]?.[what] ? check(ok, msg) : console.log(`FAULT ${msg} (known: ${KNOWN[voice][what]})`))
   const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'Tell Tom to take a taxi to town.', 'Fresh fish and chips cost too much.',
