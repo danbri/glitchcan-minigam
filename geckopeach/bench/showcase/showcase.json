@@ -1,5 +1,5 @@
 {
- "engine": "30a4aa04",
+ "engine": "c0f335f9",
  "date": "2026-12-22",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -97,12 +97,12 @@
   },
   "woman": {
    "n": 30,
-   "right": 12,
+   "right": 11,
    "sentences": [
     {
-     "i": 0,
-     "text": "The small pup gnawed a hole in the sock.",
-     "src": "bench/showcase/woman-00.mp3"
+     "i": 3,
+     "text": "The swan dive was far short of perfect.",
+     "src": "bench/showcase/woman-03.mp3"
     },
     {
      "i": 4,
@@ -125,19 +125,19 @@
      "src": "bench/showcase/woman-09.mp3"
     },
     {
+     "i": 10,
+     "text": "A king ruled the state in the early days.",
+     "src": "bench/showcase/woman-10.mp3"
+    },
+    {
      "i": 15,
      "text": "Lift the square stone over the fence.",
      "src": "bench/showcase/woman-15.mp3"
     },
     {
-     "i": 20,
-     "text": "The frosty air passed through the coat.",
-     "src": "bench/showcase/woman-20.mp3"
-    },
-    {
-     "i": 21,
-     "text": "The crooked maze failed to fool the mouse.",
-     "src": "bench/showcase/woman-21.mp3"
+     "i": 17,
+     "text": "Hop over the fence and plunge in.",
+     "src": "bench/showcase/woman-17.mp3"
     },
     {
      "i": 23,
@@ -145,14 +145,9 @@
      "src": "bench/showcase/woman-23.mp3"
     },
     {
-     "i": 24,
-     "text": "A saw is a tool used for making boards.",
-     "src": "bench/showcase/woman-24.mp3"
-    },
-    {
-     "i": 27,
-     "text": "A cup of sugar makes sweet fudge.",
-     "src": "bench/showcase/woman-27.mp3"
+     "i": 26,
+     "text": "March the soldiers past the next hill.",
+     "src": "bench/showcase/woman-26.mp3"
     },
     {
      "i": 29,
