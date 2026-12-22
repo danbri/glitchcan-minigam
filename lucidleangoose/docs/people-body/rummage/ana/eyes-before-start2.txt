@@ -1,0 +1,14 @@
+../docs/people-body/rummage/checkpoints/ana-start.pi | sight: two old images
+page, 80 bins: wins 82.5 % (66 of 80) | falls 0.0 % | grip 87.5 % | belief error 47 mm, level error at the rim 29 mm | hand to core 23 mm | descents 1.62
+  1024 us for one control step, 33 times real time on one thread
+page, next 400 bins: wins 88.5 % (354 of 400) | falls 0.2 % | grip 90.5 % | belief error 49 mm, level error at the rim 31 mm | hand to core 22 mm | descents 1.53
+Practice: wins 87.0 % (174 of 200) | falls 0.0 % | grip 91.0 % | belief error 54 mm, level error at the rim 30 mm | hand to core 23 mm | descents 1.58
+Height: wins 70.5 % (141 of 200) | falls 0.5 % | grip 77.5 % | belief error 96 mm, level error at the rim 44 mm | hand to core 37 mm | descents 2.08
+Place: wins 50.5 % (101 of 200) | falls 1.0 % | grip 61.0 % | belief error 106 mm, level error at the rim 90 mm | hand to core 76 mm | descents 2.95
+Strength: wins 81.5 % (163 of 200) | falls 0.5 % | grip 84.5 % | belief error 61 mm, level error at the rim 34 mm | hand to core 31 mm | descents 1.61
+All: wins 21.0 % (42 of 200) | falls 7.0 % | grip 33.5 % | belief error 131 mm, level error at the rim 111 mm | hand to core 90 mm | descents 3.27
+Push: wins 86.5 % (173 of 200) | falls 0.5 % | grip 94.5 % | belief error 54 mm, level error at the rim 33 mm | hand to core 26 mm | descents 1.55
+Shape: wins 65.0 % (130 of 200) | falls 3.0 % | grip 71.5 % | belief error 93 mm, level error at the rim 52 mm | hand to core 44 mm | descents 2.04
+Practice without sight: wins 16.5 % (33 of 200) | falls 8.5 % | grip 17.5 % | belief error 156 mm, level error at the rim 83 mm | hand to core 89 mm | descents 4.24
+Practice without colour (red pop and reflex too): wins 7.5 % (15 of 200) | falls 0.0 % | grip 8.5 % | belief error 137 mm, level error at the rim 89 mm | hand to core 120 mm | descents 4.11
+Practice without 80 % of the light: wins 1.5 % (3 of 200) | falls 0.0 % | grip 2.0 % | belief error 217 mm, level error at the rim 191 mm | hand to core 147 mm | descents 2.81

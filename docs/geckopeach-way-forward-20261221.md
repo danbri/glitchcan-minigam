@@ -82,7 +82,8 @@ Yes for clear speech. The method had stopped to work, not the engine.
 1. Finish the tests of GC for the woman, boy and girl. Adopt per voice.
 2. DONE: comboP against GC on Harvard lists 46-55.
 3. A listening test by the owner, short and optional, before more work on naturalness.
-4. Speech rate 1.1 and 1.2 on the repaired voice, four judges, two seeds.
+4. Speech rate: screen done on the live man voice (2026-12-22, `geckopeach/research/rate-live-20261222/`). 1.1 keeps the words (+0.3 +- 0.5 points,
+   UTMOS22 +0.034 +- 0.011); 1.2 loses words (+1.6 +- 0.6). Next: 1.1 as a part of the second round of the man, tested on unused sentences.
 5. A second joint round from the new voice, only with physical knobs (vowel shapes, places, consonant timing), clean speech weighted at least
    as much as telephone. Test once on lists 63-72. If the unseen judges gain less than 1 point in clean speech, this search is finished.
 6. The replacement test again on the repaired engine, with a second human in every condition. It decides between a better movement
