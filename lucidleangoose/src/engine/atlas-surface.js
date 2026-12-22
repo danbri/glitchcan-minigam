@@ -2,7 +2,7 @@
 // sample. Positions are reconstructed at draw time, never read back to JS.
 // See Planet.lean for the camera convention and raster-centre identities.
 import { Matrix4 } from 'three'
-import { reverseDepth } from './depth.js'
+import { DEPTH_CLEAR, DEPTH_FORMAT, depthCompare, reverseDepth } from './depth.js'
 
 export const surfaceModes = ['live', 'points', 'depth', 'source']
 export function lensOf(projection) {
@@ -108,7 +108,7 @@ export function atlasSurface(device, format) {
       ...(discs
         ? {
             primitive: { topology: 'triangle-strip' },
-            depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' },
+            depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: depthCompare('less') },
           }
         : {}),
     })
@@ -177,14 +177,14 @@ export function atlasSurface(device, format) {
     if (pipeline === cloud) {
       points ??= device.createTexture({
         size: [width, height],
-        format: 'depth32float',
+        format: DEPTH_FORMAT,
         usage: T.RENDER_ATTACHMENT,
       })
       spec.depthStencilAttachment = {
         view: points.createView(),
         depthLoadOp: 'clear',
         depthStoreOp: 'discard',
-        depthClearValue: 0,
+        depthClearValue: DEPTH_CLEAR,
       }
     }
     const pass = encoder.beginRenderPass(spec)

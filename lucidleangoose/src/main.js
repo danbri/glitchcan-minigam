@@ -358,7 +358,7 @@ for (const [i, w] of worlds.entries()) {
 player.onError = report
 // After a WebGPU device loss, Drift City (its own passes on the old device) opens again on the new stage.
 player.onStageReplaced = () => navigate()
-const atlasControls = setupAtlas(player)
+const atlasControls = setupAtlas(player, (hash) => { sceneHash = hash })
 window.lucidGoose = {
   atlas: atlasControls,
   get titan() {
@@ -1670,7 +1670,8 @@ function patrolUI(world, watching = document.body.classList.contains('watching')
     $('#patrol-view').hidden = !patrol?.riding
   }
   document.body.classList.toggle('flying', !!patrol?.riding)
-  for (const id of ['patrol-lure', 'patrol-sound', 'flight-jump']) $('#' + id).hidden = !patrol
+  // sceneSound forwards the common button to the always-hidden patrol control.
+  for (const id of ['patrol-lure', 'flight-jump']) $('#' + id).hidden = !patrol
   if (patrol) {
     toggle.title = patrol.riding ? 'Leave the ride' : 'Ride with Squibb'
     toggle.setAttribute('aria-label', toggle.title)

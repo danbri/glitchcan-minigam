@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById('atlas-' + id)
 const title = (k) => (k === 'ana' ? 'Ana' : k[0].toUpperCase() + k.slice(1))
 
-export function setupAtlas(player) {
+export function setupAtlas(player, remember) {
   function mode(name) {
     const cache = player.stage?.atlas
     if (!cache) return
@@ -21,15 +21,25 @@ export function setupAtlas(player) {
     $('river').hidden = !route?.river
     const initial = q.get('surface') || new URLSearchParams(location.search).get('surface')
     mode(initial || 'live')
+    // Drop closures holding resources from the last visit.
+    for (const id of ['hour', 'tide', 'water']) $(id).oninput = null
+    $('site').onchange = $('view').onchange = null
     if (!route) return
-    const visit = () => {
-      location.hash = route.id + '?' + q
+    function rememberView() {
+      mode('live')
+      q.delete('surface')
+      const hash = '#' + route.id + '?' + q
+      history.replaceState(null, '', hash)
+      remember(hash)
     }
     $('view').replaceChildren(...route.views.map((k) => new Option(title(k), k)))
     $('view').value = route.view
     $('view').onchange = (e) => {
       q.set('view', e.target.value)
-      visit()
+      route.view = e.target.value
+      Object.assign(player.view, route.pose())
+      rememberView()
+      player.home()
     }
     if (route.id === 'atlas') {
       $('site').replaceChildren(...route.sites.map((s) => new Option(s.name, s.id)))
@@ -37,7 +47,7 @@ export function setupAtlas(player) {
       $('site').onchange = (e) => {
         for (const k of ['lat', 'lon', 'view']) q.delete(k)
         q.set('site', e.target.value)
-        visit()
+        location.hash = route.id + '?' + q
       }
     }
     if (route.river) {
@@ -52,8 +62,7 @@ export function setupAtlas(player) {
         input.oninput = () => {
           env[key] = +input.value
           q.set(id, id === 'water' ? input.selectedOptions[0].text.toLowerCase() : input.value)
-          history.replaceState(null, '', '#thames?' + q)
-          mode('live')
+          rememberView()
           clock()
         }
       }

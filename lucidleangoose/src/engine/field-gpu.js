@@ -472,7 +472,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
   const { device, readback, displayFormat } = gpu
   // format: what the stage presents (the swap chain, the readback copy, an XR surface); gpu.format: the scene's.
   const format = displayFormat
-  const cache = atlas ? atlasSurface(device,format) : null
+  const cache = atlas ? atlasSurface(device, format) : null
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
@@ -575,23 +575,22 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
       camera.updateProjectionMatrix()
     }
     camera.updateWorldMatrix(true, false)
-    const shared = !surface && cache
-    if (shared) {
-      shared.target(width,height)
-      if (shared.held || world.atlas) {
-        if (world.atlas && !shared.held) {
-          if (preparing) return
-          const view = camera.clone()
-          const route = world.atlas
-          preparing=true
-          route.prepare(view,world.time).then(()=>{
-            if(disposed||active!==world||route.closed||width!==canvas.width||height!==canvas.height)return
-            const z=route.draw()
-            present(view,z,route.lens)
-          }).catch(e=>{if(!route.closed)lost(e)}).finally(()=>{preparing=false})
-        } else present(camera,null,world.atlas?.lens)
-        return
-      }
+    const shared = surface ? null : cache
+    const retained = shared?.target(width, height)
+    if (shared?.held || world.atlas) {
+      // Native passes share the device and submit before the resolve.
+      // A secondary view (including the XR screen) owns its own texture.
+      const display = surface?.texture ?? (readback ? target : context.getCurrentTexture())
+      const z = shared?.held ? null : world.atlas.draw(camera, retained ?? display)
+      const encoder = device.createCommandEncoder()
+      if (shared) shared.resolve(encoder, display, z, camera, world.atlas?.lens)
+      const pitch = Math.ceil(width / 64) * 256
+      if (readback && !surface)
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [width, height])
+      device.queue.submit([encoder.finish()])
+      world.renderedBy = 'webgpu'
+      submittedFrame(surface, started, timing.channel(surface ? 'headset' : 'page'), pitch)
+      return
     }
     eye.setFromMatrixPosition(camera.matrixWorld)
     // Reversed Z for every pass (depth.js). The camera's own projection stays
@@ -667,7 +666,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
         matrix ? localVP : vp, null, 0.5 * fieldHeight * projection.elements[5], perRegion)
     }
     const destination = surface?.texture ?? (readback ? target : context.getCurrentTexture())
-    const outputTexture = shared ? shared.target(width,height) : destination
+    const outputTexture = retained ?? destination
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish
     // (tone map, glow, grade: looks.js finishSettings) and a drawing style after it (gpu-style.js). A float scene
     // target always goes through the finish (with no finish node: the bare transform); an 8-bit one (Quest) only
@@ -812,7 +811,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
         time: performance.now() / 1000,
       })
     if (styled) styler.resolve(encoder, outputTexture, comp.style, depth, camera, comp.styleFrame)
-    if(shared) shared.resolve(encoder,destination,depth,camera)
+    shared?.resolve(encoder, destination, depth, camera)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [
@@ -832,19 +831,9 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     // The drawn-triangle budget of the governor's tier (docs/draw-calls-20261214.md, section 9).
     // A compositor panel (self.panel) is not the main view: its triangles are not the tier's budget.
     if (!self.panel) peekGovernor()?.drawn(counts.triangles - mirrorTriangles)
-    submittedFrame(surface,submitted,stats,pitch)
+    submittedFrame(surface, submitted, stats, pitch)
   }
-  let preparing=false
-  function present(camera,z,lens) {
-    const encoder=device.createCommandEncoder()
-    cache.resolve(encoder,readback?target:context.getCurrentTexture(),z,camera,lens)
-    const pitch=Math.ceil(width/64)*256
-    if(readback)encoder.copyTextureToBuffer({texture:target},{buffer:output,bytesPerRow:pitch},[width,height])
-    device.queue.submit([encoder.finish()])
-    active.renderedBy='webgpu'
-    submittedFrame(null,performance.now(),timing.channel('page'),pitch)
-  }
-  function submittedFrame(surface,submitted,stats,pitch) {
+  function submittedFrame(surface, submitted, stats, pitch) {
     pending++
     if (!readback || surface) {
       device.queue
@@ -884,7 +873,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
   const self = {
     device,
     format,
-    atlas:cache,
+    atlas: cache,
     /** The scene target (scene-output.js): { hdr, format, bytes, why }. */
     scene: gpu.scene,
     /** The finish of a headset's eyes on a float target (compositor-view.js sets it; null: the bare transform). */
@@ -922,7 +911,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
       return pending
     },
     get busy() {
-      return preparing || pending >= (gpu.software ? 1 : 2)
+      return pending >= (gpu.software ? 1 : 2)
     },
     dispose() {
       disposed = true

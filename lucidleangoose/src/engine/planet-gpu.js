@@ -11,6 +11,7 @@ import {
 } from './planet-cache.js'
 import { optics, surfaces } from './planet-light.js'
 import { objects } from './planet-bodies.js'
+import { depthCompare } from './depth.js'
 
 const R = 2575000
 export const lensScale = (w, h) => Math.max(0.58, Math.min(1.02, (0.49 * h) / w))
@@ -112,8 +113,8 @@ export async function planetGPU(canvas, site, lots, fail, createMarket, host = n
           },
           primitive: { topology: sky ? 'triangle-list' : 'triangle-strip' },
           depthStencil: {
-            depthWriteEnabled: !sky,
-            depthCompare: sky ? 'always' : 'greater',
+            depthWriteEnabled: !sky || !!host,
+            depthCompare: sky ? 'always' : depthCompare('less'),
             format: 'depth32float',
           },
         })
@@ -235,7 +236,9 @@ export async function planetGPU(canvas, site, lots, fail, createMarket, host = n
     available = result.catch(() => {})
     return result
   }
-  async function measure(frame, previous, init) {
+  // The interactive player may already have one small sensor record
+  // in flight. Still populate visible cells, without mapping twice.
+  async function measure(frame, previous, init, download = true) {
     const p = frame.eye
     // Anchor each size class to its own grid. Distant objects and buildings
     // do not need rebuilding each time we cross a 64 mm stone cell.
@@ -279,6 +282,10 @@ export async function planetGPU(canvas, site, lots, fail, createMarket, host = n
       )
     run.resolve(pass, 1)
     pass.end()
+    if (!download) {
+      device.queue.submit([cmd.finish()])
+      return
+    }
     cmd.copyBufferToBuffer(measurement, 0, readback, 0, 80)
     cmd.copyBufferToBuffer(draw, 0, readback, 80, 16)
     device.queue.submit([cmd.finish()])
@@ -373,5 +380,9 @@ export async function planetGPU(canvas, site, lots, fail, createMarket, host = n
     stats.frames++
     return depth
   }
-  return { sense, render, relocate, stats, device }
+  // For an attached player after relocate(). Queue compute before draw.
+  // Unlike the stand-alone flight controller, the player needn't wait on
+  // this sample to decide whether movement is safe.
+  const populate = (frame, download) => measure(frame, frame.eye, false, download)
+  return { sense, render, relocate, stats, device, populate }
 }

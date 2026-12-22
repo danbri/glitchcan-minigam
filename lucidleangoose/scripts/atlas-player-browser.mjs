@@ -43,7 +43,15 @@ try {
       errors.push(msg.text())
     }
   })
-  await page.route('https://atlas.test/**', (r) => {
+  const base = 'https://atlas.test/' + entry
+  await page.route('**/*', (r) => {
+    if (
+      !r.request().url().startsWith('https://atlas.test/') ||
+      (process.env.OFFLINE && !r.request().isNavigationRequest())
+    ) {
+      errors.push('Unexpected request ' + r.request().url().slice(0, 140))
+      return r.abort()
+    }
     const path = resolve(root, decodeURIComponent(new URL(r.request().url()).pathname.slice(1)))
     if (!path.startsWith(root + sep) || !existsSync(path)) {
       console.error('Missing asset', path)
@@ -70,10 +78,6 @@ try {
       },
     })
   })
-  const base =
-    entry.endsWith('.html') && entry !== 'index.html' && entry !== 'atlas.html'
-      ? 'file://' + resolve(root, entry)
-      : 'https://atlas.test/' + entry
   const check = async () => {
     const err = await page.locator('#error').evaluate((e) => (e.hidden ? null : e.textContent))
     assert.ok(!err, err)
@@ -81,7 +85,10 @@ try {
     assert.equal(await page.evaluate(() => window.devices), 1)
   }
   const mode = async (m) => {
-    await page.locator('#atlas-mode').evaluate((e,name)=>{e.value=name;e.dispatchEvent(new Event('change'))},m)
+    await page.locator('#atlas-mode').evaluate((e, name) => {
+      e.value = name
+      e.dispatchEvent(new Event('change'))
+    }, m)
     await page.waitForFunction(
       (name) =>
         (lucidGoose.atlas.stats.mode === name && !player.stage.busy && !player.stage.pending) ||
@@ -133,18 +140,32 @@ try {
       }
     })
     console.log(slug, 'point', pick?.point, 'bytes', image.length)
+    if (slug === 'atlas?view=orbit') {
+      const [x, y, z] = pick.point
+      const error = Math.abs(Math.hypot(x, y + 2575000, z) - 2575000)
+      console.log('Orbit radius error (m)', error)
+      assert.ok(error < 6)
+    }
+    if (slug === 'thames') {
+      const [water, level] = await page.evaluate(async () => [
+        await lucidGoose.atlas.probe(0.5, 0.85),
+        player.world.atlas.stats.level,
+      ])
+      console.log('Water plane error (m)', Math.abs(water.point[1] - level))
+      assert.ok(Math.abs(water.point[1] - level) < 0.001)
+    }
     if (!process.env.SMOKE) assert.ok(pick?.point.every(Number.isFinite), slug + ' has no depth samples')
     if (!process.env.SMOKE) {
       await mode('points')
       const a = await read('-points')
       const before = await page.evaluate(() => {
-        const c=player.controls
-        player.camera.position.sub(c.target).applyAxisAngle(player.camera.up,.1).add(c.target)
+        const c = player.controls
+        player.camera.position.sub(c.target).applyAxisAngle(player.camera.up, 0.1).add(c.target)
         c.update()
         player.stillFrame = null
         return lucidGoose.atlas.stats.reused
       })
-      await page.waitForFunction(n=>lucidGoose.atlas.stats.reused>n&&!player.stage.pending,before)
+      await page.waitForFunction((n) => lucidGoose.atlas.stats.reused > n && !player.stage.pending, before)
       const b = await read('-turn')
       assert.notEqual(a === b, true, slug + ' clouds should move')
       assert.equal(await page.evaluate(() => lucidGoose.atlas.stats.captures), captures)

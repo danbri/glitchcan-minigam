@@ -1,7 +1,7 @@
 // The same renderers are also used by the stand-alone studies. In the app
 // they borrow the Player's device, output format and retained surface.
 // Scope ownership of allocations to a visit (including failed/cancelled loads).
-function borrow(world, stage, canvas, route) {
+function borrow(world, stage, route) {
   const resources = new Set()
   const device = new Proxy(stage.device, {
     get(d, key) {
@@ -26,7 +26,7 @@ function borrow(world, stage, canvas, route) {
     format: stage.format,
     info: stage.adapter?.info,
     london: './london/',
-    context: { getCurrentTexture: () => stage.atlas.target(canvas.width, canvas.height) },
+    context: { getCurrentTexture: () => route.output },
   }
 }
 
@@ -41,8 +41,7 @@ function axes(camera, time, f) {
     f,
   }
 }
-const number = (q, k, d, max) =>
-  q.has(k) && Number.isFinite(+q.get(k)) ? Math.max(0, Math.min(max, +q.get(k))) : d
+const number = (v, d, max) => (v != null && Number.isFinite(+v) ? Math.max(0, Math.min(max, +v)) : d)
 const read = (obj, key, d) => (Object.hasOwn(obj, key) ? obj[key] : d)
 
 async function river(canvas, host, q, route) {
@@ -51,23 +50,22 @@ async function river(canvas, host, q, route) {
   const { times } = await import('../../docs/studies/titan-atlas/thames-clock.js')
   const gpu = await renderer(canvas, null, host)
   const water = { glass: 0.025, ripple: 0.42, chop: 1 }
+  const params = new URLSearchParams(q)
   const state = (route.river = {
-    hour: number(q, 'hour', read(times, q.get('light'), times.night), 23.99),
-    wind: read(water, q.get('water'), water.ripple),
-    phase: number(q, 'tide', 0.1, 1),
+    hour: number(params.get('hour'), read(times, params.get('light'), times.night), 23.99),
+    wind: read(water, params.get('water'), water.ripple),
+    phase: number(params.get('tide'), 0.1, 1),
   })
   route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'river'
-  const [camera, target, f] = views[route.view]
-  route.views = Object.keys(views)
-  route.lensFor = (a) => f * Math.max(1, Math.min(2.15, 0.92 / a))
-  route.stats = gpu.stats
-  let frame
-  route.prepare = async (c, time) => {
-    route.lens = route.lensFor(c.aspect)
-    frame = axes(c, time, route.lens)
+  route.pose = () => {
+    const [camera, target] = views[route.view]
+    return { camera, target }
   }
-  route.draw = () => gpu.render(frame, { ...state, t: frame.time })
-  return { camera, target }
+  route.views = Object.keys(views)
+  route.lensFor = (a) => views[route.view][2] * Math.max(1, Math.min(2.15, 0.92 / a))
+  route.stats = gpu.stats
+  route.render = (frame) => gpu.render(frame, { ...state, t: frame.time })
+  return route.pose()
 }
 
 async function titan(canvas, host, q, route) {
@@ -78,7 +76,8 @@ async function titan(canvas, host, q, route) {
   const site = locate(q)
   async function market(options) {
     const { nightMarket } = await import('../../docs/studies/titan-atlas/market.js')
-    const { default: anaURL } = await import('../../docs/studies/picture-house/heath-human-F.bin?url&inline')
+    const { default: anaURL } =
+      await import('../../docs/studies/picture-house/heath-human-F.bin?url&inline')
     return nightMarket({ ...options, anaURL })
   }
   const gpu = await planetGPU(canvas, site, driftLots(), null, market, host)
@@ -93,22 +92,50 @@ async function titan(canvas, host, q, route) {
       ? Math.min(0.83, Math.max(0.426, 0.456 / a))
       : lensScale(a, 1)
   route.stats = gpu.stats
-  let frame
-  route.prepare = async (c, time) => {
-    route.lens = route.lensFor(c.aspect)
-    frame = axes(c, time, route.lens)
-    route.reading = await gpu.sense(frame)
+  let pending = false,
+    error = null
+  route.render = (frame) => {
+    if (error) throw error
+    const download = !pending
+    if (download) pending = true
+    gpu.populate(frame, download).then(
+      (sample) => {
+        if (download) {
+          route.reading = { ...sample, height: frame.eye[1] }
+          pending = false
+        }
+      },
+      (e) => {
+        if (!route.closed) error = e
+      },
+    )
+    // Only the LOD estimate uses the previous sample. Visibility and
+    // sensing both use the current camera. Never wait on mapAsync here.
+    const r = route.reading
+    return gpu.render(frame, frame.eye[1] + (r ? r.altitude - r.height : 0))
   }
-  route.draw = () => gpu.render(frame, route.reading.altitude)
-  return { camera: stops[route.view].eye, target: stops[route.view].target }
+  route.pose = () => ({ camera: stops[route.view].eye, target: stops[route.view].target })
+  return route.pose()
 }
 export async function open(world, id, q, stage, canvas) {
   world.worldId = id
   const route = (world.atlas = { id, closed: false })
-  const host = borrow(world, stage, canvas, route)
-  const view = await (id === 'thames' ? river : titan)(canvas, host, q, route)
+  const host = borrow(world, stage, route)
+  const viewport = { width: canvas.width, height: canvas.height }
+  const view = await (id === 'thames' ? river : titan)(viewport, host, q, route)
+  route.draw = (camera, output) => {
+    viewport.width = output.width
+    viewport.height = output.height
+    route.output = output
+    try {
+      route.lens = route.lensFor(output.width / output.height)
+      return route.render(axes(camera, world.time, route.lens))
+    } finally {
+      route.output = null
+    }
+  }
   if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
-  world.time = number(q, 'time', 0.9, 1e6)
+  world.time = number(q.get('time'), 0.9, 1e6)
   return {
     ...view,
     free: true,
