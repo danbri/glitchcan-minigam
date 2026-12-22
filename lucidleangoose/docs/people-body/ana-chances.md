@@ -17,6 +17,26 @@ Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rum
 - The 95 % range on the page is the Wilson interval for one measured point. The cases are shared, so errors of neighbour points are related:
   a complete map can be a little too high or too low.
 
+## Result (2026-12-22, network after 3.2 hours of practice, 569 tries at each setting, CI run 51012367012)
+
+Mean over the 121 settings of each map, and the best setting:
+
+| Rubbish | Practised: mean | best | Script: mean | best |
+|---|---:|---:|---:|---:|
+| 0 | 52.1 % | 92 % | 23.1 % | 71 % |
+| 1 | 41.4 % | 76 % | 17.8 % | 52 % |
+| 2 | 31.4 % | 60 % | 13.1 % | 37 % |
+
+- **Weak muscles make her fall.** At 50 to 60 % strength she always falls. At 70 % she falls in 43 to 87 % of the tries, at 80 % almost never.
+  She practised only from 88 to 115 %. At 70 % the script falls less and wins more (69 % against 13 % at 0.65 m, no rubbish), so at that
+  strength the fault is in her movement, not only in the body.
+- **Strong muscles are not better at a low bin.** At 0.55 m and no rubbish she wins 78 % at 90 % strength and 10 % at 150 %.
+- **High bins are difficult.** At 0.80 m she wins at most 49 %. She practised from 0.62 to 0.72 m.
+- **Each piece of rubbish costs about 10 points** in the mean.
+- At the start settings of the page the chance is 73 % (range 69 to 77 %). The earlier check with 80 bins gave 64 of 80, which was a lucky set.
+
+The next practice should include strengths from 60 to 150 % and all bin heights of the page.
+
 ## Do it again for a new network
 
 1. Put the network in `docs/studies/rummage/ana-policy.bin` on master.

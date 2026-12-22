@@ -14,8 +14,8 @@ export function chart(data) {
   const chance = (who, s, h, r, k = 0) => at(who, ...unit(s, h), r, k)
   // 95 % interval (Wilson) for the number of tries of one point.
   const range = p => { const n = data.tries, z = 1.96, d = 1 + z * z / n, m = (p + z * z / (2 * n)) / d, e = z / d * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [m - e, m + e] }
-  // The setting of the sliders whose chance is nearest to a goal; of equal ones, the one nearest to normal strength.
-  const find = (who, goal) => { let best = [9]; for (let r = 0; r < 3; r++) for (let i = 0; i <= 20; i++) for (let j = 0; j <= 25; j++) { const s = +(.5 + .05 * i).toFixed(2), h = +(.55 + .01 * j).toFixed(2), d = Math.abs(chance(who, s, h, r) - goal) + .02 * Math.abs(s - 1); if (d < best[0]) best = [d, s, h, r] } return best.slice(1) }
+  // The setting of the sliders whose chance is nearest to a goal; of equal ones, the one with fewer falls and nearer to normal strength.
+  const find = (who, goal) => { let best = [9]; for (let r = 0; r < 3; r++) for (let i = 0; i <= 20; i++) for (let j = 0; j <= 25; j++) { const s = +(.5 + .05 * i).toFixed(2), h = +(.55 + .01 * j).toFixed(2), d = Math.abs(chance(who, s, h, r) - goal) + .1 * chance(who, s, h, r, 1) + .02 * Math.abs(s - 1); if (d < best[0]) best = [d, s, h, r] } return best.slice(1) }
   return { at, unit, chance, range, find, data }
 }
 
@@ -43,7 +43,7 @@ export async function cube(canvas, map, onPick) {
   const ends = new T.Group(); scene.add(ends); const put = (t, x, y, z, s = .062) => { const l = label(t, s, '#c4d6d2'); l.position.set(x, y, z); ends.add(l) }, low = -TALL / 2, ticks = []
   for (const s of [.5, .75, 1, 1.25, 1.5]) { put(Math.round(s * 100) + '%', s - 1, low - .03, .59); ticks.push(s - 1, low, .5, s - 1, low, .54) }
   for (const h of [.55, .6, .65, .7, .75, .8]) { const z = .5 - (h - .55) / .25; put(h.toFixed(2), .61, low - .02, z); ticks.push(.5, low, z, .54, low, z) }
-  for (const r of [0, 1, 2]) { put(String(r), -.57, Y(r), .5, .075) } put('strength', 0, low - .1, .72, .075); put('bin height (m)', .74, low - .1, -.02, .075); put('rubbish', -.44, TALL / 2 + .1, .5, .075)
+  for (const r of [0, 1, 2]) { put(String(r), -.57, Y(r), .5, .075) } put('strength', 0, low - .1, .72, .075); put('bin height (m)', .8, low - .17, 0, .075); put('rubbish', -.5, TALL / 2 + .2, .5, .075)
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.Float32BufferAttribute(ticks, 3)); scene.add(new T.LineSegments(tg, new T.LineBasicMaterial({ color: '#c4d6d2' })))
   const LINES = [.5, .3, .7, .1, .9], numbers = maps.map(() => LINES.map(q => { const l = label(Math.round(q * 100) + '%', .058, '#fff', '#102526cc'); l.visible = false; scene.add(l); return l }))
   const pin = new T.Mesh(new T.SphereGeometry(.024, 20, 14), new T.MeshBasicMaterial({ color: '#ffd08a', depthTest: false, transparent: true })); pin.renderOrder = 8; const rays = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#ffd08a', depthTest: false, transparent: true, opacity: .9 })); rays.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(18), 3)); rays.renderOrder = 7; scene.add(pin, rays); rays.frustumCulled = false

@@ -14,7 +14,7 @@
 body{margin:0;display:flex;flex-direction:column;height:100dvh}
 #stage{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-#says{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
+#says{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
 #says small{display:block;font-size:13px;font-weight:400;color:var(--mint)}
 #panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:42dvh;overflow:auto}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -56,7 +56,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 <label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
 <label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
 <p id="feel"></p>
-<p><strong>Work in progress.</strong> The “Practised” network copied the script for 25 minutes and then practised for 3.2 hours (22 December, 08:33 UTC). In the physics of this page it won 64 of 80 bins at the start settings; the script won 41 of the same 80. Practice continues, and the final test is not done.</p>
+<p><strong>Work in progress.</strong> The “Practised” network copied the script for 25 minutes and then practised for 3.2 hours (22 December, 08:33 UTC). At the start settings it wins about 73% of the bins and the script about 48% (569 tries at each of 363 settings: see Her chances). Practice continues, and the final test is not done.</p>
 <p>The small pictures are exactly what her eyes give her: brightness and redness, with noise, 10 times each second, 0.1 s late. She never gets the place of the bin or the core. The ring of “Show her guess” is where she thinks the core is.</p>
 <p>Her hand in the simulation has two fingers and a thumb. The middle, ring and little finger of the picture move together, and the fingers of the picture are straighter than the simulated ones, so a finger can look up to about 1 cm away from what it touches. The legs of the bin are only a picture.</p>
 <p><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/ana-push/">Push Ana</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/">The first flat arm</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/rummage-ana.md">Method, results and limits</a></p>
