@@ -5,6 +5,8 @@ use super::{body::*, human::range, math::*};
 use crate::sim::Rng;
 use libm::{cos, sin, sqrt};
 pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.81; pub const WALL: f64 = 0.008; pub const MAXO: usize = 3;
+/// Fingers of one hand enter the solver at this gap (m): a closing speed of 1 m/s. Neighbours that lie side by side: a quarter of it.
+const NEAR: f64 = 0.004;
 const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
 
 /// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
@@ -34,7 +36,8 @@ const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pu
     pub tumble: Option<super::fall::Tumble>,
     /// Tendons of the real hands (hand.rs). Empty in body 2.
     pub tendon: super::hand::Pull, /// Joints that a test bench holds: their speed stays zero.
-    pub held: Option<Vec<bool>>,
+    pub held: Option<Vec<bool>>, /// Body 3: the left hand keeps its relaxed posture as one rigid piece, as in body 2. For tasks of the right hand: about two times faster.
+    pub still: bool,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
 #[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
@@ -70,7 +73,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
+        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
         s.ground(); s.fill(); s
@@ -164,9 +167,11 @@ impl Sim {
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
         self.advance(&u); self.kin(); self.lengths();
     }
-    fn advance(&mut self, u: &[f64; NM]) {
+    /// Number of the degrees of freedom that move: the left hand has the last ones.
+    fn on(&self) -> usize { if REAL && self.still { super::hand::HANDS[1].turn + 6 } else { ND } }
+    fn advance(&mut self, u: &[f64; NM]) { let on = self.on();
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
-        for j in 0..NJ { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
+        for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
@@ -180,36 +185,37 @@ impl Sim {
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
         // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
-        let mut l = self.kin.m.clone(); let mut b = [0.0; ND]; for d in 0..ND { l[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - self.kin.bias[d]); }
+        let mut l = self.kin.m.clone(); let mut b = [0.0; ND]; for d in 0..on { l[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - self.kin.bias[d]); }
         for (a, g, c) in &ties { for i in 0..3 { for j in 0..=i { l[a + i][a + j] += DT * c * g[i] * g[j]; } } }
         for (a, n, c) in &cords { for x in &a[..*n] { for y in &a[..*n] { if y.0 <= x.0 { l[x.0][y.0] += DT * c * x.1 * y.1; } } } }
         if let Some(h) = &self.held { for d in 0..ND { if h[d] { l[d][d] += 1e9; b[d] = 0.0; } } }
         if self.steps == self.case.when && (self.case.push[0] != 0.0 || self.case.push[1] != 0.0) { self.ext = [self.case.push[0], 0.0, self.case.push[1]]; }
         if self.ext != [0.0; 3] { let at = sub(self.place(CHEST, [0.0, 0.25, 0.0]), self.x); let w = Sf { n: cross(at, self.ext), f: self.ext }; let mut d = md.first[CHEST] + md.count[CHEST] - 1; loop { b[d] += self.kin.s[d].dot(w); d = md.parent[d]; if d == NONE { break; } } }
-        let mut di = [0.0; ND]; for i in (0..ND).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; for (n, &j) in anc.iter().enumerate() { let a = l[i][j] * e; for &g in &anc[n..] { l[j][g] -= a * l[i][g]; } l[i][j] = a; } di[i] = sqrt(e); }
+        let mut di = [0.0; ND]; for i in (0..on).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; let mut own = l[i]; for (n, &j) in anc.iter().enumerate() { let a = own[j] * e; let to = &mut l[j]; for &g in &anc[n..] { to[g] -= a * own[g]; } own[j] = a; } l[i] = own; di[i] = sqrt(e); }
         // y = D^-1/2 L^-T b. In these coordinates each contact row is a plain vector.
-        let down = |b: &mut [f64], mask: Mask| { for i in (0..ND).rev() { if mask >> i & 1 == 0 { continue; } let v = b[i]; for &j in &md.depth[i] { b[j] -= l[i][j] * v; } } for i in 0..ND { b[i] *= di[i]; } };
+        let down = |b: &mut [f64], mask: Mask| { let mut m = mask & (!0 >> (Mask::BITS as usize - on)); while m != 0 { let i = (Mask::BITS - 1 - m.leading_zeros()) as usize; m ^= 1 << i; let (v, own) = (b[i], &l[i]); for &j in &md.depth[i] { b[j] -= own[j] * v; } } for i in 0..on { b[i] *= di[i]; } };
         self.rows.clear(); let mut vel = [0.0; NZ]; // free velocity, in the same scaled coordinates: D^1/2 L v
-        down(&mut b, Mask::MAX); for i in 0..ND { let mut s = self.qd[i]; for &j in &md.depth[i] { s += l[i][j] * self.qd[j]; } vel[i] = s / di[i] + b[i]; }
-        for c in &self.contacts { let mut r = [Row { z: [0.0; NZ], a: 0.0 }; 3]; let at = sub(c.pt, self.x);
+        down(&mut b, Mask::MAX); for i in 0..on { let mut s = self.qd[i]; for &j in &md.depth[i] { s += l[i][j] * self.qd[j]; } vel[i] = s / di[i] + b[i]; }
+        for c in &self.contacts { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); let Some(r) = self.rows.last_mut() else { break }; let at = sub(c.pt, self.x);
             for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask: Mask = 0;
-                for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; z[d] += sg * self.kin.s[d].dot(w); } } }
-                down(&mut z[..ND], mask); }
-            self.rows.push(r); }
+                for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
+                down(&mut z[..ND], mask); } }
         self.solve_rows(&mut vel, true);
-        for i in 0..ND { let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
+        for i in 0..on { let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
         for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
     }
     fn solve(&mut self, body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, body); }
     fn solve_rows(&mut self, vel: &mut [f64; NZ], _body: bool) {
+        let on = self.on();
         // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
         let awake = if self.asleep { 0 } else { self.objs.len() };
-        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = ND + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
-        for (c, r) in self.contacts.iter_mut().zip(self.rows.iter_mut()) { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b >= OBJ && b < STATIC { let n = b - OBJ; let o = &self.objs[n]; let at = ND + 6 * n; let arm = sub(c.pt, o.x); let s = 1.0 / sqrt(o.m);
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = on + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
+        for (c, r) in self.contacts.iter_mut().zip(self.rows.iter_mut()) { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b >= OBJ && b < STATIC { let n = b - OBJ; let o = &self.objs[n]; let at = on + 6 * n; let arm = sub(c.pt, o.x); let s = 1.0 / sqrt(o.m);
                 for (k, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let w = tmv(&o.r, cross(arm, dir)); for a in 0..3 { r[k].z[at + a] += sg * dir[a] * s; r[k].z[at + 3 + a] += sg * w[a] / sqrt(o.i[a]); } } } }
             for k in 0..3 { r[k].a = r[k].z.iter().map(|x| x * x).sum::<f64>().max(1e-9); if c.lam[k] != 0.0 { for (v, z) in vel.iter_mut().zip(&r[k].z) { *v += z * c.lam[k]; } } } }
-        #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ]) -> f64 { let mut s = [0.0; 8]; for k in 0..NZ / 8 { for i in 0..8 { s[i] += a[8 * k + i] * b[8 * k + i]; } } s.iter().sum() }
-        #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64) { for i in 0..NZ { v[i] += z[i] * s; } }
+        let parts = if REAL { (on + 6 * awake).div_ceil(8) } else { NZ / 8 }; let dz = |a: &[f64; NZ], b: &[f64; NZ]| dz(a, b, parts); let ax = |v: &mut [f64; NZ], z: &[f64; NZ], s: f64| ax(v, z, s, parts);
+        #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ], parts: usize) -> f64 { let mut s = [0.0; 8]; for (a, b) in a[..8 * parts].chunks_exact(8).zip(b[..8 * parts].chunks_exact(8)) { for i in 0..8 { s[i] += a[i] * b[i]; } } s.iter().sum() }
+        #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64, parts: usize) { for (v, z) in v[..8 * parts].chunks_exact_mut(8).zip(z[..8 * parts].chunks_exact(8)) { for i in 0..8 { v[i] += z[i] * s; } } }
         for _ in 0..self.iters { for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
             // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
             let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
@@ -217,7 +223,7 @@ impl Sim {
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
             c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); } }
-        for (n, o) in self.objs[..awake].iter_mut().enumerate() { let at = ND + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { let at = on + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
             o.x = add(o.x, mul(o.v, DT)); o.q = qturn(o.q, mul(o.w, DT)); o.refresh(); let b = tmv(&o.r, big); o.w = mv(&o.r, [b[0] / o.i[0], b[1] / o.i[1], b[2] / o.i[2]]); }
     }
     fn touch(&mut self, id: (usize, usize, usize), a: usize, b: usize, zone: usize, zone_b: usize, pt: V3, n: V3, gap: f64, mu: f64, k: f64, d: f64) {
@@ -259,13 +265,15 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
             if zone < 4 && me && !REAL { for j in i + 1..first { let (b2, id2, z2, p2, q2, r2) = ws[j]; if z2 == 4 || z2 == 5 { self.caps((id, id2, 1), b, b2, zone, z2, (p, q, r), (p2, q2, r2), mu, 1.0e4, 25.0); } } }
         }
         // Real hands: fingers on their neighbours, on the thumb and on the palm. Neighbours lie 3 mm in each other at rest (soft skin).
-        if body { for &(i, j, kind) in &md.within { let (b, _, z, p, q, r) = ws[i]; let (b2, _, z2, p2, q2, r2) = ws[j]; let r = if kind == 1 { r - 0.003 * r / 0.009 } else { r }; self.caps((i, j, 3), b, b2, z, z2, (p, q, r), (p2, q2, r2), if kind == 1 { 0.2 } else { mu }, 1.0e4, 25.0); } }
+        if body { for &(i, j, kind) in &md.within { if self.still && md.caps[i].zone > 6 { continue; } let (b, _, z, p, q, r) = ws[i]; let (b2, _, z2, p2, q2, r2) = ws[j]; let r = if kind == 1 { r - 0.003 * r / 0.009 } else { r }; self.caps_near((i, j, 3), b, b2, z, z2, (p, q, r), (p2, q2, r2), if kind == 1 { 0.2 } else { mu }, 1.0e4, 25.0, if kind == 1 { 0.25 * NEAR } else { NEAR }); } }
         // Her own parts press on each other.
         if body { let e: Vec<(V3, V3, f64)> = md.parts.iter().map(|c| (self.place(c.body, c.a), self.place(c.body, c.b), c.r)).collect(); for &(i, j, z) in &md.own { let (a, b) = (&md.parts[i], &md.parts[j]); let mut p = e[i]; p.2 += z; self.caps((70 + i, j, 0), a.body, b.body, a.zone, b.zone, p, e[j], 0.4, 2.0e4, 300.0); } }
         self.walls = walls; if wake { self.asleep = false; self.calm = 0; }
     }
-    fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) -> bool {
-        const M: f64 = 0.015; let m = p.2 + q.2 + M; for a in 0..3 { if p.0[a].min(p.1[a]) > q.0[a].max(q.1[a]) + m || q.0[a].min(q.1[a]) > p.0[a].max(p.1[a]) + m { return false; } }
+    fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) -> bool { self.caps_near(id, a, b, za, zb, p, q, mu, k, d, 0.015) }
+    /// The same, with the gap (m) at which the pair enters the solver.
+    fn caps_near(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64, near: f64) -> bool {
+        let m = p.2 + q.2 + near; for a in 0..3 { if p.0[a].min(p.1[a]) > q.0[a].max(q.1[a]) + m || q.0[a].min(q.1[a]) > p.0[a].max(p.1[a]) + m { return false; } }
         let (x, y) = seg_seg(p.0, p.1, q.0, q.1); let e = sub(x, y); let l = len(e); if l > m || l < 1e-7 { return false; } let n = mul(e, 1.0 / l); let gap = l - p.2 - q.2; self.touch(id, a, b, za, zb, add(y, mul(n, q.2 + 0.5 * gap)), n, gap, mu, k, d); true
     }
     /// Normal force between two things, N.
