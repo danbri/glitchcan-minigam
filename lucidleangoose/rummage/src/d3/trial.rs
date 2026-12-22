@@ -1,8 +1,8 @@
 //! Many trials of one network on fixed cases, for practice reports and tests.
 use super::{body::*, brain::*, eye, math::*, task::*, world::*}; use crate::sim::Rng; use std::sync::Arc;
-/// Bins: `Page` = the start settings of ana.html, seeds 1 to n. `Check` = the validation cases of train3 (first case 1,000,000). `Of` = any set from a first case.
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Bins { Page, Check, Of(Set, u64) }
-impl Bins { pub fn case(self, i: usize) -> Case { let i = i as u64; match self { Bins::Page => { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + (i + 1) * 7919)); c.rim = 0.67; c.strength = 1.0; c.junk = 1; c } Bins::Check => draw(Set::Practice, &mut Rng(1_000_000 + 7919 * i)), Bins::Of(s, b) => draw(s, &mut Rng(b + 100_000_000 * SETS.iter().position(|x| *x == s).unwrap() as u64 + 7919 * i)) } } }
+/// Bins: `Page` = the start settings of ana.html, seeds 1 to n. `Check` = the validation cases of train3 (first case 1,000,000). `Wide` = validation cases of the practice set. `Of` = any set from a first case.
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Bins { Page, Check, Wide, Of(Set, u64) }
+impl Bins { pub fn case(self, i: usize) -> Case { let i = i as u64; match self { Bins::Page => { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + (i + 1) * 7919)); c.rim = 0.67; c.strength = 1.0; c.junk = 1; c } Bins::Check => draw(Set::Practice, &mut Rng(1_000_000 + 7919 * i)), Bins::Wide => draw(Set::Wide, &mut Rng(1_500_000_000 + 7919 * i)), Bins::Of(s, b) => draw(s, &mut Rng(b + 100_000_000 * SETS.iter().position(|x| *x == s).unwrap() as u64 + 7919 * i)) } } }
 /// miss: mean belief error of the core (mm) up to the first grip; aim: the same, level part only, when the hand first goes below the rim;
 /// off: the level distance from hand to core at the first touch or at the deepest point before it (mm); tries: descents into the bin.
 #[derive(Clone, Copy, Default, Debug)] pub struct End { pub won: bool, pub fell: bool, pub had: bool, pub t: usize, pub miss: f64, pub aim: f64, pub off: f64, pub tries: usize }
