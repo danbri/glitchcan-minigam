@@ -10,7 +10,8 @@ registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, 
 const root = new URL('../../', import.meta.url), get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { bakeBricks, readBricks } = await import(new URL('src/engine/brick-sdf.js', root)), { readLayers } = await import(new URL('src/engine/characters/body-layers.js', root))
 const { boneIndex } = await import(new URL('src/engine/characters/layer-rig.js', root))
-const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin'))), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n]), at = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]
+// The options are those of docs/studies/faces/head.js for Ana.
+const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: (31 - 28) / 50, wide: 1.045, soft: 1 }), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n]), at = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]
 const corners = Array.from(a.tri), tri = corners.map(id)
 // ---------- skin
 const next = new Set(); for (let t = 0; t < tri.length; t += 3) for (let k = 0; k < 3; k++) next.add(tri[t + k] * 65536 + tri[t + ((k + 1) % 3)])

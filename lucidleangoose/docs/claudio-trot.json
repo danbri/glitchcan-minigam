@@ -1,0 +1,112 @@
+{
+  "source": {
+    "credit": "James P. Charles et al. (2025). The biomechanics of working dog locomotion I: Steady-state trotting. University of Liverpool.",
+    "doi": "https://doi.org/10.17638/datacat.liverpool.ac.uk/3038",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "archive": "https://datacat.liverpool.ac.uk/3038/2/Data.zip",
+    "sha256": "6908b5871744fe66aa0327fa48563fa1e1b345abbc8a0b38830a5d31cc6e7467",
+    "workbook": "Data_no_weight.xlsx",
+    "sheet": "Sheet1"
+  },
+  "filters_inclusive": {
+    "mass_kg": [
+      12,
+      18
+    ],
+    "speed_m_s": [
+      1.8,
+      2.2
+    ]
+  },
+  "method": "Each dog contributes its median of valid trials for each metric. The median, min and max describe those dog medians. Stride averages front and rear lengths within a trial. Duty is the fraction of the cycle in stance.",
+  "dogs": 7,
+  "trials": 25,
+  "metrics": {
+    "speed_m_s": {
+      "dogs": 7,
+      "trials": 25,
+      "median": 2.036139059,
+      "min": 1.818080418,
+      "max": 2.113145113
+    },
+    "cycle_s": {
+      "dogs": 7,
+      "trials": 25,
+      "median": 0.395,
+      "min": 0.36875,
+      "max": 0.4425
+    },
+    "front_stride_m": {
+      "dogs": 7,
+      "trials": 25,
+      "median": 0.7734194,
+      "min": 0.732543325,
+      "max": 0.858625546
+    },
+    "rear_stride_m": {
+      "dogs": 7,
+      "trials": 25,
+      "median": 0.843865047,
+      "min": 0.752002425,
+      "max": 0.86596017
+    },
+    "front_duty": {
+      "dogs": 7,
+      "trials": 21,
+      "median": 0.512777545,
+      "min": 0.456103037,
+      "max": 0.635356407
+    },
+    "rear_duty": {
+      "dogs": 7,
+      "trials": 23,
+      "median": 0.441219727,
+      "min": 0.368486352,
+      "max": 0.508896152
+    },
+    "stride_m": {
+      "dogs": 7,
+      "trials": 25,
+      "median": 0.808642223,
+      "min": 0.742272875,
+      "max": 0.862245686
+    }
+  },
+  "subjects": {
+    "CW_006": {
+      "breed": "Spaniel",
+      "mass_kg": 13.5,
+      "trials": 3
+    },
+    "CW_009": {
+      "breed": "Spaniel",
+      "mass_kg": 16,
+      "trials": 2
+    },
+    "CW_012": {
+      "breed": "Spaniel",
+      "mass_kg": 16.9,
+      "trials": 6
+    },
+    "CW_021": {
+      "breed": "Spaniel",
+      "mass_kg": 13,
+      "trials": 5
+    },
+    "CW_022": {
+      "breed": "Shepherd",
+      "mass_kg": 17,
+      "trials": 1
+    },
+    "CW_023": {
+      "breed": "Spaniel",
+      "mass_kg": 16.6,
+      "trials": 3
+    },
+    "CW_027": {
+      "breed": "Spaniel",
+      "mass_kg": 15.5,
+      "trials": 5
+    }
+  }
+}
