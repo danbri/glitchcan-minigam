@@ -12,7 +12,7 @@ Rule between them: the character session supplies one module for each part, with
 
 ## Work
 1. **Skin** (`docs/studies/faces/skin.js`, branch `wip/skin`)
-2. **Hair** (`docs/studies/faces/hair.js`, branch `wip/hair`)
+2. **Hair** (`docs/studies/faces/hair.js`): single strands, live since 2026-12-22. Record: [hair.md](hair.md). For the orchard: `hair-gpu.js` (WGSL)
 3. Later: body shape and soft tissue that moves (belly, cheeks, upper arm, thigh), driven by the present physics.
 
 ## Only Ana (owner, 2026-12-22)

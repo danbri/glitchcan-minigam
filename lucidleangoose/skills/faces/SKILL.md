@@ -45,3 +45,16 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
 - **Dark inner lip.** The baked shade is for a closed mouth. The shader makes the lip lighter when the mouth opens (`gape`).
 - **Speed.** Only points that can move get new normals. `body.js` moves the face 32 times in a second and `follow` turns it in each frame.
 - Look at rest, at a nod, at a turn and at full drive. A picture from the front hides most faults.
+
+## Hair
+
+Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a style: `hair-styles.js`. After a change of a head or of clothes run `nice node scripts/build-hair.mjs ana`.
+
+- **Two shader texts.** A change in `hair-shader.js` (GLSL) must also go into `hair-gpu.js` (WGSL). Check with `hair-gpu.html`. In headless Chromium read a texture back; the canvas is black there.
+- **Alpha to coverage with a low equal alpha** covers the same sample in each layer, and the hair disappears. Draw full ribbons and fewer of them.
+- **Straw look.** Random waves and much fuzz do that. Use one wave phase for near locks (`sync`), little fuzz, a strong pull and darker strands at the edge of each lock.
+- **A line between fringe and sides** comes from a hard border of zones. Let each lock choose its zone with noise (`blur`).
+- **Crumpled hair in wind.** Take the mean of the movement over near guides and along the guide, for the picture only.
+- **Hair that sinks at the start.** The groom already has its weight. Give the solver only the change of gravity.
+- **Wrinkles after a change of the rest points.** `Face.L0` holds the rest lengths; compute it again.
+- `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
