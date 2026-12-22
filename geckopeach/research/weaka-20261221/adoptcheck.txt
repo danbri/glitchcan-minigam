@@ -1,0 +1,17 @@
+man 38 SAME DF
+man 0 SAME DF
+boy 38 SAME DF
+boy 0 SAME DF
+girl 38 SAME DF
+girl 0 SAME DF
+woman 38 SAME MB
+woman 0 SAME MB
+man 0 SAME MB
+man 5 SAME MB
+boy 0 SAME MB
+boy 5 SAME MB
+girl 0 SAME MB
+girl 5 SAME MB
+woman 0 SAME MB
+woman 5 SAME MB
+After the rebase on master 78e9d854 (girl aPreC, aPreVL 0.55, owner's decision): girl ARCTIC 38 rendered again with the merged voices.js: girl 38 SAME DF (the aPreC/aPreVL phones are not in that sentence). The girl's aa screen was judged against the old girl (no aPreC/aPreVL); the 9 "and a" sentences have other medial "a" that aPreC/aPreVL can change.

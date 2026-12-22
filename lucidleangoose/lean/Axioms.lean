@@ -1,3 +1,5 @@
+import Planet
+import TitanFlight
 import Field
 import Bake
 import Pyramid
@@ -116,3 +118,32 @@ import AirExit
 #print axioms AirExit.lt_min3
 #print axioms AirExit.ellipsoid_inside
 #print axioms AirExit.ellipsoid_form
+#print axioms TitanFlight.vault_inside
+#print axioms TitanFlight.melt_le
+#print axioms TitanFlight.erosion_lower
+#print axioms TitanFlight.bore_open
+#print axioms TitanFlight.melt_eval
+#print axioms TitanFlight.erode_eval
+#print axioms TitanFlight.stride_nonneg
+#print axioms TitanFlight.stride_le_request
+#print axioms TitanFlight.stride_margin
+#print axioms TitanFlight.lod_range
+#print axioms TitanFlight.lod_mono
+#print axioms TitanFlight.lod_endpoints
+#print axioms TitanFlight.vault_eval
+#print axioms TitanFlight.stride_eval
+#print axioms TitanFlight.lod_eval
+#print axioms Planet.gap_eval
+#print axioms Planet.travel_eval
+#print axioms Planet.cover_eval
+#print axioms Planet.excludes_eval
+#print axioms Planet.solidGap_positive
+#print axioms Planet.solidGap_lip
+#print axioms Planet.travel_range
+#print axioms Planet.travel_safe
+#print axioms Planet.travel_exterior
+#print axioms Planet.cover_range
+#print axioms Planet.cover_antitone
+#print axioms Planet.cover_endpoints
+#print axioms Planet.excludes_sign
+#print axioms Planet.cube_zero_free

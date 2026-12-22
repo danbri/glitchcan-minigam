@@ -1,0 +1,4 @@
+use rummage::{net::*, sim::*, task::*}; use std::time::Instant;
+fn main(){ let mut r=Rng(1); let t=Instant::now(); let mut es:Vec<Env>=(0..40).map(|_|Env::practice(&mut r)).collect(); println!("reset {:.2} ms",t.elapsed().as_secs_f64()/40.0*1e3);
+ let t=Instant::now(); for e in es.iter_mut(){for _ in 0..60{let a:Vec<f32>=(0..NM).map(|_|r.normal() as f32*0.6).collect();let u=excitation(e,&a);e.step(&u);}} println!("control step {:.0} us",t.elapsed().as_secs_f64()/2400.0*1e6);
+ let n=Net::new(&[NPRIV,128,128,12],0.1,&mut r);let o=vec![0.3f32;NPRIV];let mut tp=Tape::default();let mut g=vec![0f32;n.w.len()];let t=Instant::now();for _ in 0..20000{n.run(&o,&mut tp);}println!("fwd {:.1} us",t.elapsed().as_secs_f64()/2e4*1e6);let t=Instant::now();for _ in 0..20000{n.back(&tp,&[0.1;12],&mut g);}println!("back {:.1} us {}",t.elapsed().as_secs_f64()/2e4*1e6,g[0]); }

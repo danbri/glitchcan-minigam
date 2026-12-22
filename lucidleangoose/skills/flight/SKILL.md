@@ -5,6 +5,8 @@ description: The shared camera flight system of Lucid Goose (lucidleangoose/) in
 
 # Flight
 
+For Titan Atlas read the [planet-splats skill](../planet-splats/SKILL.md). Use a separate Pilot for route sampling. The live Pilot advances on animation frames, including while an asynchronous probe test waits.
+
 Design, API, measurements and deep links: [`docs/flight-20261215.md`](../../docs/flight-20261215.md).
 Code: [`src/engine/flight.js`](../../src/engine/flight.js) (plan, gaze, measure, assist),
 [`src/engine/flight-run.js`](../../src/engine/flight-run.js) (drives a camera). Tests:

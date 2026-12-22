@@ -1,0 +1,70 @@
+start 1/400
+gen 1 best 17/96 mean 4/96 28s
+gen 2 best 18/96 mean 5/96 52s
+gen 3 best 23/96 mean 11/96 74s
+gen 4 best 20/96 mean 11/96 95s
+gen 5 best 24/96 mean 14/96 115s
+gen 6 best 22/96 mean 15/96 135s
+gen 7 best 23/96 mean 16/96 155s
+gen 8 best 26/96 mean 17/96 176s
+gen 9 best 27/96 mean 18/96 198s
+gen 10 best 28/96 mean 22/96 219s
+gen 11 best 32/96 mean 21/96 240s
+gen 12 best 24/96 mean 17/96 262s
+gen 13 best 28/96 mean 17/96 283s
+gen 14 best 27/96 mean 17/96 305s
+gen 15 best 26/96 mean 17/96 327s
+gen 16 best 24/96 mean 16/96 349s
+gen 17 best 25/96 mean 17/96 372s
+gen 18 best 25/96 mean 18/96 393s
+gen 19 best 32/96 mean 20/96 415s
+gen 20 best 37/96 mean 23/96 436s
+gen 21 best 35/96 mean 21/96 458s
+gen 22 best 27/96 mean 22/96 480s
+gen 23 best 34/96 mean 22/96 501s
+gen 24 best 27/96 mean 21/96 523s
+gen 25 best 35/96 mean 26/96 544s
+gen 26 best 36/96 mean 25/96 566s
+gen 27 best 37/96 mean 29/96 586s
+gen 28 best 30/96 mean 22/96 605s
+gen 29 best 36/96 mean 28/96 625s
+gen 30 best 36/96 mean 26/96 644s
+gen 31 best 35/96 mean 26/96 664s
+gen 32 best 34/96 mean 29/96 685s
+gen 33 best 31/96 mean 25/96 703s
+gen 34 best 28/96 mean 23/96 718s
+gen 35 best 34/96 mean 23/96 736s
+gen 36 best 30/96 mean 19/96 756s
+gen 37 best 37/96 mean 26/96 773s
+gen 38 best 33/96 mean 25/96 792s
+gen 39 best 40/96 mean 27/96 810s
+gen 40 best 44/96 mean 30/96 828s
+gen 41 best 36/96 mean 27/96 846s
+gen 42 best 40/96 mean 29/96 861s
+gen 43 best 32/96 mean 26/96 876s
+gen 44 best 43/96 mean 30/96 891s
+gen 45 best 36/96 mean 25/96 909s
+gen 46 best 47/96 mean 37/96 926s
+gen 47 best 42/96 mean 32/96 942s
+gen 48 best 47/96 mean 32/96 958s
+gen 49 best 35/96 mean 26/96 974s
+gen 50 best 41/96 mean 32/96 990s
+gen 51 best 51/96 mean 40/96 1006s
+gen 52 best 46/96 mean 37/96 1021s
+gen 53 best 44/96 mean 36/96 1036s
+gen 54 best 36/96 mean 28/96 1052s
+gen 55 best 45/96 mean 38/96 1067s
+gen 56 best 45/96 mean 33/96 1081s
+gen 57 best 37/96 mean 32/96 1097s
+gen 58 best 38/96 mean 32/96 1115s
+gen 59 best 48/96 mean 39/96 1133s
+gen 60 best 56/96 mean 43/96 1148s
+gen 61 best 45/96 mean 37/96 1165s
+gen 62 best 45/96 mean 36/96 1185s
+gen 63 best 46/96 mean 40/96 1204s
+[0.4502, 0.0260, -0.0143, 0.8474, 0.4842, 0.1859, 0.2866, 1.9290, -0.0855, 1.4303, 0.5395, 0.7764, 0.1504, 64.6881]
+Practice 173/400
+Height 126/400
+Place 28/400
+Strength 133/400
+All 27/400

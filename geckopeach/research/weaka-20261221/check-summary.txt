@@ -1,0 +1,23 @@
+ok   tube closed form 558,1674,2791 vs 558,1674,2791
+ok   time-domain tract equals closed form (man AA, 0.1-7 kHz): spread 0.000 dB
+ok   time-domain tract equals closed form with the lateral branch open (0.3 cm^2): spread 0.000 dB
+ok   48 trained vowels, worst error 3.0% (girl AA F1)
+ok   man: vowels in rendered words (LPC), worst F1-F3 error 5.4% (hod F1 715 vs 756)
+ok   woman: vowels in rendered words (LPC), worst F1-F3 error 7.9% (hood F1 560 vs 519)
+ok   man (formant): vowels in rendered words (LPC), worst F1-F3 error 5.4% (hod F1 715 vs 756)
+ok   woman (formant): vowels in rendered words (LPC), worst F1-F3 error 5.5% (hod F1 870 vs 921)
+ok   man: area-function F1-F3 at 35% of h-V-d vowels, worst error 4.8% (hod F2 1246 vs 1309)
+ok   woman: area-function F1-F3 at 35% of h-V-d vowels, worst error 4.9% (hod F2 1449 vs 1524)
+ok   man: stable over every phoneme, peak 14.8 dB over vowel RMS
+ok   woman: stable over every phoneme, peak 12.7 dB over vowel RMS
+ok   boy: stable over every phoneme, peak 13.6 dB over vowel RMS
+ok   girl: stable over every phoneme, peak 14.9 dB over vowel RMS
+ok   man (formant): stable over every phoneme, peak 14.4 dB over vowel RMS
+ok   woman (formant): stable over every phoneme, peak 13.4 dB over vowel RMS
+ok   boy (formant): stable over every phoneme, peak 13.8 dB over vowel RMS
+ok   girl (formant): stable over every phoneme, peak 15.3 dB over vowel RMS
+ok   man (hybrid): stable over every phoneme, peak 13.4 dB over vowel RMS
+ok   woman (hybrid): stable over every phoneme, peak 12.1 dB over vowel RMS
+ok   boy (hybrid): stable over every phoneme, peak 13.6 dB over vowel RMS
+ok   girl (hybrid): stable over every phoneme, peak 15.0 dB over vowel RMS
+ok   speed: 5.1x real time on one core (19.8% of a core per voice)

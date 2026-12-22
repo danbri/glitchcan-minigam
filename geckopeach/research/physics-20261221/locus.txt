@@ -1,0 +1,8 @@
+vowel F2       IY 2322  IH 2033  EY 2089  EH 1803  AE 1929  AA 1310  AO 1024  OW 908  UH 1124  UW 992  AH 1182
+labial (lips 0.1 cm2)      F2 at release 2090 1848 1728 1427 1357 1133 893 858 1074 980 1062 | slope 0.77 intercept 149
+alveolar, body share 0     F2 at release 2293 2011 2016 1729 1801 1200 931 889 1142 1017 1127 | slope 0.97 intercept -11
+alveolar, body share 0.25  F2 at release 2246 2011 2019 1800 1858 1443 1321 1295 1401 1327 1401 | slope 0.66 intercept 644
+alveolar, body share 0.5   F2 at release 2186 2011 2022 1874 1916 1645 1600 1588 1613 1561 1627 | slope 0.42 intercept 1146
+alveolar, body share 0.75  F2 at release 2116 2011 2026 1950 1976 1836 1825 1812 1793 1735 1827 | slope 0.23 intercept 1559
+velar 0.63                 F2 at release 2464 1739 1940 1654 1859 1461 1132 1018 985 841 1282 | slope 0.91 intercept 107
+measured, CMU ARCTIC bdl (cvaudio.py, 8 ms after release): /b/ 0.77 + 268, /m/ 0.80 + 250, /d/ 0.53 + 886, /n/ 0.51 + 918, /g/ 0.84 + 606

@@ -1,0 +1,1 @@
+Chart sentences (harness HELDOUT + HELDOUT2, 30 x 4 voices), master 5423c42f against the adopted tree: md5 of all 120 WAVs 6dce5be2... in both, SAME (no "and a" in that text). So no chart point was added: it would repeat a6a3cb92.

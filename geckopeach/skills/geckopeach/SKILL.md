@@ -1433,6 +1433,29 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
   `node geckopeach/tools/freearea.mjs same` (must print SAME).
 
+## Replacement test: which part costs what (2026-12-21)
+
+Record: docs/geckopeach-swap-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md); tools `tools/swap.py`,
+`swap-render.mjs`, `swap-table.py`; data `research/swap-20261221/`. Parts of a bdl recording were put into the man voice (at
+bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a vocoder-free filter method.
+- The gap is the envelope, not prosody: the real envelope closes all of the WER gap (12.4 to 1.2 %, three judges) and
+  87 % of the UTMOS22 gap; real timing and f0 give 13 %.
+- INTERACTIONS decide UTMOS22: real prosody costs the engine 0.26 but gives real timbre 0.45; the real loudness contour
+  costs 0.22 on the engine's spectra and gives 0.64 on real spectra; vowels, /l r w y/ and nasals made real one at a time sum
+  to -0.27, together +0.54. So a lone step towards real speech that lowers UTMOS22 is not proof of a wrong direction.
+  Move the sonorants as one group, then judge.
+- Words need only 0-2.5 kHz (102 % closed; above it -2 %). Boundaries +-30 ms close 88 %, centres 34 %; in equal time
+  67 against 34 %. By class: vowels 59 %, stops 40 % (closure 36 %; judges disagree, 18-68 %), /l r w y/ 28 %, nasals 15 %, fricatives 12 %.
+- Local timing alone (engine frames moved at most 60 ms) closes 31 %: the engine's release into a vowel is 9-14 ms late
+  after stops, /l r w y/ and nasals (a second human: 0-1 ms).
+- Too flat and too still: contrast at 500-1000 Hz in vowels 3.7 dB (humans 4.5-4.8), equal to a recording blurred by
+  200 Hz (that blur costs UTMOS22 0.39); nasals and /l r w y/ change under 500 Hz at half the human speed. Scaling
+  the deviations up to the real SD gave nothing: the movement must be the right one.
+- Method lessons: always add a second human (`hum:`) as the donor control. UTMOS22 falls 0.1-0.9 for a mixture of two
+  human voices, so a raw "break" number is mostly the mixture. WORLD alone costs 0.58 on the recording. The CTC loss
+  (HuBERT) was not less noisy than WER; Moonshine base is the quickest (0.4 s a clip) and the most sensitive judge here.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
@@ -1732,6 +1755,38 @@ clips `research/avoiced-20261221/`.
   dur texts and not in the 100 confirm prompts. Confirm runs judged only the clips that differ from master (base put
   together from earlier runs, `mergebase.py`): 4-18 clips per voice, a few minutes per run.
 
+### Weak a: "and a" and the pitch of "a" after an accent (2026-12-21, weaka)
+
+Record: docs/geckopeach-weaka-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-weaka-20261221.md); scripts, tables, transcripts,
+clips `research/weaka-20261221/`.
+
+    python3 -I geckopeach/research/weaka-20261221/scripts/andmeas.py <ann.json> <wavdir> <out.json>   # "and" + next word: lengths, dip, release, level, f0
+    python3 -I geckopeach/research/weaka-20261221/scripts/ptable.py r-bdl.json r-<name>-man.json      # f0 of medial "a" re the previous vowel
+    REPO=. python3 -I geckopeach/research/weaka-20261221/scripts/andheard.py <base> <run>             # what "and a" was heard as
+    ONLY='and an? ' geckopeach/research/weaka-20261221/scripts/screen.sh <name> <knobs.json>          # render only matching sentences
+
+- ADOPTED, man, boy, girl: `VOWEL_KNOBS.andDrop` 3 in their `plan` (the /d/ of "and" before a medial "a" is the flap DX).
+  aa screen -0.46 / -0.25 / -0.23, "and a" right 20 -> 25, 19 -> 22, 22 -> 24 of 36; ARCTIC (1 sentence) -0.03 / -0.03 /
+  -0.01. Woman not adopted (-0.04, +0.01). The fresh set has no "and a": not a fresh-set adoption (count stays 4).
+- CMU ARCTIC "and a" has no oral closure (slt level dip 2 dB; aligned D = the 3-frame minimum), and real speech is heard
+  right (1 of 72). The cue for "the" was the engine's closure + release into the vowel: dropping the /d/ or a flap helped;
+  a weaker release (andRel 0.3: the man's is 11 dB over bdl's) changed nothing; a softer "and" (andEff -4; ARCTIC "a" is
+  4-6 dB over the vowel of "and") did nothing or worse. Dropping the /d/ (andDrop 1) cost UTMOS22 2 SE; the flap did not.
+- The low "a" after an accent (-3.5 st; ARCTIC bdl -1.0, slt 0.0) is every accented content word ending in a consonant,
+  not /p t k/ only: the 0.2 s accent fall runs through the final consonant into the "a". `VOICE_KNOBS.aHold` 1 fixes the
+  measure (0 st) and FAILED the screen in every voice (+0.5 to +0.9, 2 cells worse by 2 SE, UTMOS22 -0.008 to -0.025, more
+  medial "a" missed). Again: matching ARCTIC is not what the judges want; the low pitch marks the weak syllable.
+- Knobs (off by default, byte-identical): VOWEL_KNOBS `andDrop` (1 drop before "a", 2 before any vowel, 3 flap before
+  "a"), `andN`, `andRel`, `andEff`; VOICE_KNOBS `aHold`.
+- Only 11 "and a/an" are in all of CMU ARCTIC and none in Harvard 21-35: a fix for a rare pair cannot be confirmed on the
+  held-out sets. Count the target in the confirm sets BEFORE the screen.
+- Method: a master base can be put together from master renders and the saved transcripts of the adopted runs
+  (`mkbase.py`); check it by re-judging clips that the adoptions changed, not only unchanged ones.
+- ONLY= renders only the sentences that a knob can change (the others are symlinked from the master render): a 9-sentence
+  screen took 2 minutes. The aligner (align.py) fails on a render whose phones differ from the text's (andDrop 1): 9 of
+  123 sentences lost.
+
 ## Pitch contour fit (2026-12-21)
 
 Record: docs/geckopeach-pitch-20261221.md
@@ -1761,6 +1816,27 @@ clips `research/pitch-20261221/`.
   most to a quarter). It shrinks every accent after the first (man UTMOS22 -0.023 at 0.5): ARCTIC's top line comes from a
   low last accent, not from a steady decline.
 - `run.sh` skips UTMOS22 when `mos.json` exists: a second voice group in the same run dir gets no score. Use a new name.
+
+## Physics audit (2026-12-21)
+
+Record: docs/geckopeach-physics-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-physics-20261221.md); scripts and tables
+`research/physics-20261221/`. No judge was run; knobs added OFF (byte-identical).
+
+- **Releases open late.** The planner leads closings by their time to contact, not releases: a tip closure opens 16 ms and a
+  body closure 23 ms after the command, so closures are 27-36 ms too long, the /g/ release noise is over before the opening,
+  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it; tune `vot` again with it (try 0.035-0.04).
+- **No coronal locus.** /t d n s z/ have a tip gesture only; F2 at the release is the vowel's (locus slope /n/ 0.93, /d/ 0.83; bdl
+  0.51, 0.53). `GESTURE_KNOBS.corBody` 0.4-0.6 (body towards IH until the release): 0.60-0.45 and 0.61-0.45.
+- **Do not blame the articulator speed.** At bdl's phone times the vowels reach their targets as bdl's do. Minimum jerk with the
+  same event times is worse: the planner must send arrival times first.
+- **F4 is not fitted**: 3.7 kHz in front vowels, 4.15-4.5 kHz in the others; bdl 3.26-3.46 kHz in all. 3-3.5 kHz is 13-38 dB weak, by
+  vowel. Closed form: 17.2 cm, larynx tube 2.6-3.0 cm, piriform branch 4-5 sections, 6 modes, F4 in the fit. The piriform
+  branch is 6 sections (2.19 cm, zero at 4.0 kHz) by rounding, not 2.05 cm.
+- The velum shuts 124 ms into the next vowel: `CONS_KNOBS.nvLead` (test 0.04). `NASAL_KNOBS.piston` 1: nostril radiation load.
+  Do not move the velum junction (`NASAL_KNOBS.at`): the /m/-/n/ contrast at 1-1.3 kHz went away from bdl.
+- Checked, no fault: block rate, LF aliasing, area = d^2 (one unit everywhere), radiation.
+- Measure CV cues on the release found in the signal (`cvaudio.py`), not on the aligner's boundary (4-36 ms late in bdl).
 
 ## Held-out set rotation (2026-12-21)
 

@@ -199,6 +199,10 @@ Findings:
 
 ## 7. Open leads, in order of value
 
+- Physics audit (2026-12-21, docs/geckopeach-physics-20261221.md; knobs OFF, not judged): `GESTURE_KNOBS.relLead` 1 with a new `vot`
+  (releases open 16-24 ms late now), then `corBody` 0.4-0.6 (/t d n s z/ have no F2 locus now), then the speech-rate test
+  again with both; `CONS_KNOBS.nvLead` 0.04; a 17.2 cm geometry with F4 in the fit.
+
 1. DONE (2026-12-20): the stop releases. `votCR` 1.6 adopted for man and woman (02056feb); release levels set to the ARCTIC values made the judges worse (release record).
 2. DONE (2026-12-20): the vowel before /l/. Shorter vowels before /l/, /r/ and nasals failed for all voices; only `durTense` 0.85 was adopted, for woman and girl (duration record).
 3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
@@ -283,6 +287,23 @@ Findings:
    girl not adopted. FAILED: shorter, less nasal /n/ in "and a" (heard "at the"). Open: "and a" (most-missed pair), the
    low "a" after /p t k/ (-3.5 st). Fresh set: 4 adoptions so far (rotate after about 10).
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-avoiced-20261221.md
+   2026-12-21, weaka: "and a": the /d/ of "and" before a medial "a" as a flap (`andDrop` 3) ADOPTED for man, boy, girl
+   (aa screen "and a" right 20 -> 25, 19 -> 22, 22 -> 24 of 36; ARCTIC 1 sentence; no "and a" in the fresh set). Woman not
+   adopted. The low "a" after an accent (-3.5 st): `aHold` 1 matches ARCTIC and FAILED the screen in all voices.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-weaka-20261221.md
+
+   2026-12-21, later: the girl voice also has aPreC and aPreVL 0.55 (owner's decision: "yes add the shorter consonant to the
+   girl voice"; fresh set flat, ARCTIC -0.28 +- 0.11).
+8. The larger plan (owner, 2026-12-21: "Larger plan - approved. Keep me posted!"): stop the one-knob steps; measure which
+   part of the signal costs quality (replacement test), score with recogniser likelihood, measure all knobs together, and
+   audit the physics (first suspect: articulator speed). Branches wip/geckopeach-swap, -loss, -physics; records
+   docs/geckopeach-swap-20261221.md, -loss-, -physics- when they land.
+   The replacement test is done (nothing in the engine changed): the gap is the spectral envelope under 2.5 kHz, mostly
+   within 30 ms of phone boundaries (all of the word errors, 87 % of the naturalness gap); prosody gives 13 %. Real parts
+   help naturalness only together (real prosody or loudness alone lowers UTMOS22), so change the sonorants as one group.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
+9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
+   https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
 
 ## 8. Limits to expect
 

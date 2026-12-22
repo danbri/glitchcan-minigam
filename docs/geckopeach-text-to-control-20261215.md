@@ -539,3 +539,30 @@ Not checked (could not reach, or not read):
 - Whether VITS/Piper ONNX exposes F0; Kokoro predictor-only speed; Kokoro on the woman voice.
 - SSML 1.1 text.
 - Which multilingual ASR judges the harness has.
+
+## 14. For later: speech and the muscle-driven bodies in lucidleangoose/
+
+Owner, 2026-12-21, verbatim: "I think there may be parallels to explore later with biomechanically driven muscle-net dolls
+and semi-autonomous action in virtual worlds, explored nearby in licidleangoose/" (lucidleangoose/). Nothing here is built
+or tested. Do not start it before the larger plan of 2026-12-21 has results.
+
+The two projects solve the same kind of problem: a goal, more actuators than the goal needs, bodies with mass and limited
+force, and a result that others see or hear. The whole-body control there is described in
+https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/skills/whole-body/SKILL.md
+
+| topic | in lucidleangoose/ | possible use in Geckopeach |
+|---|---|---|
+| Goals, not curves | `whole-body.js` takes holds and reaches with a time | give a sound a goal and a time at which to reach it; now the planner starts a movement and the articulator arrives when it can |
+| Redundant actuators | limb inverse kinematics, shared load | the jaw, tongue and lips share one closure; a blocked jaw or a fast phrase then changes the movement, not the sound |
+| Force limits | muscle strength, effort | slower or reduced movements in tired, quiet or relaxed speech |
+| Search over few parameters | the running policy, matched tests, switching off one muscle | the same test style for all knobs together |
+
+Use in the other direction, for characters in a world:
+- **Breath.** One lung model for body and voice: a climbing or running character has shorter phrases and a changed voice.
+- **Face.** The articulator state (jaw, lip opening, tongue tip) can move the character's mouth directly, with no separate
+  lip-sync data. This is the cheapest first test: `Engine.art` already holds the state for each 32-sample block.
+- **Action.** The character's intent chooses what to say and how (section 6, the expressive layer).
+
+Limit: a muscle model of the tongue does not by itself make the sound better. It helps only if it gives better movements
+over time than the present second-order rule, and that can be tested first without muscles.
+

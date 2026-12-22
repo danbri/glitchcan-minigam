@@ -87,6 +87,17 @@ export const ACOUSTIC = {
 // Geometry from the closed-form fit: docs/geckopeach-lateral-20261220.md.
 export const LATERAL_KNOBS = { at: 0.75, len: 0.23 }
 export const LATERAL_KNOB_RANGES = { at: [0.6, 0.9], len: [0.04, 0.32] }
+// Nasal branch (2026-12-21 physics audit, docs/geckopeach-physics-20261221.md; skill: "Physics audit"). at: the velum
+// junction, fraction of the tract from the glottis (0.4 = the old place, below the pharynx/mouth division at 0.524);
+// piston 1: the nostrils end in the piston radiation load of their area, as the lips; 0 = the constant reflection -0.9.
+// The closed form (velum shut) sees neither, so no retraining. Read when a Tract is built. at 0.4, piston 0 = off.
+export const NASAL_KNOBS = { at: 0.4, piston: 0 }
+export const NASAL_KNOB_RANGES = { at: [0.4, 0.55], piston: [0, 1] }
+export function velumJunction(n) {
+  let v = Math.round(n * NASAL_KNOBS.at)
+  if (NASAL_KNOBS.at !== 0.4) while (wallJunctions(n).includes(v) || v === latJunction(n) || v === sideJunction(n)) v++
+  return v
+}
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
 // Wall ports (ACOUSTIC.wall) of an n-section tract: junction indices (not the velum or side-branch junctions).
@@ -559,6 +570,12 @@ export class Tract {
     this.glottalReflection = opts.glottalReflection ?? GLOTTAL_REFLECTION
     this.lipReflection = lipReflectionFor(2)
     this.noseReflection = -0.9
+    this.nosePiston = NASAL_KNOBS.piston > 0
+    this.noseF = new Float64Array(3) // nostril radiation filter (NASAL_KNOBS.piston), state by step parity as the lips
+    this.noseX = new Float64Array(2)
+    this.noseYs = new Float64Array(2)
+    this.noseY = 0
+    this.nosePar = 0
     this.loss = opts.loss ?? ACOUSTIC.loss // per step, frequency independent
     // Per-section loss (ACOUSTIC.viscous), interpolated over each block like k and t.
     this.gs = new Float64Array(n).fill(this.loss)
@@ -586,7 +603,7 @@ export class Tract {
     this.LL = new Float64Array(this.nl)
     this.latLive = false
     // Velum at 40% of the tract from the glottis; nose length scaled with the tract.
-    this.velumAt = Math.round(n * 0.4)
+    this.velumAt = velumJunction(n)
     this.nn = Math.max(8, Math.round(n * 0.64))
     this.NR = new Float64Array(this.nn)
     this.NL = new Float64Array(this.nn)
@@ -600,6 +617,7 @@ export class Tract {
       const d = x < 0.5 ? 0.4 + 1.6 * 2 * x : 0.5 + 1.5 * 2 * (1 - x)
       this.NA[i] = Math.min(1.9, d) ** 2
     }
+    if (this.nosePiston) lipFilter(this.NA[this.nn - 1], fs, this.noseF)
     this.NG = new Float64Array(this.nn).fill(this.loss) // per-section loss in the nose (ACOUSTIC.noseViscous)
     this.setNoseJunctions()
     this.velumArea = 0
@@ -874,7 +892,7 @@ export class Tract {
     const nL = this.noutL
     const nk = this.nk
     const nt = this.nt
-    nL[nn] = NR[nn - 1] * this.noseReflection
+    nL[nn] = this.nosePiston ? this.noseY : NR[nn - 1] * this.noseReflection
     for (let i = 1; i < nn; i++) {
       const a = NR[i - 1]
       const b = NL[i]
@@ -886,7 +904,16 @@ export class Tract {
       NR[i] = nR[i] * NG[i]
       NL[i] = nL[i + 1] * NG[i]
     }
-    this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
+    if (this.nosePiston) {
+      const x = NR[nn - 1]
+      const c = this.noseF
+      const q = (this.nosePar ^= 1)
+      const y = c[0] * x + c[1] * this.noseX[q] - c[2] * this.noseYs[q]
+      this.noseX[q] = x
+      this.noseYs[q] = y
+      this.noseY = y
+      this.noseOut = (x - y) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
+    } else this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
     return (this.lipOut + this.noseOut) * ACOUSTIC.outGain
   }
   // Inject a pressure impulse (normalised) into the right-going wave at i.

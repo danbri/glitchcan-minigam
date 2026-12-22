@@ -181,8 +181,7 @@ fn bellLocal(f:Shape,p:vec3f)->vec3f{return spin(vec4f(-f.rotation.xyz,f.rotatio
 // panel's frame q (x along a->b, y toward c, z its normal) the slab moves along z by
 // D = |A| w sin(pi n x / |b-a|), w the share of the way from the a-b edge to c (A = profile.w > 0) or back
 // (A < 0), n = tip.w folds. Returns (D, dD/dx, dD/dy). D is 0 at every corner (x = 0 or |b-a|, or w = 0), so
-// panels that share an edge of a strip meet. Lipschitz bound of the displaced slab: 1 + |grad D|, which
-// sampleShape divides by (the argument of step_keeps_sign in lean/March.lean, per sample, not a Lean proof).
+// panels that share an edge of a strip meet. The local derivative is for shading only.
 fn ruffleOf(f:Shape,q:vec3f)->vec3f{
  let A=f.profile.w;
  let n=f.tip.w;
@@ -197,6 +196,12 @@ fn ruffleOf(f:Shape,q:vec3f)->vec3f{
  let ds=select(0.,k*cos(k*q.x),q.x>0. && q.x<L);
  let a=abs(A);
  return vec3f(a*w*s,a*w*ds,a*dw*s);
+}
+// The largest gradient over the whole fold is bounded by |A| max(k,1/cy)
+// since sin²+cos²=1. Inverse spectral norm of a shear with that slope.
+fn foldScale(f:Shape)->f32{
+ let g=abs(f.profile.w)*max(3.14159265*f.tip.w/f.dim.x,1./f.dim.z);
+ return 2./(sqrt(4.+g*g)+g);
 }
 fn sampleShape(f:Shape,p:vec3f)->f32{
  if(f.origin.w==5.){return curveDistance(f,p).x;}
@@ -221,11 +226,11 @@ fn sampleShape(f:Shape,p:vec3f)->f32{
  if(f.origin.w==2.){
    let q=vec3f(dot(v,f.profile.xyz),dot(v,f.rotation.xyz),dot(v,f.tip.xyz));
    if(f.profile.w==0.){return sdPanel(q,vec4f(f.dim.xyz,f.rotation.w));}
-   // a ruffled panel: outside the slab that holds the folds the plain slab's distance is a safe step
+   // The enclosing slab is only a lower bound. Its boundary isn't a hit.
    let outer=sdPanel(q,vec4f(f.dim.xyz,f.rotation.w+abs(f.profile.w)));
-   if(outer>0.){return outer;}
    let r=ruffleOf(f,q);
-   return sdPanel(vec3f(q.xy,q.z-r.x),vec4f(f.dim.xyz,f.rotation.w))/(1.+length(r.yz));
+   let displaced=sdPanel(vec3f(q.xy,q.z-r.x),vec4f(f.dim.xyz,f.rotation.w));
+   return max(outer,displaced*foldScale(f));
  }
  return sd(spin(vec4f(-f.rotation.xyz,f.rotation.w),v),vec4f(f.dim.xyz,f.profile.x),i32(f.origin.w));
 }
@@ -399,6 +404,22 @@ fn hairRelief(d:f32,q:vec3f,fur:f32,size:f32)->f32{
  let t=clamp(m_turing(q/size).w,-1.,1.);
  return (d+fur*size*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q/size))))/HAIR_L;
 }
+// In unit-sphere space, the two roots straddle the closest point on the
+// line. Rebase at the clipped entry to keep the dot products local. Unlike
+// a discriminant at the eye this doesn't subtract squared camera distances.
+fn ellipsoidHit(f:Shape,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
+ let turn=vec4f(-f.rotation.xyz,f.rotation.w);
+ let p=spin(turn,(origin-f.origin.xyz)+ray*start)/f.dim.xyz;
+ let d=spin(turn,ray)/f.dim.xyz;
+ let a=dot(d,d);
+ let t=-dot(p,d)/a;
+ let closest=p+t*d;
+ let h2=1.-dot(closest,closest);
+ if(h2<0.){return -1.;}
+ let h=sqrt(h2/a);
+ let hit=select(t+h,t-h,t>=h);
+ return select(-1.,start+hit,hit>=0. && hit<=limit-start);
+}
 // Negative distance signals a miss. Return before running surface and
 // lighting code, including on implementations that demote a discard to
 // a helper invocation. Preserve each pass's existing step budget.
@@ -409,6 +430,9 @@ fn traceInterval(info:vec4f,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
  let fur=select(0.,camera.beacon.w,camera.control.x==4.);
  let size=select(1.,camera.control.w/12.7,camera.control.w>0.);
  let first=u32(info.x);
+ if(info.y==1. && fur==0. && fields[first].origin.w==0.){
+   return ellipsoidHit(fields[first],origin,ray,start,limit);
+ }
  let R0=rests[2u*first+1u];
  for(var step=0u;step<${portable ? 76 : 78}u;step++){
    ${profile ? 'marchSteps+=1u;' : ''}
@@ -477,7 +501,13 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    let D=ruffleOf(f,q);
    let r=panelOffset(vec3f(q.xy,q.z-D.x),dims);
    let g=unit(r);
-   return Stamp(axes*unit(vec3f(g.x-g.z*D.y,g.y-g.z*D.z,g.z)),length(r)-f.rotation.w,f.paint,f.dim.w,0.);
+   let scale=foldScale(f);
+   let displaced=(length(r)-f.rotation.w)*scale;
+   let base=panelOffset(q,dims);
+   let outer=length(base)-f.rotation.w-abs(f.profile.w);
+   if(outer>displaced){return Stamp(axes*unit(base),outer,f.paint,f.dim.w,0.);}
+   let grad=vec3f(g.x-g.z*D.y,g.y-g.z*D.z,g.z)*scale;
+   return Stamp(axes*grad,displaced,f.paint,f.dim.w,0.);
  }
  if(kind==6){
    let axis=f.profile.xyz;

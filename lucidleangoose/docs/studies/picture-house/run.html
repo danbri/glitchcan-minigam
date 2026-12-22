@@ -21,6 +21,11 @@ footer{bottom:max(env(safe-area-inset-bottom),14px);flex-wrap:wrap}
 #pace{background:#162d32eb}
 #pace button{min-width:64px}
 #pace button[aria-pressed=true]{background:#ffd3a4}
+#pace.rhythm button{min-width:48px}
+#pace span{padding:0 8px;color:var(--mint);font-size:13px}
+#timing{position:relative;min-width:88px}
+#timing::after{content:"";display:block;position:absolute;bottom:-5px;height:3px;left:8%;width:84%;border-radius:3px;background:linear-gradient(90deg,#ffffff24 40%,var(--mint) 40% 60%,#ffffff24 60%)}
+#timing i{position:absolute;background:#ffd3a4;bottom:-7px;left:var(--mark);margin-left:-3px;height:7px;width:6px;z-index:1;border-radius:4px}
 @media(max-width:680px){
   footer{flex-direction:column;gap:6px}
   #hint{transform:translateY(-60px)}
@@ -51,9 +56,9 @@ strong{font-weight:600}small{display:block;font-size:11px;color:var(--mint);marg
   .data div{min-width:62px}.data strong{font-size:13px}.data small{font-size:10px}
   footer nav{max-width:calc(100% - 8px)}
 }
-@media(max-width:365px){button{padding:0 5px;font-size:12px}.data div{min-width:55px}}
+@media(max-width:365px){button{padding:0 5px;font-size:12px}.data div{min-width:48px}#timing{min-width:70px}}
 @media(max-height:530px){header{top:6px;align-items:start}.data{flex-direction:column;width:76px;gap:10px}.data div+div{border:0}
-footer{bottom:6px}#hint{bottom:65px}}
+#timing{min-width:70px}footer{bottom:6px}#hint{bottom:65px}}
 </style>
 <canvas id="run" aria-label="Running on a level track. Drag to orbit the runner. Pinch to zoom."></canvas>
 <header>
@@ -61,6 +66,7 @@ footer{bottom:6px}#hint{bottom:65px}}
   <section class="data" aria-label="Measured motion">
     <div><strong id="speed">–</strong><small>m/s</small></div>
     <div><strong id="distance">–</strong><small>metres</small></div>
+    <div id="timing" hidden><strong id="offset">–</strong><small id="foot">landing</small><i hidden></i></div>
     <div><strong id="flight">–</strong><small>flight ms</small></div>
   </section>
 </header>
@@ -69,6 +75,7 @@ footer{bottom:6px}#hint{bottom:65px}}
 <footer>
   <nav data-touch-bar id="pace" aria-label="Requested running pace">
     <button id="easy">Easy</button><button id="steady">Steady</button><button id="fast">Fast</button>
+    <button id="limit" hidden>240</button><span hidden>bpm</span>
   </nav>
   <nav data-touch-bar aria-label="Run controls">
     <button id="pause">Pause</button>
@@ -78,5 +85,5 @@ footer{bottom:6px}#hint{bottom:65px}}
     <button id="drive" aria-pressed="true">Muscles on</button>
   </nav>
 </footer>
-<script type="module" src="./run.js?v=2"></script>
+<script type="module" src="./run.js?v=5"></script>
 </html>

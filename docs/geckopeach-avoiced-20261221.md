@@ -159,7 +159,8 @@ Lessons:
 ## 6. For the owner
 
 - Girl, aPreC + aPreVL 0.55: fresh set flat (-0.00 +- 0.24), ARCTIC -0.28 +- 0.11, medial "a" missed 47 -> 42 and 46 -> 41.
-  To adopt it, add `aPreC: 0.55, aPreVL: 0.55` to the girl's `plan.VOWEL_KNOBS` in `src/voices.js`.
+  ADOPTED on 2026-12-21 by the owner's decision ("yes add the shorter consonant to the girl voice"), not by the four-judge
+  rule: `aPreC: 0.55, aPreVL: 0.55` in the girl's `plan.VOWEL_KNOBS` in `src/voices.js`.
 - Girl, aPreDN 0.4: ARCTIC -0.38 +- 0.20 but fresh -0.05 +- 0.06 and "a" after /d n/ 6 -> 8: no.
 
 ## 7. Clips (64 kb/s MP3, 16 kHz; fresh-set sentences)

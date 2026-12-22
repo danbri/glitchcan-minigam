@@ -1,0 +1,20 @@
+Rd 0.65 returnPhase 1: Fa 811 Hz, OQ(Te) 0.54, residual flow at period end 12.5 % of peak flow, H1-H2 -0.0 dB, slope 1-4 kHz -21.0 dB, effective Rd = U0/(Ee T) x 1/0.11 = 0.81
+Rd 0.65 returnPhase 0.5: Fa 1622 Hz, OQ(Te) 0.63, residual flow at period end 16.3 % of peak flow, H1-H2 1.5 dB, slope 1-4 kHz -18.4 dB, effective Rd = U0/(Ee T) x 1/0.11 = 0.82
+Rd 1 returnPhase 1: Fa 452 Hz, OQ(Te) 0.65, residual flow at period end 6.4 % of peak flow, H1-H2 4.1 dB, slope 1-4 kHz -21.4 dB, effective Rd = U0/(Ee T) x 1/0.11 = 1.14
+Rd 1.3 returnPhase 0.5: Fa 656 Hz, OQ(Te) 0.90, residual flow at period end 6.4 % of peak flow, H1-H2 8.3 dB, slope 1-4 kHz -21.5 dB, effective Rd = U0/(Ee T) x 1/0.11 = 1.39
+alias floor near 1084 Hz: -74 dB re the harmonic
+alias floor near 2167 Hz: -65 dB re the harmonic
+alias floor near 3251 Hz: -59 dB re the harmonic
+alias floor near 4985 Hz: -51 dB re the harmonic
+alias floor near 7586 Hz: -44 dB re the harmonic
+Ag 0.02 cm2: glottal R 211, tube Z0 148 g/cm4/s, reflection at 500 Hz |r| 0.25, r at DC 0.21 (engine 0.90)
+Ag 0.05 cm2: glottal R 85, tube Z0 148 g/cm4/s, reflection at 500 Hz |r| 0.21, r at DC -0.19 (engine 0.90)
+Ag 0.1 cm2: glottal R 42, tube Z0 148 g/cm4/s, reflection at 500 Hz |r| 0.44, r at DC -0.43 (engine 0.90)
+Ag 0.2 cm2: glottal R 21, tube Z0 148 g/cm4/s, reflection at 500 Hz |r| 0.60, r at DC -0.60 (engine 0.90)
+Ag 0.3 cm2: glottal R 14, tube Z0 148 g/cm4/s, reflection at 500 Hz |r| 0.66, r at DC -0.66 (engine 0.90)
+glottal reflection 0.99: B1-B4 AA 80 98 154 108 | IY 98 72 1048 84
+glottal reflection 0.9: B1-B4 AA 90 108 154 112 | IY 100 86 1048 94
+glottal reflection 0.7: B1-B4 AA 108 132 160 108 | IY 106 122 566 112
+glottal reflection 0.4: B1-B4 AA 152 192 166 102 | IY 116 190 1012 114
+glottal reflection 0: B1-B4 AA 252 806 172 100 | IY 142 258 932 98
+glottal reflection -0.4: B1-B4 AA 300 950 168 96 | IY 204 186 890 86
