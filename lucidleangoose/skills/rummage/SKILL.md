@@ -40,7 +40,7 @@ Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (st
 
 - **First the body, then the skill.** Check standing, pushes and bent poses with the reflex alone. Then check that a hand that starts round the core
   can close and lift (`grip3`). Both were broken at first (reflex gains; a thumb 22 mm too short), and no learner could have shown it.
-- **Practice from zero gave no wins in the first 1.5 million steps.** Lessons first (copy the script through her own senses), then practice, worked.
+- **Practice from zero gave no wins from standing:** 5 seeds, 39 to 83 million steps. Lessons first (copy the script through her own senses), then practice, worked.
 - **After lessons, take small steps:** learning rate 3e-5, and train only the value network for the first 12 rounds. With 1e-4 the first update was
   5 times too large (KL 0.11).
 - **A copy needs what the teacher remembers.** The script has phases. Give the network a few numbers that it writes and reads at the next step.

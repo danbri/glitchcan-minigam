@@ -76,6 +76,10 @@ that it drove itself. With 13 memory numbers it won about 25 %. But 40 minutes o
 (CI run 50971113901, 4 seeds) reached 55, 60, 65 and 74 % of 100 practice cases. So I first wrote here that the memory was necessary, and that was wrong.
 The runners had different speeds, so these numbers are not an equal comparison of the two networks. Logs: `rummage/ana/no-memory-*.log`.
 
+**Practice from zero failed.** Five seeds practised for 150 minutes with no lessons (CI run 50971110841, 39 to 83 million steps, the network without
+memory). All five won 0 of 100 trials from standing. Two of them learned to win about 8 % of the part-way trials. So the skill below starts from the
+script; practice improves it. Logs (each 8th line): `rummage/ana/from-zero-*.log`.
+
 ## The pass rule (written 2026-12-22, before the final test)
 
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
