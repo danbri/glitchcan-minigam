@@ -30,7 +30,7 @@ def load(A=0.4, C=None):
         act[i] = M
     import glob
     P = [json.loads(l) for f in sorted(glob.glob(os.path.join(W, 'pairs-*.jsonl'))) for l in open(f)]
-    P = [p for p in P if p['A'] == A]
+    P = [p for p in P if p['A'] == A and all(f + '|utmos22' in C for f in p['f'])]
     one = np.array([t[1] is None or t[2] is None for t in T.values()])
     X, y, g, e, S, us, ui, ue = [], [], [], [], [], [], [], []
     w = lambda f: (np.array(C[f + '|w2v2-base|clean|w'][2]) + np.array(C[f + '|w2v2-base|tel|w'][2])) / 2

@@ -45,7 +45,7 @@ if __name__ == '__main__':
     print('loss at the design points: +%.3f nats per word (%.3f per character); curvature %.4f nats per word touched per step^2' % (d.mean(), d.mean() * 786 / ch, c))
     us = (D['uX'] ** 2).sum(1); u0 = np.array([g0[i][1] for i in D['ui']])
     U = [json.loads(l) for f in ('pairs-0.jsonl', 'pairs-1.jsonl') for l in open(os.path.join(lossrun.WORK, f))]
-    um = np.array([np.mean([C[f + '|utmos22'] for f in p['f']]) for p in U if p['A'] == 0.4])
+    um = np.array([np.mean([C[f + '|utmos22'] for f in p['f']]) for p in U if p['A'] == 0.4 and all(f + '|utmos22' in C for f in p['f'])])
     cu = 2 * ((u0 - um) * us).sum() / (us ** 2).sum()
     print('UTMOS22 at the design points: %.3f; curvature %.5f per step^2' % ((um - u0).mean(), -cu))
     G = b * act / ch; H = c * act / ch  # loss, nats per character

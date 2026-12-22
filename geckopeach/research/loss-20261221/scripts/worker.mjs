@@ -95,6 +95,10 @@ for await (const line of rl) {
         let bad = false
         for (const x of a) pk = Math.max(pk, Math.abs(x)), (bad = bad || !Number.isFinite(x))
         for (let i = 0; i < a.length; i++) a[i] *= 0.7 / pk
+        let e = 0
+        let c = 0
+        for (const g of score.segments) if (/^[AEIOU]/.test(g.p)) for (let i = Math.floor(g.t0 * 48000); i < g.t1 * 48000; i++) (e += a[i] ** 2), c++
+        ans.crest = 20 * Math.log10(0.7 / Math.sqrt(e / c)) // as tools/check.mjs: peak over vowel RMS, dB
         writeFileSync(j.out, Buffer.from(a.buffer, a.byteOffset, a.byteLength))
         ans.n = a.length
         ans.finite = !bad
