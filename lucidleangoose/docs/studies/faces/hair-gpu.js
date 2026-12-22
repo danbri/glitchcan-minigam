@@ -1,6 +1,6 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=8'
+import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=9'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
