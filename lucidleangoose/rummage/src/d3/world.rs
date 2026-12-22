@@ -224,7 +224,7 @@ impl Sim {
         let key = ((a as u64) << 40) | ((b as u64) << 24) | ((id.0 as u64) << 16) | ((id.1 as u64) << 8) | id.2 as u64; let t0 = if n[1].abs() > 0.7 { unit(cross(n, [0.0, 0.0, 1.0])) } else { unit(cross(n, [0.0, 1.0, 0.0])) }; let t1 = cross(n, t0);
         let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); lam = [o.lam[0] * 0.95, dot(w, t0) * 0.95, dot(w, t1) * 0.95]; } }
         // A finger pad is soft: little force in the first 2 mm, then it gets stiff (hand.rs, `pad`).
-let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap) } else { (k, d, gap) };
+let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
         self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam });
     }
     fn contacts_of(&mut self, body: bool) {

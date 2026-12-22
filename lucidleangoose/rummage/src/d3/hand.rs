@@ -39,7 +39,11 @@ pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
 /// A soft finger pad: force A (exp(B x) - 1) at the depth x: 1 N at 2 mm, 4 N at 3 mm, 200 N at 6 mm, then a straight line (choice, near what is known of the finger pulp).
 /// Gives the slope there, the damping, and the depth (negative) at which a straight spring with that slope gives the same force. A secant in place of the slope chatters.
-pub fn pad(gap: f64) -> (f64, f64, f64) { const A: f64 = 0.079; const B: f64 = 1310.0; let x = (-gap).max(0.0); let y = x.min(0.006); let e = libm::exp(B * y); let k = A * B * e; let f = A * (e - 1.0) + k * (x - y); (k, 5.0 + 0.002 * k, if gap > 0.0 { gap } else { -f / k }) }
+/// `wide`: how many finger pads one contact stands for. The palm and the ball of the thumb have one contact point for the breadth of about three fingers (choice), so 3 times the force at the same depth.
+pub fn pad(gap: f64, wide: f64) -> (f64, f64, f64) { let a = 0.079 * wide; const B: f64 = 1310.0; let x = (-gap).max(0.0); let y = x.min(0.006); let e = libm::exp(B * y); let k = a * B * e; let f = a * (e - 1.0) + k * (x - y); (k, 5.0 + 0.002 * k, if gap > 0.0 { gap } else { -f / k }) }
+
+/// `wide` of a zone.
+pub fn wide(z: usize) -> f64 { if z == 6 || z == 18 { 3.0 } else { 1.0 } }
 
 /// A muscle with its tendon. `path`: hinge, moment arm at 30 degrees (m, positive when it flexes), growth of the arm for each radian (share). `mix`: hinges a, b and c: the length also changes by c q_a q_b.
 #[derive(Clone, Debug)] pub struct Tendon { pub name: &'static str, pub hand: usize, /// 0 to 3 finger, 4 thumb, 5 wrist and forearm.
