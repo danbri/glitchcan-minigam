@@ -2,3 +2,5 @@ man fresh GC SAME 12 of 12
 man arctic GC SAME 12 of 12
 woman fresh GV-woman SAME 12 of 12
 woman arctic GV-woman SAME 12 of 12
+boy fresh GV-boy SAME 12 of 12
+boy arctic GV-boy SAME 12 of 12

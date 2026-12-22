@@ -119,7 +119,11 @@ export const VOICES = {
     // no cell worse by 2 SE, UTMOS22 +0.000 +- 0.002; medial "a" missed 40 -> 31 of 176 (ARCTIC 100: -0.00 +- 0.11, 44 -> 37
     // of 200). docs/geckopeach-avoiced-20261221.md.
     // andDrop 3 (2026-12-21, as the man): "and a" right 19 -> 22 of 36 (aa), ARCTIC -0.03 +- 0.03. docs/geckopeach-weaka-20261221.md.
-    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55, andDrop: 3 }, CONS_KNOBS: { dhMedVoicing: 1, dhMedAbduct: 0.2 } } },
+    // Release, locus and velum repairs with new durations (skill "Release, locus and velum repairs", 2026-12-22): the man's setting and votCR 1.6
+    // (aspirated VOT before /r l w y/). One setting: do not turn back one part. Fresh set: four-judge mean -7.58 +- 0.84, UTMOS22 +0.054 +- 0.018;
+    // ARCTIC 100: -5.58 +- 0.94, +0.027 +- 0.017; all 16 cells better. docs/geckopeach-release3-20261221.md.
+    plan: { VOWEL_KNOBS: { funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: '', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55, andDrop: 3 }, CONS_KNOBS: { dhMedVoicing: 1, dhMedAbduct: 0.2, nvLead: 0.04, votShort: 0.014, closureLead: 0.024, stopDur: 1.14, nasDur: 1.1, fricDur: 1.36, votCR: 1.6 },
+      GESTURE_KNOBS: { relLead: 1, corBody: 0.62, contactTip: 1 }, RATE_KNOBS: { vStress: 0.91, vWeak: 1.05 } } },
   girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
     // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
     // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,

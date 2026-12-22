@@ -1,0 +1,61 @@
+{
+ "boy|whisper-small|clean": [
+  19.7,
+  15.07,
+  -4.64,
+  1.42
+ ],
+ "boy|whisper-small|tel": [
+  28.98,
+  21.71,
+  -7.27,
+  1.73
+ ],
+ "boy|parakeet-tdt|clean": [
+  10.12,
+  7.27,
+  -2.85,
+  1.18
+ ],
+ "boy|parakeet-tdt|tel": [
+  16.44,
+  10.85,
+  -5.58,
+  1.49
+ ],
+ "boy|moonshine-base|clean": [
+  32.24,
+  28.87,
+  -3.37,
+  2.07
+ ],
+ "boy|moonshine-base|tel": [
+  44.57,
+  34.88,
+  -9.69,
+  2.66
+ ],
+ "boy|hubert-large|clean": [
+  28.13,
+  21.29,
+  -6.85,
+  1.72
+ ],
+ "boy|hubert-large|tel": [
+  29.82,
+  25.4,
+  -4.43,
+  1.63
+ ],
+ "boy|utmos22": [
+  3.08,
+  3.107,
+  0.027,
+  0.017
+ ],
+ "boy|mean": [
+  -5.58,
+  0.94,
+  8
+ ]
+}

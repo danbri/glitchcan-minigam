@@ -25,7 +25,9 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
 4. **The opening times and the locus slopes are now near bdl** (section 9).
 5. **Woman: the same setting without `vStress` is a larger step:** fresh set **-5.53 +- 0.78**, ARCTIC **-3.70 +- 0.75**, UTMOS22 +0.098 +- 0.015 and
    +0.116 +- 0.018, all 16 cells better. ADOPTED.
-6. Boy, girl: better on the check set (section 8). The confirm step still runs (2026-12-22, 06:30 UTC); their voices are not changed.
+6. **Boy: the man's setting and `votCR` 1.6:** fresh set **-7.58 +- 0.84**, ARCTIC **-5.58 +- 0.94**, UTMOS22 +0.054 +- 0.018 and +0.027 +- 0.017, all 16 cells
+   better. ADOPTED.
+7. Girl: better on the check set (section 8). The confirm step still runs (2026-12-22, 08:20 UTC); her voice is not changed.
 
 ## 2. The setting (GC)
 
@@ -158,7 +160,22 @@ The woman (no `vStress`):
 | **mean of 8** | **-5.53 +- 0.78** | **-3.70 +- 0.75** |
 | UTMOS22 | 3.520 -> 3.618, +0.098 +- 0.015 | 3.419 -> 3.535, +0.116 +- 0.018 |
 
-The boy and girl: running.
+The boy (with `votCR` 1.6):
+
+| judge, condition | boy, Harvard 21-35 (150) | boy, ARCTIC (100) |
+|---|---|---|
+| Whisper clean | 20.0 -> 14.5, -5.5 +- 1.3 | 19.7 -> 15.1, -4.6 +- 1.4 |
+| Whisper telephone | 31.1 -> 19.1, -12.0 +- 1.8 | 29.0 -> 21.7, -7.3 +- 1.7 |
+| Parakeet clean | 16.6 -> 8.1, -8.5 +- 1.4 | 10.1 -> 7.3, -2.9 +- 1.2 |
+| Parakeet telephone | 26.4 -> 16.2, -10.2 +- 1.7 | 16.4 -> 10.8, -5.6 +- 1.5 |
+| Moonshine clean | 31.4 -> 24.1, -7.2 +- 1.9 | 32.2 -> 28.9, -3.4 +- 2.1 |
+| Moonshine telephone | 43.0 -> 36.0, -7.1 +- 2.0 | 44.6 -> 34.9, -9.7 +- 2.7 |
+| HuBERT clean | 28.1 -> 26.0, -2.2 +- 1.3 | 28.1 -> 21.3, -6.8 +- 1.7 |
+| HuBERT telephone | 37.1 -> 29.1, -8.0 +- 1.5 | 29.8 -> 25.4, -4.4 +- 1.6 |
+| **mean of 8** | **-7.58 +- 0.84** | **-5.58 +- 0.94** |
+| UTMOS22 | 3.184 -> 3.238, +0.054 +- 0.018 | 3.080 -> 3.107, +0.027 +- 0.017 |
+
+The girl: running.
 
 Adoption check: the renders of `voices.js` equal the renders that the judges heard (`adoptcheck.txt`). With the old plans, the
 new code gives the same bytes as master for all four voices (12 sentences each). `node geckopeach/tools/check.mjs`: 0 FAIL.
