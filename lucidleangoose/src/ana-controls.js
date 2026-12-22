@@ -28,7 +28,7 @@ export function setupAna(player, { live, setView }) {
   function build() {
     const { ana } = route
     task = ana.state
-    $('tasks').replaceChildren(...route.tasks.map(([id, text]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(id === 'hands' ? 'hands' : 'whole') } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
+    $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Whole body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })

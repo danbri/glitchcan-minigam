@@ -94,6 +94,19 @@ try {
     console.log('Hands', { skinError_mm: real.most, tipOpen: open, tipFist: shut, things: await page.evaluate(() => player.world.atlas.ana.state.things.length) })
     assert.ok(real.most < 0.05 && shut < 0.75 * open && far(calm.target, calm.hands) < 0.02)
   }
+  if (!process.env.SHORT || process.env.SHORT === 'face') {
+    // Moods: a smile pulls the corners of the mouth; the rest of the body goes on.
+    await page.tap('[data-task=face]'); await page.waitForFunction(() => player.world.atlas.ana.state.name === 'face' && document.querySelector('#ana-expression')); await page.evaluate(() => { player.paused = true })
+    const mood = async (v) => { await page.evaluate((v) => { const s = document.querySelector('#ana-expression'); s.value = v; s.onchange(); player.paused = true }, v); return draw(1, 'mood-' + v.toLowerCase().replaceAll(' ', '-')) }
+    await mood('Smile'); const pull = await page.evaluate(() => player.world.atlas.ana.face.reflex.drives.zygomaticusMajor)
+    await mood('Puzzled'); assert.ok(Math.max(...[pull].flat()) > 0.6, 'smile ' + pull)
+  }
+  if (!process.env.SHORT || process.env.SHORT === 'bin') {
+    // Bin: with her practised network she lifts the core within 12 s.
+    await page.tap('[data-task=bin]'); await page.waitForFunction(() => player.world.atlas.ana.state.name === 'bin' && document.querySelector('#ana-next')); await page.evaluate(() => { player.paused = true })
+    await draw(0.1, 'bin'); await draw(2, 'reach'); const time = await page.evaluate(() => { const a = player.world.atlas.ana; let t = 2.1; while (t < 12 && !a.state.lifted && !a.state.fallen) { a.advance(1 / 30); t += 1 / 30 } return t }), held = await draw(0.5, 'lifted')
+    console.log('Bin', { seconds: time, says: held.says }); assert.ok(!held.fallen && /has it|Holds/.test(held.says), held.says)
+  }
   const files = [...new Set(sent)].filter((f) => /\.(bin|wasm|jpg)$/.test(f))
   console.log('Ana', { skinError_mm: skin.most, points: skin.points, triangles: start.triangles, strands: [start.strands, face.strands], files: files.length })
 } finally { await browser.close() }

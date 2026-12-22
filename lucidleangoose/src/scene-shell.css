@@ -1059,3 +1059,9 @@ body:has(#ana-actions:not([hidden])) #place {
   overflow: visible;
   white-space: normal;
 }
+@media (max-width: 520px) {
+  #ana-tasks button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+}

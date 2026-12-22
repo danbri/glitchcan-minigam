@@ -31,8 +31,8 @@ export async function hands(who) {
     get contacts() { return Array.from({ length: state[HIT] }, (_, i) => Array.from(state.subarray(HIT + 1 + 4 * i, HIT + 5 + 4 * i))) },
     get fallen() { return false },
     get signals() { return { act: QUIET, look: null, pop: 0, down: false } },
-    /** Things in the hands: kind 'ball' or 'cup', place and rotation rows (12 numbers), radius and half length, in the units of the body. */
-    get things() { return [0, 1].map((i) => { const o = THING + 15 * i; return { kind: { 5: 'ball', 6: 'cup' }[state[o]], at: Array.from(state.subarray(o + 1, o + 13)), r: state[o + 13], l: state[o + 14] } }).filter((t) => t.kind) },
+    /** Things in the hands: kind 'ball' or 'cup', place and rotation rows (12 numbers), dims: radius and half length, in the units of the body. */
+    get things() { return [0, 1].map((i) => { const o = THING + 15 * i; return { kind: { 5: 'ball', 6: 'cup' }[state[o]], at: Array.from(state.subarray(o + 1, o + 13)), dims: [state[o + 13], state[o + 14]] } }).filter((t) => t.kind) },
     /** Sum of the forces on the skin of a hand, N. */
     touch: (t) => { let f = 0; for (let p = 0; p < 48; p++) if (p % 3 < 2) f += state[TOUCH + 48 * t + p]; return f },
     /** What a camera looks at: the middle of the hands. */
