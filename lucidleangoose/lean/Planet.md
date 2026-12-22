@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 46 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 48 Planet theorems.
 
 ## Terrain cache
 
@@ -135,12 +135,26 @@ upper clip at 1 give the following ranges.
 `finiteDepth` checks the first formula against `depthAt`. Exclude clear
 samples before reconstruction. The finite far plane also has depth 0.
 
-`surface_index` and `surface_pixel` prove that row-major indices and pixels
-correspond one to one. For pixel `j` on an axis of length `N`,
-`pixelCenter_inside` puts `(2j + 1) / N − 1` strictly inside (−1, 1).
-Negate this coordinate for the vertical axis. With the camera unchanged,
-`surface_center` proves that sample `i` returns to the same depth and the
-centre of pixel `(i % width, floor(i / width))`.
+In [atlas-surface.js](../src/engine/atlas-surface.js), `hit` uses the
+camera's negative Z axis, so it stores `−z` as the third coordinate.
+`surface_index` and `surface_pixel` prove that row-major indices and grid
+positions correspond one to one. For any positive stride `k`, `surface_stride`
+proves that `j < ceil(N / k)` exactly when `j k < N`. This covers partial
+rows and columns. A stride of one gives one slot per pixel.
+
+For pixel `p` on an axis of length `N`, `pixelCenter_inside` puts
+`((p + ½) / N − ½) × 2` strictly inside (−1, 1). Negate this coordinate
+for the vertical axis. With the camera unchanged, `surface_center` recovers
+the depth and the exact centre of each sampled pixel. This requires
+`d − A ≥ 10⁻²⁰` so the shader's denominator guard leaves the value unchanged.
+
+The contact pass compares opposite pixel offsets. Let `u` be the dot product
+of a plane normal and a camera ray with forward component one. For offsets
+of equal size in opposite directions the dot products are `u − h` and
+`u + h`. On the same plane away from the eye, multiplying each dot product
+by its hit's forward coordinate gives the same nonzero plane constant.
+`planar_contact` proves that the two outer depths then sum to twice the
+central depth. Clamping a neighbour to the image edge can break the symmetry.
 
 These proofs assume exact arithmetic. Check buffer sizes, integer overflow,
 rounding and any holes or visibility changes after camera motion separately.

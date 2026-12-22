@@ -391,8 +391,17 @@ theorem surface_pixel (width height x y : Nat) (hx : x < width) (hy : y < height
   · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hx]
   · rw [Nat.mul_add_div hw, Nat.div_eq_of_lt hx, Nat.add_zero]
 
+def surfaceExtent (size stride : Nat) : Nat := (size + stride - 1) / stride
+
+/-- Each index below the rounded-up grid extent selects an in-bounds texel,
+    including the final partial row or column. -/
+theorem surface_stride (size stride i : Nat) (hs : 0 < stride) :
+    i < surfaceExtent size stride ↔ i * stride < size := by
+  rw [surfaceExtent, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hs, Nat.succ_mul]
+  omega
+
 /-- NDC along the screen x axis. Negate for the downward raster y axis. -/
-def pixelCenter (size i : Nat) : Rat := (2 * i + 1) / size - 1
+def pixelCenter (size i : Nat) : Rat := ((i + 1 / 2) / size - 1 / 2) * 2
 
 theorem pixelCenter_inside (size i : Nat) (hi : i < size) :
     -1 < pixelCenter size i ∧ pixelCenter size i < 1 ∧
@@ -401,32 +410,63 @@ theorem pixelCenter_inside (size i : Nat) (hi : i < size) :
   have lower := Rat.natCast_nonneg (a := i)
   have upper := Rat.natCast_le_natCast.mpr (show i + 1 ≤ size from hi)
   rw [Rat.natCast_add] at upper
-  have lo : 0 < (2 * (i : Rat) + 1) / size := (Rat.lt_div_iff hs).mpr (by grind)
-  have high : (2 * (i : Rat) + 1) / size < 2 := (Rat.div_lt_iff hs).mpr (by grind)
-  have cancel : (2 * (i : Rat) + 1) / size * size = 2 * (i : Rat) + 1 :=
+  have lo : 0 < ((i : Rat) + 1 / 2) / size := (Rat.lt_div_iff hs).mpr (by grind)
+  have high : ((i : Rat) + 1 / 2) / size < 1 := (Rat.div_lt_iff hs).mpr (by grind)
+  have cancel : ((i : Rat) + 1 / 2) / size * size = (i : Rat) + 1 / 2 :=
     Rat.div_mul_cancel (Rat.ne_of_gt hs)
   unfold pixelCenter
   grind
 
 /-- With the source camera unchanged, the decoded sample returns to its original
     raster centre and depth. The viewport reverses the vertical axis. -/
-theorem surface_center (width height i : Nat) (A B sx sy ox oy d : Rat)
-    (hw : 0 < width) (hi : i < width * height)
-    (hB : 0 < B) (hx : sx ≠ 0) (hy : sy ≠ 0) (hd : A < d) :
-    let z := cameraForward A B d
-    let x := recoverAxis sx ox (pixelCenter width (i % width)) z
-    let y := recoverAxis sy oy (-pixelCenter height (i / width)) z
+theorem surface_center (width height stride i : Nat) (A B sx sy ox oy d guard : Rat)
+    (hs : 0 < stride) (hi : i < surfaceExtent width stride * surfaceExtent height stride)
+    (hB : 0 < B) (hx : sx ≠ 0) (hy : sy ≠ 0) (hd : A < d) (safe : guard ≤ d - A) :
+    let col := i % surfaceExtent width stride * stride
+    let row := i / surfaceExtent width stride * stride
+    let z := B / max guard (d - A)
+    let x := (pixelCenter width col - ox) / sx * z
+    let y := (-pixelCenter height row - oy) / sy * z
     0 < z ∧ cameraDepth A B z = d ∧
-    (1 + projectAxis sx ox x z) * width / 2 = ((i % width : Nat) : Rat) + 1 / 2 ∧
-    (1 - projectAxis sy oy y z) * height / 2 = ((i / width : Nat) : Rat) + 1 / 2 := by
-  obtain ⟨col, row, _⟩ := surface_index width height i hw hi
-  have h := surface_reproject A B sx ox (pixelCenter width (i % width)) d hB hx hd
-  have v := surface_reproject A B sy oy (-pixelCenter height (i / width)) d hB hy hd
-  refine ⟨h.1, h.2.1, ?_, ?_⟩
-  · rw [h.2.2]
-    exact (pixelCenter_inside _ _ col).2.2
-  · rw [v.2.2, Rat.sub_eq_add_neg, Rat.neg_neg]
-    exact (pixelCenter_inside _ _ row).2.2
+    (1 + projectAxis sx ox x z) * width / 2 = (col : Rat) + 1 / 2 ∧
+    (1 - projectAxis sy oy y z) * height / 2 = (row : Rat) + 1 / 2 := by
+  have hw : 0 < surfaceExtent width stride := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt hi)
+  obtain ⟨cx, cy, _⟩ := surface_index _ _ _ hw hi
+  intro col row z x y
+  have hcol : col < width := (surface_stride _ _ _ hs).mp cx
+  have hrow : row < height := (surface_stride _ _ _ hs).mp cy
+  have h := surface_reproject A B sx ox (pixelCenter width col) d hB hx hd
+  have v := surface_reproject A B sy oy (-pixelCenter height row) d hB hy hd
+  have hz : z = cameraForward A B d := by
+    unfold z cameraForward
+    rw [show max guard (d - A) = d - A by grind]
+  have axis (q o s : Rat) : (q - o) / s * z = recoverAxis s o q (cameraForward A B d) := by
+    rw [hz]
+    simp only [recoverAxis, Rat.div_def]
+    grind
+  dsimp only [x, y]
+  rw [axis, axis, hz, h.2.2, v.2.2, Rat.sub_eq_add_neg, Rat.neg_neg]
+  exact ⟨h.1, h.2.1, (pixelCenter_inside _ _ hcol).2.2, (pixelCenter_inside _ _ hrow).2.2⟩
+
+/-- On a plane away from the eye, opposite pixel offsets change the
+    ray-plane dot product u by opposite increments. The numerator of the
+    contact test vanishes for three valid samples from the same plane. -/
+theorem planar_contact (A B a b z u h c : Rat) (hc : c ≠ 0)
+    (left : a * (u - h) = c) (right : b * (u + h) = c) (center : z * u = c) :
+    cameraDepth A B a + cameraDepth A B b - 2 * cameraDepth A B z = 0 := by
+  have ray (w v : Rat) (hit : w * v = c) : c * w⁻¹ = v := by
+    have nonzero : w ≠ 0 := by
+      intro zero
+      rw [zero, Rat.zero_mul] at hit
+      exact hc hit.symm
+    have cancel := Rat.mul_inv_cancel w nonzero
+    grind
+  have lo := ray _ _ left
+  have hi := ray _ _ right
+  have mid := ray _ _ center
+  have cancel := Rat.mul_inv_cancel c hc
+  simp only [cameraDepth, Rat.div_def]
+  grind
 
 def reversedDepth (w : Rat) : Rat := (18 / 1000) / w
 

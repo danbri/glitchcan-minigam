@@ -168,8 +168,10 @@ import AirExit
 #print axioms Planet.infiniteDepth_range
 #print axioms Planet.surface_index
 #print axioms Planet.surface_pixel
+#print axioms Planet.surface_stride
 #print axioms Planet.pixelCenter_inside
 #print axioms Planet.surface_center
+#print axioms Planet.planar_contact
 #print axioms Planet.reversedDepth_order
 #print axioms Planet.actor_escape
 #print axioms Planet.actor_stop
