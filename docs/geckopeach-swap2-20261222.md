@@ -17,12 +17,13 @@ Numbers are word errors in percentage points, +- one SE (paired bootstrap over s
 Parakeet-TDT, HuBERT large) unless the text says other. The engine has the recorded phone times and f0. All signals go through WORLD.
 
 1. **Both. The rule of the test gives "BOTH or not decided".** The gap is 11.1 +- 1.1 points (engine 12.7 %, recording 1.7 %). Real shapes alone
-   close 61 +- 6 % of it. Real movement alone closes 46 +- 8 %. The difference is 1.7 +- 0.9 points for the shapes (z 1.8; the same sign in three judges), but
-   it is not there with the second base man (+0.5 +- 1.1) and not with the parts of another man (+1.5 +- 1.4 and -0.9 +- 1.0). (measured)
+   close 61 +- 6 % of it. Real movement alone closes 46 +- 8 %. The difference with all four judges is 1.4 +- 0.8 points for the shapes (z 1.6; the same sign in
+   four judges; limit of the rule 1.645). It is smaller with the second base man (+0.5 +- 1.1) and has no fixed sign with the parts of another man (+1.5 +- 1.4 and -0.9 +- 1.0). (measured)
 2. **The place of the fault is clear: the 30 ms on each side of a phone boundary, under 2.5 kHz.** Real frames in this zone close 80 +- 4 %; the envelope
-   under 2.5 kHz closes 91 +- 4 %. The centres (more than 30 ms from a boundary) close 4 +- 9 %. In about equal time (36 and 34 % of the speech), the boundaries give
-   4.2 +- 1.2 points more than the centres. The second base man agrees in direction (1.9 +- 1.3), and with the donor's parts it is 4.4 +- 1.8 (bdl) and 6.1 +- 1.4 (aew). (measured)
-   So a better vowel shape at the centre alone does not help. The sounds are wrong while they change, and there the wrong
+   under 2.5 kHz closes 91 +- 4 %. The centres (more than 30 ms from a boundary) close 4 +- 9 % (15 +- 9 % with Whisper as the fourth judge). In about equal time (36 and
+   34 % of the speech), the boundaries give 3.2 +- 1.1 points more than the centres (four judges). Moonshine (8.4 +- 2.5) and HuBERT (4.6 +- 1.4) show this; Parakeet (-0.5 +- 0.9) and
+   Whisper (0.1 +- 1.4) do not. The second base man agrees in direction (1.9 +- 1.3), and with the donor's parts it is 4.4 +- 1.8 (bdl) and 6.1 +- 1.4 (aew). (measured)
+   So a better vowel shape at the centre alone helps little. The sounds are wrong while they change, and there the wrong
    shapes of the neighbours and the wrong movement both have a part.
 3. **Classes:** vowels are first (34 +- 9 % with bdl, 51 +- 9 % with aew; Moonshine only for aew). /l r w y/ are second (29 +- 6 %; 15 +- 12 %).
    Stops and affricates are third (21 +- 6 %). They pass the rule with bdl, but only by the sign of a
@@ -51,7 +52,7 @@ Parakeet-TDT, HuBERT large) unless the text says other. The engine has the recor
 - **Shapes and movement (new).** Each phone has a node at its centre; a diphthong has two; a stop has one in the closure and one in the release. The path of straight lines through
   the nodes, in the log envelope, is the "shapes". The envelope minus this path is the "movement". Together they are the complete envelope.
   A floor of 40 dB and a limit on the level prevent bursts that come from the digital silence of the engine.
-- **Judges:** Moonshine base and Parakeet-TDT on all conditions. HuBERT large on the main conditions of the live and the old voice. @@WHISPER@@ UTMOS22 for naturalness.
+- **Judges:** Moonshine base and Parakeet-TDT on all conditions. HuBERT large on the main conditions of the live and the old voice. Whisper small.en on eight main conditions of the live voice. UTMOS22 for naturalness.
   Clean speech only.
 - The old voice is the engine of master 92546e23 with the same sentences, times and method.
 
@@ -78,6 +79,8 @@ Moonshine; bdl base, and aew base).
 | local timing only (at most 60 ms) | 100 | +2.7 +- 0.8 | 24 +- 7 | 22 +- 6 (2 judges) | -7 +- 13 | 9 +- 12 | not run |
 
 The shares do not add to 100 %, because one word can be repaired in more than one way.
+
+With Whisper as the fourth judge (same 98 sentences, gap 10.8 +- 1.1): SHAPES 60 +- 6 %, MOVEMENT 48 +- 7 %, within 15 ms 44 +- 7 %, centres 15 +- 9 %, vowels 38 +- 8 %, /l r w y/ 33 +- 6 %.
 
 **Shapes against movement in one class** (difference = shapes minus movement, 2 judges): vowels +0.9 +- 1.2, stops +0.8 +- 1.0, /l r w y/ -0.1 +- 0.8, nasals -1.6 +- 0.9, fricatives
 -0.1 +- 1.0. No class is decided. For the nasals, movement is probable with bdl (Moonshine -2.9 +- 1.6, Parakeet -0.3 +- 0.7) and not with aew (+1.0 +- 0.9).
@@ -172,7 +175,16 @@ the way is done 15 to 26 ms after it. The planner starts the stops and the nasal
 
 ## 6. Naturalness (UTMOS22)
 
-@@UTMOS@@
+One automatic judge, bdl base, 98 sentences (reverse test: 64). It cannot decide between movement and shapes (rule 5). Nobody listened.
+
+- Recording 4.36; through WORLD 3.79. Live engine at its own times 3.71 raw, 3.22 through WORLD; at the recorded times and f0 2.93 through WORLD. The old voice is 0.17 +- 0.02 lower in both cases.
+  The gap at the recorded times fell from 1.03 to 0.85.
+- **Envelope against prosody:** the envelope makes 0.47 +- 0.03 and the timing and f0 0.09 +- 0.02 (84 and 16 %), nearly as in the first test (87 and 13 %). Real timing and f0 lower the
+  engine (-0.29 +- 0.02) but raise the real envelope (+0.47 +- 0.02). The interaction is +0.76 +- 0.03.
+- **Shapes alone lower the engine by 0.17 +- 0.03, movement alone by 0.31 +- 0.02, both together raise it by 0.70 +- 0.03.** The interaction is +1.17 +- 0.03. A mixture of two men has
+  the same problem (shapes of the second man in the recording -0.71, movement -0.63), so most of this is the cost of the mixture. Only one judge gives naturalness, so this interaction is not a proved claim.
+- **Engine damage minus the damage by a second man:** within 15 ms of a boundary 0.60 +- 0.04, centres 0.11 +- 0.04 (about equal time); vowels 0.50 +- 0.03, /l r w y/ 0.24 +- 0.02, stops 0.15 +- 0.03,
+  fricatives 0.11 +- 0.02, nasals 0.09 +- 0.02; engine shapes 0.44 +- 0.03, engine movement 0.38 +- 0.03. So the naturalness agrees with the words: both parts, at the boundaries, vowels first and /l r w y/ second.
 
 ## 7. Order of work
 
@@ -187,7 +199,7 @@ The sizes are expectations (inferred), not results. The gap at the engine's own 
 4. **Release noise of /t k g/** (level and shape). Upper limit 1 to 2 points, with one speaker only.
 5. **Nasal low spectrum.** Less than 1 point for the words. It is more a question for the naturalness.
 
-Do not spend time on: vowel centres alone, the source, the noise outside the releases, the band over 2.5 kHz, rule timing and rule f0 (for the words).
+Do not spend time (for the words) on: vowel centres alone, the source, the noise outside the releases, the band over 2.5 kHz, rule timing and rule f0.
 A joint fit of the items 2 and 3 is better than single steps: each single change that I tried at the own rate lost points.
 
 ## 8. Limits and what was not run
@@ -197,6 +209,6 @@ A joint fit of the items 2 and 3 is better than single steps: each single change
 - The straight path is one definition of "shapes". It also contains a part of the real transition, because a centre value of a short phone is itself a point of the movement.
   This is a reason why d1 (shapes) and d2 (boundaries) seem to disagree. The split of the stops is the least reliable.
 - The class parts also move the aperiodicity and the voicing; the shapes and the movement move the envelope only.
-- Not run: HuBERT and Whisper on the controls (brk, hum, fixD), on the variants and on the aew base; Parakeet on the aew classes in the reverse test; the old voice with the aew base; the old voice above
+- Not run: HuBERT and Whisper on the controls (brk, hum, fixD), on the variants and on the aew base; Whisper on the old voice, on the stops and on the bands; Parakeet on the aew classes in the reverse test; the old voice with the aew base; the old voice above
   2.5 kHz and with closure and release apart; variants of the engine with the aew times; any change made as a joint fit.
 - The later conditions (EcR, variants, earlier openings) were added after I had read scores. They need a new test on unused sentences before anyone adopts a change.
