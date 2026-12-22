@@ -15,7 +15,7 @@ const K = (key, kind, in_, worlds, reader, about, owner) => Object.freeze({ key,
 export const URL_KEYS = Object.freeze([
   // ---- the deep link: place and time (time-place.js SHARE_KEYS, readShare)
   K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js, loris.js', 'a view of the world (aerial, street, pier, market; #moglob: squibb, the ride with Squibb on patrol; #loris: front, side, climb, defend ...)'),
-  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push or dance'),
+  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance or hands'),
   K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
   K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
   K('height', 'link', 'hash', '*', 'time-place.js', 'height of the point looked at (a roof), metres'),

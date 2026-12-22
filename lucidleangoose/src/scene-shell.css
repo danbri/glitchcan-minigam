@@ -1054,3 +1054,8 @@ body.clear-view #scene-footer {
   color: #14282f;
   font: inherit;
 }
+body:has(#ana-actions:not([hidden])) #place {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+}

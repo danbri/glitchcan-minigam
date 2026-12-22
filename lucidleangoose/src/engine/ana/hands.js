@@ -13,7 +13,7 @@ export async function hands(who) {
   const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
   w.hand_who(0)
   const read = () => {
-    const s = new Float32Array(w.memory.buffer, w.hand_state(), SIZE).slice()
+    const from = w.hand_state(), s = new Float32Array(w.memory.buffer, from, SIZE).slice() // the call can move the memory
     s.set([1, 0, 0, 0, 1, 0, 0, 0, 1], 12 * 16 + 3) // picture only: the simulation holds the head bent to the hands
     return s
   }
