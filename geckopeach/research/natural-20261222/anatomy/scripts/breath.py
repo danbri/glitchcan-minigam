@@ -2,7 +2,7 @@
 Breath: 0.12 to 1.0 s without voice inside a pause of 0.25 s or more, 6 dB over the floor of the recording, 12 dB or more under the speech, with a
 level dip of 4 dB on both sides (this separates it from fricatives). Levels are for 150 Hz to 7.6 kHz, relative to the RMS of the voiced frames."""
 import sys, json, glob, os
-import numpy as np, soundfile as sf, pyworld
+import numpy as np, soundfile as sf, parselmouth
 from scipy.signal import butter, sosfiltfilt, resample_poly
 FS = 16000; H = 160; db = lambda x: 10 * np.log10(np.maximum(x, 1e-14)); BANDS = [(150, 500), (500, 1000), (1000, 1500), (1500, 2000), (2000, 3000), (3000, 4000), (4000, 5500), (5500, 7600)]
 def runs(m):
@@ -13,7 +13,7 @@ def load(f):
     return sosfiltfilt(butter(4, 150, 'highpass', fs=FS, output='sos'), x)
 def measure(f):
     x = load(f); n = len(x) // H; e = db(np.array([np.mean(x[max(0, i * H - 80):i * H + 240] ** 2) for i in range(n)])); es = np.convolve(e, np.ones(3) / 3, 'same')
-    f0, _ = pyworld.harvest(np.ascontiguousarray(x), FS, 60, 350, 10.0); f0 = f0[:n]; f0 = np.r_[f0, np.zeros(n - len(f0))]; top = np.percentile(e, 95)
+    p = parselmouth.Sound(x, FS).to_pitch_ac(0.01, 60, 15, False, 0.03, 0.45, 0.01, 0.35, 0.14, 350); f0 = np.array([p.get_value_at_time((i + .5) * .01) or 0 for i in range(n)]); f0 = np.nan_to_num(f0); top = np.percentile(e, 95)
     v = (f0 > 0) & (e > top - 25); v = np.isin(np.arange(n), np.concatenate([np.arange(a, b) for a, b in runs(v) if b - a >= 4] or [[]])); sp = db(np.mean(10 ** (e[v] / 10))); floor = np.percentile(e, 2)
     B, P = [], []
     for a, b in runs(~v):
