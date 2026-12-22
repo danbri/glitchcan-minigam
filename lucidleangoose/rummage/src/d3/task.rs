@@ -17,6 +17,8 @@ pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
 pub const LIMIT: usize = 360; pub const HOLD: usize = 10; /// Practice goes on for this many control steps after a win (3 s): she must keep the core.
 pub const AFTER: usize = 90;
+/// The same in practice: longer, so that the end of the hold is never near the end that the tests measure.
+pub const LONG: usize = 150;
 /// Groups of senses that a test can remove.
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand, /** joint angles */ Angle, /** capacity that is left */ Left, /** distance from the resting posture, and ache */ Comfort, /** the drives that she sent */ Sent,
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
@@ -52,18 +54,20 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, /// With steps: she went too far from the bin.
     pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
     /// Ache of each limb (comfort.rs), and control steps with the forearm turn, the wrist bend or the wrist side bend beyond 80 % of its range; the last value: any of them.
-    pub ache: [f64; 5], pub sent: [f64; NM], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** and [4]: palm up */ pub odd: [usize; 5],
+    pub ache: [f64; 5], pub sent: [f64; NM], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** practice: the trial began with the core in the hand, just won */ pub given: bool, /** and [4]: palm up */ pub odd: [usize; 5],
     pub after: usize, since: usize, pub dropped: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
         sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, odd: [0; 5], after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, given: false, odd: [0; 5], after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
-    pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = AFTER; e }
+    pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = LONG; e }
+    /// The step in which the trial was won, when it goes on after the win.
+    pub fn just_won(&self) -> bool { self.won && self.since == 0 && self.after > 0 && !self.done }
     fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
         let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
@@ -110,7 +114,7 @@ impl Env {
         self.t += 1; if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
-        if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.03 } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
+        if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.05 } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Discomfort (comfort.rs): the true pose. At the end of the range the forearm or the wrist costs 0.013 for each step, a tenth of that costs at two thirds.
         let far = super::comfort::away(&self.sim.model, &self.sim.q); r -= COMFORT * (0..NJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>();
         // A person who reaches down has the palm down or to the side: the upward part of the palm costs up to 0.016 for each step.
@@ -121,8 +125,8 @@ impl Env {
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
         self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= self.pain;
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
-        if self.won { self.since += 1; if k[1] < c.rim { self.dropped = true; self.done = true; r -= 4.0; } if self.since >= self.after { self.done = true; } }
-        else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 5.0; }
+        if self.won { self.since += 1; if k[1] < c.rim { self.dropped = true; self.done = true; r -= 4.0; } if self.since >= self.after { self.done = true; if grip { r += 3.0; } } }
+        else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 2.0; } // the other 3 points come when she still holds it at the end
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
         if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT && !self.won { self.done = true; } r
