@@ -127,4 +127,6 @@ import FieldGeometry
 #print axioms FieldGeometry.axis_envelope
 #print axioms FieldGeometry.shear_bound
 #print axioms FieldGeometry.prune_cell
+#print axioms FieldGeometry.guard_sound
+#print axioms FieldGeometry.proxy_sound
 #print axioms FieldGeometry.channel_over

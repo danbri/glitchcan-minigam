@@ -19,6 +19,7 @@ def main (args : List String) : IO Unit := do
   emit check "../src/expedition/pyramid-plan.js" Pyramid.javascript
   emit check "../src/engine/field-plan.js" Field.javascript
   emit check "../src/engine/field-geometry-plan.js" FieldGeometry.javascript
+  emit check "../scripts/sdf-cell-plan.js" FieldGeometry.experiment
   emit check "../src/engine/bake-plan.js" Bake.javascript
   emit check "../src/engine/tile-plan.js" Tiles.javascript
   emit check "../tests/tile-vectors.js" Tiles.vectors

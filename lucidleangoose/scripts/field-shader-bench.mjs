@@ -1,4 +1,5 @@
 // node scripts/field-shader-bench.mjs [old/field-shader.js [old/field-gpu.js [old/field-program.js]]]
+// TAPER_PROXY=1 instead pairs the current shader with the offline sphere-guard experiment.
 // Supply the old driver too when comparing different buffer layouts.
 // Identical live graph, pose, camera, resolution and readback in each
 // trial. Timings include queue completion on SwiftShader, not headset FPS.
@@ -6,9 +7,41 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import squibb from '../public/dragon/squibb.json' with { type: 'json' }
+import { proxyWGSL } from './sdf-cell-plan.js'
 
 const baseline = process.argv[2] && (await readFile(process.argv[2], 'utf8'))
-const oldDriver = process.argv[3] && (await readFile(process.argv[3], 'utf8'))
+const proxy = process.env.TAPER_PROXY === '1'
+if (proxy) assert.equal(process.argv.length, 2, 'Use TAPER_PROXY without an old module')
+const engine = (name) => readFile(new URL('../src/engine/' + name + '.js', import.meta.url), 'utf8')
+// Use the two spare tally words only during a separate untimed draw.
+const oldDriver = proxy
+  ? (await engine('field-gpu')).replace("'steps', 'kept'", "'steps', 'kept', 'attempted', 'skipped'")
+  : process.argv[3] && (await readFile(process.argv[3], 'utf8'))
+async function proxySource() {
+  const shader = await engine('field-shader')
+  const anchor = 'let other=sampleShape(fields[first+j],p)*signField;'
+  assert.equal(shader.split(anchor).length, 2, 'Expected one distance-only operand loop')
+  // The whole tapered hull is inside a ball centred halfway along its
+  // axis with radius halfLength + maxRadius. The running union is -d.
+  // Only change scalar marching. Leave all material and normal work intact.
+  return shader.replace(
+    anchor,
+    `
+   if(isUnion && j>0u && fields[first+j].origin.w==1.){
+     ${'${profile ? "atomicAdd(&tally[tallyAt+6u],1u);" : ""}'}
+     let dim=fields[first+j].dim.xyz;
+     let r=dim.y+max(dim.x,dim.z)+1e-5;
+     let a=-d;
+     let v=p-fields[first+j].origin.xyz;
+     let l2=dot(v,v);
+     if(${proxyWGSL}){
+       ${'${profile ? "atomicAdd(&tally[tallyAt+7u],1u);" : ""}'}
+       continue;
+     }
+   }
+   ${anchor}`,
+  )
+}
 const oldProgram = process.argv[4] && (await readFile(process.argv[4], 'utf8'))
 const samples = Number(process.env.SAMPLES ?? 5)
 assert.ok(Number.isSafeInteger(samples) && samples > 0)
@@ -64,6 +97,21 @@ async function fixture(mode, source) {
     let error
     const stage = await fieldStage(canvas, (e) => (error = e))
     if (!stage.readback) throw Error('This benchmark expects SwiftShader readback.')
+    window.countProxy = async (view) => {
+      const frames = () => stage.fieldProfile()[0]?.frames ?? 0
+      const before = frames()
+      stage.fieldOptions.profile = true
+      await window.draw(view, false)
+      stage.fieldOptions.profile = false
+      const start = performance.now()
+      while (frames() === before) {
+        if (performance.now() - start > 10000) throw Error('Missing proxy counters')
+        await new Promise((r) => setTimeout(r, 5))
+      }
+      const regions = stage.fieldProfile()[0].regions
+      const sum = (key) => regions.reduce((total, r) => total + r[key], 0)
+      return { attempted: sum('attempted'), skipped: sum('skipped'), steps: sum('steps') }
+    }
     window.draw = async (view, collect) => {
       sky = view === 'background'
       if (view === 'wide') {
@@ -116,8 +164,8 @@ function compare(old, current) {
 try {
   for (const mode of ['portable', 'standard']) {
     const tests = []
-    if (baseline) tests.push(await fixture(mode, baseline))
-    tests.push(await fixture(mode))
+    if (baseline || proxy) tests.push(await fixture(mode, baseline))
+    tests.push(await fixture(mode, proxy ? await proxySource() : undefined))
     for (const view of ['wide', 'near']) {
       for (const t of tests) {
         t.times = []
@@ -131,12 +179,19 @@ try {
       const medians = tests.map((t) =>
         Math.round(t.times.sort((a, b) => a - b)[Math.floor(samples / 2)]),
       )
+      let counters
+      if (proxy) {
+        counters = await tests[1].page.evaluate((v) => window.countProxy(v), view)
+        assert.ok(counters.skipped > 0 && counters.attempted >= counters.skipped)
+        assert.deepEqual(tests[1].pixels, tests[0].pixels, 'Proxy changed a rendered byte')
+      }
       console.log({
         mode,
         view,
         samples,
         ms: medians,
-        ...(baseline && compare(tests[0], tests[1])),
+        ...((baseline || proxy) && compare(tests[0], tests[1])),
+        ...counters,
       })
     }
     for (const t of tests) await t.page.close()
