@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, dance, dance-parts, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes')) && 6 || 16 }}
+      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || startsWith(inputs.job, 'dance')) && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -84,6 +84,10 @@ jobs:
             people-win)  P=../docs/people-body/rummage/people; for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in $P/start2.pi $P/shared-*.pi $P/own-$n.pi; do [ -f "$net" ] || continue; for steps in 0 1; do echo "network $(basename $net) steps $steps"; STEPS=$steps ./target/release/people3 win "$net" 200 4 $n; done; done; done ;;
             people-tune) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=$((SEED - 1)) ./target/release/train3 "$out/own-$((SEED - 1))" "$MINUTES" "$SEED" 4 start ;;
             people-shared) PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 $start ;;
+            # Dance to live sound, twelve bodies (docs/people-body/dance.md). dance: practise, from the saved network if there is one (START=0 in the seed: seeds above 8 start from zero).
+            # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).
+            dance)       s=../docs/people-body/dance/start; { [ -f "$s.pi" ] && (( SEED <= 8 )); } || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;
