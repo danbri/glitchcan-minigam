@@ -15,7 +15,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), num = v => v.toFixed(5)
 
 // Melanin and blood of each person. Choices inside the ranges of Jacques: 1 to 6 % light, 11 to 16 % middle, 18 to 43 % dark skin.
-export const PEOPLE_SKIN = { Ana: { mel: .0300, blood: .0102, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
+export const PEOPLE_SKIN = { Ana: { mel: .0255, blood: .0102, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
   Eli: { mel: .076, blood: .018, oil: .75, pore: .8, fuzz: .7 }, Leon: { mel: .021, blood: .0112, oil: .55, pore: .75, fuzz: .7 }, Omar: { mel: .125, blood: .024, oil: .6, pore: .9, fuzz: .7 }, Robin: { mel: .021, blood: .0158, oil: .62, pore: 1, fuzz: .7 }, Ian: { mel: .01, blood: .0112, oil: .35, pore: .85, fuzz: .8 }, Finn: { mel: .016, blood: .0128, oil: .4, pore: 1, fuzz: .8 } }
 
 // Extinction of blood pigment with and without oxygen, cm-1 per mol/l, each 10 nm from 400 (compilation of S. Prahl, OMLC).
