@@ -6,3 +6,4 @@ pub mod task;
 pub mod eye;
 pub mod pose;
 pub mod brain;
+pub mod step;
