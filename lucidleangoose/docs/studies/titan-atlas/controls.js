@@ -1,13 +1,6 @@
 // The study is also served on its own. Keep the gesture guards local to this document.
 function protectGestures() {
-  for (const type of [
-    'touchstart',
-    'touchmove',
-    'gesturestart',
-    'gesturechange',
-    'gestureend',
-    'wheel',
-  ]) {
+  for (const type of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'gestureend', 'wheel']) {
     document.addEventListener(
       type,
       (event) => {
@@ -217,6 +210,15 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
   const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
 
   return {
+    destination(site) {
+      $('#name').textContent = site.name
+      document.title = site.name + ' · Titan Atlas'
+      for (const a of $('#sites').querySelectorAll('a')) {
+        if (a.textContent === site.name) a.setAttribute('aria-current', 'location')
+        else a.removeAttribute('aria-current')
+      }
+      for (const key of ['lat', 'lon']) $('form').elements[key].value = site[key].toFixed(8)
+    },
     poll(dt) {
       if (failed || panel) return
       const forward = axis('w', 's') + padY
@@ -238,14 +240,10 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
       mode = state.mode
       view = state.view
       for (const button of views) button.setAttribute('aria-pressed', button.dataset.view === view)
-      $('#tour span').textContent =
-        mode === 'tour' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Fly descent'
-      $('#tour path').setAttribute(
-        'd',
-        mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z',
-      )
+      $('#tour span').textContent = mode === 'tour' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Fly descent'
+      $('#tour path').setAttribute('d', mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z')
       hint.toggleAttribute('data-orbit', view === 'orbit')
-      hint.textContent = view === 'orbit' ? 'Tap Titan to choose a landing site' : flightHint
+      hint.textContent = view === 'orbit' ? 'Drag to rotate · Tap to land' : flightHint
       hint.hidden = !view || mode !== 'free'
     },
     fail(message) {

@@ -36,8 +36,7 @@ try {
     )
     const result = await page.evaluate(async () => {
       await window.atlas?.gpu.device.queue.onSubmittedWorkDone()
-      if (document.querySelector('main.error'))
-        throw Error(document.querySelector('#error').textContent)
+      if (document.querySelector('main.error')) throw Error(document.querySelector('#error').textContent)
       return { ...atlas.gpu.stats, ...atlas.pilot.frame(), reading: atlas.reading }
     })
     assert.deepEqual(errors, [])
@@ -48,9 +47,59 @@ try {
     assert.ok(Math.abs(probe.range - metres) < 0.02, JSON.stringify(probe))
   }
 
+  if (process.argv.includes('--routes')) {
+    for (const query of [
+      'site=aster',
+      'site=drift',
+      'site=grove',
+      'site=kraken',
+      'lat=90&lon=32',
+      'lat=-7&lon=179.99',
+    ]) {
+      await page.goto('https://atlas.test/?' + query)
+      await frame()
+      const route = await page.evaluate(async () => {
+        const { gpu, site, reading } = atlas
+        // The live pilot runs on animation frames. This one advances only when asked.
+        const routePilot = new atlas.pilot.constructor(site, reading)
+        routePilot.tour()
+        let samples = 0,
+          minGap = Infinity,
+          previous = routePilot.frame().eye
+        while (routePilot.run && samples < 200) {
+          for (let i = 0; i < 5; i++) routePilot.update(0.05)
+          const pose = routePilot.frame()
+          const result = await gpu.sense(pose, previous)
+          if (result.blocked || !(result.gap > 0))
+            throw Error(JSON.stringify({ site: site.id, samples, pose, result }))
+          minGap = Math.min(minGap, result.gap)
+          previous = pose.eye
+          samples++
+        }
+        return { samples, minGap, view: routePilot.view }
+      })
+      console.log(query, route)
+      assert.equal(route.view, 'ground')
+      assert.deepEqual(errors, [])
+    }
+  }
   await page.goto('https://atlas.test/?site=aster&view=ground')
   const start = await frame()
   assert.ok(start.ice > 0 && start.levels > 0 && start.updates > 0)
+  // Project the forward range back into the field. The same stone
+  // should be at the surface, within the stopping and packing tolerance.
+  assert.equal(start.reading.object, 1)
+  const contact = await page.evaluate(async () => {
+    const { gpu, pilot, reading } = atlas
+    const pose = pilot.frame()
+    const eye = pose.eye.map((x, i) => x + reading.range * pose.fw[i])
+    const result = await gpu.sense({ ...pose, eye }, pose.eye)
+    await gpu.sense(pose)
+    return result
+  })
+  assert.equal(contact.nearest, 1)
+  assert.ok(Math.abs(contact.propGap) < 0.003 && contact.blocked)
+  console.log('Stone residual in metres', contact.propGap)
   await page.evaluate(() => atlas.redraw())
   const hover = await frame(start.frames)
   await page.evaluate(() => {
@@ -70,11 +119,7 @@ try {
     const { pilot, gpu, reading } = atlas
     const pose = { ...pilot.frame(), fw: [0, -1, 0] }
     const below = { ...pose, eye: [pose.eye[0], reading.ground - 0.01, pose.eye[2]] }
-    return [
-      await gpu.sense(pose),
-      await gpu.sense(below, pose.eye),
-      await gpu.sense(pose, below.eye),
-    ]
+    return [await gpu.sense(pose), await gpu.sense(below, pose.eye), await gpu.sense(pose, below.eye)]
   })
   hit(floor, 0, 0.34)
   assert.ok(down.blocked && down.altitude < 0 && down.gap < 0)
@@ -96,20 +141,20 @@ try {
 
   // Exercise the actual LOD bind group as the finest layer comes and goes.
   const cycle = await page.evaluate(async () => {
-    const { gpu,pilot } = atlas
+    const { gpu, pilot } = atlas
     const pose = pilot.frame()
     // Start away from the cave and ground fixtures so every origin is cold.
     const records = []
-    for (const h of [8.7,4,2,1,.5,.25,.5,1,2,4,8.7]) {
-      gpu.render({...pose,eye:[512,h,512]},h)
+    for (const h of [8.7, 4, 2, 1, 0.5, 0.25, 0.5, 1, 2, 4, 8.7]) {
+      gpu.render({ ...pose, eye: [512, h, 512] }, h)
       await gpu.device.queue.onSubmittedWorkDone()
       records.push(gpu.stats.lastUpdates)
     }
     return records
   })
-  assert.deepEqual(cycle,[9,2,1,1,1,0,0,0,0,0,0])
+  assert.deepEqual(cycle, [9, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0])
   console.log('GPU level fills', cycle.join(','))
-  assert.deepEqual(errors,[])
+  assert.deepEqual(errors, [])
   await page.goto('https://atlas.test/?site=drift')
   const city = await frame()
   const lot = driftLots().find((b) => b.name === 'building:24,-31')
@@ -121,15 +166,24 @@ try {
   const tower = await frame(city.frames)
   hit(tower.reading, 3, 5)
   console.log('Drift', city.adapter, city.bodies, 'bodies, tower range', tower.reading.range)
-  await page.evaluate(()=>atlas.jump('orbit'))
-  await frame(tower.frames)
-  await page.mouse.click(179,120)
+  await page.evaluate(() => atlas.jump('orbit'))
+  const initialOrbit = await frame(tower.frames)
+  await page.evaluate(() => {
+    window.originalDevice = atlas.gpu.device
+    atlas.turn(Math.PI, 0)
+  })
+  const opposite = await frame(initialOrbit.frames)
+  assert.ok(opposite.eye[1] < -2575000)
+  await page.evaluate(() => atlas.jump('orbit'))
+  const back = await frame(opposite.frames)
+  await page.mouse.click(179, 120)
   await page.waitForURL(/lat=.*lon=.*tour=1/)
-  await frame()
-  const dest = await page.evaluate(()=>[atlas.site.id,atlas.site.lat,atlas.site.lon,!!atlas.pilot.run])
-  assert.equal(dest[0],'custom')
-  assert.ok(dest[2]>42.04 && dest[3])
-  console.log('Globe tap',dest)
+  await frame(back.frames)
+  assert.ok(await page.evaluate(() => window.originalDevice === atlas.gpu.device))
+  const dest = await page.evaluate(() => [atlas.site.id, atlas.site.lat, atlas.site.lon, !!atlas.pilot.run])
+  assert.equal(dest[0], 'custom')
+  assert.ok(dest[2] > 42.04 && dest[3])
+  console.log('Globe tap', dest)
 } finally {
   await browser.close()
 }

@@ -170,6 +170,37 @@ theorem terrainAddress_neighbour (slot x z dx dz : Int) (hs : 0 ≤ slot ∧ slo
       terrainAddress slot (x + dx) (z + dz) := by unfold terrainAddress; omega
   exact ⟨shift, shift.symm ▸ terrainAddress_range slot (x + dx) (z + dz) hs (by omega) (by omega)⟩
 
+/-- The rock visibility shader clips its ellipsoid chord to three half spaces.
+    For any existing interval, one clipping step keeps precisely the points
+    accepted by the corresponding plane of the signed proximity field.
+    f is the remaining plane offset and g the ray slope in unit rock space. -/
+theorem clip_plane (lo hi t f g : Rat) :
+    (if g < 0 then max lo (f/g) ≤ t ∧ t ≤ hi
+     else if 0 < g then lo ≤ t ∧ t ≤ min hi (f/g)
+     else lo ≤ t ∧ t ≤ hi ∧ 0 ≤ f) ↔
+    lo ≤ t ∧ t ≤ hi ∧ t*g ≤ f := by
+  by_cases neg : g < 0
+  · have cancel : f / g * g = f := by
+      rw [Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel g (by grind), Rat.mul_one]
+    have flip : f/g ≤ t ↔ t*g ≤ f := by
+      constructor
+      · intro h
+        have z := Rat.mul_le_mul_of_nonneg_right h (show 0 ≤ -g by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel] at z
+        grind
+      · intro h
+        apply Rat.le_of_mul_le_mul_right (c := -g) _ (by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel]
+        grind
+    grind
+  · by_cases pos : 0 < g
+    · have keep : t ≤ f/g ↔ t*g ≤ f := by
+        rw [← Rat.not_lt, Rat.div_lt_iff pos, Rat.not_lt]
+      grind
+    · have : g = 0 := by grind
+      subst g
+      simp [Rat.mul_zero]
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))

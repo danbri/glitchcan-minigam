@@ -153,3 +153,4 @@ import AirExit
 #print axioms Planet.terrainSlot_disjoint
 #print axioms Planet.terrainAddress_range
 #print axioms Planet.terrainAddress_neighbour
+#print axioms Planet.clip_plane

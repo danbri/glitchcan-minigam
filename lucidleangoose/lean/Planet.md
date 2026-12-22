@@ -61,3 +61,14 @@ const expected = rows.flatMap(([a,b,c,d]) => [
   solidGap(a,b,c,d), travelLimit(a,b), cover(c,d), Number(excludes(a,Math.abs(b),c,Math.abs(d)))
 ])
 ```
+
+## Pebble cuts
+
+`Planet.clip_plane` relates one interval clip in `bodyFS` to the plane
+inequality in `shape`. Substitute the current lower and upper ray parameters
+for lo and hi at each of the three cuts. The zero-slope case keeps the
+whole chord or rejects it. The theorem concerns the closed interval.
+The fragment shader deliberately discards zero-length tangencies. The
+ellipsoid intersection, choice of normals, texture, finite precision and
+the range march are outside this theorem. The browser test probes the
+Aster ground ray and measures the residual at the returned hit.
