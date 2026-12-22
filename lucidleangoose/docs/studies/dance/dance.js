@@ -29,7 +29,7 @@ function newBand(keep) { const bpm = w.b_new(ctx?.sampleRate ?? 48000, FAMILIES[
 /** Surprises: events at the bars, and a tempo that drifts. Without them the tempo is exactly the number of the slider. */
 const wild = () => { w.b_set(2, seen.wild ? .3 : 0); w.b_set(5, seen.wild ? .008 : 0) }
 const FAMILIES = [0, 6, 3, 1, 4, 7, 2, 5, 9, 10, 8, 11, 12]
-function playBand() { if (from !== 'band' || !on) return; made = Math.max(made, ctx.currentTime + .05); while (made < ctx.currentTime + .45) { const n = 2048, t = { at: made, beat: w.b_truth(0), bps: w.b_truth(1) / 60, on: w.b_truth(3) }, p = w.b_play(n), b = ctx.createBuffer(1, n, ctx.sampleRate); b.copyToChannel(new Float32Array(w.memory.buffer, p, n), 0)
+function playBand() { if (from !== 'band' || !on) return; made = Math.max(made, ctx.currentTime + .05); while (made < ctx.currentTime + Math.min(2, Math.max(.45, 2 * longest))) { const n = 2048, t = { at: made, beat: w.b_truth(0), bps: w.b_truth(1) / 60, on: w.b_truth(3) }, p = w.b_play(n), b = ctx.createBuffer(1, n, ctx.sampleRate); b.copyToChannel(new Float32Array(w.memory.buffer, p, n), 0)
   const s = ctx.createBufferSource(); s.buffer = b; s.connect(tap); s.start(made); s.onended = () => s.disconnect(); truth.push(t); made += n / ctx.sampleRate } if (truth.length > 200) truth.splice(0, 100) }
 const drums = []; function drum(k) { if (!on) return; if (!drums[k]) { const n = Math.floor(ctx.sampleRate * .4), p = w.b_drum(ctx.sampleRate, k, n); (drums[k] = ctx.createBuffer(1, n, ctx.sampleRate)).copyToChannel(new Float32Array(w.memory.buffer, p, n), 0) } const s = ctx.createBufferSource(); s.buffer = drums[k]; s.connect(tap); s.start(); s.onended = () => s.disconnect() }
 function quiet() { on = false; try { source?.stop?.() } catch {} source?.disconnect(); source = null; stream?.getTracks().forEach(t => t.stop()); stream = null; blocks = []; truth = []; made = 0; if (ctx?.state === 'running') ctx.suspend(); $('#play').textContent = 'Start sound'; $('#note').textContent = '' }
@@ -82,10 +82,11 @@ let said = '', held = 0; function tell() { // the slider follows the real tempo 
 function likes() { const v = LIKES.map((n, i) => [w.d_liked(i), n]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]), f = w.d_liked(8), h = w.d_liked(9); $('#likes').textContent = `Style: ${v.join(', ')}. ${f > .6 ? 'Quick' : f < .4 ? 'Slow' : 'Medium'} motion, ${h > .6 ? 'high' : h < .4 ? 'low' : 'medium'} arms.` }
 
 // ---- Time.
-let owed = 0, last = 0, clock = 0, replay = null; const tape = []
+let longest = 0, owed = 0, last = 0, clock = 0, replay = null; const tape = []
 function step() { was = now_; w.d_step(0); now_ = fetchState(); tape.push(now_); if (tape.length > 240) tape.shift() }
 function blend(a, b, t) { state = b.slice(); for (let i = LINKS; i < HITS; i++) state[i] = a[i] + (b[i] - a[i]) * t }
-function frame(at) { requestAnimationFrame(frame); if (document.hidden || !mesh) return; const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; const rate = 30 / Math.sqrt(who.len)
+function frame(at) { requestAnimationFrame(frame); if (document.hidden || !mesh) return; longest = Math.max(longest * .98, (at - last) / 1000 || 0); const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; // a slow page makes its music further ahead, or the sound has breaks and she loses the beat
+  const rate = 30 / Math.sqrt(who.len)
   if (replay) { replay.at += dt * rate * .25; const i = Math.floor(replay.at); if (i + 1 >= replay.tape.length) endReplay(); else blend(replay.tape[i], replay.tape[i + 1], replay.at - i) }
   if (!replay) { listen(); owed += dt * rate; let n = Math.min(4, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) step(); blend(was, now_, owed) }
   draw(); if (!replay) strip(on ? audible() : hist.at(-1)?.[0] ?? 0); if ((clock += dt) > .15) { clock = 0; tell() } }

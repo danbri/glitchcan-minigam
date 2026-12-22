@@ -63,6 +63,12 @@ The price: the motion became small. Pelvis up and down 0.6 cm (before 3.1), side
 paid, and near straight legs a bend of the knees hardly moves the height. The next practice has points that rise smoothly with size and time, counts the bend of the knees for the bounce, and has more stops.
 Pictures from the side: `dance/side-before-posture-cost.jpg`, `dance/side-after-posture-cost.jpg`.
 
+### The stance in silence
+
+Measured 10 to 15 s after the start with no sound (`posture3`, three styles). Reflex alone: weight on the right foot 50 %, knees 9 degrees and in line with hip and ankle (0.1 cm), upper arms 8 degrees out, elbows 28 to 31, head 2 degrees down. With the network
+(seed 3): weight 54 to 57 %, knees 4 to 9, in line, upper arms -2 to 3 degrees out, elbows 23 to 47, head 8 to 14 degrees down. So the rest posture of the reflex is right, and the network adds the lowered head and the bent right elbow. A cost of the drives in silence
+is in the code for the next practice. The feet have no toe joints, so toes that grip can only come from the picture.
+
 ## What is learned and what is designed
 
 | part | file in `lucidleangoose/rummage/src/d3` | how it was made |
@@ -99,7 +105,7 @@ the first track of the page really went from 112 to 142 beats a minute. The page
 
 Test with the WebAssembly file and the music of the page (48,000 samples a second, 8 practice tracks of 60 s, `dance-page/beat.cjs`): the tempo is right (within 5 %, or exactly half of it) for 96 % of the time at 60, 99 % at 80, 100 % at
 100, 127, 145 and 180, and 94 % at 160 beats a minute. At 180, or with a strong swing, she often takes every second beat (90): this is a normal choice of a person. In a browser with the renderer in software, 3 to 5 pictures a second, she expected 126 or 127
-at 127 (`dance-page/tempo.cjs`). With 2 to 3 pictures a second there are breaks in the sound, and she was up to 4 % off for some seconds. The page now makes the music 0.45 s ahead, not 0.25 s. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
+at 127 (`dance-page/tempo.cjs`). With fewer than 3 pictures a second the sound had breaks, and she expected 113 to 120 at 127. The page now makes the music further ahead when its pictures are slow (0.45 to 2 s): 127 at 92 to 95 % sure with only 1 picture a second. The price on such a slow page: a new tempo is heard up to 2 s later. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
 
 ## Music
 
