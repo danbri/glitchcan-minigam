@@ -15,3 +15,20 @@
 
 Raw output: `rummage/ana/check3.txt` and `rummage/ana/reflex-tuning.txt` in this folder.
 Code: `lucidleangoose/rummage/src/d3/`, programs `src/bin/*3.rs`. The planar arm (`rummage.md`) is unchanged.
+
+## The pass rule (written 2026-12-22, before the final test)
+
+A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
+the place where she must press to stop is inside her soles, for 10 control steps (1/3 s). A **fall** ends the trial as a failure. The limit is 12 s.
+Every trial starts from quiet standing. The test cases are not used for practice, for tuning, or to choose a network.
+There are 6 sets of 400 cases: Practice, Height, Place, Strength, All three, and Push (4 to 8 N·s at an unknown time and direction).
+
+The practised skill **passes** when all of these are true:
+
+1. It wins at least 70 % of the Practice set.
+2. Over all sets together it wins more than the tuned script on the same cases, and the 95 % interval of the difference is above zero.
+3. It is not more than 5 points below the script in any set.
+4. It falls in at most 5 % of the Practice set, and in no set more than 5 points above the script.
+5. At least 95 % of its wins have no overlap over 3 mm with the bin or the core. The force that is not explained by momentum change is below
+   1 % of her weight for the whole body, and below 5 % of the weight of the core for the core (medians).
+6. It uses its senses: with eyes closed, and with touch removed, it wins at least 10 points less than with all senses.
