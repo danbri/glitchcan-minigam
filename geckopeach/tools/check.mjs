@@ -273,6 +273,7 @@ if (selected('hiss')) {
   // Faults that are on master and are not decided: they print FAULT, not FAIL. Remove a line when the voice gets its values.
   const KNOWN = {
     man: {
+      peak: 'the pulses of /t th/ before /r/, see release',
       release: 'knobs relR, relTHR, thrDeg, rTipWait are neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
       te: 'knob returnRoom is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
       spectrum: 'hfNoise is flat to 24 kHz; knob hfTop is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
