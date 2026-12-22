@@ -53,7 +53,7 @@ Choice: strands at all distances. Far away the same strands become fewer and wid
 | --- | --- | --- | --- | --- |
 | near, 0.42 m | 44,000 (31,790 drawn) | 16 | 1,024,120 | 6,100 to 6,500 ms |
 | near, 0.72 m | 44,000 (18,750 drawn) | 16 | 606,840 | 3,900 ms |
-| phone, 0.72 m | 16,500 | 12 | about 400,000 or fewer | 5,300 ms (measured with 18,750 strands) |
+| phone, 0.72 m | 18,975 (all drawn near) | 12 | 462,240 with brows | 5,300 ms |
 | middle, 1.6 m | 17,600 (8,510 drawn) | 8 | 143,000 | 690 ms |
 | far, 5 m | 4,400 (2,737 drawn) | 4 | 21,900 | 175 ms |
 
