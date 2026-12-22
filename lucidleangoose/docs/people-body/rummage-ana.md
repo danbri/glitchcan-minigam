@@ -177,6 +177,130 @@ practice cases only. The tables and overlap figures above are with the older scr
 
 So the overlap limit is close to possible: the usual script nearly meets it. The network presses too hard.
 
+### How the eyes are chosen (written 2026-12-22, before the results of run 51035863741 were read)
+
+Six networks of Ana, the same practice time: seeds 1 to 3 have the wide retina, 4 to 6 have the two old images. Each does the same 500 Practice and 500 Wide validation cases
+(first case 7,100,000,000, `STEPS=1`, `exam3 ... pick`). The score of a network is the mean of its two win shares.
+
+- **The wide retina is chosen** when the mean score of its three seeds is not more than 2 points below that of the old images, and its falls (with leaving) are not more than 2 points higher.
+- In all other cases the old images stay.
+- A tie goes to the wide retina, because the owner asked for a wide field with a sharp centre and red that stands out.
+
+**Choice: the wide retina.** The coordinator decided this on the validation cases of the eyes agent (`ana-eyes.md`): the three wide retina networks win 99 to 100 % of Practice
+and 90 to 92 % with all changes together; the old images 92 to 96 % and 61 to 72 %. The exact test of my rule (Practice and Wide with steps) was not run, because the difference is far larger than its margin.
+
+## Inner body sense, tiredness and comfort (2026-12-22, work in progress)
+
+The owner, 2026-12-22: "Most normally functioning bodies should have a direct internal (even if noisy when pld or not sporty or ill) sense pf the angle of each joint, or the
+stretch % of each muscle and the remaining capacity it retains." And: "a signal for when their limbs aren't in normal restong position. Maybe muscles tire? We need to get away
+from them having weird upside down wrist/hand poses."
+
+Code: `src/d3/felt.rs` and `src/d3/comfort.rs`. With `Case.dull` = 0 and `Case.weary` below 0 the noise, the delay and the tiredness are off, and `same3` gives the same fingerprints as before.
+
+**New inputs (191), all with zero weights in an older network, so at step 0 it does exactly the same:**
+
+| Input | Number | Meaning |
+|---|---:|---|
+| Joint angle | 31 | -1 and 1 at the two ends of the human range |
+| Capacity | 62 | force that the muscle still has against its fresh value at usual strength (includes the strength setting and the tiredness) |
+| Distance from rest | 31 | 0 in the resting posture, -1 and 1 at the ends of the range; for the shoulder also the edge of the reach cone and of the arm turn |
+| Ache | 5 | right arm, left arm, trunk and neck, right leg, left leg: rises in about 4 s to the worst discomfort of the limb, goes in about 2 s |
+| Own drives | 62 | the drives that she sent in the last step, exact and immediate, because they are her own commands |
+
+**Late and noisy.** What she feels is an old state of her body with an error: joint angles and speeds, and from them muscle length and speed, the place of the hand, trunk tilt; also load and
+capacity.
+
+| Value (person of 22 years) | Size | Source |
+|---|---|---|
+| Error of a joint angle | 0.8 degrees (one standard deviation), it changes in about 1 s | my choice; mean errors in position tests are 2 to 2.5 degrees for young adults (Rahlf et al. 2019, seen through a web search: https://pmc.ncbi.nlm.nih.gov/articles/PMC7739624), but these tests also contain memory and aim |
+| Error of a joint speed | 1.7 degrees/s | my choice |
+| Error of load and of capacity | 8 % and 10 % | my choice |
+| Delay | 20 ms at dullness 1, 30 ms at 2 (first 40 and 60 ms) | my choice: only the path of the nerve signal. The control step (33 ms) and the rise of the muscle force (about 40 ms) come after it, so the whole reaction is near 100 ms |
+| Growth with age | x 1.76 from 22 to 65 years, a straight line; no data for older people, so it stays at 1.76 after 65 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
+
+**Tiredness.** The three-compartment model: active, tired and resting muscle. dMF/dt = F MA - R MF, and the tired part cannot act, so it limits the force in the simulation. F and R for each joint are from
+table 1 of Frey-Law, Looft and Heitsman 2012 (according to PubMed, https://doi.org/10.1016/j.jbiomech.2012.04.018). At rest the recovery is 15 times faster, 30 times for the hand
+(Looft, Herkert and Frey-Law 2018, according to PubMed, https://doi.org/10.1016/j.jbiomech.2018.06.005; the two numbers came through a web search). Choices: hip and neck use the general values, the forearm turn and wrist use the hand;
+the target of a muscle is taken as its present activation. A trial has only 12 s, so half of the wider practice trials start with some tired muscles: each of right arm, left arm, trunk and legs up to 70 %.
+
+**The reflex on the felt body** (`inner3`, files `inner3-1.txt`, `inner3-why.txt`, `inner3-2.txt`, `inner3-3.txt` in `rummage/ana/`). With the old gains and a delay of 40 ms Ana fell in 4 of 6 quiet
+trials of 20 s and in 4 of 6 pushes of 8 N·s. Noise alone gave no fall, the delay alone 1 of 12. With 20 ms she stood, but the old bodies fell. So `reflex3` with `FELT=1` searched new gains (`SOFT` in `felt.rs`): the pelvis and the legs
+became much softer. Then: Ana 0 of 12 quiet, 0 of 12 pushes. Nine of the twelve bodies had no fall. Still falling: Alma (76 years) 3 quiet and 6 pushes, Ian (67) 1 and 0, Finn (78) 2 and 4, each of 12.
+A longer search on CI (run 51116285513, 3 seeds, 25 minutes) did not remove these falls (`inner3-4.txt`), so its gains are not used. I had made the oldest people duller than any data: the growth now stops at 65 years, the mean age of the measured group (`inner3-5.txt`): then nobody falls in quiet standing (0 of 288), and only Alma falls after the push (8 of 24). At a dullness of 3 everyone falls. The environment `SOFT=1` selects this reflex; without it the reflexes use the exact state.
+
+**The delay breaks the present networks; the noise does not** (`inner-why.txt`, Ana with the new eyes, 90 Practice cases, exact reflex): nothing 98.9 % wins, noise only 98.9 %, a delay of 20 ms 86.7 %, 40 ms 26.7 %.
+All twelve bodies at 40 ms (`inner-base2.txt`, 300 cases): the shared network 95.3 % to 9.7 %, the new-eyes network 83.7 % to 12.3 %. Forty minutes of practice on this machine did not repair it (12.3 to 20.3 %, `inner-short2.txt`),
+but that was only 0.7 million steps: a CI machine does about 250,000 steps in a minute with these eyes, this machine about 18,000.
+
+**She let go after the win** (`drop3`, `drop3-eyes.txt`, 40 cases for each body, exact senses). Drops within 3 s: Ana 16 of 39 wins, Omar 35 of 38, Alma 24 of 36. At the loss the finger drives go from +1 to -1.5: she opens the hand on command. The core moved
+only 6 to 8 mm in the hand. With the finger drives of the win kept, the drops are 6, 10 and 7; there the core rolls 36 to 48 mm in a weak grip. Cause: practice stopped at the win, so she never saw what comes after it. Change: a quarter of the practice trials
+start with the core in the hand, just won, and 3 of the 5 points of a win come only when she still holds it after 5 s. The win of the tests is not changed; the share still up after 3 s is reported.
+
+**Trial of the parts on CI** (`inner-try-51116279037.txt`: 60 minutes, all bodies, 600 Practice cases, from the new-eyes network):
+
+| Practised with | Tested with | Wins | No overlap over 3 mm | Core still up after 3 s | Wrist side bend beyond 80 % | Palm up |
+|---|---|---:|---:|---:|---:|---:|
+| the start (300 cases) | exact senses | 83.7 % | 64.5 % | 27.9 % | 27.9 % | 3.7 % |
+| exact senses, new costs, hold | exact senses | 96.0 % | 84.7 % | 97.4 % | 31.8 % | 13.7 % |
+| late senses, exact reflex | exact senses | 94.7 % | 86.4 % | 96.8 % | 26.1 % | 9.7 % |
+| late senses, exact reflex | late senses | 70.8 % | 77.2 % | 92.7 % | 22.3 % | 8.4 % |
+| late senses, late reflex | late senses and late reflex | 0.0 % | | | | |
+| the same after 15 minutes of lessons | late senses and late reflex | 2.2 % | | | | |
+
+So the hold is repaired, the grip is softer, and the late senses can be learned. The discomfort cost did nothing for the wrist: its first shape cost almost nothing at 80 % of the range, where she keeps the wrist. It is now steeper from the middle.
+
+**Why the late reflex gave no wins.** The delay alone did it, not the noise (Ana, 60 cases: 85 % with noise off and no delay, 0 % with the delay). The arm part of the reflex damps the light joints of arm and hand, and with 20 ms delay
+this damping shakes them. A real muscle resists a movement at once, without a nerve. So the arm part now uses the true angle and speed of the arm joints at once, and legs, trunk and balance use the late body. With no more practice, the network of row 4 then wins 70 % with
+late senses and late reflex (`Practice`, Ana, 60 cases). Quiet standing did not get worse (`inner3-6.txt`).
+
+**The four versions and the start under the same senses** (240 `Practice` cases, twelve bodies, the solver after the repair of the arm reflex; `inner-try-table.txt`, `start-compare.txt`).
+"Late" = late and noisy senses and muscles that tire. "Late reflex" = the posture reflex uses them too. Effort = (activation / capacity that is left)², mean over muscles and time.
+
+| Network | Test | Wins | Falls | Left the bin | Up after 3 s | Forearm turn over 80 % | Wrist side over 80 % | Palm up | Effort | Right arm tired at the end |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ana-eyes (before) | exact | 84.2 | 0.0 | 0.0 | 28.2 | 1.0 | 28.4 | 3.7 | 0.0235 | 0 |
+| version 1, exact senses | exact | 97.1 | 0.0 | 0.0 | 96.6 | 0.7 | 35.7 | 16.3 | 0.0235 | 0 |
+| ana-eyes (before) | late | 57.5 | 0.0 | 0.0 | 13.8 | 1.0 | 29.9 | 8.7 | 0.0307 | 1.21 |
+| version 2, late senses (`people-inner`) | late | 71.2 | 0.0 | 0.0 | 92.4 | 0.2 | 19.6 | 8.2 | 0.0278 | 0.78 |
+| ana-eyes (before) | late, late reflex | 42.9 | 3.8 | 18.3 | 26.2 | 2.8 | 22.8 | 10.5 | 0.0447 | 1.30 |
+| version 3, late reflex | late, late reflex | 35.4 | 2.1 | 7.9 | 74.1 | 4.7 | 16.1 | 4.6 | 0.0429 | 1.57 |
+| version 4, late reflex after lessons | late, late reflex | 77.1 | 0.8 | 2.9 | 81.1 | 19.2 | 14.9 | 5.4 | 0.0370 | 0.65 |
+| version 2 | late, late reflex | 63.3 | 2.9 | 5.0 | 77.0 | 8.1 | 12.5 | 8.8 | 0.0402 | 0.92 |
+| `ana-state` | exact | 88.3 | 0.0 | 0.0 | 42.5 | 2.9 | 29.4 | 1.6 | 0.0239 | 0 |
+| `ana-state` | late | 57.5 | 0.4 | 0.0 | 37.0 | 6.1 | 24.1 | 7.5 | 0.0312 | 1.34 |
+| `ana-state` | late, late reflex | 55.8 | 4.2 | 12.1 | 45.5 | 17.9 | 21.3 | 6.6 | 0.0471 | 1.26 |
+
+Versions 3 and 4 practised with the old reflex, in which the arm part was late too. The late reflex costs effort: 0.037 to 0.047 against 0.028 to 0.031. The start of the long run is `people-inner`, not `ana-state`: more wins and a better hold in all three
+tests. `ana-state` keeps the palm down more with exact senses (1.6 % against 11.3 %). The long run has the body state on (STATE=1), so it can learn the effort at rest again. A tired limb now raises the state (`feel(5, tired)`).
+
+**Check on the page's own WebAssembly before publishing** (`page-check/`, `scripts/check-ana-page.mjs`; bins 2001 to 2200, rim 0.55 to 0.80 m, strength 70 to 130 %, 0 to 2 pieces of rubbish, exact senses, step reflex on). Of 200 bins: lifted / still up after 3 s.
+
+| Person | Networks before | `people-inner` |
+|---|---:|---:|
+| Ana | 199 / 111 | 194 / 186 |
+| Anya | 177 / 124 | 142 / 135 |
+| Nell | 180 / 161 | 184 / 168 |
+| Jules | 178 / 147 | 168 / 166 |
+| Ruth | 181 / 150 | 187 / 181 |
+| Alma | 160 / 135 | 158 / 156 |
+| Eli | 188 / 160 | 194 / 193 |
+| Leon | 184 / 161 | 197 / 194 |
+| Omar | 183 / 157 | 191 / 186 |
+| Robin | 187 / 157 | 187 / 166 |
+| Ian | 169 / 151 | 145 / 125 |
+| Finn | 182 / 151 | 175 / 172 |
+| Eleven without Ana | 89.5 % / 75.2 % | 87.6 % / 83.7 % |
+
+Fewer lifts but more cores held, so the page uses `people-inner` for all twelve. Anya and Ian lift fewer; Ian also holds fewer. With the usual late senses (bins 3001 to 3100) Ana lifts 77, Jules 50, Eli 85 and Ian 66 of 100.
+In the pictures the trunk and the neck are near the end of their range while a person holds the core: they lean back.
+
+**Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
+Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
+
+**Discomfort cost in practice.** For each step 0.008 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.5) / 0.5 above 0.5 (first 0.004, from 0.7). Weight 3 for forearm turn and wrist, 1 for the
+other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.032 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
+RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
@@ -253,7 +377,12 @@ The present network (CI run 50979955253, seed 1), 200 **practice** cases, one er
 So the easier fall rule does not give more wins. About half of the lost balance now ends as "left the bin". With steps the physics stay honest (`honest3`, 100 cases:
 whole body median 0.25 N, 99 % 0.9 N of 726 N).
 
-**New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.82 m), and a fifth has a strength above 130 %; 9 % have both.
+**Third change before the test (2026-12-22, 15:55 UTC; still no final test).** She now has a late and noisy body sense and her muscles tire. The final test therefore uses `INNER=1`: every person has the dullness of their age.
+The conditions do not change. The script reads exact joint angles and places from the simulation, so this change helps the script, not her. Two tests are added, with no pass limit: the set **Body** (dullness 1.5 times
+that of the person, muscles tired by up to 60 %), and Practice with each new sense removed (joint angles, capacity, comfort, own drives). The wrist figures are reported before and after:
+share of the time with the forearm turn or the wrist beyond 80 % of the way from rest to the end of the range, and with the palm up.
+
+**New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.80 m), and a fifth has a strength above 130 %; 9 % have both.
 The test sets do not change.
 
 **The other bodies** (measured by the agent of `twelve-people.md`, network of 10:18 UTC, 40 bins for each rim, Anya, Nell, Alma and Ian). At rims of 0.60 to 0.72 m

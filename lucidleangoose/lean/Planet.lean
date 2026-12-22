@@ -737,6 +737,28 @@ theorem armTorque_signed (rf re flex ext inc : Rat)
   unfold armTorque
   grind
 
+/-! Ana's orchard. Pitch acts in the xy plane and yaw in the xz plane. -/
+def neckRotate (c s x y : Rat) : Rat × Rat := (c * x - s * y, s * x + c * y)
+
+def worldToHead (pivot lift cy sy cp sp : Rat) (p : Point) : Point :=
+  let xz := neckRotate cy (-sy) p.1 p.2.2
+  let xy := neckRotate cp (-sp) xz.1 (p.2.1 - (pivot + lift))
+  (xy.1, xy.2 + pivot, xz.2)
+
+def headToWorld (pivot lift cy sy cp sp : Rat) (p : Point) : Point :=
+  let xy := neckRotate cp sp p.1 (p.2.1 - pivot)
+  let xz := neckRotate cy sy xy.1 p.2.2
+  (xz.1, xy.2 + (pivot + lift), xz.2)
+
+/-- Each eye uses the same target in head coordinates. Applying the mesh
+    pose to that target recovers its original world position. -/
+theorem gaze_roundtrip (pivot lift cy sy cp sp : Rat) (target : Point)
+    (yaw : cy * cy + sy * sy = 1) (pitch : cp * cp + sp * sp = 1) :
+    headToWorld pivot lift cy sy cp sp (worldToHead pivot lift cy sy cp sp target) = target := by
+  obtain ⟨x, y, z⟩ := target
+  simp only [headToWorld, worldToHead, neckRotate, Prod.mk.injEq]
+  grind
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))

@@ -15,7 +15,7 @@ export function chart(data) {
   // 95 % interval (Wilson) for the number of tries of one point.
   const range = p => { const n = data.tries, z = 1.96, d = 1 + z * z / n, m = (p + z * z / (2 * n)) / d, e = z / d * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [m - e, m + e] }
   // The setting of the sliders whose chance is nearest to a goal; of equal ones, the one with fewer falls and nearer to normal strength.
-  const find = (who, goal) => { let best = [9]; for (let r = 0; r < 3; r++) for (let i = 0; i <= 20; i++) for (let j = 0; j <= 25; j++) { const s = +(.5 + .05 * i).toFixed(2), h = +(.55 + .01 * j).toFixed(2), d = Math.abs(chance(who, s, h, r) - goal) + .1 * chance(who, s, h, r, 1) + .02 * Math.abs(s - 1); if (d < best[0]) best = [d, s, h, r] } return best.slice(1) }
+  const find = (who, goal, k = 0) => { let best = [9]; for (let r = 0; r < 3; r++) for (let i = 0; i <= 20; i++) for (let j = 0; j <= 25; j++) { const s = +(.5 + .05 * i).toFixed(2), h = +(.55 + .01 * j).toFixed(2), d = Math.abs(chance(who, s, h, r, k) - goal) + .1 * chance(who, s, h, r, 1) + .02 * Math.abs(s - 1); if (d < best[0]) best = [d, s, h, r] } return best.slice(1) }
   return { at, unit, chance, range, find, data }
 }
 
@@ -52,8 +52,8 @@ export async function cube(canvas, map, onPick) {
     const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || !H) return; const key = W + 'x' + H; if (canvas.dataset.size !== key) { canvas.dataset.size = key; gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix() }
     const l = view.far * 3.75 * Math.max(1, .98 / cam.aspect); cam.position.set(l * Math.cos(view.pitch) * Math.sin(-view.yaw), l * Math.sin(view.pitch), l * Math.cos(view.pitch) * Math.cos(view.yaw)); cam.lookAt(0, -.05, 0); gl.render(scene, cam)
   }
-  function show(who) {
-    for (const m of maps) { const { r, tex } = m.userData, d = tex.image.data, v = new Float32Array(FINE * FINE); for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) d[j * FINE + i] = T.DataUtils.toHalfFloat(v[j * FINE + i] = map.at(who, i / (FINE - 1), j / (FINE - 1), r)); tex.needsUpdate = true
+  function show(who, k = 0) {
+    for (const m of maps) { const { r, tex } = m.userData, d = tex.image.data, v = new Float32Array(FINE * FINE); for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) d[j * FINE + i] = T.DataUtils.toHalfFloat(v[j * FINE + i] = map.at(who, i / (FINE - 1), j / (FINE - 1), r, k)); tex.needsUpdate = true
       // One number on each line of 10, 30, 50, 70 and 90 %, where the line crosses open space.
       const used = []; LINES.forEach((q, n) => { let best = null; for (let j = 5; j < FINE - 5; j++) for (let i = 5; i < FINE - 6; i++) { const a = v[j * FINE + i], b = v[j * FINE + i + 1]; if ((a - q) * (b - q) > 0 || a === b) continue; const room = Math.min(.3, ...used.map(u => Math.hypot(u[0] - i, u[1] - j) / FINE)) - .15 * Math.abs(j / FINE - .3); if (room > .02 && (!best || room > best[0])) best = [room, i, j] }
         const l = numbers[r][n]; l.visible = !!best; if (best) { used.push(best.slice(1)); l.position.set(best[1] / (FINE - 1) - .5, Y(r) + .004, .5 - best[2] / (FINE - 1)) } }) }
