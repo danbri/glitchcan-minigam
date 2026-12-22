@@ -5,6 +5,12 @@ description: Turn a Lucid Goose realtime scene into a still or motion study, the
 
 # From a game frame back to the engine
 
+## Drift after dark · 22 December 2026
+
+Use [Orchid Walk](../../docs/studies/titan-atlas/README.md) to check whether the old art direction survives a new renderer. First read the scene at phone size. The dragon's gaze, moth and Parkie's paddle should form a visible exchange. Keep the heart tower, indigo distances, warm paper lamps, side stalls and broken wet reflections legible without competing with the eyes. Change the distance and azimuth. In the first right-hand view Parkie obscured Squibb. Recheck noses, hands, satchels and pressure collars from the onlookers' side. The people are still stylised. A strong wide view is insufficient evidence for close character work.
+
+Capture the real frame with `?site=market&time=1.1` and a 1184 × 756 viewport. Wait for the map and queue, hide header, footer and touch controls only for the still, then repeat with controls at 390 × 720. Material codes must remain flat across triangles. The first heart tower speckled because an interpolated ID was truncated to its neighbour. Compare a second time sample before accepting the lighting. See [planet-splats](../planet-splats/SKILL.md) for probes.
+
 ## Cast, surfaces and review on the Heath · 21 December 2026
 
 Read [the session map](../scene-direction/session.md), [fitted sources](../../docs/people-body/heath-human.md) and [the attention comparison](../../docs/people-body/variation.md). Preserve the owner's judgement that the early shuffle, rigid costumes and same-face crowd were inadequate. Live body behaviour has priority over another showreel.

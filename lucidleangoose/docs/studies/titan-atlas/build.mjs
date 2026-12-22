@@ -8,6 +8,8 @@ const options = {
   bundle: true,
   target: 'es2020',
   minify: true,
+  // Escape newlines in imported shader strings, keeping their exact source.
+  supported: { 'template-literal': false },
   banner: {
     js:
       '/*! Lucid Goose · Titan Atlas. Source and checks at https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/docs/studies/titan-atlas\nComponents from three.js\n' +

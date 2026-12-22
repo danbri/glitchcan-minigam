@@ -8,7 +8,8 @@ pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.
 const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
 
 /// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
-#[derive(Clone, Copy, Debug)] pub struct Case { pub rim: f64, pub near: f64, pub side: f64, pub width: f64, pub span: f64, pub depth: f64, pub core: [f64; 2], pub turn: f64, pub strength: f64, pub mu: f64, pub junk: usize, pub push: [f64; 2], pub when: usize, pub light: f64, pub seed: u64 }
+#[derive(Clone, Copy, Debug)] pub struct Case { pub rim: f64, pub near: f64, pub side: f64, pub width: f64, pub span: f64, pub depth: f64, pub core: [f64; 2], pub turn: f64, pub strength: f64, pub mu: f64, pub junk: usize, pub push: [f64; 2], pub when: usize, pub light: f64, pub seed: u64, /// She may step to catch herself (the step reflex of step.rs); this changes the fall rule too.
+    pub steps: bool }
 #[derive(Clone, Debug)] pub struct Obj { pub x: V3, pub q: Quat, pub v: V3, pub w: V3, pub m: f64, pub i: V3, pub caps: Vec<(V3, V3, f64)>, pub colour: V3, r: M3 }
 #[derive(Clone, Copy, Debug)] pub struct Wall { pub lo: V3, pub hi: V3, pub n: usize }
 #[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, pub lam: V3 }
@@ -219,16 +220,16 @@ impl Sim {
         // World capsules: Ana's first, then the objects.
         let mut ws: [(usize, usize, usize, V3, V3, f64); 40] = [(0, 0, 0, [0.0; 3], [0.0; 3], 0.0); 40]; let mut n = 0;
         if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; }
-            // On the ground her feet can meet the bin too.
-            if self.floor { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
+            // On the ground, or when she steps, her feet can meet the bin too.
+            if self.floor || self.stepper.is_some() { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
         if body && self.floor {
             for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
-        // The legs of the bin, as the page draws them. They matter only when she is down: a standing person does not reach them.
-        if body && self.floor { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
+        // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
+        if body && (self.floor || self.stepper.is_some()) { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
             if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
                 if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }

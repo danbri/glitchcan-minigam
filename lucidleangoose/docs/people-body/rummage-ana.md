@@ -200,6 +200,31 @@ script; practice improves it. Logs (each 8th line): `rummage/ana/from-zero-*.log
 ranges, not new ones. New to her stay: Place (the core near a wall), Push, and a 7th set, **Shape** (a bin of another width, deeper, nearer or farther).
 "All three" has practised heights and strengths and a new place. The six conditions below do not change; they apply to all 7 sets.
 
+**Second change before the test (2026-12-22, 11:15 UTC; still no final test).** She may now step to catch herself (`STEPS=1`, `Case.steps`). This changes the fall rule:
+
+- *Without steps (rule 1):* a fall is a low trunk, pelvis or knee, a mass centre below 0.58 m, **or** a mass centre more than 0.32 m in front of or behind the
+  middle of her feet (0.36 m to a side).
+- *With steps (rule 2):* the part after "or" is gone, because a step can still save her. A fall is only a low trunk, pelvis, knee or mass centre. Three things are new:
+  - **She must stay at the bin.** When the middle of her feet is more than 0.40 m from its start, the trial ends and is lost ("left the bin"). It counts with the falls
+    in condition 4, so walking away gains nothing.
+  - **A win needs both feet down.** The 1/3 s of holding does not count while a foot swings.
+  - Her feet and shins can touch the bin and its legs, so she cannot step through them.
+- The script gets the same step reflex. The final test uses rule 2. The table also gives rule 1 for the same network.
+- The step reflex is still a reflex: the network does not choose where she steps. In practice each step costs 0.2 and leaving costs the same as a fall.
+
+The present network (CI run 50979955253, seed 1), 200 **practice** cases, one error of about 3 points:
+
+| Set | Rule 1: wins | falls | Rule 2: wins | falls | left the bin |
+|---|---:|---:|---:|---:|---:|
+| Practice | 88.0 % | 0.5 % | 87.5 % | 0.0 % | 0.0 % |
+| Wide (new, with more high bins and strong bodies) | 60.0 % | 6.5 % | 60.0 % | 0.5 % | 3.0 % |
+
+So the easier fall rule does not give more wins. About half of the lost balance now ends as "left the bin". With steps the physics stay honest (`honest3`, 100 cases:
+whole body median 0.25 N, 99 % 0.9 N of 726 N).
+
+**New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.82 m), and a fifth has a strength above 130 %; 9 % have both.
+The test sets do not change.
+
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
 the place where she must press to stop is inside her soles, for 10 control steps (1/3 s). A **fall** ends the trial as a failure. The limit is 12 s.
 Every trial starts from quiet standing. The test cases are not used for practice, for tuning, or to choose a network.
@@ -210,7 +235,7 @@ The practised skill **passes** when all of these are true:
 1. It wins at least 70 % of the Practice set.
 2. Over all sets together it wins more than the tuned script on the same cases, and the 95 % interval of the difference is above zero.
 3. It is not more than 5 points below the script in any set.
-4. It falls in at most 5 % of the Practice set, and in no set more than 5 points above the script.
+4. It falls (or leaves the bin) in at most 5 % of the Practice set, and in no set more than 5 points above the script.
 5. At least 95 % of its wins have no overlap over 3 mm with the bin or the core. The force that is not explained by momentum change is below
    1 % of her weight for the whole body, and below 5 % of the weight of the core for the core (medians).
 6. It uses its senses: with eyes closed, and with touch removed, it wins at least 10 points less than with all senses.

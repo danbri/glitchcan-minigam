@@ -346,6 +346,9 @@
         border-radius: 50%;
         animation: spin 1.4s infinite linear;
       }
+      main:not(.error) .stills {
+        display: none;
+      }
       main.error:before {
         display: none;
       }
@@ -518,6 +521,7 @@
         Drag or use the arrow keys to look around. Fly with the thumb pad, the mouse wheel or WASD.
         Use ↑ and ↓ or E and Q to change height. Hold Shift to fly faster.
       </p>
+      <p id="market-views" hidden><a href="?site=market&amp;view=ground">Side view</a> · <a href="?site=market&amp;view=people">Onlookers</a> · <a href="?site=market&amp;view=orbit">Orbit</a></p>
       <b>Fly descent</b>
       <p>
         In Orbit, drag to rotate Titan and tap a point to fly there. Drag to look around during the flight. Tap the scene or move to take
@@ -554,7 +558,8 @@
       <small>Mapping Titan</small>
       <span id="error" hidden></span>
       <a href="../titan-flight/" hidden>Fly through Aster Vale in WebGL2</a>
+      <div class="stills">Orchid Walk stills · <a href="orchid-walk.jpg">Square</a> · <a href="orchid-close.jpg">Close</a></div>
     </main>
-    <script src="atlas.js" defer></script>
+    <script src="atlas.js?v=orchid1" defer></script>
   </body>
 </html>

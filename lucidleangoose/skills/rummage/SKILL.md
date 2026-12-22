@@ -57,6 +57,20 @@ Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (st
 - **Skin:** spread the turn of an arm along the arm (`docs/studies/rummage/twist.js`).
 - Pictures of the page at chosen times: `rummage/ana-bin/shot.cjs`.
 
+## Eyes (wide retina, red pops, attention; measured 2026-12-22)
+
+Record and tables: `docs/people-body/ana-eyes.md`. Code: `eye.rs`, `brain.rs`. Checks: `eyes3` (gradients, red ball, cost), `exameyes3` (all sets and cuts).
+
+- Measure what limits her before you build a sense. `oracle3` gave the network the true place of the core: 65 wins in place of 64, so it did not use its belief.
+  `aid3` gave the old pictures the true gaze: 81 in place of 65. The place of the gaze was the limit.
+- A teacher in lessons may have help that she never gets (the true gaze). The pupil then passes the teacher that has no help. Without that help the pupil only
+  equals the teacher.
+- Give the attention one inborn habit (one query looks at the red pops). Without it, short lessons won 19-23 of 100; with it 35-45.
+- A new sense: append the inputs, start with zero output weight, and test that every output is the same to the last bit (`open3 <old> <new> 1 80`).
+- To find what a part gives, remove it during learning (3 seeds). A cut after learning tells only if she uses the part: no colour 37 % against 7 %.
+- The field beyond 25 degrees gives nothing in the bin task. Test it with a task that has things at the side.
+- Her own arms are red to a red detector. Exclude her own arms from the reflex, not from the picture.
+
 ## Other bodies (twelve adults)
 
 Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d3/people.rs`.
@@ -66,6 +80,9 @@ Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d
   bodies stood and stepped with no new tuning.
 - A state that goes to a page is in body units: multiply lengths by `len` (scale one Three.js group), forces by `mass`, and play time with `sqrt(len)`.
 - `same3 <policy>` prints a fingerprint of Ana's motion. Run it before and after each change that must not touch her (1.5 s).
+- `same3` prints three parts. A change of the practice set changes only the middle one; the first and last must stay.
+- `STEPS=1` turns on the step reflex and its fall rule in every test program; practice (`Set::Wide`) always has it. `STEPS=0` turns it off everywhere.
+- `TOLD=1 script3 …` tunes the script that is told the rim (`Script::aided`, `BEST_TOLD`): a teacher and a measure of the body, never the opponent.
 - A practised network learns the length of the arm. With an arm 23 mm longer it lost half of its wins; size, mass and width cost little. `people3 why` shows which difference costs the wins.
 - Scale the drives of the network with strength against own load (`Dim::ease`), or a strong body overshoots.
 - The two meshes have different hands: M is curled, with the thumb at the inner side. Each mesh has its own places in `HANDS` (`docs/studies/rummage/figure.js`); with the F places the M thumb tears.
