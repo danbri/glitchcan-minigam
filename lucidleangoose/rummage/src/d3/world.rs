@@ -19,7 +19,7 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
-    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
+    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
     /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
     pub asleep: bool, calm: usize,
     /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
@@ -64,7 +64,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
@@ -124,7 +124,7 @@ impl Sim {
         let p = &self.reflex.p; let k = &self.kin; let md = &*self.model; let mut t = [0.0; NJ]; let o = self.x;
         for d in 6..ND { let c = &k.comp[md.hinges[d - 6].body]; t[d - 6] = -k.s[d].dot(Sf { n: cross(c.c, [0.0, -G, 0.0]), f: [0.0, -G * c.m, 0.0] }); }
         let mid = self.mid_feet(); let feet = [self.place(RFOOT, [0.0, -FLOOR, 0.0]), self.place(LFOOT, [0.0, -FLOOR, 0.0])]; let h = (k.com[1] - mid[1]).max(0.4);
-        let mut cop = [0.0; 2]; for (n, a) in [0usize, 2].into_iter().enumerate() { let xi = k.com[a] + p[0] * k.vcom[a]; let aim = mid[a] + if a == 0 { p[16] - 0.045 } else { 0.0 }; cop[n] = xi + p[1 + n] * (xi - aim); }
+        let mut cop = [0.0; 2]; for (n, a) in [0usize, 2].into_iter().enumerate() { let xi = k.com[a] + p[0] * k.vcom[a]; let aim = mid[a] + if a == 0 { p[16] - 0.045 } else { self.wish[0] }; cop[n] = xi + p[1 + n] * (xi - aim); }
         let (lo, hi) = (feet[0][0].max(feet[1][0]) + SOLE[0] + 0.01, feet[0][0].min(feet[1][0]) + SOLE[1] - 0.015); cop[0] = cop[0].clamp(lo.min(hi), hi.max(lo));
         let (zr, zl) = (feet[0][2], feet[1][2]); let w = ((cop[1] - zl) / (zr - zl).max(0.05)).clamp(0.0, 1.0); let over = (cop[1] - (zl + w * (zr - zl))).clamp(-SOLE_HALF + 0.008, SOLE_HALF - 0.008); let cz = zl + w * (zr - zl) + over;
         let f = [MASS * G / h * (k.com[0] - cop[0]), MASS * G, MASS * G / h * (k.com[2] - cz)];
@@ -132,7 +132,7 @@ impl Sim {
         let mw = [-p[4] * up[2] - p[6] * om[0], -p[5] * yaw - p[6] * om[1], p[3] * up[0] - p[6] * om[2]];
         if let Some(st) = self.stepper.filter(|s| s.phase != super::step::Phase::Quiet) { self.step_legs(&st, &mut t); } else { for (n, l, share) in [(0usize, RLEG, w), (1, LLEG, 1.0 - w)] { let at = [cop[0], feet[n][1], feet[n][2] + over]; let g = mul(f, share); let wr = Sf { n: cross(sub(at, o), g), f: g };
             for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= share * dot(k.s[j + 6].w, mw); }
-            let want = [STAND[0], 0.0, 0.0, STAND[1], STAND[2], 0.0]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } } }
+            let c = self.wish[1]; let wide = self.wish[2]; let want = [STAND[0] + 0.5 * c, wide, 0.0, STAND[1] + c, STAND[2] + 0.5 * c, wide]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } } }
         for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
         let c = &k.r[CHEST]; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); // the free arm hangs when the trunk bends
         const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 8.0 * (self.q[LARM + j] - [hang, 0.05, 0.0, 0.25][j]); } }
