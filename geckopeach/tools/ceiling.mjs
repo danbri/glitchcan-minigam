@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadLexicon, textToPhrases } from '../src/g2p.js'
-import { plan } from '../src/planner.js'
+import { plan, speedEvents } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
 import { VOICES, vowelsFor } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
@@ -78,6 +78,8 @@ export function planB(ref, keepRulePitch = false) {
     if (!keepRulePitch) delete o.f0
     if (o.a || o.s || o.label || o.f0 !== undefined) ev.push(o)
   }
+  // RATE_KNOBS.artRateK on: the articulator speed follows the recorded phone times (off: no speed event, as before).
+  if (sc.artRate) ev.push(...speedEvents(ref.phones.map((p, i) => ({ t0: p.t0, t1: p.t1, ref: sc.artRef[i] })), sc.artRate, ref.phones[ref.phones.length - 1].t1 + 0.1))
   if (keepRulePitch) {
     ev.sort((x, y) => x.t - y.t || x.pri - y.pri)
     return { events: ev, duration: Math.max(ref.phones[ref.phones.length - 1].t1 + 0.25, map(sc.duration)), segments: ref.phones.map((p) => ({ ...p })) }

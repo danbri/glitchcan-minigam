@@ -198,6 +198,10 @@ export const CONS_KNOBS = {
   latR: 0,
   // Function words (2026-12-21; skill "Function words"): velum lead (s) of a nasal in a function word ("in", "and", "on",
   // "an"); 0 = off, the plain lead (LEAD_VELUM, 0.07 s), which nasalises the whole short vowel before the nasal.
+  // relOwn s: a stop or affricate that follows a stop made with another articulator takes over the noise source (gain, spectrum, place) this long after
+  // its start, when the earlier closure has opened. 0 = at its start: the /t/ in "met by" then opened with the gain and the outside-the-lips source of /b/, a
+  // click of raw peak 1.2 (docs/geckopeach-round2-20261222.md).
+  relOwn: 0,
   funcVelLead: 0,
   // Velum lead (s) of a nasal in the word right before a medial "a" after a voiced consonant ("and a", "from a", "in a";
   // docs/geckopeach-avoiced-20261221.md: the aligned nasal is 100-135 ms, CMU ARCTIC 30-85, as the vowel before it is
@@ -205,7 +209,7 @@ export const CONS_KNOBS = {
   aPreVelLead: 0,
 }
 export const CONS_KNOB_RANGES = {
-  latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5], funcVelLead: [0, 0.07], aPreVelLead: [0, 0.07],
+  relOwn: [0, 0.03], latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5], funcVelLead: [0, 0.07], aPreVelLead: [0, 0.07],
   tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],

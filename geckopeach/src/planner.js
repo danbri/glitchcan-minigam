@@ -25,7 +25,7 @@ function nextUses(s) {
   if (!c || c.manner === 'aspirate') return []
   // A velar before a dark /l/ releases its body itself when lVelarGap > 0 (the /l/ body follows; see the /l/ branch).
   const velarHere = ['velar', 'palatal'].includes(CONS[s.p]?.place)
-  if (c.manner === 'approx') return c.lateral ? (GK.lBodyDeg > 0 && !(velarHere && GK.lVelarGap > 0) ? [...TIP, ...BODY] : TIP) : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
+  if (c.manner === 'approx') return c.lateral ? (GK.lBodyDeg > 0 && !(velarHere && GK.lVelarGap > 0) ? [...TIP, ...BODY] : TIP) : c.rhotic ? (AK.rBodyDeg > 0 ? [...TIP, ...LIPK, ...BODY] : [...TIP, ...LIPK]) : [...LIPK, ...BODY]
   const keys = Object.keys(constriction(c, 1).on)
   if (c.manner === 'affr' || (c.manner === 'fric' && (c.place === 'postalveolar' || c.teeth))) keys.push(...LIPK)
   return keys
@@ -47,6 +47,13 @@ function velarRelease(s) {
   const p = s.prev
   const c = p && !p.isV && p.phrase === s.phrase && CONS[p.p]
   return c && c.manner === 'stop' && ['velar', 'palatal'].includes(c.place) ? p.t1 - (p.vot || 0) : null
+}
+// CONS_KNOBS.relOwn: segment s starts while the closure of a stop at another place (s.prev) opens.
+const PLACE_ART = { labial: 'lips', labiodental: 'lips', dental: 'tip', alveolar: 'tip', postalveolar: 'tip', palatal: 'body', velar: 'body' }
+function relOwnFor(s) {
+  const p = s.prev
+  const c = p && !p.isV && p.phrase === s.phrase && CONS[p.p]
+  return !!c && c.manner === 'stop' && !c.flap && PLACE_ART[c.place] !== PLACE_ART[CONS[s.p].place]
 }
 const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 // Velar fronting (coarticulation): /k g ng/ next to a front vowel close further forward, so the release excites
@@ -138,16 +145,32 @@ export const GESTURE_KNOBS = {
   // tip bump alone F2 at the release is the vowel's (locus slope 0.97; bdl 0.53): no coronal locus.
   corBody: 0,
 }
+// Movement plan and targets of /l r w y/ (2026-12-22; docs/geckopeach-round2-20261222.md). Keys: the sound (l, r, w, y) plus
+//   On      factor on the lead of the closing gesture before the segment (1 = the rule)
+//   Off     the opening starts this many half-times before its rule time (0 = the rule: at the segment end, /w/ at its ramp).
+//           Half-time: the time in which the articulator does half of its way at the local speed (tip 22, body 35, lips 29 ms), so 1 puts the
+//           half-way point on the segment end, as the break time does for the stops (relLead), and the plan follows the speech rate
+//   BodyOn  the tongue body (constriction and shape modes) starts this many body half-times before the tip or lips; BodyOff: it opens earlier
+//   Modes   the shape modes of the next vowel start this many half-times of the modes (about 42 ms) earlier
+//   Q0..Q3  added to the shape mode weights of the target
+// rBodyDeg, rBodyPlace: pharyngeal constriction of /r/ (tongue root; it raises F1 and lowers F3). lTipPlace: tip place of /l/.
+const AK0 = { On: 1, Off: 0, BodyOn: 0, BodyOff: 0, Modes: 0, Q0: 0, Q1: 0, Q2: 0, Q3: 0 }
+export const APPROX_KNOBS = { ...Object.fromEntries(['l', 'r', 'w', 'y'].flatMap((x) => Object.entries(AK0).map(([k, v]) => [x + k, v]))), rBodyDeg: 0, rBodyPlace: 0.3, lTipPlace: 0.87 }
+export const APPROX_KNOB_RANGES = {
+  ...Object.fromEntries(['l', 'r', 'w', 'y'].flatMap((x) => Object.entries({ On: [0.4, 2], Off: [-0.5, 2], BodyOn: [-1, 2], BodyOff: [-1, 2], Modes: [-1, 2], Q0: [-0.4, 0.4], Q1: [-0.4, 0.4], Q2: [-0.3, 0.3], Q3: [-0.3, 0.3] }).map(([k, v]) => [x + k, v]))),
+  rBodyDeg: [0, 0.7], rBodyPlace: [0.2, 0.45], lTipPlace: [0.84, 0.93],
+}
+const AK = APPROX_KNOBS
 const COR = new Set(['T', 'D', 'N', 'S', 'Z'])
 // Tongue body targets of a coronal consonant s: the next vowel's (else the last one's) mode weights, moved corBody towards IH.
-function coronalBody(s, table, redOf) {
+function coronalBody(s, table, redOf, base = table) {
   if (!(GK.corBody > 0) || !COR.has(s.p)) return null
   let v = s.next
   while (v && !v.isV && v.phrase === s.phrase) v = v.next
   if (!v || !v.isV || v.phrase !== s.phrase) for (v = s.prev; v && !v.isV; ) v = v.prev
   if (!v) return null
   const a = vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, redOf(v), 'p', true)
-  return pick(towards(a, vowelTargets(table, 'IH'), GK.corBody), Q)
+  return pick(towards(a, vowelTargets(base, 'IH'), GK.corBody), Q)
 }
 // One target per allophone (onset: a vowel follows in the word; coda: none follows; syl: a coda after an unstressed
 // AH/AX of the same word), fitted in the closed form with the lateral branch open to CMU ARCTIC bdl (man) mid-segment
@@ -328,11 +351,36 @@ export const VOWEL_KNOBS = {
   v2vAt: 0.6,
   v2vLips: 0,
   v2vMax: 3, // at most this many consonants between the two vowels
+  // Consonant-to-vowel coarticulation by overlap of gestures (2026-12-22; docs/geckopeach-round2-20261222.md). The tongue body is
+  // shared: next to a consonant the shape modes aim between the vowel and the body position of the consonant, C, with the weight
+  // w(x) = co<Place> exp(-x / coTau), x = distance from the boundary (both neighbours; time-varying activation overlap). So a short vowel
+  // does not reach its target (undershoot, Lindblom 1963) and a long one does. C per place: coAlv (t d n s z l-less coronals, th dh) IH;
+  // coPal (sh zh ch jh) between IH and IY; coVel (k g ng) IY next to a front vowel, else between UW and IY; coL the /l/ shape (AO); coR ER;
+  // coW UW; coY IY. coLab (p b m f v): lips only, towards 0.3 cm. coLips: share of the weight of coLab, coW, coR, coPal that also acts
+  // on the lips. coCarry, coAntic: factors of the preceding and the following consonant. 0 = off (a step from target to target).
+  coAlv: 0,
+  coPal: 0,
+  coVel: 0,
+  coL: 0,
+  coR: 0,
+  coW: 0,
+  coY: 0,
+  coLab: 0,
+  coLips: 0,
+  coTau: 0.05,
+  coCarry: 1,
+  coAntic: 1,
+  // vowelSpace: the shape modes of every vowel move away from the mean of the voice's 12 vowels by this factor (1 = the table);
+  // vowelSpaceLip: the same for the lip opening. Consonant shapes and the reduced vowel keep the table.
+  vowelSpace: 1,
+  vowelSpaceLip: 1,
 }
 export const VOWEL_KNOB_RANGES = {
   durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 3], andN: [0.5, 2.5], andRel: [0, 1], andEff: [-8, 0], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
+  coAlv: [0, 0.8], coPal: [0, 0.8], coVel: [0, 0.8], coL: [0, 0.8], coR: [0, 0.8], coW: [0, 0.8], coY: [0, 0.8], coLab: [0, 0.8], coLips: [0, 1], coTau: [0.02, 0.12], coCarry: [0, 1.5], coAntic: [0, 1.5], vowelSpace: [0.8, 1.6], vowelSpaceLip: [0.8, 1.6],
+  flapTD: [0, 1], viscRamp: [0, 0.9],
 }
 const VK = VOWEL_KNOBS
 // Speech rate and timing structure (2026-12-21; record docs/geckopeach-rate-20261221.md, the geckopeach skill, "Speech
@@ -343,9 +391,40 @@ const VK = VOWEL_KNOBS
 // artSpeed: times every articulator's natural frequency (articulators.js OMEGA, Articulators.speed), sent as a score event
 // at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan). artSpeedC: the same for the
 // consonant articulators only (lips, tongue tip and body constrictions, velum), not the vowel modes q0-q3.
-export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1, artSpeedC: 1 }
-export const RATE_KNOB_RANGES = { rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6], artSpeedC: [0.8, 1.6] }
+// Articulator speed that follows the phone time (2026-12-22; docs/geckopeach-round2-20261222.md): speed = artSpeed * f,
+// ln f = artRateK ln(reference time / phone time) + artLocalK ln(artLocalMs / phone time), smoothed over +-artSmooth s (raised cosine), f limited to
+// artMin .. artMax. Reference time: the rule's own time of this phone in this context at the rate artRefRate (0: the voice's `rate`), so at the
+// own rate f is exactly 1. artLocalK also makes the short phones of the own rate faster than the long ones. The leads of the planner that
+// come from the articulator dynamics are divided by f; artLeads: exponent for the fixed leads (body, lips, velum, closureLead...). artRateK 0 and artLocalK 0 = off.
+export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1, artSpeedC: 1, artRateK: 0, artLocalK: 0, artLocalMs: 100, artRefRate: 0, artSmooth: 0.08, artMin: 0.7, artMax: 1.7, artLeads: 0 }
+export const RATE_KNOB_RANGES = { artRateK: [0, 1.5], artLocalK: [0, 1], artLocalMs: [50, 200], artRefRate: [0, 1.5], artSmooth: [0.02, 0.2], artMin: [0.5, 1], artMax: [1, 2], artLeads: [0, 1], rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6], artSpeedC: [0.8, 1.6] }
 const RK = RATE_KNOBS
+// Speed factor over time for segments [{ t0, t1, ref }] (ref: reference time, s): a function of t. art: the RATE_KNOBS art* values.
+export function speedCurve(segs, art) {
+  const W = Math.max(0.005, art.artSmooth)
+  const S = segs.map((s) => {
+    const d = Math.max(0.01, s.t1 - s.t0)
+    return { t0: s.t0, t1: s.t1, l: art.artRateK * Math.log(s.ref / d) + art.artLocalK * Math.log(art.artLocalMs / 1000 / d) }
+  })
+  // Integral of the raised-cosine window (1 + cos(pi u / W)) / 2W from -W to u.
+  const I = (u) => (u <= -W ? 0 : u >= W ? 1 : 0.5 + u / (2 * W) + Math.sin((Math.PI * u) / W) / (2 * Math.PI))
+  return (t) => {
+    let l = 0
+    for (const s of S) if (s.t1 > t - W && s.t0 < t + W) l += s.l * (I(s.t1 - t) - I(s.t0 - t)) // pauses count as 0 (the reference speed)
+    return Math.min(art.artMax, Math.max(art.artMin, Math.exp(l)))
+  }
+}
+// Score events of the speed factor, every 10 ms where it changes. base: artSpeed.
+export function speedEvents(segs, art, end) {
+  const f = speedCurve(segs, art)
+  const out = []
+  let last = 1
+  for (let t = 0; t < end; t += 0.01) {
+    const x = f(t)
+    if (Math.abs(x - last) > 0.002) out.push({ t, pri: 0, speed: art.artSpeed * (last = x) })
+  }
+  return out
+}
 const TENSE = new Set(['IY', 'EY', 'AE', 'AA', 'AO', 'OW', 'UW', 'ER', 'AY', 'AW', 'OY'])
 const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
 // Median vowel durations (ms) in CMU ARCTIC bdl, not phrase-final: [stressed content word, unstressed content word,
@@ -387,10 +466,29 @@ export function vowelTargets(table, v, reduce = 0, key = 'p', schwa = false) {
 // shapes (man 458/1559/2509 Hz, woman 526/1807/2867). The neutral tube has F1 571 Hz (man): reduction towards it
 // RAISED F1 of unstressed IY and UW, while CMU ARCTIC bdl's reduced vowels have a low F1 (AH0 441/1500, UW0 344/1504).
 function schwaShape(table, w = VK.schwa) {
-  const a = (table.IH || table.AH).p
-  const b = (table.UW || table.AH).p
+  const T = table[BASE] || table // not the enlarged vowel space (VOWEL_KNOBS.vowelSpace)
+  const a = (T.IH || T.AH).p
+  const b = (T.UW || T.AH).p
   const n = [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
   return n.map((x, i) => x + ((a[i] + b[i]) / 2 - x) * w)
+}
+
+// The vowel table with the space enlarged about the mean of its vowels (VOWEL_KNOBS vowelSpace, vowelSpaceLip). 1, 1: the table itself.
+const BASE = Symbol('table')
+const spaced = new WeakMap()
+function spaceTable(table) {
+  const k = VK.vowelSpace
+  const kl = VK.vowelSpaceLip
+  if (k === 1 && kl === 1) return table
+  const c = spaced.get(table)
+  if (c && c.k === k && c.kl === kl) return c.t
+  const rows = Object.values(table).filter((r) => r && r.p)
+  const mean = rows[0].p.map((_, i) => rows.reduce((a, r) => a + r.p[i], 0) / rows.length)
+  const f = (p) => p && p.map((x, i) => (i < 4 ? mean[i] + k * (x - mean[i]) : i === 4 ? Math.max(0.12, mean[i] + kl * (x - mean[i])) : x))
+  const t = { [BASE]: table }
+  for (const [v, r] of Object.entries(table)) t[v] = r && r.p ? { ...r, p: f(r.p), p20: f(r.p20), p80: f(r.p80) } : r
+  spaced.set(table, { k, kl, t })
+  return t
 }
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]))
@@ -401,7 +499,8 @@ const LIPS = ['lipAp', 'lipLen']
 // The /w/ release ramp before a vowel (GESTURE_KNOBS wRamp, wRelease): start time and length, or null.
 function wRampOf(s) {
   if (!(GK.wRamp > 0) || s.p !== 'W' || !s.next || !s.next.isV) return null
-  return { t: s.t1 - GK.wRelease * s.dur, dur: GK.wRamp }
+  const e = AK.wOff !== 0 ? Math.min((0.9 - GK.wRelease) * s.dur, (AK.wOff * reachTime(OMEGA.lipAp, 0.5)) / s.sp1) : 0 // APPROX_KNOBS.wOff
+  return { t: s.t1 - GK.wRelease * s.dur - e, dur: GK.wRamp }
 }
 
 function towards(a, b, x) {
@@ -521,13 +620,14 @@ function segmentsOf(phrases, rate, table, pros = null) {
       if (rf !== 1) d = s.vot ? (d - s.vot) * rf + s.vot : d * rf
       if (s.vot) s.vot /= rate
       let dur = d / rate
+      const ref = d / (RK.artRefRate || RK.rate) // reference time of the articulator speed (RATE_KNOBS.artRateK)
       const pd = pros && pros.dur ? pros.dur[segs.length] : null
       if (pd != null && pd > 0) {
         // Teacher duration (s): the VOT keeps its rule length, at most half the segment.
         if (s.vot) s.vot = Math.min(s.vot, 0.5 * pd)
         dur = pd
       }
-      segs.push({ ...s, isV, dur, phrase: pi, end: i === all.length - 1 ? ph.end : null })
+      segs.push({ ...s, isV, dur, ref, phrase: pi, end: i === all.length - 1 ? ph.end : null })
     })
   }
   for (let i = 0; i < segs.length; i++) {
@@ -552,7 +652,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
 // one plan and restored, so a voice can keep a gesture another voice changed (skill: "Consonants after the plateau").
 // Only knobs the planner reads take effect this way (not those tract-core.js reads at render time).
 // Shared tables that a voice's `values` may set for one plan (voice-values.js).
-const VALUE_TABLES = { CONS, GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS, DUR, VOWEL_MS, OMEGA, PLACE }
+const VALUE_TABLES = { CONS, GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, APPROX_KNOBS, RATE_KNOBS, DUR, VOWEL_MS, OMEGA, PLACE }
 export function plan(phrases, voice, table, opts = {}) {
   return withValues(voice, VALUE_TABLES, () => planVoice(phrases, voice, table, opts))
 }
@@ -561,7 +661,7 @@ const altWeak = (n, k) => k > 0 && k < n - 1 && (n - 1 - k) % 2 === 1
 function planVoice(phrases, voice, table, opts) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
-  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS }
+  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, APPROX_KNOBS, RATE_KNOBS }
   const saved = []
   for (const [t, o] of Object.entries(ov)) for (const [k, v] of Object.entries(o)) { saved.push([tabs[t], k, tabs[t][k]]); tabs[t][k] = v }
   try {
@@ -580,6 +680,8 @@ function planRules(phrases, voice, table, opts = {}) {
   const ev = []
   const add = (t, pri, o) => ev.push({ t: Math.max(0, t), pri, ...o })
   const segs = segmentsOf(phrases, rate, table, pros)
+  const baseTable = table // consonant shapes
+  table = spaceTable(table)
   let t = 0.06
   // Start with the lips set for the first vowel: from nearly closed lips
   // (0.5 cm), an initial /s/ came out 16 dB weaker than a final one.
@@ -600,6 +702,20 @@ function planRules(phrases, voice, table, opts = {}) {
       t += pp != null ? pp : RK.pause !== 1 ? (PAUSE[s.end] || 0.3) * RK.pause : PAUSE[s.end] || 0.3
     }
   }
+  // Local articulator speed (RATE_KNOBS artRateK, artLocalK): sp0 at the segment's start, sp1 at its end; exactly 1 when off.
+  const artOn = RK.artRateK !== 0 || RK.artLocalK !== 0
+  const fAt = artOn ? speedCurve(segs, RK) : null
+  for (const s of segs) {
+    s.sp0 = fAt ? fAt(s.t0) : 1
+    s.sp1 = fAt ? fAt(s.t1) : 1
+    s.k0 = fAt ? Math.pow(s.sp0, -RK.artLeads) : 1 // factor on the fixed leads before t0 and before t1
+    s.k1 = fAt ? Math.pow(s.sp1, -RK.artLeads) : 1
+  }
+  if (artOn) for (const e of speedEvents(segs, RK, t + 0.1)) ev.push(e)
+  const halfT = (om, f) => reachTime(om, 0.5) / f
+  // Consonant-to-vowel overlap (VOWEL_KNOBS co*): vowels whose mode (and lip) events are resampled after the loop.
+  const coOn = VK.coAlv > 0 || VK.coPal > 0 || VK.coVel > 0 || VK.coL > 0 || VK.coR > 0 || VK.coW > 0 || VK.coY > 0 || VK.coLab > 0
+  const coV = []
   // The lip setting each segment releases to: the next vowel's.
   const nextVowel = (s) => {
     for (let n = s.next; n; n = n.next) if (n.isV) return n
@@ -643,18 +759,21 @@ function planRules(phrases, voice, table, opts = {}) {
       }
       const tgt = shape('p')
       // The body leads; after /h/ the tract takes the vowel during the /h/.
-      let lead = LEAD_BODY
+      let lead = LEAD_BODY * s.k0
       if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
       else if (s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx') lead = Math.min(lead, s.prev.dur * (CONS[s.prev.p].glide ? GK.glideVowelLead : 0.4))
       // After a coronal with its own body shape (corBody) the body holds it to the release.
       else if (GK.corBody > 0 && s.prev && COR.has(s.prev.p) && s.prev.phrase === s.phrase) lead = (s.prev.vot || 0) + (GK.relLead > 0 ? 0 : -0.01)
       // After a back-vowel velar the body holds its raised shape to the release (velarShape), or the pinch is gone.
       else if (s.prev && CONS[s.prev.p]?.place === 'velar' && !FRONT.has(s.p) && GK.velarRelax > 0) lead = 0.01
+      const mk = s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx' ? AK[s.prev.p.toLowerCase() + 'Modes'] : 0
+      if (mk !== 0) lead = Math.max(0, Math.min(0.9 * s.prev.dur, lead + mk * halfT(OMEGA.q0 * V.vowelSpeed, s.sp0)))
+      const mark = ev.length
       add(t0 - lead, 1, { a: pick(tgt, Q) })
       // Lips: not before a labial consonant releases them.
       const labialBefore = s.prev && !s.prev.isV && ['labial', 'labiodental'].includes(CONS[s.prev.p]?.place)
       const wr = s.prev && wRampOf(s.prev)
-      add(wr ? Math.max(t0, wr.t + wr.dur) : labialBefore ? t0 : t0 - LEAD_LIPS, 1, { a: pick(tgt, LIPS) })
+      add(wr ? Math.max(t0, wr.t + wr.dur) : labialBefore ? t0 : t0 - LEAD_LIPS * s.k0, 1, { a: pick(tgt, LIPS) })
       if (b) {
         const end = vowelTargets(table, b, Math.max(red, VK.glideReduce), 'p', true)
         // glideRamp > 0: the target moves in 10 even steps from the glide start to glideRamp of the vowel, so the
@@ -692,6 +811,7 @@ function planRules(phrases, voice, table, opts = {}) {
           if (VK.v2vLips > 0 && !labialAfter) add(at, 1, { a: pick(towards(here, there, VK.v2v * VK.v2vLips), LIPS) })
         }
       }
+      if (coOn) coV.push({ s, lead, i0: mark, i1: ev.length })
       // Vowel onset of a vowel-initial word after silence (VOWEL_KNOBS onsetRamp, onsetCreak; off by default).
       const pInit = !s.prev || s.prev.phrase !== s.phrase
       const onset = (VK.onsetRamp > 0 || VK.onsetCreak > 0) && (!s.prev || s.prev.word !== s.word) &&
@@ -770,12 +890,12 @@ function planRules(phrases, voice, table, opts = {}) {
     const leadFor = (g) =>
       phraseInit
         ? K.initLead
-        : Math.max(K.closureLead * (body ? 1.5 : 1), pv ? Math.min(GK.contact * contactTime(g, lipFrom), shareOf(pv) * pv.dur) : pc && GK.contactAfterC > 0 ? Math.min(GK.contactAfterC * contactTime(g, lipFrom), GK.contactShare * pc.dur) : 0)
+        : Math.max(K.closureLead * s.k0 * (body ? 1.5 : 1), pv ? Math.min((GK.contact * contactTime(g, lipFrom)) / s.sp0, shareOf(pv) * pv.dur) : pc && GK.contactAfterC > 0 ? Math.min((GK.contactAfterC * contactTime(g, lipFrom)) / s.sp0, GK.contactShare * pc.dur) : 0)
     const initLead = phraseInit ? K.initLead : K.closureLead * (body ? 1.5 : 1)
     const voicedNext = s.next && (s.next.isV || (CONS[s.next.p] && CONS[s.next.p].voiced))
     if (c.manner === 'stop' || c.manner === 'affr') {
       const g = velarShape(fronted(constriction(c, c.flap ? 1.15 : 1.45), c, s), c, s, table)
-      add(t0 - leadFor(g), 2, { a: { ...g.on, velum: 0, ...coronalBody(s, table, redOf) } })
+      add(t0 - leadFor(g), 2, { a: { ...g.on, velum: 0, ...coronalBody(s, table, redOf, baseTable) } })
       // Voiceless: the glottis opens during the closure (Lofqvist 1980), so
       // pressure builds fast, and the release brings frication at the opening
       // and then aspiration. Turbulence follows from areas and pressure in
@@ -789,15 +909,21 @@ function planRules(phrases, voice, table, opts = {}) {
       const atEnd = !s.next || s.next.phrase !== s.phrase || !!s.end
       // codaLabial scales it for /p/ (CMU ARCTIC bdl final /p/ releases are already 8-12 dB over the engine.s: pGain).
       const gcl = codaC && !c.voiced ? (atEnd ? K.codaGlottalEnd : K.codaGlottal) * (c.place === 'labial' ? K.codaLabial : 1) : 0
+      // relOwn (CONS_KNOBS): after another stop the noise source of this one waits until that closure has opened.
+      const own = K.relOwn > 0 && relOwnFor(s) ? Math.min(K.relOwn, 0.5 * s.dur) : 0
+      const noiseS = {
+        fricGain: c.flap ? 0 : relG,
+        ...spec,
+        burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * andG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+      }
+      if (own > 0) add(t0 + own, 2, { s: noiseS })
       add(t0, 2, {
         s: {
           voicing: c.voiced ? (c.manner === 'stop' && wordInit && !c.flap ? K.vOnsetVoicing : 1) : 0,
           aspiration: 0,
           abduct: c.voiced || gcl > 0 ? 0 : 1,
           ...(gcl > 0 ? { gclose: gcl } : {}),
-          fricGain: c.flap ? 0 : relG,
-          ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * andG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+          ...(own > 0 ? {} : noiseS),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
@@ -819,7 +945,7 @@ function planRules(phrases, voice, table, opts = {}) {
         if (!('lipAp' in og) && s.next && s.next.p === 'R' && s.next.phrase === s.phrase) og.lipAp = GK.rLipAp
         if ('lipAp' in og) og.lipApV = GK.labRelV
       }
-      add(tr - breakTime(g), 2, { a: og })
+      add(tr - breakTime(g) / s.sp1, 2, { a: og })
       // Labial release towards a small (rounded) target: a short open target first (GESTURE_KNOBS.labRelAp).
       if (c.place === 'labial' && GK.labRelAp > 0 && (c.voiced || GK.labRelOn === 0) && s.next && s.next.phrase === s.phrase) {
         const n = s.next
@@ -879,10 +1005,10 @@ function planRules(phrases, voice, table, opts = {}) {
       // "that", "four" as "bye"; tools/obstruents.py onset, 2026-12-15).
       // After a vowel, also at least the time to reach fricReach of the degree (tip or lips), within contactShare.
       const om = c.place === 'labiodental' ? OMEGA.lipAp : OMEGA.tipDeg
-      const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach), shareOf(pv) * pv.dur) : 0
-      const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead, reach)
+      const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach) / s.sp0, shareOf(pv) * pv.dur) : 0
+      const fLead = Math.max(phraseInit ? K.initLead : 0, (c.place === 'dental' ? K.dentalLead : K.fricLead) * s.k0, reach)
       const vrF = isTip && GK.velarTipF > -1 ? velarRelease(s) : null
-      add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0, ...coronalBody(s, table, redOf) } })
+      add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0, ...coronalBody(s, table, redOf, baseTable) } })
       add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? vAb : K.fricAbduct } })
       add(t0, 2, { s: { voicing: fricV, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
@@ -896,15 +1022,15 @@ function planRules(phrases, voice, table, opts = {}) {
     }
     if (c.manner === 'nasal') {
       const g = velarShape(fronted(constriction(c, 1.45), c, s), c, s, table)
-      add(t0 - leadFor(g), 2, { a: { ...g.on, ...coronalBody(s, table, redOf) } })
-      add(t0 - (s.preA ? K.aPreVelLead : K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM), 2, { a: { velum: 1.0 } })
+      add(t0 - leadFor(g), 2, { a: { ...g.on, ...coronalBody(s, table, redOf, baseTable) } })
+      add(t0 - (s.preA ? K.aPreVelLead : K.funcVelLead > 0 && s.word.func ? K.funcVelLead : LEAD_VELUM * s.k0), 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
-      add(t1 - breakTime(g), 2, { a: off(g) })
+      add(t1 - breakTime(g) / s.sp1, 2, { a: off(g) })
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
       // fricative leaks through the nose (/nsh/ in "ten shook" had half the pressure and loud aspiration).
       const obsNext = s.next && ['stop', 'fric', 'affr'].includes(CONS[s.next.p]?.manner)
       const shut = obsNext ? velumShutFor(s.next) : 0
-      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - (shut < 0 ? K.velumShutLead : K.velumLead) : t1 - K.nvLead, 2, { a: { velum: shut } })
+      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - (shut < 0 ? K.velumShutLead : K.velumLead) * s.k1 : t1 - K.nvLead * s.k1, 2, { a: { velum: shut } })
       // A negative target overshoots (the state stops at 0); back to 0 in the obstruent, or the next nasal opens late.
       if (shut < 0) add(t1 + 0.03, 2, { a: { velum: 0 } })
       continue
@@ -914,7 +1040,32 @@ function planRules(phrases, voice, table, opts = {}) {
       // lips for /w/, body for /y/), within contactShare of the vowel: at a fixed 10-30 ms the VC transition into
       // /r l/ was nearly absent (F1 -6 Hz 25 ms before /r/, rule -106).
       const aOm = c.lateral || c.rhotic ? OMEGA.tipDeg : c.place === 'labial' ? OMEGA.lipAp : OMEGA.bodyDeg
-      const aLead = (base) => (pv ? Math.max(base, Math.min(GK.contact * reachTime(aOm, GK.fricReach), shareOf(pv) * pv.dur)) : base)
+      // APPROX_KNOBS: xOn (factor on this lead), xOff (opening earlier, in half-times), xBodyOn, xBodyOff, xQ0..3.
+      const x = s.p.toLowerCase()
+      const lead0 = (base) => (pv ? Math.max(base, Math.min((GK.contact * reachTime(aOm, GK.fricReach)) / s.sp0, shareOf(pv) * pv.dur)) : base)
+      const aLead = (base) => lead0(base * s.k0) * AK[x + 'On']
+      const early = (om, n) => Math.min(0.8 * s.dur, n * halfT(om, s.sp1))
+      const tOff = AK[x + 'Off'] !== 0 ? t1 - early(aOm, AK[x + 'Off']) : t1
+      const bodyOff = AK[x + 'Off'] + AK[x + 'BodyOff']
+      const tOffB = AK[x + 'BodyOff'] !== 0 ? t1 - early(OMEGA.bodyDeg, bodyOff) : tOff
+      const bodyLead = AK[x + 'BodyOn'] !== 0 ? AK[x + 'BodyOn'] * halfT(OMEGA.bodyDeg, s.sp0) : 0
+      const addQ = (o) => {
+        for (let j = 0; j < 4; j++) if (AK[x + 'Q' + j] !== 0 && 'q' + j in o) o['q' + j] += AK[x + 'Q' + j]
+        return o
+      }
+      // Closing gesture a from time t on; the tongue body part bodyLead earlier. Opening gesture o: the body part at tOffB.
+      const close = (t, a) => {
+        if (!bodyLead) return add(t, 2, { a })
+        const { bodyPlace, bodyDeg, q0, q1, q2, q3, ...rest } = a
+        add(t, 2, { a: rest })
+        add(Math.max(t - bodyLead, pv ? pv.t0 + 0.3 * pv.dur : 0), 2, { a: pick(a, [...Q, ...BODY]) })
+      }
+      const open = (t, o) => {
+        if (AK[x + 'BodyOff'] === 0 || !('bodyDeg' in o)) return add(t, 2, { a: o })
+        const { bodyDeg, ...rest } = o
+        add(t, 2, { a: rest })
+        add(tOffB, 2, { a: { bodyDeg } })
+      }
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       if (c.lateral) {
         const lb = GK.lBodyDeg > 0 ? { bodyPlace: GK.lBodyPlace, bodyDeg: GK.lBodyDeg } : {}
@@ -922,20 +1073,20 @@ function planRules(phrases, voice, table, opts = {}) {
         const bodyBusy = s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
         const coda = !(s.next && s.next.isV && s.next.word === s.word)
         // Fitted allophone target (GESTURE_KNOBS lFit, LIQUID_KNOBS); lFit 0: the rule target and latArea unchanged.
-        const lm = liquidMix({ tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) }, K.latArea * (coda ? K.latCoda : 1), GK.lFit > 0 ? liquidTarget('l_' + liquidAllo(s)) : null, GK.lFit)
-        const lT = lm.a
+        const lm = liquidMix({ tipPlace: AK.lTipPlace, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(baseTable, 'AO', GK.lReduce), Q) }, K.latArea * (coda ? K.latCoda : 1), GK.lFit > 0 ? liquidTarget('l_' + liquidAllo(s)) : null, GK.lFit)
+        const lT = addQ(lm.a)
         const bodyDegL = GK.lBodyDeg > 0 || (lT.bodyDeg || 0) > 0
         if (bodyBusy && GK.lBodyDeg > 0) {
           const vrL = GK.velarTipL > -1 ? velarRelease(s) : null
           const { tipPlace, tipDeg, ...lBody } = lT
           add(vrL === null ? t0 - aLead(GK.lLead) : Math.max(t0 - aLead(GK.lLead), vrL + GK.velarTipL), 2, { a: { tipPlace, tipDeg } })
           add(t0 + GK.lVelarGap, 2, { a: lBody })
-        } else add(t0 - aLead(GK.lLead), 2, { a: lT })
-        add(t1, 2, { a: rel(bodyDegL ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
+        } else close(t0 - aLead(GK.lLead), lT)
+        open(tOff, rel(bodyDegL ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }))
         // Lateral channel (CONS_KNOBS latArea): the side pocket opens with the tip gesture and shuts at its release.
         if (lm.lat > 0) {
           add(t0 - aLead(GK.lLead), 2, { s: { lateral: lm.lat } })
-          add(t1, 2, { s: { lateral: 0 } })
+          add(tOff, 2, { s: { lateral: 0 } })
         }
       } else if (c.rhotic) {
         // Bunched /r/: the ER shape, a palatal tongue constriction and rounded lips. With the lips of 0.85 cm and
@@ -944,38 +1095,45 @@ function planRules(phrases, voice, table, opts = {}) {
         // the /r/ lip target, made before the release, opened /br/ 20 ms early and slowly.
         const pcl = s.prev && !s.prev.isV && CONS[s.prev.p]
         const labPrev = (GK.labRelAp > 0 || GK.labRelV > 0) && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
-        const rT = { ...vowelTargets(table, 'ER'), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
+        const rBusy = AK.rBodyDeg > 0 && s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
+        const rT = { ...vowelTargets(baseTable, 'ER'), ...(AK.rBodyDeg > 0 && !rBusy ? { bodyPlace: AK.rBodyPlace, bodyDeg: AK.rBodyDeg } : {}), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
         const rm = liquidMix(rT, K.latR, GK.rFit > 0 ? liquidTarget(liquidAllo(s) === 'onset' ? 'r_onset' : 'r_coda') : null, GK.rFit)
-        Object.assign(rT, rm.a)
+        Object.assign(rT, addQ(rm.a))
         if (labPrev) delete rT.lipAp
         // After a /t/ with a VOT (votCR) the /r/ tip gesture is that stop's release: it starts at the release, or the
         // /t/ closure held through the VOT and /tr/ kept no aspiration.
         const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
-        add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { a: rT })
-        add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
+        close(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), rT)
+        // After /k g/ the tongue root moves when the closure has opened (as the /l/ body).
+        if (rBusy) add(t0 + GK.lVelarGap, 2, { a: { bodyPlace: AK.rBodyPlace, bodyDeg: AK.rBodyDeg } })
+        open(tOff, rel({ ...relLips, tipDeg: 0, ...(AK.rBodyDeg > 0 ? { bodyDeg: 0 } : {}) }))
         if (rm.lat > 0) {
           add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { s: { lateral: rm.lat } })
-          add(t1, 2, { s: { lateral: 0 } })
+          add(tOff, 2, { s: { lateral: 0 } })
         }
       } else {
-        const tgt = vowelTargets(table, c.glide)
+        const tgt = addQ(vowelTargets(baseTable, c.glide))
         const extra = c.place === 'labial' ? { lipAp: GK.wLipAp, lipLen: GK.wLipLen, bodyPlace: GK.wBodyPlace, bodyDeg: GK.wBodyDeg } : { bodyPlace: GK.yBodyPlace, bodyDeg: GK.yBodyDeg }
         const bodyBusy = GK.glideBodyWait > 0 && s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
         if (bodyBusy) {
           // After a velar (/kw gw/) the body moves at the release, the lips lead.
           add(t0 - aLead(GK.glideLead), 2, { a: pick({ ...tgt, ...extra }, LIPS) })
           add(t0, 2, { a: pick({ ...tgt, ...extra }, [...Q, ...BODY]) })
-        } else add(t0 - aLead(GK.glideLead), 2, { a: { ...tgt, ...extra } })
+        } else close(t0 - aLead(GK.glideLead), { ...tgt, ...extra })
         const ramp = wRampOf(s)
         if (ramp) {
           // /w/ opens gradually into the vowel: lips and body in 10 ms steps (a step gave an /l/-like jump).
           const from = { ...tgt, ...extra }, to = rel({ ...relLips, bodyDeg: 0 }), n = Math.max(1, Math.round(ramp.dur / 0.01))
+          if (AK.wBodyOff !== 0 && 'bodyDeg' in to) {
+            delete to.bodyDeg
+            add(tOffB, 2, { a: { bodyDeg: 0 } })
+          }
           for (let j = 1; j <= n; j++) {
             const o = {}
             for (const k in to) o[k] = k in from ? from[k] + (to[k] - from[k]) * (j / n) : to[k]
             add(ramp.t + ((j - 1) * ramp.dur) / n, 2, { a: o })
           }
-        } else add(t1 - GK.glideRelease * s.dur, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
+        } else open(tOff - GK.glideRelease * s.dur, rel({ ...relLips, bodyDeg: 0 }))
       }
       continue
     }
@@ -1003,6 +1161,7 @@ function planRules(phrases, voice, table, opts = {}) {
       if (s.next && s.next.isV) add(t1, 3, { s: { abduct: 0 } })
     }
   }
+  if (coOn) overlap(ev, coV, segs, table, baseTable)
   // Prominence: a vocal effort per syllable (dB re an accented syllable), set
   // at the syllable's onset and held to the next one. Effort moves lung
   // pressure, the vocal-fold excitation and Rd together, so a weak syllable is
@@ -1183,7 +1342,76 @@ function planRules(phrases, voice, table, opts = {}) {
   const total = t + 0.1
   add(total - 0.06, 6, { s: { lung: 0, voicing: 0 } })
   ev.sort((x, y) => x.t - y.t || x.pri - y.pri)
-  return { events: ev, duration: total, segments: segs.map((s) => ({ p: s.p, t0: s.t0, t1: s.t1, word: s.word.text })) }
+  // artRate: what speedEvents() needs to follow other phone times (tools/ceiling.mjs planB); only when the knob is on.
+  const more = artOn ? { artRate: { ...RK }, artRef: segs.map((s) => s.ref) } : {}
+  return { events: ev, duration: total, segments: segs.map((s) => ({ p: s.p, t0: s.t0, t1: s.t1, word: s.word.text })), ...more }
+}
+
+// Consonant-to-vowel overlap (VOWEL_KNOBS co*): the mode and lip events of each vowel, sampled every 10 ms, moved towards the body (and lip)
+// position of the two neighbour consonants with the weights w(x) = strength exp(-x / coTau).
+const CO_KEY = { labial: 'coLab', labiodental: 'coLab', dental: 'coAlv', alveolar: 'coAlv', postalveolar: 'coPal', palatal: 'coPal', velar: 'coVel' }
+function coTarget(n, v, base) {
+  const c = n && !n.isV && n.phrase === v.phrase ? CONS[n.p] : null
+  if (!c || c.manner === 'aspirate') return null
+  const key = c.lateral ? 'coL' : c.rhotic ? 'coR' : n.p === 'W' ? 'coW' : n.p === 'Y' ? 'coY' : CO_KEY[c.place]
+  const w = VK[key]
+  if (!(w > 0)) return null
+  const T = (k, r = 0) => vowelTargets(base, k, r)
+  const q = key === 'coAlv' ? T('IH') : key === 'coPal' ? towards(T('IH'), T('IY'), 0.5) : key === 'coVel' ? (FRONT.has(v.p) ? T('IY') : towards(T('UW'), T('IY'), 0.4)) : key === 'coL' ? T('AO', GK.lReduce) : key === 'coR' ? T('ER') : key === 'coW' ? T('UW') : key === 'coY' ? T('IY') : null
+  const lip = key === 'coLab' ? 0.3 : key === 'coW' ? GK.wLipAp : key === 'coR' ? GK.rLipAp : key === 'coPal' ? 0.9 : null
+  return { q, lip, w }
+}
+function overlap(ev, coV, segs, table, base) {
+  const drop = new Set()
+  const out = []
+  const quick = (a, k) => ev.filter((e) => e.pri === 2 && e.a && k in e.a && e.t > a.t0 && e.t <= a.t1 + 0.05).reduce((m, e) => Math.min(m, e.t), Infinity)
+  for (let i = 0; i < coV.length; i++) {
+    const o = coV[i]
+    const { s } = o
+    const p = coTarget(s.prev, s, base)
+    const n = coTarget(s.next, s, base)
+    if (!p && !n) continue
+    const tau = VK.coTau / s.sp0
+    const after = coV[i + 1]
+    for (const [keys, lips] of [[Q, false], [['lipAp'], true]]) {
+      const on = (c) => c && (lips ? c.lip !== null : c.q)
+      if (!on(p) && !on(n)) continue
+      const mine = []
+      for (let j = o.i0; j < o.i1; j++) if (ev[j].a && keys[0] in ev[j].a) mine.push(j)
+      if (!mine.length) continue
+      const base0 = mine.map((j) => ({ t: ev[j].t, a: pick(ev[j].a, keys) })).sort((x, y) => x.t - y.t)
+      for (const j of mine) {
+        const rest = { ...ev[j].a }
+        for (const k of keys) delete rest[k]
+        ev[j] = { ...ev[j], a: rest }
+        if (!Object.keys(rest).length) drop.add(ev[j])
+      }
+      // Until the next consonant's own gesture on these articulators, or the next vowel's lead.
+      const end = Math.min(quick(s, keys[0]), after ? Math.max(s.t0, after.s.t0 - after.lead) : Infinity, s.t1)
+      const share = lips ? VK.coLips : 1
+      const at = (t) => {
+        let b = base0[0].a
+        for (const e of base0) if (e.t <= t + 1e-9) b = e.a
+        let wp = on(p) ? VK.coCarry * p.w * share * Math.exp(-Math.max(0, t - s.t0) / tau) : 0
+        let wn = on(n) ? VK.coAntic * n.w * share * Math.exp(-Math.max(0, s.t1 - t) / tau) : 0
+        if (wp + wn > 0.9) {
+          const f = 0.9 / (wp + wn)
+          wp *= f
+          wn *= f
+        }
+        const a = {}
+        for (const k of keys) a[k] = b[k] * (1 - wp - wn) + (wp ? wp * (lips ? p.lip : p.q[k]) : 0) + (wn ? wn * (lips ? n.lip : n.q[k]) : 0)
+        return a
+      }
+      const t0 = base0[0].t
+      const N = Math.max(1, Math.ceil((end - t0) / 0.01))
+      for (let j = 0; j < N; j++) out.push({ t: t0 + j * 0.01, pri: 1, a: at(t0 + j * 0.01) })
+    }
+  }
+  const kept = ev.filter((e) => !drop.has(e))
+  ev.length = 0
+  for (const e of kept) ev.push(e)
+  for (const e of out) ev.push(e)
 }
 
 // Phrase breaks after the word-final segments in breaks (flattened segment indices): the phrase is cut there with
