@@ -160,6 +160,12 @@ body.ss-open #scene-footer .title {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The patrol names both riders. Keep both names readable when the flight
+   controls and the playback bar share one row. */
+.flying .scene-heading h1 {
+  white-space: normal;
+  text-wrap: balance;
+}
 .scene-heading .eyebrow {
   font:
     540 12px/1.35 Inter,
