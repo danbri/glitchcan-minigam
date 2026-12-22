@@ -117,6 +117,14 @@ only. The earlier network of the page won 66 % of 100 such cases. The new one is
 it still never wins at 50 % and less. It has a pose fault for 1.5 % of the time (a joint more than 2 degrees over its range), because it learned
 on body 1.
 
+### She jabs: found before the final test
+
+`honest3` on this network (100 practice cases): the force that momentum change does not explain is 0.0000 N for the core and 0.25 N for the whole body
+(weight 726 N), so the solver adds no force. But only 10 of 91 wins stay under the 3 mm overlap of condition 5. `deep3` shows why: thumb tip and middle
+finger tip knock on the floor of the bin for one or two control steps, with up to 98 N and 7 mm. The contact is soft (15 kN/m), so 3 mm is 45 N.
+The script does it too (36 of 60 trials over 3 mm). It is a rough movement, not a way through the wall. We do not change the rule. From 10:35 UTC
+practice has a **pain cost**: more than 2.5 mm costs 0.3 for each mm in each control step, at most 1 (a win gives 5).
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
