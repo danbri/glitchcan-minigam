@@ -1,10 +1,11 @@
 // The face on a moving body (the bin, the push). It reads the solved body and gives the signals of drive.js. Another part of the body can write
 // mesh.userData.signal (any of the fields in drive.js); what it writes there wins over the estimates here.
-import { wear } from './head.js?v=12'
-import { Reflexes } from './drive.js?v=5'
+import { wear } from './head.js?v=14'
+import { RESTING } from './expressions.js?v=3'
+import { Reflexes } from './drive.js?v=7'
 const still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export async function bodyFace(mesh, who, rest, options) {
-  const head = await wear(mesh, who, rest, options), reflex = new Reflexes(head.face, who.age), s = reflex.signal, e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); const was = [0, 0, 0], fast = [0, 0, 0]; let first = 2; const feel = (dt, L) => { const R = L.subarray?.(195, 204) ?? L.slice(195, 204), a = [0, 1, 2].map(k => { const v = (L[192 + k] - was[k]) / dt, p = (v - fast[k]) / dt; was[k] = L[192 + k]; fast[k] = v; return p }); if (first) { first--; return } head.wobble.move(dt, [0, 1, 2].map(k => R[k] * a[0] + R[3 + k] * a[1] + R[6 + k] * a[2])) } // acceleration of the head, turned into its frame
+  const head = await wear(mesh, who, rest, options), reflex = new Reflexes(head.face, who.age), s = (reflex.resting = RESTING[who.name] ?? {}, reflex.signal), e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); const was = [0, 0, 0], fast = [0, 0, 0]; let first = 2; const feel = (dt, L) => { const R = L.subarray?.(195, 204) ?? L.slice(195, 204), a = [0, 1, 2].map(k => { const v = (L[192 + k] - was[k]) / dt, p = (v - fast[k]) / dt; was[k] = L[192 + k]; fast[k] = v; return p }); if (first) { first--; return } head.wobble.move(dt, [0, 1, 2].map(k => R[k] * a[0] + R[3 + k] * a[1] + R[6 + k] * a[2])) } // acceleration of the head, turned into its frame
   let owed = 0, breath = 0, tired = 0, vent = .1, clear = false, shown = null
   return { head, reflex,
     /** dt in seconds. links: 12 numbers for each link. b: { act: activation of the body muscles, look: [yaw to the right, down] in rad or null, pop: strength of a red pop, down: lies on the floor } */
