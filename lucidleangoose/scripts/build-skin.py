@@ -13,7 +13,7 @@ s = importlib.util.spec_from_file_location('face', Path(__file__).parent/'build-
 OUT, step, H = face.OUT, face.step, 1024
 # How many of each mark. All are choices, by age and complexion. m: moles, f: freckles, p: raised brown papules, spot: age spots, acne: inflamed now, mark: left by acne, pit: scars, vein: broken veins,
 # bump: razor bumps, patch: brown patches (melasma), red: redness of cheek and nose, lump: size of small lumps, blot: uneven colour
-WHO = dict(Ana=dict(m=12, f=160, mark=26, acne=6, pit=26, vein=4, red=.4, lump=1, blot=1.4), Anya=dict(m=7, f=1500, mark=10, acne=6, pit=5, vein=6, red=.6, lump=.8, blot=1.3), Nell=dict(m=10, p=16, mark=44, acne=5, pit=22, red=.15, lump=1, blot=1.7),
+WHO = dict(Ana=dict(m=12, f=160, mark=26, acne=4, pit=26, vein=1, red=.3, lump=1, blot=1.4), Anya=dict(m=7, f=1500, mark=10, acne=6, pit=5, vein=6, red=.6, lump=.8, blot=1.3), Nell=dict(m=10, p=16, mark=44, acne=5, pit=22, red=.15, lump=1, blot=1.7),
            Jules=dict(m=8, f=60, spot=8, mark=14, acne=2, patch=9, pit=10, vein=12, red=.4, lump=1.2, blot=1.5), Ruth=dict(m=8, p=34, spot=8, mark=10, pit=6, red=.2, lump=1.2, blot=1.3), Alma=dict(m=7, p=22, spot=26, mark=4, pit=4, red=.15, lump=1.4, blot=1.5),
            Eli=dict(m=5, f=30, acne=36, mark=95, pit=60, red=.5, lump=1.2, blot=1.4), Leon=dict(m=8, f=70, acne=9, mark=45, pit=130, vein=4, red=.45, lump=1.3, blot=1.4), Omar=dict(m=5, mark=44, acne=5, pit=45, bump=80, spot=2, red=.15, lump=1.2, blot=1.3),
            Robin=dict(m=7, f=60, spot=12, vein=60, acne=12, mark=26, pit=80, red=1, lump=1.7, blot=1.2), Ian=dict(m=9, f=260, spot=34, vein=30, mark=3, pit=6, red=.6, lump=1.2, blot=1.5), Finn=dict(m=11, f=120, spot=46, vein=46, mark=3, pit=8, red=.8, lump=1.5, blot=1.5))
@@ -36,7 +36,7 @@ def paint(name, P, w):
     M += -.05*G(3.6, .4, 1.8, 1.4)*front+.06*G(0, 8.6, 5, 2.4)*front+.05*G(3.0, 2.2, 1.5, .6)*front+.045*G(3.2, 4.7, 1.8, .6)*front-.05*step(-6.5, -9, Y)+.05*G(0, -5.6, 2.4, 1)*front
     red = w.get('red', .3); shape = G(4.0, -.5, 1.7, 1.5)*front*(1+.3*noise(9, r))+.9*G(0, -.1, 1.35, 1.0)*step(10, 11.6, Z)+.35*G(0, -6.3, 1.4, .9)*front+.55*G(1.75, -.9, .45, .8)*front; B += (.12+.62*red)*np.clip(shape, 0, 1.4)*uneven
     B += .10*G(3.0, 2.4, 1.6, .7)*front+.10*G(3.0, 4.6, 1.6, .5)*front
-    D += w.get('lump', 1)*(.075*noise(15, r)+.055*noise(7.5, r)+.022*noise(3.2, r))*np.where(lips | eye, .15, 1)+.035*np.clip(noise(3.4, r), -1, 2)*G(0, -6.0, 1.5, 1)*front*w.get('lump', 1)
+    D += w.get('lump', 1)*(.075*noise(15, r)+.032*noise(7.5, r)+.008*noise(3.2, r))*np.where(lips | eye, .15, 1)+.035*np.clip(noise(3.4, r), -1, 2)*G(0, -6.0, 1.5, 1)*front*w.get('lump', 1)
     def at(weight, n, gap=0):
         p = (weight*free).ravel().astype('f8'); p /= p.sum(); out = []
         for k in r.choice(H*H, size=n*(6 if gap else 1), p=p):
@@ -78,7 +78,7 @@ def paint(name, P, w):
             if not (1 < iy < H-3 and 1 < ix < H-3): break
             for dy in (0, 1):
                 for dx in (0, 1): V[iy+dy, ix+dx] = max(V[iy+dy, ix+dx], amp*(1-abs(y-iy-dy))*(1-abs(x_-ix-dx))*1.5)
-    B += np.clip(gaussian_filter(V, .45)*.8, 0, .5)*free
+    B += np.clip(gaussian_filter(V, .6)*.6, 0, .35)*free
     B = np.maximum(B, -.12+.4*(B+.12)); k = np.where(lips, .3, 1)*edge; M *= k; B *= np.where(lips, .35, 1)*edge; D *= edge
     im = np.stack([.5+.5*M, .5+.5*B, .5+D], 2); Image.fromarray(np.rint(np.clip(im, 0, 1)*255).astype('u1')).save(OUT/f'{name.lower()}-skin.jpg', quality=90, subsampling=0); print(name, (OUT/f'{name.lower()}-skin.jpg').stat().st_size, 'height mm %.2f %.2f' % (D.min(), D.max()))
 

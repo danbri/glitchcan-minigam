@@ -15,7 +15,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), num = v => v.toFixed(5)
 
 // Melanin and blood of each person. Choices inside the ranges of Jacques: 1 to 6 % light, 11 to 16 % middle, 18 to 43 % dark skin.
-export const PEOPLE_SKIN = { Ana: { mel: .0165, blood: .0118, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
+export const PEOPLE_SKIN = { Ana: { mel: .0300, blood: .0102, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
   Eli: { mel: .076, blood: .018, oil: .75, pore: .8, fuzz: .7 }, Leon: { mel: .021, blood: .0112, oil: .55, pore: .75, fuzz: .7 }, Omar: { mel: .125, blood: .024, oil: .6, pore: .9, fuzz: .7 }, Robin: { mel: .021, blood: .0158, oil: .62, pore: 1, fuzz: .7 }, Ian: { mel: .01, blood: .0112, oil: .35, pore: .85, fuzz: .8 }, Finn: { mel: .016, blood: .0128, oil: .4, pore: 1, fuzz: .8 } }
 
 // Extinction of blood pigment with and without oxygen, cm-1 per mol/l, each 10 nm from 400 (compilation of S. Prahl, OMLC).
@@ -109,7 +109,7 @@ void skDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, con
   r.directDiffuse += c * skTint * mix(plain, under, show.x) * hole;
   r.directDiffuse += c * skTint * sk_through(vSoft.x) * sk_sat((-n0 + .35) / 1.35) * 2.2 * show.x;
   r.directSpecular += dl.color * sk_gloss(skNs, gv, l, skRough, skFilm) * s * skCav * hole;
-  r.directSpecular += dl.color * sk_fuzz(skN0, gv, l, .032 * skFuzz) * mix(vec3(.70, .60, .54), vec3(.92, .84, .78), skTint.r) * s * hole; }
+  r.directSpecular += dl.color * sk_fuzz(skN0, gv, l, .020 * skFuzz) * mix(vec3(.70, .60, .54), vec3(.92, .84, .78), skTint.r) * s * hole; }
 void skIndirect(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){
   float x = smoothstep(.03, .74, skSky); r.indirectDiffuse += irr * RECIPROCAL_PI * skTint * mix(vec3(x), sk_hollow(x, skTint), show.x);
   vec3 q = reflect(-gv, skNs); float nv = sk_sat(dot(skNs, gv)); vec3 e = vec3(0.);
@@ -135,7 +135,7 @@ const SURFACE = light => `
   // state: heat and effort open the vessels, danger closes them, cold makes nose and ears red
   float hot = .62 * zone.b * flush + .07 * flush, blood = base.y * exp(mix(2.7, 2., smoothstep(.02, .13, base.x)) * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.2, 1.1, smoothstep(.02, .13, base.x)) * m) + .3 * max(0., m - .45);
   float under = smoothstep(.53, .40, mask.r) * front * (1. - lip) * smoothstep(-.042, -.028, vRest.y - uEye.y) * smoothstep(.030, .018, vRest.y - uEye.y); blood += under * (.0015 + .010 * tired); float blue = clamp(.10 + under * (.16 + .6 * tired) + .25 * pale, 0., 1.);
-  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.044, .075, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.6 + .55 * sk_noise(vMapUv * vec2(420., 60.)) + .35 * sk_noise(vMapUv * vec2(60., 45.))), lip);
+  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.075, .085, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.6 + .55 * sk_noise(vMapUv * vec2(420., 60.)) + .35 * sk_noise(vMapUv * vec2(60., 45.))), lip);
   skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), mix(lipColour, vec3(.93, .86, .98), deepLip), lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
   // hair in the skin
   vec2 mm = vMapUv * ${size2}; vec4 p1 = texture2D(tiny, mm / 20. + self);
