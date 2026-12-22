@@ -136,7 +136,8 @@ export async function open(world, id, q, stage, canvas) {
       route.output = null
     }
   }
-  if (id === 'orchard' || route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
+  if (id === 'orchard') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
+  if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
   world.time = number(q.get('time'), 0.9, 1e6)
   return {
     ...view,

@@ -15,6 +15,13 @@ const CCBY4 = { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by
  * only where a cited clause asks for it (docs/sources-and-credits-20261214.md, section 3).
  */
 export const SOURCES = Object.freeze({
+  'ict-facekit': {
+    name: 'ICT-FaceKit light',
+    provides: 'Head geometry, shape variation and teeth for Ana’s moving face.',
+    licence: { name: 'MIT', url: './ICT-FaceKit-LICENSE.txt' },
+    attribution: '© 2020 USC Institute for Creative Technologies',
+    homepage: 'https://github.com/ICT-VGL/ICT-FaceKit',
+  },
   'ana-kana': {
     name: 'Free 018 Kana Walk · ddd',
     provides: 'Ana’s base scan. New face treatment, pose and flight suit.',
@@ -192,7 +199,7 @@ export const SOURCES = Object.freeze({
 export const WORLD_SOURCES = Object.freeze({
   titan: ['lucid-goose'],
   atlas: ['drift-city', 'iau-titan', 'lucid-goose'],
-  orchard: ['lucid-goose', 'ana-kana'],
+  orchard: ['lucid-goose', 'ana-kana', 'ict-facekit'],
   orchid: ['drift-city', 'lucid-goose', 'ana-kana'],
   thames: ['londat', 'osm', 'osm-building-use', 'lucid-goose'],
   london: ['londat', 'osm', 'osm-building-use', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],
