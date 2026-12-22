@@ -6,7 +6,7 @@ uniform vec3 eye, fw, up, rt;
 uniform vec2 fov;
 uniform float altitude, rad, front, back, detail;
 uniform sampler2D grain;
-const vec3 sun=vec3(-.87,.46,.18);
+const vec3 sun=vec3(-.766,.46,.45);
 vec4 project(vec3 p) {
   float w=dot(p,fw);
   return vec4(vec2(dot(p,rt),dot(p,up))/fov,
@@ -27,20 +27,25 @@ vec3 finish(vec3 c){
   return c+(d-.5)*.009;
 }
 `
-export const skyVS = common+`
+export const skyVS =
+  common +
+  `
 out vec2 uv;
 void main(){
   uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
   gl_Position=vec4(uv,1,1);
 }`
-export const skyFS = common+fragment+`
+export const skyFS =
+  common +
+  fragment +
+  `
 in vec2 uv;
 vec3 saturn(vec3 d,vec3 bg,float air) {
-  vec3 c=normalize(vec3(.47,.345,-1.));
+  vec3 c=normalize(vec3(.36,.381,-1.));
   vec3 v=d-c*dot(d,c);
-  float a=.094;
+  float a=.087;
   if(length(v)>a*2.42||dot(d,c)<0.) return bg;
-  vec3 axis=normalize(vec3(-.34,1.,.41));
+  vec3 axis=normalize(vec3(-.31,1.,.49));
   float r2=dot(v,v)/(a*a), h=sqrt(max(0.,1.-r2));
   vec3 norm=v/a-d*h;
   float k=dot(norm,axis);
@@ -69,7 +74,7 @@ void main(){
   float halo=haze(d);
   vec3 bg=vec3(.022,.032,.054)+vec3(.059,.08,.105)*fb(d.xy*8.+d.z*3.);
   vec2 s=d.xy/max(.1,abs(d.z))*510.;
-  float star=texture(grain,(floor(s)+.5)/256.).a;
+  float star=texelFetch(grain,ivec2(mod(floor(s),256.)),0).a;
   bg+=step(.996,star)*max(0.,1.-length(fract(s)-.5)*2.)*.73;
   vec3 sky=mix(horizon(d),mix(vec3(.222,.142,.112),vec3(.46,.267,.12),halo),smoothstep(.0,.91,e));
   vec2 clouds=d.xz/(.18+abs(e))*vec2(2.,12.);
@@ -103,7 +108,9 @@ void main(){
   pixel=vec4(finish(bg),1.);
 }`
 
-export const terrainVS = common+`
+export const terrainVS =
+  common +
+  `
 layout(location=0) in vec3 p;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 attrs;
@@ -123,7 +130,10 @@ void main(){
   #endif
   gl_Position=project(pos-eye);
 }`
-export const terrainFS = common+fragment+`
+export const terrainFS =
+  common +
+  fragment +
+  `
 in vec3 pos,nor,info;
 in vec2 disc;
 vec3 fog(vec3 col,vec3 p) {
@@ -170,20 +180,30 @@ void main(){
     albedo=mix(albedo,mix(vec3(.19,.124,.096),vec3(.77,.485,.235),peaks),smoothstep(70.,520.,dist));
   }
   vec3 grit=texture(grain,p*.19).rgb-.5;
+  vec3 sand=texture(grain,p*2.57).rgb-.5;
+  vec3 dust=texture(grain,p*8.63).rgb-.5;
+  float ripple=n(22.*p+4.*grit.y);
+  albedo*=.89+.22*ripple+.47*sand.z+.28*dust.x;
   vec3 mic=texture(grain,p*.035).rgb-.5;
-  N=normalize(N+.31*mic+.21*grit);
+  N=normalize(N+.32*mic+.23*grit+.37*sand+.16*dust);
   float key=max(0.,dot(N,sun))*lit;
   float ao=.42+.58*occ;
-  vec3 sky=vec3(.40,.443,.53)*(.72+.33*N.y);
+  vec3 sky=vec3(.39,.456,.56)*(.73+.33*N.y);
   float wet=pow(max(.0,dot(N,normalize(dir+sun))),18.)*spec;
   vec3 col=albedo*(sky*ao+key*vec3(1.24,1.06,.83))+
     wet*lit*vec3(1.,.86,.63)+vec3(.031,.023,.02)*occ;
   col*=.925+.17*mic.y+.18*grit.x+.08*dirt;
   col+=vec3(.013,.021,.039)*(1.-lit);
-  pixel=vec4(finish(fog(col,pos)),1.);
+  float shaft=exp(-.032*dot(pos.xz-vec2(3.,-3.),pos.xz-vec2(3.,-3.)));
+  col+=shaft*(.08+.43*albedo)*vec3(.73,.89,1.);
+  float edge=max(abs(pos.x),abs(pos.z));
+  float fade=1.-smoothstep(125000.,177000.,edge);
+  pixel=vec4(finish(fog(col,pos)),fade*(1.-smoothstep(24000.,95000.,altitude)));
 }`
 
-export const stoneVS=common+`
+export const stoneVS =
+  common +
+  `
 layout(location=0) in vec3 p;
 layout(location=1) in vec3 attrs;
 out vec2 disc;
@@ -194,13 +214,16 @@ void main(){
   disc=2.*vec2(gl_VertexID&1,gl_VertexID>>1)-1.;
   float radius=attrs.x*detail;
   #ifdef SHADOW
-    vec3 q=p+radius*vec3(disc.x*1.58+.46,-.21,disc.y*1.08);
+    vec3 q=p+radius*vec3(disc.x*1.57+.34,-.125,disc.y*1.14-.22);
   #else
     vec3 q=p+radius*(disc.x*rt+disc.y*up);
   #endif
   gl_Position=project(q-eye);
 }`
-export const stoneFS=common+fragment+`
+export const stoneFS =
+  common +
+  fragment +
+  `
 in vec2 disc;
 flat in vec3 center,data;
 void main(){
@@ -208,7 +231,7 @@ void main(){
   #ifdef SHADOW
     float a=1.-dot(disc,disc);
     if(a<=0.)discard;
-    pixel=vec4(.042,.026,.022,.69*a);
+    pixel=vec4(.042,.026,.022,.86*a);
   #else
     // Intersect an oblate, slightly irregular ice cobble in view space.
     vec3 v=center-eye+(rt*disc.x+up*disc.y)*r;
@@ -217,20 +240,24 @@ void main(){
     vec3 delta=(eye-center)*scale/r, ray=dir*scale;
     float t=-dot(ray,delta)/dot(ray,ray);
     vec3 off=delta+t*ray;
-    float h=1.-dot(off,off);
+    float wear=.016+.05*data.y;
+    float h=1.-dot(off,off)-wear*(1.+sin(7.*off.x+4.*off.z+data.y*51.)*cos(4.*off.y+2.*off.x));
     if(h<=0.||t<0.)discard;
     float depth=r*(t-sqrt(h/dot(ray,ray)));
     vec3 local=(dir*depth+(eye-center))/r;
     vec3 N=normalize(local*scale*scale);
     vec2 p=vec2(local.x+.4*local.z,local.y+.4*local.z);
     float a=fb(7.*p+data.y*300.);
-    N=normalize(N+.19*(texture(grain,p*.27).xyz-.5));
+    vec3 fleck=texture(grain,p*.27).xyz-.5;
+    N=normalize(N+.17*fleck+.08*sin(local.zxy*12.+data.y*93.));
     vec3 rock=mix(vec3(.145,.134,.143),vec3(.67,.527,.349),pow(data.y,2.8));
-    rock*=.7+.54*a+.17*smoothstep(.58,.7,a);
+    float vein=abs(local.y+.18*local.x+.08*sin(local.z*6.)-.49*data.y+.15*(a-.5));
+    rock*=.6+.64*a+.28*smoothstep(.58,.7,a)+.27*fleck.y;
+    rock+=vec3(.09,.074,.047)*(1.-smoothstep(.01,.055,vein));
     float l=max(0.,dot(N,sun))*data.z;
     vec3 color=rock*(vec3(.44,.53,.66)+vec3(1.3,1.06,.83)*l);
     color+=vec3(.32,.285,.264)*pow(max(.0,dot(N,normalize(sun-dir))),22.)*data.z;
-    color*=.46+.54*smoothstep(-.24,.44,local.y);
+    color*=.46+.54*smoothstep(-.17,.5,local.y);
     pixel=vec4(finish(mix(color,horizon(dir),.91*(1.-exp(-depth/160.)))),1.);
     gl_FragDepth=back/(back-front)*(1.-front/(depth*dot(dir,fw)));
   #endif
