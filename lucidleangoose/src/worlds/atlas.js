@@ -50,7 +50,7 @@ async function river(canvas, host, q, route) {
   const { views: riverViews, deck } = await import('../../docs/studies/titan-atlas/wharf-layout.js')
   const views = { ...riverViews }
   const anatomy = ['stifle', 'structure'].includes(q.get('view'))
-  if (anatomy || ['claudio', 'lookout'].includes(q.get('view'))) {
+  if (anatomy || ['claudio', 'lookout', 'profile', 'tail'].includes(q.get('view'))) {
     const { pierDog, dogViews, legViews } = await import('./claudio.js')
     Object.assign(views, anatomy ? legViews : dogViews)
     host.addActors = (actors) => { route.claudio = pierDog(actors, deck, anatomy) }
