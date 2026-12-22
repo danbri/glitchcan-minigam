@@ -24,9 +24,10 @@ button{appearance:none;cursor:pointer;background:none;border:0;color:inherit;min
 button:hover{background:#fffcf318}
 button[aria-pressed=true],button[aria-expanded=true]{background:var(--gold);color:#111b2b}
 footer{bottom:0;justify-content:center;gap:9px;padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 23px));padding-top:30px;background:linear-gradient(transparent,#020a17a8)}
-aside{position:fixed;right:20px;top:90px;width:min(330px,90vw);max-height:calc(100% - 110px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 20px;display:block;border-radius:18px;background:#081527ef}
+aside{position:fixed;right:20px;top:90px;width:min(330px,90vw);max-height:calc(100% - 184px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 20px;display:block;border-radius:18px;background:#081527ef}
 [hidden]{display:none!important}
 aside label{display:flex;justify-content:space-between;margin:9px 0 0}
+summary{cursor:pointer;padding:14px 2px 0;color:var(--gold)}
 aside p{line-height:1.45;font-size:13px;color:#d7dee7}
 aside nav{margin-top:8px;justify-content:space-around}
 aside a,#fallback a,#credits a {color:var(--gold)}
@@ -37,8 +38,10 @@ input{width:100%;height:37px;accent-color:var(--gold);touch-action:none}
 #credits{position:fixed;bottom:max(6px,env(safe-area-inset-bottom));right:15px;text-shadow:0 1px 4px black;font-size:10px}
 #credits a{color:#fff}
 @media(max-width:760px){header{padding-left:12px;padding-right:12px}h1{font-size:22px}svg{width:32px}header>div{gap:5px}button{font-size:12px;padding:0 10px}footer{padding-left:2px;padding-right:2px;gap:4px}aside{right:8px;top:78px}#credits{right:9px}}
-@media(max-width:560px){footer{flex-direction:column-reverse;gap:5px}footer button{padding:0 clamp(9px,3.1vw,17px);font-size:13px}header small{font-size:9px;letter-spacing:1.35px}#credits{left:0;text-align:center}}
-@media(max-height:490px){header{padding:6px 10px 12px}footer{padding-bottom:22px}h1{font-size:20px}aside{top:58px;max-height:calc(100% - 65px)}}
+@media(max-width:636px){aside{max-height:calc(100% - 228px - env(safe-area-inset-bottom));width:min(300px,88vw);padding:12px 14px}footer{flex-direction:column-reverse;gap:5px}footer button{padding:0 clamp(6px,calc(6vw - 11px),17px);font-size:13px}header small{font-size:9px;letter-spacing:1.35px}#credits{left:0;text-align:center}}
+@media(max-width:360px){header{padding-left:6px;padding-right:6px}header svg{display:none}footer button{font-size:12px}button{padding:0 9px}}
+@media(max-height:490px) and (min-width:540px){footer{flex-direction:row}footer button{font-size:12px;padding:0 8px}}
+@media(max-height:490px){header{padding:6px 10px 12px}footer{padding-bottom:22px}h1{font-size:20px}aside{top:58px;max-height:calc(100% - 145px - env(safe-area-inset-bottom))}}
 </style></head>
 <body>
 <canvas aria-label="Interactive view of Canary Wharf and the tidal Thames"></canvas>
@@ -57,13 +60,15 @@ input{width:100%;height:37px;accent-color:var(--gold);touch-action:none}
 <label for="tide">Tidal cycle <output id="level"></output></label><input type="range" min="0" max="1" step="0.001" id="tide">
 <small>Wind on the Thames</small>
 <nav><button data-key="wind" data-value="glass">Still</button><button data-key="wind" data-value="ripple">Breeze</button><button data-key="wind" data-value="chop">Chop</button></nav>
+<details><summary>Controls, places &amp; sources</summary>
 <p>Drag to look. Pinch or scroll to zoom. Fly with WASD, rise with E and descend with Q. Use a view button to return.</p>
 <p>One model tide takes 12 h 25 min. Scrub it independently of the sky. The Moon is approximate. The wildlife landing is fictional.</p>
 <p><a href="?view=bend&amp;light=day">Greenland Pier</a> · <a href="./?site=market">Titan</a> · <a href="../../../app/#moglob">Moglo(b)</a></p>
 <p><a href="../../../public/london/credits.txt">Data sources and licences</a> · <a href="https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/docs/studies/titan-atlas">Source</a></p>
+</details>
 </aside>
 <div id="credits"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="../../../public/london/credits.txt">londat 2026 · ODbL · Credits</a></div>
 <div id="status" role="status">Lighting the river…</div>
 <div id="fallback" hidden><a href="wharf-night.jpg">Moonrise</a> · <a href="wharf-day.jpg">Day</a> · <a href="wharf-pier.jpg">Wildlife</a></div>
-<script defer src="thames.js?v=river1"></script>
+<script defer src="thames.js?v=river2"></script>
 </body></html>

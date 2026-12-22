@@ -70,7 +70,7 @@ function camera() {
     fw: fw.toArray(),
     rt: rt.toArray(),
     up: up.toArray(),
-    f: focal * Math.max(1, Math.min(1.72, (0.92 * canvas.height) / canvas.width)),
+    f: focal * Math.max(1, Math.min(2.15, (0.92 * canvas.height) / canvas.width)),
   }
 }
 for (const b of document.querySelectorAll('button[data-key]'))
@@ -161,6 +161,7 @@ async function tick(now) {
   if (!state.paused) {
     state.t += dt
     state.phase = (state.phase + dt / (12 * 3600 + 25 * 60)) % 1
+    if (document.activeElement !== $('#tide')) $('#tide').value = state.phase
     $('#level').textContent = tideHeight(state.phase).toFixed(2) + ' m'
     dirty = true
   }

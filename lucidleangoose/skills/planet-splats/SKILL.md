@@ -7,6 +7,10 @@ description: Work on Lucid Goose's WebGPU Titan terrain, signed fields, surface 
 
 Read this before editing the Titan atlas. Work from lucidleangoose. Keep the [WebGL2 valley](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-flight/) available as an independent reference on devices without WebGPU. It bakes one site at load time. Do not infer the performance of a new GPU path from that experiment.
 
+## Earth water and wildlife
+
+[Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night) shares the Atlas frame, field renderer and reversed depth. Read the [river record](../../docs/studies/titan-atlas/README.md) before changing either bundle. London uses local metres with z south. Only the map rings need the decimetre conversion. Reflect the eye about the current tide and negate the vertical component of all three axes. Rebuilding a right-handed basis flips the reflected image. Check Planet.mirror_intercept and Planet.mirror_forward, then run wharf.test.mjs and wharf-browser.mjs beside the Titan browser test. The flat-plane results do not cover wind distortion. A centre animal probe can see through walls.
+
 ## Coordinate contract
 
 Use Drift's [titan-sites.js](../../src/worlds/titan-sites.js) destinations and frameAt. Input longitudes are degrees east. The historical expedition feature list uses west. Avoid converting twice. Use Titan radius 2,575,000 metres, local x east, y up and z south. Normalise longitude before hashing a location. Test both poles, both sides of 180°, city and arbitrary coordinates. Separate procedurally invented features from measured geography.

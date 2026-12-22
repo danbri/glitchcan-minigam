@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises'
 const dir = 'docs/studies/titan-atlas'
 const license = await readFile(new URL('../LICENSE', import.meta.resolve('three')), 'utf8')
 const options = {
-  entryPoints: [dir + '/main.js'],
   bundle: true,
   define: { 'import.meta.env.BASE_URL': "'../../../'" },
   target: 'es2020',
@@ -17,7 +16,6 @@ const options = {
       license +
       '*/',
   },
-  outfile: dir + '/atlas.js',
 }
 for (const entry of ['main', 'wharf']) {
   const target = entry === 'main' ? 'atlas' : 'thames'

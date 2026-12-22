@@ -86,7 +86,7 @@ fn skyAt(d:vec3f)->vec3f{return textureSampleLevel(citySky,albedoSampler,d,0.).r
  let phase=dot(d-F.east.xyz,F.sun.xyz)/.015;
  let seas=billow(d.xz*453.+d.y*318.);
  let disc=(1.-smoothstep(.014,.015,lunar))*smoothstep(-.1,.01,d.y);
- col+=vec3f(.93,.952,1.)*disc*(1.2+1.32*seas)*smoothstep(-.15,.12,phase-dot(F.sun.xyz,F.east.xyz)*sqrt(sat(1.-lunar*lunar/.000225)));
+ col+=vec3f(.93,.952,1.)*disc*(.22+1.16*seas)*smoothstep(-.15,.12,phase-dot(F.sun.xyz,F.east.xyz)*sqrt(sat(1.-lunar*lunar/.000225)));
  let dots=vec2f(atan2(d.z,d.x),asin(clamp(d.y,-1.,1.)))*520.;
  col+=vec3f(.61,.83,1.)*(1.-F.pole.x)*smoothstep(.07,.3,d.y)*step(.997,ldnHash(floor(dots)))*(1.-smoothstep(.04,.48,length(fract(dots)-.5)));
  return vec4f(col,1.);
@@ -171,7 +171,9 @@ struct Bank{@builtin(position) pos:vec4f,@location(0) p:vec3f,@location(1) @inte
    if(k==8u){c=vec3f(.064,.079,.085);}
    if(k==10u){c=vec3f(.045,.079,.12);}
    if(k==11u){c=vec3f(.83,.79,.71);}
-   if(k==12u){c=mix(vec3f(.024,.073,.114),vec3f(.82,.74,.52),step(.89,fract(p.z-F.high.z)));}
+   if(k==12u){c=mix(vec3f(.018,.066,.104),vec3f(.82,.74,.52),step(.89,fract((p.z-F.high.z)*.76)));}
+   if(k==13u){c=vec3f(.82,.055,.008);}
+   if(k==14u){return vec4f(5.,4.,2.,1.);}
  }
  c=grade(c*(.43+.74*shadow))*mix(vec3f(.063,.099,.185),vec3f(1.),day);
  if(k>=6u && k<10u){
@@ -182,7 +184,8 @@ struct Bank{@builtin(position) pos:vec4f,@location(0) p:vec3f,@location(1) @inte
    c+=vec3f(.27,.124,.041)*pool*(.2+.8*sat(n.y))*(1.-day);
    c*=shelter(p)*(1.-.56*exp(-dot(d,d)*10.));
  }
- if(k==12u){c+=vec3f(1.,.67,.24)*(1.-day)*step(.16,fract(p.z-F.high.z));}
+ if(k==12u){let pane=(p.z-F.high.z)*.76;
+   c+=vec3f(1.,.59,.21)*(1.-day)*step(.12,fract(pane))*(.31+.92*ldnHash(vec2f(floor(pane),1.)));}
  if(F.pole.w>.5 && p.y<F.up.w){discard;}
  return vec4f(air(c,p),1.);
 }
@@ -237,20 +240,22 @@ fn water(p:vec3f,d:vec3f,uv:vec2f,dist:f32)->vec3f{
  let n=normalize(vec3f(q.x*.094,1.,q.y*.094));
  let disp=vec2f(dot(F.rt.xz,q)*.009,dot(F.fw.xz,q)*.066)/F.fw.w;
  let slope=clamp(disp,vec2f(-.18),vec2f(.18));
- let lookup=uv+slope;
+ // Reduce displacement at the image border instead of smearing edge texels.
+ let lookup=uv+slope*smoothstep(vec2f(0.),abs(slope)+.002,min(uv,1.-uv));
  let blur=vec2f(.0011*wind,.0058*wind);
  var reflected=vec3f(0.);
  for(var i=-2;i<=2;i++){
    reflected+=textureSampleLevel(mirror,albedoSampler,lookup+blur*f32(i),0.).rgb*.2;
  }
  let fresnel=.065+.905*pow(1.-sat(-dot(d,n)),3.8);
- let silt=F.south.xyz*mix(vec3f(.092,.156,.276),vec3f(.76,1.31,1.47),F.pole.x);
+ let silt=F.south.xyz*mix(vec3f(.092,.156,.276),vec3f(.55,1.15,1.47),F.pole.x);
  let glint=reflect(d,n);
  let light=select(F.east.xyz,F.sun.xyz,F.sun.y>0.);
  let sparkle=pow(sat(dot(glint,light)),920.);
  let aft=F.high.z-p.z;
  let foam=exp(-abs(abs(p.x-F.high.x)-.26*aft)*.57)*smoothstep(9.,12.,aft)*(1.-smoothstep(27.,91.,aft));
- let trail=foam*(.28+.6*noise(p.xz*2.8+F.eye.w));
+ let bow=exp(-abs(abs(p.x-F.high.x)-2.75-.3*(aft+11.))*2.)*smoothstep(-13.,-9.,aft)*(1.-smoothstep(-5.,19.,aft));
+ let trail=(foam+bow)*(.28+.6*noise(p.xz*2.8+F.eye.w));
  var c=mix(silt,reflected,fresnel)*(.94+.063*q.x);
  c+=sparkle*mix(vec3f(.09,.14,.26),vec3f(1.8,.9,.37),F.pole.x)*smoothstep(0.,.055,light.y);
  return c+vec3f(.4,.53,.55)*trail*(.16+.84*F.pole.x);

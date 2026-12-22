@@ -1,5 +1,7 @@
 # Titan Atlas
 
+[Canary Wharf and the tidal Thames](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html) · [Earth rendering notes](#canary-wharf-and-the-tidal-thames--22-december-2026)
+
 [![A lamp moth between Squibb and Parkie in the night market](orchid-walk.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market)
 
 **[Orchid Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market)** · [Over the awnings](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=lanterns) · [Close](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=gate) · [Onlookers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=people) · [Side](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=ground)
@@ -19,6 +21,40 @@ The capture above is the [WebGPU frame at 1.1 seconds](https://danbri.github.io/
 | [Near the date line](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?lat=-7&lon=179.99&view=ground) | Inspect an arbitrary position with no named feature. |
 
 Requires WebGPU. [The first valley](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-flight/) runs on WebGL2.
+
+## Canary Wharf and the tidal Thames · 22 December 2026
+
+[![Moonrise across the Thames](wharf-night.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=river&light=night)
+
+[Morning sun](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=river&light=dawn) · [Day](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=river&light=day) · [Dusk above One Canada Square](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=skyline&light=dusk) · [The landing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=pier&light=dusk) · [Fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=fox&light=day) · [Gull](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=gull&light=day) · [Greenland Pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=bend&light=night)
+
+Start with [high, still water](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night&water=glass&tide=0.25&time=1.1). Keep the view fixed and change to [chop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night&water=chop&tide=0.25&time=1.1), then [low water](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night&water=chop&tide=0.75&time=1.1). Play releases the ferry, wildlife and tide. Tide & sky lets you move the water level and the UTC sky clock independently. Drag to look, pinch or scroll to zoom. WASD flies, Q and E change height. The camera is free to cross buildings.
+
+[Morning still](wharf-dawn.jpg) · [Day still](wharf-day.jpg) · [Pier still](wharf-pier.jpg) · [Moonrise still](wharf-night.jpg). Captured from the WebGPU build at 1184 × 756, time 1.1, tide 0.1 and Breeze, with the controls hidden. The pier uses Dusk. Map data © OpenStreetMap contributors, adapted databases under ODbL 1.0. See [londat data, attribution and licences](../../../public/london/credits.txt).
+
+### Rendering and provenance
+
+- [Layout](wharf-layout.js) uses Moglo(b)’s local metres, 1,576 building records plus 6,013 context buildings, land, roads and parks. The same London windows, rooftop atlas and night-use data feed the direct and reflected passes. The 7,690 light instances include generated street and quay lights and tower beacons. This is the Atlas WebGPU study. The [Moglo(b) app](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob) remains separate. This cut omits the outer gap fill, aerial photography, trained splats and live traffic.
+- [Sky and tide](thames-clock.js) use the existing Sun and sidereal time functions with a short geocentric lunar series for 25 September 2026. The discs are enlarged for the composition. Clouds, stars, windows and sky colours are illustrative. Tide is an independent sine with mean 0.25 m and amplitude 2.65 m in the local height frame. One cycle takes 12 h 25 min of simulation time. Use a tide table for actual London water levels.
+- [Drawing](wharf-render.js) uses a second camera reflected across the current river plane at 66% resolution per axis. [Water](wharf-light.js) perturbs the planar lookup with ten filtered waves, wind and a moving wake. Water changes the visible height of the quay. Enclosed dock holes have a separate still surface. The ferry follows a looping track. The finite map edge is visible in free flight and the reflection approximation breaks down for large chop at the border. There is no wave displacement or current solver.
+- The timber landing, ferry and encounter are invented. The [fox](../../../public/wildlife/fox.json) and [gulls](../../../public/wildlife/gull.json) use their own field programs and poses through [the shared cast renderer](company.js). The CPU advances the poses and flight path. WebGPU traces the same regions in the direct, mirror and 288 × 288 shadow views. The landing pass is local to 135 m. Use `await wharf.scene.probe()` for the centre ray against these animals alone. It ignores the city and river, so it cannot certify a route or visibility through walls.
+
+### Verification and corrections
+
+[Planet.lean](../../../lean/Planet.lean) proves point and direction involution, ray reflection, the common water intercept for a non-horizontal ray, forward depth and a tide bound over the rationals. The runtime camera, floating point and wave lookup need separate tests. From lucidleangoose run
+
+```sh
+npm run verify:lean
+(cd lean && lake env lean Axioms.lean)
+node docs/studies/titan-atlas/build.mjs --check
+node --test --test-isolation=none tests/{drift-splat-sites,flight,titan-atlas,titan-market}.test.js docs/studies/titan-atlas/{settlers,ana,wharf}.test.mjs
+CHROMIUM=/usr/bin/chromium node docs/studies/titan-atlas/wharf-browser.mjs
+CHROMIUM=/usr/bin/chromium node docs/studies/titan-atlas/browser.mjs
+```
+
+33 checks passed. [The camera test](wharf.test.mjs) compares both projected intercepts at 65 tide phases and two aspect ratios for seven views. Field samples at four paws and two webbed feet stayed within 1 mm of zero across five poses. [Chromium / SwiftShader](wharf-browser.mjs) measured a 1.320 m fox hit and 1.289 m gull hit from the portrait stops. At 640 × 400, switching Still to Chop changed 82.5% of RGB channels by more than 8/255 in a 540 × 38 river strip and zero in the skyline strip. Moving the tide from high to low changed 82.3% in the river strip. The sky cache rebuilt on changing hour. These are image checks, not hardware timings.
+
+Early frames cropped the towers and reduced the water to white noise. A wider camera and a grazing-angle footprint filter restored the long reflections. The field shader already encodes display levels. Passing those straight into the linear HDR finish bleached the animals. Undoing that roll-off and projecting a local field shadow restored the coat and contact. The first open-drawer pinch timed out because the explanatory copy covered the touch area. Collapsing it let a two-finger pinch at 390 × 720 change focal length while browser scale stayed at one. Still to test on an actual phone. Next compare shadow bias near the horizon and consider a lower-cost mirror pass for handheld devices.
 
 ## What is shared
 

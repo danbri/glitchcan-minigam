@@ -14,10 +14,10 @@ const quay = 3.8
 export const deck = 4.08,
   post = deck + 0.54
 export const views = {
-  river: [[-910, 9, 12], [0, 86, 158], 0.415],
+  river: [[-910, 9, 12], [0, 72, 158], 0.436],
   skyline: [[-1120, 182, -178], [0, 65, 20], 0.282],
-  aerial: [[-680, 710, -830], [0, 35, 10], 0.43],
-  pier: [[-932.34, 4.76, 20.15], [-930, 4.56, 20.54], 0.399],
+  aerial: [[-680, 710, -830], [-50, 35, 60], 0.304],
+  pier: [[-932.34, 4.76, 20.15], [-930, 4.56, 20.47], 0.418],
   fox: [[-931.42, 4.44, 20.61], [-930.04, 4.39, 20.01], 0.407],
   gull: [[-930.94, 4.94, 20.64], [-929.6, 4.81, 21.19], 0.269],
   bend: [[-881.7, 6, 1136.9], [-134.32, 102, 73.22], 0.24],
@@ -183,13 +183,79 @@ export function waterfront(map) {
     box(-933.5, deck + 0.13, z, 8, 0.06, 0.08, 8)
   }
   // Fast catamaran. Local coordinates are moved with its wake in WGSL.
-  for (const s of [-1, 1]) box(s * 2.55, -0.54, 0, 1.45, 1.69, 26, 10)
-  box(0, 0.81, 0, 7, 1, 26, 11)
-  box(0, 1.81, -1, 6.5, 2.18, 21, 12)
-  box(0, 3.99, -1, 7, 0.26, 22, 11)
-  box(0, 4.25, 4, 4.7, 1.45, 5.7, 12)
-  box(0, 5.7, 4, 5, 0.25, 6, 11)
-  box(0, 5.95, 4, 0.13, 2.5, 0.13, 11)
+  // Each cross-section narrows and rakes towards the stem (+Z).
+  function loft(x, stations, k) {
+    let prev
+    for (const [z, bottom, beam, top, offset = 0] of stations) {
+      const w = beam * 0.5
+      const row = [
+        [x - w, bottom, z],
+        [x + w, bottom, z],
+        [x + w, top, z + offset],
+        [x - w, top, z + offset],
+      ]
+      if (!prev) quad(...row, k)
+      else
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4
+          quad(prev[i], prev[j], row[j], row[i], k)
+        }
+      prev = row
+    }
+    quad(...prev, k)
+  }
+  for (const s of [-1, 1]) {
+    loft(
+      s * 2.55,
+      [
+        [-12, -0.54, 1.45, 1.26],
+        [8, -0.54, 1.45, 1.26],
+        [12, -0.3, 0.17, 1.44, 2],
+      ],
+      10,
+    )
+    for (const z of [-11, -8, 9, 11]) box(s * 3.35, 1.68, z, 0.063, 0.75, 0.063, 11)
+    box(s * 3.35, 2.42, 0, 0.08, 0.07, 22, 11)
+    box(s * 2.95, 4, -8, 0.62, 1.53, 1.09, 10)
+  }
+  loft(
+    0,
+    [
+      [-12, 0.95, 7, 1.72],
+      [9, 0.95, 7, 1.72],
+      [12, 1.21, 5.5, 1.88, 1.3],
+    ],
+    11,
+  )
+  box(0, 1.64, -1, 6.52, 0.56, 20, 13)
+  loft(
+    0,
+    [
+      [-10, 2.17, 6.5, 3.85],
+      [9, 2.17, 6.5, 3.85, -1.6],
+    ],
+    12,
+  )
+  loft(
+    0,
+    [
+      [-11, 3.85, 7, 4.19],
+      [8, 3.85, 7, 4.19, -0.3],
+    ],
+    11,
+  )
+  loft(
+    0,
+    [
+      [1, 4.19, 4.7, 5.48, -0.4],
+      [6, 4.19, 4.7, 5.48, 0.55],
+    ],
+    12,
+  )
+  box(0, 5.48, 3.65, 5, 0.21, 6.6, 11)
+  box(0, 5.69, 3, 0.13, 2.5, 0.13, 11)
+  box(0, 7.2, 3, 0.17, 0.13, 1.14, 11)
+  box(0, 8.19, 3, 0.27, 0.27, 0.27, 14)
   return { points: new Float32Array(points), indices: new Uint32Array(indices), lights }
 }
 export async function district() {
