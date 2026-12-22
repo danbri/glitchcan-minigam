@@ -187,6 +187,7 @@ def numbers(t, triples, G, full=True):
             pr = np.array([PL.get(a, '-') for a in t['pv']]); nr = np.array([PL.get(a, '-') for a in t['nx']])
             for k in (0, 1):
                 s, r = slope(X[vj, k], dv[vj, k]); R.setdefault(f'ctx.slope.F{k + 1}', []).append(s); R.setdefault(f'ctx.r.F{k + 1}', []).append(r)
+                cs = vj & t['st']; s, r = slope(X[cs, k], dv[cs, k]); R.setdefault(f'ctx.stressed.slope.F{k + 1}', []).append(s); R.setdefault(f'ctx.stressed.r.F{k + 1}', []).append(r)
                 for pl in PLACES: R.setdefault(f'ctx.{pl}.slope.F{k + 1}', []).append(slope(X[vj & ((pr == pl) | (nr == pl)), k], dv[vj & ((pr == pl) | (nr == pl)), k])[0])
             for k in S3:
                 s, r = slope(M[mk, k], mv[mk, k]); R.setdefault(f'glide.move.slope.F{k + 1}', []).append(s); R.setdefault(f'glide.move.r.F{k + 1}', []).append(r)

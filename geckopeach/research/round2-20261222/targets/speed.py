@@ -63,7 +63,7 @@ def sim(ref, TG, w100, al, seed=3):
     f = lambda v: np.array(v, float); return dict(xs=np.array([r['s'] for r in rows]), xi=np.array([r['i'] for r in rows]), a=np.array([r['a'] for r in rows]), b=np.array([r['b'] for r in rows]), xp=np.array([r['pos'] for r in rows]), D=f([r['D'] for r in rows]), h=f([r['h'] for r in rows]))
 
 
-WG, AG = (20, 28, 40, 56, 80, 112), (-.5, 0, .5, 1, 1.5); SC = np.array([5., .1, .1]); R = {}
+WG, AG = (14, 20, 28, 40, 56, 80, 112), (-.5, 0, .5, 1, 1.5); SC = np.array([5., .1, .1]); R = {}
 for s in sys.argv[4:]:
     t = tok(s); d = f'{RW}/{s}' if os.path.isdir(f'{RW}/{s}') else f'{RW}/v/{s}'; ref = json.load(open(d + '/ref.json')); TG = {p: np.nanmedian(t['c'][(t['p'] == p) & (t['d'] >= np.median(t['d'][t['p'] == p]))], 0) for p in set(t['p']) if (t['p'] == p).sum() > 3}; TG = {p: v for p, v in TG.items() if np.isfinite(v).all()}
     e = three(t, inst(t, s)); ids = np.array(sorted(set(t['xs']))); rng = np.random.default_rng(5); B = []
@@ -73,7 +73,7 @@ for s in sys.argv[4:]:
         for b, al in enumerate(AG): q = sim(ref, TG, w, al); K[a, b] = three(q, inst(q, s))
     from scipy.interpolate import RegularGridInterpolator
     I = RegularGridInterpolator((np.log(WG), AG), K); gw, ga = np.meshgrid(np.linspace(np.log(WG[0]), np.log(WG[-1]), 60), np.linspace(AG[0], AG[-1], 81), indexing='ij'); F = I(np.stack([gw, ga], -1))
-    def fit(m): c = (((F - m) / SC) ** 2).sum(-1); j = np.unravel_index(c.argmin(), c.shape); return float(np.exp(gw[j])), float(ga[j]), float(c.min() ** .5)
+    def fit(m): c = np.nan_to_num((((F - m) / SC) ** 2).sum(-1), nan=1e9); j = np.unravel_index(c.argmin(), c.shape); return float(np.exp(gw[j])), float(ga[j]), float(c.min() ** .5)
     w, al, res = fit(e); bb = np.array([fit(m)[:2] for m in B])
     R[s] = dict(T=e[0], eT=e[1], eA=e[2], se=[float(x) for x in B.std(0)], w100=w, a=al, a_se=float(bb[:, 1].std()), w100_se=float(bb[:, 0].std()), misfit=res, const_at_w=[float(x) for x in I((np.log(w), 0.))], follow_at_w=[float(x) for x in I((np.log(w), 1.))]); print(s, {k: np.round(v, 2).tolist() for k, v in R[s].items()}, flush=True)
 json.dump(R, open(out, 'w'), indent=1)
