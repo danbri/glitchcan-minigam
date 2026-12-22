@@ -157,7 +157,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     toast(
       (menu.items[menu.current]?.name ?? 'Lucid Goose') + '  ·  ' + label(),
       'X  Scenes' +
-        (world.expedition ? '' : '     Y  ' + (screenMode ? 'Stereo' : 'Screen')) +
+        (world.expedition || world.atlas ? '' : '     Y  ' + (screenMode ? 'Stereo' : 'Screen')) +
         (action ? '     A  ' + action.label : '') +
         (menu.credit ? '     ' + menu.credit : ''),
       4200,
@@ -196,7 +196,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     menu.sources = 'Sources: ' + list.filter((x) => x.id !== 'software').map((x) => x.name).join(' · ')
     menu.credit = visibleCredits(list).map((v) => v.text).join(' ')
     world.expedition?.enterVR?.()
-    if (world.expedition && !screenMode) {
+    if ((world.expedition || world.atlas) && !screenMode) {
       screenMode = true
       display.setScreenMode(true)
     }
@@ -373,6 +373,10 @@ export async function enterWorldXR(player, ui, screenMode) {
         pause()
         break
       case 'mode':
+        if (world?.atlas) {
+          toast('Atlas', 'Screen view')
+          break
+        }
         if (world?.expedition) {
           toast('Drift City', 'Screen view     A  Next stop')
           break

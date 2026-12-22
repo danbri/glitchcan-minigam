@@ -38,7 +38,7 @@ fn check(@builtin(global_invocation_id) id:vec3u){
 }
 `
 
-export async function nightMarket({ device, format, measurement, uniform, make, write }) {
+export async function nightMarket({ device, format, measurement, uniform, make, write, anaURL }) {
   const hdr = 'rgba16float'
   const city = orchid()
   const U = GPUBufferUsage
@@ -106,6 +106,7 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
   const checks = bind(probe, [uniform, walls, measurement])
   const flame = make('Lamp moth', 16, U.UNIFORM | U.COPY_DST)
   const ana = await flightSuit({
+    url: anaURL,
     device,
     hdr,
     asset,
@@ -251,6 +252,7 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
         run(pass, pipeline, post[i])
         pass.end()
       }
+      return layers[0].z.tex
     },
   }
 }

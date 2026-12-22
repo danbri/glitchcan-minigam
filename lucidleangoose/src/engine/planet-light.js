@@ -56,7 +56,8 @@ fn saturn(d:vec3f,bg:vec3f,air:f32)->vec3f{
   let ball=mix(bg,colour,smoothstep(-.02,.02,h));
   return mix(bg,mix(ball,lit*vec3f(1.,.829,.62),ring),.99-.42*air);
 }
-@fragment fn heavens(s:Canvas)->@location(0) vec4f {
+struct Horizon { @location(0) color:vec4f, @builtin(frag_depth) depth:f32 }
+@fragment fn heavens(s:Canvas)->Horizon {
   let d=view(s.uv);
   let o=F.eye.xyz/R+vec3f(0,1,0);
   let b=dot(o,d);let edge=length(cross(o,d));
@@ -94,7 +95,14 @@ fn saturn(d:vec3f,bg:vec3f,air:f32)->vec3f{
     let globe=mix(disk,bg+glow,smoothstep(.998,1.004,edge));
     bg=mix(globe,bg,air);
   }
-  return vec4f(bg,1.);
+  // At orbital distances the disk *is* the surface. Keep sky and limb
+  // haze empty. Let the actual terrain own depth inside the local patch.
+  var depth=0.;
+  if(b<0. && edge<1. && radial>0. && (F.eye.y>=115000. || length(F.eye.xyz)>=390000.)){
+    let range=R*(-b-sqrt(max(0.,1.-edge*edge)));
+    depth=.018/max(.018,range*dot(d,F.fw.xyz));
+  }
+  return Horizon(vec4f(bg,1.),depth);
 }
 `
 

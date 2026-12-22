@@ -25,6 +25,12 @@ The [69-second route](src/worlds/sky-route.js) is choreographed in local map met
 
 The patrol and Cinder Rift use the same SDF. Applying edits to the anatomy in either scene makes them available in the other for this session. Use `#patrol?layers` or `#dragon?layers` to inspect the hierarchy. Expand **Squibb → Skull → Crown → Great Horn**. Solo that definition to see how one branch produces both horns. Use **Restore** before editing. The remote agent name is `squibb`. Existing links to the earlier JSON and S-expression filenames remain valid. A custom older file retains its original anatomy and may lack the gait channels.
 
+## Where Squibb came from
+
+The earliest Squibb I could trace in this repository is the [14 December 2026 import](https://github.com/danbri/glitchcan-minigam/commit/743431dd0f418fbff8612dc7ce6f9e2989275e1a). Its [review](https://github.com/danbri/glitchcan-minigam/blob/743431dd0f418fbff8612dc7ce6f9e2989275e1a/lucidleangoose/docs/lean-review-claude-chat-20261214.md#L3) describes a v28 Codex build. The name and [procedural anatomy](https://github.com/danbri/glitchcan-minigam/blob/743431dd0f418fbff8612dc7ce6f9e2989275e1a/lucidleangoose/scripts/fields/build.mjs#L29-L75) were already there. The generator builds the silhouette from repeated SDF parts, including a skull and articulated wings. The [source registry](src/engine/sources.js) credits the project. Both Varkesh downloads match the corresponding Squibb files byte for byte.
+
+There are other dragons in the history, including [the older graph gallery](https://github.com/danbri/glitchcan-minigam/commit/223094704d2fb94c50034e2a4ff9927626902525) and [Draggo](https://github.com/danbri/glitchcan-minigam/commit/ee57215212a89f8118be1e1637f4b0ed250349ab). I found no dependency on those assets or a vendored dragon in Squibb's generator. Git history here starts after the original design work. It cannot identify an earlier chat or rule out artistic references.
+
 ## Anatomy
 
 - [Squibb in Lucid text](public/dragon/squibb.sexpr) and [JSON](public/dragon/squibb.json) contain the full graph. Its root expands to 1,285 primitives in 399 raymarching regions. Of those regions, 300 use smooth unions. The 57 definitions include a separate lure. Earlier instinct-only files are upgraded when opened.

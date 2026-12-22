@@ -258,10 +258,10 @@ export function waterfront(map) {
   box(0, 8.19, 3, 0.27, 0.27, 0.27, 14)
   return { points: new Float32Array(points), indices: new Uint32Array(indices), lights }
 }
-export async function district() {
+export async function district(base = '../../../public/london/') {
   const [map, context, night] = await Promise.all(
     ['map', 'context', 'night-use'].map(async (n) => {
-      const r = await fetch('../../../public/london/' + n + '.json')
+      const r = await fetch(base + n + '.json')
       if (!r.ok) throw Error(n + ' map unavailable')
       return r.json()
     }),

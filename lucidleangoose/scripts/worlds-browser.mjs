@@ -6,21 +6,31 @@ import { existsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { CRUMBLE_SIZE } from '../src/worlds/crumble-c-body.js'
 
 const root = resolve(process.env.SITE_ROOT || fileURLToPath(new URL('../dist', import.meta.url)))
 assert.ok(existsSync(resolve(root, 'index.html')), 'Build dist before running the world tests')
 // LITE=1 exercises the phone profile and mode transitions at runtime.
 const lite = process.env.LITE === '1'
+// SMOKE=1 checks routes, scene controls and one real draw per world.
+// Leave unset to exercise the full camera, action and editing sequences.
+const smoke = process.env.SMOKE === '1'
+// For #patrol, point these at the local checkouts that mirror the two Pages sites.
+const moglob = resolve(process.env.MOGLOB_DIR || '/workspace/moglob')
+const londat = resolve(process.env.LONDAT_DIR || '/workspace/londat')
 const titles = {
   titan: 'Kraken Mare',
   london: 'Docklands',
-  patrol: 'Squibb',
+  patrol: 'Squibb and Crumble on patrol',
   crumble: 'Crumble',
   fox: 'Red fox',
   gull: 'Herring gull',
   rig: 'Pip',
   dragon: 'Squibb',
   donkey: 'Bramble',
+  loris: 'Slow loris',
+  drift: 'Drift Harbour',
+  rookstorm: 'Rookstorm',
   frontier: 'Saffron Reach',
   splats: 'Sunbird',
   'physics.chunky-walk': 'Chunky Walk',
@@ -32,7 +42,7 @@ for (const slug of routes) assert.ok(Object.hasOwn(titles, slug), 'Unknown scene
 // Install before app startup. Software Vulkan supports WebGPU without a
 // presentable swap chain. The '?offscreen' helper copies finished GPU pixels
 // onto a 2D canvas, so the presentation context alone cannot verify WebGPU.
-function instrument() {
+function instrument(shots) {
   const probe = (window.probe = { submissions: 0, errors: [], webgl: [], advance: false })
   for (const type of [HTMLCanvasElement, globalThis.OffscreenCanvas]) {
     if (!type) continue
@@ -66,7 +76,7 @@ function instrument() {
       current = p
       const low = new URL(location.href).searchParams.get('quality') === 'lite'
       p.paused = !low
-      if (!low) p.scale = 0.5
+      if (!low) p.scale = shots ? 0.5 : 0.2
       const frame = p.frame.bind(p)
       p.frame = (t) => {
         if (!probe.advance) return
@@ -189,20 +199,31 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1200))
   })
-  await page.addInitScript(instrument)
+  await page.addInitScript(instrument, !!process.env.PATROL_SHOTS)
   const origin = 'https://lg.test'
   await page.route('**/*', (r) => {
     const u = new URL(r.request().url())
-    const path = resolve(
-      root,
-      u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname.slice(1)),
-    )
-    if (u.origin !== origin || !path.startsWith(root + sep)) return r.abort()
+    const name = decodeURIComponent(u.pathname.slice(1))
+    const data =
+      (u.origin === origin || u.origin === 'https://danbri.github.io') && name.startsWith('londat/')
+    const dir = data
+      ? londat
+      : u.origin === 'https://moglob.github.io'
+        ? moglob
+        : u.origin === origin
+          ? root
+          : null
+    if (!dir) {
+      errors.push('Unexpected request ' + u.href)
+      return r.abort()
+    }
+    const path = resolve(dir, data ? name.slice('londat/'.length) : name || 'index.html')
+    if (!path.startsWith(dir + sep)) return r.abort()
     if (!existsSync(path)) {
       errors.push('Missing asset ' + u.pathname)
       return r.fulfill({ status: 404, body: '' })
     }
-    return r.fulfill({ path })
+    return r.fulfill({ path, headers: { 'Access-Control-Allow-Origin': origin } })
   })
   async function verify() {
     const state = await page.evaluate(() => ({
@@ -222,19 +243,27 @@ try {
       const { stream } = player.world
       // Drain only procedural work here, without advancing simulation time.
       if (stream)
-        for (let i = 0; i < 200 && stream.stats.queued; i++)
+        for (let i = 0; i < 200 && stream.stats?.queued; i++)
           stream.update(player.camera, player.controls, 0)
       player.stillFrame = null
       probe.advance = true
-      return probe.submissions
+      return { submissions: probe.submissions, frames: player.stage.atlas?.stats.frames }
     })
     await page.waitForFunction(() => !probe.advance || !document.querySelector('#error').hidden)
     await verify()
-    await page.waitForFunction(() => !player.stage?.busy || !document.querySelector('#error').hidden)
+    await page.waitForFunction(
+      () => !player.stage?.pending || !document.querySelector('#error').hidden,
+      null,
+      { timeout: 180000 },
+    )
     await verify()
     assert.ok(
       await page.evaluate(
-        (n) => probe.submissions > n && document.querySelector('#loading').hidden,
+        (n) =>
+          probe.submissions > n.submissions &&
+          player.renderer.state.active === 'webgpu' &&
+          (n.frames == null || player.stage.atlas.stats.frames > n.frames) &&
+          document.querySelector('#loading').hidden,
         before,
       ),
       'Player did not submit a WebGPU frame',
@@ -325,7 +354,7 @@ try {
       }
     })
     assert.ok(
-      raised.speed === 0 && raised.alert > 0.95 && raised.hand > 1 && raised.trunk > 11,
+      raised.speed === 0 && raised.alert > 0.95 && raised.hand > 1 && raised.trunk > 11 * CRUMBLE_SIZE,
       'No wind-up ' + JSON.stringify(raised),
     )
     const challenge = await draw()
@@ -348,13 +377,19 @@ try {
     const strike = await page.evaluate(() => {
       const { world } = player
       for (let i = 0; i < 18; i++) world.step(1 / 30)
-      return {
-        label: world.crumble.label,
-        impact: world.crumble.impact,
-        crumbs: world.objects.get('crumble').getObjectByName('Crumble · dust').count,
-      }
+      // The challenge starts before contact. Dust waits for the hand that
+      // takes the load, as in tests/crumble-world.test.js.
+      const actor = world.crumble
+      const dust = world.objects.get('crumble').getObjectByName('Crumble · dust')
+      const cue = actor.label === 'Stomp' && actor.impact > 0.4
+      for (let i = 0; i < 90 && !dust.count; i++) world.step(1 / 60)
+      const hit = actor.landing
+      return { cue, crumbs: dust.count, loaded: hit.heavy && actor.sim.limb(hit.hand).force[1] > 0 }
     })
-    assert.ok(strike.label === 'Stomp' && strike.impact > 0.4 && strike.crumbs > 20, 'Missing impact')
+    assert.ok(
+      strike.cue && strike.loaded && strike.crumbs === 64,
+      'Missing impact ' + JSON.stringify(strike),
+    )
     assert.notEqual((await draw()).hash, challenge.hash, 'Raised foot stayed on screen')
     assert.ok(
       await page.evaluate(
@@ -397,10 +432,10 @@ try {
         await page.screenshot({ path: process.env.PATROL_SHOTS + '-' + name + '.png' })
     }
     await page.setViewportSize({ width: 390, height: 664 })
-    await page.evaluate(() => {
-      player.scale = 1
+    await page.evaluate((shots) => {
+      player.scale = shots ? 1 : 0.27
       player.resize()
-    })
+    }, !!process.env.PATROL_SHOTS)
     const street = await draw()
     await capture('street')
     await page.click('#flight-jump')
@@ -438,24 +473,6 @@ try {
     await advance(0.66)
     assert.ok(await page.evaluate(() => player.world.fieldView().pose.fire > 0.8))
     await visit('walk', 0)
-    await page.click('#layers')
-    const row = (path) => page.locator('.sl-row[data-layer="dragon"][data-definition="' + path + '"]')
-    await row('/Skull').locator('.sl-expand').click()
-    await capture('tree')
-    const groups = () => page.evaluate(() => player.world.character.anatomy.program.visibleGroups.length)
-    const all = await groups()
-    await page.fill('#layer-search', 'Great Horn')
-    await row('/Skull/Crown/GreatHorn').locator('.sl-solo').click()
-    assert.equal(await groups(), 2)
-    await capture('search')
-    await page.click('#layer-restore')
-    assert.equal(await groups(), all)
-    await page.fill('#layer-search', 'Wings')
-    await row('/Wings').locator('.sl-toggle').click()
-    assert.ok((await groups()) < all)
-    await page.click('#layer-restore')
-    assert.equal(await groups(), all)
-    await page.click('#layerPanel [data-close]')
     await page.evaluate(() => {
       for (let i = 0; i < 125; i++) player.world.step(0.2)
     })
@@ -474,25 +491,45 @@ try {
       assert.notEqual((await draw()).hash, street.hash)
       await capture(view === 'Street' ? 'lure' : view)
     }
-    await page.evaluate(() => {
-      player.scale = 0.5
-    })
+    await page.evaluate((shots) => {
+      player.scale = shots ? 0.5 : 0.2
+    }, !!process.env.PATROL_SHOTS)
     await page.setViewportSize({ width: 800, height: 540 })
-    for (const slug of ['london', 'patrol']) {
+    // The patrol is now a placed scene. Leave and resume the ride in the same world.
+    for (const riding of [false, true]) {
       await page.click('#wharf-toggle')
-      await page.waitForFunction(
-        (s) => window.ready && location.hash === '#' + s && !!player.world.patrol === (s === 'patrol'),
-        slug,
-      )
-      const loaded = await draw()
-      if (slug === 'london') {
-        assert.equal(await page.textContent('#patrol-view span'), 'Aerial')
-        await page.click('#patrol-view')
-        assert.notEqual((await draw()).hash, loaded.hash)
-        await capture('aerial')
-      }
+      assert.equal(await page.getAttribute('#wharf-toggle', 'aria-pressed'), String(riding))
+      assert.equal(await page.isVisible('#patrol-view'), riding)
+      assert.equal(await page.evaluate(() => player.world.patrol.riding), riding)
+      await draw()
     }
-    console.log('Mobile patrol cameras, lure, skyline, definition tree, solo and restore passed')
+    console.log('Mobile patrol cameras, lure, ride and return passed')
+  }
+  // The full layer tree is available in Squibb's standalone world.
+  async function dragonLayers() {
+    const capture = async (name) => {
+      if (process.env.PATROL_SHOTS)
+        await page.screenshot({ path: process.env.PATROL_SHOTS + '-' + name + '.png' })
+    }
+    await page.click('#layers')
+    const row = (path) => page.locator('.sl-row[data-layer="dragon"][data-definition="' + path + '"]')
+    await row('/Skull').locator('.sl-expand').click()
+    await capture('tree')
+    const groups = () => page.evaluate(() => player.world.character.anatomy.program.visibleGroups.length)
+    const all = await groups()
+    await page.fill('#layer-search', 'Great Horn')
+    await row('/Skull/Crown/GreatHorn').locator('.sl-solo').click()
+    assert.equal(await groups(), 2)
+    await capture('search')
+    await page.click('#layer-restore')
+    assert.equal(await groups(), all)
+    await page.fill('#layer-search', 'Wings')
+    await row('/Wings').locator('.sl-toggle').click()
+    assert.ok((await groups()) < all)
+    await page.click('#layer-restore')
+    assert.equal(await groups(), all)
+    await page.click('#layerPanel [data-close]')
+    console.log('Dragon definition tree, solo and restore passed')
   }
   const seen = new Set()
   for (const [i, slug] of routes.entries()) {
@@ -509,16 +546,39 @@ try {
         (window.ready && window.player?.world && player.world !== probe.previous),
     )
     await verify()
+    if (slug === 'patrol') {
+      assert.match(await page.evaluate(() => location.hash), /^#moglob\?view=squibb\b/)
+      // The player loop is gated. Drive streaming until the placed actors
+      // arrive and lend the world their controls, without advancing time.
+      await page.waitForFunction(
+        () => {
+          player.world.stream.update(player.camera, player.controls, 0)
+          return (
+            player.world.moglob.placed.focus()?.id === 'squibb-patrol' && player.world.patrol?.riding
+          )
+        },
+        null,
+        { polling: 100, timeout: 45000 },
+      )
+      await verify()
+    }
     assert.equal(await page.textContent('h1'), titles[slug])
     assert.equal(
       await page.isVisible('#scene-sound'),
-      ['patrol', 'dragon', 'donkey'].includes(slug),
+      ['patrol', 'dragon', 'donkey', 'rookstorm'].includes(slug),
       'Shared sound control on #' + slug,
     )
-    assert.equal(await page.locator('button[id$="-sound"]:visible:not(#scene-sound)').count(), 0)
+    const extra = await page
+      .locator('button[id$="-sound"]:visible:not(#scene-sound)')
+      .evaluateAll((nodes) => nodes.map((n) => n.id))
+    assert.deepEqual(extra, [], 'Duplicate sound control on #' + slug)
     const frame = await draw()
     assert.ok(!seen.has(frame.hash), 'Identical frame after world switch')
     seen.add(frame.hash)
+    if (smoke) {
+      console.log(titles[slug], frame)
+      continue
+    }
     if (lite) {
       const capture = async (name) => {
         if (process.env.LITE_SHOTS)
@@ -560,6 +620,14 @@ try {
       console.log(titles[slug], frame)
       continue
     }
+    if (slug === 'london') {
+      assert.equal(await page.textContent('#patrol-view span'), 'Aerial')
+      await page.click('#patrol-view')
+      assert.notEqual((await draw()).hash, frame.hash)
+      if (process.env.PATROL_SHOTS)
+        await page.screenshot({ path: process.env.PATROL_SHOTS + '-aerial.png' })
+    }
+    if (slug === 'dragon') await dragonLayers()
     if (slug === 'patrol') await patrolChecks()
     if (slug === 'crumble') await crumbleChecks(frame)
     if (slug === 'fox' || slug === 'gull') await wildlifeChecks(slug, frame)
@@ -577,7 +645,7 @@ try {
     console.log(titles[slug], frame)
   }
   await verify()
-  console.log(routes.length + ' WebGPU worlds passed without WebGL contexts')
+  console.log(routes.length + ' WebGPU worlds passed without WebGL contexts' + (smoke ? ' (smoke)' : ''))
 } finally {
   await browser.close()
 }

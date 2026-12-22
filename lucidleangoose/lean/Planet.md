@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 35 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 48 Planet theorems.
 
 ## Terrain cache
 
@@ -106,6 +106,58 @@ when trial + 10 µm is smaller than old. `Planet.actor_escape` and
 part of Parkie used to prevent retreat from a deeper contact. The browser
 test reproduces that ray. The sampling interval, bounds, moving poses
 and WGSL conversion from floats to micrometres remain empirical.
+
+## Atlas surface cache
+
+Use the source camera's right and up coordinates separately for `x`. The
+forward coordinate `z` is clip W. Each axis has a nonzero scale `s` and a
+screen offset `o`, so the same calculation covers asymmetric projections.
+
+```text
+Project      q = (s x + o z) / z     d = A + B / z
+Recover      z = B / (d − A)         x = (q − o) z / s
+```
+
+For `B > 0` and `z > 0`, `cameraDepth_positive` gives `d − A > 0`.
+`surface_roundtrip` recovers the original point. In the other direction,
+`surface_reproject` takes any `d > A` and recovers a positive `z` that
+reproduces both `q` and `d`. By `cameraDepth_order`, the greater stored
+depth wins exactly when its forward coordinate is smaller.
+
+For near plane `n > 0`, the depth test against the clear value 0 and the
+upper clip at 1 give the following ranges.
+
+| Projection | A | B | Range for 0 < d ≤ 1 |
+| --- | --- | --- | --- |
+| [Finite far plane](../src/engine/depth.js), `f > n` | `−n / (f − n)` | `n f / (f − n)` | `n ≤ z < f` |
+| [Infinite far plane](../src/engine/planet-light.js), `n = 0.018` | 0 | `n` | `n ≤ z` |
+
+`finiteDepth` checks the first formula against `depthAt`. Exclude clear
+samples before reconstruction. The finite far plane also has depth 0.
+
+In [atlas-surface.js](../src/engine/atlas-surface.js), `hit` uses the
+camera's negative Z axis, so it stores `−z` as the third coordinate.
+`surface_index` and `surface_pixel` prove that row-major indices and grid
+positions correspond one to one. For any positive stride `k`, `surface_stride`
+proves that `j < ceil(N / k)` exactly when `j k < N`. This covers partial
+rows and columns. A stride of one gives one slot per pixel.
+
+For pixel `p` on an axis of length `N`, `pixelCenter_inside` puts
+`((p + ½) / N − ½) × 2` strictly inside (−1, 1). Negate this coordinate
+for the vertical axis. With the camera unchanged, `surface_center` recovers
+the depth and the exact centre of each sampled pixel. This requires
+`d − A ≥ 10⁻²⁰` so the shader's denominator guard leaves the value unchanged.
+
+The contact pass compares opposite pixel offsets. Let `u` be the dot product
+of a plane normal and a camera ray with forward component one. For offsets
+of equal size in opposite directions the dot products are `u − h` and
+`u + h`. On the same plane away from the eye, multiplying each dot product
+by its hit's forward coordinate gives the same nonzero plane constant.
+`planar_contact` proves that the two outer depths then sum to twice the
+central depth. Clamping a neighbour to the image edge can break the symmetry.
+
+These proofs assume exact arithmetic. Check buffer sizes, integer overflow,
+rounding and any holes or visibility changes after camera motion separately.
 
 ## Ana’s posed triangles
 

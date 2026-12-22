@@ -31,6 +31,7 @@ export const SITES = Object.freeze({
   'hampstead-heath': { name: 'Hampstead Heath', body: 'earth', lon: -0.1645, lat: 51.5733, approximate: true },
   stromboli: { name: 'Stromboli', body: 'earth', lon: 15.211, lat: 38.7937, approximate: true },
   'drift-city': { name: 'Drift City', body: 'titan', lon: 42, lat: 58 },
+  'aster-vale': { name: 'Aster Vale', body: 'titan', lon: -17, lat: -67 },
   'kraken-mare': { name: 'Kraken Mare', body: 'titan', lon: 50, lat: 68 },
   'lucid-gallery': { name: 'Lucid gallery', body: 'pocket' },
   // The whole body from orbit: a marker above each disc.
@@ -61,6 +62,9 @@ const ORBITS = [
 // Where each world and route is. Titan longitudes: drift-city/src/titan.js gives them west
 // (Drift City 318 W, Kraken Mare 310 W): east = 360 - west.
 const WHERE = {
+  thames: { site: 'canary-wharf', note: 'Tidal river and skyline · WebGPU' },
+  orchid: { site: 'drift-city', note: 'Orchid Walk · WebGPU' },
+  atlas: { site: 'aster-vale', note: 'Titan terrain · WebGPU' },
   moglob: { site: 'canary-wharf', note: 'The globe: street to orbit' },
   london: { site: 'canary-wharf' },
   rookstorm: { site: 'canary-wharf' },

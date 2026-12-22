@@ -277,7 +277,9 @@ async function run(worldId) {
     await touch('touchEnd', [], (clock += 0.06))
     await touch('touchStart', [[195, 600]], (clock += 0.12))
     await touch('touchEnd', [], (clock += 0.06))
-    await page.waitForTimeout(1500)
+    // The flight planner can lengthen a hop for its acceleration and
+    // jerk limits. A press during that flight explicitly interrupts it.
+    await page.waitForFunction(() => !window.player.flight, null, { timeout: 30000 })
     const s1 = await state()
     // P straight ahead (on the line from the eye to the orbit target) and nearer
     const ahead = P && (() => {
@@ -561,6 +563,9 @@ async function desktop(worldId) {
     await page.keyboard.press('w')
     const b = await pose()
     await page.keyboard.down('w')
+    // A slow software frame can cover the entire key delay. Measure a
+    // sustained drive once it has started, then check deceleration below.
+    await page.waitForFunction(() => window.lucidGoose.navigation.drive.v.fwd > 0, null, { timeout: 15000 })
     await page.waitForTimeout(1500)
     const held = await page.evaluate(() => window.lucidGoose.navigation.drive)
     await page.keyboard.up('w')

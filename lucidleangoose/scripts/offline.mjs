@@ -142,7 +142,16 @@ const { output: bundle } = await build({
 const chunks = bundle.filter(file => file.type === 'chunk')
 if (chunks.length !== 1 || !chunks[0].isEntry || chunks[0].imports.length || chunks[0].dynamicImports.length)
   throw Error('Offline JavaScript must be one self-contained module')
-const js = chunks[0].code
+// Keep the complete app under the release cap. Its deferred imports are
+// already inlined above, so the module can run from a local Blob URL.
+// Reuse the same gzip support as for the city, maps and equipment.
+const compressedJS = dataURL(gzipSync(fetchPrelude + chunks[0].code, { level:9 }), 'application/gzip')
+const boot = `
+const response = await globalThis.fetch('${compressedJS}')
+const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
+const url = URL.createObjectURL(await new Response(stream, { headers: { 'Content-Type':'text/javascript' } }).blob())
+try { await import(url) } finally { URL.revokeObjectURL(url) }
+`
 
 // Resolve both the app's relative fetches and Three's Request objects, scoped
 // to our modules. Keep blob: URLs and other user-supplied resources intact.
@@ -181,7 +190,7 @@ html = html
       importMap +
       '<script type="module">' +
       prelude +
-      js.replace(/<\/script/gi, '<\\/script') +
+      boot +
       '\n</script>',
   )
 const size = Buffer.byteLength(html)

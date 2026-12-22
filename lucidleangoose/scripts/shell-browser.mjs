@@ -41,12 +41,20 @@ try {
   const origin = 'https://lg.test'
   await page.route('**/*', (r) => {
     const u = new URL(r.request().url())
-    const path = resolve(
-      root,
-      u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname.slice(1)),
-    )
-    if (u.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return r.abort()
-    return r.fulfill({ path })
+    const name = decodeURIComponent(u.pathname.slice(1))
+    const data =
+      (u.origin === origin || u.origin === 'https://danbri.github.io') && name.startsWith('londat/')
+    const dir = data
+      ? resolve(process.env.LONDAT_DIR || '/workspace/londat')
+      : u.origin === 'https://moglob.github.io'
+        ? resolve(process.env.MOGLOB_DIR || '/workspace/moglob')
+        : u.origin === origin
+          ? root
+          : null
+    if (!dir) return r.abort()
+    const path = resolve(dir, data ? name.slice('londat/'.length) : name || 'index.html')
+    if (!path.startsWith(dir + sep) || !existsSync(path)) return r.abort()
+    return r.fulfill({ path, headers: { 'Access-Control-Allow-Origin': origin } })
   })
   if (process.env.HEADSET === '1')
     await page.addInitScript(() => {
@@ -91,7 +99,8 @@ try {
       }
       await page.setViewportSize(mobile)
       await page.tap('#titan-city #leave')
-      await page.tap('#close-scenes')
+      await page.waitForSelector('#worlds button')
+      console.log(route, 'checked')
       return
     }
     for (const [width, height] of sizes) {
@@ -125,11 +134,12 @@ try {
           '#play',
           '#frame-view',
           '#settings',
-          '#meter',
           '#lucid',
           '#lite-toggle',
         ])
           if (!visible(document.querySelector(sel))) problems.push('missing ' + sel)
+        if (visible(document.querySelector('#meter')) !== document.querySelector('#counter').checked)
+          problems.push('frame counter disagrees with Settings')
         const title = document.querySelector('h1')
         if (visible(title) && title.scrollWidth > title.clientWidth + 1)
           problems.push('title clipped ' + title.clientWidth + '/' + title.scrollWidth)
@@ -148,10 +158,12 @@ try {
     await page.setViewportSize(mobile)
     assert.equal(
       await page.isVisible('#scene-sound'),
-      ['dragon', 'donkey', 'rookstorm', 'patrol'].includes(route),
+      ['dragon', 'donkey', 'rookstorm', 'patrol', 'titancity'].includes(route),
       route,
     )
     assert.equal(await page.locator('button[id$="-sound"]:visible:not(#scene-sound)').count(), 0)
+    if (['london', 'fox', 'gull', 'crumble', 'patrol'].includes(route))
+      assert.ok(await page.isVisible('#patrol-view'), route + ' camera')
     await page.tap('#frame-view')
     assert.equal(await page.isVisible('#scene-header'), false)
     await page.touchscreen.tap(180, 260)
@@ -164,7 +176,7 @@ try {
   const routes = await page
     .locator('#worlds img')
     .evaluateAll((imgs) => imgs.map((img) => img.src.split('/').pop().split('.')[0]))
-  assert.equal(routes.length, 12)
+  assert.equal(routes.length, 16)
   await inspect('dragon')
   for (const id of ['layers', 'settings']) {
     await page.tap('#' + id)
@@ -191,15 +203,30 @@ try {
   await page.click('#play')
   for (const [i, route] of routes.entries()) {
     if (route === 'dragon') continue
-    await page.tap('#scene-picker')
+    if (!(await page.isVisible('#worlds'))) await page.tap('#scene-picker')
     await page.locator('#worlds button').nth(i).tap()
     await wait()
     assert.equal(await page.evaluate(() => location.hash), '#' + route)
     await inspect(route)
   }
   for (const route of ['fox', 'gull', 'crumble', 'patrol']) {
-    await page.evaluate((route) => (location.hash = route), route)
+    await page.evaluate((route) => {
+      location.hash = route === 'patrol' ? 'moglob?view=squibb' : route
+    }, route)
     await wait()
+    if (route === 'patrol') {
+      // Streaming attaches the patrol and its controls after the map is ready.
+      await page.waitForFunction(
+        () => {
+          player.world.stream.update(player.camera, player.controls, 0)
+          return (
+            player.world.moglob.placed.focus()?.id === 'squibb-patrol' && player.world.patrol?.riding
+          )
+        },
+        null,
+        { polling: 100, timeout: 45000 },
+      )
+    }
     await inspect(route)
     const menu = route === 'patrol' ? '#flightMenu' : '#wharf-menu'
     await page.tap(route === 'patrol' ? '#flight-jump' : '#wharf-explore')
