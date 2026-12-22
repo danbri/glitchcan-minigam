@@ -1,0 +1,40 @@
+LISTENING FILE: ladder-man.mp3 (22 s, 6 versions of one sentence, 1 s of silence between them, equal loudness)
+Sentence: "The ship should be in within a week or ten days."
+
+QUESTION: Which numbers sound like a robot, and which like a person? (The order is mixed. Listen before you read the KEY.)
+
+  number   start
+  1        0.0 s
+  2        3.7 s
+  3        7.3 s
+  4       11.6 s
+  5       15.3 s
+  6       18.9 s
+
+
+
+
+
+
+
+
+
+
+
+KEY
+
+  1   Our mouth and our voice source, with the man's own timing and pitch.
+  2   The man's mouth (his spectrum and loudness, frame by frame) with OUR voice source: our glottal pulses and our noise, his pitch.
+  3   The live voice from the text. Everything is ours.
+  4   The recording of the man. It passed through the same processing as the others (control).
+  5   OUR mouth (the spectrum of our tract and planner) with the man's voice source, timing, pitch and loudness.
+  6   The recording with OUR timing and pitch. Mouth and voice source are the man's.
+
+What an answer tells us:
+  2 is a robot: our voice source is a cause.         5 is a robot: our mouth (tract shapes and movement) is a cause.
+  6 is a robot: our timing and pitch are a cause.    4 is a robot: the processing is at fault, and the test is not valid.
+
+All six are 16 kHz recordings, so they have no sound above 8 kHz (the page has). Made with scripts/listen.py from commit-time master (72923ce80, live man).
+Recording: CMU ARCTIC, speaker bdl (US man), prompt arctic_a0039. Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute; free licence:
+use, copy, modify and distribute without restriction, with this notice kept. Kominek and Black (2004), "The CMU ARCTIC speech databases".
+Copy used: https://huggingface.co/datasets/MikhailT/cmu-arctic (card: MIT). Changes to the recording: as the KEY says.
