@@ -6,7 +6,8 @@ against a dry mouth and voice. This page is the record of the build.
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/tonguegym/
 - Code: [`lucidleangoose/tonguegym/`](../../tonguegym/) (Rust; practice, tests and page use the same source)
 
-**State:** the body, the reach check, the page and the opponent work. Practice runs now. The final test is not done.
+**State:** done, 22 December 2026. **Practice passed the pass rule.** It is much better than the script on unseen words. It is weak with a blocked jaw and a dry mouth,
+and it fails when all changes come together. See [Results](#results).
 
 ## The body
 
@@ -56,17 +57,18 @@ the fold gap and the velum. Geckopeach has sections of fixed length, so another 
 Constant drive, held for 0.45 s, found by search. All eight vowels are inside the tolerance (10% for F1 and F2, 14% for F3). /b d g/ shut
 from every vowel. No target moved. The geometry changed before this passed: a longer lower throat and longer lips, a softer arch at the soft palate, and doubled
 tongue muscle strength. The full table is in [tongue-gym/reach.md](tongue-gym/reach.md).
+The table is from before the last correction of the lip contact. A new search after it also reached all eight vowels (largest error 1.2%) and shut all stops.
 
 | vowel | target F1, F2, F3 (Hz) | reached | largest error | jaw (rad) | lip area (cm2) | greatest activation |
 |---|---|---|---:|---:|---:|---:|
-| IY | 343 2323 3005 | 342 2358 2972 | 1.5% | 0.01 | 4.1 | 1.00 |
-| IH | 429 2034 2687 | 429 2033 2675 | 0.4% | 0.04 | 4.6 | 0.18 |
-| EH | 588 1803 2604 | 589 1801 2607 | 0.1% | 0.03 | 5.9 | 0.31 |
-| AE | 591 1930 2595 | 593 1929 2607 | 0.5% | 0.13 | 9.1 | 0.39 |
-| AA | 756 1309 2535 | 758 1311 2559 | 0.9% | 0.24 | 5.9 | 0.15 |
-| AO | 656 1023 2521 | 648 1025 2511 | 1.2% | 0.14 | 2.0 | 0.32 |
-| UH | 469 1123 2435 | 463 1112 2511 | 3.1% | 0.16 | 1.7 | 0.35 |
-| UW | 380 992 2355 | 383 992 2457 | 4.3% | 0.20 | 0.8 | 0.45 |
+| IY | 343 2323 3005 | 340 2309 2991 | 0.9% | 0.02 | 5.8 | 0.43 |
+| IH | 429 2034 2687 | 429 2037 2667 | 0.8% | 0.05 | 5.2 | 0.30 |
+| EH | 588 1803 2604 | 588 1797 2610 | 0.3% | 0.07 | 7.5 | 0.35 |
+| AE | 591 1930 2595 | 590 1926 2601 | 0.2% | 0.04 | 7.7 | 0.44 |
+| AA | 756 1309 2535 | 755 1307 2530 | 0.2% | 0.23 | 5.6 | 0.11 |
+| AO | 656 1023 2521 | 651 1028 2524 | 0.7% | 0.05 | 2.1 | 0.26 |
+| UH | 469 1123 2435 | 464 1120 2445 | 1.0% | 0.02 | 1.6 | 0.23 |
+| UW | 380 992 2355 | 383 994 2381 | 1.1% | 0.22 | 0.9 | 1.00 |
 
 ## Task and judge
 
@@ -83,7 +85,14 @@ dryness; own sound 100 ms late; the goal with its times.
 
 **Script, the opponent.** It uses the same body and reflexes. Its targets are the best static postures from the reach search, for each vowel and for each stop beside each vowel. It
 uses lead times, critically damped target filters as in Geckopeach, control of muscle length and speed, and a correction by ear through the measured slope of
-the formants. Thirteen numbers are tuned on practice cases. It does not use touch, load or the breath senses.
+the formants. Seventeen numbers are tuned on practice words. It does not use touch, load or the breath senses.
+
+Tuning of the script: covariance search, 24 members, 128 new words in each generation, 90 minutes on four cores, from three seeds, each with its own postures. The best
+mean on 400 fixed practice words is kept. This was done two times, because the lip contact was corrected after the first. On the corrected body the first set was
+better (58.6% against 53.1%), so the first set is the opponent. Logs: [tongue-gym/](tongue-gym/).
+
+**Practice:** PPO, a network of 112 senses, two layers of 128 and 22 drives. 60 minutes on four cores on GitHub CI for each of three seeds. No babble, no example from the
+script. The reward has the three judged parts, a slope towards the closure, and small costs for effort and for a pitch or a pressure that is not normal.
 
 ## Pass rule, written before the final test
 
@@ -100,7 +109,88 @@ reported, but they are not in the rule.
 
 ## Results
 
-Not run yet.
+Final test: 1,000 unseen words for each set, the same words for each controller, three attempts at each word. Numbers are correct words in percent.
+Complete output: [tongue-gym/final-test.md](tongue-gym/final-test.md).
+
+| set | practised (three seeds) | script | difference, 95% interval |
+|---|---:|---:|---:|
+| Practice words | 98.9 (97.7 99.2 99.7) | 55.6 | +43.3 ± 2.9 |
+| **Held-out vowel pairs** | 99.0 (97.8 99.2 99.8) | 58.1 | **+40.9 ± 2.9** |
+| Faster timing | 79.0 (85.3 62.9 88.9) | 27.1 | +51.9 ± 2.4 |
+| Weaker or stronger muscles | 97.7 (97.2 96.7 99.1) | 51.5 | +46.2 ± 2.9 |
+| **Changed palate** | 96.6 (93.9 97.0 99.0) | 51.7 | **+44.9 ± 2.8** |
+| **Jaw blocked open** | 27.0 (28.7 26.0 26.2) | 10.1 | **+16.9 ± 2.1** |
+| Dry | 46.4 (32.3 43.0 63.9) | 32.8 | +13.6 ± 3.7 |
+| Flooded | 96.2 (95.2 95.3 98.0) | 61.1 | +35.1 ± 2.8 |
+| All changes together | 1.9 (1.8 1.4 2.5) | 2.3 | -0.4 ± 0.9 |
+
+With the reflexes only, no word is correct. The intervals are for the words, not for the seeds; three seeds are few.
+
+**Pass rule: met.** Point 2: +40.9 on held-out pairs, and +44.9 (palate) and +16.9 (jaw). Point 3, the gain from attempt 1 to attempt 3:
+
+| set | with hearing | hearing removed | difference |
+|---|---:|---:|---:|
+| Practice words | +1.0 | -1.9 | +2.9 ± 1.0 |
+| Changed palate | +4.0 | -1.8 | +5.7 ± 1.3 |
+| Jaw blocked open | +3.6 | -0.6 | +4.2 ± 0.9 |
+
+So it adapts by ear, but only by a few points. With a blocked jaw it stays at 28.5% on the third attempt.
+
+**Senses removed** (set to zero in the test), change of correct words in points:
+
+| sense removed | practice words | changed palate | blocked jaw |
+|---|---:|---:|---:|
+| muscle length | -82.2 | -80.3 | -23.0 |
+| muscle load | -75.5 | -74.3 | -19.3 |
+| jaw | -48.0 | -48.9 | -17.5 |
+| hearing | -31.9 | -30.4 | -19.8 |
+| muscle speed | -24.2 | -25.3 | -9.5 |
+| breath, pressure, hyoid, wetness | -16.8 | -21.1 | -3.3 |
+| touch | -11.0 | -13.9 | -6.4 |
+
+This shows what the learned network uses. It does not show what the skill needs: a network that practises without a sense can learn another way. That was not tested.
+
+**What limits these claims**
+
+- The script loses mostly at the stop (65% of the stops, 97% of first vowels). It drives to static postures, and it does not plan the movement on the body. A planner that does
+  that can be much better. The result is "practice is better than this script", not "better than all planners".
+- "Correct" means correct for our judge: three formants, the place and time of the closure, voice. No person has judged it.
+- Three policies practised before the last correction of the lip contact. On the corrected body they win the same number of 300 words as before (284, 300, 299).
+
+**Honesty check** (300 practice words, winning first attempts; worst of the three policies): overlap with the palate 0.03 cm in the middle case and 0.12 cm at worst; with the lower
+teeth and mouth floor 0.02 cm at worst; lips 0.03 cm at worst; volume error 0.9% at worst; least volume of one cell 81%; forces that do not balance 5.4% of the outer forces at worst.
+A tongue node moves at up to 216 cm/s for a moment. That is faster than usual speech and probably not human. 5,298 formants of winning words agree with `geckopeach/src/transfer.js`:
+0.07 Hz mean and 0.2 Hz greatest difference. The script is less clean: 0.16 cm in the palate, 0.12 cm in the lower teeth, and one cell squeezed to 21% of its volume in one of its words.
+About 1% of the script's words have such a cell.
+
+**Faults in the physics that these checks found, now corrected**
+
+- The tip jumped 2 mm into the lower teeth, because the wall was chosen before the step. Practice started again after the correction.
+- Fast lips passed 1 cm through each other. This helped the script more (78 of 300 words) than practice (2 of 300). A final test that had started was stopped and not read,
+  the contact was solved exactly, and the opponent was tuned again.
+
+**Sound.** Clips of the page's sound, measured. "Heard peaks" come from linear prediction on the sound; the numbers in brackets come from the tube.
+
+| word | judged correct | level in the closure, dB from the vowels | pitch asked | heard peaks at vowel 1 (tube F1 F2 F3) | heard peaks at vowel 2 (tube F1 F2 F3) |
+|---|---|---:|---:|---|---|
+| AA-d-IY | yes | -11 (90 ms) | 115 | 750 1330 2470 3020 (747 1331 2479) | 340 2300 3010 (351 2305 3021) |
+| IY-g-AA | yes | -15 (100 ms) | 118 | 340 2320 3010 (333 2322 3014) | 760 1340 2490 3200 (756 1333 2501) |
+| AA-b-AA | yes | -17 (100 ms) | 113 | 780 1300 2490 3060 (764 1295 2515) | 770 1300 2530 3150 (767 1295 2548) |
+| UW-d-AE | yes | -8 (100 ms) | 122 | 360 1040 2410 3050 (357 1034 2429) | 590 1890 2590 3170 (580 1898 2630) |
+| EH-g-AO | yes | -17 (90 ms) | 118 | 590 1770 2540 3170 (595 1768 2556) | 650 1040 2470 3260 (653 1034 2483) |
+| AA-d-IY-dry | yes | -17 (100 ms) | 114 | 760 1360 2430 3060 (745 1346 2463) | 310 2250 2990 (342 2259 3029) |
+| AA-d-IY-flooded | yes | -11 (100 ms) | 117 | 740 1310 2470 3030 (752 1313 2491) | 340 2290 2930 (355 2314 2987) |
+
+The peaks agree within some percent. The closure is not silent: the voice goes on through the closed mouth, as in a voiced /b d g/. **The owner's ear has not judged
+the sound**, and nor has any speech recogniser. Listen on the page, or in [clips](../studies/tonguegym/clips/). The clips use seed 3, the policy on the page.
+
+**Not done**
+
+- /m n/: the nose tube is not in the judged sound. Fricatives, /p t k/ and longer words are also not there.
+- Lip licking, and different wetness in different parts of the mouth.
+- Practice without a sense, practice with a dry mouth or a blocked jaw, and a planner that knows the body.
+- A test on a real phone. The screenshots are from a headless browser.
+- No claim about better geckopeach speech. Nothing here is connected to it.
 
 # The design study, before the build
 
