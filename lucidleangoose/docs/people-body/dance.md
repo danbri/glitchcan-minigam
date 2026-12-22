@@ -93,7 +93,7 @@ finds the part that keeps a fixed relation with the beat: one cycle in 4 beats, 
 | trick | what stops it |
 |---|---|
 | One small knee bounce | Each kind of motion has its own limit. More of the same motion gives nothing. The style says which kinds count most, and it changes each 5 to 10 s |
-| Fast shaking | Only four slow relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
+| Fast shaking | Only four relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
 | Motion a little late | The part a quarter cycle off is subtracted, 1.4 times since 20:00 on 22 December (0.7 before: turning points up to 80 ms off still paid) |
 | Large motion at all times | The wanted size follows the strength of the music. Too much costs |
 | Motion in silence | In a stop or in noise only stillness pays |
@@ -120,6 +120,9 @@ noise. Each motion is measured against its own track and against a track that th
 
 **One change, made before any final run.** At first rule 3 used the hidden number of the generator that says how full the arrangement is. A check on practice music showed that this number is almost not in the sound (correlation 0.05 to 0.2
 with what the ears give), so nobody can follow it. The strength is now the sound itself: level and onsets of the three bands over about one second. The limit of 0.3 did not change.
+
+**A third change: only Ana, 22 December 2026, 20:35, before any run on unheard music.** The owner: "Suspend all characters except Ana as they are lower quality". The test now uses Ana's body in all 240 dances, not twelve bodies. Practice uses her
+body with 3 and 6 % less and more mass and with 90 to 112 % strength. All limits stay. The numbers for the other bodies are kept, and `ALL=1` still runs the twelve.
 
 **A second change, also before any final run.** The judge became stricter about time. The share of motion in time comes from the judge, so this number is now lower for each dancer and each control. The rules did not change.
 
