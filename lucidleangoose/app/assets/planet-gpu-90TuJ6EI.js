@@ -1,4 +1,4 @@
-import{o as ue,L as ie,R as pe,T as fe,s as be,a as qe,c as Pe,t as le,S as j,G as ce,I as ze}from"./planet-light-B7o2ak0a.js";import{q as Me}from"./index-CZmCaz7j.js";const Ce=ue+`
+import{o as ue,L as ie,R as pe,T as fe,s as be,a as qe,c as Pe,t as le,S as j,G as ce,I as ze}from"./planet-light-B7o2ak0a.js";import{q as Me}from"./index-BDk-NDue.js";const Ce=ue+`
 @group(0) @binding(1) var<storage,read> items:array<Body>;
 struct Patch { @builtin(position) pos:vec4f,@location(0) @interpolate(flat) index:u32 }
 struct Material { @builtin(frag_depth) depth:f32,@location(0) colour:vec4f }
