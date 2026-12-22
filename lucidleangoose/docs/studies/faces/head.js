@@ -1,12 +1,14 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { Face, unpack } from './face.js?v=2'
+import { Face, unpack } from './face.js?v=3'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, srgb) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob())); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2')]); return { face: unpack(b), skin, lines } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
 const TONE = [.55, .345, .255], IRIS = { Ana: [.16, .07, .025], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
+// People who keep the look of the first version (commit e209a340): open lids, the hair as the source has it, no small eye jumps. Nobody now: the owner wants the newest look (2026-12-22).
+const FIRST = new Set()
 const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -55,7 +57,7 @@ function hardMaterial(u) { const m = new T.MeshPhysicalMaterial({ roughness: .22
 
 /** The head of one person as a Three.js group, in the rest frame of the body. rest: the 17 joints. */
 export async function makeHead(who) {
-  const s = await common(), person = unpack(await (await get(who.name.toLowerCase() + '.bin?v=2')).arrayBuffer()), face = new Face(s.face, person), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
+  const s = await common(), person = unpack(await (await get(who.name.toLowerCase() + '.bin?v=2')).arrayBuffer()), face = Object.assign(new Face(s.face, person), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
   const u = { chest: { value: new T.Matrix4() }, jaw: { value: new T.Matrix4() }, age: { value: Math.max(0, (who.age - 28) / 50) }, wet: { value: .6 }, flush: { value: 0 }, tired: { value: 0 }, pale: { value: 0 }, pupil: { value: .15 }, sore: { value: 0 }, gape: { value: 0 } }
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).
@@ -104,7 +106,7 @@ export async function wear(mesh, who, rest) {
   a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => { const y = a.pos[3 * i + 1], x = a.pos[3 * i], z = a.pos[3 * i + 2]; if (l >= 8 || y < neck - .03 || Math.hypot(x, z) > .19) return false; if (l === -1) return who.look && y > neck + .02 && Math.hypot(a.tint[3 * i] - .62 * (who.skin?.[0] ?? 1), 0) < .02 && Math.hypot(x + .008, z) < .075
       if (!F) return l === 1 || l === 2; if (who.look) return l === 0; const u = a.uv[2 * i], v = a.uv[2 * i + 1]; return !who.hair && l === 0 && u > .425 && u < .592 && v > .795 && !(u < .43 && v > .71875) && y > neck && (y > neck + .075 || Math.hypot(x + .008, z) < .072) } // the back of the collar shares that part of the picture
     for (let j = start; j < start + count; j += 3) { const t = [idx[j], idx[j + 1], idx[j + 2]]; if (!t.every(old)) keep.push(...t) } groups.push([from, keep.length - from]) })
-  if (!mesh.userData.combed) { mesh.userData.combed = true; fitHair(mesh, a, head.face, who) }
+  if (!mesh.userData.combed) { mesh.userData.combed = true; if (!head.face.openLook) fitHair(mesh, a, head.face, who) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(keep), 1)); g.clearGroups(); groups.forEach(([s, c], k) => g.addGroup(s, c, k)); mesh.add(head.group); head.group.matrixAutoUpdate = false
   const H = new T.Matrix4(), C = new T.Matrix4(), link = (m, links, b) => { const o = 12 * b, r = rest[b], L = links, v = k => L[o + k] - L[o + 3 + 3 * k] * r[0] - L[o + 4 + 3 * k] * r[1] - L[o + 5 + 3 * k] * r[2]; return m.set(L[o + 3], L[o + 4], L[o + 5], v(0), L[o + 6], L[o + 7], L[o + 8], v(1), L[o + 9], L[o + 10], L[o + 11], v(2), 0, 0, 0, 1) }
   head.follow = links => { link(H, links, 16); link(C, links, 1); head.group.matrix.copy(H); head.group.matrixWorldNeedsUpdate = true; head.u.chest.value.copy(H).invert().multiply(C) }

@@ -156,3 +156,9 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.
 - The speed test used a software renderer on a busy machine. No phone was tested.
+
+## Newest look for all (owner, 2026-12-22)
+
+The owner first asked for the version in a recording (commit e209a340), then wrote: "No no we want latest greatest new look and functionality. Skin should glow. People shoyld look like people. Lumps and wobbles and acne scars and asymmetries and hairy hair." So all twelve have the newest look. The switch `FIRST` in `docs/studies/faces/head.js` (sets `face.openLook`) still gives the first look, for a comparison.
+
+Fault made on the way: a flag called `first` replaced the stored surface directions of the same name in `face.js`, and the face became black. All numeric checks passed, because they do not test the surface directions. After a change in `face.js`, always look at a picture too.
