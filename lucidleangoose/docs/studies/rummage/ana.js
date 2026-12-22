@@ -112,6 +112,7 @@ function drawSight() { for (const [id, W, H, at] of eyes) { const g = $(id).getC
 const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thumb', 'thumb tip', 'palm', 'forearm', 'upper arm', 'trunk or head', 'legs']
 let mode = 0, seed = 1, said = ''
 function tell() {
+  if (odds.open) return
   const s = now_, name = ['Practised', 'Script', 'Reflex only'][mode], what = !s[7] ? 'The calculation failed' : s[2] ? 'She fell' : s[1] ? 'She has it' : s[3] ? 'Holding the core' : s[0] >= 11.9 ? 'Time is up' : s[0] < .4 ? 'Standing' : 'Reaching', feel = ZONES.filter((_, i) => s[TOUCH + i] > .25)
   const left = Math.round(s.slice(FEET + 4, FEET + 8).reduce((a, b) => a + b, 0) / 10) * 10, right = Math.round(s.slice(FEET, FEET + 4).reduce((a, b) => a + b, 0) / 10) * 10, line = `${name} · ${s[0].toFixed(0)} s`
   if (what + line !== said) { said = what + line; says.replaceChildren(what, Object.assign(document.createElement('small'), { textContent: line })) }
@@ -119,13 +120,33 @@ function tell() {
 }
 const fetchState = () => { const at = w.bin_state(); return new Float32Array(w.memory.buffer, at, 1040).slice() } // the call can move the memory
 let owed = 0, last = 0, clock = 0
+// Her chances: the cube loads only when it is opened, and the bin waits while it is open.
+const odds = { open: false, at: () => [+$('#strength').value, +$('#rim').value, +$('#junk').value], who: () => ['practised', 'script'][mode], show() {}, mark() {} }
+async function openOdds() {
+  odds.open = !odds.open; $('#odds').setAttribute('aria-pressed', odds.open); $('#cube').hidden = $('#chances').hidden = !odds.open; canvas.hidden = $('#eyes').hidden = odds.open; if (!odds.open) { said = ''; return tell() } if (odds.cube) { odds.cube.paint(); return odds.show() }
+  if (odds.busy) return; odds.busy = true; says.textContent = 'Loading her chances'
+  try {
+    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=1').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
+    const choose = (s, h, r) => { $('#strength').value = s; $('#rim').value = h; $('#junk').value = r; show(); fresh(); odds.mark() }
+    odds.cube = await cube($('#cube'), map, choose); $('#legend span').style.background = `linear-gradient(90deg,${HARD},${EVEN},${EASY})`
+    odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a), [lo, hi] = map.range(p)
+      says.replaceChildren(`${pct(p)} chance to win`, Object.assign(document.createElement('small'), { textContent: `95% range ${pct(lo)} to ${pct(hi)} · falls ${pct(map.chance(w, ...a, 1))} · ${set}` })) }
+    odds.show = () => { const w = odds.who(); if (w) odds.cube.show(w); odds.mark(); if (!w) return
+      $('#how').textContent = `${w === 'script' ? 'Script' : 'Practised network'}: ${data.tries} tries at each of 363 settings, each with a different bin place, core place and noise. The same tries were used at each setting and for both controllers. Between the measured settings the map is calculated.` + (odds.old && w !== 'script' ? ' This map was measured with an earlier network than the one on this page.' : '')
+      $('#tables').replaceChildren(...[0, 1, 2].map(r => { const t = document.createElement('table'); t.createCaption().textContent = `Rubbish ${r}: wins in %, bin height (m) down, strength (%) across`; const row = (h, v) => { const l = t.insertRow(); for (const x of [h, ...v]) { const c = document.createElement(x === h || h === '' ? 'th' : 'td'); c.textContent = x; l.append(c) } }; const n = [...Array(11).keys()]; row('', n.map(i => 50 + 10 * i)); for (const j of n) row((.55 + .025 * j).toFixed(3), n.map(i => Math.round(100 * data[w][i + 11 * j + 121 * r][0] / data.tries))); return t })) }
+    for (const b of document.querySelectorAll('[data-goal]')) b.onclick = () => choose(...map.find(odds.who() ?? 'practised', +b.dataset.goal))
+    let h = 0xcbf29ce484222325n; for (const x of odds.net) h = (h ^ BigInt(x)) * 0x100000001b3n & 0xffffffffffffffffn; odds.old = h.toString(16).padStart(16, '0') !== data.policy_fnv
+    odds.show()
+  } catch (e) { console.error(e); says.textContent = 'The map could not load.' } finally { odds.busy = false }
+}
+$('#odds').onclick = openOdds; $('#play').onclick = () => { openOdds(); seed++; fresh() }
 function fresh() { w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight() }
 function blend(t) { state = now_.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = mix(was[i], now_[i], t) }
-function frame(at) { requestAnimationFrame(frame); const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30; let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight() } }
-for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = +b.dataset.mode; for (const c of document.querySelectorAll('[data-mode]')) c.setAttribute('aria-pressed', c === b); fresh() }
+function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30; let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight() } }
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = +b.dataset.mode; for (const c of document.querySelectorAll('[data-mode]')) c.setAttribute('aria-pressed', c === b); fresh(); odds.show() }
 $('#again').onclick = fresh; $('#next').onclick = () => { seed++; fresh() }; const shove = () => w.bin_push(-Math.cos(view.yaw) * 6, Math.sin(view.yaw) * 6); $('#push').onclick = shove
 for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
-const show = () => { $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value }; show()
+const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value }; show()
 $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 // One pointer turns, two zoom.
 const touch = new Map(); let gap = 0
@@ -136,6 +157,6 @@ canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); 
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
   const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=1'), get('ana-policy.bin?v=3')])
-  w = (await WebAssembly.instantiate(code, {})).instance.exports; const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k)))
+  w = (await WebAssembly.instantiate(code, {})).instance.exports; const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); odds.net = new Uint8Array(net); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k)))
   build(); fresh(); await human(); window.__ana = { w, view, seen, state: () => now_ }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }
