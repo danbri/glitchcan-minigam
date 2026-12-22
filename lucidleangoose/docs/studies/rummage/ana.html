@@ -31,7 +31,7 @@ h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;heig
 .none{color:#ffcf9d}[hidden]{display:none!important}
 #eyes{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));margin:0;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-end;pointer-events:none}
 #eyes canvas{position:static;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;background:#000}
-#wide{width:64px;height:48px}#narrow{width:112px;height:84px}
+#wide{width:64px;height:48px}#narrow{width:112px;height:84px}#field{width:138px;height:92px}#fovea{width:92px;height:92px}
 select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
 #cube{touch-action:none;background:#13292c}#play{background:#ffbe79;color:#2c1810;font-weight:650;flex:1}#odds{flex:1}
 #legend{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:6px;align-items:center;font-variant-numeric:tabular-nums}#legend i{height:0}#legend span{grid-column:1/-1;height:12px;border-radius:4px}
@@ -39,7 +39,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 </style>
 <body>
 <div id="stage"><canvas id="world" aria-label="Ana stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom."></canvas><canvas id="cube" hidden aria-label="Her chance of a win. Three maps in a cube: strength from left to right, bin height from front to back, rubbish from bottom to top. Tap a map to choose a bin. The sliders do the same."></canvas><p id="says" role="status">Loading</p>
-<div id="eyes" role="img" aria-label="What her eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels"><canvas id="wide" width="8" height="6"></canvas><canvas id="narrow" width="16" height="12"></canvas></div></div>
+<div id="eyes" role="img" aria-label="What her eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels"><canvas id="wide" width="8" height="6"></canvas><canvas id="narrow" width="16" height="12"></canvas><canvas id="field" width="168" height="112" hidden></canvas><canvas id="fovea" width="112" height="112" hidden></canvas></div></div>
 <div id="panel">
 <div class="row" role="group" aria-label="Who controls the muscles"><button data-mode="0" aria-pressed="true">Practised</button><button data-mode="1" aria-pressed="false">Script</button><button data-mode="2" aria-pressed="false">Reflex only</button></div>
 <div class="row"><button id="next">New bin</button><button id="again">Again</button><button id="push">Push her</button></div>
@@ -52,7 +52,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 <details><summary>Numbers and method</summary><p id="how"></p><div id="tables"></div></details>
 </div>
 <div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="mind" aria-pressed="false">Show her guess</button><button id="slow" aria-pressed="false">Slow</button></div>
-<label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option></select></label>
+<label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option><option value="7">No colour</option><option value="8">No field beyond 25 degrees</option><option value="9">No detail at the centre</option></select></label>
 <label>Bin height<input id="rim" type="range" min="0.55" max="0.8" step="0.01" value="0.67"><output></output></label>
 <label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
 <label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
