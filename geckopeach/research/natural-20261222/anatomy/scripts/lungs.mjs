@@ -14,7 +14,7 @@ export const CHEST = {
   spare: 0.25, // l over the rest volume at the end of a group
   inA: 0.30, inB: 0.075, // s: time of an inhalation = inA + inB * volume/0.5 l ... fitted to readers (breath.py)
   before: 0.1, after: 0.08, // s of silence before and after the inhalation
-  fallP: 2.6, // cmH2O: fall of the lung pressure over one group
+  fallP: 1.9, // cmH2O: fall of the lung pressure over one group
   f0P: 3.5, // Hz per cmH2O: passive effect of the lung pressure on pitch
   gapIn: 0.45, // cm: half gap of the folds at the peak of the inhalation
   jaw: { lipAp: 1.6 }, velum: 0.35,

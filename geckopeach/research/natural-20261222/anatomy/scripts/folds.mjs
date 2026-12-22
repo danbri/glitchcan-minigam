@@ -21,7 +21,8 @@ export const FOLDS = {
   gRip: 0.002, gRipHz: 12, // cm: ripple of the half gap
   noise: 6, reC: 1200, nLp: 0.07, // flow noise: gain, critical Reynolds number, coefficient of the second low pass
   servo: 0.25, // share of the pitch error corrected in each period
-  lead: 1, boost: 0.5, poK: 0.7, // voice onset: share of the target (not yet smoothed) command, extra pressure until the folds move; share of the mouth pressure
+  move: 0.004, // s: two first-order delays of gap and pressure
+  lead: 1, boost: 0.2, poK: 0.7, // voice onset: share of the target (not yet smoothed) command, extra pressure until the folds move; share of the mouth pressure
   couple: 1, // 0: the tract does not act on the folds and the flow
   mfdr: 350000, level: 1, // cm3/s2 that equals 1 in the LF source; level match
   subLen: 17, subA: 2.5, subR: -0.8,
@@ -90,7 +91,7 @@ export function withFolds(e, o = {}) {
   const set = core.setControl.bind(core); core.setControl = (x) => { c = x; set(x) }
   const leak = Math.exp((-2 * Math.PI * 15) / e.fs), clamp = (v) => Math.min(1, Math.max(0, v))
   const bp = new g.turbBp.constructor(), lp = new g.turbLp.constructor()
-  let hot = 0; const lead = () => (e.srcT.voicing > 0.1 ? 1 : 0), sv = { x: 0, y: 0, k: 0 }
+  let hot = 0, ga = 0, gb = 0, pa = 0, pb = 0; const kg = 1 - Math.exp(-1 / (q.move * e.fs)); const lead = () => (e.srcT.voicing > 0.1 ? 1 : 0), sv = { x: 0, y: 0, k: 0 }
   g.step = () => {
     if (F.air) return inhale(F, q, sv, e.fs) * q.level // breath in (lungs.mjs)
     const t = g.target, A0 = Math.max(0.2, tr.A[0]), unit = (RHO_C / A0) * q.mfdr
@@ -100,7 +101,8 @@ export function withFolds(e, o = {}) {
     const osc = F.since < e.fs / 40 ? 1 : 0; hot += ((v > 0.15 && !(osc && F.n > 3) ? 1 : 0) - hot) * 0.004 // the folds are not yet in motion
     const ps = W * lung * (1 + q.boost * hot) * (q.pMin + (q.p0 - q.pMin) * Math.min(1.6, v ** q.pExp)), off = Math.max(0, 1 - v / 0.12)
     const x0 = Math.max(0.002, q.x0 + q.x0Rd * (t.Rd - 0.66)) + q.span * Math.max(ab ** 1.5, 0.5 * off)
-    const f0 = Math.max(40, t.f0), d = F.step(f0, ps, ps * q.poK * clamp(core.oralPressure / Math.max(0.05, lung)), x0, q.couple * (1 - 0.9 * Math.max(ab, off)) * pint, A0, v > 0.1)
+    if (ga === 0) ga = gb = x0; ga += kg * (x0 - ga); gb += kg * (ga - gb); pa += kg * (ps - pa); pb += kg * (pa - pb) // muscles and pressure have no steps
+    const f0 = Math.max(40, t.f0), d = F.step(f0, pb, pb * q.poK * clamp(core.oralPressure / Math.max(0.05, lung)), gb, q.couple * (1 - 0.9 * Math.max(ab, off)) * pint, A0, v > 0.1)
     g.openness = F.a1 > 0.004 && F.a2 > 0.004 ? 1 : 0.25
     // jet noise of the open glottis (/h/, aspiration) as in the engine
     const k = K.aspHz + ',' + K.aspBw + ',' + K.aspLp
