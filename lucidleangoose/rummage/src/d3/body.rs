@@ -8,7 +8,11 @@
 //! as there with (mass / 80)^0.7. The rig has one trunk: its split into pelvis (0.142) and upper trunk (0.356), the split of forearm
 //! and hand, and the ranges and peaks of the other joints are from general anatomy tables or are my choice (marked *).
 use super::{human::{Shoulder, PARTS, RANGE}, math::*};
-pub const ND: usize = 37; pub const NJ: usize = 31; pub const NM: usize = 2 * NJ; pub const NB: usize = 17;
+/// Body 2: 17 links, 31 hinges. The feature `hands` adds the links and hinges of two real hands behind them (hand.rs).
+pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ; pub const REAL: bool = cfg!(feature = "hands");
+pub const NB: usize = if REAL { 49 } else { BB }; pub const NJ: usize = if REAL { 71 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
+/// One bit for each degree of freedom.
+#[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
 pub const HIP_Y: f64 = 0.88 + FLOOR; pub const SOLE: [f64; 2] = [-0.055, 0.16]; pub const SOLE_HALF: f64 = 0.044;
 pub const PELVIS: usize = 0; pub const CHEST: usize = 1; pub const UPPER: usize = 2; pub const FORE: usize = 3; pub const PALM: usize = 4;
@@ -27,24 +31,40 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 #[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub lim: [f64; 2], pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
 #[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
-#[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3 }
-#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub dim: super::people::Dim, pub mask: [u64; NB],
+#[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3, /// Fixed turn of this link against its parent at angle zero.
+    pub tilt: Option<M3> }
+#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub dim: super::people::Dim, pub mask: [Mask; NB],
     /// Coupled limits. `couple`: the range of joint a shrinks by `share` when joint b is at its limit. `shoulder`: reach cone and arm turn.
     /// `tissue`: moment at the limit as a share of `stop`, width of the soft zone (rad), loss time (s). `arm_stop`: the same stiffness for the shoulder (N m/rad: cone, turn).
     pub couple: Vec<(usize, usize, f64)>, pub shoulder: Shoulder, pub tissue: [f64; 3], pub arm_stop: [f64; 2],
     /// Contact of her own parts: shapes, and pairs with the gap at which they start to press (soft tissue already overlaps at rest).
-    pub parts: Vec<Cap>, pub own: Vec<(usize, usize, f64)> }
+    pub parts: Vec<Cap>, pub own: Vec<(usize, usize, f64)>,
+    /// Real hands (hand.rs), empty in body 2: tendons, ligaments between two joints, pairs of shapes inside a hand (0 thumb on finger, 1 neighbours, 2 finger on palm), scale of the soft ligaments, weight of each joint in the share-out of a torque.
+    pub tendons: Vec<super::hand::Tendon>, pub ties: Vec<super::hand::Tie>, pub within: Vec<(usize, usize, usize)>, pub soft: f64, pub even: Vec<f64> }
 pub const NONE: usize = usize::MAX;
 fn rad(d: f64) -> f64 { d.to_radians() }
 
-pub fn ana() -> Model {
+/// Ana, with real hands if the feature is on.
+pub fn ana() -> Model { let mut m = plain(); finish(&mut m, super::people::hand_force(&super::people::CAST[0])); m }
+/// Real hands if the feature is on, then the tables of the tree. `force`: muscle force of the hand against a young man.
+pub(super) fn finish(m: &mut Model, force: f64) { if REAL { let d = m.dim; super::hand::attach(m, HAND_LENGTH * d.hand, force / (d.mass), 1.0 / (d.mass * d.len)); } m.tree(); }
+/// Length of Ana's hand: 0.191 m in the picture, times her reach.
+pub const HAND_LENGTH: f64 = 0.191 * REACH;
+impl Model {
+    /// Tree of degrees of freedom: 0..3 pelvis translation, 3..6 pelvis rotation, then the hinges.
+    fn tree(&mut self) { let mut parent = [NONE; ND]; for d in 1..6 { parent[d] = d - 1; } let (mut first, mut count) = ([0; NB], [0; NB]); count[0] = 6;
+        for (j, h) in self.hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = self.links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
+        self.depth = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
+        for b in 0..NB { let l = first[b] + count[b] - 1; self.mask[b] = 1 << l; for a in &self.depth[l] { self.mask[b] |= 1 << a; } } self.first = first; self.count = count; self.parent = parent; }
+}
+pub(super) fn plain() -> Model {
     let k = REACH; let m = MASS; let mut links: Vec<Link> = vec![]; let mut hinges = vec![]; let mut pairs = vec![];
     // Rest places of the joints in the mesh frame, raised by the sole.
     let y = |v: f64| v + FLOOR; let hip = [0.0, y(0.88), 0.0]; let spine = [-0.02, y(1.00), 0.0]; // * joint at the lower lumbar level
     let sh = |s: f64| [-0.009, y(1.346 + RISE), s * 0.184]; let el = |s: f64| [-0.021, y(1.346 + RISE - 0.291 * k), s * 0.225]; let wr = |s: f64| [-0.018, y(1.346 + RISE - 0.538 * k), s * 0.235];
     let hj = |s: f64| [0.0, y(0.88), s * 0.09353]; let kn = |s: f64| [-0.00554, y(0.42722), s * 0.086]; let an = |s: f64| [0.0, y(0.0), s * 0.0772];
     let neck = [0.0, y(0.88 + 0.552 + RISE), 0.0];
-    let link = |parent: usize, rest: V3, frac: f64, com: V3, g: V3, links: &mut Vec<Link>| { let at = if parent == NONE { rest } else { sub(rest, links[parent].rest) }; links.push(Link { parent, at, rest, m: frac * m, c: sub(com, rest), i: [frac * m * g[0] * g[0], frac * m * g[1] * g[1], frac * m * g[2] * g[2]] }); };
+    let link = |parent: usize, rest: V3, frac: f64, com: V3, g: V3, links: &mut Vec<Link>| { let at = if parent == NONE { rest } else { sub(rest, links[parent].rest) }; links.push(Link { parent, at, rest, m: frac * m, c: sub(com, rest), i: [frac * m * g[0] * g[0], frac * m * g[1] * g[1], frac * m * g[2] * g[2]], tilt: None }); };
     let mid = |a: V3, d: f64, x: f64| [a[0] + x, a[1] - d, a[2]];
     link(NONE, hip, 0.142, mid(hip, -0.03, -0.005), [0.09, 0.10, 0.09], &mut links);
     // With the pelvis this gives the trunk mass centre (0.208 above the hips) and radius (0.177) of runningRig.
@@ -105,10 +125,5 @@ pub fn ana() -> Model {
     cap(LUPPER, [0.0, -0.05, -0.01], [-0.012, -0.2785, -0.041], 0.040, 11); cap(LUPPER + 1, [0.0, -0.03, 0.0], [0.003, -0.216, -0.008], 0.031, 11); cap(LUPPER + 1, [-0.005, -0.265, -0.010], [-0.005, -0.385, -0.004], 0.016, 11);
     let zone = |n: &str| if n.starts_with("left") && (n.contains("arm") || n.contains("hand")) { 11 } else if n.contains("hand") { 6 } else if n.contains("forearm") { 7 } else if n.contains("upper") { 8 } else if n == "trunk" || n == "head" { 9 } else { 10 };
     let parts: Vec<Cap> = PARTS.iter().map(|p| Cap { body: p.1, a: p.2, b: p.3, r: p.4, zone: zone(p.0) }).collect(); let own = super::human::pairs(&parts, &links);
-    // Tree of degrees of freedom: 0..3 pelvis translation, 3..6 pelvis rotation, then the hinges.
-    let mut parent = [NONE; ND]; for d in 1..6 { parent[d] = d - 1; } let (mut first, mut count) = ([0; NB], [0; NB]); count[0] = 6;
-    for (j, h) in hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
-    let depth: Vec<Vec<usize>> = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
-    let mut mask = [0u64; NB]; for b in 0..NB { let l = first[b] + count[b] - 1; mask[b] = 1 << l; for a in &depth[l] { mask[b] |= 1 << a; } }
-    Model { links, hinges, pairs, caps, first, count, parent, depth, dim: super::people::SAME, mask, couple: vec![(SPINE + 1, SPINE, 0.4), (SPINE + 2, SPINE, 0.4), (SPINE + 2, SPINE + 1, 0.3), (ARM + 6, ARM + 5, 0.5), (NECK + 1, NECK, 0.3)], shoulder: Shoulder::new(), tissue: [0.008, 0.21, 0.02], arm_stop: [1000.0, 500.0], parts, own }
+    Model { links, hinges, pairs, caps, first: [0; NB], count: [0; NB], parent: [NONE; ND], depth: vec![], dim: super::people::SAME, mask: [0; NB], couple: vec![(SPINE + 1, SPINE, 0.4), (SPINE + 2, SPINE, 0.4), (SPINE + 2, SPINE + 1, 0.3), (ARM + 6, ARM + 5, 0.5), (NECK + 1, NECK, 0.3)], shoulder: Shoulder::new(), tissue: [0.008, 0.21, 0.02], arm_stop: [1000.0, 500.0], parts, own, tendons: vec![], ties: vec![], within: vec![], soft: 1.0, even: vec![] }
 }
