@@ -36,6 +36,7 @@ All: 48 kHz render, the engine's own timing and pitch, then the same path to 16 
 | man168 | the test voice with the longer tract, same sentences |
 | old | the man of master 92546e23 (2026-12-20), same sentences; shows if the repairs moved a measure to or from real men |
 | manV | live man, 100 sentences of the VCTK texts (text check) |
+| manF | live man at rate 1.35, same ARCTIC sentences (rate check). Added after the alignment and before any value of section 4 was read: the engine's median phone is 110 ms, the men's 60 to 90 ms, and rate changes transitions |
 
 ## 4. The same code on both sides
 
