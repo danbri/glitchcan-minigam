@@ -1,11 +1,11 @@
 // Both hands of a person, moved by their tendons. Physics: rummage/src/d3 with the feature `hands`, as WebAssembly (rummage/hands-bin). Record: docs/people-body/hands.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { figure, skin } from '../rummage/figure.js?v=4'
+import { figure, skin } from '../rummage/figure.js?v=5'
 import { FRAMES } from './hand-skin.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=3'
 import { orbit } from '../faces/orbit.js?v=1'
 import { personLight } from '../faces/light.js?v=1'
-import { bodyFace } from '../faces/body.js?v=11'
+import { bodyFace } from '../faces/body.js?v=12'
 import { Fibres } from '../faces/fibres.js?v=2'
 import { STARTS } from '../faces/expressions.js?v=1'
 let cam, drawn = 0, face = null, fibres = null, mood = 'Rest'
