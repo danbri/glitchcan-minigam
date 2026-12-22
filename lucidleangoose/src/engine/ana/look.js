@@ -9,10 +9,16 @@ import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person
 export const N = Object.fromEntries(LAYERS.map((l) => [l.id, l.n + 'u']))
 export const LIGHT = 'rgba16float', LAYER = 'r8uint', FAR = 'r16float', SAMPLES = 4
 
+// Light in the four samples of a pixel is pressed below 1, so that one very bright sample does not make a white point; spread() undoes it.
+export const PRESS = `
+fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
+fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
+`
 export const DIRECT = `
 struct Painted { @location(0) c:vec4f }
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
+fn behind(p:vec4f)->vec4f{ return p; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
 const change = `
@@ -27,12 +33,14 @@ fn kept(k:mat4x4f,layer:u32,rest:vec3f,frag:vec2f)->u32{
  let run=(1u<<min(many,4u))-1u; return ((run<<first)|(run>>(4u-first)))&15u; }
 `
 /** group: the bind group of the table. */
-export const layered = (group) => `
+export const layered = (group) => PRESS + `
 @group(${group}) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32 }
 ${change}
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(min(changed(k,c,n,normalize(-p)),vec3f(6e4)),1.),layer,kept(k,layer,rest,frag)); }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
+// The layers under the clothes and the skin of the face stand 25 mm back in depth only: these were fitted apart, and points of the inside come through.
+fn behind(p:vec4f)->vec4f{ return vec4f(p.xy,p.z*(1.-min(.5,.025/max(p.w,.05))),p.w); }
 `
 
 /** From display colour back to the light that film() of light.js turns into it, for parts that have a tone of their own (hair, floor). */
@@ -45,11 +53,11 @@ export const LEVELS = `
 struct Level { @location(0) c:vec4f }
 fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(d,a)); }
 `
-export const LEVELS_LAYERED = UNFILM + `
+export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(unfilm(d),a),0u); }
+fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
 `
-const passes = `
+const passes = PRESS + `
 struct Settings { size:vec2f, most:f32, linearOut:f32 }
 @group(0) @binding(0) var<uniform> S:Settings;
 @group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
@@ -61,7 +69,7 @@ const outlineCode = passes + `
 fn at(p:vec2i)->u32{ return textureLoad(number,clamp(p,vec2i(0),vec2i(S.size)-1),0).r; }
 // The line lies on both sides of the edge between two layers.
 @fragment fn outline(@builtin(position) pos:vec4f)->@location(0) vec4f{
- let p=vec2i(pos.xy); let c=textureLoad(light,p,0); if(S.most<=0.){return c;} let me=at(p); var ink=0.; var tone=0.;
+ let p=vec2i(pos.xy); let c=vec4f(spread(textureLoad(light,p,0).rgb),1.); if(S.most<=0.){return c;} let me=at(p); var ink=0.; var tone=0.;
  for(var i=0;i<16;i++){ let r=S.most*select(1.,.5,i<8)*.5; let a=f32(i&7)*.7853982+select(.3927,0.,i<8); let l=at(vec2i(round(pos.xy-.5+r*vec2f(cos(a),sin(a))))); if(l==me){continue;}
   let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
  return vec4f(mix(c.rgb,vec3f(tone*tone),ink),1.); }
@@ -86,7 +94,7 @@ struct Own { way:vec2f, radius:f32, amount:f32, glow:f32 }
 @group(0) @binding(6) var behind:texture_depth_2d;
 // Over the picture in the order of depth. A blurred layer replaces itself; a glow is added (its cover is 0).
 @fragment fn join(@builtin(position) pos:vec4f)->@location(0) vec4f{
- let q=pos.xy/S.size; let c=textureSampleLevel(light,smooth_,q,0.); if(c.a<.003){return vec4f(0.);} let z=textureSampleLevel(far,smooth_,q,0.).r/c.a; let d=textureLoad(behind,vec2i(pos.xy),0);
+ let q=pos.xy/S.size; var c=textureSampleLevel(light,smooth_,q,0.); if(c.a<.003){return vec4f(0.);} c=vec4f(spread(c.rgb/c.a)*c.a,c.a); let z=textureSampleLevel(far,smooth_,q,0.).r/c.a; let d=textureLoad(behind,vec2i(pos.xy),0);
  let seen=smoothstep(-.03,-.005,(z-d)/max(z,1e-6)); return select(vec4f(c.rgb,c.a)*seen,vec4f(c.rgb*O.amount*seen,0.),O.glow>.5); }
 `
 const outputCode = (film) => passes + film + `

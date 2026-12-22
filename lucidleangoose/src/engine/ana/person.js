@@ -116,12 +116,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const [f, b] = await Promise.all([code('Ana · face, layers', faceWGSL(light.wgsl, shape, table.wgsl)), code('Ana · body, layers', bodyWGSL(light.wgsl, DYE[who.name], table.wgsl))])
       painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair) }
     },
-    /** on: clear value of each layer. bare: the layers of the body stand under the clothes, so the old mesh gives only the clothes and the hands. */
-    renderLayered(pass, on, bare, table) {
-      const [bodyPipe, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || (on.skin && !bare)
+    /** on: clear value of each layer. */
+    renderLayered(pass, on, table) {
+      const [bodyPipe, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(bodyPipe); pass.setVertexBuffer(0, body)
-      if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer + (bare ? 32 : 0)) }
-      if (bare && on.skin) { pass.setIndexBuffer(handIndex, 'uint32'); for (const p of handParts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
+      if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
       pass.setBindGroup(1, G.face.group)
       if (on.skin || on.mouth) { pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }

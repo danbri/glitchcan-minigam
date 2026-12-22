@@ -118,7 +118,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     return { id: l.id, n: l.n, state: stateOf(figure, l.id, live), clear: set.show?.clear ?? (f.off.includes(l.id) ? 0 : 1), ops, ...(dropped.length ? { dropped } : {}) }
   })
   const at = (id) => out.find((x) => x.id === id)
-  if (figure !== 'character') at(ALWAYS_WITH_SKIN).clear = Math.max(at('skin').clear, at('fat').clear) > 0 ? 1 : 0
+  if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
   return out
 }
 

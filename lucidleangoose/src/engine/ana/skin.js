@@ -174,19 +174,21 @@ struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 // Which cloth is it? The old mesh has the shirt, belt, trousers and shoes in one piece; the colours of its picture and the height part them.
 fn beltOf(flesh:vec4f,hue:f32)->f32{ return smoothstep(.56,.68,hue)*smoothstep(1055.,1075.,flesh.y)*(1.-smoothstep(1160.,1170.,flesh.y)); }
 fn lowOf(flesh:vec4f,hue:f32)->f32{ return max((1.-smoothstep(.14,.24,hue))*(1.-smoothstep(1000.,1060.,flesh.y)),1.-smoothstep(850.,880.,flesh.y)); }
-fn wornLayer(flesh:vec4f,pic:vec3f,wash:f32)->u32{ let hue=(pic.r-pic.b)/max(wash,.01); if(flesh.y<${SHOE}.){return ${N.shoes};} if(beltOf(flesh,hue)>.5){return ${N.belt};} return select(${N.shirt},${N.trousers},lowOf(flesh,hue)>.5); }
+// Bare arms and feet of the old picture.
+fn skinOf(flesh:vec4f,hue:f32)->bool{ return flesh.w>.3&&select(hue>.27,(flesh.y<select(1011.,1021.,(flesh.z>0.))),flesh.y>600.); }
+fn wornLayer(flesh:vec4f,pic:vec3f,wash:f32)->u32{ let hue=(pic.r-pic.b)/max(wash,.01); if(skinOf(flesh,hue)){return ${N.skin};} if(flesh.y<${SHOE}.){return ${N.shoes};} if(beltOf(flesh,hue)>.5){return ${N.belt};} return select(${N.shirt},${N.trousers},lowOf(flesh,hue)>.5); }
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,metal:bool)->vec3f{
-${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); let l=dot(pic,vec3f(.3,.6,.1)); if(flesh.w>.75||(flesh.w>.3&&!metal&&select(hue>.27,(flesh.y<select(1011.,1021.,(flesh.z>0.))),flesh.y>600.))){return pic;}
+${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); let l=dot(pic,vec3f(.3,.6,.1)); if(flesh.w>.75||(!metal&&skinOf(flesh,hue))){return pic;}
  let belt=beltOf(flesh,hue); let low=lowOf(flesh,hue);
  return mix(mix(vec3f(${dye.shirt})*pow(l/.60,1.5),vec3f(${dye.trousers})*pow(l/.72,1.6),low),pic*.75,belt);` : 'return pic;'} }
 @fragment fn bodyFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
- let clothOnly=i.layer>=32u; let layer=i.layer&31u; let mapped=layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(layer,7u)); let pic=select(vec3f(1.),sample.rgb,mapped); let wash=max(pic.r,max(pic.g,pic.b));
+ let layer=i.layer; let mapped=layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(layer,7u)); let pic=select(vec3f(1.),sample.rgb,mapped); let wash=max(pic.r,max(pic.g,pic.b));
  let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p);
  // the watch in the picture is metal; where the mesh does not know, the picture decides what is skin
  let metal=mapped&&(pic.r-pic.b)/max(wash,.01)<.34&&i.flesh.w>.75; let bare=((i.flesh.w>.75&&!metal)||(i.flesh.w>.3&&wash>.05&&pic.r>pic.g*1.18&&pic.g>pic.b*1.04&&(pic.r-pic.b)/wash>.38))&&P.d.w>.5;
  let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
- if((mapped&&sample.a<.4)||(clothOnly&&bare)){discard;}
+ if(mapped&&sample.a<.4){discard;}
  let p=i.p+F.eye.xyz; var c:vec3f;
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+1.6*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75);

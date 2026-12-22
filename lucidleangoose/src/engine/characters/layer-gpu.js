@@ -45,7 +45,7 @@ fn place(v:Point,m:Row)->vec3f{
 @vertex fn shadowOf(v:Point)->@builtin(position) vec4f{return shadowPoint(place(v,turn(v)));}
 @vertex fn body(v:Point)->Lit{
  let m=turn(v);let p=lifted(place(v,m),carry(m,vec4f(v.n.xyz,0.)),layerOf(part.kind,v.extra.x));
- return Lit(project(p-F.eye.xyz),p,carry(m,vec4f(v.n.xyz,0.)),v.p,v.extra,u32(v.extra.x+.5));
+ return Lit(behind(project(p-F.eye.xyz)),p,carry(m,vec4f(v.n.xyz,0.)),v.p,v.extra,u32(v.extra.x+.5));
 }
 fn h31(q:vec3f)->f32{let p=fract(q*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 fn grain(x:vec3f)->f32{
