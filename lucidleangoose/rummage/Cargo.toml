@@ -6,6 +6,9 @@ edition = "2021"
 crate-type = ["rlib", "cdylib"]
 [dependencies]
 libm = "0.2"
+[features]
+# Body 3: two real hands (src/d3/hand.rs). Off: body 2, as the live networks use it.
+hands = []
 [profile.release]
 opt-level = 3
 lto = true
