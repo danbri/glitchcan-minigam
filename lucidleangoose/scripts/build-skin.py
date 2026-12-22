@@ -32,7 +32,7 @@ def paint(name, P, w):
     eye = np.hypot((a-3.1)/1.75, (Y-3.55)/.95) < 1; hole = (Z > 9.5) & (a < 1.35) & (Y < .1) & (Y > -1.3) & (np.gradient(Z, axis=0) < -.12); free = ~lips & ~eye & (Z > 1.5) & (Y > -13)
     M = np.zeros((H, H), 'f4'); B = np.zeros((H, H), 'f4'); D = np.zeros((H, H), 'f4') # melanin, blood (logarithmic), height in mm
     uneven = 1+.35*noise(120, r) # one side has more than the other
-    M += w.get('blot', 1)*.62*(.055*noise(34, r)+.030*noise(11, r)+.016*noise(3.2, r)+.02*noise(1.1, r)); B += w.get('blot', 1)*(.085*noise(30, r)+.06*noise(10, r)+.035*noise(3.6, r))
+    M += w.get('blot', 1)*.4*(.055*noise(34, r)+.030*noise(11, r)+.016*noise(3.2, r)+.02*noise(1.1, r)); B += w.get('blot', 1)*.75*(.085*noise(30, r)+.06*noise(10, r)+.035*noise(3.6, r))
     M += -.05*G(3.6, .4, 1.8, 1.4)*front+.06*G(0, 8.6, 5, 2.4)*front+.05*G(3.0, 2.2, 1.5, .6)*front+.045*G(3.2, 4.7, 1.8, .6)*front-.05*step(-6.5, -9, Y)+.05*G(0, -5.6, 2.4, 1)*front
     red = w.get('red', .3); shape = G(4.0, -.5, 1.7, 1.5)*front*(1+.3*noise(9, r))+.9*G(0, -.1, 1.35, 1.0)*step(10, 11.6, Z)+.35*G(0, -6.3, 1.4, .9)*front+.55*G(1.75, -.9, .45, .8)*front; B += (.12+.62*red)*np.clip(shape, 0, 1.4)*uneven
     B += .10*G(3.0, 2.4, 1.6, .7)*front+.10*G(3.0, 4.6, 1.6, .5)*front
@@ -67,7 +67,7 @@ def paint(name, P, w):
         rad = .14*np.exp(r.normal(0, .35)); s, d, e = near(i, j, c, 3.2*rad); B[s] += .95*np.exp(-(ragged(e, d, rad, .15)/(1.15*rad))**2); D[s] += r.uniform(.16, .36)*np.exp(-(d/(.8*rad))**2)
         if r.random() < .4: k = 1-step(.22*rad, .42*rad, d); B[s] -= 1.1*k; M[s] -= .25*k; D[s] += .06*k
     for i, j, c in at(G(4.0, -2.2, 1.7, 2.2)*all_+.25*spotty, w.get('pit', 0), .10): # scars: narrow deep, box, wide shallow
-        t = r.random(); rad, deep, soft = (r.uniform(.035, .065), r.uniform(.28, .48), .6) if t < .5 else (r.uniform(.09, .16), r.uniform(.20, .34), .35) if t < .75 else (r.uniform(.18, .34), r.uniform(.16, .28), 1.); s, d, e = near(i, j, c, 2.4*rad); q = ragged(e, d, rad, .22); k = 1-step(rad*(1-.95*soft), rad*(1+.75*soft), q); D[s] -= deep*k; D[s] += .05*deep*np.exp(-((q-1.5*rad)/(.35*rad))**2); B[s] += .07*k; M[s] -= .03*k
+        t = r.random(); rad, deep, soft = (r.uniform(.035, .065), r.uniform(.28, .48), .6) if t < .5 else (r.uniform(.09, .16), r.uniform(.20, .34), .35) if t < .75 else (r.uniform(.18, .34), r.uniform(.16, .28), 1.); s, d, e = near(i, j, c, 2.4*rad); q = ragged(e, d, rad, .22); k = 1-step(rad*(1-.95*soft), rad*(1+.75*soft), q); D[s] -= .75*deep*k; D[s] += .02*deep*np.exp(-((q-1.5*rad)/(.35*rad))**2); B[s] += .07*k; M[s] -= .03*k
     for i, j, c in at(G(2.4, -7, 3.2, 1.6)*front+step(-7.2, -9, Y)*step(-12, -10, Y)*front, w.get('bump', 0), .12): # razor bumps
         rad = .048*np.exp(r.normal(0, .25)); s, d, e = near(i, j, c, 2.6*rad); k = np.exp(-(d/rad)**2); D[s] += .17*k; M[s] += .16*k; B[s] += .22*k
     V = np.zeros((H, H), 'f4') # broken veins: thin branching walks
@@ -79,7 +79,7 @@ def paint(name, P, w):
             for dy in (0, 1):
                 for dx in (0, 1): V[iy+dy, ix+dx] = max(V[iy+dy, ix+dx], amp*(1-abs(y-iy-dy))*(1-abs(x_-ix-dx))*1.5)
     B += np.clip(gaussian_filter(V, .45)*.8, 0, .5)*free
-    k = np.where(lips, .3, 1)*edge; M *= k; B *= np.where(lips, .35, 1)*edge; D *= edge
+    B = np.maximum(B, -.12+.4*(B+.12)); k = np.where(lips, .3, 1)*edge; M *= k; B *= np.where(lips, .35, 1)*edge; D *= edge
     im = np.stack([.5+.5*M, .5+.5*B, .5+D], 2); Image.fromarray(np.rint(np.clip(im, 0, 1)*255).astype('u1')).save(OUT/f'{name.lower()}-skin.jpg', quality=90, subsampling=0); print(name, (OUT/f'{name.lower()}-skin.jpg').stat().st_size, 'height mm %.2f %.2f' % (D.min(), D.max()))
 
 def zones(P):

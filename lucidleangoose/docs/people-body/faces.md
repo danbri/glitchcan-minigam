@@ -13,6 +13,8 @@ This is a model for characters. It is not a medical model.
 
 ## Is it learned or designed?
 
+The light and the marks of the skin have their own record: [skin.md](skin.md).
+
 **Designed.** No part of the face is learned. The muscles, the skin and the jaw are physics with numbers that we chose. The rules from the body to the face muscles are
 reflexes that we wrote by hand from sources. One exception: when a person says "aba", the lip and jaw drives come from the tongue gym, and that controller did learn by practice.
 

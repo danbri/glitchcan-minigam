@@ -45,3 +45,19 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
 - **Dark inner lip.** The baked shade is for a closed mouth. The shader makes the lip lighter when the mouth opens (`gape`).
 - **Speed.** Only points that can move get new normals. `body.js` moves the face 32 times in a second and `follow` turns it in each frame.
 - Look at rest, at a nod, at a turn and at full drive. A picture from the front hides most faults.
+
+## Skin
+
+Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape), `scripts/build-skin.py` (marks).
+
+- **Change pigment, not colour.** Set `mel` and `blood` in `PEOPLE_SKIN`. A tint on the result makes dark skin orange and light skin mauve.
+- **Uneven melanin must be small.** It looks olive and dirty when blood is low at the same place. Put most of the variation in blood, and keep a floor under low blood.
+- **Pigment noise acts as an exponent.** The same amount is far too strong on dark skin. The shader makes it weaker as `base.x` rises.
+- **The dark-eye mask is a level of the shared picture.** It also matches the skin round the mouth. Limit it by height from the eye (`uEye`).
+- **Lips:** much blood and a sharp edge look like lipstick. Use a blurred mask (LOD bias), broken by noise, little film and vertical lines.
+- **Gloss:** one smooth film gives a wet spot. Break the film with noise of 2 to 5 mm. Keep the smooth film for sweat.
+- **Small drops of sweat look like salt from far away.** Fade the drops with distance and let the film stay.
+- **Light from behind:** a point that faces away is always in its own shadow. If you ignore the shadow there, orange rings appear on the nose. Look 5 mm nearer to the light.
+- **Fuzz scatters forward.** With a warm light from behind it turns yellow. Keep it thin and in shadow.
+- **Shadow functions:** put code that uses `texture2DCompare` after `shadowmap_pars_fragment`. A shader error removes the whole face while all number checks pass, so stop on "Shader Error" in the console.
+- **Judge at the usual distance on a phone (390 wide) and close.** A first version was correct in numbers and too clean, like a beauty photo.
