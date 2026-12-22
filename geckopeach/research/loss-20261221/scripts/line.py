@@ -30,7 +30,7 @@ if __name__ == '__main__':
             r = R.ask(cmd='render', knobs=kn, text=CHECK, seed=7, out=R.tmp); os.unlink(R.tmp); print('%-10s crest %.1f dB finite %s' % (n, r['crest'], r['finite']))
         sys.exit()
     k, n = int(sys.argv[1]), int(sys.argv[2]); ST = json.load(open(sys.argv[3])); S = SETS[sys.argv[4]]; ms = sys.argv[5].split(',')
-    R = lossrun.Runner('l%d' % k); t0 = time.time()
+    R = lossrun.Runner('l%s' % (sys.argv[6] if len(sys.argv) > 6 else k)); t0 = time.time()
     for q, t in enumerate(S):
         if q % n != k: continue
         for nm, kn in ST.items(): R.eval(kn, t, ms)
