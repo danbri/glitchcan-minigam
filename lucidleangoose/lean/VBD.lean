@@ -675,6 +675,47 @@ theorem routed_ankle_work (a b calf shin dFoot dShank : Rat) :
   dsimp
   grind
 
+/-! Canine gastrocnemius. A single tension acts at the stifle and tarsus.
+The signed moment arms a and b are minus the two length derivatives.
+These instantaneous identities assume a fixed route and supplied endpoint
+partials. They do not establish anatomical fit or finite-step work. -/
+
+-- This identity holds for any T, including a slack tendon with T = 0.
+theorem gastrocnemius_power (T a b u v : Rat) :
+    let lengthRate := -a*u - b*v
+    (T*a)*u + (T*b)*v = -T*lengthRate := by
+  dsimp
+  grind
+
+-- Negative torques flex the stifle and extend the tarsus in this frame.
+theorem gastrocnemius_torque (T a b : Rat) (pull : 0 < T) (flex : a < 0) (extend : b < 0) :
+    T*a < 0 ∧ T*b < 0 := by
+  simpa using And.intro (Rat.mul_lt_mul_of_pos_left flex pull)
+    (Rat.mul_lt_mul_of_pos_left extend pull)
+
+-- For a straight path of positive length L, y₁ and z₁ are the endpoint
+-- separation partials at the stifle and y₂ and z₂ those at the tarsus.
+-- The linear term in squared length under a tangent displacement h is
+-- twice L times the length rate used in gastrocnemius_power.
+theorem gastrocnemius_path (dy dz y₁ z₁ y₂ z₂ L u v h : Rat)
+    (positive : 0 < L) (norm : L^2 = dy^2 + dz^2) :
+    let a := -(dy*y₁ + dz*z₁)/L
+    let b := -(dy*y₂ + dz*z₂)/L
+    let vy := y₁*u + y₂*v
+    let vz := z₁*u + z₂*v
+    let lengthRate := -a*u - b*v
+    L*lengthRate = dy*vy + dz*vz ∧
+    (dy+h*vy)^2 + (dz+h*vz)^2 = L^2 + 2*h*(L*lengthRate) + h^2*(vy^2+vz^2) := by
+  intro a b vy vz lengthRate
+  have ha : a*L = -(dy*y₁ + dz*z₁) := Rat.div_mul_cancel (Rat.ne_of_gt positive)
+  have hb : b*L = -(dy*y₂ + dz*z₂) := Rat.div_mul_cancel (Rat.ne_of_gt positive)
+  have rate : L*lengthRate = dy*vy + dz*vz := by
+    unfold lengthRate vy vz
+    grind
+  refine ⟨rate, ?_⟩
+  rw [rate, norm]
+  grind
+
 -- The two Gauss-Newton terms contribute a positive semidefinite
 -- pitch block even if a tendon loses all leverage. The omitted path
 -- curvature and tension clipping are outside this algebraic result.

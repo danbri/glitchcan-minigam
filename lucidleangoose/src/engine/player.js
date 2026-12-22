@@ -375,7 +375,13 @@ export class Player {
     const stamp = still
       ? this.world.revision + '-' + (artwork?.editRevision ?? 0) + '-' + this.paused
       : null
-    if (still && !moved && stamp === this.stillFrame) return
+    if (still && !moved && stamp === this.stillFrame) {
+      // Let a live pan settle on an exact render before retaining the frame.
+      const stats = this.world.atlas?.stats
+      if (this.stage.atlas?.mode !== 'live' || !(
+        this.stage.galleryLayer?.stats.pending || stats?.layer?.pending || stats?.layers?.some((layer) => layer.pending)
+      )) return
+    }
     this.stillFrame = stamp
     try {
       // drawCamera: the compositor's camera for the main view (vertical exaggeration, telephoto, a drone ride).

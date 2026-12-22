@@ -10,7 +10,7 @@ pub fn trial(m: &Arc<Model>, r: &Arc<Vec<V3>>, pi: &Brain, c: Case, cut: Cut, la
     let mut e = Env::new(m, r, c, cut); e.lack = lack; let (mut z, mut n, mut inside, mut low) = (End::default(), 0.0, false, 9.0); let mut felt = false;
     while !e.done { pi.act(&mut e, tr); let (b, k, g) = (e.believed_core(), e.sim.objs[0].x, e.sim.grip()); let level = |a: V3, b: V3| 1e3 * ((a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
         if !e.had { z.miss += 1e3 * len(sub(b, k)); n += 1.0; } if g[1] < c.rim && !inside { if z.tries == 0 { z.aim = level(b, k); } z.tries += 1; inside = true; } if g[1] > c.rim + 0.02 { inside = false; }
-        if !felt && g[1] < low { low = g[1]; z.off = level(g, k); } felt |= [FINGER, FINGER2, THUMB, PALM].iter().any(|b| e.sim.push(*b, CORE) > 0.05); }
+        if !felt && g[1] < low { low = g[1]; z.off = level(g, k); } felt |= (0..NB).any(|b| (b == PALM || super::hand::finger_or_thumb(b).is_some()) && e.sim.push(b, CORE) > 0.05); }
     z.miss /= f64::max(n, 1.0); z.won = e.won; z.fell = e.fell; z.had = e.had; z.t = e.t; z }
 pub fn trials(m: &Arc<Model>, pi: &Brain, bins: Bins, n: usize, cut: Cut, lack: Cut, th: usize) -> Vec<End> { let r = Arc::new(eye::rays()); let mut v: Vec<(usize, End)> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| { let r = &r; s.spawn(move || { let mut tr = Trace::default(); (w..n).step_by(th).map(|i| (i, trial(m, r, pi, bins.case(i), cut, lack, &mut tr))).collect::<Vec<_>>() }) }).collect(); h.into_iter().flat_map(|h| h.join().unwrap()).collect() }); v.sort_by_key(|x| x.0); v.into_iter().map(|x| x.1).collect() }
 /// One line of figures.

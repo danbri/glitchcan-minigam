@@ -22,6 +22,7 @@ canvas#world{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
 button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+label[hidden]{display:none!important}
 label{display:grid;grid-template-columns:128px 1fr 58px;align-items:center;gap:8px;font-size:14px;min-height:44px}
 input{accent-color:var(--mint);width:100%;min-height:32px}output{text-align:right;font-variant-numeric:tabular-nums}
 select{font:inherit;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
@@ -33,11 +34,11 @@ table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:ta
 @media(orientation:landscape) and (max-width:899px){body{flex-direction:row}#panel{width:48vw;max-height:none;border-top:0;border-left:1px solid var(--line)}#map{width:113px;height:80px}}
 @media(min-width:900px){body{flex-direction:row}#panel{width:380px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
 </style>
-<div id="stage"><canvas id="world" aria-label="A person with both hands in front. Drag to turn the view, pinch or use the wheel to zoom."></canvas><p id="says" role="status">Loading</p><canvas id="map" width="344" height="244" role="img" aria-label="Touch on each part of the hand"></canvas></div>
+<div id="stage"><canvas id="world" aria-label="A person with both hands in front. Drag to turn, two fingers to slide and zoom, double tap to centre."></canvas><p id="says" role="status">Loading</p><canvas id="map" width="344" height="244" role="img" aria-label="Touch on each part of the hand"></canvas></div>
 <div id="panel">
 <div class="row" role="group" aria-label="Pose" id="poses"></div>
 <div class="row" role="group" aria-label="Hand"><button data-hand="0">Right hand</button><button data-hand="1">Left hand</button><button data-hand="2" aria-pressed="true">Both</button></div>
-<div class="row" role="group" aria-label="View"><button data-view="skin" aria-pressed="true">Skin</button><button data-view="muscles">Muscles</button><button data-view="bones">Bones</button><button id="slow" aria-pressed="false">Slow</button></div>
+<div class="row" role="group" aria-label="View"><button data-view="skin" aria-pressed="true">Skin</button><button data-view="muscles">Muscles</button><button data-view="bones">Bones</button><button id="slow" aria-pressed="false">Slow</button><button id="whole">Start view</button></div>
 <label>Person<select id="who"></select></label>
 <h2>Wrist and forearm</h2>
 <div id="wrist"></div>
@@ -47,7 +48,8 @@ table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:ta
 <p>Each hand, with its wrist and forearm, has 23 joint directions and 34 muscles with tendons. A tendon goes over several joints, so the end joint of a finger bends with the middle joint, and relaxed fingers close when the wrist goes back. The page asks for a pose; muscle forces, ligaments and contact do the rest. Nothing is drawn by hand.</p>
 <p>The ball and the cup stay still for one second while the fingers close. After that only friction holds them. The body and the upper arm do not move on this page.</p>
 <p>Joint ranges, bone lengths, tendon distances and forces come from published measurements; ligament rest angles and the direction of the thumb are our choice. This hand is new: the people at the bin still use the hand with two fingers.</p>
-<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/hands.md">Method, sources, results and limits</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html">Ana at the bin</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html">Twelve adults</a></p>
+<p>One finger turns the view. Two fingers slide it, pinch zooms and twist turns. Double tap a point to put it in the centre; double tap beside the person for the start view. Mouse: the right button slides, the wheel zooms. Keys: arrows slide, Shift and arrows turn, plus and minus zoom, 0 start view.</p>
+<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/hands.md">Method, sources, results and limits</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html">Ana at the bin</a></p>
 </div>
-<script src="hands.js?v=1" type="module"></script>
+<script src="hands.js?v=5" type="module"></script>
 </html>

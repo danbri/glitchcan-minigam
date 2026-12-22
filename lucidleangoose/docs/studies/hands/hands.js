@@ -1,8 +1,10 @@
 // Both hands of a person, moved by their tendons. Physics: rummage/src/d3 with the feature `hands`, as WebAssembly (rummage/hands-bin). Record: docs/people-body/hands.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { figure, skin } from '../rummage/figure.js?v=3'
+import { figure, skin } from '../rummage/figure.js?v=4'
 import { FRAMES } from './hand-skin.js?v=2'
-import { PEOPLE } from '../rummage/people.js?v=2'
+import { PEOPLE } from '../rummage/people.js?v=3'
+import { orbit } from '../faces/orbit.js?v=1'
+let cam, drawn = 0
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NB = 49, TOUCH = 588, CORD = 684, ANGLE = 956, THING = 1002, HIT = 1032, LINE = 1193, NT = 34, SIZE = LINE + 68 * 37
 // Links of the right and left hand: forearm, palm, then 4 fingers of 3 bones and the thumb.
@@ -11,8 +13,8 @@ const POSES = ['Relax', 'Fist', 'Point', 'Pinch', 'Spread', 'Hold a ball', 'Hold
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], PARTS = ['near part', 'middle part', 'tip']
 const GROUPS = [['Finger flexors, deep', n => n.startsWith('deep')], ['Finger flexors, upper', n => n.startsWith('superficial')], ['Finger extensors', n => n.startsWith('extensor')], ['Between the fingers', n => n.startsWith('interosseous')], ['Thumb flexors', n => n.endsWith('thumb flexor')], ['Thumb to fingers', n => n === 'opponens' || n === 'short thumb abductor'], ['Thumb to palm', n => n === 'thumb adductor'], ['Thumb open', n => n.endsWith('thumb extensor') || n === 'long thumb abductor'], ['Wrist flexors', n => n.startsWith('wrist flexor')], ['Wrist extensors', n => n.startsWith('wrist extensor')], ['Palm down', n => n === 'pronators'], ['Palm up', n => n.startsWith('supinator')]]
 const WRIST = [['Forearm, palm down', -80, 75], ['Wrist, bend', -60, 65], ['Wrist, thumb side', -28, 18]]
-let busy = false, w, now, rest = [], mesh, world, scene, camera, gl, who = PEOPLE[0], hand = 2, pose = [0, 0], names = [], cords, bones, dots, things = [], owed = 0, last = 0, clock = 0
-const view = { yaw: .25, pitch: .42, far: .44, kind: 'skin', slow: false }, sides = () => hand === 2 ? [0, 1] : [hand], read = () => { const p = w.hand_state(); return new Float32Array(w.memory.buffer, p, SIZE).slice() }
+let plain = 0, late = 0, faults = 0, busy = false, w, now, rest = [], mesh, world, scene, camera, gl, who = PEOPLE[0], hand = 2, pose = [0, 0], names = [], cords, bones, dots, things = [], owed = 0, last = 0, clock = 0
+const view = { kind: 'skin', slow: false }, sides = () => hand === 2 ? [0, 1] : [hand], read = () => { const p = w.hand_state(); return new Float32Array(w.memory.buffer, p, SIZE).slice() }
 const v3 = (a, o) => new T.Vector3(a[o], a[o + 1], a[o + 2]), M4 = (s, b) => { const o = 12 * b; return new T.Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
 /** The 16 bones of each hand for the skin: palm, 12 finger bones, 3 thumb bones. */
 const fingers = s => LINKS.map(l => [l[1], ...l.slice(2)].map(b => M4(s, b)))
@@ -37,7 +39,7 @@ const rod = (m, i, a, b, r, c) => { const d = b.clone().sub(a), l = d.length() |
 const bone = (i, a, b, r) => { const d = a.clone().sub(b), l = d.length(); bones.setMatrixAt(i, new T.Matrix4().compose(a, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.multiplyScalar(1 / l)), new T.Vector3(r, l, r))) }
 const CALM = new T.Color('#a9747b'), HOT = new T.Color('#ff2f1f')
 function draw() {
-  const W = stage.clientWidth, H = stage.clientHeight, size = W + 'x' + H; if (canvas.dataset.size !== size) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = size }
+  const W = stage.clientWidth, H = stage.clientHeight, size = W + 'x' + H + plain; if (canvas.dataset.size !== size) { gl.setPixelRatio([Math.min(2, devicePixelRatio), 1, .7][plain]); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = size }
   const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; skin(mesh, s.subarray(0, 12 * NB), rest, h)
   const see = view.kind !== 'skin'; for (const m of mesh.material) { if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true } m.opacity = see ? view.kind === 'bones' ? .28 : .34 : 1; m.userData.cut ??= m.alphaTest; m.alphaTest = m.userData.cut * m.opacity; m.depthWrite = !see } mesh.castShadow = !see
   cords.visible = view.kind === 'muscles'; bones.visible = see
@@ -51,8 +53,7 @@ function draw() {
     bones.count = n; bones.instanceMatrix.needsUpdate = true }
   let n = 0; for (; n < s[HIT]; n++) { const o = HIT + 1 + 4 * n, r = Math.min(.007, .0016 + .0011 * Math.sqrt(s[o + 3])); dots.setMatrixAt(n, new T.Matrix4().makeScale(r, r, r).setPosition(s[o], s[o + 1], s[o + 2])) } dots.count = view.kind === 'skin' ? 0 : n; dots.instanceMatrix.needsUpdate = true
   things.forEach((g, i) => { const o = THING + 15 * i, kind = s[o]; g.visible = kind > 0; if (!kind) return; const [b, c] = g.children, r = s[o + 13], l = s[o + 14]; b.visible = kind === 5; c.visible = kind === 6; b.scale.setScalar(r); if (c.visible && c.userData.r !== r) { c.userData.r = r; c.geometry.dispose(); c.geometry = cup(r, l) } g.matrix.set(s[o + 4], s[o + 5], s[o + 6], s[o + 1], s[o + 7], s[o + 8], s[o + 9], s[o + 2], s[o + 10], s[o + 11], s[o + 12], s[o + 3], 0, 0, 0, 1); g.matrixWorldNeedsUpdate = true })
-  const mid = new T.Vector3(); for (const t of sides()) mid.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); mid.multiplyScalar(who.len / sides().length); if (hand !== view.was || !view.at) { view.was = hand; view.to = mid } view.at ??= mid.clone(); view.at.lerp(mid, .08)
-  const l = view.far * (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / camera.aspect); camera.position.set(view.at.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), view.at.y + l * Math.sin(view.pitch), view.at.z - l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(view.at); gl.render(scene, camera)
+  const at = performance.now(); cam.draw(Math.min(.1, (at - drawn) / 1000), W, H); drawn = at; gl.render(scene, camera)
 }
 // Touch map: the pad side and the back of one hand.
 const ink = $('#map').getContext('2d'), heat = f => f < .1 ? '#ffffff1c' : `hsl(${Math.max(0, 48 - 16 * Math.log2(1 + f))} 95% ${Math.min(62, 40 + 6 * Math.log2(1 + f))}%)`
@@ -71,9 +72,18 @@ function tell() {
   all('#wrist input').forEach((e, i) => { e.nextElementSibling.value = Math.round(s[a + i]) + '°'; if (!e.dataset.mine) e.value = s[a + i] })
   const left = names.map((n, i) => [1 - s[CORD + 4 * (i + NT * t) + 2], n]).sort((a, b) => a[0] - b[0]); $('#tired').textContent = left[0][0] > .995 ? 'All muscles are fresh.' : `Force left, ${['right', 'left'][t]} hand: ` + left.slice(0, 3).map(([v, n]) => `${n} ${Math.round(100 * v)} %`).join('; ') + '.'
 }
+/** A slow machine gets fewer pixels, then no shadows. The hands get slower before the page does. */
+function ease(ms) { late = .9 * late + .1 * Math.min(ms, 400); if (late > 90 && plain < 2) { plain++; late = 0; if (plain === 2) { gl.shadowMap.enabled = false; scene.traverse(o => { for (const m of [o.material ?? []].flat()) m.needsUpdate = true }) } } }
+/** After a fault in the simulation: a new start with the same person, relaxed. After three faults the page stops and says so. */
+function again(e) { console.warn('The hands start again.', e); faults++; busy = faults > 3; if (busy) { says.textContent = 'The simulation stopped. Load the page again.'; return } pose = [0, 0]; owed = 0; person(PEOPLE.indexOf(who)); w.hand_tire(tire); zero(); marks() }
 function frame(at) {
-  requestAnimationFrame(frame); if (busy) return; const dt = Math.min(.1, (at - last) / 1000 || 0), step = w.hand_dt(); last = at; owed += dt * (view.slow ? .2 : 1); let n = Math.min(24, Math.floor(owed / step)); owed -= Math.floor(owed / step) * step
-  const end = performance.now() + 22; while (n > 0 && performance.now() < end) { w.hand_step(Math.min(2, n)); n -= 2 } now = read(); draw(); if ((clock += dt) > .15) { clock = 0; tell() } }
+  requestAnimationFrame(frame); if (busy) { last = at; return } const gone = at - last, dt = Math.min(.1, gone / 1000 || 0); last = at; if (gone < 1000) ease(gone)
+  try {
+    const step = w.hand_dt(); owed += dt * (view.slow ? .2 : 1); let n = Math.min(24, Math.floor(owed / step)); owed -= Math.floor(owed / step) * step
+    const end = performance.now() + 22; while (n-- > 0 && performance.now() < end) w.hand_step(1)
+    now = read(); if (!w.hand_ok() || !now.every(Number.isFinite)) throw Error('the simulation is not sound'); draw(); if ((clock += dt) > .15) { clock = 0; tell() }
+  } catch (e) { again(e) }
+}
 const press = (list, on) => list.forEach(b => b.setAttribute('aria-pressed', on(b)))
 function take(p) { for (const t of sides()) { pose[t] = p; w.hand_pose(t, p) } all('#wrist input').forEach(e => { delete e.dataset.mine }); marks() }
 const marks = () => { const s = sides(); press(all('[data-pose]'), b => s.every(t => pose[t] === +b.dataset.pose)); press(all('[data-hand]'), b => +b.dataset.hand === hand); press(all('[data-view]'), b => b.dataset.view === view.kind) }
@@ -88,20 +98,16 @@ const zero = () => { all('#groups input').forEach(i => { i.value = 0; i.nextElem
 $('#angles').append(...FINGERS.map(n => { const r = document.createElement('tr'), h = Object.assign(document.createElement('th'), { scope: 'row', textContent: n }); r.append(h, ...Array.from({ length: 4 }, () => document.createElement('td'))); return r }))
 all('[data-hand]').forEach(b => { b.onclick = () => { hand = +b.dataset.hand; all('#wrist input').forEach(e => { delete e.dataset.mine }); marks() } }); all('[data-view]').forEach(b => { b.onclick = () => { view.kind = b.dataset.view; marks() } })
 let tire = 0; all('[data-tire]').forEach(b => { b.onclick = () => { tire = +b.dataset.tire; w.hand_tire(tire); press(all('[data-tire]'), c => c === b) } }); $('#slow').onclick = e => { view.slow = !view.slow; e.currentTarget.setAttribute('aria-pressed', view.slow) }
-$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i)))
-// One pointer turns, two zoom.
-const touch = new Map(); let gap = 0; const near = f => { view.far = Math.min(2.4, Math.max(.22, view.far * f)) }
-canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); gap = 0 }
-canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; touch.set(e.pointerId, [e.clientX, e.clientY]); if (touch.size === 1) { view.yaw -= dx * .008; view.pitch = Math.min(1.5, Math.max(-1.2, view.pitch + dy * .006)) } else { const [a, b] = [...touch.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) near(gap / g); gap = g } }
-canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }; canvas.addEventListener('wheel', e => { e.preventDefault(); near(Math.exp(e.deltaY * .001)) }, { passive: false })
+$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); $('#who').parentElement.hidden = PEOPLE.length < 2
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); busy = true; says.textContent = 'The picture stopped. It starts again when the device gives the graphics back.' }); canvas.addEventListener('webglcontextrestored', () => { busy = false; delete says.dataset.t })
 /** Largest distance (mm) of the visible skin of the fingers from the contact shapes, for the check. Points in the web and at the joints are left out. */
 function gaps() { const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, u = mesh.userData, P = mesh.geometry.attributes.position.array, o = { out: 0, in: 0, n: 0, mean: 0 }, inv = h.map(l => l.map(m => m.clone().invert())), v = new T.Vector3()
   for (let i = 0; i < u.n; i++) { for (let j = 0; j < 6; j++) { const b = u.bone[6 * i + j] - 45; if (b < 0 || b > 63 || u.wt[6 * i + j] < .9) continue; const t = b >> 5, q = b & 31; if (q < 1 || q > 15 || q === 13) continue; const f = FRAMES[q - 1]; let d = 1e9; for (const [m, g] of [[q, f]]) { v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv[t][m]); const y = Math.min(0, Math.max(-(g.long - (q % 3 === 0 ? g.thick : 0)) * k, v.y)); d = Math.hypot(v.x, v.y - y, v.z) - g.thick * k } d *= 1000 * who.len; o.n++; o.mean += Math.abs(d); if (d > o.out) { o.out = d; o.at = q } if (d < o.in) { o.in = d; o.atIn = q } } } o.mean /= o.n; return o }
 try {
-  build(); const r = await fetch('hands.wasm?v=1'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+  build(); cam = orbit(T, canvas, camera, { yaw: .25, pitch: .42, far: .44, near: .1, face: .9, headSize: .13, fit: a => (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / a), pick: () => [mesh], head: () => new T.Vector3(.02, .06, 0).applyMatrix4(M4(now, 16)).multiplyScalar(who.len), body: () => { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, h = fingers(now), p = new T.Vector3(); for (const t of sides()) p.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); return p.multiplyScalar(who.len / sides().length) } }); $('#whole').onclick = () => cam.show('all'); const r = await fetch('hands.wasm?v=2'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
   const ask = new URLSearchParams(location.search), first = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === ask.get('who'))); person(first); $('#who').value = first
   { const p = w.hand_names(), n = w.hand_names_len(); names = new TextDecoder().decode(new Uint8Array(w.memory.buffer, p, n)).split('\n') } await dress()
-  $('#who').onchange = async e => { const n = +e.target.value; e.target.disabled = true; says.textContent = 'Loading ' + PEOPLE[n].name; delete says.dataset.t; const keep = [...pose]; const old = who; try { const next = PEOPLE[n]; busy = true; person(n); await dress(); busy = false; keep.forEach((p, t) => w.hand_pose(t, p)); w.hand_tire(tire); zero() } finally { busy = false; e.target.disabled = false } }
+  $('#who').onchange = async e => { const n = +e.target.value; e.target.disabled = true; says.textContent = 'Loading ' + PEOPLE[n].name; delete says.dataset.t; const keep = [...pose]; const old = who; try { const next = PEOPLE[n]; busy = true; person(n); await dress(); busy = false; keep.forEach((p, t) => w.hand_pose(t, p)); w.hand_tire(tire); zero() } catch (x) { console.warn(x); person(PEOPLE.indexOf(old)); await dress().catch(() => {}); e.target.value = PEOPLE.indexOf(old); w.hand_tire(tire); zero(); keep.forEach((p, t) => w.hand_pose(t, p)) } finally { busy = false; e.target.disabled = false } }
   if (ask.get('view')) view.kind = ask.get('view'); if (ask.get('hand')) hand = { right: 0, left: 1 }[ask.get('hand')] ?? 2; const p = +ask.get('pose'); if (p) take(p); marks()
-  window.__hands = { w, view, gaps, state: () => now, take, names }; requestAnimationFrame(frame)
+  window.__hands = { cam, again, get plain() { return plain }, w, view, gaps, state: () => now, take, names }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }

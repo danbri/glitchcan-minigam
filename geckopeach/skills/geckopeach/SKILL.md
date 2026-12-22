@@ -1456,6 +1456,23 @@ bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a voc
   human voices, so a raw "break" number is mostly the mixture. WORLD alone costs 0.58 on the recording. The CTC loss
   (HuBERT) was not less noisy than WER; Moonshine base is the quickest (0.4 s a clip) and the most sensitive judge here.
 
+## Replacement test 2, on the live man: movement or shapes? (2026-12-22)
+
+Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md ; data, rules, scripts: `research/swap2-20261222/`.
+98 unused ARCTIC sentences, base bdl, donor rms, second base aew; engine at the recorded times and f0, all through WORLD.
+- Both. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
+  difference is not confirmed by a second base or by a donor. The place is clear: +-30 ms at the boundaries close 80 %, the centres 4-15 %, 0-2.5 kHz 91 %.
+- Classes: vowels 34 % (51 % with aew), /l r w y/ 29 %, stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from
+  vowels and boundaries, nothing from /l r w y/, stops and nasals.
+- TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster gain 3.7 +- 0.9 at
+  bdl's times and LOSE 2.1 +- 0.7 at our own times. Test each idea from a hybrid at the engine's own times (raw audio) before you build it.
+- At the own rate every single change lost or gave nothing (faster consonants, wider vowels, earlier releases of /l r w y/ or fricatives): the voice
+  is at a local optimum of the joint step. Change a movement and its targets as one joint fit.
+- Tracks: the /l r w y/ movement has a correlation of 0.06 with the real one (second man 0.51); vowel centres change with the context by only 0.62 of the real amount;
+  releases of /t k g/ are 4-7 dB too weak. The planner starts the opening of /l r w y/ and fricatives AT the segment end, so half of the way is 15-26 ms late.
+- Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. Compare the fraction of
+  TIME of two parts before you compare their gains.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
@@ -2046,11 +2063,13 @@ Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-202612
   One speaker is not a reference: the men differ by 13 dB for /s/.
 - The gains are in research/hiss-20261222/adopted.json (`CONS_KNOBS.sGain`, `CONS.CH.gain` ...). A voice may hold `CONS.<phone>.gain` in `values`: use it for /sh ch jh th/, because their
   shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
-- `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs`.
+- `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs` measures one setting.
 - The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
-- `node tools/check.mjs --only hiss` (17 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- `node tools/check.mjs --only hiss` (20 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
 - Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
   (`aspGain` is shared with /h/) and the burst window of /b g/.
+- The woman is NOT repaired (KNOWN in check.mjs): her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that test again.
+- The man has a rare click (raw peak 1.2) where /t/ goes into /b/ ("first believe", seed 7 only of four). Not a hiss gain; not repaired.
 
 ## Limits
 

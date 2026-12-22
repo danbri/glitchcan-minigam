@@ -8,9 +8,36 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page now has an early network: 40 minutes of practice on a shared computer with 4 cores (10 million steps). Longer practice with a better judge runs now, so the source in the repository is one step newer than the WebAssembly file of the page.
-First numbers on practice music (48 dances, not the final test): share of motion in time 0.57 with her own track and 0.18 with another track, own better in 48 of 48 dances, no fall. What is wrong with this network: the knees are almost
-straight, the motion does not follow the strength of the music, she is not still enough in a stop (39 % of the normal speed) or in noise, and different styles look too much alike.
+The page has the network of run 51139365629, seed 1: 60 minutes of practice on GitHub (16 million steps) with the shared costs of comfort, effort and tiredness. A longer practice with a stricter judge of time runs now.
+The final test on music that practice never used is not done yet.
+
+## Before and after the costs of comfort and tiredness
+
+The owner decided on 22 December: "agree, finish comfort and tiredness costs first". The dance uses the same code as the bin practice (`comfort.rs`, `felt.rs`): discomfort of each joint from its distance to rest, effort against the
+capacity that is left, and muscles that tire. The sizes are for the dance: 0.15 for comfort and 15 for effort, where a full dance gives 2 points. Two costs are only for the dance: a gaze that is not level, and an arm that is up for seconds.
+
+Practice music, 24 dances (the first page: 24 dances through the WebAssembly file). Sizes are the largest minus the smallest value in 2 s, mean of twelve people. These are not results of the final test.
+
+| number | first page | bigger motion, no shared costs | bigger motion, shared costs (on the page now) |
+|---|---|---|---|
+| network | 40 min, seed 1 | `dance/before-comfort.pi` | `dance/shared-costs.pi` |
+| pelvis up and down | 1.1 cm | 3.6 cm | 3.0 cm |
+| pelvis side to side | 6.4 cm | 5.4 cm | 4.5 cm |
+| bend of the right, left knee | not measured | 22, 16 degrees | 23, 20 degrees |
+| share of the weight that moves to and from a foot | not measured | 75 % | 62 % |
+| chest against hips | not measured | 9 degrees | 9 degrees |
+| right, left hand up and down | 20, 24 cm | 10, 5 cm | 23, 6 cm |
+| pitch of the head (up is plus) | +16 degrees | -3 degrees | -3 degrees |
+| an arm held up or out | not measured | 60 % of the time | 33 % of the time |
+| effort (mean square of the activation against capacity) | not measured | 0.0063 | 0.0043 |
+| discomfort | not measured | 0.21 | 0.13 |
+| tired share after 60 s: right arm, left arm, trunk, legs | not measured | 3.1, 4.2, 2.5, 4.5 % | 2.4, 2.8, 2.5, 3.4 % |
+| motion in time with her own track, with another track | 0.57, 0.18 | 0.56, 0.16 | 0.58, 0.18 |
+| order of the turning points (1 is perfect) | not measured | 0.15 | 0.11 |
+
+With the costs she still dances: the vertical motion is 17 % smaller, the effort 32 % smaller. The second seed with the costs held an arm out for 85 % of the time, so the shared costs alone do not decide this. An arm at 40 degrees to the
+side is far from the end of its range and needs little force. A rule for the time with an arm out is in the practice that runs now.
+Pictures, eight over two beats, Ana, Ian and Anya: `dance/strip-shared-costs.jpg`.
 
 ## What is learned and what is designed
 
@@ -20,8 +47,9 @@ straight, the motion does not follow the strength of the music, she is not still
 | Delay of the ears, 50 to 100 ms, and noise | `ears.rs`, `Nerve` | designed |
 | Sense of the beat | `pulse.rs` | designed; its 19 numbers were tuned on practice music |
 | Posture, balance and step reflexes | `world.rs`, `step.rs` | designed (earlier work) |
+| Set point of the balance reflex: where the weight is between the feet, how much the knees bend | two outputs of the network | the channel is designed; the network decides when and how much. Without it the reflex held her almost still |
 | Level head, weak pull of the arms to a relaxed place | `dance.rs`, `tone` | designed |
-| Which muscles pull, when and how much | network, 183 senses and more to 31 drives | learned by practice |
+| Which muscles pull, when and how much | network, to 31 drives of muscle pairs | learned by practice |
 | Style: ten numbers | `dance.rs`, `Style` | the meaning is designed; how to do each one is learned |
 
 The network gets no title, no tempo, no beat number and no phase from the music generator. Only the judge of the practice knows the true beat.
@@ -46,6 +74,18 @@ Test alone, on tracks that the tuning did not use, from the practice families: `
 track. Families 0 to 7 (house, rock, hip-hop, dembow, arpeggio, breaks, funk, swing) are for practice. **Families 8 to 12 (waltz, bossa, drums in six,
 bells, plucked chords) are only for the final test.** 7 % of the practice tracks are noise with no beat.
 
+## How people dance: what was found
+
+- Free dance of 70 people without dance training: 15 principal movements explain more than 95 % of the motion, among them body sway, twist, side bend, bounce, side displacement, head bob, hip swing and hand movements. Bounce is the one that goes
+  at the pace of the beat; other movements go at 2 or 4 times the beat period. Source, found with PubMed: Bigand et al. 2024, "The geometry of interpersonal synchrony in human dance", https://doi.org/10.1016/j.cub.2024.05.055 .
+- Knees that bend on the beat are the more stable way; knees that stretch on the beat go over to it at a fast beat. Sources, found with PubMed: Miura et al. 2011, https://doi.org/10.1016/j.humov.2010.08.006 ; Miyata et al. 2017,
+  https://doi.org/10.1038/s41598-017-16151-5 . Skilled street dancers also use less co-contraction: Miura et al. 2013, https://doi.org/10.1123/mcj.17.1.18 .
+- **No published size in centimetres or degrees was found for free dance.** The texts that could be read give normalised values only. The raw motion of Bigand et al. is public (https://doi.org/10.48557/UR2GBG), but this
+  environment cannot open that server. With it, the sizes of 70 real dancers could be measured with the same program. Until then the wanted sizes below are a design choice, not a measurement of people.
+
+Wanted size at full strength of the music (largest minus smallest): mass centre 5 cm up and down, 10 cm side to side, pelvis turn 18 degrees, chest twist 23 degrees, side bend 14 degrees, head nod 14 degrees, knees 14 degrees apart, hands 24 cm.
+The wanted size grows with the strength of the music: 0.4 of these sizes for quiet, 0.9 for usual and 1.5 for loud practice music (before 20:55 on 22 December: 0.3, 0.55 and 0.9, and the result was a shuffle).
+
 ## The judge of the practice, and the tricks that it must stop
 
 The judge watches 13 motions: height and side shift of the mass centre, turn of the pelvis, twist and bend of the chest, head, difference of the knees, and each hand in three directions. For each motion it
@@ -54,8 +94,8 @@ finds the part that keeps a fixed relation with the beat: one cycle in 4 beats, 
 | trick | what stops it |
 |---|---|
 | One small knee bounce | Each kind of motion has its own limit. More of the same motion gives nothing. The style says which kinds count most, and it changes each 5 to 10 s |
-| Fast shaking | Only four slow relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
-| Motion a little late | The part a quarter cycle off is subtracted |
+| Fast shaking | Only four relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
+| Motion a little late | The part a quarter cycle off is subtracted. At first turning points up to 80 to 160 ms from the beat still paid, and the network used that: each part of the body had its own delay, from -133 ms (hand) to +128 ms (side bend). Now a motion pays nothing when its turning points are 55 ms or more from the beat |
 | Large motion at all times | The wanted size follows the strength of the music. Too much costs |
 | Motion in silence | In a stop or in noise only stillness pays |
 | Extreme poses | Joints near their stops, a leaning trunk and a turned pelvis cost |
@@ -81,6 +121,11 @@ noise. Each motion is measured against its own track and against a track that th
 
 **One change, made before any final run.** At first rule 3 used the hidden number of the generator that says how full the arrangement is. A check on practice music showed that this number is almost not in the sound (correlation 0.05 to 0.2
 with what the ears give), so nobody can follow it. The strength is now the sound itself: level and onsets of the three bands over about one second. The limit of 0.3 did not change.
+
+**A third change: only Ana, 22 December 2026, 20:35, before any run on unheard music.** The owner: "Suspend all characters except Ana as they are lower quality". The test now uses Ana's body in all 240 dances, not twelve bodies. Practice uses her
+body with 3 and 6 % less and more mass and with 90 to 112 % strength. All limits stay. The numbers for the other bodies are kept, and `ALL=1` still runs the twelve.
+
+**A second change, also before any final run.** The judge became stricter about time. The share of motion in time comes from the judge, so this number is now lower for each dancer and each control. The rules did not change.
 
 Order is the length of the mean arrow of all turning points on the circle of the half beat: 1 is all at the same place, 0 is no relation. The record gives each number, also when the rule fails.
 

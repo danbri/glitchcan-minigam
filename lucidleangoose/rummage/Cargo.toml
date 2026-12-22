@@ -8,6 +8,8 @@ crate-type = ["rlib", "cdylib"]
 # Pixels of the wide retina: 480 without a feature, 1056 with sharp2, 1920 with sharp4 (src/d3/eye.rs, SPLIT).
 sharp2 = []
 sharp4 = []
+# Body 3: two real hands (src/d3/hand.rs). Off: body 2, as the live networks use it.
+hands = []
 [dependencies]
 libm = "0.2"
 [profile.release]
