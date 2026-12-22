@@ -1433,6 +1433,29 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
   `node geckopeach/tools/freearea.mjs same` (must print SAME).
 
+## Replacement test: which part costs what (2026-12-21)
+
+Record: docs/geckopeach-swap-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md); tools `tools/swap.py`,
+`swap-render.mjs`, `swap-table.py`; data `research/swap-20261221/`. Parts of a bdl recording were put into the man voice (at
+bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a vocoder-free filter method.
+- The gap is the envelope, not prosody: the real envelope closes all of the WER gap (12.4 to 1.2 %, three judges) and
+  87 % of the UTMOS22 gap; real timing and f0 give 13 %.
+- INTERACTIONS decide UTMOS22: real prosody costs the engine 0.26 but gives real timbre 0.45; the real loudness contour
+  costs 0.22 on the engine's spectra and gives 0.64 on real spectra; vowels, /l r w y/ and nasals made real one at a time sum
+  to -0.27, together +0.54. So a lone step towards real speech that lowers UTMOS22 is not proof of a wrong direction.
+  Move the sonorants as one group, then judge.
+- Words need only 0-2.5 kHz (102 % closed; above it -2 %). Boundaries +-30 ms close 88 %, centres 34 %; in equal time
+  67 against 34 %. By class: vowels 59 %, stops 40 % (closure 36 %; judges disagree, 18-68 %), /l r w y/ 28 %, nasals 15 %, fricatives 12 %.
+- Local timing alone (engine frames moved at most 60 ms) closes 31 %: the engine's release into a vowel is 9-14 ms late
+  after stops, /l r w y/ and nasals (a second human: 0-1 ms).
+- Too flat and too still: contrast at 500-1000 Hz in vowels 3.7 dB (humans 4.5-4.8), equal to a recording blurred by
+  200 Hz (that blur costs UTMOS22 0.39); nasals and /l r w y/ change under 500 Hz at half the human speed. Scaling
+  the deviations up to the real SD gave nothing: the movement must be the right one.
+- Method lessons: always add a second human (`hum:`) as the donor control. UTMOS22 falls 0.1-0.9 for a mixture of two
+  human voices, so a raw "break" number is mostly the mixture. WORLD alone costs 0.58 on the recording. The CTC loss
+  (HuBERT) was not less noisy than WER; Moonshine base is the quickest (0.4 s a clip) and the most sensitive judge here.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
@@ -1869,6 +1892,25 @@ the parent of db697b41, the first adoption of the day; "the parent of 4df6126e" 
   `kill -0`); a `kill -STOP`ed process keeps a pending SIGTERM; editing a bash script while it runs makes bash read
   garbage at the old offset (harmless here, a syntax error). Judge cost per 4-voice run of 150 sentences, two conditions,
   two threads: Parakeet 10 min, Moonshine 5, HuBERT 15-20, Whisper small 36.
+
+## CTC loss, map of all knobs, joint step (2026-12-21)
+
+Record: docs/geckopeach-loss-20261221.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md);
+tool `tools/ctcloss.py`; scripts, map, settings, cache `research/loss-20261221/`. No default changed.
+
+- Score: -log P(correct text) per character from the logits of w2v2-base / hubert-large. On 10 known changes the sign is
+  right for 9 (WER of the same judges: 7), sum of z 20 against 12. Use w2v2-base (0.6 s of CPU per clip, a ninth of the four judges)
+  WITH UTMOS22: the loss does not see `hfNoise` or `accentPeakSyl`.
+- Map: move ALL knobs in each render (random signs, +- pairs) and regress, not one knob at a time: 374 slopes from 2000 renders. For
+  the loss the map explains 0.1 % of new variance (UTMOS22: 23 %), so NEVER adopt one knob from its rank: the first (UW shape, z 5.7)
+  did not repeat. Its shrunk joint direction does repeat.
+- Joint step (359 knobs, 0.3 step each on average), one test on Harvard 36-45 (now used): four judges -3.0 +- 0.6 points (the three
+  judges outside the loss -2.3 +- 0.7), UTMOS22 +0.146 +- 0.012, no cell worse. So the man was not at an optimum.
+- The word gain is in vowel shapes and consonants. The ACOUSTIC part gives no words and narrows B1 90 -> 56 Hz (UTMOS22 likes
+  that, real speech does not have it): leave it out (`settings-parts.json`, UTMOS22 +0.113 without it; screen sentences only).
+- Trap: a voice's `plan` overrides the global table for the knobs it holds, so knobs.mjs has no effect on them; `scripts/worker.mjs`
+  sets the plan. The reverse trap: `plan` cannot hold OMEGA, PLACE, DUR, VOWEL_MS, ACOUSTIC, LATERAL or render-time CONS knobs.
+- Trap: UTMOS22 alone as the target goes far outside the map and falls by 0.4 to 0.7. Clip steps, and search along the line.
 
 ## Limits
 

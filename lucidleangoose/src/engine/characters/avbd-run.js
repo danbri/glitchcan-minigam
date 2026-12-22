@@ -171,7 +171,7 @@ fn simulate(@builtin(local_invocation_index)i:u32,@builtin(workgroup_id) group:v
     // strides so a new cue cannot reverse an ankle request in one tick.
     let last=memory[group.x*16u+11u].measure.z;
     let grip=clamp((command[base+4u]-.75)/.13,0.,1.);
-    let next=min(command[base+8u],2.4+.5*grip);
+    let next=clamp(command[base+8u],2.4,2.4+.5*grip);
     let step=.0025;
     pace=select(clamp(next,last-step,last+step),next,elapsed==0u);
     massKg=command[base];drive=command[base+1u];
@@ -314,5 +314,10 @@ export function makeRunners(device,pipeline,actors){
     for(let t=0;t<ticks;t++)pass.dispatchWorkgroups(n)
     pass.end()
   }
-  return {memory,bodies,command,reset,encode,destroy(){for(const b of [memory,bodies,rigs,commands,bank])b.destroy()}}
+  // A skill can request the next pace. Keep all other command fields
+  // (including the independent disturbance and strength controls) private.
+  function encodePace(encoder,requests,bytesPerActor){
+    for(let i=0;i<n;i++)encoder.copyBufferToBuffer(requests,i*bytesPerActor,commands,i*48+8*4,4)
+  }
+  return {memory,bodies,command,reset,encode,encodePace,destroy(){for(const b of [memory,bodies,rigs,commands,bank])b.destroy()}}
 }

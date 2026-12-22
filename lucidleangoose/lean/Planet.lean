@@ -1,0 +1,276 @@
+import Js
+import March
+
+/-!
+The JavaScript and WGSL terrain kernels use the same scalar expressions.
+Proofs use exact rationals for those expressions and integers for cache
+addresses. Both printers are trusted. The caller supplies distance,
+Lipschitz and error bounds, including a margin for floating-point error.
+-/
+namespace Planet
+
+def solidGap (ground ice pebble prop : Rat) : Rat :=
+  min (min ground ice) (min pebble prop)
+
+def travelLimit (gap request : Rat) : Rat :=
+  min (max 0 request) (max 0 (gap - 6 / 100) * (1 / 2))
+
+def cover (width offset : Rat) : Rat :=
+  max 0 (min 1 (1 - offset / width))
+
+def excludes (sampleValue lip radius errorBound : Rat) : Prop :=
+  lip * radius + errorBound < March.absQ sampleValue
+
+theorem solidGap_positive (ground ice pebble prop : Rat) :
+    0 < solidGap ground ice pebble prop ↔
+    0 < ground ∧ 0 < ice ∧ 0 < pebble ∧ 0 < prop := by
+  unfold solidGap
+  grind
+
+theorem solidGap_lip {P : Type} {d : P → P → Rat} {L : Rat}
+    {g i b p : P → Rat} (hg : March.Lip L d g) (hi : March.Lip L d i)
+    (hb : March.Lip L d b) (hp : March.Lip L d p) :
+    March.Lip L d (fun x => solidGap (g x) (i x) (b x) (p x)) :=
+  March.lip_union (March.lip_union hg hi) (March.lip_union hb hp)
+
+theorem travel_range (gap request : Rat) :
+    0 ≤ travelLimit gap request ∧ travelLimit gap request ≤ max 0 request := by
+  unfold travelLimit
+  grind
+
+/-- At any point along the step, retain the smaller of the initial clearance
+    and 6 cm. A conservative initial sample and a field that decreases by at
+    most twice the distance travelled suffice. -/
+theorem travel_safe (gap request start travel remaining : Rat)
+    (initial : 0 < start) (bound : gap ≤ start)
+    (step : travel ≤ travelLimit gap request)
+    (fall : start - 2 * travel ≤ remaining) :
+    0 < remaining ∧ min start (6 / 100) ≤ remaining := by
+  unfold travelLimit at step
+  grind
+
+/-- The four component fields may vary along a path. Every point within
+    the step budget remains in all four open exteriors. -/
+theorem travel_exterior {P : Type} {d : P → P → Rat} {g i b p : P → Rat}
+    (hg : March.Lip 2 d g) (hi : March.Lip 2 d i)
+    (hb : March.Lip 2 d b) (hp : March.Lip 2 d p)
+    (x y : P) (request : Rat)
+    (initial : 0 < solidGap (g x) (i x) (b x) (p x))
+    (step : d x y ≤ travelLimit (solidGap (g x) (i x) (b x) (p x)) request) :
+    0 < g y ∧ 0 < i y ∧ 0 < b y ∧ 0 < p y := by
+  have changeBound := solidGap_lip hg hi hb hp x y
+  unfold March.absQ at changeBound
+  apply (solidGap_positive _ _ _ _).mp
+  exact (travel_safe _ _ _ _ _ initial Rat.le_refl step (by grind)).1
+
+theorem cover_range (width offset : Rat) :
+    0 ≤ cover width offset ∧ cover width offset ≤ 1 := by
+  unfold cover
+  grind
+
+theorem cover_antitone (width a b : Rat) (positive : 0 < width) (order : a ≤ b) :
+    cover width b ≤ cover width a := by
+  have := Rat.mul_le_mul_of_nonneg_right order (Rat.le_of_lt (Rat.inv_pos.mpr positive))
+  simp only [cover, Rat.div_def]
+  grind
+
+theorem cover_endpoints (width : Rat) (positive : 0 < width) :
+    cover width 0 = 1 ∧ cover width width = 0 := by
+  have cancel := Rat.mul_inv_cancel width (by grind)
+  simp only [cover, Rat.div_def, Rat.zero_mul, cancel]
+  grind
+
+/-- A sample with bounded error excludes the zero set from a whole ball.
+    Strict inequality is essential, including at cell boundaries. -/
+theorem excludes_sign {P : Type} {d : P → P → Rat} {f : P → Rat}
+    {sampleValue lip radius errorBound : Rat} {center point : P}
+    (field : March.Lip lip d f) (nonneg : 0 ≤ lip)
+    (error : March.absQ (sampleValue - f center) ≤ errorBound)
+    (discard : excludes sampleValue lip radius errorBound)
+    (inside : d center point ≤ radius) :
+    (0 < sampleValue ∧ 0 < f point) ∨ (sampleValue < 0 ∧ f point < 0) := by
+  have variation := field center point
+  have bound := Rat.mul_le_mul_of_nonneg_left inside nonneg
+  unfold excludes at discard
+  unfold March.absQ at *
+  grind
+
+abbrev Point := Rat × Rat × Rat
+
+def maxDistance (p q : Point) : Rat :=
+  max (March.absQ (p.1 - q.1))
+    (max (March.absQ (p.2.1 - q.2.1)) (March.absQ (p.2.2 - q.2.2)))
+
+/-- In the max norm, the radius is the cube half-edge. Every descendant
+    cell is covered too. A Euclidean Lipschitz bound instead needs a radius
+    that covers the corners, as in excludes_sign. -/
+theorem cube_zero_free {f : Point → Rat} {sampleValue lip radius errorBound : Rat}
+    {center : Point} (field : March.Lip lip maxDistance f) (nonneg : 0 ≤ lip)
+    (error : March.absQ (sampleValue - f center) ≤ errorBound)
+    (discard : excludes sampleValue lip radius errorBound)
+    (p : Point) (x : March.absQ (center.1 - p.1) ≤ radius)
+    (y : March.absQ (center.2.1 - p.2.1) ≤ radius)
+    (z : March.absQ (center.2.2 - p.2.2) ≤ radius) : f p ≠ 0 := by
+  have inside : maxDistance center p ≤ radius := by unfold maxDistance; grind
+  have := excludes_sign field nonneg error discard inside
+  grind
+
+/-! Terrain cache. The base exponent starts at −7, with up to 16 consecutive levels. -/
+def terrainSlot (baseExponent : Int) (level : Nat) : Int :=
+  (level + baseExponent + 7) % 16
+
+theorem terrainSlot_range (baseExponent : Int) (level : Nat) (base : -7 ≤ baseExponent) :
+    0 ≤ level + baseExponent + 7 ∧
+    0 ≤ terrainSlot baseExponent level ∧ terrainSlot baseExponent level < 16 := by
+  unfold terrainSlot
+  omega
+
+theorem terrainSlot_injective (baseExponent : Int) (i j : Nat) (hi : i < 16) (hj : j < 16) :
+    terrainSlot baseExponent i = terrainSlot baseExponent j ↔ i = j := by
+  unfold terrainSlot
+  omega
+
+/-- A shared exponent keeps its slot when the window moves one level either way. -/
+theorem terrainSlot_shift (baseExponent : Int) (level : Nat) :
+    terrainSlot (baseExponent + 1) level = terrainSlot baseExponent (level + 1) := by
+  unfold terrainSlot
+  omega
+
+def terrainAddress (slot x z : Int) : Int := slot * (99 * 99) + z * 99 + x
+
+def inTerrainSlot (slot address : Int) : Prop :=
+  0 ≤ slot * (99 * 99) ∧ slot * (99 * 99) ≤ address ∧
+  address < (slot + 1) * (99 * 99) ∧ (slot + 1) * (99 * 99) ≤ 16 * (99 * 99)
+
+/-- Distinct active levels cannot address the same sample, even across the wrap. -/
+theorem terrainSlot_disjoint (baseExponent address : Int) (i j : Nat)
+    (hi : i < 16) (hj : j < 16) (distinct : i ≠ j)
+    (inside : inTerrainSlot (terrainSlot baseExponent i) address) :
+    ¬ inTerrainSlot (terrainSlot baseExponent j) address := by
+  intro overlap
+  apply distinct
+  apply (terrainSlot_injective baseExponent i j hi hj).mp
+  unfold inTerrainSlot at *
+  omega
+
+/-- All writes to the padded grid stay inside the physical slot. -/
+theorem terrainAddress_range (slot x z : Int) (hs : 0 ≤ slot ∧ slot < 16)
+    (hx : 0 ≤ x ∧ x < 99) (hz : 0 ≤ z ∧ z < 99) :
+    inTerrainSlot slot (terrainAddress slot x z) := by
+  unfold inTerrainSlot terrainAddress
+  omega
+
+/-- Each slope read at offset ±1 or ±99 reaches its intended neighbour in this slot. -/
+theorem terrainAddress_neighbour (slot x z dx dz : Int) (hs : 0 ≤ slot ∧ slot < 16)
+    (hx : 1 ≤ x ∧ x ≤ 96) (hz : 1 ≤ z ∧ z ≤ 96)
+    (hdx : -1 ≤ dx ∧ dx ≤ 1) (hdz : -1 ≤ dz ∧ dz ≤ 1) :
+    let a := terrainAddress slot x z + dx + dz * 99
+    a = terrainAddress slot (x + dx) (z + dz) ∧ inTerrainSlot slot a := by
+  have shift : terrainAddress slot x z + dx + dz * 99 =
+      terrainAddress slot (x + dx) (z + dz) := by unfold terrainAddress; omega
+  exact ⟨shift, shift.symm ▸ terrainAddress_range slot (x + dx) (z + dz) hs (by omega) (by omega)⟩
+
+/-- The rock visibility shader clips its ellipsoid chord to three half spaces.
+    For any existing interval, one clipping step keeps precisely the points
+    accepted by the corresponding plane of the signed proximity field.
+    f is the remaining plane offset and g the ray slope in unit rock space. -/
+theorem clip_plane (lo hi t f g : Rat) :
+    (if g < 0 then max lo (f/g) ≤ t ∧ t ≤ hi
+     else if 0 < g then lo ≤ t ∧ t ≤ min hi (f/g)
+     else lo ≤ t ∧ t ≤ hi ∧ 0 ≤ f) ↔
+    lo ≤ t ∧ t ≤ hi ∧ t*g ≤ f := by
+  by_cases neg : g < 0
+  · have cancel : f / g * g = f := by
+      rw [Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel g (by grind), Rat.mul_one]
+    have flip : f/g ≤ t ↔ t*g ≤ f := by
+      constructor
+      · intro h
+        have z := Rat.mul_le_mul_of_nonneg_right h (show 0 ≤ -g by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel] at z
+        grind
+      · intro h
+        apply Rat.le_of_mul_le_mul_right (c := -g) _ (by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel]
+        grind
+    grind
+  · by_cases pos : 0 < g
+    · have keep : t ≤ f/g ↔ t*g ≤ f := by
+        rw [← Rat.not_lt, Rat.div_lt_iff pos, Rat.not_lt]
+      grind
+    · have : g = 0 := by grind
+      subst g
+      simp [Rat.mul_zero]
+
+/-! The same expression trees feed both printers. -/
+def gapExpr : Js.E :=
+  .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))
+
+def travelExpr : Js.E :=
+  let spare := Js.E.sub (.var "gap") (.div (.lit 6) (.lit 100))
+  .min (.max (.lit 0) (.var "request")) (.mul (.max (.lit 0) spare) (.div (.lit 1) (.lit 2)))
+
+def coverExpr : Js.E :=
+  .max (.lit 0) (.min (.lit 1) (.sub (.lit 1) (.div (.var "offset") (.var "width"))))
+
+def excludesExpr : Js.B :=
+  let s := Js.E.var "sampleValue"
+  .gt (.max s (.neg s)) (.add (.mul (.var "lip") (.var "radius")) (.var "errorBound"))
+
+theorem gap_eval (ρ : String → Rat) :
+    gapExpr.eval ρ = solidGap (ρ "ground") (ρ "ice") (ρ "pebble") (ρ "prop") := by
+  simp [gapExpr, Js.E.eval, solidGap]
+
+theorem travel_eval (ρ : String → Rat) :
+    travelExpr.eval ρ = travelLimit (ρ "gap") (ρ "request") := by
+  simp [travelExpr, Js.E.eval, travelLimit]
+
+theorem cover_eval (ρ : String → Rat) :
+    coverExpr.eval ρ = cover (ρ "width") (ρ "offset") := by
+  simp [coverExpr, Js.E.eval, cover]
+
+theorem excludes_eval (ρ : String → Rat) :
+    excludesExpr.eval ρ ↔ excludes (ρ "sampleValue") (ρ "lip") (ρ "radius") (ρ "errorBound") := by
+  simp [excludesExpr, Js.B.eval, Js.E.eval, excludes, March.absQ]
+
+private def wgsl : Js.E → String
+  | .lit n => "(" ++ toString n ++ ".0)"
+  | .var name => name
+  | .add a b => "(" ++ wgsl a ++ " + " ++ wgsl b ++ ")"
+  | .sub a b => "(" ++ wgsl a ++ " - " ++ wgsl b ++ ")"
+  | .mul a b => "(" ++ wgsl a ++ " * " ++ wgsl b ++ ")"
+  | .div a b => "(" ++ wgsl a ++ " / " ++ wgsl b ++ ")"
+  | .neg a => "(-" ++ wgsl a ++ ")"
+  | .max a b => "max(" ++ wgsl a ++ ", " ++ wgsl b ++ ")"
+  | .min a b => "min(" ++ wgsl a ++ ", " ++ wgsl b ++ ")"
+
+private def wgslTest : Js.B → String
+  | .gt a b => wgsl a ++ " > " ++ wgsl b
+  | .or x y => "(" ++ wgslTest x ++ " || " ++ wgslTest y ++ ")"
+
+private structure Kernel where
+  name : String
+  params : List String
+  body : Sum Js.E Js.B
+
+private def kernels : List Kernel := [
+  ⟨"solidGap", ["ground", "ice", "pebble", "prop"], .inl gapExpr⟩,
+  ⟨"travelLimit", ["gap", "request"], .inl travelExpr⟩,
+  ⟨"cover", ["width", "offset"], .inl coverExpr⟩,
+  ⟨"excludes", ["sampleValue", "lip", "radius", "errorBound"], .inr excludesExpr⟩
+]
+
+private def Kernel.shader (k : Kernel) : String :=
+  let args := ", ".intercalate (k.params.map (· ++ ": f32"))
+  let (ty, rhs) := match k.body with
+    | .inl expr => ("f32", wgsl expr)
+    | .inr test => ("bool", wgslTest test)
+  "fn " ++ k.name ++ "(" ++ args ++ ") -> " ++ ty ++ " {\n  return " ++ rhs ++ ";\n}\n"
+
+def javascript : String :=
+  "// Generated by lean/Planet.lean. Run npm run generate:lean to update.\n" ++
+  "// travelLimit needs a lower bound on clearance in metres. cover needs width > 0.\n" ++
+  "// excludes needs a Lipschitz bound, a covering radius and a sample error bound.\n" ++
+  String.join (kernels.map fun k => Js.fn k.name k.params (Sum.elim Js.E.js Js.B.js k.body)) ++
+  "\nexport const planetWGSL = `\n" ++ String.join (kernels.map Kernel.shader) ++ "`\n"
+
+end Planet

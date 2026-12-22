@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Tongue gym · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.35 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526;--line:#ffffff29}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#says{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
+#says small{display:block;font-size:13px;font-weight:400;color:var(--mint)}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:50dvh;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.word{display:grid;grid-template-columns:1.2fr .55fr 1.2fr auto;gap:5px;margin-bottom:6px}
+button,select{font:inherit;font-size:14px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#1b3335;color:inherit;cursor:pointer;min-width:0}
+#say{white-space:nowrap;background:#ffbe79;color:#2b1a08;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+:is(button,select,input,a,summary):focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+label.s{display:grid;grid-template-columns:92px 1fr 84px;align-items:center;gap:8px;font-size:14px;min-height:36px}
+input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
+p{margin:6px 0;font-size:13px;color:#c4d6d2}a{color:var(--mint)}
+#pairs{display:block;width:100%;height:264px;touch-action:pan-y}
+label>select{width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px){body{flex-direction:row}#panel{width:380px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<body>
+<div id="stage"><canvas id="view" aria-label="A head cut along the middle: jaw, tongue, lips, palate, hyoid bone, lungs, and a graph of the formants"></canvas><p id="says" role="status">Loading</p></div>
+<div id="panel">
+<div class="word"><label><span class="sr">First vowel</span><select id="v1"></select></label><label><span class="sr">Consonant</span><select id="c"></select></label><label><span class="sr">Second vowel</span><select id="v2"></select></label><button id="say">Say it</button></div>
+<div class="row" role="group" aria-label="Who drives the muscles"><button data-mode="0" aria-pressed="true">Practised</button><button data-mode="1" aria-pressed="false">Script</button><button data-mode="2" aria-pressed="false">Reflex only</button></div>
+<label class="s">Wetness<input id="wet" type="range" min="0" max="2" step="0.05" value="1"><output></output></label>
+<label class="s">Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
+<label class="s">Palate<input id="lump" type="range" min="-0.35" max="0.35" step="0.05" value="0"><output></output></label>
+<div class="row"><button id="block" aria-pressed="false">Block jaw</button><button id="swallow">Swallow</button><button id="slow" aria-pressed="false">Slow</button><button id="again">Try again</button><button id="mute" aria-pressed="false">Mute</button></div>
+<p id="note"></p>
+<canvas id="pairs" aria-label="Drive of the eleven muscle pairs"></canvas>
+<p>Each row is a muscle pair. The bar is the activation. Orange dots are contact with the palate. A blue dot is a wet film that pulls. Pressure is in cm of water. In the graph, the boxes are the target formants of the two vowels, and the dark band is the time for the closure. <b>Try again</b> says the same word from the same body, with the memory of what it heard.</p>
+<p>The tongue is a soft 3D body that keeps its volume. The jaw is a hinge. The lips, hyoid bone, lungs, vocal folds and velum are simple parts with one to three numbers each. The sound uses the tube shape of this body and the voice source of <a href="../../../../geckopeach/">Geckopeach</a>. This is a simulation for characters. It is not a medical model.</p>
+<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/tongue-gym.md">How it works, the tests and the limits</a></p>
+</div>
+<script src="tonguegym.js?v=1" type="module"></script>

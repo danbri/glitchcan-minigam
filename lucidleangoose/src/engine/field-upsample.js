@@ -13,7 +13,8 @@
 //   5. the scene pass goes on; `up` draws one full-screen triangle: for each full pixel, the four nearest
 //      half-resolution samples, bilinear weights; a sample is a field hit where the field pass changed its depth.
 //      Hit weight under 0.5: no field (discard). Else the colour and depth are the weighted mean of the hits
-//      within 5 % of the distance of the nearest hit (depth-aware: no mixing across a depth edge). The depth test
+//      within 5 % of the distance of the nearest hit (depth-aware: no mixing across a depth edge). Filter the
+//      premultiplied RGB and opacity together, then blend over the full-resolution scene. The depth test
 //      against the full-resolution mesh depth (the attachment) cuts the field at every mesh in front of it at
 //      full resolution. No screen-space noise, no history: each eye of a headset is upsampled alike.
 // A full-resolution re-march of the edge pixels was built and measured, then removed: the proxies' fragments cost
@@ -81,23 +82,23 @@ struct Up { @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
    if(d[k]>=0.){cover+=w[k];near=max(near,d[k]);}
  }
  if(cover<${COVER}){discard;}
- var c=vec3f(0.);
+ var c=vec4f(0.);
  var z=0.;
  var sum=0.;
  for(var k=0;k<4;k++){
    if(d[k]>=0. && d[k]>=near*${NEAR_SHARE}){
      let wk=max(w[k],1e-4);
-     c+=wk*textureLoad(colour,at[k],0).rgb;
+     c+=wk*textureLoad(colour,at[k],0);
      z+=wk*d[k];
      sum+=wk;
    }
  }
- return Up(vec4f(c/sum,1.),z/sum);
+ return Up(c/sum,z/sum);
 }`
 
 /**
- * The same rule on the CPU, for tests: low = { width, height, colour(i) -> [r,g,b], field(i), mesh(i) } in half
- * resolution (row-major index i); returns null (no field) or { colour, depth } for full pixel (x, y).
+ * CPU reference at full pixel (x, y). The half-size low.colour(i) is premultiplied RGBA or opaque RGB,
+ * indexed in row-major order like low.field(i) and low.mesh(i). Return null or { colour, alpha, depth }.
  */
 export function upsampleRef(low, x, y) {
   const qx = (x + 0.5) * 0.5 - 0.5,
@@ -126,17 +127,19 @@ export function upsampleRef(low, x, y) {
   }
   if (cover < COVER) return null
   const c = [0, 0, 0]
-  let z = 0,
+  let alpha = 0,
+    z = 0,
     sum = 0
   for (const { i, w, d } of taps) {
     if (d < 0 || d < near * NEAR_SHARE) continue
     const wk = Math.max(w, 1e-4)
     const col = low.colour(i)
     for (let j = 0; j < 3; j++) c[j] += wk * col[j]
+    alpha += wk * (col[3] ?? 1)
     z += wk * d
     sum += wk
   }
-  return { colour: c.map((v) => v / sum), depth: z / sum }
+  return { colour: c.map((v) => v / sum), alpha: alpha / sum, depth: z / sum }
 }
 
 /**
@@ -153,11 +156,14 @@ export function createFieldUpsample(device, sceneFormat, depthFormat = DEPTH_FOR
     fragment: { module: downModule, entryPoint: 'down', targets: [] },
     depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: 'always' },
   })
+  // Match the full-resolution field pass. The low target starts transparent and already contains
+  // premultiplied colour, including any water drawn behind a translucent surface.
+  const over = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }
   const up = device.createRenderPipeline({
     label: 'Lucid fields: upsample into the scene',
     layout: 'auto',
     vertex: { module: upModule, entryPoint: 'vert' },
-    fragment: { module: upModule, entryPoint: 'up', targets: [{ format: sceneFormat }] },
+    fragment: { module: upModule, entryPoint: 'up', targets: [{ format: sceneFormat, blend: { color: over, alpha: over } }] },
     depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: depthCompare('less') },
   })
   let low = null

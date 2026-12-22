@@ -301,4 +301,27 @@ theorem ellipsoid_form (ox oy oz dx dy dz u : Rat) :
         + (ox * ox + oy * oy + oz * oz - 1) := by
   grind
 
+/- The isolated ellipsoid path in field-shader.js and field-sample.js.
+   Parameter zero is the clipped entry. Assume the computed closest
+   parameter m and half-chord h satisfy the exact quadratic identities.
+   This does not model the rounding of dot products or square roots. -/
+theorem chord_roots (a b c m h u : Rat) (ha : 0 < a)
+    (hm : a * m = -b) (hh : a * h * h = a * m * m - c) :
+    a * u * u + 2 * b * u + c = 0 ↔ u = m - h ∨ u = m + h := by
+  have factor : a * u * u + 2 * b * u + c = a * (u - (m - h)) * (u - (m + h)) := by
+    grind
+  rw [factor]
+  grind
+
+/-- If a hit is available in the clipped interval, select the first one.
+    Covers a tangent and the case where only the exit remains. -/
+theorem first_in_chord (a b c m h limit u : Rat) (ha : 0 < a) (hp : 0 ≤ h)
+    (hm : a * m = -b) (hh : a * h * h = a * m * m - c)
+    (hroot : a * u * u + 2 * b * u + c = 0) (hu : 0 ≤ u) (hl : u ≤ limit) :
+    let t := if m ≥ h then m - h else m + h
+    0 ≤ t ∧ t ≤ u ∧ t ≤ limit ∧ a * t * t + 2 * b * t + c = 0 := by
+  dsimp
+  rw [chord_roots a b c m h u ha hm hh] at hroot
+  split <;> rw [chord_roots a b c m h _ ha hm hh] <;> grind
+
 end AirExit

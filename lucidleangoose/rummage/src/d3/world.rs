@@ -1,0 +1,235 @@
+//! The 3D solver. Ana is a tree of links in reduced coordinates, so a joint cannot open. Contacts and friction are impulses that act
+//! equally and oppositely (projected Gauss-Seidel with a true circular cone). Muscles, tissue damping and joint stops act between two
+//! links only, and enter as a linearised implicit term. No other force exists except gravity and a push that a test asks for.
+use super::{body::*, math::*};
+use crate::sim::Rng;
+use libm::{cos, sin, sqrt};
+pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.81; pub const WALL: f64 = 0.008; pub const MAXO: usize = 3;
+const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
+
+/// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
+#[derive(Clone, Copy, Debug)] pub struct Case { pub rim: f64, pub near: f64, pub side: f64, pub width: f64, pub span: f64, pub depth: f64, pub core: [f64; 2], pub turn: f64, pub strength: f64, pub mu: f64, pub junk: usize, pub push: [f64; 2], pub when: usize, pub light: f64, pub seed: u64 }
+#[derive(Clone, Debug)] pub struct Obj { pub x: V3, pub q: Quat, pub v: V3, pub w: V3, pub m: f64, pub i: V3, pub caps: Vec<(V3, V3, f64)>, pub colour: V3, r: M3 }
+#[derive(Clone, Copy, Debug)] pub struct Wall { pub lo: V3, pub hi: V3, pub n: usize }
+#[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, pub lam: V3 }
+#[derive(Clone, Copy)] struct Row { z: [f64; NZ], a: f64 }
+
+/// Kinematics at the start of a step. O is the pelvis origin.
+#[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
+#[derive(Clone)] pub struct Sim {
+    pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
+    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
+    /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
+    pub asleep: bool, calm: usize,
+    /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
+    pub floor: bool,
+    /// Step reflex (step.rs). None in practice: then the feet stay where they are.
+    pub stepper: Option<super::step::Stepper>,
+}
+/// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
+#[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
+pub const NR: usize = 17;
+/// lead time of the mass centre, gain on its error (x, z), pelvis stiffness (pitch, roll, yaw), its damping, stance stiffness and damping of the legs (hip pitch, others), spine stiffness (flexion, others), damping, arm damping scale, neck stiffness, knee stiffness, place of the wanted pressure in front of the ankle (m)
+pub const REFLEX: Reflex = Reflex { p: [0.4234, 1.0004, 0.6246, 16.5, 69.6, 154.8, 23.5, 13.5, 132.9, 16.3, 24.9, 75.8, 46.5, 2.043, 15.0, 92.4, 0.0477] };
+
+fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
+    let (d1, d2, r) = (sub(q1, p1), sub(q2, p2), sub(p1, p2)); let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r)); let c = dot(d1, r); let b = dot(d1, d2); let den = a * e - b * b;
+    let mut s = if den > 1e-10 * a * e + 1e-18 { ((b * f - c * e) / den).clamp(0.0, 1.0) } else { 0.5 }; let mut t = if e > 1e-14 { (b * s + f) / e } else { 0.0 };
+    if !(0.0..=1.0).contains(&t) { t = t.clamp(0.0, 1.0); s = if a > 1e-14 { ((b * t - c) / a).clamp(0.0, 1.0) } else { 0.0 }; }
+    (add(p1, mul(d1, s)), add(p2, mul(d2, t)))
+}
+fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w.lo[1], w.hi[1]), p[2].clamp(w.lo[2], w.hi[2])] }
+
+impl Kin { fn new() -> Kin { Kin { r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
+impl Obj {
+    fn refresh(&mut self) { self.r = qmat(self.q); }
+    pub fn place(&self, p: V3) -> V3 { add(self.x, mv(&self.r, p)) }
+}
+pub fn walls(c: &Case) -> Vec<Wall> {
+    let (x0, x1, z0, z1, y0, y1) = (c.near, c.near + c.width, c.side - c.span / 2.0, c.side + c.span / 2.0, c.rim - c.depth, c.rim);
+    vec![Wall { lo: [x0, y0, z0], hi: [x0, y1, z1], n: 0 }, Wall { lo: [x1, y0, z0], hi: [x1, y1, z1], n: 0 }, Wall { lo: [x0, y0, z0], hi: [x1, y1, z0], n: 2 }, Wall { lo: [x0, y0, z1], hi: [x1, y1, z1], n: 2 }, Wall { lo: [x0, y0, z0], hi: [x1, y0, z1], n: 1 }]
+}
+pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet stance (rad)
+
+impl Sim {
+    /// Ana stands at rest; the objects have settled. The muscles start with the excitation that holds the pose.
+    pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
+        let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None };
+        for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
+        s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
+        s.ground(); s.fill(); s
+    }
+    /// Put the lower sole on the ground, and the feet under the mass centre.
+    pub fn ground(&mut self) { self.kin(); let y = (0..8).map(|k| self.sole(k).1[1]).fold(f64::INFINITY, f64::min); self.x[1] -= y; let f = self.mid_feet(); self.x[0] += 0.02 - f[0]; self.x[2] -= f[2]; self.kin(); self.brace(); }
+    /// Set the activation that the reflex wants in this pose.
+    pub fn brace(&mut self) { self.lengths(); let u = self.excite(&[0.0; NJ]); self.act = u; self.contacts.clear(); self.old.clear(); }
+    fn fill(&mut self) {
+        let c = self.case; let mut rng = Rng(c.seed ^ 0xA11CE); let fl = c.rim - c.depth; let mut o = |x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3| self.objs.push(Obj { x, q, v: [0.0; 3], w: [0.0; 3], m, i, caps, colour, r: qmat(q) });
+        let at = |u: f64, w: f64, lo: f64| lo + 0.045 + u * (w - 0.09);
+        // The core: a thin middle between two thicker ends (red skin and cream flesh).
+        o([at(c.core[0], c.width, c.near), fl + 0.03, at(c.core[1], c.span, c.side - c.span / 2.0)], qturn([1.0, 0.0, 0.0, 0.0], [0.0, c.turn, 0.0]), 0.045, [6.0e-6, 2.3e-5, 2.3e-5], vec![([-0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.009), ([-0.020, 0.0, 0.0], [-0.020, 0.0, 0.0], 0.016), ([0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.016)], [0.80, 0.42, 0.25]);
+        // Balls of paper, some with nearly the colour of the core.
+        for k in 0..c.junk.min(MAXO - 1) { let r = rng.range(0.020, 0.032); let m = 0.012; let red = rng.u() < 0.4; let g = rng.range(0.55, 0.95); let col = if red { [0.75, 0.40, 0.30] } else { [g, g, g * 0.95] };
+            o([at(rng.u(), c.width, c.near), fl + 0.08 + 0.07 * k as f64, at(rng.u(), c.span, c.side - c.span / 2.0)], [1.0, 0.0, 0.0, 0.0], m, [0.5 * m * r * r; 3], vec![([0.0; 3], [0.0; 3], r)], col); }
+        // Let them settle. Damping acts only here, before the trial starts.
+        for n in 0..160 { self.contacts_of(false); self.solve(false); for b in self.objs.iter_mut() { let f = if n < 60 { 0.99 } else { 0.93 }; b.v = mul(b.v, f); b.w = mul(b.w, f - 0.03); } }
+        for b in self.objs.iter_mut() { b.v = [0.0; 3]; b.w = [0.0; 3]; } self.contacts.clear(); self.old.clear(); self.steps = 0; self.asleep = true;
+    }
+    pub fn place(&self, b: usize, p: V3) -> V3 { add(self.kin.p[b], mv(&self.kin.r[b], p)) }
+    pub fn speed_at(&self, b: usize, x: V3) -> V3 { self.kin.vel[b].at(sub(x, self.x)) }
+    pub fn grip(&self) -> V3 { self.place(PALM, GRIP) }
+    /// Corner k of the soles: 0..4 right (heel in, heel out, toe in, toe out), 4..8 left.
+    pub fn sole(&self, k: usize) -> (usize, V3) { let (b, s) = if k < 4 { (RFOOT, 1.0) } else { (LFOOT, -1.0) }; (b, self.place(b, [SOLE[k % 4 / 2], -FLOOR, s * if k % 2 == 0 { -SOLE_HALF } else { SOLE_HALF }])) }
+    pub fn mid_feet(&self) -> V3 { mul(add(self.place(RFOOT, [0.045, -FLOOR, 0.0]), self.place(LFOOT, [0.045, -FLOOR, 0.0])), 0.5) }
+
+    /// Positions, velocities, mass matrix and velocity-dependent forces.
+    pub fn kin(&mut self) {
+        let md = &*self.model; let k = &mut self.kin; let o = self.x; let r0 = qmat(self.quat); let mut acc = [Sv::default(); NB]; let mut own = [Mass::default(); NB];
+        for b in 0..NB { let l = &md.links[b];
+            let (mut r, mut v, mut a, p);
+            if b == 0 { r = r0; p = [0.0; 3]; v = Sv::default(); a = Sv { w: [0.0; 3], v: [0.0, G, 0.0] };
+                for n in 0..3 { let mut e = [0.0; 3]; e[n] = 1.0; k.s[n] = Sv { w: [0.0; 3], v: e }; v.v[n] = self.qd[n]; }
+                let base = v; for n in 0..3 { let mut e = [0.0; 3]; e[n] = 1.0; let s = Sv { w: e, v: [0.0; 3] }; k.s[3 + n] = s; a = a.plus(base.carry(s), self.qd[3 + n]); v = v.plus(s, self.qd[3 + n]); }
+            } else { let u = l.parent; p = add(sub(k.p[u], o), mv(&k.r[u], l.at)); r = k.r[u]; v = k.vel[u]; a = acc[u];
+                for d in md.first[b]..md.first[b] + md.count[b] { let h = &md.hinges[d - 6]; let w = [r[0][h.axis] * h.sign, r[1][h.axis] * h.sign, r[2][h.axis] * h.sign]; let s = Sv { w, v: cross(p, w) }; let qd = self.qd[d];
+                    a = a.plus(v.carry(s), qd); v = v.plus(s, qd); k.s[d] = s; r = turn(&r, h.axis, self.q[d - 6] * h.sign); } }
+            k.r[b] = r; k.p[b] = add(o, p); k.vel[b] = v; acc[b] = a;
+            let c = add(p, mv(&r, l.c)); let i = l.i; let g = |x: usize, y: usize| r[x][0] * r[y][0] * i[0] + r[x][1] * r[y][1] * i[1] + r[x][2] * r[y][2] * i[2]; let cc = dot(c, c); let m = l.m;
+            own[b] = Mass { m, c: mul(c, m), i: [g(0, 0) + m * (cc - c[0] * c[0]), g(0, 1) - m * c[0] * c[1], g(0, 2) - m * c[0] * c[2], g(1, 1) + m * (cc - c[1] * c[1]), g(1, 2) - m * c[1] * c[2], g(2, 2) + m * (cc - c[2] * c[2])] };
+        }
+        let mut f = [Sf::default(); NB]; for b in 0..NB { let h = own[b].on(k.vel[b]); let g = own[b].on(acc[b]); let v = k.vel[b]; f[b] = Sf { n: add(g.n, add(cross(v.w, h.n), cross(v.v, h.f))), f: add(g.f, cross(v.w, h.f)) }; }
+        k.comp = own;
+        for b in (0..NB).rev() { for d in md.first[b]..md.first[b] + md.count[b] { k.bias[d] = k.s[d].dot(f[b]); let g = k.comp[b].on(k.s[d]); k.m[d][d] = k.s[d].dot(g); for &a in &md.depth[d] { k.m[d][a] = k.s[a].dot(g); } }
+            let u = md.links[b].parent; if u != NONE { let c = k.comp[b]; k.comp[u].add(&c); f[u] = Sf { n: add(f[u].n, f[b].n), f: add(f[u].f, f[b].f) }; } }
+        let c = k.comp[0]; k.com = add(o, mul(c.c, 1.0 / c.m)); let mut p = [0.0; 3]; for b in 0..NB { p = add(p, own[b].on(k.vel[b]).f); } k.vcom = mul(p, 1.0 / c.m);
+    }
+    /// Moment arms, lengths and speeds of the muscles.
+    fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (sn, cs) = (sin(self.q[j]), cos(self.q[j]));
+        for s in 0..2 { let m = 2 * j + s; let [sb, cb, lo] = self.trig[m]; let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * self.q[j] + 0.4 * (sn * cb - cs * sb) - lo) / self.l0[m];
+            self.arm[m] = r; self.len[m] = if s == 0 { 1.38 - path } else { 0.62 + path }; let z = (self.len[m] - 1.0) / 0.62; self.fl[m] = (1.0 - z * z).max(0.05); self.speed[m] = self.qd[j + 6] * r / self.l0[m] * if s == 0 { -1.0 } else { 1.0 }; } } }
+    /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
+    /// nominal body. It asks the legs for the ground force that returns the mass centre over the feet, inside the soles.
+    pub fn balance(&self) -> [f64; NJ] {
+        let p = &self.reflex.p; let k = &self.kin; let md = &*self.model; let mut t = [0.0; NJ]; let o = self.x;
+        for d in 6..ND { let c = &k.comp[md.hinges[d - 6].body]; t[d - 6] = -k.s[d].dot(Sf { n: cross(c.c, [0.0, -G, 0.0]), f: [0.0, -G * c.m, 0.0] }); }
+        let mid = self.mid_feet(); let feet = [self.place(RFOOT, [0.0, -FLOOR, 0.0]), self.place(LFOOT, [0.0, -FLOOR, 0.0])]; let h = (k.com[1] - mid[1]).max(0.4);
+        let mut cop = [0.0; 2]; for (n, a) in [0usize, 2].into_iter().enumerate() { let xi = k.com[a] + p[0] * k.vcom[a]; let aim = mid[a] + if a == 0 { p[16] - 0.045 } else { 0.0 }; cop[n] = xi + p[1 + n] * (xi - aim); }
+        let (lo, hi) = (feet[0][0].max(feet[1][0]) + SOLE[0] + 0.01, feet[0][0].min(feet[1][0]) + SOLE[1] - 0.015); cop[0] = cop[0].clamp(lo.min(hi), hi.max(lo));
+        let (zr, zl) = (feet[0][2], feet[1][2]); let w = ((cop[1] - zl) / (zr - zl).max(0.05)).clamp(0.0, 1.0); let over = (cop[1] - (zl + w * (zr - zl))).clamp(-SOLE_HALF + 0.008, SOLE_HALF - 0.008); let cz = zl + w * (zr - zl) + over;
+        let f = [MASS * G / h * (k.com[0] - cop[0]), MASS * G, MASS * G / h * (k.com[2] - cz)];
+        let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]); // up x lean gives the righting moment
+        let mw = [-p[4] * up[2] - p[6] * om[0], -p[5] * yaw - p[6] * om[1], p[3] * up[0] - p[6] * om[2]];
+        if let Some(st) = self.stepper.filter(|s| s.phase != super::step::Phase::Quiet) { self.step_legs(&st, &mut t); } else { for (n, l, share) in [(0usize, RLEG, w), (1, LLEG, 1.0 - w)] { let at = [cop[0], feet[n][1], feet[n][2] + over]; let g = mul(f, share); let wr = Sf { n: cross(sub(at, o), g), f: g };
+            for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= share * dot(k.s[j + 6].w, mw); }
+            let want = [STAND[0], 0.0, 0.0, STAND[1], STAND[2], 0.0]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } } }
+        for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
+        const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 3.0 * (self.q[LARM + j] - [0.0, 0.05, 0.0, 0.25][j]); } }
+        let look = self.neck_aim(); for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - look[j]) - 1.5 * self.qd[6 + NECK + j]; }
+        t
+    }
+    /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).
+    pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(0.52 - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
+    /// Excitations that give the torques of the reflex plus `extra` for a body of nominal strength, with a little co-contraction.
+    pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
+        let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s])).min(1.0); } } u
+    }
+    /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
+    pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
+        self.plan(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+        let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
+        if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
+            if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
+        self.advance(&u); self.kin(); self.lengths();
+    }
+    fn advance(&mut self, u: &[f64; NM]) {
+        let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let md = self.model.clone();
+        for j in 0..NJ { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
+            for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 }; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
+                let v = (-self.speed[m] / 10.0).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
+                let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * self.l0[m]) / 1.0; }
+            k += p.damp * 0.25; t -= p.damp * 0.25 * qd; let e = if q < p.lo { q - p.lo } else if q > p.hi { q - p.hi } else { 0.0 };
+            if e != 0.0 { let c = 0.02 * p.stop; t -= p.stop * (e + DT * qd) + c * qd; k += c + DT * p.stop; }
+            tau[d] = t; kd[d] = k; }
+        // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
+        let mut l = self.kin.m.clone(); let mut b = [0.0; ND]; for d in 0..ND { l[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - self.kin.bias[d]); }
+        if self.steps == self.case.when && (self.case.push[0] != 0.0 || self.case.push[1] != 0.0) { self.ext = [self.case.push[0], 0.0, self.case.push[1]]; }
+        if self.ext != [0.0; 3] { let at = sub(self.place(CHEST, [0.0, 0.25, 0.0]), self.x); let w = Sf { n: cross(at, self.ext), f: self.ext }; let mut d = md.first[CHEST] + md.count[CHEST] - 1; loop { b[d] += self.kin.s[d].dot(w); d = md.parent[d]; if d == NONE { break; } } }
+        let mut di = [0.0; ND]; for i in (0..ND).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; for (n, &j) in anc.iter().enumerate() { let a = l[i][j] * e; for &g in &anc[n..] { l[j][g] -= a * l[i][g]; } l[i][j] = a; } di[i] = sqrt(e); }
+        // y = D^-1/2 L^-T b. In these coordinates each contact row is a plain vector.
+        let down = |b: &mut [f64], mask: u64| { for i in (0..ND).rev() { if mask >> i & 1 == 0 { continue; } let v = b[i]; for &j in &md.depth[i] { b[j] -= l[i][j] * v; } } for i in 0..ND { b[i] *= di[i]; } };
+        self.rows.clear(); let mut vel = [0.0; NZ]; // free velocity, in the same scaled coordinates: D^1/2 L v
+        down(&mut b, u64::MAX); for i in 0..ND { let mut s = self.qd[i]; for &j in &md.depth[i] { s += l[i][j] * self.qd[j]; } vel[i] = s / di[i] + b[i]; }
+        for c in &self.contacts { let mut r = [Row { z: [0.0; NZ], a: 0.0 }; 3]; let at = sub(c.pt, self.x);
+            for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask = 0;
+                for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; z[d] += sg * self.kin.s[d].dot(w); } } }
+                down(&mut z[..ND], mask); }
+            self.rows.push(r); }
+        self.solve_rows(&mut vel, true);
+        for i in 0..ND { let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
+        for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
+    }
+    fn solve(&mut self, body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, body); }
+    fn solve_rows(&mut self, vel: &mut [f64; NZ], _body: bool) {
+        // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
+        let awake = if self.asleep { 0 } else { self.objs.len() };
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = ND + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
+        for (c, r) in self.contacts.iter_mut().zip(self.rows.iter_mut()) { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b >= OBJ && b < STATIC { let n = b - OBJ; let o = &self.objs[n]; let at = ND + 6 * n; let arm = sub(c.pt, o.x); let s = 1.0 / sqrt(o.m);
+                for (k, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let w = tmv(&o.r, cross(arm, dir)); for a in 0..3 { r[k].z[at + a] += sg * dir[a] * s; r[k].z[at + 3 + a] += sg * w[a] / sqrt(o.i[a]); } } } }
+            for k in 0..3 { r[k].a = r[k].z.iter().map(|x| x * x).sum::<f64>().max(1e-9); if c.lam[k] != 0.0 { for (v, z) in vel.iter_mut().zip(&r[k].z) { *v += z * c.lam[k]; } } } }
+        #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ]) -> f64 { let mut s = [0.0; 8]; for k in 0..NZ / 8 { for i in 0..8 { s[i] += a[8 * k + i] * b[8 * k + i]; } } s.iter().sum() }
+        #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64) { for i in 0..NZ { v[i] += z[i] * s; } }
+        for _ in 0..self.iters { for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
+            // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
+            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.gap * c.k / e) };
+            let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
+            let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
+            let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
+            c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); } }
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { let at = ND + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
+            o.x = add(o.x, mul(o.v, DT)); o.q = qturn(o.q, mul(o.w, DT)); o.refresh(); let b = tmv(&o.r, big); o.w = mv(&o.r, [b[0] / o.i[0], b[1] / o.i[1], b[2] / o.i[2]]); }
+    }
+    fn touch(&mut self, id: (usize, usize, usize), a: usize, b: usize, zone: usize, zone_b: usize, pt: V3, n: V3, gap: f64, mu: f64, k: f64, d: f64) {
+        let key = ((a as u64) << 40) | ((b as u64) << 24) | ((id.0 as u64) << 16) | ((id.1 as u64) << 8) | id.2 as u64; let t0 = if n[1].abs() > 0.7 { unit(cross(n, [0.0, 0.0, 1.0])) } else { unit(cross(n, [0.0, 1.0, 0.0])) }; let t1 = cross(n, t0);
+        let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); lam = [o.lam[0] * 0.95, dot(w, t0) * 0.95, dot(w, t1) * 0.95]; } }
+        self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, lam });
+    }
+    fn contacts_of(&mut self, body: bool) {
+        std::mem::swap(&mut self.contacts, &mut self.old); self.contacts.clear(); const M: f64 = 0.015; let md = self.model.clone(); let walls = std::mem::take(&mut self.walls); let mu = self.case.mu;
+        // World capsules: Ana's first, then the objects.
+        let mut ws: [(usize, usize, usize, V3, V3, f64); 40] = [(0, 0, 0, [0.0; 3], [0.0; 3], 0.0); 40]; let mut n = 0;
+        if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } let first = n;
+        for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
+        if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
+        if body && self.floor {
+            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
+            // The left arm has no practice shape: elbow, wrist, hand.
+            for (e, (b, at, r)) in [(LUPPER, [-0.012, -0.2785, -0.041], 0.040), (LUPPER + 1, [0.003, -0.216, -0.008], 0.031), (LUPPER + 1, [0.0, -0.30, -0.008], 0.020)].into_iter().enumerate() { let x = self.place(b, at); if x[1] < r + M { self.touch((63, e, 0), b, GROUND, 9, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 3.0e4, 400.0); } }
+        }
+        let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
+        let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
+            if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
+                if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }
+                let dir = sub(q, p); let ball = dot(dir, dir) < 1e-12; let mut t = 0.0;
+                if !ball { let sl = |t: f64| { let x = add(p, mul(dir, t)); dot(sub(x, clampbox(x, w)), dir) }; if sl(0.0) >= 0.0 { t = 0.0; } else if sl(1.0) <= 0.0 { t = 1.0; } else { let (mut a, mut b) = (0.0, 1.0); for _ in 0..12 { let m = 0.5 * (a + b); if sl(m) > 0.0 { b = m; } else { a = m; } } t = 0.5 * (a + b); } }
+                let put = |s: &mut Sim, t: f64, tag: usize| { let x = add(p, mul(dir, t)); let y = clampbox(x, w); let e = sub(x, y); let l = len(e); if l > m { return; }
+                    let nrm = if l > 1e-6 { mul(e, 1.0 / l) } else { let mut v = [0.0; 3]; let c = add(p, mul(dir, 0.5)); v[w.n] = if c[w.n] >= w.lo[w.n] { 1.0 } else { -1.0 }; v }; s.touch((id, wn, tag), b, STATIC, zone, 0, add(y, mul(nrm, WALL)), nrm, l - r - WALL, f, k, d); };
+                put(self, t, 0); if !ball && len(dir) > 0.02 { for (e, tag) in [(0.0, 1), (1.0, 2)] { if (e - t).abs() > 0.3 { put(self, e, tag); } } } } }
+            if !me && p[1].min(q[1]) < r + M { for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((id, 61, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.5, 3.0e4, 30.0); } if p == q { break; } } }
+            for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone == 9 || zone == 10 { continue; } wake |= me & self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }
+            // The digits can touch each other.
+            if zone < 4 && me { for j in i + 1..first { let (b2, id2, z2, p2, q2, r2) = ws[j]; if z2 == 4 || z2 == 5 { self.caps((id, id2, 1), b, b2, zone, z2, (p, q, r), (p2, q2, r2), mu, 1.0e4, 25.0); } } }
+        }
+        self.walls = walls; if wake { self.asleep = false; self.calm = 0; }
+    }
+    fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) -> bool {
+        const M: f64 = 0.015; let m = p.2 + q.2 + M; for a in 0..3 { if p.0[a].min(p.1[a]) > q.0[a].max(q.1[a]) + m || q.0[a].min(q.1[a]) > p.0[a].max(p.1[a]) + m { return false; } }
+        let (x, y) = seg_seg(p.0, p.1, q.0, q.1); let e = sub(x, y); let l = len(e); if l > m || l < 1e-7 { return false; } let n = mul(e, 1.0 / l); let gap = l - p.2 - q.2; self.touch(id, a, b, za, zb, add(y, mul(n, q.2 + 0.5 * gap)), n, gap, mu, k, d); true
+    }
+    /// Normal force between two things, N.
+    pub fn push(&self, a: usize, b: usize) -> f64 { self.contacts.iter().filter(|c| (c.a == a && c.b == b) || (c.a == b && c.b == a)).map(|c| c.lam[0] / DT).sum() }
+    pub fn worst_gap(&self) -> f64 { self.contacts.iter().map(|c| c.gap).fold(0.0, f64::min) }
+    pub fn finite(&self) -> bool { self.qd.iter().chain(&self.q).chain(&self.x).all(|x| x.is_finite() && x.abs() < 500.0) && self.objs.iter().all(|o| o.x.iter().chain(&o.v).all(|x| x.is_finite() && x.abs() < 500.0)) }
+    /// Lost: the mass centre is low, or it is far outside the feet, or the trunk, a hip or a knee is at the ground.
+    pub fn fallen(&self) -> bool { let c = self.kin.com; let m = self.mid_feet(); c[1] < 0.58 || self.stepper.is_none() && ((c[0] - m[0]).abs() > 0.32 || (c[2] - m[2]).abs() > 0.36) || self.x[1] < 0.55 || self.kin.p[CHEST][1] < 0.5 || self.kin.p[11][1] < 0.12 || self.kin.p[14][1] < 0.12 }
+}

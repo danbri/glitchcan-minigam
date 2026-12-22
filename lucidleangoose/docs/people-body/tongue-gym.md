@@ -1,0 +1,153 @@
+# Tongue gym: can speech movements grow by practice, as rummage did?
+
+22 December 2026. The owner approved the study below on this day and asked for paired muscles, senses, 3D, breath, neck, nose, and a wet
+against a dry mouth and voice. This page is the record of the build.
+
+- Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/tonguegym/
+- Code: [`lucidleangoose/tonguegym/`](../../tonguegym/) (Rust; practice, tests and page use the same source)
+
+**State:** the body, the reach check, the page and the opponent work. Practice runs now. The final test is not done.
+
+## The body
+
+This is a simulation for characters. It is not a medical model.
+
+| Part | Model |
+|---|---|
+| Tongue | **3D soft body.** 132 nodes, 60 cells for the left half; the right half is its mirror image. 50 g. Each cell keeps its volume |
+| Tongue muscles | 218 strands in the tissue along the fibre directions. A strand can only pull |
+| Palate, back wall, teeth | Hard 3D surface. Contact gives a force and friction |
+| Jaw | Hinge: one angle, with mass |
+| Lips | Three numbers: upper height, lower height, protrusion |
+| Hyoid bone with larynx | Two numbers: forward and up. The tongue root, the jaw openers and the strap muscles pull on it. Its height changes the tract length |
+| Breath | Lung air and two pressures (below the glottis, in the mouth). Air leaves by the real openings of mouth and nose |
+| Vocal folds | Gap and tension |
+| Velum | Port area. The nose tube is not in the judged sound yet, so /m n/ are not possible yet |
+| Water | One saliva value for the mouth and one water value for the vocal folds |
+
+**Muscle pairs** (22 muscles): back genioglossus and hyoglossus; styloglossus and front genioglossus; superior and inferior longitudinal; transverse
+and vertical; jaw closers and openers; lip closer and openers; mylohyoid with geniohyoid and strap muscles; breath in and out; folds shut and open;
+folds long and short; velum up and down. Each has an activation delay (15 ms up, 50 ms down). The first seven pairs also have a limit from length and speed.
+
+**Sources.** Tissue stiffness, density, damping, hyoid springs and the relative strengths of the tongue muscles: Buchaillard, Perrier and Payan 2006
+([arXiv physics/0701285](https://arxiv.org/abs/physics/0701285)). Activation times: Thelen 2003. **Chosen, without a source:** twice their
+muscle strength factors, the shape of the palate and tongue, jaw inertia, all lip values, the masses of hyoid, folds and velum, the wetness values.
+
+**Reflexes** (all controllers have them): tone and a stretch reflex about the neutral shape, and quiet breathing. When a word is due, the breath
+reflex stops breathing in and holds 8 cm of water below the glottis, and the folds and the velum shut. The controller adds drive to all 22 muscles at 100 Hz.
+
+**Wet and dry.** A usual film slides and hardly pulls. A partly dry one rubs and sticks, up to a limit of 0.43 N at each contact node, so a release is later.
+A quite dry one rubs and does not stick. A flooded one slides and pulls a little. These values are chosen. Air through the mouth dries it, air through the nose
+dries less, and saliva flows in slowly. A swallow is a short action between words, not a skill: it shuts the airway for 0.7 s, clears a flooded mouth and spreads
+what a dry mouth has. Lip licking is not built. Dry folds need more pressure to start the voice. According to PubMed, a double-blind test with 12 speakers found
+that voice effort and threshold pressure rise when hydration falls, mostly at high pitch ([DOI](https://doi.org/10.1044/jshr.3705.1001)). The size of the
+effect here (up to 80% more pressure), and the rougher and breathier voice, are chosen.
+
+## Sound
+
+The shape gives 31 cross-section areas, then teeth and lips, then 44 equal tube sections with the solved length. The judge uses a Rust port of the closed-form tube
+response of `geckopeach/src/transfer.js` (commit `6d503066`). On 40 random tubes the port differs by 0.06 Hz on average and 0.2 Hz at most.
+
+The page and the clips use geckopeach's own `VoiceCore` (`geckopeach/src/tract-core.js`), imported and not changed. It gets the solved areas, the length, the pressure,
+the fold gap and the velum. Geckopeach has sections of fixed length, so another tract length is another playing speed with the pitch corrected.
+
+## Reach, before any practice
+
+Constant drive, held for 0.45 s, found by search. All eight vowels are inside the tolerance (10% for F1 and F2, 14% for F3). /b d g/ shut
+from every vowel. No target moved. The geometry changed before this passed: a longer lower throat and longer lips, a softer arch at the soft palate, and doubled
+tongue muscle strength. The full table is in [tongue-gym/reach.md](tongue-gym/reach.md).
+
+| vowel | target F1, F2, F3 (Hz) | reached | largest error | jaw (rad) | lip area (cm2) | greatest activation |
+|---|---|---|---:|---:|---:|---:|
+| IY | 343 2323 3005 | 342 2358 2972 | 1.5% | 0.01 | 4.1 | 1.00 |
+| IH | 429 2034 2687 | 429 2033 2675 | 0.4% | 0.04 | 4.6 | 0.18 |
+| EH | 588 1803 2604 | 589 1801 2607 | 0.1% | 0.03 | 5.9 | 0.31 |
+| AE | 591 1930 2595 | 593 1929 2607 | 0.5% | 0.13 | 9.1 | 0.39 |
+| AA | 756 1309 2535 | 758 1311 2559 | 0.9% | 0.24 | 5.9 | 0.15 |
+| AO | 656 1023 2521 | 648 1025 2511 | 1.2% | 0.14 | 2.0 | 0.32 |
+| UH | 469 1123 2435 | 463 1112 2511 | 3.1% | 0.16 | 1.7 | 0.35 |
+| UW | 380 992 2355 | 383 992 2457 | 4.3% | 0.20 | 0.8 | 0.45 |
+
+## Task and judge
+
+Vowel - /b d g/ - vowel, eight vowels (American English men, Hillenbrand et al. 1995). A word is correct when all three parts are correct:
+
+- Vowel: the mean F1, F2 and F3 in a window of 50 ms are inside the tolerance, with voice and a shut velum in the whole window.
+- Stop: the tract is shut (0.05 cm² or less) at the correct place within 30 ms of the set time, for 20 to 120 ms, and is not shut elsewhere or at another time.
+
+The same word comes three times in the same body. The body starts from rest each time. Between the attempts the controller keeps only one memory: the sum of the
+errors of F1, F2 and F3 that it heard. Its own sound arrives 100 ms late. So a change from attempt 1 to attempt 3 can show slow learning by ear.
+
+**Senses:** length, speed and load of each muscle; jaw angle and speed; eight touch zones; hyoid place, chest stretch, two pressures, two air flows, need for air, felt
+dryness; own sound 100 ms late; the goal with its times.
+
+**Script, the opponent.** It uses the same body and reflexes. Its targets are the best static postures from the reach search, for each vowel and for each stop beside each vowel. It
+uses lead times, critically damped target filters as in Geckopeach, control of muscle length and speed, and a correction by ear through the measured slope of
+the formants. Thirteen numbers are tuned on practice cases. It does not use touch, load or the breath senses.
+
+## Pass rule, written before the final test
+
+1. 1,000 unseen words for each set, the same words for each controller, three practised policies from three seeds. Measure: correct words, mean of the three attempts.
+2. Practice passes when the mean of the three policies is at least 10 points better than the script on held-out vowel pairs, **and** at least 10 points better with
+   the jaw blocked open or with a changed palate, each with a 95% interval without 0.
+3. Hearing passes when, with a blocked jaw or a changed palate, the gain from attempt 1 to attempt 3 is larger with hearing than with hearing removed, with a 95%
+   interval without 0.
+4. If the difference is smaller than 10 points, the text must say that muscles and practice add little here.
+
+Points 1 and 3 are more exact than in the design. The design did not say how one attempt could show adaptation. Sound that is 100 ms late cannot
+correct the same vowel, so the test needs repeated attempts. Sets for faster timing, strength, a dry mouth, a flooded mouth and all changes together are
+reported, but they are not in the rule.
+
+## Results
+
+Not run yet.
+
+# The design study, before the build
+
+The text below is the study that the owner approved. Its body was 2D and smaller.
+
+**Short answer then.** The method transfers. The analogy is weaker in two places: the outcome judge, and hearing as a sense.
+
+## What Geckopeach has now
+
+- Body: 11 numbers (four tract-shape modes, lip opening and length, tip place and degree, body place and degree, velum;
+  `geckopeach/src/articulators.js:31`) that set about 43 tube areas.
+- Drive: a rule planner sends targets at set times; each number follows a critically damped spring with a fixed speed (`:37-43`, `:152-163`).
+- Missing: muscle, force, articulator mass, tongue volume, a jaw state, contact force (degrees are clamped at 0, `:164-173`), and all senses.
+- Cost: 7.7 to 25.7 times real time on one core, by record.
+- That movement between sounds matters most is **not proved**: the boundary frames that closed 88-102% of the loss gap (interim, 13 sentences) are
+  also about 64% of the speech time. The physics audit says that the articulators are not too slow; releases are late, and the tongue body does
+  not move for /t d n s z/.
+
+## Where the analogy breaks
+
+- Outcome: "core lifted" is clear and cheap. "Understood" is slow and noisy, and a policy can exploit a recogniser.
+- Inversion: many tract shapes give similar spectra. Spectral distance alone is a bad reward (copy synthesis: closer match, worse speech).
+- Body: a tongue is soft and keeps its volume. The rummage arm has rigid links.
+- Time: a median sound lasts about 80 ms. Hearing is too late to correct the same sound, but helps over many attempts.
+- Discovery: rummage must search. Speech knows its target, so a good script is a stronger opponent.
+
+## Smallest experiment
+
+- **Body:** side view. Jaw, tongue body (x, y), tongue tip (two values), lips; six antagonist pairs. Constant tongue area. Contact with palate,
+  teeth and lips. Fixed voicing.
+- **Task:** vowel - /b d g/ - vowel, eight vowels. Action at 100 Hz: muscle drive added to a posture reflex.
+- **Senses:** position, speed, muscle load, touch, the goal sounds with times, and its own formants 100 ms late.
+- **Judge:** F1-F3 inside a tolerance, closure at the correct place and time, low effort. No recogniser in the loop.
+- **Unseen tests:** held-out vowel pairs, faster timing, changed muscle strength, changed palate, jaw blocked open.
+- **Opponent:** the present planner's targets, tracked by a tuned controller on the same muscle body.
+- **Pass rule, set before the run:** 1,000 cases per set, three seeds; at least 10 points better on held-out pairs and on blocked jaw or changed
+  palate, 95% interval without 0. With hearing removed, adaptation must get worse. If it only ties, muscles and practice add nothing here.
+- **Cost estimate:** 1-2 hours for one run, 5-10 hours with seeds and ablations, on 4 cores.
+
+## Limits and conflicts
+
+- Do not promise better Geckopeach speech from this. Do not edit `geckopeach/`; its session has work in progress.
+- `docs/geckopeach-text-to-control-20261215.md`, section 14, says to wait for the results of the 21 December plan. The owner decides.
+
+## Prior work
+
+[Teaching Machines to Speak Using Articulatory Control](https://arxiv.org/abs/2510.05619) (2025; read through a page summary): PPO, six syllables, one
+policy each. [Jaw muscle activation by reinforcement learning](https://doi.org/10.3389/fnhum.2020.00188) (Abdi et al. 2020).
+[Partial compensation for a blocked jaw](https://doi.org/10.1121/1.412060) (McFarland and Baum 1995).
+[DIVA model review](https://doi.org/10.1016/j.neuroimage.2009.10.023).

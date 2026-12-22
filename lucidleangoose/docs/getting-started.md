@@ -8,6 +8,8 @@ Lucid Goose is a **system of graphics**. Moglob, the London district, Titan, gam
 
 **The most useful question to ask of a moving figure is “What had the power to move it?”** A calf can be a visual estimate from two bone angles, a pair of tensile paths that turn an ankle, or a volume of deforming tissue. We have working examples of all three. The runner uses the second. The distinction matters more than the likeness of the figures.
 
+**Current priority since the snapshot** · [Scriptable physical skills](people-body/physical-skills.md). [Run to a beat with Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/run.html?person=ana&bpm=208&v=5), then try 240 or a push. The runner learns from loaded landings on WebGPU. Review the cases where learning hurt recovery before adding another action.
+
 **Reading routes** · [Quick tour](#a-first-look-in-ten-minutes) · [Architecture](#what-each-layer-owns) · [One running step](#read-one-running-step) · [Body models](#how-many-different-bodies-are-here) · [Agency](#what-does-a-person-know) · [Graphics](#where-it-fits-in-the-graphics-system) · [Local checks](#run-the-checks) · [Review questions](#questions-for-a-technical-review)
 
 ## A first look in ten minutes
