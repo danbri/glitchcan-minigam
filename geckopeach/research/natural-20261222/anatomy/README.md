@@ -3,7 +3,7 @@
 Status: finished as a study. Branch wip/geckopeach-anatomy. Nothing in geckopeach/src is changed. Sections 1 and 2 were pushed before any prototype made sound.
 
 **Short answer.** More parts of the head will most likely not help; the source and the time course can. Two prototypes: breath and lung pressure (B) come near to real readers and
-cost almost nothing, with a small loss of words. Folds that oscillate by themselves (A) make the voice as irregular as a real man, but they damage other measures, and UTMOS22 falls by 1.0. **A is not ready.** No person
+cost almost nothing, with a small loss of words. Folds that oscillate by themselves (A) make the voice almost as irregular as a real man, but they damage other measures, and UTMOS22 falls by 1.0. **A is not ready.** No person
 has listened to them yet. Listening file (31 s; the four parts are in section 6): `clips/man-folds-breath-before-after.mp3`.
 
 ## 1. Two prototypes
@@ -97,7 +97,7 @@ Real men: mean and SD between seven men. In brackets: distance from the men in S
 Cost in Node, CPU time: 11.3 % of a core for the present voice, 12.7 % with the folds (4 runs each, one sentence, busy machine).
 
 **What this says.**
-- Against the plan: the source comes much nearer to real men, but vowels and stops become worse, so A does not pass its own rule. A level fall of zero has a cause: the pressure range was made
+- Against the plan: the source comes much nearer to real men, but vowels and stops become worse, so A does not pass its own rule. The probable cause of the level fall of zero: the pressure range was made
   small so that weak vowels keep their voice.
 - The fall of UTMOS22 is large. This judge gives real men 4.36, so it does not punish the irregularity of real men. With no added noise it stays (2.79), and with no muscle ripple (2.84;
   16 sentences each; 2.64 with all, 3.61 for the present voice). So the cause is mostly in the **pulse and its pitch**: in steady parts 5 % of the periods are 228 cents or more too low, the pulse closes
