@@ -201,6 +201,63 @@ theorem clip_plane (lo hi t f g : Rat) :
       subst g
       simp [Rat.mul_zero]
 
+/-! Lucid actor hits in the planet camera frame. -/
+def rayPoint (origin dir : Point) (t : Rat) : Point :=
+  (origin.1 + t * dir.1, origin.2.1 + t * dir.2.1, origin.2.2 + t * dir.2.2)
+
+def dot (a b : Point) : Rat :=
+  a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
+
+/-- Apply one row of the actor rotation. The local origin maps to the
+    camera eye, and the rotation alone maps the unit ray direction. -/
+theorem actor_ray (row localOrigin localDir : Point) (base s t eye worldDir : Rat)
+    (origin : base + s * dot row localOrigin = eye)
+    (direction : dot row localDir = worldDir) :
+    base + s * dot row (rayPoint localOrigin localDir t) = eye + (s * t) * worldDir := by
+  rw [← origin, ← direction]
+  simp only [dot, rayPoint]
+  grind
+
+/-- A strict local cutoff discards exactly the hits beyond the world limit. -/
+theorem actor_beyond (limit s t : Rat) (positive : 0 < s) :
+    limit / s < t ↔ limit < s * t :=
+  Rat.div_lt_iff' positive
+
+/-- Clip W uses the hit displacement projected onto F.fw.xyz. -/
+theorem actor_forward (eye worldDir forward : Point) (s t : Rat) :
+    let hit := rayPoint eye worldDir (s * t)
+    dot (hit.1 - eye.1, hit.2.1 - eye.2.1, hit.2.2 - eye.2.2) forward =
+      (s * t) * dot worldDir forward := by
+  simp only [dot, rayPoint]
+  grind
+
+def reversedDepth (w : Rat) : Rat := (18 / 1000) / w
+
+/-- For hits ahead of the camera, the greater depth wins exactly when
+    its forward distance is smaller. -/
+theorem reversedDepth_order (a b : Rat) (ha : 0 < a) (hb : 0 < b) :
+    reversedDepth b < reversedDepth a ↔ a < b := by
+  have swap (x y z : Rat) : x / y * z = x * z / y := by
+    simp only [Rat.div_def]
+    grind
+  unfold reversedDepth
+  rw [Rat.lt_div_iff ha, swap, Rat.div_lt_iff hb,
+      Rat.mul_lt_mul_left (show (0 : Rat) < 18 / 1000 by grind)]
+
+/-- The sampled sweep reduces *all* actors before testing a movement.
+    With a positive inside margin in micrometres and allowance for rounding,
+    a newly approached detail cannot trap an eye escaping a deeper contact.
+    Here a and b can each be the minimum of a whole subtree. -/
+theorem actor_escape (a b nextA nextB : Int)
+    (ha : min a b ≤ nextA + 10) (hb : min a b ≤ nextB + 10) :
+    ¬ (min nextA nextB + 10 < min 55000 (min a b)) := by omega
+
+/-- Once inside the clearance, a sample deeper than the previous union
+    minimum (including the allowance) must stop the move. -/
+theorem actor_stop (before sample other : Int)
+    (inside : sample + 10 < 55000) (deeper : sample + 10 < before) :
+    min sample other + 10 < min 55000 before := by omega
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))

@@ -18,6 +18,14 @@ Change [Planet.lean](../../lean/Planet.lean) first for field combination, overla
 Test free flight in addition to a flyCamera path. Check the same points with the sensing and rendering kernels. Check device errors after readback. A fallback screenshot does not verify WebGPU. Record adapter, dimensions, caches and test duration with any speed claim. Separate startup and moving-frame times. Compare using [Mote's actual requirements](https://github.com/3merillon/mote#requirements).
 
 
+## Lucid actors at Orchid Walk
+
+Open [the held square](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&time=2) and [the opposite shoulder](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=gate&time=2) before changing field packing or depth. See [the record](../../docs/studies/titan-atlas/README.md) and [company.js](../../docs/studies/titan-atlas/company.js). The planet uses metre-scale east, up and south. Actor rays transform by the inverse pose and normalize. Multiply a local hit by the positive uniform scale before comparing with other hits. For depth, project the displacement onto the camera forward axis. Keep the reflected view's handedness and the original depth ordering. Do not reuse these proofs for nonuniform scales.
+
+Use regionBatch.portableInputs for the compute query. The same live buffers feed both views. Never block retreat independently for each part of a complex object. Reduce across the cast before comparing clearances. The Parkie fixture in browser.mjs failed under the old rule. Re-run it after changing geometry and confirm the second pose gives a different centre hit. See Planet.actor_escape and Planet.actor_stop. The result applies to sampled gaps only.
+
+The stage switches at 125 m. Test leaving it before claiming continuous flight. Check the public still against both moving views. Profile the reflected SDF pass and projected region sizes separately on hardware. The timings of our SwiftShader captures are unsuitable as device estimates.
+
 ## First playable Atlas
 
 Build with `node docs/studies/titan-atlas/build.mjs` and check the committed bundle with the same command plus `--check`. Verify city origins and clearances with `node --test tests/drift-splat-sites.test.js`. [Atlas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/) uses Lucid Goose's flyCamera and frameAt. Drift City imports the actual plan around the Assembly Hall. The simplified shells and windows are study materials.

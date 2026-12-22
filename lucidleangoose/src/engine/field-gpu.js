@@ -403,6 +403,12 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       if (count && instances) pass.draw(portable ? 4 : 36, count * (capacity ? instances : 1))
       return !!use.profile && count > 0 && instances > 0
     },
+    // Additional passes (Atlas reflected camera and range queries) can bind
+    // these same resident shape records read-only, after encode and before disposal.
+    get portableInputs() {
+      if (!portable) throw Error('Expected portable field records')
+      return { shapes, ranges, rests }
+    },
     get count() {
       return count
     },

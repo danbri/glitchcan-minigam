@@ -47,6 +47,14 @@ Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (st
 - **Sight:** the core must cover more than one pixel. A narrow field and eyes that turn to the believed place did more than more pixels.
 - **Programs were 2 to 3 times slower without `target-cpu=native`.** It is in `rummage/.cargo/config.toml`. For wasm set `RUSTFLAGS=""`.
 - **Page:** in JavaScript call the wasm function first, then make the typed array. A call can move the memory.
+- **Human limits belong in the body, before long practice.** Limits for each hinge alone let the shoulder reach impossible combinations. Use a reach cone, a turn
+  range that depends on the arm direction, a soft zone before each stop, and contact of her own parts (`d3/human.rs`; measure with `human3`). The step cost rose
+  1 to 22 %. A network from the old body won as often in the new one without practice.
+- **A reflex must know the strength that she has.** It asked for torque as if strength were 1, so weak bodies fell while they only stood (`weak3`).
+- **After a fall:** a designed protective reflex and low tone (`d3/fall.rs`), not strength 0.02. Check bin contact and hand height with `fall3`.
+- **Thin walls:** keep the side of the contact from the step before, or a heavy part goes through.
+- **Run `honest3` and `deep3` before the long run, not after it.** Our network learned to jab the bin floor with 100 N because nothing cost it.
+- **Skin:** spread the turn of an arm along the arm (`docs/studies/rummage/twist.js`).
 - Pictures of the page at chosen times: `rummage/ana-bin/shot.cjs`.
 
 ## Eyes (wide retina, red pops, attention; measured 2026-12-22)
@@ -72,7 +80,13 @@ Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d
   bodies stood and stepped with no new tuning.
 - A state that goes to a page is in body units: multiply lengths by `len` (scale one Three.js group), forces by `mass`, and play time with `sqrt(len)`.
 - `same3 <policy>` prints a fingerprint of Ana's motion. Run it before and after each change that must not touch her (1.5 s).
+- `same3` prints three parts. A change of the practice set changes only the middle one; the first and last must stay.
+- `STEPS=1` turns on the step reflex and its fall rule in every test program; practice (`Set::Wide`) always has it. `STEPS=0` turns it off everywhere.
+- `TOLD=1 script3 …` tunes the script that is told the rim (`Script::aided`, `BEST_TOLD`): a teacher and a measure of the body, never the opponent.
 - A practised network learns the length of the arm. With an arm 23 mm longer it lost half of its wins; size, mass and width cost little. `people3 why` shows which difference costs the wins.
 - Scale the drives of the network with strength against own load (`Dim::ease`), or a strong body overshoots.
 - The two meshes have different hands: M is curled, with the thumb at the inner side. Each mesh has its own places in `HANDS` (`docs/studies/rummage/figure.js`); with the F places the M thumb tears.
 - `dressSource` mirrors some heads and leaves their triangles the wrong way round. `shape` in `figure.js` turns them, or a two-sided material makes those faces dark.
+- A body that fails: run the usual script and the script that is told the rim (`people3 rims`) on the same bins. The usual script has the same blind spot as the network, so "the script falls too" does not clear the controller. Told the rim, Anya falls in 5 to 7 % and not in 17 to 52 %, and Ian wins more at a higher bin.
+- `people3 rims | why | ends` give wins against rim height, one body difference at a time, and the forces on the bin before a fall. Compare rims in units of the body (rim / `len`), not in metres.
+- The rummaging task has no step reflex (`sim.stepper` is None). A forearm that rests on a high rim pushes a small person back slowly until the fall rule ends the trial. With `Stepper::new(STEP)` most of these falls go away and the wins stay equal.

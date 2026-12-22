@@ -96,23 +96,47 @@ No new gains. Impulses are scaled with body mass. Body 2 (human joint limits).
 
 | Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | least strength that stands 20 s | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
 |---|---|---:|---|---:|---|---|---|---|---|---|
-| Ana | stands | 29.5 | 725.9 / 725.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
-| Anya | stands | 25.2 | 499.3 / 499.3 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
-| Nell | stands | 29.1 | 791.7 / 791.7 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Jules | stands | 26.3 | 667.1 / 667.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ruth | stands | 28.5 | 871.1 / 871.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Alma | stands | 27.4 | 555.2 / 555.2 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
-| Eli | stands | 26.4 | 622.9 / 622.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
-| Leon | stands | 28.3 | 851.5 / 851.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Omar | stands | 28.6 | 971.2 / 971.2 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Robin | stands | 28.9 | 1154.6 / 1154.6 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ian | stands | 30.7 | 902.5 / 902.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Ana | stands | 29.5 | 725.9 / 725.9 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Anya | stands | 25.2 | 499.3 / 499.3 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 6 |
+| Nell | stands | 29.1 | 791.7 / 791.7 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Jules | stands | 26.3 | 667.1 / 667.1 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 5 |
+| Ruth | stands | 28.5 | 871.1 / 871.1 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 6 |
+| Alma | stands | 27.4 | 555.2 / 555.2 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 3 |
+| Eli | stands | 26.4 | 622.9 / 622.9 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Leon | stands | 28.3 | 851.5 / 851.5 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Omar | stands | 28.6 | 971.2 / 971.2 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Robin | stands | 28.9 | 1154.6 / 1154.6 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ian | stands | 30.7 | 902.5 / 902.5 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Finn | stands | 28.4 | 845.6 / 845.6 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 6 | 0, 6 |
 
-All twelve stand down to 70 % of their own strength, the same limit as Ana. Below that the reflex asks for a moment as if strength were 100 %, and they fall.
-The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. Of the strongest pushes (50 N s for the mass of Ana, with steps) Alma catches 1 of 8, Finn and Anya 4, Eli 5 and Ana 7; the others catch 8.
+All twelve stand at 40 % of their own strength, the lowest value in the test (the reflex now knows the strength). The weakness of age is part of the 100 % of a person.
 
 ## 6. The network of Ana in the other bodies (zero-shot)
+
+### 6.1 Final body, two networks of Ana
+
+200 unseen bins for each person, the same bins for all; the error is about +-7 points. "Same bin": the same bin in metres. "Bin at hip height": the height of the rim
+is multiplied by the size of the person; all other sizes stay. The new network is the network of Ana after more practice on the final body with more kinds of bins (22 December, 10:18 UTC).
+
+| Person | new network: same bin | falls | new network: bin at hip height | falls | old network: same bin | old network: bin at hip height | script: same bin | script: bin at hip height |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ana | 92 % | 0 % | 92 % | 0 % | 71 % | 71 % | 42 % | 42 % |
+| Anya | 41 % | 12 % | 49 % | 6 % | 48 % | 46 % | 26 % | 22 % |
+| Nell | 54 % | 0 % | 55 % | 0 % | 4 % | 4 % | 38 % | 48 % |
+| Jules | 74 % | 0 % | 84 % | 0 % | 50 % | 46 % | 40 % | 41 % |
+| Ruth | 75 % | 0 % | 83 % | 0 % | 26 % | 20 % | 39 % | 42 % |
+| Alma | 58 % | 0 % | 75 % | 0 % | 12 % | 6 % | 34 % | 49 % |
+| Eli | 88 % | 2 % | 90 % | 0 % | 66 % | 68 % | 42 % | 42 % |
+| Leon | 80 % | 0 % | 80 % | 0 % | 11 % | 11 % | 44 % | 44 % |
+| Omar | 84 % | 0 % | 84 % | 0 % | 27 % | 27 % | 47 % | 47 % |
+| Robin | 52 % | 2 % | 60 % | 1 % | 8 % | 5 % | 47 % | 48 % |
+| Ian | 20 % | 1 % | 20 % | 2 % | 0 % | 0 % | 32 % | 28 % |
+| Finn | 78 % | 0 % | 84 % | 0 % | 40 % | 40 % | 38 % | 40 % |
+
+Mean over the twelve, same bin: new network 66 %, old network 30 %. More kinds of bins in the practice of one body also helped the other eleven bodies.
+Ian, with the longest arm, is still the worst. Anya, the smallest arm and the narrowest shoulders, is the only person who falls often.
+
+### 6.2 Old network, before the final body
 
 200 unseen bins for each person, the same for all; the error is about +-7 points. "Same bin": the same bin in metres. "Bin at hip height": the height of the rim is multiplied
 by the size of the person; all other sizes stay. Body 1 is before the joint limits. No person fell in any of these trials.
@@ -135,7 +159,7 @@ by the size of the person; all other sizes stay. Body 1 is before the joint limi
 "Drives scaled": a drive of the network gives the same share of the load of the own body, thus a strong body does not overshoot. Without this the
 strong bodies lose more, and the weak bodies lose a little less.
 
-Why most of them win less: `people3 why` gives Ana one difference at a time (60 bins).
+Why most of them win less with the old network: `people3 why` gives Ana one difference at a time (60 bins).
 
 | Body | from Leon | from Ian |
 |---|---:|---:|
@@ -158,7 +182,74 @@ Why most of them win less: `people3 why` gives Ana one difference at a time (60 
 The network has learned the length of Ana's arm: an arm that is 23 mm longer (Leon) costs half of the wins, and 71 mm (Ian) costs all of them.
 A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost little; age costs some.
 
+### 6.3 Why Ian wins least, and why Anya falls
+
+New network, 60 bins for each value (error about +-12 points). `people3 rims`, `people3 why`, `people3 ends`; data: `rims.txt`, `why-new.txt`, `ends-anya.txt` in `rummage/people/`.
+
+| Rim | Ana wins | Ana falls | Anya wins | Anya falls | Ian wins | Ian falls | Ian, script wins |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 90 % | 0 % | 51 % | 1 % | 18 % | 0 % | 48 % |
+| 0.64 m | 91 % | 0 % | 63 % | 1 % | 23 % | 0 % | 45 % |
+| 0.68 m | 91 % | 0 % | 45 % | 5 % | 23 % | 3 % | 41 % |
+| 0.72 m | 90 % | 0 % | 15 % | 16 % | 16 % | 1 % | 16 % |
+| 0.76 m | 55 % | 0 % | 1 % | 38 % | 11 % | 0 % | 6 % |
+| 0.80 m | 3 % | 10 % | 0 % | 65 % | 11 % | 1 % | 11 % |
+| 0.84 m | 0 % | 31 % | 0 % | 78 % | 1 % | 11 % | 0 % |
+| 0.88 m | 0 % | 45 % | 0 % | 83 % | 0 % | 31 % | 1 % |
+
+The usual script and the network do not know the height of the rim. The script of `high3` is told the rim, and only its three heights follow it. It shows what the body can do (40 bins, error about
++-15 points):
+
+| Rim | Anya, usual script: wins / falls | Anya, script told the rim: wins / falls | Ian, usual script: wins / falls | Ian, script told the rim: wins / falls |
+|---|---:|---:|---:|---:|
+| 0.60 m | 20 % / 2 % | 25 % / 7 % | 47 % / 0 % | 30 % / 22 % |
+| 0.64 m | 37 % / 5 % | 32 % / 10 % | 50 % / 7 % | 32 % / 22 % |
+| 0.68 m | 30 % / 7 % | 35 % / 5 % | 45 % / 15 % | 30 % / 25 % |
+| 0.72 m | 15 % / 17 % | 37 % / 5 % | 15 % / 20 % | 37 % / 10 % |
+| 0.76 m | 7 % / 47 % | 32 % / 7 % | 2 % / 27 % | 52 % / 15 % |
+| 0.80 m | 5 % / 52 % | 30 % / 5 % | 12 % / 40 % | 45 % / 7 % |
+| 0.84 m | 0 % / 92 % | 17 % / 10 % | 0 % / 97 % | 50 % / 12 % |
+| 0.88 m | 0 % / 97 % | 10 % / 22 % | 0 % / 100 % | 60 % / 15 % |
+
+**Ian: mostly practice, and a higher bin is easier for the body.** The usual script wins about twice the share of the network at the usual rims, so the body can do more than the network
+does. With the script that is told the rim, Ian wins about 30 % at 0.60 to 0.68 m and 50 to 60 % at 0.76 to 0.88 m: the usual bin is low for this body. But the present network does not use this: it wins no more
+at a higher bin. The difference that costs the network most is the arm: Ana with Ian's arm length falls from 98 % to 53 %, with Ian's trunk length to 78 %; with any other single difference
+she keeps 88 % or more. Ian with Ana's arm length wins 67 % (Ian complete in the same 60 bins: 12 %).
+
+**Anya: the hand is carried too low over a high rim, and the feet stay in place.** A rim of 0.72 m is 0.78 of Anya's length unit, and the first network practice of Ana had few rims so high; Ana also falls at 0.80 m.
+Three of the four falls in 60 trials go backward. For two of these the forces are recorded: the forearm lies on the rim with 20 to 40 N, and the body moves back slowly for about one second or
+more, until the mass centre is 0.32 of a length unit behind the feet. In the fourth fall the hand leaves the rim and the body goes forward. The usual script falls as often. The script that is told
+the rim falls in 5 to 7 % at 0.72 to 0.80 m and not in 17 to 52 %. So the cause is the control of the hand, not the 51 kg and not the gains of the standing reflex. This agrees with the
+result for Ana ([rummage-ana.md](rummage-ana.md), "Why she fell at a high rim").
+
+The falls get another chance if a step follows: **the rummaging task does not use the step reflex** (for any person, also Ana).
+
+With the step reflex on, in the same bins (a test only, the task is not changed). The rule for a fall also changes: with steps, a mass centre far from the feet is not yet a fall.
+
+| Rim | Anya falls, no steps | Anya falls, steps | Anya wins, no steps | Anya wins, steps | Ana falls, no steps | Ana falls, steps | Ana wins, no steps | Ana wins, steps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 2 % | 0 % | 52 % | 52 % | 0 % | 0 % | 90 % | 90 % |
+| 0.64 m | 2 % | 0 % | 62 % | 62 % | 0 % | 0 % | 91 % | 91 % |
+| 0.68 m | 5 % | 0 % | 45 % | 45 % | 0 % | 0 % | 91 % | 91 % |
+| 0.72 m | 15 % | 0 % | 17 % | 17 % | 0 % | 0 % | 90 % | 90 % |
+| 0.76 m | 40 % | 15 % | 2 % | 2 % | 0 % | 0 % | 55 % | 55 % |
+| 0.80 m | 60 % | 10 % | 0 % | 0 % | 10 % | 3 % | 3 % | 3 % |
+| 0.84 m | 82 % | 15 % | 0 % | 0 % | 31 % | 11 % | 0 % | 0 % |
+| 0.88 m | 85 % | 22 % | 0 % | 0 % | 45 % | 15 % | 0 % | 0 % |
+
 ## 7. Practice
 
-Running. Practice on GitHub Actions (`people-tune`: one network for each person, 100 minutes; `people-shared`: one network for all twelve, 330 minutes, two seeds), all from the
-same start. No size input: a network can find the size only from what it sees (its hand, the bin) and feels.
+### 7.1 Running: one shared network from the best network
+
+[Run 51033896527](https://github.com/danbri/glitchcan-minigam/actions/runs/51033896527) on GitHub Actions, started 22 December, 10:27 UTC: job `people-shared`, 3 seeds, 240 minutes.
+The start is the new network of Ana (`checkpoints/ana-start.pi` and `.vf`), on the final body. All twelve are in practice; of each 19 new trials Ian gets 3, Ana, Anya, Nell, Alma
+and Robin get 2, and the others 1 (a choice). The log shows the wins of Ana and of Ian separately (60 bins each). There is no size input: a network can find the size only from what it sees
+(its hand, the bin) and feels.
+
+Twelve separate networks are not started. They wait for the comparison of the eyes, and only the people for whom the shared network is clearly below Ana get one.
+
+### 7.2 Stopped: practice from the old network
+
+Two runs were stopped on 22 December: 51020735082 (one network for each person) and 51020740034 (one network for all). Their start was the old network, which was not the best one, and the
+reflex changed after they started. The logs of the first four people are in `rummage/people/old-practice/`. Wins from rest after 63 minutes, 100 bins of the practice exam (not the 200 bins
+of the tables above, so do not compare them directly): Ana 72 %, Anya 76 %, Nell 80 %, Jules 83 %. Practice in the own body thus helped Nell most (zero-shot with the same old network: 4 %).

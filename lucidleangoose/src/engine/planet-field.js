@@ -66,6 +66,7 @@ fn baseHeight(q:vec2f)->f32 {
   // sampled from the same global three-dimensional lattice.
   switch mode(){
     case 1u:{z=h;}
+    case 6u:{return (bend+h)*smoothstep(135.,470.,d);}
     case 2u:{z=mix(h*.58+6.5*sin(q.x*.018+q.y*.009)*smoothstep(20.,280.,d),h,smoothstep(800.,2000.,d));}
     case 3u:{z=h*(.14+.86*smoothstep(300.,1100.,d));}
     case 4u:{z=h*(.06+.94*smoothstep(82.,420.,d));}
@@ -115,7 +116,7 @@ fn stoneProfile(size:f32,k:vec2i)->vec4f{
   return vec4f(q,radius,rand(id+3u));
 }
 fn emptyLane(size:f32,q:vec2f)->bool{
-  return (mode()==3u && size>.9) || (size>1. && abs(q.x)<4. && abs(q.y)<65.);
+  return (mode()==6u&&length(q)<135.) || (mode()==3u && size>.9) || (size>1. && abs(q.x)<4. && abs(q.y)<65.);
 }
 fn stoneCell(size:f32, k:vec2i)->Body{
   let id=stoneSeed(size,k);

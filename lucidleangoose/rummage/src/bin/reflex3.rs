@@ -3,7 +3,7 @@
 use rummage::{d3::{body::*, math::*, world::*}, sim::Rng}; use std::sync::Arc;
 fn trial(m: &Arc<Model>, r: Reflex, seed: u64, report: bool) -> f64 {
     let mut g = Rng(seed); let bent = seed % 5 >= 2; let a = g.range(0.0, 6.283); let size = if bent { g.range(0.0, 8.0) } else { g.range(3.0, 20.0) };
-    let c = Case { rim: 0.66, near: 1.2, side: 0.1, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.0, strength: g.range(0.7, 1.35), mu: 0.8, junk: 0, push: [size * a.cos(), size * a.sin()], when: if bent { 480 } else { 240 }, light: 1.0, seed };
+    let c = Case { rim: 0.66, near: 1.2, side: 0.1, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.0, strength: g.range(0.7, 1.35), mu: 0.8, junk: 0, push: [size * a.cos(), size * a.sin()], when: if bent { 480 } else { 240 }, light: 1.0, seed, steps: false };
     let mut s = Sim::new(m.clone(), c); s.asleep = true; if bent { let e = s.reach_pose([g.range(0.38, 0.62), g.range(0.42, 0.9), g.range(-0.05, 0.3)], 0.3, 0.0); if e > 0.02 { return 1.0; } }
     s.reflex = r; let g0 = s.grip(); let c0 = s.kin.com; let mut worst = 0f64; let mut drift = 0f64; let mut shake = 0.0; for k in 0..1000 { s.step(&[0.0; NM], &[0.0; NJ]); if s.fallen() { if report { println!("  fell: bent {bent} strength {:.2} push {size:.1} angle {:.0} at {:.2}", c.strength, a.to_degrees(), k as f64 * DT); } return -1.0 + 0.5 * k as f64 / 1000.0; } worst = worst.max(len(sub(s.kin.com, c0))); if k == 470 { drift = len(sub(s.grip(), g0)); } if k > 700 { shake += dot(s.kin.vcom, s.kin.vcom) / 300.0; } }
     1.0 - worst - 20.0 * shake - if bent { 1.2 * drift } else { 0.0 } }

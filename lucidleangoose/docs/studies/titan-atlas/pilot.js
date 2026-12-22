@@ -11,6 +11,7 @@ export const sites = [
   { id: 'drift', name: 'Drift City', ...HALL, mode: 3 },
   { id: 'grove', name: 'Lantern Grove', lat: -61, lon: -18, mode: 5 },
   { id: 'aster', name: 'Aster Vale', lat: -67, lon: -17, mode: 4 },
+  { id: 'market', name: 'Orchid Walk', lat: 57.998922724165396, lon: 41.990720706793816, mode: 6 },
   ...TITAN_DESTINATIONS.map((d) => ({
     ...d,
     mode: d.type < 3 ? 2 : d.type === 7 ? 4 : d.type === 4 ? 5 : 1,
@@ -69,7 +70,13 @@ export function stopsFor(site, sample) {
     exit: { eye: [0, 5, -25], target: [0, 3, -35] },
     ground: { eye: [0, sample.bed + 0.34, -33], target: [0.13, sample.bed - 0.1, -35] },
   }
-  if (city) {
+  if (site.mode === 6) {
+    stops.land = { eye: [0, 1.22, 9.05], target: [-0.2, 2.39, -1] }
+    stops.ground = { eye: [-4.03, 1.53, 5.26], target: [0.39, 2.15, 0.13] }
+    stops.gate = { eye: [-0.24, 1.21, 5.34], target: [0.84, 1.83, 0.25] }
+    stops.lanterns = { eye: [-1.4, 3.91, 12.84], target: [0, 3.71, 0] }
+    stops.people = { eye: [0.1, 1.47, 0.48], target: [-2.3, 1.35, 1.47] }
+  } else if (city) {
     stops.land = { eye: [0, 62, 303], target: [0, 35, 0] }
     stops.ground = { eye: [0, 2.6, 177], target: [0, 23, 0] }
   } else if (site.mode === 5 || site.mode === 2) {

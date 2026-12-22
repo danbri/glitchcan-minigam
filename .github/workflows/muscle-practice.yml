@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 2 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes')) && 6 || 16 }}
+      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes')) && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -58,7 +58,8 @@ jobs:
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             # The scripted opponent: tune it. Lessons: copy the script (a third of the time, at most 40 minutes), then practise from there.
-            ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
+            # Odd seeds: the script that is told the rim (the teacher). Even seeds: the usual script (the opponent). Both with the step reflex.
+            ana-script)  TOLD=$((SEED % 2)) STEPS=1 ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-more)    # practise on from the network that is saved in the repository
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
@@ -71,9 +72,9 @@ jobs:
               else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exameyes3 "$out/policy.pi" 4 400 ;;
             # The twelve bodies (docs/people-body/twelve-people.md). win: seeds 6, two people for each job, `minutes` is not used. tune: one network for each
             # person, seed = number of the person. shared: one network for all.
-            people-win)  for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in ../docs/people-body/rummage/people/start.pi ../docs/people-body/rummage/people/shared.pi ../docs/people-body/rummage/people/own-$n.pi; do [ -f "$net" ] || continue; echo "network $(basename $net)"; ./target/release/people3 win "$net" 200 4 $n;  done; done ;;
+            people-win)  for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in ../docs/people-body/rummage/people/start.pi ../docs/people-body/rummage/people/start2.pi ../docs/people-body/rummage/people/shared.pi ../docs/people-body/rummage/people/own-$n.pi; do [ -f "$net" ] || continue; echo "network $(basename $net)"; ./target/release/people3 win "$net" 200 4 $n;  done; done ;;
             people-tune) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=$((SEED - 1)) ./target/release/train3 "$out/own-$((SEED - 1))" "$MINUTES" "$SEED" 4 start ;;
-            people-shared) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 start ;;
+            people-shared) PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 $start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;

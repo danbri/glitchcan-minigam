@@ -17,7 +17,22 @@ Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rum
 - The 95 % range on the page is the Wilson interval for one measured point. The cases are shared, so errors of neighbour points are related:
   a complete map can be a little too high or too low.
 
-## Result (2026-12-22, network after 3.2 hours of practice, 569 tries at each setting, CI run 51012367012)
+## Result now (2026-12-22, network of 10:18 UTC on the body with human joint limits, 339 tries at each setting, CI run 51032503774)
+
+| Rubbish | Practised: mean | best | Script: mean | best |
+|---|---:|---:|---:|---:|
+| 0 | 57.3 % | 98 % | 37.1 % | 71 % |
+| 1 | 49.6 % | 90 % | 28.0 % | 53 % |
+| 2 | 42.4 % | 83 % | 19.4 % | 36 % |
+
+The network, the body and the balance reflex changed together, so a difference from the first map has no single cause.
+
+- **Weak muscles:** at 60 to 70 % strength she does not fall now. At 0.65 m without rubbish she wins 60 % and 90 % (before 0 % and 13 %).
+- **High bins became worse:** at 0.80 m she wins at most 18 % (before 49 %). With 130 % strength and more she often falls there (52 to 74 %).
+  At 0.75 m and 150 % strength she wins 11 % without rubbish (before 82 %). 80 of the 363 settings are more than 3 points worse than before.
+- **The script** is now almost the same at all strengths, because the reflex counts on the strength that the body has.
+
+## First result (2026-12-22, network after 3.2 hours of practice, 569 tries at each setting, CI run 51012367012)
 
 Mean over the 121 settings of each map, and the best setting:
 
