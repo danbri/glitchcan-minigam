@@ -96,23 +96,47 @@ No new gains. Impulses are scaled with body mass. Body 2 (human joint limits).
 
 | Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | least strength that stands 20 s | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
 |---|---|---:|---|---:|---|---|---|---|---|---|
-| Ana | stands | 29.5 | 725.9 / 725.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
-| Anya | stands | 25.2 | 499.3 / 499.3 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
-| Nell | stands | 29.1 | 791.7 / 791.7 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Jules | stands | 26.3 | 667.1 / 667.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ruth | stands | 28.5 | 871.1 / 871.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Alma | stands | 27.4 | 555.2 / 555.2 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
-| Eli | stands | 26.4 | 622.9 / 622.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
-| Leon | stands | 28.3 | 851.5 / 851.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Omar | stands | 28.6 | 971.2 / 971.2 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Robin | stands | 28.9 | 1154.6 / 1154.6 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ian | stands | 30.7 | 902.5 / 902.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Ana | stands | 29.5 | 725.9 / 725.9 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Anya | stands | 25.2 | 499.3 / 499.3 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 6 |
+| Nell | stands | 29.1 | 791.7 / 791.7 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Jules | stands | 26.3 | 667.1 / 667.1 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 5 |
+| Ruth | stands | 28.5 | 871.1 / 871.1 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 6 |
+| Alma | stands | 27.4 | 555.2 / 555.2 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 3 |
+| Eli | stands | 26.4 | 622.9 / 622.9 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Leon | stands | 28.3 | 851.5 / 851.5 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Omar | stands | 28.6 | 971.2 / 971.2 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Robin | stands | 28.9 | 1154.6 / 1154.6 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ian | stands | 30.7 | 902.5 / 902.5 | 40 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Finn | stands | 28.4 | 845.6 / 845.6 | 40 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 6 | 0, 6 |
 
-All twelve stand down to 70 % of their own strength, the same limit as Ana. Below that the reflex asks for a moment as if strength were 100 %, and they fall.
-The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. Of the strongest pushes (50 N s for the mass of Ana, with steps) Alma catches 1 of 8, Finn and Anya 4, Eli 5 and Ana 7; the others catch 8.
+All twelve stand at 40 % of their own strength, the lowest value in the test (the reflex now knows the strength). The weakness of age is part of the 100 % of a person.
 
 ## 6. The network of Ana in the other bodies (zero-shot)
+
+### 6.1 Final body, two networks of Ana
+
+200 unseen bins for each person, the same bins for all; the error is about +-7 points. "Same bin": the same bin in metres. "Bin at hip height": the height of the rim
+is multiplied by the size of the person; all other sizes stay. The new network is the network of Ana after more practice on the final body with more kinds of bins (22 December, 10:18 UTC).
+
+| Person | new network: same bin | falls | new network: bin at hip height | falls | old network: same bin | old network: bin at hip height | script: same bin | script: bin at hip height |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ana | 92 % | 0 % | 92 % | 0 % | 71 % | 71 % | 42 % | 42 % |
+| Anya | 41 % | 12 % | 49 % | 6 % | 48 % | 46 % | 26 % | 22 % |
+| Nell | 54 % | 0 % | 55 % | 0 % | 4 % | 4 % | 38 % | 48 % |
+| Jules | 74 % | 0 % | 84 % | 0 % | 50 % | 46 % | 40 % | 41 % |
+| Ruth | 75 % | 0 % | 83 % | 0 % | 26 % | 20 % | 39 % | 42 % |
+| Alma | 58 % | 0 % | 75 % | 0 % | 12 % | 6 % | 34 % | 49 % |
+| Eli | 88 % | 2 % | 90 % | 0 % | 66 % | 68 % | 42 % | 42 % |
+| Leon | 80 % | 0 % | 80 % | 0 % | 11 % | 11 % | 44 % | 44 % |
+| Omar | 84 % | 0 % | 84 % | 0 % | 27 % | 27 % | 47 % | 47 % |
+| Robin | 52 % | 2 % | 60 % | 1 % | 8 % | 5 % | 47 % | 48 % |
+| Ian | 20 % | 1 % | 20 % | 2 % | 0 % | 0 % | 32 % | 28 % |
+| Finn | 78 % | 0 % | 84 % | 0 % | 40 % | 40 % | 38 % | 40 % |
+
+Mean over the twelve, same bin: new network 66 %, old network 30 %. More kinds of bins in the practice of one body also helped the other eleven bodies.
+Ian, with the longest arm, is still the worst. Anya, the smallest arm and the narrowest shoulders, is the only person who falls often.
+
+### 6.2 Old network, before the final body
 
 200 unseen bins for each person, the same for all; the error is about +-7 points. "Same bin": the same bin in metres. "Bin at hip height": the height of the rim is multiplied
 by the size of the person; all other sizes stay. Body 1 is before the joint limits. No person fell in any of these trials.
@@ -135,7 +159,7 @@ by the size of the person; all other sizes stay. Body 1 is before the joint limi
 "Drives scaled": a drive of the network gives the same share of the load of the own body, thus a strong body does not overshoot. Without this the
 strong bodies lose more, and the weak bodies lose a little less.
 
-Why most of them win less: `people3 why` gives Ana one difference at a time (60 bins).
+Why most of them win less with the old network: `people3 why` gives Ana one difference at a time (60 bins).
 
 | Body | from Leon | from Ian |
 |---|---:|---:|
