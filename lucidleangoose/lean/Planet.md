@@ -159,6 +159,29 @@ central depth. Clamping a neighbour to the image edge can break the symmetry.
 These proofs assume exact arithmetic. Check buffer sizes, integer overflow,
 rounding and any holes or visibility changes after camera motion separately.
 
+### Live splat ordering
+
+In [world-samples.js](../src/engine/world-samples.js), each destination
+pixel starts with an unsigned 32-bit word cleared to zero.
+Each splat supplies a rank (1 for sky, 2 to 2,047 for foreground)
+and a row-major source index `i < width × height ≤ 2,097,152`.
+
+- `splatKey_range` proves that `(rank << 21) | i` gives the exact positive
+  integer `rank × 2²¹ + i` without overflow. `splatKey_mask`
+  recovers `i` by masking the low 21 bits, equivalent to taking the
+  remainder modulo 2²¹.
+- `splatKey_order` proves that a higher rank always wins. At equal rank,
+  the larger source index wins. `splatWinner_max` and `splatWinner_same`
+  model `atomicMax` as a sequence of unsigned maxima. The result is at
+  least every submitted key and is independent of write order.
+- `splatWinner_empty` proves that zero means no writes. For a nonzero
+  result, `splatWinner_read` identifies a contributing sample and proves
+  that its linear index and both source texel coordinates are in bounds.
+
+The model assumes that rank increases monotonically with reversed depth.
+Distinct depths can share a rank. The proof does not check floating-point
+projection, rank generation, coverage or GPU synchronization.
+
 ### Retaining world samples
 
 Use one world frame for the source eye, destination eye and samples.

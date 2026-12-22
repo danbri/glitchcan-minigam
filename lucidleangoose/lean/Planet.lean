@@ -614,6 +614,96 @@ theorem planar_contact (A B a b z u h c : Rat) (hc : c ≠ 0)
   simp only [cameraDepth, Rat.div_def]
   grind
 
+/-! Live splats at one destination pixel. Rank 1 is sky, 2 through
+    2047 are foreground. The caller supplies the quantized ranks. -/
+structure Splat (area : Nat) where
+  rank : Nat
+  source : Nat
+  bounds : 1 ≤ rank ∧ rank ≤ 2047
+  valid : source < area
+
+def splatKey {area : Nat} (p : Splat area) : UInt32 :=
+  (UInt32.ofNat p.rank <<< 21) ||| UInt32.ofNat p.source
+
+/-- The packed 11 + 21 bits fit in a word and never encode the clear value. -/
+theorem splatKey_range {area : Nat} (p : Splat area) (cap : area ≤ 2097152) :
+    0 < splatKey p ∧ (splatKey p).toNat = p.rank * 2097152 + p.source := by
+  have := p.bounds
+  have := p.valid
+  have fits : p.rank * 2097152 + p.source < 2^32 := by omega
+  have exactKey : (splatKey p).toNat = p.rank * 2097152 + p.source := by
+    have hr : p.rank < 2^32 := by omega
+    have hi : p.source < 2^32 := by omega
+    have shifted : p.rank <<< 21 < 2^32 := by
+      rw [Nat.shiftLeft_eq]
+      exact Nat.lt_of_le_of_lt (Nat.le_add_right _ _) fits
+    rw [splatKey, UInt32.toNat_or, UInt32.toNat_shiftLeft, UInt32.toNat_ofNat_of_lt' hr,
+        UInt32.toNat_ofNat_of_lt' hi]
+    change ((p.rank <<< 21) % 2^32 ||| p.source) = _
+    rw [Nat.mod_eq_of_lt shifted, ← Nat.shiftLeft_add_eq_or_of_lt (i := 21)
+        (Nat.lt_of_lt_of_le p.valid cap), Nat.shiftLeft_eq]
+  refine ⟨?_, exactKey⟩
+  rw [UInt32.lt_iff_toNat_lt, exactKey]
+  change 0 < p.rank * 2097152 + p.source
+  omega
+
+theorem splatKey_mask {area : Nat} (p : Splat area) (cap : area ≤ 2097152) :
+    (splatKey p &&& 0x1fffff).toNat = p.source := by
+  rw [UInt32.toNat_and, (splatKey_range p cap).2]
+  change (p.rank * 2097152 + p.source) &&& (2^21 - 1) = p.source
+  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.mul_comm, Nat.mul_add_mod,
+      Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le p.valid cap)]
+
+/-- Any higher rank wins. At equal rank the larger source index wins. -/
+theorem splatKey_order {area : Nat} (p q : Splat area) (cap : area ≤ 2097152) :
+    splatKey p < splatKey q ↔ p.rank < q.rank ∨ (p.rank = q.rank ∧ p.source < q.source) := by
+  rw [UInt32.lt_iff_toNat_lt, (splatKey_range p cap).2, (splatKey_range q cap).2]
+  have := p.valid
+  have := q.valid
+  omega
+
+/-- Model atomicMax in any serialization of the writes after a clear. -/
+def splatWinner {area : Nat} (writes : List (Splat area)) : UInt32 :=
+  (writes.map splatKey).foldl max 0
+
+theorem splatWinner_same {area : Nat} {xs ys : List (Splat area)} (perm : xs.Perm ys) :
+    splatWinner xs = splatWinner ys := by
+  have same := (perm.map splatKey).cons 0
+  apply (List.max_eq_iff (l := 0 :: xs.map splatKey) (by simp)).mpr
+  exact ⟨same.mem_iff.mpr (List.max_mem (by simp)),
+    fun _ h => List.le_max_of_mem (same.mem_iff.mp h)⟩
+
+theorem splatWinner_max {area : Nat} {writes : List (Splat area)} {p : Splat area}
+    (hp : p ∈ writes) : splatKey p ≤ splatWinner writes :=
+  List.le_max_of_mem (l := 0 :: writes.map splatKey)
+    (List.mem_cons_of_mem _ (List.mem_map_of_mem hp))
+
+theorem splatWinner_empty {area : Nat} (writes : List (Splat area)) (cap : area ≤ 2097152) :
+    splatWinner writes = 0 ↔ writes = [] := by
+  cases writes with
+  | nil => simp [splatWinner]
+  | cons p ps =>
+    have lower : splatKey p ≤ splatWinner (p :: ps) := splatWinner_max List.mem_cons_self
+    simp only [List.cons_ne_nil, iff_false]
+    intro clear
+    exact (Std.not_le_of_gt (splatKey_range p cap).1) (clear ▸ lower)
+
+/-- Resolve only a nonempty pixel. The selected texel came from a writer
+    and its row and column are in the source image. -/
+theorem splatWinner_read (width height : Nat) (writes : List (Splat (width * height)))
+    (cap : width * height ≤ 2097152) (hit : splatWinner writes ≠ 0) :
+    let i := (splatWinner writes &&& 0x1fffff).toNat
+    (∃ p ∈ writes, splatKey p = splatWinner writes ∧ p.source = i) ∧
+    i < width * height ∧ i % width < width ∧ i / width < height ∧
+    width * (i / width) + i % width = i := by
+  have mem : splatWinner writes ∈ 0 :: writes.map splatKey :=
+    List.max_mem (List.cons_ne_nil _ _)
+  obtain ⟨p, hp, eq⟩ := List.mem_map.mp ((List.mem_cons.mp mem).resolve_left hit)
+  dsimp only
+  rw [← eq, splatKey_mask p cap]
+  have hw : 0 < width := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt p.valid)
+  exact ⟨⟨p, hp, rfl, rfl⟩, p.valid, surface_index width height p.source hw p.valid⟩
+
 def reversedDepth (w : Rat) : Rat := (18 / 1000) / w
 
 /-- For hits ahead of the camera, the greater depth wins exactly when
