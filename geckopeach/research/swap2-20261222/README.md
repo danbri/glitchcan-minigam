@@ -69,3 +69,6 @@ three men, spectral contrast, burst and closure levels. They explain; they do no
   They test the explanation on the engine itself. They do not decide a rule. Two judges (Moonshine, Parakeet).
 - Added (16:40 UTC, after I had read tier V: faster articulators gave 3.7 +- 0.9 points at the recorded times): tier W, the same idea at the engine's OWN times, raw audio:
   is it also a gain for the voice as it runs, and at rate 1.2? Exploration only, two judges, clean speech.
+- Added (17:55 UTC, after tier W: a uniform 1.5 times faster articulator is NOT a gain at the engine's own times, -2.1 +- 0.7): tier X, the opening movement
+  of /l r w y/ and of the fricatives 20 ms earlier, at the engine's own times (rawA) and at the recorded times (rawB). Reason: `reltime.json` shows that the planner starts these
+  openings at the END of the segment, so half of the way is done 15-26 ms after it. Exploration only, two judges, clean speech. Order: tier X before HuBERT, UTMOS22 and Whisper.
