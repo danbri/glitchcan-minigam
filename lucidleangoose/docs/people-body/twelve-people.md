@@ -237,6 +237,9 @@ With the step reflex on, in the same bins (a test only, the task is not changed)
 | 0.84 m | 82 % | 15 % | 0 % | 0 % | 31 % | 11 % | 0 % | 0 % |
 | 0.88 m | 85 % | 22 % | 0 % | 0 % | 45 % | 15 % | 0 % | 0 % |
 
+The next practice will use the step reflex, with a new rule: a trial is lost when the feet go more than 0.40 of a length unit from their start. Tested before it lands, on Anya, Nell, Alma
+and Ian: at rims of 0.60 to 0.72 m no trial of the network ended by a fall or by leaving; at 0.76 to 0.80 m, 0 to 20 % left (`rims-steps.txt`).
+
 ## 7. Practice
 
 ### 7.1 Running: one shared network from the best network
