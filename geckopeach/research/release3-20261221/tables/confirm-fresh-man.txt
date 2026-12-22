@@ -1,0 +1,9 @@
+== man  mean -3.38 ± 0.63 (8 cells)  cells pass  UTMOS22 3.608 -> 3.677 (+0.070 ± 0.011)
+  whisper- clean  13.8 ->  11.2   -2.7 ± 1.0
+  whisper- tel    17.7 ->  12.1   -5.6 ± 1.4
+  parakeet clean   6.7 ->   4.6   -2.2 ± 0.7
+  parakeet tel    10.6 ->   6.0   -4.6 ± 1.0
+  moonshin clean  22.7 ->  19.5   -3.2 ± 1.6
+  moonshin tel    28.1 ->  27.1   -1.1 ± 1.6
+  hubert-l clean  24.4 ->  21.7   -2.7 ± 1.2
+  hubert-l tel    27.1 ->  22.0   -5.1 ± 1.4

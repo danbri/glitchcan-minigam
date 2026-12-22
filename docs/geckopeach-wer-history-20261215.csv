@@ -257,3 +257,15 @@ a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:0
 a6a3cb92,"shorter consonants before a medial ""a"" (woman, boy)",2026-12-21T21:03:12+00:00,woman,whisper-small,11.5
 formant-b5134443,Geckopeach formant backend,,man,whisper-small,21.4
 hybrid-b5134443,Geckopeach hybrid backend,,man,whisper-small,19.7
+531835ab,"mouth opens on time, tongue body for /t d n s z/ (man)",2026-12-22T04:44:20+00:00,man,parakeet-tdt,7.3
+531835ab,"mouth opens on time, tongue body for /t d n s z/ (man)",2026-12-22T04:44:20+00:00,woman,parakeet-tdt,9.0
+d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,man,parakeet-tdt,3.0
+d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,woman,parakeet-tdt,9.0
+formant-d9f3f98c,Geckopeach formant backend,,man,parakeet-tdt,9.8
+hybrid-d9f3f98c,Geckopeach hybrid backend,,man,parakeet-tdt,8.1
+531835ab,"mouth opens on time, tongue body for /t d n s z/ (man)",2026-12-22T04:44:20+00:00,man,whisper-small,11.5
+531835ab,"mouth opens on time, tongue body for /t d n s z/ (man)",2026-12-22T04:44:20+00:00,woman,whisper-small,11.5
+d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,man,whisper-small,10.3
+d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,woman,whisper-small,11.5
+formant-d9f3f98c,Geckopeach formant backend,,man,whisper-small,14.5
+hybrid-d9f3f98c,Geckopeach hybrid backend,,man,whisper-small,12.8

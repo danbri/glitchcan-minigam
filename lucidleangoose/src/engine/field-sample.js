@@ -18,8 +18,9 @@ const record = new Float32Array(24),
 function ruffled(shape, p) {
   packPrimitive(shape, record, 0)
   const r = record,
-    A = shape.ruffle,
+    A = r[19],
     n = shape.folds
+  if (!A) return membraneAt(shape, p, shape.thickness)
   const vx = p.x - r[0],
     vy = p.y - r[1],
     vz = p.z - r[2]
@@ -29,22 +30,18 @@ function ruffled(shape, p) {
   const t = shape.thickness,
     reach = t + Math.abs(A)
   const plain = membraneAt(shape, p, reach)
-  if (plain > 0) return plain
-  const L = Math.max(r[8], 1e-6),
-    cy = Math.max(r[10], 1e-6)
-  const u = Math.min(1, Math.max(0, qy / cy)),
-    inside = qy > 0 && qy < cy ? 1 : 0
-  const w = A > 0 ? u : 1 - u,
-    dw = ((A > 0 ? 1 : -1) * inside) / cy
+  const L = r[8], cy = r[10]
+  const u = Math.min(1, Math.max(0, qy / cy))
+  const w = A > 0 ? u : 1 - u
   const k = (Math.PI * n) / L
-  const sn = Math.sin(k * Math.min(L, Math.max(0, qx))),
-    ds = qx > 0 && qx < L ? k * Math.cos(k * qx) : 0
+  const sn = Math.sin(k * Math.min(L, Math.max(0, qx)))
   const a = Math.abs(A)
   const D = a * w * sn
-  const lip = 1 + Math.hypot(a * w * ds, a * dw * sn)
+  const slope = a * Math.max(k, 1 / cy)
+  const scale = 2 / (Math.hypot(2, slope) + slope)
   // move p by -D along the panel's normal: the plain slab's distance there
   shifted.set(p.x - D * r[20], p.y - D * r[21], p.z - D * r[22])
-  return membraneAt(shape, shifted, t) / lip
+  return Math.max(plain, membraneAt(shape, shifted, t) * scale)
 }
 function membrane(shape, p) {
   return shape.ruffle ? ruffled(shape, p) : membraneAt(shape, p, shape.thickness ?? shape.size.x)
@@ -69,7 +66,7 @@ function membraneAt({ a, b, c }, p, thickness) {
 // Minimise |B(t)-p| - R(t) along a gently bending quadratic span.
 // Newton steps use the derivative multiplied by |B-p| to avoid an unstable
 // reciprocal on the spine. Also check both end caps and any stalled steps.
-function sweep({ a, b, c, size: r }, p) {
+function sweep({ a, b, c, size: r }, p, station) {
   const ax = a.x - p.x,
     ay = a.y - p.y,
     az = a.z - p.z
@@ -90,7 +87,8 @@ function sweep({ a, b, c, size: r }, p) {
   // A zero chord can be an out-and-back stroke. If the entire spine also
   // collapses to a point, test the extremum of the radius exactly.
   if (chord <= 1e-12 && bx * bx + by * by + bz * bz <= 1e-12 && cr < 0) t = clamp((-0.5 * br) / cr)
-  let best = Math.min(a.distanceTo(p) - r.x, c.distanceTo(p) - r.z)
+  const start = a.distanceTo(p) - r.x, end = c.distanceTo(p) - r.z
+  let best = Math.min(start, end), along = end < start ? 1 : 0
   for (let i = 0; i < 4; i++) {
     const x = ax + t * (bx + t * cx),
       y = ay + t * (by + t * cy),
@@ -102,7 +100,10 @@ function sweep({ a, b, c, size: r }, p) {
       vr = br + 2 * t * cr
     const length = Math.sqrt(x * x + y * y + z * z),
       dot = x * vx + y * vy + z * vz
-    best = Math.min(best, length - rad)
+    if (length - rad < best) {
+      best = length - rad
+      along = t
+    }
     const curvature =
       vx * vx +
       vy * vy +
@@ -111,6 +112,7 @@ function sweep({ a, b, c, size: r }, p) {
       (vr * dot) / Math.max(length, 1e-7)
     t = clamp(t - (dot - vr * length) / Math.max(curvature, 1e-9))
   }
+  if (station) station.along = along
   return best
 }
 // Exact signed distance to a capped cone (flat caps) in its axial half-plane: q = (radial, along), half
@@ -139,8 +141,8 @@ export function bellAt(shape, p) {
   profile.size = shape.profile
   return sweep(profile, half.set(Math.hypot(x, z), y, 0))
 }
-function primitive(shape, p) {
-  if (shape.type === 'sweep') return sweep(shape, p)
+function primitive(shape, p, station) {
+  if (shape.type === 'sweep') return sweep(shape, p, station)
   if (shape.type === 'bell') return bellAt(shape, p)
   if (shape.type === 'membrane') return membrane(shape, p)
   const { x, y, z } = local
@@ -279,6 +281,24 @@ function clip(group, origin, dir, near, far, eps) {
   return { group, near, far }
 }
 
+// Same clipped chord as the WebGPU field pass. Only use this for a single
+// shape in an isolated interval. A neighbour can hide either boundary.
+export function ellipsoidHit(shape, origin, dir, near, far, normal) {
+  const { center, quat, size } = shape
+  inverse.copy(quat).conjugate()
+  const p = local.subVectors(origin, center).addScaledVector(dir, near).applyQuaternion(inverse).divide(size)
+  const d = dir.clone().applyQuaternion(inverse).divide(size)
+  const a = d.lengthSq()
+  const t = -p.dot(d) / a
+  const h2 = 1 - p.addScaledVector(d, t).lengthSq()
+  if (h2 < 0) return null
+  const h = Math.sqrt(h2 / a)
+  const hit = t >= h ? t - h : t + h
+  if (hit < 0 || hit > far - near) return null
+  if (normal) normal.copy(p).addScaledVector(d, hit - t).divide(size).applyQuaternion(quat).normalize()
+  return near + hit
+}
+
 function normalAt(group, point, h) {
   const p = new Vector3(),
     n = new Vector3()
@@ -381,6 +401,13 @@ export function intersectField(
     // A run of one cut region: start where the ray leaves the air of its cutters (airExit). Not over a run of
     // several regions: another region's surface may lie in that air.
     if (i - start === 1) {
+      const { group } = runs[start]
+      if (group.shapes.length === 1 && group.shapes[0].type === 'ellipsoid') {
+        const normal = new Vector3()
+        const hit = ellipsoidHit(group.shapes[0], origin, dir, t, end, normal)
+        if (hit != null) return { point: point.copy(origin).addScaledVector(dir, hit), normal, distance: hit, group }
+        continue
+      }
       t = airExit(runs[start].group, origin, dir, t, end)
       if (t > end) continue
     }

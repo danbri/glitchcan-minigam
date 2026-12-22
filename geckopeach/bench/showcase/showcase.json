@@ -1,6 +1,6 @@
 {
- "engine": "b5134443",
- "date": "2026-12-21",
+ "engine": "d9f3f98c",
+ "date": "2026-12-22",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
   "parakeet-tdt",
@@ -11,12 +11,27 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 12,
+   "right": 16,
    "sentences": [
+    {
+     "i": 0,
+     "text": "The small pup gnawed a hole in the sock.",
+     "src": "bench/showcase/man-00.mp3"
+    },
     {
      "i": 2,
      "text": "Press the pants and sew a button on the vest.",
      "src": "bench/showcase/man-02.mp3"
+    },
+    {
+     "i": 3,
+     "text": "The swan dive was far short of perfect.",
+     "src": "bench/showcase/man-03.mp3"
+    },
+    {
+     "i": 4,
+     "text": "The beauty of the view stunned the young boy.",
+     "src": "bench/showcase/man-04.mp3"
     },
     {
      "i": 6,
@@ -34,6 +49,16 @@
      "src": "bench/showcase/man-09.mp3"
     },
     {
+     "i": 11,
+     "text": "The ship was torn apart on the sharp reef.",
+     "src": "bench/showcase/man-11.mp3"
+    },
+    {
+     "i": 15,
+     "text": "Lift the square stone over the fence.",
+     "src": "bench/showcase/man-15.mp3"
+    },
+    {
      "i": 16,
      "text": "The rope will bind the seven books at once.",
      "src": "bench/showcase/man-16.mp3"
@@ -44,6 +69,11 @@
      "src": "bench/showcase/man-17.mp3"
     },
     {
+     "i": 20,
+     "text": "The frosty air passed through the coat.",
+     "src": "bench/showcase/man-20.mp3"
+    },
+    {
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/man-23.mp3"
@@ -52,16 +82,6 @@
      "i": 24,
      "text": "A saw is a tool used for making boards.",
      "src": "bench/showcase/man-24.mp3"
-    },
-    {
-     "i": 25,
-     "text": "The wagon moved on well oiled wheels.",
-     "src": "bench/showcase/man-25.mp3"
-    },
-    {
-     "i": 26,
-     "text": "March the soldiers past the next hill.",
-     "src": "bench/showcase/man-26.mp3"
     },
     {
      "i": 27,

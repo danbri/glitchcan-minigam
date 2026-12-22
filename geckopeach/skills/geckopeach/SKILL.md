@@ -1433,6 +1433,29 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
   `node geckopeach/tools/freearea.mjs same` (must print SAME).
 
+## Replacement test: which part costs what (2026-12-21)
+
+Record: docs/geckopeach-swap-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md); tools `tools/swap.py`,
+`swap-render.mjs`, `swap-table.py`; data `research/swap-20261221/`. Parts of a bdl recording were put into the man voice (at
+bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a vocoder-free filter method.
+- The gap is the envelope, not prosody: the real envelope closes all of the WER gap (12.4 to 1.2 %, three judges) and
+  87 % of the UTMOS22 gap; real timing and f0 give 13 %.
+- INTERACTIONS decide UTMOS22: real prosody costs the engine 0.26 but gives real timbre 0.45; the real loudness contour
+  costs 0.22 on the engine's spectra and gives 0.64 on real spectra; vowels, /l r w y/ and nasals made real one at a time sum
+  to -0.27, together +0.54. So a lone step towards real speech that lowers UTMOS22 is not proof of a wrong direction.
+  Move the sonorants as one group, then judge.
+- Words need only 0-2.5 kHz (102 % closed; above it -2 %). Boundaries +-30 ms close 88 %, centres 34 %; in equal time
+  67 against 34 %. By class: vowels 59 %, stops 40 % (closure 36 %; judges disagree, 18-68 %), /l r w y/ 28 %, nasals 15 %, fricatives 12 %.
+- Local timing alone (engine frames moved at most 60 ms) closes 31 %: the engine's release into a vowel is 9-14 ms late
+  after stops, /l r w y/ and nasals (a second human: 0-1 ms).
+- Too flat and too still: contrast at 500-1000 Hz in vowels 3.7 dB (humans 4.5-4.8), equal to a recording blurred by
+  200 Hz (that blur costs UTMOS22 0.39); nasals and /l r w y/ change under 500 Hz at half the human speed. Scaling
+  the deviations up to the real SD gave nothing: the movement must be the right one.
+- Method lessons: always add a second human (`hum:`) as the donor control. UTMOS22 falls 0.1-0.9 for a mixture of two
+  human voices, so a raw "break" number is mostly the mixture. WORLD alone costs 0.58 on the recording. The CTC loss
+  (HuBERT) was not less noisy than WER; Moonshine base is the quickest (0.4 s a clip) and the most sensitive judge here.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
@@ -1802,7 +1825,8 @@ Record: docs/geckopeach-physics-20261221.md
 
 - **Releases open late.** The planner leads closings by their time to contact, not releases: a tip closure opens 16 ms and a
   body closure 23 ms after the command, so closures are 27-36 ms too long, the /g/ release noise is over before the opening,
-  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it; tune `vot` again with it (try 0.035-0.04).
+  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it (ADOPTED with new
+  durations: next section; `vot` stayed at 0.047).
 - **No coronal locus.** /t d n s z/ have a tip gesture only; F2 at the release is the vowel's (locus slope /n/ 0.93, /d/ 0.83; bdl
   0.51, 0.53). `GESTURE_KNOBS.corBody` 0.4-0.6 (body towards IH until the release): 0.60-0.45 and 0.61-0.45.
 - **Do not blame the articulator speed.** At bdl's phone times the vowels reach their targets as bdl's do. Minimum jerk with the
@@ -1814,6 +1838,24 @@ Record: docs/geckopeach-physics-20261221.md
   Do not move the velum junction (`NASAL_KNOBS.at`): the /m/-/n/ contrast at 1-1.3 kHz went away from bdl.
 - Checked, no fault: block rate, LF aliasing, area = d^2 (one unit everywhere), radiation.
 - Measure CV cues on the release found in the signal (`cvaudio.py`), not on the aligner's boundary (4-36 ms late in bdl).
+
+## Release, locus and velum repairs (2026-12-22)
+
+Record: docs/geckopeach-release3-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md); scripts, specs, rows, transcripts,
+clips `research/release3-20261221/`.
+
+- The three repairs of the audit (`relLead` 1, `corBody` 0.62, `nvLead` 0.04) are ON for the voices that hold them in their plan, together with
+  the durations (`stopDur` 1.14, `nasDur` 1.1, `fricDur` 1.36, `vStress` 0.91, `vWeak` 1.05) and `votShort` 0.014, `closureLead` 0.024, `contactTip` 1.
+  Man: fresh set -3.38 +- 0.63 WER points, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all cells better. It is ONE setting: do not test one part alone.
+- **Repair a fault and move the knobs around it in the same step.** On 105 sentences: repairs alone -13 +- 21 mnat, timing alone -28 +- 18
+  (UTMOS22 -0.028), both -95 +- 25 (UTMOS22 +0.061). A one-knob test rejects each half.
+- What matters around the repairs is DURATION (longer consonants, shorter stressed vowels), not `vot`, `vBurst`, `vRelDur`, `stopRelease`, `burstGain`.
+  `vot` is flat from 0.035 to 0.047: the audit's 0.035-0.04 was not confirmed. When a closure becomes honest, give the time back (`stopDur`).
+- Method that worked: an orthogonal two-level design (`scripts/design.py`, 24 and 16 runs, every run moves all knobs) on the CTC loss, then a
+  line search along the fitted direction, then drop the knobs with no effect. About 2 h of one core for the man. Fit with one intercept per sentence.
+- `scripts/run.py`, `table.py` (screen: loss, WER, UTMOS22, cached by render fingerprint), `conf.py` + `confirm.sh` (four judges), `adoptcheck.py`
+  (voices.js renders = judged renders). The engine source of the worktree is the base: do not edit voices.js while a run reads it.
 
 ## Held-out set rotation (2026-12-21)
 
@@ -1829,7 +1871,7 @@ look worse there and the last ones look better than they are (winner's curse). T
 |---|---|---|
 | Harvard 1-3, 5-6 | `harness/sentences.py` | tuning and 30 held-out (chart); used |
 | Harvard 4, 7-20 (150) | `research/largeset-20261216/sentences.json` | the confirm set to 2026-12-21; now a SCREEN set only |
-| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2): rotate after about 10 |
+| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2) and the release repairs on 2026-12-22 (5 to 8): rotate after about 10 |
 | Harvard 36-72 (370) | not written out (`make-sets.py` reads the 720-sentence parquet) | unused; the next rotation. List 46 #10 repeats an earlier sentence |
 | CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | unused before; harder text (names, quotes); 2 start with "a" |
 | CMU ARCTIC, the other ~500 unused | `make-sets.py` | unused |
@@ -1869,6 +1911,44 @@ the parent of db697b41, the first adoption of the day; "the parent of 4df6126e" 
   `kill -0`); a `kill -STOP`ed process keeps a pending SIGTERM; editing a bash script while it runs makes bash read
   garbage at the old offset (harmless here, a syntax error). Judge cost per 4-voice run of 150 sentences, two conditions,
   two threads: Parakeet 10 min, Moonshine 5, HuBERT 15-20, Whisper small 36.
+
+## CTC loss, map of all knobs, joint step (2026-12-21)
+
+Record: docs/geckopeach-loss-20261221.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md);
+tool `tools/ctcloss.py`; scripts, map, settings, cache `research/loss-20261221/`. No default changed.
+
+- Score: -log P(correct text) per character from the logits of w2v2-base / hubert-large. On 10 known changes the sign is
+  right for 9 (WER of the same judges: 7), sum of z 20 against 12. Use w2v2-base (0.6 s of CPU per clip, a ninth of the four judges)
+  WITH UTMOS22: the loss does not see `hfNoise` or `accentPeakSyl`.
+- Map: move ALL knobs in each render (random signs, +- pairs) and regress, not one knob at a time: 374 slopes from 2000 renders. For
+  the loss the map explains 0.1 % of new variance (UTMOS22: 23 %), so NEVER adopt one knob from its rank: the first (UW shape, z 5.7)
+  did not repeat. Its shrunk joint direction does repeat.
+- Joint step (359 knobs, 0.3 step each on average), one test on Harvard 36-45 (now used): four judges -3.0 +- 0.6 points (the three
+  judges outside the loss -2.3 +- 0.7), UTMOS22 +0.146 +- 0.012, no cell worse. So the man was not at an optimum.
+- The word gain is in vowel shapes and consonants. The ACOUSTIC part gives no words and narrows B1 90 -> 56 Hz (UTMOS22 likes
+  that, real speech does not have it): leave it out (`settings-parts.json`, UTMOS22 +0.113 without it; screen sentences only).
+- Trap: a voice's `plan` overrides the global table for the knobs it holds, so knobs.mjs has no effect on them; `scripts/worker.mjs`
+  sets the plan. The reverse trap: `plan` cannot hold OMEGA, PLACE, DUR, VOWEL_MS, ACOUSTIC, LATERAL or render-time CONS knobs.
+- Trap: UTMOS22 alone as the target goes far outside the map and falls by 0.4 to 0.7. Clip steps, and search along the line.
+
+## Per-voice values and the joint step (2026-12-22)
+
+Plan and findings: docs/geckopeach-way-forward-20261221.md. Result of the man: research/combo-20261222/README.md.
+
+- A voice may have `values: { 'TABLE.key': number }` (src/voice-values.js). They are set in the shared tables only while the voice's own
+  plan() or Engine code runs. So a voice can differ in any table (CONS_KNOBS, DUR, OMEGA, PLACE, VOWEL_MS ...), and the others do not change.
+  Order: table default, then `values`, then the voice's `plan`. `shapeOffsets` moves the vowel shape weights (vowelsFor).
+- The man: src/voice-man.js is GENERATED (research/combo-20261222/bake.mjs from spec.json). Do not edit it. To change one value by hand, add it to
+  spec.json and bake again, or add it after `tune(...)` in voices.js with a reason.
+- **A knob test of the man must reach these values.** tools/knobs.mjs does it. A script that writes only to the global table does nothing for
+  a knob that the voice holds in `values` or `plan` (the old trap, now for about 270 more knobs).
+- Leave the ACOUSTIC values out of any fit: the fit makes the formants too narrow, UTMOS22 likes that, and the words do not gain.
+- check.mjs compares a rendered vowel with the voice's OWN shape target, and the tuned shapes with the measured vowels (limit 15 %; the man's
+  largest move is 12 %, OW F2).
+- **A repair and the knobs tuned around the fault must move together.** The repairs alone gave nothing, the new timing alone gave nothing,
+  both gave -3.4 points. When a physical correction fails, look for the knobs that hide the fault before you reject it.
+- Always run the simple version (few physical values) against the fitted one on the same unused sentences, with the rule written first.
+- One new noise seed can move one judge's word error rate by almost 2 points on 60 sentences.
 
 ## Limits
 

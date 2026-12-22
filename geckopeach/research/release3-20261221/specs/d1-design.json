@@ -1,0 +1,7 @@
+{"tag": "d1", "n": 24,
+ "center": {"GESTURE_KNOBS.relLead": 1, "GESTURE_KNOBS.corBody": 0.5, "CONS_KNOBS.nvLead": 0.03, "CONS_KNOBS.vot": 0.041, "CONS_KNOBS.votShort": 0.023, "CONS_KNOBS.votCR": 1.6,
+  "CONS_KNOBS.closureLead": 0.033, "GESTURE_KNOBS.contactTip": 1.2, "GESTURE_KNOBS.contactBody": 1.0, "CONS_KNOBS.vBurst": 3.5, "CONS_KNOBS.vRelDur": 0.013, "CONS_KNOBS.codaNoise": 0.019,
+  "CONS_KNOBS.stopRelease": 0.8, "CONS_KNOBS.burstGain": 0.55, "RATE_KNOBS.cons": 1.0, "VOWEL_KNOBS.aPreDN": 0.7},
+ "step": {"GESTURE_KNOBS.corBody": 0.15, "CONS_KNOBS.nvLead": 0.025, "CONS_KNOBS.vot": 0.008, "CONS_KNOBS.votShort": 0.008, "CONS_KNOBS.votCR": 0.3,
+  "CONS_KNOBS.closureLead": 0.009, "GESTURE_KNOBS.contactTip": 0.2, "GESTURE_KNOBS.contactBody": 0.2, "CONS_KNOBS.vBurst": 1.2, "CONS_KNOBS.vRelDur": 0.005, "CONS_KNOBS.codaNoise": 0.008,
+  "CONS_KNOBS.stopRelease": 0.2, "CONS_KNOBS.burstGain": 0.15, "RATE_KNOBS.cons": 0.08, "VOWEL_KNOBS.aPreDN": 0.15}}

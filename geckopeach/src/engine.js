@@ -1,10 +1,15 @@
 // Geckopeach engine: plays a gestural score (planner.js) through the
 // articulators and the DSP core. The AudioWorklet (worklet.js) and the Node
 // tools both run this class, so an offline render is the same sound.
-import { VoiceCore, sectionsFor, SOURCE_KNOBS } from './tract-core.js'
+import { VoiceCore, sectionsFor, SOURCE_KNOBS, ACOUSTIC, LATERAL_KNOBS } from './tract-core.js'
+import { CONS_KNOBS } from './phonemes.js'
+import { withValues } from './voice-values.js'
 import { VOICE_KNOBS } from './voices.js'
 import { FormantCore, HybridCore } from './formant.js'
-import { Articulators, shapeDiameters, diametersToAreas, geometryOf, IDX } from './articulators.js'
+import { Articulators, shapeDiameters, diametersToAreas, geometryOf, IDX, OMEGA, ART_KNOBS } from './articulators.js'
+
+// Shared tables that a voice's `values` may set while its engine runs (voice-values.js).
+const VALUE_TABLES = { CONS_KNOBS, VOICE_KNOBS, SOURCE_KNOBS, ACOUSTIC, LATERAL_KNOBS, OMEGA, ART_KNOBS }
 
 const SMOOTH = { expand: 0.01, gclose: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15, lateral: 0.012 }
 
@@ -21,6 +26,9 @@ export class Engine {
     this.setVoice(this.voice, seed)
   }
   setVoice(voice, seed = 7) {
+    withValues(voice, VALUE_TABLES, () => this.setUp(voice, seed))
+  }
+  setUp(voice, seed) {
     this.voice = voice
     // Tract geometry: voices.js geometry (articulators.js GEOMETRIES) or pharynx (tractWarp); null = the shared tract.
     this.geom = geometryOf(voice)
@@ -131,7 +139,7 @@ export class Engine {
     if (this.playing && this.time > this.endAt && this.ei >= this.events.length) this.playing = false
   }
   render(out, offset = 0, count = out.length) {
-    this.core.render(out, offset, count, () => this.control())
+    withValues(this.voice, VALUE_TABLES, () => this.core.render(out, offset, count, () => this.control()))
   }
 }
 

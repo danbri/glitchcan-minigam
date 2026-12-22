@@ -57,6 +57,8 @@ function setKnob(name, val, voice, undo) {
     return
   }
   if (!tables[p[0]] || !(p[1] in tables[p[0]])) throw new Error('unknown knob ' + name)
+  // The voice's own `values` (src/voice-values.js, 2026-12-22) win over the tables: set the knob there (a new object: compiled once).
+  if (V.values && name in V.values) return put(V, 'values', { ...V.values, [name]: val })
   const ov = V.plan && V.plan[p[0]]
   put(ov && p[1] in ov ? ov : tables[p[0]], p[1], val)
 }
@@ -90,7 +92,7 @@ for await (const line of rl) {
       const seed = j.seed ?? 7
       const score = plan(textToPhrases(j.text, {}), V, vowelsFor(vowelTable, V), {})
       const fp = sha(JSON.stringify([seed, score.duration, score.events, RENDER_K.map((k) => tables.CONS_KNOBS[k]), RENDER_V.map((k) => tables.VOICE_KNOBS[k]),
-        tables.SOURCE_KNOBS, V.source || null, tables.ART_KNOBS, tables.LATERAL_KNOBS, ACOUSTIC, OMEGA, num(V), V.geometry || null]))
+        tables.SOURCE_KNOBS, V.source || null, tables.ART_KNOBS, tables.LATERAL_KNOBS, ACOUSTIC, OMEGA, num(V), V.geometry || null, V.values || null]))
       ans = { fp, dur: score.duration }
       if (j.cmd === 'render') {
         const a = renderScore(score, V, 48000, { seed, backend: 'tube' })

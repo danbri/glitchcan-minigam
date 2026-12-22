@@ -1,0 +1,74 @@
+# Terrain kernel checks
+
+[Planet.lean](Planet.lean) defines four scalar operations. Each `*_eval` theorem
+connects one definition to the expression tree used to print both JavaScript and
+WGSL in [planet-plan.js](../src/engine/planet-plan.js). The proofs use exact
+rational arithmetic. Both text printers, device arithmetic and the scene's
+inputs need separate checks.
+
+| Operation | Result and conditions |
+| --- | --- |
+| `solidGap` | The minimum is positive exactly where all four inputs are positive. The minimum preserves a common Lipschitz bound. |
+| `travelLimit` | A step from positive clearance keeps at least the smaller of the initial value and 0.06. The input gap must be a lower bound and the field may decrease by at most twice the distance travelled. For four 2-Lipschitz fields, every point within the step remains in all four exteriors. A field value represents clearance in metres only when the caller establishes that interpretation. |
+| `cover` | For positive width the weight decreases monotonically from 1 at offset 0 to 0 at offset width. It stays within [0, 1]. |
+| `excludes` | If the magnitude of a centre sample strictly exceeds the sum of the sample error bound and the Lipschitz bound times the covering radius, every point has the same strict sign. Equality keeps the cell. For a cube, use the half-edge with a max-norm bound or a radius covering the corners with a Euclidean bound. Round the threshold conservatively. |
+
+From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
+and matched all seven generated artifacts byte for byte. Running
+`lake env lean Axioms.lean` in this directory listed only `propext`,
+`Classical.choice` and `Quot.sound` for the 20 Planet theorems.
+
+## Terrain cache
+
+For a base exponent of at least −7, level `i` uses slot
+`(i + baseExponent + 7) % 16`. Levels 0 through 15 have disjoint address
+ranges. If the base increases by one, the old level `i + 1` and the new
+level `i` share a slot. The same equality applies in reverse.
+
+Each slot holds a 99 × 99 grid. For x and z from 1 through 96, the slope
+reads at offsets ±1 and ±99 reach the intended neighbours in the same slot.
+These integer proofs cover the layout. The runtime still needs to check
+that the cached origin and sample spacing match before reusing data.
+
+## Isolated compute check
+
+Chromium 156.0.8078.79 compiled the WGSL with zero diagnostics on SwiftShader
+software WebGPU. A compute dispatch returned 4,109 rows of four results.
+The table gives maximum absolute differences from the JavaScript functions.
+These measurements apply only to this sample set.
+
+| Function | Maximum difference | Allowed difference |
+| --- | ---: | ---: |
+| solidGap | 0 | 0 |
+| travelLimit | 2.10 × 10⁻⁷ | 10⁻⁶ |
+| cover | 4.47 × 10⁻⁸ | 10⁻⁶ |
+| excludes | 0 | 0 |
+
+The test used 13 boundary cases and 4,096 seeded rows. It uploaded
+`new Float32Array(rows.flat())` as an array of `vec4f` values. Each invocation
+used the argument order below and wrote one `vec4f` to a storage buffer. The
+test copied that buffer to a mapped readback buffer for comparison.
+
+```js
+let seed = 1729
+const val = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 21) - 1024
+const rows = [
+  [0,0,1,0], [0,1,1,0], [0,1,1,1], [.06,1,4,0], [-6,2,2,2], [6,2,2,2],
+  [-6.125,2,2,2], [6.125,2,2,2], [8,-1,4,2], [1,2,1,2], [3,2,4,2], [9,4,3,5], [12,8,6,1]
+]
+for (let i = 0; i < 4096; i++) rows.push([val()/64, val()/64, (1+Math.abs(val()))/64, val()/64])
+const expected = rows.flatMap(([a,b,c,d]) => [
+  solidGap(a,b,c,d), travelLimit(a,b), cover(c,d), Number(excludes(a,Math.abs(b),c,Math.abs(d)))
+])
+```
+
+## Pebble cuts
+
+`Planet.clip_plane` relates one interval clip in `bodyFS` to the plane
+inequality in `shape`. Substitute the current lower and upper ray parameters
+for lo and hi at each of the three cuts. The zero-slope case keeps the
+whole chord or rejects it. The theorem concerns the closed interval.
+The fragment shader deliberately discards zero-length tangencies. The
+ellipsoid intersection, choice of normals, texture, finite precision and
+the range march are outside this theorem. The browser test probes the
+Aster ground ray and measures the residual at the returned hit.

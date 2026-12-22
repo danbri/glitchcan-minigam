@@ -1,0 +1,3 @@
+# The practice programs are about 2 to 4 times slower without this. No effect on the WebAssembly build.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=native"]

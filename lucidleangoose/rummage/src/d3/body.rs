@@ -1,0 +1,104 @@
+//! Ana: link lengths, masses, joints and muscle pairs. X forward, Y up, Z to her right; the ground is y = 0. SI units.
+//!
+//! Sources in this repository. Lengths, masses, mass centres and radii of gyration in the side plane: `parts`, `fitLinks` in
+//! src/engine/characters/avbd-body.js and `runningRig` in avbd-run.js, with Ana's 74 kg, shoulder change -49 mm and reach 0.957 from
+//! scripts/heath-presets.mjs. Hip half width 0.09353: reflex-lateral.js. Shoulder half width 0.184: avbd-frontal.js. Sole: SOLE,
+//! soleHalfWidth in reflex-balance.js. Joint places are the rest places of her mesh (scripts/build-heath-human.py), so a solved
+//! link moves the mesh with no other fit. Peak moments of hip, knee, ankle, shoulder and elbow: near `pathsRun` in avbd-run.js, scaled
+//! as there with (mass / 80)^0.7. The rig has one trunk: its split into pelvis (0.142) and upper trunk (0.356), the split of forearm
+//! and hand, and the ranges and peaks of the other joints are from general anatomy tables or are my choice (marked *).
+use super::math::*;
+pub const ND: usize = 37; pub const NJ: usize = 31; pub const NM: usize = 2 * NJ; pub const NB: usize = 17;
+pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
+pub const HIP_Y: f64 = 0.88 + FLOOR; pub const SOLE: [f64; 2] = [-0.055, 0.16]; pub const SOLE_HALF: f64 = 0.044;
+pub const PELVIS: usize = 0; pub const CHEST: usize = 1; pub const UPPER: usize = 2; pub const FORE: usize = 3; pub const PALM: usize = 4;
+pub const FINGER: usize = 5; pub const FINGER2: usize = 6; pub const THUMB: usize = 7; pub const LUPPER: usize = 8; pub const RTHIGH: usize = 10; pub const RFOOT: usize = 12; pub const LFOOT: usize = 15; pub const HEAD: usize = 16;
+/// First driven joint of each group (add 6 for the degree of freedom).
+pub const SPINE: usize = 0; pub const ARM: usize = 3; pub const HAND: usize = 10; pub const LARM: usize = 13; pub const RLEG: usize = 17; pub const LLEG: usize = 23; pub const NECK: usize = 29;
+/// Point between the digit pads, in the palm frame (origin at the wrist).
+pub const GRIP: V3 = [-0.011, -0.137, -0.018];
+/// Midpoint of the eyes in the head frame (origin at the neck pivot of runningRig).
+pub const EYES: V3 = [0.088, 0.170, 0.0];
+
+/// One capsule fixed to a body.
+#[derive(Clone, Copy, Debug)] pub struct Cap { pub body: usize, pub a: V3, pub b: V3, pub r: f64, pub zone: usize }
+/// One antagonist pair on one hinge. Each muscle has a moment arm r(q) = r0 (0.6 + 0.4 cos(q - best)) and pulls only.
+#[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
+#[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
+/// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
+#[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3 }
+#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub mask: [u64; NB] }
+pub const NONE: usize = usize::MAX;
+fn rad(d: f64) -> f64 { d.to_radians() }
+
+pub fn ana() -> Model {
+    let k = REACH; let m = MASS; let mut links: Vec<Link> = vec![]; let mut hinges = vec![]; let mut pairs = vec![];
+    // Rest places of the joints in the mesh frame, raised by the sole.
+    let y = |v: f64| v + FLOOR; let hip = [0.0, y(0.88), 0.0]; let spine = [-0.02, y(1.00), 0.0]; // * joint at the lower lumbar level
+    let sh = |s: f64| [-0.009, y(1.346 + RISE), s * 0.184]; let el = |s: f64| [-0.021, y(1.346 + RISE - 0.291 * k), s * 0.225]; let wr = |s: f64| [-0.018, y(1.346 + RISE - 0.538 * k), s * 0.235];
+    let hj = |s: f64| [0.0, y(0.88), s * 0.09353]; let kn = |s: f64| [-0.00554, y(0.42722), s * 0.086]; let an = |s: f64| [0.0, y(0.0), s * 0.0772];
+    let neck = [0.0, y(0.88 + 0.552 + RISE), 0.0];
+    let link = |parent: usize, rest: V3, frac: f64, com: V3, g: V3, links: &mut Vec<Link>| { let at = if parent == NONE { rest } else { sub(rest, links[parent].rest) }; links.push(Link { parent, at, rest, m: frac * m, c: sub(com, rest), i: [frac * m * g[0] * g[0], frac * m * g[1] * g[1], frac * m * g[2] * g[2]] }); };
+    let mid = |a: V3, d: f64, x: f64| [a[0] + x, a[1] - d, a[2]];
+    link(NONE, hip, 0.142, mid(hip, -0.03, -0.005), [0.09, 0.10, 0.09], &mut links);
+    // With the pelvis this gives the trunk mass centre (0.208 above the hips) and radius (0.177) of runningRig.
+    link(PELVIS, spine, 0.356, mid(hip, -0.279, 0.002), [0.151, 0.115, 0.151], &mut links);
+    link(CHEST, sh(1.0), 0.027, mid(sh(1.0), 0.135 * k, -0.006), [0.088 * k, 0.03, 0.088 * k], &mut links);
+    link(UPPER, el(1.0), 0.0172, mid(el(1.0), 0.0965, 0.003), [0.064, 0.025, 0.064], &mut links);
+    let w = wr(1.0); link(FORE, w, 0.0058 - 3.0 * 0.0009, mid(w, 0.050, -0.012), [0.030, 0.028, 0.036], &mut links);
+    let knuckle = [w[0] + 0.006, w[1] - 0.080, w[2] + 0.004]; let knuckle2 = [w[0] - 0.030, w[1] - 0.078, w[2] + 0.004]; let base = [w[0] - 0.011, w[1] - 0.066, w[2] - 0.042];
+    for p in [knuckle, knuckle2, base] { link(PALM, p, 0.0009, mid(p, 0.034, 0.0), [0.022, 0.010, 0.022], &mut links); }
+    link(CHEST, sh(-1.0), 0.027, mid(sh(-1.0), 0.135 * k, -0.006), [0.088 * k, 0.03, 0.088 * k], &mut links);
+    link(LUPPER, el(-1.0), 0.023, mid(el(-1.0), 0.156 * k, 0.005), [0.112 * k, 0.025, 0.112 * k], &mut links);
+    for s in [1.0, -1.0] { let n = links.len();
+        link(PELVIS, hj(s), 0.10, mid(hj(s), 0.20, -0.003), [0.132, 0.055, 0.132], &mut links);
+        link(n, kn(s), 0.046, mid(kn(s), 0.19, 0.003), [0.124, 0.035, 0.124], &mut links);
+        link(n + 1, an(s), 0.014, mid(an(s), 0.033, 0.047), [0.035, 0.067, 0.067], &mut links); }
+    link(CHEST, neck, 0.082, mid(neck, -0.107, 0.012), [0.092, 0.075, 0.092], &mut links);
+    // Hinges. The sign makes the named motion positive. Range (deg), peak moments (N m) of the + and - muscle at 80 kg, their arms (m).
+    let scale = (m / 80.0f64).powf(0.7);
+    let mut hinge = |name: &'static str, body: usize, axis: usize, sign: f64, lo: f64, hi: f64, peak: (f64, f64), arm: (f64, f64), damp: f64| {
+        let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign });
+        pairs.push(Pair { lo, hi, r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 6.0 * peak.0.max(peak.1) }); };
+    hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 6.0); // *
+    hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 5.0); // *
+    hinge("spine twist left", CHEST, 1, 1.0, -40.0, 40.0, (90.0, 90.0), (0.06, 0.06), 4.0); // *
+    macro_rules! arm { ($s:expr, $u:expr) => {
+        hinge("shoulder flexion", $u, 2, 1.0, -45.0, 165.0, (75.0, 70.0), (0.036, 0.036), 0.5);
+        hinge("shoulder abduction", $u, 0, -$s, -35.0, 100.0, (60.0, 60.0), (0.036, 0.036), 0.5); // *
+        hinge("shoulder rotation in", $u, 1, $s, -70.0, 80.0, (40.0, 30.0), (0.025, 0.022), 0.3); // *
+        hinge("elbow flexion", $u + 1, 2, 1.0, 2.0, 145.0, (62.0, 48.0), (0.032, 0.025), 0.3); } }
+    arm!(1.0, UPPER);
+    hinge("forearm pronation", FORE, 1, 1.0, -85.0, 85.0, (9.0, 9.0), (0.010, 0.010), 0.08); // *
+    hinge("wrist flexion", PALM, 0, 1.0, -65.0, 75.0, (11.0, 8.0), (0.015, 0.013), 0.06); // *
+    hinge("wrist to thumb side", PALM, 2, 1.0, -30.0, 22.0, (10.0, 10.0), (0.018, 0.018), 0.06); // *
+    hinge("index flexion", FINGER, 0, 1.0, -50.0, 60.0, (2.4, 0.9), (0.010, 0.008), 0.006); // *
+    hinge("middle flexion", FINGER2, 0, 1.0, -50.0, 60.0, (2.4, 0.9), (0.010, 0.008), 0.006); // *
+    hinge("thumb flexion", THUMB, 0, -1.0, -50.0, 60.0, (4.0, 1.5), (0.011, 0.009), 0.008); // *
+    arm!(-1.0, LUPPER);
+    for (s, b) in [(1.0, 10), (-1.0, 13)] {
+        hinge("hip flexion", b, 2, 1.0, -25.0, 125.0, (240.0, 340.0), (0.052, 0.062), 4.0);
+        hinge("hip abduction", b, 0, -s, -28.0, 45.0, (150.0, 150.0), (0.052, 0.052), 3.0); // *
+        hinge("hip rotation in", b, 1, s, -45.0, 40.0, (60.0, 60.0), (0.03, 0.03), 1.5); // *
+        hinge("knee flexion", b + 1, 2, -1.0, -3.0, 145.0, (170.0, 300.0), (0.036, 0.044), 2.0);
+        hinge("ankle toes up", b + 2, 2, 1.0, -50.0, 35.0, (90.0, 240.0), (0.038, 0.047), 1.5);
+        hinge("ankle sole in", b + 2, 0, s, -28.0, 28.0, (55.0, 55.0), (0.03, 0.03), 0.8); // *
+    }
+    hinge("neck flexion", HEAD, 2, -1.0, -45.0, 55.0, (25.0, 42.0), (0.035, 0.035), 0.6);
+    hinge("neck twist left", HEAD, 1, 1.0, -65.0, 65.0, (15.0, 15.0), (0.03, 0.03), 0.4); // *
+    // Collision shapes. Zones 0..6 digits (near, tip) and palm, 7 forearm, 8 upper arm, 9 trunk and pelvis, 10 leg.
+    let mut caps = vec![]; let mut cap = |body: usize, a: V3, b: V3, r: f64, zone: usize| caps.push(Cap { body, a, b, r, zone });
+    for (n, b, z) in [(0, FINGER, -1.0), (1, FINGER2, -1.0), (2, THUMB, 1.0)] { let (p, d) = if b == THUMB { (0.048, 0.036) } else { (0.042, 0.036) }; let (s, c) = rad(38.0).sin_cos(); let e = [0.0, -p, 0.0];
+        cap(b, [0.0, -0.004, 0.0], e, 0.0085, 2 * n); cap(b, e, [0.0, -p - d * c, z * d * s], 0.0085, 2 * n + 1); }
+    cap(PALM, [0.010, -0.018, 0.004], [0.004, -0.074, 0.004], 0.013, 6); cap(PALM, [-0.026, -0.018, 0.004], [-0.030, -0.072, 0.004], 0.013, 6);
+    cap(FORE, [0.0, -0.03, 0.0], [0.003, -0.216, 0.008], 0.031, 7); cap(UPPER, [0.0, -0.05, 0.01], [-0.012, -0.2785, 0.041], 0.040, 8);
+    cap(CHEST, [0.0, 0.03, -0.06], [0.0, 0.03, 0.06], 0.105, 9); cap(CHEST, [0.01, 0.25, -0.09], [0.01, 0.25, 0.09], 0.10, 9); cap(PELVIS, [0.0, 0.02, -0.07], [0.0, 0.02, 0.07], 0.11, 9);
+    for b in [10, 13] { cap(b, [0.0, -0.05, 0.0], [-0.00554, -0.45278, 0.0], 0.066, 10); cap(b + 1, [0.0, 0.0, 0.0], [0.00554, -0.36, 0.0], 0.048, 10); }
+    cap(HEAD, [0.005, 0.09, 0.0], [0.015, 0.16, 0.0], 0.09, 9);
+    // Tree of degrees of freedom: 0..3 pelvis translation, 3..6 pelvis rotation, then the hinges.
+    let mut parent = [NONE; ND]; for d in 1..6 { parent[d] = d - 1; } let (mut first, mut count) = ([0; NB], [0; NB]); count[0] = 6;
+    for (j, h) in hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
+    let depth: Vec<Vec<usize>> = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
+    let mut mask = [0u64; NB]; for b in 0..NB { let l = first[b] + count[b] - 1; mask[b] = 1 << l; for a in &depth[l] { mask[b] |= 1 << a; } }
+    Model { links, hinges, pairs, caps, first, count, parent, depth, mask }
+}

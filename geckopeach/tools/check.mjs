@@ -29,7 +29,7 @@ import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
 import { lpcFormants } from './analysis.mjs'
 import { Engine } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import { renderText, vowelTable } from './render.mjs'
 import { applyKnobs } from './knobs.mjs'
 
@@ -147,6 +147,35 @@ if (selected('vowels')) {
   }
 }
 
+// The vowel target of a voice: the measured one, moved as its tuned shape offsets (voices.js shapeOffsets) move the closed form.
+// So the word checks ask if the rendered vowel reaches the voice's OWN shape; the check here keeps that shape near the human one.
+const ownTarget = {}
+function targetOf(voice, v) {
+  const row = vowelTable.groups[voice][v]
+  if (!VOICES[voice].shapeOffsets) return row.target
+  const key = voice + v
+  if (!ownTarget[key]) {
+    const n = sectionsFor(vowelTable.tractCm[voice], FS)
+    const a = formantsOf(vowelsFor(vowelTable, VOICES[voice])[v].p, n, FS, null)
+    const b = formantsOf(row.p, n, FS, null)
+    ownTarget[key] = row.target.map((x, k) => (k < 3 ? (x * a[k]) / b[k] : x))
+  }
+  return ownTarget[key]
+}
+if (selected('words'))
+  for (const voice of Object.keys(VOICES).filter((x) => VOICES[x].shapeOffsets)) {
+    let worst = 0
+    let where = ''
+    for (const [v, row] of Object.entries(vowelTable.groups[voice])) {
+      const t = targetOf(voice, v)
+      for (let k = 0; k < 3; k++) {
+        const e = Math.abs(t[k] - row.target[k]) / row.target[k]
+        if (e > worst) (worst = e), (where = `${v} F${k + 1} ${Math.round(t[k])} vs ${row.target[k]}`)
+      }
+    }
+    check(worst < 0.15, `${voice}: tuned vowel shapes against the measured vowels, largest move ${(worst * 100).toFixed(1)}% (${where})`)
+  }
+
 // 3. Vowels inside rendered words.
 if (selected('words')) {
   const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER' }
@@ -157,7 +186,7 @@ if (selected('words')) {
       const r = renderText(w + '.', voice, FS, { pitch: voice === 'man' ? 1 : 0.55, backend })
       const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
       const f = lpcFormants(r.audio, FS, { from: s.t0 + 0.35 * (s.t1 - s.t0) - 0.02, len: 0.04, count: 3 })
-      const tgt = vowelTable.groups[voice][v].target
+      const tgt = targetOf(voice, v)
       for (let k = 0; k < 3; k++) {
         const e = Math.abs(f[k] - tgt[k]) / tgt[k]
         if (e > worst) (worst = e), (where = `${w} F${k + 1} ${f[k]} vs ${tgt[k]}`)
@@ -183,7 +212,7 @@ if (selected('words')) {
       e.play(r.score)
       e.render(new Float32Array(Math.round((s.t0 + 0.35 * (s.t1 - s.t0)) * FS)))
       const f = formantsCPU(e.areas, FS, 3, { ...DEFAULTS, geom: e.geom })
-      const tgt = vowelTable.groups[voice][v].target
+      const tgt = targetOf(voice, v)
       for (let k = 0; k < 3; k++) {
         const x = Math.abs(f[k] - tgt[k]) / tgt[k]
         if (x > worst) (worst = x), (where = `${w} F${k + 1} ${Math.round(f[k])} vs ${tgt[k]}`)

@@ -1,0 +1,5 @@
+a nap : port > 0.1 cm2 from 28 ms before to 47 ms after the nasal; vowel before 84 ms, after 229 ms: nasal share 34 % and 20 %
+a map : port > 0.1 cm2 from 28 ms before to 49 ms after the nasal; vowel before 84 ms, after 229 ms: nasal share 34 % and 22 %
+a noon : port > 0.1 cm2 from 28 ms before to 300 ms after the nasal; vowel before 84 ms, after 218 ms: nasal share 34 % and 100 %
+summer : port > 0.1 cm2 from 29 ms before to 49 ms after the nasal; vowel before 127 ms, after 189 ms: nasal share 22 % and 26 %
+a dinner : port > 0.1 cm2 from 28 ms before to 47 ms after the nasal; vowel before 91 ms, after 189 ms: nasal share 31 % and 25 %

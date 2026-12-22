@@ -1,0 +1,8 @@
+{"base": {},
+ "R": {"GESTURE_KNOBS.relLead": 1},
+ "R40": {"GESTURE_KNOBS.relLead": 1, "CONS_KNOBS.vot": 0.04},
+ "RLV47": {"GESTURE_KNOBS.relLead": 1, "GESTURE_KNOBS.corBody": 0.5, "CONS_KNOBS.nvLead": 0.04},
+ "RLV40": {"GESTURE_KNOBS.relLead": 1, "GESTURE_KNOBS.corBody": 0.5, "CONS_KNOBS.nvLead": 0.04, "CONS_KNOBS.vot": 0.04},
+ "RLV35": {"GESTURE_KNOBS.relLead": 1, "GESTURE_KNOBS.corBody": 0.5, "CONS_KNOBS.nvLead": 0.04, "CONS_KNOBS.vot": 0.035},
+ "L": {"GESTURE_KNOBS.corBody": 0.5},
+ "V": {"CONS_KNOBS.nvLead": 0.04}}

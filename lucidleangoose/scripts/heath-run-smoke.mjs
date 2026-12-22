@@ -35,7 +35,8 @@ try{
       return pending
     }
   })
-  await p.goto('https://heath.test/run.html?person=ana&pace=easy')
+  const beat=process.env.BEAT_TEST==='1'
+  await p.goto('https://heath.test/run.html?person=ana&'+(beat?'bpm=202':'pace=easy'))
   async function check(id,tick){
     await p.waitForFunction(t=>run.dataset.failed||+run.dataset.tick>=t,tick,{timeout:90000})
     const state=await p.locator('#run').evaluate(e=>({...e.dataset}))
@@ -53,18 +54,45 @@ try{
   await p.context().setOffline(true)
   assert.equal(await p.evaluate(()=>navigator.onLine),false)
   assert.equal(await p.getAttribute('#easy','aria-pressed'),'true')
-  await p.tap('#fast')
-  assert.equal(await p.getAttribute('#fast','aria-pressed'),'true')
-  await check('ana',310)
+  const target=beat?'#limit':'#fast'
+  await p.tap(target)
+  assert.equal(await p.getAttribute(target,'aria-pressed'),'true')
+  await check('ana',beat?420:310)
   await p.tap('#pause')
+  if(beat){
+    assert.match(await p.textContent('#foot'),/late/)
+    assert.ok(parseFloat(await p.textContent('#offset'))>60)
+    assert.equal(await p.getAttribute('#run','data-bpm'),'240')
+    assert.equal(await p.evaluate(()=>lucidBeat.observe().status),'late')
+    await assert.rejects(p.evaluate(()=>lucidBeat.cue(-5)),/Invalid beat request/)
+  }else{
+    assert.equal(await p.evaluate(()=>typeof window.lucidBeat),'undefined')
+  }
   await picture('ana')
   await p.tap('#steady')
+  if(beat){
+    assert.equal(await p.getAttribute('#run','data-bpm'),'208')
+    assert.equal(await p.textContent('#offset'),'–')
+    await p.tap('#pause')
+    await check('ana',560)
+    assert.match(await p.textContent('#offset'),/ms/)
+    const changed=await p.evaluate(()=>{
+      const tick=lucidBeat.observe().tick
+      const ok=lucidBeat.cue(211)
+      const after=lucidBeat.observe()
+      return ok&&tick===after.tick&&after.bpm===211&&after.lateMS===null
+    })
+    assert.ok(changed)
+    await check('ana',700)
+    assert.ok(await p.evaluate(()=>lucidBeat.observe().intervals>0))
+  }
   await p.tap('#mira2')
   await p.setViewportSize({width:816,height:510})
   await check('mira2',250)
   await p.tap('#push')
   await check('mira2',350)
   await p.tap('#pause')
+  if(beat)assert.match(await p.textContent('#foot'),/^[LR] · /)
   await picture('mira2')
   await p.mouse.move(430,265)
   await p.mouse.down()
@@ -76,6 +104,10 @@ try{
   assert.equal(await p.textContent('#rate'),'½×')
   await p.tap('#drive')
   await p.waitForFunction(()=>run.dataset.stopped==='true')
+  if(beat){
+    assert.equal(await p.evaluate(()=>lucidBeat.observe().status),'support lost')
+    assert.equal(await p.evaluate(()=>lucidBeat.cue(216)),false)
+  }
   await p.tap('#restart')
   await check('mira2',40)
   assert.equal(await p.getAttribute('#drive','aria-pressed'),'true')
