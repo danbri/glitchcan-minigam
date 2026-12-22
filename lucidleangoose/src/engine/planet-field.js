@@ -39,7 +39,7 @@ fn shifted(v:vec3f,freq:f32)->f32 {
   return mix(mix(mix(rand(l),rand(l+X),t.x),mix(rand(l+Y),rand(l+Y+X),t.x),t.y),
              mix(mix(rand(l+Z),rand(l+Z+X),t.x),mix(rand(l+Z+Y),rand(l+Z+Y+X),t.x),t.y),t.z)-.5;
 }
-fn macro(u:vec3f)->f32 {
+fn climate(u:vec3f)->f32 {
   return (noise3(6.7*u)-.46)*1190.+(noise3(21.*u)-.48)*560.+(noise3(71.*u)-.5)*280.;
 }
 fn geom(q:vec2f)->f32{
@@ -51,7 +51,7 @@ fn geom(q:vec2f)->f32{
   let ridges=shifted(p,1./4096.);
   let detail=shifted(p,1./512.)*41.+shifted(p,1./128.)*9.+shifted(p,1./32.)*1.95
      +shifted(p,1./8.)*.39+shifted(p,.5)*.079+shifted(p,2.)*.021+shifted(p,8.)*.006;
-  let relief=macro(u)+346.*ridges+detail;
+  let relief=climate(u)+346.*ridges+detail;
   return relief;
 }
 fn baseHeight(q:vec2f)->f32 {
