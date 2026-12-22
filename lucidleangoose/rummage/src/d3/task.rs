@@ -36,7 +36,7 @@ impl Env {
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
         let c = draw(Set::Practice, rng); let mut s = Sim::new(m.clone(), c); let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
-        let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.035, 0.06), k[2] + near * rng.normal()], rng.range(0.3, 0.8), yaw) }
+        let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
             else { ([rng.range(c.near + 0.08, c.near + c.width - 0.08), rng.range(c.rim, c.rim + 0.25), c.side + rng.range(-0.1, 0.1)], rng.range(-0.1, 0.6), rng.range(-0.4, 0.4)) };
         let g = [zr(g[0], c.near, c.width, 0.075), g[1], zr(g[2], c.side - c.span / 2.0, c.span, 0.075)]; let e = s.reach_pose(g, open, yaw); let u = [0.0; NM]; let mut p = s.clone(); p.step(&u, &[0.0; NJ]);
