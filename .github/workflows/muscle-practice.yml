@@ -58,7 +58,8 @@ jobs:
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             # The scripted opponent: tune it. Lessons: copy the script (a third of the time, at most 40 minutes), then practise from there.
-            ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
+            # Odd seeds: the script that is told the rim (the teacher). Even seeds: the usual script (the opponent). Both with the step reflex.
+            ana-script)  TOLD=$((SEED % 2)) STEPS=1 ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-more)    # practise on from the network that is saved in the repository
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
