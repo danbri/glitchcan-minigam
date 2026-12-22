@@ -8,3 +8,4 @@ pub mod pose;
 pub mod brain;
 pub mod step;
 pub mod human;
+pub mod fall;

@@ -7,7 +7,7 @@
 //! link moves the mesh with no other fit. Peak moments of hip, knee, ankle, shoulder and elbow: near `pathsRun` in avbd-run.js, scaled
 //! as there with (mass / 80)^0.7. The rig has one trunk: its split into pelvis (0.142) and upper trunk (0.356), the split of forearm
 //! and hand, and the ranges and peaks of the other joints are from general anatomy tables or are my choice (marked *).
-use super::math::*;
+use super::{human::{Shoulder, PARTS, RANGE}, math::*};
 pub const ND: usize = 37; pub const NJ: usize = 31; pub const NM: usize = 2 * NJ; pub const NB: usize = 17;
 pub const MASS: f64 = 74.0; pub const RISE: f64 = -0.049; pub const REACH: f64 = 0.957; pub const FLOOR: f64 = 0.082;
 pub const HIP_Y: f64 = 0.88 + FLOOR; pub const SOLE: [f64; 2] = [-0.055, 0.16]; pub const SOLE_HALF: f64 = 0.044;
@@ -23,11 +23,17 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 /// One capsule fixed to a body.
 #[derive(Clone, Copy, Debug)] pub struct Cap { pub body: usize, pub a: V3, pub b: V3, pub r: f64, pub zone: usize }
 /// One antagonist pair on one hinge. Each muscle has a moment arm r(q) = r0 (0.6 + 0.4 cos(q - best)) and pulls only.
-#[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
+/// lo, hi: the angles that set the muscle paths. lim: the range of the joint (human.rs).
+#[derive(Clone, Copy, Debug)] pub struct Pair { pub lo: f64, pub hi: f64, pub lim: [f64; 2], pub r0: [f64; 2], pub best: [f64; 2], pub peak: [f64; 2], pub damp: f64, pub stop: f64 }
 #[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
 #[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3 }
-#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub mask: [u64; NB] }
+#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub mask: [u64; NB],
+    /// Coupled limits. `couple`: the range of joint a shrinks by `share` when joint b is at its limit. `shoulder`: reach cone and arm turn.
+    /// `tissue`: moment at the limit as a share of `stop`, width of the soft zone (rad), loss time (s). `arm_stop`: the same stiffness for the shoulder (N m/rad: cone, turn).
+    pub couple: Vec<(usize, usize, f64)>, pub shoulder: Shoulder, pub tissue: [f64; 3], pub arm_stop: [f64; 2],
+    /// Contact of her own parts: shapes, and pairs with the gap at which they start to press (soft tissue already overlaps at rest).
+    pub parts: Vec<Cap>, pub own: Vec<(usize, usize, f64)> }
 pub const NONE: usize = usize::MAX;
 fn rad(d: f64) -> f64 { d.to_radians() }
 
@@ -59,7 +65,7 @@ pub fn ana() -> Model {
     let scale = (m / 80.0f64).powf(0.7);
     let mut hinge = |name: &'static str, body: usize, axis: usize, sign: f64, lo: f64, hi: f64, peak: (f64, f64), arm: (f64, f64), damp: f64| {
         let (lo, hi) = (rad(lo), rad(hi)); let (a, b) = (lo + 0.45 * (hi - lo), lo + 0.55 * (hi - lo)); hinges.push(Hinge { name, body, axis, sign });
-        pairs.push(Pair { lo, hi, r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 6.0 * peak.0.max(peak.1) }); };
+        let (l, h, _) = RANGE[pairs.len()]; pairs.push(Pair { lo, hi, lim: [rad(l), rad(h)], r0: [arm.0, arm.1], best: [a, b], peak: [peak.0 * scale / arm.0, peak.1 * scale / arm.1], damp, stop: 15.0 * peak.0.max(peak.1) }); };
     hinge("spine flexion", CHEST, 2, -1.0, -20.0, 70.0, (150.0, 320.0), (0.07, 0.06), 6.0); // *
     hinge("spine side bend right", CHEST, 0, 1.0, -30.0, 30.0, (150.0, 150.0), (0.08, 0.08), 5.0); // *
     hinge("spine twist left", CHEST, 1, 1.0, -40.0, 40.0, (90.0, 90.0), (0.06, 0.06), 4.0); // *
@@ -95,10 +101,14 @@ pub fn ana() -> Model {
     cap(CHEST, [0.0, 0.03, -0.06], [0.0, 0.03, 0.06], 0.105, 9); cap(CHEST, [0.01, 0.25, -0.09], [0.01, 0.25, 0.09], 0.10, 9); cap(PELVIS, [0.0, 0.02, -0.07], [0.0, 0.02, 0.07], 0.11, 9);
     for b in [10, 13] { cap(b, [0.0, -0.05, 0.0], [-0.00554, -0.45278, 0.0], 0.066, 10); cap(b + 1, [0.0, 0.0, 0.0], [0.00554, -0.36, 0.0], 0.048, 10); }
     cap(HEAD, [0.005, 0.09, 0.0], [0.015, 0.16, 0.0], 0.09, 9);
+    // The left arm. Zone 11: she has no touch sense there.
+    cap(LUPPER, [0.0, -0.05, -0.01], [-0.012, -0.2785, -0.041], 0.040, 11); cap(LUPPER + 1, [0.0, -0.03, 0.0], [0.003, -0.216, -0.008], 0.031, 11); cap(LUPPER + 1, [-0.005, -0.265, -0.010], [-0.005, -0.385, -0.004], 0.016, 11);
+    let zone = |n: &str| if n.starts_with("left") && (n.contains("arm") || n.contains("hand")) { 11 } else if n.contains("hand") { 6 } else if n.contains("forearm") { 7 } else if n.contains("upper") { 8 } else if n == "trunk" || n == "head" { 9 } else { 10 };
+    let parts: Vec<Cap> = PARTS.iter().map(|p| Cap { body: p.1, a: p.2, b: p.3, r: p.4, zone: zone(p.0) }).collect(); let own = super::human::pairs(&parts, &links);
     // Tree of degrees of freedom: 0..3 pelvis translation, 3..6 pelvis rotation, then the hinges.
     let mut parent = [NONE; ND]; for d in 1..6 { parent[d] = d - 1; } let (mut first, mut count) = ([0; NB], [0; NB]); count[0] = 6;
     for (j, h) in hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
     let depth: Vec<Vec<usize>> = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
     let mut mask = [0u64; NB]; for b in 0..NB { let l = first[b] + count[b] - 1; mask[b] = 1 << l; for a in &depth[l] { mask[b] |= 1 << a; } }
-    Model { links, hinges, pairs, caps, first, count, parent, depth, mask }
+    Model { links, hinges, pairs, caps, first, count, parent, depth, mask, couple: vec![(SPINE + 1, SPINE, 0.4), (SPINE + 2, SPINE, 0.4), (SPINE + 2, SPINE + 1, 0.3), (ARM + 6, ARM + 5, 0.5), (NECK + 1, NECK, 0.3)], shoulder: Shoulder::new(), tissue: [0.008, 0.21, 0.02], arm_stop: [1000.0, 500.0], parts, own }
 }
