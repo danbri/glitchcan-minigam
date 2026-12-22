@@ -1,0 +1,4 @@
+job ana-chances seed 2 minutes 20 commit d3597072750f92f9e95309ca62c801496fa33bb3
+4
+model name	: Intel(R) Xeon(R) 6973P-C
+55 rounds in 1201 s; wins over all cells: practised 98.0 %, script 40.8 %
