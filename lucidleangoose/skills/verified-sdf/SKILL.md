@@ -5,6 +5,8 @@ description: Audit, prove and measure Lucid Goose field bounds, ray intersection
 
 # Verified distance fields
 
+For [Aster Vale](../../docs/studies/titan-flight/README.md) check the generated plan, both tour clocks, pause and retreat, touch input and the public bundle. Point the local flight planner at the landing site. Filter slope estimates on both axes over the wider grid footprint. Inspect the mid-descent views for seams and the crossing for blocked exits.
+
 For [opaque surface visibility](../../docs/mote-visibility-20261222.md), keep depth and identity together. Compare the winning pair with a packed integer oracle and preserve zero as a valid ID. When splitting the reduction across dispatches, freeze the candidate set between them. Verify tie handling and background separately. The two-pass fixture measures correctness on precomputed hits and cannot predict live memory or GPU time.
 
 The [acceleration comparison](../../docs/sdf-acceleration-20261222.md) explains why a proxy that skipped half of eligible taper evaluations stayed out of the viewer. Separate empty-space steps, per-step operand cost, rebuilds and draw time. Keep sorted alpha splats distinct from opaque depth-winning surface samples.

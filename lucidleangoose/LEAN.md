@@ -1,6 +1,8 @@
 # Lean 4 and the renderer
 
-The [Lake project](lean/) generates small JavaScript modules that the browser can run on its own. Verification checks seven outputs, including the WGSL chord expression and offline pruning experiments. See the [SDF audit and research](docs/sdf-audit-20261222.md), [graphics skill](skills/verified-sdf/SKILL.md) and [earlier proofs](docs/lean-proofs-20261214.md). Changing a pose may change bounds and work while preserving the authored node tree, channels and materials.
+The [Lake project](lean/) generates small JavaScript modules that the browser can run on its own. Verification checks eight outputs, including the WGSL chord expression and offline pruning experiments. See the [SDF audit and research](docs/sdf-audit-20261222.md), [graphics skill](skills/verified-sdf/SKILL.md) and [earlier proofs](docs/lean-proofs-20261214.md). Changing a pose may change bounds and work while preserving the authored node tree, channels and materials.
+
+[Aster Vale](docs/studies/titan-flight/README.md) uses [TitanFlight](lean/TitanFlight.lean) to generate the tunnel, erosion, smooth minimum, step limit and LOD weights. Its bore proof establishes the field sign. Test floating-point flight and contact separately.
 
 ## Reproduce the build
 

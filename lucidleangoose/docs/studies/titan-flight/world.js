@@ -65,6 +65,8 @@ function terrain(x, z) {
     0.22 * noise(x * 0.17, z * 0.16) +
     0.32 * noise(x * 0.07, z * 0.07) -
     0.27
+  // Fade the unfiltered metre-scale octaves before the valley grid widens.
+  v *= 1 - lodMix(r, 40, 85)
   // Ridged fractal relief, with a gently braided outwash plain near the arch.
   for (let s = 6; s < 90000; s *= 3.16) {
     const w = lodMix(r, s * 1.3, s * 4.8)
@@ -131,12 +133,16 @@ export function landing() {
         z = axis[j],
         y = H[a]
       positions.set([x, y, z], 3 * a)
-      const u = max(i - 1, 0),
-        v = min(i + 1, L - 1),
-        s = max(j - 1, 0),
-        t = min(j + 1, L - 1)
-      const nx = (H[u + j * L] - H[v + j * L]) / (axis[v] - axis[u])
-      const nz = (H[i + s * L] - H[i + t * L]) / (axis[t] - axis[s])
+      // Along either axis a cell can be metres wide but kilometres long.
+      // Filter both slope estimates over the coarser footprint.
+      const w = max(0.5, 0.09 * max(abs(x), abs(z)))
+      const edge = axis[L - 1]
+      const x0 = max(-edge, x - w),
+        x1 = min(edge, x + w)
+      const z0 = max(-edge, z - w),
+        z1 = min(edge, z + w)
+      const nx = (floor(x0, z) - floor(x1, z)) / (x1 - x0)
+      const nz = (floor(x, z0) - floor(x, z1)) / (z1 - z0)
       const f = 1 / Math.hypot(nx, 1, nz)
       normals.set([nx * f, f, nz * f], 3 * a)
       colors.set([light(x, y, z), lodMix(ice(x, y, z), -0.5, 4), 0], 3 * a)
