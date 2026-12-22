@@ -106,7 +106,8 @@ export async function createFlesh({ mesh: bytes, wasm, matrices, tissue = TISSUE
       x.flesh_step(dt, this.sub)
       return far(x.flesh_shift(), 4 * n)
     },
-    places: () => far(x.flesh_places(), 3 * n),
+    /** 4 numbers for each node: place and inverse mass. */
+    places: () => far(x.flesh_places(), 4 * n),
     reset: () => x.flesh_reset(),
     /** Smallest volume ratio of a tetrahedron, share that is turned over, total volume over rest, error that 99 % stay below. */
     check() { const [least, turned, volume, error] = far(x.flesh_check(), 4); return { least, turned, volume, error } },

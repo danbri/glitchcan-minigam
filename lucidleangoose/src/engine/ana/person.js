@@ -29,6 +29,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   }
   const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', mesh.geometry.index.array, U.INDEX)
   const parts = mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, layer: a.lists[materialIndex][0] < 0 ? 15 : a.lists[materialIndex][0] % 8, mean: mesh.material[materialIndex].userData.mean })).filter((p) => p.count)
+  // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
+  const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
+  const handTri = [], handParts = [], order = mesh.geometry.index.array
+  for (const p of parts) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, start, count: handTri.length - start }) }
+  const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
   const g = head.skin.geometry.attributes, all = face.all, moving = ['pos', 'nor', 'fold'].map((k) => [face[k], asset('Ana · face ' + k, face[k], U.VERTEX)])
   const hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level: phone ? 'phone' : 'near', compare: 'greater' })
@@ -93,13 +98,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** In the shadow pass of light.js. */
     shadow(pass) {
-      const { clothes, hands, head: on } = person2.shows, seen = parts.filter((p) => clothes > 0.5 || (hands && p.layer > 7)); pass.setBindGroup(1, G.cast.group)
-      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start) }
+      const { clothes, hands, head: on } = person2.shows, seen = clothes > 0.5 ? parts : hands ? handParts : []; pass.setBindGroup(1, G.cast.group)
+      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === parts ? bodyIndex : handIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start) }
       if (on) { pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
     },
     render(pass) {
-      const { clothes, hands, head: on, hair: strands } = person2.shows, seen = parts.filter((p) => clothes > 0.5 || (hands && p.layer > 7)); pass.setBindGroup(0, light.bindGroup)
-      if (seen.length) { pass.setPipeline(bodyPipe); pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
+      const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? parts : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
+      if (seen.length) { pass.setPipeline(bodyPipe); pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === parts ? bodyIndex : handIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
       if (on) {
         pass.setBindGroup(1, G.face.group); pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length)
         pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2)

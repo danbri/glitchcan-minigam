@@ -47,9 +47,9 @@ def soften(p, tri, W):
     A = csr_matrix((np.ones(2*len(i)), (np.r_[i[:, 0], i[:, 1]], np.r_[i[:, 1], i[:, 0]])), shape=(n, n)); A.data[:] = 1; deg = np.maximum(1, np.asarray(A.sum(1)).ravel())
     used = np.unique(tri); w = np.zeros(n); arm = W[:, 1:7].sum(1)
     for s in (1, -1):
-        c = used[(p[used, 2]*s > .02) & (p[used, 1] > 1.12) & (p[used, 1] < 1.36) & (arm[used] < .2)]; top = p[c[p[c, 0].argmax()]]; w = np.maximum(w, 1-smooth(.035, .080, np.linalg.norm(p-top, axis=1)))
+        c = used[(p[used, 2]*s > .02) & (p[used, 1] > 1.12) & (p[used, 1] < 1.36) & (arm[used] < .2)]; top = p[c[p[c, 0].argmax()]]; w = np.maximum(w, 1-smooth(.045, .100, np.linalg.norm(p-top, axis=1)))
     low = used[(abs(p[used, 2]) < .02) & (p[used, 1] < .95) & (p[used, 1] > .8)]; y = p[low, 1].min(); w = np.maximum(w, (1-smooth(.02, .04, abs(p[:, 2])))*(1-smooth(y+.05, y+.09, p[:, 1]))*(p[:, 1] > y-.02)*(abs(p[:, 0]) < .13))
-    for k in range(140):
+    for k in range(500):
         l = (A@p)/deg[:, None]-p; p += .6*w[:, None]*l
 
 def body(mh, rest, weight=0.0, age=.92, breast=0.0, girth=1.0, say=lambda *a: None):

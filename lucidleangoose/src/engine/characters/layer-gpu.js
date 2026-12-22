@@ -61,7 +61,7 @@ fn hem(p:vec3f)->f32{
 @fragment fn paint(f:Lit)->@location(0) vec4f{
  let v=normalize(F.eye.xyz-f.world);let r=f.rest;let k=part.kind;
  var n=normalize(f.n);if(dot(n,v)<0.){n=-n;}
- var colour=vec3f(.545,.311,.221)*(1.+.10*(grain(r*60.)-.5)+.07*(grain(r*700.)-.5));var rough=.55;
+ var colour=vec3f(.36,.205,.15)*(1.+.10*(grain(r*60.)-.5)+.07*(grain(r*700.)-.5));var rough=.55;
  if(k>.5&&k<1.5){
   let inside=min(hem(r),.3*(.38-f.extra.x));if(inside<0.){discard;}
   colour=vec3f(.075,.115,.14)*(.92+.16*grain(r*900.))*select(1.,.72,inside<.007);rough=.92;
