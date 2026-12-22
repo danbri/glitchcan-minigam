@@ -1864,7 +1864,8 @@ Record: docs/geckopeach-geometry-20261221.md
 `research/geometry-20261221/`.
 
 **NOT adopted.** `man168` (16.8 cm, larynx tube 3.0 cm, F4 in the vowel fit) is a test voice in voices.js for listening. It puts F4 right (3.24-3.68 kHz, was
-3.67-4.53) and halves the 3-3.5 kHz fault (-22 to -11 dB re bdl), but the four-judge rule failed on the man of 2026-12-21 (Moonshine telephone +2.50 +- 1.12) and
+3.67-4.53) and halves the 3-3.5 kHz fault (-22 to -11 dB re bdl), but the rule failed on the man of 2026-12-21: clean better (-1.46 +- 0.55, -1.10 +- 0.65), telephone
+worse (+0.29 +- 0.62, +1.17 +- 0.55; Moonshine and Parakeet cells over 2 SE; F4 at the 3.4 kHz filter edge is a guess), Whisper not run; and
 on the present man it gives no words (loss -0.021 +- 0.022, +0.022 +- 0.015) and UTMOS22 +0.007 +- 0.017, +0.046 +- 0.013. F4 is sound quality, not words.
 Before more work here: a second real man (one other man has the engine's level at 3-3.5 kHz), and a joint step in the new tract (levels were fitted at 15.6 cm).
 

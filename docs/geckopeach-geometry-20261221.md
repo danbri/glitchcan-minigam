@@ -13,11 +13,13 @@ Data, scripts, tables, clips: https://github.com/danbri/glitchcan-minigam/tree/m
 
 1. Measured: the longer tract with a real larynx tube moves the energy to the correct place. F4 of the man goes from 3.67-4.53 kHz to 3.24-3.68 kHz (bdl
    3.26-3.46). The mean difference to bdl at 3-3.5 kHz goes from -22 to -11 dB. So it repairs one half of the band fault, not all of it.
-2. Measured: the confirmation failed. On the 150 fresh sentences Moonshine in the telephone band is worse by 2.50 +- 1.12 points (2.2 SE), and the rule
-   permits no such cell. @@MEAN@@ UTMOS22 does not change (+0.012 +- 0.008, +0.014 +- 0.009).
+2. Measured: the confirmation failed. Two cells are worse by more than 2 SE, both in the telephone band: Moonshine on the fresh set (+2.50 +- 1.12 points) and
+   Parakeet on ARCTIC (+1.19 +- 0.52). Clean speech is better (-1.46 +- 0.55 and -1.10 +- 0.65, three judges), telephone speech is not (+0.29 +- 0.62 and
+   +1.17 +- 0.55). The mean of the six cells that were run is -0.59 +- 0.49 (fresh) and +0.04 +- 0.49 (ARCTIC). UTMOS22 does not change (+0.012 +- 0.008, +0.014 +- 0.009).
 3. During this work the man voice changed on master (release repairs and a joint step of about 350 values, 16.0 to 9.3 % word errors). In that voice the new tract gives no words
    (CTC loss -0.021 +- 0.022 and +0.022 +- 0.015 on two screen sets) and a small UTMOS22 gain (+0.007 +- 0.017, +0.046 +- 0.013).
-4. So F4 is a question of sound quality and not of words. This agrees with the replacement test (words need only 0-2.5 kHz).
+4. So a correct F4 changes the sound quality; for the words the gain in clean speech of the old voice did not repeat in the present voice. This agrees
+   with the replacement test (words need only 0-2.5 kHz).
 5. The other three voices, and the man without the new field, are byte-identical to master.
 
 Caution: "too weak at 3-3.5 kHz" is a comparison with ONE speaker. A second real man has the same level there as the engine
@@ -160,12 +162,26 @@ Fixed before the run: one candidate (`loss/final.json`), Harvard lists 21-35 (15
 seeds per sentence**. Word error rate, %; change in points +- paired bootstrap SE over sentences. The container restarted during the
 judging; the run continued with the same renders and no clip was judged two times.
 
-@@CONFIRM@@
+| judge | fresh 150: before | after | change | ARCTIC 100: before | after | change |
+|---|---|---|---|---|---|---|
+| parakeet-tdt clean | 6.2 | 6.5 | +0.33 +- 0.49 | 6.0 | 6.3 | +0.28 +- 0.49 |
+| parakeet-tdt tel | 10.2 | 9.7 | -0.53 +- 0.80 | 7.1 | 8.3 | +1.19 +- 0.52 |
+| whisper-small clean | not run | | | not run | | |
+| whisper-small tel | not run | | | not run | | |
+| moonshine-base clean | 23.2 | 20.1 | -3.16 +- 0.99 | 27.8 | 25.1 | -2.63 +- 1.41 |
+| moonshine-base tel | 28.8 | 31.3 | +2.50 +- 1.12 | 30.0 | 30.9 | +0.95 +- 1.33 |
+| hubert-large clean | 23.8 | 22.2 | -1.55 +- 1.02 | 21.0 | 20.1 | -0.95 +- 1.06 |
+| hubert-large tel | 26.2 | 25.1 | -1.11 +- 0.93 | 21.1 | 22.5 | +1.37 +- 0.85 |
+| **mean of the 6 cells** | | | **-0.59 +- 0.49** | | | **+0.04 +- 0.49** |
+| UTMOS22 | | | 3.606 -> 3.618: +0.012 +- 0.008 | | | 3.504 -> 3.518: +0.014 +- 0.009 |
 
-- **The rule fails** because of Moonshine, telephone, fresh set. With 16 cells, one cell over 2 SE can occur by chance, but the rule was fixed before the run.
-- Moonshine splits: clean is better by 3.2 and 2.6 points, telephone is worse by 2.5 and 1.0. The telephone filter of the test ends near 3.4 kHz, and the new
-  tract puts F4 at that edge. This is a possible cause (an inference; it was not tested).
-- **Whisper small was not run.** It needs about three hours on this shared machine, and it could not change the decision.
+- **The rule fails** on both sets: Moonshine telephone (fresh), Parakeet telephone (ARCTIC). On ARCTIC the mean does not improve.
+- **Clean gets better and telephone gets worse, on both sets.** Mean of the three judges (`loss/split.py`): fresh clean -1.46 +- 0.55, telephone +0.29 +- 0.62; ARCTIC clean
+  -1.10 +- 0.65, telephone +1.17 +- 0.55. The difference of the two conditions is +1.75 +- 0.65 and +2.27 +- 0.67 (2.7 and 3.4 SE), so it is probably not chance.
+- A possible cause (an inference, not tested): the telephone filter of the test is 300 to 3400 Hz. The old tract has almost no energy at 3 to 3.4 kHz, and the new
+  tract puts F4 on the edge of the filter. The filter leaves a part of F4, which a recogniser can take for a displaced F3.
+- The CTC loss on the screens did not show this: it was lower in both conditions. So the loss was not a sufficient test for a change above 3 kHz.
+- **Whisper small was not run.** It needs some hours on this shared machine, and it could not change the decision: one cell worse by more than 2 SE is sufficient to fail.
 
 ## 8. Obstruents, voice bar, level
 

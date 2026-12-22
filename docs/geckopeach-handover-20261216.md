@@ -317,7 +317,8 @@ Findings:
 10. 2026-12-22: START HERE for new work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md
    (confirmed and refuted findings, the new rule for changes, next steps). The man voice now has the release and tongue repair and a
    joint step of about 350 values: 16.0 to 9.3 % word errors on 100 unused sentences, four judges. Leads 4 and 6 above are out of date.
-   Tract geometry with a correct F4 (16.8 cm, `man168`): built, NOT adopted (no gain in words, one cell worse by 2.2 SE); it is the voice
+   Tract geometry with a correct F4 (16.8 cm, `man168`): built, NOT adopted (old man voice: clean better by 1.1 to 1.5 points,
+   telephone worse, two cells over 2 SE; present man voice: no gain in words, UTMOS22 +0.01 and +0.05 on screen sets); it is the voice
    "man, longer throat (test)" on the hub and the bench, for a listening test. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md
 
 ## 8. Limits to expect
