@@ -119,3 +119,49 @@ table above. Three seeds each, attention unless stated. CI runs 51024979400 and 
 
 `open3` with the new start network (89 % of 500 practice cases): 80 page bins, 9747 control steps, 0 with a different output, 66 wins before and
 after.
+
+## Long practice: new eyes against old eyes
+
+CI run 51035863741, 270 minutes on 4 cores for each seed, body 2, the same start network (`ana-start`, 89 % of 500 practice cases), a cost for hard
+knocks on the bin. Three seeds with the wide retina (25 minutes of lessons, then practice) and three with the two old images (practice only).
+Wins in %, then belief error. Validation cases: page bins 80 and the next 400; other sets 400 cases each (before: 200). Raw tables:
+`rummage/ana/eyes-practice/`, `rummage/ana/eyes-before-start2.txt`.
+
+| Set | Before | New eyes, 3 seeds | Mean | Old eyes, 3 seeds | Mean |
+|---|---:|---:|---:|---:|---:|
+| Page, 80 bins | 82; 47 mm | 99, 100, 99; 30-32 mm | 99.2 | 94, 96, 99; 50-53 mm | 96.3 |
+| Page, next 400 bins | 88; 49 mm | 100, 100, 98; 31-32 mm | 99.4 | 94, 96, 94; 49-51 mm | 94.8 |
+| Practice | 87; 54 mm | 99, 100, 100; 31 mm | 99.5 | 96, 94, 92; 50-55 mm | 94.0 |
+| Bin height | 70; 96 mm | 99, 99, 98; 35-36 mm | 99.0 | 94, 94, 90; 62-69 mm | 92.6 |
+| Bin place | 50; 106 mm | 96, 96, 92; 47-48 mm | 94.3 | 79, 78, 70; 100-109 mm | 75.4 |
+| Strength | 82; 61 mm | 98, 98, 100; 31-32 mm | 98.7 | 94, 92, 91; 53-55 mm | 92.1 |
+| All together | 21; 131 mm | 90, 92, 90; 49-50 mm | 90.6 | 69, 72, 61; 101-112 mm | 67.3 |
+| Push | 86; 54 mm | 99, 99, 98; 32 mm | 98.7 | 96, 94, 94; 50-55 mm | 94.8 |
+| Other shape of the core | 65; 93 mm | 91, 95, 88; 62-63 mm | 91.6 | 76, 74, 76; 83-95 mm | 75.4 |
+| Practice, eyes closed | 16 | 16, 11, 21 | 16.3 | 20, 24, 20 | 21.5 |
+| Practice, no colour | 8 | 11, 14, 30 | 18.3 | 8, 6, 8 | 7.3 |
+
+- All three seeds with the new eyes are better than all three with the old eyes on the 400 page bins and on each of the other seven sets.
+- Most of the gain from the start network comes from practice (old eyes: 88 to 95 % on the page bins). The new eyes add to it, most where the
+  place of the bin changes (Bin place +19 points, All together +23).
+- In the same time the new eyes had about half of the practice steps (seed 1: 42 million against 92 million in seed 4): lessons take 25 minutes
+  and each step costs more.
+- The two groups differ in two things: the eye, and the lessons with a teacher that looks at the true core. This test does not separate them.
+- Parts removed after practice, practice cases, 3 seeds: no field beyond 25 degrees 96, 100, 97 %; no detail inside 12 degrees 84, 85, 83 %;
+  equal weight for all patches 4, 12, 14 %. These cuts show what she uses, not what a part is worth.
+
+### Physics check
+
+`honest3`, 60 cases for each seed (`honest.txt`): wins 59, 60, 60; with 40 solver sweeps 60, 60, 60. No falls, about 3 N on the bin. Wins with no
+overlap over 3 mm: 44, 48, 48; deepest 7.6, 6.9, 5.0 mm. **So condition 5 of the pass rule is still not met in about a quarter of the wins.**
+
+With friction 0.05 the new networks still win 13, 31 and 16 of 60. That could be a fault, so `hold3` measured what carries the core
+(`hold.txt`). The contact normals push it up with 0.61 N and friction pulls down with 0.12 N; the hand is at most 1.3 mm inside the core. She
+holds it from below its wide ends, like a cradle. It is not a contact fault.
+
+### Limits
+
+- A win ends the practice trial. She has not learned what to do next, and on the page she sometimes drops the core after the lift.
+- No depth from two eyes, no movement signal, one core, one kind of rubbish that is red.
+- The final test (cases that nobody has used) is not run for these networks.
+- The page still has the network with the old eyes. The network with the new eyes is `rummage/checkpoints/ana-eyes.pi`.
