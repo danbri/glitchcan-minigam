@@ -35,7 +35,7 @@ impl Env {
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
-        let c = draw(Set::Practice, rng); let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
+        let mut c = draw(Set::Practice, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
