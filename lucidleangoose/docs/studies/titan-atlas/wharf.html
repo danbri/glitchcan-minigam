@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1828">
+<title>Canary Wharf · Lucid Goose</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+body,html,canvas{width:100%;height:100%;margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{--gold:#ffde9f;--line:1px solid #f9f1db33;background:#101c30;color:#fff9ec;font:14px system-ui,sans-serif}
+canvas{display:block;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 max(22px,env(safe-area-inset-left));pointer-events:none}
+header{top:0;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:38px;background:linear-gradient(#020a17ae,transparent)}
+header>* ,footer>*{pointer-events:auto}
+h1{font:normal 27px Georgia,serif;margin:4px 0;letter-spacing:-.7px;text-shadow:0 1px 7px #071124}
+small{font-size:10px;letter-spacing:2.3px;text-transform:uppercase;font-weight:650;color:var(--gold)}
+header>div{display:flex;gap:10px;align-items:center}
+header a{text-decoration:none;color:inherit}
+svg{width:42px;height:42px;stroke:var(--gold);stroke-width:1.4;fill:none}
+nav,aside,.bar{display:flex;align-items:center;padding:4px;border-radius:25px;border:var(--line);background:#081527dc;box-shadow:0 4px 20px #0003;backdrop-filter:blur(14px)}
+button{appearance:none;cursor:pointer;background:none;border:0;color:inherit;min-height:39px;padding:0 14px;border-radius:22px;font:500 14px system-ui;touch-action:none}
+button:hover{background:#fffcf318}
+button[aria-pressed=true],button[aria-expanded=true]{background:var(--gold);color:#111b2b}
+footer{bottom:0;justify-content:center;gap:9px;padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 23px));padding-top:30px;background:linear-gradient(transparent,#020a17a8)}
+aside{position:fixed;right:20px;top:90px;width:min(330px,90vw);max-height:calc(100% - 184px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 20px;display:block;border-radius:18px;background:#081527ef}
+[hidden]{display:none!important}
+aside label{display:flex;justify-content:space-between;margin:9px 0 0}
+summary{cursor:pointer;padding:14px 2px 0;color:var(--gold)}
+aside p{line-height:1.45;font-size:13px;color:#d7dee7}
+aside nav{margin-top:8px;justify-content:space-around}
+aside a,#fallback a,#credits a {color:var(--gold)}
+output{font-variant-numeric:tabular-nums;color:var(--gold)}
+input{width:100%;height:37px;accent-color:var(--gold);touch-action:none}
+#status,#fallback{position:fixed;top:42%;left:5%;width:90%;text-align:center}
+#fallback{top:66%}
+#credits{position:fixed;bottom:max(6px,env(safe-area-inset-bottom));right:15px;text-shadow:0 1px 4px black;font-size:10px}
+#credits a{color:#fff}
+@media(max-width:760px){header{padding-left:12px;padding-right:12px}h1{font-size:22px}svg{width:32px}header>div{gap:5px}button{font-size:12px;padding:0 10px}footer{padding-left:2px;padding-right:2px;gap:4px}aside{right:8px;top:78px}#credits{right:9px}}
+@media(max-width:636px){aside{max-height:calc(100% - 228px - env(safe-area-inset-bottom));width:min(300px,88vw);padding:12px 14px}footer{flex-direction:column-reverse;gap:5px}footer button{padding:0 clamp(6px,calc(6vw - 11px),17px);font-size:13px}header small{font-size:9px;letter-spacing:1.35px}#credits{left:0;text-align:center}}
+@media(max-width:360px){header{padding-left:6px;padding-right:6px}header svg{display:none}footer button{font-size:12px}button{padding:0 9px}}
+@media(max-height:490px) and (min-width:540px){footer{flex-direction:row}footer button{font-size:12px;padding:0 8px}}
+@media(max-height:490px){header{padding:6px 10px 12px}footer{padding-bottom:22px}h1{font-size:20px}aside{top:58px;max-height:calc(100% - 145px - env(safe-area-inset-bottom))}}
+</style></head>
+<body>
+<canvas aria-label="Interactive view of Canary Wharf and the tidal Thames"></canvas>
+<header><div><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><path d="M6 26h7V15h5V11l4-4 4 4v15h4V16h3v10h5M9 31q3-3 7 0t7 0 7 0 5 0M14 35h16"/></svg>
+<a href="./?site=market"><small>Lucid Goose · Earth</small><h1>Canary Wharf</h1></a></div>
+<div class="bar"><button id="pause">Pause</button><button id="settings" aria-controls="river" aria-expanded="false">Tide &amp; sky</button></div></header>
+<footer>
+<nav aria-label="View">
+<button data-key="view" data-value="river">River</button><button data-key="view" data-value="skyline">Skyline</button><button data-key="view" data-value="aerial">Above</button><button data-key="view" data-value="pier">Pier</button><button data-key="view" data-value="fox">Fox</button><button data-key="view" data-value="gull">Gull</button>
+</nav>
+<nav aria-label="Light"><button data-key="hour" data-value="dawn">Dawn</button><button data-key="hour" data-value="day">Day</button><button data-key="hour" data-value="dusk">Dusk</button><button data-key="hour" data-value="night">Moonrise</button></nav>
+</footer>
+<aside id="river" hidden>
+<small>25 September 2026</small>
+<label for="hour">Sky clock <output id="clock"></output></label><input type="range" min="0" max="23.99" step=".01" id="hour">
+<label for="tide">Tidal cycle <output id="level"></output></label><input type="range" min="0" max="1" step="0.001" id="tide">
+<small>Wind on the Thames</small>
+<nav><button data-key="wind" data-value="glass">Still</button><button data-key="wind" data-value="ripple">Breeze</button><button data-key="wind" data-value="chop">Chop</button></nav>
+<details><summary>Controls, places &amp; sources</summary>
+<p>Drag to look. Pinch or scroll to zoom. Fly with WASD, rise with E and descend with Q. Use a view button to return.</p>
+<p>One model tide takes 12 h 25 min. Scrub it independently of the sky. The Moon is approximate. The wildlife landing is fictional.</p>
+<p><a href="?view=bend&amp;light=day">Greenland Pier</a> · <a href="./?site=market">Titan</a> · <a href="../../../app/#moglob">Moglo(b)</a></p>
+<p><a href="../../../public/london/credits.txt">Data sources and licences</a> · <a href="https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/docs/studies/titan-atlas">Source</a></p>
+</details>
+</aside>
+<div id="credits"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="../../../public/london/credits.txt">londat 2026 · ODbL · Credits</a></div>
+<div id="status" role="status">Lighting the river…</div>
+<div id="fallback" hidden><a href="wharf-night.jpg">Moonrise</a> · <a href="wharf-day.jpg">Day</a> · <a href="wharf-pier.jpg">Wildlife</a></div>
+<script defer src="thames.js?v=river2"></script>
+</body></html>

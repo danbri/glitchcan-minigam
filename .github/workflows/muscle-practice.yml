@@ -75,7 +75,7 @@ jobs:
               else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exam3 "$out/policy.pi" 4 1000 7100000000 pick ;;
             # The twelve bodies (docs/people-body/twelve-people.md). win: seeds 6, two people for each job, `minutes` is not used. tune: one network for each
             # person, seed = number of the person. shared: one network for all.
-            people-win)  for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in ../docs/people-body/rummage/people/start.pi ../docs/people-body/rummage/people/start2.pi ../docs/people-body/rummage/people/shared.pi ../docs/people-body/rummage/people/own-$n.pi; do [ -f "$net" ] || continue; echo "network $(basename $net)"; ./target/release/people3 win "$net" 200 4 $n;  done; done ;;
+            people-win)  P=../docs/people-body/rummage/people; for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in $P/start2.pi $P/shared-*.pi $P/own-$n.pi; do [ -f "$net" ] || continue; for steps in 0 1; do echo "network $(basename $net) steps $steps"; STEPS=$steps ./target/release/people3 win "$net" 200 4 $n; done; done; done ;;
             people-tune) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=$((SEED - 1)) ./target/release/train3 "$out/own-$((SEED - 1))" "$MINUTES" "$SEED" 4 start ;;
             people-shared) PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 $start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;

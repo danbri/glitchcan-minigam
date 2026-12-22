@@ -301,6 +301,56 @@ theorem actor_stop (before sample other : Int)
     (inside : sample + 10 < 55000) (deeper : sample + 10 < before) :
     min sample other + 10 < min 55000 before := by omega
 
+/-! Canary Wharf. Reflect the eye across the water at y = h and flip
+    only the vertical component of each camera direction. -/
+def mirrorPoint (h : Rat) (p : Point) : Point := (p.1, 2 * h - p.2.1, p.2.2)
+
+def mirrorDir (d : Point) : Point := (d.1, -d.2.1, d.2.2)
+
+theorem mirrorPoint_involution (h : Rat) (p : Point) : mirrorPoint h (mirrorPoint h p) = p := by
+  simp [mirrorPoint]
+  grind
+
+theorem mirrorDir_involution (d : Point) : mirrorDir (mirrorDir d) = d := by
+  simp [mirrorDir, Rat.neg_neg]
+
+/-- Reflection commutes with evaluating the ray, including points beyond the water. -/
+theorem mirror_ray (h : Rat) (eye dir : Point) (t : Rat) :
+    rayPoint (mirrorPoint h eye) (mirrorDir dir) t = mirrorPoint h (rayPoint eye dir t) := by
+  simp only [mirrorPoint, mirrorDir, rayPoint, Prod.mk.injEq]
+  grind
+
+/-- Both cameras get the same parameter and the same world point on the plane.
+    A forward hit additionally requires t > 0. -/
+theorem mirror_intercept (h : Rat) (eye dir : Point) (slope : dir.2.1 ≠ 0) :
+    let t := (h - eye.2.1) / dir.2.1
+    (h - (mirrorPoint h eye).2.1) / (mirrorDir dir).2.1 = t ∧
+    (rayPoint eye dir t).2.1 = h ∧
+    rayPoint (mirrorPoint h eye) (mirrorDir dir) t = rayPoint eye dir t := by
+  intro t
+  have hit : t * dir.2.1 = h - eye.2.1 := Rat.div_mul_cancel slope
+  rw [mirror_ray]
+  simp only [mirrorPoint, mirrorDir, rayPoint, Prod.mk.injEq]
+  have num : h - (2 * h - eye.2.1) = t * -dir.2.1 := by grind
+  rw [num, Rat.mul_div_cancel (by grind)]
+  grind
+
+/-- Clip W stays the same when the object, eye and forward axis all reflect. -/
+theorem mirror_forward (h : Rat) (eye p forward : Point) :
+    let e := mirrorPoint h eye
+    let q := mirrorPoint h p
+    dot (q.1 - e.1, q.2.1 - e.2.1, q.2.2 - e.2.2) (mirrorDir forward) =
+      dot (p.1 - eye.1, p.2.1 - eye.2.1, p.2.2 - eye.2.2) forward := by
+  simp only [mirrorPoint, mirrorDir, dot]
+  grind
+
+theorem tide_range (mean amplitude wave : Rat)
+    (amp : 0 ≤ amplitude) (unit : -1 ≤ wave ∧ wave ≤ 1) :
+    mean - amplitude ≤ mean + amplitude * wave ∧ mean + amplitude * wave ≤ mean + amplitude := by
+  have lo := Rat.mul_le_mul_of_nonneg_left unit.1 amp
+  have hi := Rat.mul_le_mul_of_nonneg_left unit.2 amp
+  grind
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))
