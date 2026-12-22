@@ -154,3 +154,7 @@ import AirExit
 #print axioms Planet.terrainAddress_range
 #print axioms Planet.terrainAddress_neighbour
 #print axioms Planet.clip_plane
+#print axioms Planet.actor_ray
+#print axioms Planet.actor_beyond
+#print axioms Planet.actor_forward
+#print axioms Planet.reversedDepth_order
