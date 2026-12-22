@@ -1,0 +1,81 @@
+# Practice for the muscle bodies of Lucid Goose on GitHub's runners: the same program on several seeds at once, 4 cores for each seed.
+# Results (policies, logs, tables) go to the branch ml/results, folder <run id>. Nothing here writes to master.
+# Start: gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/muscle-practice.yml/dispatches -f ref=master \
+#          -f 'inputs[job]=step-reflex' -f 'inputs[minutes]=30' -f 'inputs[seeds]=8'
+# Guide: lucidleangoose/docs/people-body/ci-practice.md
+name: muscle-practice
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: what to practise
+        type: choice
+        required: true
+        options: [step-reflex, flat-arm, ana-reach, tongue]
+      minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
+      seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
+
+permissions:
+  contents: read
+
+concurrency: {group: 'muscle-${{ inputs.job }}', cancel-in-progress: false}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: {seeds: '${{ steps.p.outputs.seeds }}'}
+    steps:
+      - id: p
+        env: {MINUTES: '${{ inputs.minutes }}', SEEDS: '${{ inputs.seeds }}'}
+        run: |
+          [[ "$MINUTES" =~ ^[1-9][0-9]{0,2}$ ]] && (( MINUTES <= 330 ))
+          [[ "$SEEDS" =~ ^[1-9][0-9]?$ ]] && (( SEEDS <= 16 ))
+          echo "seeds=[$(seq -s, 1 "$SEEDS")]" >> "$GITHUB_OUTPUT"
+
+  practise:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
+    env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: lucidleangoose, persist-credentials: false}
+      - name: practise
+        run: |
+          set -eo pipefail
+          out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
+          case "$JOB" in tongue) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
+          cargo build --release --bins 2>&1 | tail -3
+          { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
+          case "$JOB" in
+            step-reflex) ./target/release/step3 tune "$MINUTES" 4 "$SEED" ;;
+            flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
+            ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" ;;
+            tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
+          esac 2>&1 | tee -a "$out/log.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'seed-${{ matrix.seed }}', path: out}
+
+  keep:
+    needs: practise
+    if: always() && needs.practise.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'seed-*', path: 'results/${{ github.run_id }}-${{ inputs.job }}'}
+      - name: push to ml/results
+        env: {TOKEN: '${{ github.token }}', URL: 'github.com/${{ github.repository }}.git'}
+        run: |
+          remote="https://x-access-token:$TOKEN@$URL"
+          git clone -q --depth 1 --branch ml/results "$remote" keep 2>/dev/null || { git init -q -b ml/results keep; git -C keep remote add origin "$remote"; }
+          cp -r results/* keep/; cd keep
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . && git commit -qm "Practice results of run $GITHUB_RUN_ID"
+          for i in 1 2 3 4; do git push -q origin ml/results && exit 0; sleep $((i * 5)); git pull -q --rebase origin ml/results || true; done; exit 1
