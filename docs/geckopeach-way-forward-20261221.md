@@ -84,11 +84,13 @@ Yes for clear speech. The method had stopped to work, not the engine.
   Now against eSpeak NG: clean -3.48 +- 1.19, telephone -18.95 +- 1.66. Against Kokoro: +7.85 +- 1.06. The old voice was not better than
   eSpeak NG in clean speech (+2.03 +- 1.38). Kokoro shows that the sentences are easy for the judges: most of the remaining errors come from our voice.
   UTMOS22 was one of the targets of our fit, so it can favour our voice. Scripts: research/combo-20261222/refs.py and refs-table.py.
-- The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences that the step did not use; on top of the repairs):
-  woman -5.4 +- 1.0 points, boy -5.4 +- 1.2, girl -5.8 +- 0.9. Final test on lists 56-62 of each voice's OWN step, four judges, two seeds:
+- The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences, on top of the repairs):
+  woman -5.4 +- 1.0 points, boy -5.4 +- 0.9, girl -5.8 +- 0.9. 70 of the 105 were in the man's fit; on the others: -4.9 +- 1.7, -4.7 +- 1.3, -3.7 +- 1.7. Final test on lists 56-62 of each voice's OWN step, four judges, two seeds:
   all three PASSED and are in the page since 2026-12-22, 13:40 UTC: woman 16.3 to 11.7 % (-4.6 +- 0.8; clean -4.4 +- 0.8; UTMOS22 +0.14), boy 20.8 to 15.4 % (-5.4 +- 0.9;
   clean -4.6 +- 1.0; +0.18), girl 23.9 to 16.3 % (-7.6 +- 1.1; clean -4.7 +- 1.1; +0.15). Against the voices of 2026-12-21: woman 21.2, boy 29.2, girl 30.3 %.
   No person listened. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md
+- **Fault of all four joint steps (found 2026-12-22, 14:05 UTC): hiss sounds much too loud.** /s/ against the vowel: man +3.8 dB (real man -7.2), woman +3.2 dB (real
+  woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. Repair and test: `wip/geckopeach-hiss`.
 
 ## 6. Next steps, in order
 
@@ -103,8 +105,9 @@ Yes for clear speech. The method had stopped to work, not the engine.
    law and a better shape model.
 7. Tract shape and F4: after measurements of two more real men, and then with a new joint step made in that tract.
 8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
-   no clipped sample in the four live voices, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of
-   speech; boy and girl none. No change is necessary. Safari was not tested. Scripts: `geckopeach/research/verify-20261222/scripts/clip.cjs`, `peaks.mjs`.
+   no clipped sample in the four voices that were live then, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of
+   speech; boy and girl none. CORRECTED at 14:05 UTC: the woman of 13:32 UTC clips in 9 of 70 other sentences
+   (20 samples, 0.42 ms in 244 s), at /ch/ and at /t/ before /r/. The hiss repair must remove this. Safari was not tested. Scripts: `geckopeach/research/verify-20261222/scripts/clip.cjs`, `peaks.mjs`.
 9. The woman at a rate that gives the old total time: is a part of her gain only slower speech? (The new woman voice is 1.5 % slower than the old one and 2 %
    faster than G, so her gain against G is not from slower speech.)
 10. A second step for all four voices together: one pooled design (docs/geckopeach-voices-20261222.md, section 3) from the present voices. The step of

@@ -2005,6 +2005,11 @@ Record: docs/geckopeach-voices-20261222.md
   transfer first: it costs 105 sentences, not 1920 renders.
 - **Fit the designs of all voices together** (`scripts/pool.py`: common slope and an own part). The man's slopes alone predicted the woman's design
   as well as her own data did after 5.7 of 8 rounds (held-out z 2.5 for both). Cut the change of a word at +-2 nats and use a small ridge: the R2-best ridge makes the step too equal over the knobs.
+- **A fit to recognisers makes the hiss sounds too loud, and no judge shows it.** All four joint steps did this: /s/ against the vowel +3.8 dB (man, real -7.2)
+  and +3.2 dB (woman, real -12.5), and the woman clips in the page. The judges get peak-normalised sound; UTMOS22 is blind to it. After EACH fit run
+  `tools/obstruents.mjs` and `obstruents.py compare` against a real speaker, and measure crest factor and raw peak over 40 sentences or more, not one text.
+  Section 8 of the record.
+- Do not filter a score file with a loose pattern: `grep -v '"k": "a'` removed 1 of 16 renders. Count the rows of the saved file against the plan before the scratch folder goes.
 - **The best scale of the fitted direction is small** (0.2 to 0.35), and HuBERT loses first: the direction is fitted to w2v2-base. Always do the line
   search with a judge that is not in the map. When two scales are equal, take the smaller one.
 - **The fit pushes OW and IY away from the measured vowels** (17 to 21 % in one formant). Run `scripts/constrain.mjs` before the confirm run, not after:

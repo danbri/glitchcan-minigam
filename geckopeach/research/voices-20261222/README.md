@@ -7,7 +7,7 @@ Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-
 | `repairs.json` | the repair (G) of each voice, from research/release3-20261221/specs/final-voices.json |
 | `transfer-<voice>.json`, `-table.json` | settings and results of the transfer test (105 screen sentences) |
 | `start-<voice>.json` | start of the design: G plus the transferred step of the man |
-| `design-<voice>.json.gz` | knobs, steps, word map of the random design; `pairs.jsonl.gz`, `cache.jsonl.gz`: all scores |
+| `design-<voice>.json.gz` | knobs, steps, word map of the random design; `pairs.jsonl.gz`, `cache.jsonl.gz`: scores (364 of 5760 design renders are lost; the 78 lost confirm clips were judged again) |
 | `dir-<voice>-0.05.json`, `map-<voice>.json` | the direction (in steps) and the slopes |
 | `line-<voice>.json`, `-table.json` | line search (84 other screen sentences) |
 | `sentences.json` | Harvard lists 56-62, the confirm set (used once, here) |
@@ -29,7 +29,7 @@ All scripts use the render worker and the cached runner of research/loss-2026122
   its clean mean is not worse than `G`. Else the voice keeps G as the release work decides. One run, no other setting.
 - Change at 11:12 UTC, before any confirm score was read: tools/check.mjs has a limit of 15 % for the distance between a tuned vowel shape
   and the measured vowel, and OW (all three voices) and IY (boy, girl) were over it (up to 21 %). `scripts/constrain.mjs` makes the offsets of
-  such a vowel smaller by one factor (largest move 14.5 %). The boy's run had started (about 40 sentences) with the unconstrained setting; it was
+  such a vowel smaller by one factor (largest move 14.5 %). The boy's run had started (14 finished sentences) with the unconstrained setting; it was
   stopped, its scores were not read, and "new" starts again with the constrained setting. The base and G clips stay valid.
 
 ## Result, 2026-12-22 13:29 UTC: all three voices pass (`decide.json`)

@@ -19,8 +19,12 @@ other voices, and does each voice gain more from a step of its own?
    Clean speech alone: -4.42 +- 0.83, -4.59 +- 1.01, -4.68 +- 1.09. The rule was fixed before the run. All three are ADOPTED and in the page.
 3. UTMOS22 against G: +0.142 +- 0.019, +0.179 +- 0.021, +0.149 +- 0.023. It was a small part of the target of the fit.
 4. No person listened. All judges are machines.
+5. **A fault that the judges did not see (found 2026-12-22, 14:05 UTC): the hiss sounds are much too loud** in all four voices. See section 8. A repair is in work.
 
 ## 2. Does the step of the man transfer?
+
+Correction after the check: 70 of these 105 sentences were in the design or the line search of the man's step, so the sizes below are a little optimistic. On the
+others (28 to 34 with complete scores): woman -4.9 +- 1.7, boy -4.7 +- 1.3, girl -3.7 +- 1.7 points. The direction is the same.
 
 Test: 105 screen sentences ("check" set of the release work), noise seed 7, two judges with the CTC loss (w2v2-base, hubert-large).
 Each voice starts from its own repair G. The changes of the man (his voice after the step against his repaired voice) are applied as factors, or as
@@ -79,7 +83,8 @@ Start: G plus the complete step of the man.
 - **Held-out check of the slopes** (sentences not in the fit): loss z 4.4 (woman), 6.3 (boy), 6.8 (girl); UTMOS22 z 13.8, 12.7, 8.5.
 - **Direction.** Loss (clean 0.6, telephone 0.4) minus 0.05 x UTMOS22, Newton step.
 
-Line search on 84 other screen sentences, seed 7, change against the start point:
+Line search on 84 screen sentences, seed 7, change against the start point (36 of the 84 were also in the transfer set of section 2; on the 48 that were not,
+the taken scale gives woman -4.3 +- 1.1, boy -3.8 +- 1.1, girl -4.7 +- 1.3 points):
 
 | voice | scale | loss | word errors | clean | telephone | UTMOS22 |
 |---|---|---|---|---|---|---|
@@ -108,6 +113,7 @@ Line search on 84 other screen sentences, seed 7, change against the start point
   This was done before the scores of the confirm run were read. The boy's run had started; it started again with the new setting.
   The table above is from before this change.
 - Crest factor of the check text: woman 18.1 dB, boy 15.3 dB, girl 16.4 dB (limit 19 dB; G: 14.2, 13.6, 15.3 dB).
+  This is one text. Over the 70 confirm sentences, 10 of the woman's are over 19 dB (up to 23.3 dB). See section 8.
 
 ## 4. The one confirm run
 
@@ -173,8 +179,8 @@ The gain against G is not from slower speech. Planned total time of the 70 sente
 
 - Machine judges only. No person listened to the result.
 - The values are fitted to recognisers. They are not measurements of a real tract. The boy and the girl have no real reference speaker in this project.
-- The judges and UTMOS22 hear only up to 8 kHz. The fit moves the noise centre of /s/ from 8.0 to 6.8-7.2 kHz. In the page (48 kHz) this can sound duller, and
-  no measurement here can show it.
+- The judges and UTMOS22 hear only up to 8 kHz. The fit moves the noise centre of /s/ from 8.0 to 6.8-7.2 kHz. An earlier text here said that /s/ can sound duller.
+  That was wrong: the level at 8-12 kHz against the vowels did not fall (woman +0.1, boy +3.3, girl +3.4 dB). The real change is that /s/ is louder (section 8).
 - The confirm run compares the old voice, G and the new setting. It does not separate the transferred step from the own step; only the screen sentences do.
 - The transfer test has one noise seed. The line search has one noise seed.
 - The formant and hybrid backends play the same new scores. No judge heard them; check.mjs only tests that they are stable.
@@ -188,3 +194,33 @@ The gain against G is not from slower speech. Planned total time of the 70 sente
    63-72 are reserved for the second round of the man. One design for all four voices together is the efficient form (section 3).
 2. The common part of the direction can go into the shared tables, so that a new voice starts at a better point.
 3. A short listening test by the owner: the clips in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/voices-20261222/clips
+
+## 8. Independent check (2026-12-22, 14:05 UTC)
+
+A second agent tried to refute each claim, and the coordinator calculated the main numbers again with other code.
+
+**Confirmed:** the gains of section 4 (same means, SEs within 0.03; each noise seed alone gives a clear gain); the rule was committed before the run; the 70 sentences were
+not used before; the baked voices equal the judged renders; the man did not change; check.mjs has 0 FAIL; there is no extra CPU cost that the check can see.
+
+**Fault: the hiss sounds are too loud.** `tools/obstruents.py`, the same 30 ARCTIC texts, level in dB against the neighbouring vowel. The real speakers are ONE man (bdl) and
+ONE woman (slt). "Before" is a render from before the joint step (an older version, not exactly the last one).
+
+| sound | real man | man before | man now | real woman | woman before | woman now |
+|---|---|---|---|---|---|---|
+| s | -7.2 | -3.6 | **+3.8** | -12.5 | -14.5 | **+3.2** |
+| z | -8.0 | -7.3 | **-0.2** | -6.8 | -9.8 | **+1.5** |
+| sh | -9.0 | -8.2 | -4.5 | -11.2 | -12.6 | **-0.2** |
+| f | -29.1 | -28.2 | -21.8 | -26.5 | -31.1 | -21.0 |
+| k, burst | -18.4 | -16.4 | -12.6 | -17.7 | -19.6 | -10.8 |
+| t, burst | -10.9 | -7.2 | -7.9 | -10.7 | -12.6 | -5.1 |
+
+- The boy and the girl have the same fault with another method (/s/ +7 and +4 dB, /ch/ +10 and +11 dB against G).
+- The woman's peaks are at /ch/ and at /t/ before /r/. In the page 9 of 70 sentences clip (20 samples, 0.42 ms in 244 s). Boy and girl: none.
+- Reason (inferred): each judge gets sound with the same peak level, and louder hiss sounds help a recogniser. UTMOS22 does not punish it. No limit in the fit held the levels.
+- So a part of the gain of all four joint steps can come from hiss sounds that are not physical. How large that part is, is not known. The repair measures it:
+  branch `wip/geckopeach-hiss`.
+
+**Corrected:** the overlap of the sentence sets (sections 2 and 3); the crest factor over many sentences; "/s/ can sound duller"; the boy's stopped run had 14
+finished sentences (about 42 clips), not 40 sentences; the score file missed 6 % of the rows (a filter in `scripts/autosave.sh` removed each key that starts with "a").
+The 78 missing confirm clips were rendered and judged again (216 of 216 control scores are identical) and are in `cache.jsonl.gz` now. 364 of 5760 design renders stay lost,
+so the fit cannot be repeated exactly.
