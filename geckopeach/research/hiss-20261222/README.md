@@ -53,3 +53,7 @@ The gains are found from the levels only (the 100 prompts of section 2), before 
 17:22 UTC, boy, R minus live, 150 sentences: +1.11 +- 0.37 points (clean +0.77 +- 0.61, telephone +1.46 +- 0.45), UTMOS22 -0.145 +- 0.011: **R fails** (by 0.1 points; the rule stands). U is next.
 
 18:05 UTC, girl, R minus live, 150 sentences: +0.83 +- 0.32 points (clean +0.41 +- 0.36, telephone +1.24 +- 0.50), UTMOS22 -0.085 +- 0.009: **R passes, adopted**.
+
+18:30 UTC, woman, U minus live, 150 sentences: +1.11 +- 0.28 points (clean +0.75 +- 0.39, telephone +1.48 +- 0.45), UTMOS22 -0.083 +- 0.009: **U fails too** (by 0.1 points).
+So by the rule nothing is adopted for the woman. The ablation (written now, before its scores): U only for the sibilants and affricates (`Usib`), U only for the /t k/ bursts (`Ustop`), the
+same 150 sentences. The rest of the loss of U is given to /f/ by subtraction (this assumes that the parts add up). It finds the sound group; it cannot adopt a setting.
