@@ -58,3 +58,10 @@ error of all judges that ran on the condition set. z = difference / SE.
 
 Checks on the engine's own tracks after the scores: edge lags for each class pair, movement of the articulators, formants at the nodes against the
 three men, spectral contrast, burst and closure levels. They explain; they do not decide.
+
+## Changes after the first scores (2026-12-22, 14:35 UTC; I had read Moonshine on tiers A and O)
+
+- The machine is slower than planned (three other processes). New order, most important first (`run.sh`): Parakeet A and O; tier S; tier B; HuBERT on the main conditions of A and O;
+  UTMOS22; Whisper. HuBERT leaves out raw, prosody, env, b2.5-8k and the class splits of stops and fricatives. What did not run is in the record.
+- Added: `EcR` (engine frames made at the rule timing, moved to the recorded times), because the engine at its own timing had 9 points fewer errors than at
+  the recorded timing. It asks whether the movement is worse at the faster rate, or whether short sounds are enough to explain it.

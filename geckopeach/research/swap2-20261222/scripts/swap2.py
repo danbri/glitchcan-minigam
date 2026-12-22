@@ -37,6 +37,7 @@ TIERS = {
     'A': ['raw:rec', 'raw:B', 'raw:Ap', 'RRR', 'ERR', 'EEE', 'REE'] + F('fix', MAINP) + F('fix', SPLIT),
     'O': ['raw:B:old', 'ERR:old', 'EEE:old'] + F('fix', OLDP, ':old'),
     'B': ['RRE', 'RER', 'EER', 'ERE', 'RRD', 'RDR', 'RDD', 'lin:R', 'lin:E', 'lin:D', 'law:R', 'law:E', 'law:D', 'fix:closure', 'fix:release', 'fix:mid15']
+         + ['EcR']  # added after the first scores of tier A: the rule-timing frames of the engine moved to the recorded times
          + F('brk', MAINP[:-2] + ['closure', 'release', 'mid15']) + F('hum', MAINP + ['closure', 'release', 'mid15']) + F('fixD', MAINP + SPLIT + ['closure', 'release']),
     'S': ['raw:rec', 'raw:B', 'RRR', 'ERR'] + F('fix', OLDP) + F('fix', SPLIT) + F('brk', ['edge15', 'edge30', 'mid30'] + CL) + F('hum', ['edge15', 'edge30', 'mid30'] + CL + ['shp', 'mov']) + F('fixD', ['b0-2.5k', 'edge15', 'edge30', 'mid30', 'vow', 'stop', 'shp', 'mov']),
 }
@@ -113,6 +114,7 @@ class It(m.Item):
         if c == 'RRR': return m.synth(R)
         if c == 'ERR': return m.synth(S['B' + o], R.f0)
         if c == 'ERE': return m.synth(S['Bt'])
+        if c == 'EcR': return m.synth(m.warp(S['Ap'], m.pairs(s.segs['']), pr, s.n), R.f0)
         if c == 'RRE': return m.synth(R, S['Bt'].f0)
         if c[0] in 'RE' and len(c) == 3 and c[1] == 'E':
             q = S[('Ap' if c[2] == 'E' else 'Af') + o]; return m.synth(m.warp(R, pr, m.pairs(s.segs[o]), len(q.v)) if c[0] == 'R' else q, q.f0)
