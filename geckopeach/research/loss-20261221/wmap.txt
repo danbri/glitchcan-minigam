@@ -1,0 +1,1 @@
+8213 word rows, 1046 pairs, 100 sentences, 374 knobs; pairs for UTMOS22 1366
