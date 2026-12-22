@@ -188,7 +188,8 @@ pub struct Sim<const L: usize> {
     pub wet: F<L>, pub moist: F<L>, /// time left of a swallow, s
     pub swallow: F<L>, /// for the honesty check: with `audit` on, each substep adds the unbalanced force on the tongue (x, y) and the sum of the sizes of the outer forces
     pub audit: bool, /// film force that let go in this control step, dyn: the page makes a small smack from it
-    pub snap: F<L>, pub resid: [F<L>; 2], pub gross: F<L>, slip: Vec<F<L>>, jg: Vec<F<L>>, pub jpush: Vec<F<L>>, jaw_y: F<L>, jaw_0: F<L>, pub net: V3<L>, pub deep: F<L>,
+    pub snap: F<L>, pub resid: [F<L>; 2], pub gross: F<L>, slip: Vec<F<L>>, jg: Vec<F<L>>, pub jpush: Vec<F<L>>, jaw_y: F<L>, jaw_0: F<L>, pub net: V3<L>, pub deep: F<L>, /// greatest depth inside the lower teeth or the floor (with audit)
+    pub deep_low: F<L>,
     /// for each trial: muscle strength, height of the lump on the palate (cm), least jaw angle that the bite block permits
     pub strength: F<L>, pub lump: F<L>, pub block: F<L>, pub lip_push: F<L>,
 }
@@ -206,7 +207,7 @@ fn floors() -> [(usize, u8); NJ] { let mut o = [(0, 0); NJ]; let mut k = 0; for 
 impl<const L: usize> Sim<L> {
     pub fn new(b: &Body) -> Self {
         let z3 = [F::O; 3]; let mut s = Sim { x: vec![z3; NN], v: vec![z3; NN], x0: vec![z3; NN], y: vec![z3; NN], f: vec![[z3; 3]; NE], fdamp: vec![[z3; 3]; NE], hg: vec![[z3; 4]; NE], mu: vec![F::of(MU); NE], lam: vec![F::O; NE], jaw: F::of(JAW_REST), jaw_v: F::O, hy: [F::O; 2], hy_v: [F::O; 2], air: crate::air::Air::new(), lip: z3, lip_v: z3, act: [F::O; NM], len: [F::of(1.0); NM], speed: [F::O; NM], load: [F::O; NM],
-            t0: vec![F::O; b.strands.len()], tk: vec![F::O; b.strands.len()], tl: vec![F::O; b.strands.len()], slen: vec![F::O; b.strands.len()], cn: vec![z3; NC], cg: vec![F::O; NC], cx: vec![z3; NC], push: vec![F::O; NC], stuck: vec![F::O; NC], lip_stuck: F::O, wet: F::of(1.0), moist: F::of(1.0), swallow: F::O, audit: false, snap: F::O, resid: [F::O; 2], gross: F::O, slip: vec![F::O; NC], jg: vec![F::O; NJ], jpush: vec![F::O; NJ], jaw_y: F::O, jaw_0: F::O, net: z3, deep: F::O, strength: F::of(1.0), lump: F::O, block: F::O, lip_push: F::O };
+            t0: vec![F::O; b.strands.len()], tk: vec![F::O; b.strands.len()], tl: vec![F::O; b.strands.len()], slen: vec![F::O; b.strands.len()], cn: vec![z3; NC], cg: vec![F::O; NC], cx: vec![z3; NC], push: vec![F::O; NC], stuck: vec![F::O; NC], lip_stuck: F::O, wet: F::of(1.0), moist: F::of(1.0), swallow: F::O, audit: false, snap: F::O, resid: [F::O; 2], gross: F::O, slip: vec![F::O; NC], jg: vec![F::O; NJ], jpush: vec![F::O; NJ], jaw_y: F::O, jaw_0: F::O, net: z3, deep: F::O, deep_low: F::O, strength: F::of(1.0), lump: F::O, block: F::O, lip_push: F::O };
         for i in 0..NN { for c in 0..3 { s.x[i][c] = F::of(b.rest[i][c]); } } s
     }
     /// Copy trial `j` of another set of trials into trial `k`.
@@ -230,7 +231,7 @@ impl<const L: usize> Sim<L> {
         for (n, st) in b.strands.iter().enumerate() { if let End::Node(_) = st.a { continue; } let d = sub(&self.end(st.a, s, c), &self.x[st.b]); let l = (dot(&d, &d) + 1e-6).sqrt(); let p = (self.t0[n] + self.tk[n] * (l - self.tl[n])).max(0.0) / l; add([d[0] * p, d[1] * p]); }
         for &(i, w, k) in &b.floor { let r = b.rest[i]; let a = turn((r[0], r[1]), s * w, c * w + (1.0 - w)); add([(a.0 + self.hy[0] * (1.0 - w) - self.x[i][0]) * k, (a.1 + self.hy[1] * (1.0 - w) - self.x[i][1]) * k]); }
         for (k, &i) in b.touch.iter().enumerate() { let n = self.cn[k]; let g = self.cg[k] + dot(&n, &sub(&self.x[i], &self.cx[k])); let tug = self.stuck[k] * (g * film_k).max(0.0); let p = (-g).max(0.0) * CONTACT - (tug - film).pick(film, tug); let d = sub(&self.x[i], &self.x0[i]); let dn = dot(&d, &n); let q = self.slip[k]; add([n[0] * p - (d[0] - n[0] * dn) * q, n[1] * p - (d[1] - n[1] * dn) * q]); }
-        for (k, (i, ty)) in floors().into_iter().enumerate() { let q = back(&self.x[i], s, c); let (n, g) = if ty == 0 { ((-c, s), (q.0 - LOWER_TEETH.0) * self.jg[k]) } else { ((s, c), -q.1 + BED) }; let p = g.max(0.0) * CONTACT; add([n.0 * p, n.1 * p]); }
+        for (k, (i, ty)) in floors().into_iter().enumerate() { let q = back(&self.x[i], s, c); let (n, g) = if ty == 0 { ((-c, s), (q.0 - LOWER_TEETH.0) * self.jg[k]) } else { ((s, c), -q.1 + BED) }; self.deep_low = (g - self.deep_low).pick(g, self.deep_low); let p = g.max(0.0) * CONTACT; add([n.0 * p, n.1 * p]); }
         for a in 0..2 { self.resid[a] += abs(sum[a]); } self.gross += gross;
     }
     /// Saliva flows in slowly; air through the mouth dries it, and air through the glottis dries the folds (less when it came by the nose). A swallow
@@ -284,17 +285,21 @@ impl<const L: usize> Sim<L> {
                     let kv = BULK * v; let d = mu * ((1.0 + damp) * gg) + hw * gs; h[0] += q3[0] * q3[0] * kv + d; h[1] += q3[1] * q3[1] * kv + d; h[2] += q3[2] * q3[2] * kv + d; h[3] += q3[0] * q3[1] * kv; h[4] += q3[0] * q3[2] * kv; h[5] += q3[1] * q3[2] * kv; }
                 for &(n, side) in &b.node_strand[i] { let st = &b.strands[n]; let o = if side == 1 { self.end(st.a, s, c) } else { self.x[st.b] }; let d = sub(&o, &x); pull(&d, self.t0[n], self.tk[n], self.tl[n], &mut f, &mut h); }
                 if b.held[i] != usize::MAX { let (_, w, k) = b.floor[b.held[i]]; let r = b.rest[i]; let a = turn((r[0], r[1]), s * w, c * w + (1.0 - w)); for (cc, t) in [(0, a.0 + self.hy[0] * (1.0 - w)), (1, a.1 + self.hy[1] * (1.0 - w)), (2, F::of(r[2]))] { f[cc] += (t - x[cc]) * k; h[cc] += F::of(k); } }
-                if let Some(k) = at[i] { let n = self.cn[k]; let g = self.cg[k] + dot(&n, &sub(&x, &self.cx[k])); let on = -g; let p = on.max(0.0) * CONTACT;
-                    // the film pulls, up to its limit, while the surfaces still meet
-                    let tug = self.stuck[k] * (g * film_k).max(0.0); let over = tug - film; let tug = over.pick(film, tug); let k2 = on.pick(F::of(CONTACT), over.pick(F::O, self.stuck[k] * film_k)); self.push[k] = p - tug; let p = p - tug;
-                    for c in 0..3 { f[c] += n[c] * p; h[c] += n[c] * n[c] * k2; } h[3] += n[0] * n[1] * k2; h[4] += n[0] * n[2] * k2; h[5] += n[1] * n[2] * k2;
-                    // friction along the surface, from the push and the slip of the substep before
+                // the film pulls, up to its limit, while the surfaces still meet; friction along the surface, from the push and the slip of the substep before
+                if let Some(k) = at[i] { let n = self.cn[k]; let g = self.cg[k] + dot(&n, &sub(&x, &self.cx[k])); let tug = self.stuck[k] * (g * film_k).max(0.0); let over = tug - film; let tug = over.pick(film, tug); let k2 = g.pick(over.pick(F::O, self.stuck[k] * film_k), F::O);
+                    for c in 0..3 { f[c] -= n[c] * tug; h[c] += n[c] * n[c] * k2; } h[3] += n[0] * n[1] * k2; h[4] += n[0] * n[2] * k2; h[5] += n[1] * n[2] * k2;
                     let d = sub(&x, &self.x0[i]); let dn = dot(&d, &n); let q = self.slip[k]; for c in 0..3 { f[c] -= (d[c] - n[c] * dn) * q; h[c] += (-n[c] * n[c] + 1.0) * q; } h[3] -= n[0] * n[1] * q; h[4] -= n[0] * n[2] * q; h[5] -= n[1] * n[2] * q; }
-                for ty in 0..2 { if lo[i][ty] == usize::MAX { continue; } let k = lo[i][ty]; let q = back(&x, s, c); let (n, g, w) = if ty == 0 { ((-c, s), (q.0 - LOWER_TEETH.0) * self.jg[k], self.jg[k] * CONTACT) } else { ((s, c), -q.1 + BED, F::of(CONTACT)) };
-                    let p = g.max(0.0) * CONTACT; self.jpush[k] = p; let k2 = g.pick(w, F::O); f[0] += n.0 * p; f[1] += n.1 * p; h[0] += n.0 * n.0 * k2; h[1] += n.1 * n.1 * k2; h[3] += n.0 * n.1 * k2; }
                 let mid = i % NZ == 0;
-                let dx = if mid { let det = h[0] * h[1] - h[3] * h[3]; [(f[0] * h[1] - f[1] * h[3]) / det, (f[1] * h[0] - f[0] * h[3]) / det, F::O] }
-                    else { let (a, bb, cc) = (h[1] * h[2] - h[5] * h[5], h[4] * h[5] - h[3] * h[2], h[3] * h[5] - h[1] * h[4]); let det = h[0] * a + h[3] * bb + h[4] * cc; [(a * f[0] + bb * f[1] + cc * f[2]) / det, (bb * f[0] + (h[0] * h[2] - h[4] * h[4]) * f[1] + (h[3] * h[4] - h[0] * h[5]) * f[2]) / det, (cc * f[0] + (h[3] * h[4] - h[0] * h[5]) * f[1] + (h[0] * h[1] - h[3] * h[3]) * f[2]) / det] };
+                let solve = |f: &V3<L>, h: &[F<L>; 6]| if mid { let det = (h[0] * h[1] - h[3] * h[3]).inv(); [(f[0] * h[1] - f[1] * h[3]) * det, (f[1] * h[0] - f[0] * h[3]) * det, F::O] }
+                    else { let (a, bb, cc) = (h[1] * h[2] - h[5] * h[5], h[4] * h[5] - h[3] * h[2], h[3] * h[5] - h[1] * h[4]); let det = (h[0] * a + h[3] * bb + h[4] * cc).inv(); [(a * f[0] + bb * f[1] + cc * f[2]) * det, (bb * f[0] + (h[0] * h[2] - h[4] * h[4]) * f[1] + (h[3] * h[4] - h[0] * h[5]) * f[2]) * det, (cc * f[0] + (h[3] * h[4] - h[0] * h[5]) * f[1] + (h[0] * h[1] - h[3] * h[3]) * f[2]) * det] };
+                let mut dx = solve(&f, &h);
+                // Contacts: the free step shows which walls it would cross; these walls push in a second solve. With the wall chosen from the place before the
+                // step, the tip jumped 2 mm into the lower teeth at each second pass, and practice used it.
+                let mut walls = [([F::<L>::O; 3], F::<L>::O, F::<L>::O); 3]; let mut nw = 0; let mut name = [(0usize, 0usize); 3];
+                if let Some(k) = at[i] { let n = self.cn[k]; walls[nw] = (n, -(self.cg[k] + dot(&n, &sub(&x, &self.cx[k]))), F::of(CONTACT)); name[nw] = (0, k); nw += 1; }
+                for ty in 0..2 { if lo[i][ty] == usize::MAX { continue; } let k = lo[i][ty]; let q = back(&x, s, c); walls[nw] = if ty == 0 { ([-c, s, F::O], q.0 - LOWER_TEETH.0, self.jg[k] * CONTACT) } else { ([s, c, F::O], -q.1 + BED, F::of(CONTACT)) }; name[nw] = (1, k); nw += 1; }
+                if nw > 0 { for (n, g, k) in walls[..nw].iter_mut() { let on = *g - dot(n, &dx); *k = on.pick(*k, F::O); let p = *g * *k; for c in 0..3 { f[c] += n[c] * p; h[c] += n[c] * n[c] * *k; } h[3] += n[0] * n[1] * *k; h[4] += n[0] * n[2] * *k; h[5] += n[1] * n[2] * *k; }
+                    dx = solve(&f, &h); for q in 0..nw { let (n, g, k) = &walls[q]; let p = ((*g - dot(n, &dx)) * *k).max(0.0); if name[q].0 == 0 { self.push[name[q].1] = p; } else { self.jpush[name[q].1] = p; } } }
                 for c in 0..3 { self.x[i][c] += dx[c]; }
                 for &(e, k) in &b.node_hex[i] { let g = &b.b[e][k]; for r in 0..3 { for c in 0..3 { self.f[e][r][c] += dx[r] * g[c]; } for a in 0..4 { self.hg[e][a][r] += dx[r] * b.gam[e][a][k]; } } }
             }

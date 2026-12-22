@@ -84,6 +84,8 @@ impl Trial {
         if d >= -6 && d <= 3 { let a = self.shut[z].min(8.0); let k = if d < -3 { 0.3 } else { 1.0 }; r += k * 0.30 * (1.0 - (a / 8.0).sqrt()) + if a <= CLOSED && d >= -3 { 0.15 } else { 0.0 }; }
         if t == c.t2 - WIN - 1 { self.ok[1] = self.hit && self.run >= 2 && self.run <= 12 && self.log[3] == 0.0; }
         let mut work = 0.0; for m in 0..14 { work += s.act[m].0[k] * s.act[m].0[k]; } self.effort += work; r -= 0.012 * work;
+        // a normal voice: without this cost practice let the pitch fall to 60 Hz
+        let (p, q) = (s.air.tense.0[k], (s.air.ps.0[k] / W - 8.0).clamp(-6.0, 6.0)); r -= 0.02 * p * p + 0.0005 * q * q;
         // touch
         let mut p = [0f32; NT]; for i in 0..NS { for z in 0..NZ { let f = s.push[i * NZ + z].0[k]; let g = if z == 2 { if i >= 6 { 4 } else { 5 } } else if i >= 9 { 0 } else if i >= 7 { 1 } else if i >= 5 { 2 } else { 3 }; p[g] += f; } } p[0] += s.push[NS * NZ].0[k] + s.push[NS * NZ + 1].0[k]; p[6] = s.lip_push.0[k]; for q in 0..NJ { p[7] += s.jpush[q].0[k]; } for g in 0..NT { self.touch[g] = 1.5 * p[g] / (p[g] + 2e4); }
         if !s.finite(k) || self.f.iter().any(|x| x.is_nan()) { self.done = true; self.ok = [false; 3]; return -3.0; }
