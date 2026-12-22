@@ -24,7 +24,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { formantsCPU, responseAt, DEFAULTS } from '../src/transfer.js'
 import { sectionsFor, SOUND_SPEED, ACOUSTIC, Tract } from '../src/tract-core.js'
-import { shapeDiameters, diametersToAreas } from '../src/articulators.js'
+import { shapeDiameters, diametersToAreas, GEOMETRIES } from '../src/articulators.js'
 import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
 import { lpcFormants } from './analysis.mjs'
@@ -91,6 +91,26 @@ if (selected('tube')) {
   }
   const sl = Math.max(...dl) - Math.min(...dl)
   check(sl < 0.1, `time-domain tract equals closed form with the lateral branch open (0.3 cm^2): spread ${sl.toFixed(3)} dB`)
+  // Every per-voice tract geometry (articulators.js GEOMETRIES): the same, for its own /i/ and "ah".
+  for (const [name, geom] of Object.entries(GEOMETRIES)) {
+    const ng = sectionsFor(geom.tractCm, FS)
+    let sg = 0
+    for (const v of ['IY', 'AA']) {
+      const Ag = diametersToAreas(shapeDiameters(paramsToState(vowelTable.groups[name][v].p), ng, undefined, geom))
+      const tg = new Tract(ng, FS, { geom })
+      for (let r = 0; r < 2; r++) tg.setAreas(Ag, 0), tg.interpolate(1)
+      for (let i = 0; i < N; i++) y[i] = tg.step(i === 0 ? 1 : 0, 0, 0) + tg.step(0, 0, 0)
+      const dg = []
+      for (let f = 100; f < 7000; f += 100) {
+        let re = 0
+        let im = 0
+        for (let i = 0; i < N; i++) (re += y[i] * Math.cos((-2 * Math.PI * f * i) / FS)), (im += y[i] * Math.sin((-2 * Math.PI * f * i) / FS))
+        dg.push(20 * Math.log10(Math.hypot(re, im) / responseAt(Ag, f, FS, { ...DEFAULTS, geom })))
+      }
+      sg = Math.max(sg, Math.max(...dg) - Math.min(...dg))
+    }
+    check(sg < 0.1, `time-domain tract equals closed form, geometry ${name} (${ng} sections): spread ${sg.toFixed(3)} dB`)
+  }
 }
 
 // 2. Trained vowels, closed form.
@@ -112,6 +132,19 @@ if (selected('vowels')) {
   // 3.5%: with radiation, the narrow larynx tube and the side branch (2026-12-15),
   // woman AE F2 fits only to 3.1% (all others within 1%).
   check(worst < 0.035, `48 trained vowels, worst error ${(worst * 100).toFixed(1)}% (${where})`)
+  // Tract geometries: F1-F4 of their own tables. 6 %: a 17 cm tract cannot make the mean man's most forward vowels exactly.
+  for (const [name, geom] of Object.entries(GEOMETRIES)) {
+    let w = 0
+    let at = ''
+    for (const [v, row] of Object.entries(vowelTable.groups[name])) {
+      const f = formantsOf(row.p, sectionsFor(geom.tractCm, FS), FS, geom, 4)
+      for (let k = 0; k < 4; k++) {
+        const e = Math.abs(f[k] - row.target[k]) / row.target[k]
+        if (e > w) (w = e), (at = `${v} F${k + 1}`)
+      }
+    }
+    check(w < 0.06, `geometry ${name}: 12 vowels, F1-F4, worst error ${(w * 100).toFixed(1)}% (${at})`)
+  }
 }
 
 // 3. Vowels inside rendered words.
@@ -149,7 +182,7 @@ if (selected('words')) {
       const e = new Engine(FS, VOICES[voice], 7, 'tube')
       e.play(r.score)
       e.render(new Float32Array(Math.round((s.t0 + 0.35 * (s.t1 - s.t0)) * FS)))
-      const f = formantsCPU(e.areas, FS, 3)
+      const f = formantsCPU(e.areas, FS, 3, { ...DEFAULTS, geom: e.geom })
       const tgt = vowelTable.groups[voice][v].target
       for (let k = 0; k < 3; k++) {
         const x = Math.abs(f[k] - tgt[k]) / tgt[k]
