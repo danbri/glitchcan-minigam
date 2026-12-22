@@ -1,6 +1,6 @@
 //! WebAssembly surface for docs/studies/rummage/ana.html: Ana (rummage::d3) reaches into the bin. The page can choose the case, the controller,
 //! the senses, and push her. It cannot set a pose. Build: see docs/people-body/rummage-ana.md.
-use rummage::{d3::{body::*, brain::*, eye, math::*, task::*, world::*}, sim::Rng};
+use rummage::{d3::{body::*, brain::*, eye, math::*, people::*, task::*, world::*}, sim::Rng};
 use std::sync::Arc;
 struct App { env: Env, script: Script, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool }
 static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new();
@@ -8,6 +8,8 @@ static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static 
 #[allow(static_mut_refs)] fn model() -> (Arc<Model>, Arc<Vec<V3>>) { unsafe { MODEL.get_or_insert_with(|| (Arc::new(ana()), Arc::new(eye::rays()))).clone() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_learned() { unsafe { PI = Some(Brain::load(&BYTES).0); } }
+/// Choose the person (number in people.rs). Call it before bin_rest and bin_new.
+#[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } }
 fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length, Cut::Red, Cut::Wide, Cut::Fine][k as usize % 10] }
 /// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
 #[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }
@@ -18,20 +20,24 @@ fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balan
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_sight() -> *const f32 { static mut OUT: [f32; 1488] = [0.0; 1488]; let a = app(); let o = unsafe { &mut OUT }; o.fill(0.0);
     if a.mode == 0 { if let Some(f) = &a.env.fov { let e = &f.eyes; o[..5].copy_from_slice(&[1.0, e.yaw as f32, e.down as f32, e.red as f32, e.calm as f32]); o[8..8 + eye::NSEEN].copy_from_slice(&f.img); for (i, x) in a.tr.seen.a.iter().enumerate() { o[8 + eye::NSEEN + i % eye::NPATCH] += 0.25 * x; } } } o.as_ptr() }
 /// An impulse (N s) at the chest.
-#[no_mangle] pub extern "C" fn bin_push(x: f64, z: f64) { app().env.sim.ext = [x, 0.0, z]; }
+#[no_mangle] pub extern "C" fn bin_push(x: f64, z: f64) { let s = &mut app().env.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
 #[no_mangle] pub extern "C" fn bin_rest(b: usize, k: usize) -> f64 { model().0.links[b].rest[k] }
-/// One control step (1/30 s).
+/// Contact shapes (of the body with itself) in the rest pose: how many, and number c: link, two ends in the link frame, radius.
+#[no_mangle] pub extern "C" fn bin_caps() -> usize { model().0.parts.len() }
+#[no_mangle] pub extern "C" fn bin_cap(c: usize, k: usize) -> f64 { let p = model().0.parts[c]; match k { 0 => p.body as f64, 1..=3 => p.a[k - 1], 4..=6 => p.b[k - 4], _ => p.r } }
+/// One control step (1/30 s of body time: x sqrt(len) for seconds).
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_step() {
     let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
     if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.drop(); } // the protective reaction (d3/fall.rs)
         for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
     let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) => { a.script.go(&mut a.env); } _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
+/// Lengths are in the units of the body (x len for metres), time in seconds, forces in newtons.
 /// [0 time, 1 won, 2 fell, 3 grips, 4 steps held, 5 objects, 6 contacts, 7 finite, 8..14 bin near, side, width, span, depth, rim, 14..17 believed core, 17..20 gaze point, 20..23 eye],
 /// from 24: 17 links x (place, rotation rows); from 228: 62 activations; from 290: 3 objects x (place, rotation, radius, colour); from 338: 480 image values;
 /// from 818: 11 touch; from 829: 8 feet (N); from 840: contacts x (place, force N), at most 48.
 #[no_mangle] pub extern "C" fn bin_state() -> *const f32 { let a = app(); let e = &a.env; let s = &e.sim; let c = &s.case; let mut o = vec![0f32; 1040]; let mut n = 0; let mut put = |x: f64| { o[n] = x as f32; n += 1; };
     let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.lam[0] / DT > 0.3).take(48).collect();
-    for x in [e.t as f64 / 30.0, e.won as u8 as f64, a.down as u8 as f64, e.gripped() as u8 as f64, e.held as f64, s.objs.len() as f64, hits.len() as f64, s.finite() as u8 as f64, c.near, c.side, c.width, c.span, c.depth, c.rim] { put(x); } for x in e.believed_core() { put(x); } for x in e.view.at { put(x); } for x in e.view.o { put(x); } put(0.0);
+    let dim = s.model.dim; for x in [e.t as f64 / 30.0 * dim.time(), e.won as u8 as f64, a.down as u8 as f64, e.gripped() as u8 as f64, e.held as f64, s.objs.len() as f64, hits.len() as f64, s.finite() as u8 as f64, c.near, c.side, c.width, c.span, c.depth, c.rim] { put(x); } for x in e.believed_core() { put(x); } for x in e.view.at { put(x); } for x in e.view.o { put(x); } put(0.0);
     for b in 0..NB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } } for x in s.act { put(x); }
     for i in 0..3 { match s.objs.get(i) { Some(b) => { for x in b.x { put(x); } for r in qmat(b.q) { for x in r { put(x); } } put(b.caps[0].2); for x in b.colour { put(x); } } None => for _ in 0..16 { put(0.0); } } }
-    for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT); } a.out = o; a.out.as_ptr() }
+    for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0 * dim.mass); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT * dim.mass); } a.out = o; a.out.as_ptr() }

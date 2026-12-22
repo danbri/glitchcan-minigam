@@ -45,7 +45,7 @@ Status: work in progress. Code: `rummage/src/d3/eye.rs`, `brain.rs`, `task.rs`, 
   of her skin does not pull. The network can hold the reflex back.
 - Test (`eyes3`), a paper ball 35 degrees from the gaze and no core there, 20 trials each. Red: she looks at it in 20, after 0.58 s (mean).
   Grey: 0. Green: 0. Red, but the network holds the reflex back: 0.
-- In 20 ordinary trials the paper balls pulled her eyes 24 times and the core 15 times. So red rubbish does attract her.
+- In 20 ordinary trials the paper balls pulled her eyes 17 times and the core 17 times. So red rubbish does attract her.
 
 ## Attention
 

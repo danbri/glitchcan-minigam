@@ -1,0 +1,73 @@
+Zero-shot, body 2 (human joint limits; before the free arm hangs), network start.pi, run 51016742800
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ana | 74 % | 0 % | 45 % | 74 % | 0 % | 45 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ana | 74 % | 0 % | 45 % | 74 % | 0 % | 45 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Anya | 46 % | 0 % | 29 % | 39 % | 0 % | 21 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Anya | 48 % | 0 % | 29 % | 44 % | 0 % | 21 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Nell | 2 % | 0 % | 34 % | 2 % | 0 % | 48 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Nell | 4 % | 0 % | 34 % | 2 % | 0 % | 48 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Jules | 50 % | 0 % | 32 % | 40 % | 0 % | 42 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Jules | 43 % | 0 % | 32 % | 32 % | 0 % | 42 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ruth | 24 % | 0 % | 34 % | 17 % | 0 % | 46 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ruth | 27 % | 0 % | 34 % | 20 % | 0 % | 46 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Alma | 6 % | 0 % | 32 % | 4 % | 0 % | 48 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Alma | 12 % | 0 % | 32 % | 4 % | 0 % | 48 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Eli | 64 % | 0 % | 46 % | 64 % | 0 % | 44 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Eli | 45 % | 0 % | 46 % | 40 % | 0 % | 44 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Leon | 10 % | 0 % | 46 % | 10 % | 0 % | 46 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Leon | 6 % | 0 % | 46 % | 6 % | 0 % | 46 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Omar | 30 % | 0 % | 47 % | 30 % | 0 % | 47 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Omar | 10 % | 0 % | 47 % | 10 % | 0 % | 47 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Robin | 4 % | 0 % | 42 % | 3 % | 0 % | 48 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Robin | 2 % | 0 % | 42 % | 2 % | 0 % | 48 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ian | 0 % | 0 % | 26 % | 0 % | 0 % | 26 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Ian | 0 % | 0 % | 26 % | 0 % | 0 % | 26 % |
+200 cases; drives scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Finn | 36 % | 0 % | 33 % | 30 % | 0 % | 38 % |
+200 cases; drives not scaled
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+| Finn | 34 % | 0 % | 33 % | 28 % | 0 % | 38 % |

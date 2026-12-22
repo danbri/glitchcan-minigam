@@ -21,6 +21,10 @@ const TURN: [(f64, f64, f64, f64); 11] = [(0.0, 5.0, -65.0, 75.0), (0.0, 45.0, -
 #[derive(Clone, Debug)] pub struct Shoulder { mid: V3, e1: V3, e2: V3, edge: Vec<(f64, f64)>, turn: Vec<(V3, f64, f64)> }
 fn swing(a: V3, b: V3) -> M3 { let v = cross(a, b); let c = dot(a, b); let k = 1.0 / (1.0 + c).max(1e-6); let mut m = [[0.0; 3]; 3]; let s = [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]; for i in 0..3 { for j in 0..3 { m[i][j] = (i == j) as u8 as f64 + s[i][j] + k * (v[i] * v[j] - (i == j) as u8 as f64 * dot(v, v)); } } m }
 fn wrap(x: f64) -> f64 { let p = std::f64::consts::PI; let mut x = x; while x > p { x -= 2.0 * p; } while x < -p { x += 2.0 * p; } x }
+impl Shoulder {
+    /// Lower the upper edge of the reach by `cut` (rad), all of it where the arm points up and nothing where it points down. For age (people.rs).
+    pub fn lower(&mut self, cut: f64) { let (e1, m) = (self.e1, self.mid); for e in &mut self.edge { let d = add(mul(m, cos(e.1)), mul(add(mul(e1, cos(e.0)), mul(self.e2, sin(e.0))), sin(e.1))); e.1 -= cut * d[1].clamp(0.0, 1.0).sqrt(); } }
+}
 impl Default for Shoulder { fn default() -> Self { Shoulder::new() } }
 impl Shoulder {
     pub fn new() -> Shoulder { let mid = arm_dir(MID.0 / D, MID.1 / D); let e1 = unit(sub([0.0, 1.0, 0.0], mul(mid, mid[1]))); let e2 = cross(mid, e1); let mut s = Shoulder { mid, e1, e2, edge: vec![], turn: vec![] };
