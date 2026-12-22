@@ -1,0 +1,99 @@
+job people-win seed 3 minutes 30 commit 0bb957e53f10724048206175f348041c5d30c01f
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 75 % | 0 % | 52 % | 83 % | 0 % | 58 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 75 % | 0 % | 52 % | 83 % | 0 % | 58 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 95 % | 0 % | 52 % | 96 % | 0 % | 58 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 95 % | 0 % | 52 % | 96 % | 0 % | 58 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 92 % | 0 % | 52 % | 97 % | 0 % | 58 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 92 % | 0 % | 52 % | 97 % | 0 % | 58 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 94 % | 0 % | 52 % | 95 % | 0 % | 58 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 94 % | 0 % | 52 % | 94 % | 0 % | 58 % |
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 58 % | 0 % | 45 % | 75 % | 0 % | 60 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 57 % | 0 % | 45 % | 76 % | 0 % | 60 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 90 % | 0 % | 45 % | 90 % | 0 % | 60 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 90 % | 0 % | 45 % | 90 % | 0 % | 60 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 90 % | 0 % | 45 % | 91 % | 0 % | 60 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 90 % | 0 % | 45 % | 92 % | 0 % | 60 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 89 % | 0 % | 45 % | 93 % | 0 % | 60 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 89 % | 0 % | 45 % | 93 % | 0 % | 60 % |

@@ -1,0 +1,99 @@
+job people-win seed 2 minutes 30 commit 0bb957e53f10724048206175f348041c5d30c01f
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 54 % | 0 % | 46 % | 55 % | 0 % | 57 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 54 % | 0 % | 46 % | 56 % | 0 % | 57 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 90 % | 0 % | 46 % | 90 % | 0 % | 57 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 91 % | 0 % | 46 % | 90 % | 0 % | 57 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 92 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 92 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 94 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Nell | 94 % | 0 % | 46 % | 93 % | 0 % | 57 % |
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 74 % | 0 % | 47 % | 84 % | 0 % | 52 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 74 % | 0 % | 47 % | 84 % | 0 % | 52 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 90 % | 0 % | 47 % | 94 % | 0 % | 52 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 90 % | 0 % | 47 % | 94 % | 0 % | 52 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 94 % | 0 % | 47 % | 92 % | 0 % | 52 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 94 % | 0 % | 47 % | 92 % | 0 % | 52 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 94 % | 0 % | 47 % | 96 % | 0 % | 52 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Jules | 94 % | 0 % | 47 % | 96 % | 0 % | 52 % |

@@ -1,0 +1,99 @@
+job people-win seed 6 minutes 30 commit 0bb957e53f10724048206175f348041c5d30c01f
+4
+model name	: AMD EPYC 7763 64-Core Processor
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 20 % | 1 % | 38 % | 20 % | 2 % | 42 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 22 % | 0 % | 38 % | 22 % | 0 % | 43 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 89 % | 0 % | 38 % | 88 % | 0 % | 42 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 87 % | 0 % | 38 % | 88 % | 0 % | 43 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 90 % | 0 % | 38 % | 90 % | 0 % | 42 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 90 % | 0 % | 38 % | 90 % | 0 % | 43 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 91 % | 0 % | 38 % | 90 % | 0 % | 42 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ian | 92 % | 0 % | 38 % | 90 % | 0 % | 43 % |
+network start2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 78 % | 0 % | 46 % | 84 % | 0 % | 51 % |
+network start2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 78 % | 0 % | 46 % | 84 % | 0 % | 51 % |
+network shared-1.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 94 % | 0 % | 46 % | 92 % | 0 % | 51 % |
+network shared-1.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 94 % | 0 % | 46 % | 92 % | 0 % | 51 % |
+network shared-2.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 94 % | 0 % | 46 % | 93 % | 0 % | 51 % |
+network shared-2.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 93 % | 0 % | 46 % | 93 % | 0 % | 51 % |
+network shared-3.pi steps 0
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 95 % | 0 % | 46 % | 96 % | 0 % | 51 % |
+network shared-3.pi steps 1
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Finn | 95 % | 0 % | 46 % | 96 % | 0 % | 51 % |
