@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=7'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=10'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -63,31 +63,7 @@ const byEar = (S, X, Y, Z) => earSide(S, X) && Y < 5.4 && Z > -2.6 // the short 
 const zoneOf = (S, X, Y, Z) => byEar(S, X, Y, Z) ? 4 : S.fringe && Z > S.fringe.deep + .24 * Math.abs(X) + 1.1 * noise(X * .9, Z * .7, S.seed) && Math.abs(X - .4) < S.fringe.half && Y > 7.6 ? 2 : S.flow === 'part' ? Z < -5.2 || Y < 7 && Z < -1 ? 3 : +(X > S.part + .25 * Math.sin(Z * .7 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' && !S.order && Y > 6 && Z > -3.5 ? +(X * Math.sign(S.part) > Math.abs(S.part) + .2 * Math.sin(Z * .8 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' ? 3 : 0
 function lengthAt(S, X, Y, Z) { const top = step(6.5, 10.5, Y), back = step(1, -4, Z); let l = mix(mix(S.side, S.back, back), S.top, top); if (S.fade) { const k = step(S.fade[0] - 5, S.fade[1], Y); l = mix(.22, l, .12 + .88 * k) } return l }
 
-/** A blow-dried cut (S.salon): curtain fringe, layers round the face, one soft line at the shoulders. All in cm on the mean head; the reasons are in hair.md, "The salon cut". */
-function growSalon(S, frame, head, chest, root, n, zone, rnd) {
-  const q = frame.cm(root), [X, Y, Z] = q, nc = frame.back(n), s = frame.s, g = [0, 0, 0], ds = .25, pts = [root], K = S.salon, side = zone === 3 ? clamp(X / 2.5, -1, 1) : zone ? 1 : -1, sg = X - S.part < 0 ? -1 : 1, rank = clamp((Y + 4) / 17), far = Math.abs(X - S.part)
-  const F = step(-.9, .9, Z - K.tip - K.wide * far) * step(6, 7.5, Y), behind = step(-1, -6, Z), high = step(6, 12, Y), w = [X - WHORL[0], Y - WHORL[1], Z - WHORL[2]], radial = flat(w, nc), some = mix(-1, 1, rnd()), layer = table(Z, [-3, -.5, 1.5, 3.5, 5.5], [K.y, K.y + .8, -9.5, -6, -2.5]), under = rnd() < K.under
-  let d = unit(along(unit([side * mix(1, .1, behind), -.1, mix(-.25, -.15, behind) + .55 * F]), nc, mix(.5, 1.5, rank))), p = root, turn = -1; if (behind * high > 0) d = unit(along(d, radial, .5 * behind * high))
-  const deep = mix(.25, 1, rank) * mix(.7, 1.1, rnd()), tail = K.turn * mix(.8, 1.15, rnd()), z0 = Math.sin(Z * 1.7 + 2 * side), z1 = noise(X * .5, S.seed, Z * .5)
-  for (let u = 0; u < 52; u += ds) {
-    const c = frame.cm(p); let sd = head.at(p[0], p[1], p[2], g) / s, gc = frame.back(g); const b = chest ? chest.at(p[0], p[1], p[2]) / s : 9; if (b < sd) { chest.at(p[0], p[1], p[2], g); sd = b; gc = frame.back(g) }
-    if (sd > 2.9) gc = unit([c[0], (c[1] - 5) * step(3, 6, c[1]), c[2] + 1.5]) // the field ends 3 cm from the skin
-    const y = c[1], x = c[0] * sg, on = step(-1, 5, y), out = deep * table(y, [-4, 1, 6, 10, 14], [.8, 1, 1.2, K.lift, K.lift]) * mix(1, .7, F)
-    // over the head: to the side and back; the curtain first comes forward, then goes to the side
-    const way = flat([side * mix(1, .06, behind) * mix(1, mix(.35, 1, step(8.5, 4.5, y)), F), -.5, mix(mix(-.45, -.1, behind) * high, mix(.5, -.35, step(1.5, 6, u)), F)], gc), near = step(4.5, 1.5, sd)
-    d = along(d, unit(along(way, radial, .5 * behind * high * step(8, 3, u))), ds * .9 * on * near); d[1] -= ds * (.16 + .34 * step(9, 1, y))
-    const miss = out * step(0, 4, u + .6) - sd; if (miss > 0) d = along(d, gc, miss * ds * .9 + Math.max(0, -dot(d, gc)) * .5); else if (on > 0 && sd < 4.5) d = along(d, gc, miss * .6 * ds * on)
-    // the opening for the face, and the curve away from it at the cheekbone
-    const edge = mix(table(y, [-9, -2, 1, 4.4, 7, 9], [6.6, 7.2, 6.6, 3.9, 1.9, .2]), table(y, [-3, 1, 4.4, 6, 8, 9.5], [7.2, 6, 1.2 + .45 * far, .5 + .3 * far, .2, 0]), F) + .5 * z1; if (c[2] > 1 && x < edge) d = along(d, [sg, 0, 0], Math.min(1.5, edge - x) * ds * .55); const bend = Math.exp(-(((y - .5) / 2.2) ** 2)) * step(0, 4, c[2]); d = along(d, [sg * .8, 0, -.6], bend * ds * .22)
-    // below the ears it hangs outside the collar, round the neck
-    if (y < 2) { const r = [c[0], 0, c[2] + 1.5], R = len(r), want = K.hang + .7 * deep * step(-9, -2, y) + .3 * z0; d = along(d, unit(r), ds * clamp((want - R) * .30, -.12, .8)); if (R > want + .3 && y < 0) { const v = dot(d, unit(r)); if (v > 0) d = along(d, unit(r), -.12 * v) } }
-    const cut = mix(layer, 4.2 - 6 * step(1.8, 6.4, x) , F) + K.rag * some * mix(1, .5, F); if (turn < 0 && y < cut + tail) turn = u
-    if (turn >= 0) { const r = unit([c[0], 0, c[2] + 1.5]), to = c[2] > 1.5 && cut > -11 ? [sg * .9, .1, -.75] : under ? along([0, -.25, 0], r, -1) : along([0, .1, 0], r, 1); d = along(d, to, ds * K.curl * step(0, 1.5, u - turn)); if (u - turn >= tail) break }
-    d = unit(d); p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0014 * u + .0004, .0035); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) } pts.push(p) }
-  return even(pts)
-}
 function grow(S, frame, head, chest, root, n, zone, rnd) {
-  if (S.salon) return growSalon(S, frame, head, chest, root, n, zone, rnd)
   const q = frame.cm(root), [X, Y, Z] = q, nc = frame.back(n), s = frame.s, g = [0, 0, 0], ds = .25, pts = [root], rank = clamp((Y + 4) / 18), out = (S.thick * mix(.22, 1, rank) * mix(.75, 1.15, rnd())) * (zone === 2 ? S.fringe.thick ?? .55 : 1)
   let L = lengthAt(S, X, Y, Z) * mix(.94, 1.04, rnd()); if (zone === 2) L = 12
   if (S.form) { const { at, r } = S.form; let a = 0; const way = comb(S, 0, q, nc); for (let k = 0; k < 16; k++) { const p = along(q, way, a), e = Math.hypot((p[0] - at[0]) / r[0], (p[1] - at[1]) / r[1], (p[2] - at[2]) / r[2]); a += (1 - e) * r[0] * .6; if (a < 0) a = 0 } L = Math.max(.5, a) * mix(.93, 1.05, rnd()) * (1 + .05 * noise(X * .5, Y * .5, Z * .5 + S.seed)) }
@@ -105,6 +81,7 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
       if (tuck) { if (c[2] < -2.7) tuck = 0; else { const to = along(ear, c, -1), far = len(to); d = along(unit(d), flat(to, gc), ds * mix(2.6, .5, step(3, 10, far))) } } else if (by && zone !== 2 && c[0] * by > 3 && c[1] < 6 && c[1] > -3) d = along(d, [0, 0, -1], ds * 1.4 * step(-3.6, -2, c[2]))
       if (by && zone !== 2 && zone !== 4 && c[1] < 0) d = along(d, [by * .55, 0, S.cut.fore ?? 0], ds * .36 * step(0, -4, c[1]) * step(4.5, 1, c[2]) * step(2, 5, c[0] * by)) // below the ear the side hair comes forward again, in front of the shoulder
       if (S.cut?.hang && zone !== 2 && zone !== 4 && c[1] < 3) { const r = [c[0], 0, c[2] + 1.5], R = len(r); d = along(d, unit(r), ds * 1.2 * step(S.cut.hang, S.cut.hang - 2, R)) } // the long hair hangs outside the collar
+      if (zone === 2 && S.fringe.open) { const x = c[0] - S.part, sg = X < S.part ? -1 : 1, edge = S.fringe.open * table(c[1], [-3, 1, 4.4, 6, 8, 9.5], [7, 6, 1.4, .6, .2, 0]) + .35 * Math.abs(X - S.part) * step(8, 5, c[1]); if (x * sg < edge) d = along(d, [sg, 0, 0], Math.min(1.5, edge - x * sg) * ds * .8) } // the curtain opens over the eyes
       if (S.turn && c[1] < -3) { const mid = unit([-c[0], 0, -1.5 - c[2]]); d = along(d, mid, S.turn * ds * .16 * step(-4, -9, c[1])) }
       d = unit(d) }
     p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0012 * u + .0004, .003) + (b < 9 ? 0 : 0); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) }
@@ -162,7 +139,7 @@ export function groom(who, face, fields, most = FULL) {
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
+    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? S.fringe.pull ?? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue

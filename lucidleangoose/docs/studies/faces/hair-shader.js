@@ -6,9 +6,9 @@ float schlick(float c) { float k = 1. - clamp(c, 0., 1.); return .0465 + .9535 *
 vec3 fibre(vec3 T, vec3 V, vec3 L, vec3 sigma, float rough, float shift, float through) {
   float sl = clamp(dot(T, L), -1., 1.), sv = clamp(dot(T, V), -1., 1.), cd = cos(.5 * abs(asin(sv) - asin(sl)));
   vec3 lp = L - sl * T, vp = V - sv * T; float cp = dot(lp, vp) * inversesqrt(dot(lp, lp) * dot(vp, vp) + 1e-5), ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)), n1 = 1.19 / cd + .36 * cd, sum = sl + sv;
-  vec3 o = vec3(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .17 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
+  vec3 o = vec3(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .13 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   float a = 1. / n1, h = ch * (1. + a * (.6 - .8 * cp)), f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))), inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
-  o += bell(rough * .5, sum - shift) * .3 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside) * through;
+  o += bell(rough * .5, sum - shift) * .14 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside) * through;
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
   return o; }
 // All light on one place of a strand. vol: volume (first light, second light, sky, density). base: colour of thick hair (albedo).

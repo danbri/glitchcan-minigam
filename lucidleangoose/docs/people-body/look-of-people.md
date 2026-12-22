@@ -45,3 +45,11 @@ What made the face look distressed: inner brows up, lids wide open, small pupils
 
 Third message, about 22:20 UTC: "Eyes look like CGI marbles, balding eyelashes and eyebrows." Changes: the eye has a soft-lit base and a separate wet coat, an iris behind a clear front (refraction), shadow of the lids, a wet lower edge; lashes and brows thinner than a pixel become fainter and are not left out.
 Fourth message, about 22:30 UTC: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." The movement must come from the physics of the hair (inertia, stiffness, damping, air, contact with head and shoulders); the principles are the test: follow-through, overlap of the ends, arcs, settling.
+
+Fifth to seventh message, about 22:35 to 22:50 UTC: "The character named here as 'Ana is unambiguously a cis woman with 'conventional 1990s-2020s mainstream western dress and gender presentation"; "Make clear she is 25-30 yo. Currently looks schoolkid awkward. Possibly it is the bad hair and schoolish clothes"; "Think what a highly skilled hairdresser would say".
+- Shape (`soften` in `faces/face.js`): narrower jaw and nose, flatter brow ridge, fuller lips, clear cheekbones with a flat cheek below. Eyes 1.045 of the source (1.1 looked like a child), chin of full length.
+- Colour (`ZONES` in `faces/head.js`): faint rose on cheeks, nose, ears; no lipstick or blusher look. Rim of the lids wet and pink, pink inner corner, soft window in the eye.
+- Clothes (`DYE` in `faces/skin.js`): ink blue shirt, grey trousers, leather belt; the photographed folds stay. The outfits of `scripts/heath-wardrobe.mjs` look like a cartoon at this distance and are not used.
+- Hair: curtain fringe, layers in front of the ears, root lift, even chestnut colour (in work).
+
+Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet ("Mulletty prison breakout stuff") and is gone. Now: long bob to the shoulder, part 13 mm off centre, open curtain fringe, sides in front of the ears. Picture: `docs/people-body/ana/look-adult.jpg`. Rule for pictures (owner): always show the whole head and all of the hair.
