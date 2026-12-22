@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 48 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 58 Planet theorems.
 
 ## Terrain cache
 
@@ -158,6 +158,40 @@ central depth. Clamping a neighbour to the image edge can break the symmetry.
 
 These proofs assume exact arithmetic. Check buffer sizes, integer overflow,
 rounding and any holes or visibility changes after camera motion separately.
+
+### Retaining world samples
+
+Use one world frame for the source eye, destination eye and samples.
+With source axes right, up and **back**, the world point is
+`sourceEye + x right + y up − z back`. Given the projection conditions
+above, `surface_relative` proves that the decoded hit `(x, y, −z)` under
+`view(new) × world(old)` gives the same coordinates as that point relative
+to the new eye. Apply the result to the destination right, up and forward
+axes. By `surface_rebase`, subtracting one origin from both point and eye
+preserves screen coordinates and depth. Clip again in the new camera.
+
+For one pixel, use only fragments that cover it after clipping. Compute
+all depths with the **destination** lens. `retainedDepth` starts at zero
+and takes the maximum. The following results apply with a fixed camera.
+
+- `retainedDepth_merge` combines the resolved depths of two groups by
+  taking their maximum. By `retainedDepth_mono`, adding fragments while
+  retaining the old ones keeps every covered pixel covered.
+- `retainedDepth_same`, `retainedDepth_repeat` and `retainedDepth_clear`
+  show that order, duplicates and clear samples leave depth unchanged.
+  In a tie the first writer can determine the colour.
+- For positive forward distances and a live actor with positive depth,
+  `retainedDepth_actor` proves that a strict greater test passes exactly
+  when the actor is closer than every retained hit at that pixel.
+
+`retained_ring` checks that three consecutive captures use distinct slots
+under `capture % 3`. Each in-range record fits. With up to 524,288 records
+of 16 bytes and 128 bytes of metadata per slot, the three slots require
+at most 25,166,208 bytes (24 MiB + 384 bytes). This counts payload only.
+
+The model assumes valid static hits. It gives no coverage guarantee after
+eviction or camera motion. Check stale or moving surfaces, splat footprints,
+ties after rounding and actual GPU allocations separately.
 
 ## Ana’s posed triangles
 

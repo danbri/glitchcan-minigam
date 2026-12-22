@@ -374,6 +374,120 @@ theorem infiniteDepth_range (n z : Rat) (hn : 0 < n) (hz : 0 < z) :
   simp only [cameraDepth, Rat.zero_add, Rat.lt_div_iff hz, Rat.zero_mul, hn, true_and]
   rw [← Rat.not_lt, Rat.lt_div_iff hz, Rat.one_mul, Rat.not_lt]
 
+/-! World-space samples retained across camera moves. -/
+def relativeTo (p origin : Point) : Point :=
+  (p.1 - origin.1, p.2.1 - origin.2.1, p.2.2 - origin.2.2)
+
+/-- One destination view coordinate. Use the right, up or forward unit axis. -/
+def viewCoord (axis eye p : Point) : Rat :=
+  dot axis (relativeTo p eye)
+
+/-- Decode a source hit, including the negative Z of the camera frame.
+    Applying a row of view(new) * world(old) gives the same coordinate as
+    storing the hit in world space and then subtracting the new eye. -/
+theorem surface_relative (src dst right up back axis : Point)
+    (A B sx sy ox oy x y z : Rat) (hB : 0 < B) (hx : sx ≠ 0) (hy : sy ≠ 0) (hz : 0 < z) :
+    let w := cameraForward A B (cameraDepth A B z)
+    let hit := (recoverAxis sx ox (projectAxis sx ox x z) w,
+                recoverAxis sy oy (projectAxis sy oy y z) w, -w)
+    let world := rayPoint (rayPoint (rayPoint src right x) up y) back (-z)
+    let row := (dot axis right, dot axis up, dot axis back)
+    dot row hit + viewCoord axis dst src = viewCoord axis dst world := by
+  obtain ⟨fw, rx⟩ := surface_roundtrip A B sx ox x z hB hx hz
+  have ry := (surface_roundtrip A B sy oy y z hB hy hz).2
+  dsimp only
+  rw [rx, ry, fw]
+  simp only [viewCoord, relativeTo, rayPoint, dot]
+  grind
+
+/-- Rebase both the world point and the target eye by a common origin.
+    The destination screen coordinate and reversed depth stay fixed. -/
+theorem surface_rebase (p eye origin axis forward : Point) (A B s offset : Rat) :
+    let localPoint := relativeTo p origin
+    let localEye := relativeTo eye origin
+    let project (e q : Point) :=
+      let z := viewCoord forward e q
+      (projectAxis s offset (viewCoord axis e q) z, cameraDepth A B z)
+    project localEye localPoint = project eye p := by
+  have shift (a : Point) :
+      viewCoord a (relativeTo eye origin) (relativeTo p origin) = viewCoord a eye p := by
+    simp only [viewCoord, relativeTo, dot]
+    grind
+  dsimp only
+  rw [shift, shift]
+
+/-- Target depths of fragments covering one pixel after clipping. Depth
+    clears to zero. A strict greater test updates the depth to the maximum. -/
+def retainedDepth : List Rat → Rat
+  | [] => 0
+  | d :: ds => max d (retainedDepth ds)
+
+theorem retainedDepth_le (ds : List Rat) (bound : Rat) :
+    retainedDepth ds ≤ bound ↔ 0 ≤ bound ∧ ∀ d ∈ ds, d ≤ bound := by
+  induction ds with
+  | nil => simp [retainedDepth]
+  | cons d ds ih =>
+    rw [retainedDepth]
+    simp only [List.mem_cons]
+    grind
+
+/-- Keeping all old fragments and adding more cannot open a hole. -/
+theorem retainedDepth_mono {xs ys : List Rat} (keep : xs ⊆ ys) :
+    retainedDepth xs ≤ retainedDepth ys := by
+  obtain ⟨clear, upper⟩ := (retainedDepth_le ys _).mp Rat.le_refl
+  exact (retainedDepth_le xs _).mpr ⟨clear, fun _ h => upper _ (keep h)⟩
+
+/-- The same depths in any order or multiplicity have the same result.
+    A tie can still select a different colour. -/
+theorem retainedDepth_same {xs ys : List Rat} (same : ∀ d, d ∈ xs ↔ d ∈ ys) :
+    retainedDepth xs = retainedDepth ys :=
+  Rat.le_antisymm (retainedDepth_mono fun ⦃d⦄ h => (same d).mp h)
+    (retainedDepth_mono fun ⦃d⦄ h => (same d).mpr h)
+
+/-- Drawing two groups together gives the same depth as merging their
+    separately resolved depths. -/
+theorem retainedDepth_merge (xs ys : List Rat) :
+    retainedDepth (xs ++ ys) = max (retainedDepth xs) (retainedDepth ys) := by
+  induction xs with
+  | nil =>
+    have := ((retainedDepth_le ys _).mp Rat.le_refl).1
+    rw [List.nil_append, retainedDepth]
+    grind
+  | cons x xs ih =>
+    rw [List.cons_append, retainedDepth, retainedDepth, ih]
+    grind
+
+theorem retainedDepth_repeat (xs : List Rat) :
+    retainedDepth (xs ++ xs) = retainedDepth xs :=
+  retainedDepth_same (by simp)
+
+theorem retainedDepth_clear (xs : List Rat) :
+    retainedDepth (0 :: xs) = retainedDepth xs := by
+  have := ((retainedDepth_le xs _).mp Rat.le_refl).1
+  rw [retainedDepth]
+  grind
+
+/-- A live actor passes the strict greater test exactly when it lies in
+    front of every static hit at this pixel in the destination camera. -/
+theorem retainedDepth_actor (A B z : Rat) (hits : List Rat) (hB : 0 < B) (hz : 0 < z)
+    (visible : 0 < cameraDepth A B z) (ahead : ∀ w ∈ hits, 0 < w) :
+    retainedDepth (hits.map (cameraDepth A B)) < cameraDepth A B z ↔ ∀ w ∈ hits, z < w := by
+  induction hits with
+  | nil => simp [retainedDepth, visible]
+  | cons w ws ih =>
+    have head := cameraDepth_order A B z w hB hz (ahead w List.mem_cons_self)
+    have tail := ih (fun _ h => ahead _ (List.mem_cons_of_mem _ h))
+    simp only [List.map_cons, retainedDepth, List.mem_cons]
+    grind
+
+/-- Three slots of 16-byte records plus 128 bytes of metadata per slot.
+    Consecutive captures do not collide within a window of three. -/
+theorem retained_ring (capture capacity : Nat) (limit : capacity ≤ 524288) :
+    capture % 3 < 3 ∧ (∀ j, capture < j → j < capture + 3 → capture % 3 ≠ j % 3) ∧
+    (∀ i < capacity, i * 16 + 16 ≤ capacity * 16) ∧
+    3 * (capacity * 16 + 128) ≤ 25166208 := by
+  refine ⟨by omega, ?_, ?_, by omega⟩ <;> intros <;> omega
+
 /-! Row-major cache slots. A width × height draw visits each pixel once. -/
 theorem surface_index (width height i : Nat) (hw : 0 < width) (hi : i < width * height) :
     i % width < width ∧ i / width < height ∧ width * (i / width) + i % width = i := by
