@@ -121,7 +121,7 @@ canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); 
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
   const HERS = 'ana-policy.bin?v=5', OURS = 'people-policy.bin?v=1', // Ana's own network; the one that all twelve practised with
-     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=7'), get(HERS)])
+     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=8'), get(HERS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
   // Each person can have a network file of their own (people.js); without one, the network of Ana.
   const nets = { [HERS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
@@ -129,5 +129,7 @@ try {
     await human(); fresh(); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m, ${p.mass.toFixed(0)} kg`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked))
   await be(+pick.value); let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }
-  window.__ana = { w, view, seen, state: () => now_, mesh: () => mesh, rest: () => rest, who: () => who }; requestAnimationFrame(frame)
+  window.__ana = { w, view, seen, state: () => now_, mesh: () => mesh, rest: () => rest, who: () => who,
+    // the head on the screen, for tests: centre and radius in pixels
+    head: () => { const p = place(HEAD, [0, .1, 0]).multiplyScalar(who.len), d = p.distanceTo(camera.position), H = stage.clientHeight; p.project(camera); return [(p.x + 1) / 2 * stage.clientWidth, (1 - p.y) / 2 * H, .13 * H / (2 * d * Math.tan(camera.fov * Math.PI / 360))] } }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }
