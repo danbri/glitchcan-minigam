@@ -100,7 +100,7 @@ Line search on 84 other screen sentences, seed 7, change against the start point
 - **Constraint.** tools/check.mjs has a limit of 15 % for the distance between a tuned vowel shape and the measured vowel. OW was over it in all three voices
   (17 to 21 % in F2) and IY in the boy and the girl. `scripts/constrain.mjs` made the offsets of these vowels smaller (largest move 14.5 %).
   This was done before the scores of the confirm run were read. The boy's run had started; it started again with the new setting.
-- Crest factor of the check text: woman 18.6 dB, boy 15.3 dB, girl 16.4 dB, before the constraint below...  (limit 19 dB).
+- Crest factor of the check text: woman 18.1 dB, boy 15.3 dB, girl 16.4 dB (limit 19 dB; G: 14.2, 13.6, 15.3 dB).
 
 ## 4. The one confirm run
 
