@@ -33,7 +33,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const make = (label, size, usage) => device.createBuffer({ label, size, usage: usage | U.COPY_DST })
   const asset = (label, data, usage) => { const b = make(label, (data.byteLength + 3) & ~3, usage); device.queue.writeBuffer(b, 0, data); return b }
   const frame = make('Ana · view', 192, U.UNIFORM), media = (s) => !!globalThis.matchMedia?.(s).matches
-  const task = TASKS.includes(q.get('do')) ? q.get('do') : 'push'
+  const keys = new URLSearchParams(q), task = TASKS.includes(keys.get('do')) ? keys.get('do') : 'push'
   const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)') })
   const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)

@@ -44,7 +44,7 @@ The bounded SDF renderer defaults to a portable WebGPU raymarcher on Quest and A
 
 ## Run the viewer
 
-For the standalone viewer, open the [standalone HTML download](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/Lucid-Goose.html) in a WebGPU browser. This single file embeds the 17 worlds, the complete Lucid gallery, fonts and demo assets. Some managed browsers block local HTML. In that case, use the static server below. Recreate the standalone copy from the project directory with `npm run build && node scripts/offline.mjs`.
+For the standalone viewer, open the [standalone HTML download](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/Lucid-Goose.html) in a WebGPU browser. This single file embeds the 18 worlds, the complete Lucid gallery, fonts and demo assets. Some managed browsers block local HTML. In that case, use the static server below. Recreate the standalone copy from the project directory with `npm run build && node scripts/offline.mjs`.
 
 Use Node 24 and npm. The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes source, documentation, assets and tests. The production build creates `dist/`. All 17 worlds use local assets. For development run
 
@@ -55,7 +55,7 @@ npm run dev
 
 For a production build run `npm run build`, then `npm run preview`. To serve a completed build without Node, run `python3 -m http.server 3000 --directory dist` and open http://localhost:3000/. Relative paths allow deployment in a subdirectory. The separate multi-file build in `dist/index.html` requires HTTP to load its assets.
 
-Open **Scenes** at the bottom to browse the 17 worlds. The current scene pauses while you browse. Close the picker to return to it or choose a thumbnail to open another world. In Docklands, **Follow** opens the local characters and wildlife. The top toolbar opens Nodes, the Lucid gallery, Layers and Settings. **Settings** includes fullscreen on supported devices, rendering options and keyboard shortcuts.
+Open **Scenes** at the bottom to browse the 18 worlds. The current scene pauses while you browse. Close the picker to return to it or choose a thumbnail to open another world. In Docklands, **Follow** opens the local characters and wildlife. The top toolbar opens Nodes, the Lucid gallery, Layers and Settings. **Settings** includes fullscreen on supported devices, rendering options and keyboard shortcuts.
 
 Drag to orbit and scroll or pinch to zoom. The bottom bar holds play and pause, sound in scenes with audio, speed, reset view and hide controls. Tap an unobstructed view to bring back the controls. With a keyboard, use the arrow keys to switch scenes, Space for playback, H to hide or show controls, R to restore the camera and L to toggle available map labels. Map labels are also in **Layers**.
 
