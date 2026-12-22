@@ -35,13 +35,14 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
 #[derive(Clone)] pub struct Fov { pub img: Vec<f32>, coming: Vec<f32>, pub view: eye::Gaze, next: eye::Gaze, pub eyes: eye::Eyes, rng: Rng }
 #[derive(Clone)] pub struct Env {
     pub fov: Option<Box<Fov>>, pub old_eye: bool, /// What the wide retina lacks, for comparisons.
-    pub lack: Cut, pub look: [f64; NLOOK],
+    pub lack: Cut, /// Help for a teacher in lessons, never for her: 1 = the two old images look at the true core, 2 = they have no noise, 4 = they are not late.
+    pub aid: u8, pub look: [f64; NLOOK],
     pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
     pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -55,7 +56,7 @@ impl Env {
         if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); } let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.35 { 170 } else { 110 }; let h = e.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); e.mem[(z < 0.65) as usize] = 1.5; for i in 0..3 { e.mem[5 + i] = g[i].clamp(-3.0, 3.0); } e // she remembers what she was doing
     }
     /// A new image each 100 ms. What she sees is one image old.
-    fn see(&mut self) { self.see_wide(); if !self.old_eye { return; } let mut col = [[0.0; 3]; eye::NPIX]; self.view = self.next; self.next = eye::gaze(&self.sim, self.believed_core()); eye::look(&self.sim, &self.next, &self.rays, &mut col); self.veil(&mut col); std::mem::swap(&mut self.image, &mut self.coming); eye::nerve(&col, &mut self.rng, &mut self.coming); }
+    fn see(&mut self) { self.see_wide(); if !self.old_eye { return; } let mut col = [[0.0; 3]; eye::NPIX]; self.view = self.next; self.next = eye::gaze(&self.sim, if self.aid & 1 > 0 { self.sim.objs[0].x } else { self.believed_core() }); eye::look(&self.sim, &self.next, &self.rays, &mut col); self.veil(&mut col); std::mem::swap(&mut self.image, &mut self.coming); if self.aid & 2 > 0 { for (n, c) in col.iter().enumerate() { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; self.coming[2 * n] = (3.0 * (l - 0.33)) as f32; self.coming[2 * n + 1] = (4.0 * (c[0] - c[1]) - 0.4) as f32; } } else { eye::nerve(&col, &mut self.rng, &mut self.coming); } if self.aid & 4 > 0 { self.image.copy_from_slice(&self.coming); self.view = self.next; } }
     /// A test can close her eyes or take the colour away.
     fn veil(&self, col: &mut [V3]) { if self.cut == Cut::Sight { col.fill([0.33; 3]); } if self.cut == Cut::Red { grey(col); } }
     /// Give this body the wide retina. `old`: keep the two small images too.

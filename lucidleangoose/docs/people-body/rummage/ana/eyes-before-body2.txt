@@ -1,0 +1,14 @@
+../docs/people-body/rummage/checkpoints/ana-start.pi | sight: two old images
+page, 80 bins: wins 78.8 % (63 of 80) | falls 0.0 % | grip 82.5 % | belief error 51 mm, level error at the rim 33 mm | hand to core 29 mm | descents 1.07
+  1009 us for one control step, 33 times real time on one thread
+page, next 400 bins: wins 70.5 % (282 of 400) | falls 0.0 % | grip 75.2 % | belief error 52 mm, level error at the rim 30 mm | hand to core 29 mm | descents 1.06
+Practice: wins 71.0 % (142 of 200) | falls 0.0 % | grip 76.0 % | belief error 55 mm, level error at the rim 29 mm | hand to core 28 mm | descents 1.06
+Height: wins 53.5 % (107 of 200) | falls 0.5 % | grip 60.0 % | belief error 92 mm, level error at the rim 46 mm | hand to core 41 mm | descents 1.73
+Place: wins 29.5 % (59 of 200) | falls 0.0 % | grip 37.5 % | belief error 100 mm, level error at the rim 83 mm | hand to core 75 mm | descents 1.30
+Strength: wins 64.5 % (129 of 200) | falls 2.5 % | grip 74.0 % | belief error 58 mm, level error at the rim 34 mm | hand to core 33 mm | descents 1.17
+All: wins 10.0 % (20 of 200) | falls 11.5 % | grip 20.0 % | belief error 123 mm, level error at the rim 110 mm | hand to core 87 mm | descents 2.13
+Push: wins 67.5 % (135 of 200) | falls 0.0 % | grip 73.0 % | belief error 60 mm, level error at the rim 31 mm | hand to core 28 mm | descents 1.04
+Shape: wins 42.5 % (85 of 200) | falls 0.0 % | grip 46.0 % | belief error 84 mm, level error at the rim 54 mm | hand to core 45 mm | descents 1.19
+Practice without sight: wins 2.5 % (5 of 200) | falls 0.0 % | grip 3.5 % | belief error 203 mm, level error at the rim 133 mm | hand to core 134 mm | descents 1.05
+Practice without colour (red pop and reflex too): wins 2.5 % (5 of 200) | falls 0.0 % | grip 3.0 % | belief error 167 mm, level error at the rim 123 mm | hand to core 132 mm | descents 1.17
+Practice without 80 % of the light: wins 0.0 % (0 of 200) | falls 0.0 % | grip 0.0 % | belief error 243 mm, level error at the rim 75 mm | hand to core 316 mm | descents 0.32
