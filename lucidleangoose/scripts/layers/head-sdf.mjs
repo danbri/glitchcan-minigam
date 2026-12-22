@@ -21,7 +21,7 @@ const rim = [...next].filter((q) => !next.has((q % 65536) * 65536 + Math.floor(q
 const skin = bakeBricks([{ points: Float64Array.from([...P.slice(0, 3 * n), ...mid]), triangles: [...tri, ...rim.flatMap((q) => [q % 65536, Math.floor(q / 65536), n])] }])
 // Room for the shell at each point: how far the surface is alone, along the normal, outward and inward.
 const N = face.nor, room = [new Float32Array(n), new Float32Array(n)], OUT = 0.0025, IN = 0.0025
-for (let i = 0; i < n; i++) for (const s of [0, 1]) { const w = s ? -1 : 1, p = at(i); let r = 0; for (let k = 1; k <= 8; k++) { const d = k * 0.0005, v = w * readBricks(skin, p.map((x, q) => x + w * d * N[3 * i + q])); if (v < 0.75 * d - 0.00012) break; r = d } room[s][i] = r }
+for (let i = 0; i < n; i++) for (const s of [0, 1]) { const w = s ? -1 : 1, p = at(i); let r = 0; for (let k = 1; k <= 8; k++) { const d = k * 0.0005, v = w * readBricks(skin, p.map((x, q) => x + w * d * N[3 * i + q])); if (v < 0.5 * d - 0.00012) break; r = d } room[s][i] = r }
 const narrow = (i) => room[0][i] < 0.003 || room[1][i] < 0.003 || face.hold[i] || a.part[i]
 // ---------- cage
 const dir = mkdtempSync(tmpdir() + '/cage-'); writeFileSync(dir + '/in.json', JSON.stringify({ points: Array.from(P.slice(0, 3 * n)), triangles: tri, fixed: Array.from({ length: n }, (_, i) => +!!narrow(i)) }))
@@ -33,7 +33,7 @@ const cageCorner = []; for (let t = 0; t < cage.length; t += 3) { const pick = [
 // How far the true surface goes from the cage: the shell must contain it.
 const off = [new Float32Array(n), new Float32Array(n)]; let far = 0
 for (let t = 0; t < cage.length; t += 3) { const q = [0, 1, 2].map((k) => at(cage[t + k])); for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) { const v = readBricks(skin, [0, 1, 2].map((k) => w[0] * q[0][k] + w[1] * q[1][k] + w[2] * q[2][k])); far = Math.max(far, Math.abs(v)); for (let k = 0; k < 3; k++) { const s = v < 0 ? 0 : 1; off[s][cage[t + k]] = Math.max(off[s][cage[t + k]], Math.abs(v)) } } }
-const thick = [0, 1].map((s) => Float32Array.from(off[s], (v, i) => Math.min([OUT, IN][s], Math.max(0.00004, Math.min(0.45 * room[s][i], 1.6 * v + 0.0003)))))
+const thick = [0, 1].map((s) => Float32Array.from(off[s], (v, i) => Math.min([OUT, IN][s], Math.max(0.00004, Math.min(0.6 * room[s][i], 1.8 * v + 0.0004)))))
 // Share of the cage where the true surface is not inside the prism (places in the middle of the triangles).
 { let bad = 0, all = 0; const list = []; for (let t = 0; t < cage.length; t += 3) for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) { const v = readBricks(skin, [0, 1, 2].map((k) => w.reduce((s, x, q) => s + x * P[3 * cage[t + q] + k], 0))), s = v < 0 ? 0 : 1; all++; list.push(Math.abs(v)); if (Math.abs(v) > w.reduce((q, x, r) => q + x * thick[s][cage[t + r]], 0)) bad++ } list.sort((x, y) => x - y); console.log('cage: surface outside its prism at', ((100 * bad) / all).toFixed(2), '% of the places; distance mm median', (1000 * list[all >> 1]).toFixed(3), '99 %', (1000 * list[Math.floor(0.99 * all)]).toFixed(2)) }
 // ---------- bones: each piece that moves by itself
@@ -42,6 +42,23 @@ const flat = (p, left) => { const [v0, vn] = p.v, [t0, tn] = p.t, f = left ? -1 
 const both = (list) => list.flatMap((p) => (p.n.includes('@') ? [0, 1] : [0]).map((left) => flat(p, left))), skull = file.parts.filter((p) => p.l === 'head' && p.k === 0)
 pieces.push(['cranium', boneIndex('head'), both(skull.filter((p) => p.n !== 'mandible'))], ['mandible', boneIndex('head'), both(skull.filter((p) => p.n === 'mandible'))])
 for (let v = 18; v <= 24; v++) pieces.push(['v:' + v, boneIndex('v:' + v), both(file.parts.filter((p) => p.l === 'v:' + v && p.k === 0))])
+// ---------- the skull of the source belongs to another head: move it in where the skin of this face leaves too little room for soft tissue
+{
+  const LEAST = 0.003, outer = []; for (let t = 0; t < tri.length; t += 3) if (![0, 1, 2].some((k) => a.part[tri[t + k]])) outer.push(tri[t], tri[t + 1], tri[t + 2])
+  const far = bakeBricks([{ points: P.slice(0, 3 * n), triangles: outer }], { h: 0.002, band: 0.014 }), E = 0.002, depth = (p) => readBricks(far, p)
+  for (const [name, , list] of pieces.slice(0, 2)) {
+    const all = list.flatMap(({ points }) => Array.from({ length: points.length / 3 }, (_, i) => [points, 3 * i])), first = list.map(({ points }) => points.slice()), count = () => { let c = 0, w = -9; for (const [q, i] of all) { const d = depth([q[i], q[i + 1], q[i + 2]]); if (d > -LEAST) c++; w = Math.max(w, d) } return ((100 * c) / all.length).toFixed(1) + ' % (worst ' + (1000 * w).toFixed(1) + ' mm)' }, before = count()
+    for (let round = 0; round < 24; round++) {
+      const push = []
+      for (const [q, i] of all) { const p = [q[i], q[i + 1], q[i + 2]], d = depth(p); if (d <= -LEAST) continue; const g = [0, 1, 2].map((k) => depth(p.map((v, r) => v + (r === k ? E : 0))) - depth(p.map((v, r) => v - (r === k ? E : 0)))), l = Math.hypot(...g); if (l > 1e-5) push.push([...p, ...g.map((v) => (-v / l) * (d + LEAST))]) }
+      if (!push.length) break
+      const wide = round < 12 ? 0.014 : 0.006, some = push.filter((_, i) => i % Math.ceil(push.length / 700) === 0)
+      for (const [q, i] of all) { let w = 0, x = 0, y = 0, z = 0; for (const v of some) { const e = Math.exp(-((q[i] - v[0]) ** 2 + (q[i + 1] - v[1]) ** 2 + (q[i + 2] - v[2]) ** 2) / (2 * wide * wide)); w += e; x += e * v[3]; y += e * v[4]; z += e * v[5] } if (w < 1e-6) continue; const f = 1 / Math.max(w, 1); q[i] += f * x; q[i + 1] += f * y; q[i + 2] += f * z }
+    }
+    let most = 0, sum = 0; list.forEach(({ points }, j) => { for (let i = 0; i < points.length; i += 3) { const m = Math.hypot(...[0, 1, 2].map((k) => points[i + k] - first[j][i + k])); most = Math.max(most, m); sum += m } })
+    console.log(name, 'nearer than 3 mm to the skin: before', before, 'after', count(), '; moved mm mean', ((1000 * sum) / all.length).toFixed(1), 'greatest', (1000 * most).toFixed(1))
+  }
+}
 const bodies = [['skin', -1, skin], ...pieces.map(([name, matrix, list]) => [name, matrix, bakeBricks(list, { band: 0.003 })])]
 // ---------- checks
 let sum = 0, most = 0, over = 0; for (let i = 0; i < n; i++) { const v = Math.abs(readBricks(skin, at(i))); sum += v; most = Math.max(most, v); over += v > 0.0005 }
