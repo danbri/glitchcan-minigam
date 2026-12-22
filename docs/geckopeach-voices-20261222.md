@@ -27,14 +27,34 @@ Change against G. Loss: nats per character x 1000, 0.6 clean + 0.4 telephone, me
 
 | voice | part | loss | word errors | clean | telephone | UTMOS22 |
 |---|---|---|---|---|---|---|
-@@TRANSFER@@
+| woman | G (level) | 376 | 26.7 | 23.8 | 29.6 | 3.605 |
+| woman | old voice | +108 +- 19 | +3.5 +- 1.0 | +3.9 +- 1.1 | +3.1 +- 1.4 | -0.075 +- 0.018 |
+| woman | a | -34 +- 9 | -2.1 +- 0.6 | -2.6 +- 0.8 | -1.6 +- 0.9 | +0.040 +- 0.011 |
+| woman | b | -3 +- 11 | +0.4 +- 0.7 | -0.3 +- 0.7 | +1.1 +- 1.0 | -0.003 +- 0.011 |
+| woman | c | -2 +- 9 | -0.6 +- 0.7 | -0.9 +- 0.7 | -0.3 +- 1.0 | +0.016 +- 0.010 |
+| woman | d | -45 +- 12 | -2.1 +- 0.8 | -2.3 +- 0.9 | -2.0 +- 1.0 | +0.031 +- 0.009 |
+| woman | **all (a to d)** | -86 +- 16 | -5.4 +- 1.0 | -5.6 +- 1.2 | -5.1 +- 1.3 | +0.078 +- 0.017 |
+| boy | G (level) | 443 | 31.2 | 27.3 | 35.1 | 3.228 |
+| boy | old voice | +169 +- 25 | +5.8 +- 1.2 | +5.2 +- 1.4 | +6.4 +- 1.5 | -0.023 +- 0.020 |
+| boy | a | -22 +- 10 | -1.8 +- 0.6 | -1.8 +- 0.7 | -1.8 +- 0.8 | +0.067 +- 0.016 |
+| boy | b | +6 +- 9 | +0.1 +- 0.6 | +1.1 +- 0.8 | -0.8 +- 0.8 | +0.021 +- 0.017 |
+| boy | c | +20 +- 8 | +0.6 +- 0.6 | +0.6 +- 0.6 | +0.6 +- 0.8 | +0.027 +- 0.015 |
+| boy | d | -45 +- 9 | -2.6 +- 0.7 | -3.4 +- 0.7 | -1.9 +- 1.1 | +0.044 +- 0.012 |
+| boy | **all (a to d)** | -83 +- 15 | -5.4 +- 0.9 | -4.7 +- 1.0 | -6.0 +- 1.1 | +0.172 +- 0.020 |
+| girl | G (level) | 519 | 34.8 | 29.4 | 40.1 | 3.286 |
+| girl | old voice | +125 +- 25 | +3.6 +- 1.2 | +2.4 +- 1.3 | +4.7 +- 1.4 | -0.037 +- 0.021 |
+| girl | a | -44 +- 12 | -3.1 +- 0.6 | -3.0 +- 0.8 | -3.1 +- 1.0 | +0.025 +- 0.018 |
+| girl | b | -17 +- 10 | -1.6 +- 0.8 | -1.5 +- 0.9 | -1.7 +- 1.1 | -0.008 +- 0.014 |
+| girl | c | -11 +- 9 | -1.2 +- 0.6 | -1.4 +- 0.8 | -0.9 +- 0.8 | -0.036 +- 0.015 |
+| girl | d | -52 +- 10 | -3.4 +- 0.8 | -3.6 +- 0.9 | -3.3 +- 1.1 | +0.034 +- 0.011 |
+| girl | **all (a to d)** | -107 +- 15 | -5.8 +- 0.9 | -5.7 +- 1.1 | -5.9 +- 1.3 | +0.063 +- 0.019 |
 
 Measured:
 
 - **The step transfers to all three voices**, and the parts add. The complete step is the best setting for each voice.
 - **The gain comes from the vowel shapes (d) and the consonants (a)**, as for the man. Timing (b) and source (c) give nothing that this test can
-  see (girl: b and c about -1.5 points, near 2 SE; boy: c makes the loss worse alone).
-- The old voices against G on these sentences: woman 30.2 to 26.7 %, boy 37.0 to 31.0 %, girl 38.3 to 34.8 % (two judges).
+  see for all voices (girl: b and c about -1.4 points each, 2 SE; boy: c alone makes the loss worse, +20 +- 8).
+- The old voices against G on these sentences: woman 30.2 to 26.7 %, boy 37.0 to 31.2 %, girl 38.3 to 34.8 % (two judges).
 
 Inferred: a large part of the step is not a property of the man's tract. It corrects common faults of the rules and of the vowel shapes.
 
@@ -57,7 +77,20 @@ Line search on 84 other screen sentences, seed 7, change against the start point
 
 | voice | scale | loss | word errors | clean | telephone | UTMOS22 |
 |---|---|---|---|---|---|---|
-@@LINE@@
+| woman | start (level) | 349 | 24.9 | 21.6 | 28.3 | 3.661 |
+| woman | 0.2 | -46 +- 10 | -2.8 +- 0.7 | -2.7 +- 0.8 | -2.9 +- 1.1 | +0.063 +- 0.013 |
+| woman | 0.35 | -65 +- 14 | -3.9 +- 0.8 | -3.7 +- 0.9 | -4.1 +- 1.2 | +0.087 +- 0.014 |
+| woman | 0.7 | -40 +- 19 | -3.2 +- 1.0 | -2.9 +- 1.3 | -3.5 +- 1.3 | +0.021 +- 0.017 |
+| woman | 1.1 | -12 +- 20 | -1.2 +- 1.1 | -0.1 +- 1.3 | -2.3 +- 1.5 | -0.121 +- 0.021 |
+| woman | parts a and d only, 0.7 | -42 +- 17 | -2.7 +- 0.9 | -1.9 +- 0.9 | -3.4 +- 1.3 | +0.069 +- 0.015 |
+| boy | start (level) | 401 | 28.0 | 23.9 | 32.1 | 3.398 |
+| boy | 0.2 | -64 +- 16 | -3.8 +- 0.8 | -3.4 +- 1.0 | -4.2 +- 1.1 | +0.085 +- 0.017 |
+| boy | 0.35 | -53 +- 21 | -4.0 +- 1.1 | -3.5 +- 1.1 | -4.4 +- 1.5 | +0.044 +- 0.018 |
+| boy | 0.55 | +6 +- 24 | -0.8 +- 1.3 | -0.4 +- 1.3 | -1.3 +- 1.7 | -0.034 +- 0.020 |
+| girl | start (level) | 445 | 30.0 | 23.7 | 36.3 | 3.362 |
+| girl | 0.2 | -67 +- 15 | -3.2 +- 0.9 | -1.9 +- 0.9 | -4.4 +- 1.3 | +0.110 +- 0.016 |
+| girl | 0.35 | -70 +- 18 | -2.4 +- 0.9 | -1.4 +- 1.2 | -3.4 +- 1.1 | +0.066 +- 0.018 |
+| girl | 0.55 | -13 +- 22 | -0.5 +- 1.0 | +0.1 +- 1.2 | -1.1 +- 1.4 | -0.045 +- 0.022 |
 
 - The best scale is small: 0.35 for the woman, 0.2 for the boy and the girl (mean size of a move 0.22 to 0.26 step; 11 to 25 knobs move more than 0.5 step).
   Larger steps lose the gain, first for hubert-large, the judge that is not in the map.
@@ -67,7 +100,7 @@ Line search on 84 other screen sentences, seed 7, change against the start point
 - **Constraint.** tools/check.mjs has a limit of 15 % for the distance between a tuned vowel shape and the measured vowel. OW was over it in all three voices
   (17 to 21 % in F2) and IY in the boy and the girl. `scripts/constrain.mjs` made the offsets of these vowels smaller (largest move 14.5 %).
   This was done before the scores of the confirm run were read. The boy's run had started; it started again with the new setting.
-- Crest factor of the check text: @@CREST@@ (limit 19 dB).
+- Crest factor of the check text: woman 18.6 dB, boy 15.3 dB, girl 16.4 dB, before the constraint below...  (limit 19 dB).
 
 ## 4. The one confirm run
 
