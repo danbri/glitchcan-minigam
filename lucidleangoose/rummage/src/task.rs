@@ -17,11 +17,11 @@ pub fn draw(set: Set, rng: &mut Rng) -> Case {
     Case { rim, core_u, strength, near: rng.range(0.29, 0.35), width: rng.range(0.32, 0.40), depth: rng.range(0.22, 0.28), core_th: rng.range(-3.1, 3.1), mu: rng.range(0.6, 1.0), junk: (rng.u() * 4.0) as usize, seed: rng.next() }
 }
 #[derive(Clone)]
-pub struct Env { pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], fast: [f64; NT], slow: [f64; NT], last: [f64; 5], core0: f64, phi: f64, pub done: bool, pub won: bool, pub effort: f64, pub touched: bool, pub had: bool, pub top: f64 }
+pub struct Env { pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], fast: [f64; NT], slow: [f64; NT], last: [f64; 5], core0: f64, phi: f64, pub done: bool, pub won: bool, pub effort: f64, pub touched: bool, pub had: bool, pub top: f64, pub overlap: f64 }
 impl Env {
     pub fn new(case: Case, hand: Option<(f64, f64, f64)>) -> Env {
         let sim = Sim::new(case, hand); let core0 = sim.bodies[CORE].p[1];
-        let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 5], core0, phi: 0.0, done: false, won: false, effort: 0.0, touched: false, had: false, top: 0.0 }; e.phi = e.potential(); e
+        let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 5], core0, phi: 0.0, done: false, won: false, effort: 0.0, touched: false, had: false, top: 0.0, overlap: 0.0 }; e.phi = e.potential(); e
     }
     /// Practice also starts part-way through the task. Tests always start from the standing rest pose.
     pub fn practice(rng: &mut Rng) -> Env {
@@ -50,7 +50,7 @@ impl Env {
     }
     pub fn step(&mut self, exc: &[f64; NM]) -> f64 {
         let mut tc = [0.0; NT];
-        for _ in 0..SUB { self.sim.step(exc); for c in &self.sim.contacts { let f = -c.lam[0]; if f <= 0.0 { continue; }
+        for _ in 0..SUB { self.sim.step(exc); self.overlap = self.overlap.min(self.sim.worst_gap()); for c in &self.sim.contacts { let f = -c.lam[0]; if f <= 0.0 { continue; }
             for (i, k) in [(c.a, c.sa), (c.b, c.sb)] { let z = match (i, k) { (4, 0) => 0, (4, _) => 1, (5, 0) => 2, (5, _) => 3, (3, _) => 4, (2, _) => 5, (1, _) | (0, _) => 6, _ => continue };
                 tc[z] += f / SUB as f64; if z == 1 { tc[7] += c.lam[1] / SUB as f64; } if z == 3 { tc[8] += c.lam[1] / SUB as f64; } } } }
         for z in 0..NT { let x: f64 = tc[z]; self.touch[z] = x / (x.abs() + 6.0) * 1.5; self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); }
@@ -115,4 +115,4 @@ pub fn excitation(e: &Env, a: &[f32]) -> [f64; NM] {
     let mut u = e.sim.excite_for(&t, 0.03); for m in 0..NM { u[m] = (u[m] + GAIN[m / 2] * a[m] as f64).clamp(0.0, 1.0); } u
 }
 /// The script after tuning on practice cases (src/bin/script.rs).
-pub const BEST: [f64; 14] = [0.4851, 0.0742, -0.0745, 0.8911, 0.3523, 0.2887, 0.2856, 1.1759, -0.3394, 0.8257, 0.4029, 1.1130, 0.1278, 39.3410];
+pub const BEST: [f64; 14] = [0.4502, 0.0260, -0.0143, 0.8474, 0.4842, 0.1859, 0.2866, 1.9290, -0.0855, 1.4303, 0.5395, 0.7764, 0.1504, 64.6881];

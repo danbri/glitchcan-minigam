@@ -1,6 +1,6 @@
 # Rummage: learn to take an apple core out of a bin
 
-Started 22 December 2026. Status: work in progress. [Live page](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/) · [Code](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/rummage)
+Started 22 December 2026. Status: first experiment passed. [Live page](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/) · [Code](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/rummage)
 
 ## Direction (the owner's words, December 2026)
 
@@ -28,20 +28,36 @@ One muscle-driven trunk and arm on a fixed pelvis, one open bin, a few loose obj
 
 Standing balance comes after that.
 
-## Preliminary numbers (22 December, 100 cases for each row; the 1,000-case test with a better tuned script follows)
+## Result, 22 December: practice beats the script on every set
 
-Policy after about 15 minutes of practice on 4 CPU cores; script after less than 1 minute of tuning. All trials start from the
-standing rest pose and get the same cases.
+1,000 unseen cases in each row, the same cases for each controller, all from the standing rest pose. One hour of practice (51.6 million
+control steps, 4 CPU cores). The script had 20 minutes of tuning on practice cases (63 generations). A win counts only if no overlap
+of bodies passes 3 mm at any time.
 
 | cases | policy | script | difference (95%) | reflex only | policy without touch |
 |---|---:|---:|---:|---:|---:|
-| Practice range | 36% | 16% | +20 ± 12 | 0% | 0% |
-| New bin heights | 42% | 18% | +24 ± 12 | 0% | 0% |
-| New core places | 24% | 3% | +21 ± 9 | 0% | 0% |
-| New strengths | 51% | 23% | +28 ± 12 | 0% | 0% |
-| All three new | 17% | 1% | +16 ± 8 | 0% | 0% |
+| Practice range | 93.8% | 39.3% | +54.5 ± 3.1 | 0.0% | 0.3% |
+| New bin heights | 93.2% | 33.3% | +59.9 ± 3.1 | 0.0% | 5.9% |
+| New core places | 68.8% | 7.9% | +60.9 ± 3.0 | 0.0% | 0.2% |
+| New strengths | 87.8% | 31.5% | +56.3 ± 3.1 | 0.0% | 0.2% |
+| All three new | 61.9% | 6.2% | +55.7 ± 3.2 | 0.0% | 1.4% |
 
-The script is not tuned enough yet, so this is not the final comparison.
+New ranges: bin height 54-60 or 72-78 cm (practice 61-71); core place in the outer 15% at each side (practice 20-80%); strength 65-80% or
+120-140% (practice 85-115%).
+
+**Behaviour that nobody programmed.** With a can on top of the core, the hand can take the can, throw it out, and go back for the core.
+With zero skin friction it can still scoop the core with hooked digits.
+
+**A fault found and corrected.** In a first test (overlap allowed) the policy won 96.3%, 96.0%, 74.4%, 89.6% and 62.0%
+([table](rummage/exam.md)). A check of Newton's second law on the core showed rare jams with overlaps up to 31 mm and false force spikes:
+the AVBD contact stiffness grew to 1e9. With a limit of 1e5 the share of trials with an overlap above 3 mm fell from 14% to 5%. The policy was
+practised with the old limit and tested with the new one. In the hold phase, contact lift agrees with the motion of the core to about 1%.
+Short force spikes at impacts remain. Check: `rummage/src/bin/honest.rs`.
+
+**What this does not show.** One practice run with one random seed. One design of script; a better design can score higher. The outer core
+places are still weak.
+
+Records: [practice log](rummage/practice.log) · [script tuning](rummage/script-tuning.txt)
 
 ## What the controller has
 
@@ -58,3 +74,16 @@ The script is not tuned enough yet, so this is not the final comparison.
 Flat side view. Fixed pelvis, no balance. Two rigid digits with one joint each. Muscles have activation delay and force-length and
 force-velocity limits, but no stretching tendon. The arm does not collide with the trunk. The physics runs on the CPU
 (Rust; WebAssembly in the page), not yet on WebGPU.
+
+## Reproduce
+
+```sh
+cd lucidleangoose/rummage
+export RUSTFLAGS="-C target-cpu=native"; cargo build --release; mkdir -p runs
+./target/release/check                    # solver, grip, and no grip without friction
+./target/release/train runs/x 60 1        # practice, 60 minutes, seed 1
+./target/release/script 20                # tune the script
+./target/release/exam ../docs/studies/rummage/policy.bin 1000
+./target/release/honest ../docs/studies/rummage/policy.bin
+RUSTFLAGS="" cargo build --release --lib --target wasm32-unknown-unknown --target-dir target/web
+```

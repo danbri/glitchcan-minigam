@@ -58,6 +58,7 @@ impl Rng {
 pub struct Sim {
     pub case: Case, pub bodies: Vec<Body>, pub fixed: Vec<Shape>, pub joints: Vec<Joint>, pub pairs: [Pair; NJ],
     pub act: [f64; NM], pub force: [f64; NM], pub contacts: Vec<Contact>, old: Vec<Contact>, pub steps: usize,
+    pub iters: usize, pub cap: f64, pub grow: f64,
     tau0: [f64; NJ], kd: [f64; NJ], // torque at the start of the step, and minus its slope per radian of joint motion
 }
 
@@ -119,7 +120,7 @@ impl Sim {
             let mut b = link(m, 0.6 * m * r * r, vec![Shape { a: (-0.001, 0.0), b: (0.001, 0.0), r }]);
             b.p = [x, fl + 0.075 + 0.07 * k as f64, 0.0]; bodies.push(b);
         }
-        let mut s = Sim { case, bodies, fixed, joints, pairs: pairs(case.strength), act: [0.02; NM], force: [0.0; NM], contacts: vec![], old: vec![], steps: 0, tau0: [0.0; NJ], kd: [0.0; NJ] };
+        let mut s = Sim { case, bodies, fixed, joints, pairs: pairs(case.strength), act: [0.02; NM], force: [0.0; NM], contacts: vec![], old: vec![], steps: 0, iters: ITERS, cap: 1e5, grow: 1e7, tau0: [0.0; NJ], kd: [0.0; NJ] };
         // Let the rubbish settle with the arm frozen, then set the muscles to carry the arm.
         let keep: Vec<_> = s.bodies[..ARM].iter().map(|b| b.p).collect();
         let far: Vec<_> = keep.iter().map(|p| [p[0], p[1] + 5.0, p[2]]).collect();
@@ -208,7 +209,7 @@ impl Sim {
             let rb = if j < STATIC { let pb = &self.bodies[j].p; (pt.0 - pb[0], pt.1 - pb[1]) } else { (0.0, 0.0) };
             let skin = |i: usize| i < ARM; let mu = if skin(i) || (j < STATIC && skin(j)) { self.case.mu } else { 0.45 };
             let mut ct = Contact { key, a: i, b: j, sa: k, sb: l, pt, n: nrm, ra, rb, gap0: d[n] - rr, mu, lam: [0.0; 2], k: [2e3; 2] };
-            if let Some(o) = self.old.iter().find(|o| o.key == key) { for r in 0..2 { ct.lam[r] = o.lam[r] * 0.98; ct.k[r] = (o.k[r] * 0.98).clamp(2e3, 1e9); } }
+            if let Some(o) = self.old.iter().find(|o| o.key == key) { for r in 0..2 { ct.lam[r] = o.lam[r] * 0.98; ct.k[r] = (o.k[r] * 0.98).clamp(2e3, self.cap); } }
             self.contacts.push(ct);
         }
     }
@@ -223,8 +224,8 @@ impl Sim {
         if frozen { for b in self.bodies[..ARM].iter_mut() { b.p = b.p0; } }
         for n in 0..self.joints.len() { let j = self.joints[n]; let c = self.joint_c(&j, true); let j = &mut self.joints[n];
             for r in 0..2 { j.c0[r] = c.0[r] * 0.95; j.lam[r] *= 0.99; j.k[r] = (j.k[r] * 0.99).clamp(1e4, 1e10); } }
-        let nb = self.bodies.len(); let h2 = 1.0 / (DT * DT);
-        for _ in 0..ITERS {
+        let (cap, grow) = (self.cap, self.grow); let nb = self.bodies.len(); let h2 = 1.0 / (DT * DT);
+        for _ in 0..self.iters {
             for i in first..nb {
                 let b = &self.bodies[i]; let (mm, ii) = (b.m * h2, b.i * h2);
                 let mut h = [mm, 0.0, 0.0, mm, 0.0, ii]; // xx xy xt yy yt tt
@@ -257,8 +258,8 @@ impl Sim {
             if !frozen { for n in 0..self.joints.len() { let j = self.joints[n]; let c = self.joint_c(&j, false).0; let j = &mut self.joints[n];
                 for r in 0..2 { let e = c[r] - j.c0[r]; j.lam[r] += j.k[r] * e; j.k[r] = (j.k[r] + 3e8 * e.abs()).min(1e10); } } }
             for n in 0..self.contacts.len() { let c = self.contacts[n]; let v = self.contact_c(&c); let f = contact_f(&c, v); let c = &mut self.contacts[n];
-                if f[0] < 0.0 { c.k[0] = (c.k[0] + 1e7 * v[0].abs()).min(1e9); }
-                if f[1].abs() < c.mu * f[0].abs() { c.k[1] = (c.k[1] + 1e7 * v[1].abs()).min(1e9); }
+                if f[0] < 0.0 { c.k[0] = (c.k[0] + grow * v[0].abs()).min(cap); }
+                if f[1].abs() < c.mu * f[0].abs() { c.k[1] = (c.k[1] + grow * v[1].abs()).min(cap); }
                 c.lam = f; }
         }
         for b in self.bodies.iter_mut() { for a in 0..3 { b.v[a] = (b.p[a] - b.p0[a]) / DT; } }
