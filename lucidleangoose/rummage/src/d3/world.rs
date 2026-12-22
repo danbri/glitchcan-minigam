@@ -13,7 +13,8 @@ const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pu
     pub dull: f64, pub weary: f64 }
 #[derive(Clone, Debug)] pub struct Obj { pub x: V3, pub q: Quat, pub v: V3, pub w: V3, pub m: f64, pub i: V3, pub caps: Vec<(V3, V3, f64)>, pub colour: V3, r: M3 }
 #[derive(Clone, Copy, Debug)] pub struct Wall { pub lo: V3, pub hi: V3, pub n: usize }
-#[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, pub lam: V3 }
+#[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, /// Depth for the spring: the gap, except on a soft pad.
+    press: f64, pub lam: V3 }
 #[derive(Clone, Copy)] struct Row { z: [f64; NZ], a: f64 }
 
 /// Kinematics at the start of a step. O is the pelvis origin.
@@ -216,7 +217,7 @@ impl Sim {
         #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64) { for i in 0..NZ { v[i] += z[i] * s; } }
         for _ in 0..self.iters { for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
             // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
-            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.gap * c.k / e) };
+            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
             let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
@@ -228,8 +229,8 @@ impl Sim {
         let key = ((a as u64) << 40) | ((b as u64) << 24) | ((id.0 as u64) << 16) | ((id.1 as u64) << 8) | id.2 as u64; let t0 = if n[1].abs() > 0.7 { unit(cross(n, [0.0, 0.0, 1.0])) } else { unit(cross(n, [0.0, 1.0, 0.0])) }; let t1 = cross(n, t0);
         let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); lam = [o.lam[0] * 0.95, dot(w, t0) * 0.95, dot(w, t1) * 0.95]; } }
         // A finger pad is soft: little force in the first 2 mm, then it gets stiff (hand.rs, `pad`).
-        let (k, d) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap, k, d) } else { (k, d) };
-        self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, lam });
+let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap) } else { (k, d, gap) };
+        self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam });
     }
     fn contacts_of(&mut self, body: bool) {
         std::mem::swap(&mut self.contacts, &mut self.old); self.contacts.clear(); const M: f64 = 0.015; let md = self.model.clone(); let walls = std::mem::take(&mut self.walls); let mu = self.case.mu;
