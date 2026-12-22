@@ -26,6 +26,7 @@ export const VOICES = {
     // Articulation of this voice only (planner.js plan(); skill "Consonants after the plateau"): word-initial /b d g/
     // closures half voiced with a stronger release (CMU ARCTIC bdl), a velarised /l/ (bdl mid-/l/ F2 900-970 Hz).
     plan: {
+      // relOwn 0.012 (2026-12-22, docs: research/round2-20261222/README.md): no click where a stop opens into the next stop ("met by").
       // /b d g/ after a nasal (skill "Coda /d/ and /b/ after a nasal", 2026-12-16): the velum port shuts in the closure
       // (it was 0.07-0.36 cm^2 open, the closure was a nasal) and that release is weaker. 150 sentences: WER -0.07, UTMOS22 0.
       // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/, the liquid devoiced (bdl /kr/ VOT
@@ -36,7 +37,7 @@ export const VOICES = {
       // setting GC): relLead, corBody, nvLead (repairs), votShort, closureLead, stopDur, nasDur, fricDur, contactTip, vStress, vWeak.
       // One setting: do not turn back one part. Fresh set (Harvard 21-35): four-judge mean -3.38 +- 0.63, all 8 cells better,
       // UTMOS22 +0.070 +- 0.011; ARCTIC 100: -3.20 +- 0.61, all 8 better, +0.068 +- 0.012. docs/geckopeach-release3-20261221.md.
-      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5, nvLead: 0.04, votShort: 0.014, closureLead: 0.024, stopDur: 1.14, nasDur: 1.1, fricDur: 1.36 },
+      CONS_KNOBS: { relOwn: 0.012, vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5, nvLead: 0.04, votShort: 0.014, closureLead: 0.024, stopDur: 1.14, nasDur: 1.1, fricDur: 1.36 },
       // funcIH 0.15 (skill "Function words", 2026-12-21): an unstressed IH of a function word ("in", weak "his", "him") is
       // reduced 0.15, not 0.6 ("in" F1 532 -> 463 Hz, bdl 429; it was heard as "and"). 150 sentences: four-judge mean
       // -0.50 +- 0.21, all 8 cells better, UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 of 160.

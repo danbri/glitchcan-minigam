@@ -1,0 +1,58 @@
+{
+ "live": {},
+ "co 0.2": {
+  "VOWEL_KNOBS.coAlv": 0.2,
+  "VOWEL_KNOBS.coPal": 0.2,
+  "VOWEL_KNOBS.coVel": 0.2,
+  "VOWEL_KNOBS.coL": 0.2,
+  "VOWEL_KNOBS.coR": 0.2,
+  "VOWEL_KNOBS.coW": 0.2,
+  "VOWEL_KNOBS.coY": 0.2,
+  "VOWEL_KNOBS.coLab": 0.2,
+  "VOWEL_KNOBS.coLips": 1
+ },
+ "co 0.4": {
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1
+ },
+ "co 0.4 tau 0.08": {
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1,
+  "VOWEL_KNOBS.coTau": 0.08
+ },
+ "space 1.2": {
+  "VOWEL_KNOBS.vowelSpaceF1": 1.2,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.2
+ },
+ "space 1.45 1.35": {
+  "VOWEL_KNOBS.vowelSpaceF1": 1.45,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.35
+ },
+ "space + co 0.4": {
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1,
+  "VOWEL_KNOBS.vowelSpaceF1": 1.45,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.35
+ }
+}

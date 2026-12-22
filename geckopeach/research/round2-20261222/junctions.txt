@@ -1,0 +1,10 @@
+relOwn 0 /t/ into /b g/: 48 junctions x 4 seeds; median 6.2 dB, 90 % 19.1, largest 24.4 (raw 1.28, "met beneath", seed 2), over 9 dB: 76 of 192
+relOwn 0 other stops: 61 junctions x 4 seeds; median -8.1 dB, 90 % 3.8, largest 12.0 (raw 0.34, "back just", seed 7), over 9 dB: 4 of 244
+relOwn 0.006 /t/ into /b g/: 48 junctions x 4 seeds; median 5.3 dB, 90 % 10.1, largest 12.8 (raw 0.35, "sat beneath", seed 1), over 9 dB: 27 of 192
+relOwn 0.006 other stops: 61 junctions x 4 seeds; median -6.8 dB, 90 % 1.8, largest 8.9 (raw 0.24, "back just", seed 3), over 9 dB: 0 of 244
+relOwn 0.009 /t/ into /b g/: 48 junctions x 4 seeds; median 4.1 dB, 90 % 7.1, largest 10.9 (raw 0.28, "kept beneath", seed 1), over 9 dB: 7 of 192
+relOwn 0.009 other stops: 61 junctions x 4 seeds; median -7.5 dB, 90 % 1.8, largest 8.9 (raw 0.24, "back just", seed 3), over 9 dB: 0 of 244
+relOwn 0.012 /t/ into /b g/: 48 junctions x 4 seeds; median 4.0 dB, 90 % 6.3, largest 8.0 (raw 0.23, "hot good", seed 2), over 9 dB: 0 of 192
+relOwn 0.012 other stops: 61 junctions x 4 seeds; median -7.6 dB, 90 % 1.8, largest 8.9 (raw 0.24, "back just", seed 3), over 9 dB: 0 of 244
+relOwn 0.016 /t/ into /b g/: 48 junctions x 4 seeds; median 3.6 dB, 90 % 6.3, largest 8.0 (raw 0.23, "hot good", seed 2), over 9 dB: 0 of 192
+relOwn 0.016 other stops: 61 junctions x 4 seeds; median -7.6 dB, 90 % 2.0, largest 8.9 (raw 0.24, "back just", seed 3), over 9 dB: 0 of 244

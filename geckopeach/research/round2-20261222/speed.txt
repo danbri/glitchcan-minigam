@@ -1,0 +1,12 @@
+rate 1 live             f mean 1.000 range 1.00-1.00 largest step in 10 ms 0.000 | distance to the own rate: vowels 0.00 %, /l r w y/ 0.00 %
+rate 1 k 1              f mean 1.000 range 1.00-1.00 largest step in 10 ms 0.000 | distance to the own rate: vowels 0.00 %, /l r w y/ 0.00 %
+rate 1 local 0.3        f mean 0.940 range 0.70-1.17 largest step in 10 ms 0.066 | distance to the own rate: vowels 0.82 %, /l r w y/ 1.47 %
+rate 1 local 0.6        f mean 0.916 range 0.70-1.38 largest step in 10 ms 0.120 | distance to the own rate: vowels 1.50 %, /l r w y/ 2.65 %
+rate 1.35 live             f mean 1.000 range 1.00-1.00 largest step in 10 ms 0.000 | distance to the own rate: vowels 3.18 %, /l r w y/ 4.36 %
+rate 1.35 k 0.5            f mean 1.132 range 1.00-1.16 largest step in 10 ms 0.020 | distance to the own rate: vowels 1.87 %, /l r w y/ 3.12 %
+rate 1.35 k 1              f mean 1.284 range 1.00-1.35 largest step in 10 ms 0.044 | distance to the own rate: vowels 1.17 %, /l r w y/ 4.38 %
+rate 1.35 k 1, artLeads 1  f mean 1.284 range 1.00-1.35 largest step in 10 ms 0.044 | distance to the own rate: vowels 0.64 %, /l r w y/ 1.08 %
+rate 1.35 k 1.5            f mean 1.461 range 1.00-1.57 largest step in 10 ms 0.072 | distance to the own rate: vowels 1.72 %, /l r w y/ 6.04 %
+rate 1.35 k 1 local 0.3    f mean 1.301 range 0.88-1.69 largest step in 10 ms 0.096 | distance to the own rate: vowels 1.46 %, /l r w y/ 5.31 %
+rate 0.8 live             f mean 1.000 range 1.00-1.00 largest step in 10 ms 0.000 | distance to the own rate: vowels 1.91 %, /l r w y/ 2.24 %
+rate 0.8 k 1              f mean 0.824 range 0.80-1.00 largest step in 10 ms 0.025 | distance to the own rate: vowels 0.77 %, /l r w y/ 1.82 %

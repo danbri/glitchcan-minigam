@@ -1,0 +1,117 @@
+{
+ "live": {},
+ "Off 0.5": {
+  "APPROX_KNOBS.lOff": 0.5,
+  "APPROX_KNOBS.rOff": 0.5,
+  "APPROX_KNOBS.wOff": 0.5,
+  "APPROX_KNOBS.yOff": 0.5
+ },
+ "Off 1": {
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.rOff": 1,
+  "APPROX_KNOBS.wOff": 1,
+  "APPROX_KNOBS.yOff": 1
+ },
+ "Off 1.5": {
+  "APPROX_KNOBS.lOff": 1.5,
+  "APPROX_KNOBS.rOff": 1.5,
+  "APPROX_KNOBS.wOff": 1.5,
+  "APPROX_KNOBS.yOff": 1.5
+ },
+ "BodyOff 0.5": {
+  "APPROX_KNOBS.lBodyOff": 0.5,
+  "APPROX_KNOBS.rBodyOff": 0.5,
+  "APPROX_KNOBS.wBodyOff": 0.5,
+  "APPROX_KNOBS.yBodyOff": 0.5
+ },
+ "BodyOff 1": {
+  "APPROX_KNOBS.lBodyOff": 1,
+  "APPROX_KNOBS.rBodyOff": 1,
+  "APPROX_KNOBS.wBodyOff": 1,
+  "APPROX_KNOBS.yBodyOff": 1
+ },
+ "On 0.7": {
+  "APPROX_KNOBS.lOn": 0.7,
+  "APPROX_KNOBS.rOn": 0.7,
+  "APPROX_KNOBS.wOn": 0.7,
+  "APPROX_KNOBS.yOn": 0.7
+ },
+ "On 1.5": {
+  "APPROX_KNOBS.lOn": 1.5,
+  "APPROX_KNOBS.rOn": 1.5,
+  "APPROX_KNOBS.wOn": 1.5,
+  "APPROX_KNOBS.yOn": 1.5
+ },
+ "BodyOn 0.5": {
+  "APPROX_KNOBS.lBodyOn": 0.5,
+  "APPROX_KNOBS.rBodyOn": 0.5,
+  "APPROX_KNOBS.wBodyOn": 0.5,
+  "APPROX_KNOBS.yBodyOn": 0.5
+ },
+ "BodyOn 1": {
+  "APPROX_KNOBS.lBodyOn": 1,
+  "APPROX_KNOBS.rBodyOn": 1,
+  "APPROX_KNOBS.wBodyOn": 1,
+  "APPROX_KNOBS.yBodyOn": 1
+ },
+ "Modes -0.5": {
+  "APPROX_KNOBS.lModes": -0.5,
+  "APPROX_KNOBS.rModes": -0.5,
+  "APPROX_KNOBS.wModes": -0.5,
+  "APPROX_KNOBS.yModes": -0.5
+ },
+ "Modes 0.5": {
+  "APPROX_KNOBS.lModes": 0.5,
+  "APPROX_KNOBS.rModes": 0.5,
+  "APPROX_KNOBS.wModes": 0.5,
+  "APPROX_KNOBS.yModes": 0.5
+ },
+ "Modes 1": {
+  "APPROX_KNOBS.lModes": 1,
+  "APPROX_KNOBS.rModes": 1,
+  "APPROX_KNOBS.wModes": 1,
+  "APPROX_KNOBS.yModes": 1
+ },
+ "wQ half": {
+  "APPROX_KNOBS.wQ0": -0.05,
+  "APPROX_KNOBS.wQ2": 0.04,
+  "APPROX_KNOBS.wQ3": 0.03
+ },
+ "wQ": {
+  "APPROX_KNOBS.wQ0": -0.1,
+  "APPROX_KNOBS.wQ2": 0.08,
+  "APPROX_KNOBS.wQ3": 0.05
+ },
+ "rOpen half": {
+  "GESTURE_KNOBS.rDeg": 0.59,
+  "GESTURE_KNOBS.rLipAp": 0.8,
+  "APPROX_KNOBS.rQ0": -0.08,
+  "APPROX_KNOBS.rQ3": -0.05
+ },
+ "rOpen": {
+  "GESTURE_KNOBS.rDeg": 0.5,
+  "GESTURE_KNOBS.rLipAp": 1,
+  "APPROX_KNOBS.rQ0": -0.15,
+  "APPROX_KNOBS.rQ3": -0.1
+ },
+ "rBodyDeg 0.3": {
+  "APPROX_KNOBS.rBodyDeg": 0.3,
+  "APPROX_KNOBS.rBodyPlace": 0.25
+ },
+ "lTipPlace 0.9": {
+  "APPROX_KNOBS.lTipPlace": 0.9
+ },
+ "l centre": {
+  "APPROX_KNOBS.lOn": 1.4,
+  "APPROX_KNOBS.lBodyOn": 0.7,
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.lBodyOff": 1
+ },
+ "l centre modes": {
+  "APPROX_KNOBS.lOn": 1.4,
+  "APPROX_KNOBS.lBodyOn": 0.7,
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.lBodyOff": 1,
+  "APPROX_KNOBS.lModes": 0.7
+ }
+}

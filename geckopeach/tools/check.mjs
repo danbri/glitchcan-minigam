@@ -17,11 +17,14 @@
 //  4b. hiss: over ten sentences, every voice: the level of /s sh ch/ and of the /t k/ bursts against the vowel stays under the loudest
 //     real speaker + 3 dB (seven men, four women; boy and girl: the women) and over the weakest - 3 dB; raw peak and crest factor stay under what the page's
 //     gain and limiter pass with no clipped sample. Skill: "Hiss level and peaks".
+//  4c. motion: a stop that opens into the next stop makes no click ("met by", four seeds, the man); the knobs of the articulator speed (artRateK), the
+//     vowel overlap (coAlv), the vowel space and the /l r w y/ plan do what they are for, in the tract itself, and are exactly off at their neutral
+//     values. research/round2-20261222/README.md.
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
 // Options (for the tuning harness, geckopeach/harness/safety.py):
 //   --knobs knobs.json   set engine knobs first ({"CONS_KNOBS.fricGain": 1.2, ...}; tools/knobs.mjs)
-//   --only a,b           run only these checks: tube, vowels, words, stability, hiss, speed
+//   --only a,b           run only these checks: tube, vowels, words, stability, hiss, motion, speed
 //   --json               print one JSON line at the end: {ok, fails, crest: {voice: dB}, finite: {voice: bool}}
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -31,10 +34,12 @@ import { shapeDiameters, diametersToAreas, GEOMETRIES } from '../src/articulator
 import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
 import { lpcFormants } from './analysis.mjs'
-import { Engine } from '../src/engine.js'
+import { Engine, renderScore } from '../src/engine.js'
 import { VOICES, vowelsFor } from '../src/voices.js'
 import { renderText, vowelTable } from './render.mjs'
 import { applyKnobs } from './knobs.mjs'
+import { textToPhrases } from '../src/g2p.js'
+import { plan } from '../src/planner.js'
 import { levels, median } from './hiss-levels.mjs'
 
 const argv = process.argv.slice(2)
@@ -295,6 +300,56 @@ if (selected('hiss')) {
   }
 }
 
+// 4c. Motion.
+if (selected('motion')) {
+  const man = VOICES.man
+  const T = vowelsFor(vowelTable, man)
+  const on = (set) => ({ ...man, values: { ...man.values, ...set } })
+  const score = (text, voice = man, o = {}) => plan(textToPhrases(text), voice, T, o)
+  // Click where a stop opens into the next one: peak from 15 ms before to 40 ms after the boundary, dB re the vowels.
+  let top = -99
+  for (const [text, w] of [['We met by the lake.', 'by'], ['The first believe.', 'believe'], ['We met beneath it.', 'beneath'], ['We kept both of them.', 'both'], ['A hot good meal.', 'good'], ['Look back just now.', 'just']]) {
+    const sc = score(text)
+    const at = sc.segments.find((s) => s.word === w).t0
+    for (const seed of [1, 2, 3, 7]) {
+      const y = renderScore(sc, man, FS, seed)
+      let e = 0, c = 0, p = 0
+      for (const s of sc.segments) if (/^[AEIOU]/.test(s.p)) for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += y[i] ** 2), c++
+      for (let i = Math.floor((at - 0.015) * FS); i < (at + 0.04) * FS; i++) p = Math.max(p, Math.abs(y[i]))
+      top = Math.max(top, 20 * Math.log10(p / Math.sqrt(e / c)))
+    }
+  }
+  check(top < 9, `motion: release of a stop into the next stop, largest peak ${top.toFixed(1)} dB re the vowels (limit 9; 24 without CONS_KNOBS.relOwn)`)
+  // Articulator speed: exactly 1 (no event) at the voice's own rate, the rate itself in fast speech, smooth.
+  const rate = on({ 'RATE_KNOBS.artRateK': 1 })
+  const long = 'We were away a year ago, and the yellow lorry rolled along the road.'
+  const own = score(long, rate).events.filter((e) => e.speed !== undefined).length === score(long).events.filter((e) => e.speed !== undefined).length
+  const base = man.values['RATE_KNOBS.artSpeed'] ?? 1
+  const f = score(long, rate, { rate: 1.35 }).events.filter((e) => e.pri === 0 && e.speed !== undefined && e.t > 0.02).map((e) => [e.t, e.speed / base])
+  const step = Math.max(...f.slice(1).map((x, i) => Math.abs(x[1] - f[i][1])))
+  check(own && f.length > 5 && Math.max(...f.map((x) => x[1])) > 1.25 && step < 0.08, `motion: artRateK 1: no speed change at the own rate; at rate 1.35 the factor goes to ${Math.max(...f.map((x) => x[1])).toFixed(2)}, largest step ${step.toFixed(3)}`)
+  // Formants of the tract itself at a share u of the first segment that fits.
+  const formants = (text, voice, is, u) => {
+    const sc = score(text, voice)
+    const s = sc.segments.find(is)
+    const e = new Engine(FS, voice, 7)
+    e.play(sc)
+    e.render(new Float32Array(Math.floor((s.t0 + u * (s.t1 - s.t0)) * FS)))
+    return formantsCPU(e.areas, FS, 3, { ...DEFAULTS, geom: e.geom, lat: e.src.lateral > 1e-4 ? e.src.lateral : 0 })
+  }
+  const V = (s) => /^[AEIOU]/.test(s.p) && s.word === 'dud'
+  const a0 = formants('A dud now.', man, V, 0.5)[1], a1 = formants('A dud now.', on({ 'VOWEL_KNOBS.coAlv': 0.5 }), V, 0.5)[1]
+  check(a1 > a0 * 1.04, `motion: coAlv 0.5 moves F2 of "dud" towards the coronal place (${a0.toFixed(0)} -> ${a1.toFixed(0)} Hz)`)
+  const W = (s) => s.p === 'W'
+  const w0 = formants('Away.', man, W, 0.5)[1], w1 = formants('Away.', on({ 'APPROX_KNOBS.wQ0': -0.1, 'APPROX_KNOBS.wQ2': 0.08, 'APPROX_KNOBS.wQ3': 0.05 }), W, 0.5)[1]
+  check(w1 < w0 - 50, `motion: wQ0 wQ2 wQ3 lower F2 of /w/ (${w0.toFixed(0)} -> ${w1.toFixed(0)} Hz)`)
+  const l0 = formants('Away.', man, W, 1)[0], l1 = formants('Away.', on({ 'APPROX_KNOBS.wOff': 1 }), W, 1)[0]
+  check(l1 > l0, `motion: wOff 1 opens /w/ earlier (F1 at its end ${l0.toFixed(0)} -> ${l1.toFixed(0)} Hz)`)
+  const I = (s) => s.p === 'IY', A = (s) => s.p === 'AA'
+  const wide = on({ 'VOWEL_KNOBS.vowelSpaceF1': 1.45, 'VOWEL_KNOBS.vowelSpaceF2': 1.35 })
+  const i0 = formants('Heed.', man, I, 0.5), i1 = formants('Heed.', wide, I, 0.5), h0 = formants('Hod.', man, A, 0.5), h1 = formants('Hod.', wide, A, 0.5)
+  check(i1[1] / h1[1] > 1.1 * (i0[1] / h0[1]) && h1[0] / i1[0] > 1.1 * (h0[0] / i0[0]), `motion: vowelSpaceF1 1.45, F2 1.35: "heed" ${i0.slice(0, 2).map(Math.round)} -> ${i1.slice(0, 2).map(Math.round)}, "hod" ${h0.slice(0, 2).map(Math.round)} -> ${h1.slice(0, 2).map(Math.round)} Hz`)
+}
 // 5. Speed.
 if (selected('speed')) {
   const t = performance.now()

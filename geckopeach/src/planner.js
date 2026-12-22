@@ -9,7 +9,9 @@
 // neighbouring gestures is not scheduled here; it follows from the timing.
 import { VOWELS, DIPHTHONGS, DUR, CONS, CONS_KNOBS as K, spectrum, constriction } from './phonemes.js'
 import { withValues } from './voice-values.js'
-import { NEUTRAL, PLACE, OMEGA } from './articulators.js'
+import { NEUTRAL, PLACE, OMEGA, shapeDiameters, diametersToAreas, geometryOf } from './articulators.js'
+import { formantsCPU, DEFAULTS } from './transfer.js'
+import { sectionsFor } from './tract-core.js'
 import { VOICE_KNOBS as V } from './voices.js'
 import { AIR } from './tract-core.js'
 
@@ -148,7 +150,7 @@ export const GESTURE_KNOBS = {
   // seconds later. With one command it slid back along the palate nearly closed under full pressure: a pulse of noise. 0 = off (the old rule).
   rTipWait: 0,
 }
-// Movement plan and targets of /l r w y/ (2026-12-22; docs/geckopeach-round2-20261222.md). Keys: the sound (l, r, w, y) plus
+// Movement plan and targets of /l r w y/ (2026-12-22; research/round2-20261222/README.md). Keys: the sound (l, r, w, y) plus
 //   On      factor on the lead of the closing gesture before the segment (1 = the rule)
 //   Off     the opening starts this many half-times before its rule time (0 = the rule: at the segment end, /w/ at its ramp).
 //           Half-time: the time in which the articulator does half of its way at the local speed (tip 22, body 35, lips 29 ms), so 1 puts the
@@ -354,7 +356,7 @@ export const VOWEL_KNOBS = {
   v2vAt: 0.6,
   v2vLips: 0,
   v2vMax: 3, // at most this many consonants between the two vowels
-  // Consonant-to-vowel coarticulation by overlap of gestures (2026-12-22; docs/geckopeach-round2-20261222.md). The tongue body is
+  // Consonant-to-vowel coarticulation by overlap of gestures (2026-12-22; research/round2-20261222/README.md). The tongue body is
   // shared: next to a consonant the shape modes aim between the vowel and the body position of the consonant, C, with the weight
   // w(x) = co<Place> exp(-x / coTau), x = distance from the boundary (both neighbours; time-varying activation overlap). So a short vowel
   // does not reach its target (undershoot, Lindblom 1963) and a long one does. C per place: coAlv (t d n s z l-less coronals, th dh) IH;
@@ -373,16 +375,17 @@ export const VOWEL_KNOBS = {
   coTau: 0.05,
   coCarry: 1,
   coAntic: 1,
-  // vowelSpace: the shape modes of every vowel move away from the mean of the voice's 12 vowels by this factor (1 = the table);
-  // vowelSpaceLip: the same for the lip opening. Consonant shapes and the reduced vowel keep the table.
-  vowelSpace: 1,
-  vowelSpaceLip: 1,
+  // vowelSpaceF1, vowelSpaceF2: log F1 (log F2) of every vowel target moves away from the mean of the voice's vowels by this factor (1 = the table), by the
+  // smallest change of the shape modes, and never to a constriction under vowelAreaMin cm^2 (spaceTable). Consonant shapes and the reduced vowel keep the table.
+  vowelSpaceF1: 1,
+  vowelSpaceF2: 1,
+  vowelAreaMin: 0.15,
 }
 export const VOWEL_KNOB_RANGES = {
   durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], funcSchwa: [0, 1], dhSchwa: [0, 1], aReduce: [-1, 0.8], funcIH: [-1, 0.8], onsetRamp: [0, 0.05], onsetCreak: [0, 1], onsetCreakT: [0.01, 0.08], onsetMedial: [0, 2], aInit: [-1, 0.8], aMedDur: [0.5, 1], aMedRed: [-1, 0.8], aPreDN: [0.4, 1], aPreC: [0.4, 1], aPreVL: [0.4, 1], aPreClus: [0.3, 1], andDrop: [0, 3], andN: [0.5, 2.5], andRel: [0, 1], andEff: [-8, 0], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
-  coAlv: [0, 0.8], coPal: [0, 0.8], coVel: [0, 0.8], coL: [0, 0.8], coR: [0, 0.8], coW: [0, 0.8], coY: [0, 0.8], coLab: [0, 0.8], coLips: [0, 1], coTau: [0.02, 0.12], coCarry: [0, 1.5], coAntic: [0, 1.5], vowelSpace: [0.8, 1.6], vowelSpaceLip: [0.8, 1.6],
+  coAlv: [0, 0.8], coPal: [0, 0.8], coVel: [0, 0.8], coL: [0, 0.8], coR: [0, 0.8], coW: [0, 0.8], coY: [0, 0.8], coLab: [0, 0.8], coLips: [0, 1], coTau: [0.02, 0.12], coCarry: [0, 1.5], coAntic: [0, 1.5], vowelSpaceF1: [0.8, 1.8], vowelSpaceF2: [0.8, 1.6], vowelAreaMin: [0.1, 0.4],
   flapTD: [0, 1], viscRamp: [0, 0.9],
 }
 const VK = VOWEL_KNOBS
@@ -394,12 +397,12 @@ const VK = VOWEL_KNOBS
 // artSpeed: times every articulator's natural frequency (articulators.js OMEGA, Articulators.speed), sent as a score event
 // at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan). artSpeedC: the same for the
 // consonant articulators only (lips, tongue tip and body constrictions, velum), not the vowel modes q0-q3.
-// Articulator speed that follows the phone time (2026-12-22; docs/geckopeach-round2-20261222.md): speed = artSpeed * f,
+// Articulator speed that follows the phone time (2026-12-22; research/round2-20261222/README.md): speed = artSpeed * f,
 // ln f = artRateK ln(reference time / phone time) + artLocalK ln(artLocalMs / phone time), smoothed over +-artSmooth s (raised cosine), f limited to
 // artMin .. artMax. Reference time: the rule's own time of this phone in this context at the rate artRefRate (0: the voice's `rate`), so at the
 // own rate f is exactly 1. artLocalK also makes the short phones of the own rate faster than the long ones. The leads of the planner that
-// come from the articulator dynamics are divided by f; artLeads: exponent for the fixed leads (body, lips, velum, closureLead...). artRateK 0 and artLocalK 0 = off.
-export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1, artSpeedC: 1, artRateK: 0, artLocalK: 0, artLocalMs: 100, artRefRate: 0, artSmooth: 0.08, artMin: 0.7, artMax: 1.7, artLeads: 0 }
+// come from the articulator dynamics are divided by f; the fixed leads (body, lips, velum, closureLead...) by f^artLeads (1: fast speech is the slow speech with a faster clock). artRateK 0 and artLocalK 0 = off.
+export const RATE_KNOBS = { rate: 1, vStress: 1, vWeak: 1, cons: 1, final: 1, pause: 1, artSpeed: 1, artSpeedC: 1, artRateK: 0, artLocalK: 0, artLocalMs: 100, artRefRate: 0, artSmooth: 0.08, artMin: 0.7, artMax: 1.7, artLeads: 1 }
 export const RATE_KNOB_RANGES = { artRateK: [0, 1.5], artLocalK: [0, 1], artLocalMs: [50, 200], artRefRate: [0, 1.5], artSmooth: [0.02, 0.2], artMin: [0.5, 1], artMax: [1, 2], artLeads: [0, 1], rate: [0.8, 1.5], vStress: [0.5, 1.2], vWeak: [0.5, 1.2], cons: [0.6, 1.2], final: [0.7, 1.5], pause: [0.3, 1.5], artSpeed: [0.8, 1.6], artSpeedC: [0.8, 1.6] }
 const RK = RATE_KNOBS
 // Speed factor over time for segments [{ t0, t1, ref }] (ref: reference time, s): a function of t. art: the RATE_KNOBS art* values.
@@ -469,28 +472,69 @@ export function vowelTargets(table, v, reduce = 0, key = 'p', schwa = false) {
 // shapes (man 458/1559/2509 Hz, woman 526/1807/2867). The neutral tube has F1 571 Hz (man): reduction towards it
 // RAISED F1 of unstressed IY and UW, while CMU ARCTIC bdl's reduced vowels have a low F1 (AH0 441/1500, UW0 344/1504).
 function schwaShape(table, w = VK.schwa) {
-  const T = table[BASE] || table // not the enlarged vowel space (VOWEL_KNOBS.vowelSpace)
+  const T = table[BASE] || table // not the enlarged vowel space (VOWEL_KNOBS.vowelSpaceF1)
   const a = (T.IH || T.AH).p
   const b = (T.UW || T.AH).p
   const n = [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
   return n.map((x, i) => x + ((a[i] + b[i]) / 2 - x) * w)
 }
 
-// The vowel table with the space enlarged about the mean of its vowels (VOWEL_KNOBS vowelSpace, vowelSpaceLip). 1, 1: the table itself.
+// The vowel table with the space enlarged (VOWEL_KNOBS vowelSpaceF1, vowelSpaceF2): log F1 and log F2 of every vowel move away from the mean of the voice's
+// monophthongs by these factors. The shape modes change by the smallest amount that gives the new formants in the voice's own tract (closed form, transfer.js).
+// No vowel gets a constriction under vowelAreaMin (or under its own area, if that is smaller): there it stops on the way. Calculated once per setting.
 const BASE = Symbol('table')
 const spaced = new WeakMap()
-function spaceTable(table) {
-  const k = VK.vowelSpace
-  const kl = VK.vowelSpaceLip
-  if (k === 1 && kl === 1) return table
+function spaceTable(table, voice) {
+  const k = [VK.vowelSpaceF1, VK.vowelSpaceF2]
+  if (k[0] === 1 && k[1] === 1) return table
+  const key = [...k, VK.vowelAreaMin, voice.tractCm, voice.pharynx, voice.geometry].join()
   const c = spaced.get(table)
-  if (c && c.k === k && c.kl === kl) return c.t
-  const rows = Object.values(table).filter((r) => r && r.p)
-  const mean = rows[0].p.map((_, i) => rows.reduce((a, r) => a + r.p[i], 0) / rows.length)
-  const f = (p) => p && p.map((x, i) => (i < 4 ? mean[i] + k * (x - mean[i]) : i === 4 ? Math.max(0.12, mean[i] + kl * (x - mean[i])) : x))
+  if (c && c.key === key) return c.t
+  const geom = geometryOf(voice)
+  const n = sectionsFor(geom?.tractCm ?? voice.tractCm, 48000)
+  const areas = (p) => diametersToAreas(shapeDiameters({ ...NEUTRAL, q0: p[0], q1: p[1], q2: p[2], q3: p[3], lipAp: p[4], lipLen: p[5] }, n, undefined, geom))
+  const logF = (p) => formantsCPU(areas(p), 48000, 2, { ...DEFAULTS, geom }).slice(0, 2).map(Math.log)
+  const minA = (p) => Math.min(...areas(p).slice(Math.round(n * 0.18))) // above the larynx tube
+  const rows = Object.entries(table).filter(([, r]) => r && r.p)
+  const mono = rows.filter(([v]) => !(v in DIPHTHONGS) && v !== 'ER').map(([, r]) => logF(r.p))
+  const mean = [0, 1].map((j) => mono.reduce((a, f) => a + f[j], 0) / mono.length)
+  const solve = (p) => {
+    const f0 = logF(p)
+    const goal = f0.map((f, j) => mean[j] + k[j] * (f - mean[j]))
+    const x = [...p]
+    for (let it = 0; it < 4; it++) {
+      const f = logF(x)
+      const r = [goal[0] - f[0], goal[1] - f[1]]
+      if (Math.hypot(...r) < 0.003) break
+      const J = [0, 1, 2, 3].map((m) => {
+        const y = [...x]
+        y[m] += 0.02
+        const g = logF(y)
+        return [(g[0] - f[0]) / 0.02, (g[1] - f[1]) / 0.02]
+      })
+      // Smallest change: dq = J' (J J' + 0.002 I)^-1 r
+      let a = 0.002, b = 0, d = 0.002
+      for (const g of J) (a += g[0] * g[0]), (b += g[0] * g[1]), (d += g[1] * g[1])
+      const det = a * d - b * b
+      const u = [(d * r[0] - b * r[1]) / det, (a * r[1] - b * r[0]) / det]
+      const dq = J.map((g) => g[0] * u[0] + g[1] * u[1])
+      const s = Math.min(1, 0.2 / Math.max(1e-9, ...dq.map(Math.abs)))
+      for (let m = 0; m < 4; m++) x[m] += s * dq[m]
+    }
+    const lim = Math.min(VK.vowelAreaMin, minA(p))
+    let lo = 0, hi = 1
+    const at = (h) => p.map((v, m) => v + h * (x[m] - v))
+    if (minA(x) >= lim) lo = 1
+    else for (let i = 0; i < 8; i++) minA(at((lo + hi) / 2)) >= lim ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
+    return at(lo)
+  }
   const t = { [BASE]: table }
-  for (const [v, r] of Object.entries(table)) t[v] = r && r.p ? { ...r, p: f(r.p), p20: f(r.p20), p80: f(r.p80) } : r
-  spaced.set(table, { k, kl, t })
+  for (const [v, r] of rows) {
+    const q = solve(r.p)
+    const move = (o) => o && o.map((x, m) => x + q[m] - r.p[m]) // onset and offset shapes of a monophthong move with its centre
+    t[v] = { ...r, p: q, ...(v in DIPHTHONGS ? { p20: r.p20 && solve(r.p20), p80: r.p80 && solve(r.p80) } : { p20: move(r.p20), p80: move(r.p80) }) }
+  }
+  spaced.set(table, { key, t })
   return t
 }
 
@@ -684,7 +728,7 @@ function planRules(phrases, voice, table, opts = {}) {
   const add = (t, pri, o) => ev.push({ t: Math.max(0, t), pri, ...o })
   const segs = segmentsOf(phrases, rate, table, pros)
   const baseTable = table // consonant shapes
-  table = spaceTable(table)
+  table = spaceTable(table, voice)
   let t = 0.06
   // Start with the lips set for the first vowel: from nearly closed lips
   // (0.5 cm), an initial /s/ came out 16 dB weaker than a final one.
