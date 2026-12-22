@@ -18,6 +18,29 @@ The person is invented. No photo and no scan of a real person is in the skin. Al
 
 Paint again: `python3 scripts/build-skin.py <ICT-FaceKit FaceXModel folder> Ana` (about 15 s), then raise the mark of the picture in `head.js`.
 
+## The default look of Ana (owner, 2026-12-22)
+
+The owner chose one close picture of the early face as "best face", and said: "Ana should not look sleepy and sick by default. Go back to earlier colour
+scheme." The default is now that face with the strand hair and the skin detail:
+
+- Lids: `openLook` in `head.js` (list `FIRST`). A person in that list gets tired lids only when the tiredness is large (`drive.js` uses its square), and the
+  body pages give at most 0.45 of tiredness. The slider on the face page still gives the full value.
+- Colour: melanin 0.0255, blood 0.0102, iris amber, lips matt coral. Compare each change with the reference view (yaw -0.55, distance 0.56 m, eyes to the camera).
+- Light: `light.js`, `personLight(gl, scene, reach)`, is the one light for whole persons (bin, push, dance, people). It has the Khronos neutral tone mapping.
+  The sun stands at about 40 degrees. The pages used ACES film tone mapping and a high sun of 2.7 before; that made the face dark and brown.
+
+## The skin on another mesh
+
+`bodySkin(mesh, who, u, light)` in `skin.js` works for each mesh in metres that has these things:
+
+- `mesh.material`: an array of `MeshPhysicalMaterial` or `MeshStandardMaterial`, one for each group. A material without `map` gets plain skin.
+- `mesh.userData`: `n` (number of points), `pos` (x, y, z at rest, metres), `flesh` (one number for each point: 1 is skin, 0 is not skin), and
+  `lists` (one entry for each material: `[0, indexes of its points]`). The place at rest gives the pores and spots, so they do not swim when the body moves.
+- `who.len`: the scale of the person. `u`: the uniforms of the head, `head.u`; so colour, flush, paleness and sweat are those of the face.
+- `light`: `head.skin.userData.light`, true for the cheaper level.
+
+Normals must be correct after the skin moves. The neck of the face mesh ends in the collar: a body without clothes needs its own join there.
+
 ## Method and sources
 
 | Part | Method | Source |
@@ -90,3 +113,6 @@ go there when pictures take more than 30 ms for two seconds.
 ## Faults that were found
 
 See `skills/faces/SKILL.md`, "Skin".
+- The face was dark brown on the bin, push and dance pages, and right on the face page. The shader was not the cause: with the sun of the face page (4.5 in
+  place of 2.7) and the same tone mapping the face is the same at 0.56 m, 2.2 m and 4 m. Test one light at a time, with shadows off, before a change of colour.
+- The before button gave a black face after the third hair version: a text replacement put the name `tuft` in the old shader, which does not have it.

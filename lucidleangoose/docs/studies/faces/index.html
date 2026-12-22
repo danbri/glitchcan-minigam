@@ -33,9 +33,9 @@ input[type=range]{flex:1;width:100%;min-width:0;height:36px;margin:0;accent-colo
 @media(min-width:900px){body{flex-direction:row}#panel{width:410px;height:auto;border-top:0;border-left:1px solid var(--line)}}
 </style>
 <body>
-<div id="stage"><canvas id="world" tabindex="0" aria-label="The head of one person. Drag to turn the view. Pinch to zoom. Arrow keys turn, plus and minus zoom."></canvas><p id="says" role="status">Loading</p></div>
+<div id="stage"><canvas id="world" tabindex="0" aria-label="The head of one person. Drag to turn, two fingers to slide and zoom, double tap to centre. Arrow keys slide, with Shift they turn, plus and minus zoom."></canvas><p id="says" role="status">Loading</p></div>
 <div id="panel">
-<div class="row"><label>Person <select id="who"></select></label><button id="fibres" aria-pressed="false">Muscles</button><button id="away" aria-pressed="false">Whole person</button></div>
+<div class="row"><label>Person <select id="who"></select></label><button id="fibres" aria-pressed="false">Muscles</button><button id="near" aria-pressed="true">Face</button><button id="away" aria-pressed="false">Whole person</button></div>
 <div class="row" role="group" aria-label="Hair"><button id="strands" aria-pressed="true">New hair</button><button id="turn" aria-pressed="false">Turn the head</button><label>Wind <input id="wind" type="range" min="0" max="1" step="0.01" value="0" style="width:110px"></label></div>
 <div class="row" role="group" aria-label="What moves the face"><button id="tab-body" aria-pressed="true">Body state</button><button id="tab-pull" aria-pressed="false">Muscle by muscle</button></div>
 <section id="body">
@@ -59,4 +59,4 @@ input[type=range]{flex:1;width:100%;min-width:0;height:36px;margin:0;accent-colo
 <p>The people are invented. The head shape is the mean head of the ICT-FaceKit model with shape changes that we chose or drew at random. No face is a copy of a real person. ICT-FaceKit light: copyright 2020 USC Institute for Creative Technologies, <a href="https://github.com/ICT-VGL/ICT-FaceKit">MIT licence</a>.</p>
 <p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/faces.md">Method, sources, measurements and limits</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/skin.md">Skin</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/tonguegym/">Tongue gym</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html">The bin</a></p>
 </div>
-<script src="page.js?v=11" type="module"></script>
+<script src="page.js?v=12" type="module"></script>

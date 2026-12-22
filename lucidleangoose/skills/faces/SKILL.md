@@ -74,3 +74,6 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - **Fuzz scatters forward.** With a warm light from behind it turns yellow. Keep it thin and in shadow.
 - **Shadow functions:** put code that uses `texture2DCompare` after `shadowmap_pars_fragment`. A shader error removes the whole face while all number checks pass, so stop on "Shader Error" in the console.
 - **Judge at the usual distance on a phone (390 wide) and close.** A first version was correct in numbers and too clean, like a beauty photo.
+- Ana's default look is the owner's "best face": awake lids, warm skin, amber eyes. Make the reference view (yaw -0.55, 0.56 m, eyes to the camera) after each
+  change of colour, light, lids or hair, and look also at the dance page at whole-body distance. Whole persons use `personLight()` of `light.js`; do not set
+  other lights or tone mapping on a page. Record: `docs/people-body/skin.md`.
