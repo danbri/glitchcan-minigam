@@ -13,7 +13,8 @@ planner's segment times). Everything is resampled to 16 kHz first, so both sides
 Per token: level re the neighbouring vowel (the next vowel, else the previous; its middle 60%), spectral centre of
 gravity (0.5-8 kHz, power), spectral peak (1-7.8 kHz, 300 Hz smoothing), slope (dB/kHz, regression 1-7.8 kHz),
 band levels, duration; on renders at 32 kHz or more also the share above 12 kHz and in 2-10 kHz (hi12, b2_10,
-dB re the 0-fs/2 power; the recordings are 16 kHz). Fricatives and /h/: middle 60% of the segment. Stops: release = the first 1 ms energy rise
+dB re the 0-fs/2 power; the recordings are 16 kHz). Fricatives and /h/: middle 60% of the segment; /ch jh/: the loudest
+30 ms of the segment. Stops: release = the first 1 ms energy rise
 (over the minimum of the 15 ms before) of at least 10 dB and 60% of the largest, between 25% of the stop segment
 and 50 ms into the next segment; burst = release
 to release + min(30 ms, VOT) (at least 10 ms); voicing onset = first of 3 periodic 20 ms frames (autocorrelation of
@@ -29,6 +30,7 @@ from scipy.signal import resample_poly, butter, sosfilt
 FS = 16000
 VOWELS = {'AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW', 'AX'}
 FRIC = {'S': 's', 'Z': 'z', 'SH': 'sh', 'ZH': 'sh', 'F': 'f', 'V': 'v', 'TH': 'th', 'DH': 'dh', 'HH': 'h'}
+AFFR = {'CH': 'ch', 'JH': 'jh'}  # measured over the loudest 30 ms of the segment (the closure has no fixed share)
 STOPS = {'P', 'T', 'K', 'B', 'D', 'G'}
 SONOR = VOWELS | {'L', 'R', 'W', 'Y', 'M', 'N', 'NG'}
 BINS = np.arange(0, 8000, 250)
@@ -158,12 +160,14 @@ def measure(d):
             vp = power(x, v['t0'] + 0.2 * vd, v['t1'] - 0.2 * vd)
             vdb = 10 * np.log10(vp)
             dur = p['t1'] - p['t0']
-            if p['p'] in FRIC:
+            if p['p'] in FRIC or p['p'] in AFFR:
                 a, b = p['t0'] + 0.2 * dur, p['t1'] - 0.2 * dur
                 if b - a < 0.02:
                     c = (a + b) / 2; a, b = c - 0.01, c + 0.01
+                if p['p'] in AFFR:
+                    a = max(np.arange(p['t0'], max(p['t0'] + 0.001, p['t1'] - 0.03), 0.005), key=lambda u: power(x, u, u + 0.03)); b = a + 0.03
                 f, P = spec(x, a, b)
-                t = {'cls': FRIC[p['p']], 'p': p['p'], 'id': r['id'], 't0': p['t0'], 'dur': dur,
+                t = {'cls': FRIC.get(p['p']) or AFFR[p['p']], 'p': p['p'], 'id': r['id'], 't0': p['t0'], 'dur': dur,
                      'level': float(10 * np.log10(power(x, a, b)) - vdb), **features(f, P, vp)}
                 t['bins'] = binned(f, P, vp)
                 t.update(hi_share(NATIVE['x'], NATIVE['fs'], a, b))
@@ -293,7 +297,7 @@ def summarise(toks, vowel_durs=()):
     for c in classes:
         T = [t for t in toks if t['cls'] == c]
         s = {'n': len(T)}
-        if c in FRIC.values():
+        if c in FRIC.values() or c in AFFR.values():
             for k in KEYS:
                 s[k] = float(np.nanmedian([t[k] for t in T]))
             if 'hi12' in T[0]:
@@ -335,8 +339,8 @@ def compare(files):
     sk = ['n', 'burst_level', 'burst_cog', 'burst_b48', 'closure', 'vot', 'asp_level', 'asp_cog', 'dur']
     print('cog/peak kHz, level/bands dB re vowel, slope dB/kHz, dur/vot ms; columns: ' + ' | '.join(os.path.basename(f) for f in files))
     print('vowel median dur ms: ' + '/'.join(f"{s['vowel']['dur'] * 1000:.0f}" for s in S))
-    for c in ['s', 'z', 'sh', 'f', 'v', 'th', 'dh', 'h', 'p', 't', 'k', 'b', 'd', 'g']:
-        keys = fk if c in FRIC.values() else sk
+    for c in ['s', 'z', 'sh', 'ch', 'jh', 'f', 'v', 'th', 'dh', 'h', 'p', 't', 'k', 'b', 'd', 'g']:
+        keys = fk if c in FRIC.values() or c in AFFR.values() else sk
         if c not in S[0]:
             continue
         print(f'{c:3}', end='')
