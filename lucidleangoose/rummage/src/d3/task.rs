@@ -105,9 +105,9 @@ pub fn drive(a: &[f32]) -> [f64; NM] {
 /// the reddest patch and puts it on a floor of the usual height. It moves the hand by torque requests, feels for a contact, closes,
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
 pub const NS: usize = 21;
-#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, t: f64, pub est: V3, seen: f64, tries: usize, pub goal: V3, base: V3, sum: V3 }
+#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, pub t: f64, pub est: V3, seen: f64, tries: usize, pub goal: V3, base: V3, sum: V3 }
 /// how much redder than its surround, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
-pub const P0: [f64; NS] = [0.5, 0.3, 0.87, 0.30, 0.25, 0.40, 1.2, -0.35, 0.55, 0.35, 300.0, 60.0, 6.0, 0.6, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
+pub const P0: [f64; NS] = [0.5, 0.3, 0.87, 0.30, 0.25, 0.50, 1.0, -0.6, 0.55, 0.30, 300.0, 60.0, 6.0, 0.5, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) { // the detector

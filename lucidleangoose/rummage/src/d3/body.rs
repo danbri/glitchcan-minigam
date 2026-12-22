@@ -46,7 +46,7 @@ pub fn ana() -> Model {
     link(CHEST, sh(1.0), 0.027, mid(sh(1.0), 0.135 * k, -0.006), [0.088 * k, 0.03, 0.088 * k], &mut links);
     link(UPPER, el(1.0), 0.0172, mid(el(1.0), 0.0965, 0.003), [0.064, 0.025, 0.064], &mut links);
     let w = wr(1.0); link(FORE, w, 0.0058 - 3.0 * 0.0009, mid(w, 0.050, -0.012), [0.030, 0.028, 0.036], &mut links);
-    let knuckle = [w[0] + 0.006, w[1] - 0.080, w[2] + 0.004]; let knuckle2 = [w[0] - 0.030, w[1] - 0.078, w[2] + 0.004]; let base = [w[0] - 0.011, w[1] - 0.062, w[2] - 0.042];
+    let knuckle = [w[0] + 0.006, w[1] - 0.080, w[2] + 0.004]; let knuckle2 = [w[0] - 0.030, w[1] - 0.078, w[2] + 0.004]; let base = [w[0] - 0.011, w[1] - 0.066, w[2] - 0.042];
     for p in [knuckle, knuckle2, base] { link(PALM, p, 0.0009, mid(p, 0.034, 0.0), [0.022, 0.010, 0.022], &mut links); }
     link(CHEST, sh(-1.0), 0.027, mid(sh(-1.0), 0.135 * k, -0.006), [0.088 * k, 0.03, 0.088 * k], &mut links);
     link(LUPPER, el(-1.0), 0.023, mid(el(-1.0), 0.156 * k, 0.005), [0.112 * k, 0.025, 0.112 * k], &mut links);
@@ -88,7 +88,7 @@ pub fn ana() -> Model {
     hinge("neck twist left", HEAD, 1, 1.0, -65.0, 65.0, (15.0, 15.0), (0.03, 0.03), 0.4); // *
     // Collision shapes. Zones 0..6 digits (near, tip) and palm, 7 forearm, 8 upper arm, 9 trunk and pelvis, 10 leg.
     let mut caps = vec![]; let mut cap = |body: usize, a: V3, b: V3, r: f64, zone: usize| caps.push(Cap { body, a, b, r, zone });
-    for (n, b, z) in [(0, FINGER, -1.0), (1, FINGER2, -1.0), (2, THUMB, 1.0)] { let (p, d) = (0.042, if b == THUMB { 0.030 } else { 0.036 }); let (s, c) = rad(38.0).sin_cos(); let e = [0.0, -p, 0.0];
+    for (n, b, z) in [(0, FINGER, -1.0), (1, FINGER2, -1.0), (2, THUMB, 1.0)] { let (p, d) = if b == THUMB { (0.048, 0.036) } else { (0.042, 0.036) }; let (s, c) = rad(38.0).sin_cos(); let e = [0.0, -p, 0.0];
         cap(b, [0.0, -0.004, 0.0], e, 0.0085, 2 * n); cap(b, e, [0.0, -p - d * c, z * d * s], 0.0085, 2 * n + 1); }
     cap(PALM, [0.010, -0.018, 0.004], [0.004, -0.074, 0.004], 0.013, 6); cap(PALM, [-0.026, -0.018, 0.004], [-0.030, -0.072, 0.004], 0.013, 6);
     cap(FORE, [0.0, -0.03, 0.0], [0.003, -0.216, 0.008], 0.031, 7); cap(UPPER, [0.0, -0.05, 0.01], [-0.012, -0.2785, 0.041], 0.040, 8);
