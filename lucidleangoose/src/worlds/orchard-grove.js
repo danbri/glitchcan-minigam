@@ -1,3 +1,5 @@
+import { bough } from '../engine/orchard.js'
+
 // The old orchard. All dimensions are in metres. One indexed draw per
 // layer, including the grass blades, branch forks and the basket's weave.
 import { applePoint } from '../engine/apple.js'
@@ -189,7 +191,6 @@ export function grove(fruit, basket) {
   tree(-2.51, 0.65, true, true)
   tree(1.23, 0.07, true, false)
   // Split fruiting arm on the right. Leave room for the forearm on the left.
-  const bough = [0.855, 1.662, 0.146]
   tube([1.26, 0.97, 0.03], bough, 0.072, 0.04, bark, 10)
   tube(bough, [0.45, 2.04, 0.21], 0.037, 0.014, bark)
   for (let i = 0; i < 42; i++) {

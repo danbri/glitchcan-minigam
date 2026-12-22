@@ -3,7 +3,7 @@ import { frameWGSL } from '../engine/planet-field.js'
 import { projectionWGSL } from '../engine/planet-light.js'
 import { fixedLayer } from '../engine/fixed-layer.js'
 import { harvest } from '../engine/orchard.js'
-import { orchardFace,removeScanHead } from '../engine/orchard-face.js'
+import { orchardFace, removeScanHead } from '../engine/orchard-face.js'
 import { orchardHands } from '../engine/orchard-hands.js'
 import { movingHead } from './orchard-head.js'
 import { unpack } from '../../docs/studies/faces/face.js'
@@ -113,8 +113,8 @@ const sun=vec3f(.59,.66,-.465);
 const views = {
   harvest: [[1.24, 1.38, 2.39], [0.21, 1.18, 0.19], 0.343],
   hand: [[1.014, 1.493, 1.696], [0.277, 1.306, 0.212], 0.305],
-  portrait: [[.632,1.52,-.028],[.073,1.601,.044],.372],
-  fingers: [[.692,1.296,.936],[.427,1.34,.302],.252],
+  portrait: [[0.632, 1.52, -0.028], [0.073, 1.601, 0.044], 0.372],
+  fingers: [[0.692, 1.296, 0.936], [0.427, 1.34, 0.302], 0.252],
   basket: [[0.645, 2.018, 0.67], [0.296, 0.843, 0.33], 0.252],
   path: [[1.659, 1.28, 3.42], [0.146, 0.937, 0.17], 0.39],
   bough: [[-0.463, 1.315, 1.63], [0.261, 1.365, 0.177], 0.39],
@@ -169,11 +169,13 @@ export async function orchard(canvas, host, q, route, world) {
     })
   const error = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (error) throw Error('Grove ' + error.lineNum + ' ' + error.message)
-  const [shared,person,hands] = await Promise.all([commonURL,personURL,handURL].map(async path=>(await fetch(path)).arrayBuffer()))
-  const shape=[unpack(shared),unpack(person)]
-  let actor=orchardFace(...shape)
+  const [shared, person, hands] = await Promise.all(
+    [commonURL, personURL, handURL].map(async (path) => (await fetch(path)).arrayBuffer()),
+  )
+  const shape = [unpack(shared), unpack(person)]
+  let actor = orchardFace(...shape)
   const load = Promise.all([
-    movingHead({device,format,asset,bind,frame,face:actor.face,skin,lines}),
+    movingHead({ device, format, asset, bind, frame, face: actor.face, skin, lines }),
     pipeline(true),
     pipeline(false),
     flightSuit({
@@ -185,32 +187,32 @@ export async function orchard(canvas, host, q, route, world) {
       bind,
       make,
       url,
-      picking: suit => orchardHands(removeScanHead(suit),hands),
+      picking: (suit) => orchardHands(removeScanHead(suit), hands),
       measurement: make('Probe', 96, U.STORAGE),
       sweep: make('Sweep', 16, U.STORAGE),
     }),
   ])
-  let picking = harvest({observe:actor.observe})
+  let picking = harvest({ observe: actor.observe })
   const geometry = grove(picking.fruit, picking.basket)
   const vertices = asset('Orchard · leaves, bark, weave', geometry.vertices, U.VERTEX)
   const indices = asset('Orchard · triangles', geometry.indices, U.INDEX)
-  const [head,sky, objects, ana] = await load
+  const [head, sky, objects, ana] = await load
   const background = bind(sky, [frame]),
     plants = bind(objects, [frame, crop])
   const fixed = fixedLayer(device, format)
   const stats = (route.stats = {
     layer: fixed.stats,
     triangles: geometry.indices.length / 3,
-    ana: ana.triangles+head.triangles,
-    head:head.triangles,
+    ana: ana.triangles + head.triangles,
+    head: head.triangles,
   })
   route.views = Object.keys(views)
   route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'harvest'
   route.pose = () => ({ camera: views[route.view][0], target: views[route.view][1] })
   route.lensFor = (a) => views[route.view][2] * Math.max(1, 0.78 / a)
   route.restart = (breeze = 1) => {
-    actor=orchardFace(...shape)
-    picking = harvest({ breeze,observe:actor.observe })
+    actor = orchardFace(...shape)
+    picking = harvest({ breeze, observe: actor.observe })
     route.picking = picking
   }
   route.picking = picking
@@ -233,7 +235,7 @@ export async function orchard(canvas, host, q, route, world) {
     const data = new Float32Array(48)
     data.set([...eye, time, ...fw, f, ...rt, w / h, ...up, 0])
     data.set([...drive.q, grip, w, h, 0, 0], 40)
-    head.update(actor,data)
+    head.update(actor, data)
     ana.grasp(grip)
     device.queue.writeBuffer(frame, 0, data)
     device.queue.writeBuffer(gaze, 0, new Float32Array([...picking.eye, 0]))
@@ -251,7 +253,7 @@ export async function orchard(canvas, host, q, route, world) {
     const compute = cmd.beginComputePass()
     ana.pose(compute)
     compute.end()
-    ana.light(cmd,head.shadow)
+    ana.light(cmd, head.shadow)
     const open = (op) =>
       cmd.beginRenderPass({
         colorAttachments: [
@@ -285,15 +287,17 @@ export async function orchard(canvas, host, q, route, world) {
     const live = open('load')
     foliage(live, geometry.fixed, geometry.indices.length)
     ana.render(live, 0)
-    head.render(live,ana.shadow)
+    head.render(live, ana.shadow)
     live.end()
     device.queue.submit([cmd.finish()])
     Object.assign(stats, {
       time,
       phase: picking.phase,
       count: picking.count,
-      grip, blinks:actor.reflex.blinks.length, effort:actor.reflex.signal.effort,
-      eyes:actor.face.eyes.map(({yaw,pitch,closed})=>({yaw,pitch,closed:!!closed})),
+      grip,
+      blinks: actor.reflex.blinks.length,
+      effort: actor.reflex.signal.effort,
+      eyes: actor.face.eyes.map(({ yaw, pitch, closed }) => ({ yaw, pitch, closed: !!closed })),
       work: drive.work,
       gap: picking.graspError,
     })

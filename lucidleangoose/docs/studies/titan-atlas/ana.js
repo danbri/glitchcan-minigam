@@ -16,7 +16,7 @@ const shape = [0, 4, 8].map((i) => 'vec4f(' + ana.shape.slice(i, i + 4).join(','
 // Both scenes consume the same fitted scan, portrait, suit shadow and pose
 // buffers. Only the encounter supplies a moth. The orchard supplies joint
 // state and gaze from the reach controller, in the same right-handed frame.
-const code = (picking,handStart) =>
+const code = (picking, handStart) =>
   frameWGSL +
   projectionWGSL +
   `
@@ -217,6 +217,17 @@ struct Fabric {
    edge*(orange*.24+sky*.13));
 ${picking?`
  let leaf=.91+.09*sin(6.*f.world.y+4.*sin(10.*f.world.x+6.*f.world.z));
+ // Subtle sheen and strands across the larger scanned locks. Travel
+ // along the head in rest space so they never slide when Ana turns.
+ let hair=(f.layer==0 && p.y>1.35) || (mat==9 && p.y>1.44);
+ if(hair){
+   let part=smoothstep(.045,.10,p.x);
+   let comb=mix(p.x+.007*sin(p.y*53.+p.z*26.),p.z+.006*sin(43.*p.y+19.*p.x),part);
+   let striation=.52*sin(1110.*comb)+.31*sin(2651.*comb)+.17*sin(4782.*comb);
+   color*=vec3f(1.25,1.10,1.04)*(1.+.26*striation*detail);
+   let spec=pow(sat(dot(n,normalize(eye+vec3f(.14,.97,.53)))),11.);
+   color+=vec3f(.028,.021,.017)*spec*(.8+.31*striation);
+ }
  let daylight=leaf*(color*(vec3f(.49,.54,.59)+.24*n.y+sun*sat(dot(n,key))*vec3f(1.31,.96,.46)+
   .35*sat(dot(n,fill))+vec3f(.49,.31,.15)*sat(dot(n,rim)))+gold*glint*sun);
  return vec4f(pow(max(vec3f(0.),daylight*ambient),vec3f(.4545)),1.);
@@ -293,7 +304,7 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
   const index = asset('Ana · triangles', indices, U.INDEX | U.STORAGE)
   const count = bytes.length / 24
   const dressed = make('Ana · posed vertices', count * 32, U.STORAGE)
-  const module = device.createShaderModule({ code: code(picking,suit.start) + probe, label: 'Orchid Walk · Ana' })
+  const module = device.createShaderModule({ code: code(picking, suit.start) + probe, label: 'Orchid Walk · Ana' })
   const errors = (await module.getCompilationInfo()).messages.filter((x) => x.type === 'error')
   if (errors.length) throw Error('Ana ' + errors[0].lineNum + ' ' + errors[0].message)
   const compute = (entryPoint) =>
@@ -345,7 +356,10 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
     triangles: indices.length / 3,
     shadow: depth,
     grasp(value) {
-      if (hands && value !== grip) device.queue.writeBuffer(hands,0,suit.pose(grip=value))
+      if (hands && value !== grip) {
+        grip = value
+        device.queue.writeBuffer(hands, 0, suit.pose(grip))
+      }
     },
     pose(pass) {
       pass.setPipeline(pose)

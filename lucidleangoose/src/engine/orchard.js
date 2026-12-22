@@ -5,6 +5,7 @@ import { BASKET, inside, stepFruit } from './fruit-contact.js'
 const { sin, cos, acos, atan2, hypot, exp, min, max } = Math
 const limit = (x, lo, hi) => max(lo, min(x, hi))
 const dist = (a, b) => hypot(...a.map((x, i) => x - b[i]))
+export const bough = [0.855, 1.662, 0.146]
 export const shoulder = [-0.021, 1.379, 0.23]
 const A = 0.2785,
   B = 0.364,
@@ -141,6 +142,7 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
     hand = grasp(drive.q)
   let accumulator = 0,
     ticks = 0
+  const settled = (f) => f.state === 'free' && inside(f.p, basket) && hypot(...f.v) < 0.13
   const events = [],
     skipped = new Set()
   let desiredWind = breeze
@@ -184,9 +186,14 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
     else if (phase === 'open') goal = hole
     else if (phase === 'clear') goal = [0.225, 1.18, 0.35]
     else if (phase === 'rest') goal = idle
-    const focus = ['lower', 'open', 'rest', 'clear'].includes(phase)
-      ? [basket.x, basket.top, basket.z]
-      : goal
+    // Watch the last drop settle before looking up the branch. A missed
+    // or unreachable apple must not produce a successful reaction.
+    const full = phase === 'rest' && fruit.length > 0 && fruit.every(settled)
+    const focus = full
+      ? bough
+      : ['lower', 'open', 'rest', 'clear'].includes(phase)
+        ? [basket.x, basket.top, basket.z]
+        : goal
     for (let i = 0; i < 3; i++) eye[i] += (focus[i] - eye[i]) * (1 - exp(-dt * 7))
     const speed = phase === 'pluck' ? 0.47 : carry ? 0.92 : 1.15
     const gain = min(1 - exp(-dt * 11), (speed * dt) / max(0.001, dist(goal, guide)))
@@ -209,6 +216,7 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
         graspError = max(graspError, gap)
         carry = target
         carry.state = 'held'
+        carry.caught = t
         carry.offset = carry.p.map((x, i) => x - hand[i])
         change('pluck')
       }
@@ -222,13 +230,18 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
       change('clear')
     } else if (phase === 'clear' && age > 0.36) choose()
     if (carry) {
-      const p = hand.map((x, i) => x + carry.offset[i])
+      // Let a newly acquired, off-centre fruit seat in the closing grip.
+      // Critical decay of relative displacement starts with zero relative
+      // velocity. Use this same centre for the picture, collisions and drop.
+      const u = (t - carry.caught) / 0.033
+      const residual = (1 + u) * exp(-u)
+      const p = hand.map((x, i) => x + residual * carry.offset[i])
       carry.v = p.map((x, i) => (x - carry.p[i]) / dt)
       carry.p = p
     }
     stepFruit(fruit, dt, basket)
     // The face receives the actual reach history even when skipping to ?time=.
-    if (observe && ++ticks % 4 === 0) observe(4 * dt, eye, drive, grip, phase)
+    if (observe && ++ticks % 4 === 0) observe(4 * dt, eye, drive, grip, phase, full)
   }
   return {
     drive,
@@ -257,8 +270,7 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
       return graspError
     },
     get count() {
-      return fruit.filter((f) => f.state === 'free' && inside(f.p, basket) && hypot(...f.v) < 0.13)
-        .length
+      return fruit.filter(settled).length
     },
     wind(value) {
       desiredWind = limit(value, 0, 4)

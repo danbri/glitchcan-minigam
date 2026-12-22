@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { unpack } from '../docs/studies/faces/face.js'
 import { orchardFace, removeScanHead } from '../src/engine/orchard-face.js'
-import { harvest } from '../src/engine/orchard.js'
+import { bough, harvest } from '../src/engine/orchard.js'
 import { dressSource } from '../scripts/heath-wardrobe.mjs'
 
 const load = (path) => {
@@ -68,5 +68,28 @@ test('Cut only the scan face and spare neck, keep curls and textured fringe', ()
   }
   assert.ok(hair > 100)
   assert.equal(skin, 0)
-  assert.ok(indices.length < source.indices.length)
+  const fromScan = indices.filter((i) => i < source.bytes.length / 24)
+  assert.ok(fromScan.length < source.indices.length)
+  assert.ok(fromScan.length < indices.length)
+})
+
+test('Looking up and smiling requires settled fruit, including after a gust', () => {
+  for (const strength of [0, 1]) {
+    const a = create()
+    const h = harvest({ strength, breeze: 3.5, observe: a.observe })
+    let lowered = 0
+    for (let j = 0; j < 18 * 60; j++) {
+      h.advance(1 / 60)
+      if (h.phase === 'lower') {
+        const fruit = h.fruit.find((f) => f.state === 'held')
+        const gap = Math.hypot(...fruit.p.map((x, i) => x - h.hand[i]))
+        assert.ok(gap < 0.0001)
+        lowered++
+      }
+    }
+    assert.equal(h.count, 6 * strength)
+    assert.equal(lowered > 0, !!strength)
+    assert.equal(a.reflex.extra.zygomaticusMajor > 0, !!strength)
+    assert.equal(Math.hypot(...h.eye.map((x, i) => x - bough[i])) < 0.001, !!strength)
+  }
 })
