@@ -1034,3 +1034,23 @@ body.clear-view #scene-footer {
   height: 44px;
   pointer-events: none;
 }
+#ana-buttons label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+}
+#ana-buttons label select {
+  max-width: 118px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 8px;
+  background: #dbe9e6;
+  color: #14282f;
+  font: inherit;
+}

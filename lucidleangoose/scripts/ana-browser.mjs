@@ -38,7 +38,7 @@ try {
     await page.waitForFunction(() => !player.stage.busy && !player.stage.pending)
     await check()
     if (name && process.env.CAPTURE) await page.screenshot({ path: resolve(process.env.CAPTURE, name + '.png') })
-    return page.evaluate(() => { const { ana, stats } = player.world.atlas, c = player.outputCanvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; if (new Set(new Uint32Array(d.buffer)).size < 500) throw Error('Empty picture'); return { ...stats, face: ana.pivot('face'), body: ana.pivot('body'), eye: player.camera.position.toArray(), target: player.controls.target.toArray(), feet: ana.state.contacts.reduce((s, x) => s + x[3], 0) } })
+    return page.evaluate(() => { const { ana, stats } = player.world.atlas, c = player.outputCanvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; if (new Set(new Uint32Array(d.buffer)).size < 500) throw Error('Empty picture'); return { ...stats, face: ana.pivot('face'), hands: ana.pivot('hands'), body: ana.pivot('body'), eye: player.camera.position.toArray(), target: player.controls.target.toArray(), feet: ana.state.contacts.reduce((s, x) => s + x[3], 0) } })
   }
   const seen = (s) => page.evaluate((p) => { const v = player.camera.position.clone().set(...p).project(player.camera), r = player.canvas.getBoundingClientRect(); return [r.left + (v.x * 0.5 + 0.5) * r.width, r.top + (0.5 - v.y * 0.5) * r.height] }, s)
   const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
@@ -83,6 +83,16 @@ try {
     if (!process.env.SHORT) assert.match(await page.evaluate(() => { player.world.step(0.03); return player.world.atlas.ana.state.says }), /Waits/)
     const heard = await page.evaluate(() => player.world.atlas.ana.state.feed(14)), dances = await draw(0.1, 'dance')
     console.log('Dance', heard); assert.ok(!heard.fell && heard.sure > 0.35 && Math.abs(heard.speed * 60 - heard.bpm) < 6); assert.match(dances.says, /Dances/)
+  }
+  if (!process.env.SHORT || process.env.SHORT === 'hands') {
+    // Hands: the mesh gets the real hands; a fist closes the fingers; the ball is in the picture.
+    await page.tap('[data-task=hands]'); await page.waitForFunction(() => player.world.atlas.ana.state.name === 'hands' && document.querySelector('#ana-pose'))
+    const calm = await draw(0.4, 'hands'), real = await page.evaluate(() => player.world.atlas.ana.measure())
+    const reach = () => page.evaluate(() => { const f = player.world.atlas.ana.state.fingers[0], p = (m) => m.elements.slice(12, 15); return Math.hypot(...p(f[6]).map((v, i) => v - p(f[0])[i])) }), open = await reach()
+    const hold = (value) => page.evaluate(async (v) => { const s = document.querySelector('#ana-pose'); s.value = v; s.onchange(); player.paused = true; for (let i = 0; i < 90; i++) player.world.atlas.ana.advance(1 / 60) }, value)
+    await hold('1'); await draw(0, 'fist'); const shut = await reach(); await hold('5'); await draw(0, 'ball')
+    console.log('Hands', { skinError_mm: real.most, tipOpen: open, tipFist: shut, things: await page.evaluate(() => player.world.atlas.ana.state.things.length) })
+    assert.ok(real.most < 0.05 && shut < 0.75 * open && far(calm.target, calm.hands) < 0.02)
   }
   const files = [...new Set(sent)].filter((f) => /\.(bin|wasm|jpg)$/.test(f))
   console.log('Ana', { skinError_mm: skin.most, points: skin.points, triangles: start.triangles, strands: [start.strands, face.strands], files: files.length })
