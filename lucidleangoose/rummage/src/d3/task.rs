@@ -41,7 +41,7 @@ impl Env {
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
             else { ([rng.range(c.near + 0.08, c.near + c.width - 0.08), rng.range(c.rim, c.rim + 0.25), c.side + rng.range(-0.1, 0.1)], rng.range(-0.1, 0.6), rng.range(-0.4, 0.4)) };
         let g = [zr(g[0], c.near, c.width, 0.075), g[1], zr(g[2], c.side - c.span / 2.0, c.span, 0.075)]; let e = s.reach_pose(g, open, yaw); let u = [0.0; NM]; let mut p = s.clone(); p.step(&u, &[0.0; NJ]);
-        if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); } let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.35 { 170 } else { 110 }; e
+        if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); } let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.35 { 170 } else { 110 }; let h = e.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); e.mem[(z < 0.65) as usize] = 1.5; for i in 0..3 { e.mem[5 + i] = g[i].clamp(-3.0, 3.0); } e // she remembers what she was doing
     }
     /// A new image each 100 ms. What she sees is one image old.
     fn see(&mut self) { let mut col = [[0.0; 3]; eye::NPIX]; self.view = self.next; self.next = eye::gaze(&self.sim, self.believed_core()); eye::look(&self.sim, &self.next, &self.rays, &mut col); if self.cut == Cut::Sight { col = [[0.33; 3]; eye::NPIX]; } std::mem::swap(&mut self.image, &mut self.coming); eye::nerve(&col, &mut self.rng, &mut self.coming); }
@@ -142,6 +142,6 @@ impl Script {
         for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[6] } else { 2.0 * (-p[13] - s.q[j]) }; } t[NECK] = 2.0; t
     }
 }
-/// Tuned on practice cases only (script3).
-pub const BEST: [f64; NS] = [0.4231, 0.4642, 0.8977, 0.4122, 0.2744, 0.5478, 1.0220, -1.2084, 0.2007, 0.2852, 346.2184, 51.5007, 5.8811, 0.6055, 0.0291, 0.0364, 0.0084, 0.0074, 0.5691, 0.4336, 476.3123];
+/// Tuned on practice cases only: script3, CI run 50971107850, seed 1 (40 minutes, 4 threads): 202 of 400 practice cases, 20 falls.
+pub const BEST: [f64; NS] = [0.3619, 0.6487, 0.8882, 0.3290, 0.2627, 0.3916, 1.0713, -1.3894, 0.0484, 0.2582, 479.7898, 44.7413, 6.7260, 0.7182, 0.0301, 0.0330, -0.0021, 0.0040, 0.8400, 0.4198, 512.3464];
 

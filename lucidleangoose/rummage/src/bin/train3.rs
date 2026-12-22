@@ -22,7 +22,7 @@ fn main() {
     let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;
     let m = Arc::new(ana()); let rays = Arc::new(eye::rays()); let mut pi = Brain::new(128, &mut rng); let mut vf = Net::new(&[NPRIV, 128, 128, 1], 0.5, &mut rng); let mut ls = vec![-0.5f32; NACT]; let mut warm = 0; // iterations that train only the value network, after lessons
     if let Some(f) = arg.get(5) { let (p, x) = Brain::load(&std::fs::read(format!("{f}.pi")).unwrap()); pi = p; ls = x; if let Ok(b) = std::fs::read(format!("{f}.vf")) { vf = Net::load(&b).0; } else { warm = 12; } }
-    let np = pi.len(); let mut ap = Adam::new(np + NACT); let mut av = Adam::new(vf.w.len()); let part = 0.75;
+    let np = pi.len(); let mut ap = Adam::new(np + NACT); let mut av = Adam::new(vf.w.len()); let part = if arg.len() > 5 { 0.4 } else { 0.75 }; // after lessons, more trials from standing
     let mut ws: Vec<Worker> = (0..k).map(|w| { let mut r = Rng(seed * 1000 + w as u64 + 500 * arg.len() as u64); Worker { envs: (0..envs).map(|_| { let mut e = Env::practice(&m, &rays, &mut r, part); e.t += (r.u() * 100.0) as usize; e }).collect(), rng: r, tr: Trace::default(), tape: Tape::default(), part } }).collect();
     let t0 = Instant::now(); let (mut lr, mut mark, mut best, mut it, mut steps, mut sim_t) = (3e-4f32, 0.0, -1.0, 0, 0usize, 0.0); let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out}.log")).unwrap(); let mut sum = Roll::default(); let mut since = 0;
     while t0.elapsed().as_secs_f64() < minutes * 60.0 {
