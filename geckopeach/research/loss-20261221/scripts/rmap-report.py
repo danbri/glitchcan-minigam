@@ -13,7 +13,7 @@ def cache():
         for l in open(f):
             try: r = json.loads(l)
             except ValueError: continue
-            if not r['k'].startswith('a'): C[r['k']] = r['v']
+            if len(r['k'].split('|')[0]) == 20: C[r['k']] = r['v']
     return C
 
 def design(A=0.4, C=None):
