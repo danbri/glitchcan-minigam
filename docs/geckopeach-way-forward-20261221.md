@@ -27,8 +27,9 @@ Yes for clear speech. The method had stopped to work, not the engine.
 1. **Late releases.** The planner starts closing movements early, but not opening movements. The mouth opens 16 ms (tongue tip) and
    23 to 24 ms (tongue body) late.
 2. **No tongue-body movement for /t d n s z/**, so an important cue for the place of the consonant is missing.
-3. **Repairs and re-tuning must go together.** Man, 105 sentences, loss x1000: repairs alone -13 +- 21, new timing alone -28 +- 18,
-   both -95 +- 25. This is why one change at a time found nothing.
+3. **Repairs and re-tuning must go together.** Man, 105 sentences, loss x1000: both CTC judges: repairs alone -22 +- 17, new timing
+   alone -43 +- 13, both -83 +- 21. (Corrected 2026-12-22, 10:20 UTC: with one judge the halves looked like zero. They add, about half each; the release
+   repair alone is worse, +21 +- 12. Record: docs/geckopeach-release3-20261221.md, section 5.)
 4. **The repaired man voice (GC, 11 values)**: 150 fresh sentences, one noise seed: -3.4 +- 0.6 points on four judges, all 8 cells
    better, UTMOS22 +0.070 +- 0.011. The other seeds, the ARCTIC set and the other voices are running.
 5. **One joint step of 359 values** from the old voice: 100 unused sentences: -3.0 +- 0.6 points on four judges. Two thirds of the gain is in
