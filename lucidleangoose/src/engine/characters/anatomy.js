@@ -1525,6 +1525,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     },
     step,
     settle,
+    // Refresh bone frames for separate, reduced controllers using this rig.
+    // Does not step time, integrate muscles or certify a balanced pose.
+    updateBoneFrames: placeAll,
     get level() {
       return level
     },

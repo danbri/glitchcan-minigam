@@ -2,7 +2,7 @@
 // The visibility oracle and the stationary floor are test inputs only.
 import assert from 'node:assert/strict'
 import { Ray, Vector3 } from 'three'
-import { deck, waterfront, wildlife } from '../docs/studies/titan-atlas/wharf-layout.js'
+import { deck, waterfront, wildlife } from '../src/engine/atlas/wharf-layout.js'
 import { createClaudioBody } from '../src/worlds/claudio-body.js'
 import { pierDog } from '../src/worlds/claudio.js'
 
