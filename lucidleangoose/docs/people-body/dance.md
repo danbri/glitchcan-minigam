@@ -94,7 +94,7 @@ finds the part that keeps a fixed relation with the beat: one cycle in 4 beats, 
 |---|---|
 | One small knee bounce | Each kind of motion has its own limit. More of the same motion gives nothing. The style says which kinds count most, and it changes each 5 to 10 s |
 | Fast shaking | Only four relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
-| Motion a little late | The part a quarter cycle off is subtracted, 1.4 times since 20:00 on 22 December (0.7 before: turning points up to 80 ms off still paid) |
+| Motion a little late | The part a quarter cycle off is subtracted. At first turning points up to 80 to 160 ms from the beat still paid, and the network used that: each part of the body had its own delay, from -133 ms (hand) to +128 ms (side bend). Now a motion pays nothing when its turning points are 55 ms or more from the beat |
 | Large motion at all times | The wanted size follows the strength of the music. Too much costs |
 | Motion in silence | In a stop or in noise only stillness pays |
 | Extreme poses | Joints near their stops, a leaning trunk and a turned pelvis cost |
