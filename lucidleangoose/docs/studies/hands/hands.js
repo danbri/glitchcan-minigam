@@ -97,7 +97,7 @@ const zero = () => { all('#groups input').forEach(i => { i.value = 0; i.nextElem
 $('#angles').append(...FINGERS.map(n => { const r = document.createElement('tr'), h = Object.assign(document.createElement('th'), { scope: 'row', textContent: n }); r.append(h, ...Array.from({ length: 4 }, () => document.createElement('td'))); return r }))
 all('[data-hand]').forEach(b => { b.onclick = () => { hand = +b.dataset.hand; all('#wrist input').forEach(e => { delete e.dataset.mine }); marks() } }); all('[data-view]').forEach(b => { b.onclick = () => { view.kind = b.dataset.view; marks() } })
 let tire = 0; all('[data-tire]').forEach(b => { b.onclick = () => { tire = +b.dataset.tire; w.hand_tire(tire); press(all('[data-tire]'), c => c === b) } }); $('#slow').onclick = e => { view.slow = !view.slow; e.currentTarget.setAttribute('aria-pressed', view.slow) }
-$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i)))
+$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); $('#who').parentElement.hidden = PEOPLE.length < 2
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); busy = true; says.textContent = 'The picture stopped. It starts again when the device gives the graphics back.' }); canvas.addEventListener('webglcontextrestored', () => { busy = false; delete says.dataset.t })
 // One pointer turns, two zoom.
 const touch = new Map(); let gap = 0; const near = f => { view.far = Math.min(2.4, Math.max(.22, view.far * f)) }

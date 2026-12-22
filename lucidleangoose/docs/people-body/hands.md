@@ -4,7 +4,7 @@ Status: 22 December 2026. The hands work on a bench and on a public page. The pe
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).
-- The Rust code is on the branch `wip/hands` until it goes to `master`.
+- Only Ana is in use now. Owner, 22 December 2026: "Suspend all characters except Ana as they are lower quality". The data and results of the other eleven stay in the repository; no new tests of them.
 - Picture: `docs/studies/hands/hand-skin.js`, `scripts/build-hand-skin.py`, `docs/studies/rummage/figure.js`.
 - The wrist of body 2, measured: [hands/wrist-body2.md](hands/wrist-body2.md).
 
@@ -63,48 +63,77 @@ The medical papers were found through PubMed.
 
 ### Relaxed hand
 
-No muscle is active. Angles in degrees, Ana, the same in both hands within 0.02. In 4 s no angle moves more than 0.03.
+No muscle is active. Angles in degrees, Ana, the same in both hands within 0.02. In 4 s no angle moves more than 0.01.
 
 | Posture | Wrist bend | Knuckles | Middle joints | End joints |
 |---|---|---|---|---|
-| Arm hangs | -11 | 39 to 44 | 46 to 47 | 19 to 23 |
-| Elbow 90, forearm in the middle | -15 | 46 to 48 | 48 to 52 | 20 to 24 |
-| Elbow 90, palm down | +4 | 37 to 44 | 39 to 40 | 12 to 14 |
-| Elbow 90, palm up | -24 | 44 to 48 | 53 to 57 | 23 to 26 |
+| Arm hangs | -12 | 30 to 41 | 38 to 42 | 14 to 15 |
+| Elbow 90, forearm in the middle | -18 | 38 to 43 | 40 to 43 | 15 to 16 |
+| Elbow 90, palm down | +4 | 34 to 43 | 37 to 42 | 12 to 14 |
+| Elbow 90, palm up | -26 | 36 to 40 | 41 to 44 | 16 to 17 |
 
-Published: the relaxed wrist is about 16 degrees back, the middle joint bends most, and the fingers bend more with the palm up (Lee and Jung 2014, https://doi.org/10.1080/10803548.2014.11077038). The model agrees. The posture itself is partly built in by the rest angles; the change with the forearm is a result.
+Published: the relaxed wrist is about 16 degrees back, the middle joint bends most, and the fingers bend more with the palm up (Lee and Jung 2014, https://doi.org/10.1080/10803548.2014.11077038). The model agrees, but now the change with the palm is small. The posture itself is partly built in by the rest angles.
 
-With a wrist 55 degrees back the relaxed knuckles are at 69 and the middle joints at 68 degrees; with a wrist 55 degrees bent, at 10 and 13. Published for a passive hand: the knuckle changes by 65 degrees, the middle joint by 16 (McFarland 2023, https://doi.org/10.1109/TBME.2022.3217722). **Our middle joint moves too much.**
+When the wrist goes from 55 degrees back to 55 bent, relaxed fingers open. Published for a passive hand: the knuckle by 65 degrees, the middle joint by 16 (McFarland 2023, https://doi.org/10.1109/TBME.2022.3217722). Ana: 55 and 18. Before the change of the flexors the middle joint moved by 55, so this fault is repaired.
 
 ### Grip and pinch
 
+We changed two things in the long finger flexors: the posture where the fibres have their best length (more open: knuckle 30, middle joint 35, end joint 15, wrist 20 back) and stiffer ligaments at the middle and end joints. Both are choices, made with the two measures above.
+
+The grip in newtons, all closing muscles at full effort, wrist fixed. "Two bars" is like the hand meter of the doctor (two bars of 22 mm, 48 mm across; the bar size is our choice). "Round" is a bar of 48 mm.
+
+| Wrist (minus is back) | -60 | -35 | -15 | 0 | +30 | +60 |
+|---|---:|---:|---:|---:|---:|---:|
+| Ana, two bars | 249 | 227 | 212 | 193 | 146 | 84 |
+| Ana, round | 206 | 199 | 191 | 178 | 141 | 65 |
+| Leon, two bars | 412 | 397 | 346 | 313 | 229 | 136 |
+
 | | Model | Published |
 |---|---|---|
-| Grip, bar of 48 mm, young man (Leon), wrist 35 back | 361 N | 402 (SD 131) in the experiment, 436 in the model of McFarland 2023 |
-| Grip, woman of 31 (Ana) | 223 N | median 31 kg = 304 N (Dodds 2014) |
-| Wrist straight, against 35 back (Leon) | -7 % | -41 % |
-| Wrist 60 bent (Leon) | -44 % | -46 % |
-| Share of index, middle, ring, little (Leon) | 23, 46, 19, 12 % | 23, 42, 23, 12 % |
-| Pinch, thumb pad to index pad, plate of 16 mm | Ana 51 N, Leon 61 N | 51.9 (SD 20.4) N |
+| Woman of 31 | 249 N at best | median 304 N (Dodds 2014) |
+| Young man | 412 N at best | 402 (SD 131) in the experiment, 436 in the model of McFarland 2023 |
+| Straight wrist against the best wrist | Ana -22 %, Leon -24 % | -41 % |
+| Wrist 60 bent against the best | Ana -66 %, Leon -67 % | -46 % |
+| Share of index, middle, ring, little (Ana, two bars) | 28, 39, 21, 12 % | 23, 42, 23, 12 % |
+| Pinch, thumb pad to index pad | Ana 56 N at full effort | 51.9 (SD 20.4) N |
 
-**Ana grips about a quarter too weakly**, and the grip falls too late when the wrist bends.
+Still wrong:
+
+- **Ana is 18 % below the middle woman.** Most of the earlier shortage came from the round bar: a round bar gives less than a meter. The rest is not explained.
+- **A straight wrist costs half of what it should**, and a bent wrist costs too much. The best grip is with the wrist 60 back; a person has it at about 35. A longer change of fibre length for each degree of the wrist would be necessary; the published tendon distances do not give it in this model.
+- **Her own wrist muscles cannot hold the wrist in a full grip.** They hold it only up to about 0.4 to 0.5 of the activation of the finger flexors: Ana 72 N in place of 227 N with the wrist 35 back. The wrist extensors are too weak against the finger flexors.
 
 ### Tests
 
-`hand3 test` stops with an error if one fails. All pass for Ana and Leon: a relaxed falling hand never gains energy; no drift at rest (0.013 degrees in 6 s); with all muscles at full force no joint goes more than 3.3 degrees past its end; skin presses at most 4.9 mm into skin; a held bar gets forces that add to zero; the end joint follows the middle joint (1.0 degree for each degree); relaxed fingers follow the wrist. The deepest press of a bar in a full grip is 6.0 mm (Ana) and 6.3 mm (Leon). The first limit was 6 mm. We changed it to 7 mm after a repair of the pad force, because the pad law itself gives 6.3 mm at the largest force (321 N on the palm).
+`hand3 test` stops with an error if one fails. All pass: a relaxed falling hand never gains energy; no drift at rest; with all muscles at full force no joint goes far past its end; skin presses at most 5.0 mm into skin; a held bar gets forces that add to zero; the end joint follows the middle joint; relaxed fingers follow the wrist. The deepest press of a bar in a full grip is 5.3 mm for Ana (at most 5.5 for all twelve).
+
+**The limit for the bar is 6 mm.** One time we raised it to 7 mm after a failure of 6.3 mm (Leon). That was wrong. The limit is 6 mm again. The cause was the palm: its thick skin and the ball of the thumb had the pad law of a finger tip. The palm is now three times as stiff.
+
+`hand3 change`: 64 changes from each pose to each pose. The simulation must stay finite, no finger may press deeper than 6 mm, no force may be more than 150 N, and the ball or cup must stay. All pass. This test found a fault that could stop the page: the ball could start inside a finger (36 mm deep, 640 N). Now the hand opens first, and the object comes only when its place is free. For a short time a faster search for contacts made the press 7.7 mm in one change; we did not move the limit, we made the search wider and closed the hand slower.
 
 `cost3`: the force under the feet is 725.9 N for a weight of 725.9 N, with both bodies.
 
-`hold`: a ball (60 g) does not slip in 4 s (0 mm) and a cup (250 g) slips 1 to 3 mm. Checked for Ana and Leon; the cup also turns by about 25 degrees when it becomes free.
+`hand3 hold`: a ball (60 g) and a cup (250 g) slip less than 1 mm in 4 s. The cup turns by 2 degrees or less when it becomes free (before: 25).
 
 ### Picture against simulation
 
-Both source meshes have new hands with finger bones. We measured each skin point that follows one finger bone against the contact shape of that bone: mean 0.6 mm (women) and 0.9 mm (men), largest 4.2 mm (thumb) and 5.4 mm (little finger). The measure is `gaps()` in `hands.js`; it leaves out the joints, the web and the thumb part next to the palm. So these are not the largest distances of all skin: at a bent joint the difference can be larger, and we did not measure it. At the bin (body 2) the picture has the same hands, but that simulation has only two fingers, so a visible finger can be about 8 mm from the simulated one.
+Both source meshes have new hands with finger bones. We measured each skin point that follows one finger bone against the contact shape of that bone: mean 0.6 mm (women) and 0.9 mm (men), largest for Ana 4.2 mm (thumb); for the men 6.2 mm. The measure is `gaps()` in `hands.js`; it leaves out the joints, the web and the thumb part next to the palm. So these are not the largest distances of all skin: at a bent joint the difference can be larger, and we did not measure it. At the bin (body 2) the picture has the same hands, but that simulation has only two fingers, so a visible finger can be about 8 mm from the simulated one.
 
 ### Cost
 
-Standing, one thread, on a busy machine: body 2 about 6,800 to 9,200 steps each second, body 3 about 1,700 to 2,400. Body 3 is about 4 times slower. Real time needs 240.
+Time of one step, one thread, on a busy machine (`prof3`; middle values of 6 runs of each):
 
+| | Objects at rest | Objects move |
+|---|---:|---:|
+| Body 2 | 120 us | 148 us |
+| Body 3, both hands move | 307 us | 397 us |
+| Body 3, left hand rigid and relaxed | 180 us | 222 us |
+
+Before the work, body 3 was about 4 times slower than body 2. Now it is about 2.5 times slower with both hands and **about 1.5 times slower with a still left hand** (1.2 to 2.1 from run to run). The target was 2. In the bin task the left hand is still (`Sim::still`).
+
+What made it faster: the left hand is out of the equations when it is still; finger pairs are looked for only when they are near; the contact rows use the real number of moving joints. The grip tests with and without these changes gave the same numbers. We did not need closed-form tendons or a lower rate for the ring and little finger.
+
+@@BIN@@
 ## Tiredness
 
 A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on. Measured for the deep flexor of the index finger at full effort: 95 % of the force is left after 5 s, 75 % after 30 s, 56 % after 60 s, 33 % after 120 s. In the fist pose (5 % activation) it loses 4 % in 120 s.
