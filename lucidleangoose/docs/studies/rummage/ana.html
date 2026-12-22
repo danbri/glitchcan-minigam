@@ -14,7 +14,7 @@
 body{margin:0;display:flex;flex-direction:column;height:100dvh}
 #stage{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-#says{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
+#says{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
 #says small{display:block;font-size:13px;font-weight:400;color:var(--mint)}
 #panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:42dvh;overflow:auto}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -33,22 +33,33 @@ h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;heig
 #eyes canvas{position:static;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;background:#000}
 #wide{width:64px;height:48px}#narrow{width:112px;height:84px}
 select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
+#cube{touch-action:none;background:#13292c}#play{background:#ffbe79;color:#2c1810;font-weight:650;flex:1}#odds{flex:1}
+#legend{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:6px;align-items:center;font-variant-numeric:tabular-nums}#legend i{height:0}#legend span{grid-column:1/-1;height:12px;border-radius:4px}
+#tables{overflow:auto}table{border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--mint)}td,th{padding:3px 5px;text-align:right;font-weight:400}th{color:#c4d6d2}summary{min-height:44px;line-height:44px;cursor:pointer;font-size:13px}
 </style>
 <body>
-<div id="stage"><canvas id="world" aria-label="Ana stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom."></canvas><p id="says" role="status">Loading</p>
+<div id="stage"><canvas id="world" aria-label="Ana stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom."></canvas><canvas id="cube" hidden aria-label="Her chance of a win. Three maps in a cube: strength from left to right, bin height from front to back, rubbish from bottom to top. Tap a map to choose a bin. The sliders do the same."></canvas><p id="says" role="status">Loading</p>
 <div id="eyes" role="img" aria-label="What her eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels"><canvas id="wide" width="8" height="6"></canvas><canvas id="narrow" width="16" height="12"></canvas></div></div>
 <div id="panel">
 <div class="row" role="group" aria-label="Who controls the muscles"><button data-mode="0" aria-pressed="true">Practised</button><button data-mode="1" aria-pressed="false">Script</button><button data-mode="2" aria-pressed="false">Reflex only</button></div>
 <div class="row"><button id="next">New bin</button><button id="again">Again</button><button id="push">Push her</button></div>
+<div class="row"><button id="odds" aria-pressed="false">Her chances</button></div>
+<div id="chances" hidden>
+<div class="row" role="group" aria-label="Choose a bin by her chance"><button data-goal="1">Easy</button><button data-goal="0.5">Even</button><button data-goal="0.1">Hard</button><button id="play">Play this bin</button></div>
+<p id="legend"><span aria-hidden="true"></span>0% <i></i> 50% <i></i> 100%</p>
+<p>This map was measured on her body before 22 December 09:00 UTC. Since then her joints have human limits. At the start settings she wins as often as before, but the map is not measured again yet.</p>
+<p>Tap a map to choose strength, bin height and rubbish. Drag to turn, pinch to zoom. Each white line joins places with equal chance, in steps of 10%; the thick line is 50%.</p>
+<details><summary>Numbers and method</summary><p id="how"></p><div id="tables"></div></details>
+</div>
 <div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="mind" aria-pressed="false">Show her guess</button><button id="slow" aria-pressed="false">Slow</button></div>
 <label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option></select></label>
 <label>Bin height<input id="rim" type="range" min="0.55" max="0.8" step="0.01" value="0.67"><output></output></label>
 <label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
 <label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
 <p id="feel"></p>
-<p><strong>Work in progress.</strong> The “Practised” network copied the script for 25 minutes and then practised for almost 2 hours (22 December, 07:10 UTC). In the physics of this page it won 50 of 80 bins at the start settings; the script won 41 of the same 80. Practice continues, and the final test is not done.</p>
+<p><strong>Work in progress.</strong> The “Practised” network copied the script for 25 minutes and then practised for 3.2 hours (22 December, 08:33 UTC). At the start settings it wins about 73% of the bins and the script about 50% (569 tries at each of 363 settings: see Her chances). Practice continues, and the final test is not done.</p>
 <p>The small pictures are exactly what her eyes give her: brightness and redness, with noise, 10 times each second, 0.1 s late. She never gets the place of the bin or the core. The ring of “Show her guess” is where she thinks the core is.</p>
 <p>Her hand in the simulation has two fingers and a thumb. The middle, ring and little finger of the picture move together, and the fingers of the picture are straighter than the simulated ones, so a finger can look up to about 1 cm away from what it touches. The legs of the bin are only a picture.</p>
 <p><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/ana-push/">Push Ana</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/">The first flat arm</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/rummage-ana.md">Method, results and limits</a></p>
 </div>
-<script src="ana.js?v=3" type="module"></script>
+<script src="ana.js?v=5" type="module"></script>
