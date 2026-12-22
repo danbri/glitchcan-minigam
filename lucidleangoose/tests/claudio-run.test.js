@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { wildlife, pierPosts } from '../src/engine/atlas/wharf-layout.js'
 import { makeRun } from '../src/worlds/claudio-run.js'
-import { pierVisit } from '../src/worlds/claudio-visit.js'
+import { Vector3 } from 'three'
+import { gallopCamera, pierVisit } from '../src/worlds/claudio-visit.js'
 
 const gate = -937.24
 const centre = () => ({ x: -931.94, z: 20.63 })
@@ -90,9 +91,41 @@ for (const direction of [1, -1])
       assert.ok(worst < 0.005 && loaded < 0.001 && clear > 0.18)
       assert.equal(s.mode, 'gone')
       assert.equal(evt?.kind ?? 'none', cue)
-      assert.ok(fast > 2.45 && flight > 0 && s.arc > 4 * Math.PI && s.x < gate)
+      assert.ok(fast > 3.65 && flight > 0 && s.arc > 4 * Math.PI && s.x < gate)
     })
   }
+
+for (const direction of [1, -1])
+  test('Rotary strike order and two free flights, direction ' + direction, () => {
+    const { s, sim, paws, tick, dt } = makeRun({ gate, direction })
+    const strikes = [],
+      long = [],
+      short = []
+    while (s.phase < 5) {
+      const { vx, vy, vz } = s
+      const support = paws.filter((p) => p.down)
+      tick(centre(), pierPosts)
+      if (s.phase < 1 || s.phase >= 5) continue
+      for (const p of paws) if (p.down && !support.includes(p)) strikes.push(p.l.name)
+      const phase = s.phase % 1
+      if (phase < 0.44 || (phase >= 0.5 && phase < 0.94)) continue
+      assert.ok(paws.every((p) => !p.down && p.l.force.every((f) => f === 0)))
+      assert.equal(s.vx, vx)
+      assert.equal(s.vz, vz)
+      assert.ok(Math.abs((s.vy - vy) / dt + 9.81) < 1e-9)
+      // Measure the solved toes, not the requested swing trajectories.
+      const span = paws.reduce(
+        (z, p) => z + (p.l.fore ? 0.5 : -0.5) * sim.trunkPoint(p.l.points[3])[2],
+        0,
+      )
+      ;(phase < 0.5 ? long : short).push(span)
+    }
+    const order =
+      direction === 1 ? ['hindL', 'hindR', 'foreR', 'foreL'] : ['hindR', 'hindL', 'foreL', 'foreR']
+    assert.deepEqual(strikes, Array(4).fill(order).flat())
+    assert.ok(long.length >= 4 && short.length >= 4)
+    assert.ok(Math.min(...long) > 0.8 && Math.max(...short) < 0.25)
+  })
 
 test('Removing girdle force removes propulsion, even as the phase clock advances', () => {
   const { sim, tick, s } = makeRun({ gate })
@@ -110,7 +143,9 @@ test('Shared field pose, dropped object, exit and rewind', () => {
   draw(2)
   assert.deepEqual(stats, before)
   assert.ok(stats.message.y > 0.25)
-  draw(7)
+  draw(6)
+  assert.equal(stats.event.kind, 'clue')
+  draw(stats.event.time + 0.12)
   assert.equal(stats.event.kind, 'clue')
   assert.ok(stats.message.y > 0.026 && stats.message.vy < 0)
   draw(8)
@@ -127,12 +162,69 @@ test('Shared field pose, dropped object, exit and rewind', () => {
 test('Short reverse visit catches the fox’s attention without spawning a clue', () => {
   const actors = wildlife()
   const { stats } = pierVisit(actors, new URLSearchParams('turn=left&laps=1&cue=distract'))
-  actors[0].pose(5)
+  actors[0].pose(3.5)
   assert.ok(!stats.event && stats.attention < 0.6)
-  actors[0].pose(5.5)
+  actors[0].pose(4.35)
   assert.equal(stats.event.kind, 'distract')
   assert.ok(stats.attention > 0.8)
   assert.equal(stats.message, null)
   actors[0].pose(14)
   assert.equal(stats.mode, 'gone')
+})
+
+test('Camera and WebGPU actor use the same tick and keep a manually chosen offset', () => {
+  const actors = wildlife()
+  const visit = pierVisit(actors, new URLSearchParams('cue=clue'))
+  let time = 1.47
+  const tracking = gallopCamera(visit, () => time)
+  const camera = { position: new Vector3() },
+    controls = { target: new Vector3() }
+  const render = () => {
+    tracking.follow(camera, controls)
+    actors[0].pose(time)
+  }
+  tracking.home()
+  render()
+  const { stats, fox } = visit
+  assert.equal(controls.target.x, stats.x)
+  assert.equal(controls.target.z, stats.z)
+  assert.equal(stats.paws, 0)
+  const start = camera.position.clone()
+  controls.personMoves = 1
+  camera.position.y += 0.45
+  time = 3.55
+  render()
+  assert.equal(camera.position.y, start.y + 0.45)
+  assert.equal(controls.target.x, stats.x)
+  time = 17
+  render()
+  assert.equal(stats.mode, 'gone')
+  assert.equal(controls.target.x, fox.matrix.elements[12])
+  time = 1.47
+  tracking.home()
+  render()
+  assert.ok(start.equals(camera.position))
+  assert.equal(stats.event, null)
+})
+
+test('The visible pads skim the boards under load and clear them in both flights', () => {
+  const actors = wildlife()
+  const { stats } = pierVisit(actors, new URLSearchParams('cue=clue'))
+  const program = actors.find((a) => a.name === 'Claudio').program
+  const shapes = new Map(program.groups.flatMap((g) => g.shapes.map((s) => [s.id, s])))
+  const pads = Object.entries({ foreL: 'handL', foreR: 'handR', hindL: 'footL', hindR: 'footR' })
+  let contacts = 0
+  for (let tick = 1; tick <= 1680; tick++) {
+    actors[0].pose(tick / 120)
+    if (stats.mode === 'gone') break
+    for (const [leg, id] of pads) {
+      const y = shapes.get(id).bounds.min.y
+      assert.ok(y >= 0, leg + ' below deck at ' + tick)
+      if (stats.loads[leg] > 0) {
+        contacts++
+        assert.ok(y < 0.001, leg + ' floats at ' + tick)
+      }
+    }
+  }
+  assert.ok(contacts > 1000)
 })

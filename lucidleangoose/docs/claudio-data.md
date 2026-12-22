@@ -2,7 +2,13 @@
 
 22 December 2026 · [Claudio on the Thames](claudio.md)
 
-## Trot timing used on the pier
+## Gallop on the pier
+
+[Rotary footfalls](https://pmc.ncbi.nlm.nih.gov/articles/PMC6832749/) guide the sequence of contacts. Compare the [retriever limb traces](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517757/) and [stride measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC8300255/) with the simulated reach and cadence. In the bends the head rolls about half as far as the trunk, informed by [dogs turning in a figure eight](https://doi.org/10.3106/ms2023-0021).
+
+These papers describe other animals and conditions. The [controller](../src/engine/characters/gallop.js) uses hand-fitted timing, with a cycle of 0.312–0.369 s, offset contacts and two suspensions. No recording drives the legs. Compare the [low view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=gallop&light=day) with the original steady-trot baseline below. The latter remains useful for slower travel.
+
+## Trot timing used on the earlier pier
 
 James P. Charles, Eithne J. Comerford, Victoria F. Ratcliffe, Roger W. P. Kissane, Isabelle Gooding, Suzanne Cottriall, Thomas W. Maddox and Karl T. Bates (2025). [The biomechanics of working dog locomotion I: Steady-state trotting](https://doi.org/10.17638/datacat.liverpool.ac.uk/3038), University of Liverpool. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Study](https://doi.org/10.1242/jeb.250523).
 

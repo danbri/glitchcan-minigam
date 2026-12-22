@@ -8,8 +8,13 @@ struct Ground { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 fn line(x:vec2f,w:vec2f)->f32{ let d=abs(fract(x*2.-.5)-.5)/max(w*2.,vec2f(1e-5)); return 1.-min(min(d.x,d.y),1.); }
 @fragment fn floorLight(i:Ground)->@location(0) vec4f{
  let p=i.p+F.eye.xyz; let w=fwidth(p.xz); let inside=step(max(abs(p.x),abs(p.z)),6.01); let grid=line(p.xz,w)*(1.-smoothstep(.12,.5,max(w.x,w.y)))*inside*.22;
- let c=film(standard(vec3f(.0742,.1559,.1500),vec3f(0.,1.,0.),normalize(-i.p),.95,p,i.pos.xy)); let far=vec3f(.1059,.2196,.2314);
- return vec4f(mix(mix(c,vec3f(.6,.78,.74),grid),far,smoothstep(6.,16.,length(i.p))),1.); }
+ let pool=.30+.70*exp(-dot(p.xz,p.xz)/7.); let c=standard(vec3f(.0742,.1559,.1500)*pool,vec3f(0.,1.,0.),normalize(-i.p),.95,p,i.pos.xy)*(1.+.35*grid);
+ let wall=backdrop(normalize(i.p)); return vec4f(film(mix(c,wall,smoothstep(3.,11.,length(p.xz)))),1.); }
+// The wall behind her: painted cloth, brighter behind the middle, dark at the top and at the sides.
+fn backdrop(d:vec3f)->vec3f{ let u=d-F.fw.xyz*dot(d,F.fw.xyz); let glow=exp(-dot(u,u)*5.); let y=exp(-pow((d.y-.02)*2.6,2.)); return vec3f(.020,.045,.048)+vec3f(.052,.098,.096)*glow*y; }
+struct Wall { @builtin(position) pos:vec4f, @location(0) d:vec3f }
+@vertex fn wallVertex(@builtin(vertex_index) i:u32)->Wall{ let q=vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.; let d=F.fw.xyz+F.fw.w*(q.x*F.rt.w*F.rt.xyz+q.y*F.up.xyz); return Wall(vec4f(q,0.,1.),d); }
+@fragment fn wallLight(i:Wall)->@location(0) vec4f{ let g=fract(52.9829*fract(dot(i.pos.xy,vec2f(.06711,.00584))))-.5; return vec4f(film(backdrop(normalize(i.d)))+g/255.,1.); }
 `
 const resolveCode = `
 @group(0) @binding(0) var many:texture_depth_multisampled_2d;
@@ -38,7 +43,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
-  const [floor, single] = await Promise.all([
+  const [wall, floor, single] = await Promise.all([
+    device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [ana.light.layout] }), vertex: { module: floorModule, entryPoint: 'wallVertex' }, fragment: { module: floorModule, entryPoint: 'wallLight', targets: [{ format }] }, primitive: { topology: 'triangle-list' }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'equal' } }),
     device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [ana.light.layout] }), vertex: { module: floorModule, entryPoint: 'ground' }, fragment: { module: floorModule, entryPoint: 'floorLight', targets: [{ format }] }, primitive: { topology: 'triangle-strip' }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }),
     device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: depthModule, entryPoint: 'whole' }, fragment: { module: depthModule, entryPoint: 'first', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }),
   ])
@@ -96,7 +102,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
     const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd)
     const pass = cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
-    ana.render(pass); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); ana.after(pass); pass.end()
+    ana.render(pass); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.setPipeline(wall); pass.draw(3); ana.after(pass); pass.end()
     const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
     device.queue.submit([cmd.finish()])
