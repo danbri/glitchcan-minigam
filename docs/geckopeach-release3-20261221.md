@@ -16,13 +16,16 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
 
 1. **Yes, in the man voice, by a large step.** Setting "GC" (11 knobs) on sentences that the search did not use: Harvard 21-35
    (150): four-judge mean WER **-3.38 +- 0.63 points**, UTMOS22 **+0.070 +- 0.011**. 100 ARCTIC prompts: **-3.20 +- 0.61**, UTMOS22
-   **+0.068 +- 0.012**. All 8 judge-condition cells are better on both sets. ADOPTED for the man.
+   **+0.068 +- 0.012**. All 8 judge-condition cells are better on both sets. ADOPTED for the man
+   (531835abd). On 2026-12-22 the coordinator put the joint step of the loss record on top of GC (d9f3f98c4); that is the present man
+   voice: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222
 2. **The repairs alone gave almost nothing, and the new timing alone gave almost nothing. Together they give the gain** (section 5).
    This is the reason why one-knob steps did not find it.
 3. **The largest co-tuned knobs are durations, not release gains**: longer consonants, shorter stressed vowels.
 4. **The opening times and the locus slopes are now near bdl** (section 9).
-5. Woman, boy, girl: the same setting is better on the check set (section 8). The confirm step still runs (2026-12-22, 04:50 UTC);
-   their voices are not changed.
+5. **Woman: the same setting without `vStress` is a larger step:** fresh set **-5.53 +- 0.78**, ARCTIC **-3.70 +- 0.75**, UTMOS22 +0.098 +- 0.015 and
+   +0.116 +- 0.018, all 16 cells better. ADOPTED.
+6. Boy, girl: better on the check set (section 8). The confirm step still runs (2026-12-22, 06:30 UTC); their voices are not changed.
 
 ## 2. The setting (GC)
 
@@ -140,7 +143,22 @@ Four judges, WER in points (before -> after), paired bootstrap SE, noise seed 7 
 | UTMOS22 | 3.608 -> 3.677, +0.070 +- 0.011 | 3.507 -> 3.575, +0.068 +- 0.012 |
 
 The man passes the rule by more than 5 SE on each set. The SE is over sentences and does not contain the noise-seed variation.
-The woman, boy and girl: running.
+The woman (no `vStress`):
+
+| judge, condition | woman, Harvard 21-35 (150) | woman, ARCTIC (100) |
+|---|---|---|
+| Whisper clean | 12.9 -> 10.1, -2.8 +- 1.2 | 17.2 -> 13.7, -3.5 +- 1.3 |
+| Whisper telephone | 21.3 -> 14.4, -6.9 +- 1.4 | 22.3 -> 17.9, -4.4 +- 1.6 |
+| Parakeet clean | 9.6 -> 4.9, -4.7 +- 1.1 | 7.7 -> 5.9, -1.8 +- 0.9 |
+| Parakeet telephone | 17.9 -> 7.8, -10.1 +- 1.6 | 9.9 -> 7.3, -2.6 +- 1.1 |
+| Moonshine clean | 29.1 -> 21.1, -8.1 +- 2.0 | 29.3 -> 27.3, -2.0 +- 1.6 |
+| Moonshine telephone | 36.8 -> 28.2, -8.6 +- 2.1 | 34.9 -> 29.7, -5.2 +- 2.1 |
+| HuBERT clean | 23.1 -> 21.9, -1.2 +- 1.3 | 21.8 -> 15.7, -6.1 +- 1.2 |
+| HuBERT telephone | 28.1 -> 26.2, -1.9 +- 1.5 | 23.1 -> 19.1, -4.0 +- 1.5 |
+| **mean of 8** | **-5.53 +- 0.78** | **-3.70 +- 0.75** |
+| UTMOS22 | 3.520 -> 3.618, +0.098 +- 0.015 | 3.419 -> 3.535, +0.116 +- 0.018 |
+
+The boy and girl: running.
 
 Adoption check: the renders of `voices.js` equal the renders that the judges heard (`adoptcheck.txt`). With the old plans, the
 new code gives the same bytes as master for all four voices (12 sentences each). `node geckopeach/tools/check.mjs`: 0 FAIL.

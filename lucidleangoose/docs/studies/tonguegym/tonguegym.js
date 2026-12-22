@@ -7,7 +7,7 @@ const PAIRS = [[0, 1, 'root forward', 'body back, down'], [3, 2, 'body up, back'
 const NS = 11, NR = 4, NZ = 3, NODE = 136, PUSH = NODE + 396, id = (i, r, z) => (i * NR + r) * NZ + z, HINGE = [-.6, 3.6]
 for (const [e, l] of [['#v1', VOWELS], ['#v2', VOWELS]]) l.forEach((v, i) => $(e).add(new Option(`${v[1]} (${v[2]})`, i)))
 STOPS.forEach((c, i) => $('#c').add(new Option(c, i)))
-let w, wall, strands, s, clock = 0, last = 0, slow = false, zoom = 1, yaw = .5, mode = +(query.get('mode') ?? 0), trace = [], said = null, tries = 0, muted = false, audio, node, out = []
+let held = false, w, wall, strands, s, clock = 0, last = 0, slow = false, zoom = 1, yaw = .5, mode = +(query.get('mode') ?? 0), trace = [], said = null, tries = 0, muted = false, audio, node, out = []
 for (const k of ['v1', 'c', 'v2', 'wet', 'strength', 'lump']) $('#' + k).value = query.get(k) ?? { v1: 4, c: 1, v2: 0, wet: 1, strength: 1, lump: 0 }[k]
 if (query.get('block') == 1) $('#block').setAttribute('aria-pressed', true)
 const val = k => +$('#' + k).value, read = (p, n) => new Float32Array(w.memory.buffer, p, n).slice(), blocked = () => $('#block').getAttribute('aria-pressed') === 'true'
@@ -88,7 +88,7 @@ function draw() {
 }
 function drawPairs() { const cw = pairs.clientWidth, ch = pairs.clientHeight, d = Math.min(devicePixelRatio, 2); if (!cw) return; if (pairs.width !== Math.round(cw * d)) { pairs.width = Math.round(cw * d); pairs.height = Math.round(ch * d) } px.setTransform(d, 0, 0, d, 0, 0); px.clearRect(0, 0, cw, ch); const h = ch / PAIRS.length, m = cw / 2; px.font = '12px system-ui'; PAIRS.forEach(([a, b, p, q], i) => { const y = i * h, u = x => Math.min(1, s[48 + x] * 1.6) * (m - 4); px.fillStyle = '#ffffff0d'; px.fillRect(0, y + 2, cw, h - 4); px.fillStyle = '#e0694f'; px.fillRect(m - 1 - u(a), y + 2, u(a), h - 4); px.fillStyle = '#4fa3c9'; px.fillRect(m + 1, y + 2, u(b), h - 4); px.fillStyle = '#edf6f3'; px.textAlign = 'left'; px.fillText(p, 6, y + h / 2 + 4); px.textAlign = 'right'; px.fillText(q, cw - 6, y + h / 2 + 4) }) }
 function frame(t) {
-  requestAnimationFrame(frame); clock += Math.min(.08, (t - last) / 1000) * 100 * (slow ? .2 : 1); last = t; while (clock >= 1) { clock--; tick() }
+  requestAnimationFrame(frame); if (held) return; clock += Math.min(.08, (t - last) / 1000) * 100 * (slow ? .2 : 1); last = t; while (clock >= 1) { clock--; tick() }
   if (out.length) { node.port.postMessage(out); out = [] } draw(); drawPairs()
 }
 // ---- controls
@@ -106,11 +106,11 @@ canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointer
 canvas.addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; const old = fingers.get(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) yaw = Math.min(1.1, Math.max(-.3, yaw + (e.clientX - old[0]) * .006)); else if (fingers.size === 2) { const [a, b] = [...fingers.values()], r = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) zoom = Math.min(3, Math.max(.7, zoom * r / spread)); spread = r } })
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { fingers.delete(e.pointerId); spread = 0 })
 try {
-  const get = async f => { const r = await fetch(f); return r.ok ? r.arrayBuffer() : null }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=1'), get('policy.bin?v=1')])
+  const get = async f => { const r = await fetch(f); return r.ok ? r.arrayBuffer() : null }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=2'), get('policy.bin?v=2')])
   w = (await WebAssembly.instantiate(code, {})).instance.exports
   if (policy) { const p = w.alloc(policy.byteLength); new Uint8Array(w.memory.buffer).set(new Uint8Array(policy), p); w.init(p, policy.byteLength) } else { w.init(0, 0); $('[data-mode="0"]').disabled = true; if (!mode) mode = 1; $('[data-mode="0"]').textContent = 'Practised: soon' }
   let p = w.shape(), n = read(p, 1)[0]; wall = read(p, 1 + 5 * n); p = w.strands(); n = read(p, 1)[0]; strands = read(p, 1 + 6 * n)
   w.wet(val('wet')); body(); for (let i = 0; i < 60; i++) s = read(w.tick(), 600)
-  window.__tonguegym = { state: () => s, say: () => say(false), trace: () => trace, step: k => { for (let i = 0; i < k; i++) tick(); draw(); drawPairs() }, yaw: y => yaw = y }
+  window.__tonguegym = { state: () => s, say: () => say(false), trace: () => trace, hold: () => { held = true }, step: k => { for (let i = 0; i < k; i++) tick(); draw(); drawPairs() }, yaw: y => yaw = y }
   requestAnimationFrame(t => { last = t; frame(t) })
 } catch (e) { says('This page did not start<small>' + String(e.message).replace(/[<&]/g, '') + '</small>'); throw e }

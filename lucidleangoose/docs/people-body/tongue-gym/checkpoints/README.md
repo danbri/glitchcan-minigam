@@ -6,7 +6,7 @@ These files are the learning. Each practice run overwrites its own files, so the
 |---|---|
 | `seed1.pi` | Policy: 112 sense values in, 22 muscle drives out, two layers of 128. About 34,000 numbers. This network moves the mouth |
 | `seed1.vf` | Value network. Only practice uses it |
-| `seed1.log` | One line for each two minutes of practice, with a test on 192 practice words |
+| `seed1.txt` | One line for each two minutes of practice, with a test on 192 practice words |
 
 Other seeds use the same names with another number. Continue a run, in `lucidleangoose/tonguegym/`:
 

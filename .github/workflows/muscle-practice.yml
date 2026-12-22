@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -eo pipefail
           out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
-          case "$JOB" in tongue) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
+          case "$JOB" in tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
           cargo build --release --bins 2>&1 | tail -3
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           case "$JOB" in
@@ -59,6 +59,11 @@ jobs:
             ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
+            tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
+              ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;
+            tongue-script) # the opponent: static postures first, then its timing and gains
+              ./target/release/reach 90 5 "$SEED"; cp src/postures.rs "$out/"; cargo build --release --bins 2>&1 | tail -1
+              ./target/release/script "$MINUTES" "$out/script.txt" "$SEED" ;;
           esac 2>&1 | tee -a "$out/log.txt"
       - uses: actions/upload-artifact@v4
         if: always()

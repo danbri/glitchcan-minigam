@@ -19,7 +19,7 @@ Record, pass rule and results: `lucidleangoose/docs/people-body/tongue-gym.md`. 
 1. `cargo run --release --bin check`: volume, contact, speed for each muscle.
 2. `cargo run --release --bin tubes | node tools/check-sound.mjs`: port against geckopeach.
 3. `cargo run --release --bin reach 90 3`: reach table, and new postures. **Do this again after each change of shape, muscle or reflex.** Practice and script are then stale too.
-4. `cargo run --release --bin script 25`: tune the script; copy the numbers into `BEST` in `play.rs`.
+4. `cargo run --release --bin script 60 runs/script.txt`: tune the script; copy the numbers into `BEST` in `play.rs`.
 5. `cargo run --release --bin train runs/s1 120 1`: practice. A fourth argument resumes from a checkpoint.
 6. `cargo run --release --bin honest <policy> 60 out.txt`, then `node tools/check-sound.mjs < out.txt`.
 7. `cargo run --release --bin exam 1000 <new seed> raw.txt <policies>`. Commit the pass rule first.
@@ -36,3 +36,11 @@ Record, pass rule and results: `lucidleangoose/docs/people-body/tongue-gym.md`. 
 - A reach search can end with the tract open. Start it again from postures that work beside other vowels.
 - The page reads WebAssembly memory after the call. A call can grow the memory and detach an older view.
 - Practice learns the vowels first (about 3 million steps) and the stops later.
+- Solve the node contact in two passes: a free step finds each wall that a node would cross, then the step is solved again with these walls. With walls
+  chosen from the place before the step, the tongue tip jumped 2 mm into the lower teeth and the force balance was wrong by up to 55%.
+- A reward for closing must have a slope at the open tract. It was flat above 3 cm², and practice stayed at /b/ only (a third of the stops). With 8 cm²
+  it learned /d/ and /g/.
+- A drive without a cost or a goal drifts. Pitch went to 60 Hz. A small cost for normal voice in practice corrected this; the judge does not use it.
+- When you tune the script, test its mean on fixed practice cases and keep the best. The search alone drifts with the noise of the cases.
+- Long runs: the CI workflow `muscle-practice.yml`, jobs `tongue`, `tongue-script` and `tongue-exam` (see `docs/people-body/ci-practice.md`). GitHub allows a
+  new job name only when it is in `options`. Build the crate before you push.

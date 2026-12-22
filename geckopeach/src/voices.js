@@ -78,7 +78,12 @@ export const VOICES = {
       // four-judge mean -1.38, no cell worse, UTMOS22 -0.005 +- 0.006.
       // latArea 0.5 (skill "Lateral channel", 2026-12-20). 150 sentences: four-judge mean -0.41 +- 0.22, no cell worse by
       // 2 SE, UTMOS22 +0.004 +- 0.002; /l r/ words missed 23.7 -> 23.2 %.
-      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
+      // Release, locus and velum repairs with the durations moved together (skill "Release, locus and velum repairs", 2026-12-22):
+      // the man's setting without vStress (durTense already shortens her stressed vowels). One setting: do not turn back one part. Fresh set:
+      // four-judge mean -5.53 +- 0.78, UTMOS22 +0.098 +- 0.015; ARCTIC 100: -3.70 +- 0.75, +0.116 +- 0.018; all 16 cells better.
+      CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5, nvLead: 0.04, votShort: 0.014, closureLead: 0.024, stopDur: 1.14, nasDur: 1.1, fricDur: 1.36 },
+      GESTURE_KNOBS: { relLead: 1, corBody: 0.62, contactTip: 1 },
+      RATE_KNOBS: { vWeak: 1.05 },
       // accentPeakSyl 0.3 (skill "Accent timing", 2026-12-21): the accent peak 0.3 syllables after the stressed vowel's
       // onset (was 0.34). 150 sentences: four-judge mean -0.39 +- 0.31, no cell worse by 2 SE, UTMOS22 +0.013 +- 0.007.
       // (0.25 as the man: mean +0.04 +- 0.36.)
