@@ -79,11 +79,11 @@ export function layerSurfaces(file) {
   const position = metres(a['skin.p']), normal = a['skin.n'], shared = { normal, bones: a['skin.b'], weights: a['skin.w'] }
   const inner = position.slice(), edge = metres(a['wear.f']), all = a['skin.i'], cloth = []
   for (let i = 0; i < inner.length; i++) inner[i] -= .0018 * normal[i] / 127 // the skin itself is about 1.8 mm thick
-  for (let j = 0; j < all.length; j += 3) if (Math.max(edge[all[j]], edge[all[j + 1]], edge[all[j + 2]]) > -.02) cloth.push(all[j], all[j + 1], all[j + 2])
+  for (let j = 0; j < all.length; j += 3) if (Math.max(edge[all[j]], edge[all[j + 1]], edge[all[j + 2]]) > -.03) cloth.push(all[j], all[j + 1], all[j + 2])
   return {
     skin: { ...shared, position, index: all, thickness: metres(a['skin.fat']) },
-    /** Draw only where edge > 0 (metres inside the hem). */
-    underwear: { ...shared, position: metres(a['wear.p']), edge, index: new Uint16Array(cloth) },
+    /** The hem is cut for each pixel by hem() in layer-gpu.js; `arm` is the share of the arm, where there is no cloth. */
+    underwear: { ...shared, position: metres(a['wear.p']), arm: Float32Array.from(a['wear.a'], (v) => v / 255), index: new Uint16Array(cloth) },
     fat: { ...shared, position: inner, index: all },
     muscle: gather((p) => p.k === KINDS.muscle),
     sheet: gather((p) => SHEET.test(p.n)), // drawn with the muscles

@@ -24,6 +24,19 @@ hand = lambda p: 1-smooth(.835, .87, p[:, 1])*1.0  # hands and head keep the lan
 arms = W[:, [1, 2, 3, 4, 5, 6]].sum(1); hands = W[:, 3]+W[:, 6]; trees = {'leg': np.flatnonzero(arms < .02), 'trunk': np.flatnonzero(arms < .98), 'arm': np.flatnonzero((W[:, 7:13].sum(1) < .02) & (hands < 2))}; trees = {k: (cKDTree(inner[i]), i) for k, i in trees.items()}
 LIMB = np.concatenate([np.full(len(x['p']), {'leg': 0, 'trunk': 1, 'arm': 2}[parts.limb(x['name'])]) for x in LIST])
 def fixed(p, l): return np.where(l == 2, 1-smooth(.80, .88, p[:, 1]), smooth(1.47, 1.53, p[:, 1]))  # hands and head keep the fit by landmarks
+def inward(p):
+    """Direction to the skin. Mostly across the body: between the legs and under the arms the skin faces down, and there a full push would stretch bones and muscles upwards."""
+    G = grad(base, p); G /= np.maximum(.3, np.linalg.norm(G, axis=1, keepdims=True)); G[:, 1] *= .15+.85*(1-smooth(.06, .16, p[:, 1])); return G
+STIFF = ('femur', 'tibia', 'fibula', 'humerus', 'ulna', 'radius', 'scapula', 'clavicle', 'patella', 'vertebra', 'axis', 'atlas', 'talus', 'calcaneus')
+def rigid(p, q):
+    a, b = p.mean(0), q.mean(0); u, _, v = np.linalg.svd((p-a).T@(q-b)); d = np.diag([1, 1, np.sign(np.linalg.det(v.T@u.T))]); return (p-a)@(v.T@d@u.T).T+b
+def stiffen():
+    """Bones do not bend: each long bone moves as one body. The pelvis moves as one body, without a turn to the side."""
+    for x in LIST:
+        n_ = x['name']
+        if x['kind'] == 0 and any(w in n_.split() for w in STIFF) and 'disk' not in n_: x['q'] = rigid(x['p'], x['q'])
+    g = [x for x in LIST if x['name'] in ('@ hip bone', 'sacrum')]; m = np.concatenate([x['q']-x['p'] for x in g]).mean(0)*[1, 1, 0]
+    for x in g: x['q'] = x['p']+m
 def envelope():
     g = np.zeros(n, bool)
     for x in LIST:
@@ -34,16 +47,17 @@ def envelope():
 for step, (sigma, rounds) in enumerate(((.06, 3), (.035, 3), (.022, 4), (.014, 4), (.009, 8), (.006, 6))):
     env = envelope()
     for r in range(rounds):
-        pts = np.concatenate([x['q'] for x in LIST]); s_ = sample(env, pts); o = (s_ > -.006); p = pts[o]; l = LIMB[o]; dep = depth(p, l); G = grad(base, p); G /= np.maximum(.3, np.linalg.norm(G, axis=1, keepdims=True))
+        pts = np.concatenate([x['q'] for x in LIST]); s_ = sample(env, pts); o = (s_ > -.006); p = pts[o]; l = LIMB[o]; dep = depth(p, l); G = inward(p)
         pull = (1, 1, .7, .5, 0, 0)[step]; w = np.where(dep > 0, 3.0, max(pull, .15))*(1-fixed(p, l)*.98); move = np.where(dep > 0, dep, dep*pull).clip(-.03, .03)*(1-fixed(p, l)); D = -G*move[:, None]; deep = pts[s_ < -.022]; every = np.r_[p, deep]; D = np.r_[D, 0*deep]; w = np.r_[w, np.full(len(deep), .5)]  # deep points (the spine, the shafts) hold still
         u = F.splat(np.r_[every, every*flipz], np.r_[D, D*flipz], np.r_[w, w], sigma)
         for x in LIST: x['q'] = x['q']+.8*F.at(x['q'], u)
         print(step, r, 'near the skin: outside %.1f %%, worst %.1f mm, mean gap %.1f mm' % (lambda e: (100*(e > .001).mean(), 1000*e.max(), 1000*e.mean()))(dep[fixed(p, l) < .1]))
+    stiffen()
 # Last: each point of muscle and tendon by itself, so that at least 35 % of the fat stays over it. Bones move only with the smooth field.
 for x in LIST:
     if x['kind'] in (1, 2):
         for k in range(8):
-            p = x['q']; l = np.full(len(p), {'leg': 0, 'trunk': 1, 'arm': 2}[parts.limb(x['name'])]); s0 = sample(base, p); dep = s0+.35*(depth(p, l)-s0); m = (dep > 0)*(1-fixed(p, l)); G = grad(base, p); x['q'] = p-G/np.maximum(.3, np.linalg.norm(G, axis=1, keepdims=True))*(dep*m)[:, None]
+            p = x['q']; l = np.full(len(p), {'leg': 0, 'trunk': 1, 'arm': 2}[parts.limb(x['name'])]); s0 = sample(base, p); dep = s0+.35*(depth(p, l)-s0); m = (dep > 0)*(1-fixed(p, l)); x['q'] = p-inward(p)*(dep*m)[:, None]
 for kind, name in ((0, 'bone'), (1, 'tendon'), (2, 'muscle')):
     K = np.concatenate([np.full(len(x['q']), x['kind']) for x in LIST]) == kind; p = np.concatenate([x['q'] for x in LIST])[K]; ok = fixed(p, LIMB[K]) < .1; s_ = sample(skinD, p[ok]); print(name, 'points outside the skin %.2f %%, worst %.1f mm' % (100*(s_ > 0).mean(), 1000*max(0, s_.max())))
 pickle.dump(dict(LIST=[dict(x, p=x['q']) for x in LIST], P=P, T=T, Q=Q, W=W, inner=inner, H=H, rest=rest, thick=thick), open(work/'b.pkl', 'wb'))

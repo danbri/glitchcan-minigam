@@ -19,17 +19,17 @@ q15 = lambda p: np.rint(p*1e4).astype('<i2')  # 0.1 mm
 # Skin and the surface of the fat (the same points, moved in along the normal).
 hand = W[:, 3]+W[:, 6]; keep = ~((hand > .985) & (P[:, 1] < rest[4][1]-.045)) & (P[:, 1] < 1.475); use = keep[T].all(1); T2 = T[use]; ids = np.unique(T2); back = -np.ones(len(P), int); back[ids] = np.arange(len(ids)); T2 = back[T2]; S = P[ids]; N = normals(P, T)[ids]; bi, bw = bind.top4(D[ids]); th = d['thick'][ids]
 arm = W[ids][:, 1:7].sum(1); leg = W[ids][:, 7:13].sum(1); x, y, z = S.T; az = abs(z)
-# Underwear: distance (m) inside the edge of the cloth, positive inside; the page cuts where it is 0. A sports top with wide straps, and briefs.
+# Underwear: distance (m) inside the edge of the cloth, positive inside. The same rule for each pixel is hem() in src/engine/characters/layer-gpu.js; here it only selects triangles. A sports top with wide straps, and briefs.
 low = np.minimum
-neckline = 1.335-.030*(1-smooth(.02, .075, az)) ; body_ = low(y-1.115, neckline-y); armhole = .150-.030*smooth(1.27, 1.34, y)-az; strap = low(low(.026-abs(az-.082), y-1.28), 1.47-y); topF = np.maximum(low(body_, np.where(y > 1.262, armhole, .05)), strap)-.03*smooth(.45, .55, arm)
-leg_line = .868+.115*smooth(.035, .165, az)+(.012*(x > 0)-.022*(x < 0)); briefF = low(low(1.005-y, y-leg_line), .05)-.03*smooth(.2, .4, arm); wearF = np.maximum(topF, briefF)
+neckline = 1.335-.030*(1-smooth(.02, .075, az)) ; body_ = low(y-1.115, neckline-y); armhole = .150-.030*smooth(1.27, 1.34, y)-az; strap = low(low(.026-abs(az-.082), y-1.28), 1.47-y); topF = np.maximum(low(body_, np.where(y > 1.262, armhole, .05)), strap)
+leg_line = .868+.115*smooth(.035, .165, az)+(.012*(x > 0)-.022*(x < 0)); briefF = low(low(1.005-y, y-leg_line), .05); wearF = low(np.maximum(topF, briefF), .3*(.38-arm))  # never on the arm
 # The cloth of the underwear is smooth: it does not follow the skin into hollows, and it lies 2 to 4 mm outside.
 import scipy.sparse as sp
 def smoother(p, t, n):
     i = np.r_[t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]; A = sp.csr_matrix((np.ones(2*len(i)), (np.r_[i[:, 0], i[:, 1]], np.r_[i[:, 1], i[:, 0]])), shape=(n, n)); A.data[:] = 1; d = np.maximum(1, np.asarray(A.sum(1)).ravel()); return lambda q: (A@q)/(d[:, None] if q.ndim > 1 else d)
-SM = smoother(S, T2, len(S)); lift = np.full(len(S), .0025); C = S+N*lift[:, None]
-for k in range(60): C = SM(C)*.5+C*.5; h_ = np.einsum('ij,ij->i', C-S, N); C += N*np.maximum(0, .0025-h_)[:, None]; C = C*(wearF > -.02)[:, None]+(S+N*.0025)*(wearF <= -.02)[:, None]
-put('wear.p', q15(C)); put('wear.f', np.rint(wearF*1e4).clip(-3000, 3000).astype('<i2'))
+SM = smoother(S, T2, len(S)); lift = .0025+.003*(1-smooth(.03, .06, az))*(1-smooth(.92, .95, y)); C = S+N*lift[:, None]
+for k in range(240): C = SM(C)*.6+C*.4; h_ = np.einsum('ij,ij->i', C-S, N); C += N*np.maximum(0, lift-h_)[:, None]; C = C*(wearF > -.02)[:, None]+(S+N*lift[:, None])*(wearF <= -.02)[:, None]
+put('wear.p', q15(C)); put('wear.a', np.rint(255*np.clip(arm, 0, 1)).astype(np.uint8)); put('wear.f', np.rint(wearF*1e4).clip(-3000, 3000).astype('<i2'))
 # Clothes of the figure mesh: where they lie inside the skin or nearer than 3 mm, move them out (rest pose).
 fig = json.load(open(work/'../ana.json')); fp = np.array(fig['pos']).reshape(-1, 3); fb = np.array(fig['bone']).reshape(-1, 6); fw = np.array(fig['wt']).reshape(-1, 6); fi = np.concatenate([np.array(v) for _, v in fig['lists']]).reshape(-1, 3); isarm = (fw*((fb == 2) | (fb == 3) | (fb == 4) | (fb == 8) | (fb == 9) | ((fb >= 17) & (fb < 109)))).sum(1) > .5; hands_ = (fw*(fb >= 45)).sum(1) > .02
 from scipy.spatial import cKDTree
@@ -38,7 +38,7 @@ def gap(p):
     h, nn_ = np.zeros(len(p)), np.zeros_like(p)
     for m, sel in ((isarm, arm > .35), (~isarm, arm < .65)): tr = cKDTree(S[sel]); dist, i = tr.query(p[m], k=4); n4, s4 = N[sel][i], S[sel][i]; w = 1/(dist+.002)**2; w /= w.sum(1, keepdims=True); nn_[m] = unit((n4*w[..., None]).sum(1)); h[m] = (np.einsum('ijk,ijk->ij', p[m][:, None]-s4, n4)*w).sum(1)
     return h, nn_
-key = np.unique(np.round(fp, 4), axis=0, return_inverse=True)[1]; nk = key.max()+1; fs = smoother(None, key[fi], nk); mean = lambda v: np.stack([np.bincount(key, v[:, k], nk) for k in range(3)], 1)/np.bincount(key, minlength=nk)[:, None]; mv = np.zeros((nk, 3)); foot_ = fp[:, 1] < .115; h0 = gap(fp)[0]
+key = np.unique(np.round(fp, 4), axis=0, return_inverse=True)[1]; nk = key.max()+1; fs = smoother(None, key[fi], nk); mean = lambda v: np.stack([np.bincount(key, v[:, k], nk) for k in range(3)], 1)/np.bincount(key, minlength=nk)[:, None]; mv = np.zeros((nk, 3)); foot_ = (fp[:, 1] < .115) | (fp[:, 1] > 1.45); h0 = gap(fp)[0]
 for k in range(40):
     h, nn_ = gap(fp+mv[key]); need = np.where(hands_ | foot_, 0, np.maximum(0, .0035-h)); mv += mean(nn_*need[:, None]); mv = mv*.75+fs(mv)*.25 if k < 34 else mv
 mv[np.unique(key[hands_])] = 0; h1 = gap(fp+mv[key])[0]; body_c = ~hands_ & ~foot_; print('clothes inside the skin: before %.1f %% (worst %.1f mm), after %.1f %% (worst %.1f mm); moved up to %.1f mm' % (100*(h0[body_c] < 0).mean(), -1000*h0[body_c].min(), 100*(h1[body_c] < 0).mean(), -1000*h1[body_c].min(), 1000*np.linalg.norm(mv, axis=1).max()))

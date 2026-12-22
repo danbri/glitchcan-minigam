@@ -8,6 +8,7 @@ export const NM = 110
 export const SPINE = 24
 const PELVIS = 0, CHEST = 1, HEAD = 16
 const LINKS = 17, STEPS = 7, BONES = LINKS + 4 * STEPS, PARTS = 32
+const PALM = 109
 const RIGHT = { upper: 2, fore: 3, thigh: 10 }, LEFT = { upper: 8, fore: 9, thigh: 13 }
 
 /** Names of the extra bones in the order of their matrices, after the first NM. "/1" is the left side. */
@@ -127,6 +128,8 @@ export function layerRig(info, rest) {
   }
   return function update(M) {
     out.set(M.subarray(0, 12 * NM))
+    // The first body has no left palm of its own: the hand is part of the forearm.
+    if (!out[12 * PALM] && !out[12 * PALM + 1] && !out[12 * PALM + 2]) out.copyWithin(12 * PALM, 12 * LEFT.fore, 12 * LEFT.fore + 12)
     for (let v = 0; v < SPINE; v++) out.copyWithin(12 * (NM + v), 12 * CHEST, 12 * CHEST + 12)
     chain(PELVIS, CHEST, 0, low)
     chain(CHEST, HEAD, 17, high)
@@ -139,10 +142,10 @@ export function layerRig(info, rest) {
     put(number.neck, slerp(chest, rotation(out, HEAD), .5), throat, mix(carry(out, CHEST, throat), carry(out, HEAD, throat), .5))
     for (const left of [0, 1]) {
       const { upper, fore, thigh } = left ? LEFT : RIGHT, shin = thigh + 1, sign = left ? -1 : 1
-      // Shoulder blade: about one third of the lift of the arm after the first 25 degrees (a choice). The solver keeps
-      // the joint on the chest, so the blade turns about the joint and the collar bone follows its outer end.
+      // Shoulder blade: a part of the lift of the arm after the first 25 degrees. A real blade does about one third; the solver
+      // keeps the joint on the chest, so the blade turns about the joint and one third would push it out of the body.
       const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), lift = acos(clamp(-arm[1], -1, 1))
-      const turn = .36 * max(0, lift - .43) * smooth(.3, .8, lift)
+      const turn = .2 * max(0, lift - .43) * smooth(.3, .8, lift)
       const blade = mul(chest, about(unit([-sign, 0, .4]), turn))
       put(number['scapula/' + left], blade, rest[upper], carry(out, upper, rest[upper]))
       const a = mirror(info.sc, left), b = mirror(info.ac, left), A = carry(out, CHEST, a)
