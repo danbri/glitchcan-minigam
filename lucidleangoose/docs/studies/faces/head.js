@@ -1,9 +1,9 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { Face, unpack } from './face.js?v=4'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=1'
-import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=2'
+import { Face, unpack } from './face.js?v=5'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=2'
+import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
@@ -60,7 +60,7 @@ function hardMaterial(u) { const m = new T.MeshPhysicalMaterial({ roughness: .22
 
 /** The head of one person as a Three.js group, in the rest frame of the body. rest: the 17 joints. */
 export async function makeHead(who, { uneven = 1, light = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false } = {}) {
-  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=1', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, (who.age - 28) / 50) }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
+  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=2', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, (who.age - 28) / 50) }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
   const u = { chest: { value: new T.Matrix4() }, jaw: { value: new T.Matrix4() }, age: { value: Math.max(0, (who.age - 28) / 50) }, wet: { value: .6 }, flush: { value: 0 }, tired: { value: 0 }, pale: { value: 0 }, pupil: { value: .15 }, sore: { value: 0 }, gape: { value: 0 }, ...skinUniforms(who, own, s.zones, s.lines) }; u.uEye.value.set(face.eyes[0].at[0], face.eyes[0].at[1])
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).

@@ -127,3 +127,34 @@ export function hingeAnchors(limb, muscle) {
   }
   return { origin: relative(a, a.t - 1), insertion: relative(b, b.t), sign }
 }
+
+// One straight line across two consecutive, parallel hinges. Work in the
+// middle segment's frame with its proximal pivot at the origin. An offset
+// on the proximal link turns by +q, one on the distal link by -h.
+// solve(h,q) reports both derivatives at the same instant, in metres per
+// radian. Only use where the span can clear the intermediate bone.
+export function twoHingeTendon(limb, muscle) {
+  const {origin:a, insertion:b} = muscle
+  const k=b.seg-1
+  if (a.frame!==limb.name || b.frame!==limb.name || a.seg!==k-1 ||
+      a.t!==1 || b.t!==0 || muscle.joint!==limb.name+b.seg || !limb.segments[k])
+    throw Error('A two-hinge span needs anchors at the ends of the middle segment')
+  const {length,splay=0}=limb.segments[k]
+  const [x,y,z]=a.off, [u,v,w]=b.off
+  const dx=(u-x)*limb.side+splay*length
+  if (![x,y,z,u,v,w,dx,length].every(Number.isFinite) || length<=Math.hypot(y,z)+Math.hypot(v,w))
+    throw RangeError('Overlapping two-hinge anchor ranges')
+  const measured={}, target={}
+  function solve(h,q,out=measured) {
+    const c=Math.cos(q),s=Math.sin(q),ch=Math.cos(h),sh=Math.sin(h)
+    const ay=c*y-s*z,az=s*y+c*z, by=ch*v+sh*w,bz=-sh*v+ch*w
+    const dy=by-length-ay, dz=bz-az
+    const L=Math.sqrt(dx*dx+dy*dy+dz*dz)
+    // Each arm is minus the partial derivative of the same path length.
+    out.length=L
+    out.arm=(dz*by-dy*bz)/L
+    out.proximalArm=(dz*ay-dy*az)/L
+    return out
+  }
+  return {solve, targetLength:(h,q)=>solve(h,q,target).length}
+}

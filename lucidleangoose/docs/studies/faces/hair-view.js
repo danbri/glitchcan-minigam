@@ -1,6 +1,6 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { unpack } from './face.js?v=4'
+import { unpack } from './face.js?v=5'
 import { Field, faceHair, heal, GREY, FULL, Motion, POINTS, Volume, absorb, groom } from './hair.js?v=1'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=1'
 const here = new URL('.', import.meta.url), WIDTH = .00009

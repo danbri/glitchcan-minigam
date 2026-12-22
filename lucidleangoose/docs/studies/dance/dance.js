@@ -2,7 +2,7 @@
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=4'
-import { PEOPLE } from '../rummage/people.js?v=2'
+import { PEOPLE } from '../rummage/people.js?v=3'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62
 const LIKES = ['bounce', 'sway of the body', 'turn of the hips', 'twist of the chest', 'bend to the side', 'arms', 'head', 'knees and heels']

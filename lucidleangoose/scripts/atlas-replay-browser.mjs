@@ -1,5 +1,6 @@
 // Compare held Atlas views against a fresh render on one SwiftShader device.
 // SITE_ROOT=app node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1' orchard
+// LIVE_PAN=1 SITE_ROOT=dist node scripts/atlas-replay-browser.mjs  # orchard and daylight pier
 // JSON lines on stdout. CAPTURE=<existing directory> also saves each frame.
 // GPUTIME=0 disables timestamp queries. gpuMs sums the command buffer spans of a frame.
 // See skills/planet-splats/SKILL.md.
@@ -10,8 +11,12 @@ import { chromium } from 'playwright'
 
 const root = resolve(process.env.SITE_ROOT || 'dist')
 const entry = process.env.ENTRY || 'index.html'
+const livePan = process.env.LIVE_PAN === '1'
 const slugs = process.argv.slice(2).map((s) => s.replace(/^#/, ''))
-if (!slugs.length) slugs.push('thames?view=pier&light=day', 'titancity?place=market_1')
+if (!slugs.length) {
+  if (livePan) slugs.push('orchard', 'thames?view=pier&light=day')
+  else slugs.push('thames?view=pier&light=day', 'titancity?place=market_1')
+}
 const viewport = { width: +process.env.W || 320, height: +process.env.H || 198 }
 const origin = 'https://atlas.test'
 
@@ -106,7 +111,7 @@ function prepare() {
     images: {},
   })
   return {
-    world: world.worldId,
+    world: world.replaceLucid ? location.hash.slice(1).split('?')[0] : world.worldId,
     adapter: stage.adapter,
     unitsPerMetre,
     time: world.time,
@@ -180,7 +185,7 @@ async function readFrame({ label, mode, save }) {
     height,
     colors: colors.size,
     stats,
-    layer: layer?.layers ?? layer?.layer ?? null,
+    layer: layer?.layers ?? layer?.layer ?? stats.galleryLayer ?? null,
     gpuSubmissionsMs,
     gpuMs,
     requestToPresentationMs: +(b.readyAt - b.start).toFixed(2),
@@ -264,6 +269,76 @@ function compare() {
   }
 }
 
+function compareLive({ label, reference }) {
+  const data = replayBench.images[label]
+  const exact = replayBench.images[reference]
+  let error = 0,
+    changedPixels = 0,
+    pixelsOver20 = 0
+  for (let i = 0; i < data.length; i += 4) {
+    const r = Math.abs(data[i] - exact[i])
+    const g = Math.abs(data[i + 1] - exact[i + 1])
+    const b = Math.abs(data[i + 2] - exact[i + 2])
+    error += r + g + b
+    if (r || g || b) changedPixels++
+    if (Math.max(r, g, b) > 20) pixelsOver20++
+  }
+  const pixels = data.length / 4
+  return { pixels, changedPixels, pixelsOver20, rgbMae: +(error / (3 * pixels)).toFixed(4) }
+}
+
+async function checkLivePan(page, world, draw) {
+  assert.ok(['orchard', 'thames'].includes(world) || world.startsWith('lucid/'))
+  const stepM = world === 'thames' ? 0.08 : 0.006
+  async function live(label, offsetM, rebuild = false) {
+    if (rebuild)
+      await page.evaluate(() =>
+        player.world.atlas ? player.world.atlas.clearLayers() : player.stage.galleryLayer.invalidate(),
+      )
+    const frame = await draw(label, 'live', offsetM)
+    const layers = Array.isArray(frame.layer) ? frame.layer : [frame.layer]
+    assert.equal(layers.length, world === 'thames' ? 2 : 1)
+    for (const layer of layers) {
+      assert.ok(layer?.splats > 0, world + ' ' + label + ' missing splats ' + JSON.stringify(layer))
+      assert.equal(layer.pending, label.startsWith('pan'))
+    }
+    return { label, offsetM, gpuMs: frame.gpuMs, builds: layers.map((l) => l.builds) }
+  }
+  // Finish the entire pan before invalidating the layers for exact Live references.
+  const baseline = await live('baseline', 0, true)
+  const moving = []
+  for (let i = 1; i <= 3; i++) {
+    const frame = await live('pan' + i, +(i * stepM).toFixed(3))
+    assert.deepEqual(frame.builds, baseline.builds, world + ' rebuilt during ' + frame.label)
+    moving.push(frame)
+  }
+  const settled = await live('settled', moving.at(-1).offsetM)
+  assert.deepEqual(
+    settled.builds,
+    baseline.builds.map((n) => n + 1),
+    world + ' did not settle',
+  )
+  async function compareFrame({ label, offsetM, gpuMs }, exact) {
+    const difference = await page.evaluate(compareLive, { label, reference: exact.label })
+    return { label, offsetM, gpuMs, rebuildGpuMs: exact.gpuMs, ...difference }
+  }
+  const pan = []
+  let exact
+  for (const [i, frame] of moving.entries()) {
+    exact = await live('exact' + (i + 1), frame.offsetM, true)
+    pan.push(await compareFrame(frame, exact))
+  }
+  const settle = await compareFrame(settled, exact)
+  assert.equal(settle.changedPixels, 0, world + ' settled image differs from exact Live')
+  if (world === 'lucid/prim/capsule') {
+    await page.evaluate(() => player.world.objects.get('sdf').lucidState.set('capsuleRadius', 0.45))
+    const edited = await live('edited', exact.offsetM)
+    assert.equal(edited.builds[0], exact.builds[0] + 1)
+    assert.ok((await compareFrame(edited, exact)).changedPixels > 100)
+  }
+  return { stepM, pan, settle }
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
   args: [
@@ -328,6 +403,13 @@ try {
         const file = slug.replace(/[^a-z0-9]/gi, '-') + '-' + label + '.png'
         writeFileSync(resolve(process.env.CAPTURE, file), Buffer.from(png.split(',')[1], 'base64'))
       }
+      return frame
+    }
+    if (livePan) {
+      const comparison = await checkLivePan(page, scene.world, draw)
+      const elapsedMs = Math.round(performance.now() - start)
+      console.log(JSON.stringify({ slug, ...scene, viewport, loadMs, elapsedMs, frames, comparison }))
+      continue
     }
     await draw('A', 'survey', -step)
     await draw('B', 'survey', 0)

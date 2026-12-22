@@ -2,7 +2,7 @@
 // Run from lucidleangoose: nice node scripts/build-hair.mjs [name ...]. Output: docs/studies/faces/<name>.hair.bin. Method: docs/people-body/hair.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { NB, shape } from '../docs/studies/rummage/figure.js'
-import { PEOPLE } from '../docs/studies/rummage/people.js'
+import { EVERYONE as PEOPLE } from '../docs/studies/rummage/people.js'
 import { Face, unpack } from '../docs/studies/faces/face.js'
 import { STYLES, heal } from '../docs/studies/faces/hair.js'
 import { dressSource } from './heath-wardrobe.mjs'

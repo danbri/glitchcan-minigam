@@ -1,6 +1,6 @@
 // The face on a moving body (the bin, the push). It reads the solved body and gives the signals of drive.js. Another part of the body can write
 // mesh.userData.signal (any of the fields in drive.js); what it writes there wins over the estimates here.
-import { wear } from './head.js?v=7'
+import { wear } from './head.js?v=8'
 import { Reflexes } from './drive.js?v=4'
 const still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export async function bodyFace(mesh, who, rest) {
