@@ -163,7 +163,7 @@ def run(d, planned=False):
         if 'burst' in t: continue  # stops() below
         z.update(fr=[r1(t[k]) for k in ('level', 'cog', 'peak', 'slope', 'b01', 'b12', 'b24', 'b48')])
         rows.append(z)
-    return rows + stops(d, ref)
+    return rows + stops(d, ref) + glide(d, ref)
 
 
 def stops(d, ref):
@@ -198,7 +198,24 @@ def stops(d, ref):
     return rows
 
 
+def glide(d, ref):
+    """F1 and F2 change (percent) from 20 % to 80 % of a stressed vowel: a movement measure that the noise of the formant tracker does not raise much."""
+    rows = []
+    for r in ref:
+        x, _ = sf.read(f"{d}/{r['wav']}", dtype='float64'); fm = parselmouth.Sound(x, FS).to_formant_burg(0.004, 5, 5000, 0.025, 50)
+        for p in r['phones']:
+            du = p['t1'] - p['t0']
+            if p['p'] in VOW and p['s'] and du >= .07:
+                q = [[np.nanmedian([fm.get_value_at_time(k, p['t0'] + c * du + g) for g in (-.008, -.004, 0, .004, .008)]) for k in (1, 2)] for c in (.2, .8)]
+                rows.append(dict(s=r['id'], k='G', p=p['p'], dur=r1(du, 4), g=[r1(100 * abs(np.log(q[1][j] / q[0][j]))) for j in (0, 1)]))
+    return rows
+
+
 if __name__ == '__main__':
+    if len(sys.argv) > 3 and sys.argv[3] == 'glide':  # add the G rows to a finished table
+        R = [r for r in json.load(gzip.open(sys.argv[2], 'rt')) if r['k'] != 'G'] + glide(sys.argv[1], json.load(open(sys.argv[1] + '/ref.json')))
+        with gzip.open(sys.argv[2], 'wt') as f: json.dump(R, f, separators=(',', ':'))
+        sys.exit(print(sys.argv[2], len(R)))
     if len(sys.argv) > 3 and sys.argv[3].startswith('stops'):  # only the stop rows of a finished table, again
         R = [r for r in json.load(gzip.open(sys.argv[2], 'rt')) if r['k'] != 'ST' and not ('burst' in r)]; R += stops(sys.argv[1], json.load(open(sys.argv[1] + '/ref.json')) if sys.argv[3] == 'stops' else [dict(r, phones=[dict(p, t0=p['pt0'], t1=p['pt1']) for p in r['phones']]) for r in json.load(open(sys.argv[1] + '/ref.json'))])
         with gzip.open(sys.argv[2], 'wt') as f: json.dump(R, f, separators=(',', ':'))

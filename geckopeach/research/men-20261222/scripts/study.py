@@ -41,6 +41,11 @@ for k in keys:
         a = r['eng'].get('e_manV'); b = e['v'] > r['mic1'][1] if e['side'] > 0 else e['v'] < r['mic1'][0]
         r['robust'] = bool(e['fault'] and a and a['side'] == e['side'] and b)
     else: r['robust'] = False
+    # after the first table: also outside all eight men (with jmk), and outside the four ARCTIC men (same sentences, same kind of recording)
+    if e and e['side']:
+        o = [g(c, k) for c in MEN + ['jmk']]; q = [g(c, k) for c in ('bdl', 'rms', 'aew', 'jmk')]; w = e['side'] * np.array([e['v']] * 8)
+        r['out8'] = bool((w > e['side'] * np.array(o))[np.isfinite(o)].all()); r['out4'] = bool((w[:4] > e['side'] * np.array(q))[np.isfinite(q)].all())
+    else: r['out8'] = r['out4'] = False
     # leave one out: each man against the other six
     r['loo'] = {}
     for i, c in enumerate(MEN):
@@ -60,11 +65,12 @@ os.makedirs(OUT, exist_ok=True)
 json.dump(clean(R), open(OUT + '/table.json', 'w'), separators=(',', ':'))
 json.dump(dict(about='Acoustic reference of seven US men (CMU ARCTIC bdl rms aew; VCTK p311 p334 p345 p360), 100 sentences each. Per measure: mean and SD between men, range, SE of one man, values. '
                'Made by scripts/study.py; names: README.md. No recordings. CMU ARCTIC: free licence, (c) 2003 Carnegie Mellon University. VCTK 0.92: CC BY 4.0, University of Edinburgh.',
-               speakers=MEN, measures={k: dict(mean=r['mean'], sd=r['sd'], lo=r['lo'], hi=r['hi'], n=r['n_men'], se1=r['se_man'], men=[r['men'][c] for c in MEN]) for k, r in clean(R).items()}), open(OUT + '/reference.json', 'w'), separators=(',', ':'))
+               speakers=MEN, faults_of_man_20261222=sorted([k for k in R if R[k]['robust'] and R[k]['out8'] and '@' not in k], key=lambda k: -abs(R[k]['eng']['e_man']['d'])), measures={k: dict(mean=r['mean'], sd=r['sd'], lo=r['lo'], hi=r['hi'], n=r['n_men'], se1=r['se_man'], men=[r['men'][c] for c in MEN]) for k, r in clean(R).items()}), open(OUT + '/reference.json', 'w'), separators=(',', ':'))
 # counts, only simple measures (no means of others, no check formant ceilings, no ratio copies)
 simple = [k for k in R if '@' not in k and not k.startswith(('band.mean', 'band.front', 'band.back', 'durrel.', 'durratio', 'nasal.M-N', 'tract', 'space', 'tilt')) and '.mean' not in k]
 def row(f, ks): q = [f(R[k]) for k in ks]; q = [v for v in q if v]; return f"{len(q)} measures: outside {100*np.mean([v['side'] != 0 for v in q]):.0f} %, fault {100*np.mean([v['fault'] for v in q]):.1f} %, median |d| {np.median([abs(v['d']) for v in q]):.2f}"
 print('simple measures', len(simple), 'of', len(R))
 for e in ENG + ['jmk']: print(e, row(lambda r: r['eng'].get(e), simple))
 for c in MEN: print('one man against six:', c, row(lambda r: r['loo'].get(c), simple))
-print('robust faults of e_man', sum(R[k]['robust'] for k in simple))
+print('robust faults of e_man', sum(R[k]['robust'] for k in simple), ', also outside with jmk', sum(R[k]['robust'] and R[k]['out8'] for k in simple), ', also outside the four ARCTIC men', sum(R[k]['robust'] and R[k]['out8'] and R[k]['out4'] for k in simple))
+for t in (4, 6, 8): print(f'share with |d| over {t}: engine', *(f"{e} {100*np.mean([abs(R[k]['eng'][e]['d']) > t for k in simple if e in R[k]['eng']]):.1f} %" for e in ('e_man', 'jmk')), ', one man against six', *(f"{100*np.mean([abs(R[k]['loo'][c]['d']) > t for k in simple if c in R[k]['loo']]):.1f}" for c in MEN))
