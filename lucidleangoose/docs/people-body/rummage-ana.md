@@ -262,7 +262,7 @@ The present network (CI run 50979955253, seed 1), 200 **practice** cases, one er
 So the easier fall rule does not give more wins. About half of the lost balance now ends as "left the bin". With steps the physics stay honest (`honest3`, 100 cases:
 whole body median 0.25 N, 99 % 0.9 N of 726 N).
 
-**New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.82 m), and a fifth has a strength above 130 %; 9 % have both.
+**New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.80 m), and a fifth has a strength above 130 %; 9 % have both.
 The test sets do not change.
 
 **The other bodies** (measured by the agent of `twelve-people.md`, network of 10:18 UTC, 40 bins for each rim, Anya, Nell, Alma and Ian). At rims of 0.60 to 0.72 m

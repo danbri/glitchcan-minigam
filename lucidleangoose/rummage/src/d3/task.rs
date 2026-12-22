@@ -12,7 +12,8 @@ pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 +
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
-pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
+pub const LIMIT: usize = 360; pub const HOLD: usize = 10; /// Practice goes on for this many control steps after a win (3 s): she must keep the core.
+pub const AFTER: usize = 90;
 /// Groups of senses that a test can remove.
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand,
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
@@ -28,7 +29,7 @@ fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::
 pub const LEAVE: f64 = 0.40;
 pub fn draw(set: Set, r: &mut Rng) -> Case {
     let two = |r: &mut Rng, a: f64, b: f64, c: f64, d: f64| if r.u() < 0.5 { r.range(a, b) } else { r.range(c, d) }; let all = set == Set::All; let wide = set == Set::Wide && r.u() < 0.6; let shape = set == Set::Shape;
-    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else if wide { if r.u() < 0.42 { r.range(0.75, 0.82) } else { r.range(0.55, 0.75) } } else { r.range(0.62, 0.72) };
+    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else if wide { if r.u() < 0.42 { r.range(0.75, 0.80) } else { r.range(0.55, 0.75) } } else { r.range(0.62, 0.72) };
     // Place: one of the two directions, or both, lies in the outer band of the floor.
     let core = if set == Set::Place || all { let a = two(r, 0.0, 0.15, 0.85, 1.0); let b = r.u(); if r.u() < 0.5 { [a, b] } else { [b, a] } } else { [r.range(0.2, 0.8), r.range(0.2, 0.8)] };
     let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else if wide { let u = r.u(); if u < 0.4 { r.range(0.5, 1.0) } else if u < 0.65 { r.range(1.0, 1.3) } else { r.range(1.3, 1.5) } } else { r.range(0.88, 1.15) };
@@ -44,16 +45,18 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub aid: u8, pub look: [f64; NLOOK],
     pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
     pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, /// With steps: she went too far from the bin.
-    pub left: bool, trod: usize, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
+    pub after: usize, since: usize, pub dropped: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
-    pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
+    pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = AFTER; e }
+    fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
         let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
@@ -85,6 +88,8 @@ impl Env {
         if (g[0] > x0 && g[0] < x1 && g[2] > z0 && g[2] < z1) || k[1] > c.rim { len(sub(g, k)) } else { let top = [k[0].clamp(x0 + 0.04, x1 - 0.04), c.rim + 0.10, k[2].clamp(z0 + 0.04, z1 - 0.04)]; len(sub(g, top)) + len(sub(top, k)) } }
     fn potential(&self) -> f64 { let k = self.sim.objs[0].x; let goal = self.sim.case.rim + 0.10; let up = ((k[1] - self.core0) / (goal - self.core0)).clamp(0.0, 1.0); let d = self.way(); let r = &self.sim.kin.r[PALM]; let down = r[1][1]; let t = |b| (self.sim.push(b, CORE) > 0.15) as u8 as f64;
         -2.0 * d + 0.5 * exp(-(d / 0.04) * (d / 0.04)) + 0.15 * down.min(0.9) + if self.gripped() { 0.9 + 4.0 * up } else { 0.15 * (t(THUMB) + (t(FINGER) + t(FINGER2)).min(1.0)) } }
+    /// Go on after a win for n control steps. True when she still has the core above the rim and stands.
+    pub fn keeps(&mut self, n: usize, mut act: impl FnMut(&mut Env)) -> bool { if !self.won { return false; } self.after = n; self.done = false; while !self.done { act(self); } self.won && !self.dropped && !self.fell && !self.left }
     /// One control step (1/30 s). Returns the reward of the training judge.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> f64 {
         let dim = self.sim.model.dim; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } let given = &asked; // the same drive gives the same share of the load of her own body
@@ -97,15 +102,16 @@ impl Env {
         self.t += 1; if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
-        if grip && k[1] > c.rim + 0.06 / dim.len { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
+        if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.03 } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
         r -= (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0);
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
-        if self.held >= HOLD && !self.left { self.won = true; self.done = true; r += 5.0; }
+        if self.won { self.since += 1; if k[1] < c.rim { self.dropped = true; self.done = true; r -= 4.0; } if self.since >= self.after { self.done = true; } }
+        else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 5.0; }
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
-        if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT { self.done = true; } r
+        if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT && !self.won { self.done = true; } r
     }
     /// Her own hand from her joint angles and her known limb lengths, from a point between her feet: place, fingers direction, palm direction.
     pub fn hand(&self) -> [f64; 9] { let g = sub(self.sim.grip(), self.origin); let r = &self.sim.kin.r[PALM]; [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
@@ -135,7 +141,7 @@ impl Env {
     pub fn judge(&self, o: &mut [f32]) {
         self.sense(&mut o[..NOWN]); let s = &self.sim; let c = &s.case; let g = s.grip(); let k = &s.objs[0]; let r = qmat(k.q); let m = s.mid_feet(); let mut n = NOWN; let mut put = |x: f64| { o[n] = x.clamp(-4.0, 4.0) as f32; n += 1; }; let d = sub(k.x, g);
         for x in [d[0] * 5.0, d[1] * 5.0, d[2] * 5.0, r[0][0], r[1][0], r[2][0], k.v[0], k.v[1], k.v[2], (c.rim - g[1]) * 4.0, (c.near - g[0]) * 4.0, (c.side - g[2]) * 5.0, (c.width - 0.35) * 20.0, (c.span - 0.38) * 20.0, (c.depth - 0.23) * 30.0, (c.strength - 1.0) * 5.0, (c.mu - 0.8) * 5.0,
-            self.way() * 3.0, self.gripped() as u8 as f64, self.held as f64 / 5.0, (k.x[1] - c.rim) * 5.0, self.phi, 5.0 * (s.kin.com[0] - m[0]), 5.0 * (s.kin.com[1] - 0.9), 5.0 * (s.kin.com[2] - m[2]), 2.0 * s.kin.vcom[0], 2.0 * s.kin.vcom[1], 2.0 * s.kin.vcom[2]] { put(x); }
+            self.way() * 3.0, self.gripped() as u8 as f64, self.held.min(HOLD + 5) as f64 / 5.0, (k.x[1] - c.rim) * 5.0, self.phi, 5.0 * (s.kin.com[0] - m[0]), 5.0 * (s.kin.com[1] - 0.9), 5.0 * (s.kin.com[2] - m[2]), 2.0 * s.kin.vcom[0], 2.0 * s.kin.vcom[1], 2.0 * s.kin.vcom[2]] { put(x); }
         for b in 1..3 { if let Some(b) = s.objs.get(b) { let d = sub(b.x, g); for a in 0..3 { put(5.0 * d[a]); } } else { put(3.0); put(-3.0); put(3.0); } }
     }
 }
