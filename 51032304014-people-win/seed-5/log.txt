@@ -1,0 +1,27 @@
+job people-win seed 5 minutes 30 commit 990bb7c852a155dc7716da1d277deccd1a608007
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Omar | 27 % | 0 % | 47 % | 27 % | 0 % | 47 % |
+network start2.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Omar | 84 % | 0 % | 47 % | 84 % | 0 % | 47 % |
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Robin | 8 % | 0 % | 47 % | 5 % | 1 % | 48 % |
+network start2.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Robin | 52 % | 2 % | 47 % | 60 % | 1 % | 48 % |
