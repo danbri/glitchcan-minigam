@@ -85,27 +85,38 @@ def align(d):
     from pocketsphinx import Decoder
     items = json.load(open(d + '/items.json')); P = phones([r['text'] for r in items], d + '/t.json')
     pl = json.load(open(d + '/planned.json')) if os.path.exists(d + '/planned.json') else None
-    dec = Decoder(samprate=16000, lm=None, logfn='/dev/null'); dec.add_word('pz', 'SIL', True); out = []
-    for q, (r, phr) in enumerate(zip(items, P)):
-        words = [w for p in phr for w in p['words']]; x, fs = sf.read(f"{d}/{r['id']}.wav", dtype='float64'); toks = []
+    out = []
+    def fresh(**k):
+        dec = Decoder(samprate=16000, lm=None, logfn='/dev/null', **k); dec.add_word('pz', 'SIL', True); return dec
+    dec = fresh()
+    def one(dec, q, words, raw):
+        toks = []
         for k, w in enumerate(words):
             t = f'w{q}n{k}x'; dec.add_word(t, ' '.join('AH' if p == 'AX' else p for p in w['phones']), True); toks.append(t)
-        raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes(); g = f'g{q}'
+        g = f'g{q}'
         def go():
             dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
         dec.add_jsgf_string(g, f'#JSGF V1.0; grammar {g}; public <s> = [pz] ' + ' [pz] '.join(toks) + ' [pz];'); dec.activate_search(g); go()
-        seq = [s.word for s in dec.seg() if s.word == 'pz' or s.word in toks]
+        seq = [s.word for s in (dec.seg() or []) if s.word == 'pz' or s.word in toks]
         if [w for w in seq if w != 'pz'] != toks: seq = toks
-        try:
-            dec.set_align_text(' '.join(seq)); go(); dec.set_alignment(); go(); al = dec.get_alignment()
-        except Exception as e:
-            print(d, r['id'], 'align failed', e); continue
+        dec.set_align_text(' '.join(seq)); go(); dec.set_alignment(); go(); A = dec.get_alignment(); al = []
+        for w in A:
+            if w.name in toks: al.append((w.name, [(s.start, s.duration) for s in w]))
+        assert [w[0] for w in al] == toks and all(len(a[1]) == len(w['phones']) for a, w in zip(al, words)); return al
+    for q, (r, phr) in enumerate(zip(items, P)):
+        words = [w for p in phr for w in p['words']]; x, fs = sf.read(f"{d}/{r['id']}.wav", dtype='float64'); raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes(); al = None
+        for t in range(2):  # second try: a new decoder with wide beams
+            try:
+                al = one(dec, q, words, raw); break
+            except Exception as e:
+                dec = fresh(beam=1e-120, wbeam=1e-120, pbeam=1e-120)
+        if al is None: print(d, r['id'], 'align failed'); dec = fresh(); continue
+        if t: dec = fresh()
         ph, k = [], 0; flat = [s for s in (pl or {}).get(r['id'], []) if s['p'] not in ('sil', 'SIL', '_')]
-        for ws in al:
-            if not (ws.name.startswith('w') and ws.name.endswith('x')): continue
-            w = words[k]; segs = list(ws); assert len(segs) == len(w['phones'])
+        for _, segs in al:
+            w = words[k]
             for j, (p, st, s) in enumerate(zip(w['phones'], w['stress'], segs)):
-                ph.append({'p': p, 's': st, 'f': w['func'], 'j': j, 'nj': len(segs), 'wi': k, 'word': w['text'], 't0': round(s.start * .01, 3), 't1': round((s.start + s.duration) * .01, 3)})
+                ph.append({'p': p, 's': st, 'f': w['func'], 'j': j, 'nj': len(segs), 'wi': k, 'word': w['text'], 't0': round(s[0] * .01, 3), 't1': round((s[0] + s[1]) * .01, 3)})
             k += 1
         assert k == len(words)
         if pl:

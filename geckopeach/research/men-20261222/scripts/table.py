@@ -1,6 +1,5 @@
 """Medians, slopes and errors of the token tables (measure.py), the men's mean and spread, and the engine's distance.
-  python3 -I table.py <dir with *.json.gz> <out dir>          the study: table.json, table.md, reference.json
-values(tokens, w) is also used by compare.py. Decision rule: ../README.md, section 5."""
+  used by study.py (the men and the engine) and compare.py (one voice against reference.json). Decision rule: ../README.md, section 5."""
 import gzip, json, os, sys
 import numpy as np
 V11 = 'IY IH EY EH AE AH ER AA AO OW UW'.split()
@@ -143,8 +142,8 @@ def values(t, w=None):
 def load(f): return T(json.load(gzip.open(f, 'rt')))
 
 
-def boot(t, tag, B=300):
-    """SE by bootstrap over sentences; sets with the same sentence list and tag get the same draws."""
-    r = np.random.default_rng([ord(c) for c in tag]); n = len(t.ids); S = []
-    for _ in range(B): S.append(values(t, np.bincount(r.integers(0, n, n), minlength=n)))
-    K = values(t).keys(); return {k: np.array([s.get(k, nan) for s in S]) for k in K}
+def boot(t, tag, order=None, B=300):
+    """Bootstrap over sentences; sets with the same tag and the same sentence list (order) get the same draws."""
+    r = np.random.default_rng([ord(c) for c in tag]); order = order or t.ids; n = len(order); at = [order.index(i) for i in t.ids]; S = []
+    for _ in range(B): S.append(values(t, np.bincount(r.integers(0, n, n), minlength=n)[at]))
+    return {k: np.array([s.get(k, nan) for s in S]) for k in values(t)}
