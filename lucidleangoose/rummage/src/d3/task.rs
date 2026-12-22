@@ -34,6 +34,8 @@ pub const LONG: usize = 150;
 pub const SETS: [Set; 7] = [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All, Set::Push, Set::Shape];
 /// Steps are part of practice (Wide). For a test, the environment says it for every set: STEPS=1 or STEPS=0.
 fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("STEPS").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide) }
+/// Size of the extra cost of a knock deeper than 1.5 mm, in practice (environment KNOCK, usual 0).
+fn knock_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("KNOCK").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
 fn inner(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("INNER").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide || set == Set::Body) }
 /// With steps, a trial also ends when the middle of her feet is farther than this from its start (m, her own size): she left the bin.
@@ -116,7 +118,7 @@ impl Env {
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> f64 {
         let dim = self.sim.model.dim; self.sent = *drive; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } if let Some(m) = &self.mood { for j in 0..NJ { (asked[2 * j], asked[2 * j + 1]) = m.tone(asked[2 * j], asked[2 * j + 1]); } self.sim.reflex = m.gains(); if let Some(f) = self.fov.as_ref().filter(|f| f.eyes.why > 0) { let g = m.eyes().head * 0.5; let k = NECK + 1; asked[2 * k] -= g * f.eyes.yaw; asked[2 * k + 1] += g * f.eyes.yaw; } } let given = &asked; // the same drive gives the same share of the load of her own body
         let mut tc = [0.0; NT]; let mut sh = [0.0; 6]; let mut ft = [0.0; 8]; let w = 1.0 / (SUB as f64 * DT);
-        let (mut knock, mut jab) = (0.0f64, 0.0f64); let shove = len(self.sim.ext); for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { let deep = if REAL && hand::skin(c.zone) { c.spring() / 1.5e4 } else { -c.gap }; if c.b == STATIC { jab = jab.max(deep - 0.0020); } else { knock = knock.max(deep - 0.0025); } } let f = c.lam[0]; if f <= 0.0 { continue; }
+        let (mut knock, mut jab, mut near) = (0.0f64, 0.0f64, 0.0f64); let shove = len(self.sim.ext); for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { let deep = if REAL && hand::skin(c.zone) { c.spring() / 1.5e4 } else { -c.gap }; near = near.max(deep - 0.0015); if c.b == STATIC { jab = jab.max(deep - 0.0020); } else { knock = knock.max(deep - 0.0025); } } let f = c.lam[0]; if f <= 0.0 { continue; }
             if c.zone >= 30 { ft[c.zone - 30] += f * w; continue; } if c.a < NB && c.b == STATIC && c.zone >= 7 { self.lean += c.n[1].max(0.0) * f; }
             for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.palm_two(); let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
         let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z] * dim.mass, if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z] * dim.mass, 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
@@ -137,6 +139,8 @@ impl Env {
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
         self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= self.pain;
+        // KNOCK: an extra cost from 1.5 mm, so that practice keeps away from the 3 mm limit of the pass rule. The knocks are short and never in the grip (jab3).
+        r -= knock_cost() * (600.0 * near).min(2.0);
         if let Some(m) = &self.mood { r -= 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
         if self.mood.is_some() { self.rouse(300.0 * knock.max(jab).max(0.0), shove); }
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
