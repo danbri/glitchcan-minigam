@@ -135,6 +135,12 @@ def slope(x, y):
     x, y = x[k] - x[k].mean(), y[k] - y[k].mean(); return float((x * y).sum() / (x * x).sum()), float((x * y).sum() / np.sqrt((x * x).sum() * (y * y).sum()))
 
 
+def within(v, g, m):
+    """v minus the mean of its group g (tokens m; groups of 3 or more)."""
+    k = m & np.isfinite(v); o = np.full(len(v), np.nan); n = np.unique(g, return_inverse=True)[1]; c = np.bincount(n, k, minlength=n.max() + 1); mu = np.bincount(n, np.where(k, v, 0), minlength=n.max() + 1) / np.maximum(c, 1)
+    j = k & (c[n] >= 3); o[j] = v[j] - mu[n][j]; return o
+
+
 def expo(D, T_, g, Z=None):
     """Slope of log T on log D, one intercept for each group g; Z = instrument for log D."""
     x, y = np.log(D), np.log(np.maximum(T_, 4)); k = np.isfinite(x) & np.isfinite(y)
@@ -175,7 +181,7 @@ def numbers(t, triples, G, full=True):
     dv = dev(t); vj = np.isin(p, list(VOW)); N['ctx.sd.F1'], N['ctx.sd.F2'] = (float(1.4826 * np.nanmedian(np.abs(dv[vj, k]))) for k in (0, 1))
     if triples:
         R = {}
-        mv = move(t); mk = on
+        mv = move(t); mk = on; cv = np.char.add(np.char.add(p, '-'), t['nx'])
         for tri in triples:
             X = np.nanmean([align(t, u, dev(u)) for u in tri], 0); M = np.nanmean([align(t, u, move(u)) for u in tri], 0); L = np.array([align(t, u, u['d']) for u in tri]); L = np.exp(np.nanmean(np.log(L), 0))
             pr = np.array([PL.get(a, '-') for a in t['pv']]); nr = np.array([PL.get(a, '-') for a in t['nx']])
@@ -184,6 +190,7 @@ def numbers(t, triples, G, full=True):
                 for pl in PLACES: R.setdefault(f'ctx.{pl}.slope.F{k + 1}', []).append(slope(X[vj & ((pr == pl) | (nr == pl)), k], dv[vj & ((pr == pl) | (nr == pl)), k])[0])
             for k in S3:
                 s, r = slope(M[mk, k], mv[mk, k]); R.setdefault(f'glide.move.slope.F{k + 1}', []).append(s); R.setdefault(f'glide.move.r.F{k + 1}', []).append(r)
+                s, r = slope(within(M[:, k], cv, mk), within(mv[:, k], cv, mk)); R.setdefault(f'glide.within.slope.F{k + 1}', []).append(s); R.setdefault(f'glide.within.r.F{k + 1}', []).append(r)
             m = [{(a, b): c for a, b, c in zip(u['xs'], u['xi'], u['D'])} for u in tri]; Z = np.array([np.exp(np.mean([np.log(q[k]) for q in m if k in q] or [np.nan])) for k in zip(t['xs'], t['xi'])])
             gr = np.array([f'{a}{b}' if b in GL else f'{a}>{c}' for a, b, c in zip(t['a'], t['b'], t['xp'])])
             D_, T_, G_, Z_ = [], [], [], []
