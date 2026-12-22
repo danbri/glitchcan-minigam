@@ -1,7 +1,7 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { isHead } from './shirt.js?v=2'
+import { isHead } from './shirt.js?v=3'
 import { Face, unpack } from './face.js?v=10'
 import { makeHair, rootsOf, underHair } from './hair-view.js?v=15'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=7'
