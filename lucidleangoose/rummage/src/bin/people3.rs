@@ -1,4 +1,4 @@
-//! The twelve bodies. people3 bodies | stand | win <policy .pi> <cases> <threads> [person, or all] [plain] | json
+//! The twelve bodies. people3 bodies | stand | win <policy .pi> <cases> <threads> [person, or all] [plain] | why <policy .pi> <cases> <person> | json
 //! Record: docs/people-body/twelve-people.md. All printed values are in metres, kilograms, newtons and seconds.
 use rummage::{d3::{body::*, brain::*, eye, math::*, people::*, step::*, task::*, world::*}, sim::Rng}; use std::{f64::consts::PI, sync::Arc};
 fn case(push: [f64; 2]) -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push, when: 240, light: 1.0, seed: 3 } }
@@ -20,6 +20,11 @@ fn main() {
                 for prop in [false, true] { for script in [false, true] { let v: Vec<[usize; 2]> = std::thread::scope(|sc| { let h: Vec<_> = (0..th).map(|w| { let (m, r, pi) = (&m, &r, &pi); sc.spawn(move || { let mut tr = Trace::default(); let mut k = [0; 2]; for i in (w..n).step_by(th) { let mut c = draw(Set::Practice, &mut Rng(6_600_000_000 + 7919 * i as u64)); if prop { c.rim *= m.dim.len; } let mut e = Env::new(m, r, c, Cut::None); let mut s = Script::new(BEST); while !e.done { if script { s.go(&mut e); } else { pi.act(&mut e, &mut tr); } } k[0] += e.won as usize; k[1] += e.fell as usize; } k }) }).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
                     let f = |j: usize| 100.0 * v.iter().map(|x| x[j]).sum::<usize>() as f64 / n as f64; out += &if script { format!(" {:.0} % |", f(0)) } else { format!(" {:.0} % | {:.0} % |", f(0), f(1)) }; } }
                 println!("| {} |{out}", p.name); } }
+        // Which difference costs the wins? Ana with one difference at a time, taken from the person of argument 4. people3 why <policy .pi> <cases> <person>
+        Some("why") => { let pi = Brain::load(&std::fs::read(&a[2]).unwrap()).0; let n = arg(3, 60); let to = who(&a[4]); let r = Arc::new(eye::rays()); let base = Person { name: "test", ..CAST[0] };
+            let win = |p: Person| { let m = Arc::new(person(&p)); let mut tr = Trace::default(); 100.0 * (0..n).filter(|i| { let mut e = Env::new(&m, &r, draw(Set::Practice, &mut Rng(6_600_000_000 + 7919 * *i as u64)), Cut::None); while !e.done { pi.act(&mut e, &mut tr); } e.won }).count() as f64 / n as f64 };
+            println!("Ana with nothing changed: {:.0} %", win(base)); for (k, name) in ["trunk length", "arm length", "shoulder width", "hip", "waist", "ribs", "leg girth", "arm girth"].iter().enumerate() { let mut p = base; p.shape[k] = to.shape[k]; println!("Ana with the {name} of {}: {:.0} %", to.name, win(p)); }
+            println!("size: {:.0} %", win(Person { len: to.len, ..base })); println!("mass: {:.0} %", win(Person { mass: to.mass, ..base })); println!("form (and strength): {:.0} %", win(Person { form: to.form, ..base })); println!("age: {:.0} %", win(Person { age: to.age, ..base })); println!("{} without the arm length: {:.0} %", to.name, { let mut p = Person { name: "test", ..*to }; p.shape[1] = base.shape[1]; win(p) }); println!("{} complete: {:.0} %", to.name, win(*to)); }
         _ => { println!("{}", CAST.iter().map(|p| format!("{{\"name\":\"{}\",\"form\":\"{:?}\",\"age\":{},\"tall\":{},\"mass\":{},\"len\":{},\"shape\":{:?}}}", p.name, p.form, p.age, p.tall, p.mass, p.len, p.shape)).collect::<Vec<_>>().join(",\n")); }
     }
 }

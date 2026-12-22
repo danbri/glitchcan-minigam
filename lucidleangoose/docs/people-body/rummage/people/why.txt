@@ -1,0 +1,25 @@
+Ana with nothing changed: 77 %
+Ana with the trunk length of Leon: 77 %
+Ana with the arm length of Leon: 35 %
+Ana with the shoulder width of Leon: 80 %
+Ana with the hip of Leon: 77 %
+Ana with the waist of Leon: 77 %
+Ana with the ribs of Leon: 73 %
+Ana with the leg girth of Leon: 73 %
+Ana with the arm girth of Leon: 75 %
+size: 77 %
+mass: 75 %
+Ana with nothing changed: 77 %
+Ana with the trunk length of Ian: 48 %
+Ana with the arm length of Ian: 0 %
+Ana with the shoulder width of Ian: 77 %
+Ana with the hip of Ian: 67 %
+Ana with the waist of Ian: 78 %
+Ana with the ribs of Ian: 77 %
+Ana with the leg girth of Ian: 77 %
+Ana with the arm girth of Ian: 72 %
+size: 75 %
+mass: 72 %
+form (and strength): 77 %
+age: 63 %
+Ian without the arm length: 28 %
