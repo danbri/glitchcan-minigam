@@ -58,3 +58,22 @@ Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a st
 - **Hair that sinks at the start.** The groom already has its weight. Give the solver only the change of gravity.
 - **Wrinkles after a change of the rest points.** `Face.L0` holds the rest lengths; compute it again.
 - `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
+
+## Skin
+
+Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape), `scripts/build-skin.py` (marks).
+
+- **Change pigment, not colour.** Set `mel` and `blood` in `PEOPLE_SKIN`. A tint on the result makes dark skin orange and light skin mauve.
+- **Uneven melanin must be small.** It looks olive and dirty when blood is low at the same place. Put most of the variation in blood, and keep a floor under low blood.
+- **Pigment noise acts as an exponent.** The same amount is far too strong on dark skin. The shader makes it weaker as `base.x` rises.
+- **The dark-eye mask is a level of the shared picture.** It also matches the skin round the mouth. Limit it by height from the eye (`uEye`).
+- **Lips:** much blood and a sharp edge look like lipstick. Use a blurred mask (LOD bias), broken by noise, little film and vertical lines.
+- **Gloss:** one smooth film gives a wet spot. Break the film with noise of 2 to 5 mm. Keep the smooth film for sweat.
+- **Small drops of sweat look like salt from far away.** Fade the drops with distance and let the film stay.
+- **Light from behind:** a point that faces away is always in its own shadow. If you ignore the shadow there, orange rings appear on the nose. Look 5 mm nearer to the light.
+- **Fuzz scatters forward.** With a warm light from behind it turns yellow. Keep it thin and in shadow.
+- **Shadow functions:** put code that uses `texture2DCompare` after `shadowmap_pars_fragment`. A shader error removes the whole face while all number checks pass, so stop on "Shader Error" in the console.
+- **Judge at the usual distance on a phone (390 wide) and close.** A first version was correct in numbers and too clean, like a beauty photo.
+- Ana's default look is the owner's "best face": awake lids, warm skin, amber eyes. Make the reference view (yaw -0.55, 0.56 m, eyes to the camera) after each
+  change of colour, light, lids or hair, and look also at the dance page at whole-body distance. Whole persons use `personLight()` of `light.js`; do not set
+  other lights or tone mapping on a page. Record: `docs/people-body/skin.md`.

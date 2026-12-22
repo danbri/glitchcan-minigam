@@ -2,7 +2,8 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from './figure.js?v=4'
 import { PEOPLE } from './people.js?v=3'
-import { wear } from '../faces/head.js?v=9'
+import { personLight } from '../faces/light.js?v=1'
+import { wear } from '../faces/head.js?v=10'
 const $ = s => document.querySelector(s), canvas = $('#world'), stage = $('#stage'), says = $('#says'), view = { yaw: -.12, pitch: .2, far: 1 }
 $('tbody').append(...PEOPLE.map(p => { const r = document.createElement('tr'), a = Object.assign(document.createElement('a'), { href: 'ana.html?who=' + p.name.toLowerCase(), textContent: p.name }); for (const c of [a, p.age, p.tall.toFixed(2) + ' m', p.mass.toFixed(0) + ' kg']) { const d = document.createElement('td'); d.append(c); r.append(d) } return r }))
 let gl, scene, camera, dirty = true
@@ -21,8 +22,8 @@ const orange = new T.MeshBasicMaterial({ color: '#ffa53c', wireframe: true, tran
 function capsule(a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), m = new T.Mesh(new T.CapsuleGeometry(r, d.length(), 4, 10), orange); m.position.copy(A).addScaledVector(d, .5); if (d.length() > 1e-6) m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return m }
 function label(text) { const c = Object.assign(document.createElement('canvas'), { width: 256, height: 64 }), g = c.getContext('2d'); g.font = '600 44px system-ui'; g.textAlign = 'center'; g.fillStyle = '#edf6f3'; g.fillText(text, 128, 46); const m = new T.Texture(c); m.colorSpace = T.SRGBColorSpace; m.needsUpdate = true; const s = new T.Sprite(new T.SpriteMaterial({ map: m, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(.6, .15, 1); return s }
 try {
-  gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.ACESFilmicToneMapping; scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(30, 1, .05, 60)
-  scene.add(new T.HemisphereLight('#dff3ff', '#54463a', 1.7)); const sun = new T.DirectionalLight('#fff0db', 2.6); sun.position.set(3, 4.5, 2.2); scene.add(sun)
+  gl = new T.WebGLRenderer({ canvas, antialias: true }); scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(30, 1, .05, 60)
+  personLight(gl, scene)
   const floor = new T.Mesh(new T.CircleGeometry(30, 64), new T.MeshStandardMaterial({ color: '#4d6f6c', roughness: .95 })); floor.rotation.x = -Math.PI / 2; scene.add(floor); const grid = new T.GridHelper(12, 24, '#a7cfc6', '#7ea59f'); grid.position.y = .001; grid.material.transparent = true; grid.material.opacity = .28; scene.add(grid)
   const r = await fetch('ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; requestAnimationFrame(draw); const all = []
   for (const [i, p] of PEOPLE.entries()) { says.textContent = `Loading ${i + 1} of ${PEOPLE.length}`; w.bin_who(i); const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))), g = new T.Group(), hard = new T.Group()

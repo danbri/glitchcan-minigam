@@ -20,9 +20,9 @@ const v3 = (a, o) => new T.Vector3(a[o], a[o + 1], a[o + 2]), M4 = (s, b) => { c
 const fingers = s => LINKS.map(l => [l[1], ...l.slice(2)].map(b => M4(s, b)))
 
 function build() {
-  gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap
+  gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap
   scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(34, 1, .02, 20)
-  scene.add(new T.HemisphereLight('#eef7ff', '#6b5a4c', 1.7)); const sun = new T.DirectionalLight('#fff0db', 2.6); sun.position.set(1.6, 2.6, 1.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -.45, right: .45, top: .45, bottom: -.45, near: .5, far: 5 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .003; sun.target.position.set(.35, 1.1, 0); scene.add(sun, sun.target)
+  scene.add(new T.HemisphereLight('#f6f3f0', '#b8957f', 1.9)); const sun = new T.DirectionalLight('#ffe9d2', 3); sun.position.set(1.6, 2.6, 1.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -.45, right: .45, top: .45, bottom: -.45, near: .5, far: 5 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .003; sun.target.position.set(.35, 1.1, 0); scene.add(sun, sun.target)
   const floor = new T.Mesh(new T.CircleGeometry(16, 64), new T.MeshStandardMaterial({ color: '#4d6f6c', roughness: .95 })); floor.rotation.x = -Math.PI / 2; scene.add(floor); world = new T.Group(); scene.add(world)
   const many = (g, m, n, order) => { const x = new T.InstancedMesh(g, m, n); x.frustumCulled = false; x.renderOrder = order; x.setColorAt(0, new T.Color()); world.add(x); return x }
   cords = many(new T.CylinderGeometry(1, 1, 1, 7), new T.MeshStandardMaterial({ roughness: .5 }), 68 * 11, 1); for (const m of [cords.material]) { m.depthWrite = true }
@@ -98,7 +98,7 @@ const zero = () => { all('#groups input').forEach(i => { i.value = 0; i.nextElem
 $('#angles').append(...FINGERS.map(n => { const r = document.createElement('tr'), h = Object.assign(document.createElement('th'), { scope: 'row', textContent: n }); r.append(h, ...Array.from({ length: 4 }, () => document.createElement('td'))); return r }))
 all('[data-hand]').forEach(b => { b.onclick = () => { hand = +b.dataset.hand; all('#wrist input').forEach(e => { delete e.dataset.mine }); marks() } }); all('[data-view]').forEach(b => { b.onclick = () => { view.kind = b.dataset.view; marks() } })
 let tire = 0; all('[data-tire]').forEach(b => { b.onclick = () => { tire = +b.dataset.tire; w.hand_tire(tire); press(all('[data-tire]'), c => c === b) } }); $('#slow').onclick = e => { view.slow = !view.slow; e.currentTarget.setAttribute('aria-pressed', view.slow) }
-$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i)))
+$('#who').append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); $('#who').parentElement.hidden = PEOPLE.length < 2
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); busy = true; says.textContent = 'The picture stopped. It starts again when the device gives the graphics back.' }); canvas.addEventListener('webglcontextrestored', () => { busy = false; delete says.dataset.t })
 /** Largest distance (mm) of the visible skin of the fingers from the contact shapes, for the check. Points in the web and at the joints are left out. */
 function gaps() { const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, u = mesh.userData, P = mesh.geometry.attributes.position.array, o = { out: 0, in: 0, n: 0, mean: 0 }, inv = h.map(l => l.map(m => m.clone().invert())), v = new T.Vector3()

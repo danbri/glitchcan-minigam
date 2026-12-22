@@ -22,7 +22,7 @@ export function fit(who, x, y, z, arms) {
 /** Points, normals, colours, texture places and bones of a person in the rest pose, in the units of the body. bytes, indices: mesh in the format of picture-house. rest: the joints of the solver. more: the hands (hand-skin.js). real: body 3, with real hands. */
 export function shape(who, rest, bytes, indices, more, real = false) {
   const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), n = bytes.byteLength / 24, half = T.DataUtils.fromHalfFloat
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tint = new Float32Array(n * 3).fill(1), bone = new Uint8Array(n * 6), wt = new Float32Array(n * 6), layer = new Int8Array(n), c = new T.Color()
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tint = new Float32Array(n * 3).fill(1), bone = new Uint8Array(n * 6), wt = new Float32Array(n * 6), layer = new Int8Array(n), flesh = new Float32Array(n), c = new T.Color()
   for (let i = 0, o = 0; i < n; i++, o += 24) {
     const x = d.getInt16(o, true) / 1e4, y = d.getInt16(o + 2, true) / 1e4, z = d.getInt16(o + 4, true) / 1e4, w = d.getInt16(o + 6, true), right = w > 0, kind = Math.abs(w) - 2
     const l = k => d.getUint8(o + 16 + k) / 255, [thigh, shin, foot, upper, fore] = [0, 1, 2, 3, 4].map(l), arms = Math.min(1, upper + fore)
@@ -31,18 +31,20 @@ export function shape(who, rest, bytes, indices, more, real = false) {
     for (let k = 0; k < 3; k++) { pos[3 * i + k] = p[k]; nor[3 * i + k] = d.getInt8(o + 8 + k) / 127 } pos[3 * i + 1] += FLOOR
     if (arms > .5) { const q = rest[FORE], h = pos[3 * i + 1] - q[1], ax = q[0], az = (right ? 1 : -1) * q[2], dx = pos[3 * i] - ax, dz = pos[3 * i + 2] - az, r = Math.hypot(dx, dz), near = step(-.13, -.09, h) * (1 - step(.03, .07, h)), most = CUFF + (r - CUFF) * .15; if (r > CUFF) { const k = mix(1, most / r, near); pos[3 * i] = ax + dx * k; pos[3 * i + 2] = az + dz * k } } // the rolled cuff of the source mesh has a corner 10 cm from the elbow
     const u = half(d.getUint16(o + 12, true)), v = half(d.getUint16(o + 14, true)); layer[i] = kind >= 16 ? -1 : kind
+    // Bare skin: 1 for the hands and the parts that the wardrobe marks as skin, .5 where the picture must decide (the old outfit of Ana: arms and feet).
+    flesh[i] = i >= more.start || kind >> 8 === 6 || who.look && kind >= 0 && kind < 16 && y < 1.3 ? 1 : !who.look && kind >= 0 && kind < 16 && (arms > .5 && y < 1.09 || foot > .5) ? .5 : 0
     if (kind >= 16) c.setRGB((u - 1) * 256 / 255, (v - 1) * 256 / 255, ((kind - 16) % 256) / 255, T.SRGBColorSpace).toArray(tint, 3 * i); if (kind >> 8 === 6 && who.skin) for (let k = 0; k < 3; k++) tint[3 * i + k] *= who.skin[k]; if (kind >= 16); else if (kind < 0) tint.set([.024, .036, .075], 3 * i); else { uv[2 * i] = u; uv[2 * i + 1] = v }
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
     const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right || real ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
-    const open = f ? 1 - f.h : 1, flesh = f ? f.w.map(([b, v]) => [BONES + side * PARTS + b, v * f.h]) : []
-    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [right ? PALM : real ? LPALM : LFORE, fore * wrist]].map(([b, v]) => [b, v * open]).concat(flesh).filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    const open = f ? 1 - f.h : 1, digits = f ? f.w.map(([b, v]) => [BONES + side * PARTS + b, v * f.h]) : []
+    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [right ? PALM : real ? LPALM : LFORE, fore * wrist]].map(([b, v]) => [b, v * open]).concat(digits).filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
     const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
   }
   // One list of triangles for each material: -1 plain colours, 0 to 4 a picture, + 8 for hair. A mirrored head has its triangles the wrong way round; turn them.
   const curl = i => who.form === 'M' ? layer[i] === 4 : layer[i] === 0 && uv[2 * i] < .43 && uv[2 * i + 1] > .71875 && pos[3 * i + 1] > 1.35, lists = new Map(), at = (i, k) => pos[3 * i + k]
   for (let j = 0; j < indices.length; j += 3) { let [a, b, c] = indices.subarray(j, j + 3); const l = layer[a] + (who.hair && curl(a) && curl(b) && curl(c) ? 8 : 0), u = [0, 1, 2].map(k => at(b, k) - at(a, k)), v = [0, 1, 2].map(k => at(c, k) - at(a, k)); let side = 0; for (let k = 0; k < 3; k++) { const p = (k + 1) % 3, q = (k + 2) % 3; side += (u[p] * v[q] - u[q] * v[p]) * (nor[3 * a + k] + nor[3 * b + k] + nor[3 * c + k]) }
     if (side < 0) [b, c] = [c, b]; if (!lists.has(l)) lists.set(l, []); lists.get(l).push(a, b, c) }
-  return { n, pos, nor, uv, tint, bone, wt, lists: [...lists].sort((a, b) => a[0] - b[0]) }
+  return { n, pos, nor, uv, tint, bone, wt, flesh, lists: [...lists].sort((a, b) => a[0] - b[0]) }
 }
 
 /** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */

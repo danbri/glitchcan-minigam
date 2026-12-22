@@ -1,7 +1,7 @@
 // The face as a body part: muscles that only pull, a soft layer that slides on skull and jaw, a jaw joint with mass, lids that slide on the eyeballs, lips
 // that touch. No Three.js here, so the tests run in Node. Frame of the muscles: cm, x to the left of the person, y up, z forward. Frame of the points: metres
 // in the rest pose of the body (x forward, y up, z to the right). Method, sources and choices: docs/people-body/faces.md.
-import { uneven } from './uneven.js?v=1'
+import { uneven } from './uneven.js?v=2'
 const TYPE = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, f4: Float32Array }
 export function unpack(buffer) {
   const d = new DataView(buffer), size = d.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size))), out = { ...head, a: {} }

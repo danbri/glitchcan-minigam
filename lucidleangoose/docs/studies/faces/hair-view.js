@@ -1,6 +1,6 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { unpack } from './face.js?v=4'
+import { unpack } from './face.js?v=5'
 import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=3'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=2'
 export { LEVELS }
@@ -10,7 +10,7 @@ const float = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RGBAFormat, 
 function cube(d, n) { const t = new T.Data3DTexture(d, ...n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; return t }
 // lookup of a grid point i lies at texel i + 0.5
 const box = (lo, n, h) => [new T.Vector3(...lo.map(v => v - h / 2)), new T.Vector3(...n.map(v => v * h))]
-export const fields = async name => { const r = await fetch(new URL(name + '.hair.bin?v=1', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
+export const fields = async name => { const r = await fetch(new URL(name + '.hair.bin?v=2', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
 
 export async function makeHair(who, face, { level = 'near', most = level === 'near' ? 2 * FULL : FULL } = {}) {
   const t0 = performance.now(), f = await fields(who.name.toLowerCase()), t1 = performance.now(), g = (heal(face), groom(who, face, f, most)), S = g.S, t2 = performance.now(), motion = new Motion(g), volume = new Volume(g); volume.fill(g.rest); volume.light([[.6, .7, .3], [-.5, .4, -.7]])
@@ -50,7 +50,7 @@ export function underHair(m, hair) {
   m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
     c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .010 * normal;')
     c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
-      .replace(/(mask = texture2D\(map, vMapUv\)\.rgb;)/, '$1 mask.b *= mix(1., .55, hairOn);').replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.[^;]*;)/, '$1 beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.5, 1., vRoots) * .9, hairOn); tuft *= mix(1., .55, hairOn);')
+      .replace(/(mask = texture2D\(map, vMapUv\)\.rgb;)/, '$1 mask.b *= mix(1., .55, hairOn);').replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.[^;]*;)/, '$1 beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.5, 1., vRoots) * .9, hairOn);').replace(/(vec3 tuft = [^;]*;)/, '$1 tuft *= mix(1., .55, hairOn);')
       .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b) * (1. - .5 * smoothstep(.5, 1., vRoots)); }\n#include <opaque_fragment>`) }
   m.customProgramCacheKey = () => key + 'hair'; m.needsUpdate = true; return m
 }
