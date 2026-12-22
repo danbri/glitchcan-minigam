@@ -583,7 +583,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
       const display = surface?.texture ?? (readback ? target : context.getCurrentTexture())
       const z = shared?.held ? null : world.atlas.draw(camera, retained ?? display)
       const encoder = device.createCommandEncoder()
-      if (shared) shared.resolve(encoder, display, z, camera, world.atlas?.lens)
+      if (shared) shared.resolve(encoder, display, z, camera, world.atlas?.lens, world.unitsPerMetre)
       const pitch = Math.ceil(width / 64) * 256
       if (readback && !surface)
         encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [width, height])
@@ -811,7 +811,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
         time: performance.now() / 1000,
       })
     if (styled) styler.resolve(encoder, outputTexture, comp.style, depth, camera, comp.styleFrame)
-    shared?.resolve(encoder, destination, depth, camera)
+    shared?.resolve(encoder, destination, depth, camera, null, world.unitsPerMetre)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [

@@ -8,10 +8,11 @@ export function setupAtlas(player, remember) {
     cache.mode = name
     $('mode').value = cache.mode
     $('return').hidden = cache.mode === 'live'
+    $('return').textContent = cache.mode === 'survey' ? 'Orbit recorded views' : 'Return to live'
     player.stillFrame = null
   }
   $('mode').onchange = (e) => mode(e.target.value)
-  $('return').onclick = () => mode('live')
+  $('return').onclick = () => mode(player.stage?.atlas?.mode === 'survey' ? 'trail' : 'live')
   function show(world, q) {
     const route = world.atlas
     $('tools').hidden = !player.stage?.atlas

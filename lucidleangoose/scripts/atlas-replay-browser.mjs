@@ -206,6 +206,7 @@ function compare() {
   for (let i = 0; i < source.length; i += 4) {
     if (matches(depth, i, sky)) continue
     visible++
+    // Captured sky directions can cover a gap. Always report errors as well.
     const gap = matches(points, i, clear)
     const stillGap = matches(trail, i, clear)
     if (gap && !stillGap) {
@@ -334,8 +335,11 @@ try {
     const returnM = +(-0.75 * step).toFixed(3)
     for (const mode of ['points', 'trail', 'source', 'live', 'depth']) {
       await draw(mode, mode, returnM)
-      if (mode === 'source' || mode === 'live') await draw(mode + 'Repeat', mode, returnM)
+      if (mode !== 'depth') await draw(mode + 'Repeat', mode, returnM)
     }
+    const survey = frames.find((f) => f.label === 'trail').stats
+    assert.equal(survey.slots, 3)
+    assert.ok(survey.worldBytes <= 25166208)
     const comparison = await page.evaluate(compare)
     const elapsedMs = Math.round(performance.now() - start)
     console.log(JSON.stringify({ slug, ...scene, viewport, loadMs, elapsedMs, frames, comparison }))
