@@ -15,9 +15,9 @@ vec3 fibre(vec3 T, vec3 V, vec3 L, vec3 sigma, float rough, float shift, float t
 vec3 lit(vec3 T, vec3 V, vec3 L, vec3 light, float open, vec3 sigma, vec3 base, float rough, float shift) {
   // hairs in front take light away and colour it: Zinke and others 2008, one mean fibre
   float tau = -10. * log(max(open, .003)); vec3 pass = exp(-tau * (.055 + .05 * sqrt(sigma)));
-  vec3 one = fibre(T, V, L, sigma, rough, shift, 1.) * exp(-.16 * tau);
+  vec3 one = fibre(T, V, L, sigma, rough, shift, 1.) * exp(-.10 * tau) * 1.35;
   vec3 N = normalize(V - T * dot(V, T)); float wrap = (dot(N, L) + 1.) * .25 + .12, sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L)));
-  return light * (one + base * pass * wrap * sinT * .55); }
+  return light * (one + base * pass * wrap * sinT * .46); }
 `
 export const STRAND_GLSL = `
 uniform highp sampler2D guides, clumps; uniform highp sampler3D skull; uniform vec3 skullLo, skullSize;
@@ -71,6 +71,6 @@ void main() {
   // A wide ribbon shows as some single hairs.
   float x = vAcross.x / max(vAcross.y, 1e-4), many = clamp(floor(vAcross.y / 2.2), 1., 4.), cell = (x * .5 + .5) * many, k = fract(cell) * 2. - 1., thin = many > 1. ? 1. - smoothstep(.55, 1., abs(k)) * .85 : 1.;
   vec3 V = normalize(-vP), T = normalize(vT + vAcross.z * normalize(V - vT * dot(V, vT)) + .05 * (floor(cell) - .5 * many + .5) * V * step(1.5, many)), c = lit(T, V, sunTo, sunLight, vVol.r, vSigma, vBase, finish.x, finish.y) + lit(T, V, rimTo, rimLight, vVol.g, vSigma, vBase, finish.x, finish.y);
-  float open = vVol.b; vec3 N = normalize(V - T * dot(V, T)), deep = vBase * mix(vec3(1.), .5 + vBase, 1. - open), sky = mix(groundLight, skyLight, .5 + .5 * dot(N, upTo)); c += deep * sky * (.12 + .88 * open) * .62; c += .012 * sky * open * open;
+  float open = vVol.b; vec3 N = normalize(V - T * dot(V, T)), deep = vBase * mix(vec3(1.), .5 + vBase, 1. - open), sky = mix(groundLight, skyLight, .5 + .5 * dot(N, upTo)); c += deep * sky * (.12 + .88 * open) * .62; c += .006 * sky * open * open;
   float alpha = thin * opacity; if (alpha < .06) discard; c = film(c); colour = vec4(mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)), alpha);
 }`
