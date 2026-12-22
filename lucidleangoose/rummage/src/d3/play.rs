@@ -12,7 +12,7 @@ pub struct Play { pub bench: Bench, pub pose: [usize; 2], pub since: [f64; 2], /
     pub user: Vec<f64> }
 fn aim(mcp: [f64; 4], spread: [f64; 4], pip: [f64; 4], dip: [f64; 4], thumb: [f64; 4]) -> Aim { let mut a = [N; 23]; for f in 0..4 { a[3 + 4 * f] = mcp[f]; a[4 + 4 * f] = spread[f]; a[5 + 4 * f] = pip[f]; a[6 + 4 * f] = dip[f]; } a[19..].copy_from_slice(&thumb); a }
 impl Play {
-    pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[42.0, 8.0, 26.0, 82.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
+    pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[20.0, 3.0, 22.0, 76.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
     fn drop(&mut self, h: usize) { if let Some(i) = self.has[h].take() { self.bench.sim.objs.remove(i); for x in self.has.iter_mut().flatten() { if *x > i { *x -= 1; } } } }
     /// Choose a pose for a hand (0 right, 1 left). A pose that needs the wrist in one place sets it.
     pub fn choose(&mut self, h: usize, p: usize) { self.drop(h); self.pose[h] = p;
