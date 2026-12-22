@@ -58,9 +58,8 @@ try {
   assert.ok(far(whole.target, whole.body) < 0.01)
   // Double tap on the head.
   const [x, y] = await seen(whole.face)
-  await page.evaluate(() => { player.world.step = ((f) => function (dt) { return f.call(this, dt) })(player.world.step) })
   await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y)
-  for (let i = 0; i < 90; i++) { await page.evaluate(() => { player.last = performance.now() - 16; player.controls.update(0.016); player.stillFrame = null }); await page.waitForTimeout(20) }
+  for (let i = 0; i < 8; i++) { await draw(0); await page.waitForTimeout(150) } // the flight goes by the clock of the page
   const tapped = await draw(0, 'double-tap')
   assert.ok(far(tapped.target, tapped.face) < 0.03, 'double tap: ' + far(tapped.target, tapped.face))
   if (process.env.SHORT) process.exitCode = 0
