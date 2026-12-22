@@ -21,6 +21,8 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
     arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
     /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
     pub asleep: bool, calm: usize,
+    /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
+    pub floor: bool,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
 #[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
@@ -51,7 +53,7 @@ impl Sim {
     /// Ana stands at rest; the objects have settled. The muscles start with the excitation that holds the pose.
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0 };
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
@@ -196,6 +198,11 @@ impl Sim {
         if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
+        if body && self.floor {
+            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
+            // The left arm has no practice shape: elbow, wrist, hand.
+            for (e, (b, at, r)) in [(LUPPER, [-0.012, -0.2785, -0.041], 0.040), (LUPPER + 1, [0.003, -0.216, -0.008], 0.031), (LUPPER + 1, [0.0, -0.30, -0.008], 0.020)].into_iter().enumerate() { let x = self.place(b, at); if x[1] < r + M { self.touch((63, e, 0), b, GROUND, 9, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 3.0e4, 400.0); } }
+        }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
             if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
