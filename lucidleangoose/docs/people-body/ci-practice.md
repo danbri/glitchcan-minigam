@@ -2,9 +2,12 @@
 
 22 December 2026. Workflow: `.github/workflows/muscle-practice.yml` (start it by hand: Actions, muscle-practice, Run workflow).
 
-- **Inputs:** `job` (step-reflex, flat-arm, ana-reach, tongue), `minutes` (1 to 330), `seeds` (1 to 16). Each seed is one job with 4 cores.
+- **Inputs:** `job` (step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue), `minutes` (1 to 330), `seeds` (1 to 16). Each seed is one job with 4 cores.
 - **Results:** branch `ml/results`, folder `<run id>-<job>/seed-N/`. Copy the results that matter into `docs/` on `master`.
-- **Only step-reflex has run so far.** The other three jobs are not tested on CI.
+- **ana-reach:** practice from zero. **ana-script:** tunes the scripted opponent. **ana-lessons:** copies the script (a third of the time, at most 40
+  minutes), then practises. See `rummage-ana.md`.
+- **flat-arm** is not tested on CI.
+- Runners differ: in one run the fastest seed did 2 times as many steps as the slowest. Compare seeds by steps, not by minutes.
 
 ## First result: step reflex
 

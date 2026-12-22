@@ -2,6 +2,8 @@
 
 Started 22 December 2026. Status: first experiment passed. [Live page](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/) · [Code](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/rummage)
 
+Next step, Ana in 3D on her own feet: [`rummage-ana.md`](rummage-ana.md) · [page](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html).
+
 ## Direction (the owner's words, December 2026)
 
 > For now lets work on the scriptable muscle dolls following the directions recently initiated and the on-gou solver. In

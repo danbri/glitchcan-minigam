@@ -115,7 +115,7 @@ function tell() {
   const s = now_, name = ['Practised', 'Script', 'Reflex only'][mode], what = !s[7] ? 'The calculation failed' : s[2] ? 'She fell' : s[1] ? 'She has it' : s[3] ? 'Holding the core' : s[0] >= 11.9 ? 'Time is up' : s[0] < .4 ? 'Standing' : 'Reaching', feel = ZONES.filter((_, i) => s[TOUCH + i] > .25)
   const left = Math.round(s.slice(FEET + 4, FEET + 8).reduce((a, b) => a + b, 0) / 10) * 10, right = Math.round(s.slice(FEET, FEET + 4).reduce((a, b) => a + b, 0) / 10) * 10, line = `${name} · ${s[0].toFixed(0)} s`
   if (what + line !== said) { said = what + line; says.replaceChildren(what, Object.assign(document.createElement('small'), { textContent: line })) }
-  $('#feel').textContent = `Left foot ${left} N, right foot ${right} N. ` + (feel.length ? `Touch: ${feel.join(', ')}.` : 'No touch on her hand.')
+  $('#feel').textContent = s[2] ? 'After a fall her muscles go slack and the trial is lost.' : `Left foot ${left} N, right foot ${right} N. ` + (feel.length ? `Touch: ${feel.join(', ')}.` : 'No touch on her hand.')
 }
 const fetchState = () => { const at = w.bin_state(); return new Float32Array(w.memory.buffer, at, 1040).slice() } // the call can move the memory
 let owed = 0, last = 0, clock = 0
