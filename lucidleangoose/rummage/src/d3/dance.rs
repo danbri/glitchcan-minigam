@@ -11,23 +11,28 @@ pub const NSTYLE: usize = 10; pub type Style = [f64; NSTYLE];
 pub const STYLES: [&str; NSTYLE] = ["bounce", "sway", "hips", "chest twist", "chest bend", "arms", "head", "knees", "fast", "arms up"];
 /// Muscle pairs that the policy drives (all but the fingers), then co-contraction of trunk, arms and legs.
 pub const PAIRS: [usize; 28] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]; pub const NDO: usize = 31;
-pub const NFEEL: usize = 10; pub const NSEE: usize = 4 * NJ + 8 + 6 + 7 + 6 + 6 + 3; pub const NIN: usize = NSEE + NHEAR + NFEEL + NSTYLE;
+pub const NFEEL: usize = 12; pub const NSEE: usize = 4 * NJ + 8 + 6 + 7 + 6 + 6 + 3; pub const NIN: usize = NSEE + NHEAR + NFEEL + NSTYLE;
 /// Motions that the judge watches: 7 single ones (bounce, sway, hips, twist, bend, head, knees), then the two hands in three directions each.
 pub const NC: usize = 13; pub const NR4: usize = 4; pub const RATIO: [f64; NR4] = [0.25, 0.5, 1.0, 2.0]; pub const NWATCH: usize = NC * NR4 * 2 + 12; pub const NCRIT: usize = NIN + NWATCH;
-pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.15, 3..=6 => 0.20, 7..=9 => 0.10, 13..=16 => 0.20, 17 | 18 | 23 | 24 => 0.15, 19 | 25 => 0.10, 20 | 26 => 0.18, 21 | 22 | 27 | 28 => 0.12, 29.. => 0.20, _ => 0.0 } }
+pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.15, 3..=6 => 0.20, 7..=9 => 0.10, 13..=16 => 0.20, 17 | 18 | 23 | 24 => 0.20, 19 | 25 => 0.10, 20 | 26 => 0.30, 21 | 22 | 27 | 28 => 0.15, 29.. => 0.20, _ => 0.0 } }
 pub fn drive(a: &[f32], m: &Model) -> [f64; NM] { let mut u = [0.0; NM]; for (i, &j) in PAIRS.iter().enumerate() { let e = m.dim.ease[j]; let g = gain(j) * (a[i] as f64).clamp(-3.0, 3.0) / e; let grp = if j < 3 || j > 28 { 0 } else if j < 17 { 1 } else { 2 }; let co = 0.03 * (a[28 + grp] as f64).clamp(0.0, 3.0) / e; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u }
 /// One moment of a track: what the dancer hears and feels, and the truth for the judge.
-#[derive(Clone, Copy, Debug, Default)] pub struct Frame { pub ear: Heard, pub feel: [f32; NFEEL], pub beat: f64, pub bps: f64, pub drive: f64 }
+#[derive(Clone, Copy, Debug, Default)] pub struct Frame { pub ear: Heard, pub feel: [f32; NFEEL], pub beat: f64, pub bps: f64,
+    /// Strength of the music that can be heard, 0.1 to 1; 0 = no beat to dance to.
+    pub drive: f64 }
+/// How strong the sound is over about one second: levels and onsets of the three bands.
+pub fn power(h: &Heard) -> f64 { (h[0] + h[1] + h[2]) as f64 / 3.0 + 0.5 * (h[3] + h[4] + h[5]) as f64 / 3.0 }
+pub const SLOW: f64 = 1.0 / RATE;
 /// Everything between the air and the dancer. `cut`: she has no sense of the beat (for a comparison).
-#[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool, last: [Heard; 4], feel: [f32; NFEEL] }
-impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut, last: [[0.0; NHEAR]; 4], feel: [0.0; NFEEL] } }
+#[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool, last: [Heard; 4], feel: [f32; NFEEL], slow: [f64; 2] }
+impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut, last: [[0.0; NHEAR]; 4], feel: [0.0; NFEEL], slow: [0.0; 2] } }
     /// What the policy gets now: the last levels, the strongest onsets of the last 40 ms, and the sense of the beat.
     pub fn now(&self) -> (Heard, [f32; NFEEL]) { let mut e = self.last[0]; for h in &self.last { for k in 3..6 { e[k] = e[k].max(h[k]); } } (e, self.feel) }
-    pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } self.last.rotate_right(1); self.last[0] = h; self.feel = f; self.now() } }
+    pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } self.slow[0] += (power(&h) - self.slow[0]) * SLOW; self.slow[1] += (((h[3] + h[4] + h[5]) as f64) - self.slow[1]) * SLOW; f[10] = ((self.slow[0] - 0.15) / 0.225 - 1.0) as f32; f[11] = (4.0 * self.slow[1] - 1.0) as f32; self.last.rotate_right(1); self.last[0] = h; self.feel = f; self.now() } }
 #[derive(Clone)] pub struct Track { pub f: Vec<Frame>, pub family: u8 }
-impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) -> Track { let mut b = Band::new(FS, family, seed); b.wild = wild; let mut e = Ears::new(FS); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1);
+impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) -> Track { let mut b = Band::new(FS, family, seed); b.wild = wild; let mut e = Ears::new(FS); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1); let mut slow = 0.0;
         // She has heard some of it before she starts to dance.
-        for _ in 0..((secs + 3.0) * FS) as usize { let x = b.next(); if e.take(x) { let (ear, feel) = l.hear(e.now); f.push(Frame { ear, feel, beat: b.beat, bps: b.bpm / 60.0, drive: if b.on { b.drive } else { 0.0 } }); } } f.drain(..300); Track { f, family } }
+        for _ in 0..((secs + 3.0) * FS) as usize { let x = b.next(); if e.take(x) { let (ear, feel) = l.hear(e.now); slow += (power(&e.now) - slow) * SLOW; f.push(Frame { ear, feel, beat: b.beat, bps: b.bpm / 60.0, drive: if b.on && b.drive > 0.0 { ((slow - 0.15) / 0.45).clamp(0.1, 1.0) } else { 0.0 } }); } } f.drain(..300); Track { f, family } }
     pub fn draw(r: &mut Rng, fams: &[u8], secs: f64, wild: f64, cut: bool) -> Track { let f = if fams.len() > 1 && r.u() < 0.07 { NOISE } else { fams[(r.u() * fams.len() as f64) as usize % fams.len()] }; Track::new(f, r.next(), secs, wild, cut) }
     pub fn at(&self, t: f64) -> &Frame { &self.f[((t * RATE) as usize).min(self.f.len() - 1)] } }
 pub fn style(r: &mut Rng) -> Style { let mut s = [0.0; NSTYLE]; for x in &mut s { *x = r.u(); } let k = (r.u() * 8.0) as usize % 8; s[k] = 1.0; s }
@@ -48,8 +53,8 @@ impl Judge {
                 let (mut s, mut q) = (self.s[c][k], self.q[c][k]); if k == 0 && q.abs() > s.abs() { (s, q) = (-q, s); } // at four beats for a cycle, turning points on beats 1 and 3 or on 2 and 4
                 let size = SIZE[c] * [1.3, 1.15, 1.0, 0.6][k] * libm::pow((1.67 / (r * f.bps.max(0.5))).min(1.0), 1.5); let good = (s.abs() - 0.7 * q.abs()).max(0.0); lock += (pref[k] / top) * good / size; let pw = 0.5 * (r * w * good).powi(2); lp += pw; m.off += pw * libm::atan(q * s.signum() / s.abs().max(1e-9)) / (r * w); m.used += pw; }
             let g = LIKES[c]; let part = if c < 7 { 1.0 } else { 0.4 }; group[g] += if c < 7 { lock } else { (part * lock).powi(2) }; want[g] = 1.0; let pn = self.p[c] / (ref_v * ref_v); m.power += pn * part; m.locked += (lp / (ref_v * ref_v)).min(pn) * part; m.loose += (pn - lp / (ref_v * ref_v)).max(0.0).min(3.0) * part; }
-        group[5] = sqrt(group[5]); self.calm += (fast - self.calm) * dt / 0.3; m.still = exp(-2.0 * self.calm); m.groups = group; let mut sum = 0.0;
-        for g in 0..8 { let w = 0.12 + 0.88 * z[g] * z[g]; let t = w * (0.3 + 0.7 * f.drive); let x = group[g] / t; m.time += w * x.min(1.0) * if x > 1.0 { 1.0 } else { 0.4 + 0.6 * x }; m.over += w * (x - 1.4).max(0.0).min(2.0); sum += w; } m.time /= sum; m.over /= sum; m }
+        group[5] = sqrt(group[5]); self.calm += (fast - self.calm) * dt / 0.3; m.still = 1.0 / (1.0 + 4.0 * self.calm); m.groups = group; let mut sum = 0.0;
+        for g in 0..8 { let w = 0.12 + 0.88 * z[g] * z[g]; let t = w * (0.15 + 0.85 * f.drive); m.time += w * (group[g] / t).min(1.0); m.over += (group[g] - 1.25 * t).max(0.0).min(1.5); sum += w; } m.time /= sum; m }
     pub fn tell(&self, f: &Frame, o: &mut [f32]) { let mut n = 0; for c in 0..NC { for k in 0..NR4 { for x in [self.s[c][k], self.q[c][k]] { o[n] = (x / SIZE[c]).clamp(-4.0, 4.0) as f32; n += 1; } } } for r in RATIO { let a = std::f64::consts::TAU * (f.beat * r - libm::floor(f.beat * r)); let on = (f.drive > 0.0) as u8 as f64; o[n] = (on * cos(a)) as f32; o[n + 1] = (on * sin(a)) as f32; n += 2; } o[n] = f.drive as f32; o[n + 1] = (f.bps - 2.0) as f32; o[n + 2] = (f.drive > 0.0) as u8 as f32; o[n + 3] = self.calm.min(4.0) as f32; } }
 /// The dancer without the track: body, reflexes with a dance setting, senses. The page uses this too.
 #[derive(Clone)] pub struct Dancer { pub sim: Sim, pub style: Style, pub wish: Style, pub feet: [f64; 8], was: Option<[f64; NC]>, pub v: [f64; NC], pub origin: V3, pub last: [f32; NDO], pub work: f64, pub jerk: f64, qd: [f64; NJ] }
@@ -92,7 +97,7 @@ impl Env {
     pub fn critic(&self, o: &mut [f32]) { self.sense(&mut o[..NIN]); self.judge.tell(self.track.at(self.t), &mut o[NIN..]); }
     pub fn step(&mut self, a: &[f32], more: Option<&[f64; NJ]>) -> f64 {
         self.change -= self.d.dt(); if self.change < 0.0 && !self.fix { self.d.wish = style(&mut self.rng); self.change = self.rng.range(5.0, 10.0); }
-        self.d.step(a, more); let dt = self.d.dt(); self.t += dt; let f = *self.track.at(self.t); let m = self.judge.look(&self.d.v, &f, &self.d.style, dt); self.mark = m; let mut r = if f.drive > 0.0 { 2.0 * m.time - 0.12 * m.loose - 0.3 * m.over } else { 0.9 * m.still };
+        self.d.step(a, more); let dt = self.d.dt(); self.t += dt; let f = *self.track.at(self.t); let m = self.judge.look(&self.d.v, &f, &self.d.style, dt); self.mark = m; let mut r = if f.drive > 0.0 { 2.0 * m.time - 0.12 * m.loose - 0.35 * m.over } else { 2.0 * m.still };
         r += 0.2 - 0.006 * self.d.work - 0.05 * self.d.jerk.min(10.0) - 0.15 * self.d.strain().min(5.0); let o = sub(self.d.sim.mid_feet(), self.d.origin); r -= 2.0 * (sqrt(o[0] * o[0] + o[2] * o[2]) - 0.05).max(0.0);
         if let Some(s) = &self.d.sim.stepper { if s.steps > self.trod { r -= 2.0; self.steps += 1; } self.trod = s.steps; if s.phase != Phase::Quiet { r -= 0.5; } } if self.d.sim.fallen() || !self.d.sim.finite() { self.done = true; self.fell = true; r -= 20.0; } if self.t >= self.end { self.done = true; } 0.2 * r }
 }

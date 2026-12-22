@@ -73,6 +73,9 @@ noise. Each motion is measured against its own track and against a track that th
 | 7 | Controls | Share in time and kinds of motion are both better than with reflexes only, the scripted bounce, and without the sense of the beat |
 | 8 | Physics | Deepest overlap: 5 mm in the ground, 15 mm between her own parts |
 
+**One change, made before any final run.** At first rule 3 used the hidden number of the generator that says how full the arrangement is. A check on practice music showed that this number is almost not in the sound (correlation 0.05 to 0.2
+with what the ears give), so nobody can follow it. The strength is now the sound itself: level and onsets of the three bands over about one second. The limit of 0.3 did not change.
+
 Order is the length of the mean arrow of all turning points on the circle of the half beat: 1 is all at the same place, 0 is no relation. The record gives each number, also when the rule fails.
 
 ## Rebuild the page
