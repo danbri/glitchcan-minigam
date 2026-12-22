@@ -31,6 +31,7 @@ def load(voice):
     w = lambda f: c.CLEAN * np.array(C[f + '|w2v2-base|clean|w'][2]) + (1 - c.CLEAN) * np.array(C[f + '|w2v2-base|tel|w'][2])
     X, y, e, g, uX, uy, ue, ui = [], [], [], [], [], [], [], []
     for p in P:
+        if not all(f + '|utmos22' in C for f in p['f']): continue
         s = v.signs(p['r'], p['i'], len(K)) * v.A * np.where(one, 0.5, 1); a, b = (w(f) for f in p['f']); A = act[p['i']]
         X.append(A * s); y.append((a - b) / 2); e.append((a + b) / 2); g += [p['i']] * len(a)
         a, b = (C[f + '|utmos22'] for f in p['f']); uX.append(s * (A.sum(0) > 0)); uy.append((a - b) / 2); ue.append((a + b) / 2); ui.append(p['i'])
@@ -41,13 +42,13 @@ def load(voice):
 
 def ridge(X, y, w): return np.linalg.solve(X.T @ X + np.diag(w), X.T @ y)
 def held(X, y, yf, g, w, norm, reps=4):
-    """Held-out slope along the fitted direction (unit step in the curvature norm): mean per row and z over sentences."""
-    S = np.unique(g); pr = np.zeros(len(y))
+    """Prediction for the sentences that are not in the fit: (share of the predicted change that is real, z over sentences)."""
+    S = np.unique(g); pr, pn = np.zeros(len(y)), np.zeros(len(y))
     for r in range(reps):
         sid = np.random.default_rng(r).permutation(S)
         for f in range(5):
-            m = np.isin(g, sid[f::5]); b = ridge(X[~m], yf[~m], w); pr[m] += X[m] @ b / np.sqrt((b ** 2 * norm).sum()) / reps
-    q = np.array([(pr[g == s] * y[g == s]).sum() for s in S]); return q.sum() / (pr ** 2).sum(), q.mean() / (q.std(ddof=1) / len(q) ** 0.5)
+            m = np.isin(g, sid[f::5]); b = ridge(X[~m], yf[~m], w); q = X[m] @ b; pr[m] += q / reps; pn[m] += q / np.sqrt((b ** 2 * norm).sum()) / reps
+    q = np.array([(pn[g == s] * y[g == s]).sum() for s in S]); return (pr * y).sum() / (pr ** 2).sum(), q.mean() / (q.std(ddof=1) / len(q) ** 0.5)
 
 def settings(voice, scales, parts='abcd', name='J'):
     U = json.load(open(os.path.join(c.D, 'dir-%s.json' % voice))); T, st = U['steps'], U['start']; o = {}
@@ -75,11 +76,10 @@ if __name__ == '__main__':
     u2 = (d['uX'] ** 2).sum(1); du = d['ue'] - d['u0'][d['ui']]; cu = -2 * (du * u2).sum() / (u2 ** 2).sum()
     print('%s: %d pairs, %d words, %d knobs; at the design points loss %+.4f nats per character, UTMOS22 %+.3f' % (voice, d['n'], len(d['y']), len(K), de.mean() * na.max() / ch, du.mean()))
     print('held-out slope along the fitted direction, share of the prediction and z: loss %.2f (%.1f), UTMOS22 %.2f (%.1f); curvature %.4f, %.5f' % (*hs, *us, cv, cu))
+    b, ub = b * max(hs[0], 0), ub * max(us[0], 0)  # the held-out shares shrink the slopes, so scale 1 is about the best step
     G, Hh = b * na / ch, cv * na / ch; u = -(G - LAM * ub) / (Hh + LAM * cu)
-    # expected slopes shrunk by the held-out share: the scale 1 is then about the best step, if the curvature is right
-    u *= hs[0]
     print('scale 1: rms %.2f steps, max %.2f; largest: %s' % (np.sqrt((u ** 2).mean()), abs(u).max(), ', '.join('%s %+.2f' % (K[j].replace('_KNOBS', ''), u[j]) for j in np.argsort(-abs(u) * np.sqrt(na))[:16])))
     for q in 'abcd':
-        m = np.array([c.part(k) == q for k in K]); print('   part %s: %d knobs, rms step %.2f, predicted loss %+.4f, UTMOS22 %+.3f' % (q, m.sum(), np.sqrt((u[m] ** 2).mean()), hs[0] * (G * u)[m].sum() + (Hh * u * u)[m].sum() / 2, (us[0] * ub * u - cu * u * u / 2)[m].sum()))
+        m = np.array([c.part(k) == q for k in K]); print('   part %s: %d knobs, rms step %.2f, predicted loss %+.4f, UTMOS22 %+.3f' % (q, m.sum(), np.sqrt((u[m] ** 2).mean()), (G * u)[m].sum() + (Hh * u * u)[m].sum() / 2, (ub * u - cu * u * u / 2)[m].sum()))
     json.dump({'voice': voice, 'LAM': LAM, 'start': d['D']['start'], 'steps': d['D']['steps'], 'u': dict(zip(K, u.round(4).tolist()))}, open(os.path.join(c.D, 'dir-%s.json' % voice), 'w'), indent=0)
     json.dump({'pairs': d['n'], 'held': {'loss': hs, 'utmos22': us}, 'curvature': [cv, cu], 'knobs': {k: {'loss': round(float(G[q]), 6), 'utmos22': round(float(ub[q]), 6), 'words': int(d['na'][q])} for q, k in enumerate(K)}}, open(os.path.join(c.D, 'map-%s.json' % voice), 'w'), indent=0, default=float)
