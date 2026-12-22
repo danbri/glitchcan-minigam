@@ -5,5 +5,5 @@ pub mod world;
 pub mod task;
 pub mod eye;
 pub mod pose;
-pub mod brain;
+pub mod brain; pub mod trial;
 pub mod step;
