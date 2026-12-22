@@ -2,7 +2,7 @@
 
 Owner, 2026-12-22, verbatim: "We should give them somewhat higher definition vision, weighted signals for danger/fight vs home/safe/rest settings".
 
-Status: done, except the network on the page (still `ana-eyes`) and tiredness as a cause (nothing gives it yet). Builds on `ana-eyes.md`.
+Status: done, except the network on the page (`people-inner`, which did not practise with the state). Builds on `ana-eyes.md`.
 
 ## Rule for the number of pixels, written before the results (2026-12-22, 15:26 UTC)
 
@@ -59,7 +59,7 @@ Full output: `rummage/ana/state/confirm.txt`. One network (seed 2 of the long pr
 ### Designed and learned
 
 - Designed by hand: all of `mood.rs` (causes, weights, times, all effects), the movement path of the retina, the bias on the attention.
-- Learned: how to move with less effort at rest, and to keep the task in all states (`ana-state.pi`, last section). In `ana-eyes.pi`, the network on the page, nothing
+- Learned: how to move with less effort at rest, and to keep the task in all states (`ana-state.pi`, last section). In `ana-eyes.pi`, and in `people-inner.pi` on the page, nothing
   of the state is learned: its 4 inputs have zero weight.
 
 ### Interface for faces, voice and stories
@@ -77,7 +77,7 @@ On the bin page `drawMood` in `ana.js` writes `mesh.userData.signal` for the fac
 cause is active. Blink rate and breath come from the face module. With the state off, the face uses its own estimates.
 
 Write only `place` (-1 home to 1 dangerous). It moves the resting level by at most 0.3; the senses can still take it to 1 or lower.
-`feel(k, x)` adds a cause: for tiredness call `feel(5, tired)` each step with the values of the inner sense, when that is on master. Now nothing calls it.
+`feel(k, x)` adds a cause: `Env::rouse` gives tiredness with `feel(5, tired)` from the inner sense (the most tired of five limbs, as felt).
 
 ## Second confirmation: the rule, before the result (2026-12-22)
 
@@ -134,4 +134,18 @@ CI run 51112248915, 90 minutes each, logs in `rummage/ana/state-practice/`. Bins
 - All three seeds with the state pass all limits; none of the other three does. The skill is kept by the rule (0.7 points lower, the limit is 1).
 - What practice gave: the saving of effort at rest, and no more lost wins because of the ball. The looking is designed; practice did not make it.
 - Seeds 1-3 differ from 4-6 in two ways, the state and the ball in some trials. This test cannot tell which of the two saves the wins with the ball.
-- Checkpoint: `rummage/checkpoints/ana-state.pi`, seed 3, chosen by the seven sets. It is not on the page: a new network needs a new map of her chances.
+- Checkpoint: `rummage/checkpoints/ana-state.pi`, seed 3, chosen by the seven sets. It is not on the page, and it does not have the inner body sense.
+
+## The network for all twelve, with the inner body sense (2026-12-22)
+
+The bin page now uses `people-inner.pi` for all persons. It did not practise with the state. `state3 people-inner.pi 120 all 640` was run one time with
+Ana's body on new bins (641-760), same limits: `rummage/ana/state/people-inner.txt`.
+
+| case | danger sooner than home | effort: home less by | wins: no state / home / danger |
+|---|---|---|---|
+| dark ball 12 cm, 2 m/s | 0.10 s (t -3.5), just under the limit: NOT confirmed. Danger looks at it in 17 of 120 | 3.11 (t 7.3) | 120 / 120 / 112 |
+| still red ball 6 cm | 0.24 s (t -7.6) | 2.75 (t 6.5) | 120 / 120 / 110 |
+| red ball 12 cm, 2 m/s | 0.44 s (t -9.5) | 11.87 (t 12.5) | 117 / 120 / 52, and 12 falls in danger |
+
+Rest is good with this network. Danger is a strong disturbance: more than twice the effort of the usual state, and most bins are lost with the large ball.
+`ana-state` shows the repair: practice with the state (`STATE=1 train3`) from `people-inner`. This is not done. The other eleven bodies were not tested with the state.
