@@ -1,6 +1,6 @@
 # Hiss and burst levels of the four voices (2026-12-22)
 
-Status: **plan and rule, written and pushed before any score was read.** Results are added below the plan.
+Status: done. Sections 1 to 4 (plan and rule) were pushed before any score was read; the results are in section 5.
 Record at the end: docs/geckopeach-hiss-20261222.md
 
 ## 1. The fault
@@ -59,3 +59,13 @@ So by the rule nothing is adopted for the woman. The ablation (written now, befo
 same 150 sentences. The rest of the loss of U is given to /f/ by subtraction (this assumes that the parts add up). It finds the sound group; it cannot adopt a setting.
 
 18:53 UTC, boy, U minus live, 150 sentences: +0.71 +- 0.35 points (clean +0.34 +- 0.56, telephone +1.08 +- 0.46), UTMOS22 -0.108 +- 0.009: **U passes, adopted**.
+
+20:00 UTC, ablation for the woman, minus live: `Usib` +0.82 +- 0.25 (clean +0.39, telephone +1.24), `Ustop` +0.11 +- 0.24. The sibilants and affricates carry the loss. **Nothing is adopted
+for the woman.**
+
+## 6. Files
+
+- `adopted.json`: the gains on master. `set-<voice>.json`: all settings. `real.json`, `levels/`: tokens and `table.md`. `attrib-*.json`: which fitted value made the excess.
+- `scores.jsonl.gz`: judge texts (d = voice and setting, j = judge, l = 1 for equal loudness, v = clean and telephone). `clip*.json`: page chain [label, voice, raw peak, output peak, clipped
+  samples]. `peaks150.json`: [id, raw peak, crest factor, phones].
+- `scripts/bake.sh`: makes src/voice-*.js again. `scripts/render.mjs`, `judge.py`, `decide.py`: the test. `scripts/clip.cjs`: the page chain. `scripts/clips.py`: the MP3 files.
