@@ -12,13 +12,13 @@ import { boneIndex } from './layer-rig.js'
  */
 export const TISSUE = Object.freeze({
   fat: { shear: 1200, bulk: 1.2e5, tau: .006, density: 920 },
-  fascia: { shear: 500, bulk: 1.2e5, tau: .004, density: 1050 }, // loose tissue of the sheet: the muscles slide under it
+  fascia: { shear: 2000, bulk: 1.2e5, tau: .004, density: 1050 }, // loose tissue of the sheet: the muscles slide under it
   muscle: { shear: 3500, bulk: 3e5, tau: .008, density: 1060 },
   other: { shear: 2500, bulk: 2e5, tau: .008, density: 1030 },
   bone: { shear: 60000, bulk: 1e6, tau: 0, density: 1500 },
   pull: 250000, // greatest active stress of muscle
   tendon: 4e6, // stiffness along the last part of a muscle, to its bone
-  cord: 40000, // N/m, one line of tendon from the end of a muscle to bone
+  cord: 4000, // N/m, one line of tendon from the end of a muscle to bone
   line: { fascia: 900, skin: 180 }, // membrane stiffness, stretch only, from 2 % on
 })
 
@@ -49,7 +49,9 @@ export function tendonEnds(mesh, part = .14) {
  * The bone is the nearest one in that direction, which is not always the true insertion: a long tendon over a joint is cut short here.
  */
 export function tendons(mesh, end, reach = .09) {
-  const { tets, rest } = mesh, { 'tet.muscle': muscle, 'tet.fibre': fibre, 'node.on': on } = mesh.arrays, bone = [], out = new Map(), middle = new Map()
+  const { tets, rest } = mesh, { 'tet.muscle': muscle, 'tet.fibre': fibre, 'node.on': on } = mesh.arrays, main = mesh.arrays['node.b'], bone = [], out = new Map()
+  // The forearm hangs 3 cm from the hip: no tendon goes from one to the other.
+  const ARM = new Set([2, 3, 4, 8, 9, ...Array.from({ length: 28 }, (_, i) => 17 + i), ...['radius', 'ulna'].flatMap((k) => [boneIndex(k, 0), boneIndex(k, 1)])]), arm = (i) => rest[3 * i + 1] < 1.2 && ARM.has(on[i] < 65534 ? boneIndex(...mesh.links[on[i]]) : main[4 * i]), middle = new Map()
   for (let i = 0; i < on.length; i++) if (on[i] < 65534) bone.push(i)
   const centre = (t) => [0, 1, 2].map((c) => (rest[3 * tets[4 * t] + c] + rest[3 * tets[4 * t + 1] + c] + rest[3 * tets[4 * t + 2] + c] + rest[3 * tets[4 * t + 3] + c]) / 4)
   for (let t = 0; t < muscle.length; t++) if (muscle[t] < 65535) { const m = middle.get(muscle[t]) ?? [0, 0, 0, 0], c = centre(t); middle.set(muscle[t], [m[0] + c[0], m[1] + c[1], m[2] + c[2], m[3] + 1]) }
@@ -61,6 +63,7 @@ export function tendons(mesh, end, reach = .09) {
       if (on[i] < 65535 || out.has(key)) continue
       let best = -1, low = reach
       for (const j of bone) {
+        if (arm(i) !== arm(j)) continue
         const d = [0, 1, 2].map((a) => rest[3 * j + a] - rest[3 * i + a]), l = Math.hypot(...d), along = away * (d[0] * fibre[3 * t] + d[1] * fibre[3 * t + 1] + d[2] * fibre[3 * t + 2]) / 127
         const cost = l * (1.6 - along / (l || 1))
         if (along > .25 * l && cost < low) { low = cost; best = j }
@@ -86,11 +89,11 @@ export async function createFlesh({ mesh: bytes, wasm, matrices, tissue = TISSUE
     density[t] = sum('density')
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), has ? (end[t] ? tissue.tendon : tissue.pull) * m : 0, has && end[t] ? 1 : 0, has ? a['tet.muscle'][t] : 0, ...a['tet.fibre'].subarray(3 * t, 3 * t + 3)].map((v, k) => (k > 5 ? v / 127 : v)), 9 * t)
   }
-  // Lines on the edges of the skin and the fascia. A membrane of stiffness E t gives a line about 0.87 E t.
+  // Lines on the edges of the skin and the fascia. A line with half of two triangles beside it is E t × width / length, about 0.87 E t (N/m).
   const ends = [], stiff = []
   for (const [name, k] of Object.entries(tissue.line)) {
     const seen = new Set(), tri = a[name + '.i']
-    for (let j = 0; j < tri.length; j += 3) for (const [p, q] of [[tri[j], tri[j + 1]], [tri[j + 1], tri[j + 2]], [tri[j + 2], tri[j]]]) { const key = Math.min(p, q) * 65536 + Math.max(p, q); if (!seen.has(key)) { seen.add(key); ends.push(p, q); stiff.push(.87 * k / Math.hypot(...[0, 1, 2].map((c) => mesh.rest[3 * p + c] - mesh.rest[3 * q + c]))) } }
+    for (let j = 0; j < tri.length; j += 3) for (const [p, q] of [[tri[j], tri[j + 1]], [tri[j + 1], tri[j + 2]], [tri[j + 2], tri[j]]]) { const key = Math.min(p, q) * 65536 + Math.max(p, q); if (!seen.has(key)) { seen.add(key); ends.push(p, q); stiff.push(.87 * k) } }
   }
   const cords = tendons(mesh, end)
   for (const [p, q] of cords) { ends.push(p, q); stiff.push(tissue.cord) }

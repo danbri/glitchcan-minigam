@@ -6,7 +6,7 @@ import numpy as np, tetgen, parts, bind
 from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter, map_coordinates; from skimage.measure import marching_cubes
 from atlas import solid, signed, smooth, unit
 work = Path(sys.argv[1]); d = pickle.load(open(work/'b.pkl', 'rb')); P, T, W, rest, thick, LIST = (d[k] for k in ('P', 'T', 'W', 'rest', 'thick', 'LIST'))
-EDGE = float(sys.argv[2]) if len(sys.argv) > 2 else .036; SHEET = .003; flipz = np.array([1, 1, -1.]); rng = np.random.default_rng(3)
+EDGE = float(sys.argv[2]) if len(sys.argv) > 2 else .036; SHEET = .006; flipz = np.array([1, 1, -1.]); rng = np.random.default_rng(3)
 h = .004; lo = np.array([-.20, -.03, -.34]); n = np.ceil((np.array([.24, 1.62, .34])-lo)/h).astype(int)+1
 grid = [lo[k]+h*np.arange(n[k]) for k in range(3)]
 sample = lambda g, p, o=1: map_coordinates(g, ((p-lo)/h).T, order=o, mode='nearest')
@@ -20,7 +20,7 @@ import trimesh
 m = trimesh.Trimesh(p, t); parts_ = m.split(only_watertight=False); m = max(parts_, key=lambda q: len(q.faces)); trimesh.repair.fix_normals(m); p, t = np.array(m.vertices), np.array(m.faces)
 import pymeshlab as ml
 def crossings(p, f): q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(p, f)); q.compute_selection_by_self_intersections_per_face(); return q.current_mesh().face_selection_array()
-q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(p, t)); print('raw closed', m.is_watertight); q.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), checksurfdist=False, featuredeg=180); S0, F = np.array(q.current_mesh().vertex_matrix()), np.array(q.current_mesh().face_matrix()); m = trimesh.Trimesh(S0, F, process=False); print('handles', (2-m.euler_number)//2, 'skin', len(S0), len(F), 'closed', m.is_watertight, 'edge mm', 1000*np.median(m.edges_unique_length))
+q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(p, t)); print('raw closed', m.is_watertight); q.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), checksurfdist=True, maxsurfdist=ml.PureValue(.004), featuredeg=60); S0, F = np.array(q.current_mesh().vertex_matrix()), np.array(q.current_mesh().face_matrix()); m = trimesh.Trimesh(S0, F, process=False); print('handles', (2-m.euler_number)//2, 'skin', len(S0), len(F), 'closed', m.is_watertight, 'edge mm', 1000*np.median(m.edges_unique_length))
 # Move in: along the smoothed inward normal, by the thickness of the fat, not more than 45 % of the way to the middle.
 g = np.stack([sample(np.gradient(body, h, axis=k), S0) for k in range(3)], 1); N = np.array(m.vertex_normals); N = unit(N+unit(g))
 fatT = thick[cKDTree(P).query(S0)[1]]; e = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]
@@ -91,8 +91,13 @@ for j, x in enumerate(musclesN):
 names = sorted({(l, k) for _, l, k in link if l}, key=str); pin = np.full(len(nodes), -1); bi = np.full(len(nodes), -1); near = sample(bd, nodes)
 idG = boneId.copy(); from scipy.ndimage import distance_transform_edt; _, ind = distance_transform_edt(~boneG, return_indices=True); idx = np.rint((nodes-lo)/h).astype(int).clip(0, n-1); own = boneId[tuple(ind[:, idx[:, 0], idx[:, 1], idx[:, 2]])]
 onb = near < .004; onb[base:] = near[base:] < .001
-ends = (nodes[:, 1] > CUTS['neck']-.012) | (nodes[:, 1] < CUTS['ankle']+.012) | ((abs(nodes[:, 2]) > .175) & (nodes[:, 1] < CUTS['wrist']+.012)); tr = {k: bind.Near(P[m_], bind.dense(P, W, rest)[m_]) for k, m_ in dict(arm=W[:, 7:13].sum(1) < .02, trunk=(W[:, 3]+W[:, 6] < .02) & (P[:, 1] > .80), leg=W[:, 1:7].sum(1) < .02).items()}
-wt = W[cKDTree(P).query(nodes)[1]]; armN = wt[:, 1:7].sum(1); legN = wt[:, 7:13].sum(1); zone = np.where((armN > .3) & (abs(nodes[:, 2]) > .12), 0, np.where(nodes[:, 1] < .9, 2, 1)); D = np.zeros((len(nodes), bind.NM))
+ends = (nodes[:, 1] > CUTS['neck']-.012) | (nodes[:, 1] < CUTS['ankle']+.012); tr = {k: bind.Near(P[m_], bind.dense(P, W, rest)[m_]) for k, m_ in dict(arm=W[:, 7:13].sum(1) < .02, trunk=(W[:, [2, 3, 5, 6]].sum(1) < .02) & ~((W[:, 1:7].sum(1) > .5) & (P[:, 1] < 1.2)) & (P[:, 1] > .80), leg=W[:, 1:7].sum(1) < .02).items()}
+wt = W[cKDTree(P).query(nodes)[1]]; armN = wt[:, 1:7].sum(1); legN = wt[:, 7:13].sum(1); 
+# The forearm hangs next to the hip: below the armpit the way through the tissue says what is arm, not the nearest skin.
+from scipy.sparse import csr_matrix; from scipy.sparse.csgraph import dijkstra
+ij = np.unique(np.sort(np.concatenate([tets[:, [a, b]] for a in range(4) for b in range(a)]), axis=1), axis=0); G = csr_matrix((np.linalg.norm(nodes[ij[:, 0]]-nodes[ij[:, 1]], axis=1), (ij[:, 0], ij[:, 1])), shape=(len(nodes),)*2)
+way = lambda at: dijkstra(G, directed=False, indices=int(np.linalg.norm(nodes-at, axis=1).argmin())); wr = np.array(rest[4]); fromHand = np.minimum(way([wr[0], CUTS['wrist'], wr[2]]), way([wr[0], CUTS['wrist'], -wr[2]])); isArm = fromHand < way([0, .98, 0])
+armN = np.where(nodes[:, 1] < 1.2, 1.0*isArm, armN); print('arm nodes', int(isArm.sum()), 'lowest', nodes[isArm, 1].min()); zone = np.where((armN > .3) & (abs(nodes[:, 2]) > .12),0, np.where(nodes[:, 1] < .9, 2, 1)); ends |= (zone == 0) & (nodes[:, 1] < CUTS['wrist']+.012); D = np.zeros((len(nodes), bind.NM))  # the hand hangs next to the thigh
 for z_, k in enumerate(('arm', 'trunk', 'leg')):
     if (zone == z_).any(): D[zone == z_] = tr[k](nodes[zone == z_])
 b4, w4 = bind.top4(D); print('nodes', len(nodes), 'on bone', int(onb.sum()), 'at the cuts', int(ends.sum()), 'tets', len(tets), 'with muscle', int((mshare > .3).sum()), 'mostly bone', int((boneShare > .5).sum()))
