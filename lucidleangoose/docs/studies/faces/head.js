@@ -2,9 +2,9 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=2'
-import { Face, unpack } from './face.js?v=11'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=16'
-import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=8'
+import { Face, unpack } from './face.js?v=12'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=17'
+import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=9'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
@@ -38,7 +38,7 @@ function oldSkin(s, who, face, u) {
         vec3 tone = vec3(${(PLAIN.has(who.name) ? [tone[0] * 1.06, tone[1] * .985, tone[2] * .90] : tone).map(num)}); float t = 1. + (mask.r - .5) * ${PLAIN.has(who.name) ? '1.0' : '1.9'}; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.); ${PLAIN.has(who.name) ? 'red *= mix(.35, 1., smoothstep(.40, .62, mask.g)); /* even cheeks */' : ''}
         col *= mix(vec3(1.), vec3(1.02, .50, .47), red * .95); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.05, 1., .95), .18 * pale);
         float lipMask = ${PLAIN.has(who.name) ? 'smoothstep(.34, .84, mask.g)' : 'smoothstep(.45, .75, mask.g)'}; ${PLAIN.has(who.name) ? ZONES(face) : ''} col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.18, .95, .88), .42 * age * lipMask); col *= 1. - age * (.08 * smoothstep(.55, .8, vn(vMapUv * vec2(90., 45.))) + .12 * smoothstep(.84, .92, vn(vMapUv * vec2(260., 210.) + 7.))) * (1. - lipMask);
-        col *= 1. - tired * .32 * smoothstep(.53, .40, mask.r); vec3 hairs = vec3(HAIRCOL); col = mix(col, hairs, mask.b * BROW);
+        col *= 1. - tired * .32 * smoothstep(.53, .40, mask.r); vec3 hairs = vec3(HAIRCOL); col = mix(col, hairs${PLAIN.has(who.name) ? ' * .55' : ''}, mask.b * BROW);
         float scalp = max(0., lineMap.b - .5) * 2. * (1. - .8 * age * smoothstep(.02, .06, vRest.x)), beard = min(lineMap.b, .5) * 2.; col = mix(col, hairs * (.7 + .6 * vn(vMapUv * vec2(900., 260.))), scalp * SCALP); col = mix(col, mix(col, hairs, .75) * .8, beard * BEARDK * .55);
         col *= 1. - .42 * clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.);
         if (vKind.x > .5 && vKind.x < 1.5) { float deep = smoothstep(.02, .06, vKind.w); col = mix(tone * vec3(.85, .42, .40), vec3(.16, .035, .03), deep) * mix(1., .25, deep); } else if (vKind.x > 1.5) col = mix(tone, vec3(.50, .20, .17), .75);
