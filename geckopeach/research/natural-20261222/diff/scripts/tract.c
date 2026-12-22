@@ -1,6 +1,6 @@
 // Tract responses and their exact adjoint (vector-Jacobian product), per 5 ms frame. The equations are those of model_xla.py
 // (the discrete Kelly-Lochbaum line of src/tract-core.js in closed form); check_grad.py compares the two.
-//   gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC tract.c -o tract.so -lm
+//   gcc -O3 -march=native -mprefer-vector-width=512 -ffast-math -fopenmp -shared -fPIC tract.c -o tract.so -lm
 // Complex fields are float pairs of arrays [T][2][NB] (real part, imaginary part).
 #include <math.h>
 #include <stdlib.h>

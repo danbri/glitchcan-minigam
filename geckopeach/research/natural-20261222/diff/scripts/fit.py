@@ -12,6 +12,7 @@ ap.add_argument('js'); ap.add_argument('wav'); ap.add_argument('out')
 ap.add_argument('--cond', default='a'); ap.add_argument('--start', default='neutral'); ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--iters', type=int, default=400); ap.add_argument('--lr', type=float, default=.04); ap.add_argument('--frames', type=int, default=680, help='all sentences get this length (5 ms frames), so one compiled step serves all')
 ap.add_argument('--sm', type=float, default=.15)
+ap.add_argument('--live', action='store_true', help='voice constants of the live man, not fitted: tract length, return phase, voice bar, noise floor; no equaliser')
 a = ap.parse_args()
 S.SM = a.sm
 
@@ -52,6 +53,8 @@ else:
         d = d[np.minimum(np.arange(K) * 2, len(d) - 1)]
         d = np.stack([np.interp(u, c.u, q) for q in d])
         P['t']['d'] = S.track(S.inv(d, lo, hi), K)
+if a.live:
+    P['g'] = dict(rp=S.inv(c.VK['returnPhase'], *S.GL['rp'][:2]), length=S.inv(1.0, *S.GL['length'][:2]), bar=S.inv(0., *S.GL['bar'][:2]), floor=S.inv(0., *S.GL['floor'][:2]), eq=np.zeros(6, np.float32))
 P = jax.tree.map(jnp.asarray, P)
 tgt = S.logmels(jnp.asarray(x, jnp.float32), floor=0.)
 FL = 1e-10 * 0 + float(10 ** ((max(float(t.max()) for t in tgt) - 62) / 10))
@@ -75,6 +78,8 @@ st = opt.init(P)
 @jax.jit
 def step(P, st, key):
     (_, (l, r)), gr = jax.value_and_grad(loss, has_aux=True)(P, key)
+    if a.live:
+        gr = {**gr, 'g': jax.tree.map(jnp.zeros_like, gr['g'])}
     ok = jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), gr, True)
     gr = jax.tree.map(lambda v: jnp.where(ok, v, 0), gr)
     u, st = opt.update(gr, st)
