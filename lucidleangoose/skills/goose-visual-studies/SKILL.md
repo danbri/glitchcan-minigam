@@ -5,6 +5,10 @@ description: Turn a Lucid Goose realtime scene into a still or motion study, the
 
 # From a game frame back to the engine
 
+## Comparing Atlas with the source
+
+Use [the app map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse) and keep the pose, clock and tide fixed while switching Atlas surface between Original colour and Live. Check contact shadows at the feet and near silhouettes. Then use Depth to check the water or ground and Orbit samples to expose missing surfaces around corners. Return to Live before judging animation. Compare [the earlier app](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/classic.html) on a matching route. Keep the original still, another angle and the failure in the [player record](../../docs/atlas-worlds.md).
+
 ## Canary Wharf · 22 December 2026
 
 Compare [the same moonrise on still water](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=river&light=night&time=1.1&water=glass) and [in chop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=river&light=night&time=1.1&water=chop) before changing the reflection pass. Vary only one setting per comparison. Check [the landing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?view=pier&light=dusk) and a close animal view in both aspect ratios. Keep the OSM attribution in published captures. The field material library rolls off and gamma-encodes its output. Undo that transform once when compositing into this HDR target. A faded red coat and white legs are a warning. Verify actual contacts by sampling the fields at the paws and webbed feet. See the [measurement and failure record](../../docs/studies/titan-atlas/README.md).

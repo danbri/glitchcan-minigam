@@ -1,5 +1,7 @@
 # Lucid Goose
 
+[Open the Atlas world map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse) · [Player, rendering paths and checks](docs/atlas-worlds.md) · [Previous player](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/classic.html)
+
 [Getting started with Lucid Goose](docs/getting-started.md) · Try the live studies, trace one running step, and see which parts of the graphics engine, physics and crowd behaviour work together.
 
 Lucid Goose is a **system of graphics**. Several apps put it to work. Moglob
