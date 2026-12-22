@@ -1,0 +1,12 @@
+job ana-eyes-lessons seed 1 minutes 25 commit c77f906d9faf5e1fcdd95656a8290909f35a3a44
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+teacher, two old images: wins 63.0 % (63 of 100) | falls 0.0 % | grip 73.0 % | belief error 57 mm, level error at the rim 32 mm | hand to core 29 mm | descents 1.10
+3.1 min it 112 steps 0.52M attention seed 1 | copy error 0.065 belief error (rms) 73 mm | from rest, wide retina only: wins 59.0 % (59 of 100) | falls 0.0 % | grip 62.0 % | belief error 39 mm, level error at the rim 22 mm | hand to core 32 mm | descents 1.08
+6.3 min it 222 steps 1.02M attention seed 1 | copy error 0.070 belief error (rms) 60 mm | from rest, wide retina only: wins 56.0 % (56 of 100) | falls 0.0 % | grip 63.0 % | belief error 38 mm, level error at the rim 22 mm | hand to core 32 mm | descents 1.08
+9.4 min it 333 steps 1.53M attention seed 1 | copy error 0.073 belief error (rms) 60 mm | from rest, wide retina only: wins 62.0 % (62 of 100) | falls 0.0 % | grip 71.0 % | belief error 36 mm, level error at the rim 25 mm | hand to core 28 mm | descents 1.02
+12.5 min it 444 steps 2.05M attention seed 1 | copy error 0.073 belief error (rms) 59 mm | from rest, wide retina only: wins 64.0 % (64 of 100) | falls 0.0 % | grip 71.0 % | belief error 34 mm, level error at the rim 22 mm | hand to core 28 mm | descents 1.08
+15.7 min it 556 steps 2.56M attention seed 1 | copy error 0.068 belief error (rms) 58 mm | from rest, wide retina only: wins 66.0 % (66 of 100) | falls 0.0 % | grip 69.0 % | belief error 34 mm, level error at the rim 20 mm | hand to core 26 mm | descents 1.08
+18.8 min it 668 steps 3.08M attention seed 1 | copy error 0.070 belief error (rms) 55 mm | from rest, wide retina only: wins 67.0 % (67 of 100) | falls 0.0 % | grip 69.0 % | belief error 33 mm, level error at the rim 20 mm | hand to core 25 mm | descents 1.13
+21.9 min it 779 steps 3.59M attention seed 1 | copy error 0.068 belief error (rms) 54 mm | from rest, wide retina only: wins 66.0 % (66 of 100) | falls 0.0 % | grip 74.0 % | belief error 32 mm, level error at the rim 19 mm | hand to core 27 mm | descents 1.02
+25.0 min it 888 steps 4.09M attention seed 1 | copy error 0.066 belief error (rms) 54 mm | from rest, wide retina only: wins 64.0 % (64 of 100) | falls 0.0 % | grip 70.0 % | belief error 34 mm, level error at the rim 19 mm | hand to core 26 mm | descents 1.07

@@ -1,0 +1,12 @@
+job ana-eyes-lessons seed 5 minutes 25 commit c77f906d9faf5e1fcdd95656a8290909f35a3a44
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+teacher, two old images: wins 63.0 % (63 of 100) | falls 0.0 % | grip 73.0 % | belief error 57 mm, level error at the rim 32 mm | hand to core 29 mm | descents 1.10
+3.1 min it 151 steps 0.70M dense seed 2 | copy error 0.066 belief error (rms) 81 mm | from rest, wide retina only: wins 64.0 % (64 of 100) | falls 0.0 % | grip 67.0 % | belief error 45 mm, level error at the rim 27 mm | hand to core 29 mm | descents 1.04
+6.3 min it 297 steps 1.37M dense seed 2 | copy error 0.072 belief error (rms) 72 mm | from rest, wide retina only: wins 59.0 % (59 of 100) | falls 0.0 % | grip 63.0 % | belief error 50 mm, level error at the rim 29 mm | hand to core 30 mm | descents 1.07
+9.4 min it 445 steps 2.05M dense seed 2 | copy error 0.073 belief error (rms) 69 mm | from rest, wide retina only: wins 62.0 % (62 of 100) | falls 0.0 % | grip 64.0 % | belief error 42 mm, level error at the rim 24 mm | hand to core 30 mm | descents 1.05
+12.5 min it 593 steps 2.73M dense seed 2 | copy error 0.075 belief error (rms) 67 mm | from rest, wide retina only: wins 70.0 % (70 of 100) | falls 0.0 % | grip 76.0 % | belief error 41 mm, level error at the rim 24 mm | hand to core 26 mm | descents 1.04
+15.7 min it 742 steps 3.42M dense seed 2 | copy error 0.071 belief error (rms) 65 mm | from rest, wide retina only: wins 67.0 % (67 of 100) | falls 0.0 % | grip 73.0 % | belief error 40 mm, level error at the rim 26 mm | hand to core 30 mm | descents 1.04
+18.8 min it 891 steps 4.11M dense seed 2 | copy error 0.068 belief error (rms) 64 mm | from rest, wide retina only: wins 73.0 % (73 of 100) | falls 0.0 % | grip 77.0 % | belief error 37 mm, level error at the rim 21 mm | hand to core 28 mm | descents 1.04
+22.0 min it 1040 steps 4.79M dense seed 2 | copy error 0.065 belief error (rms) 63 mm | from rest, wide retina only: wins 70.0 % (70 of 100) | falls 0.0 % | grip 73.0 % | belief error 37 mm, level error at the rim 21 mm | hand to core 27 mm | descents 1.07
+25.0 min it 1184 steps 5.46M dense seed 2 | copy error 0.067 belief error (rms) 62 mm | from rest, wide retina only: wins 71.0 % (71 of 100) | falls 0.0 % | grip 78.0 % | belief error 36 mm, level error at the rim 22 mm | hand to core 26 mm | descents 1.03
