@@ -1,0 +1,93 @@
+import{Y as Bt,_ as Tt}from"./index-CC2htD5r.js";import{f as jt}from"./ana-CkGu4LpO.js";import{f as Ct,p as _t}from"./planet-light-B7o2ak0a.js";import{f as kt}from"./fixed-layer-DVujGxkr.js";const Z=.039,At=Object.freeze({x:.3,z:.33,bottom:.74,top:.875,baseRadius:.128,radius:.158,rim:.009});function Gt([l,c,s],o=At){const{bottom:r,top:i,baseRadius:h,radius:p}=o,f=(p-h)/(i-r),M=Math.hypot(l-o.x,s-o.z),d=Z-1e-7;return c>=r+d&&c<=i-d&&M+d*Math.hypot(1,f)<=h+f*(c-r)}function lt(l,c,s,o,r,i){const h=c?.state==="free",p=h?.5:1,f=c?.v,M=s*(l.v[0]-(f?.[0]??0))+o*(l.v[1]-(f?.[1]??0))+r*(l.v[2]-(f?.[2]??0)),d=Math.max(0,-M)*(M<-.25?1.22:1)*p,u=i*p;l.p[0]+=s*u,l.p[1]+=o*u,l.p[2]+=r*u,l.v[0]+=s*d,l.v[1]+=o*d,l.v[2]+=r*d,h&&(c.p[0]-=s*u,c.p[1]-=o*u,c.p[2]-=r*u,c.v[0]-=s*d,c.v[1]-=o*d,c.v[2]-=r*d)}function St(l,c,s){const o=l.p[0]-c.p[0],r=l.p[1]-c.p[1],i=l.p[2]-c.p[2],h=Math.hypot(o,r,i);if(!(h>=2*Z)){if(h===0)return lt(l,c,1,0,0,2*Z);if(c.state==="free"&&Math.abs(o)+Math.abs(i)<1e-6&&Math.abs(l.v[1]-c.v[1])>.25){const p=s*2.4,f=.001/Z;return lt(l,c,f*Math.cos(p),Math.sign(r)*Math.sqrt(1-f*f),f*Math.sin(p),2*Z-h)}lt(l,c,o/h,r/h,i/h,2*Z-h)}}function It(l,c,s,o){const{p:r}=l;r[1]<Z&&lt(l,null,0,1,0,Z-r[1]);const{bottom:i,top:h,rim:p}=c,f=Z+p,M=i-p;if(r[1]<M-f||r[1]>h+f)return;const d=r[0]-c.x,u=r[2]-c.z,b=Math.hypot(d,u);if(b<=o&&Math.abs(r[1]-M)<f){const q=r[1]-M;lt(l,null,0,q<0?-1:1,0,f-Math.abs(q))}const m=(r[1]-M+s*(b-o))/(1+s*s),O=Math.max(0,Math.min(h-M,m)),x=b-o-s*O,T=r[1]-M-O,A=Math.hypot(x,T);if(A<f&&b>0){if(A===0)return lt(l,null,0,1,0,f);const q=x/(b*A);lt(l,null,d*q,T/A,u*q,f-A)}}function Ut(l,c,s=At){if(!Number.isFinite(c))return;const o=l.filter(u=>u.state==="free");if(!o.length)return;const r=l.filter(u=>u.state==="held"),i=(s.radius-s.baseRadius)/(s.top-s.bottom),h=s.baseRadius+s.rim*(Math.hypot(1,i)-i),p=Math.ceil(c*240),f=c/p,M=Math.exp(-.12*f),d=Math.exp(-5*f);for(let u=0;u<p;u++){for(const{p:b,v:m}of o){m[1]-=9.81*f;for(let O=0;O<3;O++)m[O]*=M,b[O]+=m[O]*f}for(let b=0;b<6;b++)for(let m=0;m<o.length;m++){for(let O=m+1;O<o.length;O++)St(o[m],o[O],O);for(const O of r)St(o[m],O);It(o[m],s,i,h)}for(const{p:b,v:m}of o){const O=Math.abs(b[1]-s.bottom-Z)<1e-7&&Math.hypot(b[0]-s.x,b[2]-s.z)<=h;(b[1]<=Z+1e-7||O)&&(m[0]*=d,m[2]*=d)}}}const{sin:N,cos:rt,acos:Nt,atan2:yt,hypot:Rt,exp:xt,min:Et,max:ut}=Math,ct=(l,c,s)=>ut(c,Et(l,s)),ft=(l,c)=>Rt(...l.map((s,o)=>s-c[o])),wt=[-.021,1.379,.23],Q=.2785,tt=.364,V=1/240,Dt=.165,Lt=[[.457,1.333,.324],[.493,1.38,.127],[.497,1.493,.38],[.463,1.535,.18],[.409,1.644,.345],[.461,1.702,.217]];function Ft(l){const[c,s,o]=l,r=Q*N(c)+tt*N(c+s);return[wt[0]+r*rt(o)+.032*N(o),wt[1]-Q*rt(c)-tt*rt(c+s),wt[2]+r*N(o)-.032*rt(o)]}function Pt(l){const[c,s,o]=l.map((p,f)=>p-wt[f]),r=Rt(c,o),i=Math.sqrt(ut(1e-4,r*r-.032**2)),h=Nt(ct((i*i+s*s-Q*Q-tt*tt)/(2*Q*tt),-.83,.998));return[ct(yt(i,-s)-yt(tt*N(h),Q+tt*rt(h)),-.56,2.86),h,ct(yt(o,c)+yt(.032,i),-.58,.97)]}const gt=[.185,1.005,.292];function Vt(l=1){const c=Pt(gt),s=[0,0,0],o=new Float64Array(6),r=new Float64Array(6),i=[.036,.031,.035,.026,.03,.03],h=[1770,1460,1100,1250,1300,1300];let p=0;function f(M,d){const[u,b]=c,[m,O]=s,x=2.02,T=1.54,A=.126,q=.151,H=.018+T*q*q+d*tt*tt,S=Q*(T*q+d*tt),D=.021+x*A*A+(T+d)*Q*Q+H+2*S*rt(b),L=H+S*rt(b),_=.043+x*(A*N(u))**2+T*(Q*N(u)+q*N(u+b))**2+d*(Q*N(u)+tt*N(u+b))**2,Y=9.81*(T*q+d*tt)*N(u+b),K=[9.81*(x*A+(T+d)*Q)*N(u)+Y,Y,0],v=[-S*N(b)*O*(2*m+O),S*N(b)*m*m,0],E=Pt(M),k=c.map((t,e)=>ct(360*(E[e]-t)-32*s[e],-65,65)),J=[D*k[0]+L*k[1],L*k[0]+H*k[1],_*k[2]],W=[0,0,0];for(let t=0;t<3;t++){const e=J[t]+K[t]+v[t]+.55*s[t];for(let n=0;n<2;n++){const a=2*t+n,w=n?-1:1,g=i[a]*(t===1?.72+.28*N(b):.94+.06*rt(c[t])),F=h[a]*l*ct(1-w*g*s[t]/1.15,.35,1.35),y=ct((w*e/g+13)/ut(1,F),0,1);o[a]+=(y-o[a])*(1-xt(-V/(y>o[a]?.016:.032))),r[a]=F*o[a],W[t]+=w*g*r[a],p+=ut(0,w*g*r[a]*s[t])*V}W[t]-=K[t]+v[t]+.55*s[t]}const X=H*D-L*L,P=[(H*W[0]-L*W[1])/X,(D*W[1]-L*W[0])/X,W[2]/_];for(let t=0;t<3;t++){s[t]+=V*P[t];const e=c[t]+V*s[t];c[t]=ct(e,[-.61,.01,-.65][t],[2.92,2.63,1.03][t]),c[t]!==e&&(s[t]=0)}}return{q:c,v:s,advance:f,activation:o,tensions:r,get work(){return p}}}function qt({strength:l=1,branches:c=Lt,basket:s=At,breeze:o=1}={}){const r=Vt(l),i=c.map((v,E)=>({id:E,p:v.slice(),v:[0,0,0],state:"tree",base:v.slice()}));let h=0,p="survey",f=-1,M=0,d=0,u=null,b=0,m=0,O=gt.slice(),x=gt.slice(),T=c[0]?.slice()??gt.slice(),A=Ft(r.q),q=0;const H=[],S=new Set;let D=o;const L=(v,E)=>o*(.016*N(E*1.7+v)+.008*N(E*2.9-v));function _(v){H.push({time:d,phase:v,index:f,hand:A.slice()}),p=v,M=m=0}function Y(){const v=i.filter(E=>E.state==="tree"&&!S.has(E.id)&&ft(Ft(Pt(E.p)),E.p)<.013);v.sort((E,k)=>E.p[1]-k.p[1]+.22*(ft(A,E.p)-ft(A,k.p))),f=v[0]?.id??-1,_(f===-1?"rest":"reach")}function K(){o+=(D-o)*(1-xt(-V*3)),M+=V,d+=V;for(const e of i)e.state==="tree"&&(e.p=[e.base[0]+.42*L(e.id,d),e.base[1]+.005*N(d*1.41+e.id),e.base[2]+L(e.id,d)]);p==="survey"&&M>.22&&Y();const v=i[f],E=[s.x+.061*rt(2.4*f),s.top+.146,s.z+.061*N(2.4*f)];p==="reach"||p==="close"?x=v.p.slice():p==="pluck"?x=[v.base[0]-.108,v.base[1]+.023,v.base[2]+.015]:p==="lower"||p==="open"?x=E:p==="clear"?x=[.225,1.18,.35]:p==="rest"&&(x=gt);const k=["lower","open","rest","clear"].includes(p)?[s.x,s.top,s.z]:x;for(let e=0;e<3;e++)T[e]+=(k[e]-T[e])*(1-xt(-V*7));const J=p==="pluck"?.47:u?.92:1.15,W=Et(1-xt(-V*11),J*V/ut(.001,ft(x,O)));O=O.map((e,n)=>e+(x[n]-e)*W),r.advance(O,u?Dt:0);const X=A;A=Ft(r.q);const P=ft(A,X)/V,t=ft(A,x);if(h=ct(h+V*(["close","pluck","lower"].includes(p)?7:-8),0,1),p==="reach"?t<.021&&P<.155?_("close"):M>2.6&&(S.add(f),_("survey")):p==="close"?t>.028?_("reach"):h===1&&t<.013&&(b=ut(b,t),u=v,u.state="held",u.offset=u.p.map((e,n)=>e-A[n]),_("pluck")):p==="pluck"&&t<.034?_("lower"):p==="lower"?(m=t<.025&&P<.17?m+V:0,m>.045&&_("open")):p==="open"&&h<.46?(u.state="free",u=null,_("clear")):p==="clear"&&M>.36&&Y(),u){const e=A.map((n,a)=>n+u.offset[a]);u.v=e.map((n,a)=>(n-u.p[a])/V),u.p=e}Ut(i,V,s)}return{drive:r,fruit:i,events:H,basket:s,get time(){return d},get hand(){return A},get eye(){return T},get phase(){return p},get grip(){return h},get target(){return f},get graspError(){return b},get count(){return i.filter(v=>v.state==="free"&&Gt(v.p,s)&&Rt(...v.v)<.13).length},wind(v){D=ct(v,0,4)},advance(v){for(q+=v;q+1e-10>=V;)K(),q-=V}}}const{PI:bt,cos:ht,sin:ot,sqrt:Yt,hypot:Wt}=Math,nt=2*bt,z=(l,c,s=1)=>l.map((o,r)=>o+c[r]*s),$=(l,c)=>l.map(s=>s*c),at=l=>$(l,1/(Wt(...l)||1)),Ot=([l,c,s],[o,r,i])=>[c*i-s*r,s*o-l*i,l*r-c*o],st=[0,1,0];function Ht(l,c){let s=3592;const o=()=>(s=Math.imul(s,1664525)+1013904223>>>0)/4294967296,r=()=>o()*2-1,i=(t,e,n)=>[t*ht(n),e,t*ot(n)],h=[.31,.215,.142],p=[.41,.24,.105],f=[.75,.49,.237],M=[],d=[];let u=0,b=0;function m(t,e,n,a=b){const w=M.length/12;return M.push(...t,...e,...n,u,a,0),w}const O=(t,e,n,a)=>d.push(t,e,n,n,a,t);function x(t,e,n,a,w,g=7,F=b){const y=at(z(e,t,-1)),R=at(Ot(y,Math.abs(y[1])>.9?[1,0,0]:st)),B=Ot(y,R),G=M.length/12;for(let j=0;j<g;j++){const U=nt*j/g,I=z($(R,ht(U)),B,ot(U));m(z(t,I,n),I,w),m(z(e,I,a),I,w,F);const et=G+2*j,it=G+2*((j+1)%g);O(et,it,it+1,et+1)}}function T(t,e,n){for(let a=0;a<3;a++)for(const w of[-1,1]){const g=[0,0,0];g[a]=w;const F=z(t,g,e[a]/2),y=[];for(const[R,B]of[[1,1],[1,-1],[-1,-1],[-1,1]]){const G=F.slice();G[(a+1)%3]+=R*e[(a+1)%3]/2,G[(a+2)%3]+=B*e[(a+2)%3]/2,y.push(m(G,g,n))}O(...y)}}function A(t,e,n,a,w){const g=i(n*ht(a),n*ot(a),e),F=i(n*.267,0,e+bt/2),y=z(z(t,g,.44),st,.136*n),R=at(Ot(F,g)),B=m(t,R,$(w,.58)),G=m(z(t,g),R,$(w,1.09)),j=m(z(y,st,n*.06),R,w);for(const U of[-1,1]){const I=m(z(y,F,U),at(z(R,at(F),.45*U)),$(w,.84+.07*U));d.push(B,I,j,j,I,G)}}function q(t,e,n){u=2;const a=nt*o();for(let w=0;w<n;w++){const g=a+2.4*w,F=o();A(z(t,i(.3*e*o(),r()*.19*e,g)),g,e*(.55+o()*.7),r()*.94,$([.235+F*.27,.37+F*.2,.123-F*.038],.72+o()*.42))}u=1}function H(t,e,n,a){u=3;const w=M.length/12,g=Math.ceil(n*.69),F=a%3===1?[.91,.258,.079]:[.82,.078,.043];for(let y=0;y<=g;y++){const R=bt*y/g,B=ht(R),G=ot(R);for(let j=0;j<n;j++){const U=nt*j/n,I=i(G,B,U),et=Bt(U,B,G),it=Math.max(0,.8*ht(3*U)+.24*ot(11*U)+.51*B);m(z(t,et,e),at([I[0]*(1-(B/.86)**8),B-.095*(1-B*B),I[2]*(1-(B/.86)**8)]),z(F,[.133,.36,.052],it));const pt=w+y*n+j,dt=w+y*n+(j+1)%n;y&&O(pt-n,dt-n,dt,pt)}}if(u=1,n>6){const y=z(t,[e*.18,e*1.19,e*.16]);x(z(t,st,.68*e),y,.0025,.0017,p,5),u=2,A(y,a*1.7,.046,.17,[.36,.49,.082])}}u=0,T([0,-.05,0],[120,.1,120],[.58,.59,.29]);for(let t=0;t<9200;t++){const e=6.9*Yt(o()),n=nt*o(),a=i(e,0,n);if(Math.abs(a[0])<.42&&Math.abs(a[2])<.58)continue;const w=(.054+o()**3*.22)*(.7+.32*ot(4*a[0]+2*a[2])),g=$([.52+o()*.19,.625,.19],.57+.47*o()),F=t%54===0;for(let y=0;y<3;y++){const R=i(.009,0,n+2*y),B=at([r(),.57,r()]),G=$(g,.51);d.push(m(z(a,R),B,G),m(z(a,R,-1),B,G),m(z(a,[r()*w*.5,w*o()+.018,r()*w*.5]),B,g))}if(F){const y=z(a,st,w*1.3);x(a,y,.002,.001,g,3);for(let R=0;R<5;R++)A(y,nt*R/5,.022,.174,t%3?[1,.9,.59]:[1,.589,.19])}}function S(t,e,n,a){const w=[t,0,e],g=$(h,.6+.49*o());u=1;const F=z(w,[.08*r(),.67,.12*r()]),y=z(F,[.14*r(),.53,.12*r()]);x(w,F,.153,.103,g,10),x(F,y,.116,.087,g,10);for(let R=0;R<7;R++){const B=R*2.4+r()*.31,G=z(y,i(.54,.52+o()*.4,B));x(y,G,.077,.041,g);for(let j=0;j<5;j++){const U=z(G,i(.46+o()*.51,.11+o()*.96,B+r()));x(G,U,.041,.013,g,5);for(let I=0;I<(n?8:4);I++){const et=z(U,i(.25+o()*.32,.45*r(),nt*o()));n&&x(U,et,.012,.002,g,4),q(et,a?.221:n?.176:.325,n?12:7),o()<.19&&H(z(et,st,-.067),n?.046:.063,n?8:5,I)}}}}for(let t=0;t<4;t++)for(let e=-3;e<=2;e++){const n=e*3.9+1.4+r()*.37,a=-3.2-t*4.15+r()*.58;S(n,a,t===0&&e>-2&&e<=0,t===0)}S(-2.51,.65,!0,!0),S(1.23,.07,!0,!1);const D=[.855,1.662,.146];x([1.26,.97,.03],D,.072,.04,h,10),x(D,[.45,2.04,.21],.037,.014,h);for(let t=0;t<42;t++){const e=[.83+r()*.17,1.15+o()*.99,.07+r()*.35];x(D,e,.009,.003,p,4),q(e,.109,7),t%6===2&&H(z(e,st,-.057),.04,12,t)}for(let t=0;t<64;t++){const e=[r()*1.34,2.17+r()*.22,.28+r()*.54];x([.48,2.036,.21],e,.009,.002,p,4),q(e,.128,9),t%8===0&&H(z(e,st,-.063),.043,12,t)}u=4;const{x:L,z:_,bottom:Y,top:K,radius:v,baseRadius:E,rim:k}=c;for(let t=0;t<5;t++)T([L+.099*(t-2),Y-.022,_],[.096,.044,.478],$([.55,.337,.181],.86+o()*.18));for(const t of[-1,1])for(const e of[-1,1])x([L+t*.22,.006,_+e*.207],[L+t*.165,Y-.027,_+e*.163],.027,.036,h,9),T([L+.17*t,Y-.078,_],[.034,.082,.381],h);const J=[L,0,_];function W(t,e,n,a,w){let g;for(let F=0;F<=104;F++){const y=z(J,i(e+w*ot(13*F*nt/104),t,F*nt/104));F&&x(g,y,n,n,a,6),g=y}}for(let t=0;t<26;t++){const e=nt*t/26;x(z(J,i(E+k,Y,e)),z(J,i(v+k,K,e)),.004,.004,$(f,.8),5)}for(let t=0;t<16;t++){const e=t/16;W(Y+e*(K-Y),E+k+(v-E)*e,.0046,$(f,.74+.26*o()),.004*(t%2?1:-1))}W(K,v+k,k,f,0),W(K-.012,v+k,.005,$(f,.74),0);for(let t=0;t<14;t++)W(Y,(t+1)*.009,.005,$(f,.62),0);let X;for(let t=0;t<=40;t++){const e=bt*t/40,n=z(J,i(v+k,K,e));n[1]+=ot(e)*.148,n[2]=_-.113*ot(e),t&&x(X,n,.009,.009,f,8),X=n}const P=d.length;for(const t of l){const e=t.base,n=z(e,[.035,.119,-.022]);u=1,b=0,x(D,n,.013,.004,p,6),x(n,z(e,st,.04),.003,.0019,p,5,7+t.id),q(n,.069,4),b=1+t.id,H([0,0,0],Z,24,t.id)}return{vertices:new Float32Array(M),indices:new Uint32Array(d),fixed:P}}const Xt=Ct+_t+`
+struct Crop { positions:array<vec4f,6>, displacements:array<vec4f,6> }
+@group(0) @binding(1) var<uniform> fruit:Crop;
+struct Fragment {
+ @builtin(position) pos:vec4f,@location(0) world:vec3f,@location(1) normal:vec3f,
+ @location(2) pigment:vec3f,@location(3) @interpolate(flat) mat:u32
+}
+fn hash(p:vec3f)->f32{
+ let a=fract(p*vec3f(.1031,.103,.0973));
+ let b=a+dot(a,a.yxz+33.33);
+ return fract((b.x+b.y)*b.z);
+}
+fn grain(q:vec3f)->f32{
+ let f=fract(q);let t=f*f*(3.-2.*f);let p=floor(q);
+ let x=vec3f(1,0,0);let y=x.zxy;let z=x.yzx;
+ return mix(mix(mix(hash(p),hash(p+x),t.x),mix(hash(p+y),hash(p+y+x),t.x),t.y),
+            mix(mix(hash(p+z),hash(p+x+z),t.x),mix(hash(p+y+z),hash(p+y+x+z),t.x),t.y),t.z);
+}
+@vertex fn sky(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+ return vec4f(vec2f(f32(i&1u),f32(i>>1u))*4.-1.,0.,1.);
+}
+const sun=vec3f(.59,.66,-.465);
+@fragment fn clouds(@builtin(position) frag:vec4f)->@location(0) vec4f{
+ let uv=(frag.xy/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.fw.w;
+ let ray=normalize(F.fw.xyz+uv.x*F.rt.xyz+uv.y*F.up.xyz);
+ let dist=max(.04,ray.y);
+ let sky=mix(vec3f(1.,.861,.636),vec3f(.39,.673,.775),smoothstep(-.028,.5,dist));
+ let q=ray*vec3f(.7,1.,1.4)/dist;
+ let haze=.74*grain(q)+.26*grain(q*3.7);
+ let light=pow(sat(dot(sun,ray)),12.);
+ let air=mix(sky,vec3f(1.,.952,.803),smoothstep(.48,.75,haze)*.78)+vec3f(.41,.27,.086)*light;
+ let ridge=.046+.041*sin(7.*ray.x)+.058*grain(ray*vec3f(6.,0.,11.));
+ let hills=mix(vec3f(.51,.57,.405),vec3f(.687,.696,.527),smoothstep(.015,.11,ray.y));
+ return vec4f(mix(hills,air,smoothstep(ridge-.003,ridge+.003,ray.y)),1.);
+}
+@vertex fn grove(@location(0) point:vec3f,@location(1) normal:vec3f,@location(2) color:vec3f,
+  @location(3) info:vec3f)->Fragment{
+ let id=u32(info.y);
+ var p=point;
+ if(id>0u&&id<7u){p+=fruit.positions[id-1u].xyz;}
+ if(id>=7u){p+=fruit.displacements[id-7u].xyz;}
+ return Fragment(project(p-F.eye.xyz),p,normal,color,u32(info.x));
+}
+@fragment fn light(f:Fragment)->@location(0) vec4f{
+ let p=f.world;
+ let v=normalize(F.eye.xyz-p);
+ let n=normalize(f.normal);
+ let h=normalize(sun+v);
+ let d=length(F.eye.xyz-p);
+ let lambert=dot(n,sun);
+ let mottled=grain((p-sun*p.y/sun.y)*vec3f(2.3,0.,2.3));
+ let fleck=hash(floor(p*720.));
+ let sunlight=.69+.31*smoothstep(.35,.64,mottled);
+ var c=f.pigment;
+ var lum=.66+.15*n.y+.4*sat(lambert);
+ var shine=vec3f(0.);
+ if(f.mat==0u){
+   let shade=grain(vec3f(p.xz,0.)*1.08);
+   lum=(.55+.61*shade)*sunlight;
+   let centre=vec2f(.30,.33);
+   let stool=length(p.xz-centre);
+   let boot=length(p.xz-sign(p.z)*vec2f(.08,.154));
+   lum*=.43+.57*smoothstep(.06,.15,boot);
+   lum*=.58+.42*smoothstep(.18,.42,stool);
+   lum*=.66+.34*smoothstep(.12,.4,length(p.xz-vec2f(-.43,.39)));
+   c*=.93+.12*fleck;
+ }else if(f.mat==1u){
+   lum*=.79+.25*grain(p*vec3f(53.,8.,53.))+.15*fleck;
+ }else if(f.mat==2u){
+   let edge=pow(1.-abs(dot(n,v)),3.);
+   let glow=.27*max(-lambert,0.)+.45*edge;
+   lum=(.71+.44*abs(lambert)+glow)*(.61+.4*smoothstep(1.,3.3,p.y));
+   shine=vec3f(.20,.115,.015)*glow;
+ }else if(f.mat==3u){
+   let fresnel=pow(1.-abs(dot(n,v)),4.);
+   lum=.66+.48*sat(lambert)+.23*n.y;
+   shine=vec3f(1.,.91,.71)*(.58*pow(sat(dot(n,h)),66.)+.16*fresnel);
+   let speck=hash(floor(n*78.));
+   if(speck>.991){shine+=vec3f(.21,.23,.105);}
+   // Fruit in the basket receives much less skylight.
+   if(p.y<.875){lum*=.65;}
+ }else{
+   lum*=.86+.15*grain(p*vec3f(109.,34.,10.))+.1*fleck;
+   if(p.y<.72){lum*=.64;}
+   if(dot(p.xz-vec2f(.30,.33),n.xz)<0.){lum*=.76;}
+ }
+ let warm=vec3f(1.10,1.,.84);
+ let lit=c*lum*warm*sunlight+shine+vec3f(.035,.026,.025);
+ let fog=1.-exp(-.054*max(0.,d-2.6));
+ let air=mix(vec3f(.8,.79,.618),vec3f(1.,.83,.539),sat(dot(-v,sun)));
+ return vec4f(mix(lit,air,fog),1.);
+}
+`,mt={harvest:[[1.24,1.38,2.39],[.21,1.18,.19],.343],hand:[[1.014,1.493,1.696],[.277,1.306,.212],.305],basket:[[.645,2.018,.67],[.296,.843,.33],.252],path:[[1.659,1.28,3.42],[.146,.937,.17],.39],bough:[[-.463,1.315,1.63],[.261,1.365,.177],.39]};async function Zt(l,c,s,o,r){const{device:i,format:h}=c,{default:p}=await Tt(async()=>{const{default:P}=await import("./heath-human-F-BHuuNsLQ.js");return{default:P}},[],import.meta.url),f=GPUBufferUsage,M=GPUTextureUsage,d=(P,t,e)=>i.createBuffer({label:P,size:t,usage:e|f.COPY_DST}),u=(P,t,e)=>{const n=d(P,t.byteLength,e);return i.queue.writeBuffer(n,0,t),n},b=(P,t)=>i.createBindGroup({layout:P.getBindGroupLayout(0),entries:t.flatMap((e,n)=>e?[{binding:n,resource:e instanceof GPUBuffer?{buffer:e}:e}]:[])}),m=d("Orchard · view",192,f.UNIFORM),O=d("Attention",16,f.UNIFORM),x=d("Apple centres and bending stems",192,f.UNIFORM),T=i.createShaderModule({code:Xt,label:"September · grove"}),A=P=>i.createRenderPipelineAsync({layout:"auto",vertex:{module:T,entryPoint:P?"sky":"grove",buffers:P?[]:[{arrayStride:48,attributes:[0,1,2,3].map(t=>({format:"float32x3",offset:t*12,shaderLocation:t}))}]},fragment:{module:T,entryPoint:P?"clouds":"light",targets:[{format:h}]},depthStencil:{format:"depth32float",depthWriteEnabled:!P,depthCompare:P?"always":"greater"}}),q=(await T.getCompilationInfo()).messages.find(P=>P.type==="error");if(q)throw Error("Grove "+q.lineNum+" "+q.message);const H=Promise.all([A(!0),A(!1),jt({device:i,hdr:h,frames:[m],flame:O,asset:u,bind:b,make:d,url:p,picking:!0,measurement:d("Probe",96,f.STORAGE),sweep:d("Sweep",16,f.STORAGE)})]);let S=qt();const D=Ht(S.fruit,S.basket),L=u("Orchard · leaves, bark, weave",D.vertices,f.VERTEX),_=u("Orchard · triangles",D.indices,f.INDEX),[Y,K,v]=await H,E=b(Y,[m]),k=b(K,[m,x]),J=kt(i,h),W=o.stats={layer:J.stats,triangles:D.indices.length/3,ana:v.triangles};o.views=Object.keys(mt),o.view=Object.hasOwn(mt,s.get("view"))?s.get("view"):"harvest",o.pose=()=>({camera:mt[o.view][0],target:mt[o.view][1]}),o.lensFor=P=>mt[o.view][2]*Math.max(1,.78/P),o.restart=(P=1)=>{S=qt({breeze:P}),o.picking=S},o.picking=S,S.advance(Math.min(24,Math.max(0,Number(s.get("time")||.64)||0))),r.animate((P,t)=>S.advance(t)),r.cleanup(()=>J.release());let X;return o.render=({eye:P,rt:t,up:e,fw:n,f:a})=>{const{width:w,height:g}=l,F=c.context.getCurrentTexture();(X?.width!==w||X.height!==g)&&(X?.destroy(),X=i.createTexture({size:[w,g],format:"depth32float",usage:M.RENDER_ATTACHMENT|M.TEXTURE_BINDING|M.COPY_SRC|M.COPY_DST}));const{time:y,drive:R,grip:B,fruit:G}=S,j=new Float32Array(48);j.set([...P,y,...n,a,...t,w/g,...e,0]),j.set([...R.q,B,w,g,0,0],40),i.queue.writeBuffer(m,0,j),i.queue.writeBuffer(O,0,new Float32Array([...S.eye,0]));const U=new Float32Array(48);for(const C of G)U.set([...C.p,1],C.id*4),C.state==="tree"&&U.set(C.p.map((vt,zt)=>vt-C.base[zt]),24+C.id*4);i.queue.writeBuffer(x,0,U);const I=i.createCommandEncoder(),et=I.beginComputePass();v.pose(et),et.end(),v.light(I);const it=C=>I.beginRenderPass({colorAttachments:[{view:F.createView(),loadOp:C,storeOp:"store",clearValue:[.6,.74,.83,1]}],depthStencilAttachment:{view:X.createView(),depthLoadOp:C,depthStoreOp:"store",depthClearValue:0}});function pt(C,vt,zt){C.setPipeline(K),C.setBindGroup(0,k),C.setVertexBuffer(0,L),C.setIndexBuffer(_,"uint32"),C.drawIndexed(zt-vt,1,vt)}const dt=()=>{const C=it("clear");C.setPipeline(Y),C.setBindGroup(0,E),C.draw(3),pt(C,0,D.fixed),C.end()};F.usage&M.COPY_DST&&F.usage&M.COPY_SRC&&c.mode()!=="source"?J.draw(I,{eye:P,rt:t,up:e,fw:n,f:a},F,X,0,dt):dt();const Mt=it("load");return pt(Mt,D.fixed,D.indices.length),v.render(Mt,0),Mt.end(),i.queue.submit([I.finish()]),Object.assign(W,{time:y,phase:S.phase,count:S.count,work:R.work,gap:S.graspError}),o.onHarvest?.(S),X},o.pose()}export{Zt as orchard};

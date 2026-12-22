@@ -2,6 +2,7 @@
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { BONES, spread, turn } from './twist.js?v=1'
+import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
 export const NB = 17, FLOOR = .082
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 export const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
@@ -18,38 +19,22 @@ export function fit(who, x, y, z, arms) {
   return [mix(bx, (x + .021) * s - .021, arms), mix(by, 1.346 + up + (y - 1.346) * reach, arms), mix(bz, z + side * off + (z - side * mid) * (s - 1), arms)]
 }
 
-// The mesh has a straight open hand with no finger bones. Here its parts get the links of the simulated hand: index; middle with ring and
-// little finger; thumb. The thumb of the mesh is turned once at rest to the place of the simulated thumb, and the fingers move about 1 to 2 cm sideways, as there.
-// HANDS: places on each source mesh. digits: which link a point follows, and how much. thumb: base and tip. line: middle of the curled fingers, z at height y.
-const HANDS = {
-  F: { digits: (x, y) => x > .002 && y > .672 && y < .775 ? [7, (1 - step(.728, .775, y)) * step(.002, .018, x)] : y < .74 ? [x > -.030 ? 5 : 6, 1 - step(.700, .738, y)] : [5, 0],
-    thumb: [[.014, .752, .215], [.036, .676, .203]], Y: [.62, .635, .65, .665, .68, .70, .74], Z: [.178, .184, .193, .209, .218, .220, .225] },
-  M: { digits: (x, y, z) => x > .002 && z < .219 && y > .69 && y < .775 ? [7, 1 - step(.742, .775, y)] : y < .742 ? [x > .002 ? 5 : 6, 1 - step(.704, .740, y)] : [5, 0],
-    thumb: [[.010, .764, .212], [.018, .700, .196]], Y: [.648, .658, .668, .678, .698, .718, .758], Z: [.186, .194, .206, .217, .234, .244, .247] } }
-function hand(who, rest, x, y, z) {
-  const h = HANDS[who.form], fitted = p => fit(who, ...p, 1), k0 = who.shape[1] / .957, p = fitted([x, y, z]), [b, k] = h.digits(x, y, z); if (!k) return p; const r = rest[b], sub = (a, c) => a.map((v, i) => v - c[i])
-  if (b === 7) { // mesh thumb axis to simulated thumb axis
-    const base = fitted(h.thumb[0]), tip = fitted(h.thumb[1]), from = new T.Vector3(...sub(tip, base)), to = new T.Vector3(0, -.0764 * k0, .0222 * k0), q = new T.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize())
-    const v = new T.Vector3(...sub(p, base)).applyQuaternion(q).multiplyScalar(to.length() / from.length()); return p.map((c, i) => mix(c, r[i] - (i === 1 ? FLOOR : 0) + v.getComponent(i), k)) }
-  // The curled fingers of the mesh move sideways, so that their middle line lies on the simulated finger.
-  const { Y, Z } = h; let n = 0; while (n < 5 && y > Y[n + 1]) n++; const line = fitted([x, y, mix(Z[n], Z[n + 1], Math.min(1, Math.max(0, (y - Y[n]) / (Y[n + 1] - Y[n]))))])[2]
-  return [p[0], p[1], p[2] + k * (r[2] - Math.max(0, r[1] - FLOOR - .042 * k0 - p[1]) * .78 - line)]
-}
-
-/** Points, normals, colours, texture places and bones of a person in the rest pose, in the units of the body. bytes, indices: mesh in the format of picture-house. rest: the 17 joints of the solver. */
-export function shape(who, rest, bytes, indices) {
+/** Points, normals, colours, texture places and bones of a person in the rest pose, in the units of the body. bytes, indices: mesh in the format of picture-house. rest: the joints of the solver. more: the hands (hand-skin.js). real: body 3, with real hands. */
+export function shape(who, rest, bytes, indices, more, real = false) {
   const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), n = bytes.byteLength / 24, half = T.DataUtils.fromHalfFloat
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tint = new Float32Array(n * 3).fill(1), bone = new Uint8Array(n * 6), wt = new Float32Array(n * 6), layer = new Int8Array(n), c = new T.Color()
   for (let i = 0, o = 0; i < n; i++, o += 24) {
     const x = d.getInt16(o, true) / 1e4, y = d.getInt16(o + 2, true) / 1e4, z = d.getInt16(o + 4, true) / 1e4, w = d.getInt16(o + 6, true), right = w > 0, kind = Math.abs(w) - 2
     const l = k => d.getUint8(o + 16 + k) / 255, [thigh, shin, foot, upper, fore] = [0, 1, 2, 3, 4].map(l), arms = Math.min(1, upper + fore)
-    const palm = right && arms > .5, p = palm ? hand(who, rest, x, y, z) : fit(who, x, y, z, arms); for (let k = 0; k < 3; k++) { pos[3 * i + k] = p[k]; nor[3 * i + k] = d.getInt8(o + 8 + k) / 127 } pos[3 * i + 1] += FLOOR
+    const p = fit(who, x, y, z, arms), f = i >= more.start ? more.at(i) : null, side = right ? 0 : 1
+    if (f) { const { at, k } = wrists(rest, real)[side]; for (let j = 0; j < 3; j++) p[j] = mix(p[j], at[j] + f.s[j] * k - (j === 1 ? FLOOR : 0), f.h) } // the straight hand on the bones
+    for (let k = 0; k < 3; k++) { pos[3 * i + k] = p[k]; nor[3 * i + k] = d.getInt8(o + 8 + k) / 127 } pos[3 * i + 1] += FLOOR
     const u = half(d.getUint16(o + 12, true)), v = half(d.getUint16(o + 14, true)); layer[i] = kind >= 16 ? -1 : kind
     if (kind >= 16) c.setRGB((u - 1) * 256 / 255, (v - 1) * 256 / 255, ((kind - 16) % 256) / 255, T.SRGBColorSpace).toArray(tint, 3 * i); if (kind >> 8 === 6 && who.skin) for (let k = 0; k < 3; k++) tint[3 * i + k] *= who.skin[k]; if (kind >= 16); else if (kind < 0) tint.set([.024, .036, .075], 3 * i); else { uv[2 * i] = u; uv[2 * i + 1] = v }
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
-    const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
-    const [which, digit] = palm ? HANDS[who.form].digits(x, y, z) : [5, 0]
-    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [PALM, fore * wrist * (1 - digit)], [which, fore * wrist * digit]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right || real ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
+    const open = f ? 1 - f.h : 1, flesh = f ? f.w.map(([b, v]) => [BONES + side * PARTS + b, v * f.h]) : []
+    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [right ? PALM : real ? LPALM : LFORE, fore * wrist]].map(([b, v]) => [b, v * open]).concat(flesh).filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
     const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
   }
   // One list of triangles for each material: -1 plain colours, 0 to 4 a picture, + 8 for hair. A mirrored head has its triangles the wrong way round; turn them.
@@ -58,6 +43,12 @@ export function shape(who, rest, bytes, indices) {
     if (side < 0) [b, c] = [c, b]; if (!lists.has(l)) lists.set(l, []); lists.get(l).push(a, b, c) }
   return { n, pos, nor, uv, tint, bone, wt, lists: [...lists].sort((a, b) => a[0] - b[0]) }
 }
+
+/** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */
+const SHIFT = new T.Vector3(-.008, 0, 0), LPALM = BONES + 2 * PARTS // body 3 has a left palm of its own (link 33), and a left forearm that turns (link 32)
+function wrists(rest, real) {
+  const r = rest[PALM]; if (real) { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; return [{ at: r, k }, { at: rest[33], k }] }
+  const k = (r[1] - rest[5][1]) / .08, x = r[0] + SHIFT.x * k; return [{ at: [x, r[1], r[2]], k }, { at: [r[0], r[1], -r[2]], k }] }
 
 const files = {} // each source mesh and its pictures load once
 const source = form => files[form] ??= (async () => {
@@ -68,21 +59,34 @@ const source = form => files[form] ??= (async () => {
   return { data, maps, bytes: new Uint8Array(data, 16, n * 24), indices: new Uint32Array(data.slice(16 + n * 24, 16 + n * 24 + m * 4)) } })()
 
 /** The mesh of a person (Three.js), in the units of the body: scale its parent by who.len. */
-export async function figure(who, rest) {
-  const s = await source(who.form); let { bytes, indices } = s
+export async function figure(who, rest, real = false) {
+  const [s, h] = await Promise.all([source(who.form), hands(who.form)]); let { bytes, indices } = s
   if (who.look) ({ bytes, indices } = (await import('../../../scripts/heath-wardrobe.mjs')).dressSource(s.data, who.form, who.look, who.name.toLowerCase()))
-  const a = shape(who, rest, bytes, indices), g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
+  const more = swap(bytes, indices, h); ({ bytes, indices } = more)
+  const a = shape(who, rest, bytes, indices, more, real), g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
   g.attributes.position.setUsage(T.DynamicDrawUsage); g.attributes.normal.setUsage(T.DynamicDrawUsage)
   const index = new Uint32Array(indices.length), look = []; let o = 0; for (const [l, v] of a.lists) { index.set(v, o); g.addGroup(o, v.length, look.length); o += v.length; const m = new T.MeshStandardMaterial({ map: s.maps[l % 8] ?? null, vertexColors: l < 0, roughness: .78, side: T.DoubleSide, alphaTest: l < 0 ? 0 : .4 }); look.push(m)
     if (l >= 8) { const dye = who.hair.map(v => v.toFixed(3)); m.customProgramCacheKey = () => 'hair' + dye; m.onBeforeCompile = c => { c.fragmentShader = c.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = vec3(${dye.slice(0, 3)}) * pow(clamp(dot(diffuseColor.rgb, vec3(.23, .68, .09)), .0002, .29), ${dye[3]});`) } } else if (l >= 0 && who.skin) m.color.setRGB(...who.skin) } g.setIndex(new T.BufferAttribute(index, 1))
-  const mesh = new T.Mesh(g, look); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = a; return mesh
+  const mesh = new T.Mesh(g, look); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = a; a.real = real
+  if (!real) skin(mesh, rest.flatMap(r => [...r, 1, 0, 0, 0, 1, 0, 0, 0, 1]), rest); return mesh
 }
 
-const M = new Float32Array(BONES * 12)
-/** Move the skin. links: for each of the 17 links the place and the rotation rows (12 numbers). */
-export function skin(mesh, links, rest) {
-  for (let b = 0; b < NB; b++) { const o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * b + 4 * i) } }
-  turn(M, b => links.subarray(12 * b + 3, 12 * b + 12), b => rest[b])
+/** The 16 bones of each hand of body 2 in the world: they follow the palm, the two digits and the thumb of the solver, and the left forearm. */
+const L = new T.Matrix4(), v = new T.Vector3()
+const link = (links, b) => { const o = 12 * b, r = links.slice(o, o + 12); return new T.Matrix4().set(r[3], r[4], r[5], r[0], r[6], r[7], r[8], r[1], r[9], r[10], r[11], r[2], 0, 0, 0, 1) }
+function digits(links, rest) {
+  const [{ k }] = wrists(rest, false), palm = link(links, PALM), back = palm.clone().invert(), at = (b, p) => v.set(...p).multiplyScalar(k).applyMatrix4(L.multiplyMatrices(back, link(links, b))).toArray() // the digits of that body: a near part and a tip bent by 38 degrees
+  const bend = b => { const a = at(b, [0, 0, 0]), e = at(b, [0, -.0704, -.0222]); return Math.atan2(a[2] - e[2], a[1] - e[1]) }
+  const right = two(k, bend(5), bend(6), at(7, [0, 0, 0]), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k)).map(m => m.premultiply(palm))
+  const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
+}
+const M = new Float32Array((BONES + 2 * PARTS + 1) * 12)
+/** Move the skin. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. */
+export function skin(mesh, links, rest, fingers) {
+  const real = mesh.userData.real; if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
+  const h = fingers ?? digits(links, rest); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
+  for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }
+  turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b])
   const { pos, nor, bone, wt, n } = mesh.userData, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array
   for (let i = 0; i < n; i++) { const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], u = nor[3 * i], v = nor[3 * i + 1], q = nor[3 * i + 2]
     for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 6 * i; j < 6 * i + 6 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }

@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, reflex-felt, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes')) && 6 || 16 }}
+      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || startsWith(inputs.job, 'dance')) && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -67,6 +67,12 @@ jobs:
               ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons|ana-eyes-parts) # the wide retina learns from her old eyes. lessons: seeds 1-3 attention, 4-6 one dense layer. parts: 1-3 no colour, 4-6 no field beyond 25 degrees, 7-9 no detail
               if [ "$JOB" = ana-eyes-parts ]; then v=(nocolour narrow coarse); else v=(attention dense); fi; ./target/release/see3 "$start.pi" "$out/policy" "$MINUTES" 4 $(((SEED - 1) % 3 + 1)) "${v[$(((SEED - 1) / 3))]}" && ./target/release/exameyes3 "$out/policy.pi" 4 200 "${v[$(((SEED - 1) / 3))]}" ;;
+            ana-eyes-size) # more pixels: seeds 1-3 480, 4-6 1056, 7-9 1920. The same lessons and the same test (rule: docs/people-body/state.md)
+              f=("" sharp2 sharp4); f=${f[$(((SEED - 1) / 3))]}; if [ -n "$f" ]; then cargo build --release --bins --features "$f" 2>&1 | tail -1; fi
+              ./target/release/see3 "$start.pi" "$out/policy" "$MINUTES" 4 $(((SEED - 1) % 3 + 1)) attention && ./target/release/exameyes3 "$out/policy.pi" 4 200 ;;
+            ana-state) # practice with the body state between rest and danger, from the network with the new eyes (docs/people-body/state.md). Seeds 1-3 with the state, 4-6 without it
+              n=$(((SEED - 1) % 3 + 1)); if (( SEED <= 3 )); then export STATE=1; fi; ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "${start%start}eyes"
+              ./target/release/exameyes3 "$out/policy.pi" 4 200; (./target/release/state3 "$out/policy.pi" 120 usual 400 || true; ./target/release/state3 "$out/policy.pi" 120 side 400 || true) | tee "$out/state.txt" ;;
             ana-eyes-practice) # two kinds of sight, the same start and the same time. Seeds 1-3: 25 minutes of lessons for the wide retina, then practice. 4-6: practice with the two old images
               n=$(((SEED - 1) % 3 + 1)); if (( SEED <= 3 )); then ./target/release/see3 "$start.pi" "$out/lesson" 25 4 $n && cp "$start.vf" "$out/lesson.vf" && ./target/release/train3 "$out/policy" $((MINUTES - 25)) $n 4 "$out/lesson"
               else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exameyes3 "$out/policy.pi" 4 400 ;;
@@ -87,6 +93,10 @@ jobs:
               c=(0.008 0.02 0.05); export STEPS=1 PEOPLE=all SOFT=1 COMFORT=${c[$(((SEED - 1) % 3))]}; ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
               for x in 0 1; do echo "INNER=$x cost $COMFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
+            # Dance to live sound, twelve bodies (docs/people-body/dance.md). dance: practise, from the saved network if there is one (START=0 in the seed: seeds above 8 start from zero).
+            # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).
+            dance)       s=../docs/people-body/dance/start; { [ -f "$s.pi" ] && (( SEED <= 8 )); } || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;

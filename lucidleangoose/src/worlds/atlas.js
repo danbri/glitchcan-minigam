@@ -24,6 +24,7 @@ function borrow(world, stage, route) {
   return {
     device,
     format: stage.format,
+    mode: () => stage.atlas.mode,
     info: stage.adapter?.info,
     london: './london/',
     context: { getCurrentTexture: () => route.output },
@@ -122,7 +123,8 @@ export async function open(world, id, q, stage, canvas) {
   const route = (world.atlas = { id, closed: false })
   const host = borrow(world, stage, route)
   const viewport = { width: canvas.width, height: canvas.height }
-  const view = await (id === 'thames' ? river : titan)(viewport, host, q, route)
+  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'thames' ? river : titan
+  const view = await renderer(viewport, host, q, route, world)
   route.draw = (camera, output) => {
     viewport.width = output.width
     viewport.height = output.height
@@ -134,7 +136,7 @@ export async function open(world, id, q, stage, canvas) {
       route.output = null
     }
   }
-  if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
+  if (id === 'orchard' || route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
   world.time = number(q.get('time'), 0.9, 1e6)
   return {
     ...view,

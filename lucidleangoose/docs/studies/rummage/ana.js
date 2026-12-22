@@ -1,15 +1,17 @@
 // Ana reaches into the bin. The physics, her senses and her network are rummage/src/d3 as WebAssembly (rummage/ana-bin); the picture is her
 // existing dressed mesh, moved by the solved links. The mesh code follows ../ana-push/ana.js. Record: docs/people-body/rummage-ana.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, mix, skin } from './figure.js?v=1'
-import { PEOPLE } from './people.js?v=1'
+import { NB, figure, mix, skin } from './figure.js?v=3'
+import { PEOPLE } from './people.js?v=2'
+import { bodyFace } from '../faces/body.js?v=3'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, TOUCH = 818, FEET = 829, HITS = 840
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 // The solver works in the units of the body; `world` holds everything that it moves, and its scale is the size of the person.
 let who = PEOPLE[0], world, w, state, was, now_, mesh, muscles, dots, scene, camera, gl, rest = [], bin, things = [], ghost
 const view = { yaw: -.95, pitch: .22, far: 2.9 }
-async function human() { const m = await figure(who, rest); if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(mesh) }
+let face = null, faceAt = 0
+async function human() { const m = await figure(who, rest), f = await bodyFace(m, who, rest).catch(e => { console.error(e); return null }); face = f; if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(mesh) }
 
 const place = (b, p) => { const o = LINKS + 12 * b; return new T.Vector3(...[0, 1, 2].map(i => state[o + i] + state[o + 3 + 3 * i] * p[0] + state[o + 4 + 3 * i] * p[1] + state[o + 5 + 3 * i] * p[2])) }
 // Joint of each of the 31 pairs (order of `hinge` in body.rs), its segment in the link frame, and where the pair of lines sits.
@@ -43,14 +45,17 @@ function makeBin() {
   for (const x of [near - t / 2, near + wide + t / 2]) bin.add(box([t + .004, .012, span + 2 * t + .004], [x, rim, side], base)); for (const z of [z0 - t / 2, z0 + span + t / 2]) bin.add(box([wide, .012, t + .004], [near + wide / 2, rim, z], base))
   for (const x of [near + .03, near + wide - .03]) for (const z of [z0 + .03, z0 + span - .03]) bin.add(box([.02, lo - .012, .02], [x, (lo - .012) / 2, z], base)) // legs: picture only
 }
+// The face: designed reflexes in ../faces/drive.js, from the drives of her muscles, her gaze and the red pops.
+function drawFace() { if (!face) return; const at = performance.now(), dt = Math.min(.1, (at - faceAt) / 1000) * (seen.slow ? .25 : 1), g = new Float32Array(w.memory.buffer, w.bin_sight(), 8); faceAt = at; face.see(!!seen.on); face.live(dt, state.subarray(LINKS, ACT), { act: state.subarray(ACT, ACT + NM), look: g[0] > 0 ? [g[1], g[2]] : null, pop: g[3], down: state[2] > 0 }) }
 const aim = new T.Vector3(.2, .85, .05), mat = new T.Matrix4()
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (canvas.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(LINKS, ACT), rest); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(LINKS, ACT), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
   const n = state[6]; dots.visible = !!seen.on; dots.count = n; for (let i = 0; i < n; i++) { const o = HITS + 4 * i, r = .004 + .0011 * Math.sqrt(state[o + 3]); mat.makeScale(r, r, r).setPosition(state[o], state[o + 1], state[o + 2]); dots.setMatrixAt(i, mat) } dots.instanceMatrix.needsUpdate = true
   things.forEach((t, i) => { const o = OBJ + 16 * i, q = state, s = i ? q[o + 12] : 1 / who.len; t.visible = i < state[5]; t.matrix.set(q[o + 3] * s, q[o + 4] * s, q[o + 5] * s, q[o], q[o + 6] * s, q[o + 7] * s, q[o + 8] * s, q[o + 1], q[o + 9] * s, q[o + 10] * s, q[o + 11] * s, q[o + 2], 0, 0, 0, 1); if (i) t.material.color.setRGB(q[o + 13], q[o + 14], q[o + 15], T.SRGBColorSpace) })
   ghost.visible = !!seen.mind && mode < 2; ghost.position.set(state[14], state[15], state[16]); ghost.quaternion.copy(camera.quaternion)
-  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len), low = state[2] > 0, k = place(CHEST, [0, .2, 0]).multiplyScalar(who.len); aim.lerp(low ? new T.Vector3((c.x + k.x) / 2, .3, (c.z + k.z) / 2) : new T.Vector3(c.x + .22, Math.max(.35, c.y * .9), c.z + .05), .06); const l = view.far * Math.max(1.12, .98 / camera.aspect)
+  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len), low = state[2] > 0, k = place(CHEST, [0, .2, 0]).multiplyScalar(who.len); aim.lerp(low ? new T.Vector3((c.x + k.x) / 2, .3, (c.z + k.z) / 2) : new T.Vector3(c.x + .22, Math.max(.35, c.y * .9), c.z + .05), .06); const l = view.far * (seen.near ? .27 : 1) * Math.max(1.12, .98 / camera.aspect)
+  if (seen.near) aim.copy(place(16, [.02, .06, 0]).multiplyScalar(who.len)) // close to the face
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z - l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
 // The wide retina (rummage/src/d3/eye.rs): 20 rings and 24 sectors. #field is the whole field, fixed to her head, so the bright centre moves when her
@@ -66,7 +71,7 @@ function retina(id, s, span, dx, dy) {
 }
 // The two old images, for the script and for a network with the old eyes: brightness and redness, wide field and narrow field.
 const eyes = [['#wide', 8, 6, 0], ['#narrow', 16, 12, 48]]
-function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
+function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; $('#newEyes').hidden = !on; $('#oldEyes').hidden = on; $('#eyes').setAttribute('aria-label', on ? 'What the eyes see: a wide field of 200 degrees, and the middle 24 degrees enlarged' : 'What the eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels'); for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
   for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
 // The inner sense: rows of joints in the order of rummage/src/d3/body.rs.
 const JOINTS = ['trunk bend', 'trunk side', 'trunk turn', 'R arm forward', 'R arm out', 'R arm turn', 'R elbow', 'R forearm turn', 'R wrist bend', 'R wrist side', 'index finger', 'other fingers', 'thumb', 'L arm forward', 'L arm out', 'L arm turn', 'L elbow', 'R hip bend', 'R hip side', 'R hip turn', 'R knee', 'R ankle', 'R foot side', 'L hip bend', 'L hip side', 'L hip turn', 'L knee', 'L ankle', 'L foot side', 'neck bend', 'neck side']
@@ -98,7 +103,7 @@ async function openOdds() {
   odds.open = !odds.open; $('#odds').setAttribute('aria-pressed', odds.open); $('#cube').hidden = $('#chances').hidden = !odds.open; canvas.hidden = $('#eyes').hidden = odds.open; if (!odds.open) { said = ''; return tell() } if (odds.cube) { odds.cube.paint(); return odds.show() }
   if (odds.busy) return; odds.busy = true; says.textContent = 'Loading her chances'
   try {
-    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=2').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
+    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=3').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
     const choose = (s, h, r) => { $('#strength').value = s; $('#rim').value = h; $('#junk').value = r; show(); fresh(); odds.mark() }
     odds.cube = await cube($('#cube'), map, choose); $('#legend span').style.background = `linear-gradient(90deg,${HARD},${EVEN},${EASY})`
     odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a), [lo, hi] = map.range(p)
@@ -112,12 +117,18 @@ async function openOdds() {
   } catch (e) { console.error(e); says.textContent = 'The map could not load.' } finally { odds.busy = false }
 }
 $('#odds').onclick = openOdds; $('#play').onclick = () => { openOdds(); seed++; fresh() }
-function fresh() { w.bin_inner?.(+$('#dull').value, +$('#tired').value, 1); w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight() }
+// Her body state (rummage/src/d3/mood.rs): off until the button is pressed, because her chances were measured without it.
+const CAUSE = ['something red', 'something that moves fast', 'a push', 'loss of balance', 'pain', 'tired muscles'], NAMES = [[.15, 'at rest'], [.42, 'usual'], [.65, 'alert'], [2, 'in danger']]; let feels = false
+const setPlace = () => { const p = +$('#place').value; w.bin_place(feels ? p : -2); $('#place').nextElementSibling.value = p < -.6 ? 'home' : p < -.1 ? 'safe' : p < .1 ? 'neutral' : p < .6 ? 'unsafe' : 'dangerous' }
+function drawMood() { const on = new Float32Array(w.memory.buffer, w.bin_sight(), 1)[0] > 0, m = new Float32Array(w.memory.buffer, w.bin_mood(), 4); $('#moodBox').hidden = !on; $('#moodOn').hidden = !m[0]; if (mesh) mesh.userData.signal = m[0] ? { arousal: m[1], danger: Math.max(state[2] > 0 ? .6 : 0, (m[1] - .3) / .7), ...(m[3] > .1 && { busy: 1 }) } : undefined // for the face (../faces/drive.js)
+  if (!m[0]) return; $('#level').value = m[1]; $('#levelName').value = NAMES.find(n => m[1] < n[0])[1]; $('#cause').textContent = (m[2] < 0 ? 'Nothing disturbs her now.' : `Cause now: ${CAUSE[m[2]]}.`) }
+$('#mood').onclick = e => { feels = !feels; e.currentTarget.setAttribute('aria-pressed', feels); setPlace(); drawMood() }; $('#place').oninput = setPlace
+function fresh() { w.bin_inner?.(+$('#dull').value, +$('#tired').value, 1); w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); setPlace(); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight(); drawMood() }
 function blend(t) { state = now_.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = mix(was[i], now_[i], t) }
-function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight(); drawInner() } }
+function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight(); drawMood(); drawInner() } }
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = +b.dataset.mode; for (const c of document.querySelectorAll('[data-mode]')) c.setAttribute('aria-pressed', c === b); fresh(); odds.show() }
 $('#again').onclick = fresh; $('#next').onclick = () => { seed++; fresh() }; const shove = () => w.bin_push(-Math.cos(view.yaw) * 6, Math.sin(view.yaw) * 6); $('#push').onclick = shove
-for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
+for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow'], ['near', 'near']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
 const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value; const d = +$('#dull').value; $('#dull').nextElementSibling.value = d ? d < .75 ? 'sharp' : d <= 1.25 ? 'normal' : 'dull' : 'exact'; $('#tired').nextElementSibling.value = Math.round(100 * $('#tired').value) + '%' }; show()
 $('#dull').oninput = $('#tired').oninput = $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 // One pointer turns, two zoom.
@@ -129,12 +140,14 @@ canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); 
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
   const OURS = 'people-policy.bin?v=2', // the one network that all twelve practised with
-     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=8'), get(OURS)])
+     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=9'), get(OURS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
   const nets = { [OURS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
   const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; await learn(OURS); w.bin_who(n); who = next; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom.'); said = ''; if (odds.open) await openOdds(); $('#odds').hidden = n > 0 // the map was measured with Ana only
     await human(); fresh(); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m, ${p.mass.toFixed(0)} kg`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked))
   await be(+pick.value); let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }
-  window.__ana = { w, view, seen, state: () => now_, mesh: () => mesh, rest: () => rest, who: () => who }; requestAnimationFrame(frame)
+  window.__ana = { w, view, seen, state: () => now_, mesh: () => mesh, rest: () => rest, who: () => who,
+    // the head on the screen, for tests: centre and radius in pixels
+    head: () => { const p = place(HEAD, [0, .1, 0]).multiplyScalar(who.len), d = p.distanceTo(camera.position), H = stage.clientHeight; p.project(camera); return [(p.x + 1) / 2 * stage.clientWidth, (1 - p.y) / 2 * H, .13 * H / (2 * d * Math.tan(camera.fov * Math.PI / 360))] } }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }

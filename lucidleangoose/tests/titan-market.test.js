@@ -36,3 +36,17 @@ test('the lamp grid of the mesh pass is where the stall lamps are drawn', () => 
   assert.equal(pieces.awnings.length % 12, 0)
   assert.ok(pieces.awnings.length >= 12)
 })
+
+test('The fruit stall view faces the stocked crates at market_1 and the rotated stand carries the same stacks', () => {
+  const stall = at(-221, 65).stalls.find(s => s.kind === 'crates')
+  assert.deepEqual([stall.x, stall.z, stall.ry], [-217.9, 61.4, 0])
+  const stock = (ry) => marketPieces({ stalls: [{...stall,ry}] },stall.x,stall.z).produce
+  const items = stock(0), opposite = stock(Math.PI)
+  assert.equal(items.length, 3 * (12 + 6))
+  items.forEach(({x,y,z,sx,sy,sz}, i) => {
+    assert.ok(Math.abs(x + opposite[i].x) < 1e-6)
+    assert.ok(Math.abs(z + opposite[i].z) < 1e-6)
+    assert.ok(Math.abs(x) + sx / 2 < 1.25 && Math.abs(z) + sz / 2 < .55)
+    assert.ok(y - sy / 2 >= 1.24 && y + sy / 2 < 1.6)
+  })
+})

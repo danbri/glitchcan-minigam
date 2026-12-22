@@ -60,6 +60,9 @@ export function atlasCity(device, cache, playerCamera) {
     get held() {
       return cache.held
     },
+    get frozen() {
+      return cache.mode === 'survey' || cache.held
+    },
     get particles() {
       return cache.mode === 'live' || cache.mode === 'source'
     },

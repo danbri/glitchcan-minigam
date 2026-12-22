@@ -11,4 +11,6 @@
 | `ana-lesson.pi`, `ana-lesson.vf`, `ana-lesson.log`, `ana-lesson.best` | Ana in 3D: copy of the script after 25 minutes of lessons, before practice. Last line of the log: 24.9 min it 330 steps 3.04M copy error 0.698 belief error 64 mm ; script drives 15/57 ; network drives 57/345 ; share of script 0.15 |
 
 The step reflex and the balance reflex are not networks. Their tuned values are in `rummage/src/d3/step.rs` and `world.rs`.
+- `ana-eyes.pi`, `ana-eyes.vf`: wide retina with attention and red pops, no old images. 25 minutes of lessons, then 245 minutes of practice from `ana-start` (run 51035863741, seed 2). Record: `docs/people-body/ana-eyes.md`.
+- `ana-state.pi/.vf`: `ana-eyes` after 90 minutes of practice with the body state (run 51112248915, seed 3). Record: `../../state.md`.
 - `people-inner.pi/.vf`: all twelve bodies, new eyes, late and noisy senses, hold after the win; CI run 51116279037 seed 2 (60 minutes from `ana-eyes`). Start of `wrist-try` and of the long run.

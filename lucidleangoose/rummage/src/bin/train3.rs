@@ -1,9 +1,15 @@
 //! Practice in 3D: proximal policy optimisation. train3 <out-prefix> <minutes> [seed] [threads] [resume prefix]
 //! Environment PEOPLE: a name of people.rs, or all (one network for the twelve bodies, a new body at each new trial). Without it: Ana.
+//! Environment STATE=1: with the body state between rest and danger (mood.rs), and in some trials a ball that comes from her side.
 //! The policy also learns to say where the core and the bin are (its belief), from its own senses. With the wide retina it also drives its eyes.
 use rummage::{d3::{body::*, brain::*, eye, math::V3, people::*, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 64; const GAMMA: f32 = 0.99; const LAM: f32 = 0.95; const BEL: f32 = 0.3;
-struct Worker { envs: Vec<Env>, rng: Rng, tr: Trace, tape: Tape, part: f64, bank: Vec<Env> }
+/// A ball that comes from her left: start step, speed, place where it stops.
+type Ball = Option<(usize, f64, V3)>;
+/// With STATE: three of four trials have the state, with a random place; a third of the trials with rubbish have a ball.
+fn stir(e: &mut Env, r: &mut Rng) -> Ball { if r.u() < 0.25 { return None; } e.stir(2.0 * r.u() - 1.0); if e.sim.objs.len() < 2 || r.u() > 0.33 { return None; } let b = &mut e.sim.objs[1]; b.caps[0].2 = 0.03 + 0.04 * r.u(); b.colour = if r.u() < 0.5 { [0.75, 0.10, 0.08] } else { let g = 0.05 + 0.7 * r.u(); [g; 3] }; Some((e.t + (r.u() * 45.0) as usize, 0.5 + 3.0 * r.u(), [0.4 + 0.4 * r.u(), 0.65 + 0.25 * r.u(), -0.42 - 0.3 * r.u()])) }
+fn move_ball(e: &mut Env, b: &Ball) { if let Some((t, v, p)) = b { let q = e.t as f64 - *t as f64; let o = &mut e.sim.objs[1]; o.v = [0.0; 3]; o.w = [0.0; 3]; o.x = if q >= 0.0 { [p[0], p[1], (-1.7 + v * q / 30.0).min(p[2])] } else { [9.0, 0.5, 9.0] }; } }
+struct Worker { balls: Vec<Ball>, state: bool, envs: Vec<Env>, rng: Rng, tr: Trace, tape: Tape, part: f64, bank: Vec<Env> }
 #[derive(Default)] struct Roll { o: Vec<f32>, c: Vec<f32>, a: Vec<f32>, b: Vec<f32>, lp: Vec<f32>, adv: Vec<f32>, ret: Vec<f32>, wins: usize, ends: usize, falls: usize, drops: usize, holds: usize, had: usize, top: f64, score: f64, miss: f64 }
 /// Place of action i in the output of the network: drives and memory first; the eyes (only with the wide retina) come after the belief.
 #[inline] fn at(i: usize) -> usize { if i < NACT { i } else { i + NBEL } }
@@ -16,10 +22,10 @@ fn roll(w: &mut Worker, m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, ls: &
         for t in 0..=T { let mut c = [0f32; NPRIV]; w.envs[e].judge(&mut c); vf.run(&c, &mut w.tape); v[t] = w.tape.a.last().unwrap()[0]; if t == T { break; }
             let i = e * T + t; r.c[i * NPRIV..(i + 1) * NPRIV].copy_from_slice(&c); let o = &mut r.o[i * no..(i + 1) * no]; pi.sense(&mut w.envs[e], o); pi.run(o, &mut w.tr); let y = w.tr.out(); let a = &mut r.a[i * na..(i + 1) * na];
             for k in 0..na { a[k] = y[at(k)] + ls[k].exp() * w.rng.normal() as f32; } r.lp[i] = logp(a, y, ls); let truth = w.envs[e].truth(); for k in 0..NBEL { r.b[i * NBEL + k] = truth[k] as f32; } r.miss += ((0..3).map(|k| ((truth[k] - y[NACT + k] as f64) / [6.0, 5.0, 6.0][k]).powi(2)).sum::<f64>()).sqrt();
-            let mut z = y.to_vec(); for k in 0..na { z[at(k)] = a[k]; } Brain::mind(&mut w.envs[e], &z); rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32; r.score += rew[t] as f64; let x = &w.envs[e];
+            let mut z = y.to_vec(); for k in 0..na { z[at(k)] = a[k]; } Brain::mind(&mut w.envs[e], &z); move_ball(&mut w.envs[e], &w.balls[e]); rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32; r.score += rew[t] as f64; let x = &w.envs[e];
             if x.done { let mut b = 0.0; if x.t >= LIMIT && !x.won && !x.fell { x.judge(&mut c); vf.run(&c, &mut w.tape); b = w.tape.a.last().unwrap()[0]; } boot[t] = Some(b); if x.won { r.holds += 1; r.drops += (x.dropped || x.fell || x.left) as usize; } if !x.given { r.ends += 1; r.falls += x.fell as usize; r.had += x.had as usize; r.top += x.top; r.wins += x.won as usize; }
                 // A quarter of the trials begin where a trial was just won: before, she had never seen what comes after a win, and she opened the hand (drop3).
-                if !w.bank.is_empty() && w.rng.u() < 0.25 { let i = (w.rng.u() * w.bank.len() as f64) as usize % w.bank.len(); w.envs[e] = w.bank[i].clone(); } else { let m = any(m, &mut w.rng); w.envs[e] = Env::practice(m, rays, &mut w.rng, w.part); } }
+                if !w.bank.is_empty() && w.rng.u() < 0.25 { let i = (w.rng.u() * w.bank.len() as f64) as usize % w.bank.len(); w.envs[e] = w.bank[i].clone(); w.balls[e] = None; } else { let m = any(m, &mut w.rng); w.envs[e] = Env::practice(m, rays, &mut w.rng, w.part); if w.state { w.balls[e] = stir(&mut w.envs[e], &mut w.rng); } } }
             else if x.just_won() { let mut z = x.clone(); z.given = true; if w.bank.len() < 32 { w.bank.push(z); } else { let i = (w.rng.u() * 32.0) as usize % 32; w.bank[i] = z; } } }
         let mut g = 0f32; for t in (0..T).rev() { let (nv, c) = match boot[t] { Some(b) => (b, 0.0), None => (v[t + 1], 1.0) }; let d = rew[t] + GAMMA * nv - v[t]; g = d + GAMMA * LAM * c * g; r.adv[e * T + t] = g; r.ret[e * T + t] = g + v[t]; } }
     r
@@ -30,9 +36,9 @@ fn main() {
     let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;
     let m: Vec<Arc<Model>> = match std::env::var("PEOPLE").as_deref() { Err(_) => vec![Arc::new(ana())], Ok("all") => CAST.iter().map(|p| Arc::new(person(p))).collect(), Ok(n) => vec![Arc::new(person(who(n)))] }; let rays = Arc::new(eye::rays()); let mut pi = Brain::new(128, &mut rng); let mut vf = Net::new(&[NPRIV, 128, 128, 1], 0.5, &mut rng); let mut ls = vec![-0.5f32; NACT]; let mut warm = 0; // iterations that train only the value network, after lessons
     if let Some(f) = arg.get(5) { let (p, x) = Brain::load(&std::fs::read(format!("{f}.pi")).unwrap()); pi = p; ls = x; if let Ok(b) = std::fs::read(format!("{f}.vf")) { vf = Net::load(&b).0; widen(&mut vf, NPRIV); } else { warm = 12; } }
-    let na = NACT + if pi.sight.is_some() { NLOOK } else { 0 }; ls.resize(na, -1.0); let no = pi.nobs(); let nout = pi.nout();
+    let state = std::env::var("STATE").is_ok(); if state { pi = pi.feels(); } let na = NACT + if pi.sight.is_some() { NLOOK } else { 0 }; ls.resize(na, -1.0); let no = pi.nobs(); let nout = pi.nout();
     let np = pi.len(); let mut ap = Adam::new(np + na); let mut av = Adam::new(vf.w.len()); let part = if arg.len() > 5 { 0.4 } else { 0.75 }; // after lessons, more trials from standing
-    let mut ws: Vec<Worker> = (0..k).map(|w| { let mut r = Rng(seed * 1000 + w as u64 + 500 * arg.len() as u64); Worker { envs: (0..envs).map(|_| { let mut e = Env::practice(any(&m, &mut r), &rays, &mut r, part); e.t += (r.u() * 100.0) as usize; e }).collect(), rng: r, tr: Trace::default(), tape: Tape::default(), part, bank: vec![] } }).collect();
+    let mut ws: Vec<Worker> = (0..k).map(|w| { let mut r = Rng(seed * 1000 + w as u64 + 500 * arg.len() as u64); let mut balls = vec![None; envs]; let envs = (0..envs).map(|i| { let mut e = Env::practice(any(&m, &mut r), &rays, &mut r, part); if state { balls[i] = stir(&mut e, &mut r); } e.t += (r.u() * 100.0) as usize; e }).collect(); Worker { balls, state, envs, rng: r, tr: Trace::default(), tape: Tape::default(), part, bank: vec![] } }).collect();
     let t0 = Instant::now(); let (mut lr, mut mark, mut best, mut it, mut steps, mut sim_t) = (if arg.len() > 5 { 3e-5f32 } else { 3e-4 }, 0.0, -1.0, 0, 0usize, 0.0); let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out}.log")).unwrap(); let mut sum = Roll::default(); let mut since = 0;
     while t0.elapsed().as_secs_f64() < minutes * 60.0 {
         let tr = Instant::now(); let rs: Vec<Roll> = std::thread::scope(|s| { let h: Vec<_> = ws.iter_mut().map(|w| { let (pi, ls, vf, m, rays) = (&pi, &ls, &vf, &m, &rays); s.spawn(move || roll(w, m, rays, pi, ls, vf)) }).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });

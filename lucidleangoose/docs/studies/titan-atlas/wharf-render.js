@@ -1,3 +1,4 @@
+import { fixedLayer } from '../../../src/engine/fixed-layer.js'
 import { Vector3 } from 'three'
 import { company, viewMatrix } from './company.js'
 import { district, wildlife } from './wharf-layout.js'
@@ -200,7 +201,9 @@ export async function renderer(canvas, fail, host = null) {
   ]
   const lights = store(new Float32Array(city.shore.lights))
   const lampGroups = frames.map((u) => bind(lamps, [u]))
+  const fixed = [fixedLayer(device, hdr), fixedLayer(device, hdr)]
   const stats = {
+    layers: fixed.map(layer => layer.stats),
     ...city.counts,
     frames: 0,
     skyUpdates: 0,
@@ -216,7 +219,7 @@ export async function renderer(canvas, fail, host = null) {
     const tex = device.createTexture({
       size: [w, h],
       format: depth ? 'depth32float' : hdr,
-      usage: T.TEXTURE_BINDING | T.RENDER_ATTACHMENT | (copy ? T.COPY_DST : T.COPY_SRC),
+      usage: T.TEXTURE_BINDING | T.RENDER_ATTACHMENT | T.COPY_DST | (copy ? 0 : T.COPY_SRC),
     })
     textures.push(tex)
     return { tex, view: tex.createView() }
@@ -340,9 +343,22 @@ export async function renderer(canvas, fail, host = null) {
     }
     shadow.end()
     for (const [i, v] of views.entries()) {
-      const front = open(cmd, v.c.view, v.z)
-      run(front, back, skyViews[i])
-      for (const draw of draws) draw(front, i)
+      // Windows, roofs and sky depend on the light, camera and water plane.
+      // Boat, lamps, bank shadows and wildlife remain live in both cameras.
+      const original = host?.mode?.() === 'source'
+      if (!original) {
+        fixed[i].draw(cmd, cameras[i], v.c.tex, v.z.tex, [hour, sea, wind], () => {
+          const buildings = open(cmd, v.c.view, v.z)
+          run(buildings, back, skyViews[i])
+          for (let j = 1; j < draws.length; j++) draws[j](buildings, i)
+          buildings.end()
+        })
+      }
+      const front = open(cmd, v.c.view, v.z, original ? 'clear' : 'load')
+      if (original) {
+        run(front, back, skyViews[i])
+        for (const draw of draws) draw(front, i)
+      } else draws[0](front, i)
       if (day < 1) {
         front.setPipeline(lamps)
         front.setBindGroup(0, lampGroups[i])

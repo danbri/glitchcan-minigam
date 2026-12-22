@@ -1,0 +1,16 @@
+== ana-eyes INNER=0 SOFT=0
+wins 84.2 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 63.4 %, core still up after 3 s in 28.2 % of the wins | beyond 80 % of the range: forearm turn 1.0 %, wrist bend 1.6 %, wrist side 28.4 %, any 29.3 %, palm up 3.7 % of the time; effort 0.0235, right arm tired 0.00 % at the end
+== try1 INNER=0 SOFT=0
+wins 97.1 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 86.3 %, core still up after 3 s in 96.6 % of the wins | beyond 80 % of the range: forearm turn 0.7 %, wrist bend 1.2 %, wrist side 35.7 %, any 35.9 %, palm up 16.3 % of the time; effort 0.0235, right arm tired 0.00 % at the end
+== ana-eyes INNER=1 SOFT=0
+wins 57.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 47.1 %, core still up after 3 s in 13.8 % of the wins | beyond 80 % of the range: forearm turn 1.0 %, wrist bend 0.8 %, wrist side 29.9 %, any 31.0 %, palm up 8.7 % of the time; effort 0.0307, right arm tired 1.21 % at the end
+== try2 INNER=1 SOFT=0
+wins 71.2 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 79.5 %, core still up after 3 s in 92.4 % of the wins | beyond 80 % of the range: forearm turn 0.2 %, wrist bend 1.5 %, wrist side 19.6 %, any 20.4 %, palm up 8.2 % of the time; effort 0.0278, right arm tired 0.78 % at the end
+== ana-eyes INNER=1 SOFT=1
+wins 42.9 %, falls 3.8 %, left the bin 18.3 %, wins with no overlap over 3 mm 35.9 %, core still up after 3 s in 26.2 % of the wins | beyond 80 % of the range: forearm turn 2.8 %, wrist bend 0.6 %, wrist side 22.8 %, any 25.0 %, palm up 10.5 % of the time; effort 0.0447, right arm tired 1.30 % at the end
+== try3 INNER=1 SOFT=1
+wins 35.4 %, falls 2.1 %, left the bin 7.9 %, wins with no overlap over 3 mm 61.2 %, core still up after 3 s in 74.1 % of the wins | beyond 80 % of the range: forearm turn 4.7 %, wrist bend 0.2 %, wrist side 16.1 %, any 20.5 %, palm up 4.6 % of the time; effort 0.0429, right arm tired 1.57 % at the end
+== try4 INNER=1 SOFT=1
+wins 77.1 %, falls 0.8 %, left the bin 2.9 %, wins with no overlap over 3 mm 65.4 %, core still up after 3 s in 81.1 % of the wins | beyond 80 % of the range: forearm turn 19.2 %, wrist bend 0.9 %, wrist side 14.9 %, any 32.2 %, palm up 5.4 % of the time; effort 0.0370, right arm tired 0.65 % at the end
+== try2 INNER=1 SOFT=1
+wins 63.3 %, falls 2.9 %, left the bin 5.0 %, wins with no overlap over 3 mm 64.5 %, core still up after 3 s in 77.0 % of the wins | beyond 80 % of the range: forearm turn 8.1 %, wrist bend 0.3 %, wrist side 12.5 %, any 19.3 %, palm up 8.8 % of the time; effort 0.0402, right arm tired 0.92 % at the end

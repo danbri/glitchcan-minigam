@@ -6,8 +6,10 @@ pub mod world;
 pub mod task;
 pub mod eye;
 pub mod pose;
-pub mod brain; pub mod trial;
+pub mod mood; pub mod brain; pub mod trial;
 pub mod step;
 pub mod human;
 pub mod fall;
 pub mod felt; pub mod comfort;
+pub mod ears; pub mod pulse; pub mod band; // hearing and the sense of the beat, and music for practice (docs/people-body/dance.md)
+pub mod dance;

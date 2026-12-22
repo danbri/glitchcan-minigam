@@ -1,0 +1,4 @@
+hold3, 40 cases
+start network (old eyes): friction as practised: wins 38, normals 7.35 N up, friction -6.19 N, overlap of hand and core median 2.4 mm, largest 3.5 mm | friction 0.05: wins 0
+wide retina, seed 2: friction as practised: wins 40, normals 2.30 N up, friction -1.97 N, overlap median 1.5 mm, largest 2.0 mm | friction 0.05: wins 21, normals 0.61 N up, friction -0.12 N, overlap median 0.8 mm, largest 1.3 mm
+old eyes, seed 4: friction as practised: wins 39, normals 2.97 N up, friction -2.56 N, overlap median 1.5 mm, largest 2.1 mm | friction 0.05: wins 5, normals 0.23 N up, friction 0.19 N, overlap median 0.6 mm, largest 0.9 mm

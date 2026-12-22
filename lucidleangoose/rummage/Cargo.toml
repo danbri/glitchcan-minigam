@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 [lib]
 crate-type = ["rlib", "cdylib"]
+[features]
+# Pixels of the wide retina: 480 without a feature, 1056 with sharp2, 1920 with sharp4 (src/d3/eye.rs, SPLIT).
+sharp2 = []
+sharp4 = []
 [dependencies]
 libm = "0.2"
 [profile.release]

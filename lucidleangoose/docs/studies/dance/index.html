@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Dance to live sound · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.4 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526;--line:#ffffff29;--sun:#ffbe79}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+#world{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#says{position:absolute;left:12px;max-width:min(33%,260px);top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
+#says small{display:block;font-size:14px;font-weight:400;color:var(--mint)}
+#heard{position:absolute;left:10px;right:10px;bottom:8px;width:calc(100% - 20px);height:64px;background:#0c1d1ecc;border:1px solid var(--line);border-radius:8px;pointer-events:none}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:46dvh;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.row button{flex:1 0 auto;padding:0 9px}
+button{font:inherit;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+#play{background:var(--sun);color:#2c1810;font-weight:650;flex:1}#push,#style{flex:1}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+label{display:grid;grid-template-columns:76px 1fr 64px;align-items:center;gap:8px;min-height:44px}
+input[type=range]{accent-color:var(--mint);width:100%;height:44px;margin:0}input[type=file]{font:inherit;min-height:44px;grid-column:2/4;padding:8px 0;max-width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4;min-width:0}label+.row{margin-top:6px}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}#pads button{min-height:84px;padding:0;font-weight:650;background:#1b4a4a;touch-action:manipulation}#pads button.hit{background:var(--mint);color:#102526}
+p{margin:6px 0;color:#c4d6d2}a{color:var(--mint)}[hidden]{display:none!important}
+summary{min-height:44px;line-height:44px;cursor:pointer}
+@media(min-width:900px){body{flex-direction:row}#panel{width:370px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<body>
+<div id="stage"><canvas id="world" aria-label="A person dances on the spot. Drag to turn the view. Pinch to zoom."></canvas><p id="says" role="status">Loading</p>
+<canvas id="heard" role="img" aria-label="What the dancer hears: low, middle and high sound of the last 3 seconds, and lines where the dancer expects the beat"></canvas></div>
+<div id="panel">
+<div class="row"><button id="play" disabled>Start sound</button><button id="push">Push</button><button id="style">New style</button></div>
+<div class="row" role="group" aria-label="Sound"><button data-from="band" aria-pressed="true">Band</button><button data-from="mic" aria-pressed="false">Mic</button><button data-from="file" aria-pressed="false">File</button><button data-from="pad" aria-pressed="false">Drums</button></div>
+<div id="band"><label>Tempo<input id="tempo" type="range" min="60" max="180" step="1" value="112"><output></output></label>
+<label>Swing<input id="swing" type="range" min="0" max="100" step="5" value="0"><output></output></label>
+<div class="row"><button id="track">New music</button><button id="wild" aria-pressed="false">Surprises</button><button data-event="0">Jump</button><button data-event="1">Break</button></div></div>
+<div id="mic" hidden><p><strong>The sound stays in this browser.</strong> The page does not record it and does not send it. The microphone starts only when you press Start, and it stops when you press Stop.</p></div>
+<div id="file" hidden><label>File<input id="pick" type="file" accept="audio/*"></label><p>The file stays on your device. The page does not send it.</p></div>
+<div id="pads" hidden><button data-pad="0">Kick</button><button data-pad="1">Snare</button><button data-pad="2">Hat</button><button data-pad="3">Tom</button></div>
+<label>Volume<input id="volume" type="range" min="0" max="100" step="1" value="60"><output></output></label>
+<label>Person<select id="who"></select></label>
+<div class="row"><button id="slow" aria-pressed="false">Slow replay</button><button id="again">Stand up again</button><button id="muscles" aria-pressed="false">Show muscles</button></div>
+<p id="likes"></p>
+<p id="note"></p>
+<details><summary>How it works</summary>
+<p>Nothing on this page is a recorded dance. A small network moves the muscle pairs of a simulated body. Gravity, the floor and the limits of the body do the rest. It learned by practice with computer-made music.</p>
+<p>The dancer hears only the raw sound: how strong the low, middle and high sounds are, and when they start. This comes about 0.08 s late, as in a person. A designed sense of the beat predicts the next beat from it. The posture, balance and step reflexes are designed too.</p>
+<p>In the strip at the bottom, sound moves to the left. The bright line is now. The orange lines are the beats that the dancer expects. With the band, the white marks at the top are the true beats, which the dancer never gets.</p>
+<p id="delay"></p>
+<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/dance.md">Record, tests and limits</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html">The twelve people</a></p></details>
+</div>
+<script src="dance.js?v=1" type="module"></script>

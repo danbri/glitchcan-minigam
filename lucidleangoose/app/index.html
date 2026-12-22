@@ -12,8 +12,8 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-Df3Dogat.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BjShmf1v.css">
+    <script type="module" crossorigin src="./assets/index-CC2htD5r.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BZrWS8yd.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
@@ -138,6 +138,8 @@
         <option value="live">Live</option>
         <option value="depth">Depth</option>
         <option value="points">Orbit samples</option>
+        <option value="survey">Record views (pan)</option>
+        <option value="trail">Orbit recorded views</option>
         <option value="source">Original colour</option>
       </select></label>
       <label id="atlas-places" hidden>Landing<select id="atlas-site"></select></label>
@@ -406,6 +408,10 @@
             <button class="glass" id="whale-next">
               <i data-icon="SkipForward"></i><span>Surface</span>
             </button>
+          </div>
+          <div id="orchard-actions" hidden>
+            <button class="glass" id="fruit-again" aria-label="Start a new harvest">Pick again</button>
+            <button class="glass" id="fruit-wind" aria-label="Stronger wind" aria-pressed="false"><i data-icon="Wind"></i>Wind</button>
           </div>
           <div id="wharf-actions" hidden>
             <button

@@ -17,7 +17,22 @@ Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rum
 - The 95 % range on the page is the Wilson interval for one measured point. The cases are shared, so errors of neighbour points are related:
   a complete map can be a little too high or too low.
 
-## Result now (2026-12-22, network of 10:18 UTC on the body with human joint limits, 339 tries at each setting, CI run 51032503774)
+## Result now (2026-12-22, network with the new eyes, 533 tries at each setting, CI run 51106845594)
+
+| Rubbish | Practised: mean | lowest | Script: mean | best |
+|---|---:|---:|---:|---:|
+| 0 | 99.0 % | 89 % | 50.5 % | 79 % |
+| 1 | 98.4 % | 85 % | 42.0 % | 69 % |
+| 2 | 97.3 % | 85 % | 32.3 % | 50 % |
+
+- No setting is more than 3 points worse than in the map before.
+- The weakest place is a rim of 0.80 m with 50 % strength (85 to 89 %). The most falls are 7 %, at 0.55 m with 150 % strength and two pieces of rubbish.
+- The three axes are no longer hard for her. A useful map needs other axes: for example a dull and late body sense, tired muscles, dim light, more rubbish or a deeper bin.
+- The practice covered all of these heights and strengths, so this is not a test of unknown conditions.
+- A win is the lift. In a check on the page she dropped the core within 2 s in 21 of 82 wins. This map does not count that.
+- The script wins more than before because it was tuned again on a wider range.
+
+## Second result (2026-12-22, network of 10:18 UTC on the body with human joint limits, 339 tries at each setting, CI run 51032503774)
 
 | Rubbish | Practised: mean | best | Script: mean | best |
 |---|---:|---:|---:|---:|

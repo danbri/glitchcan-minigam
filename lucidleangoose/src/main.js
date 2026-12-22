@@ -38,6 +38,7 @@ import {
   Glasses,
   Shield,
   Feather,
+  Wind,
   Footprints,
   SkipForward,
   PawPrint,
@@ -132,6 +133,7 @@ const icons = {
   Volume2,
   Flame,
   Feather,
+  Wind,
   Footprints,
   SkipForward,
   PawPrint,
@@ -157,6 +159,7 @@ const asset = (path) => window.meridianResource?.(path) ?? path
 const tags = {
   atlas: [[Orbit, 'Terrain splats']],
   thames: [[Building2, 'Geodata'], [Feather, 'Wildlife']],
+  orchard: [[Spline, 'Muscles'], [Feather, 'Contact']],
   orchid: [[Orbit, 'SDF'], [Spline, 'Animation']],
   dragon: [
     [Orbit, 'SDF'],

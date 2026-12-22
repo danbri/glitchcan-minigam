@@ -71,6 +71,20 @@ Record and tables: `docs/people-body/ana-eyes.md`. Code: `eye.rs`, `brain.rs`. C
 - The field beyond 25 degrees gives nothing in the bin task. Test it with a task that has things at the side.
 - Her own arms are red to a red detector. Exclude her own arms from the reflex, not from the picture.
 
+## Body state between rest and danger (measured 2026-12-22)
+
+Record: `docs/people-body/state.md`. Code: `mood.rs`. Checks: `state3` (state off is identical, causes, a ball from the side), `move3` (movement path).
+
+- A new state in the body: `None` skips the code, and new inputs start with zero weight. Then `same3` and `state3 … same` prove that the old skill did not change.
+- Numbers chosen by hand on some bins prove nothing on those bins. Write the limits, commit, then run one time on new bins. Do this again after each change of the code.
+- An alarm must not come from her own movement or from noise: count a cause only when two images in a row show it, and discount movement when her head travels.
+  The page showed this fault; the averages of the test did not. Look at the live display too.
+- To change muscle tone or reflex gains at rest does not save effort. A network that practised in one state meets the change as a disturbance, and the trial gets longer.
+  90 minutes of practice with a random state (`STATE=1 train3`, effort costs more at rest) repaired this in 3 of 3 seeds; the same time without the state in 0 of 3.
+- A test object must be in her field. She looks almost straight down into the bin, so a ball at chest height in front of her is not seen.
+- More pixels (1056, 1920) gave 1.1 and 1.4 points after equal lesson time, less than the limit of 2. The code has them as `--features sharp2`, `sharp4`.
+- In a workflow with `set -e`, a test that ends with an error for a failed claim also stops the job. Add `|| true` and read the text.
+
 ## Other bodies (twelve adults)
 
 Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d3/people.rs`.
