@@ -137,3 +137,13 @@ import AirExit
 #print axioms Planet.travel_eval
 #print axioms Planet.cover_eval
 #print axioms Planet.excludes_eval
+#print axioms Planet.solidGap_positive
+#print axioms Planet.solidGap_lip
+#print axioms Planet.travel_range
+#print axioms Planet.travel_safe
+#print axioms Planet.travel_exterior
+#print axioms Planet.cover_range
+#print axioms Planet.cover_antitone
+#print axioms Planet.cover_endpoints
+#print axioms Planet.excludes_sign
+#print axioms Planet.cube_zero_free

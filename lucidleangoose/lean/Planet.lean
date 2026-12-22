@@ -20,6 +20,100 @@ def cover (width offset : Rat) : Rat :=
 def excludes (sampleValue lip radius errorBound : Rat) : Prop :=
   lip * radius + errorBound < March.absQ sampleValue
 
+theorem solidGap_positive (ground ice pebble prop : Rat) :
+    0 < solidGap ground ice pebble prop ↔
+    0 < ground ∧ 0 < ice ∧ 0 < pebble ∧ 0 < prop := by
+  unfold solidGap
+  grind
+
+theorem solidGap_lip {P : Type} {d : P → P → Rat} {L : Rat}
+    {g i b p : P → Rat} (hg : March.Lip L d g) (hi : March.Lip L d i)
+    (hb : March.Lip L d b) (hp : March.Lip L d p) :
+    March.Lip L d (fun x => solidGap (g x) (i x) (b x) (p x)) :=
+  March.lip_union (March.lip_union hg hi) (March.lip_union hb hp)
+
+theorem travel_range (gap request : Rat) :
+    0 ≤ travelLimit gap request ∧ travelLimit gap request ≤ max 0 request := by
+  unfold travelLimit
+  grind
+
+/-- At any point along the step, retain the smaller of the initial clearance
+    and 6 cm. A conservative initial sample and a field that decreases by at
+    most twice the distance travelled suffice. -/
+theorem travel_safe (gap request start travel remaining : Rat)
+    (initial : 0 < start) (bound : gap ≤ start)
+    (step : travel ≤ travelLimit gap request)
+    (fall : start - 2 * travel ≤ remaining) :
+    0 < remaining ∧ min start (6 / 100) ≤ remaining := by
+  unfold travelLimit at step
+  grind
+
+/-- The four component fields may vary along a path. Every point within
+    the step budget remains in all four open exteriors. -/
+theorem travel_exterior {P : Type} {d : P → P → Rat} {g i b p : P → Rat}
+    (hg : March.Lip 2 d g) (hi : March.Lip 2 d i)
+    (hb : March.Lip 2 d b) (hp : March.Lip 2 d p)
+    (x y : P) (request : Rat)
+    (initial : 0 < solidGap (g x) (i x) (b x) (p x))
+    (step : d x y ≤ travelLimit (solidGap (g x) (i x) (b x) (p x)) request) :
+    0 < g y ∧ 0 < i y ∧ 0 < b y ∧ 0 < p y := by
+  have changeBound := solidGap_lip hg hi hb hp x y
+  unfold March.absQ at changeBound
+  apply (solidGap_positive _ _ _ _).mp
+  exact (travel_safe _ _ _ _ _ initial Rat.le_refl step (by grind)).1
+
+theorem cover_range (width offset : Rat) :
+    0 ≤ cover width offset ∧ cover width offset ≤ 1 := by
+  unfold cover
+  grind
+
+theorem cover_antitone (width a b : Rat) (positive : 0 < width) (order : a ≤ b) :
+    cover width b ≤ cover width a := by
+  have := Rat.mul_le_mul_of_nonneg_right order (Rat.le_of_lt (Rat.inv_pos.mpr positive))
+  simp only [cover, Rat.div_def]
+  grind
+
+theorem cover_endpoints (width : Rat) (positive : 0 < width) :
+    cover width 0 = 1 ∧ cover width width = 0 := by
+  have cancel := Rat.mul_inv_cancel width (by grind)
+  simp only [cover, Rat.div_def, Rat.zero_mul, cancel]
+  grind
+
+/-- A sample with bounded error excludes the zero set from a whole ball.
+    Strict inequality is essential, including at cell boundaries. -/
+theorem excludes_sign {P : Type} {d : P → P → Rat} {f : P → Rat}
+    {sampleValue lip radius errorBound : Rat} {center point : P}
+    (field : March.Lip lip d f) (nonneg : 0 ≤ lip)
+    (error : March.absQ (sampleValue - f center) ≤ errorBound)
+    (discard : excludes sampleValue lip radius errorBound)
+    (inside : d center point ≤ radius) :
+    (0 < sampleValue ∧ 0 < f point) ∨ (sampleValue < 0 ∧ f point < 0) := by
+  have variation := field center point
+  have bound := Rat.mul_le_mul_of_nonneg_left inside nonneg
+  unfold excludes at discard
+  unfold March.absQ at *
+  grind
+
+abbrev Point := Rat × Rat × Rat
+
+def maxDistance (p q : Point) : Rat :=
+  max (March.absQ (p.1 - q.1))
+    (max (March.absQ (p.2.1 - q.2.1)) (March.absQ (p.2.2 - q.2.2)))
+
+/-- In the max norm, the radius is the cube half-edge. Every descendant
+    cell is covered too. A Euclidean Lipschitz bound instead needs a radius
+    that covers the corners, as in excludes_sign. -/
+theorem cube_zero_free {f : Point → Rat} {sampleValue lip radius errorBound : Rat}
+    {center : Point} (field : March.Lip lip maxDistance f) (nonneg : 0 ≤ lip)
+    (error : March.absQ (sampleValue - f center) ≤ errorBound)
+    (discard : excludes sampleValue lip radius errorBound)
+    (p : Point) (x : March.absQ (center.1 - p.1) ≤ radius)
+    (y : March.absQ (center.2.1 - p.2.1) ≤ radius)
+    (z : March.absQ (center.2.2 - p.2.2) ≤ radius) : f p ≠ 0 := by
+  have inside : maxDistance center p ≤ radius := by unfold maxDistance; grind
+  have := excludes_sign field nonneg error discard inside
+  grind
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))
