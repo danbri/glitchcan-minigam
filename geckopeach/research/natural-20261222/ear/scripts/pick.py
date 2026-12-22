@@ -5,7 +5,7 @@ S = None; T = {}
 for f in sorted(glob.glob(sys.argv[1] + '/*.parquet')):
     r = pq.read_table(f, columns=['file', 'text']).to_pylist(); ids = set()
     for x in r:
-        i = os.path.basename(x['file']).rsplit('.', 1)[0].split('_')[-1]
+        i = os.path.basename(x['file']).rsplit('.', 1)[0].split('-')[-1]
         if i.startswith('a'): ids.add(i); T[i] = x['text']
     print(f, len(r), len(ids), r[0]['file']); S = ids if S is None else S & ids
 c = sorted(i for i in S if 6 <= len(T[i].split()) <= 13); random.Random(20261222).shuffle(c)
