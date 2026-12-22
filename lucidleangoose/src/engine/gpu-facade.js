@@ -29,7 +29,7 @@ export function facadeMap(mesh, material = mesh.material) {
  */
 export const driftLife = { texture: null }
 
-export const gpuFacade = /* wgsl */ `
+export const londonWindows = /* wgsl */ `
 fn ldnHash(p:vec2f) -> f32 {
   let a=fract(p.xyx*vec3f(.1031,.103,.0973));
   let h=a+vec3f(dot(a,a.yzx+33.33));
@@ -584,7 +584,9 @@ fn ldnRoof(m:vec3f,tint:vec3f,sun:vec3f,v:vec3f) -> vec3f {
   }
   return rgb;
 }
+`
 
+export const gpuFacade = londonWindows + /* wgsl */ `
 fn ldnGrout(uv:vec2f) -> f32 {
   let d=abs(fract(uv+.5)-.5);
   let fw=max(fwidth(uv),vec2f(.001));

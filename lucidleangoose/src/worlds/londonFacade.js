@@ -46,7 +46,7 @@ export function layout(length, kind) {
 // underlying material. Blue measures the proximity of a parapet. Store the
 // footprints once so that a reflected outline follows the actual site plan.
 const atlases = new WeakMap()
-function rooftops(data) {
+export function rooftops(data) {
   if (atlases.has(data)) return atlases.get(data)
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 2048
