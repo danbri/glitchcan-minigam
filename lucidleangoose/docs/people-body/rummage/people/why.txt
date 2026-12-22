@@ -9,6 +9,10 @@ Ana with the leg girth of Leon: 73 %
 Ana with the arm girth of Leon: 75 %
 size: 77 %
 mass: 75 %
+form (and strength): 77 %
+age: 80 %
+Leon without the arm length: 62 %
+Leon complete: 10 %
 Ana with nothing changed: 77 %
 Ana with the trunk length of Ian: 48 %
 Ana with the arm length of Ian: 0 %

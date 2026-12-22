@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-chances, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -59,6 +59,8 @@ jobs:
             # The scripted opponent: tune it. Lessons: copy the script (a third of the time, at most 40 minutes), then practise from there.
             ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
+            ana-more)    # practise on from the network that is saved in the repository
+              ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             # The twelve bodies (docs/people-body/twelve-people.md). win: seeds 6, two people for each job, `minutes` is not used. tune: one network for each

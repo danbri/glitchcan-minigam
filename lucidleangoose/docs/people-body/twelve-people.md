@@ -94,20 +94,23 @@ Mesh M has a curled hand, thus it has its own table of places for thumb and fing
 
 No new gains. Impulses are scaled with body mass. Body 2 (human joint limits).
 
-| Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
-|---|---|---:|---|---|---|---|---|---|---|
-| Ana | stands | 29.6 | 725.9 / 725.9 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
-| Anya | stands | 25.2 | 499.3 / 499.3 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
-| Nell | stands | 29.2 | 791.7 / 791.7 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Jules | stands | 26.4 | 667.1 / 667.1 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ruth | stands | 28.6 | 871.1 / 871.1 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Alma | stands | 27.4 | 555.2 / 555.2 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
-| Eli | stands | 26.5 | 622.9 / 622.9 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
-| Leon | stands | 28.5 | 851.5 / 851.5 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Omar | stands | 28.7 | 971.2 / 971.2 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Robin | stands | 29.0 | 1154.6 / 1154.6 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ian | stands | 30.7 | 902.5 / 902.5 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Finn | stands | 28.5 | 845.6 / 845.6 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | least strength that stands 20 s | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
+|---|---|---:|---|---:|---|---|---|---|---|---|
+| Ana | stands | 29.5 | 725.9 / 725.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
+| Anya | stands | 25.2 | 499.3 / 499.3 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Nell | stands | 29.1 | 791.7 / 791.7 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Jules | stands | 26.3 | 667.1 / 667.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ruth | stands | 28.5 | 871.1 / 871.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Alma | stands | 27.4 | 555.2 / 555.2 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
+| Eli | stands | 26.4 | 622.9 / 622.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
+| Leon | stands | 28.3 | 851.5 / 851.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Omar | stands | 28.6 | 971.2 / 971.2 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Robin | stands | 28.9 | 1154.6 / 1154.6 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ian | stands | 30.7 | 902.5 / 902.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+
+All twelve stand down to 70 % of their own strength, the same limit as Ana. Below that the reflex asks for a moment as if strength were 100 %, and they fall.
+The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. The two oldest people catch fewer of the strongest pushes.
 
 ## 6. The network of Ana in the other bodies (zero-shot)
 
@@ -147,6 +150,10 @@ Why most of them win less: `people3 why` gives Ana one difference at a time (60 
 | Ana with the arm girth of the other person | 75 % | 72 % |
 | size | 77 % | 75 % |
 | mass | 75 % | 72 % |
+| form (and strength) | 77 % | 77 % |
+| age | 80 % | 63 % |
+| the other person without the arm length | 62 % | 28 % |
+| the other person complete | 10 % | 0 % |
 
 The network has learned the length of Ana's arm: an arm that is 23 mm longer (Leon) costs half of the wins, and 71 mm (Ian) costs all of them.
 A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost little; age costs some.

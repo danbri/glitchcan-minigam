@@ -1848,7 +1848,8 @@ clips `research/release3-20261221/`.
 - The three repairs of the audit (`relLead` 1, `corBody` 0.62, `nvLead` 0.04) are ON for the voices that hold them in their plan, together with
   the durations (`stopDur` 1.14, `nasDur` 1.1, `fricDur` 1.36, `vStress` 0.91, `vWeak` 1.05) and `votShort` 0.014, `closureLead` 0.024, `contactTip` 1.
   Man: fresh set -3.38 +- 0.63 WER points, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07 (then the joint step on top: `voice-man.js`). Woman (no
-  `vStress`): -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12. Boy (and `votCR` 1.6): -7.58 +- 0.84, -5.58 +- 0.94, +0.05, +0.03. All 48 cells better. It is ONE setting: do not test one part alone.
+  `vStress`): -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12. Boy (and `votCR` 1.6): -7.58 +- 0.84, -5.58 +- 0.94, +0.05, +0.03.
+  Girl: -5.93 +- 0.73, -4.60 +- 0.93, +0.03, +0.03. All 64 cells better. It is ONE setting: do not test one part alone.
 - **Repair a fault and move the knobs around it in the same step.** On 105 sentences: repairs alone -13 +- 21 mnat, timing alone -28 +- 18
   (UTMOS22 -0.028), both -95 +- 25 (UTMOS22 +0.061). A one-knob test rejects each half.
 - What matters around the repairs is DURATION (longer consonants, shorter stressed vowels), not `vot`, `vBurst`, `vRelDur`, `stopRelease`, `burstGain`.

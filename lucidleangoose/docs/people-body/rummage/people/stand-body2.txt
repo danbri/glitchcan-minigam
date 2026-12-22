@@ -1,16 +1,16 @@
 Pushes: impulse for each kg of body mass is the same as for Ana with this impulse (N s); 8 directions; caught = upright 7 s later.
 
-| Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
-|---|---|---:|---|---|---|---|---|---|---|
-| Ana | stands | 29.6 | 725.9 / 725.9 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
-| Anya | stands | 25.2 | 499.3 / 499.3 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
-| Nell | stands | 29.2 | 791.7 / 791.7 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Jules | stands | 26.4 | 667.1 / 667.1 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ruth | stands | 28.6 | 871.1 / 871.1 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Alma | stands | 27.4 | 555.2 / 555.2 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
-| Eli | stands | 26.5 | 622.9 / 622.9 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
-| Leon | stands | 28.5 | 851.5 / 851.5 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Omar | stands | 28.7 | 971.2 / 971.2 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Robin | stands | 29.0 | 1154.6 / 1154.6 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Ian | stands | 30.7 | 902.5 / 902.5 | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
-| Finn | stands | 28.5 | 845.6 / 845.6 | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | least strength that stands 20 s | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
+|---|---|---:|---|---:|---|---|---|---|---|---|
+| Ana | stands | 29.5 | 725.9 / 725.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
+| Anya | stands | 25.2 | 499.3 / 499.3 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Nell | stands | 29.1 | 791.7 / 791.7 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Jules | stands | 26.3 | 667.1 / 667.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ruth | stands | 28.5 | 871.1 / 871.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Alma | stands | 27.4 | 555.2 / 555.2 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
+| Eli | stands | 26.4 | 622.9 / 622.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
+| Leon | stands | 28.3 | 851.5 / 851.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Omar | stands | 28.6 | 971.2 / 971.2 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Robin | stands | 28.9 | 1154.6 / 1154.6 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ian | stands | 30.7 | 902.5 / 902.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |

@@ -3,7 +3,7 @@
 use rummage::{d3::{body::*, brain::*, eye, math::V3, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 48;
 struct Worker { envs: Vec<(Env, Script, bool)>, rng: Rng, tr: Trace }
-fn fresh(m: &Arc<Model>, r: &Arc<Vec<V3>>, p: [f64; NS], rng: &mut Rng, lead: f64) -> (Env, Script, bool) { (Env::new(m, r, draw(Set::Practice, rng), Cut::None), Script::new(p), rng.u() < lead) }
+fn fresh(m: &Arc<Model>, r: &Arc<Vec<V3>>, p: [f64; NS], rng: &mut Rng, lead: f64) -> (Env, Script, bool) { (Env::new(m, r, draw(Set::Wide, rng), Cut::None), Script::new(p), rng.u() < lead) }
 /// Returns senses, wanted actions, truth, and wins and ends of the trials that the network drove.
 fn roll(w: &mut Worker, m: &Arc<Model>, r: &Arc<Vec<V3>>, p: [f64; NS], pi: &Brain, lead: f64) -> (Vec<f32>, Vec<f32>, [f64; 5]) { let n = w.envs.len(); let mut o = vec![0f32; n * T * NOBS]; let mut y = vec![0f32; n * T * NOUT]; let mut st = [0.0; 5];
     for i in 0..n { for t in 0..T { let k = i * T + t; let (e, s, teach) = &mut w.envs[i]; let ob = &mut o[k * NOBS..(k + 1) * NOBS]; e.sense(ob); pi.run(ob, &mut w.tr); let own = w.tr.out().to_vec(); let x = s.act(e); let mut a = as_action(e, &x); a[NDRIVE..].copy_from_slice(&s.state(e)); let truth = e.truth(); let q = &mut y[k * NOUT..(k + 1) * NOUT]; q[..NACT].copy_from_slice(&a); for j in 0..NBEL { q[NACT + j] = truth[j] as f32; e.belief[j] = (own[NACT + j] as f64).clamp(-3.0, 3.0); }

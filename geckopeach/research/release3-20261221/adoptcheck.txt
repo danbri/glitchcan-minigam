@@ -4,3 +4,5 @@ woman fresh GV-woman SAME 12 of 12
 woman arctic GV-woman SAME 12 of 12
 boy fresh GV-boy SAME 12 of 12
 boy arctic GV-boy SAME 12 of 12
+girl fresh GV-girl SAME 12 of 12
+girl arctic GV-girl SAME 12 of 12
