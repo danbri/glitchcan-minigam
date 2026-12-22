@@ -1896,6 +1896,7 @@ $('#patrol-lure').onclick = () => {
 }
 $('#reset').onclick = () => {
   encounterUI.reset()
+  player.world?.atlas?.replay?.(player.world)
   player.controls.autoRotate = $('#orbit').checked = false
   if (player.view) player.home()
   if (player.world?.patrol || (player.world && player.trackingCamera)) updateViewButton()
