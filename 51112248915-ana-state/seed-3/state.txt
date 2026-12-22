@@ -1,0 +1,28 @@
+no state: wins 117 of 120, effort 2.58, common part 1.75, pulls 1.7, largest change of head speed 26.5 m/s2 (90 % of the bins below 23.3)
+place -1: wins 119 of 120, falls 0, level 0.04 (highest, mean over bins, 0.07), effort 2.53, common part 1.64, pulls 1.3, time 52 steps | something red 9 %, something moves fast 1 %, a push 0 %, losing balance 0 %, pain 6 %, tired muscles 0 % : ok
+place 0: wins 120 of 120, falls 0, level 0.33 (highest, mean over bins, 0.35), effort 2.56, common part 1.79, pulls 1.9, time 48 steps | something red 10 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 7 %, tired muscles 0 % : ok
+place 1: wins 119 of 120, falls 0, level 0.61 (highest, mean over bins, 0.63), effort 3.24, common part 2.17, pulls 2.5, time 54 steps | something red 10 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 4 %, tired muscles 0 % : ok
+dark ball of 12 cm, 2 m/s, no state: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.4, effort 2.32, wins 120, falls 0, level 0.00
+dark ball of 12 cm, 2 m/s, home: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.1, effort 2.25, wins 120, falls 0, level 0.01
+dark ball of 12 cm, 2 m/s, usual: looked at it in 92 of 120, time 1.01 s (2 s when never), pulls 2.3, effort 2.36, wins 120, falls 0, level 0.31
+dark ball of 12 cm, 2 m/s, danger: looked at it in 101 of 120, time 0.92 s (2 s when never), pulls 2.6, effort 2.76, wins 120, falls 0, level 0.60
+dark ball of 12 cm, 2 m/s: in danger she looks 1.08 s sooner than at home (t = -24.9) : ok
+dark ball of 12 cm, 2 m/s: at home 1.5 fewer pulls (t = 25.0) : ok
+dark ball of 12 cm, 2 m/s: at home 0.52 less effort (t = 14.4) : ok
+dark ball of 12 cm, 2 m/s: at home she wins 120 of 120, without a state 120 : ok
+still red ball of 6 cm, no state: looked at it in 8 of 120, time 1.92 s (2 s when never), pulls 1.9, effort 2.32, wins 120, falls 0, level 0.00
+still red ball of 6 cm, home: looked at it in 1 of 120, time 1.99 s (2 s when never), pulls 1.1, effort 2.21, wins 120, falls 0, level 0.01
+still red ball of 6 cm, usual: looked at it in 54 of 120, time 1.46 s (2 s when never), pulls 2.5, effort 2.33, wins 120, falls 0, level 0.31
+still red ball of 6 cm, danger: looked at it in 69 of 120, time 1.33 s (2 s when never), pulls 2.9, effort 2.81, wins 120, falls 0, level 0.60
+still red ball of 6 cm: in danger she looks 0.66 s sooner than at home (t = -11.7) : ok
+still red ball of 6 cm: at home 1.8 fewer pulls (t = 19.1) : ok
+still red ball of 6 cm: at home 0.60 less effort (t = 11.4) : ok
+still red ball of 6 cm: at home she wins 120 of 120, without a state 120 : ok
+red ball of 12 cm, 2 m/s, no state: looked at it in 89 of 120, time 1.10 s (2 s when never), pulls 2.4, effort 2.32, wins 120, falls 0, level 0.00
+red ball of 12 cm, 2 m/s, home: looked at it in 11 of 120, time 1.90 s (2 s when never), pulls 1.3, effort 2.22, wins 120, falls 0, level 0.01
+red ball of 12 cm, 2 m/s, usual: looked at it in 114 of 120, time 0.76 s (2 s when never), pulls 3.2, effort 2.36, wins 120, falls 0, level 0.31
+red ball of 12 cm, 2 m/s, danger: looked at it in 119 of 120, time 0.73 s (2 s when never), pulls 3.7, effort 2.84, wins 120, falls 0, level 0.61
+red ball of 12 cm, 2 m/s: in danger she looks 1.17 s sooner than at home (t = -36.6) : ok
+red ball of 12 cm, 2 m/s: at home 2.4 fewer pulls (t = 25.1) : ok
+red ball of 12 cm, 2 m/s: at home 0.62 less effort (t = 7.2) : ok
+red ball of 12 cm, 2 m/s: at home she wins 120 of 120, without a state 120 : ok

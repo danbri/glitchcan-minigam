@@ -1,0 +1,91 @@
+job ana-state seed 2 minutes 90 commit d4dcd171823e4d12cb67d13ad0c0b75bc3542224
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+2.0 min it 20 steps 0.49M | practice wins 0.953 falls 0.001 grip 0.98 lift 0.450 (7193) reward 0.1512 belief error 48 mm | from rest wins 0.98 falls 0.00 grip 0.99 | lr 4.3e-5 kl 0.0086 std 0.29 simtime 42%
+4.0 min it 40 steps 0.98M | practice wins 0.947 falls 0.001 grip 0.98 lift 0.444 (7351) reward 0.1526 belief error 48 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 4.3e-5 kl 0.0088 std 0.29 simtime 42%
+6.1 min it 60 steps 1.47M | practice wins 0.950 falls 0.001 grip 0.98 lift 0.446 (7487) reward 0.1563 belief error 47 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0100 std 0.29 simtime 42%
+8.1 min it 80 steps 1.97M | practice wins 0.956 falls 0.001 grip 0.98 lift 0.450 (7694) reward 0.1634 belief error 46 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0100 std 0.29 simtime 42%
+10.2 min it 100 steps 2.46M | practice wins 0.958 falls 0.000 grip 0.98 lift 0.454 (7777) reward 0.1652 belief error 46 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0119 std 0.29 simtime 42%
+12.3 min it 120 steps 2.95M | practice wins 0.960 falls 0.000 grip 0.98 lift 0.458 (7783) reward 0.1647 belief error 46 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0109 std 0.29 simtime 42%
+14.3 min it 140 steps 3.44M | practice wins 0.960 falls 0.000 grip 0.98 lift 0.458 (7897) reward 0.1676 belief error 44 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0104 std 0.29 simtime 42%
+16.3 min it 160 steps 3.93M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.457 (8011) reward 0.1729 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0118 std 0.29 simtime 42%
+18.4 min it 180 steps 4.42M | practice wins 0.967 falls 0.001 grip 0.99 lift 0.454 (8033) reward 0.1730 belief error 44 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0091 std 0.29 simtime 42%
+20.4 min it 200 steps 4.92M | practice wins 0.966 falls 0.000 grip 0.99 lift 0.453 (8021) reward 0.1730 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0121 std 0.29 simtime 42%
+22.5 min it 220 steps 5.41M | practice wins 0.965 falls 0.000 grip 0.99 lift 0.450 (8033) reward 0.1735 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0109 std 0.29 simtime 42%
+24.5 min it 240 steps 5.90M | practice wins 0.966 falls 0.001 grip 0.99 lift 0.449 (7933) reward 0.1708 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0104 std 0.29 simtime 42%
+26.5 min it 260 steps 6.39M | practice wins 0.965 falls 0.000 grip 0.99 lift 0.449 (8087) reward 0.1740 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0126 std 0.29 simtime 42%
+28.5 min it 280 steps 6.88M | practice wins 0.968 falls 0.000 grip 0.99 lift 0.447 (8083) reward 0.1752 belief error 44 mm | from rest wins 0.97 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0108 std 0.29 simtime 42%
+30.6 min it 300 steps 7.37M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.451 (8115) reward 0.1757 belief error 43 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0105 std 0.29 simtime 42%
+32.6 min it 320 steps 7.86M | practice wins 0.969 falls 0.001 grip 0.99 lift 0.447 (8015) reward 0.1731 belief error 43 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0105 std 0.29 simtime 42%
+34.7 min it 340 steps 8.36M | practice wins 0.971 falls 0.000 grip 0.99 lift 0.447 (8171) reward 0.1776 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0118 std 0.29 simtime 42%
+36.7 min it 360 steps 8.85M | practice wins 0.971 falls 0.001 grip 0.99 lift 0.447 (8263) reward 0.1793 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0111 std 0.29 simtime 42%
+38.8 min it 380 steps 9.34M | practice wins 0.967 falls 0.000 grip 0.99 lift 0.444 (8205) reward 0.1769 belief error 44 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0108 std 0.29 simtime 42%
+40.8 min it 400 steps 9.83M | practice wins 0.971 falls 0.000 grip 0.99 lift 0.451 (8248) reward 0.1790 belief error 42 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0105 std 0.29 simtime 42%
+42.9 min it 420 steps 10.32M | practice wins 0.964 falls 0.000 grip 0.99 lift 0.449 (8146) reward 0.1751 belief error 44 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0101 std 0.29 simtime 42%
+45.0 min it 440 steps 10.81M | practice wins 0.965 falls 0.001 grip 0.99 lift 0.450 (8222) reward 0.1775 belief error 43 mm | from rest wins 0.97 falls 0.00 grip 0.99 | lr 5.2e-5 kl 0.0111 std 0.29 simtime 42%
+47.0 min it 460 steps 11.30M | practice wins 0.966 falls 0.000 grip 0.99 lift 0.449 (8204) reward 0.1768 belief error 44 mm | from rest wins 0.98 falls 0.00 grip 0.99 | lr 5.2e-5 kl 0.0110 std 0.29 simtime 42%
+49.1 min it 480 steps 11.80M | practice wins 0.968 falls 0.000 grip 0.99 lift 0.453 (8347) reward 0.1808 belief error 42 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0127 std 0.29 simtime 42%
+51.1 min it 500 steps 12.29M | practice wins 0.967 falls 0.000 grip 0.99 lift 0.455 (8457) reward 0.1830 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0104 std 0.29 simtime 42%
+53.2 min it 520 steps 12.78M | practice wins 0.965 falls 0.001 grip 0.99 lift 0.455 (8343) reward 0.1791 belief error 43 mm | from rest wins 0.98 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0144 std 0.29 simtime 42%
+55.3 min it 540 steps 13.27M | practice wins 0.970 falls 0.001 grip 0.99 lift 0.459 (8419) reward 0.1828 belief error 43 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0104 std 0.29 simtime 42%
+57.3 min it 559 steps 13.74M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.465 (8070) reward 0.1851 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0099 std 0.29 simtime 42%
+59.3 min it 578 steps 14.20M | practice wins 0.970 falls 0.000 grip 0.99 lift 0.466 (8133) reward 0.1868 belief error 41 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0120 std 0.29 simtime 42%
+61.4 min it 598 steps 14.70M | practice wins 0.968 falls 0.000 grip 0.99 lift 0.460 (8474) reward 0.1832 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0101 std 0.29 simtime 42%
+63.5 min it 618 steps 15.19M | practice wins 0.970 falls 0.000 grip 0.99 lift 0.460 (8588) reward 0.1878 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0123 std 0.29 simtime 42%
+65.6 min it 638 steps 15.68M | practice wins 0.970 falls 0.000 grip 0.99 lift 0.457 (8523) reward 0.1853 belief error 42 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0120 std 0.29 simtime 42%
+67.7 min it 658 steps 16.17M | practice wins 0.972 falls 0.000 grip 0.99 lift 0.458 (8597) reward 0.1879 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0115 std 0.29 simtime 42%
+69.7 min it 677 steps 16.64M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.457 (8119) reward 0.1856 belief error 42 mm | from rest wins 0.98 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0107 std 0.29 simtime 42%
+71.7 min it 696 steps 17.10M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.458 (8148) reward 0.1862 belief error 41 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0109 std 0.29 simtime 42%
+73.7 min it 715 steps 17.57M | practice wins 0.973 falls 0.000 grip 0.99 lift 0.459 (8195) reward 0.1895 belief error 40 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0101 std 0.29 simtime 42%
+75.7 min it 734 steps 18.04M | practice wins 0.969 falls 0.000 grip 0.99 lift 0.460 (8139) reward 0.1866 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0101 std 0.29 simtime 42%
+77.8 min it 754 steps 18.53M | practice wins 0.973 falls 0.000 grip 0.99 lift 0.463 (8558) reward 0.1879 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0105 std 0.29 simtime 42%
+79.9 min it 774 steps 19.02M | practice wins 0.970 falls 0.000 grip 0.99 lift 0.463 (8677) reward 0.1892 belief error 41 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0115 std 0.29 simtime 42%
+82.0 min it 794 steps 19.51M | practice wins 0.971 falls 0.000 grip 0.99 lift 0.462 (8618) reward 0.1887 belief error 41 mm | from rest wins 1.00 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0113 std 0.29 simtime 42%
+84.0 min it 813 steps 19.98M | practice wins 0.974 falls 0.000 grip 0.99 lift 0.464 (8350) reward 0.1933 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 0.99 | lr 5.2e-5 kl 0.0111 std 0.29 simtime 43%
+86.1 min it 833 steps 20.47M | practice wins 0.971 falls 0.000 grip 0.99 lift 0.461 (8707) reward 0.1904 belief error 42 mm | from rest wins 0.98 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0107 std 0.29 simtime 43%
+88.2 min it 853 steps 20.96M | practice wins 0.971 falls 0.000 grip 0.99 lift 0.463 (8827) reward 0.1930 belief error 41 mm | from rest wins 0.99 falls 0.00 grip 1.00 | lr 5.2e-5 kl 0.0098 std 0.29 simtime 43%
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | sight: wide retina
+page, 80 bins: wins 98.8 % (79 of 80) | falls 0.0 % | grip 100.0 % | belief error 33 mm, level error at the rim 23 mm | hand to core 20 mm | descents 1.02
+  429 us for one control step, 78 times real time on one thread
+page, next 400 bins: wins 99.2 % (397 of 400) | falls 0.0 % | grip 99.8 % | belief error 35 mm, level error at the rim 19 mm | hand to core 22 mm | descents 1.06
+Practice: wins 99.5 % (199 of 200) | falls 0.0 % | grip 100.0 % | belief error 34 mm, level error at the rim 21 mm | hand to core 20 mm | descents 1.03
+Height: wins 100.0 % (200 of 200) | falls 0.0 % | grip 100.0 % | belief error 33 mm, level error at the rim 23 mm | hand to core 21 mm | descents 1.46
+Place: wins 95.5 % (191 of 200) | falls 0.0 % | grip 99.0 % | belief error 52 mm, level error at the rim 32 mm | hand to core 27 mm | descents 1.27
+Strength: wins 97.5 % (195 of 200) | falls 0.5 % | grip 100.0 % | belief error 33 mm, level error at the rim 19 mm | hand to core 20 mm | descents 1.09
+All: wins 93.0 % (186 of 200) | falls 0.0 % | grip 98.0 % | belief error 53 mm, level error at the rim 57 mm | hand to core 31 mm | descents 1.77
+Push: wins 99.5 % (199 of 200) | falls 0.0 % | grip 100.0 % | belief error 35 mm, level error at the rim 21 mm | hand to core 21 mm | descents 1.10
+Shape: wins 93.0 % (186 of 200) | falls 0.0 % | grip 98.0 % | belief error 68 mm, level error at the rim 27 mm | hand to core 21 mm | descents 1.14
+Practice without sight: wins 16.5 % (33 of 200) | falls 0.0 % | grip 20.0 % | belief error 166 mm, level error at the rim 93 mm | hand to core 108 mm | descents 2.00
+Practice without colour (red pop and reflex too): wins 8.0 % (16 of 200) | falls 0.0 % | grip 9.5 % | belief error 173 mm, level error at the rim 105 mm | hand to core 132 mm | descents 1.56
+Practice without 80 % of the light: wins 1.0 % (2 of 200) | falls 3.5 % | grip 1.5 % | belief error 196 mm, level error at the rim 130 mm | hand to core 175 mm | descents 3.41
+Practice without the field beyond 25 degrees: wins 99.0 % (198 of 200) | falls 0.0 % | grip 100.0 % | belief error 70 mm, level error at the rim 25 mm | hand to core 19 mm | descents 1.07
+Practice without detail inside 12 degrees: wins 84.0 % (168 of 200) | falls 0.0 % | grip 92.5 % | belief error 74 mm, level error at the rim 56 mm | hand to core 42 mm | descents 1.53
+Practice without choice of patches: wins 18.0 % (36 of 200) | falls 1.5 % | grip 25.0 % | belief error 201 mm, level error at the rim 170 mm | hand to core 113 mm | descents 3.46
+no state: wins 118 of 120, effort 2.54, common part 1.66, pulls 1.7, largest change of head speed 25.9 m/s2 (90 % of the bins below 20.8)
+place -1: wins 120 of 120, falls 0, level 0.04 (highest, mean over bins, 0.08), effort 2.32, common part 1.59, pulls 1.3, time 45 steps | something red 13 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 7 %, tired muscles 0 % : ok
+place 0: wins 119 of 120, falls 0, level 0.33 (highest, mean over bins, 0.36), effort 2.51, common part 1.70, pulls 1.8, time 46 steps | something red 11 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 8 %, tired muscles 0 % : ok
+place 1: wins 120 of 120, falls 0, level 0.61 (highest, mean over bins, 0.63), effort 2.93, common part 2.08, pulls 2.2, time 48 steps | something red 11 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 4 %, tired muscles 0 % : ok
+dark ball of 12 cm, 2 m/s, no state: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.3, effort 2.29, wins 120, falls 0, level 0.00
+dark ball of 12 cm, 2 m/s, home: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.1, effort 2.23, wins 120, falls 0, level 0.01
+dark ball of 12 cm, 2 m/s, usual: looked at it in 78 of 120, time 1.15 s (2 s when never), pulls 2.2, effort 2.41, wins 120, falls 0, level 0.31
+dark ball of 12 cm, 2 m/s, danger: looked at it in 91 of 120, time 1.03 s (2 s when never), pulls 2.5, effort 2.74, wins 120, falls 0, level 0.60
+dark ball of 12 cm, 2 m/s: in danger she looks 0.97 s sooner than at home (t = -19.2) : ok
+dark ball of 12 cm, 2 m/s: at home 1.4 fewer pulls (t = 24.6) : ok
+dark ball of 12 cm, 2 m/s: at home 0.52 less effort (t = 9.5) : ok
+dark ball of 12 cm, 2 m/s: at home she wins 120 of 120, without a state 120 : ok
+still red ball of 6 cm, no state: looked at it in 8 of 120, time 1.93 s (2 s when never), pulls 1.7, effort 2.29, wins 120, falls 0, level 0.00
+still red ball of 6 cm, home: looked at it in 3 of 120, time 1.97 s (2 s when never), pulls 1.1, effort 2.24, wins 120, falls 0, level 0.01
+still red ball of 6 cm, usual: looked at it in 43 of 120, time 1.57 s (2 s when never), pulls 2.4, effort 2.33, wins 120, falls 0, level 0.31
+still red ball of 6 cm, danger: looked at it in 67 of 120, time 1.34 s (2 s when never), pulls 2.6, effort 2.75, wins 120, falls 0, level 0.60
+still red ball of 6 cm: in danger she looks 0.63 s sooner than at home (t = -10.8) : ok
+still red ball of 6 cm: at home 1.6 fewer pulls (t = 16.7) : ok
+still red ball of 6 cm: at home 0.51 less effort (t = 7.9) : ok
+still red ball of 6 cm: at home she wins 120 of 120, without a state 120 : ok
+red ball of 12 cm, 2 m/s, no state: looked at it in 106 of 120, time 0.92 s (2 s when never), pulls 2.6, effort 2.31, wins 120, falls 0, level 0.00
+red ball of 12 cm, 2 m/s, home: looked at it in 16 of 120, time 1.85 s (2 s when never), pulls 1.3, effort 2.24, wins 120, falls 0, level 0.01
+red ball of 12 cm, 2 m/s, usual: looked at it in 117 of 120, time 0.74 s (2 s when never), pulls 3.2, effort 2.44, wins 119, falls 0, level 0.31
+red ball of 12 cm, 2 m/s, danger: looked at it in 118 of 120, time 0.74 s (2 s when never), pulls 3.6, effort 2.83, wins 120, falls 0, level 0.61
+red ball of 12 cm, 2 m/s: in danger she looks 1.11 s sooner than at home (t = -29.2) : ok
+red ball of 12 cm, 2 m/s: at home 2.3 fewer pulls (t = 23.7) : ok
+red ball of 12 cm, 2 m/s: at home 0.59 less effort (t = 5.4) : ok
+red ball of 12 cm, 2 m/s: at home she wins 120 of 120, without a state 120 : ok
