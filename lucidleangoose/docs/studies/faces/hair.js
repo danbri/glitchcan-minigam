@@ -65,6 +65,9 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
   let L = lengthAt(S, X, Y, Z) * mix(.94, 1.04, rnd()); if (zone === 2) L = 12
   if (S.form) { const { at, r } = S.form; let a = 0; const way = comb(S, 0, q, nc); for (let k = 0; k < 16; k++) { const p = along(q, way, a), e = Math.hypot((p[0] - at[0]) / r[0], (p[1] - at[1]) / r[1], (p[2] - at[2]) / r[2]); a += (1 - e) * r[0] * .6; if (a < 0) a = 0 } L = Math.max(.5, a) * mix(.93, 1.05, rnd()) * (1 + .05 * noise(X * .5, Y * .5, Z * .5 + S.seed)) }
   let d = unit(along(comb(S, zone, q, nc), nc, S.flow === 'out' ? 0 : S.lift * 1.6)), p = root; { const m = S.mess ?? .12; d = unit(along(d, [rnd() - .5, rnd() - .5, rnd() - .5], 2 * m)) } const jx = .10 * noise(X, Y, Z + S.seed), jy = .10 * noise(X + 9, Y, Z), short = L < 14, roam = .09 * step(0, 6, L) * (S.roam ?? 1), way = [.36 + .2 * rnd(), 0, .3 + .2 * rnd()], turns = [6.3 * noise(X * .22, Z * .22, S.seed), 0, 6.3 * noise(X * .22, S.seed, Z * .22)]
+  // tuck: on this side (-1 right) the long hair in front of the ear goes over the ear and falls behind it
+  let tuck = S.tuck && zone !== 2 && X * S.tuck > 0 && Z > -2.6 ? 1 : 0; const ear = [8 * (S.tuck ?? 0), 6.3 + .9 * rnd() + .10 * Math.max(0, Y - 6), -3.1 - .5 * rnd()]
+  if (tuck && Y < 5.4) { tuck = 0; if (Z > .8) L = .5 + .8 * rnd() } // the short hair in front of the ear
   const tail = .3 + 1.1 * rnd(), layer = (S.cut?.layer ?? 0) * rnd() ** 1.5
   for (let u = 0; u < L; u += ds) {
     const c = frame.cm(p); let sd = head.at(p[0], p[1], p[2], g) / s, gc = frame.back(g); const b = chest ? chest.at(p[0], p[1], p[2]) / s : 9; if (b < sd) { chest.at(p[0], p[1], p[2], g); sd = b; gc = frame.back(g) }
@@ -72,11 +75,12 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
       const near = step(4, 1.6, sd), hold = near * (zone === 2 ? 1 : short ? .5 : step(-1, 5, c[1]) * .55 + .0), w = comb(S, zone, c, gc), fall = short ? .05 + .02 * u : zone === 2 ? .30 : .10 + .30 * step(9, 1, c[1]) + .02 * Math.min(u, 10)
       d = [0, 1, 2].map(k => d[k] + ds * (hold * 1.6 * w[k] + (k === 1 ? -fall * 2 : 0) + (k === 0 ? jx * .5 : k === 2 ? jy * .5 : 0) + (short || k === 1 ? 0 : roam * Math.sin(u * way[k] + turns[k]))))
       const want = Math.min(out * step(0, zone < 2 && S.flow === 'part' ? 6.5 : 2.2 + out, u + .5), out), miss = want - sd; if (miss > 0) { const into = dot(d, gc); d = along(d, gc, Math.max(0, -into) * .8 + miss * (short ? .5 : 1.1) * ds * 2) } else if (sd < 3.4 && c[1] > -1 && !short) d = along(d, gc, miss * .35 * ds) // lie on the layer below, do not stand off
+      if (tuck) { if (c[2] < -2.7) tuck = 0; else { const to = along(ear, c, -1), far = len(to); d = along(unit(d), flat(to, gc), ds * mix(2.6, .5, step(3, 10, far))) } } else if (S.tuck && zone !== 2 && c[0] * S.tuck > 3 && c[1] < 6 && c[1] > -9) d = along(d, [0, 0, -1], ds * 1.4 * step(-3.6, -2, c[2]))
       if (S.turn && c[1] < -3) { const mid = unit([-c[0], 0, -1.5 - c[2]]); d = along(d, mid, S.turn * ds * .16 * step(-4, -9, c[1])) }
       d = unit(d) }
     p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0012 * u + .0004, .003) + (b < 9 ? 0 : 0); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) }
     pts.push(p); const now = frame.cm(p)
-    if (zone === 2 && now[1] < S.fringe.cut - (S.fringe.drop ?? 0) * step(3, 6, Math.abs(now[0])) * tail + .10 * Math.abs(now[0]) * -1 + .35 * noise(X * 1.3, S.seed, Y) + .2) break
+    if (zone === 2 && now[1] < S.fringe.cut - (S.fringe.drop ?? 0) * step(S.fringe.from ?? 3, 6, Math.abs(now[0])) * tail + .10 * Math.abs(now[0]) * -1 + .35 * noise(X * 1.3, S.seed, Y) + .2) break
     if (S.cut && zone !== 2 && now[1] < S.cut.y + layer - S.cut.front * clamp(now[2] / 6, -1, 1) + .7 * noise(X * .8, Z * .8, S.seed)) break }
   // the same number of points on each guide, equal steps
   const sum = [0]; for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + len(along(pts[i], pts[i - 1], -1))); const all = sum.at(-1), o = new Float32Array(3 * POINTS); for (let k = 0, i = 0; k < POINTS; k++) { const w = all * k / (POINTS - 1); while (i < pts.length - 2 && sum[i + 1] < w) i++; const t = pts.length < 2 ? 0 : clamp((w - sum[i]) / (sum[i + 1] - sum[i] || 1)); for (let j = 0; j < 3; j++) o[3 * k + j] = mix(pts[i][j], (pts[i + 1] ?? pts[i])[j], t) }
