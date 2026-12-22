@@ -273,6 +273,27 @@ late senses and late reflex (`Practice`, Ana, 60 cases). Quiet standing did not 
 Versions 3 and 4 practised with the old reflex, in which the arm part was late too. The late reflex costs effort: 0.037 to 0.047 against 0.028 to 0.031. The start of the long run is `people-inner`, not `ana-state`: more wins and a better hold in all three
 tests. `ana-state` keeps the palm down more with exact senses (1.6 % against 11.3 %). The long run has the body state on (STATE=1), so it can learn the effort at rest again. A tired limb now raises the state (`feel(5, tired)`).
 
+**Check on the page's own WebAssembly before publishing** (`page-check/`, `scripts/check-ana-page.mjs`; bins 2001 to 2200, rim 0.55 to 0.80 m, strength 70 to 130 %, 0 to 2 pieces of rubbish, exact senses, step reflex on). Of 200 bins: lifted / still up after 3 s.
+
+| Person | Networks before | `people-inner` |
+|---|---:|---:|
+| Ana | 199 / 111 | 194 / 186 |
+| Anya | 177 / 124 | 142 / 135 |
+| Nell | 180 / 161 | 184 / 168 |
+| Jules | 178 / 147 | 168 / 166 |
+| Ruth | 181 / 150 | 187 / 181 |
+| Alma | 160 / 135 | 158 / 156 |
+| Eli | 188 / 160 | 194 / 193 |
+| Leon | 184 / 161 | 197 / 194 |
+| Omar | 183 / 157 | 191 / 186 |
+| Robin | 187 / 157 | 187 / 166 |
+| Ian | 169 / 151 | 145 / 125 |
+| Finn | 182 / 151 | 175 / 172 |
+| Eleven without Ana | 89.5 % / 75.2 % | 87.6 % / 83.7 % |
+
+Fewer lifts but more cores held, so the page uses `people-inner` for all twelve. Anya and Ian lift fewer; Ian also holds fewer. With the usual late senses (bins 3001 to 3100) Ana lifts 77, Jules 50, Eli 85 and Ian 66 of 100.
+In the pictures the trunk and the neck are near the end of their range while a person holds the core: they lean back.
+
 **Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
 Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
 

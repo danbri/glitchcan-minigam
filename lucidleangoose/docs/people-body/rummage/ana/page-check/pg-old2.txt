@@ -1,0 +1,7 @@
+{"person":6,"bins":200,"won":188,"fell":0,"held":160,"fellAfterWin":0}
+{"person":7,"bins":200,"won":184,"fell":0,"held":161,"fellAfterWin":0}
+{"person":8,"bins":200,"won":183,"fell":0,"held":157,"fellAfterWin":0}
+{"person":9,"bins":200,"won":187,"fell":0,"held":157,"fellAfterWin":0}
+{"person":10,"bins":200,"won":169,"fell":0,"held":151,"fellAfterWin":0}
+{"person":11,"bins":200,"won":182,"fell":0,"held":151,"fellAfterWin":0}
+{"person":0,"bins":200,"won":194,"fell":0,"held":186,"fellAfterWin":0}
