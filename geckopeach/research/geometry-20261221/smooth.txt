@@ -1,0 +1,2 @@
+man      neighbours IY-IH 0.65, IH-EY 0.28, EY-EH 0.39, EH-AE 0.14, AE-AA 0.82, AA-AO 0.36, AO-OW 0.47, OW-UW 0.41, UW-UH 0.25, UH-AH 0.47, AH-ER 0.71, AH-AA 0.32 | RMS 0.479 | steady to 20 % 0.055 to 80 % 0.282 | half-way F1-F3, % from the mean 11.1 7.6 2.9
+man168   neighbours IY-IH 0.52, IH-EY 0.38, EY-EH 0.40, EH-AE 0.11, AE-AA 0.81, AA-AO 0.52, AO-OW 0.44, OW-UW 0.36, UW-UH 0.25, UH-AH 0.43, AH-ER 0.69, AH-AA 0.42 | RMS 0.477 | steady to 20 % 0.026 to 80 % 0.277 | half-way F1-F3, % from the mean 11.4 7.6 2.8

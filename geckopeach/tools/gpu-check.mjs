@@ -7,7 +7,7 @@
 // Background: the geckopeach skill, "WebGPU".
 import { fileURLToPath } from 'node:url'
 import { createFormantKernel, searchVowel, BOUNDS } from '../src/gpu-fit.js'
-import { shapeDiameters, diametersToAreas } from '../src/articulators.js'
+import { shapeDiameters, diametersToAreas, GEOMETRIES } from '../src/articulators.js'
 import { formantsCPU, DEFAULTS } from '../src/transfer.js'
 import { paramsToState } from './train-vowels.mjs'
 import { sectionsFor } from '../src/tract-core.js'
@@ -72,6 +72,18 @@ async function main() {
     }
     console.log(`GPU vs CPU, warped tract (pharynx 0.9, ${nw} sections): max |dF| ${ww.toFixed(2)} Hz`)
     worst = Math.max(worst, ww)
+  }
+  // The same for every per-voice tract geometry (articulators.js GEOMETRIES).
+  for (const [name, geom] of Object.entries(GEOMETRIES)) {
+    const ng = sectionsFor(geom.tractCm, fs)
+    const Fg = await k.run(p, ng, fs, { geom })
+    let wg = 0
+    for (let i = 0; i < m; i++) {
+      const c = formantsCPU(diametersToAreas(shapeDiameters(paramsToState(Array.from(p.subarray(i * 6, i * 6 + 6))), ng, undefined, geom)), fs, 3, { ...DEFAULTS, geom })
+      for (let j = 0; j < 3; j++) wg = Math.max(wg, Math.abs(Fg[i * 3 + j] - c[j]))
+    }
+    console.log(`GPU vs CPU, geometry ${name} (${ng} sections): max |dF| ${wg.toFixed(2)} Hz`)
+    worst = Math.max(worst, wg)
   }
   // The same with the lateral branch open (tract-core.js LATERAL_KNOBS; transfer.js o.lat).
   {

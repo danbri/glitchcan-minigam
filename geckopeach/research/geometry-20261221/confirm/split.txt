@@ -1,0 +1,6 @@
+fresh clean: -1.46 +- 0.55
+fresh tel: +0.29 +- 0.62
+fresh tel - clean: +1.75 +- 0.65
+arctic clean: -1.10 +- 0.65
+arctic tel: +1.17 +- 0.55
+arctic tel - clean: +2.27 +- 0.67

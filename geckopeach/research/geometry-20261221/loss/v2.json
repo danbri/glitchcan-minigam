@@ -1,0 +1,3 @@
+{"base": {}, "oldrg97": {"CAND": "old+rg=0.97"}, "g3": {"CAND": "g3"}, "g3rg985": {"CAND": "g3+rg=0.985"}, 
+"g3lev": {"CAND": "g3", "CONS_KNOBS.sGain": 0.8, "CONS_KNOBS.zGain": 0.88, "CONS_KNOBS.tGain": 0.77, "CONS_KNOBS.dGain": 0.75, "CONS_KNOBS.kGain": 1.2, "CONS_KNOBS.hAbduct": 0.72},
+"g3og5": {"CAND": "g3+outGain=4.6"}, "g3Rd8": {"CAND": "g3", "VOICE.Rd": 0.8}, "g3a4": {"CAND": "g3+side.area=0.3"}}

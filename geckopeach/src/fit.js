@@ -2,7 +2,7 @@
 // settings whose tract gives target formants F1..F3. Browser-safe; used by
 // tools/train-vowels.mjs (Node) and train.html (WebGPU search + this refinement).
 import { shapeDiameters, diametersToAreas, NEUTRAL } from './articulators.js'
-import { formantsCPU } from './transfer.js'
+import { formantsCPU, DEFAULTS } from './transfer.js'
 
 const FS = 48000
 export const BOUNDS = [
@@ -16,10 +16,10 @@ export function paramsToState(p) {
   return { ...NEUTRAL, q0: p[0], q1: p[1], q2: p[2], q3: p[3], lipAp: p[4], lipLen: p[5] }
 }
 
-// geom: per-group tract geometry ({ pharynx }, articulators.js tractWarp); null = the man's uniform tract.
-export function formantsOf(p, n, fs = FS, geom = null) {
+// geom: per-group tract geometry ({ pharynx }, articulators.js tractWarp; or GEOMETRIES); null = the man's uniform tract.
+export function formantsOf(p, n, fs = FS, geom = null, count = 3) {
   const d = shapeDiameters(paramsToState(p), n, undefined, geom)
-  return formantsCPU(diametersToAreas(d), fs, 3)
+  return formantsCPU(diametersToAreas(d), fs, count, geom ? { ...DEFAULTS, geom } : DEFAULTS)
 }
 
 function clampP(p) {
@@ -43,6 +43,50 @@ export function loss(p, target, n, opts = null) {
   if (opts?.lipMax && p[4] > opts.lipMax) e += 10 * (p[4] - opts.lipMax) ** 2
   if (opts?.prior) for (let k = 0; k < 6; k++) e += opts.prior.w * ((p[k] - opts.prior.p[k]) / (BOUNDS[k][1] - BOUNDS[k][0])) ** 2
   return e
+}
+
+// Fit of a vowel to F1-F4 in a tract geometry (articulators.js GEOMETRIES; tools/train-vowels.mjs --geometry). Steady shape:
+// ref { p, n, w } = the speaker group's own shape in its own n-section tract; the loss has w times the mean square difference of
+// the log areas past the larynx tube (at equal fractions of the tract). 20 % and 80 % shapes: from = the steady shape, with
+// a pull towards it.
+export const W4 = [1, 1, 0.6, 0.6]
+export function fitVowelF4(target, n, geom, ref, from = null) {
+  let prior = null
+  const x0 = (geom.larynx?.len ?? 0) + (geom.larynx?.ramp ?? 0)
+  if (ref) {
+    const A = diametersToAreas(shapeDiameters(paramsToState(ref.p), ref.n))
+    prior = Float64Array.from({ length: n }, (_, i) => {
+      const x = ((i + 0.5) / n) * ref.n - 0.5
+      const a = Math.max(0, Math.min(ref.n - 1, Math.floor(x)))
+      const b = Math.min(ref.n - 1, a + 1)
+      const w = Math.max(0, x - a)
+      return Math.log(A[a]) * (1 - w) + Math.log(A[b]) * w
+    })
+  }
+  const o = { ...DEFAULTS, geom }
+  const fn = (p) => {
+    const q = clampP(p)
+    const A = diametersToAreas(shapeDiameters(paramsToState(q), n, undefined, geom))
+    const f = formantsCPU(A, FS, 4, o, { fMin: 150, fMax: 5600, df: 20 })
+    let e = 0
+    for (let k = 0; k < 4; k++) e += W4[k] * Math.log(f[k] / target[k]) ** 2
+    if (prior) {
+      let s = 0
+      let c = 0
+      for (let i = 0; i < n; i++) if ((i + 0.5) / n >= x0) (s += (Math.log(A[i]) - prior[i]) ** 2), c++
+      e += (ref.w * s) / c
+    } else for (let k = 0; k < 6; k++) e += 0.01 * (p[k] - from[k]) ** 2
+    for (let k = 0; k < 6; k++) e += 0.01 * (p[k] - q[k]) ** 2
+    return e
+  }
+  if (from) return nelderMead(fn, from, 0.05, 500).x
+  let best = null
+  for (const s of [ref.p.slice(), [0, 0, 0, 0, ...(target[1] < 1300 ? [0.6, 0.11] : [1.4, 0.06])]]) {
+    const r = nelderMead(fn, s, 0.25, 300)
+    if (!best || r.f < best.f) best = r
+  }
+  const r = nelderMead(fn, best.x, 0.05, 400)
+  return r.f < best.f ? r.x : best.x
 }
 
 // Nelder-Mead.

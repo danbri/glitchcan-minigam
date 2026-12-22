@@ -1,0 +1,113 @@
+// Copy of research/loss-20261221/scripts/worker.mjs (branch wip/geckopeach-loss, 25b45651) plus the CAND knob.
+// Render worker for the CTC loss work (docs/geckopeach-loss-20261221.md). One JSON job per stdin line, one JSON answer.
+//   {cmd: 'list'}                                  -> {knobs: {name: {value, range}}} for the man voice (effective values)
+//   {cmd: 'plan', knobs, text, voice, seed}        -> {fp}   fingerprint of everything the render depends on (cheap)
+//   {cmd: 'render', knobs, text, voice, seed, out} -> {fp, n} writes Float32 mono 48 kHz, peak 0.7
+// Knob names: '<TABLE>.<key>' for every *_KNOBS table of tools/knobs.mjs, plus ACOUSTIC.<key>, OMEGA.<art>, PLACE.<place>,
+// DUR.<phone> (ms), VOWEL_MS.<vowel>.<0|1|2> (ms; 0 stressed, 1 unstressed, 2 function word), VOICE.<field> (a field of the
+// voice: f0, Rd, jitter ...), SRC.<key> (the voice's own `source` override of SOURCE_KNOBS), SHAPE.<vowel>.<0..5> (offset
+// added to that weight in p, p20 and p80 of the voice's vowel table).
+// A knob that the voice's plan object holds is set IN THE PLAN: the plan overrides the global table, so a change of the
+// global value alone does nothing for this voice (tools/knobs.mjs has that trap).
+import { createInterface } from 'node:readline'
+import { createHash } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
+import { listKnobs, tables } from '../../../tools/knobs.mjs'
+import { vowelTable } from '../../../tools/render.mjs'
+import { textToPhrases } from '../../../src/g2p.js'
+import { plan, VOWEL_MS } from '../../../src/planner.js'
+import { renderScore } from '../../../src/engine.js'
+import { VOICES, vowelsFor } from '../../../src/voices.js'
+import { ACOUSTIC } from '../../../src/tract-core.js'
+import { OMEGA, PLACE } from '../../../src/articulators.js'
+import { DUR, CONS } from '../../../src/phonemes.js'
+import { candidate } from '../cand.mjs'
+
+const lk = listKnobs()
+const RENDER_K = 'aspBw aspGain aspHz aspLp burstGain burstLp fillTau floor fricGain glottisSpan lipJet nasalGain noiseTop openGlottisR outsideGain pkQ srcFront srcFrontMax teethArea velumBurst wallGain wallHz wallPoles'.split(' ')
+const RENDER_V = ['vowelSpeed', 'f0Smooth', 'rdScale', 'returnPhase']
+
+function setKnob(name, val, voice, undo) {
+  const p = name.split('.')
+  const put = (o, k, v) => {
+    const had = k in o
+    const old = o[k]
+    undo.push(() => (had ? (o[k] = old) : delete o[k]))
+    o[k] = v
+  }
+  const V = VOICES[voice]
+  if (p[0] === 'CAND') {
+    // a trained tract geometry: ../cand.mjs
+    return put(V, 'geometry', candidate(val, vowelTable))
+  }
+  if (p[0] === 'VOICE') return put(V, p[1], val)
+  if (p[0] === 'SRC') {
+    if (!V.source) put(V, 'source', {})
+    return put(V.source, p[1], val)
+  }
+  if (p[0] === 'ACOUSTIC' && p[1] in ACOUSTIC) return put(ACOUSTIC, p[1], val)
+  if (p[0] === 'OMEGA' && p[1] in OMEGA) return put(OMEGA, p[1], val)
+  if (p[0] === 'PLACE' && p[1] in PLACE) return put(PLACE, p[1], val)
+  if (p[0] === 'CONS' && CONS[p[1]]) return put(CONS[p[1]], p[2], val)
+  if (p[0] === 'DUR' && p[1] in DUR) return put(DUR, p[1], val)
+  if (p[0] === 'VOWEL_MS' && p[1] in VOWEL_MS) return put(VOWEL_MS[p[1]], +p[2], val)
+  if (p[0] === 'SHAPE') {
+    const row = vowelsFor(vowelTable, V)[p[1]]
+    for (const key of ['p', 'p20', 'p80']) if (row[key]) put(row, key, row[key].map((x, i) => (i === +p[2] ? x + val : x)))
+    return
+  }
+  if (!tables[p[0]] || !(p[1] in tables[p[0]])) throw new Error('unknown knob ' + name)
+  // The voice's own `values` (src/voice-values.js, 2026-12-22) win over the tables: set the knob there (a new object: compiled once).
+  if (V.values && name in V.values) return put(V, 'values', { ...V.values, [name]: val })
+  const ov = V.plan && V.plan[p[0]]
+  put(ov && p[1] in ov ? ov : tables[p[0]], p[1], val)
+}
+function list(voice) {
+  const o = {}
+  const V = VOICES[voice]
+  for (const [name, d] of Object.entries(lk.defaults)) {
+    const [t, k] = name.split('.')
+    const ov = V.plan && V.plan[t]
+    o[name] = { value: ov && k in ov ? ov[k] : d, range: lk.ranges[name.replace('_KNOBS.', '_KNOB.')] || lk.ranges[name] || null, plan: !!(ov && k in ov) }
+  }
+  for (const [t, T] of [['ACOUSTIC', ACOUSTIC], ['OMEGA', OMEGA], ['PLACE', PLACE], ['DUR', DUR]]) for (const k in T) o[t + '.' + k] = { value: T[k], range: null }
+  for (const k in VOWEL_MS) VOWEL_MS[k].forEach((x, i) => (o[`VOWEL_MS.${k}.${i}`] = { value: x, range: null }))
+  for (const k in V) if (typeof V[k] === 'number') o['VOICE.' + k] = { value: V[k], range: null }
+  return o
+}
+const sha = (s) => createHash('sha1').update(s).digest('hex').slice(0, 20)
+const num = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'object' || v === null))
+const rl = createInterface({ input: process.stdin })
+for await (const line of rl) {
+  if (!line.trim()) continue
+  const undo = []
+  let ans
+  try {
+    const j = JSON.parse(line)
+    const vn = j.voice || 'man'
+    if (j.cmd === 'list') ans = { knobs: list(vn) }
+    else {
+      for (const [k, v] of Object.entries(j.knobs || {})) setKnob(k, v, vn, undo)
+      const V = VOICES[vn]
+      const seed = j.seed ?? 7
+      const score = plan(textToPhrases(j.text, {}), V, vowelsFor(vowelTable, V), {})
+      const fp = sha(JSON.stringify([seed, score.duration, score.events, RENDER_K.map((k) => tables.CONS_KNOBS[k]), RENDER_V.map((k) => tables.VOICE_KNOBS[k]),
+        tables.SOURCE_KNOBS, V.source || null, tables.ART_KNOBS, tables.LATERAL_KNOBS, ACOUSTIC, OMEGA, num(V), V.geometry || null, V.values || null]))
+      ans = { fp, dur: score.duration }
+      if (j.cmd === 'render') {
+        const a = renderScore(score, V, 48000, { seed, backend: 'tube' })
+        let pk = 1e-9
+        let bad = false
+        for (const x of a) pk = Math.max(pk, Math.abs(x)), (bad = bad || !Number.isFinite(x))
+        for (let i = 0; i < a.length; i++) a[i] *= 0.7 / pk
+        writeFileSync(j.out, Buffer.from(a.buffer, a.byteOffset, a.byteLength))
+        ans.n = a.length
+        ans.finite = !bad
+      }
+    }
+  } catch (e) {
+    ans = { error: String(e.stack || e) }
+  }
+  while (undo.length) undo.pop()()
+  console.log(JSON.stringify(ans))
+}

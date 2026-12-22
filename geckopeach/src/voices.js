@@ -2,7 +2,8 @@
 // it uses, unless `shapes` names another group: see vowelsFor), a tract length,
 // and source settings. Tract lengths match tools/train-vowels.mjs TRACT_CM for
 // voices that play their own group's shapes; change both together, then retrain.
-// Optional per-voice fields: shapes, pharynx (non-uniform tract; equal to the group's PHARYNX in train-vowels.mjs), lipNoise, wall (voice bar level), fricLevel
+// Optional per-voice fields: geometry (a tract of its own: length, larynx tube, piriform branch, shape modes; articulators.js
+// GEOMETRIES, with the vowel shapes of the same name), shapes, pharynx (non-uniform tract; equal to the group's PHARYNX in train-vowels.mjs), lipNoise, wall (voice bar level), fricLevel
 // (supraglottal noise level), returnScale (LF return phase), openReflection
 // (glottal reflection in the open phase, on/off), openR (glottal reflection at the flow peak, smooth: source-tract
 // interaction), rdLoud (Rd x voicing^-rdLoud), creak; engine.js and planner.js read them. The source fields of man
@@ -150,6 +151,10 @@ function tune(v, t) {
 }
 tune(VOICES.man, MAN_TUNED)
 
+// man168: the man in a 16.8 cm tract with a 3.0 cm larynx tube and F4 in the vowel fit (articulators.js GEOMETRIES). A TEST voice for
+// listening, not adopted: the four-judge rule failed (docs/geckopeach-geometry-20261221.md; skill "Tract geometry").
+VOICES.man168 = { ...VOICES.man, geometry: 'man168' }
+
 // Tunable constants of the voice source, the vowels and the prosody, in one
 // object for black-box search (owner, 2026-12-15). The engine reads each one
 // at use time, so changing a value here changes the next render; nothing
@@ -274,32 +279,42 @@ export const VOICE_KNOB_RANGES = {
 // retraining of 2026-12-15). Until then the woman used half the man's shapes (shapes: 'man', shapeMix 0.5; geckopeach
 // skill, "Woman voice"): her old fits at 13.6 cm reached the women's formants only with wide lips (lipAp 2.2-2.8 cm).
 const mixed = new WeakMap()
-// voice.shapeOffsets: { vowel: [6 numbers] }, added to the shape weights (p, p20, p80) of the voice's own table.
+// voice.shapeOffsets: { vowel: [6 numbers] }, added to the shape weights (p, p20, p80) of the voice's own table (with
+// `geometry`: of that geometry's table).
 const shiftedTables = new WeakMap()
 function shifted(own, off) {
   if (!off) return own
-  let m = shiftedTables.get(off)
+  let c = shiftedTables.get(off)
+  if (!c) shiftedTables.set(off, (c = new WeakMap()))
+  let m = c.get(own)
   if (!m) {
     m = { ...own }
     for (const [v, d] of Object.entries(off)) {
       m[v] = { ...own[v] }
       for (const key of ['p', 'p20', 'p80']) if (own[v][key]) m[v][key] = own[v][key].map((x, i) => (d[i] ? x + d[i] : x))
     }
-    shiftedTables.set(off, m)
+    c.set(own, m)
   }
   return m
 }
 export function vowelsFor(vowelTable, voice) {
+  // A voice with its own tract geometry (articulators.js GEOMETRIES) plays the shapes trained in it, under the same name.
+  if (voice.geometry) return shifted(mixedTable(vowelTable, vowelTable.groups[voice.group], voice.group, voice.geometry.shapes || voice.geometry, 1), voice.shapeOffsets)
   const own = shifted(vowelTable.groups[voice.group], voice.shapeOffsets)
   if (!voice.shapes || voice.shapes === voice.group) return own
+  return mixedTable(vowelTable, own, voice.group, voice.shapes, voice.shapeMix ?? 1)
+}
+// The group's table with the share w (shapeMix) of another table's shapes; durations and targets stay the group's.
+function mixedTable(vowelTable, own, group, shapes, w) {
+  if (shapes === group) return own
+  if (!vowelTable.groups[shapes]) throw new Error('no vowel shapes ' + shapes)
   let m = mixed.get(vowelTable)
   if (!m) mixed.set(vowelTable, (m = {}))
-  const key = voice.group + '/' + voice.shapes + '/' + (voice.shapeMix ?? 1)
+  const key = group + '/' + shapes + '/' + w
   if (!m[key]) {
-    const src = vowelTable.groups[voice.shapes]
+    const src = vowelTable.groups[shapes]
     m[key] = {}
     // shapeMix: share of the other group's shape (1 = all of it); the rest is the voice's own fit.
-    const w = voice.shapeMix ?? 1
     const mix = (a, b) => (a && b ? a.map((x, i) => x + w * (b[i] - x)) : a)
     for (const v of Object.keys(own)) {
       const o = own[v]

@@ -1,0 +1,1 @@
+{"base": {}, "b20": {"ACOUSTIC.viscous": 0.002}, "m": {"VOICE.geometry": "man168"}, "mL2": {"VOICE.geometry": "man168", "CONS_KNOBS.sGain": 0.83, "CONS_KNOBS.tGain": 0.76, "CONS_KNOBS.dGain": 0.81, "CONS_KNOBS.dhGain": 1.7}}

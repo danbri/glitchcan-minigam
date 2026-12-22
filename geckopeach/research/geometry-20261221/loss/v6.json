@@ -1,0 +1,2 @@
+{"base": {}, "g5h": {"CAND": "g5h"}, "g5hrg985": {"CAND": "g5h+rg=0.985"}, "g5hL1": {"CAND": "g5h", "CONS_KNOBS.sGain": 0.83, "CONS_KNOBS.tGain": 0.76, "CONS_KNOBS.dGain": 0.81},
+"g5hL2": {"CAND": "g5h", "CONS_KNOBS.sGain": 0.83, "CONS_KNOBS.tGain": 0.76, "CONS_KNOBS.dGain": 0.81, "CONS_KNOBS.dhGain": 1.7}}

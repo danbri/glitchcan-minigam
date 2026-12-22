@@ -56,16 +56,54 @@ export const NEUTRAL = { q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, t
 // gpu-fit.js builds its WGSL from these values. Change: retrain the vowels.
 export const LARYNX = { len: 0.13, d0: 0.5, d1: 0.6, ramp: 0.05 }
 
+// Per-voice tract geometry (2026-12-21; docs/geckopeach-geometry-20261221.md; geckopeach skill, "Tract geometry").
+// voices.js `geometry`: a name in this table (or an object of the same form); the voice then plays the vowel shapes of
+// the same name in data/vowels.json. No geometry: the tract of LARYNX, ACOUSTIC and the voice's own tractCm. Fields
+// (all but tractCm optional; places and lengths are fractions of this tract):
+//   tractCm    tract length in place of the voice's own tractCm
+//   nominalCm  length that scales the tables of the formant backend (default: the tract's length)
+//   larynx     { len, d0, d1, ramp } in place of LARYNX
+//   side       { at, len, area } of the piriform branch in place of ACOUSTIC.sideAt, sideLen, sideArea
+//   modeStart  where the vowel modes begin (default MODE_START)
+//   modes      4 rows of J numbers: shape mode k is sum_j modes[k][j] cos((j + 1) pi u), in place of cos((k + 1) pi u)
+//   rg         reflection of the closed glottis in place of GLOTTAL_REFLECTION
+//   viscous    boundary-layer loss per cm in place of ACOUSTIC.viscous (a longer larynx tube has more narrow sections)
+//   outGain    level of the tube against the sources that bypass it, in place of ACOUSTIC.outGain
+// tract-core.js, transfer.js, gpu-fit.js (WGSL) and formant.js read the same object.
+// man168: 16.8 cm (46 sections at 48 kHz), larynx tube 3.0 cm, piriform branch 1.46 cm, closed glottis 0.97, F4 in the vowel
+// fit. The old man's tube (15.8 cm, 2.05 cm, 2.19 cm, 0.9, F1-F3) had F4 at 3.7-4.0 kHz with the 3-3.5 kHz band 22 dB under
+// CMU ARCTIC bdl. modes: the 4 main directions of 12 vowels fitted with 6 cosines (SVD), near cos 1-4 with some cos 5-6.
+export const GEOMETRIES = {
+  man168: {
+    tractCm: 16.8,
+    nominalCm: 15.8,
+    larynx: { len: 0.17888, d0: 0.5, d1: 0.6, ramp: 0.04711 },
+    side: { at: 0.19565, len: 0.08696, area: 0.6 },
+    rg: 0.97,
+    viscous: 0.0015,
+    modes: [
+      [0.961, -0.07281, -0.00625, -0.0063, 0.25624, 0.07375],
+      [-0.07281, 0.81997, -0.01058, 0.00349, 0.38612, 0.41609],
+      [-0.00625, -0.01058, 0.99897, -0.00139, 0.04338, 0.00492],
+      [-0.0063, 0.00349, -0.00139, 0.99371, 0.0733, -0.08436],
+    ],
+  },
+}
+export function geometryOf(voice) {
+  const g = typeof voice.geometry === 'string' ? GEOMETRIES[voice.geometry] : voice.geometry
+  if (voice.geometry && !g) throw new Error('unknown tract geometry ' + voice.geometry)
+  return g || (voice.pharynx && voice.pharynx !== 1 ? { pharynx: voice.pharynx } : null)
+}
+
 // Neutral diameter (cm) at x: larynx tube, pharynx, oral cavity.
-function neutralDiameter(x) {
-  const L = LARYNX
+function neutralDiameter(x, L = LARYNX) {
   if (x < L.len) return L.d0 + (x / L.len) * (L.d1 - L.d0)
   if (x < L.len + L.ramp) return L.d1 + ((x - L.len) / L.ramp) * (1.7 - L.d1)
   return 1.7
 }
 
-const MODE_START = 0.08
-const MODE_END = 0.99
+export const MODE_START = 0.08
+export const MODE_END = 0.99
 
 // Raised-cosine bump of half-width w around c.
 function bump(x, c, w) {
@@ -87,11 +125,18 @@ export function tractWarp(geom) {
 }
 
 // Fill diam (cm) from a state object or vector. Returns diam.
-// geom: optional { pharynx } (tractWarp); without it, or with pharynx 1, the man's uniform tract (the same arithmetic).
+// geom: optional { pharynx } (tractWarp) and the fields of GEOMETRIES; without it, the man's uniform tract.
 export function shapeDiameters(s, n, diam = new Float64Array(n), geom = null) {
   const warp = tractWarp(geom)
   const get = Array.isArray(s) || ArrayBuffer.isView(s) ? (k) => s[IDX[k]] : (k) => s[k]
-  const q = [get('q0'), get('q1'), get('q2'), get('q3')]
+  let q = [get('q0'), get('q1'), get('q2'), get('q3')]
+  if (geom?.modes) {
+    const M = geom.modes
+    q = M[0].map((_, j) => q[0] * M[0][j] + q[1] * M[1][j] + q[2] * M[2][j] + q[3] * M[3][j])
+  }
+  const nq = q.length
+  const larynx = geom?.larynx || LARYNX
+  const ms = geom?.modeStart ?? MODE_START
   const lipAp = get('lipAp')
   const lipLen = get('lipLen')
   const tipPlace = get('tipPlace')
@@ -100,13 +145,13 @@ export function shapeDiameters(s, n, diam = new Float64Array(n), geom = null) {
   const bodyDeg = get('bodyDeg')
   for (let i = 0; i < n; i++) {
     const x = warp ? warp((i + 0.5) / n) : (i + 0.5) / n
-    let d = neutralDiameter(x)
-    if (x > MODE_START && x < MODE_END) {
-      const u = (x - MODE_START) / (MODE_END - MODE_START)
+    let d = neutralDiameter(x, larynx)
+    if (x > ms && x < MODE_END) {
+      const u = (x - ms) / (MODE_END - ms)
       // Taper the modes to zero at both ends so the larynx and lips stay set apart.
       const taper = Math.min(1, 4 * u, 6 * (1 - u))
       let m = 0
-      for (let k = 0; k < MODES; k++) m += q[k] * Math.cos((k + 1) * Math.PI * u)
+      for (let k = 0; k < nq; k++) m += q[k] * Math.cos((k + 1) * Math.PI * u)
       d += m * taper
     }
     d = Math.max(0.08, d)

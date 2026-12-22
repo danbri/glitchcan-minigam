@@ -60,7 +60,7 @@
     <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
   </div>
   <div class="row">
-    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>
+    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option></select></label>
     <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
     <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
@@ -297,7 +297,7 @@ $('sing').onclick = async () => {
   await g.lexiconReady
   const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
   const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
-  const shift = { man: -12, woman: 0, boy: 0, girl: 0 }[$('voice').value]
+  const shift = { man: -12, man168: -12 }[$('voice').value] || 0
   score = null
   $('phones').textContent = tune.map((x) => x.lyric).join(' ')
   await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
