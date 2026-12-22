@@ -324,6 +324,11 @@ The present network (CI run 50979955253, seed 1), 200 **practice** cases, one er
 So the easier fall rule does not give more wins. About half of the lost balance now ends as "left the bin". With steps the physics stay honest (`honest3`, 100 cases:
 whole body median 0.25 N, 99 % 0.9 N of 726 N).
 
+**Third change before the test (2026-12-22, 15:55 UTC; still no final test).** She now has a late and noisy body sense and her muscles tire. The final test therefore uses `INNER=1`: every person has the dullness of their age.
+The conditions do not change. The script reads exact joint angles and places from the simulation, so this change helps the script, not her. Two tests are added, with no pass limit: the set **Body** (dullness 3 times
+that of the person, muscles tired by up to 60 %), and Practice with each new sense removed (joint angles, capacity, comfort, own drives). The wrist figures are reported before and after:
+share of the time with the forearm turn or the wrist beyond 80 % of the way from rest to the end of the range, and with the palm up.
+
 **New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.80 m), and a fifth has a strength above 130 %; 9 % have both.
 The test sets do not change.
 
