@@ -1,3 +1,4 @@
+import Planet
 import TitanFlight
 import Field
 import Bake
@@ -132,3 +133,7 @@ import AirExit
 #print axioms TitanFlight.vault_eval
 #print axioms TitanFlight.stride_eval
 #print axioms TitanFlight.lod_eval
+#print axioms Planet.gap_eval
+#print axioms Planet.travel_eval
+#print axioms Planet.cover_eval
+#print axioms Planet.excludes_eval

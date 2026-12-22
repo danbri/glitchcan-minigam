@@ -1,3 +1,4 @@
+import Planet
 import TitanFlight
 import Field
 import Bake
@@ -18,6 +19,7 @@ def main (args : List String) : IO Unit := do
   unless check || args.isEmpty do throw <| IO.userError "Expected --check or no arguments"
   emit check "../src/expedition/pyramid-plan.js" Pyramid.javascript
   emit check "../src/engine/field-plan.js" Field.javascript
+  emit check "../src/engine/planet-plan.js" Planet.javascript
   emit check "../src/engine/bake-plan.js" Bake.javascript
   emit check "../src/engine/tile-plan.js" Tiles.javascript
   emit check "../tests/tile-vectors.js" Tiles.vectors
