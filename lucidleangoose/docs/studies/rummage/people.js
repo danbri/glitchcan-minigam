@@ -1,5 +1,5 @@
 // The twelve adults. Written by: people3 json (rummage/src/d3/people.rs). look: the everyday clothes of scripts/heath-presets.mjs (a choice).
-export const PEOPLE = [
+const ALL = [
   {name: "Ana", form: "F", age: 31, tall: 1.793, mass: 74, len: 1, shape: [-49.0, 0.957, 1.045, 0.948, 0.94, 1.035, 0.95, 1.055]},
   {name: "Anya", form: "F", age: 24, tall: 1.611, mass: 50.9, len: 0.92, shape: [-91.0, 0.91, 0.92, 0.94, 0.93, 0.93, 0.9, 0.89]},
   {name: "Nell", form: "F", age: 35, tall: 1.813, mass: 80.7, len: 0.96, shape: [47.0, 1.08, 1.12, 0.98, 1.02, 1.06, 1.12, 1.18]},
@@ -19,4 +19,8 @@ const FACE = { Ana: [.965, .942, 1.045], Anya: [.96, .94, 1.04], Nell: [1.01, .9
 // Complexion, hair dye and hair contrast: `complexion` in scripts/heath-faces.mjs. Leon keeps the colours of the source.
 const SKIN = { Robin: [1.16, 1.01, .93], Ruth: [.66, .4, .31], Eli: [.81, .6, .47], Anya: [1.21, 1.1, .99], Nell: [.39, .22, .16], Omar: [.53, .37, .28], Jules: [1.02, .84, .73], Ian: [1.28, 1.16, 1.12], Alma: [.52, .31, .22], Finn: [1.16, .95, .88] }
 const HAIR = { Robin: [.86, .61, .48, .82], Ruth: [.89, .85, .88, .59], Eli: [.48, .38, .35, 1.2], Anya: [1.85, .9, .57, .85], Nell: [.28, .30, .36, 1.16], Omar: [.38, .30, .24, 1.21], Jules: [.62, .46, .42, 1], Ian: [1.62, 1.42, 1.22, .6], Alma: [1.23, 1.13, 1.05, .59], Finn: [1.68, 1.59, 1.55, .57] }
-for (const p of PEOPLE) { p.look = LOOK[p.name]; p.skin = SKIN[p.name]; p.hair = HAIR[p.name]; p.shape = [...p.shape, ...FACE[p.name]] }
+for (const p of ALL) { p.look = LOOK[p.name]; p.skin = SKIN[p.name]; p.hair = HAIR[p.name]; p.shape = [...p.shape, ...FACE[p.name]] }
+// Only Ana is shown (owner, 2026-12-22: "Suspend all characters except Ana as they are lower quality"). To show others again, add their names. Ana must stay the first: the index is also the index of the body in the simulation.
+const SHOWN = ['Ana']
+export const EVERYONE = ALL, PEOPLE = ALL.filter(p => SHOWN.includes(p.name))
+if (PEOPLE.length < 2) for (const e of globalThis.document?.querySelectorAll('#who, label[for=who]') ?? []) (e.closest('label') ?? e).style.display = 'none' // no choice of person

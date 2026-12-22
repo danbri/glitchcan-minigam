@@ -2,7 +2,7 @@
 // For each part: median and 90th percentile of (distance from mesh point to the capsule surface) in mm; plus = the picture is outside.
 import fs from 'node:fs'
 import { shape } from '../../docs/studies/rummage/figure.js'
-import { PEOPLE } from '../../docs/studies/rummage/people.js'
+import { EVERYONE as PEOPLE } from '../../docs/studies/rummage/people.js'
 import { dressSource } from '../../scripts/heath-wardrobe.mjs'
 const at = new URL('../../docs/studies/', import.meta.url), w = (await WebAssembly.instantiate(fs.readFileSync(new URL('rummage/ana.wasm', at)), {})).instance.exports
 const PARTS = [['pelvis', [0]], ['chest', [1]], ['upper arms', [2, 8]], ['forearms', [3, 9]], ['thighs', [10, 13]], ['shanks', [11, 14]], ['head', [16]]], q = (v, p) => v.sort((a, b) => a - b)[Math.floor(p * (v.length - 1))] ?? NaN

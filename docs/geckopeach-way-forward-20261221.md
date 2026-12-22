@@ -7,6 +7,7 @@ start point for the next session. Work that still runs is marked "running" (stat
 | study | record |
 |---|---|
 | Replacement test (parts of a real recording put into the engine sound, and the reverse) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md |
+| Replacement test 2, on the live man voice: movement or shapes? (both; at the phone boundaries, under 2.5 kHz) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md |
 | Likelihood score, map of 374 knobs, one joint step | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md |
 | Physics audit of the engine source | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-physics-20261221.md |
 | Release, tongue and velum repairs: adopted in all four voices | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md |
@@ -105,8 +106,9 @@ Yes for clear speech. The method had stopped to work, not the engine.
    UTMOS22 +0.034 +- 0.011); 1.2 loses words (+1.6 +- 0.6). Next: 1.1 as a part of the second round of the man, tested on unused sentences.
 5. A second joint round from the new voice, only with physical knobs (vowel shapes, places, consonant timing), clean speech weighted at least
    as much as telephone. Test once on lists 63-72. If the unseen judges gain less than 1 point in clean speech, this search is finished.
-6. The replacement test again on the repaired engine, with a second human in every condition. It decides between a better movement
-   law and a better shape model.
+6. DONE (2026-12-22): the replacement test again on the live man voice, with a second human. Result: both. The gap is at the phone boundaries under 2.5 kHz.
+   Next: articulator speed that follows the speech rate; then /l r w y/ (movement and targets together); then vowel targets that depend on the context.
+   Record: docs/geckopeach-swap2-20261222.md, section 7.
 7. Tract shape and F4: after measurements of two more real men, and then with a new joint step made in that tract.
 8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
    no clipped sample in the four voices that were live then, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of

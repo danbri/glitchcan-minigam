@@ -2,7 +2,7 @@
 // Run: node scripts/face-heads.mjs <out.json>. Each point list keeps the layer (hair, skin, plain) of its triangles. See docs/people-body/faces.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { NB, shape } from '../docs/studies/rummage/figure.js'
-import { PEOPLE } from '../docs/studies/rummage/people.js'
+import { EVERYONE as PEOPLE } from '../docs/studies/rummage/people.js'
 import { dressSource } from './heath-wardrobe.mjs'
 const w = (await WebAssembly.instantiate(readFileSync('docs/studies/rummage/ana.wasm'), {})).instance.exports, out = {}
 for (const [i, who] of PEOPLE.entries()) {
