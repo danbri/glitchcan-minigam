@@ -23,6 +23,7 @@ export const STRAND_GLSL = `
 uniform highp sampler2D guides, clumps; uniform highp sampler3D skull; uniform vec3 skullLo, skullSize;
 uniform vec4 wave; // radius (m), pitch (m), start, width (m)
 uniform vec4 lock; // half spacing (m), pull, fuzz (m), how much wider than one hair a ribbon is
+uniform vec4 sway; // wind in the frame of the head (m/s), time (s): bend of short hair
 struct Clump { vec4 at, g, w, side; };
 Clump clump(float i) { ivec2 q = ivec2(int(i) % 256 * 4, int(i) / 256); return Clump(texelFetch(clumps, q, 0), texelFetch(clumps, q + ivec2(1, 0), 0), texelFetch(clumps, q + ivec2(2, 0), 0), texelFetch(clumps, q + ivec2(3, 0), 0)); }
 vec3 strand(Clump c, vec3 base, vec3 root, vec4 r, float t, out float far) {
@@ -33,6 +34,7 @@ vec3 strand(Clump c, vec3 base, vec3 root, vec4 r, float t, out float far) {
   float an = 6.2832 * r.x, rad = sqrt(r.y) * lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .25 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
   float R = wave.x * smoothstep(wave.z - .02, wave.z + .4, t) * (.7 + .6 * c.at.w), ph = 6.2832 * (s / (wave.y * (.8 + .45 * c.side.w)) + c.side.w * 7.) * c.w.w + (r.z - .5) * mix(2.2, .7, lock.y); p += R * (cos(ph) * S + sin(ph) * B);
   float f = lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);
+  p += sway.xyz * s * s * .35 * (.5 + .5 * sin(sway.w * 7. + dot(base, vec3(31., 23., 27.))) + .3 * sin(sway.w * 17. + r.x * 9.));
   vec4 e = texture(skull, (p - skullLo) / skullSize); float d = (e.w - .5) * .064, least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) p += normalize(e.xyz - .5) * (least - d);
   return p; }
 `

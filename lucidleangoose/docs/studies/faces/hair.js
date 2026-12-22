@@ -2,7 +2,7 @@
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
 import { STYLES, FACE_HAIR } from './hair-styles.js?v=1'
 export { STYLES, FACE_HAIR }
-export const POINTS = 17 // points on a guide
+export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k], flat = (d, n) => unit(along(d, n, -dot(d, n)))
 export const random = seed => { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -95,6 +95,7 @@ function spaced(s, dist, tries, most) {
 export function heal(face) {
   const mark = face.person.a.hair, { n, rest } = face, a = face.common.a; if (!mark || face.healed) return; face.healed = true; const fold = v => v < n ? v : a.dup[v - n], sum = new Float32Array(3 * n), deg = new Uint16Array(n), k0 = new Float32Array(n); for (let i = 0; i < n; i++) k0[i] = !a.part[i] && (mark[i] > 2 || (rest[3 * i + 1] - face.person.move[1]) / face.size > 6.4) ? 1 : 0
   for (let r = 0; r < 44; r++) { sum.fill(0); deg.fill(0); for (let t = 0; t < a.tri.length; t += 3) for (let k = 0; k < 3; k++) { const i = fold(a.tri[t + k]), j = fold(a.tri[t + (k + 1) % 3]); if (!k0[i] && !k0[j]) continue; for (let q = 0; q < 3; q++) { sum[3 * i + q] += rest[3 * j + q]; sum[3 * j + q] += rest[3 * i + q] } deg[i]++; deg[j]++ } const f = r % 2 ? -.52 : .5; for (let i = 0; i < n; i++) if (k0[i]) for (let q = 0; q < 3; q++) rest[3 * i + q] += f * (sum[3 * i + q] / deg[i] - rest[3 * i + q]) }
+  face.L0 = [a.foldA, a.foldB].map(f => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = face.gap(rest, f[2 * i], f[2 * i + 1]); return o }) // or the skin shows folds that are not there
   face.first = null; face.pose()
 }
 /** Brows and beard: hairs with roots in triangles of the moving face. */
@@ -111,9 +112,9 @@ export function faceHair(who, face, S = STYLES[who.name], F = FACE_HAIR[who.name
 }
 
 /** Build the hair of a person. face: Face of face.js in its rest pose. fields: { head, chest } as Field. most: strands of the nearest level. */
-export function groom(who, face, fields, most = 22000) {
+export function groom(who, face, fields, most = FULL) {
   const S = STYLES[who.name], rnd = random(S.seed), frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
-  const seeds = spaced(pickR, S.long ? .0138 : .0125, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
+  const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
   seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C)
   roots.forEach((r, i) => { const z = zoneOf(S, ...frame.cm(r.p)), near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
@@ -136,10 +137,11 @@ export const GREY = [.045, .062, .10]
 
 /** Movement of the guides: position based, fixed step, in the world of the body. */
 export class Motion {
-  constructor(g) { this.g = g; this.x = g.rest.slice(); this.old = g.rest.slice(); this.out = g.rest.slice(); this.owed = 0; this.time = 0; this.awake = 1; this.last = null; const { rest, head, chest, G } = g, P = POINTS; this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
+  constructor(g) { this.g = g; this.x = g.rest.slice(); this.old = g.rest.slice(); this.out = g.rest.slice(); this.owed = 0; this.time = 0; this.awake = 1; this.last = null; this.still = !(Math.max(...g.long) > .10); // short hair keeps its shape; the shader bends it in the wind
+    const { rest, head, chest, G } = g, P = POINTS; this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
   /** H, C: rest to world of head and chest (column order of Three.js, 16 numbers). wind: m/s in the world. calm: 0 to 1. Returns true when the picture changed. */
   step(dt, H, C, wind = [0, 0, 0], calm = 0) {
-    const h = 1 / 60, W = Math.hypot(...wind) * (1 - calm), pose = [...H, ...C]; if (!this.last || pose.some((v, i) => Math.abs(v - this.last[i]) > 2e-5) || W > .02) this.awake = 1.2; if (!this.last) this.last = pose; if (this.awake <= 0) return false; this.awake -= dt
+    if (this.still) return false; const h = 1 / 60, W = Math.hypot(...wind) * (1 - calm), pose = [...H, ...C]; if (!this.last || pose.some((v, i) => Math.abs(v - this.last[i]) > 2e-5) || W > .02) this.awake = 1.2; if (!this.last) this.last = pose; if (this.awake <= 0) return false; this.awake -= dt
     this.owed = Math.min(this.owed + dt, 3 * h); if (this.owed < h * .5) return false; const from = this.last, n = Math.max(1, Math.round(this.owed / h)); for (let k = 1; k <= n; k++) { const t = k / n, m = pose.map((v, i) => mix(from[i], v, t)); this.tick(h, m.slice(0, 16), m.slice(16), wind, W, calm) } this.owed = 0; this.last = pose; this.pull(H); return true
   }
   tick(h, H, C, wind, W, calm) {

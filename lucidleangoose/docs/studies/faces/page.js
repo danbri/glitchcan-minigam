@@ -1,6 +1,6 @@
 // The page of the faces: the head of one person, the muscles, the state of the body. The physics is in face.js, the reflexes in drive.js.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure } from '../rummage/figure.js?v=2'
+import { NB, figure, skin } from '../rummage/figure.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=2'
 import { wear } from './head.js?v=6'
 import { Reflexes, REST } from './drive.js?v=3'
@@ -11,8 +11,8 @@ const tell = (a, b = '') => { if (says.dataset.t === a + b) return; says.dataset
 const DOES = { frontalisInner: 'lifts the inner brow', frontalisOuter: 'lifts the outer brow', corrugator: 'pulls the brows together and down', procerus: 'pulls the skin between the brows down', oculiOrbital: 'lifts the cheek and narrows the eye', oculiLid: 'shuts the lids', levatorPalpebrae: 'lifts the upper lid; half is the tone of an awake person', zygomaticusMajor: 'pulls the mouth corner back and up: the smile', zygomaticusMinor: 'lifts the upper lip to the side', levatorLabii: 'lifts the upper lip', levatorAlaeque: 'lifts the wing of the nose and the lip', levatorAnguli: 'lifts the mouth corner', nasalis: 'narrows the nostril', risorius: 'pulls the mouth corner back', buccinator: 'presses the cheek to the teeth', orisOuter: 'makes the lips round and pushes them forward', orisInner: 'presses the lips together', depressorAnguli: 'pulls the mouth corner down', depressorLabii: 'pulls the lower lip down', mentalis: 'lifts the skin of the chin and the lower lip', platysma: 'pulls the mouth corner and the neck skin down', masseter: 'shuts the jaw', temporalis: 'shuts the jaw', openers: 'open the jaw', pterygoid: 'pulls the jaw forward; one side alone moves the chin to the other side' }
 const STARTS = { Rest: {}, Smile: { zygomaticusMajor: .75, oculiOrbital: .4, levatorLabii: .1 }, 'Open smile': { zygomaticusMajor: 1, oculiOrbital: .55, levatorLabii: .35, openers: .22 }, 'One-sided smile': { zygomaticusMajor: [.1, .8], buccinator: [0, .3] }, Frown: { corrugator: .9, procerus: .4, depressorAnguli: .25 }, 'Raised brows': { frontalisInner: .8, frontalisOuter: .8, levatorPalpebrae: .8 }, 'Worried brows': { frontalisInner: .9, corrugator: .6, depressorAnguli: .4 }, 'Wrinkled nose': { levatorAlaeque: .9, levatorLabii: .5, corrugator: .5, procerus: .7, oculiOrbital: .4 }, 'Round lips': { orisOuter: .8, openers: .06 }, 'Pressed lips': { orisInner: .8, mentalis: .3, buccinator: .4 }, 'Pushed-up chin': { mentalis: .9, depressorAnguli: .5 }, 'Tight shut eyes': { oculiLid: 1, oculiOrbital: .9, corrugator: .5 }, Wink: { oculiLid: [1, 0], oculiOrbital: [.6, 0], zygomaticusMajor: [.3, 0] }, 'Wide open mouth': { openers: 1 } }
 const SIGNALS = [['danger', 'Safe or in danger', 'home', 'fight'], ['effort', 'Load of the muscles', 'none', 'all they can do'], ['tired', 'Tiredness', 'rested', 'used up'], ['arousal', 'Arousal', 'sleepy', 'excited'], ['vent', 'Need for air', 'low', 'high'], ['dry', 'Dry mouth and eyes', 'wet', 'very dry'], ['busy', 'Attention', 'free', 'fixed on one thing']]
-let gl, scene, camera, w, head, mesh, reflex, fibres, gym, who, mode = 'body', chosen = null, busy = false, breath = 0, dot, last = 0, slow = 0, closeUp = true
-const drive = {}, finger = new T.Vector2(0, 0), aim = new T.Vector3(), ray = new T.Raycaster()
+let gl, scene, camera, w, head, mesh, reflex, fibres, gym, who, mode = 'body', chosen = null, busy = false, breath = 0, dot, rest, links, nodding = 0, wind = 0, last = 0, slow = 0, closeUp = true
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), LEVEL = query.get('level') ?? (matchMedia('(pointer: coarse)').matches ? 'phone' : 'near'), drive = {}, finger = new T.Vector2(0, 0), aim = new T.Vector3(), ray = new T.Raycaster()
 
 const slider = (name, value, on, step = .01) => { const i = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step, value }); i.setAttribute('aria-label', name); i.oninput = () => on(+i.value); return i }
 function buildSignals() {
@@ -31,11 +31,11 @@ function keep() { const q = new URLSearchParams({ who: who.name.toLowerCase(), m
 
 async function person(p) {
   if (busy) return; busy = true; $('#who').disabled = true; tell('Loading ' + p.name); const old = reflex?.signal
-  w.bin_who(PEOPLE.indexOf(p)); const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))), next = await figure(p, rest), h = await wear(next, p, rest)
-  if (mesh) { scene.remove(mesh); mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose() } }) } mesh = next; head = h; who = p; scene.add(mesh); reflex = new Reflexes(h.face, p.age); if (old) Object.assign(reflex.signal, old, { mouth: null, gaze: null }); fibres = new Fibres(h); see($('#fibres').getAttribute('aria-pressed') === 'true'); if (!Object.keys(drive).length) { buildMuscles(h.face.common.muscles); apply({}); sync() }
+  w.bin_who(PEOPLE.indexOf(p)); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); const next = await figure(p, rest), h = await wear(next, p, rest, { level: LEVEL })
+  if (mesh) { scene.remove(mesh); mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose() } }) } mesh = next; head = h; who = p; scene.add(mesh); reflex = new Reflexes(h.face, p.age); if (old) Object.assign(reflex.signal, old, { mouth: null, gaze: null }); h.strands($('#strands').getAttribute('aria-pressed') === 'true'); links = Float64Array.from(rest.flatMap(r => [...r, 1, 0, 0, 0, 1, 0, 0, 0, 1])); fibres = new Fibres(h); see($('#fibres').getAttribute('aria-pressed') === 'true'); if (!Object.keys(drive).length) { buildMuscles(h.face.common.muscles); apply({}); sync() }
   $('#who').value = p.name; $('#who').disabled = false; busy = false; tell(p.name, `${p.age} years`)
 }
-function see(on) { $('#fibres').setAttribute('aria-pressed', on); fibres.group.visible = on; for (const m of [head.skin.material, ...[mesh.material].flat()]) { m.transparent = on; m.opacity = on ? (m === head.skin.material ? .34 : .12) : 1; m.depthWrite = !on || m === head.skin.material; m.needsUpdate = true } head.skin.material.side = on ? T.FrontSide : T.DoubleSide; head.skin.renderOrder = on ? 3 : 0; head.lash.visible = !on }
+function see(on) { $('#fibres').setAttribute('aria-pressed', on); fibres.group.visible = on; for (const m of [head.skin.material, ...[mesh.material].flat()]) { m.transparent = on; m.opacity = on ? (m === head.skin.material ? .34 : .12) : 1; m.depthWrite = !on || m === head.skin.material; m.needsUpdate = true } head.skin.material.side = on ? T.FrontSide : T.DoubleSide; head.skin.renderOrder = on ? 3 : 0; head.lash.visible = !on; if (head.hair) { head.hair.short.visible = !on; head.hair.mesh.visible = !on } }
 function look() {
   const f = head.face, [L, R] = f.eyes, mid = [(L.at[0] + R.at[0]) / 2, (L.at[1] + R.at[1]) / 2, (L.at[2] + R.at[2]) / 2], how = $('#look').value; dot.visible = how === 'dot'
   if (how === 'ahead') return null; if (how === 'camera') return camera.position.toArray(); if (how === 'dot') { const t = last / 1000, p = [mid[0] + .30, mid[1] + .10 * Math.sin(t * .9), mid[2] + .15 * Math.sin(t * .53)]; dot.position.set(...p); return p }
@@ -45,7 +45,13 @@ function step(dt) {
   const f = head.face, s = reflex.signal; s.gaze = look(); if (mode === 'pull') s.mouth = null
   const rate = .22 + .55 * s.vent + .1 * s.effort; breath += dt * rate * 2 * Math.PI; s.breath = Math.sin(breath) * (.25 + .75 * s.vent)
   if (mode === 'body') { s.mouth = gym?.speaking ? gym.step(dt) : null; reflex.step(dt) } else { f.jaw.held = null; f.gaze = s.gaze; f.drive.fill(0); for (const k in drive) { f.set(k, drive[k][0], 0); f.set(k, drive[k][1], 1) } }
-  f.step(dt); reflex.look(head.u)
+  f.step(dt); reflex.look(head.u); comb(dt)
+}
+/** The head turns and nods on the still body, so that the hair has something to follow. The wind comes from the front and one side. */
+let turnTime = 0, turned = 0
+function comb(dt) {
+  const on = $('#turn').getAttribute('aria-pressed') === 'true'; turned += ((on ? 1 : 0) - turned) * Math.min(1, dt * 3); if (turned > .002 || nodding) { turnTime += dt * (calm.matches ? .35 : 1); nodding = turned > .002 ? 1 : 0; const y = turned * .62 * Math.sin(turnTime * 2.1), z = turned * .20 * Math.sin(turnTime * 1.3), a = Math.cos(y), b = Math.sin(y), c = Math.cos(z), d = Math.sin(z); links.set([a * c, -a * d, b, d, c, 0, -b * c, b * d, a], 12 * 16 + 3); skin(mesh, links, rest); head.follow(links) }
+  if (!on) turnTime *= Math.exp(-dt); head.comb(dt, { wind: [-wind * 7, 0, wind * 3.5], calm: calm.matches ? 1 : 0 })
 }
 function render() {
   const W = stage.clientWidth, H = stage.clientHeight, size = W + 'x' + H; if (canvas.dataset.size !== size) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = size }
@@ -72,6 +78,9 @@ function choose(m) { mode = m; for (const k of ['body', 'pull']) { $('#' + k).hi
 for (const k of ['body', 'pull']) $('#tab-' + k).onclick = () => { choose(k); keep() }
 $('#who').append(...PEOPLE.map(p => new Option(`${p.name}, ${p.age}`, p.name))); $('#who').onchange = async e => { await person(PEOPLE.find(p => p.name === e.target.value)); keep() }
 $('#fibres').onclick = () => { if (!head) return; see($('#fibres').getAttribute('aria-pressed') !== 'true'); keep() }
+$('#strands').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); head?.strands(on) }
+$('#turn').onclick = e => e.currentTarget.setAttribute('aria-pressed', e.currentTarget.getAttribute('aria-pressed') !== 'true')
+$('#wind').oninput = e => { wind = +e.target.value }
 $('#away').onclick = e => { closeUp = !closeUp; e.currentTarget.setAttribute('aria-pressed', !closeUp); view.far = .62 }
 $('#link').onchange = () => { if ($('#link').checked) for (const k in drive) drive[k] = [drive[k][0], drive[k][0]]; sync(); keep() }
 $('#zero').onclick = () => { for (const k in drive) drive[k] = [0, 0]; chosen = null; sync(); keep() }
@@ -82,7 +91,7 @@ const controls = () => document.querySelectorAll('#panel button, #panel input, #
 try {
   gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.ACESFilmicToneMapping; scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(24, 1, .03, 40)
   scene.add(new T.HemisphereLight('#dff3ff', '#54463a', 1.5)); const sun = new T.DirectionalLight('#fff0db', 2.7); sun.position.set(2.4, 2.5, 1.6); scene.add(sun); const rim = new T.DirectionalLight('#bfe4ff', .7); rim.position.set(-1.6, 1.2, -2.4); scene.add(rim); dot = new T.Mesh(new T.SphereGeometry(.006, 16, 12), new T.MeshBasicMaterial({ color: '#ff5d4d' })); dot.visible = false; scene.add(dot)
-  const r = await fetch('../rummage/ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; buildSignals(); for (const c of controls()) c.disabled = true; if (query.get('muscles')) $('#fibres').setAttribute('aria-pressed', true); if (['ahead', 'camera', 'dot', 'finger'].includes(query.get('look'))) $('#look').value = query.get('look')
+  const r = await fetch('../rummage/ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; buildSignals(); for (const c of controls()) c.disabled = true; if (query.get('hair') === 'old') $('#strands').setAttribute('aria-pressed', false); if (query.get('muscles')) $('#fibres').setAttribute('aria-pressed', true); if (['ahead', 'camera', 'dot', 'finger'].includes(query.get('look'))) $('#look').value = query.get('look')
   await person(PEOPLE.find(p => p.name.toLowerCase() === query.get('who')) ?? PEOPLE[0]); if (query.get('mode') === 'pull') choose('pull')
   const set = Object.fromEntries((query.get('set') ?? '').split(',').filter(Boolean).map(t => { const [k, v] = t.split(':'), n = (v ?? '').split('~').map(x => Math.min(1, Math.max(0, +x || 0))); return [k, n.length > 1 ? n.slice(0, 2) : n[0]] }))
   if (mode === 'pull') { apply(set); if (Object.values(set).some(Array.isArray)) $('#link').checked = false; sync() } else for (const [k] of SIGNALS) if (k in set) { const v = [set[k]].flat()[0]; reflex.signal[k] = v; const i = $('#sig-' + k); i.value = v; i.show(v) }
