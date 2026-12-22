@@ -1,6 +1,6 @@
 # Hands with all joints and tendons (body 3)
 
-Status: 22 December 2026. The hands work on a bench and on a public page. The people at the bin still use body 2.
+Status: 22 December 2026. The hands work on a bench and on a public page. Ana at the bin still uses body 2: with body 3 she grips but does not yet lift often enough.
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).
@@ -133,7 +133,40 @@ Before the work, body 3 was about 4 times slower than body 2. Now it is about 2.
 
 What made it faster: the left hand is out of the equations when it is still; finger pairs are looked for only when they are near; the contact rows use the real number of moving joints. The grip tests with and without these changes gave the same numbers. We did not need closed-form tendons or a lower rate for the ring and little finger.
 
-@@BIN@@
+## Ana at the bin with body 3
+
+The present networks know one hinge for each digit. An adapter in `hand.rs` lets them see and drive body 3 as body 2: the bend joints of a digit are added with fixed shares, the second finger is the mean of middle, ring and little finger, and the palm is seen turned, because the real place where thumb and fingers meet lies further in front of the palm. We searched the 13 fixed numbers with Ana on 48 cases (2 searches of 40 minutes) and then measured on 80 other cases.
+
+| Start network, Ana, step 0 | Wins | Gripped one time or more | Falls |
+|---|---:|---:|---:|
+| Body 2, `people-policy.bin` | 100 % | 100 % | 0 % |
+| Body 3, `ana-policy.bin` (= `ana-eyes.pi`) | **22 %** | 86 % | 0 % |
+| Body 3, `ana-state.pi` | 15 % | 71 % | 0 % |
+| Body 3, `people-policy.bin` | 8 to 10 % | 54 to 61 % | 0 % |
+| Body 3, `ana-start.pi` | 6 % | 38 % | 0 % |
+
+The search numbers were too good: 29 % and 38 % on the search cases became 2 % and 18 % on new cases. Use only new cases for a decision. The script of body 2 does not grip at all with body 3 (0 of 40), so it cannot be the teacher.
+
+The wrist gets no better by the new body alone (12 trials, `people-policy.bin`, `wrist3`):
+
+| Part | Joint | Median | Near the end | Far from rest |
+|---|---|---:|---:|---:|
+| Reach | wrist bend | -38 | 1 % | 90 % |
+| Reach | wrist side bend | -19 | 29 % | 89 % |
+| Hold | wrist bend | -46 | 9 % | 100 % |
+| Hold | wrist side bend | -19 | 64 % | 86 % |
+
+The palm never faces up more than a little (0 %; body 2, all persons: 16 to 19 %). The wrist is more bent back than with body 2, because the adapter turns the palm by 23 degrees. Practice with the cost of the pose must correct this.
+
+### Plan to move the practice
+
+The long practice of body 2 cannot simply continue on body 3. It needs a new practice from `ana-eyes`, not a start from nothing: she stands, finds the core and grips it; the lift is what she must learn.
+
+1. Build `train3` with `--features hands`. It works: a 3-minute test ran, and the starts part-way work (`pose.rs`). With 1 thread on the busy machine it made 0.05 million steps in 3.4 minutes, with 16 % wins in the practice mix.
+2. Practise Ana only, on CI, from `ana-eyes`, first 90 minutes with two seeds. One step costs about 1.5 times body 2. Continue only if the wins on 80 new cases go above 50 %; if not, look at the lift first (slip of the core between the pads).
+3. Then give weights to the new senses. **This part is not built:** the sense blocks for each finger joint and pad, and the separate drives for each digit, are agreed but the network does not have them. The adapter gives only the sums.
+4. Pain on a soft pad counts the force and not the depth, because a soft pad gives way more. This is in `task.rs`.
+5. Go to body 3 on the page when Ana wins as often as with body 2 (exam) and `wrist3` shows less time near the end of the side bend.
 ## Tiredness
 
 A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on. Measured for the deep flexor of the index finger at full effort: 95 % of the force is left after 5 s, 75 % after 30 s, 56 % after 60 s, 33 % after 120 s. In the fist pose (5 % activation) it loses 4 % in 120 s.
