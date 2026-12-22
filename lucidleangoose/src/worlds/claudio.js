@@ -1,7 +1,7 @@
 // A standing observer. The world supplies candidate positions in metres, in
 // the animal's frame (+Z ahead). Attention sets goals, never joint angles.
 import { Vector3 } from 'three'
-import { position } from '../../docs/studies/titan-atlas/company.js'
+import { position } from '../engine/atlas/company.js'
 import { readAnatomy, innerChannels, innerFieldDoc } from '../engine/characters/anatomy-view.js'
 import { compileField } from '../engine/field-program.js'
 import { createClaudioBody } from './claudio-body.js'

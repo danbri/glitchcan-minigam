@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { compileField } from '../src/engine/field-program.js'
 import { CLAUDIO, createClaudioBody } from '../src/worlds/claudio-body.js'
 import { claudio, dogViews, hindlimbs, lookout, pierDog } from '../src/worlds/claudio.js'
-import { deck, wildlife } from '../docs/studies/titan-atlas/wharf-layout.js'
+import { deck, wildlife } from '../src/engine/atlas/wharf-layout.js'
 
 test('Claudio stands on four loaded pads with the elbow back and the stifle forward', () => {
   const { sim, signals } = createClaudioBody()

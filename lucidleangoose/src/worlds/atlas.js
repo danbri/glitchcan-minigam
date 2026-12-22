@@ -46,16 +46,21 @@ const number = (v, d, max) => (v != null && Number.isFinite(+v) ? Math.max(0, Ma
 const read = (obj, key, d) => (Object.hasOwn(obj, key) ? obj[key] : d)
 
 async function river(canvas, host, q, route) {
-  const { renderer } = await import('../../docs/studies/titan-atlas/wharf-render.js')
-  const { views: riverViews, deck } = await import('../../docs/studies/titan-atlas/wharf-layout.js')
+  const { renderer } = await import('../engine/atlas/wharf-render.js')
+  const { views: riverViews, deck } = await import('../engine/atlas/wharf-layout.js')
   const views = { ...riverViews }
   const anatomy = ['stifle', 'structure'].includes(q.get('view'))
-  if (anatomy || ['claudio', 'lookout', 'profile', 'tail'].includes(q.get('view'))) {
+  if (['laps','delivery'].includes(q.get('view'))) {
+    const { pierVisit, visitViews } = await import('./claudio-visit.js')
+    Object.assign(views, visitViews)
+    host.addActors = (actors) => { route.claudio = pierVisit(actors, q) }
+    route.replay = world => { world.time = .85 }
+  } else if (anatomy || ['claudio', 'lookout', 'profile', 'tail'].includes(q.get('view'))) {
     const { pierDog, dogViews, legViews } = await import('./claudio.js')
     Object.assign(views, anatomy ? legViews : dogViews)
     host.addActors = (actors) => { route.claudio = pierDog(actors, deck, anatomy) }
   }
-  const { times } = await import('../../docs/studies/titan-atlas/thames-clock.js')
+  const { times } = await import('../engine/atlas/thames-clock.js')
   const gpu = await renderer(canvas, null, host)
   const water = { glass: 0.025, ripple: 0.42, chop: 1 }
   const params = new URLSearchParams(q)
