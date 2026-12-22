@@ -1,0 +1,18 @@
+job tongue seed 2 minutes 30 commit 79457cd0f9dd022c91c50d4c4c2e57fba5f134a1
+4
+model name	: AMD EPYC 7763 64-Core Processor
+4 threads
+2.0 min it 146 steps 1.3M practice wins 0.001 0.002 0.004 | vowel1 0.14 stop 0.20 vowel2 0.13 | reward/step 0.0545 effort 22.48 | test of 192: 0.016 0.052 0.062 | lr 7.5e-4 kl 0.0137 std 0.57 sim 66%
+4.0 min it 288 steps 2.7M practice wins 0.105 0.119 0.126 | vowel1 0.68 stop 0.31 vowel2 0.63 | reward/step 0.1048 effort 20.21 | test of 192: 0.203 0.266 0.281 | lr 5.7e-4 kl 0.0154 std 0.54 sim 65%
+6.0 min it 430 steps 4.0M practice wins 0.251 0.268 0.262 | vowel1 0.91 stop 0.33 vowel2 0.88 | reward/step 0.1261 effort 19.10 | test of 192: 0.260 0.281 0.302 | lr 4.4e-4 kl 0.0144 std 0.54 sim 65%
+8.0 min it 572 steps 5.3M practice wins 0.327 0.345 0.346 | vowel1 0.95 stop 0.38 vowel2 0.94 | reward/step 0.1359 effort 18.60 | test of 192: 0.385 0.427 0.464 | lr 3.4e-4 kl 0.0125 std 0.53 sim 65%
+10.0 min it 714 steps 6.6M practice wins 0.641 0.655 0.649 | vowel1 0.94 stop 0.73 vowel2 0.93 | reward/step 0.1596 effort 22.18 | test of 192: 0.536 0.667 0.661 | lr 3.4e-4 kl 0.0130 std 0.53 sim 65%
+12.0 min it 856 steps 7.9M practice wins 0.820 0.848 0.845 | vowel1 0.97 stop 0.91 vowel2 0.94 | reward/step 0.1753 effort 24.93 | test of 192: 0.719 0.854 0.859 | lr 3.4e-4 kl 0.0138 std 0.53 sim 65%
+14.0 min it 998 steps 9.2M practice wins 0.914 0.929 0.935 | vowel1 0.98 stop 0.97 vowel2 0.96 | reward/step 0.1836 effort 25.24 | test of 192: 0.859 0.901 0.917 | lr 3.4e-4 kl 0.0146 std 0.52 sim 65%
+16.0 min it 1140 steps 10.5M practice wins 0.944 0.954 0.954 | vowel1 0.99 stop 0.98 vowel2 0.98 | reward/step 0.1869 effort 23.80 | test of 192: 0.911 0.932 0.943 | lr 2.6e-4 kl 0.0140 std 0.53 sim 65%
+18.1 min it 1282 steps 11.8M practice wins 0.959 0.969 0.965 | vowel1 0.99 stop 0.99 vowel2 0.98 | reward/step 0.1886 effort 21.98 | test of 192: 0.901 0.927 0.943 | lr 2.6e-4 kl 0.0129 std 0.52 sim 65%
+20.1 min it 1424 steps 13.1M practice wins 0.969 0.974 0.967 | vowel1 0.99 stop 0.99 vowel2 0.99 | reward/step 0.1900 effort 20.12 | test of 192: 0.922 0.969 0.943 | lr 2.6e-4 kl 0.0138 std 0.52 sim 65%
+22.1 min it 1566 steps 14.4M practice wins 0.976 0.979 0.974 | vowel1 0.99 stop 0.99 vowel2 0.99 | reward/step 0.1913 effort 18.74 | test of 192: 0.932 0.943 0.948 | lr 2.6e-4 kl 0.0135 std 0.52 sim 65%
+24.1 min it 1708 steps 15.7M practice wins 0.975 0.980 0.978 | vowel1 1.00 stop 0.99 vowel2 0.99 | reward/step 0.1921 effort 17.53 | test of 192: 0.932 0.964 0.974 | lr 2.0e-4 kl 0.0123 std 0.52 sim 65%
+26.1 min it 1850 steps 17.0M practice wins 0.978 0.984 0.986 | vowel1 1.00 stop 0.99 vowel2 0.99 | reward/step 0.1928 effort 16.58 | test of 192: 0.927 0.938 0.922 | lr 2.4e-4 kl 0.0146 std 0.52 sim 64%
+28.1 min it 1992 steps 18.4M practice wins 0.987 0.989 0.986 | vowel1 1.00 stop 0.99 vowel2 1.00 | reward/step 0.1936 effort 16.40 | test of 192: 0.964 0.958 0.948 | lr 2.2e-4 kl 0.0133 std 0.52 sim 64%
