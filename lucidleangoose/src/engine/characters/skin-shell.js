@@ -5,7 +5,7 @@ import { brickAtlas, brickWGSL } from '../brick-sdf.js'
 import { projectionWGSL } from '../planet-light.js'
 
 const TYPES = { Uint16Array, Int8Array, Float32Array }
-/** bytes: ana-head-sdf.bin.gz (scripts/layers/head-sdf.mjs). */
+/** bytes: ana-head-sdf.bin, packed with gzip (scripts/layers/head-sdf.mjs). */
 export async function readHeadSdf(bytes) {
   const b = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), view = new DataView(b)
   if (view.getUint32(0) !== 0x4c475331) throw Error('Not a distance file')
@@ -43,7 +43,7 @@ struct Tet{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) bar
  let tet=i/12u; let f=(i%12u)/3u; var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ let q=cornerOf(tet,k); let c=cage[q.x]; w[k]=facePlace(three(c.id)+threeWay(c.id)*select(-c.into,c.out,q.y==1u),kindOf(c.id),softOf(c.id))-F.eye.xyz; }
  let a=w[1]-w[0]; let b=w[2]-w[0]; let c=w[3]-w[0]; let det=dot(a,cross(b,c));
  // the face that is opposite to corner f, turned so that its front looks outward
- let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det>0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n];
+ let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n];
  var bary=vec4f(0.); bary[k]=1.; var o:Tet; o.pos=select(project(w[k]),vec4f(0.),abs(det)<1e-15); o.p=w[k]; o.bary=bary; o.tet=tet; let e=1./select(det,1.,det==0.); o.g1=cross(b,c)*e; o.g2=cross(c,a)*e; o.g3=cross(a,b)*e; o.cap=select(0u,1u,tet%3u==2u&&f==0u); return o; }
 struct Seen{ @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
 @fragment fn shellFragment(i:Tet)->Seen{
