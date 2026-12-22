@@ -32,7 +32,7 @@ pub const NR: usize = 17;
 /// lead time of the mass centre, gain on its error (x, z), pelvis stiffness (pitch, roll, yaw), its damping, stance stiffness and damping of the legs (hip pitch, others), spine stiffness (flexion, others), damping, arm damping scale, neck stiffness, knee stiffness, place of the wanted pressure in front of the ankle (m)
 pub const REFLEX: Reflex = Reflex { p: [0.4234, 1.0004, 0.6246, 16.5, 69.6, 154.8, 23.5, 13.5, 132.9, 16.3, 24.9, 75.8, 46.5, 2.043, 15.0, 92.4, 0.0477] };
 
-fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
+pub fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
     let (d1, d2, r) = (sub(q1, p1), sub(q2, p2), sub(p1, p2)); let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r)); let c = dot(d1, r); let b = dot(d1, d2); let den = a * e - b * b;
     let mut s = if den > 1e-10 * a * e + 1e-18 { ((b * f - c * e) / den).clamp(0.0, 1.0) } else { 0.5 }; let mut t = if e > 1e-14 { (b * s + f) / e } else { 0.0 };
     if !(0.0..=1.0).contains(&t) { t = t.clamp(0.0, 1.0); s = if a > 1e-14 { ((b * t - c) / a).clamp(0.0, 1.0) } else { 0.0 }; }
@@ -234,6 +234,8 @@ impl Sim {
     /// Normal force between two things, N.
     pub fn push(&self, a: usize, b: usize) -> f64 { self.contacts.iter().filter(|c| (c.a == a && c.b == b) || (c.a == b && c.b == a)).map(|c| c.lam[0] / DT).sum() }
     pub fn worst_gap(&self) -> f64 { self.contacts.iter().map(|c| c.gap).fold(0.0, f64::min) }
+    /// She has fallen. This is what the page does then: the muscles go slack.
+    pub fn drop(&mut self) { self.floor = true; self.case.strength = 0.02; }
     pub fn finite(&self) -> bool { self.qd.iter().chain(&self.q).chain(&self.x).all(|x| x.is_finite() && x.abs() < 500.0) && self.objs.iter().all(|o| o.x.iter().chain(&o.v).all(|x| x.is_finite() && x.abs() < 500.0)) }
     /// Lost: the mass centre is low, or it is far outside the feet, or the trunk, a hip or a knee is at the ground.
     pub fn fallen(&self) -> bool { let c = self.kin.com; let m = self.mid_feet(); c[1] < 0.58 || self.stepper.is_none() && ((c[0] - m[0]).abs() > 0.32 || (c[2] - m[2]).abs() > 0.36) || self.x[1] < 0.55 || self.kin.p[CHEST][1] < 0.5 || self.kin.p[11][1] < 0.12 || self.kin.p[14][1] < 0.12 }
