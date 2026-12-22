@@ -1,0 +1,6 @@
+people-inner body sense 0: {"person":0,"bins":300,"won":289,"fell":0,"held":280,"fellAfterWin":0}
+people-inner body sense 1: {"person":0,"bins":300,"won":251,"fell":0,"held":228,"fellAfterWin":0}
+ana-long1 body sense 0: {"person":0,"bins":300,"won":297,"fell":0,"held":292,"fellAfterWin":0}
+ana-long1 body sense 1: {"person":0,"bins":300,"won":282,"fell":0,"held":271,"fellAfterWin":0}
+ana-long3 body sense 0: {"person":0,"bins":300,"won":296,"fell":0,"held":289,"fellAfterWin":0}
+ana-long3 body sense 1: {"person":0,"bins":300,"won":287,"fell":1,"held":276,"fellAfterWin":0}
