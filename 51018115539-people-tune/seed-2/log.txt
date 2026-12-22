@@ -1,0 +1,7 @@
+job people-tune seed 2 minutes 100 commit 398c52aa43ba72e98c11b13cd88a8e6d25105988
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+2.1 min it 21 steps 0.52M | practice wins 0.372 falls 0.010 grip 0.47 lift 0.167 (2032) reward 0.0112 belief error 95 mm | from rest wins 0.57 falls 0.00 grip 0.66 | lr 3.6e-5 kl 0.0090 std 0.25 simtime 78%
+4.1 min it 41 steps 1.01M | practice wins 0.446 falls 0.007 grip 0.55 lift 0.202 (2302) reward 0.0180 belief error 93 mm | from rest wins 0.62 falls 0.00 grip 0.71 | lr 4.3e-5 kl 0.0095 std 0.25 simtime 77%
+6.2 min it 61 steps 1.50M | practice wins 0.518 falls 0.006 grip 0.61 lift 0.232 (2479) reward 0.0239 belief error 92 mm | from rest wins 0.68 falls 0.00 grip 0.75 | lr 4.3e-5 kl 0.0103 std 0.25 simtime 77%
+8.2 min it 80 steps 1.97M | practice wins 0.555 falls 0.007 grip 0.64 lift 0.251 (2483) reward 0.0277 belief error 95 mm | from rest wins 0.66 falls 0.00 grip 0.73 | lr 4.3e-5 kl 0.0116 std 0.25 simtime 77%

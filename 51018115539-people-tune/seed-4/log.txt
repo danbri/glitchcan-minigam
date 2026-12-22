@@ -1,0 +1,8 @@
+job people-tune seed 4 minutes 100 commit 398c52aa43ba72e98c11b13cd88a8e6d25105988
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+2.0 min it 42 steps 1.03M | practice wins 0.630 falls 0.006 grip 0.71 lift 0.291 (5906) reward 0.0359 belief error 90 mm | from rest wins 0.69 falls 0.00 grip 0.74 | lr 3.6e-5 kl 0.0081 std 0.25 simtime 68%
+4.0 min it 83 steps 2.04M | practice wins 0.631 falls 0.004 grip 0.72 lift 0.294 (5985) reward 0.0373 belief error 92 mm | from rest wins 0.66 falls 0.01 grip 0.73 | lr 3.6e-5 kl 0.0107 std 0.25 simtime 67%
+6.1 min it 124 steps 3.05M | practice wins 0.640 falls 0.003 grip 0.72 lift 0.300 (6057) reward 0.0385 belief error 91 mm | from rest wins 0.68 falls 0.01 grip 0.75 | lr 3.6e-5 kl 0.0090 std 0.25 simtime 67%
+8.1 min it 165 steps 4.06M | practice wins 0.662 falls 0.005 grip 0.74 lift 0.310 (6329) reward 0.0422 belief error 91 mm | from rest wins 0.72 falls 0.01 grip 0.78 | lr 3.6e-5 kl 0.0123 std 0.25 simtime 67%
+10.1 min it 206 steps 5.06M | practice wins 0.675 falls 0.005 grip 0.75 lift 0.315 (6434) reward 0.0439 belief error 89 mm | from rest wins 0.76 falls 0.01 grip 0.78 | lr 3.6e-5 kl 0.0091 std 0.25 simtime 67%
