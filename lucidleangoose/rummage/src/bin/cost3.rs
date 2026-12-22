@@ -1,0 +1,6 @@
+//! Steps per second and the force under the feet of a person who stands still with the arm over the bin. The same program for body 2 and, with `--features hands`, body 3.
+use rummage::d3::{body::*, world::*}; use std::sync::Arc;
+fn main() { let c = Case { rim: 0.67, near: 0.30, side: 0.11, width: 0.35, span: 0.38, depth: 0.23, core: [0.5; 2], turn: 0.3, strength: 1.0, mu: 0.8, junk: 2, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 4, steps: false, dull: 0.0, weary: 0.0 }; let m = Arc::new(ana());
+    let mut s = Sim::new(m.clone(), c); let kg: f64 = m.links.iter().map(|l| l.m).sum(); for _ in 0..720 { s.step(&[0.0; NM], &[0.0; NJ]); } let mut f = 0.0; for _ in 0..240 { s.step(&[0.0; NM], &[0.0; NJ]); f += s.contacts.iter().filter(|c| c.b == GROUND && c.a < NB).map(|c| c.lam[0]).sum::<f64>() / DT / 240.0; }
+    println!("links {NB}, hinges {NJ}; mass {kg:.3} kg, weight {:.1} N, under the feet {f:.1} N ({:.2} %), fallen {}", kg * G, 100.0 * f / (kg * G), s.fallen());
+    for (name, wake) in [("standing, objects asleep", false), ("standing, objects awake", true)] { let t = std::time::Instant::now(); let n = 4800; for _ in 0..n { if wake { s.asleep = false; } s.step(&[0.0; NM], &[0.0; NJ]); } println!("{name}: {:.0} steps per second", n as f64 / t.elapsed().as_secs_f64()); } }

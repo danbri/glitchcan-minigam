@@ -37,8 +37,8 @@ pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0,
 pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 /// Zones of the skin of a hand: right 0 to 6, left 12 to 18.
 pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
-/// Stiffness of a soft finger pad when it is pressed in by -gap: force A (exp(B x) - 1), 1 N at 2 mm and 4 N at 3 mm, as a secant, not above 40 kN/m.
-pub fn pad(gap: f64, k: f64, _d: f64) -> (f64, f64) { let x = (-gap).max(1e-5); let f = 0.079 * (libm::exp(1310.0 * x.min(0.006)) - 1.0); let s = (f / x).clamp(100.0, k.max(4.0e4)); (s, 5.0 + s * 0.002) }
+/// Stiffness of a soft finger pad when it is pressed in by -gap: force A (exp(B x) - 1), 1 N at 2 mm and 4 N at 3 mm, as a secant, not above 80 kN/m.
+pub fn pad(gap: f64, k: f64, _d: f64) -> (f64, f64) { let x = (-gap).max(1e-5); let f = 0.079 * (libm::exp(1310.0 * x.min(0.0068)) - 1.0); let s = (f / x).clamp(100.0, k.max(8.0e4)); (s, 5.0 + s * 0.002) }
 
 /// A muscle with its tendon. `path`: hinge, moment arm at 30 degrees (m, positive when it flexes), growth of the arm for each radian (share). `mix`: hinges a, b and c: the length also changes by c q_a q_b.
 #[derive(Clone, Debug)] pub struct Tendon { pub name: &'static str, pub hand: usize, /// 0 to 3 finger, 4 thumb, 5 wrist and forearm.
