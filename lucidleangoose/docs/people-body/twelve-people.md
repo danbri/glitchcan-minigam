@@ -182,6 +182,44 @@ Why most of them win less with the old network: `people3 why` gives Ana one diff
 The network has learned the length of Ana's arm: an arm that is 23 mm longer (Leon) costs half of the wins, and 71 mm (Ian) costs all of them.
 A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost little; age costs some.
 
+### 6.3 Why Ian wins least, and why Anya falls
+
+New network, 60 bins for each value (error about +-12 points). `people3 rims`, `people3 why`, `people3 ends`; data: `rims.txt`, `why-new.txt`, `ends-anya.txt` in `rummage/people/`.
+
+| Rim | Ana wins | Ana falls | Anya wins | Anya falls | Ian wins | Ian falls | Ian, script wins |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 90 % | 0 % | 51 % | 1 % | 18 % | 0 % | 48 % |
+| 0.64 m | 91 % | 0 % | 63 % | 1 % | 23 % | 0 % | 45 % |
+| 0.68 m | 91 % | 0 % | 45 % | 5 % | 23 % | 3 % | 41 % |
+| 0.72 m | 90 % | 0 % | 15 % | 16 % | 16 % | 1 % | 16 % |
+| 0.76 m | 55 % | 0 % | 1 % | 38 % | 11 % | 0 % | 6 % |
+| 0.80 m | 3 % | 10 % | 0 % | 65 % | 11 % | 1 % | 11 % |
+| 0.84 m | 0 % | 31 % | 0 % | 78 % | 1 % | 11 % | 0 % |
+| 0.88 m | 0 % | 45 % | 0 % | 83 % | 0 % | 31 % | 1 % |
+
+**Ian: the bin is not too low.** A higher bin does not help. The body can do the task: the script wins 41 to 48 % at the usual rims, twice the share of the network. The difference is the arm:
+Ana with Ian's arm length falls from 98 % to 53 %, with Ian's trunk length to 78 %, and with any other single difference she keeps 88 % or more. Ian with Ana's arm length wins 67 %
+(Ian complete in the same 60 bins: 12 %). The network moves an arm of the length that it knows. This is a matter for practice, not for the body.
+
+**Anya: the rim is high for the body, and the feet stay in place.** Ana also falls when the rim is high (10 % at 0.80 m). A rim of 0.72 m is 0.78 of Anya's length unit. Three of the four
+falls in 60 trials go backward. For two of these the forces are recorded: the forearm lies on the rim with 20 to 40 N, and the body moves back slowly for about one second or more, until
+the mass centre is 0.32 of a length unit behind the feet. In the fourth fall the hand leaves the rim and the body goes forward. The script falls as often as the network (0.72 m: 17 % and 15 %; 0.76 m: 47 % and 40 %; 40 bins).
+Thus the cause is not a lean that the network learned, and it is not the gains of the standing reflex: a push of this kind needs a step, and **the rummaging task does not use the step reflex**
+(for any person, also Ana).
+
+With the step reflex on, in the same bins (a test only, the task is not changed). The rule for a fall also changes: with steps, a mass centre far from the feet is not yet a fall.
+
+| Rim | Anya falls, no steps | Anya falls, steps | Anya wins, no steps | Anya wins, steps | Ana falls, no steps | Ana falls, steps | Ana wins, no steps | Ana wins, steps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 2 % | 0 % | 52 % | 52 % | 0 % | 0 % | 90 % | 90 % |
+| 0.64 m | 2 % | 0 % | 62 % | 62 % | 0 % | 0 % | 91 % | 91 % |
+| 0.68 m | 5 % | 0 % | 45 % | 45 % | 0 % | 0 % | 91 % | 91 % |
+| 0.72 m | 15 % | 0 % | 17 % | 17 % | 0 % | 0 % | 90 % | 90 % |
+| 0.76 m | 40 % | 15 % | 2 % | 2 % | 0 % | 0 % | 55 % | 55 % |
+| 0.80 m | 60 % | 10 % | 0 % | 0 % | 10 % | 3 % | 3 % | 3 % |
+| 0.84 m | 82 % | 15 % | 0 % | 0 % | 31 % | 11 % | 0 % | 0 % |
+| 0.88 m | 85 % | 22 % | 0 % | 0 % | 45 % | 15 % | 0 % | 0 % |
+
 ## 7. Practice
 
 ### 7.1 Running: one shared network from the best network

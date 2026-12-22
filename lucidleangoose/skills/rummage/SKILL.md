@@ -62,3 +62,6 @@ Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d
 - Scale the drives of the network with strength against own load (`Dim::ease`), or a strong body overshoots.
 - The two meshes have different hands: M is curled, with the thumb at the inner side. Each mesh has its own places in `HANDS` (`docs/studies/rummage/figure.js`); with the F places the M thumb tears.
 - `dressSource` mirrors some heads and leaves their triangles the wrong way round. `shape` in `figure.js` turns them, or a two-sided material makes those faces dark.
+- A body that fails: run the script on the same bins before you blame the network or the body. Ian: the script wins 45 %, the network 20 %, so practice is missing. Anya: both fall equally, so the cause is in the task.
+- `people3 rims | why | ends` give wins against rim height, one body difference at a time, and the forces on the bin before a fall. Compare rims in units of the body (rim / `len`), not in metres.
+- The rummaging task has no step reflex (`sim.stepper` is None). A forearm that rests on a high rim pushes a small person back slowly until the fall rule ends the trial. With `Stepper::new(STEP)` most of these falls go away and the wins stay equal.
