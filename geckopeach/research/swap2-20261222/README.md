@@ -1,0 +1,58 @@
+# Replacement test 2, on the live man voice (2026-12-22)
+
+Record (after the run): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md
+First test (voice of 2026-12-20): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
+
+**This part was written and pushed before any score was read (2026-12-22, 13:55 UTC).** The time of the push is in the git history.
+
+## Question
+
+Is the remaining gap to real speech in the MOVEMENT between the sounds, or in the SHAPES at the centres of the sounds, and for
+which classes of sounds? Which shares did the repairs and the joint step close?
+
+## Material
+
+- 100 CMU ARCTIC prompts (`sentences.json`, `scripts/pick.py`), random from 590 that are in no committed file of this project: not in the
+  first replacement test, not in a search, fit or adoption set. None is shared with the first test. One falls out in the alignment (under
+  6 words). `subset.json`: a random subset of 66 for tiers B and S.
+- Speakers: base `bdl` (US man) with donor `rms` (US man); second base `aew` (US man) with donor `bdl`. So "real speech" is one
+  speaker in each table, and three speakers in total. Source: https://huggingface.co/datasets/MikhailT/cmu-arctic (card: MIT; the
+  original CMU ARCTIC has a free licence of the BSD type). No recording is committed.
+- Engines: the live man (this commit) and the man of master 92546e23 (2026-12-20). Both at the recorded phone times and f0; also at the rule timing.
+
+## Conditions (`scripts/swap2.py`, `python3 -I scripts/swap2.py list`)
+
+fix = engine with a real part, fixD = engine with the same part of the donor, brk = recording with the engine's part, hum = recording with the
+donor's part (the human control). Parts: envelope; under and over 2.5 kHz; within 15 and 30 ms of a boundary; the rest (centres);
+vowels; stops and affricates, closure and release; /l r w y/; nasals; fricatives; local timing (dtw). New: **shp** and **mov**. Each phone
+has a node at its centre (two for diphthongs and for stops: closure and release). The path through the nodes (straight lines in the
+log envelope) is the SHAPES; the envelope minus the path is the MOVEMENT. shp + mov = the whole envelope. shp@k and mov@k do this for
+one class. lin and law: only the nodes, joined by straight lines, or held with 60 ms cosine changes on the boundaries (no other movement).
+Left out, because the first test showed them empty: over 5 kHz, 2.5-5 kHz, loudness contour, long-term spectrum, gain rules, pauses.
+
+Tiers: A (live engine, 31 conditions) and O (old engine, 15) on all sentences; B (controls, 74) and S (second base, 52) on the subset.
+Judges: Moonshine base and Parakeet-TDT on all; HuBERT large (words and CTC loss) on A and O; Whisper small.en on the main conditions
+(ERR, fix: edge15, mid30, shp, mov, vow, stop, lrwy, and ERR, shp, mov of the old engine, RRR); UTMOS22 on A, O, brk, hum, prosody, lin, law. Clean speech only.
+
+## Decision rules
+
+Gap = ERR - RRR (engine and recording, both through WORLD, at the recorded times and f0). SE: paired bootstrap over sentences. "Mean" = mean word
+error of all judges that ran on the condition set. z = difference / SE.
+
+1. **Movement or shapes, main contrast:** d1 = WER(fix:mov) - WER(fix:shp) on tier A. d1 > 0 means that the shapes give more. Second contrast, equal time
+   (about 35 % each): d2 = WER(fix:edge15) - WER(fix:mid30); d2 < 0 means that the boundaries give more. Third: lin and law: is
+   law:R (real shapes, no real movement) nearer to the recording than fix:mov?
+   - "SHAPES" if d1 > 1.645 SE, the sign is the same in at least three of four judges and with base aew, and d2 is not < -1.645 SE.
+   - "MOVEMENT" if d1 < -1.645 SE with the same conditions, and d2 is not > 1.645 SE.
+   - Else "BOTH or not decided", with the sizes. If d1 and d2 disagree, I say what each one measures and do not choose.
+   The interaction (ERR + env - shp - mov) is given with its SE for each judge.
+2. **Classes:** a class has a proved share if its fix gain is > 2.33 SE (five classes) on the mean and > 0 in at least two judges, and the donor's part (fixD)
+   gives a gain of the same sign. 1.645 to 2.33: probable. For each class, shp@k against mov@k by the same limits.
+3. **Second human:** a part of the recording's damage is the engine's only as brk - hum. A gain is "real speech in general" only if fix and fixD (another man) both
+   give it. Difference fix - fixD is given.
+4. **Old against live:** change of the gap, and for each part gain(old) - gain(live), each with its SE. A share is "closed" if this difference is > 1.645 SE.
+5. **UTMOS22** counts only over 0.03 and only as engine minus human control for mixtures. It cannot decide rule 1.
+6. No condition is added to the decision after the scores. Later conditions are marked "added after the scores".
+
+Checks on the engine's own tracks after the scores: edge lags for each class pair, movement of the articulators, formants at the nodes against the
+three men, spectral contrast, burst and closure levels. They explain; they do not decide.
