@@ -1,11 +1,11 @@
 """Formant tracks F1 F2 F3 of one 16 kHz signal in given runs of time (vowels and /l r w y/).
-Burg LPC (order 12) at three ceilings; in each run the best path through all ordered triples of poles by dynamic programming.
-The costs were set on engine sound with known tract formants (tune.py); they know nothing about the phone or the speaker."""
+Burg LPC (order 15) at three ceilings; in each run the best path through all ordered triples of poles by dynamic programming.
+The costs were set on engine sound and on a harder synthetic voice, both with known formants (tune.py, synth.py); they know nothing about the phone or the speaker."""
 import numpy as np
 from scipy.signal import resample_poly
 FS = 16000; HOP = .004
 CEIL = ((4500, 9, 16), (5000, 5, 8), (5500, 11, 16))
-PAR = dict(win=.020, bw=1., ref=.15, jump=60., skip=1.0, order=12)
+PAR = dict(win=.020, bw=1., sb=1500., ref=.15, jump=60., skip=2., order=15)
 REF = np.log([500., 1450., 2500.])
 from itertools import combinations
 
@@ -45,7 +45,7 @@ def path(P, par):
         f = F[:, TRI]; b = B[:, TRI]; ok = np.isfinite(f).all(2) & (f[:, :, 0] < 1100) & (f[:, :, 1] < 2900) & (f[:, :, 1] > 450) & (f[:, :, 2] > 1100) & (f[:, :, 2] < 3900)
         L = np.log(np.where(np.isfinite(f), f, 1e4)); c = par['bw'] * np.minimum(b / 300, 4).sum(2) + par['ref'] * (((L - REF) / .3) ** 2).sum(2)
         for q in range(5):  # a narrow pole that the triple leaves out under its F3
-            c = c + par['skip'] * ((TRI != q).all(1) & (q < TRI[:, 2])) * np.exp(-B[:, q:q + 1] / 200) * np.isfinite(F[:, q:q + 1])
+            c = c + par['skip'] * ((TRI != q).all(1) & (q < TRI[:, 2])) * np.exp(-B[:, q:q + 1] / par['sb']) * np.isfinite(F[:, q:q + 1])
         S.append(L); C.append(np.where(ok, c, 1e3))
     S = np.concatenate(S, 1); C = np.concatenate(C, 1); n = len(S); D = C[0]; bk = np.zeros((n, S.shape[1]), int)
     for i in range(1, n):

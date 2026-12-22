@@ -47,4 +47,5 @@ movement inside vowels). The first three or four become the limits.
 
 ### Changes after this plan
 
-(none yet)
+- 21:20 UTC, before any number of section "Definitions" was read. The first setting of the tracker (tuned on the engine alone) lost F1 or F2 when they are near each other (/w ao/ of the real men; found by a
+  comparison with Praat Burg on the centres of seven phones, so I saw raw centre formants of bdl, rms, jmk and aew for these). New: a second, harder test voice with known formants (`synth.py`), costs set on both, LPC order 15.

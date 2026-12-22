@@ -29,7 +29,7 @@ def tokens(d, planned=False, truth=False, nonasal=False):
         if planned:
             if 'pt0' not in ph[0]: continue
             for p in ph: p['t0'], p['t1'] = p['pt0'], p['pt1']
-        x, fs = sf.read(f"{d}/{r['id']}.wav", dtype='float64'); assert fs == 16000
+        if not truth: x, fs = sf.read(f"{d}/{r['id']}.wav", dtype='float64'); assert fs == 16000
         adj = lambda i: 0 < i < len(ph) and ph[i]['t0'] - ph[i - 1]['t1'] < .02
         runs, own = [], {}
         for i, p in enumerate(ph):
