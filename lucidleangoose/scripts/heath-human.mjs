@@ -8,30 +8,7 @@ export const lensCode=/* wgsl */`struct Lens { scale:vec2f, yaw:f32, mode:f32, a
 @group(0) @binding(0) var<storage,read> bodies:array<Body>;
 @group(0) @binding(1) var<uniform> lens:Lens;
 `
-export const personShader=(street=false,spatialStreet=false)=>/* wgsl */`
-@group(1) @binding(0) var fabrics:texture_2d_array<f32>;
-@group(1) @binding(1) var finish:sampler;
-@group(1) @binding(2) var keyDepth:texture_depth_2d;
-@group(1) @binding(3) var visibility:sampler_comparison;
-
-fn looking()->vec3f{
-  ${street?`if(city.access.y==1.){
-    let i=u32(lens.selected);
-    return vec3f(city.agendas[i].xy,city.report[i].z);
-  }`:''}
-  return vec3f(0.,0.,select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.));
-}
-${faceCode}
-struct Tailoring {
-  @location(0) point:vec4i, @location(1) norm:vec4f,
-  @location(2) uv:vec2f, @location(3) weight:vec4f, @location(4) lowerArm:vec4f
-}
-struct Dressed {
-  @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) normal:vec3f,
-  @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32,
-  @location(4) rest:vec3f
-}
-// Rest-space tailoring before pose. Keep measurements of the source
+export const proportionsCode=/* wgsl */`// Rest-space tailoring before pose. Keep measurements of the source
 // for tissue lookup. Don't scale the shoe or move the planted ankle.
 fn proportions(p:vec3f,arms:f32,legs:f32,hard:bool,athlete:bool)->vec3f{
   let l=lens.lengths;let b=lens.build;let h=lens.features;
@@ -63,7 +40,64 @@ fn proportions(p:vec3f,arms:f32,legs:f32,hard:bool,athlete:bool)->vec3f{
     1.346+shoulder+(y-1.346)*l.y,p.z+side*offset+(p.z-side*z)*(armScale-1.));
   return mix(body,sleeve,arms);
 }
-fn swivel(p:vec3f,yaw:f32,roll:f32)->vec3f{
+`
+export const grainCode=/* wgsl */`fn flecks(p:vec3f)->f32{
+  let a=fract(p*.1031);
+  let b=a+dot(a,a.yzx+33.33);
+  return fract((b.x+b.y)*b.z);
+}
+`
+
+export async function humanTextures(device,data){
+    const [tag,vertices,n,count]=new Uint32Array(data,0,4)
+    let offset=16+vertices*24+n*4
+    if(tag!==0x3148474c||offset>data.byteLength||count<1||count>5)throw Error('Invalid clothed model.')
+    const atlas=device.createTexture({size:[1024,1024,count],mipLevelCount:8,format:'rgba8unorm-srgb',
+      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
+    const header=new DataView(data)
+    const staging=document.createElement('canvas')
+    staging.width=staging.height=1024
+    const context=staging.getContext('2d')
+    // Build mip levels once on load. There is no frame-time image transfer.
+    for(let z=0;z<count;z++){
+      const size=header.getUint32(offset,true);offset+=4
+      const bmp=await createImageBitmap(new Blob([new Uint8Array(data,offset,size)]))
+      offset+=size
+      for(let mipLevel=0;mipLevel<8;mipLevel++){
+        const side=1024>>mipLevel
+        context.clearRect(0,0,side,side)
+        context.drawImage(bmp,0,0,side,side)
+        device.queue.copyExternalImageToTexture({source:staging},{texture:atlas,mipLevel,origin:[0,0,z]},[side,side])
+      }
+      bmp.close()
+    }
+    if(offset!==data.byteLength)throw Error('Unexpected model trailer.')
+    return {atlas,vertices,n}
+}
+export const personShader=(street=false,spatialStreet=false)=>/* wgsl */`
+@group(1) @binding(0) var fabrics:texture_2d_array<f32>;
+@group(1) @binding(1) var finish:sampler;
+@group(1) @binding(2) var keyDepth:texture_depth_2d;
+@group(1) @binding(3) var visibility:sampler_comparison;
+
+fn looking()->vec3f{
+  ${street?`if(city.access.y==1.){
+    let i=u32(lens.selected);
+    return vec3f(city.agendas[i].xy,city.report[i].z);
+  }`:''}
+  return vec3f(0.,0.,select(0.,bodies[0].guard.x,bodies[0].supportPoint.y==3.));
+}
+${faceCode}
+struct Tailoring {
+  @location(0) point:vec4i, @location(1) norm:vec4f,
+  @location(2) uv:vec2f, @location(3) weight:vec4f, @location(4) lowerArm:vec4f
+}
+struct Dressed {
+  @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) normal:vec3f,
+  @location(2) uv:vec2f, @location(3) @interpolate(flat) layer:i32,
+  @location(4) rest:vec3f
+}
+${proportionsCode}fn swivel(p:vec3f,yaw:f32,roll:f32)->vec3f{
   let xz=rot(yaw,p.xz);
   return vec3f(xz.x,rot(roll,vec2f(p.y,xz.y)));
 }
@@ -300,12 +334,7 @@ fn lit(world:vec3f,n:vec3f)->f32{
   return mix(light/9.,1.,smoothstep(.9,1.,extent));
 }
 @vertex fn dressed(v:Tailoring)->Dressed{return place(fitPerson(v));}
-fn flecks(p:vec3f)->f32{
-  let a=fract(p*.1031);
-  let b=a+dot(a,a.yzx+33.33);
-  return fract((b.x+b.y)*b.z);
-}
-@fragment fn daylight(f:Dressed)->@location(0) vec4f{
+${grainCode}@fragment fn daylight(f:Dressed)->@location(0) vec4f{
   let texel=textureSample(fabrics,finish,f.uv,clamp(f.layer,0,4)).rgb;
   return surfaceLight(f,texel,cross(dpdy(f.world),dpdx(f.world)),1.-smoothstep(.001,.006,length(fwidth(f.rest))));
 }
@@ -435,31 +464,7 @@ export async function humanRenderer(device,module,layout,format,buffer,street=fa
     const response=await fetch('./heath-human-'+form+'.bin?v='+hashes[form])
     if(!response.ok)throw Error('Could not load the clothed model.')
     const data=await response.arrayBuffer()
-    const [tag,vertices,n,count]=new Uint32Array(data,0,4)
-    let offset=16+vertices*24+n*4
-    if(tag!==0x3148474c||offset>data.byteLength||count<1||count>5)throw Error('Invalid clothed model.')
-    // Keep one changing vertex/index pair per body. Textures, skeleton,
-    // contact state and pipelines survive a clothing change.
-    const atlas=device.createTexture({size:[1024,1024,count],mipLevelCount:8,format:'rgba8unorm-srgb',
-      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT})
-    const header=new DataView(data)
-    const staging=document.createElement('canvas')
-    staging.width=staging.height=1024
-    const context=staging.getContext('2d')
-    // Build mip levels once on load. There is no frame-time image transfer.
-    for(let z=0;z<count;z++){
-      const size=header.getUint32(offset,true);offset+=4
-      const bmp=await createImageBitmap(new Blob([new Uint8Array(data,offset,size)]))
-      offset+=size
-      for(let mipLevel=0;mipLevel<8;mipLevel++){
-        const side=1024>>mipLevel
-        context.clearRect(0,0,side,side)
-        context.drawImage(bmp,0,0,side,side)
-        device.queue.copyExternalImageToTexture({source:staging},{texture:atlas,mipLevel,origin:[0,0,z]},[side,side])
-      }
-      bmp.close()
-    }
-    if(offset!==data.byteLength)throw Error('Unexpected model trailer.')
+    const {atlas,vertices,n}=await humanTextures(device,data)
     const textures=device.createBindGroup({layout:surface,entries:[
       atlas.createView({dimension:'2d-array'}),silk,shadow,sun
     ].map((resource,binding)=>({binding,resource}))})

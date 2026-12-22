@@ -1,3 +1,4 @@
+import { flightSuit, mark } from './ana.js'
 import { company, moth } from './company.js'
 import { orchid } from './orchid.js'
 import { lamplight } from './lamplight.js'
@@ -104,9 +105,20 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
   ])
   const checks = bind(probe, [uniform, walls, measurement])
   const flame = make('Lamp moth', 16, U.UNIFORM | U.COPY_DST)
+  const ana = await flightSuit({
+    device,
+    hdr,
+    asset,
+    make,
+    bind,
+    frames: [uniform, alternate],
+    flame,
+    measurement,
+    sweep: cast.sweep,
+  })
   const footprints = asset(
     'Contact shade',
-    new Float32Array([...cast.contacts, ...city.contacts]),
+    new Float32Array([...cast.contacts, ...city.contacts, mark[0], mark[2], 0.42, 0.48]),
     U.STORAGE,
   )
   const back = [uniform, alternate].map((u) => [
@@ -176,7 +188,8 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
   }
   return {
     summary: {
-      actors: cast.actors.length,
+      actors: cast.actors.length + 1,
+      anaTriangles: ana.triangles,
       regions: cast.actors.reduce((v, a) => v + a.program.visibleGroups.length, 0),
       primitives: cast.actors
         .flatMap((a) => a.program.visibleGroups)
@@ -187,11 +200,15 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
       pass.setPipeline(probe)
       pass.setBindGroup(0, checks)
       pass.dispatchWorkgroups(Math.ceil(city.solids.length / 256))
+      write(flame, new Float32Array([...moth(frame.time || 0).toArray(), 1]))
+      // All contact writers share a single minimum before cast.update resolves it.
+      cast.beginSweep()
+      ana.sense(pass)
       cast.update(cmd, pass, frame, previous, frame.time || 0, f, w, h)
     },
     render(cmd, target, frame, f, w, h, constants) {
       resize(w, h)
-      write(flame, new Float32Array([...moth(frame.time || 0).toArray(), 1]))
+      ana.light(cmd)
       for (let i = 0; i < 2; i++) {
         const l = layers[i]
         const reflect = ([x, y, z]) => [x, -y, z]
@@ -212,6 +229,7 @@ export async function nightMarket({ device, format, measurement, uniform, make, 
         front.setVertexBuffer(0, vertices)
         front.setIndexBuffer(indices, 'uint32')
         front.drawIndexed(city.indices.length)
+        ana.render(front, i)
         front.end()
         cmd.copyTextureToTexture({ texture: l.z.tex }, { texture: l.occluder.tex }, [l.w, l.h])
         const fields = open(cmd, l.c.view, l.z, 'load')

@@ -2,9 +2,7 @@
 // the probe and the surface cache, call the same functions below.
 import { planetWGSL } from './planet-plan.js'
 
-export const basis =
-  planetWGSL +
-  `
+export const frameWGSL = `
 struct Frame {
   eye:vec4f, fw:vec4f, rt:vec4f, up:vec4f,
   pole:vec4f, east:vec4f, south:vec4f,
@@ -16,7 +14,8 @@ const R = 2575000.;
 const PI = 3.14159265;
 fn mode()->u32{return u32(F.pole.w);}
 fn sat(x:f32)->f32{return clamp(x,0.,1.);}
-fn world(p:vec3f)->vec3f{return F.east.xyz*p.x+F.pole.xyz*p.y+F.south.xyz*p.z;}
+`
+export const basis = planetWGSL + frameWGSL + `fn world(p:vec3f)->vec3f{return F.east.xyz*p.x+F.pole.xyz*p.y+F.south.xyz*p.z;}
 fn local(p:vec3f)->vec3f{return vec3f(dot(p,F.east.xyz),dot(p,F.pole.xyz),dot(p,F.south.xyz));}
 fn mixHash(h0:u32)->u32{
   let h=(h0^(h0>>16u))*0x7feb352du;

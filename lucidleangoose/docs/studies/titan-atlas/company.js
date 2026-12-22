@@ -249,8 +249,11 @@ export async function company(device, format, measurement) {
   return {
     actors,
     contacts,
-    update(cmd, pass, frame, previous, t, f, w, h) {
+    sweep,
+    beginSweep() {
       device.queue.writeBuffer(sweep, 0, initial)
+    },
+    update(cmd, pass, frame, previous, t, f, w, h) {
       for (const a of actors) {
         a.pose(t)
         const data = camera(a, frame, f, w, h)

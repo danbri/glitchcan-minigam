@@ -12,7 +12,7 @@ export function faceFor(subject,seed=0){
   return {id:next.id,code:cast.indexOf(next)+12*seed}
 }
 
-export const faceCode=/* wgsl */`
+export const portraitCode=(clock,effort,resting)=>/* wgsl */`
 fn variate(seed:f32)->vec4f{
   return fract(sin((seed+1.)*vec4f(17.23,12.51,6.93,4.87))*1003.)-.5;
 }
@@ -37,7 +37,7 @@ fn sculpt(p:vec3f,interest:f32)->vec3f{
   let shape=id*vec3f(.014*a.x*nose+.022*a.y*cheek+.013*a.z*chin+.007*b.z*orbit,
     .010*b.x*orbit+.007*b.y*mouth-.014*b.w*chin+.007*a.x*nose,
     side*(.32*a.w*mouth+.22*b.z*orbit+.26*b.y*chin+.38*b.x*nose));
-  let effort=clamp(bodies[0].guard.y,0.,1.);
+  let effort=clamp(${effort},0.,1.);
   let corner=mouth*smoothstep(.002,.029,z);
   let brow=orbit*smoothstep(1.616,1.637,p.y);
   let smile=id*clamp(.65*b.w-.25*f,-.55,.4)+.36*interest-.52*effort;
@@ -62,13 +62,13 @@ fn lids(col:vec3f,uv:vec2f,layer:i32)->vec3f{
   var q=uv*size-centre;
   q.y*=select(-1.,1.,f);
   if(abs(q.x)>14.||abs(q.y)>8.){return col;}
-  let t=bodies[0].angle.w/240.;
+  let t=${clock};
   let span=3.72+1.65*variate(lens.face+27.).z;
   let tick=fract(t/span+fract(.38+lens.face*.231))*span;
   let close=smoothstep(.0,.066,tick)*(1.-smoothstep(.085,.204,tick));
   // Balancing needs vision. Reserve the protective blink for ball impacts.
   let alarm=looking().z;
-  let blink=select(max(close,min(.81,bodies[0].guard.y*1.5)),close,bodies[0].locomotion.w< -1.5)*(1.-alarm);
+  let blink=select(max(close,min(.81,${effort}*1.5)),close,${resting})*(1.-alarm);
   // The two scans have opposite UV directions in both eyes. Move the
   // interior of the palpebral opening and leave its corners anchored.
   var tracked=col;
@@ -194,3 +194,4 @@ fn complexion(base:vec3f,p:vec3f,layer:i32,uv:vec2f,skin:bool)->vec3f{
   return col;
 }
 `
+export const faceCode=portraitCode('bodies[0].angle.w/240.','bodies[0].guard.y','bodies[0].locomotion.w< -1.5')
