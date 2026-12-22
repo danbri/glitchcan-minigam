@@ -72,7 +72,7 @@ canvas.onpointermove = e => { if (!fingers.has(e.pointerId)) return; fingers.set
 canvas.onpointerup = canvas.onpointercancel = e => { fingers.delete(e.pointerId); gap = 0 }
 canvas.onwheel = e => { zoom = Math.max(.6, Math.min(3, zoom * Math.exp(-e.deltaY * .001))) }
 try {
-  const [{ instance }, brain] = await Promise.all([WebAssembly.instantiateStreaming(fetch('rummage.wasm?v=1')), fetch('policy.bin?v=1').then(r => { if (!r.ok) throw Error('policy ' + r.status); return r.arrayBuffer() })])
+  const [{ instance }, brain] = await Promise.all([WebAssembly.instantiateStreaming(fetch('rummage.wasm?v=1')), fetch('policy.bin?v=2').then(r => { if (!r.ok) throw Error('policy ' + r.status); return r.arrayBuffer() })])
   wasm = instance.exports; const p = wasm.alloc(brain.byteLength); new Uint8Array(wasm.memory.buffer, p, brain.byteLength).set(new Uint8Array(brain)); wasm.init(p, brain.byteLength)
   start(); window.__rummage = { wasm, state: () => now, start }; requestAnimationFrame(t => { last = t; frame(t) })
 } catch (e) { says('The simulation did not load.<small>' + e.message + '</small>') }
