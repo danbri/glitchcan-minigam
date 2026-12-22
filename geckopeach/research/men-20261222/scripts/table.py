@@ -64,12 +64,20 @@ class T:
                 if r['mid'][1]:
                     for t, v in zip((8, 20), r['F2']): add(f'vc.{r["c"]}.dF2.{t}', r, None if v is None else 100 * abs(v / r['mid'][1] - 1))
             elif k == 'ST':
-                c = r['c']; q = r['pos']
-                if r['rise'] >= 10 and q != 'fin': add(f'stop.{c}.closure', r, 1000 * r['clo'])
-                if q == 'fin': add(f'stop.final.release', r, 100. * (r['rise'] >= 15))
-                if q == 'ini':
-                    if c in 'BDG': add(f'stop.{c}.voicebar', r, r['bar']); add(f'stop.{c}.voiced', r, 100 * r['vs'])
-                    add(f'stop.{c}.closelevel', r, r['lev'])
+                c = r['c']; q = r['pos']; ok = r['rise'] >= 6
+                if c in 'TD' and q == 'med' and r['nst'] == 0 and 'clo' in r:  # the place of a flap in US English: its own measures
+                    if ok: add(f'flap.{c}.closure', r, 1000 * r['clo']); add(f'flap.{c}.closelevel', r, r['lev'])
+                    continue
+                if 'clo' in r:
+                    if ok and q != 'fin': add(f'stop.{c}.closure', r, 1000 * r['clo'])
+                    if q != 'fin' and c in 'BDG': add(f'stop.{c}.voicebar', r, r['bar']); add(f'stop.{c}.voiced', r, 100 * r['vs'])
+                    if q != 'fin': add(f'stop.{c}.closelevel', r, r['lev'])
+                if q == 'fin': add('stop.final.release', r, 100. * (r['rise'] >= 10))
+                if q != 'fin' and c in 'BDG': add(f'stop.{c}.release', r, r['rise'])
+                if ok and q != 'fin':
+                    for n, v in zip(('level', 'cog', 'peak', 'slope', 'b12', 'b24', 'b48'), r['burst']): add(f'burst.{c}.{n}', r, v)
+                    for n, v in zip(('level', 'cog'), r.get('asp') or ()): add(f'asp.{c}.{n}', r, v)
+                    if q == 'ini' and r['nst'] is not None and r.get('vot'): add(f'vot.{c}', r, 1000 * r['vot'])
             elif k == 'N':
                 for b, v in zip(NB, r['P']): add(f'nasal.{r["p"]}.{b}', r, v - vt.get(r['s'], nan))
             elif k == 'nas':
@@ -80,13 +88,7 @@ class T:
                 for a, b in (('f0', 'f0.median'), ('rng', 'f0.range'), ('f0fall', 'f0.fall'), ('jit', 'src.jitter'), ('shim', 'src.shimmer'), ('vsd', 'level.vowelSD'), ('vfall', 'level.fall'), ('rate', 'dur.rate')): add(b, r, r[a])
             elif k == 'OB':
                 c = r['c']
-                if 'fr' in r:
-                    for n, v in zip(('level', 'cog', 'peak', 'slope', 'b01', 'b12', 'b24', 'b48'), r['fr']): add(f'fric.{c}.{n}', r, v)
-                else:
-                    for n, v in zip(('level', 'cog', 'peak', 'slope', 'b12', 'b24', 'b48'), r['burst']): add(f'burst.{c}.{n}', r, v)
-                    if r['asp']:
-                        for n, v in zip(('level', 'cog'), r['asp']): add(f'asp.{c}.{n}', r, v)
-                    if r['ini'] and r['vot'] and r['pre'] in V12 + ['AY', 'AW', 'OY', 'AX']: add(f'vot.{c}', r, 1000 * r['vot'])
+                for n, v in zip(('level', 'cog', 'peak', 'slope', 'b01', 'b12', 'b24', 'b48'), r.get('fr') or ()): add(f'fric.{c}.{n}', r, v)
         for n, a in A.items():
             a = np.array(a, float); i = a[:, 0].astype(int)
             if n[0] == '~': s.sl[n[1:]] = (i, a[:, 1], a[:, 2])

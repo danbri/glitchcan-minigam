@@ -1,12 +1,12 @@
 """The men, their spread, and the engine's distance.  python3 -I study.py <dir with <set>.json.gz> <out dir>
 Sets: bdl rms aew p311 p334 p345 p360 (reference), jmk (held out), p3xxm1 (VCTK mic1), e_man e_man168 e_old (ARCTIC sentences), e_manV (VCTK
-sentences), e_manP (e_man at the planner's phone times). Writes table.json, reference.json. Rule: ../README.md, section 5."""
+sentences), e_manP (e_man at the planner's phone times), e_manF (rate 1.35). Writes table.json, reference.json. Rule: ../README.md, section 5."""
 import importlib.util, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sp = importlib.util.spec_from_file_location('tb', HERE + '/table.py'); tb = importlib.util.module_from_spec(sp); sp.loader.exec_module(tb)
 D, OUT = sys.argv[1:3]
-MEN = 'bdl rms aew p311 p334 p345 p360'.split(); ENG = ['e_man', 'e_man168', 'e_old', 'e_manV', 'e_manP']
+MEN = 'bdl rms aew p311 p334 p345 p360'.split(); ENG = ['e_man', 'e_man168', 'e_old', 'e_manV', 'e_manP', 'e_manF']
 LIM = 2.447 * np.sqrt(8 / 7); LIM6 = 2.571 * np.sqrt(7 / 6)
 sets = MEN + ['jmk'] + [c + 'm1' for c in MEN if c[0] == 'p'] + ENG
 A = sorted({i for c in ('bdl', 'rms', 'aew', 'jmk', 'e_man') for i in tb.load(f'{D}/{c}.json.gz').ids})
@@ -15,7 +15,7 @@ for c in sets:
     f = f'{D}/{c}.json.gz'
     if not os.path.exists(f): print('missing', c); continue
     t = tb.load(f); V[c] = tb.values(t); N[c] = t.n
-    B[c] = tb.boot(t, *(('A', A) if c in ('bdl', 'rms', 'aew', 'jmk', 'e_man', 'e_man168', 'e_old', 'e_manP') else (c[:4], None)))
+    B[c] = tb.boot(t, *(('A', A) if c in ('bdl', 'rms', 'aew', 'jmk', 'e_man', 'e_man168', 'e_old', 'e_manP', 'e_manF') else (c[:4], None)))
     print(c, len(t.ids), len(V[c]), flush=True)
 keys = sorted({k for c in MEN + ['e_man'] for k in V[c]})
 g = lambda c, k: V.get(c, {}).get(k, np.nan)
