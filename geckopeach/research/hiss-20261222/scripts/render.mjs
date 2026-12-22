@@ -37,7 +37,7 @@ for (const it of JSON.parse(readFileSync(items, 'utf8'))) {
   const i = score.segments.findIndex((s) => at >= s.t0 && at < s.t1)
   rows.push({ id: it.id, peak: +pk.toFixed(4), vrms: +Math.sqrt(e / c).toFixed(5), crest: +(20 * Math.log10(pk / Math.sqrt(e / c))).toFixed(2), at: +at.toFixed(3), ph: [i - 1, i, i + 1].map((k) => score.segments[k]?.p || '-').join(' ') })
   let y
-  if (raw48) y = a
+  if (raw48) y = Float32Array.from(a)
   else {
     y = new Float32Array(Math.floor(a.length / 3))
     for (let j = 0; j < y.length; j++) {
@@ -46,7 +46,7 @@ for (const it of JSON.parse(readFileSync(items, 'utf8'))) {
       y[j] = s
     }
   }
-  if (!raw48) for (let j = 0; j < y.length; j++) y[j] *= 0.7 / pk
+  for (let j = 0; j < y.length; j++) y[j] *= 0.7 / pk
   writeWav(`${out}/${it.id}.wav`, y, raw48 ? 48000 : 16000)
   ref.push({ id: it.id, text: it.text, wav: it.id + '.wav', phones: score.segments.map((s) => ({ p: s.p, t0: +s.t0.toFixed(4), t1: +s.t1.toFixed(4), word: s.word })) })
 }
