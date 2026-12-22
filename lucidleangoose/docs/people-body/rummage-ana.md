@@ -146,6 +146,37 @@ The map of chances showed many falls at rim 0.80 m, for the script too. `high3` 
 - **A stronger opponent for the final test.** A script that does not know the rim is too weak at unusual heights. So the test also reports the
   script that is told the true rim. This is a help that the network does not get. The pass rule still compares with the usual script.
 
+### A teacher that is told the rim (2026-12-22)
+
+The script that is told the rim was tuned for 25 minutes on the new practice cases (`rummage/ana/script-told-1.txt`). Wins of 80 cases, step reflex on, almost no falls for the scripts:
+
+| Rim, strength | Network | Usual script | Script told the rim |
+|---|---:|---:|---:|
+| 0.72 m, 100 % | 77 | 41 | 53 |
+| 0.76 m, 100 % | 45 | 18 | 53 |
+| 0.80 m, 100 % | 11 | 11 | 48 |
+| 0.72 m, 140 % | 35 | 40 | 51 |
+| 0.76 m, 140 % | 15 | 16 | 51 |
+| 0.80 m, 140 % | 3 | 5 | 44 |
+
+So the program `teach3` uses two teachers: this script in high bins (rim above 0.745 m, or above 0.70 m with a strength above 130 %), and the network as it was at the start in all other
+cases. The pupil gets only its own senses. After 25 minutes on 3 threads (400 practice cases, `rummage/ana/teach3-1.txt`): Wide 57.8 % to 66.8 %, falls or leaving 2.5 % to 0 %;
+Practice 87.8 % to 83.2 %. This is one run with one seed.
+
+**Overlap.** Condition 5 of the pass rule (95 % of the wins under 3 mm) is hard. 150 practice cases: the network is under 3 mm in 19 % of its wins (median of the deepest overlap 4.2 mm, 95 %: 5.9 mm),
+the usual script in 50 % (3.0 mm, 4.0 mm). The finger tip has 15 N for each mm, so 4.2 mm is about 63 N. The limit was written before these figures and it does not change.
+
+**Longer tuning on CI (run 51041753036, 70 minutes, 4 threads, `rummage/ana/script-tune-51041753036.txt`).** The usual script is now seed 2 and the told script is seed 3, chosen on
+practice cases only. The tables and overlap figures above are with the older script values. New figures, 200 fresh practice cases, old rule / rule with steps (`rummage/ana/both-rules.txt`):
+
+| Controller | Practice: wins | falls or left | Wide: wins | falls or left | wins under 3 mm of overlap, Practice |
+|---|---:|---:|---:|---:|---:|
+| Network (`ana-start`) | 88.5 / 89.0 % | 0 / 0 % | 66.0 / 66.0 % | 4.5 / 1.5 % | 13.5 % |
+| Usual script | 51.5 / 51.5 % | 12.5 / 6.0 % | 45.5 / 46.0 % | 15.0 / 5.0 % | 91.3 % |
+| Told script | 65.0 / 65.0 % | 5.0 / 1.0 % | 62.0 / 62.0 % | 6.0 / 0 % | 72.3 % |
+
+So the overlap limit is close to possible: the usual script nearly meets it. The network presses too hard.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
@@ -224,6 +255,10 @@ whole body median 0.25 N, 99 % 0.9 N of 726 N).
 
 **New practice cases (`Set::Wide`).** 40 % are from Practice. A quarter of all cases has a rim above 0.75 m (up to 0.82 m), and a fifth has a strength above 130 %; 9 % have both.
 The test sets do not change.
+
+**The other bodies** (measured by the agent of `twelve-people.md`, network of 10:18 UTC, 40 bins for each rim, Anya, Nell, Alma and Ian). At rims of 0.60 to 0.72 m
+no trial ended by a fall or by leaving. At 0.76 to 0.80 m, 0 to 20 % left the bin. The script that is told the rim still wins at 0.80 m (Anya 30 %, Nell 62 %, Alma 47 %, Ian 45 %),
+so the wider practice is possible for them. Ian needs own values of this script: with Ana's values it wins only about 30 % at 0.60 to 0.68 m, less than the usual script.
 
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
 the place where she must press to stop is inside her soles, for 10 control steps (1/3 s). A **fall** ends the trial as a failure. The limit is 12 s.

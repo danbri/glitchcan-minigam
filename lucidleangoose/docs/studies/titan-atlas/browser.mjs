@@ -24,7 +24,12 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await page.route('**/*', (route) => {
-    const file = new URL(route.request().url()).pathname.endsWith('/atlas.js') ? 'atlas.js' : 'index.html'
+    const path = new URL(route.request().url()).pathname
+    const file = path.endsWith('/atlas.js')
+      ? 'atlas.js'
+      : path.endsWith('/heath-human-F.bin')
+        ? '../picture-house/heath-human-F.bin'
+        : 'index.html'
     return route.fulfill({ path: fileURLToPath(new URL(file, import.meta.url)) })
   })
 
@@ -187,7 +192,8 @@ try {
 
   await page.goto('https://atlas.test/?site=market&time=2')
   const night = await frame()
-  assert.equal(night.market.actors, 9)
+  assert.equal(night.market.actors, 10)
+  assert.equal(night.market.anaTriangles, 41320)
   assert.ok(night.market.primitives >= 1548)
   hit(night.reading, 8, 8.841)
   // Stop just inside the first surface, then retreat over the same segment.
@@ -197,6 +203,9 @@ try {
     const saved = { ...pilot.frame(), time: 2 }
     const samples = {}
     for (const [label, x, y, z, time] of [
+      ['glove', -0.5, 1.18, 4, 2.4],
+      ['lowered', -0.5, 1.18, 4, 0.1],
+      ['Ana', -0.89, 1.18, 4, 2],
       ['Parkie', 1.43, 1.48, 4, 2],
       ['coat', -1.92, 1.18, 4, 2],
       ['android', 3.23, 1.3, 4, 2],
@@ -219,6 +228,10 @@ try {
   })
   console.log('Orchid', results)
   for (const [label, kind, distance] of [
+    // Same world ray. At 0.1 s it clears Ana and reaches Squibb behind her.
+    ['glove', 7, 1.023],
+    ['lowered', 8, 6.064],
+    ['Ana', 7, 1.011],
     ['Parkie', 9, 1.937],
     ['coat', 12, 2.198],
     ['android', 13, 2.474],
@@ -233,6 +246,14 @@ try {
   const close = await frame(night.frames)
   assert.equal(close.reading.object, 8)
   assert.equal(await page.locator('#tour span').textContent(), 'Play')
+  await page.locator('[data-view=ana]').click()
+  const portrait = await frame(close.frames)
+  console.log('Ana portrait', portrait.reading)
+  hit(portrait.reading, 7, 0.865)
+  await page.locator('#tour').click()
+  const live = await frame(portrait.frames)
+  await frame(live.frames)
+  assert.equal(await page.locator('#tour span').textContent(), 'Pause')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

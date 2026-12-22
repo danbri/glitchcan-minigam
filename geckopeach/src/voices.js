@@ -13,7 +13,13 @@
 // The man's final values come from voice-man.js (tune(), below VOICES): a joint step of about 350 values, fitted to machine judges, on
 // top of the measured repairs in his entry here. 100 unused sentences, four judges, clean and telephone: 16.0 % (2026-12-21) ->
 // 12.5 % (repairs) -> 9.3 % (this voice). Skill: "Per-voice values and the joint step"; research/combo-20261222.
+// Woman, boy and girl have the same since 2026-12-22 (voice-woman.js, voice-boy.js, voice-girl.js): the man's step as factors, then a small
+// step of their own. 70 unused sentences, same judges, 2026-12-21 -> repairs -> now: woman 21.2 -> 16.3 -> 11.7 %, boy 29.2 -> 20.8 -> 15.4 %,
+// girl 30.3 -> 23.9 -> 16.3 %. Skill: "Own values of the woman, boy and girl"; docs/geckopeach-voices-20261222.md.
 import { MAN_TUNED } from './voice-man.js'
+import { WOMAN_TUNED } from './voice-woman.js'
+import { BOY_TUNED } from './voice-boy.js'
+import { GIRL_TUNED } from './voice-girl.js'
 
 export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, rdLoud: 0.4, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2,
@@ -157,6 +163,9 @@ function tune(v, t) {
   if (t.values) v.values = t.values
 }
 tune(VOICES.man, MAN_TUNED)
+tune(VOICES.woman, WOMAN_TUNED)
+tune(VOICES.boy, BOY_TUNED)
+tune(VOICES.girl, GIRL_TUNED)
 
 // man168: the man in a 16.8 cm tract with a 3.0 cm larynx tube and F4 in the vowel fit (articulators.js GEOMETRIES). A TEST voice for
 // listening, not adopted: the four-judge rule failed (docs/geckopeach-geometry-20261221.md; skill "Tract geometry").

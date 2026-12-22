@@ -1,5 +1,5 @@
 {
- "engine": "d9f3f98c",
+ "engine": "c0f335f9",
  "date": "2026-12-22",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -97,8 +97,18 @@
   },
   "woman": {
    "n": 30,
-   "right": 9,
+   "right": 11,
    "sentences": [
+    {
+     "i": 3,
+     "text": "The swan dive was far short of perfect.",
+     "src": "bench/showcase/woman-03.mp3"
+    },
+    {
+     "i": 4,
+     "text": "The beauty of the view stunned the young boy.",
+     "src": "bench/showcase/woman-04.mp3"
+    },
     {
      "i": 5,
      "text": "Two blue fish swam in the tank.",
@@ -115,24 +125,24 @@
      "src": "bench/showcase/woman-09.mp3"
     },
     {
+     "i": 10,
+     "text": "A king ruled the state in the early days.",
+     "src": "bench/showcase/woman-10.mp3"
+    },
+    {
+     "i": 15,
+     "text": "Lift the square stone over the fence.",
+     "src": "bench/showcase/woman-15.mp3"
+    },
+    {
      "i": 17,
      "text": "Hop over the fence and plunge in.",
      "src": "bench/showcase/woman-17.mp3"
     },
     {
-     "i": 19,
-     "text": "Mesh wire keeps chicks inside.",
-     "src": "bench/showcase/woman-19.mp3"
-    },
-    {
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/woman-23.mp3"
-    },
-    {
-     "i": 25,
-     "text": "The wagon moved on well oiled wheels.",
-     "src": "bench/showcase/woman-25.mp3"
     },
     {
      "i": 26,

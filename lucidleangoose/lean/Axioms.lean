@@ -154,9 +154,17 @@ import AirExit
 #print axioms Planet.terrainAddress_range
 #print axioms Planet.terrainAddress_neighbour
 #print axioms Planet.clip_plane
+#print axioms Planet.triangle_ray
+#print axioms Planet.triangle_hit_iff
 #print axioms Planet.actor_ray
 #print axioms Planet.actor_beyond
 #print axioms Planet.actor_forward
 #print axioms Planet.reversedDepth_order
 #print axioms Planet.actor_escape
 #print axioms Planet.actor_stop
+#print axioms Planet.mirrorPoint_involution
+#print axioms Planet.mirrorDir_involution
+#print axioms Planet.mirror_ray
+#print axioms Planet.mirror_intercept
+#print axioms Planet.mirror_forward
+#print axioms Planet.tide_range

@@ -208,6 +208,49 @@ def rayPoint (origin dir : Point) (t : Rat) : Point :=
 def dot (a b : Point) : Rat :=
   a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
 
+def cross (a b : Point) : Point :=
+  (a.2.1 * b.2.2 - a.2.2 * b.2.1, a.2.2 * b.1 - a.1 * b.2.2, a.1 * b.2.1 - a.2.1 * b.1)
+
+/-- Measured from vertex A, the ray and barycentric coordinates give
+    the same point. offset is the eye minus A, and ab and ac are edges. -/
+theorem triangle_ray (offset dir ab ac : Point) :
+    let p := cross dir ac
+    let q := cross offset ab
+    let den := dot ab p
+    let u := dot offset p
+    let v := dot dir q
+    let t := dot ac q
+    den ≠ 0 → rayPoint offset dir (t / den) =
+      (u / den * ab.1 + v / den * ac.1, u / den * ab.2.1 + v / den * ac.2.1,
+       u / den * ab.2.2 + v / den * ac.2.2) := by
+  intro p q den u v t h
+  have coord (x d b c : Rat) (eq : den * x + t * d = u * b + v * c) :
+      x + t / den * d = u / den * b + v / den * c := by
+    have cancel := Rat.mul_inv_cancel den h
+    simp only [Rat.div_def]
+    grind
+  simp only [rayPoint, Prod.mk.injEq]
+  refine ⟨coord _ _ _ _ ?_, coord _ _ _ _ ?_, coord _ _ _ _ ?_⟩ <;>
+    simp only [den, u, v, t, p, q, dot, cross] <;> grind
+
+/-- Two-sided ray test on signed Möller–Trumbore numerators. Include all
+    three edges and require a strictly positive ray parameter. -/
+theorem triangle_hit_iff (den u v t : Rat) (h : den ≠ 0) :
+    let s : Rat := if den < 0 then -1 else 1
+    (0 ≤ s * u ∧ 0 ≤ s * v ∧ s * u + s * v ≤ March.absQ den ∧ 0 < s * t) ↔
+    0 ≤ u / den ∧ 0 ≤ v / den ∧ u / den + v / den ≤ 1 ∧ 0 < t / den := by
+  intro s
+  have pos : 0 < March.absQ den := by unfold March.absQ; grind
+  have scale (x : Rat) : x / den * March.absQ den = s * x := by
+    have cancel : x / den * den = x := Rat.div_mul_cancel h
+    unfold s March.absQ
+    grind
+  have le (x y : Rat) : x ≤ y ↔ x * March.absQ den ≤ y * March.absQ den := by
+    rw [← Rat.not_lt, ← Rat.not_lt, Rat.mul_lt_mul_right pos]
+  rw [le 0 (u / den), le 0 (v / den), le (u / den + v / den) 1,
+      ← Rat.mul_lt_mul_right (a := 0) (b := t / den) pos]
+  simp only [Rat.zero_mul, Rat.one_mul, Rat.add_mul, scale]
+
 /-- Apply one row of the actor rotation. The local origin maps to the
     camera eye, and the rotation alone maps the unit ray direction. -/
 theorem actor_ray (row localOrigin localDir : Point) (base s t eye worldDir : Rat)
@@ -257,6 +300,56 @@ theorem actor_escape (a b nextA nextB : Int)
 theorem actor_stop (before sample other : Int)
     (inside : sample + 10 < 55000) (deeper : sample + 10 < before) :
     min sample other + 10 < min 55000 before := by omega
+
+/-! Canary Wharf. Reflect the eye across the water at y = h and flip
+    only the vertical component of each camera direction. -/
+def mirrorPoint (h : Rat) (p : Point) : Point := (p.1, 2 * h - p.2.1, p.2.2)
+
+def mirrorDir (d : Point) : Point := (d.1, -d.2.1, d.2.2)
+
+theorem mirrorPoint_involution (h : Rat) (p : Point) : mirrorPoint h (mirrorPoint h p) = p := by
+  simp [mirrorPoint]
+  grind
+
+theorem mirrorDir_involution (d : Point) : mirrorDir (mirrorDir d) = d := by
+  simp [mirrorDir, Rat.neg_neg]
+
+/-- Reflection commutes with evaluating the ray, including points beyond the water. -/
+theorem mirror_ray (h : Rat) (eye dir : Point) (t : Rat) :
+    rayPoint (mirrorPoint h eye) (mirrorDir dir) t = mirrorPoint h (rayPoint eye dir t) := by
+  simp only [mirrorPoint, mirrorDir, rayPoint, Prod.mk.injEq]
+  grind
+
+/-- Both cameras get the same parameter and the same world point on the plane.
+    A forward hit additionally requires t > 0. -/
+theorem mirror_intercept (h : Rat) (eye dir : Point) (slope : dir.2.1 ≠ 0) :
+    let t := (h - eye.2.1) / dir.2.1
+    (h - (mirrorPoint h eye).2.1) / (mirrorDir dir).2.1 = t ∧
+    (rayPoint eye dir t).2.1 = h ∧
+    rayPoint (mirrorPoint h eye) (mirrorDir dir) t = rayPoint eye dir t := by
+  intro t
+  have hit : t * dir.2.1 = h - eye.2.1 := Rat.div_mul_cancel slope
+  rw [mirror_ray]
+  simp only [mirrorPoint, mirrorDir, rayPoint, Prod.mk.injEq]
+  have num : h - (2 * h - eye.2.1) = t * -dir.2.1 := by grind
+  rw [num, Rat.mul_div_cancel (by grind)]
+  grind
+
+/-- Clip W stays the same when the object, eye and forward axis all reflect. -/
+theorem mirror_forward (h : Rat) (eye p forward : Point) :
+    let e := mirrorPoint h eye
+    let q := mirrorPoint h p
+    dot (q.1 - e.1, q.2.1 - e.2.1, q.2.2 - e.2.2) (mirrorDir forward) =
+      dot (p.1 - eye.1, p.2.1 - eye.2.1, p.2.2 - eye.2.2) forward := by
+  simp only [mirrorPoint, mirrorDir, dot]
+  grind
+
+theorem tide_range (mean amplitude wave : Rat)
+    (amp : 0 ≤ amplitude) (unit : -1 ≤ wave ∧ wave ≤ 1) :
+    mean - amplitude ≤ mean + amplitude * wave ∧ mean + amplitude * wave ≤ mean + amplitude := by
+  have lo := Rat.mul_le_mul_of_nonneg_left unit.1 amp
+  have hi := Rat.mul_le_mul_of_nonneg_left unit.2 amp
+  grind
 
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=

@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-practice, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -70,9 +70,12 @@ jobs:
             ana-eyes-practice) # two kinds of sight, the same start and the same time. Seeds 1-3: 25 minutes of lessons for the wide retina, then practice. 4-6: practice with the two old images
               n=$(((SEED - 1) % 3 + 1)); if (( SEED <= 3 )); then ./target/release/see3 "$start.pi" "$out/lesson" 25 4 $n && cp "$start.vf" "$out/lesson.vf" && ./target/release/train3 "$out/policy" $((MINUTES - 25)) $n 4 "$out/lesson"
               else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exameyes3 "$out/policy.pi" 4 400 ;;
+            ana-teach) # the step reflex on. Seeds 1-3: 40 minutes of lessons (told script in high bins, her own network elsewhere), then practice. 4-6: practice only. Start: ana-next, or ana-start
+              export STEPS=1; [ -f "${start%start}next.pi" ] && start="${start%start}next"; n=$(((SEED - 1) % 3 + 1)); if (( SEED <= 3 )); then ./target/release/teach3 "$start" "$out/lesson" 40 4 $n && cp "$start.vf" "$out/lesson.vf" && ./target/release/train3 "$out/policy" $((MINUTES - 40)) $n 4 "$out/lesson"
+              else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exam3 "$out/policy.pi" 4 1000 7100000000 pick ;;
             # The twelve bodies (docs/people-body/twelve-people.md). win: seeds 6, two people for each job, `minutes` is not used. tune: one network for each
             # person, seed = number of the person. shared: one network for all.
-            people-win)  for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in ../docs/people-body/rummage/people/start.pi ../docs/people-body/rummage/people/start2.pi ../docs/people-body/rummage/people/shared.pi ../docs/people-body/rummage/people/own-$n.pi; do [ -f "$net" ] || continue; echo "network $(basename $net)"; ./target/release/people3 win "$net" 200 4 $n;  done; done ;;
+            people-win)  P=../docs/people-body/rummage/people; for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in $P/start2.pi $P/shared-*.pi $P/own-$n.pi; do [ -f "$net" ] || continue; for steps in 0 1; do echo "network $(basename $net) steps $steps"; STEPS=$steps ./target/release/people3 win "$net" 200 4 $n; done; done; done ;;
             people-tune) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=$((SEED - 1)) ./target/release/train3 "$out/own-$((SEED - 1))" "$MINUTES" "$SEED" 4 start ;;
             people-shared) PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 $start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;

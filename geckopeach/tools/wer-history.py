@@ -92,6 +92,8 @@ COMMITS = [
     ('a6a3cb92', 'shorter consonants before a medial "a" (woman, boy)'),
     ('531835ab', 'mouth opens on time, tongue body for /t d n s z/ (man)'),
     ('d9f3f98c', 'joint step of about 350 values (man)'),
+    ('a80a33c1', 'mouth opens on time, tongue body for /t d n s z/ (woman)'),
+    ('c0f335f9', 'joint step of about 350 values (woman, boy, girl)'),
 ]
 SAMPLE = 0  # index in SENTS of the sentence every sample clip says
 HISTORY = os.path.join(ROOT, 'geckopeach', 'bench', 'history')

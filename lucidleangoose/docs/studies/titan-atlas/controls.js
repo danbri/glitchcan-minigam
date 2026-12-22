@@ -39,7 +39,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
   const views = [...document.querySelectorAll('[data-view]')]
   const atlasViews = views.map((b) => [b.dataset.view, b.textContent])
   const marketViews = [
-    ['lanterns', 'Wide'],
+    ['ana', 'Ana'],
     ['land', 'Square'],
     ['gate', 'Close'],
   ]

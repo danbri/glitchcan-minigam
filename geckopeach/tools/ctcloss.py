@@ -73,7 +73,7 @@ def ctc_align(logp, labels, blank=0):
     path = np.zeros(T, int)
     for t in range(T - 1, -1, -1):
         path[t] = q
-        q -= B[t, q]
+        q -= int(B[t, q])  # B is int8: a text of more than 63 characters has states over 127
     return path, ext
 
 

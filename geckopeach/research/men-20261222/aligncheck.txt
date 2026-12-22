@@ -1,0 +1,15 @@
+bdl        sentences  99 phones  3368 at 30 ms  7.0 %  median 80 ms  over 300 ms 0.2 %
+rms        sentences 100 phones  3407 at 30 ms  8.8 %  median 80 ms  over 300 ms 0.3 %
+aew        sentences 100 phones  3407 at 30 ms  5.6 %  median 90 ms  over 300 ms 0.6 %
+jmk        sentences 100 phones  3407 at 30 ms 10.5 %  median 70 ms  over 300 ms 0.1 %
+p311       sentences  98 phones  3113 at 30 ms 15.0 %  median 60 ms  over 300 ms 0.2 %
+p334       sentences  94 phones  3164 at 30 ms 15.2 %  median 60 ms  over 300 ms 0.1 %
+p345       sentences  96 phones  3011 at 30 ms 14.7 %  median 70 ms  over 300 ms 0.1 %
+p360       sentences  99 phones  3125 at 30 ms 19.0 %  median 60 ms  over 300 ms 0.0 %
+p311m1     sentences  97 phones  3027 at 30 ms 13.9 %  median 60 ms  over 300 ms 0.6 %
+p334m1     sentences  97 phones  3258 at 30 ms 15.3 %  median 60 ms  over 300 ms 0.1 %
+p345m1     sentences  98 phones  3124 at 30 ms 14.2 %  median 70 ms  over 300 ms 0.1 %
+p360m1     sentences  95 phones  2970 at 30 ms 18.2 %  median 60 ms  over 300 ms 0.2 %
+e_man      sentences 100 phones  3407 at 30 ms  0.9 %  median 110 ms  over 300 ms 2.0 %  | start - planner: median -1, IQR -11 to +11, over 40 ms 4 %  vowels length -17  stops length +4  nasals length +32  fricatives length +12
+e_man168   sentences 100 phones  3407 at 30 ms  1.7 %  median 110 ms  over 300 ms 2.1 %  | start - planner: median -1, IQR -12 to +11, over 40 ms 5 %  vowels length -16  stops length +1  nasals length +32  fricatives length +12
+e_old      sentences 100 phones  3407 at 30 ms  2.6 %  median 100 ms  over 300 ms 2.3 %  | start - planner: median -3, IQR -17 to +13, over 40 ms 6 %  vowels length -20  stops length +9  nasals length +41  fricatives length +7

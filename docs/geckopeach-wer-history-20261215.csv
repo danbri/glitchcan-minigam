@@ -269,3 +269,19 @@ d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,man,whis
 d9f3f98c,joint step of about 350 values (man),2026-12-22T04:57:25+00:00,woman,whisper-small,11.5
 formant-d9f3f98c,Geckopeach formant backend,,man,whisper-small,14.5
 hybrid-d9f3f98c,Geckopeach hybrid backend,,man,whisper-small,12.8
+a80a33c1,"mouth opens on time, tongue body for /t d n s z/ (woman)",2026-12-22T06:26:08+00:00,man,parakeet-tdt,3.0
+a80a33c1,"mouth opens on time, tongue body for /t d n s z/ (woman)",2026-12-22T06:26:08+00:00,woman,parakeet-tdt,7.3
+formant-30a4aa04,Geckopeach formant backend,,man,parakeet-tdt,9.8
+hybrid-30a4aa04,Geckopeach hybrid backend,,man,parakeet-tdt,8.1
+a80a33c1,"mouth opens on time, tongue body for /t d n s z/ (woman)",2026-12-22T06:26:08+00:00,man,whisper-small,10.3
+a80a33c1,"mouth opens on time, tongue body for /t d n s z/ (woman)",2026-12-22T06:26:08+00:00,woman,whisper-small,12.8
+formant-30a4aa04,Geckopeach formant backend,,man,whisper-small,14.5
+hybrid-30a4aa04,Geckopeach hybrid backend,,man,whisper-small,12.8
+c0f335f9,"joint step of about 350 values (woman, boy, girl)",2026-12-22T13:32:21+00:00,man,parakeet-tdt,3.0
+c0f335f9,"joint step of about 350 values (woman, boy, girl)",2026-12-22T13:32:21+00:00,woman,parakeet-tdt,5.1
+formant-c0f335f9,Geckopeach formant backend,,man,parakeet-tdt,9.8
+hybrid-c0f335f9,Geckopeach hybrid backend,,man,parakeet-tdt,8.1
+c0f335f9,"joint step of about 350 values (woman, boy, girl)",2026-12-22T13:32:21+00:00,man,whisper-small,10.3
+c0f335f9,"joint step of about 350 values (woman, boy, girl)",2026-12-22T13:32:21+00:00,woman,whisper-small,14.5
+formant-c0f335f9,Geckopeach formant backend,,man,whisper-small,14.5
+hybrid-c0f335f9,Geckopeach hybrid backend,,man,whisper-small,12.8

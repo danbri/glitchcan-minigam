@@ -2,16 +2,20 @@
 
 The owner asked on 2026-12-21: "go deep into this crazy speech project. Can we get it on track? The number of parameters is TINY."
 Four studies answered, and a fifth agent tried to refute them. This document gives the result after that check. It is the
-start point for the next session. Work that still runs is marked "running" (state: 2026-12-22, 04:20 UTC).
+start point for the next session. Work that still runs is marked "running" (state: 2026-12-22, 13:00 UTC).
 
 | study | record |
 |---|---|
 | Replacement test (parts of a real recording put into the engine sound, and the reverse) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md |
 | Likelihood score, map of 374 knobs, one joint step | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md |
 | Physics audit of the engine source | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-physics-20261221.md |
-| Release and tongue repair | branch wip/geckopeach-release3 (running) |
+| Release, tongue and velum repairs: adopted in all four voices | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md |
+| Independent check of the repairs and of the longer tract | https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/verify-20261222/README.md |
+| Own joint steps of the woman, boy and girl | branch wip/geckopeach-voices (running) |
 | Tract shape with a correct fourth resonance: built, not adopted, test voice `man168` | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md |
-| Combined man setting | https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222 (running) |
+| Combined man setting | https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222 |
+| Own values of the woman, boy and girl | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md |
+| Reference values from seven real men: which faults are real and which are only a difference to one man | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md |
 
 ## 1. Is the project on track?
 
@@ -28,10 +32,11 @@ Yes for clear speech. The method had stopped to work, not the engine.
    23 to 24 ms (tongue body) late.
 2. **No tongue-body movement for /t d n s z/**, so an important cue for the place of the consonant is missing.
 3. **Repairs and re-tuning must go together.** Man, 105 sentences, loss x1000: both CTC judges: repairs alone -22 +- 17, new timing
-   alone -43 +- 13, both -83 +- 21. (Corrected 2026-12-22, 10:20 UTC: with one judge the halves looked like zero. They add, about half each; the release
-   repair alone is worse, +21 +- 12. Record: docs/geckopeach-release3-20261221.md, section 5.)
+   alone -43 +- 13, both -83 +- 21. (Corrected 2026-12-22, 10:20 UTC: with one judge the halves looked like zero. Both parts help; the shares are not known. The release
+   repair alone has no measurable effect: -0.4 +- 13.5 on 165 sentences. Record: docs/geckopeach-release3-20261221.md, section 5.)
 4. **The repaired man voice (GC, 11 values)**: 150 fresh sentences, one noise seed: -3.4 +- 0.6 points on four judges, all 8 cells
-   better, UTMOS22 +0.070 +- 0.011. The other seeds, the ARCTIC set and the other voices are running.
+   better, UTMOS22 +0.070 +- 0.011. ARCTIC: -3.2 +- 0.6. The other voices gain 3.7 to 7.6 points; all 64 cells are better. The independent check
+   made the man again with three seeds and two judges: -3.0 +- 0.65, every seed and cell better.
 5. **One joint step of 359 values** from the old voice: 100 unused sentences: -3.0 +- 0.6 points on four judges. Two thirds of the gain is in
    the telephone band; clean: -2.0 +- 0.6. The gain comes from vowel shapes and consonants. Its acoustic part makes the resonances
    too narrow, gives no words, and is left out from now on.
@@ -48,17 +53,23 @@ Yes for clear speech. The method had stopped to work, not the engine.
 - NOT PROVEN: that the band at 3-3.5 kHz is too weak. A second real man has the same level as the engine there.
 - WRONG at first: "the tongue is too slow". Its speed is normal; the opening time was the fault.
 
+- REFUTED: "the longer tract costs no words in the present man voice". It costs +1.96 +- 0.73 points (Moonshine and Parakeet, 80 screen sentences).
+- NOT PROVEN: that the woman's gain is free of the effect of slower speech (her speech is 3.7 % longer now).
+
 ## 4. New rule for changes
 
 - Adopt only when the four-judge mean gain is more than 1.645 SE on unused sentences, or when a counted word fault gets better on two texts.
 - UTMOS22 counts only for differences over 0.03. Report clean and telephone separately.
 - No more tests of one global knob with an expected effect under 0.6 points: 150 sentences cannot see it.
+- The CTC loss alone is not sufficient for a change of the tract or of the vowel shapes: it missed the Moonshine fault two times. Add Moonshine and Parakeet, clean and
+  telephone, to each such screen.
 - Physical values come before fitted values. Fitted values must beat them by the same rule.
 
 ## 5. State on 2026-12-22, 06:50 UTC
 
 - GC is adopted for the man (531835abd): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61. The woman has it too
-  (a80a33c1e): fresh set -5.53 +- 0.78, ARCTIC -3.70 +- 0.75. Boy and girl are in test.
+  (a80a33c1e): fresh set -5.53 +- 0.78, ARCTIC -3.70 +- 0.75. Boy (7c0cb9bd6): -7.58 +- 0.84, -5.58 +- 0.94.
+  Girl (30a4aa04f): -5.93 +- 0.73, -4.60 +- 0.93.
 - comboP beat GC on lists 46-55: 12.5 to 9.3 % (-3.22 +- 0.58; clean -3.24 +- 0.58), UTMOS22 +0.105. It is the man voice now. Against the
   voice of 2026-12-21: 16.0 to 9.3 %. Record: research/combo-20261222/README.md.
 - Each voice can now have its own values of all shared tables (src/voice-values.js).
@@ -74,12 +85,17 @@ Yes for clear speech. The method had stopped to work, not the engine.
   Now against eSpeak NG: clean -3.48 +- 1.19, telephone -18.95 +- 1.66. Against Kokoro: +7.85 +- 1.06. The old voice was not better than
   eSpeak NG in clean speech (+2.03 +- 1.38). Kokoro shows that the sentences are easy for the judges: most of the remaining errors come from our voice.
   UTMOS22 was one of the targets of our fit, so it can favour our voice. Scripts: research/combo-20261222/refs.py and refs-table.py.
-- The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences that the step did not use; on top of the repairs):
-  woman -5.4 +- 1.0 points, boy -5.4 +- 1.2. The girl and the final test (lists 56-62) follow (branch wip/geckopeach-voices).
+- The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences, on top of the repairs):
+  woman -5.4 +- 1.0 points, boy -5.4 +- 0.9, girl -5.8 +- 0.9. 70 of the 105 were in the man's fit; on the others: -4.9 +- 1.7, -4.7 +- 1.3, -3.7 +- 1.7. Final test on lists 56-62 of each voice's OWN step, four judges, two seeds:
+  all three PASSED and are in the page since 2026-12-22, 13:40 UTC: woman 16.3 to 11.7 % (-4.6 +- 0.8; clean -4.4 +- 0.8; UTMOS22 +0.14), boy 20.8 to 15.4 % (-5.4 +- 0.9;
+  clean -4.6 +- 1.0; +0.18), girl 23.9 to 16.3 % (-7.6 +- 1.1; clean -4.7 +- 1.1; +0.15). Against the voices of 2026-12-21: woman 21.2, boy 29.2, girl 30.3 %.
+  No person listened. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md
+- **Fault of all four joint steps (found 2026-12-22, 14:05 UTC): hiss sounds much too loud.** /s/ against the vowel: man +3.8 dB (real man -7.2), woman +3.2 dB (real
+  woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. Repair and test: `wip/geckopeach-hiss`.
 
 ## 6. Next steps, in order
 
-1. Finish the tests of GC for the woman, boy and girl. Adopt per voice.
+1. DONE: GC in all four voices, and the own joint steps of the woman, boy and girl.
 2. DONE: comboP against GC on Harvard lists 46-55.
 3. A listening test by the owner, short and optional, before more work on naturalness.
 4. Speech rate: screen done on the live man voice (2026-12-22, `geckopeach/research/rate-live-20261222/`). 1.1 keeps the words (+0.3 +- 0.5 points,
@@ -88,9 +104,17 @@ Yes for clear speech. The method had stopped to work, not the engine.
    as much as telephone. Test once on lists 63-72. If the unseen judges gain less than 1 point in clean speech, this search is finished.
 6. The replacement test again on the repaired engine, with a second human in every condition. It decides between a better movement
    law and a better shape model.
-7. Tract shape and F4: after measurements of two more real men.
+7. Tract shape and F4: after measurements of two more real men, and then with a new joint step made in that tract.
+8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
+   no clipped sample in the four voices that were live then, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of
+   speech; boy and girl none. CORRECTED at 14:05 UTC: the woman of 13:32 UTC clips in 9 of 70 other sentences
+   (20 samples, 0.42 ms in 244 s), at /ch/ and at /t/ before /r/. The hiss repair must remove this. Safari was not tested. Scripts: `geckopeach/research/verify-20261222/scripts/clip.cjs`, `peaks.mjs`.
+9. The woman at a rate that gives the old total time: is a part of her gain only slower speech? (The new woman voice is 1.5 % slower than the old one and 2 %
+   faster than G, so her gain against G is not from slower speech.)
+10. A second step for all four voices together: one pooled design (docs/geckopeach-voices-20261222.md, section 3) from the present voices. The step of
+   section 5 was small and its slopes were clear, so more gain is possible (not measured). Only lists 63-72 are unused: get more sentences first.
 
-Unused Harvard lists: 56 to 72 (56-62 reserved for the joint step of the woman, boy and girl; 63-72 for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting).
+Unused Harvard lists: 63 to 72 (reserved for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting), 56-62 (own steps of the woman, boy and girl).
 
 ## 7. Related work
 

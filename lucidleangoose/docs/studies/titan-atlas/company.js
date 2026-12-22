@@ -15,7 +15,16 @@ const queries = `
 @fragment fn night(input:Tile)->Fragment {
  pose.turn=vec4f(0.,0.,0.,1.);
  pose.light=vec4f(.95,.14,0.,0.);
- return traceAt(input,input.id,camera.vp,camera.eye.xyz);
+ var hit=traceAt(input,input.id,camera.vp,camera.eye.xyz);
+ // m_tone encodes display levels. Recover its linear output before the
+ // Wharf HDR pass applies the river's exposure and transfer function.
+ if(camera.control.x==4.){
+   let a=max(.0001,hit.color.a);
+   let x=pow(max(hit.color.rgb/a,vec3f(0.)),vec3f(2.2));
+   let radiance=min(x,vec3f(.6))-.4*log(clamp((1.-x)*2.5,vec3f(.001),vec3f(1.)));
+   hit.color=vec4f(radiance*a,hit.color.a);
+ }
+ return hit;
 }
 struct Query { before:vec4f, aim:vec4f }
 @group(0) @binding(3) var<uniform> probe:Query;
@@ -69,7 +78,7 @@ export function moth(t) {
   )
 }
 const axis = new Vector3(0, 1, 0)
-function position(model, code, x, z, yaw, scale = 1) {
+export function position(model, code, x, z, yaw, scale = 1) {
   const matrix = new Matrix4()
     .makeRotationY(yaw)
     .scale(new Vector3(scale, scale, scale))
@@ -144,7 +153,7 @@ function cast() {
 
 // The field and disc passes use identical perspective and reversed depth.
 // A reflected view changes handedness, but positive forward depth stays positive.
-function viewMatrix({ eye, rt, up, fw }, f, aspect) {
+export function viewMatrix({ eye, rt, up, fw }, f, aspect) {
   const row = (a, s) => [...a.map((v) => v / s), -a.reduce((d, v, i) => d + v * eye[i], 0) / s]
   return new Matrix4().set(...row(rt, f * aspect), ...row(up, f), 0, 0, 0, 0.018, ...row(fw, 1))
 }
@@ -167,21 +176,28 @@ function camera(actor, frame, f, w, h) {
     data.set([0.17, 0.34, 0.64, 1], 20)
     data.set([0.91, 0.56, 0.32, actor.code === 9 ? 0.55 : 0.38], 28)
   }
-  data[33] = 0.17 / h
+  if (actor.animal) {
+    new Vector3(-932.3, 5.8, 19.3).applyMatrix4(actor.inverse).toArray(data, 20)
+    data[23] = frame.lamp
+    new Vector3(...frame.key).applyAxisAngle(axis, -actor.yaw).toArray(data, 24)
+    data.set(frame.tint, 28)
+    data.set([4, 0, actor.yaw, actor.animal], 32)
+  }
+  data[33] = (actor.animal ? 2 * f : 0.17) / h
   data[34] = actor.yaw
-  data[35] = actor.code === 8 ? 0 : 0.88
+  if (!actor.animal) data[35] = actor.code === 8 ? 0 : 0.88
   new Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z).multiply(clip.invert()).toArray(data, 36)
   return data
 }
 
-export async function company(device, format, measurement) {
-  const actors = cast()
+export async function company(device, format, measurement, actors = cast()) {
   // All nine are planted in this scene. Project the dragon's toe centres
   // instead of casting a single shadow under its belly.
   const contacts = []
   for (const a of actors) {
     const x = a.matrix.elements[12],
       z = a.matrix.elements[14]
+    if (a.animal) continue
     if (a.code === 8) {
       contacts.push(x, z, 2.34, 3.46)
       for (const g of a.program.visibleGroups) {
@@ -229,7 +245,7 @@ export async function company(device, format, measurement) {
     actor.batch = regionBatch(gpu, actor.program, false)
     const { shapes, ranges, rests } = actor.batch.portableInputs
     const query = (actor.query = uniform(32))
-    actor.views = [uniform(208), uniform(208)]
+    actor.views = Array.from({ length: actor.animal ? 3 : 2 }, () => uniform(208))
     actor.test = bind(test, [
       actor.views[0],
       shapes,
@@ -249,8 +265,11 @@ export async function company(device, format, measurement) {
   return {
     actors,
     contacts,
-    update(cmd, pass, frame, previous, t, f, w, h) {
+    sweep,
+    beginSweep() {
       device.queue.writeBuffer(sweep, 0, initial)
+    },
+    update(cmd, pass, frame, previous, t, f, w, h) {
       for (const a of actors) {
         a.pose(t)
         const data = camera(a, frame, f, w, h)

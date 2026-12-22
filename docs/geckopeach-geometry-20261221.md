@@ -16,9 +16,11 @@ Data, scripts, tables, clips: https://github.com/danbri/glitchcan-minigam/tree/m
 2. Measured: the confirmation failed. Two cells are worse by more than 2 SE, both in the telephone band: Moonshine on the fresh set (+2.50 +- 1.12 points) and
    Parakeet on ARCTIC (+1.19 +- 0.52). Clean speech is better (-1.46 +- 0.55 and -1.10 +- 0.65, three judges), telephone speech is not (+0.29 +- 0.62 and
    +1.17 +- 0.55). The mean of the six cells that were run is -0.59 +- 0.49 (fresh) and +0.04 +- 0.49 (ARCTIC). UTMOS22 does not change (+0.012 +- 0.008, +0.014 +- 0.009).
-3. During this work the man voice changed on master (release repairs and a joint step of about 350 values, 16.0 to 9.3 % word errors). In that voice the new tract gives no words
+3. During this work the man voice changed on master (release repairs and a joint step of about 350 values, 16.0 to 9.3 % word errors). In that voice the new tract **costs words**: Moonshine and
+   Parakeet, 80 screen sentences, two seeds: +1.96 +- 0.73 points (Moonshine clean +3.4 +- 1.8, telephone +4.0 +- 1.5; Parakeet +0.1 to +0.4). Independent check:
+   https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/verify-20261222/README.md . The CTC loss did not show it
    (CTC loss -0.021 +- 0.022 and +0.022 +- 0.015 on two screen sets) and a small UTMOS22 gain (+0.007 +- 0.017, +0.046 +- 0.013).
-4. So a correct F4 changes the sound quality; for the words, the gain in clean speech of the old voice did not repeat in the present voice (CTC loss, screen sentences). This agrees
+4. So a correct F4 changes the sound quality; for the words, the gain in clean speech of the old voice did not repeat in the present voice (clean +1.7 +- 0.9 points, worse). Do not put this tract into the live man voice; a new joint step in this tract must come first. This agrees
    with the replacement test (words need only 0-2.5 kHz).
 5. The other three voices, and the man without the new field, are byte-identical to master.
 

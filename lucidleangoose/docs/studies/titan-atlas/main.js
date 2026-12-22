@@ -159,7 +159,10 @@ async function draw() {
   const sense =
     reading.object === 15
       ? 'Clear ahead'
-      : (names[reading.object] || 'Surface') + ' · ' + reading.range.toFixed(2) + ' m'
+      : (site.mode === 6 && reading.object === 7 ? 'Ana' : names[reading.object] || 'Surface') +
+        ' · ' +
+        reading.range.toFixed(2) +
+        ' m'
   ui.update({
     mode: !pilot.run ? 'free' : pilot.run.paused ? 'paused' : 'tour',
     market: site.mode === 6 && !pilot.run && pilot.eye.length() < 125,

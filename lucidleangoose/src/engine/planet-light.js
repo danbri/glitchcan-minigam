@@ -1,6 +1,13 @@
 import { basis } from './planet-field.js'
 import { GRID, SIDE } from './planet-cache.js'
 
+export const projectionWGSL = `// Reversed floating depth is stable across the large range within a frame.
+fn project(d:vec3f)->vec4f{
+  let depth=dot(d,F.fw.xyz);
+  return vec4f(dot(d,F.rt.xyz)/(F.rt.w*F.fw.w),dot(d,F.up.xyz)/F.fw.w,.018,depth);
+}
+`
+
 export const optics =
   basis +
   `
@@ -19,12 +26,7 @@ fn atmo(c:vec3f,d:vec3f)->vec3f{
 }
 fn quad(i:u32)->vec2f{return vec2f(f32(i&1u),f32(i>>1u))*2.-1.;}
 fn view(v:vec2f)->vec3f{return normalize(F.fw.xyz+F.fw.w*(v.x*F.rt.w*F.rt.xyz+v.y*F.up.xyz));}
-// Reversed floating depth is stable across the large range within a frame.
-fn project(d:vec3f)->vec4f{
-  let depth=dot(d,F.fw.xyz);
-  return vec4f(dot(d,F.rt.xyz)/(F.rt.w*F.fw.w),dot(d,F.up.xyz)/F.fw.w,.018,depth);
-}
-struct Canvas { @builtin(position) pos:vec4f, @location(0) uv:vec2f }
+${projectionWGSL}struct Canvas { @builtin(position) pos:vec4f, @location(0) uv:vec2f }
 @vertex fn screen(@builtin(vertex_index) i:u32)->Canvas{
   let v=vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.;
   return Canvas(vec4f(v,0.,1.),v);
