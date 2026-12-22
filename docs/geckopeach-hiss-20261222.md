@@ -87,6 +87,18 @@ point worse than the live voice; else U by the same limit; else nothing. Differe
 
 The verdicts of boy R (+1.11), woman U (+1.11), girl R (+0.83) and boy U (+0.71) are nearer to the limit than one SE. With other sentences each can change.
 
+**Which sounds carry the woman's loss** (the same 150 sentences, U for one group of sounds only, minus live):
+
+| group | all | clean | telephone | UTMOS22 |
+|---|---|---|---|---|
+| sibilants and affricates /s z sh ch jh/ | +0.82 +- 0.25 | +0.39 +- 0.28 | +1.24 +- 0.42 | -0.063 +- 0.008 |
+| bursts /t k/ | +0.11 +- 0.24 | +0.37 +- 0.32 | -0.16 +- 0.33 | -0.020 +- 0.005 |
+| /f/ and the interaction (U minus the two groups, not run) | +0.18 | -0.01 | +0.40 | |
+
+The sibilants and affricates carry the loss, in telephone sound. (Inferred: the telephone filter stops at 3.4 kHz and removes most of an /s/. The loud /s/ gave the recognisers a part that
+stays. A real voice does not have that part.) The first group alone is less than 1.0 point worse, but this is an ablation on the same sentences after two failed settings, so it is not adopted.
+It also does not repair the peaks: 5 of 150 sentences stay over 19 dB, and 2 of 70 clip (/t/ before /r/), because the bursts stay loud.
+
 **Equal loudness (for information, not in the rule).** Moonshine and UTMOS22 with equal power of the vowels in place of equal peaks, R minus live. (The other three judges normalise the level
 themselves.) The losses do not go away, so they do not come from the peak normalisation of the clips.
 
@@ -108,5 +120,28 @@ The page's own chain in Chromium (gain 1.2, limiter at -3 dB), the 70 sentences 
 | boy | 0.83, 0 | 0.76, 0 | 0, 0 |
 | woman | 1.80, **9** (not changed) | U, not on master: 0.87, 0 | 24, 0 |
 
+More sentences, the 150 of the test, new voices in the page's chain: boy 0 clipped, girl 0 clipped, man **1 of 150** (8 samples, 0.17 ms). That is a different fault, and the live voice had it
+too: one click of 0.5 ms, raw peak 1.23, where a /t/ goes into a /b/ ("first believe"). It depends on the noise seed (seed 7: click;
+seeds 1, 2, 3: none). Not repaired. Over these 150 sentences the raw peak at /ch jh/ and /t/ before /r/ is 0.76 or lower in the three new voices (before: 1.20 in the man; the woman, not
+changed: 1.61). Data: `peaks150.json`, `clip150.json`.
+
 `tools/check.mjs` has a new check, "hiss" (ten sentences for each voice): the level of /s sh ch/ and of the /t k/ bursts inside the real range +- 3 dB, raw peak under 0.95, crest factor under
 19 dB. The smallest raw peak that clipped in 840 sentences was 0.957. The voices of commit 28b6b0b30 fail it. The woman prints FAULT (known), not FAIL, until she gets new gains.
+
+## 6. Clips
+
+https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/hiss-20261222/clips : six sentences with /s sh ch/ for the man, boy and girl, `<voice>-<1..6>-before.mp3` and
+`-after.mp3`. A pair has one common gain, so the vowels are equally loud. The woman has a pair too, but her "after" is setting U, which is NOT on master (`woman-U-...`).
+Example: https://danbri.github.io/glitchcan-minigam/geckopeach/research/hiss-20261222/clips/man-1-before.mp3 and
+https://danbri.github.io/glitchcan-minigam/geckopeach/research/hiss-20261222/clips/man-1-after.mp3
+
+## 7. Open
+
+1. **The woman.** Setting U needs a decision: it costs 1.1 +- 0.3 points and removes all clipping and the loud hiss. To use it, put `U` of `set-woman.json` into `adopted.json` as `woman`, run
+   `bake.sh`, and remove `woman` from KNOWN in `check.mjs`. The other way: fit her other consonant values again with the hiss levels fixed. Any new test needs new sentences
+   (476 of the 626 prompts are still free).
+2. Too weak and not changed: /v/ and /p/ in all voices (2 to 10 dB under the range), /dh/ of the woman, boy and girl, /th/ of the boy and girl.
+3. Still too loud: the aspiration of /k/ (woman, boy, girl: 3 to 6 dB over the loudest woman), which shares its gain with /h/; the burst window of /g/ (all voices) and of /b/
+   (woman, boy, girl), which the voicing fills.
+4. The click at /t/ into /b/ (section 5).
+5. Not done: a listening test, Safari, the voice `man168`, real children, other noise seeds in the score test.
