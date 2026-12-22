@@ -68,6 +68,19 @@ function retina(id, s, span, dx, dy) {
 const eyes = [['#wide', 8, 6, 0], ['#narrow', 16, 12, 48]]
 function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
   for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
+// The inner sense: rows of joints in the order of rummage/src/d3/body.rs.
+const JOINTS = ['trunk bend', 'trunk side', 'trunk turn', 'R arm forward', 'R arm out', 'R arm turn', 'R elbow', 'R forearm turn', 'R wrist bend', 'R wrist side', 'index finger', 'other fingers', 'thumb', 'L arm forward', 'L arm out', 'L arm turn', 'L elbow', 'R hip bend', 'R hip side', 'R hip turn', 'R knee', 'R ankle', 'R foot side', 'L hip bend', 'L hip side', 'L hip turn', 'L knee', 'L ankle', 'L foot side', 'neck bend', 'neck side']
+const LIMBS = ['right arm', 'left arm', 'trunk and neck', 'right leg', 'left leg']
+function drawInner() {
+  if (!$('#inner').open || !w.bin_felt) return
+  const f = new Float32Array(w.memory.buffer, w.bin_felt(), 346), g = $('#body').getContext('2d'), H = 31, bar = (x, y, wide, v, c) => { g.fillStyle = '#ffffff18'; g.fillRect(x, y, wide, 10); g.fillStyle = c; g.fillRect(x, y, wide * Math.min(1, Math.max(0, v)), 10) }
+  g.clearRect(0, 0, 680, 1000); g.font = '20px system-ui'; g.fillStyle = '#9ae7d8'; for (const [t, x] of [['Angle', 180], ['Length', 350], ['Load', 460], ['Left', 570]]) g.fillText(t, x, 22)
+  JOINTS.forEach((n, j) => { const y = 34 + H * j, at = v => 180 + 75 * (1 + Math.min(1, Math.max(-1, v))); g.fillStyle = '#dce9e6'; g.fillText(n, 0, y + 20)
+    g.fillStyle = '#ffffff18'; g.fillRect(180, y + 8, 150, 10); g.fillStyle = '#d9583f88'; g.fillRect(180, y + 8, 15, 10); g.fillRect(315, y + 8, 15, 10); g.fillStyle = '#8fa5a2'; g.fillRect(at(f[253 + j]) - 1, y + 4, 3, 18); g.fillStyle = '#ffd23c'; g.fillRect(at(f[2 * j]) - 3, y + 2, 6, 22)
+    for (const s of [0, 1]) { const k = 62 + 3 * (2 * j + s), h = y + 2 + 13 * s; g.fillStyle = '#ffffff18'; g.fillRect(350, h, 90, 10); const l = Math.min(45, Math.max(-45, 90 * (f[k] - 1))); g.fillStyle = '#7fb6ff'; g.fillRect(395 + Math.min(0, l), h, Math.max(2, Math.abs(l)), 10); bar(460, h, 90, f[k + 1], '#ff9d6b'); bar(570, h, 100, f[k + 2] / 1.5, f[k + 2] < .5 ? '#d9583f' : '#7ad39b') } })
+  const sore = LIMBS.map((n, i) => [n, f[248 + i]]).filter(x => x[1] > .25).sort((a, b) => b[1] - a[1]).map(([n, a]) => `${n}${a > .7 ? ' (strong)' : ''}`)
+  $('#ache').textContent = sore.length ? 'Ache: ' + sore.join(', ') + '.' : 'No ache.'
+}
 const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thumb', 'thumb tip', 'palm', 'forearm', 'upper arm', 'trunk or head', 'legs']
 let mode = 0, seed = 1, said = ''
 function tell() {
@@ -99,14 +112,14 @@ async function openOdds() {
   } catch (e) { console.error(e); says.textContent = 'The map could not load.' } finally { odds.busy = false }
 }
 $('#odds').onclick = openOdds; $('#play').onclick = () => { openOdds(); seed++; fresh() }
-function fresh() { w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight() }
+function fresh() { w.bin_inner?.(+$('#dull').value, +$('#tired').value, 1); w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight() }
 function blend(t) { state = now_.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = mix(was[i], now_[i], t) }
-function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight() } }
+function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight(); drawInner() } }
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = +b.dataset.mode; for (const c of document.querySelectorAll('[data-mode]')) c.setAttribute('aria-pressed', c === b); fresh(); odds.show() }
 $('#again').onclick = fresh; $('#next').onclick = () => { seed++; fresh() }; const shove = () => w.bin_push(-Math.cos(view.yaw) * 6, Math.sin(view.yaw) * 6); $('#push').onclick = shove
 for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
-const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value }; show()
-$('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
+const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value; const d = +$('#dull').value; $('#dull').nextElementSibling.value = d ? d < .75 ? 'sharp' : d <= 1.25 ? 'normal' : 'dull' : 'exact'; $('#tired').nextElementSibling.value = Math.round(100 * $('#tired').value) + '%' }; show()
+$('#dull').oninput = $('#tired').oninput = $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 // One pointer turns, two zoom.
 const touch = new Map(); let gap = 0
 canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); gap = 0 }

@@ -6,8 +6,10 @@ use super::{body::*, math::*, world::*}; use crate::sim::Rng; use libm::{exp, sq
 pub const ANGLE: f64 = 0.014; pub const TURN: f64 = 0.03; pub const LOAD: f64 = 0.08; pub const CAPACITY: f64 = 0.10; pub const LATE: f64 = 0.02;
 /// Gains of the posture reflex when it works with the felt body (reflex3 with FELT=1: 80 minutes on one thread). The exact reflex keeps REFLEX.
 pub const SOFT: Reflex = Reflex { p: [0.7342, 1.5777, 0.8250, 3.9414, 69.9593, 103.5264, 31.9153, 8.7859, 115.0647, 8.5035, 8.8050, 15.9981, 42.6775, 2.6309, 18.2667, 17.4180, 0.0647] };
-/// Environment SOFT=1: the reflexes use the felt body too.
-pub fn soft() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("SOFT").is_ok_and(|x| x == "1")) }
+/// The reflexes use the felt body too: environment SOFT=1, or `set_soft` (a page has no environment).
+pub fn soft() -> bool { *ON.get_or_init(|| std::env::var("SOFT").is_ok_and(|x| x == "1")) }
+static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+pub fn set_soft(on: bool) { let _ = ON.set(on); }
 /// How long an error lasts, and how slowly she notices a change of capacity (s). Choices.
 pub const DRIFT: f64 = 1.0; pub const NOTICE: f64 = 2.0;
 const PAST: usize = 40;

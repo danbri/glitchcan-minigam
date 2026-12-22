@@ -215,7 +215,7 @@ capacity.
 | Error of a joint angle | 0.8 degrees (one standard deviation), it changes in about 1 s | my choice; mean errors in position tests are 2 to 2.5 degrees for young adults (Rahlf et al. 2019, seen through a web search: https://pmc.ncbi.nlm.nih.gov/articles/PMC7739624), but these tests also contain memory and aim |
 | Error of a joint speed | 1.7 degrees/s | my choice |
 | Error of load and of capacity | 8 % and 10 % | my choice |
-| Delay | 20 ms at dullness 0.5, 40 ms at 1, 60 ms at 2, 80 ms at 3 | my choice, near the nerve path from the leg |
+| Delay | 20 ms at dullness 1, 30 ms at 2 (first 40 and 60 ms) | my choice: only the path of the nerve signal. The control step (33 ms) and the rise of the muscle force (about 40 ms) come after it, so the whole reaction is near 100 ms |
 | Growth with age | x 1.76 from 22 to 65 years, a straight line, not above 2.1 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
 
 **Tiredness.** The three-compartment model: active, tired and resting muscle. dMF/dt = F MA - R MF, and the tired part cannot act, so it limits the force in the simulation. F and R for each joint are from
@@ -223,23 +223,18 @@ table 1 of Frey-Law, Looft and Heitsman 2012 (according to PubMed, https://doi.o
 (Looft, Herkert and Frey-Law 2018, according to PubMed, https://doi.org/10.1016/j.jbiomech.2018.06.005; the two numbers came through a web search). Choices: hip and neck use the general values, the forearm turn and wrist use the hand;
 the target of a muscle is taken as its present activation. A trial has only 12 s, so half of the wider practice trials start with some tired muscles: each of right arm, left arm, trunk and legs up to 70 %.
 
-**The reflexes keep the exact state for now (this is a gap, not a result).** With the posture and step reflexes on the felt body she falls (`inner3`, `rummage/ana/inner3-1.txt`, `inner3-why.txt`, `inner3-2.txt`;
-quiet standing for 20 s, and a push of 8 N·s):
+**The reflex on the felt body** (`inner3`, files `inner3-1.txt`, `inner3-why.txt`, `inner3-2.txt`, `inner3-3.txt` in `rummage/ana/`). With the old gains and a delay of 40 ms Ana fell in 4 of 6 quiet
+trials of 20 s and in 4 of 6 pushes of 8 N·s. Noise alone gave no fall, the delay alone 1 of 12. With 20 ms she stood, but the old bodies fell. So `reflex3` with `FELT=1` searched new gains (`SOFT` in `felt.rs`): the pelvis and the legs
+became much softer. Then: Ana 0 of 12 quiet, 0 of 12 pushes. Nine of the twelve bodies had no fall. Still falling: Alma (76 years) 3 quiet and 6 pushes, Ian (67) 1 and 0, Finn (78) 2 and 4, each of 12.
+At a dullness of 3 everyone falls. The environment `SOFT=1` selects this reflex; without it the reflexes use the exact state.
 
-| Reflex on the felt body, Ana, dullness 1 | Quiet: falls | Push: falls |
-|---|---:|---:|
-| noise only | 0 of 6 | 0 of 6 |
-| delay 40 ms only | 0 of 6 | 1 of 6 |
-| both | 4 of 6 | 4 of 6 |
-| noise and a delay of 20 ms | 0 of 12 | 0 of 12 |
-| the same at dullness 1.76 | 3 of 12 | 2 of 12 |
-| the same, Alma (76) and Finn (78) | 6 and 8 of 12 | 8 and 8 of 12 |
+**The delay breaks the present networks; the noise does not** (`inner-why.txt`, Ana with the new eyes, 90 Practice cases, exact reflex): nothing 98.9 % wins, noise only 98.9 %, a delay of 20 ms 86.7 %, 40 ms 26.7 %.
+All twelve bodies at 40 ms (`inner-base2.txt`, 300 cases): the shared network 95.3 % to 9.7 %, the new-eyes network 83.7 % to 12.3 %. Forty minutes of practice on this machine did not repair it (12.3 to 20.3 %, `inner-short2.txt`),
+but that was only 0.7 million steps: a CI machine does about 250,000 steps in a minute with these eyes, this machine about 18,000.
 
-So a retuned reflex with 20 ms can work for younger bodies; for the old ones the gains must be found again. Until then the reflexes are exact.
-
-**The delay breaks the present networks; the noise does not** (`rummage/ana/inner-why.txt`, Ana with the new eyes, 90 Practice cases): nothing 98.9 % wins, noise only 98.9 %, delay of 20 ms 86.7 %,
-delay of 40 ms 26.7 %. All twelve bodies with noise and delay by age (`inner-base2.txt`, 300 cases): the shared network 95.3 % to 9.7 %, the new-eyes network 83.7 % to 12.3 %. They learned with immediate senses, so they must
-practise with late ones. For this practice the dullness goes from 0 to 1.5 (a fifth of the cases up to 3.5), and she gets her own last drives as an input.
+**She let go after the win** (`drop3`, `drop3-eyes.txt`, 40 cases for each body, exact senses). Drops within 3 s: Ana 16 of 39 wins, Omar 35 of 38, Alma 24 of 36. At the loss the finger drives go from +1 to -1.5: she opens the hand on command. The core moved
+only 6 to 8 mm in the hand. With the finger drives of the win kept, the drops are 6, 10 and 7; there the core rolls 36 to 48 mm in a weak grip. Cause: practice stopped at the win, so she never saw what comes after it. Change: a quarter of the practice trials
+start with the core in the hand, just won, and 3 of the 5 points of a win come only when she still holds it after 5 s. The win of the tests is not changed; the share still up after 3 s is reported.
 
 **Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
 Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.

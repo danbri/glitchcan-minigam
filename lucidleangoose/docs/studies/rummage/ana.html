@@ -27,7 +27,7 @@ input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-n
 p{margin:6px 0;font-size:13px;color:#c4d6d2}a{color:var(--mint)}
 @media(min-width:900px){body{flex-direction:row}#panel{width:340px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
 #tabs{position:sticky;top:-8px;background:var(--panel);padding:4px 0;z-index:1}#tabs button{flex:1}
-h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;height:auto;display:block;cursor:auto;border-radius:6px}#sight{image-rendering:pixelated;background:#000}
+h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;height:auto;display:block;cursor:auto;border-radius:6px}#body{touch-action:pan-y}#sight{image-rendering:pixelated;background:#000}
 .none{color:#ffcf9d}[hidden]{display:none!important}
 #eyes{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));margin:0;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-end;pointer-events:none}
 #eyes canvas{position:static;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;background:#000}
@@ -53,10 +53,13 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 </div>
 <div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="mind" aria-pressed="false">Show the guess</button><button id="slow" aria-pressed="false">Slow</button></div>
 <label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option><option value="7">No colour</option><option value="8">No field beyond 25 degrees</option><option value="9">No detail at the centre</option></select></label>
+<label>Body sense<input id="dull" type="range" min="0" max="2" step="0.25" value="1"><output></output></label>
+<label>Tired muscles<input id="tired" type="range" min="0" max="0.6" step="0.1" value="0"><output></output></label>
 <label>Bin height<input id="rim" type="range" min="0.55" max="0.8" step="0.01" value="0.67"><output></output></label>
 <label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
 <label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
 <p id="feel"></p>
+<details id="inner"><summary>What the body feels inside</summary><canvas id="body" width="680" height="1000" role="img" aria-label="Table of joints: felt angle, and length, load and strength left of the two muscles of each joint"></canvas><p id="ache"></p><p>One row for each joint. Angle: the bright mark is what is felt, the dim mark is the true angle, red is the last fifth of the human range. The two bars of each row are the two muscles of the joint. Length: the middle line is the length at rest. Load: force now. Left: force that the muscle still has. The feeling is late and not exact, more so for old people.</p></details>
 <p><strong>Work in progress.</strong> The “Practised” network copied the script for 40 minutes and then practised for 3.8 hours on a GitHub computer (22 December, 10:00 UTC). It won 447 of 500 bins that it did not see in practice, with no falls; the script wins about half. A push can still make her fall. The final test is not done.</p>
 <p>Twelve adults can stand here. Each has their own lengths, masses, strength and joint range. Ana uses her own network. The other eleven use one network that practised for four hours with all twelve bodies. In 200 bins that it did not see in practice, it wins from 89&nbsp;% (Alma) to 98&nbsp;% (Omar, Robin). Before this practice, with Ana’s network, they won from 20&nbsp;% (Ian) to 88&nbsp;% (Eli). The hand still knocks hard on the bin. Practice stops at a win, so nobody has learned what to do after it, and some of them drop the core again. <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html">All twelve side by side</a>.</p>
 <p>The small pictures are exactly what the eyes give: brightness and redness, with noise, 10 times each second, 0.1 s late. The network never gets the place of the bin or the core. The ring of “Show the guess” is where the network thinks the core is.</p>
