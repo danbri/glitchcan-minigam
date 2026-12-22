@@ -12,7 +12,7 @@ export const CHEST = {
   frc: 2.4, cl: 0.1, // l at rest; l/cmH2O (the numbers of lucidleangoose/tonguegym air.rs)
   flow: 0.16, // l/s that speech uses, mean
   spare: 0.25, // l over the rest volume at the end of a group
-  inA: 0.30, inB: 0.075, // s: time of an inhalation = inA + inB * volume/0.5 l ... fitted to readers (breath.py)
+  inA: 0.2, inB: 0.075, // s: time of an inhalation = inA + inB * volume / 0.5 l, fitted to readers (breath.py)
   before: 0.1, after: 0.08, // s of silence before and after the inhalation
   fallP: 1.9, // cmH2O: fall of the lung pressure over one group
   f0P: 3.5, // Hz per cmH2O: passive effect of the lung pressure on pitch

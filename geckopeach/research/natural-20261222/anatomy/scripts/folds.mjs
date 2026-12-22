@@ -14,7 +14,7 @@ export const FOLDS = {
   x0: 0.005, x0Rd: 0.03, // half gap at the back end of the folds, cm: base and change for each unit of Rd over 0.66
   press: 0.01, // cm: the folds overlap by this at rest (pressed together)
   chink: 0.012, // cm2, gap at the back that never closes
-  pMin: 2.2, p0: 8.6, pExp: 0.9, // cmH2O: lung pressure = pMin + (p0 - pMin) voicing^pExp
+  pMin: 4.4, p0: 8.6, pExp: 1, // cmH2O: lung pressure = pMin + (p0 - pMin) voicing^pExp
   span: 0.12, // cm: half gap added by full abduction
   twitch: 0.012, twitchHz: 18, // motor-unit ripple of the tension (share, RMS); Titze 1991 calculates 0.2 to 1.2 % in f0
   drift: 0.006, driftHz: 1.5, pRip: 0.05, pRipHz: 8, // slow drift of tension; ripple of the lung pressure (share, RMS)
@@ -69,6 +69,7 @@ export class Folds {
     // pressure on the masses
     const ad = Math.min(a2, 1.2 * a1); let P1, P2
     if (a1 <= 1e-5) { P1 = Ps * 0.3; P2 = Pe } else if (a2 <= 1e-5) { P1 = Ps; P2 = 0 } else { P1 = Ps - (Ps - Pe) * Math.min(1, (ad / a1) ** 2); P2 = Pe }
+    if (voiced && this.since > 0.014 * fs && amin < 0.01) P1 = Math.max(P1, 0.5 * Ps) // folds that rest closed: the lung pressure opens their lower edge (else a stable rest state holds them; about 1 % of the vowels had no voice)
     const S = (q.L * q.T) / 2
     const h1 = c1 > 0 ? 3 * k1 * c1 : 0, h2 = c2 > 0 ? 3 * k2 * c2 : 0
     const cc1 = c1 > 0 ? 0.5 : 0, cc2 = c2 > 0 ? 0.5 : 0
