@@ -88,8 +88,8 @@ def align(d):
     out = []
     def fresh(**k):
         dec = Decoder(samprate=16000, lm=None, logfn='/dev/null', **k); dec.add_word('pz', 'SIL', True); return dec
-    dec = fresh()
-    def one(dec, q, words, raw):
+    dec = fresh(); nt = [0, 0, 0]
+    def one(dec, q, words, raw, pauses):
         toks = []
         for k, w in enumerate(words):
             t = f'w{q}n{k}x'; dec.add_word(t, ' '.join('AH' if p == 'AX' else p for p in w['phones']), True); toks.append(t)
@@ -98,20 +98,20 @@ def align(d):
             dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
         dec.add_jsgf_string(g, f'#JSGF V1.0; grammar {g}; public <s> = [pz] ' + ' [pz] '.join(toks) + ' [pz];'); dec.activate_search(g); go()
         seq = [s.word for s in (dec.seg() or []) if s.word == 'pz' or s.word in toks]
-        if [w for w in seq if w != 'pz'] != toks: seq = toks
+        if not pauses or [w for w in seq if w != 'pz'] != toks: seq = toks
         dec.set_align_text(' '.join(seq)); go(); dec.set_alignment(); go(); A = dec.get_alignment(); al = []
         for w in A:
             if w.name in toks: al.append((w.name, [(s.start, s.duration) for s in w]))
         assert [w[0] for w in al] == toks and all(len(a[1]) == len(w['phones']) for a, w in zip(al, words)); return al
     for q, (r, phr) in enumerate(zip(items, P)):
         words = [w for p in phr for w in p['words']]; x, fs = sf.read(f"{d}/{r['id']}.wav", dtype='float64'); raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes(); al = None
-        for t in range(2):  # second try: a new decoder with wide beams
+        for t in range(3):  # second try: a new decoder; third: no pause tokens
             try:
-                al = one(dec, q, words, raw); break
+                al = one(dec, q, words, raw, t < 2); break
             except Exception as e:
-                dec = fresh(beam=1e-120, wbeam=1e-120, pbeam=1e-120)
+                dec = fresh()
         if al is None: print(d, r['id'], 'align failed'); dec = fresh(); continue
-        if t: dec = fresh()
+        if t: nt[t] += 1
         ph, k = [], 0; flat = [s for s in (pl or {}).get(r['id'], []) if s['p'] not in ('sil', 'SIL', '_')]
         for _, segs in al:
             w = words[k]
@@ -124,7 +124,7 @@ def align(d):
             for a, b in zip(flat, ph) if ok else []: b['pt0'], b['pt1'] = a['t0'], a['t1']
             if not ok: print(r['id'], 'planner phones differ', len(flat), len(ph))
         out.append({'id': r['id'], 'wav': r['id'] + '.wav', 'phones': ph})
-    json.dump(out, open(d + '/ref.json', 'w')); print(d, len(out), flush=True)
+    json.dump(out, open(d + '/ref.json', 'w')); print(d, len(out), 'second and third tries', nt[1:], flush=True)
 
 
 if __name__ == '__main__':
