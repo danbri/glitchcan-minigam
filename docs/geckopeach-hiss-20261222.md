@@ -87,6 +87,16 @@ point worse than the live voice; else U by the same limit; else nothing. Differe
 
 The verdicts of boy R (+1.11), woman U (+1.11), girl R (+0.83) and boy U (+0.71) are nearer to the limit than one SE. With other sentences each can change.
 
+**Equal loudness (for information, not in the rule).** Moonshine and UTMOS22 with equal power of the vowels in place of equal peaks, R minus live. (The other three judges normalise the level
+themselves.) The losses do not go away, so they do not come from the peak normalisation of the clips.
+
+| voice | Moonshine clean | Moonshine telephone | UTMOS22 |
+|---|---|---|---|
+| man | +0.63 +- 1.03 | +0.63 +- 0.70 | -0.090 +- 0.006 |
+| woman | +2.52 +- 0.95 | +4.18 +- 1.17 | -0.108 +- 0.009 |
+| boy | +0.32 +- 1.00 | +2.52 +- 1.33 | -0.142 +- 0.011 |
+| girl | +1.18 +- 1.01 | +4.89 +- 1.49 | -0.084 +- 0.009 |
+
 ## 5. Peaks and clipping
 
 The page's own chain in Chromium (gain 1.2, limiter at -3 dB), the 70 sentences of `research/voices-20261222/sentences.json`. Safari was not tested.
