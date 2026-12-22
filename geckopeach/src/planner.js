@@ -539,7 +539,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
 // one plan and restored, so a voice can keep a gesture another voice changed (skill: "Consonants after the plateau").
 // Only knobs the planner reads take effect this way (not those tract-core.js reads at render time).
 // Shared tables that a voice's `values` may set for one plan (voice-values.js).
-const VALUE_TABLES = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS, DUR, VOWEL_MS, OMEGA, PLACE }
+const VALUE_TABLES = { CONS, GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS, DUR, VOWEL_MS, OMEGA, PLACE }
 export function plan(phrases, voice, table, opts = {}) {
   return withValues(voice, VALUE_TABLES, () => planVoice(phrases, voice, table, opts))
 }
