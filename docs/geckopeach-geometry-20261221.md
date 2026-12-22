@@ -135,6 +135,10 @@ What the screens showed:
   the correct comparison for the geometry is with this variant too (section 7).
 - Closed-glottis reflection 0.97 in place of 0.9: UTMOS22 +0.010 +- 0.001 in the old tube, +0.046 in the first 17.2 cm geometry; loss
   unchanged. 0.985: +0.006 to +0.009 more. 0.97 was taken.
+- **Part of the UTMOS22 gain can be a preference for narrow formants.** With `viscous` 0.0015 the closed-form B1 and B2 are 66 and 80 Hz (present man 90 and
+  104). The loss study (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md, section 5) found that UTMOS22 likes narrow
+  formants and that bdl's B2 is about 150 Hz. With `viscous` 0.003 the same geometry (B1 88, B2 106) had UTMOS22 -0.027 +- 0.016 on the old 150 and +0.027 +- 0.015
+  on ARCTIC aa. So the geometry itself is neutral for UTMOS22, and it passes the limit of -0.05 with both values.
 - No gain from Rd, the return phase, breath noise, the piriform area, or a narrower larynx tube (0.4-0.5 cm: UTMOS22 -0.09).
 
 ## 7. Confirmation
