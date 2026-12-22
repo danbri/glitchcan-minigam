@@ -19,8 +19,8 @@ export class Face {
     this.drive = new Float32Array(2 * M); this.act = new Float32Array(2 * M); this.force = new Float32Array(2 * M) // index 2 m: left, 2 m + 1: right
     this.pull = c.muscles.filter(m => a['u_' + m.id]).map((m, i) => ({ m, i, k: this.at[m.id], ids: a['i_' + m.id], u: a['u_' + m.id] })); const P = this.pull.length; this.q = new Float32Array(2 * P); this.short = new Float32Array(2 * P)
     this.rest = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) this.rest[i] = (p.p[i]) * p.p.k + person.at[i % 3]
-    this.lid = p.lid; this.pos = new Float32Array(3 * all); this.nor = new Float32Array(3 * all); this.d = new Float32Array(3 * n); this.fold = new Float32Array(2 * all); this.W = Float32Array.from(a.jaw, v => v / 65535)
-    this.lidded = []; for (let i = 0; i < n; i++) if (this.lid[2 * i] || this.lid[2 * i + 1]) this.lidded.push(i)
+    this.lid = p.lid; this.hold = p.hold; this.pos = new Float32Array(3 * all); this.nor = new Float32Array(3 * all); this.d = new Float32Array(3 * n); this.fold = new Float32Array(2 * all); this.W = Float32Array.from(a.jaw, v => v / 65535)
+    this.lidded = []; for (let i = 0; i < n; i++) if (this.hold[i]) this.lidded.push(i)
     this.jaw = { open: 0, speed: 0, thrust: 0, side: 0, bite: 0, R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), t: new Float32Array(3) }; const [, cy, cz] = c.condyle, s = this.size, t = person.move; this.condyle = [cz * s + t[0], cy * s + t[1], t[2]]
     this.eyes = person.eyes.map((e, i) => ({ ...e, yaw: 0, pitch: 0, up: 0, low: 0, side: i ? -1 : 1 })) // left, right. up, low: share of the opening that each lid has shut
     this.gaze = null; this.look = [0, 0]; this.water = 0; this.contact = new Float32Array(9); this.time = 0
@@ -73,7 +73,7 @@ export class Face {
     for (let i = 0, o = 0; i < n; i++, o += 3) { const X = rest[o] + size * d[o + 2], Y = rest[o + 1] + size * d[o + 1], Z = rest[o + 2] - size * d[o], w = W[i]
       if (w < 1e-4) { pos[o] = X; pos[o + 1] = Y; pos[o + 2] = Z } else { pos[o] = X + w * (R[0] * X + R[1] * Y + R[2] * Z + T[0] - X); pos[o + 1] = Y + w * (R[3] * X + R[4] * Y + R[5] * Z + T[1] - Y); pos[o + 2] = Z + w * (R[6] * X + R[7] * Y + R[8] * Z + T[2] - Z) } }
     // Lids: a turn about the eyeball; no point of the lid goes nearer to the middle of the eye than at rest.
-    const [E, F] = this.eyes, near = .5 * (E.at[2] + F.at[2]); for (const i of this.lidded) { const o = 3 * i, e = rest[o + 2] < near ? E : F, th = -e.up * this.lid[2 * i] * this.lid.k + e.low * this.lid[2 * i + 1] * this.lid.k, c = Math.cos(th), s = Math.sin(th), x0 = rest[o] - e.at[0], y0 = rest[o + 1] - e.at[1], z0 = rest[o + 2] - e.at[2], full = Math.min(1, (this.lid[2 * i] + this.lid[2 * i + 1]) * this.lid.k / (.75 * e.gap)), soft = 1 - .85 * full
+    const [E, F] = this.eyes, near = .5 * (E.at[2] + F.at[2]); for (const i of this.lidded) { const o = 3 * i, e = rest[o + 2] < near ? E : F, th = -e.up * this.lid[2 * i] * this.lid.k + e.low * this.lid[2 * i + 1] * this.lid.k, c = Math.cos(th), s = Math.sin(th), x0 = rest[o] - e.at[0], y0 = rest[o + 1] - e.at[1], z0 = rest[o + 2] - e.at[2], soft = 1 - this.hold[i] / 255
       let x = x0 * c - y0 * s + soft * (pos[o] - rest[o]), y = x0 * s + y0 * c + soft * (pos[o + 1] - rest[o + 1]), z = z0 + soft * (pos[o + 2] - rest[o + 2]); const r = Math.hypot(x, y, z), r0 = Math.hypot(x0, y0, z0); if (r < r0) { x *= r0 / r; y *= r0 / r; z *= r0 / r } pos[o] = e.at[0] + x; pos[o + 1] = e.at[1] + y; pos[o + 2] = e.at[2] + z }
     this.finish()
   }

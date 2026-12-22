@@ -13,7 +13,7 @@ const num = v => v.toFixed(4)
 const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`
 
 function skinMaterial(s, who, face, u) {
-  const m = new T.MeshPhysicalMaterial({ roughness: .5, specularIntensity: .62, map: s.skin, side: T.DoubleSide }), k = who.skin ?? [1, 1, 1], dark = 1 - Math.min(1, (k[0] + k[1] + k[2]) / 3), raw = TONE.map((v, i) => v * k[i]), grey = raw[0] * .3 + raw[1] * .6 + raw[2] * .1, tone = raw.map(v => v + (grey - v) * .38 * dark); m.userData.tone = tone
+  const m = new T.MeshPhysicalMaterial({ roughness: .5, specularIntensity: .62, map: s.skin, side: T.DoubleSide }), k = who.skin ?? [1, 1, 1], dark = 1 - Math.min(1, (k[0] + k[1] + k[2]) / 3), raw = TONE.map((v, i) => v * k[i]), grey = raw[0] * .3 + raw[1] * .6 + raw[2] * .1, tone = raw.map(v => v + (grey - v) * .55 * dark); m.userData.tone = tone
   m.onBeforeCompile = c => { Object.assign(c.uniforms, u, { lines: { value: s.lines } })
     c.vertexShader = c.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 fold; attribute vec4 kind; uniform mat4 chest; varying vec2 vFold; varying vec4 vKind; varying vec3 vRest;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nobjectNormal = mix(objectNormal, mat3(chest) * objectNormal, kind.y);`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest = position; vFold = fold; vKind = kind; transformed = mix(transformed, (chest * vec4(transformed, 1.)).xyz, kind.y);`)

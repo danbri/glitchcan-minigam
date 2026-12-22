@@ -13,12 +13,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 from face_layer import Face, step, g
 OUT = Path('docs/studies/faces')
 # Largest movement of the skin at full drive with no other muscle, mm: the forces are set from these. Sources and choices: faces.md.
-AIM = dict(frontalisInner=8, frontalisOuter=9, corrugator=6.5, procerus=4.5, oculiOrbital=6, zygomaticusMajor=15, zygomaticusMinor=7, levatorLabii=8, levatorAlaeque=7, levatorAnguli=9, nasalis=2,
+AIM = dict(frontalisInner=8, frontalisOuter=9, corrugator=6.5, procerus=4.5, oculiOrbital=6, zygomaticusMajor=15, zygomaticusMinor=7, levatorLabii=8, levatorAlaeque=5.5, levatorAnguli=9, nasalis=2,
            risorius=9, buccinator=8, orisOuter=11, orisInner=4, depressorAnguli=8, depressorLabii=8, mentalis=9, platysma=9, masseter=2.5, temporalis=1.2)
 # Shape of each person: the first three modes by hand (size and sex, length and depth, fullness), the others at random with a fixed seed. No person is fitted to a picture.
 SHAPE = dict(Ana=(.8, .3, .3), Anya=(1.2, -.2, .8), Nell=(.4, 1., -1.3), Jules=(.5, .2, .3), Ruth=(.3, 1.2, -1.), Alma=(.8, .6, -.7),
              Eli=(0, -.3, -.4), Leon=(-.6, -.4, .2), Omar=(-1.1, -.2, -.7), Robin=(-1.2, -.5, .8), Ian=(-.7, -1.3, 1.1), Finn=(-.6, -.3, .6))
 SIZE = dict(F=1.08, M=1.0)
+
+# Points of the skin that the checks measure (left side), cm in the frame of the source.
+MARKS = dict(browIn=(1.5, 5.7, 10.7), browMid=(3.1, 6.0, 10.3), browOut=(4.8, 5.7, 9.2), cheek=(4.2, .2, 9.4), ala=(1.55, -.3, 10.9), nose=(0, .1, 13), corner=(2.53, -3.52, 10.19), lipUp=(1.1, -2.75, 11.5), lipUpMid=(0, -2.8, 11.9), lipLow=(1.1, -4.0, 11.3), lipLowMid=(0, -4.0, 11.6), chin=(0, -6.5, 11.2), chinTop=(0, -5.3, 11.1), jawSide=(5.4, -5.0, 5.0), temple=(5.9, 4.6, 6.8))
 
 def points(f): return np.array([l.split()[1:4] for l in open(f) if l.startswith('v ')], float)
 def load(folder):
@@ -37,6 +40,13 @@ def share(z):
     def turn(t): s, c = np.sin(t), np.cos(t); return X@np.array([[1, 0, 0], [0, c, -s], [0, s, c]]).T-X
     t = min(np.linspace(.05, .6, 200), key=lambda t: np.linalg.norm(turn(t)[17039:21451]-d[17039:21451], axis=1)[p[17039:21451, 1] < -4].sum()); D = turn(t); return np.clip((D*d).sum(1)/np.maximum((D*D).sum(1), 1e-9), 0, 1), t
 
+def lining(f, own, U):
+    """The inside of the lips and cheeks goes with the skin in front of it, so that it does not come through."""
+    x = f.x; bag = np.arange(11248, 13294); o = U.copy()
+    for low in (0, 1):
+        b = bag[(own[bag] > .5) == low]; k = np.where((own[:9409] > .5) == low)[0]; k = k[(x[k, 2] > 5) & (x[k, 1] < 0)]; d, j = cKDTree(x[k]).query(x[b], k=8); w = np.exp(-(d-d[:, :1])/.25); w /= w.sum(1)[:, None]; near = 1-step(.9, 2.2, d[:, 0]); v = np.einsum('ij,ijkl->ikl', w, U[k][j]); o[b] = v*near[:, None, None]
+    return o
+
 def tris(F, FT=None):
     q = F[:, 3] >= 0; T = np.r_[F[:, :3], F[q][:, [0, 2, 3]]]
     return T if FT is None else (T, np.r_[FT[:, :3], FT[q][:, [0, 2, 3]]])
@@ -54,12 +64,11 @@ def lids(x, ids, eye, R):
     """For the points round one eye (all in the frame of the left eye): turn (rad) about the sideways axis of the eyeball that shuts the upper and the lower lid."""
     d = x-eye; phi = np.arctan2(d[:, 1], d[:, 2]); ring = ids; X = x[ring, 0]; mid = np.interp(X, [X.min(), X.max()], [x[ring[X.argmin()], 1], x[ring[X.argmax()], 1]])
     up, lo = ring[x[ring, 1] > mid], ring[x[ring, 1] <= mid]
-    def edge(r, most):
-        b = np.linspace(X.min(), X.max(), 25); v = np.array([(phi[r][abs(x[r, 0]-c) < .11] if (abs(x[r, 0]-c) < .11).any() else [np.nan]) for c in b], dtype=object); y = np.array([most(np.array(k, float)) for k in v]); ok = ~np.isnan(y); return np.interp(x[:, 0], b[ok], np.convolve(np.pad(np.interp(b, b[ok], y[ok]), 1, 'edge'), [.25, .5, .25], 'valid'))
-    U, L = edge(up, np.min), edge(lo, np.max); gap = np.maximum(0, U-L)*(x[:, 0] > X.min())*(x[:, 0] < X.max()); r = np.linalg.norm(d, axis=1); near = 1-step(R*1.18, R*1.5, r); front = d[:, 2] > -.2*R
+    line = lambda k: (lambda o: np.interp(x[:, 0], x[o, 0], phi[o]))(k[np.argsort(x[k, 0])])
+    U, L = line(up), line(lo); gap = np.maximum(0, U-L)*(x[:, 0] >= X.min())*(x[:, 0] <= X.max()); r = np.linalg.norm(d, axis=1); near = 1-step(R*1.18, R*1.5, r); front = d[:, 2] > -.2*R
     isup = phi > (U+L)/2; a, b = phi-U, L-phi
     wu = np.where(isup, 1-step(.10, .62, a), 0)*near*front; wl = np.where(~isup, 1-step(.10, .60, b), 0)*near*front
-    return wu*gap, wl*gap, float(gap.max())
+    ends = np.where(x[:, 0] < X.min(), 1-step(0, .35, X.min()-x[:, 0]), np.where(x[:, 0] > X.max(), 1-step(0, .35, x[:, 0]-X.max()), 1)); return wu*gap, wl*gap, float(gap.max()), np.maximum(np.where(isup, 1-step(.10, .62, a), 0), np.where(~isup, 1-step(.10, .60, b), 0))*near*front*ends
 
 def person(z, h, name, form):
     r = np.random.default_rng(zlib.crc32(name.encode())); c = np.r_[SHAPE[name], r.normal(0, .75, 27)]; c[3:] = np.clip(c[3:], -1.3, 1.3)
@@ -70,13 +79,14 @@ def person(z, h, name, form):
     low = 1-step(-9.4, -5.8, y[:14062, 1]); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
     eyes = []
     for lo in (21451, 23021): # left, right: the eyeball stays round, and the lids move with it as one piece
-        b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R))
+        b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R)); v = y[:9409]-m; r_ = np.linalg.norm(v, axis=1); y[:9409] = m+v*np.where((r_ < R*1.015) & (v[:, 2] > -.1*R), R*1.015/np.maximum(r_, 1e-6), 1)[:, None]
     return y, eyes
 
 def main():
     z = load(sys.argv[1]); heads = json.load(open(sys.argv[2])); f = Face(z); f.jawall = f.jaw; n = f.n; x = f.x; ms = f.m
     pull = [m for m in ms if any(k in m for k in ('skin', 'belly', 'ring', 'lips'))]; U = f.solve(np.stack([f.force(m) for m in pull], 2)); W = np.clip(f.jawweight(), 0, 1); own, angle = share(z); print('jaw-open shape of the source: %.1f degrees' % np.degrees(angle), 'lips', own[[5533, 5517]], W[[5533, 5517]])
     rim = W-own[:n]; bag = np.arange(11248, 13294); on = np.unique(z['F'][((z['F'] < 9409) & (z['F'] >= 0)).any(1) & ((z['F'] >= 11248) & (z['F'] < 13294)).any(1)]); on = on[on < 9409]; dd, kk = cKDTree(x[on]).query(x[bag]); W[bag] = np.clip(own[bag]+rim[on][kk]*np.exp(-(dd/.6)**2), 0, 1)
+    U = lining(f, own, U)
     # skin points: the pairs of place and picture place; extra pairs go to the end
     F, FT = z['F'], z['FT']; keep = (F.max(1) < 14062) & ~((x[np.minimum(F.max(1), 14061), 1] < -18.5)); T, TT = tris(F[keep], FT[keep]); uv = z['vt'].copy(); first = -np.ones(n, int); dup, dv, seen, I = [], [], {}, np.empty_like(T); UV = np.zeros((n, 2))
     for t in range(len(T)):
@@ -118,7 +128,7 @@ def main():
     C = np.zeros((n, 3, 9)); band = col[1::2]
     for k, c in enumerate(band):
         for side, s in ((up, 1), (lo, -1)): w = f.patch([[c, x[side[2*k+1], 1], x[side[2*k+1], 2]]], .4)*((own[:n] < .5) if s > 0 else (own[:n] > .5)); w /= w.sum(); C[:, 1, k] += s*w
-    Q = f.solve(C)
+    Q = lining(f, own, f.solve(C))
     for k in range(9): u = Q[:, :, k]; d = np.linalg.norm(u, axis=1); ids = np.where(d > .012*d.max())[0]; s = abs(u[ids]).max()/127; P.put(f'i_c{k}', ids.astype('<u2')); P.put(f'u_c{k}', np.rint(u[ids]/s).astype('i1'), float(s))
     ri = ring_of(F); ri = ri[x[ri, 0] > 0]; mid = np.interp(x[ri, 0], [2.05, 4.45], [3.38, 3.45]); up_ = x[ri, 1] > mid; order = lambda k: k[np.argsort(x[k, 0])]; P.put('lashU', order(ri[up_]).astype('<u2')); P.put('lashL', order(ri[~up_]).astype('<u2'))
     # lines (wrinkles): for each point its two neighbours along the direction in which the skin folds
@@ -137,7 +147,7 @@ def main():
     for l in np.unique(lab): s = lab == l; kind[s] = (0 if H[s].min() >= 17039 else 1) | (2 if p[s, 1].mean() < -3.35 else 0)
     tongue = (kind & 1 > 0) & (abs(p[:, 0]) < 1.9) & (p[:, 2] < 9.6); print('hard parts', len(H), 'components', [(int((lab == l).sum()), int(kind[lab == l][0]), p[lab == l].mean(0).round(1).tolist()) for l in np.unique(lab) if (lab == l).sum() > 400])
     P.put('hard', np.rint(p*1000).astype('<i2'), .001); P.put('hardTri', Th.astype('<u2')); P.put('hardKind', kind); hw = own[H]; P.put('hardJaw', np.rint(255*hw).astype('u1'))
-    P.write(OUT/'face.bin', muscles=ms, points=n, extra=len(dup), condyle=[0, .7, 2.7])
+    P.write(OUT/'face.bin', muscles=ms, marks={k: int(tree.query(v)[1]) for k, v in MARKS.items()}, points=n, extra=len(dup), condyle=[0, .7, 2.7])
     ring = ring_of(F)
     allx = {}
     for name, h in heads.items(): allx[name] = head(z, f, h, name, ring, H, UV, T)
@@ -167,11 +177,11 @@ def head(z, f, h, name, ring, H, UV, T):
     for _ in range(4): push = np.maximum(push, .92*(W@push)/deg)
     b[top] -= d*push[top][:, None]
     B = Pack(); mn, mx = b.min(0), b.max(0); k = float((mx-mn).max()/65000); B.put('p', np.rint((b-mn)/k-32500).astype('<i2'), k)
-    lid = np.zeros((n, 2)); gap = []
+    lid = np.zeros((n, 2)); hold = np.zeros(n); gap = []
     for side, (e, r) in enumerate(eyes): q = y[:n].copy(); ids = ring; ex = e.copy()
     for side, (e, r) in enumerate(eyes):
-        q = y[:n]*([1, 1, 1] if side == 0 else [-1, 1, 1]); c0 = e*([1, 1, 1] if side == 0 else [-1, 1, 1]); ids = ring if side == 0 else f.mirror[ring]; near = np.where((abs(q-c0) < 3.4).all(1) & (q[:, 0] > .4) & (np.arange(n) < 14062))[0]; back = {v: i for i, v in enumerate(near)}; u, l, gp = lids(q[near], np.array([back[v] for v in ids if v in back]), c0, r); lid[near, 0] += u; lid[near, 1] += l; gap.append(gp)
-    B.put('lid', np.rint(lid*20000).astype('<i2'), 1/20000)
+        q = y[:n]*([1, 1, 1] if side == 0 else [-1, 1, 1]); c0 = e*([1, 1, 1] if side == 0 else [-1, 1, 1]); ids = np.unique(np.r_[ring, f.mirror[ring]]); near = np.where((abs(q-c0) < 3.4).all(1) & (q[:, 0] > .4) & (np.arange(n) < 14062))[0]; back = {v: i for i, v in enumerate(near)}; u, l, gp, hd = lids(q[near], np.array([back[v] for v in ids if v in back]), c0, r); lid[near, 0] += u; lid[near, 1] += l; hold[near] = np.maximum(hold[near], hd); gap.append(gp)
+    B.put('lid', np.rint(lid*20000).astype('<i2'), 1/20000); B.put('hold', np.rint(hold*255).astype('u1'))
     # teeth and gums follow the person by one linear map
     p0 = z['neutral'][H]; A = np.linalg.lstsq(np.c_[p0, np.ones(len(p0))], body(y[H]), rcond=None)[0]
     dark = np.where(cover > 0, 1, 0).astype(float); dark = np.minimum(dark, step(.0, .004, np.where(np.isfinite(np.r_[far]), 1, 0)[np.searchsorted(top, np.arange(n)).clip(0, len(top)-1)]))
@@ -217,7 +227,7 @@ def paint(f, z):
         for a in (-38, -17, 3, 22, 40): A += .9*line((th-a-8*np.sin(rr*1.5+a))*np.pi/180*rr, .06)*step(.25, .7, rr)*(1-step(1.3, 2.3, rr))*(X > 4.5)
         for d in (.42, .75): A += .5*line(Y-(np.interp(X, [1.9, 3.1, 4.4], [3.25, 2.95, 3.25])-d), .06)*step(1.9, 2.5, X)*(1-step(3.8, 4.6, X))*front
         nx = np.interp(Y, [-4.6, -3.4, -2.2, -1.0, 0.1], [3.45, 3.35, 2.95, 2.2, 1.55]); A += 1.1*line(X-nx, .16)*step(-4.8, -3.6, Y)*(1-step(-.4, .3, Y))*(Z > 8)
-        for k_ in range(9): A += .45*line(X-(.18+k_*.29)-.05*np.sin(Y*3+k_), .045)*(step(-2.35, -1.9, Y)*(1-step(-1.7, -1.25, Y))+.0)*(Z > 9)
+        for k_ in range(9): A += .22*line(X-(.18+k_*.29)-.05*np.sin(Y*3+k_), .045)*(step(-2.35, -1.9, Y)*(1-step(-1.7, -1.25, Y))+.0)*(Z > 9)
         for c_, w_ in ((.62, .085), (.95, .06), (.25, .05)): Bf += (1. if c_ > .5 else .5)*line(X-c_-.06*(Y-5.5)-.4*wob, w_)*step(4.5, 5.2, Y)*(1-step(6.2, 7.1, Y))*(Z > 9)
         for yy in (3.9, 4.3): Bf += .8*line(Y-yy-.15*X, .06)*(1-step(.6, 1.2, X))*(Z > 9)
         Bf += .5*np.clip(noise(5, 13), 0, 2)*G(.5, -6.3, 1.1, .75)*(Z > 9)
@@ -225,7 +235,7 @@ def paint(f, z):
         # hair on the scalp: behind this depth at each height, with a strip in front of the ear
         zl = np.interp(Y, [-5, -3.6, -2, 0, 1.0, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 11], [-4.5, -3.4, -2.6, -2.4, 4.0, 4.25, 4.5, 5.0, 6.3, 7.0, 8.0, 9.6, 12]); ear = (X > 7.0) & (Y < 7) & (Y > -2.4) & (Z > -2.2) & (Z < 2.7)
         scalp = (1-step(-.45, .45, Z-zl+.14*noise(6, 15)))*step(-5.2, -3.8, Y)*~ear*(1-step(3.2, 2.2, Y+.15*noise(4, 16)) if False else ~ear*1.)*np.where((Z > -2.4) & (Y < 4), step(1.9, 3.4, Y+.16*noise(4, 16))*step(2.2, 3.2, Z), 1)
-        beard = np.maximum(step(-3.4, -4.3, Y) if False else 1-step(-4.4, -3.6, Y-.62*np.maximum(0, X-3.0)), G(0, -1.95, 2.6, .55))*step(-11.5, -9, Y)*(1-lips)*step(2.6, 3.6, Z)*(1-.6*G(1.5, -4.6, .5, .35)); fine = np.clip(.75+.35*noise(.8, 17), 0, 1.4)
+        beard = np.maximum(step(-3.4, -4.3, Y) if False else 1-step(-4.4, -3.6, Y-.62*np.maximum(0, X-3.0)), G(0, -1.95, 2.6, .55))*step(-9.4, -6.2, Y+.2*(10-Z)*0)*(1-lips)*step(2.6, 3.6, Z)*(1-.6*G(1.5, -4.6, .5, .35)); fine = np.clip(.75+.35*noise(.8, 17), 0, 1.4)
         out[1, :, part*H:(part+1)*H] = np.stack([np.clip(A, 0, 1), np.clip(Bf, 0, 1), np.clip(np.where(scalp > beard*.5, .5+.5*scalp, .5*beard*fine*.95), 0, 1)], 2)
     for a, k in zip(out, ('skin', 'lines')): Image.fromarray(np.rint(np.clip(a, 0, 1)*255).astype('u1')).save(OUT/f'{k}.jpg', quality=86, subsampling=0); print(k, (OUT/f'{k}.jpg').stat().st_size)
 
