@@ -1,14 +1,15 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { Face, unpack } from './face.js?v=1'
+import { Face, unpack } from './face.js?v=2'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, srgb) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob())); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
-  const [b, skin, lines] = await Promise.all([get('face.bin?v=1').then(r => r.arrayBuffer()), pic('skin.jpg?v=1'), pic('lines.jpg?v=1')]); return { face: unpack(b), skin, lines } })()
+  const [b, skin, lines] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2')]); return { face: unpack(b), skin, lines } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
 const TONE = [.55, .345, .255], IRIS = { Ana: [.16, .07, .025], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
-const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.105, .066, .032], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
+const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const num = v => v.toFixed(4)
 const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`
 
@@ -22,8 +23,9 @@ function skinMaterial(s, who, face, u) {
       .replace('#include <map_fragment>', `mask = texture2D(map, vMapUv).rgb; lineMap = texture2D(lines, vMapUv).rgb; amp = smoothstep(vec2(.035, .045), vec2(.30, .36), vFold) + age * vec2(.34, .28);
         vec3 tone = vec3(${tone.map(num)}); float t = 1. + (mask.r - .5) * 1.9; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.);
         col *= mix(vec3(1.), vec3(1.02, .50, .47), red * .95); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.05, 1., .95), .18 * pale);
+        float lipMask = smoothstep(.45, .75, mask.g); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.18, .95, .88), .42 * age * lipMask); col *= 1. - age * (.08 * smoothstep(.55, .8, vn(vMapUv * vec2(90., 45.))) + .12 * smoothstep(.84, .92, vn(vMapUv * vec2(260., 210.) + 7.))) * (1. - lipMask);
         col *= 1. - tired * .32 * smoothstep(.53, .40, mask.r); vec3 hairs = vec3(HAIRCOL); col = mix(col, hairs, mask.b * BROW);
-        float scalp = max(0., lineMap.b - .5) * 2., beard = min(lineMap.b, .5) * 2.; col = mix(col, hairs * (.7 + .6 * vn(vMapUv * vec2(900., 260.))), scalp * SCALP); col = mix(col, mix(col, hairs, .75) * .8, beard * BEARDK * .55);
+        float scalp = max(0., lineMap.b - .5) * 2. * (1. - .8 * age * smoothstep(.02, .06, vRest.x)), beard = min(lineMap.b, .5) * 2.; col = mix(col, hairs * (.7 + .6 * vn(vMapUv * vec2(900., 260.))), scalp * SCALP); col = mix(col, mix(col, hairs, .75) * .8, beard * BEARDK * .55);
         col *= 1. - .42 * clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.);
         if (vKind.x > .5 && vKind.x < 1.5) { float deep = smoothstep(.02, .06, vKind.w); col = mix(tone * vec3(.85, .42, .40), vec3(.16, .035, .03), deep) * mix(1., .25, deep); } else if (vKind.x > 1.5) col = mix(tone, vec3(.50, .20, .17), .75);
         if (vKind.x < .5) { float lip = smoothstep(.45, .75, mask.g), sky = smoothstep(.05, .72, vKind.z); col = mix(col, tone * vec3(.95, .46, .42), lip * (1. - sky) * .8); col *= mix(mix(.16, .30 + .45 * gape, lip), 1., sky); } diffuseColor.rgb = col;`.replace('HAIRCOL', (HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6)).map(num)).replace('BROW', who.form === 'M' ? '.95' : '.8').replace('SCALP', '.93').replace('BEARDK', num(BEARD[who.name] ?? 0)))
@@ -53,11 +55,11 @@ function hardMaterial(u) { const m = new T.MeshPhysicalMaterial({ roughness: .22
 
 /** The head of one person as a Three.js group, in the rest frame of the body. rest: the 17 joints. */
 export async function makeHead(who) {
-  const s = await common(), person = unpack(await (await get(who.name.toLowerCase() + '.bin?v=1')).arrayBuffer()), face = new Face(s.face, person), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
+  const s = await common(), person = unpack(await (await get(who.name.toLowerCase() + '.bin?v=2')).arrayBuffer()), face = new Face(s.face, person), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
   const u = { chest: { value: new T.Matrix4() }, jaw: { value: new T.Matrix4() }, age: { value: Math.max(0, (who.age - 28) / 50) }, wet: { value: .6 }, flush: { value: 0 }, tired: { value: 0 }, pale: { value: 0 }, pupil: { value: .15 }, sore: { value: 0 }, gape: { value: 0 } }
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).
-  const kind = new Float32Array(4 * all), smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, front = person.eyes[0].at, lip = face.pair[9][0], low = front[1] - .155 * size * 100, high = front[1] - .06 * size * 100
+  const kind = new Float32Array(4 * all), front = person.eyes[0].at, lip = face.pair[9][0], low = front[1] - .155 * size * 100, high = front[1] - .06 * size * 100
   for (let i = 0; i < all; i++) { const j = i < n ? i : a.dup[i - n]; kind.set([a.part[j], (1 - smooth(low, high, face.rest[3 * j + 1])) * (1 - smooth(front[0] - .052, front[0] - .022, face.rest[3 * j]) * smooth(low - .02, low + .02, face.rest[3 * j + 1])) * (1 - face.W[j]), a.shade[j] / 255, Math.max(0, face.rest[3 * lip] - face.rest[3 * j])], 4 * i) } put(g, 'kind', kind, 4); g.setIndex(new T.BufferAttribute(a.tri, 1))
   const skin = new T.Mesh(g, skinMaterial(s, who, face, u)); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true; group.add(skin)
   const ball = new T.SphereGeometry(1, 40, 28); ball.rotateZ(-Math.PI / 2); const eyes = face.eyes.map(e => { const own = { turned: { value: new T.Matrix3() }, edge: { value: new T.Vector3() } }, m = new T.Mesh(ball, eyeMaterial(who, u, own)); m.position.set(...e.at); m.scale.setScalar(e.r * .992); m.userData = own; m.frustumCulled = false; group.add(m); return m })
@@ -75,7 +77,7 @@ export async function makeHead(who) {
 
 function lashRoots(face) {
   const out = [], { rest, common: { a } } = face; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
-  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? 96 : 44; if (upper) e.top = Math.max(...phi); else e.base = Math.min(...phi)
+  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? 96 : 44
     for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; if (t < .1) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? .0080 : .0042) * (.55 + .45 * Math.min(1, t * 1.6)) * (.75 + .4 * rnd()), fan: -e.side * (across * .5 + .25 * (rnd() - .5)), wide: .00014 + .00006 * rnd() }) } }
   return out
 }
@@ -86,11 +88,20 @@ function drawLashes(face, roots, out) {
 }
 
 /** Take the still head off a mesh of figure.js and put the moving one in its place. Returns the head; call head.follow(links, rest) after each move of the body. */
+/** The hair of the source is a hard shell that stands away from the new head. Bring its front edge near the skin, and raise it a little for older men (build-face.py knows the same lift). */
+function fitHair(mesh, a, face, who) {
+  const { rest, n } = face, e = face.eyes[0].at, front = [], age = Math.max(0, (who.age - 45) / 32), P = mesh.geometry.attributes.position.array, seen = new Set(); for (let i = 0; i < n; i++) if (rest[3 * i] > -.03 && rest[3 * i + 1] > e[1] - .11 && !face.common.a.part[i]) front.push(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2])
+  a.lists.forEach(([l], k) => { const { start, count } = mesh.geometry.groups[k], I = mesh.geometry.index.array; for (let j = start; j < start + count; j++) if (l >= 8 || !who.hair && (who.form === 'M' ? l === 4 : l === 0 && a.uv[2 * I[j]] < .43 && a.uv[2 * I[j] + 1] > .71875 && a.pos[3 * I[j] + 1] > e[1] - .27)) seen.add(I[j]) })
+  for (const i of seen) { const o = 3 * i, x = a.pos[o]; let y = a.pos[o + 1]; const z = a.pos[o + 2], w = smooth(.0, .045, x) * smooth(e[1] - .09, e[1] - .03, y); if (!w) continue; if (who.form === 'M') y += .014 * age * w * (1 - smooth(e[1] + .06, e[1] + .13, y))
+    let best = 1, b = 0; for (let j = 0; j < front.length; j += 3) { const u = front[j] - x, v = front[j + 1] - y, q = front[j + 2] - z, d = u * u + v * v + q * q; if (d < best) { best = d; b = j } } const d = Math.sqrt(best), want = Math.min(d, .004 + .25 * Math.max(0, d - .004)), t = w * (1 - want / Math.max(d, 1e-6)) * smooth(.09, .06, d)
+    a.pos[o] = P[o] = x + (front[b] - x) * t; a.pos[o + 1] = P[o + 1] = y + (front[b + 1] - y) * t; a.pos[o + 2] = P[o + 2] = z + (front[b + 2] - z) * t }
+}
 export async function wear(mesh, who, rest) {
   const head = await makeHead(who), g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, neck = 1.383 + up, F = who.form === 'F', keep = [], groups = []
   a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => { const y = a.pos[3 * i + 1], x = a.pos[3 * i], z = a.pos[3 * i + 2]; if (l >= 8 || y < neck - .03 || Math.hypot(x, z) > .19) return false; if (l === -1) return who.look && y > neck + .02 && Math.hypot(a.tint[3 * i] - .62 * (who.skin?.[0] ?? 1), 0) < .02 && Math.hypot(x + .008, z) < .075
       if (!F) return l === 1 || l === 2; if (who.look) return l === 0; const u = a.uv[2 * i], v = a.uv[2 * i + 1]; return !who.hair && l === 0 && u > .425 && u < .592 && v > .795 && !(u < .43 && v > .71875) && y > neck && (y > neck + .075 || Math.hypot(x + .008, z) < .072) } // the back of the collar shares that part of the picture
     for (let j = start; j < start + count; j += 3) { const t = [idx[j], idx[j + 1], idx[j + 2]]; if (!t.every(old)) keep.push(...t) } groups.push([from, keep.length - from]) })
+  if (!mesh.userData.combed) { mesh.userData.combed = true; fitHair(mesh, a, head.face, who) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(keep), 1)); g.clearGroups(); groups.forEach(([s, c], k) => g.addGroup(s, c, k)); mesh.add(head.group); head.group.matrixAutoUpdate = false
   const H = new T.Matrix4(), C = new T.Matrix4(), link = (m, links, b) => { const o = 12 * b, r = rest[b], L = links, v = k => L[o + k] - L[o + 3 + 3 * k] * r[0] - L[o + 4 + 3 * k] * r[1] - L[o + 5 + 3 * k] * r[2]; return m.set(L[o + 3], L[o + 4], L[o + 5], v(0), L[o + 6], L[o + 7], L[o + 8], v(1), L[o + 9], L[o + 10], L[o + 11], v(2), 0, 0, 0, 1) }
   head.follow = links => { link(H, links, 16); link(C, links, 1); head.group.matrix.copy(H); head.group.matrixWorldNeedsUpdate = true; head.u.chest.value.copy(H).invert().multiply(C) }

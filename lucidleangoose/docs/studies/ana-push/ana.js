@@ -1,9 +1,9 @@
 // Ana in 3D: the physics is rummage/src/d3 as WebAssembly; the picture is her existing dressed mesh, moved by the solved links.
 // Record: docs/people-body/ana-push.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=2'
-import { PEOPLE } from '../rummage/people.js?v=1'
-import { bodyFace } from '../faces/body.js?v=1'
+import { NB, figure, skin } from '../rummage/figure.js?v=3'
+import { PEOPLE } from '../rummage/people.js?v=2'
+import { bodyFace } from '../faces/body.js?v=2'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]

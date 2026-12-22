@@ -70,6 +70,20 @@ def lids(x, ids, eye, R):
     wu = np.where(isup, 1-step(.10, .62, a), 0)*near*front; wl = np.where(~isup, 1-step(.10, .60, b), 0)*near*front
     ends = np.where(x[:, 0] < X.min(), 1-step(0, .35, X.min()-x[:, 0]), np.where(x[:, 0] > X.max(), 1-step(0, .35, x[:, 0]-X.max()), 1)); return wu*gap, wl*gap, float(gap.max()), np.maximum(np.where(isup, 1-step(.10, .62, a), 0), np.where(~isup, 1-step(.10, .60, b), 0))*near*front*ends
 
+def older(y, eyes, age):
+    """The shape of an older face (choices, from the usual descriptions of facial ageing): thinner and longer lips, jowls, hollow cheeks and temples, a fold beside the nose, bags, a lower brow and nose tip, loose skin at the neck."""
+    a = min(1.1, max(0, (age-42)/33)); n = 14062
+    if not a: return y
+    p = y[:n]; s = np.sign(p[:, 0]); X = abs(p[:, 0]); q = np.c_[X, p[:, 1:]]; d = np.zeros((n, 3)); outer = np.arange(n) < 11248
+    def lump(c, r, v): g = np.exp(-(((q-c)/r)**2).sum(1)); d[:] += g[:, None]*np.array(v, float)
+    lump((3.7, -5.6, 8.6), (1.2, 1.2, 1.8), (.20, -.55, .15)); lump((2.4, -6.3, 9.6), (.6, .9, 1.2), (-.05, .10, -.22)) # jowl, and the notch in front of it
+    lump((4.6, -1.6, 8.4), (1.3, 1.6, 1.8), (-.38, 0, -.22)); lump((5.8, 4.6, 7), (1.3, 1.5, 2), (-.32, 0, -.10)) # cheek and temple
+    lump((3.1, -1.7, 10), (.75, 1.1, 1.2), (.08, -.25, .24)); lump((2.55, -2.9, 10.3), (.35, .8, 1), (0, 0, -.16)) # fold beside the nose and mouth
+    lump((3.0, .9, 10), (1.2, .45, 1.2), (0, -.05, .16)); lump((2.6, .1, 10.3), (1.1, .4, 1.2), (0, 0, -.14)); lump((3.9, 5.1, 9.9), (1.6, .8, 1.6), (0, -.32, .06)) # bag, groove under it, outer brow
+    lump((0, -.2, 12.6), (1.1, .9, 1.4), (0, -.28, 0)); lump((2.5, -3.6, 10.2), (.7, .7, 1), (0, -.18, -.03)); lump((0, -8.6, 7.4), (1.3, 1.3, 2.4), (0, -.55, .1)); lump((1.1, -11, 5), (.45, 2.2, 1.6), (0, 0, .28))
+    line = -3.45; h = p[:, 1]-line; lip = (1-step(1.7, 2.7, X))*step(8.5, 9.8, p[:, 2])*outer; t = np.clip(abs(h), 0, 2.4); flat = .42*t*(1-step(.55, 2.3, t)); d[:, 1] -= np.sign(h)*flat*lip; d[:, 2] -= .16*np.exp(-((t-.5)/.45)**2)*lip
+    far = np.min([np.linalg.norm(p-e, axis=1)/r for e, r in eyes], axis=0); d *= step(1.12, 1.6, far)[:, None]; d[:, 0] *= s; y = y.copy(); y[:n] += a*d; return y
+
 def person(z, h, name, form):
     r = np.random.default_rng(zlib.crc32(name.encode())); c = np.r_[SHAPE[name], r.normal(0, .75, 27)]; c[3:] = np.clip(c[3:], -1.3, 1.3)
     x = z['neutral']+np.tensordot(c, z['identity'][:30], 1); cheek, jaw, nose = h['shape'][8:11]
@@ -80,7 +94,7 @@ def person(z, h, name, form):
     eyes = []
     for lo in (21451, 23021): # left, right: the eyeball stays round, and the lids move with it as one piece
         b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R)); v = y[:9409]-m; r_ = np.linalg.norm(v, axis=1); y[:9409] = m+v*np.where((r_ < R*1.015) & (v[:, 2] > -.1*R), R*1.015/np.maximum(r_, 1e-6), 1)[:, None]
-    return y, eyes
+    return older(y, eyes, h['age']), eyes
 
 def main():
     z = load(sys.argv[1]); heads = json.load(open(sys.argv[2])); f = Face(z); f.jawall = f.jaw; n = f.n; x = f.x; ms = f.m
@@ -177,7 +191,9 @@ def head(z, f, h, name, ring, H, UV, T):
     M = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]])*s/100; front = mid+[0, 0, 1.45]; t = at-M@front; body = lambda p: p@M.T+t
     b = body(y[:n]); low = 1-step(-15, -8, y[:n, 1]); b[:, 2] -= low*eye[2]; b[:, 0] -= low*(.010 if h['form'] == 'F' else .004)
     # The scalp stays under the hair of this person: move points in, along the ray from the middle of the skull, to 3 mm below the hair surface.
-    hair = h['groups'].get('8', h['groups'].get('12')); hv = np.array(hair['v']).reshape(-1, 3); ht = np.array(hair['f']).reshape(-1, 3); c = body(np.array([[0, 5.5, 1.5]]))[0]; top = np.where((f.x[:, 1] > -1) & (np.arange(n) < 11248) & ~((f.x[:, 2] > 6) & (f.x[:, 1] < 5.4)))[0]
+    hair = h['groups'].get('8', h['groups'].get('12')); hv = np.array(hair['v']).reshape(-1, 3); ht = np.array(hair['f']).reshape(-1, 3)
+    if h['form'] == 'M': hv[:, 1] += .014*max(0, (h['age']-45)/32)*step(0, .045, hv[:, 0])*step(at[1]-.09, at[1]-.03, hv[:, 1])*(1-step(at[1]+.06, at[1]+.13, hv[:, 1])) # the raised hair line of older men, as fitHair in head.js
+    c = body(np.array([[0, 5.5, 1.5]]))[0]; top = np.where((f.x[:, 1] > -1) & (np.arange(n) < 11248) & ~((f.x[:, 2] > 6) & (f.x[:, 1] < 5.4)))[0]
     d = b[top]-c; R = np.linalg.norm(d, axis=1); d /= R[:, None]; far = np.full(len(top), np.inf); a0, a1, a2 = [hv[ht[:, k]] for k in range(3)]; e1, e2 = a1-a0, a2-a0
     for i in range(len(top)):
         q = np.cross(d[i], e2); det = (e1*q).sum(1); ok = abs(det) > 1e-12; inv = np.where(ok, 1/np.where(ok, det, 1), 0); tv = c-a0; u = (tv*q).sum(1)*inv; k = np.cross(tv, e1); v = (k@d[i])*inv; w = (e2*k).sum(1)*inv; hit = ok & (u >= -.01) & (v >= -.01) & (u+v <= 1.01) & (w > .03)

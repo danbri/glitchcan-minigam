@@ -26,7 +26,7 @@ reflexes that we wrote by hand from sources. One exception: when a person says "
 | Bulge | The volume term pushes the skin out where it becomes short | The belly of a muscle does not swell |
 | Folds | The stretch of the skin near each point gives the depth of forehead lines, frown lines, crow's feet and lip lines. Age adds folds | Folds are in the light and colour, not in the shape |
 | Jaw | One rigid bone with mass. It turns and slides forward at the same time. Masseter, temporalis and the openers move it | One path for the slide. Little movement to the side |
-| Eyes | Eyeballs turn. The lids turn about the eyeball. The upper lid follows the eye down and up | No tear fluid. No third lid |
+| Eyes | Eyeballs turn. The lids turn about the eyeball. At rest the upper lid covers the top of the iris. The upper lid follows the eye down and up | No tear fluid. No third lid |
 | Lips | Nine contact areas. A contact can push, but not pull | Contact of lip and teeth is not solved. A fixed rule keeps the inside of the lip in front of the teeth |
 | Mouth | Teeth, gums, tongue surface and lining | The tongue surface does not move. The soft tongue of the tongue gym is not in the face |
 
@@ -65,6 +65,16 @@ The movements are for one person (Leon) at full drive, measured by [`check-faces
 ([Dusseldorp and others 2021](https://doi.org/10.1111/ocr.12400)). Zygomaticus major alone gives 10.2 mm here, thus it is a little below that range. A real smile also uses other muscles.
 We did not find open measured values for the other muscles. For these we compared only the direction with FACS, and the size is our choice.
 
+## Age
+
+The age of a person changes the shape and the colour, not only the depth of the folds. All sizes are our choices, from the usual descriptions of an older face.
+
+- **Shape, from 42 years up:** thinner and longer lips, jowls, hollow cheeks and temples, a fold beside the nose and mouth, bags under the eyes, a lower outer brow, a lower nose tip,
+  and loose skin under the chin.
+- **Colour:** paler lips and faint spots. Ian (67) has grey hair and brows now.
+- **Hair line:** it goes up to 14 mm higher for men above 45.
+- **Hair shell:** the front edge now lies near the skin for all twelve persons.
+
 ## Checks
 
 All checks pass for all twelve persons. The numbers are in [`checks.json`](../studies/faces/checks.json).
@@ -73,13 +83,13 @@ All checks pass for all twelve persons. The numbers are in [`checks.json`](../st
 |---|---|
 | Movement with no drive | 0 mm |
 | Difference between left and right drive (mirror) | 0.54 mm or less |
-| Gap between shut lids | 0.13 mm or less |
+| Gap between shut lids | 0.12 mm or less |
 | Lids that cross; lid in the eyeball | 0.01 mm or less; 0 mm |
 | Lips that go through each other | 0.30 mm or less |
-| Lips open at the widest jaw | 57 to 69 mm |
-| Change of head volume for one muscle pair | -7 to +14 ml of 2235 ml |
-| Blinks in a minute: rest, attention, dry air, tired | 16.8, 5, 31.1, 25.8 |
-| Blink: shut, open again | 25 ms, 279 ms |
+| Lips open at the widest jaw | 53 to 69 mm |
+| Change of head volume for one muscle pair | -7 to +14 ml of 2238 ml |
+| Blinks in a minute: rest, attention, dry air, tired | 16.2, 4.7, 31.0, 25.3 |
+| Blink: shut, open again | 25 ms, 275 ms |
 | First eye muscle after a push | 42 ms |
 | "aba": lips open in the vowel, least gap in the b | 14.2 mm, 0.0 mm |
 | Lip gap of the face against the tongue gym, for "aba", "eeba", "ada" | Correlation 0.91, 0.94, 0.97 |
@@ -98,7 +108,7 @@ The volume check has a wide limit (22 ml), because one layer cannot keep the vol
 | `effort` | 0 to 1, share of the strength | Frown first, then narrow eyes, then corners out and teeth together. Red cheeks |
 | `tired` | 0 to 1 | Heavy lids, brow helps the lid, corners sink, slow blinks, red eyes |
 | `breath`, `vent` | -1 to 1; 0 to 1 | Nostrils open before air goes in. With a large need the mouth opens |
-| `gaze`, `busy` | Point in m; 0 to 1 | Eyes and lids turn. Attention gives fewer blinks |
+| `gaze`, `busy` | Point in m; 0 to 1 | Eyes and lids turn. Attention gives fewer blinks. The eyes also make small jumps of 0.3 to 1.5 degrees, and at rest a look to the side now and then |
 | `dry` | 0 to 1 | More blinks, dull lips, red eyes |
 | `mouth` | Jaw angle and three lip values | From the tongue gym ([`tongue.js`](../studies/faces/tongue.js)) |
 | `push(size)` | Event | Startle: blink, neck and mouth, then brows up |
@@ -140,7 +150,7 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - The pucker is weak.
 - At the widest jaw a crease shows at the angle of the jaw.
 - The upper lip hides the upper front teeth when only the jaw opens. The lower front teeth are low.
-- Hair is still the old hard shell. On some women it covers a brow.
+- Hair is still the old hard shell. On the women it covers one brow or a part of it. The front edge of the hair of some men is jagged.
 - Skin at the neck and the collar can show a small gap on a large turn of the head.
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.
