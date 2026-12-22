@@ -3,11 +3,11 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, mix, skin } from './figure.js?v=6'
 import { PEOPLE } from './people.js?v=3'
-import { personLight } from '../faces/light.js?v=2'
-import { bodyFace } from '../faces/body.js?v=21'
+import { personLight } from '../faces/light.js?v=4'
+import { bodyFace } from '../faces/body.js?v=24'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, TOUCH = 818, FEET = 829, HITS = 840
-import { orbit, buttons } from '../faces/orbit.js?v=2'
+import { orbit, buttons } from '../faces/orbit.js?v=4'
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 // The solver works in the units of the body; `world` holds everything that it moves, and its scale is the size of the person.
 let who = PEOPLE[0], world, w, state, was, now_, mesh, muscles, dots, scene, camera, gl, rest = [], bin, things = [], ghost
@@ -133,7 +133,7 @@ for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow']]) $
 const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value; const d = +$('#dull').value; $('#dull').nextElementSibling.value = d ? d < .75 ? 'sharp' : d <= 1.25 ? 'usual' : 'dull' : 'exact'; $('#tired').nextElementSibling.value = Math.round(100 * $('#tired').value) + '%' }; show()
 $('#dull').oninput = $('#tired').oninput = $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 try {
-  const OURS = 'people-policy.bin?v=2', // the one network that all twelve practised with
+  const OURS = 'people-policy.bin?v=3', // her network (checkpoints/ana-long3.pi)
      get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=9'), get(OURS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build(); cam = orbit(T, canvas, camera, { yaw: -.95, pitch: .22, far: 2.9, face: .85, fit: a => Math.max(1.12, .98 / a), pick: () => [mesh], head: () => place(16, [.02, .06, 0]).multiplyScalar(who.len), body: () => { const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); if (state[2] > 0) { const k = place(CHEST, [0, .2, 0]).multiplyScalar(who.len); return c.set((c.x + k.x) / 2, .3, (c.z + k.z) / 2) } return c.set(c.x + .22, Math.max(.35, c.y * .9), c.z + .05) } }); buttons(cam, $('#near'), $('#whole'))
   const nets = { [OURS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }

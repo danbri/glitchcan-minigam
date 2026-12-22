@@ -1,0 +1,66 @@
+// Task 'dance': Ana dances to sound that she hears. Ears, sense of the beat, network and body are rummage/dance-page as WebAssembly (the code of the
+// practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
+import { networks, solvers } from './files.js'
+import { SOURCES, dancerSound, strip } from './sound.js'
+const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
+
+export async function dance(who) {
+  const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
+  const [code, net] = await Promise.all([load(solvers.dance), load(networks.dance)]), w = (await WebAssembly.instantiate(code, {})).instance.exports
+  const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
+  { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
+  if (!w.d_learned()) throw Error('The network does not fit the body.')
+  let seed = 1, before, last, shown, owed = 0, replay = null
+  const tape = [], rate = 30 / Math.sqrt(who.len)
+  const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
+  w.d_who(0); w.d_new(seed); fresh()
+  const sound = dancerSound(w, () => last)
+  const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
+  const blend = (a, b, t) => { shown = b.slice(); for (let i = LINKS; i < HITS; i++) shown[i] = a[i] + (b[i] - a[i]) * t }
+  const again = () => { if (replay) sound.awake(true); fresh() }
+  return {
+    name: 'dance', sound,
+    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))),
+    get links() { return shown.subarray(LINKS, ACT) },
+    get muscles() { return shown.subarray(ACT, ACT + NM) },
+    get contacts() { return Array.from({ length: last[2] }, (_, i) => Array.from(last.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
+    get fallen() { return shown[1] > 0 },
+    /** The beat that she feels: place in the beat 0 to 1, beats a second, how sure. */
+    get beat() { return { at: shown[4] - Math.floor(shown[4]), speed: shown[5], sure: shown[6] } },
+    get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
+    get says() {
+      if (!last[3]) return 'The calculation failed'
+      if (last[1]) return 'She fell'
+      if (replay) return 'Slow replay'
+      if (sound.note) return sound.note
+      if (!sound.on && !this.fed) return 'Waits for sound'
+      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) + ' a minute' : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
+    },
+    advance(dt) {
+      if (replay) { replay.at += dt * rate * 0.25; const i = Math.floor(replay.at); if (i + 1 < replay.tape.length) return blend(replay.tape[i], replay.tape[i + 1], replay.at - i); replay = null; sound.awake(true) }
+      sound.listen(); owed += dt * rate; let n = Math.min(4, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) step(); blend(before, last, owed)
+    },
+    push(size, [x, z]) { if (replay) return; const l = Math.hypot(x, z) || 1; w.d_push((x / l) * size, (z / l) * size) },
+    again,
+    close() { sound.close() },
+    awake(yes) { if (!replay) sound.awake(yes) },
+    strip: (canvas) => strip(canvas, sound),
+    actions: [
+      { id: 'play', label: () => (sound.on ? 'Stop' : 'Start sound'), on: () => sound.on, run: () => { if (replay) { replay = null; sound.awake(true) } return sound.toggle() } },
+      { id: 'music', label: () => 'New music', run: () => { if (sound.from !== 'band') sound.use('band'); sound.band(true) } },
+    ],
+    settings: [
+      { id: 'source', label: 'Sound', choices: SOURCES, get: () => sound.from, set: (v) => sound.use(v) },
+      { id: 'file', label: 'Sound file', file: 'audio/*', set: (f) => sound.load(f) },
+      { id: 'tempo', label: 'Tempo of the band', range: [60, 180, 1], get: () => sound.tempo, set: (v) => sound.setTempo(v) },
+      { id: 'volume', label: 'Volume', range: [0, 1, 0.01], get: () => sound.volume, set: (v) => { sound.volume = v } },
+      ...['Kick', 'Snare', 'Hat', 'Tom'].map((label, k) => ({ id: 'drum' + k, label, run: () => { if (sound.from !== 'pad') { sound.use('pad'); sound.toggle().then(() => sound.drum(k)) } else sound.drum(k) } })),
+      { id: 'style', label: 'New style', run: () => w.d_style(Math.floor(Math.random() * 1e9)) },
+      { id: 'shove', label: 'Push her', run: (ana) => ana.shove?.(14) },
+      { id: 'replay', label: 'Slow replay', run: () => { if (tape.length > 20 && !replay) { replay = { tape: tape.slice(-180), at: 0 }; sound.awake(false) } } },
+      { id: 'again', label: 'Stand up again', run: again },
+    ],
+    /** For tests: seconds of the band go to the ears without a loudspeaker. */
+    feed(secs) { this.fed = true; for (let t = 0; t < secs; t += 1 / rate) { const n = Math.round(48000 / rate), p = w.b_play(n), s = new Float32Array(w.memory.buffer, p, n).slice(), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(s); w.d_hear(n); step() } shown = last; return { truth: w.b_truth(0), bpm: w.b_truth(1), beat: last[4], speed: last[5], sure: last[6], fell: last[1] } },
+  }
+}
