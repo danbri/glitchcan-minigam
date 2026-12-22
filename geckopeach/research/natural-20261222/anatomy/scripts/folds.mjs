@@ -11,15 +11,15 @@ export const FOLDS = {
   Z: 5, // multiplies all masses and stiffnesses: same pitch, smaller movement
   L: 1.4, T: 0.3, m1: 0.02, m2: 0.02, M: 0.1, k1: 10000, k2: 7000, kc: 4000, K: 200000, z1: 0.05, z2: 0.1, zb: 0.1,
   f00: 113, // Hz at tension 1 (measured with scan.mjs)
-  x0: 0.012, x0Rd: 0.03, // half gap at the back end of the folds, cm: base and change for each unit of Rd over 0.66
-  press: 0.007, // cm: the folds overlap by this at rest (pressed together)
+  x0: 0.005, x0Rd: 0.03, // half gap at the back end of the folds, cm: base and change for each unit of Rd over 0.66
+  press: 0.01, // cm: the folds overlap by this at rest (pressed together)
   chink: 0.012, // cm2, gap at the back that never closes
-  pMin: 2.2, p0: 8, pExp: 0.9, // cmH2O: lung pressure = pMin + (p0 - pMin) voicing^pExp
+  pMin: 2.2, p0: 8.6, pExp: 0.9, // cmH2O: lung pressure = pMin + (p0 - pMin) voicing^pExp
   span: 0.12, // cm: half gap added by full abduction
-  twitch: 0.006, twitchHz: 18, // motor-unit ripple of the tension (share, RMS); Titze 1991 calculates 0.2 to 1.2 % in f0
-  drift: 0.006, driftHz: 1.5, pRip: 0.02, pRipHz: 8, // slow drift of tension; ripple of the lung pressure (share, RMS)
-  gRip: 0.0012, gRipHz: 12, // cm: ripple of the half gap
-  noise: 1, reC: 1200, nLp: 0.3, // flow noise: gain, critical Reynolds number, coefficient of the second low pass
+  twitch: 0.012, twitchHz: 18, // motor-unit ripple of the tension (share, RMS); Titze 1991 calculates 0.2 to 1.2 % in f0
+  drift: 0.006, driftHz: 1.5, pRip: 0.05, pRipHz: 8, // slow drift of tension; ripple of the lung pressure (share, RMS)
+  gRip: 0.002, gRipHz: 12, // cm: ripple of the half gap
+  noise: 6, reC: 1200, nLp: 0.07, // flow noise: gain, critical Reynolds number, coefficient of the second low pass
   servo: 0.25, // share of the pitch error corrected in each period
   couple: 1, // 0: the tract does not act on the folds and the flow
   mfdr: 350000, level: 1, // cm3/s2 that equals 1 in the LF source; level match
@@ -89,7 +89,9 @@ export function withFolds(e, o = {}) {
   const set = core.setControl.bind(core); core.setControl = (x) => { c = x; set(x) }
   const leak = Math.exp((-2 * Math.PI * 15) / e.fs), clamp = (v) => Math.min(1, Math.max(0, v))
   const bp = new g.turbBp.constructor(), lp = new g.turbLp.constructor()
+  const sv = { x: 0, y: 0, k: 0 }
   g.step = () => {
+    if (F.air) return inhale(F, q, sv, e.fs) * q.level // breath in (lungs.mjs)
     const t = g.target, A0 = Math.max(0.2, tr.A[0]), unit = (RHO_C / A0) * q.mfdr
     pint = pint * leak + ((tr.L[0] / tr.sA[0]) * unit) / e.fs // pressure of the wave that comes back to the folds
     if (!c) return 0
@@ -105,4 +107,11 @@ export function withFolds(e, o = {}) {
     return (d / q.mfdr) * q.level + n * t.turb * (0.3 + 0.7 * g.openness * Math.min(1, t.voicing + 0.4)) * 0.6
   }
   e.folds = F; return e
+}
+
+// Air inwards through the open folds: the flow is given by the chest; the noise follows the same Reynolds rule as in the flow equation, with the width of the open gap.
+function inhale(F, q, s, fs) {
+  const { U, gap, gain } = F.air, A = Math.max(0.05, q.L * gap), v = Math.abs(U) * 1000 / A, d = 2 * gap, Re = (RHO * v * d) / 1.86e-4
+  s.x += 0.35 * (F.rng() - s.x); s.y += 0.04 * (s.x - s.y); s.k += q.nLp * (s.x - s.y - s.k)
+  const Un = Re > q.reC ? gain * q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * s.k : 0, d1 = (Un - (s.p || 0)) * fs; s.p = Un; return d1 / q.mfdr
 }
