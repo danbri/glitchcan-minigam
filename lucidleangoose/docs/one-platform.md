@@ -61,6 +61,16 @@ Rules:
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
 5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
 
+## Ana becomes a signed distance field
+The owner, 2026-12-22: "Mesh? This is supposed to be SDF modeled, no?" Correct. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
+
+Target: each layer (section above) is a distance field in the rest pose, and the meshes are only its source.
+1. **Fields.** Each closed layer mesh becomes a narrow band of bricks: about 1 mm on head and hands, 2 to 2.5 mm on the body. Clothes can be an offset of the skin with folds, a coat an offset of the shirt.
+2. **Movement.** The tetrahedra round bone, muscle, fat and skin (soft tissue solver) carry the fields. A ray that enters a tetrahedron goes by one linear map into the rest pose and marches there. The face uses a thin shell of tetrahedra, moved by its 25 muscle pairs.
+3. **What this gives and a mesh does not:** cut planes and wounds at any place, soft unions of skin and lids, exact thickness for light through ears and nose, contact shade, clothes that keep a distance from the skin, the same distance for contact of hair, hands and carried things.
+4. **Proof before change:** the mesh stays until the field is as good at 0.4 m and 4 m and the time for a frame on the phone tier is measured. The first proof is head and neck: skin, skull and the space between them. Codex supplies the fast march (bricks, skipping, reuse); the person layers use its interface, not a second renderer.
+5. The app may keep a mesh made from the field for far figures and shadow maps.
+
 ## Order
 1. `#ana?do=push` with the solved body, clothes, face and hair in WebGPU: the smallest complete slice. Compare pictures and frame time with the study page.
 2. `do=dance` (sound in, beat display), `do=bin`, `do=hands`, `do=face`. After each: its study page becomes a redirect.

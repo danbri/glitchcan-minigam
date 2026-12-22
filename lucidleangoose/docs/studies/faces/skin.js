@@ -188,8 +188,16 @@ export function skinMaterial(map, u, { hairs, beard, lips = [1, .93, .93], light
 const lights = () => T.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= ( directLight.visible && receiveShadow )', 'skL = directLight.direction; skShadow = ( directLight.visible && receiveShadow )').replaceAll('getShadow( directionalShadowMap', 'skSoft( directionalShadowMap').replace(/(LightInfo\( [^;]*directLight \);)/g, '$1 skShadow = skNear = 1.;')
 
 /** Give the bare skin of the body mesh of figure.js (neck, arms, hands, feet) the colour and the light of the face. Its picture only changes the colour a little: nails, knuckles, folds. Clothes keep their own light. u: uniforms of the head. */
+/** Other colours for the light cloth of the source picture; its folds stay. Linear. Ana, 2026-12-22: clothes of an adult at work, not a school shirt. */
+export const DYE = { Ana: { shirt: [.030, .042, .075], trousers: [.105, .098, .092] } }
+const DYED = d => `float hue = (pic.r - pic.b) / max(wash, .01); bool bareArm = vFlesh.w > .75 || vFlesh.w > .3 && !metal && (vFlesh.y > 600. ? vFlesh.y < (vFlesh.z > 0. ? 1021. : 1011.) : hue > .27); if (bareArm && live > .5) skIs = 1.; if (skIs > .5 && !bareArm) skIs = 0.;
+  if (!bareArm) { float belt = smoothstep(.56, .68, hue) * smoothstep(1055., 1075., vFlesh.y) * (1. - smoothstep(1160., 1170., vFlesh.y)), low = 1. - smoothstep(.14, .24, hue), l = dot(pic, vec3(.3, .6, .1)); low = max(low * (1. - smoothstep(1000., 1060., vFlesh.y)), 1. - smoothstep(850., 880., vFlesh.y));
+    vec3 cloth = mix(vec3(${d.shirt.map(num3)}) * pow(l / .60, 1.5), vec3(${d.trousers.map(num3)}) * pow(l / .72, 1.6), low); diffuseColor.rgb = mix(cloth, diffuseColor.rgb * .75, belt); }`
+const num3 = v => v.toFixed(4)
 export function bodySkin(mesh, who, u, light) {
-  const a = mesh.userData, g = mesh.geometry, at = new Float32Array(4 * a.n); if (!a.flesh) return; for (let i = 0; i < a.n; i++) { for (let k = 0; k < 3; k++) at[4 * i + k] = a.pos[3 * i + k] * who.len * 1000; at[4 * i + 3] = a.flesh[i] } g.setAttribute('flesh', new T.BufferAttribute(at, 4))
+  const a = mesh.userData, g = mesh.geometry, at = new Float32Array(4 * a.n), dye = DYE[who.name]
+  if (dye && a.sewn) { const c = g.attributes.color; for (let i = a.sewn; i < a.n; i++) { const l = .3 * a.tint[3 * i] + .6 * a.tint[3 * i + 1] + .1 * a.tint[3 * i + 2]; c.setXYZ(i, ...dye.shirt.map(v => v * (l / .6) ** 1.5)) } c.needsUpdate = true }
+  if (!a.flesh) return; for (let i = 0; i < a.n; i++) { for (let k = 0; k < 3; k++) at[4 * i + k] = a.pos[3 * i + k] * who.len * 1000; at[4 * i + 3] = a.flesh[i] } g.setAttribute('flesh', new T.BufferAttribute(at, 4))
   a.lists.forEach(([l, list], k) => { if (l >= 8 || !list.some(i => a.flesh[i])) return; const m = mesh.material[k], mean = { value: middle(m.map?.image, a, list) }
     m.onBeforeCompile = c => { Object.assign(c.uniforms, u, { fleshMean: mean })
       c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 flesh; varying vec4 vFlesh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlesh = flesh;')
@@ -205,6 +213,7 @@ void skIndirect2(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in
   skIs = 0.; vec3 pic = ${m.map ? 'texture2D(map, vMapUv).rgb' : 'vec3(1.)'}; float wash = max(pic.r, max(pic.g, pic.b));
   bool metal = (pic.r - pic.b) / max(wash, .01) < .34 && vFlesh.w > .75; /* the watch in the picture */ if (vFlesh.w > .75 && ${m.map ? '!metal' : 'true'}) skIs = 1.; else if (vFlesh.w > .3 && wash > .05 && pic.r > pic.g * 1.18 && pic.g > pic.b * 1.04 && (pic.r - pic.b) / wash > .38) skIs = 1.; skIs *= live;
   #include <color_fragment>
+  ${m.map && DYE[who.name] ? DYED(DYE[who.name]) : ''}
   ${m.map ? 'if (metal && live > .5) diffuseColor.rgb = pic * .7;' : ''}
   if (skIs > .5) { vec3 rel = clamp(pic / fleshMean, .35, 1.7); float grey = dot(rel, vec3(.3, .6, .1)), red = clamp(rel.r / max(rel.g, .05) - 1., -.4, .8), blot = sk_noise(vFlesh.xy / 21. + vFlesh.z / 17.) - .5;
     float blood = base.y * 1.15 * (1. + 1.6 * red + .5 * blot + .6 * flush) * (1. - .6 * pale) * (1. + .5 * cold), mel = base.x * mix(1.15, 1., smoothstep(.6, 1.2, grey)); skTint = sk_colour(mel, blood, .12 + .2 * pale) * mix(1., clamp(grey, .4, 1.25), .75); diffuseColor.rgb = skTint; }`)
