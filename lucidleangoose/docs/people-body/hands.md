@@ -4,6 +4,7 @@ Status: 22 December 2026. The hands work on a bench and on a public page. The pe
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).
+- The Rust code is on the branch `wip/hands` until it goes to `master`.
 - Picture: `docs/studies/hands/hand-skin.js`, `scripts/build-hand-skin.py`, `docs/studies/rummage/figure.js`.
 - The wrist of body 2, measured: [hands/wrist-body2.md](hands/wrist-body2.md).
 
