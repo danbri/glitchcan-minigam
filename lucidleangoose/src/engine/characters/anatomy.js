@@ -1664,6 +1664,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
  */
 export function softLayer(body, muscles, fat) {
   const r4 = (v) => v.map((x) => +x.toFixed(4))
+  // Zero inverse mass pins a particle. Rounding kilograms to tenths
+  // froze small animals' muscles and fat below 50 g.
+  const kg = (mass) => mass < 0.1 ? +mass.toPrecision(6) : +mass.toFixed(1)
   const points = [],
     constraints = [],
     skin = []
@@ -1675,7 +1678,7 @@ export function softLayer(body, muscles, fat) {
       { id: m.name + '.origin', at: r4(m.o), pose: true, from: m.origin },
       { id: m.name + '.insertion', at: r4(m.i), pose: true, from: m.insertion },
       { id: m.name + '.guide', at: r4(mid), pose: true, from: 'midpoint of the tendons, lifted out by the bulge' },
-      { id: m.name, at: r4(mid), tissue: 'muscle', mass: +(TISSUES.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)).toFixed(1) },
+      { id: m.name, at: r4(mid), tissue: 'muscle', mass: kg(TISSUES.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)) },
     )
     constraints.push(
       { type: 'distance', a: m.name + '.origin', b: m.name, tissue: 'tendon', span: half },
@@ -1687,7 +1690,7 @@ export function softLayer(body, muscles, fat) {
   for (const f of fat) {
     points.push(
       { id: f.name + '.home', at: r4(f.home), pose: true, from: f.at },
-      { id: f.name, at: r4(f.home), tissue: 'fat', mass: +f.mass.toFixed(1) },
+      { id: f.name, at: r4(f.home), tissue: 'fat', mass: kg(f.mass) },
     )
     constraints.push({ type: 'spring', a: f.name, b: f.name + '.home', tissue: 'fat' })
     skin.push({ shape: f.name, kind: 'point', point: f.name })

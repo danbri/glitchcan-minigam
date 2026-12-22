@@ -66,3 +66,63 @@ test('the near and far coat follow the same pose with all four visible paws at g
       for (const x of [...bounds.min.toArray(), ...bounds.max.toArray()]) assert.ok(Math.abs(x) < 0.7)
   }
 })
+
+import { claudio, hindlimbs, lookout } from '../src/worlds/claudio.js'
+
+test('the gastrocnemius keeps leverage through both ranges and conserves instantaneous power', () => {
+  const {sim} = createClaudioBody()
+  const state=hindlimbs(sim)
+  assert.equal(state.muscles.length,2)
+  for(const m of sim.muscles.filter(m=>m.shape)) assert.ok(m.mass>0 && Number.isFinite(m.mass),m.name)
+  for(const m of sim.muscles.filter(m=>m.twoHinge)){
+    const r=m.route, h=m.j, k=r.proximal
+    const {path}=r
+    const muscle=state.muscles.find(s=>s.id===m.name)
+    assert.equal(muscle.proximal.joint,k.name)
+    assert.ok(Math.abs(m.span-path.solve(h.angle,k.angle).length)<1e-8)
+    assert.ok(Math.abs(muscle.mass-.02938)<.0001)
+    for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
+      const a=h.lo+i*(h.hi-h.lo)/20, b=k.lo+j*(k.hi-k.lo)/20
+      const {arm,proximalArm}=path.solve(a,b)
+      assert.ok(arm<-.005 && proximalArm<-.005)
+      const eps=1e-6, u=-1.28, v=.76
+      const speed=(path.solve(a+eps*u,b+eps*v).length-path.solve(a-eps*u,b-eps*v).length)/(2*eps)
+      assert.ok(Math.abs(m.force*(speed+arm*u+proximalArm*v))<1e-7)
+    }
+  }
+})
+
+test('free stance carries more load on the forefeet and changes when the left calf loses tension', () => {
+  const a=createClaudioBody().sim, b=createClaudioBody().sim
+  assert.equal(a.body.trunk.posture,0)
+  assert.equal(a.body.trunk.rollPosture,0)
+  const front=a.limbs.filter(l=>l.fore).reduce((n,l)=>n+l.force[1],0)/(9.81*CLAUDIO.mass)
+  assert.ok(front>.57 && front<.62)
+  const calf=b.muscles.find(m=>m.name==='calfL')
+  calf.fmax=0
+  for(let i=0;i<12;i++) for(const s of [a,b])s.step(1/120,{free:true})
+  const held=a.limb('hindL'), weak=b.limb('hindL')
+  assert.equal(calf.force,0)
+  assert.ok(weak.force[1]<.5*held.force[1] && weak.force[1]>0)
+  assert.ok(b.limb('hindR').force[1]>a.limb('hindR').force[1])
+  for(const k of [1,2]) assert.ok(weak.joints[k].angle>held.joints[k].angle+.01)
+  assert.ok(b.trunk.y<a.trunk.y)
+})
+
+test('a moving cue interrupts fixation, then habituates. A second camera cannot advance the solver',()=>{
+  const watch=lookout(), left={id:'left',point:[.3,0,.7]},right={id:'right',point:[-.4,0,1]}
+  assert.equal(watch(.1,[left,right]).id,'left')
+  right.point[2]=.8
+  assert.equal(watch(.1,[left,right]).id,'right')
+  for(let i=0;i<14;i++) watch(.1,[left,right])
+  assert.equal(watch(.1,[left,right]).id,'left')
+  assert.equal(watch(.1,[{id:'back',point:[0,0,-1]}]).id,null)
+  const dog=claudio()
+  dog.pose(0,[left])
+  dog.pose(.3,[left])
+  assert.ok(dog.sim.yaw.angle>.01)
+  const yaw=dog.sim.yaw.angle
+  dog.pose(.3,[right])
+  assert.equal(dog.sim.yaw.angle,yaw)
+  assert.equal(dog.stats.paws,4)
+})
