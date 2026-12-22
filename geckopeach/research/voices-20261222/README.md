@@ -20,6 +20,8 @@ All scripts use the render worker and the cached runner of research/loss-2026122
 
 - Sentences: Harvard lists 56-62 (70), not used before in this repository. Noise seeds 7 and 8. Lists 63-72 stay reserved.
 - Settings: `base` (voice of 2026-12-21), `G` (its repair), `new` (the scale of the line search with the lowest fit loss, crest factor under 19 dB).
+  Added at 11:06 UTC, before any confirm clip of the woman or the girl and before any confirm score was read: when two scales are equal
+  within 1 SE, the smaller step is used. Girl: 0.2 (fit loss -67 +- 15) and not 0.35 (-70 +- 18; UTMOS22 and word errors better at 0.2). Woman 0.35, boy 0.2.
 - Judges: parakeet-tdt, whisper-small, moonshine-base, hubert-large; clean and telephone; UTMOS22. hubert-large was used in the line
   search and for the start point, the other three were not used at all.
 - Rule for each voice: `new` is adopted only if its four-judge mean (clean and telephone) is better than `G` by more than 1.645 SE AND
