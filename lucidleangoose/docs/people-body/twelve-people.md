@@ -287,7 +287,7 @@ Test ([run 51082948156](https://github.com/danbri/glitchcan-minigam/actions/runs
 | 0.84 m | 0 % | 62 % | 0 % | 15 % | 0 % | 70 % |
 | 0.88 m | 0 % | 50 % | 0 % | 0 % | 0 % | 45 % |
 
-The shared network also wins at 0.76 to 0.84 m, where Ana's own network fails. Its practice had more high rims: half of the cases of the other people are scaled by their size. Falls were 0 % at all these rims, except Anya at 0.88 m (12 %); trials that end because the
+The shared network also wins at 0.76 to 0.84 m, where Ana's own network fails. A possible reason, not tested: for a small person the same bin is higher in units of the body, so the shared practice had more bins that are high for the body; and it was longer. Falls were 0 % at all these rims, except Anya at 0.88 m (12 %); trials that end because the
 feet left the bin are not counted in this table.
 
 **Still wrong: the hand knocks hard.** Of the wins in 60 bins, those with less than 3 mm of overlap in the soft contact (condition 5 of the pass rule for Ana) are 3 of 56 for Ana, 4 of 56 for Anya and 0 of
