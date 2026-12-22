@@ -55,7 +55,7 @@ export class Reflexes {
     const own = Object.keys(this.extra).length ? this.extra : this.resting, calm = own === this.extra ? 1 : (1 - .8 * D) * (1 - .6 * E) // an expression that is asked for replaces the resting face; danger and effort cover it
     for (const k in own) { const v = Array.isArray(own[k]) ? own[k].map(x => x * calm) : own[k] * calm; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
     f.drive.fill(0); for (const k in d) Array.isArray(d[k]) ? (f.set(k, d[k][0], 0), f.set(k, d[k][1], 1)) : f.set(k, d[k]); this.drives = d; f.gaze = s.gaze
-    this.pupil += (.115 + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
+    this.pupil += ((this.face.openLook ? .175 : .115) + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
   }
   /** Jump to the state after minutes, for a slider or a still picture. */
   settle() { const s = this.signal; for (const k in this.low) this.low[k] = s[k]; this.heat = clamp(.75 * s.effort + .45 * over(s.vent, .2)); this.red = clamp(.35 * s.effort + .75 * this.heat); this.sweat = clamp(1.5 * (this.heat - .3)) }

@@ -2,8 +2,8 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=2'
-import { Face, unpack } from './face.js?v=5'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=7'
+import { Face, unpack } from './face.js?v=6'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=8'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
@@ -29,7 +29,7 @@ function oldSkin(s, who, face, u) {
     c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D lines; uniform float age, wet, flush, tired, pale, gape; varying vec2 vFold; varying vec4 vKind; varying vec3 vRest; ${NOISE}\nvec3 mask, lineMap; vec2 amp;`)
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\nfloat high(vec2 p){ vec3 a = texture2D(map, p).rgb, b = texture2D(lines, p).rgb; return .55 * a.r - .5 * a.b * .3 - 1.5 * (b.r * amp.x + b.g * amp.y); }`)
       .replace('#include <map_fragment>', `mask = texture2D(map, vMapUv).rgb; lineMap = texture2D(lines, vMapUv).rgb; amp = smoothstep(vec2(.035, .045), vec2(.30, .36), vFold) + age * vec2(.34, .28);
-        vec3 tone = vec3(${tone.map(num)}); float t = 1. + (mask.r - .5) * 1.9; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.);
+        vec3 tone = vec3(${tone.map(num)}); float t = 1. + (mask.r - .5) * ${PLAIN.has(who.name) ? '1.0' : '1.9'}; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.); ${PLAIN.has(who.name) ? 'red *= mix(.35, 1., smoothstep(.40, .62, mask.g)); /* even cheeks */' : ''}
         col *= mix(vec3(1.), vec3(1.02, .50, .47), red * .95); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.05, 1., .95), .18 * pale);
         float lipMask = smoothstep(.45, .75, mask.g); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.18, .95, .88), .42 * age * lipMask); col *= 1. - age * (.08 * smoothstep(.55, .8, vn(vMapUv * vec2(90., 45.))) + .12 * smoothstep(.84, .92, vn(vMapUv * vec2(260., 210.) + 7.))) * (1. - lipMask);
         col *= 1. - tired * .32 * smoothstep(.53, .40, mask.r); vec3 hairs = vec3(HAIRCOL); col = mix(col, hairs, mask.b * BROW);
@@ -48,7 +48,7 @@ function oldSkin(s, who, face, u) {
 function eyeMaterial(who, u, eye) {
   const m = new T.MeshPhysicalMaterial({ roughness: .06, specularIntensity: .75 }), iris = (IRIS[who.name] ?? IRIS.Ana).map(num)
   m.onBeforeCompile = c => { Object.assign(c.uniforms, u, eye); c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir = position;')
-    c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDir; uniform float pupil, sore, age; uniform mat3 turned; uniform vec3 edge; float hi; ${NOISE}`).replace('#include <map_fragment>', `vec3 e = normalize(vDir); float r = acos(clamp(e.x, -1., 1.)), a = atan(e.y, e.z), I = .372; vec3 white = vec3(.70, .655, .60);
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDir; uniform float pupil, sore, age; uniform mat3 turned; uniform vec3 edge; float hi; ${NOISE}`).replace('#include <map_fragment>', `vec3 e = normalize(vDir); float r = acos(clamp(e.x, -1., 1.)), a = atan(e.y, e.z), I = ${num(PLAIN.has(who.name) ? .41 : .372)}; vec3 white = vec3(.70, .655, .60);
       float vein = pow(vn(vec2(a * 9. + 3. * vn(vec2(a * 5., r * 6.)), r * 5.)), 5.); white = mix(white, vec3(.62, .22, .17), clamp((.05 + sore * .6) * smoothstep(.45, 1.1, r) + vein * (.10 + sore * .8) * smoothstep(.40, .75, r), 0., .8));
       float ray = vn(vec2(a * 14., r * 7.)) * .6 + vn(vec2(a * 34., r * 12.)) * .4; vec3 ir = vec3(${iris}) * (.55 + 1.15 * ray) * (1. + .9 * smoothstep(.30, pupil, r) * (1. - smoothstep(pupil, pupil + .10, r))) * 1.65; ir *= mix(1., .20, smoothstep(I - .075, I + .01, r)) * (.7 + .3 * vn(vec2(a * 5., 3.)));
       vec3 col = mix(ir, white, smoothstep(I - .03, I + .045, r)); col *= smoothstep(pupil - .012, pupil + .014, r) * .985 + .015;
@@ -63,7 +63,7 @@ function hardMaterial(u) { const m = new T.MeshPhysicalMaterial({ roughness: .22
 
 /** The head of one person as a Three.js group, in the rest frame of the body. rest: the 17 joints. */
 export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, light = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false } = {}) {
-  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=2', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, (who.age - 28) / 50) }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
+  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=2', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, (who.age - 28) / 50), wide: PLAIN.has(who.name) ? 1.1 : 1 }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
   const u = { chest: { value: new T.Matrix4() }, jaw: { value: new T.Matrix4() }, age: { value: Math.max(0, (who.age - 28) / 50) }, wet: { value: .6 }, flush: { value: 0 }, tired: { value: 0 }, pale: { value: 0 }, pupil: { value: .15 }, sore: { value: 0 }, gape: { value: 0 }, ...skinUniforms(who, own, s.zones, s.lines) }; u.uEye.value.set(face.eyes[0].at[0], face.eyes[0].at[1])
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).
@@ -86,9 +86,9 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
 }
 
 function lashRoots(face) {
-  const out = [], { rest, common: { a } } = face; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
-  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? 124 : 56
-    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < .1 || gap < (upper ? .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), wide: .00014 + .00006 * rnd() }) } }
+  const out = [], { rest, common: { a } } = face, bare = face.openLook; /* no lower lashes, short upper ones: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
+  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? bare ? 90 : 124 : bare ? 0 : 56
+    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < .1 || gap < (upper ? .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? bare ? .0060 : .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), wide: .00014 + .00006 * rnd() }) } }
   return out
 }
 function drawLashes(face, roots, out) {
