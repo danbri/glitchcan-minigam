@@ -4,7 +4,7 @@
 
 **[Orchid Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market)** · [Over the awnings](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=lanterns) · [Close](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=gate) · [Onlookers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=people) · [Side](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=ground)
 
-[Square still](orchid-walk.jpg) · [Close still](orchid-close.jpg)
+[Ana up close](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=ana) · [Flight suit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=flight) · [Portrait still](ana.jpg) · [Full figure still](ana-flight.jpg) · [Square still](orchid-walk.jpg) · [Close still](orchid-close.jpg)
 
 The capture above is the [WebGPU frame at 1.1 seconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&time=1.1) at 1184 × 756 with the controls hidden. Play resumes the clock. You can pause and fly around the same pose. The question mark shows the range along the centre ray and links back to orbit.
 
@@ -26,6 +26,16 @@ The study reuses Drift’s geographic frame, named destinations, city plan and t
 
 The orbit view approximates the globe with a sphere, climate and haze. A local height cache takes over near the surface. Caves and structures belong to selected destinations. They are invented, as are the stones. A change of local origin can change the small-scale layout. Projected ice samples have finite thickness error, and segment tests can miss thin obstacles. Current shading approximates stone shadows. There is no complete planet-wide volumetric hierarchy or hardware benchmark against Mote.
 
+## Ana follows the lamp moth · 22 December 2026
+
+[![Ana in the lantern light](ana.jpg)](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=ana)
+
+Watch [the portrait](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=ana) for the head turn, blink and reflections on her goggles. In [the group](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=gate) watch the glove rise as the moth descends. [Full figure](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/?site=market&view=flight) shows the stance. Append `&time=1.1` to hold the frame used for each still.
+
+* [Ana](ana.js) wears the [Heath flight suit](../../../scripts/heath-ana.mjs) over a fitted adaptation of [Free 018 Kana Walk](https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f) by [ddd](https://sketchfab.com/endonoriko), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source and changes](../../people-body/heath-human.md). The market loads the existing scan, alters the face, hair, clothes and pose, and keeps the source UVs and limb weights. The costume is built on the CPU once. GPU compute poses 25,017 vertices. The key shadow, camera, reflection and contact probe use the same 41,320 triangles alongside nine SDF actors. The goggles reflect stylised lights. The soles stay planted. This is a directed response to the moth position, with no AVBD, autonomous perception or walking.
+* In [browser.mjs](browser.mjs) a ray from (−0.50, 1.18, 4.00) along −Z reaches Squibb at 6.064 m at 0.1 s and Ana at 1.023 m at 2.4 s. The torso test at x = −0.89 and 2 s gives 1.011 m. All three approaches block, then allow a retreat. [Lean](../../../lean/Planet.md) covers the exact two-sided intersection calculation. The GPU uses f32 and skips near-parallel hits. Distance to clothing is unsigned because the mesh is open. Eight samples can miss a thin surface on a long move. A triangle dispatch per probe suits a single featured actor. Measure on hardware before trying a crowd.
+* Early builds collided with terrain WGSL names. Frame and projection code are now shared separately. Existing Heath and terrain shaders matched byte for byte. The first render showed orange through the cowl, flat goggles and controls over the boots. Easing the wool, adding a 1024² self-shadow, changing the glass highlights and pulling back the camera improved the result. At 390 × 720 the old Close view cut Ana off. The wider one keeps all three actors in view. Checked with Chromium and SwiftShader, including a touch viewport.
+
 ## A visitor at the night market · 22 December 2026
 
 Can the new planet camera carry the original Lucid fields and the mood of the [old Drift night market](../../img/look-market_1_stalls-vs-drift-lite-night-20261215d.jpg)? The eye should go from the enormous animal to a very small light and then to the parking robot lifting a paddle. Shift to the side and the passengers, stall lamps and train should still frame that encounter.
@@ -45,7 +55,7 @@ Run from lucidleangoose with project dependencies, Playwright Chromium and the p
 npm run verify:lean
 (cd lean && lake env lean Axioms.lean)
 node docs/studies/titan-atlas/build.mjs --check
-node --test --test-isolation=none tests/{drift-splat-sites,flight,titan-atlas,titan-market}.test.js docs/studies/titan-atlas/settlers.test.mjs
+node --test --test-isolation=none tests/{drift-splat-sites,flight,titan-atlas,titan-market}.test.js docs/studies/titan-atlas/{settlers,ana}.test.mjs
 node docs/studies/titan-atlas/browser.mjs --routes
 ```
 
