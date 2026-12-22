@@ -45,3 +45,23 @@ What made the face look distressed: inner brows up, lids wide open, small pupils
 
 Third message, about 22:20 UTC: "Eyes look like CGI marbles, balding eyelashes and eyebrows." Changes: the eye has a soft-lit base and a separate wet coat, an iris behind a clear front (refraction), shadow of the lids, a wet lower edge; lashes and brows thinner than a pixel become fainter and are not left out.
 Fourth message, about 22:30 UTC: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." The movement must come from the physics of the hair (inertia, stiffness, damping, air, contact with head and shoulders); the principles are the test: follow-through, overlap of the ends, arcs, settling.
+
+Fifth to seventh message, about 22:35 to 22:50 UTC: "The character named here as 'Ana is unambiguously a cis woman with 'conventional 1990s-2020s mainstream western dress and gender presentation"; "Make clear she is 25-30 yo. Currently looks schoolkid awkward. Possibly it is the bad hair and schoolish clothes"; "Think what a highly skilled hairdresser would say".
+- Shape (`soften` in `faces/face.js`): narrower jaw and nose, flatter brow ridge, fuller lips, clear cheekbones with a flat cheek below. Eyes 1.045 of the source (1.1 looked like a child), chin of full length.
+- Colour (`ZONES` in `faces/head.js`): faint rose on cheeks, nose, ears; no lipstick or blusher look. Rim of the lids wet and pink, pink inner corner, soft window in the eye.
+- Clothes (`DYE` in `faces/skin.js`): ink blue shirt, grey trousers, leather belt; the photographed folds stay. The outfits of `scripts/heath-wardrobe.mjs` look like a cartoon at this distance and are not used.
+- Hair: curtain fringe, layers in front of the ears, root lift, even chestnut colour (in work).
+
+Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet ("Mulletty prison breakout stuff") and is gone. Now: long bob to the shoulder, part 13 mm off centre, open curtain fringe, sides in front of the ears. Picture: `docs/people-body/ana/look-adult.jpg`. Rule for pictures (owner): always show the whole head and all of the hair.
+
+23:05 to 23:25 UTC, the owner: "This hair is better. Yes ditch fringe. Face a bit grey and potatoey and cheekbones to exagerrated like triangle faced alien. Also try not to look too much like Scarlett Johansen pls"; "There is a deadness in the eyes"; "many of your images only show lower half of face/hair"; "Arm also a bit lumpy and weird".
+- No fringe: loose waves to the shoulder, part 16 mm off centre. Brows have 2.4 times the pigment of the hair.
+- Shape: jaw, cheekbones, nose and lips go back most of the way to the source; a round, soft outline. Ana must not look like a real person: no very full lips, no strong cheekbones.
+- Skin: warmer base, more rose, a few faint freckles.
+- Eyes: lighter iris and white, larger soft window, and a goal: with no task she looks at the camera for 7 of 9 s (`meet` in `faces/body.js`), with small jumps of the eye. A slight smile at rest.
+- The face view (`faceFar` in `faces/orbit.js`) holds the whole head and all of the hair on each page.
+- Open: the arm (shoulder seam, folds and width of the sleeve), hard collar.
+
+Skin, 23:15 UTC, after the third Gemini text: light spreads under the skin with a different reach for red, green and blue; ears and nostrils let light through; pores from `micro` in `faces/skin.js`; forehead, nose and chin shine a little, cheeks are matt. Pictures: `docs/people-body/ana/look-2-*.jpg`. Open: neck tendons, collar, weave of the cloth, single hard hairs at the forehead, brows look too pale from 1 m.
+
+Eyes, 23:30 UTC, after the fourth Gemini text ("mildly cross-eyed"): the pupil stands 4 degrees outward of the line of sight (angle kappa, `wanted` in `faces/face.js`). Brows darker from 1 m. Sleeve edge, belt, ankles, relaxed hand: hands subagent. Hair line: hair subagent. Resting stance: dance subagent.

@@ -4,6 +4,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 import { sew } from '../faces/shirt.js?v=2'
 import { BONES, spread, turn } from './twist.js?v=1'
 import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
+import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 export const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
@@ -56,7 +57,7 @@ function wrists(rest, real) {
 
 const files = {} // each source mesh and its pictures load once
 const source = form => files[form] ??= (async () => {
-  const r = await fetch(`../picture-house/heath-human-${form}.bin?v=${form === 'M' ? '869ec490' : 'c706c1d9'}`); if (!r.ok) throw Error('mesh')
+  const r = await fetch(place_(`../picture-house/heath-human-${form}.bin?v=${form === 'M' ? '869ec490' : 'c706c1d9'}`, import.meta.url)); if (!r.ok) throw Error('mesh')
   const data = await r.arrayBuffer(), d = new DataView(data), n = d.getUint32(4, true), m = d.getUint32(8, true), maps = []; let o = 16 + n * 24 + m * 4
   for (let k = d.getUint32(12, true); k > 0; k--) { const size = d.getUint32(o, true), map = new T.Texture(await createImageBitmap(new Blob([new Uint8Array(data, o + 4, size)]))); o += 4 + size
     map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true; maps.push(map) }
@@ -85,12 +86,16 @@ function digits(links, rest) {
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
 }
 const M = new Float32Array((BONES + 2 * PARTS + 1) * 12)
-/** Move the skin. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. */
-export function skin(mesh, links, rest, fingers) {
-  const real = mesh.userData.real; if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
+/** The matrices of the skin: 17 links, 28 bones of the arms (twist.js), 2 x 32 of the hands, the left palm; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. The same array each time. */
+export function matrices(links, rest, fingers, real) {
+  if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
   const h = fingers ?? digits(links, rest); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
   for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }
-  turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b])
+  turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b]); return M
+}
+/** Move the skin on the CPU (the app does this on the GPU: src/engine/ana/). */
+export function skin(mesh, links, rest, fingers) {
+  matrices(links, rest, fingers, mesh.userData.real)
   const { pos, nor, bone, wt, n } = mesh.userData, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array
   for (let i = 0; i < n; i++) { const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], u = nor[3 * i], v = nor[3 * i + 1], q = nor[3 * i + 2]
     for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 6 * i; j < 6 * i + 6 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }

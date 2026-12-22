@@ -143,6 +143,7 @@
       </select></label>
       <label id="atlas-places" hidden>Landing<select id="atlas-site"></select></label>
       <label id="atlas-views" hidden>View<select id="atlas-view"></select></label>
+      <div id="ana-settings" hidden></div>
       <div id="atlas-river" hidden>
         <label>Time (UTC)<input type="range" min="0" max="23.99" step=".01" id="atlas-hour" /></label>
         <label>Tide<input type="range" min="0" max="1" step=".01" id="atlas-tide" /></label>
@@ -407,6 +408,11 @@
             <button class="glass" id="whale-next">
               <i data-icon="SkipForward"></i><span>Surface</span>
             </button>
+          </div>
+          <div id="ana-actions" hidden>
+            <canvas id="ana-strip" role="img" aria-label="What Ana hears: low, middle and high sound of three seconds, and lines where she expects the beat" hidden></canvas>
+            <div id="ana-tasks" role="group" aria-label="What Ana does"></div>
+            <div id="ana-buttons"></div>
           </div>
           <div id="orchard-actions" hidden>
             <button class="glass" id="fruit-again" aria-label="Start a new harvest">Pick again</button>

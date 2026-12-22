@@ -15,8 +15,8 @@ Today there are at least three: the solved body of `rummage/` (17 or 34 links, 6
 | Part | Place | State today | Owner |
 |---|---|---|---|
 | Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | five files, one for each page | Claude Code |
-| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | to write | Claude Code |
-| Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | JavaScript on the CPU | Claude Code |
+| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | live with the task `push` | Claude Code |
+| Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | `person.js`, `skin.js`: WGSL, 0.0002 mm from the CPU version | Claude Code |
 | Face muscles, expressions, reflexes | `src/engine/ana/face/`, from `docs/studies/faces/` | already shared with the orchard | Claude Code |
 | Head picture (WGSL), hair (WGSL) | `src/worlds/orchard-head.js`; `docs/studies/faces/hair-gpu.js` | the orchard has the head; the new hair is not in it | Codex: head pass and lights; Claude Code: skin colour, hair |
 | Layers: clothes, skin, fat, muscle, bone | `src/engine/characters/` | in work (`wip/body-layers`) | Claude Code |
@@ -29,13 +29,13 @@ Today there are at least three: the solved body of `rummage/` (17 or 34 links, 6
 Actor interface (first version; change it here first):
 
 ```js
-const ana = await createAna({ device, format, frame, asset, bind })   // the helpers of atlas.js
+const ana = await createAna({ device, format, frame, asset, make }, { task: 'push', phone, calm })   // the helpers of atlas.js
 ana.task('dance', options)      // loads the learned network of the task
 ana.advance(dt)                 // physics, reflexes, network, face
 ana.state                       // links (place and rotation), muscle activation, contacts, senses, task signals
 ana.express({ zygomaticusMajor: .75 })   // muscle activation of the face, added to the reflexes
 ana.layers.set('skin', false)
-ana.pose(compute); ana.shadow(cmd); ana.render(pass)
+ana.pose({ eye, rt, up, fw, f }, width, height); ana.shadow(cmd); ana.render(pass)   // pass: depth32float, 'greater', 4 samples
 ana.pivot('face' | 'body')      // for the camera
 ```
 
@@ -61,6 +61,23 @@ Rules:
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
 5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
 
+## Lowest quality for people and clothes
+The owner, 2026-12-22, about the drawn "silk" outfit of `scripts/heath-wardrobe.mjs`: "Never ever use graphics this bad!"
+- Do not put the drawn outfits of `scripts/heath-wardrobe.mjs` (and its coat, tailor, layer files) on a person in the app or on a page of Ana: flat colour, tube sleeves, thick outlines, ribbon collars.
+- A garment needs: real cut and seams, folds that follow the body, cloth with thickness at every edge, a weave or grain that shows at 0.4 m, and cloth physics or a fitted deformation. Sources: photographed or scanned cloth with a clear licence, or a simulated pattern.
+- Look at each garment at 0.4 m and 4 m, from front, side and back, before it goes to `master`. If it looks like a cartoon, do not publish it; "no data" in the layer list is better.
+- The outfits are still in the older picture-house and street studies. They go away when those people move to the app.
+
+## Ana becomes a signed distance field
+The owner, 2026-12-22: "Mesh? This is supposed to be SDF modeled, no?" Correct. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
+
+Target: each layer (section above) is a distance field in the rest pose, and the meshes are only its source.
+1. **Fields.** Each closed layer mesh becomes a narrow band of bricks: about 1 mm on head and hands, 2 to 2.5 mm on the body. Clothes can be an offset of the skin with folds, a coat an offset of the shirt.
+2. **Movement.** The tetrahedra round bone, muscle, fat and skin (soft tissue solver) carry the fields. A ray that enters a tetrahedron goes by one linear map into the rest pose and marches there. The face uses a thin shell of tetrahedra, moved by its 25 muscle pairs.
+3. **What this gives and a mesh does not:** cut planes and wounds at any place, soft unions of skin and lids, exact thickness for light through ears and nose, contact shade, clothes that keep a distance from the skin, the same distance for contact of hair, hands and carried things.
+4. **Proof before change:** the mesh stays until the field is as good at 0.4 m and 4 m and the time for a frame on the phone tier is measured. The first proof is head and neck: skin, skull and the space between them. Codex supplies the fast march (bricks, skipping, reuse); the person layers use its interface, not a second renderer.
+5. The app may keep a mesh made from the field for far figures and shadow maps.
+
 ## Order
 1. `#ana?do=push` with the solved body, clothes, face and hair in WebGPU: the smallest complete slice. Compare pictures and frame time with the study page.
 2. `do=dance` (sound in, beat display), `do=bin`, `do=hands`, `do=face`. After each: its study page becomes a redirect.
@@ -69,3 +86,32 @@ Rules:
 5. The orchard's fruit as a learned task of the same body.
 
 A step is finished when the app link works at phone size with touch, the browser test of the app covers it, and the old page redirects.
+
+## State of `#ana` (2026-12-22)
+Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=push (`&view=face` opens at her face). Dance, first version: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=dance
+
+| File | Contents |
+|---|---|
+| `src/worlds/ana.js` | floor, passes, camera places, taps, the followed pivot |
+| `src/engine/ana/actor.js` | the interface above; the eyes look at the viewer when no task moves them |
+| `src/engine/ana/push.js` | the task: WebAssembly in, links and muscles out |
+| `src/engine/ana/dance.js`, `sound.js`, `ring.js` | the task dance: network, her ears, the band, file or microphone, the ring that lights on her beat |
+| `src/ana-controls.js` | the panel: a task gives its own `actions` and `settings` |
+| `src/engine/ana/person.js`, `skin.js`, `textures.js` | buffers, pipelines and WGSL of body, clothes, face, eyes, teeth, lashes; `hair-gpu.js` draws the strands |
+| `src/engine/ana/light.js` | bind group 0: view, sun, sky, one shadow map of 2048 points |
+| `src/engine/ana/files.js` | addresses of the data files. The study modules ask `docs/studies/faces/where.js` for an address, so page and app use the same module |
+| `scripts/check-ana-wgsl.mjs` | compiles the shaders of Ana in some seconds, without a build |
+| `scripts/ana-browser.mjs` | browser test at 390 x 780 with touch, WebGPU in software |
+
+- One copy of each module: the app imports `head.js`, `body.js`, `figure.js`, `hair-gpu.js` from `docs/studies/`. `vite.config.js` maps their three.js file to the one of the app and removes the version marks. They move to `src/engine/ana/` with the redirects.
+- The look of Ana is the one in `docs/people-body/look-of-people.md`, "Ana: the target look". `lookOf` in `head.js` gives its colours to both renderers.
+- Why not `src/worlds/orchard-head.js`: its pass is tied to the light, the scan and the posture of the orchard. Nothing of the orchard is changed. A later step can give the orchard this head.
+- Data (about 3.9 MB with the body) is fetched, not packed. `Lucid-Goose.html` finds it only beside the app.
+- `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
+
+### Two ways to the field (22 December, 23:30 UTC)
+The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
+- **Analytic head** (branch `wip/sdf-head`): a list of parameters, fitted to the present face. Few bytes, sharp at each distance, and the muscles move the parameters. Method only: the code of complete Shadertoy scenes is not free to copy.
+- **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
+- Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
+- Special layers: hair (strands), lashes and brows.

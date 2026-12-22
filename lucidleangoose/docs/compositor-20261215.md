@@ -18,6 +18,8 @@ Code:
 | [`src/engine/looks.js`](../src/engine/looks.js) | pure: tone curves, looks as data, `LOOK_RULES` (body, world, time, place), `FINISH_TIERS`, `finishSettings` |
 | [`src/engine/gpu-finish.js`](../src/engine/gpu-finish.js) | WGSL: the finish (glow, tone map, grade, haze, contact shade, depth of field, Earth -1 glitch) |
 | [`src/engine/gpu-style.js`](../src/engine/gpu-style.js) | WGSL: the Moglob styles (pixel, lines, vectrex, paint), chained after the finish |
+| [`src/engine/person-layers.js`](../src/engine/person-layers.js) | pure: the 38 layers of a person, the figures, the operations on a layer, the numbers for the shaders (section 16) |
+| [`src/person-panel.js`](../src/person-panel.js) | the list of the layers of a person, from the outside to the inside |
 | [`src/compositor-view.js`](../src/compositor-view.js) | runtime: drawn camera of the main view, layers, below ground and gauge, drones, panels, capture |
 | [`src/compositor-panel.js`](../src/compositor-panel.js) | the Compositor sheet (node editor look) |
 | [`src/compositor-tools.js`](../src/compositor-tools.js) | WebMCP tools `get_compositor`, `set_compositor`, `capture_view` |
@@ -68,6 +70,9 @@ before image operations, and a style cannot feed a camera.
 | `lines` | width, wash | pen lines from depth steps, creases and colour edges on paper | no |
 | `vectrex` | overlay, glow, persistence | phosphor lines on black, glow, afterglow from a history texture | no |
 | `paint` | dab, scale, fidelity | brush dabs on a jittered grid at a reduced scale, fewer while moving | no |
+| `part` | figure, layer | one layer of a person; the operations after it change only that layer (section 16) | yes |
+| `show`, `grade`, `light`, `outline`, `cut`, `push`, `glow`, `blur` | section 16 | operations on one layer | yes |
+| `join` | – | puts the layers together in depth order | yes |
 | `main` | – | the page's full screen view, exactly one | yes |
 | `inset` | label, corner | a picture-in-picture panel | no |
 | `minimap` | corner | a square top-down panel with an arrow and N | no |
@@ -155,6 +160,8 @@ Examples: `comp=pixel`, `comp=L.ghost.under:-10~main@person`, `comp=main@person.
   layers and below-ground stats, drones, presets and node types.
 - `set_compositor` `{preset | short | graph}`: changes what the person sees, so an agent needs the `move_view` grant
   (`?agentview=1` or `lucidGoose.cameras.grant('browser-agent')`). Refused graphs change nothing and say why.
+- `get_person_layers` (read only) and `set_person_layer` `{figure, layer, operation, values}`: the layers of a person,
+  with `no data` for a layer that does not exist. The second one needs the `move_view` grant.
 - `capture_view` `{quality}`: a JPEG data URL of the main view with the credit strip (attribution travels with
   the picture).
 
@@ -766,3 +773,37 @@ pass): every preset passes on the desktop, phone, iOS phone and Quest tiers.
    stays Drift's value.
 3. The view offset (15.1).
 4. The day haze band over the towers behind the lot (above).
+
+## 16. The layers of a person (version 3 of the graph, 2026-12-22)
+Contract and the owner's words: [`one-platform.md`](one-platform.md), "Every layer of a person is a compositor node".
+
+- **One node for each layer.** `part` has a figure (`ana`, or `character` for the characters of the anatomy panel)
+  and a layer name. The chain of operations after it changes only that layer. `join` is the end of all chains.
+  A layer that has no `part` node keeps its start state.
+- **A node does not know if a layer is a mesh, strands or a distance field.** The renderer supplies colour, depth and
+  the layer number of each pixel, and nothing else. Row 0 is "no person".
+- **The registry** is `src/engine/person-layers.js`. It has the 38 layers, their groups and numbers. A number does
+  not change after it is on `master`, because links and data files use the names and the shaders use the numbers.
+- **States:** `live`, `part` (the data is incomplete), `none` (no data). A world reports its states with
+  `world.personLayers() -> { ana: { shirt: 'live', coat: 'none' } }`. Without this function the world has no person,
+  and the Compositor button opens the node board as before.
+
+| Operation | Key | Values | Extra passes |
+|---|---|---|---|
+| show | `c` | clear, 0 to 1 | 0 |
+| grade | `g` | brightness, colour strength, warm or cool, hue | 0 |
+| light | `l` | from the viewer, along the rim | 0 |
+| outline | `o` | width in pixels, tone | 0 |
+| cut | `x` | axis (`h` height, `f` front, `s` side), place in mm, `a` to keep the other side | 0 |
+| push | `p` | mm along the normal | 0 |
+| glow | `w` | amount | 0.5 |
+| blur | `b` | radius in pixels | 0.5 |
+
+- **Link.** `P.<figure>.<layer>[:operation]…`, for example `comp=P.ana.shirt:c0.skin:c40~main@person.finish`: no
+  shirt, skin at 0.4. Old links with `L.skin:….anat:…` and version 2 graphs still open; `migrate` turns them into
+  `part` nodes of `character`.
+- **Budget.** Glow and blur need a picture of their own. `OWN_PICTURES` has the number for each tier (desktop 4,
+  phone 1, small phone and Quest 0). The linter names the nodes over the budget and the renderer leaves them out.
+- **Dressed.** Underwear stays when skin or fat is shown. This is in `resolveFigure`, so no link, tool or panel can
+  switch it off.
+- **Check:** `tests/person-layers.test.js` (rules) and `scripts/person-layers-browser.mjs` (the list by touch).

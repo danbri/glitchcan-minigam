@@ -43,6 +43,9 @@ parameters of the compositor's `layers` node (src/engine/compositor.js):
 | `skin` | `solid` (default), `ghost`, `off` | `skin:ghost` |
 | `anatomy` | letters `b` bones, `s` sinew, `f` fat, `m` muscles, `j` joints (ordered, checked) | `anat:bmj` |
 
+Since 2026-12-22 the graph stores these as `part` nodes of the figure `character`, one for each layer
+(docs/compositor-20261215.md, section 16). The two short values above are still read, so old links work.
+
 Example: `comp=L.skin:ghost.anat:bmj~main@person.finish`. The default graph has neither, so ordinary links do not
 change. `compositor-view.js` `applyLayers` writes `world.anatomyLook` from the node; the panel edits the graph (it
 adds a layers node when the graph has none). The panel being open is `panel=anatomy` in the hash; `time-place.js`

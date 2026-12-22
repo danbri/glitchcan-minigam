@@ -63,6 +63,7 @@ const ORBITS = [
 // (Drift City 318 W, Kraken Mare 310 W): east = 360 - west.
 const WHERE = {
   thames: { site: 'canary-wharf', note: 'Tidal river and skyline · WebGPU' },
+  ana: { site: 'hampstead-heath-1', note: 'Ana stands, steps and catches her balance · WebGPU' },
   orchard: { site: 'hampstead-heath-1', note: 'Ana’s apple harvest · WebGPU' },
   orchid: { site: 'drift-city', note: 'Orchid Walk · WebGPU' },
   atlas: { site: 'aster-vale', note: 'Titan terrain · WebGPU' },
