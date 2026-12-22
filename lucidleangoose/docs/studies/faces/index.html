@@ -36,6 +36,7 @@ input[type=range]{flex:1;width:100%;min-width:0;height:36px;margin:0;accent-colo
 <div id="stage"><canvas id="world" tabindex="0" aria-label="The head of one person. Drag to turn the view. Pinch to zoom. Arrow keys turn, plus and minus zoom."></canvas><p id="says" role="status">Loading</p></div>
 <div id="panel">
 <div class="row"><label>Person <select id="who"></select></label><button id="fibres" aria-pressed="false">Muscles</button><button id="away" aria-pressed="false">Whole person</button></div>
+<div class="row" role="group" aria-label="Hair"><button id="strands" aria-pressed="true">New hair</button><button id="turn" aria-pressed="false">Turn the head</button><label>Wind <input id="wind" type="range" min="0" max="1" step="0.01" value="0" style="width:110px"></label></div>
 <div class="row" role="group" aria-label="What moves the face"><button id="tab-body" aria-pressed="true">Body state</button><button id="tab-pull" aria-pressed="false">Muscle by muscle</button></div>
 <section id="body">
 <div class="row"><button id="push">Sudden push</button><button id="blink">Blink</button><button id="say">Say “aba”</button><button id="calm">Rest</button></div>

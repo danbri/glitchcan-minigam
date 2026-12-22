@@ -78,11 +78,14 @@ vec3 sk_drops(vec2 mm, float sweat){ vec3 o = vec3(0.); for (int k = 0; k < 2; k
 const size2 = 'vec2(584., 292.)' // mm of skin for the whole picture (measured: 0.28 to 0.30 mm for each point of 1024 on the face)
 const LIGHT = light => `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 // Soft shadow: points on a spiral, turned by a different angle in each picture point, so that no stripes show.
-float skSoft(sampler2D m, vec2 size, float strength, float bias, float radius, vec4 c){ vec3 p = c.xyz / c.w; p.z += bias; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.; float t = 6.283 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), s = 0.; const int N = ${light ? 7 : 14};
+uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+// skNear: is the place 5 mm nearer to the light lit? Only then light can come under the skin into a part that turns away from the light.
+float skSoft(sampler2D m, vec2 size, float strength, float bias, float radius, vec4 c){ vec3 to = normalize(skL - skN0 * dot(skN0, skL) + 1e-4) * .005 + skN0 * .0015; vec4 e = c + directionalShadowMatrix[0] * vec4((to * mat3(viewMatrix)), 0.); skNear = 0.; for (int i = 0; i < 4; i++) skNear += .25 * texture2DCompare(m, e.xy + (vec2(i & 1, i >> 1) - .5) * radius / size, e.z + bias);
+  vec3 p = c.xyz / c.w; p.z += bias; if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.; float t = 6.283 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), s = 0.; const int N = ${light ? 7 : 14};
   for (int i = 0; i < N; i++) { float r = sqrt((float(i) + .5) / float(N)) * radius * 1.25, a = float(i) * 2.39996 + t; s += texture2DCompare(m, p.xy + r * vec2(cos(a), sin(a)) / size, p.z); } return mix(1., s / float(N), strength); }
 #endif
 void skDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){
-  vec3 l = dl.direction, c = dl.color * RECIPROCAL_PI; float n0 = dot(skN0, l), n1 = dot(skN1, l), hole = smoothstep(.0, .42, skSky), s = mix(1., skShadow, smoothstep(-.06, .22, n0));
+  vec3 l = dl.direction, c = dl.color * RECIPROCAL_PI; float n0 = dot(skN0, l), n1 = dot(skN1, l), hole = smoothstep(.0, .42, skSky), s = mix(skNear, skShadow, smoothstep(-.06, .22, n0));
   vec3 plain = vec3(max(0., n1)) * s, under = ${light ? 'sk_scatter1(mix(n0, n1, .55), vBend)' : 'sk_scatter(vec3(mix(n0, n1, .35), mix(n0, n1, .68), mix(n0, n1, .85)), vBend)'} * sk_edge(s);
   r.directDiffuse += c * skTint * mix(plain, under, show.x) * hole;
   r.directDiffuse += c * skTint * sk_through(vSoft.x) * sk_sat((-n0 + .35) / 1.35) * 2.2 * show.x;
@@ -103,18 +106,18 @@ void skIndirect(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in 
 const PARS = light => `
 uniform sampler2D lines, own, zones, tiny; uniform float age, wet, flush, tired, pale, gape, cold, sweat, dry; uniform vec4 show; uniform vec4 base; uniform vec2 self; uniform vec3 hairs, lipColour; uniform float beardy;
 varying vec2 vFold; varying vec4 vKind, vSoft; varying vec3 vRest; varying float vBend;
-vec3 mask, lineMap, mine, zone, skTint, skN0, skN1, skNs; vec2 amp; float skMel, skFilm, skRough, skSky, skCav, skFuzz, skShadow, skLip;
+vec3 mask, lineMap, mine, zone, skTint, skN0, skN1, skNs; vec2 amp; float skMel, skFilm, skRough, skSky, skCav, skFuzz, skShadow, skNear, skLip; vec3 skL;
 float skHeight(vec2 p){ vec3 b = texture2D(lines, p).rgb; float h = -(b.r * amp.x + b.g * amp.y) * .9; if (p.x < .5) h += (texture2D(own, vec2(p.x * 2., p.y)).b - .5) * show.y; return h; }
 ${LIGHT(light)}`
 const SURFACE = light => `
   float skin = step(vKind.x, .5), front = step(vMapUv.x, .5), breakup = sk_noise(vMapUv * vec2(150., 75.) + self * 9.); vec2 warp = (vec2(sk_noise(vMapUv * vec2(44., 22.) + self * 31.), sk_noise(vMapUv * vec2(44., 22.) + self * 57. + 9.)) - .5) * vec2(.010, .020) * smoothstep(.0, .03, abs(vMapUv.x - .5)), lp = vMapUv + warp;
   mask = texture2D(map, vMapUv).rgb; lineMap = texture2D(lines, lp).rgb; lineMap.b = texture2D(lines, vMapUv).b; mine = mix(vec3(.5), texture2D(own, vec2(vMapUv.x * 2., vMapUv.y)).rgb, front); zone = mix(vec3(.3, .16, .1), texture2D(zones, vec2(vMapUv.x * 2., vMapUv.y)).rgb, front); mine.rg = mix(vec2(.5), mine.rg, show.z);
-  amp = (smoothstep(vec2(.03, .04), vec2(.34, .40), vFold) + age * vec2(.30, .24)) * (.55 + .75 * breakup); float lip = smoothstep(.40, .80, texture2D(map, vMapUv, 1.6).g + .10 * (sk_noise(vMapUv * vec2(300., 150.)) - .5)) * skin, m = mine.r * 2. - 1., b = mine.g * 2. - 1.; skLip = lip;
+  amp = (smoothstep(vec2(.03, .04), vec2(.34, .40), vFold) + age * vec2(.30, .24)) * (.55 + .75 * breakup); float lip = smoothstep(.30, .92, texture2D(map, vMapUv, 2.4).g + .16 * (sk_noise(vMapUv * vec2(300., 150.)) - .5) + .10 * (sk_noise(vMapUv * vec2(90., 60.)) - .5)) * skin, m = mine.r * 2. - 1., b = mine.g * 2. - 1.; skLip = lip;
   // state: heat and effort open the vessels, danger closes them, cold makes nose and ears red
   float hot = zone.b * flush + .16 * flush, blood = base.y * exp(mix(2.7, 2., smoothstep(.02, .13, base.x)) * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.2, 1.1, smoothstep(.02, .13, base.x)) * m) + .3 * max(0., m - .45);
   float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.003 + .010 * tired); float blue = clamp(.10 + under * (.35 + .6 * tired) + .25 * pale, 0., 1.);
-  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.05, .09, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.75 + .5 * sk_noise(vMapUv * vec2(420., 60.))), lip);
-  skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), mix(lipColour, vec3(.94, .80, .98), deepLip), lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
+  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.034, .07, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.6 + .55 * sk_noise(vMapUv * vec2(420., 60.)) + .35 * sk_noise(vMapUv * vec2(60., 45.))), lip);
+  skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), mix(lipColour, vec3(.93, .86, .98), deepLip), lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
   // hair in the skin
   vec2 mm = vMapUv * ${size2}; vec4 p1 = texture2D(tiny, mm / 20. + self);
   vec3 tuft = hairs * (.7 + .6 * sk_noise(vMapUv * vec2(900., 260.))); skTint = mix(skTint, hairs, mask.b * base.w); float scalp = max(0., lineMap.b - .5) * 2. * (1. - .8 * age * smoothstep(.02, .06, vRest.x)), beard = min(lineMap.b, .5) * 2. * (1. - step(.5, lineMap.b)) * beardy;
@@ -122,16 +125,16 @@ const SURFACE = light => `
   if (vKind.x > .5 && vKind.x < 1.5) { float deep = smoothstep(.02, .06, vKind.w); skTint = mix(skTint * .2 + vec3(.40, .13, .11), vec3(.16, .035, .03), deep) * mix(1., .25, deep); } else if (vKind.x > 1.5) skTint = mix(skTint, vec3(.52, .20, .17), .8);
   skSky = vKind.x < .5 ? mix(vKind.z, max(vKind.z, .24 + .4 * gape), lip) : 1.; diffuseColor.rgb = skTint;`
 const NORMALS = light => `
-  skN0 = normal; skN1 = normal; skNs = normal; skCav = 1.; float grease = zone.r * base.z * 2.; skFilm = clamp(.10 + .5 * grease * (1. - dry) + .5 * sweat, 0., .9); skRough = mix(.50, .33, clamp(grease * .8 + .5 * sweat * zone.r - .3 * dry, 0., 1.)); skFuzz = show.w * uFuzz * (1. - scalp) * (1. - lip) * (.5 + .9 * smoothstep(-.02, -.09, vRest.x - uEye.x) * step(uEye.y - .11, vRest.y)) * (.55 + .9 * sk_noise(mm * vec2(3.2, .9)));
+  skN0 = normal; skN1 = normal; skNs = normal; skCav = 1.; float grease = zone.r * base.z * 2.; skFilm = clamp(.10 + .5 * grease * (1. - dry) + .5 * sweat, 0., .9); float patchy = sk_noise(mm / 1.9) * .6 + sk_noise(mm / 5.3 + 4.) * .6; skFilm *= mix(.35 + .9 * patchy * patchy, 1., sweat); skRough = mix(.54, .40, clamp(grease * .7 - .3 * dry, 0., 1.)) + .10 * (.6 - patchy) * (1. - sweat); skRough = mix(skRough, .30, clamp(sweat * zone.r * 1.2, 0., 1.)); skFuzz = show.w * uFuzz * (1. - scalp) * (1. - lip) * (.5 + .9 * smoothstep(-.02, -.09, vRest.x - uEye.x) * step(uEye.y - .11, vRest.y)) * (.55 + .9 * sk_noise(mm * vec2(3.2, .9)));
   if (skin > .5) { vec2 px = dFdx(vMapUv), py = dFdy(vMapUv); float h0 = skHeight(lp); vec2 dh = ${light ? 'vec2(dFdx(h0), dFdy(h0))' : 'vec2(skHeight(lp + px) - h0, skHeight(lp + py) - h0)'}; dh *= smoothstep(.0, .004, abs(vMapUv.x - .5));
     // pores and fine lines: deeper where the skin gets shorter, flat where it is stretched
-    float tight = clamp(1. + 5. * max(vFold.x, vFold.y) + 3. * min(0., min(vFold.x, vFold.y)), .35, 2.4), fine = (.30 + .85 * zone.g * uPore + .25 * age) * tight * show.y * (1. - .5 * lip); vec4 d1 = p1;
+    float tight = clamp(1. + 5. * max(vFold.x, vFold.y) + 3. * min(0., min(vFold.x, vFold.y)), .35, 2.4), fine = (.34 + 1.5 * zone.g * uPore + .25 * age) * tight * show.y * (1. - .5 * lip); vec4 d1 = p1;
     ${light ? '' : 'const mat2 R = mat2(.8, -.6, .6, .8); vec4 d2 = texture2D(tiny, R * mm / 27.4 + self.yx + .37); d2.xy = (d2.xy - .5) * R + .5; d1 = mix(p1, d2, smoothstep(.38, .62, sk_noise(mm / 6.)));'}
-    vec2 g = (d1.xy * 2. - 1.) * fine; if (lip > .01) g.x += lip * .55 * show.y * (sk_noise(vec2(mm.x * 1.5 + 2. * sk_noise(mm * .3), mm.y * .16)) - .5) * (1.6 - wet);
+    vec2 g = (d1.xy * 2. - 1.) * fine; if (lip > .01) g.x += lip * .95 * show.y * (sk_noise(vec2(mm.x * 1.5 + 2. * sk_noise(mm * .3), mm.y * .16)) - .5) * (1.6 - wet);
     float drop = 0.; ${light ? '' : 'if (sweat > .02 && lip < .5) { vec3 w = sk_drops(mm, sweat * smoothstep(.22, .6, zone.r) * (1. - scalp)); g += w.xy * .75; drop = w.z; }'}
-    dh += vec2(dot(g, px * ${size2}), dot(g, py * ${size2})); skCav = mix(1., d1.a, clamp(fine * .8, 0., 1.)) * (1. - .5 * worn);
+    dh += vec2(dot(g, px * ${size2}), dot(g, py * ${size2})); skCav = mix(1., d1.a, clamp(fine * .8, 0., 1.)) * (1. - .5 * worn); float hole = (1. - d1.a) * clamp(fine, 0., 1.4) * (1. - lip); skTint *= 1. - vec3(.32, .42, .46) * hole; diffuseColor.rgb = skTint;
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2) * .001; skN1 = normalize(abs(det) * normal - grad); skNs = skN1;
-    float lost = smoothstep(.08, .6, length(fwidth(mm)) * .5); skRough = sqrt(skRough * skRough + .035 * lost * fine); skRough = mix(skRough, mix(.55, .33, wet), lip); skFilm = mix(skFilm, .15 + .4 * wet, lip); if (drop > .5) { skRough = .14; skFilm = .9; skCav = 1.; } skRough += .2 * mask.b + .2 * scalp; }
+    float lost = smoothstep(.08, .6, length(fwidth(mm)) * .5); skRough = sqrt(skRough * skRough + .06 * lost * fine); skRough = mix(skRough, mix(.60, .44, wet), lip); skFilm = mix(skFilm, .04 + .22 * wet, lip); if (drop > .5) { skRough = .14; skFilm = .9; skCav = 1.; } skRough += .2 * mask.b + .2 * scalp; }
   else { skRough = .24; skFilm = .7; skFuzz = 0.; } normal = skN1;`
 
 /** Attributes that the material needs. info: skin.bin (4 numbers for each point). */
@@ -152,7 +155,7 @@ export function skinUniforms(who, own, zones, lines) {
   return { skColour: { value: t.colour }, skScatter: { value: t.scatter }, tiny: { value: t.tiny }, own: { value: own }, zones: { value: zones }, lines: { value: lines }, show: { value: new T.Vector4(1, 1, 1, 1) }, base: { value: new T.Vector4(p.mel, p.blood, p.oil, who.form === 'M' ? .95 : .8) }, self: { value: new T.Vector2(q % 97 / 97, q % 89 / 89) }, uFuzz: { value: p.fuzz }, uPore: { value: p.pore }, uEye: { value: new T.Vector2() }, wob: { value: [0, 1, 2].map(() => new T.Vector3()) }, cold: { value: 0 }, sweat: { value: 0 }, dry: { value: 0 }, live: { value: 1 } }
 }
 /** u: uniforms of skinUniforms and of head.js together. look: { hairs, beard }. light: the cheaper level. */
-export function skinMaterial(map, u, { hairs, beard, lips = [1, .84, .86], light = false }) {
+export function skinMaterial(map, u, { hairs, beard, lips = [1, .93, .93], light = false }) {
   const m = new T.MeshStandardMaterial({ map, side: T.DoubleSide }), own = { hairs: { value: new T.Vector3(...hairs) }, beardy: { value: beard }, lipColour: { value: new T.Vector3(...lips) } }
   m.onBeforeCompile = c => { Object.assign(c.uniforms, u, own)
     c.vertexShader = c.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 fold; attribute vec4 kind, soft; attribute float bend; uniform mat4 chest; uniform vec3 wob[3]; varying vec2 vFold; varying vec4 vKind, vSoft; varying vec3 vRest; varying float vBend;`)
@@ -163,7 +166,7 @@ export function skinMaterial(map, u, { hairs, beard, lips = [1, .84, .86], light
   m.customProgramCacheKey = () => 'skin' + light; return m
 }
 
-const lights = () => T.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= ( directLight.visible && receiveShadow )', 'skShadow = ( directLight.visible && receiveShadow )').replaceAll('getShadow( directionalShadowMap', 'skSoft( directionalShadowMap').replace(/(LightInfo\( [^;]*directLight \);)/g, '$1 skShadow = 1.;')
+const lights = () => T.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= ( directLight.visible && receiveShadow )', 'skL = directLight.direction; skShadow = ( directLight.visible && receiveShadow )').replaceAll('getShadow( directionalShadowMap', 'skSoft( directionalShadowMap').replace(/(LightInfo\( [^;]*directLight \);)/g, '$1 skShadow = skNear = 1.;')
 
 /** Give the bare skin of the body mesh of figure.js (neck, arms, hands, feet) the colour and the light of the face. Its picture only changes the colour a little: nails, knuckles, folds. Clothes keep their own light. u: uniforms of the head. */
 export function bodySkin(mesh, who, u, light) {
@@ -173,7 +176,7 @@ export function bodySkin(mesh, who, u, light) {
       c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 flesh; varying vec4 vFlesh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlesh = flesh;')
       c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}\nuniform float uPore; varying vec4 vFlesh;`).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
 uniform sampler2D tiny; uniform vec4 base, show; uniform vec2 self; uniform vec3 fleshMean; uniform float age, flush, pale, cold, sweat, dry, live;
-vec3 skTint, skN0, skN1, skNs; float skFilm, skRough, skSky, skCav, skFuzz, skShadow, skIs; const float vBend = .07; const vec4 vSoft = vec4(12.);\n${LIGHT(light)}
+vec3 skTint, skN0, skN1, skNs; float skFilm, skRough, skSky, skCav, skFuzz, skShadow, skNear, skIs; vec3 skL; const float vBend = .07; const vec4 vSoft = vec4(12.);\n${LIGHT(light)}
 void skDirect2(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){ if (skIs > .5) skDirect(dl, gp, gn, gv, cn, m, r); else { IncidentLight d = dl; d.color *= skShadow; RE_Direct_Physical(d, gp, gn, gv, cn, m, r); } }
 void skIndirect2(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){ if (skIs > .5) skIndirect(irr, gp, gn, gv, cn, m, r); else RE_IndirectDiffuse_Physical(irr, gp, gn, gv, cn, m, r); }
 #undef RE_Direct
