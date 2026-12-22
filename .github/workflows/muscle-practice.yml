@@ -54,7 +54,7 @@ jobs:
           case "$JOB" in
             step-reflex) ./target/release/step3 tune "$MINUTES" 4 "$SEED" ;;
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
-            ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" ;;
+            ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
           esac 2>&1 | tee -a "$out/log.txt"
       - uses: actions/upload-artifact@v4
