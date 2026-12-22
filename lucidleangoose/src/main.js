@@ -160,6 +160,7 @@ const tags = {
   atlas: [[Orbit, 'Terrain splats']],
   thames: [[Building2, 'Geodata'], [Feather, 'Wildlife']],
   orchard: [[Spline, 'Muscles'], [Feather, 'Contact']],
+  ana: [[Spline, 'Muscles'], [Footprints, 'Balance']],
   orchid: [[Orbit, 'SDF'], [Spline, 'Animation']],
   dragon: [
     [Orbit, 'SDF'],

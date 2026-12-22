@@ -1,0 +1,124 @@
+// The picture of Ana on the GPU: body and clothes (skinned in the vertex shader), moving head, eyes, teeth, lashes and strand hair. The points of the face
+// come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
+import { DataUtils, Matrix4 } from 'three'
+import './files.js'
+import { figure, matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
+import { bodyFace } from '../../../docs/studies/faces/body.js'
+import { GpuHair } from '../../../docs/studies/faces/hair-gpu.js'
+import { fields } from '../../../docs/studies/faces/hair-view.js'
+import { micro, optics } from '../../../docs/studies/faces/skin.js'
+import { FILL, GROUND, SKY, SUN } from './light.js'
+import { PERSON, bodyWGSL, bonesWGSL, castWGSL, faceWGSL } from './skin.js'
+import { bytes, pictures, table } from './textures.js'
+
+export const BONES = 512 // room in the shared buffer: 110 here, the layers of the body write theirs from 110 on
+const OWN = 110, STRIDE = 80, SAMPLES = 4
+const IRIS = [0.16, 0.07, 0.025], HAIRS = [0.030, 0.016, 0.010], LIPS = [1, 0.8, 0.68] // Ana, as in head.js
+
+/** who: people.js. rest: the joints of the solver. phone: fewer strands. */
+export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false } = {}) {
+  const U = GPUBufferUsage, mesh = await figure(who, rest), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
+  const { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
+  // ---------- buffers
+  const bones = make('Ana · bones', BONES * 48, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
+  const packed = new ArrayBuffer(a.n * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
+  for (let i = 0; i < a.n; i++) {
+    const o = 20 * i
+    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(a.tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]
+    f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k]
+  }
+  const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', mesh.geometry.index.array, U.INDEX)
+  const parts = mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, layer: a.lists[materialIndex][0] < 0 ? 15 : a.lists[materialIndex][0] % 8, mean: mesh.material[materialIndex].userData.mean })).filter((p) => p.count)
+  const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
+  const g = head.skin.geometry.attributes, all = face.all, moving = ['pos', 'nor', 'fold'].map((k) => [face[k], asset('Ana · face ' + k, face[k], U.VERTEX)])
+  const hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level: phone ? 'phone' : 'near', compare: 'greater' })
+  const dup = face.common.a.dup, still = new Float32Array(12 * all)
+  for (let i = 0; i < all; i++) still.set([g.uv.getX(i), g.uv.getY(i), ...[0, 1, 2, 3].map((k) => g.kind.array[4 * i + k]), ...[0, 1, 2, 3].map((k) => g.soft.array[4 * i + k]), g.bend.array[i], hair.g.share[i < face.n ? i : dup[i - face.n]]], 12 * i)
+  const faceStill = asset('Ana · face points', still, U.VERTEX), tri = head.skin.geometry.index.array, faceIndex = asset('Ana · face triangles', even(tri), U.INDEX)
+  const ball = head.eyes[0].geometry, eyeAt = asset('Ana · eyes', ball.attributes.position.array, U.VERTEX), eyeIndex = asset('Ana · eye triangles', even(ball.index.array), U.INDEX)
+  const h = head.hard.geometry, hn = h.attributes.position.count, hard = new Float32Array(9 * hn)
+  for (let i = 0; i < hn; i++) ['position', 'normal', 'hard'].forEach((k, j) => hard.set(h.attributes[k].array.subarray(3 * i, 3 * i + 3), 9 * i + 3 * j))
+  const hardAt = asset('Ana · teeth', hard, U.VERTEX), hardIndex = asset('Ana · teeth triangles', even(h.index.array), U.INDEX)
+  const lashes = head.lash.geometry.attributes.position, lashAt = asset('Ana · lashes', lashes.array, U.VERTEX)
+  const wide = (t) => (t.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
+  // ---------- pictures
+  const image = (t) => t.image, { colour, scatter } = optics(), half = DataUtils.toHalfFloat, maps = [], byLayer = mesh.material.map((m, k) => [a.lists[k][0], m.map]); for (const [l, m] of byLayer) if (l >= 0) maps[l % 8] = image(m)
+  const layers = Array.from({ length: Math.max(2, maps.length) }, (_, i) => maps[i] ?? maps.find(Boolean))
+  const wrap = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 }), edge = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 })
+  const shared = [[2, wrap], [3, edge], [4, bytes(device, micro(), 'Ana · pores')], [5, table(device, colour, half, 'Ana · colours of skin')], [6, table(device, scatter, half, 'Ana · light under the skin')]]
+  const forFace = [...shared, [7, pictures(device, [image(head.skin.material.map)], { label: 'Ana · face' })], [8, pictures(device, [image(val('lines'))], { label: 'Ana · lines' })], [9, pictures(device, [image(val('own'))], { label: 'Ana · marks' })], [10, pictures(device, [image(val('zones'))], { label: 'Ana · zones' })], [11, hair.light3.createView()]]
+  const forBody = [...shared, [7, pictures(device, layers, { srgb: true, size: [1024, 1024], array: true, label: 'Ana · clothes' })]]
+  // ---------- pipelines
+  const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT
+  const group = (textures, withBones) => {
+    const layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | S, buffer: {} }, ...(withBones ? [{ binding: 1, visibility: V, buffer: { type: 'read-only-storage' } }] : []), ...textures.map(([binding, r]) => ({ binding, visibility: S, ...(r instanceof GPUSampler ? { sampler: {} } : { texture: { viewDimension: binding === 11 ? '3d' : binding === 7 && withBones ? '2d-array' : '2d' } }) }))] })
+    return { layout, group: device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: person } }, ...(withBones ? [{ binding: 1, resource: { buffer: bones } }] : []), ...textures.map(([binding, resource]) => ({ binding, resource }))] }) }
+  }
+  const G = { face: group(forFace, false), body: group(forBody, true), cast: group([], true) }
+  const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
+  const [faceCode, bodyCode, castCode] = await Promise.all([code('Ana · face', faceWGSL(light.wgsl)), code('Ana · body', bodyWGSL(light.wgsl)), code('Ana · shadow', castWGSL(light.shadowWgsl))])
+  const at = (stride, list) => ({ arrayStride: stride, attributes: list.map(([shaderLocation, format, offset]) => ({ shaderLocation, format, offset })) })
+  const three = (l) => at(12, [[l, 'float32x3', 0]]), layoutBody = [at(STRIDE, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x2', 24], [3, 'float32x4', 32], [4, 'float32x4', 48], [5, 'float32x2', 64], [6, 'uint8x4', 72], [7, 'uint8x4', 76]])]
+  const layoutFace = [three(0), three(1), at(8, [[2, 'float32x2', 0]]), at(48, [[3, 'float32x2', 0], [4, 'float32x4', 8], [5, 'float32x4', 24], [6, 'float32x2', 40]])]
+  const layoutOf = (first, second) => device.createPipelineLayout({ bindGroupLayouts: [first, second.layout] })
+  const pipe = (module, name, own, buffers) => device.createRenderPipelineAsync({ label: 'Ana · ' + name, layout: layoutOf(light.layout, own), vertex: { module, entryPoint: name + 'Vertex', buffers }, fragment: { module, entryPoint: name + 'Fragment', targets: [{ format }] }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })
+  const cast = (name, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow of ' + name, layout: layoutOf(light.shadowLayout, G.cast), vertex: { module: castCode, entryPoint: 'cast' + name, buffers }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
+  const [bodyPipe, facePipe, eyePipe, hardPipe, lashPipe, bodyCast, faceCast] = await Promise.all([pipe(bodyCode, 'body', G.body, layoutBody), pipe(faceCode, 'face', G.face, layoutFace), pipe(faceCode, 'eye', G.face, [three(0)]), pipe(faceCode, 'hard', G.face, [at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]])]), pipe(faceCode, 'lash', G.face, [three(0)]), cast('Body', layoutBody), cast('Face', layoutFace)])
+  // ---------- each picture
+  const P = new Float32Array(PERSON.reduce((s, [, n]) => s + 4 * n, 0)), O = {}; { let o = 0; for (const [k, n] of PERSON) { O[k] = o; o += 4 * n } }
+  const rows = (o, m, k = 1) => { const e = m.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) P[o + 4 * r + c] = e[4 * c + r] * k }
+  const upload = (b, d) => device.queue.writeBuffer(b, 0, d), out = new Float32Array(OWN * 12), H = new Matrix4(), C = new Matrix4(), size = who.len
+  const link = (m, links, b) => { const o = 12 * b, r = rest[b], v = (k) => links[o + k] - links[o + 3 + 3 * k] * r[0] - links[o + 4 + 3 * k] * r[1] - links[o + 5 + 3 * k] * r[2]; return m.set(links[o + 3], links[o + 4], links[o + 5], v(0), links[o + 6], links[o + 7], links[o + 8], v(1), links[o + 9], links[o + 10], links[o + 11], v(2), 0, 0, 0, 1) }
+  const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + lashes.count / 3
+  let links = null, fingers, drawn = null, dirty = true
+  const drawHead = head.draw; head.draw = () => { drawHead(); dirty = true }
+  const comb = { dt: 0 }; head.comb = (dt) => { comb.dt += dt }
+  const person2 = {
+    live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, head: 1, hair: 1 },
+    /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
+    move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
+    /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. */
+    update({ eye, rt, up, fw, f: lens }, width, height) {
+      const M = matrices(links, rest, fingers, a.real); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out)
+      if (dirty) { dirty = false; for (const [d, b] of moving) upload(b, d); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawn) { drawn = key; upload(lashAt, lashes.array) } }
+      link(H, links, 16); link(C, links, 1); rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
+      val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...HAIRS, 0], O.hairs); P.set([...LIPS, person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)
+      P.set([val('self').x, val('self').y, val('uFuzz'), val('live'), val('uEye').x, val('uEye').y, size, 0], O.d); P.set(hair.fixed.volumeLo, O.volumeLo); P.set(hair.fixed.volumeSize, O.volumeSize); P.set(IRIS, O.iris)
+      head.eyes.forEach((m, i) => { const o = O.eyes + 20 * i, t = m.userData.turned.value.elements, { x, y } = m.userData.edge.value; P.set([...face.eyes[i].at, face.eyes[i].r], o); for (let r = 0; r < 3; r++) P.set([t[r], t[3 + r], t[6 + r]], o + 4 + 4 * r); P.set([x, y], o + 16) })
+      P.fill(1, O.means); for (const p of parts) if (p.mean && p.layer < 8) p.mean.toArray(P, O.means + 4 * p.layer); upload(person, P)
+      // The camera is at the origin, so that small numbers stay exact. The size of the person is in the view.
+      const e = [rt, up, fw.map((v) => -v)], view = new Float32Array(16); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) view[4 * c + r] = e[r][c] * size; view[12 + r] = -(e[r][0] * eye[0] + e[r][1] * eye[1] + e[r][2] * eye[2]) } view[15] = 1
+      const proj = new Float32Array(16); proj[0] = height / width / lens; proj[5] = 1 / lens; proj[14] = 0.018; proj[11] = -1
+      hair.update(Math.min(0.1, comb.dt), { head: H.elements, chest: C.elements }, { view, proj, height, light: { sun: SUN, rim: FILL, sky: SKY, ground: GROUND }, wind: a.wind, calm: person2.calm ? 1 : 0 }); comb.dt = 0
+    },
+    /** In the shadow pass of light.js. */
+    shadow(pass) {
+      const { clothes, head: on } = person2.shows; pass.setBindGroup(1, G.cast.group)
+      if (clothes) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start) }
+      if (on) { pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
+    },
+    render(pass) {
+      const { clothes, head: on, hair: strands } = person2.shows; pass.setBindGroup(0, light.bindGroup)
+      if (clothes) { pass.setPipeline(bodyPipe); pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
+      if (on) {
+        pass.setBindGroup(1, G.face.group); pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length)
+        pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2)
+        pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count)
+        pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count)
+        if (strands) hair.draw(pass)
+      }
+    },
+    /** Largest and mean distance in mm between the points of the GPU and those of figure.js on the CPU, for the present posture. */
+    async measure() {
+      const module = device.createShaderModule({ code: bonesWGSL(0, 0) + `@group(0) @binding(1) var<storage,read> v:array<f32>; @group(0) @binding(2) var<storage,read> w:array<u32>; @group(0) @binding(3) var<storage,read_write> o:array<vec4f>;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3u){ let i=id.x; if(i>=arrayLength(&o)){return;} let k=20u*i; let b=(vec4u(w[k+18u])>>vec4u(0u,8u,16u,24u))&vec4u(255u); let c=(vec4u(w[k+19u])>>vec4u(0u,8u,16u,24u))&vec4u(255u);
+ o[i]=vec4f(moved(blend(b,c,vec4f(v[k+12u],v[k+13u],v[k+14u],v[k+15u]),vec2f(v[k+16u],v[k+17u])),vec4f(v[k],v[k+1u],v[k+2u],1.)),0.); }` })
+      const pipeline = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } }), bytes = 16 * a.n, target = make('Ana · check', bytes, U.STORAGE | U.COPY_SRC), read = make('Ana · read', bytes, U.MAP_READ)
+      const cmd = device.createCommandEncoder(), pass = cmd.beginComputePass(); pass.setPipeline(pipeline); pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [bones, body, body, target].map((buffer, binding) => ({ binding, resource: { buffer } })) })); pass.dispatchWorkgroups(Math.ceil(a.n / 64)); pass.end(); cmd.copyBufferToBuffer(target, 0, read, 0, bytes); device.queue.submit([cmd.finish()])
+      await read.mapAsync(GPUMapMode.READ); const got = new Float32Array(read.getMappedRange().slice(0)); read.destroy(); target.destroy()
+      bend(mesh, links, rest, fingers); const p = mesh.geometry.attributes.position.array; let most = 0, sum = 0; for (let i = 0; i < a.n; i++) { const d = 1000 * Math.hypot(...[0, 1, 2].map((k) => got[4 * i + k] - p[3 * i + k] * size)); most = Math.max(most, d); sum += d } return { points: a.n, most, mean: sum / a.n }
+    },
+  }
+  function faceBuffers(pass) { moving.forEach(([, b], i) => pass.setVertexBuffer(i, b)); pass.setVertexBuffer(3, faceStill); pass.setIndexBuffer(faceIndex, wide(tri)) }
+  return person2
+}

@@ -1,0 +1,96 @@
+// The world of Ana's skills: #ana?do=push. A floor, the light, the camera places; the actor is src/engine/ana/actor.js.
+import { BufferGeometry, Mesh, MeshBasicMaterial } from 'three'
+import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
+
+const floorCode = (light) => light + `
+struct Ground { @builtin(position) pos:vec4f, @location(0) p:vec3f }
+@vertex fn ground(@builtin(vertex_index) i:u32)->Ground{ let q=vec2f(f32(i&1u),f32(i>>1u))*36.-18.; let p=vec3f(q.x,0.,q.y)-F.eye.xyz; return Ground(project(p),p); }
+fn line(x:vec2f,w:vec2f)->f32{ let d=abs(fract(x*2.-.5)-.5)/max(w*2.,vec2f(1e-5)); return 1.-min(min(d.x,d.y),1.); }
+@fragment fn floorLight(i:Ground)->@location(0) vec4f{
+ let p=i.p+F.eye.xyz; let w=fwidth(p.xz); let inside=step(max(abs(p.x),abs(p.z)),6.01); let grid=line(p.xz,w)*(1.-smoothstep(.12,.5,max(w.x,w.y)))*inside*.22;
+ let c=film(standard(vec3f(.0742,.1559,.1500),vec3f(0.,1.,0.),normalize(-i.p),.95,p,i.pos.xy)); let far=vec3f(.1059,.2196,.2314);
+ return vec4f(mix(mix(c,vec3f(.6,.78,.74),grid),far,smoothstep(6.,16.,length(i.p))),1.); }
+`
+const resolveCode = `
+@group(0) @binding(0) var many:texture_depth_multisampled_2d;
+@vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
+@fragment fn first(@builtin(position) pos:vec4f)->@builtin(frag_depth) f32{ return textureLoad(many,vec2i(pos.xy),0); }
+`
+const YAW = -0.75, PITCH = 0.1, LENS = Math.tan((17 * Math.PI) / 180)
+const views = { whole: ['body', 3.5], face: ['face', 0.95] }
+// For taps: capsules along the links [link, from, to, radius], in the frame of each link.
+const BODY = [[0, [0, -0.05, 0], [0, 0.1, 0], 0.16], [1, [0, 0, 0], [0, 0.36, 0], 0.15], [2, [0, 0, 0], [0, -0.28, 0], 0.055], [3, [0, 0, 0], [0, -0.3, 0], 0.045], [8, [0, 0, 0], [0, -0.28, 0], 0.055], [9, [0, 0, 0], [0, -0.42, 0], 0.045], [10, [0, 0, 0], [0, -0.42, 0], 0.085], [11, [0, 0, 0], [0, -0.42, 0], 0.06], [13, [0, 0, 0], [0, -0.42, 0], 0.085], [14, [0, 0, 0], [0, -0.42, 0], 0.06]]
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+/** Distance along the ray to a thick line, or null (nearest points of ray and line; exact enough for a finger). */
+function strike(o, d, a, b, r) {
+  const u = sub(b, a), w = sub(o, a), uu = dot(u, u), du = dot(d, u), dw = dot(d, w), uw = dot(u, w), k = uu - du * du
+  const s = Math.min(1, Math.max(0, k > 1e-9 ? (uw - du * dw) / k : 0)), q = a.map((v, i) => v + s * u[i]), t = dot(sub(q, o), d), m = Math.hypot(...sub(o.map((v, i) => v + t * d[i]), q))
+  return t > 0 && m < r ? t - Math.sqrt(r * r - m * m) : null
+}
+
+export async function anaWorld(canvas, host, q, route, world) {
+  const { device, format } = host, U = GPUBufferUsage, T = GPUTextureUsage
+  const make = (label, size, usage) => device.createBuffer({ label, size, usage: usage | U.COPY_DST })
+  const asset = (label, data, usage) => { const b = make(label, (data.byteLength + 3) & ~3, usage); device.queue.writeBuffer(b, 0, data); return b }
+  const frame = make('Ana · view', 192, U.UNIFORM), media = (s) => !!globalThis.matchMedia?.(s).matches
+  const task = TASKS.includes(q.get('do')) ? q.get('do') : 'push'
+  const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)') })
+  const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
+  if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
+  const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
+  const [floor, single] = await Promise.all([
+    device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [ana.light.layout] }), vertex: { module: floorModule, entryPoint: 'ground' }, fragment: { module: floorModule, entryPoint: 'floorLight', targets: [{ format }] }, primitive: { topology: 'triangle-strip' }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }),
+    device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: depthModule, entryPoint: 'whole' }, fragment: { module: depthModule, entryPoint: 'first', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }),
+  ])
+  const stats = (route.stats = { triangles: ana.triangles })
+  route.ana = ana
+  route.views = Object.keys(views)
+  route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'whole'
+  route.wide = () => Math.max(1, 0.62 / (canvas.width / canvas.height))
+  route.pose = () => { const [part, far] = views[route.view], target = ana.pivot(part), r = far * (route.view === 'whole' ? route.wide() : Math.max(1, 0.55 / (canvas.width / canvas.height))); return { target, camera: [target[0] + r * Math.cos(PITCH) * Math.cos(YAW), target[1] + r * Math.sin(PITCH), target[2] - r * Math.cos(PITCH) * Math.sin(YAW)] } }
+  route.lensFor = () => LENS
+  // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
+  let was = ana.pivot(views[route.view][0]), eye = route.pose().camera
+  route.part = views[route.view][0]
+  world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), d = sub(at, was); was = at; route.onStep?.(d) })
+  route.look = (part) => { route.part = part; was = ana.pivot(part) }
+  route.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
+  // Taps meet capsules on the solved links. On the head the view goes to the middle of the face.
+  const body = new Mesh(new BufferGeometry(), new MeshBasicMaterial())
+  body.name = 'Ana'; body.frustumCulled = false; body.userData.cardName = 'Ana'
+  body.raycast = (caster, hits) => {
+    const o = caster.ray.origin.toArray(), d = caster.ray.direction.toArray(), face = ana.pivot('face'); let best = null, on = null
+    for (const [b, p, e, r] of BODY) { const t = strike(o, d, ana.point(b, p), ana.point(b, e), r); if (t != null && (best == null || t < best)) { best = t; on = 'body' } }
+    const t = strike(o, d, face, sub(face, [0, 1e-4, 0]), 0.14); if (t != null && (best == null || t < best + 0.1)) { best = t; on = 'face' }
+    body.userData.on = on
+    if (best != null && best >= caster.near && best <= caster.far) hits.push({ distance: best, point: caster.ray.at(best, caster.ray.origin.clone()), object: body })
+  }
+  body.userData.focus = () => { route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: 0.95 } : null }
+  world.scene.add(body)
+
+  let many, colour, z, one
+  route.render = (view) => {
+    const { width, height } = canvas, output = host.context.getCurrentTexture()
+    if (z?.width !== width || z.height !== height) {
+      for (const t of [many, colour, z]) t?.destroy()
+      const size = [width, height]
+      many = device.createTexture({ label: 'Ana · depth', size, sampleCount: SAMPLES, format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING })
+      colour = device.createTexture({ label: 'Ana · colour', size, sampleCount: SAMPLES, format, usage: T.RENDER_ATTACHMENT })
+      z = device.createTexture({ label: 'Ana · one depth', size, format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST })
+      one = device.createBindGroup({ layout: single.getBindGroupLayout(0), entries: [{ binding: 0, resource: many.createView() }] })
+    }
+    eye = view.eye
+    const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, 0, 0], 44)
+    device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
+    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd)
+    const pass = cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+    ana.render(pass); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.end()
+    const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+    flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
+    device.queue.submit([cmd.finish()])
+    Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })
+    route.onState?.(ana.state)
+    return z
+  }
+  return route.pose()
+}

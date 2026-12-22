@@ -132,7 +132,7 @@ export async function open(world, id, q, stage, canvas) {
   const route = (world.atlas = { id, closed: false })
   const host = borrow(world, stage, route)
   const viewport = { width: canvas.width, height: canvas.height }
-  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'thames' ? river : titan
+  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'ana' ? (await import('./ana.js')).anaWorld : id === 'thames' ? river : titan
   const view = await renderer(viewport, host, q, route, world)
   route.draw = (camera, output) => {
     viewport.width = output.width
@@ -145,7 +145,7 @@ export async function open(world, id, q, stage, canvas) {
       route.output = null
     }
   }
-  if (id === 'orchard') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
+  if (id === 'orchard' || id === 'ana') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
   if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
   world.time = number(q.get('time'), 0.9, 1e6)
   return {
@@ -153,7 +153,7 @@ export async function open(world, id, q, stage, canvas) {
     free: true,
     near: 0.018,
     far: 12000000,
-    min: 0.025,
-    max: id === 'thames' ? 5000 : 10000000,
+    min: id === 'ana' ? 0.2 : 0.025,
+    max: id === 'thames' ? 5000 : id === 'ana' ? 12 : 10000000,
   }
 }
