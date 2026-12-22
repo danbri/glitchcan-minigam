@@ -122,17 +122,23 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  let rosy=.50*exp(-dot(cheek,cheek)/700.)*ahead+.34*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.5*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
  let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.05,.80,.76),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*vec3f(.93,.66,.70)*mix(.92,1.08,crease),lips*.55);
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
- c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs,mask.b*${brow});
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow});
  var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn); c=mix(c,hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.93);
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
  else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); sky=max(sky,rim*.78); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
- var rough=mix(.5,mix(.55,.30,wet),smoothstep(.45,.85,mask.g))+.25*mask.b; rough=select(.25,mix(rough,.24,rim),skin);
+ // forehead, nose and chin shine a little, the cheeks are matt
+ var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.8); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
+ var rough=mix(.5,mix(.55,.30,wet),smoothstep(.45,.85,mask.g))+(.05-.15*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=select(.25,mix(rough,.24,rim),skin);
  let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=.028*exp(-dot(px,px)*1690000.);
- let dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0)); let n1=select(n,slope(n,i.p,dh*1.1),skin);
+ var dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0))*1.1;
+ // pores: 20 mm of skin that repeats, turned and laid over itself
+ let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8); let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
+ let pore=(.35+.75*oily)*(1.-lips)*(1.-rim); dh+=vec2f(dot(g,px*size),dot(g,py*size))*pore; if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; } let n1=select(n,slope(n,i.p,dh),skin);
  let p=i.p+F.eye.xyz; var o=plain(c,n1,v,rough,.0248,sunlit(p,n,i.pos.xy));
- // light goes a little way through the skin: a soft red edge where the light turns away
- let nl=dot(n1,L.sunTo.xyz); let turn=sat((nl+.35)/1.35); o+=max(0.,turn*turn-max(0.,nl))*L.sunColour.rgb*c*vec3f(.34,.10,.06)*.9;
+ // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
+ let nl=dot(n1,L.sunTo.xyz); let reach=vec3f(.42,.17,.09); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); o+=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips);
+ o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*2.;
  return give(o*underHair(i),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }

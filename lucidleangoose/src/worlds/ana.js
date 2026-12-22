@@ -61,14 +61,14 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : 'whole'
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : 3.5 * Math.max(1, 0.62 / shape) }
+  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : 3.5 * Math.max(1, 0.67 / shape) }
   route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), near = route.view === 'face', yaw = near ? ana.heading - 0.4 : YAW, pitch = near ? -0.02 : PITCH; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
   route.part = parts[route.view]
   world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
-  route.look = (part) => { route.part = part; was = ana.pivot(part) }
+  route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   let going = null
   /** Another task without a new world: the address changes with it. */

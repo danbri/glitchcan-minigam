@@ -29,7 +29,7 @@ export function setupAna(player, { live, setView }) {
     const { ana } = route
     task = ana.state
     $('tasks').replaceChildren(...route.tasks.map(([id, text]) => { const b = make('button', { textContent: text, onclick: () => route.choose(id) }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
-    const face = { id: 'face', label: () => (route.view === 'face' ? 'Whole body' : 'Face'), on: () => route.view === 'face', run: () => setView(route.view === 'face' ? 'whole' : 'face') }
+    const face = { id: 'face', label: () => (route.part === 'face' ? 'Whole body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
     $('buttons').replaceChildren(...buttons.map(([b]) => b))
     $('settings').replaceChildren(...task.settings.map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana))
