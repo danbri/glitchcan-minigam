@@ -27,6 +27,9 @@ export class Face {
     // contact of the lips: gap of pair k by 1 N of contact j
     const pair = this.pair = Array.from(a.lipU, (u, k) => [u, a.lipL[k]]), field = this.press = [...Array(9).keys()].map(k => ({ ids: a['i_c' + k], u: a['u_c' + k] })), row = new Map(); field.forEach((f, j) => f.ids.forEach((id, r) => row.set(j * 65536 + id, f.u[3 * r + 1] * f.u.k)))
     this.A = [...Array(9).keys()].map(k => [...Array(9).keys()].map(j => { const [u, l] = pair[2 * k + 1]; return (row.get(j * 65536 + u) ?? 0) - (row.get(j * 65536 + l) ?? 0) }))
+    // The back of the head never moves: its normals and folds stay from the first picture.
+    const live = new Uint8Array(n); for (const p of this.pull) p.ids.forEach((id, r) => { const o = 3 * r; if ((Math.abs(p.u[o]) + Math.abs(p.u[o + 1]) + Math.abs(p.u[o + 2])) * p.u.k > .02) live[id] = live[a.mirror[id]] = 1 }); for (let i = 0; i < n; i++) if (this.W[i] > .004 || this.hold[i]) live[i] = 1
+    const near = []; for (let t = 0; t < a.tri.length; t += 3) { const q = [0, 1, 2].map(k => a.tri[t + k] < n ? a.tri[t + k] : a.dup[a.tri[t + k] - n]); if (q.some(i => live[i])) near.push(3 * q[0], 3 * q[1], 3 * q[2]) } this.near = Uint32Array.from(near); const edge = new Uint8Array(n); for (const o of this.near) edge[o / 3] = 1; this.live = Uint32Array.from([...Array(n).keys()].filter(i => edge[i])); this.first = null
     this.L0 = [a.foldA, a.foldB].map(f => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.gap(this.rest, f[2 * i], f[2 * i + 1]); return o }); this.shut0 = pair.map(([u, l]) => Math.min(0, this.rest[3 * u + 1] - this.rest[3 * l + 1]))
     this.pose()
   }
@@ -82,12 +85,17 @@ export class Face {
     this.finish()
   }
   finish() {
-    const { pos, nor, n, all, fold, L0, common: { a } } = this, I = a.tri, dup = a.dup; nor.fill(0); for (let k = 0; k < dup.length; k++) { const o = 3 * (n + k), i = 3 * dup[k]; pos[o] = pos[i]; pos[o + 1] = pos[i + 1]; pos[o + 2] = pos[i + 2] }
-    const at = i => i < n ? i : dup[i - n]
-    for (let t = 0; t < I.length; t += 3) { const i = 3 * at(I[t]), j = 3 * at(I[t + 1]), k = 3 * at(I[t + 2]), ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2], bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx
-      nor[i] += x; nor[i + 1] += y; nor[i + 2] += z; nor[j] += x; nor[j + 1] += y; nor[j + 2] += z; nor[k] += x; nor[k + 1] += y; nor[k + 2] += z }
-    for (let i = 0; i < 3 * n; i += 3) { const l = 1 / (Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1); nor[i] *= l; nor[i + 1] *= l; nor[i + 2] *= l }
-    for (const [c, f] of [a.foldA, a.foldB].entries()) { const L = L0[c]; for (let i = 0; i < n; i++) fold[2 * i + c] = L[i] > 1e-6 ? 1 - this.gap(pos, f[2 * i], f[2 * i + 1]) / L[i] : 0 }
-    for (let k = 0; k < dup.length; k++) { const o = 3 * (n + k), i = 3 * dup[k]; nor[o] = nor[i]; nor[o + 1] = nor[i + 1]; nor[o + 2] = nor[i + 2]; fold[2 * (n + k)] = fold[2 * dup[k]]; fold[2 * (n + k) + 1] = fold[2 * dup[k] + 1] }
+    const { pos, nor, n, fold, L0, common: { a } } = this, dup = a.dup, first = !this.first, sum = (I, at) => { for (let t = 0; t < I.length; t += 3) { const i = at(I[t]), j = at(I[t + 1]), k = at(I[t + 2]), ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2], bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx
+      nor[i] += x; nor[i + 1] += y; nor[i + 2] += z; nor[j] += x; nor[j + 1] += y; nor[j + 2] += z; nor[k] += x; nor[k + 1] += y; nor[k + 2] += z } }
+    const list = this.live, near = this.near
+    if (first) { nor.fill(0); sum(near, o => o); this.first = new Float32Array(3 * n); const part = nor.slice(0, 3 * n); nor.fill(0); sum(a.tri, i => 3 * (i < n ? i : dup[i - n])); for (let i = 0; i < 3 * n; i++) this.first[i] = nor[i] - part[i] } // what the still triangles give at the border
+    else { for (let q = 0; q < list.length; q++) { const o = 3 * list[q]; nor[o] = this.first[o]; nor[o + 1] = this.first[o + 1]; nor[o + 2] = this.first[o + 2] }
+      for (let t = 0; t < near.length; t += 3) { const i = near[t], j = near[t + 1], k = near[t + 2], ax = pos[j] - pos[i], ay = pos[j + 1] - pos[i + 1], az = pos[j + 2] - pos[i + 2], bx = pos[k] - pos[i], by = pos[k + 1] - pos[i + 1], bz = pos[k + 2] - pos[i + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx
+        nor[i] += x; nor[i + 1] += y; nor[i + 2] += z; nor[j] += x; nor[j + 1] += y; nor[j + 2] += z; nor[k] += x; nor[k + 1] += y; nor[k + 2] += z } }
+    const count = first ? n : list.length, fA = a.foldA, fB = a.foldB, A0 = L0[0], B0 = L0[1]
+    for (let q = 0; q < count; q++) { const v = first ? q : list[q], o = 3 * v, x = nor[o], y = nor[o + 1], z = nor[o + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); nor[o] = x * l; nor[o + 1] = y * l; nor[o + 2] = z * l
+      let i = 3 * fA[2 * v], j = 3 * fA[2 * v + 1], dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2]; fold[2 * v] = A0[v] > 1e-6 ? 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / A0[v] : 0
+      i = 3 * fB[2 * v]; j = 3 * fB[2 * v + 1]; dx = pos[i] - pos[j]; dy = pos[i + 1] - pos[j + 1]; dz = pos[i + 2] - pos[j + 2]; fold[2 * v + 1] = B0[v] > 1e-6 ? 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / B0[v] : 0 }
+    for (let k = 0; k < dup.length; k++) { const o = 3 * (n + k), i = 3 * dup[k]; pos[o] = pos[i]; pos[o + 1] = pos[i + 1]; pos[o + 2] = pos[i + 2]; nor[o] = nor[i]; nor[o + 1] = nor[i + 1]; nor[o + 2] = nor[i + 2]; fold[2 * (n + k)] = fold[2 * dup[k]]; fold[2 * (n + k) + 1] = fold[2 * dup[k] + 1] }
   }
 }

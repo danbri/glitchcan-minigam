@@ -131,6 +131,8 @@ def main():
     Q = lining(f, own, f.solve(C))
     for k in range(9): u = Q[:, :, k]; d = np.linalg.norm(u, axis=1); ids = np.where(d > .012*d.max())[0]; s = abs(u[ids]).max()/127; P.put(f'i_c{k}', ids.astype('<u2')); P.put(f'u_c{k}', np.rint(u[ids]/s).astype('i1'), float(s))
     ri = ring_of(F); ri = ri[x[ri, 0] > 0]; mid = np.interp(x[ri, 0], [2.05, 4.45], [3.38, 3.45]); up_ = x[ri, 1] > mid; order = lambda k: k[np.argsort(x[k, 0])]; P.put('lashU', order(ri[up_]).astype('<u2')); P.put('lashL', order(ri[~up_]).astype('<u2'))
+    # The source has its lips 0.5 mm open. Close them at rest with the same layer.
+    g0 = np.array([x[up[2*k+1], 1]-x[lo[2*k+1], 1] for k in range(9)]); A_ = np.array([[Q[up[2*k+1], 1, j]-Q[lo[2*k+1], 1, j] for j in range(9)] for k in range(9)]); global CLOSE; CLOSE = Q@np.linalg.solve(A_, -np.maximum(g0, 0)); print('lips closed at rest, largest move mm', (np.linalg.norm(CLOSE, axis=1).max()*10).round(2))
     # lines (wrinkles): for each point its two neighbours along the direction in which the skin folds
     dirA, dirB = folds(x); nb = [[] for _ in range(n)]
     for a, b in np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, [0, 2]]], 1), axis=0): nb[a].append(b); nb[b].append(a)
@@ -169,7 +171,7 @@ def folds(x):
     w = (y > 4.6) & (X < 2.6); B[w] = [1, 0, 0]; return A/np.linalg.norm(A, axis=1)[:, None], B
 
 def head(z, f, h, name, ring, H, UV, T):
-    y, eyes = person(z, h, name, h['form']); n = f.n; s = SIZE[h['form']]; up = h['shape'][0]*.001+.082
+    y, eyes = person(z, h, name, h['form']); n = f.n; y[:n] += CLOSE; s = SIZE[h['form']]; up = h['shape'][0]*.001+.082
     # place: the middle between the eyes of the earlier face, 14 mm in depth from it. The scan of form F is 12.5 mm off the middle.
     flip = {'Ana': -1, 'Ruth': -1, 'Nell': -1, 'Alma': -1, 'Anya': 1, 'Jules': 1}.get(name, 0); eye = np.array([[.105, 1.6185, .0125*flip], [.092, 1.6195, 0]][h['form'] == 'M']); mid = (eyes[0][0]+eyes[1][0])/2; at = eye+[0, up, 0]
     M = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]])*s/100; front = mid+[0, 0, 1.45]; t = at-M@front; body = lambda p: p@M.T+t
