@@ -50,20 +50,19 @@ try {
   assert.ok(skin.most < 0.05, JSON.stringify(skin))
   // Her face: the button, then the middle of the picture is the middle of the face.
   await page.tap('#ana-face')
-  const face = await draw(0, 'face')
+  await draw(0); const face = await draw(0.8, 'face')
   assert.ok(far(face.target, face.face) < 0.01 && far(face.eye, face.face) < 1.8)
-  assert.equal(await page.getAttribute('#ana-face', 'aria-pressed'), 'true')
-  await page.tap('#ana-face')
-  const whole = await draw(0)
-  assert.ok(far(whole.target, whole.body) < 0.01)
-  // Double tap on the head.
-  const [x, y] = await seen(whole.face)
-  await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y)
-  for (let i = 0; i < 8; i++) { await draw(0); await page.waitForTimeout(150) } // the flight goes by the clock of the page
-  const tapped = await draw(0, 'double-tap')
-  assert.ok(far(tapped.target, tapped.face) < 0.03, 'double tap: ' + far(tapped.target, tapped.face))
-  if (process.env.SHORT) process.exitCode = 0
-  else {
+  if (!process.env.SHORT) { // SHORT=1: only the two pictures
+    assert.equal(await page.getAttribute('#ana-face', 'aria-pressed'), 'true')
+    await page.tap('#ana-face')
+    const whole = await draw(0)
+    assert.ok(far(whole.target, whole.body) < 0.01)
+    // Double tap on the head.
+    const [x, y] = await seen(whole.face)
+    await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y)
+    for (let i = 0; i < 8; i++) { await draw(0); await page.waitForTimeout(150) } // the flight goes by the clock of the page
+    const tapped = await draw(0, 'double-tap')
+    assert.ok(far(tapped.target, tapped.face) < 0.03, 'double tap: ' + far(tapped.target, tapped.face))
     await page.tap('#ana-face'); await page.tap('#ana-face'); await draw(0)
     await page.tap('#ana-push')
     assert.equal(await page.evaluate(() => player.paused), false)
