@@ -1,7 +1,8 @@
 """Medians, slopes and errors of the token tables (measure.py), the men's mean and spread, and the engine's distance.
   used by study.py (the men and the engine) and compare.py (one voice against reference.json). Decision rule: ../README.md, section 5."""
-import gzip, json, os, sys
+import gzip, json, os, sys, warnings
 import numpy as np
+warnings.filterwarnings('ignore')
 V11 = 'IY IH EY EH AE AH ER AA AO OW UW'.split()
 V12 = V11 + ['UH']
 CV = 'B D G P T K M N'.split()
@@ -78,6 +79,9 @@ class T:
                     for n, v in zip(('level', 'cog', 'peak', 'slope', 'b12', 'b24', 'b48'), r['burst']): add(f'burst.{c}.{n}', r, v)
                     for n, v in zip(('level', 'cog'), r.get('asp') or ()): add(f'asp.{c}.{n}', r, v)
                     if q == 'ini' and r['nst'] is not None and r.get('vot'): add(f'vot.{c}', r, 1000 * r['vot'])
+            elif k == 'G':
+                n = 'diph' if r['p'] in ('AY', 'AW', 'OY', 'EY', 'OW') else 'mono'
+                for j, v in enumerate(r['g']): add(f'glide.{n}.F{j+1}', r, v)
             elif k == 'N':
                 for b, v in zip(NB, r['P']): add(f'nasal.{r["p"]}.{b}', r, v - vt.get(r['s'], nan))
             elif k == 'nas':
