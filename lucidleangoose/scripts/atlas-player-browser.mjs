@@ -61,6 +61,29 @@ try {
   })
   await page.addInitScript(() => {
     let current
+    // A streaming city keeps submitting frames even when paused. Stop at the
+    // offscreen presentation boundary so that mode checks inspect the frame
+    // they requested, and resume on each new request.
+    const put = CanvasRenderingContext2D.prototype.putImageData
+    CanvasRenderingContext2D.prototype.putImageData = function (...args) {
+      const ret = put.apply(this, args)
+      if (
+        window.ready &&
+        current?.world?.stream &&
+        current.world !== window.previous &&
+        current.outputCanvas === this.canvas &&
+        !current.suspended
+      ) {
+        current.suspended = true
+        window.streamHeld = true
+      }
+      return ret
+    }
+    window.resumeStream = () => {
+      if (!window.streamHeld) return
+      current.suspended = false
+      window.streamHeld = false
+    }
     window.devices = 0
     const request = GPUAdapter.prototype.requestDevice
     GPUAdapter.prototype.requestDevice = async function (...options) {
@@ -86,6 +109,7 @@ try {
   }
   const mode = async (m) => {
     await page.locator('#atlas-mode').evaluate((e, name) => {
+      window.resumeStream()
       e.value = name
       e.dispatchEvent(new Event('change'))
     }, m)
@@ -102,6 +126,7 @@ try {
     if (i === 0) await page.goto(base + '?offscreen&renderer=webgpu#' + slug)
     else
       await page.evaluate((s) => {
+        window.resumeStream()
         window.previous = player.world
         location.hash = s
       }, slug)
@@ -159,13 +184,17 @@ try {
       await mode('points')
       const a = await read('-points')
       const before = await page.evaluate(() => {
+        window.resumeStream()
         const c = player.controls
         player.camera.position.sub(c.target).applyAxisAngle(player.camera.up, 0.1).add(c.target)
         c.update()
         player.stillFrame = null
         return lucidGoose.atlas.stats.reused
       })
-      await page.waitForFunction((n) => lucidGoose.atlas.stats.reused > n && !player.stage.pending, before)
+      await page.waitForFunction(
+        (n) => lucidGoose.atlas.stats.reused > n && !player.stage.pending,
+        before,
+      )
       const b = await read('-turn')
       assert.notEqual(a === b, true, slug + ' clouds should move')
       assert.equal(await page.evaluate(() => lucidGoose.atlas.stats.captures), captures)

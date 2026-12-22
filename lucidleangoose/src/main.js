@@ -1198,6 +1198,9 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     portraitUI.set(world.speaker)
     encounterUI.set(world.dragon)
     $('#wharf-actions').hidden = w.id !== 'london'
+    // Leaving Moglob on foot hides its ride camera. London reuses this
+    // button for its own district views and wildlife tracking.
+    if (w.id === 'london') $('#patrol-view').hidden = false
     $('#wharf-night').hidden = w.id !== 'london' || watching
     if (viewOptions.has('clear')) setClearView(true)
     $('#wharf-explore').hidden = false
