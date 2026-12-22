@@ -50,6 +50,8 @@ impl Sight {
 #[derive(Clone)] pub struct Brain { pub eye: Net, pub main: Net, pub sight: Option<Sight>, pub old: bool }
 #[derive(Default, Clone)] pub struct Trace { pub eye: Tape, pub main: Tape, pub seen: Seen, x: Vec<f32>, y: Vec<f32>, pub flat: bool }
 impl Trace { pub fn out(&self) -> &[f32] { &self.y } }
+/// A network from before the joint angles and the capacity: it gets these inputs with zero weights, so it does exactly the same.
+pub fn widen(n: &mut Net, want: usize) { if n.n[0] + NINNER == want { let mut w = vec![0f32; NINNER * n.n[1]]; w.append(&mut n.w); n.w = w; n.n[0] = want; } }
 impl Brain {
     pub fn new(h: usize, rng: &mut Rng) -> Brain { let mut main = Net::new(&[NOWN + NEYE, h, h, NOUT], 0.05, rng); main.n.shrink_to_fit(); Brain { eye: Net::new(&[NIMG, NEYE], 1.3, rng), main, sight: None, old: true } }
     /// The same policy with the wide retina added. The weights from the new features start at zero: the first step is exactly as before.
@@ -73,7 +75,7 @@ impl Brain {
         let a = if self.old { self.eye.save(&[]) } else { vec![] }; b.extend((a.len() as u32).to_le_bytes()); b.extend(a); b.extend(self.main.save(extra)); b }
     pub fn load(b: &[u8]) -> (Brain, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mut o, mut sight, mut old) = (0, None, true);
         if &b[..4] == b"SIGH" { let (n, h) = (u(12), u(16)); old = u(4) == 1; let w = b[20..20 + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); sight = Some(Sight { w, dense: u(8) == 1, head: Net::load(&b[20 + 4 * n..20 + 4 * n + h]).0 }); o = 20 + 4 * n + h; }
-        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (main, x) = Net::load(&b[o + 4 + n..]); (Brain { eye, main, sight, old }, x) }
+        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (mut main, x) = Net::load(&b[o + 4 + n..]); widen(&mut main, NOWN + NEYE * (old as usize + sight.is_some() as usize)); (Brain { eye, main, sight, old }, x) }
     /// Senses for this network. The body gets the wide retina when the network has one.
     pub fn sense(&self, e: &mut Env, o: &mut [f32]) { if self.sight.is_some() && (e.fov.is_none() || e.old_eye != self.old) { e.wake(self.old); } e.sense(o); }
     /// The parts of the output that are not muscles: belief, memory, eyes.

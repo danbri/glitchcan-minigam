@@ -8,23 +8,26 @@ use std::sync::Arc;
 pub const NDRIVE: usize = NJ + 4; pub const NMEM: usize = 13; pub const NACT: usize = NDRIVE + NMEM;
 /// What she believes: core (x, y, z), rim height, near wall, side of the bin. It is her own network output of the step before.
 pub const NBEL: usize = 6;
-pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
+pub const NT: usize = 11; /// The newest inputs come first: joint angles (share of the range) and the capacity of each muscle. An older network gets them with zero weights (brain.rs).
+pub const NINNER: usize = NJ + NM; pub const NBODY: usize = NINNER + 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
 pub const LIMIT: usize = 360; pub const HOLD: usize = 10; /// Practice goes on for this many control steps after a win (3 s): she must keep the core.
 pub const AFTER: usize = 90;
 /// Groups of senses that a test can remove.
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand,
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand, /** joint angles */ Angle, /** capacity that is left */ Left,
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
     Wide, Fine, Red, Flat }
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push, Shape, Wide }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push, Shape, Wide, /** Practice cases with a dull body sense (3) and tired muscles (up to 60 %). */ Body }
 /// Wide is what she practises since body 2: 40 % of the cases from Practice, the others with any bin height and strength: a quarter of all
 /// cases has a rim above 0.75 m and a fifth has a strength above 130 %. So Height and Strength are
 /// practised ranges, and Place, Push and Shape (narrower or wider, deep bins, nearer or farther) stay unseen.
 pub const SETS: [Set; 7] = [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All, Set::Push, Set::Shape];
 /// Steps are part of practice (Wide). For a test, the environment says it for every set: STEPS=1 or STEPS=0.
 fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("STEPS").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide) }
+/// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
+fn inner(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("INNER").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide || set == Set::Body) }
 /// With steps, a trial also ends when the middle of her feet is farther than this from its start (m, her own size): she left the bin.
 pub const LEAVE: f64 = 0.40;
 pub fn draw(set: Set, r: &mut Rng) -> Case {
@@ -34,7 +37,7 @@ pub fn draw(set: Set, r: &mut Rng) -> Case {
     let core = if set == Set::Place || all { let a = two(r, 0.0, 0.15, 0.85, 1.0); let b = r.u(); if r.u() < 0.5 { [a, b] } else { [b, a] } } else { [r.range(0.2, 0.8), r.range(0.2, 0.8)] };
     let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else if wide { let u = r.u(); if u < 0.4 { r.range(0.5, 1.0) } else if u < 0.65 { r.range(1.0, 1.3) } else { r.range(1.3, 1.5) } } else { r.range(0.88, 1.15) };
     let (push, when) = if set == Set::Push { let a = r.range(0.0, 6.2832); let j = r.range(4.0, 8.0); ([j * libm::cos(a), j * libm::sin(a)], (r.range(1.0, 3.0) / DT) as usize) } else { ([0.0; 2], 0) };
-    Case { rim, core, strength, push, when, near: if shape { two(r, 0.24, 0.26, 0.34, 0.36) } else { r.range(0.27, 0.33) }, side: r.range(0.04, 0.18), width: if shape { two(r, 0.28, 0.31, 0.39, 0.42) } else { r.range(0.32, 0.38) }, span: r.range(0.34, 0.42), depth: if shape { r.range(0.27, 0.30) } else { r.range(0.20, 0.26) }, turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next(), steps: steps(set) }
+    let on = inner(set); Case { rim, core, strength, push, when, near: if shape { two(r, 0.24, 0.26, 0.34, 0.36) } else { r.range(0.27, 0.33) }, side: r.range(0.04, 0.18), width: if shape { two(r, 0.28, 0.31, 0.39, 0.42) } else { r.range(0.32, 0.38) }, span: r.range(0.34, 0.42), depth: if shape { r.range(0.27, 0.30) } else { r.range(0.20, 0.26) }, turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next(), steps: steps(set), dull: if on { if set == Set::Body { 3.0 } else if set == Set::Wide { if r.u() < 0.2 { r.range(1.5, 4.0) } else { r.range(0.5, 1.5) } } else { 1.0 } } else { 0.0 }, weary: if !on { -1.0 } else if set == Set::Body { 0.6 } else if set == Set::Wide && r.u() < 0.5 { r.range(0.1, 0.7) } else { 0.0 } }
 }
 fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; 3]; } }
 /// The wide retina of one body: the image that has arrived, the one on its way, and the eyes.
@@ -51,6 +54,7 @@ impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
+        sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
         if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
@@ -98,7 +102,7 @@ impl Env {
             if c.zone >= 30 { ft[c.zone - 30] += f * w; continue; } if c.a < NB && c.b == STATIC && c.zone >= 7 { self.lean += c.n[1].max(0.0) * f; }
             for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.kin.r[PALM]; let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
         let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z] * dim.mass, if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z] * dim.mass, 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
-        if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = &self.sim.q; self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
+        if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = self.sim.felt.as_ref().map_or(&self.sim.q, |f| &f.q); self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
         self.t += 1; if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
@@ -114,7 +118,7 @@ impl Env {
         if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT && !self.won { self.done = true; } r
     }
     /// Her own hand from her joint angles and her known limb lengths, from a point between her feet: place, fingers direction, palm direction.
-    pub fn hand(&self) -> [f64; 9] { let g = sub(self.sim.grip(), self.origin); let r = &self.sim.kin.r[PALM]; [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
+    pub fn hand(&self) -> [f64; 9] { let k = self.sim.felt.as_ref().map_or(&self.sim.kin, |f| &f.kin); let r = &k.r[PALM]; let g = sub(add(k.p[PALM], mv(r, mul(GRIP, self.sim.model.dim.hand))), self.origin); [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
     /// The truth behind the belief. The training judge uses it as the target; the policy never gets it.
     pub fn truth(&self) -> [f64; NBEL] { let k = sub(self.sim.objs[0].x, self.origin); let c = &self.sim.case; Self::scale([k[0], k[1] + self.origin[1], k[2], c.rim, c.near - self.origin[0], c.side - self.origin[2]]) }
     fn scale(k: [f64; NBEL]) -> [f64; NBEL] { [(k[0] - 0.42) * 6.0, (k[1] - 0.45) * 5.0, (k[2] - 0.11) * 6.0, (k[3] - 0.67) * 8.0, (k[4] - 0.25) * 8.0, (k[5] - 0.11) * 8.0] }
@@ -124,10 +128,12 @@ impl Env {
     /// The senses: muscles, touch, feet, balance, memory of the last touch, own hand, belief, sight.
     pub fn sense(&self, o: &mut [f32]) {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
-        for m in 0..NM { put(3.0 * (s.len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * s.speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * s.force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
+        let (q, kin, len, speed, force) = match &s.felt { Some(f) => (&f.q, &f.kin, &f.len, &f.speed, &f.force), None => (&s.q, &s.kin, &s.len, &s.speed, &s.force) };
+        for j in 0..NJ { let (lo, hi) = super::human::range(&s.model, q, j); put(2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1), cut == Cut::Angle); } for m in 0..NM { put(2.0 * (s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) - 1.0), cut == Cut::Left); }
+        for m in 0..NM { put(3.0 * (len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
         let t = cut == Cut::Touch; for z in 0..NT { put(self.touch[z], t); } for z in 0..NT { put(2.0 * self.fast[z], t); } for z in 0..NT { put(4.0 * self.slow[z], t); } for x in self.shear { put(x, t); }
         for x in self.feet { put(x, cut == Cut::Feet); }
-        let b = cut == Cut::Balance; let r = &s.kin.r[CHEST]; put(2.0 * r[1][0], b); put(2.0 * (r[1][1] - 0.8), b); put(2.0 * r[1][2], b); let w = tmv(r, s.kin.vel[CHEST].w); for a in 0..3 { put(0.7 * w[a], b); }
+        let b = cut == Cut::Balance; let r = &kin.r[CHEST]; put(2.0 * r[1][0], b); put(2.0 * (r[1][1] - 0.8), b); put(2.0 * r[1][2], b); let w = tmv(r, kin.vel[CHEST].w); for a in 0..3 { put(0.7 * w[a], b); }
         for (i, x) in self.last.iter().enumerate() { put(if i == 10 { *x } else if i < 3 { 3.0 * (x - [0.42, 0.5, 0.11][i]) * self.last[10] } else { *x }, t); }
         let h = self.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); for i in 0..9 { put(if i < 3 { g[i] } else { h[i] }, cut == Cut::Hand); }
         put(self.t as f64 / 150.0 - 1.0, false); let v = if self.old_eye { &self.view } else { &self.fov.as_ref().unwrap().view }; let a = Self::scale([v.at[0] - self.origin[0], v.at[1], v.at[2] - self.origin[2], 0.67, 0.25, 0.11]); for i in 0..3 { put(a[i], false); } for i in 0..3 { put(4.0 * (v.o[i] - self.origin[i] * (i != 1) as u8 as f64 - [0.2, 1.35, 0.0][i]), false); }
