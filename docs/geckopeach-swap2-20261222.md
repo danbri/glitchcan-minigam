@@ -209,7 +209,7 @@ the way is done 15 to 26 ms after it. The planner starts the stops and the nasal
 - **Nasals:** wrong low spectrum (a contrast of half the real size), small share of the words.
 - **Source and noise outside the releases:** no share for the words was found. The envelope closes all of the gap, with the engine's own excitation (fix:env 101 +- 1 %).
   This is true only after WORLD changed the source: WORLD alone makes the raw engine 3.5 +- 1.2 points better.
-- **Over 2.5 kHz:** a small share with bdl (+2.4 +- 1.2) that the second man's parts do not confirm (+1.1 +- 2.9).
+- **Over 2.5 kHz:** a small share with bdl (+2.4 +- 1.2) that the second man's parts do not confirm (-1.1 +- 1.8, two judges).
 
 ## 6. Naturalness (UTMOS22)
 

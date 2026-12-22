@@ -201,7 +201,7 @@ Notes, measured:
 - The regular source, the still formants and the flat sentence contour agree with the word "computery". No listener and no judge tested this here.
   The checker added noise to the engine (the noise of bdl's recordings, also 20 dB louder): the harmonics-to-noise value at 2-5 kHz fell from 10.5 to 10.4 dB at most. So recording noise is
   not the reason for the regular source. A strong synthetic room gave 7.4 dB (bdl 4.5), so a room can explain a part. But a less regular source did not help: see section 7.
-- The replacement test says that the vowel space is too small. This study does not agree: the spread of F1 between the vowels is 20.6 % (men 19.5 to 27.6) and of F2 29.7 % (18.2 to 31.6). bdl has
+- The first edition of the replacement test 2 said that the vowel space is too small. This study does not agree: the spread of F1 between the vowels is 20.6 % (men 19.5 to 27.6) and of F2 29.7 % (18.2 to 31.6). bdl has
   the largest F2 spread. This study is correct here, because it has seven men.
 - The Burg "F4" of AO, OW, UW has the largest distance of the vowel resonances, but the replacement test says that the spectrum above 2.5 kHz gives no words. It is work for sound quality, and the target is the spectrum level, not this F4.
 - The F1 of the schwa is far from the men (+7 SD), but an earlier test of a neutral schwa did not gain words. Change it only in a joint step.
@@ -224,14 +224,14 @@ Notes, measured:
 
 ## 7. Next steps (corrected)
 
-First measure the present man again: most of the hiss and burst levels are repaired on master since 16:39 UTC. No step has a measured gain in words or naturalness.
+First measure the present man again: the levels of the fricatives are repaired on master since 16:39 UTC; the bursts are not. No step has a measured gain in words or naturalness.
 The hiss repair cost 0.68 +- 0.23 points of word errors and 0.092 +- 0.006 UTMOS22 (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-hiss-20261222.md). So a value inside the range of
 the men is a physical target, not a proof of a better score.
 
 1. **Flaps**: use DX for /t d/ between a vowel and a weak vowel (closure 25 to 30 ms). About one place in two sentences. The fault is very large, and it stays with rate, text and the planner's times. It is the
    cheapest test.
-2. **Fricative and burst levels** (part done): limits for the fit. /s/ at -1.5 dB or lower, /th/ -17 or lower, /d g/ bursts 5 to 6 dB lower, /p/ burst 8 dB higher and duller (against the voice before the
-   hiss repair: /s/ +3.9, /th/ -7).
+2. **Burst levels**: /d g/ 5 to 6 dB lower, /p/ 8 dB higher and duller. The fricatives are done: /s/ +3.9 to -9.6 dB, /th/ -5.9 to -22.1 (measured in the hiss record). Limits for a fit: /s/ at -1.5 dB or lower,
+   /th/ -17 or lower.
 3. **Movement in vowels**, together with shorter closures of /t d g/ at the same phone times, in one joint fit. F2 at the release of /n d/ 200 Hz lower. The earlier value "50 % more change" had no test
    behind it; use the range of the men as a limit.
 4. **The /n/ zero** about 300 Hz lower (from 1.3-1.7 to 1-1.3 kHz).
