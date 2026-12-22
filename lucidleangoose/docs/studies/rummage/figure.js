@@ -3,7 +3,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { BONES, spread, turn } from './twist.js?v=1'
 import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
-export const NB = 17, FLOOR = .082
+export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 export const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
 
@@ -29,6 +29,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
     const p = fit(who, x, y, z, arms), f = i >= more.start ? more.at(i) : null, side = right ? 0 : 1
     if (f) { const { at, k } = wrists(rest, real)[side]; for (let j = 0; j < 3; j++) p[j] = mix(p[j], at[j] + f.s[j] * k - (j === 1 ? FLOOR : 0), f.h) } // the straight hand on the bones
     for (let k = 0; k < 3; k++) { pos[3 * i + k] = p[k]; nor[3 * i + k] = d.getInt8(o + 8 + k) / 127 } pos[3 * i + 1] += FLOOR
+    if (arms > .5) { const q = rest[FORE], h = pos[3 * i + 1] - q[1], ax = q[0], az = (right ? 1 : -1) * q[2], dx = pos[3 * i] - ax, dz = pos[3 * i + 2] - az, r = Math.hypot(dx, dz), near = step(-.13, -.09, h) * (1 - step(.03, .07, h)), most = CUFF + (r - CUFF) * .15; if (r > CUFF) { const k = mix(1, most / r, near); pos[3 * i] = ax + dx * k; pos[3 * i + 2] = az + dz * k } } // the rolled cuff of the source mesh has a corner 10 cm from the elbow
     const u = half(d.getUint16(o + 12, true)), v = half(d.getUint16(o + 14, true)); layer[i] = kind >= 16 ? -1 : kind
     // Bare skin: 1 for the hands and the parts that the wardrobe marks as skin, .5 where the picture must decide (the old outfit of Ana: arms and feet).
     flesh[i] = i >= more.start || kind >> 8 === 6 || who.look && kind >= 0 && kind < 16 && y < 1.3 ? 1 : !who.look && kind >= 0 && kind < 16 && (arms > .5 && y < 1.09 || foot > .5) ? .5 : 0

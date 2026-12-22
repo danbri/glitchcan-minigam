@@ -117,3 +117,16 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **Check that a target can be heard.** The hidden arrangement level of the generator had a correlation of 0.05 to 0.2 with the ears.
 - **Costs of comfort and effort make the motion a little smaller, not still,** when they are about 10 % of the points. They do not stop an arm that is held out: that needs little force. Cost the time.
 - **Automatic clicks are no test of a drum pad.** The software renderer delays them. `dance-page/pad.cjs` makes the taps inside the page and prints their true intervals.
+
+## Hands with all joints (body 3)
+
+Record: `docs/people-body/hands.md`. Build with `--features hands`; without it the code is body 2.
+
+- Prove body 2 with `same3` against a clean build of `master` after each merge. Compare builds of the same commit.
+- **Do not raise a limit after a failure.** Find the cause. The bar pressed 6.3 mm because the palm had the pad law of a finger tip.
+- **A search score is not a result.** 13 numbers searched on 16 to 48 cases gave 29 to 38 % wins; new cases gave 2 to 18 %.
+- Try each start network on the new body before a decision. `ana-eyes` won 22 %, the shared network 8 %.
+- Put an object in a hand only when its place is free. A ball that starts inside a finger makes 640 N and stops the simulation.
+- `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
+- Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
+- A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).

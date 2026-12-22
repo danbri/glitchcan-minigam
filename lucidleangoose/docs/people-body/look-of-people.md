@@ -17,3 +17,9 @@ Rule between them: the character session supplies one module for each part, with
 
 ## Only Ana (owner, 2026-12-22)
 "Suspend all characters except Ana as they are lower quality". The pages show only Ana (`SHOWN` in `docs/studies/rummage/people.js`; `EVERYONE` still has all twelve for the build scripts). No data, network or result is deleted. New practice, skin, hair and hands are for Ana only. The others return when they are as good as Ana.
+
+## The rolled cuff at the elbow (2026-12-22)
+The owner: "Limbs also look oddly attached especially her right forearm." Measured in the rest pose, the rolled cuff of the source mesh had a corner behind the elbow,
+10.6 cm (right) and 9.3 cm (left) from the arm axis; the rest of the sleeve is 5 to 6 cm. When the elbow bent, the corner stood out as a point. `CUFF` in
+`docs/studies/rummage/figure.js` now limits it to about 6.3 cm, from 13 cm below to 7 cm above the elbow. The solved arm did not change.
+The hunch is a different fault, in the learned dance: pelvis 25 degrees and chest 11 degrees forward (medians), knees never straight.
