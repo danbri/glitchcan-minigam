@@ -60,6 +60,8 @@ def person(z, h, name, form):
     x = z['neutral']+np.tensordot(c, z['identity'][:30], 1); cheek, jaw, nose = h['shape'][8:11]
     wide = lambda p: cheek+(jaw-cheek)*(1-step(-7.3, 2.7, p[:, 1])); inner = step(-12, -8, x[:, 1])
     y = x.copy(); y[:, 0] *= 1+(wide(x)-1)*inner; k = step(8.8, 12.6, x[:, 2])*(1-step(1.7, 3.6, abs(x[:, 0])))*step(-2.2, -.6, x[:, 1])*(1-step(3, 5.4, x[:, 1])); y[:, 2] += (nose-1)*2.5*k*step(9, 12.6, x[:, 2])
+    # below the collar the neck is a plain tube: the clothes and the earlier chest cover it
+    low = 1-step(-10.6, -8.2, y[:14062, 1]); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
     eyes = []
     for lo in (21451, 23021): # left, right: the eyeball stays round, and the lids move with it as one piece
         b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R))
@@ -112,6 +114,7 @@ def main():
         for side, s in ((up, 1), (lo, -1)): w = f.patch([[c, x[side[2*k+1], 1], x[side[2*k+1], 2]]], .4); C[:, 1, k] += s*w
     Q = f.solve(C)
     for k in range(9): u = Q[:, :, k]; d = np.linalg.norm(u, axis=1); ids = np.where(d > .012*d.max())[0]; s = abs(u[ids]).max()/127; P.put(f'i_c{k}', ids.astype('<u2')); P.put(f'u_c{k}', np.rint(u[ids]/s).astype('i1'), float(s))
+    ri = ring_of(F); ri = ri[x[ri, 0] > 0]; mid = np.interp(x[ri, 0], [2.05, 4.45], [3.38, 3.45]); up_ = x[ri, 1] > mid; order = lambda k: k[np.argsort(x[k, 0])]; P.put('lashU', order(ri[up_]).astype('<u2')); P.put('lashL', order(ri[~up_]).astype('<u2'))
     # lines (wrinkles): for each point its two neighbours along the direction in which the skin folds
     dirA, dirB = folds(x); nb = [[] for _ in range(n)]
     for a, b in np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, [0, 2]]], 1), axis=0): nb[a].append(b); nb[b].append(a)
@@ -129,9 +132,11 @@ def main():
     tongue = (kind & 1 > 0) & (abs(p[:, 0]) < 1.9) & (p[:, 2] < 9.6); print('hard parts', len(H), 'components', [(int((lab == l).sum()), int(kind[lab == l][0]), p[lab == l].mean(0).round(1).tolist()) for l in np.unique(lab) if (lab == l).sum() > 400])
     P.put('hard', np.rint(p*1000).astype('<i2'), .001); P.put('hardTri', Th.astype('<u2')); P.put('hardKind', kind); hw = np.where(kind & 1, 1-step(-3.75, -2.95, p[:, 1]-.0*p[:, 2]), (kind >> 1).astype(float)); P.put('hardJaw', np.rint(255*hw).astype('u1'))
     P.write(OUT/'face.bin', muscles=ms, points=n, extra=len(dup), condyle=[0, .7, 2.7])
-    ring = np.unique(np.r_[F[((F < 9409).any(1)) & (F >= 13294).any(1) & (F.max(1) < 13678)].ravel()]); ring = ring[(ring < 9409) & (ring >= 0)]
+    ring = ring_of(F)
     allx = {}
     for name, h in heads.items(): allx[name] = head(z, f, h, name, ring, H, UV, T)
+
+def ring_of(F): r = np.unique(F[((F < 9409).any(1)) & (F >= 13294).any(1) & (F.max(1) < 13678)].ravel()); return r[(r < 9409) & (r >= 0)]
 
 def folds(x):
     X, y, Z = abs(x[:, 0]), x[:, 1], x[:, 2]; s = np.sign(x[:, 0]+1e-9); q = np.c_[X, y]; A = np.tile([0., 1, 0], (len(x), 1)); B = A.copy()
@@ -192,7 +197,7 @@ def paint(f, z):
             fi = np.array([i for i in front_ids if i in t2]); toUV = LinearNDInterpolator(x[fi][:, :2], z['vt'][[t2[i] for i in fi]])
             for s in (-1, 1):
                 for i in range(520):
-                    a = r.random()**.9; bx = 1.15+a*4.75; cy = np.interp(a, [0, .25, .6, .8, 1], [5.42, 5.68, 6.02, 5.95, 5.40]); half = np.interp(a, [0, .12, .5, .8, 1], [.26, .36, .27, .17, .05]); by = cy+half*r.uniform(-1, 1); ang = np.radians(np.interp(a, [0, .15, .5, 1], [82, 55, 20, -28])+r.normal(0, 9)-np.sign(by-cy)*np.interp(a, [0, .3, 1], [0, 16, 12])); L = r.uniform(.35, .62)*np.interp(a, [0, .2, 1], [.75, 1, .75]); t_ = np.linspace(0, 1, 14); lx = bx+L*t_*np.cos(ang-.25*t_); ly = by+L*t_*np.sin(ang-.25*t_); w = toUV(np.c_[s*lx, ly]); w = w[~np.isnan(w[:, 0])]
+                    a = r.random()**.9; bx = 1.15+a*4.75+(r.random()**2*.55 if a < .1 else 0)-(r.random()**2*.35 if a < .05 else 0); cy = np.interp(a, [0, .25, .6, .8, 1], [5.42, 5.68, 6.02, 5.95, 5.40]); half = np.interp(a, [0, .12, .5, .8, 1], [.15, .33, .27, .17, .05]); by = cy+half*r.uniform(-1, 1); ang = np.radians(np.interp(a, [0, .15, .5, 1], [82, 55, 20, -28])+r.normal(0, 9)-np.sign(by-cy)*np.interp(a, [0, .3, 1], [0, 16, 12])); L = r.uniform(.35, .62)*np.interp(a, [0, .2, 1], [.75, 1, .75]); t_ = np.linspace(0, 1, 14); lx = bx+L*t_*np.cos(ang-.25*t_); ly = by+L*t_*np.sin(ang-.25*t_); w = toUV(np.c_[s*lx, ly]); w = w[~np.isnan(w[:, 0])]
                     for (u_, v_), e in zip(w, np.linspace(1, .25, len(w))):
                         px, py = u_*H-.5, (1-v_)*H-.5; ix, iy = int(px), int(py)
                         for dx in (0, 1):
@@ -211,8 +216,9 @@ def paint(f, z):
         for yy in (3.9, 4.3): Bf += .8*line(Y-yy-.15*X, .06)*(1-step(.6, 1.2, X))*(Z > 9)
         Bf += .5*np.clip(noise(5, 13), 0, 2)*G(.5, -6.3, 1.1, .75)*(Z > 9)
         lineH = lambda X_, Y_, Z_: Y_ > 0
-        hairline = 9.3-.35*np.cos(X*.9)-np.maximum(0, X-3.6)*.9; scalp = step(-.35, .45, Y-hairline+.12*noise(6, 15))*(Z > -20)
-        backhair = ((Z < 5.6-.25*(Y-1.5)) & (Y > -4.6+.0*Z) & ~((X > 6.6) & (Y < 5.2) & (Y > -2.2) & (Z > 1.2))); scalp = np.maximum(scalp, np.where(backhair, step(5.8, 4.6, Z+.25*(Y-1.5)) if False else 1-step(4.4, 5.6, Z+.25*(Y-1.5)), 0)*step(-5.2, -3.6, Y)); side = (X > 5.6)&(Y>1.2)&(Y<9)&(Z>3.6)&(Z<6.2); scalp = np.maximum(scalp, side*(1-step(5.2, 6.1, Z+.1*(Y-3)))*step(1.2, 2.2, Y))
+        # hair on the scalp: behind this depth at each height, with a strip in front of the ear
+        zl = np.interp(Y, [-5, -3.6, -2, 0, 1.0, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 11], [-4.5, -3.4, -2.6, -2.4, 4.0, 4.25, 4.5, 5.0, 6.3, 7.0, 8.0, 9.6, 12]); ear = (X > 7.0) & (Y < 7) & (Y > -2.4) & (Z > -2.2) & (Z < 2.7)
+        scalp = (1-step(-.45, .45, Z-zl+.14*noise(6, 15)))*step(-5.2, -3.8, Y)*~ear*(1-step(3.2, 2.2, Y+.15*noise(4, 16)) if False else ~ear*1.)*np.where((Z > -2.4) & (Y < 4), step(.9, 2.6, Y+.16*noise(4, 16))*step(2.3, 3.0, Z), 1)
         beard = np.maximum(step(-3.4, -4.3, Y) if False else 1-step(-4.4, -3.6, Y-.62*np.maximum(0, X-3.0)), G(0, -1.95, 2.6, .55))*step(-11.5, -9, Y)*(1-lips)*step(2.6, 3.6, Z)*(1-.6*G(1.5, -4.6, .5, .35)); fine = np.clip(.75+.35*noise(.8, 17), 0, 1.4)
         out[1, :, part*H:(part+1)*H] = np.stack([np.clip(A, 0, 1), np.clip(Bf, 0, 1), np.clip(np.where(scalp > beard*.5, .5+.5*scalp, .5*beard*fine*.95), 0, 1)], 2)
     for a, k in zip(out, ('skin', 'lines')): Image.fromarray(np.rint(np.clip(a, 0, 1)*255).astype('u1')).save(OUT/f'{k}.jpg', quality=86, subsampling=0); print(k, (OUT/f'{k}.jpg').stat().st_size)

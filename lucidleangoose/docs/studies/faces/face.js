@@ -9,7 +9,7 @@ export function unpack(buffer) {
 }
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v, to, dt, tau) => v + (to - v) * (1 - Math.exp(-dt / tau))
 const RISE = .015, FALL = .05, SKIN = .035 // s: activation (Thelen 2003, as in the tongue gym); delay of the soft layer (choice)
-export const JAW = { inertia: .0011, stiff: 6.2, damp: .055, gravity: .12, arm: { masseter: .034, temporalis: .031, openers: .040 }, force: { masseter: 190, temporalis: 140, openers: 48 }, most: .56, slide: [.012, -.004], thrust: .007, side: .008 }
+export const JAW = { inertia: .0011, stiff: 6.2, damp: .055, arm: { masseter: .034, temporalis: .031, openers: .040 }, force: { masseter: 190, temporalis: 140, openers: 48 }, most: .56, slide: [.012, -.004], thrust: .007, side: .008 }
 
 export class Face {
   /** common: unpack(face.bin). person: unpack(<name>.bin) */
@@ -44,8 +44,8 @@ export class Face {
   stepJaw(dt) {
     const J = JAW, j = this.jaw, a = (k, s) => act[2 * this.at[k] + s], act = this.act, sum = k => a(k, 0) + a(k, 1), N = Math.max(1, Math.ceil(dt * 480)), h = dt / N
     const close = sum('masseter') * J.arm.masseter * J.force.masseter + sum('temporalis') * J.arm.temporalis * J.force.temporalis, open = sum('openers') * J.arm.openers * J.force.openers; for (const k of ['masseter', 'temporalis', 'openers']) for (const s of [0, 1]) this.force[2 * this.at[k] + s] = a(k, s) * J.force[k]
-    for (let i = 0; i < N; i++) { const over = Math.max(0, j.open - J.most), stiff = J.stiff + 60 * (over > 0), tone = J.gravity * (1 - 1) // the resting tone of the closers carries the weight of the jaw
-      const T = open - close - tone - J.stiff * j.open - 60 * over; j.speed = (j.speed + h * T / J.inertia) / (1 + h * J.damp / J.inertia + h * h * stiff / J.inertia); j.open += h * j.speed; j.bite = 0; if (j.open < 0) { j.open = 0; j.speed = 0; j.bite = Math.max(0, close - open) / .07 } }
+    for (let i = 0; i < N; i++) { const over = Math.max(0, j.open - J.most), stiff = J.stiff + 60 * (over > 0) // the resting tone of the closers carries the weight of the jaw
+      const T = open - close - J.stiff * j.open - 60 * over; j.speed = (j.speed + h * T / J.inertia) / (1 + h * J.damp / J.inertia + h * h * stiff / J.inertia); j.open += h * j.speed; j.bite = 0; if (j.open < 0) { j.open = 0; j.speed = 0; j.bite = Math.max(0, close - open) / .07 } }
     const pl = a('pterygoid', 0), pr = a('pterygoid', 1); j.thrust = ease(j.thrust, J.thrust * (pl + pr) / 2, dt, .05); j.side = ease(j.side, J.side * (pr - pl), dt, .05) // the left muscle moves the chin to the right (side: metres to the left)
     const c = Math.cos(j.open), s = Math.sin(j.open), y = j.side / .1, share = j.open / J.most, R = j.R; R.set([c, s, y, -s, c, 0, -y * c, -y * s, 1]) // turn about the condyles, then a small yaw. x forward, y up, z right
     const k = this.condyle, off = [share * J.slide[0] + j.thrust, share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
@@ -56,7 +56,7 @@ export class Face {
       let yaw = 0, pitch = 0; if (g) { const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; yaw = clamp(Math.atan2(z, x), -.75, .75); pitch = clamp(Math.atan2(y, Math.hypot(x, z)), -.7, .5) }
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
-      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * .85 / e.gap, up = clamp(.62 * (1 - lift / .5) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.42, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
+      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * .85 / e.gap, up = clamp(.10 + .62 * (1 - lift / .5) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.42, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
       e.up = ease(e.up, up, dt, up > e.up ? .018 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
     }
   }
