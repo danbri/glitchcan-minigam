@@ -1,3 +1,4 @@
+import { atlasSurface } from './atlas-surface.js'
 import { finishPass } from './gpu-finish.js'
 import { finishSettings } from './looks.js'
 import { sceneOutputWGSL, sceneTarget } from './scene-output.js'
@@ -463,7 +464,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
 // the main player and the node preview. No CPU pixel copies on hardware GPUs.
 // onLost(info): the device was lost while this stage was in use; the owner recovers (player.js) instead of
 // showing an error over the view. Without it, the loss is reported as before.
-export async function fieldStage(canvas, report = console.error, { onLost } = {}) {
+export async function fieldStage(canvas, report = console.error, { onLost, atlas = false } = {}) {
   const gpu = await (current ??= acquire().catch((e) => {
     current = null
     throw e
@@ -471,6 +472,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   const { device, readback, displayFormat } = gpu
   // format: what the stage presents (the swap chain, the readback copy, an XR surface); gpu.format: the scene's.
   const format = displayFormat
+  const cache = atlas ? atlasSurface(device,format) : null
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
@@ -560,9 +562,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   function render(world, camera, economy = false, surface = null) {
     const started = performance.now()
     if (active !== world) {
+      cache?.reset()
       layers?.dispose()
       active = world
-      layers = world.character && !world.preset ? null : createWorldGPU(gpu, depthFormat)
+      layers = world.atlas || (world.character && !world.preset) ? null : createWorldGPU(gpu, depthFormat)
     }
     const w = surface?.width ?? canvas.width,
       h = surface?.height ?? canvas.height
@@ -572,6 +575,24 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       camera.updateProjectionMatrix()
     }
     camera.updateWorldMatrix(true, false)
+    const shared = !surface && cache
+    if (shared) {
+      shared.target(width,height)
+      if (shared.held || world.atlas) {
+        if (world.atlas && !shared.held) {
+          if (preparing) return
+          const view = camera.clone()
+          const route = world.atlas
+          preparing=true
+          route.prepare(view,world.time).then(()=>{
+            if(disposed||active!==world||route.closed||width!==canvas.width||height!==canvas.height)return
+            const z=route.draw()
+            present(view,z,route.lens)
+          }).catch(e=>{if(!route.closed)lost(e)}).finally(()=>{preparing=false})
+        } else present(camera,null,world.atlas?.lens)
+        return
+      }
+    }
     eye.setFromMatrixPosition(camera.matrixWorld)
     // Reversed Z for every pass (depth.js). The camera's own projection stays
     // standard for three.js picking and culling; x, y and w are unchanged.
@@ -645,7 +666,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }),
         matrix ? localVP : vp, null, 0.5 * fieldHeight * projection.elements[5], perRegion)
     }
-    const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
+    const destination = surface?.texture ?? (readback ? target : context.getCurrentTexture())
+    const outputTexture = shared ? shared.target(width,height) : destination
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish
     // (tone map, glow, grade: looks.js finishSettings) and a drawing style after it (gpu-style.js). A float scene
     // target always goes through the finish (with no finish node: the bare transform); an 8-bit one (Quest) only
@@ -674,7 +696,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // the cuts, so the image is the same; only the tile traffic differs.
     const split = !!timed && timing.split
     // the finish's contact shade, haze and depth of field, and the styles, read the scene's depth
-    const readDepth = (finishing && finisher.needsDepth(finish)) || !!styled
+    const readDepth = !!shared || (finishing && finisher.needsDepth(finish)) || !!styled
     const colorView = texture.createView(),
       depthView = depth.createView()
     function scenePass(index, first, last) {
@@ -790,6 +812,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         time: performance.now() / 1000,
       })
     if (styled) styler.resolve(encoder, outputTexture, comp.style, depth, camera, comp.styleFrame)
+    if(shared) shared.resolve(encoder,destination,depth,camera)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [
@@ -809,6 +832,19 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // The drawn-triangle budget of the governor's tier (docs/draw-calls-20261214.md, section 9).
     // A compositor panel (self.panel) is not the main view: its triangles are not the tier's budget.
     if (!self.panel) peekGovernor()?.drawn(counts.triangles - mirrorTriangles)
+    submittedFrame(surface,submitted,stats,pitch)
+  }
+  let preparing=false
+  function present(camera,z,lens) {
+    const encoder=device.createCommandEncoder()
+    cache.resolve(encoder,readback?target:context.getCurrentTexture(),z,camera,lens)
+    const pitch=Math.ceil(width/64)*256
+    if(readback)encoder.copyTextureToBuffer({texture:target},{buffer:output,bytesPerRow:pitch},[width,height])
+    device.queue.submit([encoder.finish()])
+    active.renderedBy='webgpu'
+    submittedFrame(null,performance.now(),timing.channel('page'),pitch)
+  }
+  function submittedFrame(surface,submitted,stats,pitch) {
     pending++
     if (!readback || surface) {
       device.queue
@@ -848,6 +884,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   const self = {
     device,
     format,
+    atlas:cache,
     /** The scene target (scene-output.js): { hdr, format, bytes, why }. */
     scene: gpu.scene,
     /** The finish of a headset's eyes on a float target (compositor-view.js sets it; null: the bare transform). */
@@ -885,10 +922,11 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       return pending
     },
     get busy() {
-      return pending >= (gpu.software ? 1 : 2)
+      return preparing || pending >= (gpu.software ? 1 : 2)
     },
     dispose() {
       disposed = true
+      cache?.dispose()
       device.removeEventListener('uncapturederror', validation)
       layers?.dispose()
       for (const batch of batches) batch.dispose()

@@ -141,7 +141,7 @@ export class Player {
       prefer,
       why,
       status: this.renderer,
-      webgpu: () => fieldStage(this.canvas, report, { onLost: (info) => this.stageLost(info) }),
+      webgpu: () => fieldStage(this.canvas, report, { atlas:true, onLost: (info) => this.stageLost(info) }),
       webgl2: (reason) => glStage(this.canvas, { report, reason }),
     })
   }
@@ -163,7 +163,7 @@ export class Player {
       old?.dispose()
     } catch {}
     try {
-      this.stagePromise = again
+      this.stagePromise = again && rendererPreference(globalThis.location?.search, globalThis.location?.hash)!=='webgpu'
         ? this.startStage('webgl2', 'WebGPU device lost twice within a minute (' + (info?.reason ?? 'unknown') + ')')
         : this.startStage()
       this.adoptStage(await this.stagePromise)
@@ -191,7 +191,7 @@ export class Player {
     this.last = null
     this.resize()
     // A world that holds the old device itself (Drift City) is opened again on the new stage.
-    if (this.world?.expedition) this.onStageReplaced?.(this.stage)
+    if (this.world?.expedition || this.world?.atlas) this.onStageReplaced?.(this.stage)
   }
   // Try a stage again after a failed recovery: WebGPU first (the browser restarts its GPU process), then WebGL2.
   retryStage(attempt) {
