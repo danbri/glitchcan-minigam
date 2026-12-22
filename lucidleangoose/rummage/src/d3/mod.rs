@@ -10,3 +10,4 @@ pub mod brain; pub mod trial;
 pub mod step;
 pub mod human;
 pub mod fall;
+pub mod felt; pub mod comfort;
