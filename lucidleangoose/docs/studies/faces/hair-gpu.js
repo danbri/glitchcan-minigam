@@ -26,7 +26,7 @@ fn schlick(c: f32) -> f32 { let k = 1. - clamp(c, 0., 1.); return .0465 + .9535 
 fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> vec3f {
   let sl = clamp(dot(T, L), -1., 1.); let sv = clamp(dot(T, V), -1., 1.); let cd = cos(.5 * abs(asin(sv) - asin(sl)));
   let lp = L - sl * T; let vp = V - sv * T; let cp = dot(lp, vp) * inverseSqrt(dot(lp, lp) * dot(vp, vp) + 1e-5); let ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)); let n1 = 1.19 / cd + .36 * cd; let sum = sl + sv;
-  var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .32 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
+  var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .17 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   let a = 1. / n1; let h = ch * (1. + a * (.6 - .8 * cp)); var f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))); let inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
   o += bell(rough * .5, sum - shift) * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
@@ -55,7 +55,7 @@ fn ribbonAt(a: vec3f, b: vec3f, x: f32, wide: f32) -> vec3f { return a + normali
   let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(q.p, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let wide = w * mix(1., .35, smoothstep(.5, 1., corner.y)); let P = ribbonAt(a, b, corner.x, wide);
   let own = H.melanin.xyz * (.7 + .65 * rnd.x) * (1. - .22 * t); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z)); let y = smoothstep(.004, .05, p.far);
   let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(.5, 1., smoothstep(0., .035, p.far));
-  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .14), vec2f(shade, 1. - .75 * smoothstep(.80, 1., corner.y)), H.look.z); }
+  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, 1. - .75 * smoothstep(.80, 1., corner.y)), H.look.z); }
 // brows, beard, stubble: root: three skin points and a random value; place: u, v, angle, lift; kind: length, -, grey, beard
 @vertex fn shortVertex(@builtin(vertex_index) v: u32, @location(0) tri: vec4f, @location(1) place: vec4f, @location(2) kind: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.y); let A = skin[u32(tri.x)].xyz; let B = skin[u32(tri.y)].xyz; let C = skin[u32(tri.z)].xyz; let n = normalize(cross(B - A, C - A)); let e = normalize(B - A); let f = cross(n, e); let root = A + place.x * (B - A) + place.y * (C - A);
