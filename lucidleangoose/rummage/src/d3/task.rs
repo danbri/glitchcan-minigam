@@ -37,7 +37,8 @@ pub fn draw(set: Set, r: &mut Rng) -> Case {
 }
 fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; 3]; } }
 /// The wide retina of one body: the image that has arrived, the one on its way, and the eyes.
-#[derive(Clone)] pub struct Fov { pub img: Vec<f32>, coming: Vec<f32>, pub view: eye::Gaze, next: eye::Gaze, pub eyes: eye::Eyes, rng: Rng }
+#[derive(Clone)] pub struct Fov { pub img: Vec<f32>, coming: Vec<f32>, pub view: eye::Gaze, next: eye::Gaze, pub eyes: eye::Eyes, rng: Rng, glim: [Vec<[f32; 2]>; 3], hint: Rng, was: eye::Gaze, /// What moved, on the base grid, and the share of the field that moved.
+    pub mov: Vec<f32>, pub rush: f64 }
 #[derive(Clone)] pub struct Env {
     pub fov: Option<Box<Fov>>, pub old_eye: bool, /// What the wide retina lacks, for comparisons.
     pub lack: Cut, /// Help for a teacher in lessons, never for her: 1 = the two old images look at the true core, 2 = they have no noise, 4 = they are not late.
@@ -68,14 +69,15 @@ impl Env {
     fn veil(&self, col: &mut [V3]) { if self.cut == Cut::Sight { col.fill([0.33; 3]); } if self.cut == Cut::Red { grey(col); } }
     /// Give this body the wide retina. `old`: keep the two small images too.
     pub fn wake(&mut self, old: bool) { self.old_eye = old; if self.fov.is_some() { return; } let d = unit(sub(self.believed_core(), self.sim.place(HEAD, EYES))); let g = eye::gaze(&self.sim, self.believed_core());
-        self.fov = Some(Box::new(Fov { img: vec![0.0; eye::NSEEN], coming: vec![0.0; eye::NSEEN], view: g, next: g, eyes: eye::Eyes::new(&self.sim.kin.r[HEAD], d), rng: Rng(self.sim.case.seed ^ 0xF0EA) })); self.see_wide(); self.see_wide(); }
-    fn see_wide(&mut self) { let Some(mut f) = self.fov.take() else { return }; let o = self.sim.place(HEAD, EYES); let h = self.sim.kin.r[HEAD]; let to = sub(self.believed_core(), o); let l = len(to); f.view = f.next; std::mem::swap(&mut f.img, &mut f.coming);
+        self.fov = Some(Box::new(Fov { img: vec![0.0; eye::NSEEN], coming: vec![0.0; eye::NSEEN], view: g, next: g, eyes: eye::Eyes::new(&self.sim.kin.r[HEAD], d), rng: Rng(self.sim.case.seed ^ 0xF0EA), glim: Default::default(), hint: Rng(self.sim.case.seed ^ 0x3073), was: g, mov: vec![0.0; eye::NBASE], rush: 0.0 })); self.see_wide(); self.see_wide(); let f = self.fov.as_mut().unwrap(); f.mov.fill(0.0); f.rush = 0.0; }
+    fn see_wide(&mut self) { let Some(mut f) = self.fov.take() else { return }; let o = self.sim.place(HEAD, EYES); let h = self.sim.kin.r[HEAD]; let to = sub(self.believed_core(), o); let l = len(to); f.was = f.view; f.glim.rotate_left(1); f.view = f.next; std::mem::swap(&mut f.img, &mut f.coming);
         // The gaze: her goal, moved by the policy, or a strong red pop.
         let d = unit(to); let side = unit(cross(d, [0.0, 1.0, 0.0])); let up = cross(side, d); let k = self.look; let goal = unit(add(d, add(mul(side, 0.15 * k[0]), mul(up, 0.15 * k[1])))); let calm = if self.cut == Cut::Red || self.lack == Cut::Red { 1.0 } else { (0.5 * k[2]).clamp(0.0, 1.0) }; let mut own: Vec<(V3, f64)> = Vec::with_capacity(48); for c in self.sim.model.caps.iter().filter(|c| c.zone <= 8) { for k in 0..3 { let p = self.sim.place(c.body, add(c.a, mul(sub(c.b, c.a), 0.5 * k as f64))); let p = sub(p, f.view.o); let l = len(p); let w = ((c.r + 0.05) / l).min(0.9); own.push((mul(p, 1.0 / l), libm::sqrt(1.0 - w * w))); } }
+        { let v = f.view.o; let all: Vec<(V3, f64)> = self.sim.model.caps.iter().filter(|c| c.body != HEAD && c.zone > 8).flat_map(|c| [0.0, 0.5, 1.0].map(|k| (c, k))).map(|(c, k)| { let p = sub(self.sim.place(c.body, add(c.a, mul(sub(c.b, c.a), k))), v); let l = len(p); let w = ((c.r + 0.05) / l).min(0.9); (mul(p, 1.0 / l), libm::sqrt(1.0 - w * w)) }).chain(own.iter().copied()).collect(); f.rush = eye::moved(&f.glim[1], &f.view.r, &f.glim[0], &f.was.r, &all, &mut f.mov); }
         f.eyes.choose(&f.img, &f.view.r, goal, calm, 0.1, &own);
-        let r = f.eyes.frame(&h); f.next = eye::Gaze { o, r, at: add(o, mul([r[0][0], r[1][0], r[2][0]], l)) }; let mut col = [[0.0; 3]; eye::NRET]; eye::look_wide(&self.sim, &f.next, &mut col); self.veil(&mut col); let e = eye::retina(); let not = |c| self.cut == c || self.lack == c; if self.lack == Cut::Red { grey(&mut col); }
+        let r = f.eyes.frame(&h); f.next = eye::Gaze { o, r, at: add(o, mul([r[0][0], r[1][0], r[2][0]], l)) }; let mut col = [[0.0; 3]; eye::NRET]; let mut rays = [[0.0; 3]; eye::NBASE * eye::SUBRAY]; eye::look_wide(&self.sim, &f.next, &mut col, &mut rays); self.veil(&mut rays); if self.cut == Cut::Sight { rays.fill([0.33 / 4.0; 3]); } eye::glimpse(&rays, &mut f.hint, &mut f.glim[2]); self.veil(&mut col); let e = eye::retina(); let not = |c| self.cut == c || self.lack == c; if self.lack == Cut::Red { grey(&mut col); }
         if not(Cut::Wide) { for (c, a) in col.iter_mut().zip(&e.ecc) { if *a > 0.436 { *c = [0.33; 3]; } } }
-        if not(Cut::Fine) { for v in e.patch.iter().filter(|v| e.ecc[v[eye::PPIX - 1]] < 0.21) { let mut m = [0.0; 3]; for n in v { m = add(m, mul(col[*n], 1.0 / eye::PPIX as f64)); } for n in v { col[*n] = m; } } }
+        if not(Cut::Fine) { for v in e.whole.iter().filter(|v| e.ecc[v[v.len() - 1]] < 0.21) { let mut m = [0.0; 3]; for n in v { m = add(m, mul(col[*n], 1.0 / v.len() as f64)); } for n in v { col[*n] = m; } } }
         eye::nerve_wide(&col, &mut f.rng, &mut f.coming); self.fov = Some(f); }
     /// The thumb and a finger press the core from opposite sides.
     pub fn gripped(&self) -> bool { let mut n = [[0.0; 3]; 2]; for c in &self.sim.contacts { if c.b == CORE && (c.a == THUMB || c.a == FINGER || c.a == FINGER2) { let k = (c.a == THUMB) as usize; n[k] = add(n[k], mul(c.n, c.lam[0] / DT)); } } let (a, b) = (len(n[0]), len(n[1])); a > 0.3 && b > 0.3 && dot(n[0], n[1]) < -0.3 * a * b }
@@ -128,7 +130,7 @@ impl Env {
         if o.len() >= NOBS { o[NOWN..NOBS].copy_from_slice(&self.image); }
         if o.len() >= NFULL { if let Some(f) = &self.fov { let (a, b) = o[NOBS..NFULL].split_at_mut(eye::NSEEN); a.copy_from_slice(&f.img); let e = eye::retina(); let c = self.believed_core(); let g = &f.view;
             for (p, q) in b.chunks_exact_mut(eye::NGEO).enumerate() { let d = mv(&g.r, e.axis[p]); let t = (c[1] - g.o[1]) / d[1].min(-0.02); let ok = d[1] < -0.02 && t > 0.0 && t < 3.0; let z = if ok { [6.0 * (g.o[0] + t * d[0] - c[0]), 6.0 * (g.o[2] + t * d[2] - c[2])] } else { [4.0 * d[0], 4.0 * d[2]] };
-                for (q, x) in q.iter_mut().zip([z[0], z[1], ok as u8 as f64, e.place[p][0], e.place[p][1], e.place[p][2], 2.0 * (d[1] + 0.7)]) { *q = x.clamp(-4.0, 4.0) as f32; } } } }
+                let moves = e.patch[p].iter().map(|n| f.mov[e.parent[*n]]).fold(0.0, f32::max) as f64; for (q, x) in q.iter_mut().zip([z[0], z[1], ok as u8 as f64, e.place[p][0], e.place[p][1], e.place[p][2], 2.0 * (d[1] + 0.7), moves]) { *q = x.clamp(-4.0, 4.0) as f32; } } } }
     }
     /// The state for the critic, in training only.
     pub fn judge(&self, o: &mut [f32]) {

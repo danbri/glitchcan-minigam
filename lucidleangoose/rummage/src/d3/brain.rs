@@ -1,6 +1,6 @@
 //! The policy network. A small dense layer reads the two old retina images; the main network joins it to the other senses. The output is
 //! the drive of the muscle pairs and her new belief about the bin and the core. The belief returns as an input at the next step.
-//! `Sight` reads the wide retina (eye::look_wide) by attention: a query from her own senses and her belief asks 40 patches of the image. It adds
+//! `Sight` reads the wide retina (eye::look_wide) by attention: a query from her own senses and her belief asks the patches of the image. It adds
 //! features for the main network, a correction of the belief, and the drive of the eyes. Record: docs/people-body/ana-eyes.md
 use crate::{net::*, sim::Rng}; use super::{eye::{self, *}, task::*};
 pub const NEYE: usize = 32; pub const NOUT: usize = NACT + NBEL;
@@ -22,6 +22,9 @@ impl Sight {
         let w = if dense { Net::new(&[NFOV, r], 1.3, rng).w } else { let mut w = vec![0f32; WS]; let mut fill = |a: usize, b: usize, s: f64, rng: &mut Rng| for x in &mut w[a..b] { *x = (rng.normal() * s) as f32; }; fill(0, NTOK * DT, 1.3 / (NTOK as f64).sqrt(), rng); fill(W1, W2, 1.0 / (DT as f64).sqrt(), rng); fill(W2, W2 + NASK * HK, 0.5 / (NASK as f64).sqrt(), rng); fill(W2 + NASK * HK, W3, 1.0, rng); fill(W3, WS, 1.0 / (DT as f64).sqrt(), rng);
             // Born with one habit, which practice can change: hidden value 0 of a patch sums its red pops, and head 0 looks at the patch where it is largest. So head 0 reads where the red is.
             for i in 0..NTOK { w[i * DT] = if i < PPIX * CHAN && i % CHAN == 2 { 0.6 } else { 0.0 }; } for i in 0..K { for h in 0..DT { w[W1 + h * HK + i] = 0.0; } for a in 0..NASK { w[W2 + a * HK + i] = 0.0; } w[W2 + NASK * HK + i] = 2.0; w[W1 + i] = 1.0; } w }; Sight { w, head, dense } }
+    /// A file from before the movement signal has 7 values for the place of a patch. The new one starts with zero weight.
+    fn grown(mut self) -> Sight { let (old, new) = (NGEO - 1, NGEO); if self.dense || self.w.len() == WS { return self; } assert_eq!(self.w.len(), WS - DT); let at = (NTOK - 1) * DT; self.w.splice(at..at, [0.0; DT]);
+        let n1 = self.head.n[1]; let mut w = vec![]; for h in 0..H { w.extend_from_slice(&self.head.w[h * (V + old) * n1..(h + 1) * (V + old) * n1]); w.extend(vec![0f32; (new - old) * n1]); } w.extend_from_slice(&self.head.w[H * (V + old) * n1..]); self.head.w = w; self.head.n[0] += H * (new - old); self }
     pub fn len(&self) -> usize { self.w.len() + self.head.w.len() }
     /// `own`: her own senses (NOWN). `s`: the wide retina (NFOV). `flat`: equal attention, for a test.
     pub fn run(&self, own: &[f32], s: &[f32], t: &mut Seen, flat: bool) { t.ask.clear(); t.ask.extend_from_slice(&own[NOWN - NASK..NOWN]); let w = &self.w;
@@ -72,7 +75,7 @@ impl Brain {
     pub fn save(&self, extra: &[f32]) -> Vec<u8> { let mut b = vec![]; if let Some(s) = &self.sight { b.extend(*b"SIGH"); let h = s.head.save(&[]); for x in [self.old as usize, s.dense as usize, s.w.len(), h.len()] { b.extend((x as u32).to_le_bytes()); } for w in &s.w { b.extend(w.to_le_bytes()); } b.extend(h); }
         let a = if self.old { self.eye.save(&[]) } else { vec![] }; b.extend((a.len() as u32).to_le_bytes()); b.extend(a); b.extend(self.main.save(extra)); b }
     pub fn load(b: &[u8]) -> (Brain, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mut o, mut sight, mut old) = (0, None, true);
-        if &b[..4] == b"SIGH" { let (n, h) = (u(12), u(16)); old = u(4) == 1; let w = b[20..20 + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); sight = Some(Sight { w, dense: u(8) == 1, head: Net::load(&b[20 + 4 * n..20 + 4 * n + h]).0 }); o = 20 + 4 * n + h; }
+        if &b[..4] == b"SIGH" { let (n, h) = (u(12), u(16)); old = u(4) == 1; let w = b[20..20 + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); sight = Some(Sight { w, dense: u(8) == 1, head: Net::load(&b[20 + 4 * n..20 + 4 * n + h]).0 }.grown()); o = 20 + 4 * n + h; }
         let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (main, x) = Net::load(&b[o + 4 + n..]); (Brain { eye, main, sight, old }, x) }
     /// Senses for this network. The body gets the wide retina when the network has one.
     pub fn sense(&self, e: &mut Env, o: &mut [f32]) { if self.sight.is_some() && (e.fov.is_none() || e.old_eye != self.old) { e.wake(self.old); } e.sense(o); }

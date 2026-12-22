@@ -42,36 +42,70 @@ pub fn nerve(col: &[V3], rng: &mut Rng, out: &mut [f32]) { for (n, c) in col.ite
 // The human-like retina: one image for the entire field, 200 degrees wide, 60 up and 75 down, on rings that grow with the distance from the
 // gaze. A pixel is 0.2 to 0.4 degrees at the centre, 1.6 at 6 degrees and 13 at 50. It works for any body: the head comes from the model.
 // Record: docs/people-body/ana-eyes.md
-/// Rings from the centre of gaze outward, and sectors. A pixel carries brightness, redness and "pop".
-pub const RINGS: usize = 20; pub const SECT: usize = 24; pub const NRET: usize = RINGS * SECT; pub const CHAN: usize = 3; pub const NSEEN: usize = NRET * CHAN;
-/// Patches for attention: 4 rings by 3 sectors, 12 pixels.
-pub const PR: usize = 4; pub const PS: usize = 3; pub const NPATCH: usize = (RINGS / PR) * (SECT / PS); pub const PPIX: usize = PR * PS;
+/// The base grid: rings from the centre of gaze outward, and sectors. Red pops and movement are worked out on this grid, for every size of retina.
+pub const RINGS: usize = 20; pub const SECT: usize = 24; pub const NBASE: usize = RINGS * SECT; pub const CHAN: usize = 3;
+/// A row is 4 rings of the base grid. SPLIT says how many times finer (in both directions) the pixels of a row are. Limits of the rows: 0, 1.1, 3.4, 10, 32,
+/// 100 degrees. The size is a build option (features sharp2, sharp4). A finer pixel has one ray, a pixel of the base grid four: the rays in all stay the same.
+pub const ROWS: usize = 5; pub const SPLIT: [usize; ROWS] = if cfg!(feature = "sharp4") { [2; ROWS] } else if cfg!(feature = "sharp2") { [1, 2, 2, 1, 1] } else { [1; ROWS] };
+const fn count(a: usize) -> usize { let (mut n, mut b) = (0, 0); while b < ROWS { n += a * SPLIT[b] * SPLIT[b]; b += 1; } n }
+/// Pixels: brightness, redness and "pop".
+pub const NRET: usize = count(PR * SECT); pub const NSEEN: usize = NRET * CHAN;
+/// Patches for attention: 4 rings by 3 sectors, 12 pixels, whatever their size.
+pub const PR: usize = 4; pub const PS: usize = 3; pub const NPATCH: usize = count(SECT / PS); pub const PPIX: usize = PR * PS;
 /// Where a patch looks: the point where its middle ray meets the plane of the believed core (x, z, against the belief), is there such a point, how far
-/// from the gaze, which side (cos, sin), how far down.
-pub const NGEO: usize = 7; pub const NFOV: usize = NSEEN + NPATCH * NGEO;
+/// from the gaze, which side (cos, sin), how far down; and how much moves there.
+pub const NGEO: usize = 8; pub const NFOV: usize = NSEEN + NPATCH * NGEO;
 const E0: f64 = 0.0061; const E1: f64 = 1.7453;
-pub fn edge(k: usize) -> f64 { E0 * libm::pow(E1 / E0, k as f64 / RINGS as f64) }
+pub fn edge(k: usize) -> f64 { rim(k as f64) } fn rim(k: f64) -> f64 { E0 * libm::pow(E1 / E0, k / RINGS as f64) }
 /// Half width of the field in a direction (0 = to her right, a quarter turn = up).
 pub fn field(a: f64) -> f64 { let (c, s) = (cos(a) / 1.7453, sin(a) / if sin(a) > 0.0 { 1.0472 } else { 1.3090 }); 1.0 / sqrt(c * c + s * s) }
 fn at(e: f64, a: f64) -> V3 { [cos(e), sin(e) * sin(a), sin(e) * cos(a)] }
-pub struct Retina { pub rays: Vec<V3>, pub live: Vec<bool>, pub mid: Vec<V3>, pub ecc: Vec<f64>, pub patch: Vec<Vec<usize>>, pub axis: Vec<V3>, cone: Vec<(f64, f64)>, pub place: Vec<[f64; 3]>, around: Vec<Vec<usize>> }
+/// For each pixel: its rays (first, number), is it in the field, its middle ray, distance from the gaze, base pixel. For each patch: pixels, axis, place.
+/// `whole`: the pixels of each 12-pixel patch of the base grid. `base`: middle ray, solid angle and in-field of each base pixel; `around`: the ring of base pixels
+/// two steps away; `near`: the base pixels within 4 degrees.
+pub struct Retina { pub rays: Vec<V3>, pub span: Vec<(usize, usize)>, pub live: Vec<bool>, pub mid: Vec<V3>, pub ecc: Vec<f64>, pub parent: Vec<usize>, pub patch: Vec<Vec<usize>>, pub axis: Vec<V3>, cone: Vec<(f64, f64)>, pub place: Vec<[f64; 3]>, pub over: Vec<usize>, pub whole: Vec<Vec<usize>>, pub base: Vec<(V3, f64, bool)>, around: Vec<Vec<usize>>, share: Vec<f32>, child: Vec<usize>, glim: Vec<(V3, Vec<usize>, usize, f64)>, near: Vec<Vec<usize>>, find: Vec<Vec<usize>> }
 pub fn retina() -> &'static Retina { static R: std::sync::OnceLock<Retina> = std::sync::OnceLock::new(); R.get_or_init(|| {
-    let turn = std::f64::consts::TAU / SECT as f64; let mut z = Retina { rays: vec![], live: vec![], mid: vec![], ecc: vec![], patch: vec![], axis: vec![], cone: vec![], place: vec![], around: vec![] };
-    for k in 0..RINGS { let (a, b) = (if k == 0 { 0.0 } else { edge(k) }, edge(k + 1)); for s in 0..SECT { let m = (s as f64 + 0.5) * turn; for q in 0..SUBRAY { z.rays.push(at(a + (b - a) * ((q / 2) as f64 * 0.5 + 0.25), (s as f64 + (q % 2) as f64 * 0.5 + 0.25) * turn)); } let e = 0.5 * (a + b); z.live.push(e < field(m)); z.mid.push(at(e, m)); z.ecc.push(e); } }
-    for b in 0..RINGS / PR { for c in 0..SECT / PS { let v: Vec<usize> = (0..PPIX).map(|i| (b * PR + i / PS) * SECT + c * PS + i % PS).collect(); let m = (c as f64 + 0.5) * PS as f64 * turn; let e = 0.5 * (if b == 0 { 0.0 } else { edge(b * PR) } + edge((b + 1) * PR)); let x = at(e, m); let h = v.iter().flat_map(|n| &z.rays[4 * n..4 * n + 4]).map(|d| libm::acos(dot(*d, x).clamp(-1.0, 1.0))).fold(0.0, f64::max) + 0.002; z.axis.push(x); z.cone.push((cos(h), sin(h))); z.patch.push(v); z.place.push([(libm::log(e / E0) / libm::log(E1 / E0)) * 2.0 - 1.0, cos(m), sin(m)]); } }
-    for k in 0..RINGS as i32 { for s in 0..SECT as i32 { let mut v = vec![]; for a in -2i32..=2 { for b in -2i32..=2 { let r = k + a; if a.abs().max(b.abs()) == 2 && r >= 0 && r < RINGS as i32 { let n = r as usize * SECT + (s + b).rem_euclid(SECT as i32) as usize; if z.live[n] { v.push(n); } } } } z.around.push(v); } } z }) }
+    let turn = std::f64::consts::TAU / SECT as f64; let mut z = Retina { rays: vec![], span: vec![], live: vec![], mid: vec![], ecc: vec![], parent: vec![], patch: vec![], axis: vec![], cone: vec![], place: vec![], over: vec![], whole: vec![vec![]; NBASE / PPIX], base: vec![], around: vec![], share: vec![0.0; NBASE], child: vec![0; NBASE], glim: vec![], near: vec![], find: vec![vec![]; NBASE] };
+    for k in 0..RINGS { let (a, b) = (if k == 0 { 0.0 } else { edge(k) }, edge(k + 1)); let e = 0.5 * (a + b); for s in 0..SECT { let m = (s as f64 + 0.5) * turn; z.base.push((at(e, m), (cos(a) - cos(b)) * turn, e < field(m))); } }
+    for b in 0..ROWS { let f = SPLIT[b]; let first = z.mid.len(); let (rings, sects) = (PR * f, SECT * f); let lim = |j: usize| if b == 0 && j == 0 { 0.0 } else { rim((b * PR) as f64 + j as f64 / f as f64) }; let turn = turn / f as f64;
+        for j in 0..rings { let (a, c) = (lim(j), lim(j + 1)); for s in 0..sects { let m = (s as f64 + 0.5) * turn; let r0 = z.rays.len(); if f == 1 { for q in 0..SUBRAY { z.rays.push(at(a + (c - a) * ((q / 2) as f64 * 0.5 + 0.25), (s as f64 + (q % 2) as f64 * 0.5 + 0.25) * turn)); } } else { z.rays.push(at(0.5 * (a + c), m)); }
+            z.span.push((r0, z.rays.len() - r0)); let e = 0.5 * (a + c); z.live.push(e < field(m)); let o = (b * PR + j / f) * SECT + s / f; z.whole[(o / SECT / PR) * (SECT / PS) + o % SECT / PS].push(z.mid.len()); z.mid.push(at(e, m)); z.ecc.push(e); z.parent.push(o); if z.share[o] == 0.0 { z.child[o] = z.mid.len() - 1; } z.share[o] += 1.0; } }
+        for q in 0..f { for c in 0..sects / PS { let v: Vec<usize> = (0..PPIX).map(|i| first + (q * PR + i / PS) * sects + c * PS + i % PS).collect(); let m = (c as f64 + 0.5) * PS as f64 * turn; let e = 0.5 * (lim(q * PR) + lim((q + 1) * PR)); let x = at(e, m); let h = v.iter().flat_map(|n| { let (r, k) = z.span[*n]; &z.rays[r..r + k] }).map(|d| libm::acos(dot(*d, x).clamp(-1.0, 1.0))).fold(0.0, f64::max) + 0.002; z.over.push(z.parent[v[PS + 1]]); z.axis.push(x); z.cone.push((cos(h), sin(h))); z.patch.push(v); z.place.push([(libm::log(e / E0) / libm::log(E1 / E0)) * 2.0 - 1.0, cos(m), sin(m)]); } } }
+    for x in z.share.iter_mut() { *x = 1.0 / *x; }
+    for k in 0..RINGS as i32 { for s in 0..SECT as i32 { let mut v = vec![]; for a in -2i32..=2 { for b in -2i32..=2 { let r = k + a; if a.abs().max(b.abs()) == 2 && r >= 0 && r < RINGS as i32 { let n = r as usize * SECT + (s + b).rem_euclid(SECT as i32) as usize; if z.base[n].2 { v.push(n); } } } } z.around.push(v); } }
+    // Samples of the movement path: inside 10 degrees a base pixel, outside of it each single ray.
+    let mut of = vec![vec![]; NBASE]; for (n, p) in z.parent.iter().enumerate() { let (r, k) = z.span[n]; of[*p].extend(r..r + k); }
+    for o in 0..NBASE { let (m, w, live) = z.base[o]; if !live { continue; } let v = if o < 12 * SECT { vec![(m, of[o].clone(), w)] } else { of[o].iter().map(|r| (z.rays[*r], vec![*r], w / 4.0)).collect() }; for (d, rays, w) in v { z.find[o].push(z.glim.len()); z.glim.push((d, rays, o, w)); } }
+    z.near = z.glim.iter().map(|a| { let c = cos(0.105 + 0.8 * sqrt(a.3)); z.glim.iter().enumerate().filter(|(_, b)| dot(a.0, b.0) > c).map(|(n, _)| n).collect() }).collect(); z }) }
+/// The base pixel in a direction of the eye frame.
+fn locate(d: V3) -> Option<usize> { let e = libm::acos(d[0].clamp(-1.0, 1.0)); if e >= E1 { return None; } let k = if e <= E0 { 0 } else { (libm::log(e / E0) / libm::log(E1 / E0) * RINGS as f64) as usize }; let a = libm::atan2(d[1], d[2]).rem_euclid(std::f64::consts::TAU); Some(k.min(RINGS - 1) * SECT + ((a / std::f64::consts::TAU * SECT as f64) as usize).min(SECT - 1)) }
 /// The whole field, before noise. A blind pixel stays black.
-pub fn look_wide(s: &Sim, g: &Gaze, out: &mut [V3]) { let e = retina(); let z = Scene::new(s, g.o, true); out.fill([0.0; 3]); let mut list: Vec<usize> = Vec::with_capacity(32);
+/// `rays`: also the colour of each ray, a quarter of it, for the movement path.
+pub fn look_wide(s: &Sim, g: &Gaze, out: &mut [V3], rays: &mut [V3]) { let e = retina(); let z = Scene::new(s, g.o, true); out.fill([0.0; 3]); let mut list: Vec<usize> = Vec::with_capacity(32);
     // A ball round each capsule: its direction, and the sine and cosine of its half angle.
     let ball: Vec<(V3, f64, f64, bool)> = z.caps.iter().map(|c| { let m = sub(mul(add(c.0, c.1), 0.5), g.o); let r = 0.5 * len(sub(c.0, c.1)) + c.2; let l = len(m); let q = (r / l.max(1e-9)).min(1.0); (tmv(&g.r, mul(m, 1.0 / l.max(1e-9))), sqrt(1.0 - q * q), q, l <= r) }).collect();
     for (p, px) in e.patch.iter().enumerate() { let (ch, sh) = e.cone[p]; list.clear(); for (n, b) in ball.iter().enumerate() { if b.3 || ch < 0.0 || b.1 * ch - b.2 * sh < dot(b.0, e.axis[p]) { list.push(n); } }
-        for &n in px { if e.live[n] { for d in &e.rays[SUBRAY * n..SUBRAY * (n + 1)] { out[n] = add(out[n], z.ray(mv(&g.r, *d), list.iter().copied())); } } } } }
-/// What the nerve of this retina carries. Pop: how much redder a pixel is than the ring of pixels two steps away (red against green, centre against
+        for &n in px { if e.live[n] { let (r, k) = e.span[n]; let w = (SUBRAY / k) as f64; for (i, d) in e.rays[r..r + k].iter().enumerate() { let c = z.ray(mv(&g.r, *d), list.iter().copied()); rays[r + i] = c; out[n] = add(out[n], if k == SUBRAY { c } else { mul(c, w) }); } } } } }
+/// What the nerve of this retina carries. A pixel with a quarter of the area catches a quarter of the light, so it has twice the noise. Pop: how much redder a pixel is than the ring of pixels two steps away (red against green, centre against
 /// surround). It is worked out from the noisy signal and knows no objects.
 pub fn nerve_wide(col: &[V3], rng: &mut Rng, out: &mut [f32]) { let e = retina(); out.fill(0.0);
-    for (n, c) in col.iter().enumerate() { let (a, b) = (rng.normal(), rng.normal()); if e.live[n] { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; out[CHAN * n] = (3.0 * (l - 0.33) + 0.1 * a) as f32; out[CHAN * n + 1] = (4.0 * (c[0] - c[1]) - 0.4 + 0.1 * b) as f32; } }
-    let mut red = [0f32; NRET]; for n in 0..NRET { if e.live[n] { red[n] = 0.25 * (out[CHAN * n + 1] + 0.4) / (out[CHAN * n] / 3.0 + 0.33).max(0.30); } } // against its brightness, so skin is weak and blood is strong
-    for n in 0..NRET { if e.live[n] { let v = &e.around[n]; out[CHAN * n + 2] = (red[n] - v.iter().map(|i| red[*i]).sum::<f32>() / v.len() as f32 - 0.25).clamp(0.0, 3.0); } } }
+    for (n, c) in col.iter().enumerate() { let k = (SUBRAY / e.span[n].1) as f64; let k = if k > 1.0 { sqrt(k) } else { 1.0 }; let (a, b) = (k * rng.normal(), k * rng.normal()); if e.live[n] { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; out[CHAN * n] = (3.0 * (l - 0.33) + 0.1 * a) as f32; out[CHAN * n + 1] = (4.0 * (c[0] - c[1]) - 0.4 + 0.1 * b) as f32; } }
+    let b = coarse(out); let mut red = [0f32; NBASE]; for n in 0..NBASE { if e.base[n].2 { red[n] = 0.25 * (b[1][n] + 0.4) / (b[0][n] / 3.0 + 0.33).max(0.30); } } // against its brightness, so skin is weak and blood is strong
+    let mut pop = [0f32; NBASE]; for n in 0..NBASE { if e.base[n].2 { let v = &e.around[n]; pop[n] = (red[n] - v.iter().map(|i| red[*i]).sum::<f32>() / v.len() as f32 - 0.25).clamp(0.0, 3.0); } }
+    for n in 0..NRET { if e.live[n] { out[CHAN * n + 2] = pop[e.parent[n]]; } } }
+/// Brightness and redness of an image on the base grid.
+fn coarse(img: &[f32]) -> [[f32; NBASE]; 2] { let e = retina(); let mut b = [[0f32; NBASE]; 2]; for (n, p) in e.parent.iter().enumerate() { let w = e.share[*p]; b[0][*p] += w * img[CHAN * n]; b[1][*p] += w * img[CHAN * n + 1]; } b }
+/// The movement path of the retina: brightness and redness of each sample, with noise. It is fast and coarse, and it does not reach the network as a picture.
+pub fn glimpse(rays: &[V3], rng: &mut Rng, out: &mut Vec<[f32; 2]>) { out.clear(); for (_, v, _, _) in &retina().glim { let mut c = [0.0; 3]; for r in v { c = add(c, mul(rays[*r], 4.0 / v.len() as f64)); } let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; out.push([(3.0 * (l - 0.33) + 0.1 * rng.normal()) as f32, (4.0 * (c[0] - c[1]) - 0.4 + 0.1 * rng.normal()) as f32]); } }
+/// What moved between two images: how far a sample lies outside of what the old image had round the same direction in the room (6 degrees at the centre, 10 at the
+/// side). She knows how far her eyes and head turned, so that turn does not count; after a turn of more than 6 degrees she sees no movement (as people do in a
+/// saccade). Her own body does not count (`own`: directions with the cosine of the half width). A slow thing is not seen. `out`: strength for each base pixel.
+/// Returns the share of the field that moved (solid angle over 0.3 sr, at most 1).
+pub fn moved(now: &[[f32; 2]], rn: &M3, old: &[[f32; 2]], ro: &M3, own: &[(V3, f64)], out: &mut [f32]) -> f64 { let e = retina(); out.fill(0.0); if now.len() != e.glim.len() || old.len() != e.glim.len() || rn[0][0] * ro[0][0] + rn[1][0] * ro[1][0] + rn[2][0] * ro[2][0] < 0.9945 { return 0.0; } let mut sum = 0.0;
+    for (n, (m, _, o, w)) in e.glim.iter().enumerate() { let d = mv(rn, *m); let back = tmv(ro, d); let Some(q) = locate(back) else { continue }; let Some(q) = e.find[q].iter().copied().max_by(|a, b| dot(e.glim[*a].0, back).total_cmp(&dot(e.glim[*b].0, back))) else { continue };
+        let mut far = 0f32; for c in 0..2 { let (mut lo, mut hi) = (f32::MAX, f32::MIN); for k in &e.near[q] { lo = lo.min(old[*k][c]); hi = hi.max(old[*k][c]); } far += (lo - now[n][c]).max(now[n][c] - hi).max(0.0); }
+        if far > MOVED && !own.iter().any(|w| dot(d, w.0) > w.1 - 0.35 * libm::acos(m[0].clamp(-1.0, 1.0)) * (1.0 - w.1 * w.1).sqrt()) { out[*o] = out[*o].max((far - MOVED).min(3.0)); sum += w; } } (sum / 0.3).min(1.0) }
+pub const MOVED: f32 = 0.5;
 /// The eyes in the head, and what they turn to. They turn at up to 500 degrees each second, inside the range of real eyes. By default they turn to the
 /// goal (where she believes the core is, moved by the policy). A strong red pop pulls them for 0.3 s; then this place has no pull for 4 s. She knows
 /// where her own arms are, so their colour does not pull.
@@ -88,7 +122,7 @@ impl Eyes {
     pub fn choose(&mut self, img: &[f32], r: &M3, goal: V3, calm: f64, dt: f64, own: &[(V3, f64)]) { self.calm = calm; for t in self.tags.iter_mut() { t.1 -= dt; }
         if self.held > 0.0 { self.held -= dt; if self.held > 1e-9 { return; } self.tags.rotate_right(1); self.tags[0] = (self.to, 4.0); self.red = 0.0; }
         let e = retina(); let (mut best, mut to) = (PULL, None); let near = |d: V3, x: V3, c: f64| dot(d, x) > c;
-        for n in 0..NRET { let p = img[CHAN * n + 2] as f64 * (1.0 - calm); if p > best { let d = mv(r, e.mid[n]); // not where she looks already, and not where she looked just now
-            if near(d, goal, 0.9962) || self.tags.iter().any(|t| t.1 > 0.0 && near(d, t.0, 0.985)) || own.iter().any(|w| near(d, w.0, w.1 - 0.35 * e.ecc[n] * (1.0 - w.1 * w.1).sqrt())) { continue; } best = p; to = Some(d); } }
+        for n in 0..NBASE { let p = img[CHAN * e.child[n] + 2] as f64 * (1.0 - calm); if p > best { let d = mv(r, e.base[n].0); let ecc = libm::acos(e.base[n].0[0].clamp(-1.0, 1.0)); // not where she looks already, and not where she looked just now
+            if near(d, goal, 0.9962) || self.tags.iter().any(|t| t.1 > 0.0 && near(d, t.0, 0.985)) || own.iter().any(|w| near(d, w.0, w.1 - 0.35 * ecc * (1.0 - w.1 * w.1).sqrt())) { continue; } best = p; to = Some(d); } }
         if let Some(d) = to { self.to = d; self.red = best; self.held = 0.3; } else { self.to = goal; } }
 }
