@@ -73,6 +73,8 @@ impl Band {
         Event::Jump => { let mut k = r.range(0.78, 1.28); if (k - 1.0f64).abs() < 0.08 { k = if k < 1.0 { 0.88 } else { 1.13 }; } let mut b = self.home * k; if !(70.0..=160.0).contains(&b) { b = self.home / k; } self.home = b.clamp(70.0, 160.0); self.bpm = self.home; }
         Event::Stop => { self.on = false; self.hold = r.range(1.5, 4.0); self.due.clear(); }
         Event::Fill => self.filling = true, Event::Quiet => self.drive = r.range(0.3, 0.45), Event::Loud => self.drive = r.range(0.85, 1.0), Event::Drop => { self.drive = 0.4; } } }
+    /// No music, only the hits that the caller asks for.
+    pub fn pause(&mut self) { self.on = false; self.hold = 1e9; }
     /// A single hit now, for the drum pad of the page and for noise. n: 0 kick, 1 snare, 2 hat, 3 tom.
     pub fn hit(&mut self, n: usize, vel: f64) { let t = self.tones[[KICK, SNARE, OPEN, TOM][n % 4]]; let v = Voice::new(t, vel, self.fs, &mut self.rng); self.voices.push(v); }
     fn bar_line(&mut self) { self.bar += 1; self.filling = false; let r = &mut self.rng; if r.u() < self.wild { let u = r.u(); let e = if u < 0.22 { Event::Jump } else if u < 0.40 { Event::Stop } else if u < 0.60 { Event::Fill } else if u < 0.80 { Event::Quiet } else { Event::Loud }; self.event(e); } else if self.bar % 8 == 7 && r.u() < 0.5 { self.filling = true; self.events.push((self.time, Event::Fill)); } }

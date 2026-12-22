@@ -19,9 +19,11 @@ pub fn drive(a: &[f32], m: &Model) -> [f64; NM] { let mut u = [0.0; NM]; for (i,
 /// One moment of a track: what the dancer hears and feels, and the truth for the judge.
 #[derive(Clone, Copy, Debug, Default)] pub struct Frame { pub ear: Heard, pub feel: [f32; NFEEL], pub beat: f64, pub bps: f64, pub drive: f64 }
 /// Everything between the air and the dancer. `cut`: she has no sense of the beat (for a comparison).
-#[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool }
-impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut } }
-    pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } (h, f) } }
+#[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool, last: [Heard; 4], feel: [f32; NFEEL] }
+impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut, last: [[0.0; NHEAR]; 4], feel: [0.0; NFEEL] } }
+    /// What the policy gets now: the last levels, the strongest onsets of the last 40 ms, and the sense of the beat.
+    pub fn now(&self) -> (Heard, [f32; NFEEL]) { let mut e = self.last[0]; for h in &self.last { for k in 3..6 { e[k] = e[k].max(h[k]); } } (e, self.feel) }
+    pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } self.last.rotate_right(1); self.last[0] = h; self.feel = f; self.now() } }
 #[derive(Clone)] pub struct Track { pub f: Vec<Frame>, pub family: u8 }
 impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) -> Track { let mut b = Band::new(FS, family, seed); b.wild = wild; let mut e = Ears::new(FS); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1);
         // She has heard some of it before she starts to dance.
@@ -86,7 +88,7 @@ impl Dancer {
 #[derive(Clone)] pub struct Env { pub d: Dancer, pub track: Arc<Track>, pub t: f64, pub end: f64, pub judge: Judge, pub done: bool, pub fell: bool, pub mark: Mark, pub trod: usize, pub steps: usize, change: f64, rng: Rng, pub fix: bool }
 impl Env {
     pub fn new(m: &Arc<Model>, track: Arc<Track>, secs: f64, z: Style, seed: u64) -> Env { let mut r = Rng(seed ^ 0xDA2CE); let s = r.range(0.9, 1.12); let d = Dancer::new(m, s, seed, z); let change = r.range(4.0, 10.0); Env { d, track, t: 0.0, end: secs, judge: Judge::default(), done: false, fell: false, mark: Mark::default(), trod: 0, steps: 0, change, rng: r, fix: false } }
-    pub fn sense(&self, o: &mut [f32]) { let f = self.track.at(self.t); let mut e = f.ear; let i = (self.t * RATE) as usize; for b in 1..4 { if i >= b { if let Some(g) = self.track.f.get(i - b) { for k in 3..6 { e[k] = e[k].max(g.ear[k]); } } } } self.d.sense(&e, &f.feel, o); }
+    pub fn sense(&self, o: &mut [f32]) { let f = self.track.at(self.t); self.d.sense(&f.ear, &f.feel, o); }
     pub fn critic(&self, o: &mut [f32]) { self.sense(&mut o[..NIN]); self.judge.tell(self.track.at(self.t), &mut o[NIN..]); }
     pub fn step(&mut self, a: &[f32], more: Option<&[f64; NJ]>) -> f64 {
         self.change -= self.d.dt(); if self.change < 0.0 && !self.fix { self.d.wish = style(&mut self.rng); self.change = self.rng.range(5.0, 10.0); }
