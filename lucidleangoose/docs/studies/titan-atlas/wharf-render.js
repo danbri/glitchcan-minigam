@@ -69,6 +69,7 @@ export async function renderer(canvas, fail, host = null) {
   const clock = make(32, U.UNIFORM)
   const measurement = make(96, U.STORAGE | U.COPY_SRC)
   const actors = wildlife()
+  host?.addActors?.(actors)
   const loads = [district(host?.london), company(device, hdr, measurement, actors)]
   const sample = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
   const cube = device.createTexture({
@@ -395,7 +396,7 @@ export async function renderer(canvas, fail, host = null) {
     read.destroy()
     return code === 0xffffffff
       ? null
-      : { actor: ['', 'Fox', 'Gull', 'Gull'][code & 15], range: (code >>> 4) / 1000 }
+      : { actor: actors.find(a => a.code === (code & 15))?.name, range: (code >>> 4) / 1000 }
   }
   return { render, probe, stats, device, clearLayers: () => fixed.forEach(layer => layer.invalidate()) }
 }

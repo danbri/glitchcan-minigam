@@ -6,6 +6,7 @@ import Pyramid
 import Tiles
 import Governor
 import AirExit
+import VBD
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -204,3 +205,6 @@ import AirExit
 #print axioms Planet.armRadius_positive
 #print axioms Planet.armTorque_signed
 #print axioms Planet.gaze_roundtrip
+#print axioms VBD.gastrocnemius_power
+#print axioms VBD.gastrocnemius_torque
+#print axioms VBD.gastrocnemius_path

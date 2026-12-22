@@ -271,7 +271,7 @@ export async function company(device, format, measurement, actors = cast()) {
     },
     update(cmd, pass, frame, previous, t, f, w, h) {
       for (const a of actors) {
-        a.pose(t)
+        a.pose(t, frame)
         const data = camera(a, frame, f, w, h)
         a.batch.encode(cmd, data.subarray(0, 36), null)
         const point = new Vector3(...previous).applyMatrix4(a.inverse)
