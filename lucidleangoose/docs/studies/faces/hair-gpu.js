@@ -28,11 +28,11 @@ fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> 
   let lp = L - sl * T; let vp = V - sv * T; let cp = dot(lp, vp) * inverseSqrt(dot(lp, lp) * dot(vp, vp) + 1e-5); let ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)); let n1 = 1.19 / cd + .36 * cd; let sum = sl + sv;
   var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .17 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   let a = 1. / n1; let h = ch * (1. + a * (.6 - .8 * cp)); var f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))); let inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
-  o += bell(rough * .5, sum - shift) * .5 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
+  o += bell(rough * .5, sum - shift) * .3 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
   return o; }
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
-  let tau = -10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
+  let tau = .8 - 10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
   let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (one + base * through * wrap * sinT * .46); }
 struct Point { p: vec3f, far: f32 }
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
@@ -53,7 +53,7 @@ fn ribbonAt(a: vec3f, b: vec3f, x: f32, wide: f32) -> vec3f { return a + normali
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.x); let c = u32(root.w); let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
   let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t); let q = strand(c, base, root.xyz, rnd, t + .006);
   let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(q.p, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let rest = p.far * (1. / max(corner.y, .05) - 1.); let wide = w * mix(.5, 1., smoothstep(0., .012, rest)); let P = ribbonAt(a, b, corner.x, wide);
-  let own = H.melanin.xyz * (.7 + .65 * rnd.x) * (1. - .22 * t); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z)); let y = smoothstep(.004, .05, p.far);
+  let own = H.melanin.xyz * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, p.far)); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z)); let y = smoothstep(.004, .05, p.far);
   let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(.5, 1., smoothstep(0., .035, p.far));
   return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, mix(.4, 1., smoothstep(0., .008, rest))), H.look.z); }
 // brows, beard, stubble: root: three skin points and a random value; place: u, v, angle, lift; kind: length, -, grey, beard

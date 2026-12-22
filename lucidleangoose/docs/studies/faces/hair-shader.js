@@ -8,13 +8,13 @@ vec3 fibre(vec3 T, vec3 V, vec3 L, vec3 sigma, float rough, float shift, float t
   vec3 lp = L - sl * T, vp = V - sv * T; float cp = dot(lp, vp) * inversesqrt(dot(lp, lp) * dot(vp, vp) + 1e-5), ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)), n1 = 1.19 / cd + .36 * cd, sum = sl + sv;
   vec3 o = vec3(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .17 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   float a = 1. / n1, h = ch * (1. + a * (.6 - .8 * cp)), f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))), inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
-  o += bell(rough * .5, sum - shift) * .5 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside) * through;
+  o += bell(rough * .5, sum - shift) * .3 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside) * through;
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
   return o; }
 // All light on one place of a strand. vol: volume (first light, second light, sky, density). base: colour of thick hair (albedo).
 vec3 lit(vec3 T, vec3 V, vec3 L, vec3 light, float open, vec3 sigma, vec3 base, float rough, float shift) {
   // hairs in front take light away and colour it: Zinke and others 2008, one mean fibre
-  float tau = -10. * log(max(open, .003)); vec3 pass = exp(-tau * (.055 + .05 * sqrt(sigma)));
+  float tau = .8 - 10. * log(max(open, .003)); vec3 pass = exp(-tau * (.055 + .05 * sqrt(sigma)));
   vec3 one = fibre(T, V, L, sigma, rough, shift, 1.) * exp(-.10 * tau) * 1.35;
   vec3 N = normalize(V - T * dot(V, T)); float wrap = (dot(N, L) + 1.) * .25 + .12, sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L)));
   return light * (one + base * pass * wrap * sinT * .46); }
@@ -48,7 +48,7 @@ void main() {
   float size = min(1., more.y * mix(1., 2.2, few)), t = (min(more.x, 1. - size) + corner.y * size) * more.w * c.g.w, s, s2; vec3 p = strand(c, base, root.xyz, rnd, t, s), q = strand(c, base, root.xyz, rnd, t + .006, s2);
   vec4 a = modelViewMatrix * vec4(p, 1.), b = modelViewMatrix * vec4(q, 1.); vec3 T = normalize(b.xyz - a.xyz), side = normalize(cross(T, a.xyz)); float px = -a.z * pixel, w = max(wave.w * lock.w, px * .75) * (.75 + .5 * rnd.z), rest = s * (1. / max(corner.y, .05) - 1.), wide = w * mix(.5, 1., smoothstep(0., .012, rest));
   a.xyz += side * wide * .5 * corner.x; gl_Position = projectionMatrix * a; vT = T; vP = a.xyz; vAcross = vec3(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07);
-  vec3 own = melanin * (.7 + .65 * rnd.x) * (1. - .22 * t); vSigma = exp(mix(log(own), log(greyMelanin * (.6 + .8 * rnd.x)), more.z)); vBase = exp(-3.3 * sqrt(vSigma)); // one ribbon stands for some hairs, thus grey is a share
+  vec3 own = melanin * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, s)); vSigma = exp(mix(log(own), log(greyMelanin * (.6 + .8 * rnd.x)), more.z)); vBase = exp(-3.3 * sqrt(vSigma)); // one ribbon stands for some hairs, thus grey is a share
   float loose = step(.76, rnd.w), y = smoothstep(.004, .05, s); vVol = texture(volume, (p - volumeLo) / volumeSize);
   // a hair at the edge of its lock lies in the gap between two locks: dark; a loose hair shines less. Then the tips become thin.
   vLock = vec2(loose > .5 ? .55 : mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * lock.y) * mix(.5, 1., smoothstep(.0, .035, s)), mix(.4, 1., smoothstep(0., .008, rest)));
