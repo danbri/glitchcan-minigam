@@ -62,9 +62,9 @@ void main() {
   vec3 A = at(tri.x), B = at(tri.y), C = at(tri.z), n = normalize(cross(B - A, C - A)), e = normalize(B - A), f = cross(n, e), root = A + place.x * (B - A) + place.y * (C - A); float an = place.z * 6.2832, L = kind.x * (kind.w > .5 ? longest.y : longest.x), lift = place.w, r = fract(tri.w), t = corner.y;
   vec3 d = cos(an) * e + sin(an) * f, S = cross(d, n); float R = kind.w > .5 ? curl : 0., b = 1. - .5 * lift * t; vec3 p, q;
   for (int i = 0; i < 2; i++) { float k = t + float(i) * .05, s = k * L; vec3 o = root + d * s * mix(1., .75, lift * (1. - k)) + n * (lift * s * (1. - .55 * k) + .00012) + R * k * (sin(s / .0031 + r * 6.28) * S + cos(s / .0031 + r * 6.28) * n) + S * (r - .5) * .35 * s * k + vec3(0., -.12, 0.) * s * k * lift; if (i == 0) p = o; else q = o; }
-  vec4 a = modelViewMatrix * vec4(p, 1.), z = modelViewMatrix * vec4(q, 1.); vec3 T = normalize(z.xyz - a.xyz), side = normalize(cross(T, a.xyz)); float px = -a.z * pixel, w = thick * (.7 + .6 * r), keep = min(1., w / (px * .7)), wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); if (fract(tri.w * 7.) > keep) wide = 0.;
+  vec4 a = modelViewMatrix * vec4(p, 1.), z = modelViewMatrix * vec4(q, 1.); vec3 T = normalize(z.xyz - a.xyz), side = normalize(cross(T, a.xyz)); float px = -a.z * pixel, w = thick * (.7 + .6 * r), keep = min(1., w / (px * .7)), wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); float some = pow(keep, .3); if (fract(tri.w * 7.) > some) wide = 0.; /* a hair thinner than a pixel becomes fainter; only a few are left out */
   a.xyz += side * wide * .5 * corner.x; gl_Position = projectionMatrix * a; vT = T; vP = a.xyz; vAcross = vec3(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2);
-  vSigma = exp(mix(log(melanin * (.7 + .6 * r)), log(greyMelanin), kind.z)); vBase = exp(-3.3 * sqrt(vSigma)); vVol = texture(volume, (p - volumeLo) / volumeSize); vLock = vec2(1.);
+  vSigma = exp(mix(log(melanin * (.7 + .6 * r)), log(greyMelanin), kind.z)); vBase = exp(-3.3 * sqrt(vSigma)); vVol = texture(volume, (p - volumeLo) / volumeSize); vLock = vec2(1., keep / some);
 }`
 export const FRAGMENT = `${COMMON} ${FIBRE_GLSL}
 in vec3 vT, vP, vSigma, vBase; in vec4 vVol; in vec3 vAcross; in vec2 vLock; out vec4 colour; uniform float exposure;

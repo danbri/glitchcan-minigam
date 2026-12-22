@@ -42,3 +42,6 @@ Reference with the stretch removed: `ana/look-target.jpg`. State after the first
 
 Second message of the owner, about 22:15 UTC, about the live look: "the rest looks like a prison documentary, weird haircut, eyes tiny pinheads, scared default face, blotchier skin. No makeup needed but shouldn't look default distressed. Eyes should be relaxed, confident and not "ai assistant" in tone. Larger eyes and pupils is acceptable but not make up /mascara. Just a face."
 What made the face look distressed: inner brows up, lids wide open, small pupils, dotted lashes under the eyes, red and dark patches in the skin colour. All are changed.
+
+Third message, about 22:20 UTC: "Eyes look like CGI marbles, balding eyelashes and eyebrows." Changes: the eye has a soft-lit base and a separate wet coat, an iris behind a clear front (refraction), shadow of the lids, a wet lower edge; lashes and brows thinner than a pixel become fainter and are not left out.
+Fourth message, about 22:30 UTC: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." The movement must come from the physics of the hair (inertia, stiffness, damping, air, contact with head and shoulders); the principles are the test: follow-through, overlap of the ends, arcs, settling.

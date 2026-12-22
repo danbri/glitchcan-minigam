@@ -6,7 +6,7 @@
 <script type="module">
 import { Face, unpack } from './face.js?v=6'
 import { Field } from './hair.js?v=8'
-import { GpuHair } from './hair-gpu.js?v=5'
+import { GpuHair } from './hair-gpu.js?v=4'
 // A check page: the strands of hair-gpu.js on a plain head. ?level=near|middle|far|phone  ?samples=1 (hashed alpha)  ?yaw=  ?wind=
 const q = new URLSearchParams(location.search), says = document.querySelector('#says'), canvas = document.querySelector('#c'), get = async f => (await fetch(f)).arrayBuffer(), n = (k, d) => +(q.get(k) ?? d)
 try {
