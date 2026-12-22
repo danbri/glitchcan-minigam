@@ -46,6 +46,17 @@ Test alone, on tracks that the tuning did not use, from the practice families: `
 track. Families 0 to 7 (house, rock, hip-hop, dembow, arpeggio, breaks, funk, swing) are for practice. **Families 8 to 12 (waltz, bossa, drums in six,
 bells, plucked chords) are only for the final test.** 7 % of the practice tracks are noise with no beat.
 
+## How people dance: what was found
+
+- Free dance of 70 people without dance training: 15 principal movements explain more than 95 % of the motion, among them body sway, twist, side bend, bounce, side displacement, head bob, hip swing and hand movements. Bounce is the one that goes
+  at the pace of the beat; other movements go at 2 or 4 times the beat period. Source, found with PubMed: Bigand et al. 2024, "The geometry of interpersonal synchrony in human dance", https://doi.org/10.1016/j.cub.2024.05.055 .
+- Knees that bend on the beat are the more stable way; knees that stretch on the beat go over to it at a fast beat. Sources, found with PubMed: Miura et al. 2011, https://doi.org/10.1016/j.humov.2010.08.006 ; Miyata et al. 2017,
+  https://doi.org/10.1038/s41598-017-16151-5 . Skilled street dancers also use less co-contraction: Miura et al. 2013, https://doi.org/10.1123/mcj.17.1.18 .
+- **No published size in centimetres or degrees was found for free dance.** The texts that could be read give normalised values only. The raw motion of Bigand et al. is public (https://doi.org/10.48557/UR2GBG), but this
+  environment cannot open that server. With it, the sizes of 70 real dancers could be measured with the same program. Until then the wanted sizes below are a design choice, not a measurement of people.
+
+Wanted size at full strength of the music (largest minus smallest): mass centre 5 cm up and down, 10 cm side to side, pelvis turn 18 degrees, chest twist 23 degrees, side bend 14 degrees, head nod 14 degrees, knees 14 degrees apart, hands 24 cm.
+
 ## The judge of the practice, and the tricks that it must stop
 
 The judge watches 13 motions: height and side shift of the mass centre, turn of the pelvis, twist and bend of the chest, head, difference of the knees, and each hand in three directions. For each motion it
