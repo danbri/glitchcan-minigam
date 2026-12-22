@@ -29,7 +29,13 @@ def load(folder):
         if l.startswith('f '):
             q = [tuple(map(int, t.split('/')[:2])) for t in l.split()[1:]]; q = (q+[(0, 0)])[:4]; F.append([a-1 for a, _ in q]); FT.append([b-1 for _, b in q])
         elif l.startswith('vt '): vt.append(l.split()[1:3])
-    z = dict(neutral=n, identity=np.array([points(Path(folder)/f'identity{i:03d}.obj')-n for i in range(40)], 'f4'), F=np.array(F), FT=np.array(FT), vt=np.array(vt, float)); np.savez(cache, **z); return z
+    z = dict(neutral=n, identity=np.array([points(Path(folder)/f'identity{i:03d}.obj')-n for i in range(40)], 'f4'), jawOpen=points(Path(folder)/'jawOpen.obj')-n, F=np.array(F), FT=np.array(FT), vt=np.array(vt, float)); np.savez(cache, **z); return z
+
+def share(z):
+    """Share of the turn of the jaw that each point of the mouth follows, read from the jaw-open shape of the source."""
+    p, d = z['neutral'], z['jawOpen']; X = p-[0, .7, 2.7]
+    def turn(t): s, c = np.sin(t), np.cos(t); return X@np.array([[1, 0, 0], [0, c, -s], [0, s, c]]).T-X
+    t = min(np.linspace(.05, .6, 200), key=lambda t: np.linalg.norm(turn(t)[17039:21451]-d[17039:21451], axis=1)[p[17039:21451, 1] < -4].sum()); D = turn(t); return np.clip((D*d).sum(1)/np.maximum((D*D).sum(1), 1e-9), 0, 1), t
 
 def tris(F, FT=None):
     q = F[:, 3] >= 0; T = np.r_[F[:, :3], F[q][:, [0, 2, 3]]]
@@ -61,7 +67,7 @@ def person(z, h, name, form):
     wide = lambda p: cheek+(jaw-cheek)*(1-step(-7.3, 2.7, p[:, 1])); inner = step(-12, -8, x[:, 1])
     y = x.copy(); y[:, 0] *= 1+(wide(x)-1)*inner; k = step(8.8, 12.6, x[:, 2])*(1-step(1.7, 3.6, abs(x[:, 0])))*step(-2.2, -.6, x[:, 1])*(1-step(3, 5.4, x[:, 1])); y[:, 2] += (nose-1)*2.5*k*step(9, 12.6, x[:, 2])
     # below the collar the neck is a plain tube: the clothes and the earlier chest cover it
-    low = 1-step(-10.6, -8.2, y[:14062, 1]); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
+    low = 1-step(-9.4, -5.8, y[:14062, 1]); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
     eyes = []
     for lo in (21451, 23021): # left, right: the eyeball stays round, and the lids move with it as one piece
         b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R))
@@ -69,7 +75,8 @@ def person(z, h, name, form):
 
 def main():
     z = load(sys.argv[1]); heads = json.load(open(sys.argv[2])); f = Face(z); f.jawall = f.jaw; n = f.n; x = f.x; ms = f.m
-    pull = [m for m in ms if any(k in m for k in ('skin', 'belly', 'ring', 'lips'))]; U = f.solve(np.stack([f.force(m) for m in pull], 2)); W = np.clip(f.jawweight(), 0, 1)
+    pull = [m for m in ms if any(k in m for k in ('skin', 'belly', 'ring', 'lips'))]; U = f.solve(np.stack([f.force(m) for m in pull], 2)); W = np.clip(f.jawweight(), 0, 1); own, angle = share(z); print('jaw-open shape of the source: %.1f degrees' % np.degrees(angle), 'lips', own[[5533, 5517]], W[[5533, 5517]])
+    rim = W-own[:n]; bag = np.arange(11248, 13294); on = np.unique(z['F'][((z['F'] < 9409) & (z['F'] >= 0)).any(1) & ((z['F'] >= 11248) & (z['F'] < 13294)).any(1)]); on = on[on < 9409]; dd, kk = cKDTree(x[on]).query(x[bag]); W[bag] = np.clip(own[bag]+rim[on][kk]*np.exp(-(dd/.6)**2), 0, 1)
     # skin points: the pairs of place and picture place; extra pairs go to the end
     F, FT = z['F'], z['FT']; keep = (F.max(1) < 14062) & ~((x[np.minimum(F.max(1), 14061), 1] < -18.5)); T, TT = tris(F[keep], FT[keep]); uv = z['vt'].copy(); first = -np.ones(n, int); dup, dv, seen, I = [], [], {}, np.empty_like(T); UV = np.zeros((n, 2))
     for t in range(len(T)):
@@ -103,15 +110,14 @@ def main():
         if 'lips' in m: C = np.array([[0, -1.75, 11.4], [.9, -1.75, 11.2], [1.9, -2.2, 10.7], [2.8, -2.85, 10.1], [3.15, -3.5, 9.8], [2.9, -4.3, 9.9], [2.0, -4.85, 10.4], [1.0, -5.1, 10.9], [0, -5.15, 11.1]] if m['lips'] == 'outer' else [[0, -2.75, 11.85], [.8, -2.75, 11.6], [1.6, -3.0, 11.0], [2.2, -3.3, 10.5], [2.45, -3.5, 10.2], [2.2, -3.75, 10.4], [1.5, -3.95, 10.9], [.8, -4.05, 11.35], [0, -4.1, 11.5]]); m['at'] = tree.query(C)[1].tolist()
         if m.get('lid'): t = np.linspace(.08, .92, 9); m['at'] = [int(k) for k in tree.query(np.c_[1.75+2.75*t, 3.45+(.95 if m['lid'] == 'close' else .75)*np.sin(np.pi*t), 9.35-.9*(t-.4)**2])[1]]
     # contact pairs of the lips: the lowest inner points of the upper lip against the highest of the lower lip
-    lip = np.where((abs(x[:, 0]) < 2.45) & (x[:, 2] > 9.4) & (np.arange(n) < 13294) & (x[:, 1] > -4) & (x[:, 1] < -2.8))[0]; N = f.N; X0 = np.linspace(-2.3, 2.3, 19); ref = np.array([[c, np.interp(abs(c), [0, 1, 2.2, 2.5], [-3.36, -3.34, -3.49, -3.52]), 0] for c in X0]); up, lo = [], []
-    for c, m_, _ in ref:
-        a = lip[(abs(x[lip, 0]-c) < .16) & (N[lip, 1] < -.55)]; b = lip[(abs(x[lip, 0]-c) < .16) & (N[lip, 1] > .55)]; a = a if len(a) else lip; b = b if len(b) else lip
-        up.append(int(a[np.argmin(x[a, 1]-.0*x[a, 2])])); lo.append(int(b[np.argmax(x[b, 1])]))
+    N = f.N; col = np.linspace(-1.9, 1.9, 19); up, lo = [], []
+    for c in col:
+        k = np.where((abs(x[:9409, 0]-c) < .17) & (x[:9409, 2] > 9) & (abs(x[:9409, 1]+3.4) < .8))[0]; k = k[x[k, 2] > x[k, 2].max()-1.0]; a = k[(N[k, 1] < -.35) & (own[k] < .5)]; b = k[(N[k, 1] > .35) & (own[k] > .5)]; up.append(int(a[x[a, 1].argmin()])); lo.append(int(b[x[b, 1].argmax()]))
     P.put('lipU', np.array(up, '<u2')); P.put('lipL', np.array(lo, '<u2')); print('lip gaps mm', ((x[up, 1]-x[lo, 1])*10).round(1))
     # contact response: the same layer under a pair of equal and opposite pushes at 9 places
-    C = np.zeros((n, 3, 9)); band = np.linspace(-2.2, 2.2, 9)
+    C = np.zeros((n, 3, 9)); band = col[1::2]
     for k, c in enumerate(band):
-        for side, s in ((up, 1), (lo, -1)): w = f.patch([[c, x[side[2*k+1], 1], x[side[2*k+1], 2]]], .4); C[:, 1, k] += s*w
+        for side, s in ((up, 1), (lo, -1)): w = f.patch([[c, x[side[2*k+1], 1], x[side[2*k+1], 2]]], .4)*((own[:n] < .5) if s > 0 else (own[:n] > .5)); w /= w.sum(); C[:, 1, k] += s*w
     Q = f.solve(C)
     for k in range(9): u = Q[:, :, k]; d = np.linalg.norm(u, axis=1); ids = np.where(d > .012*d.max())[0]; s = abs(u[ids]).max()/127; P.put(f'i_c{k}', ids.astype('<u2')); P.put(f'u_c{k}', np.rint(u[ids]/s).astype('i1'), float(s))
     ri = ring_of(F); ri = ri[x[ri, 0] > 0]; mid = np.interp(x[ri, 0], [2.05, 4.45], [3.38, 3.45]); up_ = x[ri, 1] > mid; order = lambda k: k[np.argsort(x[k, 0])]; P.put('lashU', order(ri[up_]).astype('<u2')); P.put('lashL', order(ri[~up_]).astype('<u2'))
@@ -130,7 +136,7 @@ def main():
     lab = connected_components(sp.coo_matrix((np.ones(2*len(Th)), (np.r_[Th[:, 0], Th[:, 1]], np.r_[Th[:, 1], Th[:, 2]])), shape=(len(H),)*2), directed=False)[1]; kind = np.zeros(len(H), 'u1')
     for l in np.unique(lab): s = lab == l; kind[s] = (0 if H[s].min() >= 17039 else 1) | (2 if p[s, 1].mean() < -3.35 else 0)
     tongue = (kind & 1 > 0) & (abs(p[:, 0]) < 1.9) & (p[:, 2] < 9.6); print('hard parts', len(H), 'components', [(int((lab == l).sum()), int(kind[lab == l][0]), p[lab == l].mean(0).round(1).tolist()) for l in np.unique(lab) if (lab == l).sum() > 400])
-    P.put('hard', np.rint(p*1000).astype('<i2'), .001); P.put('hardTri', Th.astype('<u2')); P.put('hardKind', kind); hw = np.where(kind & 1, 1-step(-3.75, -2.95, p[:, 1]-.0*p[:, 2]), (kind >> 1).astype(float)); P.put('hardJaw', np.rint(255*hw).astype('u1'))
+    P.put('hard', np.rint(p*1000).astype('<i2'), .001); P.put('hardTri', Th.astype('<u2')); P.put('hardKind', kind); hw = own[H]; P.put('hardJaw', np.rint(255*hw).astype('u1'))
     P.write(OUT/'face.bin', muscles=ms, points=n, extra=len(dup), condyle=[0, .7, 2.7])
     ring = ring_of(F)
     allx = {}
@@ -182,11 +188,11 @@ def paint(f, z):
         from scipy.interpolate import NearestNDInterpolator
         P = LinearNDInterpolator(uv, x[ids])(q); bad = np.isnan(P[:, 0]); P[bad] = NearestNDInterpolator(uv, x[ids])(q[bad]); P = P.reshape(H, H, 3).astype('f4'); X, Y, Z = abs(P[..., 0]), P[..., 1], P[..., 2]; sx = P[..., 0]; G = lambda cx, cy, a, b=None: np.exp(-((X-cx)/a)**2-((Y-cy)/(b or a))**2)
         front = step(5, 8, Z)
-        tone = .5+.018*noise(1.0, 1)+.02*noise(3, 2)+.03*noise(14, 3)+.02*noise(60, 4); tone -= .075*G(3.0, 2.35, 1.5, .5)*front; tone -= .05*G(3.2, 4.6, 1.7, .55)*front; tone -= .06*G(2.2, 3.4, .6, .9)*front; tone += .03*G(3.8, .6, 1.6, 1.2)*front; tone += .02*G(0, 8.5, 3, 2)*front
+        tone = .5+.010*noise(1.0, 1)+.012*noise(3, 2)+.03*noise(14, 3)+.02*noise(60, 4); tone -= .075*G(3.0, 2.35, 1.5, .5)*front; tone -= .05*G(3.2, 4.6, 1.7, .55)*front; tone -= .06*G(2.2, 3.4, .6, .9)*front; tone += .03*G(3.8, .6, 1.6, 1.2)*front; tone += .02*G(0, 8.5, 3, 2)*front
         spots = gaussian_filter((r.random((H, H)) > .99965).astype('f4'), 1.1); tone -= np.minimum(.10, spots*.9)*(front*.7+.3)
         # lips: between the two edges of the red part
         cor = 2.5; k = np.clip(X/cor, 0, 1); topE = np.interp(X, [0, .35, .75, 1.3, 2.0, 2.5], [-2.62, -2.52, -2.42, -2.62, -3.12, -3.5]); lowE = np.interp(X, [0, .6, 1.2, 1.8, 2.3, 2.5], [-4.42, -4.40, -4.25, -3.98, -3.68, -3.52]); lips = step(-.10, .05, topE-Y+.02*noise(5, 7))*step(-.10, .05, Y-lowE+.02*noise(5, 8))*(X < 2.6)*(Z > 8.6)
-        blood = .16+.02*noise(5, 5)+.03*noise(26, 6); blood += .22*G(4.3, -.6, 1.9, 1.5)*front+.16*G(0, -.2, 1.3, 1.0)*step(10.5, 12, Z)+.10*G(0, -6.6, 1.3, .8)*front+.10*G(3.1, 3.5, 2.0, 1.1)*front; blood += .20*((Z < 5) & (X > 6.4) & (Y > -2) & (Y < 5.5)); blood = np.where(lips > 0, np.maximum(blood, blood*(1-lips)+lips*(.86+.05*noise(2.2, 9)*1)), blood); tone -= .05*lips; tone -= .10*np.exp(-((Y-np.interp(X, [0, 1, 2.2, 2.5], [-3.36, -3.34, -3.49, -3.52]))/.07)**2)*(X < 2.6)*(Z > 9)
+        blood = .16+.02*noise(5, 5)+.03*noise(26, 6); blood += .22*G(4.3, -.6, 1.9, 1.5)*front+.16*G(0, -.2, 1.3, 1.0)*step(10.5, 12, Z)+.10*G(0, -6.6, 1.3, .8)*front+.10*G(3.1, 3.5, 2.0, 1.1)*front; blood += .16*(1-step(1.5, 3.2, Z))*step(7.0, 7.8, X)*step(-2.6, -1.2, Y)*(1-step(5, 6.5, Y)); blood = np.where(lips > 0, np.maximum(blood, blood*(1-lips)+lips*(.86+.05*noise(2.2, 9)*1)), blood); tone -= .05*lips; tone -= .10*np.exp(-((Y-np.interp(X, [0, 1, 2.2, 2.5], [-3.36, -3.34, -3.49, -3.52]))/.07)**2)*(X < 2.6)*(Z > 9)
         rim = np.zeros_like(X)
         # brows: single hairs along the brow line
         brow = np.zeros((H, H), 'f4')
@@ -218,7 +224,7 @@ def paint(f, z):
         lineH = lambda X_, Y_, Z_: Y_ > 0
         # hair on the scalp: behind this depth at each height, with a strip in front of the ear
         zl = np.interp(Y, [-5, -3.6, -2, 0, 1.0, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 11], [-4.5, -3.4, -2.6, -2.4, 4.0, 4.25, 4.5, 5.0, 6.3, 7.0, 8.0, 9.6, 12]); ear = (X > 7.0) & (Y < 7) & (Y > -2.4) & (Z > -2.2) & (Z < 2.7)
-        scalp = (1-step(-.45, .45, Z-zl+.14*noise(6, 15)))*step(-5.2, -3.8, Y)*~ear*(1-step(3.2, 2.2, Y+.15*noise(4, 16)) if False else ~ear*1.)*np.where((Z > -2.4) & (Y < 4), step(.9, 2.6, Y+.16*noise(4, 16))*step(2.3, 3.0, Z), 1)
+        scalp = (1-step(-.45, .45, Z-zl+.14*noise(6, 15)))*step(-5.2, -3.8, Y)*~ear*(1-step(3.2, 2.2, Y+.15*noise(4, 16)) if False else ~ear*1.)*np.where((Z > -2.4) & (Y < 4), step(1.9, 3.4, Y+.16*noise(4, 16))*step(2.2, 3.2, Z), 1)
         beard = np.maximum(step(-3.4, -4.3, Y) if False else 1-step(-4.4, -3.6, Y-.62*np.maximum(0, X-3.0)), G(0, -1.95, 2.6, .55))*step(-11.5, -9, Y)*(1-lips)*step(2.6, 3.6, Z)*(1-.6*G(1.5, -4.6, .5, .35)); fine = np.clip(.75+.35*noise(.8, 17), 0, 1.4)
         out[1, :, part*H:(part+1)*H] = np.stack([np.clip(A, 0, 1), np.clip(Bf, 0, 1), np.clip(np.where(scalp > beard*.5, .5+.5*scalp, .5*beard*fine*.95), 0, 1)], 2)
     for a, k in zip(out, ('skin', 'lines')): Image.fromarray(np.rint(np.clip(a, 0, 1)*255).astype('u1')).save(OUT/f'{k}.jpg', quality=86, subsampling=0); print(k, (OUT/f'{k}.jpg').stat().st_size)

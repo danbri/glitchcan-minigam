@@ -19,7 +19,7 @@ class Face:
         # line of the mouth goes back and up to the ear; below it is the jaw
         line=np.where(X<2.55,-3.38-.05*X,-3.5+(X-2.55)*.55); s.line=line
         soft=np.where(X<2.5,.02,.02+(X-2.5)*.42); jaw=step(-soft,soft,line-y)*step(3.6,5.6,Z+.0*y)
-        neck=step(-7.6,-9.4,y+.10*(10.4-Z)) if False else 1-step(-10.2,-7.4,y+.22*(10-Z)) 
+        neck=step(-7.6,-9.4,y+.10*(10.4-Z)) if False else 1-step(-11.6,-6.0,y+.22*(10-Z)) 
         s.jaw=jaw*(1-neck); s.neck=neck
         front=(Z>8.3)&(X<2.6)
         # tissue thickness h (cm) and tether: shear k_t = G/h, normal k_n
@@ -58,7 +58,7 @@ class Face:
     def solve(s,f): return s.lu.solve(f.reshape(3*s.n,-1)).reshape(s.n,3,-1)
     def jawweight(s):
         # the same layer, one value: what share of the jaw's turn each point follows
-        n=s.n; e=s.W.tocoo(); d=np.linalg.norm(s.x[e.row]-s.x[e.col],axis=1); w=sp.csr_matrix((2.2/np.maximum(d,.03)*.035,(e.row,e.col)),shape=(n,n)); L=sp.diags(np.asarray(w.sum(1)).ravel())-w; k=np.where(s.inside,.4,.88/s.h)*s.a+1e-5
+        n=s.n; e=s.W.tocoo(); d=np.linalg.norm(s.x[e.row]-s.x[e.col],axis=1); w=sp.csr_matrix(((2.2+6*step(-3.5,-6,s.x[e.row,1])*step(9.5,6,-s.x[e.row,2]*-1)*0+5*(s.x[e.row,1]<-5.2)*(s.x[e.row,2]<8))/np.maximum(d,.03)*.035,(e.row,e.col)),shape=(n,n)); L=sp.diags(np.asarray(w.sum(1)).ravel())-w; k=np.where(s.inside,.4,.88/s.h)*s.a+1e-5
         return splu((L+sp.diags(k)).tocsc()).solve(k*s.jawall)
     def patch(s,pts,r,outer=True):
         w=np.zeros(s.n); P=np.array(pts,float)

@@ -68,7 +68,7 @@ export class Face {
     // Lips: the least pushes that keep each pair apart (Gauss-Seidel, only pushes).
     const J = this.jaw, R = J.R, T = J.t, y = i => { const o = 3 * i, X = rest[o] + size * d[o + 2], Y = rest[o + 1] + size * d[o + 1], Z = rest[o + 2] - size * d[o]; return Y + W[i] * (R[3] * X + R[4] * Y + R[5] * Z + T[1] - Y) }
     const gap = this.pair.map(([u, l], k) => y(u) - y(l) - this.shut0[k]), L = this.contact.fill(0); let touch = false
-    for (let it = 0; it < 12; it++) for (let k = 0; k < 9; k++) { let g = gap[2 * k + 1] / size; for (let j = 0; j < 9; j++) g += this.A[k][j] * L[j]; L[k] = Math.max(0, L[k] - g / this.A[k][k]) }
+    for (let it = 0; it < 12; it++) for (let k = 0; k < 9; k++) { let g = gap[2 * k + 1] / size; for (let j = 0; j < 9; j++) g += this.A[k][j] * L[j]; if (this.A[k][k] > 1e-4) L[k] = Math.max(0, L[k] - g / this.A[k][k]) }
     for (let k = 0; k < 9; k++) if (L[k] > 0) { touch = true; add(this.press[k].ids, this.press[k].u, L[k], 0) } this.touch = touch
     for (let i = 0, o = 0; i < n; i++, o += 3) { const X = rest[o] + size * d[o + 2], Y = rest[o + 1] + size * d[o + 1], Z = rest[o + 2] - size * d[o], w = W[i]
       if (w < 1e-4) { pos[o] = X; pos[o + 1] = Y; pos[o + 2] = Z } else { pos[o] = X + w * (R[0] * X + R[1] * Y + R[2] * Z + T[0] - X); pos[o + 1] = Y + w * (R[3] * X + R[4] * Y + R[5] * Z + T[1] - Y); pos[o + 2] = Z + w * (R[6] * X + R[7] * Y + R[8] * Z + T[2] - Z) } }
