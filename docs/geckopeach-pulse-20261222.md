@@ -55,7 +55,21 @@ Limits: `relR` and `relL` are gains, not a new movement. A slower or later movem
 
 **Levels**: the largest 1 ms at 2 to 7.5 kHz, dB re the mean vowel power; median over the tokens.
 
-@@LEVELS@@
+| | /t r/ | /th r/ | /d r/ | /t l/ | /d l/ | not changed: /t/ + vowel | /d/ + vowel |
+|---|---|---|---|---|---|---|---|
+| three real men (bdl rms aew) | -10.2 to -8.7 | -16.0 to -11.5 | -20.6 to -15.4 | -21.9 to -14.8 | -21.2 to -8.2 | -9.2 to -2.9 | -6.8 to -4.2 |
+| four real women (slt clb lnh ljm) | -9.4 to -8.2 | -18.8 to -15.3 | -16.4 to -8.7 | -28.9 to -21.1 | -28.2 to -7.2 | -9.1 to -6.8 | -9.4 to -7.8 |
+| woman, before; P | +8.2; **-9.1** | +5.4; **-16.6** | -16.4; -16.6 | +0.1; **-18.6** | +0.2; **-16.9** | +1.2; +1.6 | -6.4; -7.0 |
+| boy, before; P | -1.6; **-9.3** | +1.2; **-15.1** | -12.8; -11.5 | -2.5; **-19.3** | +3.0; **-13.5** | -4.8; -4.7 | -6.1; -5.9 |
+| girl, before; P | +0.8; **-8.6** | +1.1; **-15.5** | -10.9; -11.0 | -7.1; **-20.7** | -4.1; **-17.2** | -6.5; -5.7 | -10.0; -8.0 |
+| man: live; recommended values | -5.2; -9.6 | +1.5; -17.5 | -12.4; -11.6 | -7.3; -19.7 | -3.1; -13.9 | -0.4; -1.1 | -4.7; -5.0 |
+
+- 75 ARCTIC sentences. Before: two seeds. P and the recommended values: five seeds, so 235 tokens of /t r/, 55 of /th r/, 65 of /t l/ and 15 of /d l/ for each voice. Real speakers: 47, 11, 13 and 3
+  tokens each. The real /d l/ values are weak, because each speaker has three tokens.
+- The differences in the last two columns come from the other seeds; for the woman also from the new pulse. The code does not touch these sounds.
+- /t l/ of the woman and boy is 2 dB over the women and in the range of the men. /th r/ of the boy is 0.2 dB over the loudest woman.
+- NOT repaired: the woman's /t/ before a vowel is 8 dB over the loudest woman. That is her hiss level (section 4).
+- The largest 30 ms of /t r/ is now 3 to 5 dB under the real speakers (-17 to -19 against -14 to -15 dB): our release noise after the repair is short. A longer, weaker noise is the better form (open).
 
 ## 4. Test with sentences
 
@@ -78,7 +92,9 @@ His voice on master is not changed. Neutral value, then the recommended value (l
 `node geckopeach/tools/check.mjs --only hiss` (about 1 minute) now also looks at /z jh th f/, the 1 ms pulse of /t th/ before /r/ (three noise seeds), Te of every period, and the vowel spectrum
 at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
 
-@@CHECK@@
+- It fails on the voices of commit 28b6b0b30 (man: hiss; woman: release, Te, spectrum; boy: hiss, peak, release; girl: hiss, release). It fails when only the man's old /z/ gain (1.12) or only his
+  old /th/ gain (1.0) comes back. The /z/ limit has no margin, because the old /z/ gain was only 3 dB over the loudest man.
+- FAULT (known), not FAIL: the man's release, peak, Te and spectrum (section 5); the spectrum of the boy and the girl (section 7).
 
 ## 7. Open
 
