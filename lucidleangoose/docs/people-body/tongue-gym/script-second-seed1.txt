@@ -1,0 +1,80 @@
+job tongue-script seed 1 minutes 90 commit 8892a7b40e0ee32c766e0f33c27ea605887d29cd
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+| vowel | target F1, F2, F3 (Hz) | reached | largest error | jaw (rad) | lip area (cm2) | greatest activation |
+|---|---|---|---:|---:|---:|---:|
+| IY | 343 2323 3005 | 340 2309 2991 | 0.9% | 0.02 | 5.8 | 0.43 |
+| IH | 429 2034 2687 | 429 2037 2667 | 0.8% | 0.05 | 5.2 | 0.30 |
+| EH | 588 1803 2604 | 588 1797 2610 | 0.3% | 0.07 | 7.5 | 0.35 |
+| AE | 591 1930 2595 | 590 1926 2601 | 0.2% | 0.04 | 7.7 | 0.44 |
+| AA | 756 1309 2535 | 755 1307 2530 | 0.2% | 0.23 | 5.6 | 0.11 |
+| AO | 656 1023 2521 | 651 1028 2524 | 0.7% | 0.05 | 2.1 | 0.26 |
+| UH | 469 1123 2435 | 464 1120 2445 | 1.0% | 0.02 | 1.6 | 0.23 |
+| UW | 380 992 2355 | 384 1000 2361 | 1.2% | 0.04 | 1.9 | 1.00 |
+| EY (not used) | 476 2090 2688 | 475 2087 2687 | 0.2% | 0.04 | 8.5 | 0.57 |
+| AH (not used) | 621 1181 2548 | 623 1182 2567 | 0.8% | 0.24 | 5.9 | 0.39 |
+| OW (not used) | 498 910 2459 | 500 903 2482 | 0.9% | 0.13 | 1.5 | 0.29 |
+
+| stop | least area from each vowel, cm2 (IY IH EH AE AA AO UH UW) | contact force (N) | greatest activation |
+|---|---|---|---|
+| b | 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 | 1.0 2.3 2.7 0.8 0.0 0.0 0.3 0.0 | 0.25 0.17 0.18 0.21 0.09 0.17 0.14 1.00 |
+| d | 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 | 1.3 1.5 0.8 1.4 1.0 0.5 0.0 0.0 | 0.29 0.26 0.18 0.21 0.20 0.19 0.20 0.60 |
+| g | 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 | 14.5 15.6 12.1 15.3 17.6 14.1 10.6 19.0 | 0.46 0.55 0.51 0.47 0.57 0.45 0.50 0.91 |
+    Finished `release` profile [optimized] target(s) in 21.63s
+1.6 min gen 4 test of 400: 0.350 0.427 0.453 | vowel1 0.89 stop 0.52 vowel2 0.56 | best 0.410
+3.2 min gen 8 test of 400: 0.350 0.420 0.427 | vowel1 0.89 stop 0.48 vowel2 0.57 | best 0.410
+4.7 min gen 12 test of 400: 0.333 0.407 0.417 | vowel1 0.89 stop 0.48 vowel2 0.55 | best 0.410
+6.3 min gen 16 test of 400: 0.380 0.455 0.458 | vowel1 0.89 stop 0.56 vowel2 0.56 | best 0.431
+7.9 min gen 20 test of 400: 0.393 0.490 0.490 | vowel1 0.89 stop 0.53 vowel2 0.56 | best 0.458
+9.4 min gen 24 test of 400: 0.415 0.480 0.463 | vowel1 0.88 stop 0.51 vowel2 0.60 | best 0.458
+10.9 min gen 28 test of 400: 0.422 0.512 0.517 | vowel1 0.89 stop 0.58 vowel2 0.57 | best 0.484
+12.5 min gen 32 test of 400: 0.440 0.495 0.487 | vowel1 0.86 stop 0.56 vowel2 0.62 | best 0.484
+14.1 min gen 36 test of 400: 0.430 0.500 0.490 | vowel1 0.89 stop 0.55 vowel2 0.61 | best 0.484
+15.7 min gen 40 test of 400: 0.443 0.517 0.522 | vowel1 0.86 stop 0.58 vowel2 0.61 | best 0.494
+17.2 min gen 44 test of 400: 0.435 0.495 0.507 | vowel1 0.85 stop 0.57 vowel2 0.62 | best 0.494
+18.8 min gen 48 test of 400: 0.448 0.545 0.545 | vowel1 0.85 stop 0.60 vowel2 0.60 | best 0.513
+20.4 min gen 52 test of 400: 0.435 0.540 0.545 | vowel1 0.86 stop 0.61 vowel2 0.58 | best 0.513
+22.0 min gen 56 test of 400: 0.443 0.547 0.547 | vowel1 0.86 stop 0.60 vowel2 0.60 | best 0.513
+23.6 min gen 60 test of 400: 0.435 0.525 0.540 | vowel1 0.86 stop 0.59 vowel2 0.60 | best 0.513
+25.1 min gen 64 test of 400: 0.432 0.537 0.542 | vowel1 0.85 stop 0.60 vowel2 0.60 | best 0.513
+26.7 min gen 68 test of 400: 0.445 0.557 0.560 | vowel1 0.86 stop 0.60 vowel2 0.60 | best 0.521
+28.3 min gen 72 test of 400: 0.427 0.542 0.557 | vowel1 0.86 stop 0.59 vowel2 0.58 | best 0.521
+29.9 min gen 76 test of 400: 0.448 0.542 0.552 | vowel1 0.86 stop 0.62 vowel2 0.60 | best 0.521
+31.5 min gen 80 test of 400: 0.450 0.545 0.550 | vowel1 0.85 stop 0.61 vowel2 0.61 | best 0.521
+33.0 min gen 84 test of 400: 0.460 0.545 0.555 | vowel1 0.85 stop 0.60 vowel2 0.62 | best 0.521
+34.6 min gen 88 test of 400: 0.458 0.535 0.545 | vowel1 0.86 stop 0.59 vowel2 0.61 | best 0.521
+36.2 min gen 92 test of 400: 0.435 0.550 0.560 | vowel1 0.86 stop 0.59 vowel2 0.59 | best 0.521
+37.8 min gen 96 test of 400: 0.453 0.555 0.555 | vowel1 0.86 stop 0.61 vowel2 0.61 | best 0.521
+39.3 min gen 100 test of 400: 0.443 0.547 0.552 | vowel1 0.86 stop 0.60 vowel2 0.60 | best 0.521
+40.9 min gen 104 test of 400: 0.445 0.547 0.557 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.521
+42.5 min gen 108 test of 400: 0.448 0.552 0.547 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.521
+44.1 min gen 112 test of 400: 0.450 0.555 0.552 | vowel1 0.86 stop 0.62 vowel2 0.61 | best 0.521
+45.7 min gen 116 test of 400: 0.465 0.547 0.555 | vowel1 0.86 stop 0.62 vowel2 0.62 | best 0.522
+47.3 min gen 120 test of 400: 0.465 0.552 0.555 | vowel1 0.86 stop 0.62 vowel2 0.61 | best 0.524
+48.8 min gen 124 test of 400: 0.455 0.565 0.565 | vowel1 0.86 stop 0.62 vowel2 0.60 | best 0.528
+50.4 min gen 128 test of 400: 0.453 0.562 0.560 | vowel1 0.86 stop 0.63 vowel2 0.60 | best 0.528
+51.9 min gen 132 test of 400: 0.455 0.562 0.570 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+53.5 min gen 136 test of 400: 0.448 0.560 0.562 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+55.0 min gen 140 test of 400: 0.455 0.562 0.555 | vowel1 0.86 stop 0.62 vowel2 0.60 | best 0.529
+56.6 min gen 144 test of 400: 0.453 0.550 0.557 | vowel1 0.85 stop 0.62 vowel2 0.61 | best 0.529
+58.2 min gen 148 test of 400: 0.460 0.555 0.565 | vowel1 0.85 stop 0.63 vowel2 0.61 | best 0.529
+59.8 min gen 152 test of 400: 0.463 0.557 0.560 | vowel1 0.86 stop 0.62 vowel2 0.61 | best 0.529
+61.4 min gen 156 test of 400: 0.440 0.542 0.557 | vowel1 0.86 stop 0.61 vowel2 0.59 | best 0.529
+63.0 min gen 160 test of 400: 0.443 0.555 0.568 | vowel1 0.86 stop 0.61 vowel2 0.59 | best 0.529
+64.6 min gen 164 test of 400: 0.438 0.522 0.537 | vowel1 0.86 stop 0.58 vowel2 0.60 | best 0.529
+66.2 min gen 168 test of 400: 0.448 0.545 0.568 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+67.8 min gen 172 test of 400: 0.445 0.555 0.570 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+69.4 min gen 176 test of 400: 0.445 0.552 0.570 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+71.0 min gen 180 test of 400: 0.450 0.552 0.568 | vowel1 0.86 stop 0.60 vowel2 0.60 | best 0.529
+72.6 min gen 184 test of 400: 0.450 0.550 0.565 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.529
+74.1 min gen 188 test of 400: 0.455 0.550 0.565 | vowel1 0.85 stop 0.62 vowel2 0.61 | best 0.529
+75.8 min gen 192 test of 400: 0.455 0.552 0.570 | vowel1 0.86 stop 0.62 vowel2 0.60 | best 0.529
+77.3 min gen 196 test of 400: 0.460 0.568 0.568 | vowel1 0.86 stop 0.63 vowel2 0.61 | best 0.532
+78.9 min gen 200 test of 400: 0.458 0.557 0.562 | vowel1 0.86 stop 0.63 vowel2 0.61 | best 0.532
+80.5 min gen 204 test of 400: 0.448 0.550 0.562 | vowel1 0.86 stop 0.61 vowel2 0.60 | best 0.532
+82.1 min gen 208 test of 400: 0.455 0.550 0.557 | vowel1 0.86 stop 0.62 vowel2 0.60 | best 0.532
+83.7 min gen 212 test of 400: 0.465 0.562 0.568 | vowel1 0.86 stop 0.62 vowel2 0.61 | best 0.532
+85.3 min gen 216 test of 400: 0.455 0.557 0.560 | vowel1 0.86 stop 0.63 vowel2 0.60 | best 0.532
+86.8 min gen 220 test of 400: 0.455 0.542 0.568 | vowel1 0.85 stop 0.63 vowel2 0.60 | best 0.532
+88.4 min gen 224 test of 400: 0.455 0.547 0.573 | vowel1 0.85 stop 0.64 vowel2 0.63 | best 0.532
+90.0 min gen 228 test of 400: 0.460 0.555 0.565 | vowel1 0.87 stop 0.61 vowel2 0.61 | best 0.532
