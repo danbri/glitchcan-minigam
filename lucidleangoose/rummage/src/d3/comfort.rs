@@ -14,6 +14,8 @@ pub fn away(m: &Model, q: &[f64; NJ]) -> [f64; NJ] { let mut o = [0.0; NJ]; for 
 /// Discomfort: small in the middle of the range, steep in the outer half. 0 at rest, 0.03 at 50 %, 0.42 at 80 %, 1.1 at the end. Shape: my choice. (A first shape began at 70 %; it cost
 /// almost nothing at 80 %, where she kept her wrist, and changed nothing in an hour of practice.)
 pub fn strain(d: f64) -> f64 { let d = d.abs().min(1.2); let e = ((d - 0.5) / 0.5).max(0.0); 0.1 * d * d + e * e }
+/// Effort as the body feels it: activation against the capacity that is left, squared, mean over all muscles. The same force is more effort for a tired muscle.
+pub fn effort(act: &[f64; NM], tired: &[f64; NM]) -> f64 { (0..NM).map(|m| (act[m] / (1.0 - tired[m]).max(0.05)).min(1.5).powi(2)).sum::<f64>() / NM as f64 }
 /// Right arm, left arm, trunk and neck, right leg, left leg.
 pub fn limb(j: usize) -> usize { if (ARM..LARM).contains(&j) { 0 } else if (LARM..RLEG).contains(&j) { 1 } else if (RLEG..LLEG).contains(&j) { 3 } else if (LLEG..NECK).contains(&j) { 4 } else { 2 } }
 /// The ache of a limb rises to its worst discomfort in about 4 s and goes in about 2 s. My choice.
