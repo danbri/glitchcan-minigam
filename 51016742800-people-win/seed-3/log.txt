@@ -1,0 +1,25 @@
+job people-win seed 3 minutes 30 commit de252e35c917ef846f22b9a742e740792d2d467d
+4
+model name	: AMD EPYC 7763 64-Core Processor
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 24 % | 0 % | 34 % | 17 % | 0 % | 46 % |
+200 cases; drives not scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 27 % | 0 % | 34 % | 20 % | 0 % | 46 % |
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 6 % | 0 % | 32 % | 4 % | 0 % | 48 % |
+200 cases; drives not scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 12 % | 0 % | 32 % | 4 % | 0 % | 48 % |
