@@ -3,14 +3,14 @@
 //! muscle pairs, as in the balance reflex; nothing is moved directly. Record: docs/people-body/ana-push.md
 use super::{body::*, math::*, world::*};
 use libm::{exp, sqrt};
-pub const NP: usize = 21;
+pub const NP: usize = 22;
 /// Values found by `step3` (cross-entropy search on pushes).
-pub const STEP: Gains = Gains { p: [0.025, 0.28, 0.055, 0.03, 1.0, 1500.0, 110.0, 40.0, 3.0, 6000.0, 700.0, 180.0, 28.0, 0.62, 0.5, 0.07, 0.5, 40.0, 0.03, 60.0, 0.850] };
+pub const STEP: Gains = Gains { p: [0.025, 0.28, 0.055, 0.03, 1.0, 1500.0, 110.0, 40.0, 3.0, 6000.0, 700.0, 180.0, 28.0, 0.72, 0.5, 0.07, 0.5, 40.0, 0.03, 60.0, 0.850, 0.10] };
 /// 0 the trigger acts this far inside the front and back edge of the feet (m), 1 swing time (s), 2 lift (m), 3 landing past the capture point (m), 4 gain on the capture point,
 /// 5 6 swing foot stiffness and damping, 7 8 the same for its angle, 9 10 hip height stiffness and damping, 11 12 trunk stiffness and
 /// damping, 13 longest step (m), 14 share of the swing reaction given to the standing leg, 15 shortest double support (s),
 /// 16 share of leg inertia in the swing force, 17 stiffness of hip twist, 18 the trigger acts this far inside the side edge (m), 19 knee flexion of the swing leg (N m), 20 length of the
-/// standing leg (m)
+/// standing leg (m), 21 landing past the capture point to the side (m)
 #[derive(Clone, Copy, Debug)] pub struct Gains { pub p: [f64; NP] }
 #[derive(Clone, Copy, Debug, PartialEq)] pub enum Phase { Quiet, Swing, Double, Shift }
 #[derive(Clone, Copy, Debug)] pub struct Stepper { pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
@@ -35,7 +35,7 @@ impl Sim {
         let o = 1 - n; let xi = self.capture(); let on = [o == 0, o == 1]; let s = self.ankle(o); let f = self.ankle(n);
         let (cop, _) = self.press([xi[0] + 0.5 * (xi[0] - s[0] - MIDX), xi[1] + 0.5 * (xi[1] - s[2])], on); let e = exp(self.omega() * left); let d = [(xi[0] - cop[0]) * e, (xi[1] - cop[1]) * e]; let l = sqrt(d[0] * d[0] + d[1] * d[1]).max(1e-6);
         let home = [s[0], s[2] + SIDE[n] * STANCE]; if tidy && l < 0.10 { return ([home[0], FLOOR, home[1]], 0.0); }
-        let ideal = [cop[0] + d[0] * (1.0 + g.p[3] / l) - MIDX, cop[1] + d[1] * (1.0 + g.p[3] / l)];
+        let ideal = [cop[0] + d[0] * (1.0 + g.p[3] / l) - MIDX, cop[1] + d[1] * (1.0 + g.p[21] / l)];
         // Stay on the own side, inside the reach of the leg.
         let mut x = ideal[0]; let mut z = ideal[1]; z = if n == 0 { z.max(s[2] + GAP) } else { z.min(s[2] - GAP) }; let r = [x - s[0], z - s[2]]; let far = sqrt(r[0] * r[0] + r[1] * r[1]); if far > g.p[13] { x = s[0] + r[0] * g.p[13] / far; z = s[2] + r[1] * g.p[13] / far; }
         let miss = [away(ideal[0] - x, BACK - MIDX, FRONT - MIDX), away(ideal[1] - z, -HALF, HALF)]; let way = sqrt((x - f[0]).powi(2) + (z - f[2]).powi(2)); ([x, FLOOR, z], sqrt(miss[0] * miss[0] + miss[1] * miss[1]) + 0.15 * way + 0.4 * (self.share(n) - 0.75).max(0.0)) }
