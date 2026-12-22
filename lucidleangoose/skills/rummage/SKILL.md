@@ -66,6 +66,9 @@ Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d
   bodies stood and stepped with no new tuning.
 - A state that goes to a page is in body units: multiply lengths by `len` (scale one Three.js group), forces by `mass`, and play time with `sqrt(len)`.
 - `same3 <policy>` prints a fingerprint of Ana's motion. Run it before and after each change that must not touch her (1.5 s).
+- `same3` prints three parts. A change of the practice set changes only the middle one; the first and last must stay.
+- `STEPS=1` turns on the step reflex and its fall rule in every test program; practice (`Set::Wide`) always has it. `STEPS=0` turns it off everywhere.
+- `TOLD=1 script3 …` tunes the script that is told the rim (`Script::aided`, `BEST_TOLD`): a teacher and a measure of the body, never the opponent.
 - A practised network learns the length of the arm. With an arm 23 mm longer it lost half of its wins; size, mass and width cost little. `people3 why` shows which difference costs the wins.
 - Scale the drives of the network with strength against own load (`Dim::ease`), or a strong body overshoots.
 - The two meshes have different hands: M is curled, with the thumb at the inner side. Each mesh has its own places in `HANDS` (`docs/studies/rummage/figure.js`); with the F places the M thumb tears.

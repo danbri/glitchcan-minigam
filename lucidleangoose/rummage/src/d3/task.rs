@@ -1,5 +1,5 @@
 //! The apple-core task for the standing body: cases, senses, the training judge and the scripted opponent.
-use super::{body::*, eye, math::*, world::*};
+use super::{body::*, eye, math::*, step::{Phase, Stepper, STEP}, world::*};
 use crate::sim::Rng;
 use libm::exp;
 use std::sync::Arc;
@@ -18,17 +18,22 @@ pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
     Wide, Fine, Red, Flat }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push, Shape, Wide }
-/// Wide is what she practises since body 2: half of the cases from Practice, half with any bin height and strength. So Height and Strength are
+/// Wide is what she practises since body 2: 40 % of the cases from Practice, the others with any bin height and strength: a quarter of all
+/// cases has a rim above 0.75 m and a fifth has a strength above 130 %. So Height and Strength are
 /// practised ranges, and Place, Push and Shape (narrower or wider, deep bins, nearer or farther) stay unseen.
 pub const SETS: [Set; 7] = [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All, Set::Push, Set::Shape];
+/// Steps are part of practice (Wide). For a test, the environment says it for every set: STEPS=1 or STEPS=0.
+fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("STEPS").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide) }
+/// With steps, a trial also ends when the middle of her feet is farther than this from its start (m, her own size): she left the bin.
+pub const LEAVE: f64 = 0.40;
 pub fn draw(set: Set, r: &mut Rng) -> Case {
-    let two = |r: &mut Rng, a: f64, b: f64, c: f64, d: f64| if r.u() < 0.5 { r.range(a, b) } else { r.range(c, d) }; let all = set == Set::All; let wide = set == Set::Wide && r.u() < 0.5; let shape = set == Set::Shape;
-    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else if wide { r.range(0.55, 0.80) } else { r.range(0.62, 0.72) };
+    let two = |r: &mut Rng, a: f64, b: f64, c: f64, d: f64| if r.u() < 0.5 { r.range(a, b) } else { r.range(c, d) }; let all = set == Set::All; let wide = set == Set::Wide && r.u() < 0.6; let shape = set == Set::Shape;
+    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else if wide { if r.u() < 0.42 { r.range(0.75, 0.82) } else { r.range(0.55, 0.75) } } else { r.range(0.62, 0.72) };
     // Place: one of the two directions, or both, lies in the outer band of the floor.
     let core = if set == Set::Place || all { let a = two(r, 0.0, 0.15, 0.85, 1.0); let b = r.u(); if r.u() < 0.5 { [a, b] } else { [b, a] } } else { [r.range(0.2, 0.8), r.range(0.2, 0.8)] };
-    let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else if wide { if r.u() < 0.5 { r.range(0.5, 1.0) } else { r.range(1.0, 1.5) } } else { r.range(0.88, 1.15) };
+    let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else if wide { let u = r.u(); if u < 0.4 { r.range(0.5, 1.0) } else if u < 0.65 { r.range(1.0, 1.3) } else { r.range(1.3, 1.5) } } else { r.range(0.88, 1.15) };
     let (push, when) = if set == Set::Push { let a = r.range(0.0, 6.2832); let j = r.range(4.0, 8.0); ([j * libm::cos(a), j * libm::sin(a)], (r.range(1.0, 3.0) / DT) as usize) } else { ([0.0; 2], 0) };
-    Case { rim, core, strength, push, when, near: if shape { two(r, 0.24, 0.26, 0.34, 0.36) } else { r.range(0.27, 0.33) }, side: r.range(0.04, 0.18), width: if shape { two(r, 0.28, 0.31, 0.39, 0.42) } else { r.range(0.32, 0.38) }, span: r.range(0.34, 0.42), depth: if shape { r.range(0.27, 0.30) } else { r.range(0.20, 0.26) }, turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next() }
+    Case { rim, core, strength, push, when, near: if shape { two(r, 0.24, 0.26, 0.34, 0.36) } else { r.range(0.27, 0.33) }, side: r.range(0.04, 0.18), width: if shape { two(r, 0.28, 0.31, 0.39, 0.42) } else { r.range(0.32, 0.38) }, span: r.range(0.34, 0.42), depth: if shape { r.range(0.27, 0.30) } else { r.range(0.20, 0.26) }, turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next(), steps: steps(set) }
 }
 fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; 3]; } }
 /// The wide retina of one body: the image that has arrived, the one on its way, and the eyes.
@@ -38,11 +43,13 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub lack: Cut, /// Help for a teacher in lessons, never for her: 1 = the two old images look at the true core, 2 = they have no noise, 4 = they are not late.
     pub aid: u8, pub look: [f64; NLOOK],
     pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
-    pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, /// With steps: she went too far from the bin.
+    pub left: bool, trod: usize, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -93,7 +100,8 @@ impl Env {
         if grip && k[1] > c.rim + 0.06 / dim.len { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
         r -= (300.0 * knock).min(1.0);
-        if self.held >= HOLD { self.won = true; self.done = true; r += 5.0; }
+        if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
+        if self.held >= HOLD && !self.left { self.won = true; self.done = true; r += 5.0; }
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
         if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT { self.done = true; } r
@@ -141,12 +149,14 @@ pub fn as_action(e: &Env, extra: &[f64; NJ]) -> [f32; NACT] { let g = e.sim.as_d
 /// the reddest patch and puts it on a floor of the usual height. It moves the hand by torque requests, feels for a contact, closes,
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
 pub const NS: usize = 21;
-#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, pub t: f64, pub est: V3, seen: f64, pub tries: usize, pub goal: V3, base: V3, sum: V3, /// Only for a check of the body (high3): the rim is this much higher than the script expects.
+#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, pub t: f64, pub est: V3, seen: f64, pub tries: usize, pub goal: V3, base: V3, sum: V3, /// Only for a teacher or a check of the body: the rim is this much higher than the script expects.
     pub told: f64 }
 /// how much redder than its surround, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
 pub const P0: [f64; NS] = [0.45, 0.4, 0.85, 0.40, 0.25, 0.40, 1.0, -1.1, 0.30, 0.40, 300.0, 60.0, 6.0, 0.5, 0.04, 0.04, -0.02, -0.01, 0.4, 0.44, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3], told: 0.0 } }
+    /// The script that is told the rim. It is a teacher and a measure of the body, never a fair opponent.
+    pub fn aided(p: [f64; NS], e: &Env) -> Script { let mut s = Script::new(p); s.told = e.sim.case.rim - 0.67; s }
     /// What the script remembers, as targets for the memory of the network in the lessons.
     pub fn state(&self, e: &Env) -> [f32; NMEM] { let g = Env::scale([self.goal[0] - e.origin[0], self.goal[1], self.goal[2] - e.origin[2], 0.67, 0.25, 0.11]); let mut m = [0f32; NMEM]; m[self.phase.min(4) as usize] = 1.5; for i in 0..3 { m[5 + i] = g[i] as f32; m[8 + i] = (self.sum[i] / 80.0) as f32; } m[11] = (self.t / 1.5).min(2.5) as f32; m[12] = (self.tries as f32 / 2.0).min(2.5); m }
     fn spot(&mut self, e: &Env) { // the detector
@@ -176,4 +186,6 @@ impl Script {
 }
 /// Tuned on practice cases only: script3, CI run 50971107850, seed 1 (40 minutes, 4 threads): 202 of 400 practice cases, 20 falls.
 pub const BEST: [f64; NS] = [0.3619, 0.6487, 0.8882, 0.3290, 0.2627, 0.3916, 1.0713, -1.3894, 0.0484, 0.2582, 479.7898, 44.7413, 6.7260, 0.7182, 0.0301, 0.0330, -0.0021, 0.0040, 0.8400, 0.4198, 512.3464];
+/// The same, tuned while it is told the rim.
+pub const BEST_TOLD: [f64; NS] = BEST;
 
