@@ -53,9 +53,21 @@ function draw() {
   const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len), low = state[2] > 0, k = place(CHEST, [0, .2, 0]).multiplyScalar(who.len); aim.lerp(low ? new T.Vector3((c.x + k.x) / 2, .3, (c.z + k.z) / 2) : new T.Vector3(c.x + .22, Math.max(.35, c.y * .9), c.z + .05), .06); const l = view.far * Math.max(1.12, .98 / camera.aspect)
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z - l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
-// Exactly the pixels that she gets: brightness and redness, wide field and narrow field.
+// The wide retina (rummage/src/d3/eye.rs): 20 rings and 24 sectors. #field is the whole field, fixed to her head, so the bright centre moves when her
+// eyes move. #fovea is the centre, 12 degrees to each side. Yellow: red pops. White dots: her attention.
+const RING = [...Array(21)].map((_, k) => .0061 * (1.7453 / .0061) ** (k / 20)), mid = RING.slice(0, 20).map((a, k) => ((k ? a : 0) + RING[k + 1]) / 2)
+const inField = (e, a) => e < 1 / Math.hypot(Math.cos(a) / 1.7453, Math.sin(a) / (Math.sin(a) > 0 ? 1.0472 : 1.309))
+function retina(id, s, span, dx, dy) {
+  const c = $(id), g = c.getContext('2d'), W = c.width, H = c.height, im = g.createImageData(W, H), k = 2 * span / W
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + .5 - W / 2) * k - dx, v = (H / 2 - y - .5) * k + dy, e = Math.hypot(u, v), a = (Math.atan2(v, u) + 2 * Math.PI) % (2 * Math.PI), sect = Math.min(23, Math.floor(a / Math.PI * 12)), ring = e < RING[1] ? 0 : Math.floor(Math.log(e / .0061) / Math.log(1.7453 / .0061) * 20)
+    if (ring > 19 || !inField(mid[ring], (sect + .5) * Math.PI / 12)) continue; const i = 8 + 3 * (24 * ring + sect), l = s[i] / 3 + .33, d = (s[i + 1] + .4) / 4, p = Math.min(1, s[i + 2]); im.data.set([l + .4 * d + .5 * p, l - .6 * d + .6 * p, l - .6 * d - .1 * p, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * (y * W + x)) }
+  g.putImageData(im, 0, 0); g.fillStyle = '#fff'; for (let p = 0; p < 40; p++) { const w = s[1448 + p]; if (w < .06) continue; const b = Math.floor(p / 8), e = ((b ? RING[4 * b] : 0) + RING[4 * b + 4]) / 2, a = (p % 8 + .5) * Math.PI / 4; g.beginPath(); g.arc(W / 2 + (e * Math.cos(a) + dx) / k, H / 2 - (e * Math.sin(a) - dy) / k, 1 + 3 * Math.sqrt(w), 0, 7); g.fill() }
+  if (dx || dy || span > 1) { g.strokeStyle = s[3] > 0 ? '#ffd23c' : '#9ae7d8'; g.lineWidth = 1.5; g.beginPath(); g.arc(W / 2 + dx / k, H / 2 + dy / k, .21 / k, 0, 7); g.stroke() }
+}
+// The two old images, for the script and for a network with the old eyes: brightness and redness, wide field and narrow field.
 const eyes = [['#wide', 8, 6, 0], ['#narrow', 16, 12, 48]]
-function drawSight() { for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
+function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
+  for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
 const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thumb', 'thumb tip', 'palm', 'forearm', 'upper arm', 'trunk or head', 'legs']
 let mode = 0, seed = 1, said = ''
 function tell() {
@@ -103,7 +115,7 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
-  const HERS = 'ana-policy.bin?v=3', get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=4'), get(HERS)])
+  const HERS = 'ana-policy.bin?v=3', get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=6'), get(HERS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
   // Each person can have a network file of their own (people.js); without one, the network of Ana.
   const nets = { [HERS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
