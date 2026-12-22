@@ -5,7 +5,8 @@ import { isHead } from './shirt.js?v=2'
 import { Face, unpack } from './face.js?v=6'
 import { makeHair, rootsOf, underHair } from './hair-view.js?v=10'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
-const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
+import { at } from './where.js'
+const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
@@ -15,6 +16,8 @@ const FIRST = new Set(['Ana'])
 // People with the smooth skin and the even face of the first muscle face (the owner's reference picture for Ana, 2026-12-22). 'full' and 'light' give this skin; 'living' gives the detailed skin.
 export const PLAIN = new Set(['Ana'])
 const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
+/** The colours that another renderer (src/engine/ana/) needs. */
+export const lookOf = who => ({ plain: PLAIN.has(who.name), lash: PLAIN.has(who.name) ? [.022, .012, .008, .3] : [.006, .004, .003, 1], iris: IRIS[who.name] ?? IRIS.Ana, ring: PLAIN.has(who.name) ? .41 : .372, hairs: HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6), lips: who.form === 'M' ? [1, .97, .97] : [1, .80, .68] })
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const num = v => v.toFixed(4)
@@ -117,9 +120,9 @@ function fitHair(mesh, a, face, who) {
     let best = 1, b = 0; for (let j = 0; j < front.length; j += 3) { const u = front[j] - x, v = front[j + 1] - y, q = front[j + 2] - z, d = u * u + v * v + q * q; if (d < best) { best = d; b = j } } const d = Math.sqrt(best), want = Math.min(d, .004 + .25 * Math.max(0, d - .004)), t = w * (1 - want / Math.max(d, 1e-6)) * smooth(.09, .06, d)
     a.pos[o] = P[o] = x + (front[b] - x) * t; a.pos[o + 1] = P[o + 1] = y + (front[b + 1] - y) * t; a.pos[o + 2] = P[o + 2] = z + (front[b + 2] - z) * t }
 }
-/** options: those of makeHead, and hair: options of makeHair (hair-view.js), or false for the hard shell of the source. */
+/** options: those of makeHead, and hair: options of makeHair (hair-view.js), false for the hard shell of the source, or 'other' when another renderer draws the strands. */
 export async function wear(mesh, who, rest, options = {}) {
-  const head = await makeHead(who, options), hair = options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, F = who.form === 'F', keep = [], groups = []
+  const head = await makeHead(who, options), other = options.hair === 'other', hair = other ? false : options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, F = who.form === 'F', keep = [], groups = []
   a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => isHead(a, who, l, i)
     for (let j = start; j < start + count; j += 3) { const t = [idx[j], idx[j + 1], idx[j + 2]]; if (!t.every(old)) keep.push(...t) } groups.push([from, keep.length - from]) })
   if (!mesh.userData.combed) { mesh.userData.combed = true; if (!head.face.openLook) fitHair(mesh, a, head.face, who) }
@@ -127,7 +130,7 @@ export async function wear(mesh, who, rest, options = {}) {
   const shell = groups.map(() => null), y0 = head.face.eyes[0].at[1] - .27; a.lists.forEach(([l], k) => { const isHair = i => l >= 8 || !who.hair && (F ? l === 0 && a.uv[2 * i] < .43 && a.uv[2 * i + 1] > .71875 && a.pos[3 * i + 1] > y0 : l === 4), [from, count] = groups[k], hairy = [], rest = []; for (let j = from; j < from + count; j += 3) (isHair(keep[j]) && isHair(keep[j + 1]) && isHair(keep[j + 2]) ? hairy : rest).push(keep[j], keep[j + 1], keep[j + 2]); shell[k] = [rest, hairy] })
   // The old shell stays in the list of triangles behind each material, so that one switch can show it again.
   keep.length = 0; shell.forEach(([r, h], k) => { groups[k] = [keep.length, r.length, r.length + h.length]; for (const v of r) keep.push(v); for (const v of h) keep.push(v) })
-  head.strands = on => { on = on && !!head.hair; if (head.hair) { head.hair.group.visible = on; head.hair.on.value = +on } g.clearGroups(); groups.forEach(([s, r, all], k) => g.addGroup(s, on ? r : all, k)) }
+  head.strands = on => { on = on && (other || !!head.hair); if (head.hair) { head.hair.group.visible = on; head.hair.on.value = +on } g.clearGroups(); groups.forEach(([s, r, all], k) => g.addGroup(s, on ? r : all, k)) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(keep), 1)); head.strands(true); mesh.add(head.group); head.group.matrixAutoUpdate = false
   const H = new T.Matrix4(), C = new T.Matrix4(), link = (m, links, b) => { const o = 12 * b, r = rest[b], L = links, v = k => L[o + k] - L[o + 3 + 3 * k] * r[0] - L[o + 4 + 3 * k] * r[1] - L[o + 5 + 3 * k] * r[2]; return m.set(L[o + 3], L[o + 4], L[o + 5], v(0), L[o + 6], L[o + 7], L[o + 8], v(1), L[o + 9], L[o + 10], L[o + 11], v(2), 0, 0, 0, 1) }
   head.follow = links => { link(H, links, 16); link(C, links, 1); head.group.matrix.copy(H); head.group.matrixWorldNeedsUpdate = true; head.u.chest.value.copy(H).invert().multiply(C) }
