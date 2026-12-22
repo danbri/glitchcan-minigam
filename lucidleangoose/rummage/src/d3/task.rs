@@ -9,7 +9,7 @@ pub const NACT: usize = NJ + 4;
 pub const NBEL: usize = 6;
 pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
-pub const LIMIT: usize = 300; pub const HOLD: usize = 10;
+pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
 /// Groups of senses that a test can remove.
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push }
@@ -101,13 +101,15 @@ pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.10, 3..=6 => 0.14, 7..=9 => 
 pub fn drive(a: &[f32]) -> [f64; NM] {
     let mut u = [0.0; NM]; for j in 0..NJ { let g = gain(j) * (a[j] as f64).clamp(-4.0, 4.0); let grp = match j { 0..=2 | 29.. => 0, 3..=9 => 1, 10..=12 => 2, _ => 3 }; let co = if grp == 0 && j > 28 { 0.0 } else { 0.05 * (a[NJ + grp] as f64).clamp(0.0, 4.0) }; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u
 }
+/// The action of the policy that does the same as a torque request of the script.
+pub fn as_action(e: &Env, extra: &[f64; NJ]) -> [f32; NACT] { let g = e.sim.as_drive(extra); let mut a = [0f32; NACT]; for j in 0..NJ { a[j] = (g[j] / gain(j)).clamp(-3.0, 3.0) as f32; } a }
 /// The scripted opponent. The same muscles, the same reflex, the same senses. From the same pixels a simple detector takes the centre of
 /// the reddest patch and puts it on a floor of the usual height. It moves the hand by torque requests, feels for a contact, closes,
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
 pub const NS: usize = 21;
-#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, pub t: f64, pub est: V3, seen: f64, tries: usize, pub goal: V3, base: V3, sum: V3 }
+#[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, pub t: f64, pub est: V3, seen: f64, pub tries: usize, pub goal: V3, base: V3, sum: V3 }
 /// how much redder than its surround, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
-pub const P0: [f64; NS] = [0.5, 0.3, 0.87, 0.30, 0.25, 0.50, 1.0, -0.6, 0.55, 0.30, 300.0, 60.0, 6.0, 0.5, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
+pub const P0: [f64; NS] = [0.45, 0.4, 0.85, 0.40, 0.25, 0.40, 1.0, -1.1, 0.30, 0.40, 300.0, 60.0, 6.0, 0.5, 0.04, 0.04, -0.02, -0.01, 0.4, 0.44, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) { // the detector

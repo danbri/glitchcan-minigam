@@ -134,6 +134,11 @@ impl Sim {
     pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
         let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s])).min(1.0); } } u
     }
+    /// The signed drive (more on one muscle, less on the other) that gives the same net torque as the request `extra`. For teaching.
+    pub fn as_drive(&self, extra: &[f64; NJ]) -> [f64; NJ] {
+        let (u, w) = (self.excite(&[0.0; NJ]), self.excite(extra)); let mut out = [0.0; NJ]; for j in 0..NJ { let k = |s: usize| self.arm[2 * j + s] * self.fl[2 * j + s] * self.model.pairs[j].peak[s]; let (a, b) = (k(0), k(1)); let want = a * w[2 * j] - b * w[2 * j + 1];
+            let (mut lo, mut hi) = (-1.0, 1.0); for _ in 0..14 { let g = 0.5 * (lo + hi); let n = a * (u[2 * j] + g).clamp(0.0, 1.0) - b * (u[2 * j + 1] - g).clamp(0.0, 1.0); if n < want { lo = g; } else { hi = g; } } out[j] = 0.5 * (lo + hi); } out
+    }
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
         self.plan(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
