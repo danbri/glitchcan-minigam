@@ -65,7 +65,7 @@ jobs:
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons) # the wide retina learns from her old eyes. Seeds 1-3 attention, 4-6 one dense layer, 7-9 no colour, 10-12 no field beyond 25 degrees, 13-15 no detail
-              v=(attention dense nocolour narrow coarse); ./target/release/see3 "$start.pi" "$out/policy" "$MINUTES" 4 $(((SEED - 1) % 3 + 1)) "${v[$(((SEED - 1) / 3))]}" ;;
+              v=(attention dense nocolour narrow coarse); ./target/release/see3 "$start.pi" "$out/policy" "$MINUTES" 4 $(((SEED - 1) % 3 + 1)) "${v[$(((SEED - 1) / 3))]}" && ./target/release/exameyes3 "$out/policy.pi" 4 200 "${v[$(((SEED - 1) / 3))]}" ;;
             ana-eyes-practice) # two kinds of sight, the same start and the same time. Seeds 1-3: 25 minutes of lessons for the wide retina, then practice. 4-6: practice with the two old images
               n=$(((SEED - 1) % 3 + 1)); if (( SEED <= 3 )); then ./target/release/see3 "$start.pi" "$out/lesson" 25 4 $n && cp "$start.vf" "$out/lesson.vf" && ./target/release/train3 "$out/policy" $((MINUTES - 25)) $n 4 "$out/lesson"
               else ./target/release/train3 "$out/policy" "$MINUTES" $n 4 "$start"; fi && ./target/release/exameyes3 "$out/policy.pi" 4 400 ;;
