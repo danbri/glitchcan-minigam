@@ -1,6 +1,6 @@
 // The mouth of the face from the tongue gym (../tonguegym/, Rust as WebAssembly): one body that says vowel, stop, vowel. The jaw is one bone in both models, so the
-// face takes its angle; the lips take the muscle activations. Choice: the gym counts its angle from teeth that touch with the lips 4.5 mm open, so 0.085 rad is taken off.
-const GYM = new URL('../tonguegym/', import.meta.url), ACT = 48, JAW = 14, SHUT = 10, OPEN = 11, OFF = .085
+// face takes its angle; the lips take the muscle activations. Choice: the gym counts its angle from teeth that touch with the lips 4.5 mm open, so 0.06 rad is taken off.
+const GYM = new URL('../tonguegym/', import.meta.url), ACT = 48, JAW = 14, SHUT = 10, OPEN = 11, OFF = .06
 export async function tongue() {
   const get = async f => { const r = await fetch(new URL(f, GYM)); if (!r.ok) throw Error(f); return r.arrayBuffer() }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=3'), get('policy.bin?v=3')]); return start((await WebAssembly.instantiate(code, {})).instance.exports, policy)
 }

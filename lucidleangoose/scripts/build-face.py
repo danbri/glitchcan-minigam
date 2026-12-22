@@ -140,6 +140,7 @@ def main():
             k = list({j for a in nb[i] for j in nb[a]}|set(nb[i])); e = x[k]-x[i] if k else np.zeros((1, 3)); c = (e@D[i])/np.maximum(np.linalg.norm(e, axis=1), 1e-6)*np.minimum(1, np.linalg.norm(e, axis=1)/.2) if k else np.zeros(1); o[i] = [k[c.argmax()], k[c.argmin()]] if k else [i, i]
         return o
     P.put('foldA', two(dirA).astype('<u2')); P.put('foldB', two(dirB).astype('<u2'))
+    ao = shade(x, f.N, T); W_ = f.W; ao = .5*ao+.5*(W_@ao)/np.maximum(np.asarray(W_.sum(1)).ravel(), 1); P.put('shade', np.rint(255*np.clip(ao, 0, 1)).astype('u1')); print('shade: cheek %.2f, nostril %.2f' % (ao[tree.query((4.2, .2, 9.4))[1]], ao[tree.query((.6, .1, 11.4))[1]]))
     # hard parts: teeth and gums with the skull, and with the jaw and the tongue
     hard = [((F[:, 0] >= 14062) & (F[:, 0] < 21451))]; Fh = F[hard[0]]; H = np.unique(Fh[Fh >= 0]); lut = -np.ones(len(z['neutral']), int); lut[H] = np.arange(len(H)); Th = lut[tris(Fh)]; p = z['neutral'][H]
     import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
@@ -153,6 +154,13 @@ def main():
     for name, h in heads.items(): allx[name] = head(z, f, h, name, ring, H, UV, T)
 
 def ring_of(F): r = np.unique(F[((F < 9409).any(1)) & (F >= 13294).any(1) & (F.max(1) < 13678)].ravel()); return r[(r < 9409) & (r >= 0)]
+
+def shade(x, N, T, dirs=120, H=220):
+    """Share of the sky that each point sees past the head itself (depth pictures from many sides)."""
+    k = np.arange(dirs)+.5; ph, th = np.arccos(1-2*k/dirs), np.pi*(1+5**.5)*k; D = np.c_[np.cos(th)*np.sin(ph), np.cos(ph), np.sin(th)*np.sin(ph)]; r = np.random.default_rng(3); b = r.random((len(T), 14, 2)); f = b.sum(2) > 1; b[f] = 1-b[f]; P = (x[T[:, 0]][:, None]+b[..., :1]*(x[T[:, 1]]-x[T[:, 0]])[:, None]+b[..., 1:]*(x[T[:, 2]]-x[T[:, 0]])[:, None]).reshape(-1, 3); P = np.r_[P, x]; see = np.zeros(len(x)); tot = np.zeros(len(x))
+    for d in D:
+        u = np.cross(d, [0, 1, .1]); u /= np.linalg.norm(u); v = np.cross(d, u); lo = -22.; px = lambda q: (((q@u-lo)/44*H).astype(int).clip(0, H-1)*H+((q@v-lo)/44*H).astype(int).clip(0, H-1)); buf = np.full(H*H, -99.); np.maximum.at(buf, px(P), P@d); w = np.maximum(0, N@d); see += w*(buf[px(x+.12*N)] < (x+.12*N)@d+.22); tot += w
+    return see/np.maximum(tot, 1e-6)
 
 def folds(x):
     X, y, Z = abs(x[:, 0]), x[:, 1], x[:, 2]; s = np.sign(x[:, 0]+1e-9); q = np.c_[X, y]; A = np.tile([0., 1, 0], (len(x), 1)); B = A.copy()
@@ -236,7 +244,7 @@ def paint(f, z):
         zl = np.interp(Y, [-5, -3.6, -2, 0, 1.0, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 11], [-4.5, -3.4, -2.6, -2.4, 4.0, 4.25, 4.5, 5.0, 6.3, 7.0, 8.0, 9.6, 12]); ear = (X > 7.0) & (Y < 7) & (Y > -2.4) & (Z > -2.2) & (Z < 2.7)
         scalp = (1-step(-.45, .45, Z-zl+.14*noise(6, 15)))*step(-5.2, -3.8, Y)*~ear*(1-step(3.2, 2.2, Y+.15*noise(4, 16)) if False else ~ear*1.)*np.where((Z > -2.4) & (Y < 4), step(1.9, 3.4, Y+.16*noise(4, 16))*step(2.2, 3.2, Z), 1)
         beard = np.maximum(step(-3.4, -4.3, Y) if False else 1-step(-4.4, -3.6, Y-.62*np.maximum(0, X-3.0)), G(0, -1.95, 2.6, .55))*step(-9.4, -6.2, Y+.2*(10-Z)*0)*(1-lips)*step(2.6, 3.6, Z)*(1-.6*G(1.5, -4.6, .5, .35)); fine = np.clip(.75+.35*noise(.8, 17), 0, 1.4)
-        out[1, :, part*H:(part+1)*H] = np.stack([np.clip(A, 0, 1), np.clip(Bf, 0, 1), np.clip(np.where(scalp > beard*.5, .5+.5*scalp, .5*beard*fine*.95), 0, 1)], 2)
+        out[1, :, part*H:(part+1)*H] = np.stack([np.clip(A, 0, 1), np.clip(Bf, 0, 1), np.clip(np.where(scalp > beard*.5, .5+.5*scalp, .46*np.clip(beard*fine, 0, 1)), 0, 1)], 2)
     for a, k in zip(out, ('skin', 'lines')): Image.fromarray(np.rint(np.clip(a, 0, 1)*255).astype('u1')).save(OUT/f'{k}.jpg', quality=86, subsampling=0); print(k, (OUT/f'{k}.jpg').stat().st_size)
 
 if __name__ == '__main__': main()

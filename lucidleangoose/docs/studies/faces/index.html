@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Faces moved by muscles · Lucid Goose</title>
+<meta name="description" content="Twelve invented adults. Each face is moved by 25 pairs of muscles, or by the state of the body.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--line:#ffffff29;color-scheme:dark}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#says{position:absolute;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}#says small{display:block;font-size:14px;font-weight:400}
+#panel{background:#102526;border-top:1px solid var(--line);padding:10px 12px max(10px,env(safe-area-inset-bottom));height:46dvh;overflow:auto}
+button,select{font:inherit;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#1b3234;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.row label{display:flex;align-items:center;gap:8px}
+h2{font-size:16px;margin:16px 0 2px}h2:first-child{margin-top:0}
+p{margin:6px 0;font-size:14px;color:#c4d6d2}a{color:var(--mint)}
+.pull{padding:4px 0;border-bottom:1px solid var(--line)}
+.pull .top{display:flex;justify-content:space-between;gap:10px;font-size:15px}.pull output{font-variant-numeric:tabular-nums;color:#c4d6d2;white-space:nowrap}
+.pull small{display:block;font-size:13px;color:#c4d6d2}
+.pull label{display:flex;align-items:center;gap:8px;font-size:14px}.pull label span{width:3.2em}
+input[type=range]{flex:1;width:100%;min-width:0;height:36px;margin:0;accent-color:var(--mint)}
+[hidden]{display:none!important}
+@media(min-width:900px){body{flex-direction:row}#panel{width:410px;height:auto;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<body>
+<div id="stage"><canvas id="world" tabindex="0" aria-label="The head of one person. Drag to turn the view. Pinch to zoom. Arrow keys turn, plus and minus zoom."></canvas><p id="says" role="status">Loading</p></div>
+<div id="panel">
+<div class="row"><label>Person <select id="who"></select></label><button id="fibres" aria-pressed="false">Muscles</button><button id="away" aria-pressed="false">Whole person</button></div>
+<div class="row" role="group" aria-label="What moves the face"><button id="tab-body" aria-pressed="true">Body state</button><button id="tab-pull" aria-pressed="false">Muscle by muscle</button></div>
+<section id="body">
+<div class="row"><button id="push">Sudden push</button><button id="blink">Blink</button><button id="say">Say “aba”</button><button id="calm">Rest</button></div>
+<div id="signals"></div>
+<p id="tells"></p>
+<p>The rules from the state of the body to the muscles are designed reflexes. They are written by hand from published measurements. The face did not learn them. The word “aba” comes from the tongue gym, where a body learned to say it: the lips here get the activation of its lip muscles, and the jaw gets its jaw angle. There is no sound here.</p>
+</section>
+<section id="pull" hidden>
+<div class="row"><label><input type="checkbox" id="link" checked style="width:24px;height:24px;accent-color:#9ae7d8"> Left and right together</label><button id="zero">All to zero</button></div>
+<h2>Starting points</h2><div class="row" id="starts"></div>
+<div id="muscles"></div>
+</section>
+<h2>Eyes</h2>
+<div class="row"><label>Look <select id="look"><option value="ahead">straight ahead</option><option value="camera">at you</option><option value="dot">at the moving dot</option><option value="finger">at your finger or pointer</option></select></label></div>
+<h2>About</h2>
+<p>The people are invented. The head shape is the mean head of the ICT-FaceKit model with shape changes that we chose or drew at random. No face is a copy of a real person. ICT-FaceKit light: copyright 2020 USC Institute for Creative Technologies, <a href="https://github.com/ICT-VGL/ICT-FaceKit">MIT licence</a>.</p>
+<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/faces.md">Method, sources, measurements and limits</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/tonguegym/">Tongue gym</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html">The bin</a></p>
+</div>
+<script src="page.js?v=1" type="module"></script>
