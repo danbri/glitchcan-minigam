@@ -1,0 +1,42 @@
+{
+ "GV-woman": {
+  "GESTURE_KNOBS.relLead": 1,
+  "GESTURE_KNOBS.corBody": 0.62,
+  "CONS_KNOBS.nvLead": 0.04,
+  "CONS_KNOBS.votShort": 0.014,
+  "CONS_KNOBS.closureLead": 0.024,
+  "GESTURE_KNOBS.contactTip": 1.0,
+  "CONS_KNOBS.stopDur": 1.14,
+  "CONS_KNOBS.nasDur": 1.1,
+  "CONS_KNOBS.fricDur": 1.36,
+  "RATE_KNOBS.vStress": 1,
+  "RATE_KNOBS.vWeak": 1.05
+ },
+ "GV-boy": {
+  "GESTURE_KNOBS.relLead": 1,
+  "GESTURE_KNOBS.corBody": 0.62,
+  "CONS_KNOBS.nvLead": 0.04,
+  "CONS_KNOBS.votShort": 0.014,
+  "CONS_KNOBS.closureLead": 0.024,
+  "GESTURE_KNOBS.contactTip": 1.0,
+  "CONS_KNOBS.stopDur": 1.14,
+  "CONS_KNOBS.nasDur": 1.1,
+  "CONS_KNOBS.fricDur": 1.36,
+  "RATE_KNOBS.vStress": 0.91,
+  "RATE_KNOBS.vWeak": 1.05,
+  "CONS_KNOBS.votCR": 1.6
+ },
+ "GV-girl": {
+  "GESTURE_KNOBS.relLead": 1,
+  "GESTURE_KNOBS.corBody": 0.62,
+  "CONS_KNOBS.nvLead": 0.04,
+  "CONS_KNOBS.votShort": 0.014,
+  "CONS_KNOBS.closureLead": 0.024,
+  "GESTURE_KNOBS.contactTip": 1.0,
+  "CONS_KNOBS.stopDur": 1.14,
+  "CONS_KNOBS.nasDur": 1.1,
+  "CONS_KNOBS.fricDur": 1.36,
+  "RATE_KNOBS.vStress": 0.91,
+  "RATE_KNOBS.vWeak": 1.05
+ }
+}
