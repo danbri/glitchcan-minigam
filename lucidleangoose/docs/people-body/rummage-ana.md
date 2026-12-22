@@ -6,12 +6,14 @@
   2.5 mm. The mean ground force is 725.9 N, equal to her weight.
 - **Falls.** Pushes of 5, 8 and 11 N·s from 8 directions: no fall. 14 N·s: she falls for a straight backward push only.
   18 N·s: 3 of 8 directions. 22 N·s: 5 of 8. She cannot take a step, so a large push always wins.
-- **Reaches and lifts.** The scripted opponent (same muscles, same reflex, same pixels) wins 73 of 200 practice trials from standing after 6 rounds
-  of tuning, with 10 falls. When she starts with the hand around the core, close and lift works in 29 to 30 of 30.
-- **Learner.** A network that copied the script for 2 minutes wins its first trials. Long practice now runs on GitHub CI.
+- **Reaches and lifts.** The scripted opponent (same muscles, same reflex, same pixels) wins 202 of 400 practice trials from standing, with 20 falls,
+  after 40 minutes of tuning with 4 threads.
+- **Learner.** After 25 minutes of lessons (it copies the script through its own senses) the network alone wins about 1 trial in 4. Practice from
+  there raises it slowly and with almost no falls. Long practice runs on GitHub CI, 6 seeds, 270 minutes each.
 - **Sight.** Two fields (8 by 6 and 16 by 12 pixels). The eyes turn to the place where she believes the core is.
 - **Cost.** About 25 µs for each step of 1/240 s on one core at first; this machine became about 2 to 3 times slower after a restart.
-- **Next.** Tune the script, long practice, pass rule, test, then a page with her mesh and the bin.
+- **Page.** https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html (her mesh, the bin, and what her eyes see).
+- **Next.** Long practice, then the final test with the pass rule below.
 
 Raw output: `rummage/ana/check3.txt` and `rummage/ana/reflex-tuning.txt` in this folder.
 Code: `lucidleangoose/rummage/src/d3/`, programs `src/bin/*3.rs`. The planar arm (`rummage.md`) is unchanged.
@@ -60,6 +62,17 @@ or the core. In training only, the guess is compared with the true place, and th
 The script has the same muscles, reflex and pixels. Its detector looks for the patch that is redder than its surround in the narrow picture and
 puts it on a floor of the usual height. It moves the hand above this place, goes down until it touches, closes, judges the grip from the angles of the
 digits, and lifts or tries again. It has 21 numbers, tuned on practice cases only (`script3`).
+
+## How she learns
+
+1. **Lessons** (`clone3`). The network watches the script and learns to give the same drives, but from its own senses. More and more often the network
+   drives and the script only says what it would do (the DAgger method). So the first skill is a copy, not a discovery.
+2. **Practice** (`train3`). Then she tries, and proximal policy optimisation (PPO) makes the actions that helped more probable. The judge rewards a hand
+   that comes nearer to the core, touching digits, a grip, height, and a win. A fall costs 4 points; a win gives 5. 40 % of the trials start
+   part-way. In the first 12 rounds only the judge's own estimate learns.
+
+**The memory was necessary.** Without it, the network that copied the script won 1 to 6 of about 50 trials that it drove itself: a grip and an
+empty closed hand need different actions at the same place, and nothing told it what it was doing. With 13 memory numbers it wins about 25 %.
 
 ## The pass rule (written 2026-12-22, before the final test)
 
