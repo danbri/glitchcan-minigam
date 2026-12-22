@@ -3,7 +3,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=2'
 import { Face, unpack } from './face.js?v=6'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=8'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=9'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
