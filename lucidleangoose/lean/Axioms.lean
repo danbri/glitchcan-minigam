@@ -196,3 +196,4 @@ import AirExit
 #print axioms Planet.armDet_bound
 #print axioms Planet.armRadius_positive
 #print axioms Planet.armTorque_signed
+#print axioms Planet.gaze_roundtrip

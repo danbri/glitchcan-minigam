@@ -118,7 +118,7 @@ export function arm(strength = 1) {
     },
   }
 }
-export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze = 1 } = {}) {
+export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze = 1, observe } = {}) {
   const drive = arm(strength)
   const fruit = branches.map((p, id) => ({
     id,
@@ -139,7 +139,8 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
     goal = idle.slice(),
     eye = branches[0]?.slice() ?? idle.slice(),
     hand = grasp(drive.q)
-  let accumulator = 0
+  let accumulator = 0,
+    ticks = 0
   const events = [],
     skipped = new Set()
   let desiredWind = breeze
@@ -226,6 +227,8 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
       carry.p = p
     }
     stepFruit(fruit, dt, basket)
+    // The face receives the actual reach history even when skipping to ?time=.
+    if (observe && ++ticks % 4 === 0) observe(4 * dt, eye, drive, grip, phase)
   }
   return {
     drive,
