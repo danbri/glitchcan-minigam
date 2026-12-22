@@ -1,0 +1,6 @@
+job dance seed 3 minutes 120 commit 4169b285047a19618d0fb188e21e4beb56e109af
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+1.0 min it 11 steps 0.27M | reward 0.070 | in time 0.327 loose 0.83 | still in silence 0.21 | falls 0.004 steps 0.02 length 8.4 s (780) | jerk 0.15 strain 0.14 | parts 0.21 0.11 0.08 0.05 0.12 0.11 0.13 0.11 | lr 1.8e-4 kl 0.0167 std 0.12 simtime 72%
+2.0 min it 22 steps 0.54M | reward 0.056 | in time 0.345 loose 0.84 | still in silence 0.21 | falls 0.012 steps 0.11 length 12.9 s (661) | jerk 0.15 strain 0.16 | parts 0.21 0.12 0.09 0.05 0.13 0.11 0.13 0.12 | lr 1.8e-4 kl 0.0173 std 0.12 simtime 71%
+3.0 min it 33 steps 0.81M | reward 0.068 | in time 0.361 loose 0.83 | still in silence 0.22 | falls 0.016 steps 0.11 length 13.6 s (695) | jerk 0.15 strain 0.16 | parts 0.22 0.13 0.08 0.06 0.14 0.12 0.14 0.12 | lr 1.8e-4 kl 0.0168 std 0.12 simtime 71%
