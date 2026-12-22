@@ -262,7 +262,7 @@ if (selected('hiss')) {
   const MEN = { S: [-15.0, -1.5], SH: [-11.9, -2.9], CH: [-10.6, -1.4], T: [-12.9, -7.9], K: [-17.9, -11.8] }
   const WOMEN = { S: [-13.3, -10.8], SH: [-11.2, -5.6], CH: [-9.4, -5.4], T: [-11.9, -10.6], K: [-18.5, -16.3] }
   const MARGIN = 3
-  const PEAK = 1.0
+  const PEAK = 0.95 // smallest raw peak that clipped after the page chain: 0.957 (840 sentences, research/hiss-20261222/clip.json)
   const CREST = 19
   const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'The teacher asked each child to share the chalk.', 'Fresh fish and chips cost too much.',
     'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Take two spoons of sugar and stir.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.']

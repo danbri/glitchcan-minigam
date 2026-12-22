@@ -43,3 +43,7 @@ The gains are found from the levels only (the 100 prompts of section 2), before 
 - Clean and telephone are reported apart, with the paired bootstrap SE. The rule uses the point value, so with an SE of about 0.5 a true loss of 1.0 can pass in about half of the cases.
 - For information, not in the rule: moonshine-base and UTMOS22 with equal loudness of the vowels in place of equal peaks (HuBERT, Parakeet and Whisper normalise the level themselves).
 - Peaks: raw peak and crest factor of the 150 sentences and of the 70 sentences of research/voices-20261222/sentences.json. The page's chain in Chromium: no clipped sample.
+
+## 5. Results
+
+16:15 UTC, woman, R minus live, 150 sentences: +1.74 +- 0.34 points (clean +0.73 +- 0.38, telephone +2.74 +- 0.50), UTMOS22 -0.109 +- 0.010: **R fails**. U is next.
