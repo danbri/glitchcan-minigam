@@ -27,7 +27,7 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 #[derive(Clone, Debug)] pub struct Hinge { pub name: &'static str, pub body: usize, pub axis: usize, pub sign: f64 }
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
 #[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3 }
-#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub mask: [u64; NB] }
+#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub dim: super::people::Dim, pub mask: [u64; NB] }
 pub const NONE: usize = usize::MAX;
 fn rad(d: f64) -> f64 { d.to_radians() }
 
@@ -100,5 +100,5 @@ pub fn ana() -> Model {
     for (j, h) in hinges.iter().enumerate() { let d = j + 6; if count[h.body] == 0 { first[h.body] = d; let p = links[h.body].parent; parent[d] = first[p] + count[p] - 1; } else { parent[d] = d - 1; } count[h.body] += 1; }
     let depth: Vec<Vec<usize>> = (0..ND).map(|d| { let mut v = vec![]; let mut p = parent[d]; while p != NONE { v.push(p); p = parent[p]; } v }).collect();
     let mut mask = [0u64; NB]; for b in 0..NB { let l = first[b] + count[b] - 1; mask[b] = 1 << l; for a in &depth[l] { mask[b] |= 1 << a; } }
-    Model { links, hinges, pairs, caps, first, count, parent, depth, mask }
+    Model { links, hinges, pairs, caps, first, count, parent, depth, dim: super::people::SAME, mask }
 }

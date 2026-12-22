@@ -54,6 +54,7 @@ pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet sta
 impl Sim {
     /// Ana stands at rest; the objects have settled. The muscles start with the excitation that holds the pose.
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
+        let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
         let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
@@ -65,20 +66,20 @@ impl Sim {
     /// Set the activation that the reflex wants in this pose.
     pub fn brace(&mut self) { self.lengths(); let u = self.excite(&[0.0; NJ]); self.act = u; self.contacts.clear(); self.old.clear(); }
     fn fill(&mut self) {
-        let c = self.case; let mut rng = Rng(c.seed ^ 0xA11CE); let fl = c.rim - c.depth; let mut o = |x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3| self.objs.push(Obj { x, q, v: [0.0; 3], w: [0.0; 3], m, i, caps, colour, r: qmat(q) });
-        let at = |u: f64, w: f64, lo: f64| lo + 0.045 + u * (w - 0.09);
+        let c = self.case; let (len, mass) = (1.0 / self.model.dim.len, 1.0 / self.model.dim.mass); let mut rng = Rng(c.seed ^ 0xA11CE); let fl = c.rim - c.depth; let mut o = |x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3| self.objs.push(Obj { x, q, v: [0.0; 3], w: [0.0; 3], m: m * mass, i: mul(i, mass * len * len), caps: caps.into_iter().map(|c| (mul(c.0, len), mul(c.1, len), c.2 * len)).collect(), colour, r: qmat(q) });
+        let at = |u: f64, w: f64, lo: f64| lo + 0.045 * len + u * (w - 0.09 * len);
         // The core: a thin middle between two thicker ends (red skin and cream flesh).
-        o([at(c.core[0], c.width, c.near), fl + 0.03, at(c.core[1], c.span, c.side - c.span / 2.0)], qturn([1.0, 0.0, 0.0, 0.0], [0.0, c.turn, 0.0]), 0.045, [6.0e-6, 2.3e-5, 2.3e-5], vec![([-0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.009), ([-0.020, 0.0, 0.0], [-0.020, 0.0, 0.0], 0.016), ([0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.016)], [0.80, 0.42, 0.25]);
+        o([at(c.core[0], c.width, c.near), fl + 0.03 * len, at(c.core[1], c.span, c.side - c.span / 2.0)], qturn([1.0, 0.0, 0.0, 0.0], [0.0, c.turn, 0.0]), 0.045, [6.0e-6, 2.3e-5, 2.3e-5], vec![([-0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.009), ([-0.020, 0.0, 0.0], [-0.020, 0.0, 0.0], 0.016), ([0.020, 0.0, 0.0], [0.020, 0.0, 0.0], 0.016)], [0.80, 0.42, 0.25]);
         // Balls of paper, some with nearly the colour of the core.
         for k in 0..c.junk.min(MAXO - 1) { let r = rng.range(0.020, 0.032); let m = 0.012; let red = rng.u() < 0.4; let g = rng.range(0.55, 0.95); let col = if red { [0.75, 0.40, 0.30] } else { [g, g, g * 0.95] };
-            o([at(rng.u(), c.width, c.near), fl + 0.08 + 0.07 * k as f64, at(rng.u(), c.span, c.side - c.span / 2.0)], [1.0, 0.0, 0.0, 0.0], m, [0.5 * m * r * r; 3], vec![([0.0; 3], [0.0; 3], r)], col); }
+            o([at(rng.u(), c.width, c.near), fl + (0.08 + 0.07 * k as f64) * len, at(rng.u(), c.span, c.side - c.span / 2.0)], [1.0, 0.0, 0.0, 0.0], m, [0.5 * m * r * r; 3], vec![([0.0; 3], [0.0; 3], r)], col); }
         // Let them settle. Damping acts only here, before the trial starts.
         for n in 0..160 { self.contacts_of(false); self.solve(false); for b in self.objs.iter_mut() { let f = if n < 60 { 0.99 } else { 0.93 }; b.v = mul(b.v, f); b.w = mul(b.w, f - 0.03); } }
         for b in self.objs.iter_mut() { b.v = [0.0; 3]; b.w = [0.0; 3]; } self.contacts.clear(); self.old.clear(); self.steps = 0; self.asleep = true;
     }
     pub fn place(&self, b: usize, p: V3) -> V3 { add(self.kin.p[b], mv(&self.kin.r[b], p)) }
     pub fn speed_at(&self, b: usize, x: V3) -> V3 { self.kin.vel[b].at(sub(x, self.x)) }
-    pub fn grip(&self) -> V3 { self.place(PALM, GRIP) }
+    pub fn grip(&self) -> V3 { self.place(PALM, mul(GRIP, self.model.dim.hand)) }
     /// Corner k of the soles: 0..4 right (heel in, heel out, toe in, toe out), 4..8 left.
     pub fn sole(&self, k: usize) -> (usize, V3) { let (b, s) = if k < 4 { (RFOOT, 1.0) } else { (LFOOT, -1.0) }; (b, self.place(b, [SOLE[k % 4 / 2], -FLOOR, s * if k % 2 == 0 { -SOLE_HALF } else { SOLE_HALF }])) }
     pub fn mid_feet(&self) -> V3 { mul(add(self.place(RFOOT, [0.045, -FLOOR, 0.0]), self.place(LFOOT, [0.045, -FLOOR, 0.0])), 0.5) }
@@ -148,11 +149,11 @@ impl Sim {
         self.advance(&u); self.kin(); self.lengths();
     }
     fn advance(&mut self, u: &[f64; NM]) {
-        let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let md = self.model.clone();
+        let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..NJ { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
-            for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 }; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
-                let v = (-self.speed[m] / 10.0).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
-                let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * self.l0[m]) / 1.0; }
+            for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
+                let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
+                let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; let e = if q < p.lo { q - p.lo } else if q > p.hi { q - p.hi } else { 0.0 };
             if e != 0.0 { let c = 0.02 * p.stop; t -= p.stop * (e + DT * qd) + c * qd; k += c + DT * p.stop; }
             tau[d] = t; kd[d] = k; }
