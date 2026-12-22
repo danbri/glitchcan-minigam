@@ -65,3 +65,5 @@ three men, spectral contrast, burst and closure levels. They explain; they do no
   UTMOS22; Whisper. HuBERT leaves out raw, prosody, env, b2.5-8k and the class splits of stops and fricatives. What did not run is in the record.
 - Added: `EcR` (engine frames made at the rule timing, moved to the recorded times), because the engine at its own timing had 9 points fewer errors than at
   the recorded timing. It asks whether the movement is worse at the faster rate, or whether short sounds are enough to explain it.
+- Added (15:05 UTC): tier V, engine variants at the recorded times (`scripts/variants.mjs`): faster articulators, wider and narrower vowel shapes, articulators 10 ms earlier.
+  They test the explanation on the engine itself. They do not decide a rule. Two judges (Moonshine, Parakeet).

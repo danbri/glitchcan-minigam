@@ -33,7 +33,9 @@ MAINP = ['env', 'b0-2.5k', 'b2.5-8k', 'edge15', 'edge30', 'mid30'] + CL + ['dtw'
 SPLIT = [f'{o}@{k}' for o in ('shp', 'mov') for k in CL]
 OLDP = [p for p in MAINP if p not in ('env', 'b2.5-8k')]
 F = lambda op, ps, s='': [f'{op}:{p}{s}' for p in ps]
+VAR = ['fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12', 'hyper08', 'lead10']
 TIERS = {
+    'V': ['ERR:' + v for v in VAR],  # added after the first scores: engine variants of variants.mjs, as ERR
     'A': ['raw:rec', 'raw:B', 'raw:Ap', 'RRR', 'ERR', 'EEE', 'REE'] + F('fix', MAINP) + F('fix', SPLIT),
     'O': ['raw:B:old', 'ERR:old', 'EEE:old'] + F('fix', OLDP, ':old'),
     'B': ['RRE', 'RER', 'EER', 'ERE', 'RRD', 'RDR', 'RDD', 'lin:R', 'lin:E', 'lin:D', 'law:R', 'law:E', 'law:D', 'fix:closure', 'fix:release', 'fix:mid15']
@@ -107,6 +109,7 @@ class It(m.Item):
         return s.memo[c]
 
     def make2(s, c):
+        if c.startswith('ERR:') and c[4:] in VAR: return m.synth(s.S['B-' + c[4:]], s.S['R'].f0)
         old = c.endswith(':old'); c = c[:-4] if old else c; o = '-old' if old else ''
         S = s.S; R, D = S['R'], S['D']
         if c.startswith('raw:'): return s.raw[c[4:] if c == 'raw:rec' else c[4:] + o]
@@ -156,7 +159,7 @@ def items(work, base, need):
 
 def make(a):
     out = os.path.join(a.work, 'clips', a.base, a.tier); os.makedirs(out, exist_ok=True); C = TIERS[a.tier]
-    need = {'A': ['B', 'Ap'], 'O': ['-old', 'B-old', 'Ap-old'], 'B': ['B', 'Bt', 'Ap', 'Af'], 'S': ['B']}[a.tier]
+    need = {'A': ['B', 'Ap'], 'O': ['-old', 'B-old', 'Ap-old'], 'B': ['B', 'Bt', 'Ap', 'Af'], 'S': ['B'], 'V': ['B-' + v for v in VAR]}[a.tier]
     for r, d in refs(a.work, a.base):
         f = os.path.join(out, r['id'] + '.npz')
         if os.path.exists(f): continue
