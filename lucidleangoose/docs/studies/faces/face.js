@@ -21,7 +21,7 @@ export class Face {
     this.rest = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) this.rest[i] = (p.p[i]) * p.p.k + person.at[i % 3]
     this.lid = p.lid; this.hold = p.hold; this.pos = new Float32Array(3 * all); this.nor = new Float32Array(3 * all); this.d = new Float32Array(3 * n); this.fold = new Float32Array(2 * all); this.W = Float32Array.from(a.jaw, v => v / 65535)
     this.lidded = []; for (let i = 0; i < n; i++) if (this.hold[i]) this.lidded.push(i)
-    this.jaw = { open: 0, speed: 0, thrust: 0, side: 0, bite: 0, R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), t: new Float32Array(3) }; const [, cy, cz] = c.condyle, s = this.size, t = person.move; this.condyle = [cz * s + t[0], cy * s + t[1], t[2]]
+    this.jaw = { open: 0, speed: 0, thrust: 0, side: 0, bite: 0, held: null, R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), t: new Float32Array(3) }; const [, cy, cz] = c.condyle, s = this.size, t = person.move; this.condyle = [cz * s + t[0], cy * s + t[1], t[2]]
     this.eyes = person.eyes.map((e, i) => ({ ...e, yaw: 0, pitch: 0, up: 0, low: 0, side: i ? -1 : 1 })) // left, right. up, low: share of the opening that each lid has shut
     this.gaze = null; this.look = [0, 0]; this.water = 0; this.contact = new Float32Array(9); this.time = 0
     // contact of the lips: gap of pair k by 1 N of contact j
@@ -44,16 +44,20 @@ export class Face {
   stepJaw(dt) {
     const J = JAW, j = this.jaw, a = (k, s) => act[2 * this.at[k] + s], act = this.act, sum = k => a(k, 0) + a(k, 1), N = Math.max(1, Math.ceil(dt * 480)), h = dt / N
     const close = sum('masseter') * J.arm.masseter * J.force.masseter + sum('temporalis') * J.arm.temporalis * J.force.temporalis, open = sum('openers') * J.arm.openers * J.force.openers; for (const k of ['masseter', 'temporalis', 'openers']) for (const s of [0, 1]) this.force[2 * this.at[k] + s] = a(k, s) * J.force[k]
-    for (let i = 0; i < N; i++) { const over = Math.max(0, j.open - J.most), stiff = J.stiff + 60 * (over > 0) // the resting tone of the closers carries the weight of the jaw
+    if (j.held !== null) { const to = clamp(j.held, 0, J.most); j.speed = (to - j.open) / Math.max(dt, 1e-3); j.open = to; j.bite = 0 } // another model solves the jaw bone
+    else for (let i = 0; i < N; i++) { const over = Math.max(0, j.open - J.most), stiff = J.stiff + 60 * (over > 0) // the resting tone of the closers carries the weight of the jaw
       const T = open - close - J.stiff * j.open - 60 * over; j.speed = (j.speed + h * T / J.inertia) / (1 + h * J.damp / J.inertia + h * h * stiff / J.inertia); j.open += h * j.speed; j.bite = 0; if (j.open < 0) { j.open = 0; j.speed = 0; j.bite = Math.max(0, close - open) / .07 } }
     const pl = a('pterygoid', 0), pr = a('pterygoid', 1); j.thrust = ease(j.thrust, J.thrust * (pl + pr) / 2, dt, .05); j.side = ease(j.side, J.side * (pr - pl), dt, .05) // the left muscle moves the chin to the right (side: metres to the left)
     const c = Math.cos(j.open), s = Math.sin(j.open), y = j.side / .1, share = j.open / J.most, R = j.R; R.set([c, s, y, -s, c, 0, -y * c, -y * s, 1]) // turn about the condyles, then a small yaw. x forward, y up, z right
     const k = this.condyle, off = [share * J.slide[0] + j.thrust, share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
   }
+  /** Yaw and pitch that turn an eye to the gaze point (rest frame of the head), or straight ahead. */
+  wanted(s) { const g = this.gaze, e = this.eyes[s]; if (!g) return [0, 0]; const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; return [clamp(Math.atan2(z, x), -.75, .75), clamp(Math.atan2(y, Math.hypot(x, z)), -.7, .5)] }
+  /** What a muscle feels: activation, force (N), how much shorter it is and what is left (share of its range). side 0 left, 1 right. */
+  sense(id, side) { const k = this.at[id], p = this.pull.find(p => p.k === k), x = p ? this.short[2 * p.i + side] / p.m.run : 0; return { active: this.act[2 * k + side], force: this.force[2 * k + side], shorter: x, left: Math.max(0, 1 - x) } }
   stepEyes(dt) {
-    const g = this.gaze // a point in the rest frame of the head, or null: straight ahead
     for (const [s, e] of this.eyes.entries()) {
-      let yaw = 0, pitch = 0; if (g) { const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; yaw = clamp(Math.atan2(z, x), -.75, .75); pitch = clamp(Math.atan2(y, Math.hypot(x, z)), -.7, .5) }
+      const [yaw, pitch] = this.wanted(s)
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
       const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, up = clamp(.10 + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
