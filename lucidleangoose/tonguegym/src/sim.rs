@@ -30,7 +30,7 @@ const HOURGLASS: f32 = 0.35;
 const G: f32 = 981.0;
 
 // Midline shape at rest (chosen; cm): tongue surface and floor, half width at the surface and at the floor.
-const SURF: [(f32, f32); NS] = [(1.45, -5.0), (1.35, -4.0), (1.35, -2.9), (1.5, -1.75), (1.95, -0.7), (2.75, 0.05), (3.65, 0.3), (4.5, 0.25), (5.2, 0.0), (5.8, -0.25), (6.3, -0.5)];
+const SURF: [(f32, f32); NS] = [(1.45, -5.0), (1.35, -4.0), (1.35, -2.9), (1.45, -1.7), (1.85, -0.55), (2.65, 0.25), (3.6, 0.48), (4.45, 0.38), (5.2, 0.05), (5.8, -0.25), (6.3, -0.5)];
 const FLOOR: [(f32, f32); NS] = [(2.5, -5.3), (2.9, -4.9), (3.3, -4.4), (3.7, -3.95), (4.1, -3.55), (4.5, -3.15), (4.85, -2.75), (5.15, -2.25), (5.4, -1.65), (5.85, -1.2), (6.25, -0.95)];
 const WIDE: [(f32, f32); NS] = [(1.35, 1.2), (1.4, 1.3), (1.5, 1.4), (1.6, 1.4), (1.7, 1.4), (1.75, 1.4), (1.75, 1.3), (1.7, 1.2), (1.5, 1.1), (1.2, 1.0), (0.85, 0.75)];
 /// How much each floor station moves with the jaw, and its support in dyn/cm for each node. The rest is the hyoid bone, fixed here.
@@ -57,10 +57,10 @@ const LIP_C: [f32; 3] = [800.0, 800.0, 900.0];
 
 /// Muscles in antagonist pairs. Peak force in N for both sides together. Tongue: the table of capability in arXiv physics/0701285
 /// (GGp 29, GGm 26, GGa 12, styloglossus 24, hyoglossus 65, vertical 30, transverse 45, inferior 19, superior longitudinal 14),
-/// middle genioglossus shared between the front and back parts. Jaw and lips: chosen.
-pub const NM: usize = 12;
-pub const NAMES: [&str; NM] = ["genioglossus, back part", "hyoglossus", "genioglossus, front part", "styloglossus", "superior longitudinal", "inferior longitudinal", "transverse", "vertical", "jaw closers", "jaw openers", "lip closer (orbicularis)", "lip openers"];
-pub const PEAK: [f32; NM] = [42.0, 65.0, 25.0, 24.0, 14.0, 19.0, 45.0, 30.0, 150.0, 70.0, 6.0, 4.0];
+/// mylohyoid 39; middle genioglossus shared between the front and back parts. Jaw, lips and strap muscles: chosen.
+pub const NM: usize = 14;
+pub const NAMES: [&str; NM] = ["genioglossus, back part", "hyoglossus", "genioglossus, front part", "styloglossus", "superior longitudinal", "inferior longitudinal", "transverse", "vertical", "jaw closers", "jaw openers", "lip closer (orbicularis)", "lip openers", "mylohyoid", "strap muscles"];
+pub const PEAK: [f32; NM] = [42.0, 65.0, 25.0, 24.0, 14.0, 19.0, 45.0, 30.0, 150.0, 70.0, 6.0, 4.0, 39.0, 18.0];
 const ARM: [f32; 2] = [2.6, 2.8]; // cm, jaw muscles
 const JAW_L: [f32; 2] = [4.0, 4.5];
 const LIP_L: [f32; 2] = [3.0, 3.0];
@@ -131,11 +131,14 @@ impl Body {
         let along = |r: usize, a: usize, b: usize| { let mut v = vec![]; for i in a..b { for z in 0..NZ { v.push((End::Node(id(i, r, z)), id(i + 1, r, z), side(z))); } } v };
         add(4, along(NR - 1, 4, NS - 1), &rest);
         add(5, along(0, 5, NS - 1), &rest);
+        // mylohyoid: a sling from the inner side of the jaw to the floor; strap muscles: from the breastbone up to the floor by the hyoid
+        add(12, [(2, 0.7), (3, 1.0), (4, 1.0), (5, 1.0), (6, 0.7)].iter().flat_map(|&(i, w)| { let r = rest[id(i, 0, 0)]; let p = End::Jaw([r[0] + 0.3, r[1] + 1.9, 2.3]); [(p, id(i, 0, 0), 0.5 * w), (p, id(i, 0, 1), w)] }).collect(), &rest);
+        add(13, [(0, 1.0), (1, 1.0), (2, 0.7), (3, 0.4)].iter().flat_map(|&(i, w)| [(End::Fixed([2.0, -11.0, 0.3]), id(i, 0, 0), 0.5 * w), (End::Fixed([2.0, -11.0, 0.6]), id(i, 0, 1), w)]).collect(), &rest);
         let mut v = vec![]; for i in 1..NS { for r in 1..NR { for z in 0..NZ - 1 { v.push((End::Node(id(i, r, z)), id(i, r, z + 1), if r == NR - 1 { 0.7 } else { 1.0 })); } } } add(6, v, &rest);
         let mut v = vec![]; for i in 4..NS { for r in 0..NR - 1 { for z in 0..NZ { v.push((End::Node(id(i, r, z)), id(i, r + 1, z), side(z))); } } } add(7, v, &rest);
         // strands in series carry the same force: undo the split along each chain
         for s in strands.iter_mut() { s.peak *= match s.m { 4 => (NS - 5) as f32, 5 => (NS - 6) as f32, 6 => (NZ - 1) as f32, 7 => (NR - 1) as f32, _ => 1.0 }; }
-        let mut l0 = [0f32; NM]; let mut ws = [0f32; NM]; for s in &strands { l0[s.m] += s.l0 * s.peak; ws[s.m] += s.peak; } for m in 0..8 { l0[m] /= ws[m]; } l0[8] = JAW_L[0]; l0[9] = JAW_L[1]; l0[10] = LIP_L[0]; l0[11] = LIP_L[1];
+        let mut l0 = [0f32; NM]; let mut ws = [0f32; NM]; for s in &strands { l0[s.m] += s.l0 * s.peak; ws[s.m] += s.peak; } for m in (0..8).chain(12..NM) { l0[m] /= ws[m]; } l0[8] = JAW_L[0]; l0[9] = JAW_L[1]; l0[10] = LIP_L[0]; l0[11] = LIP_L[1];
         let mut node_hex = vec![vec![]; NN]; for (e, h) in hex.iter().enumerate() { for k in 0..8 { node_hex[h[k]].push((e, k)); } }
         let mut node_strand = vec![vec![]; NN]; for (i, s) in strands.iter().enumerate() { node_strand[s.b].push((i, 1)); if let End::Node(a) = s.a { node_strand[a].push((i, 0)); } }
         let mut floor = vec![]; let mut held = vec![usize::MAX; NN]; for i in 0..NS { if HELD[i].1 > 0.0 { for z in 0..NZ { held[id(i, 0, z)] = floor.len(); floor.push((id(i, 0, z), HELD[i].0, HELD[i].1 * if z == 0 { 0.5 } else { 1.0 })); } } }
@@ -148,11 +151,11 @@ impl Body {
             let (w, d) = table(&VAULT, best.3); let sd = best.0.sqrt() * best.1.signum(); grid[iy * GX + ix] = [sd, best.2 .0, best.2 .1, best.3, w, d]; } }
         let mut touch = vec![]; for i in 0..NS { for z in 0..NZ { touch.push(id(i, NR - 1, z)); } } touch.push(id(NS - 1, NR - 2, 0)); touch.push(id(NS - 1, NR - 2, 1));
         // lines across the tract: level in the throat, a fan round the bend, then upright
-        let mut rays = vec![]; let c = (2.7f32, -1.5f32); let hit = |o: (f32, f32), d: (f32, f32)| { let mut out = None; for (k, w) in line.windows(2).enumerate() { let (ex, ey) = (w[1].0 - w[0].0, w[1].1 - w[0].1); let det = d.0 * -ey + ex * d.1; if det.abs() < 1e-9 { continue; } let (qx, qy) = (w[0].0 - o.0, w[0].1 - o.1); let t = (qx * -ey + ex * qy) / det; let s = (d.0 * qy - d.1 * qx) / det; if t > 0.0 && (0.0..=1.0).contains(&s) { out = Some((o.0 + d.0 * t, o.1 + d.1 * t, run[k] + s * (run[k + 1] - run[k]))); } } out };
+        let mut rays = vec![]; let c = (3.1f32, -2.2f32); let hit = |o: (f32, f32), d: (f32, f32)| { let mut out = None; for (k, w) in line.windows(2).enumerate() { let (ex, ey) = (w[1].0 - w[0].0, w[1].1 - w[0].1); let det = d.0 * -ey + ex * d.1; if det.abs() < 1e-9 { continue; } let (qx, qy) = (w[0].0 - o.0, w[0].1 - o.1); let t = (qx * -ey + ex * qy) / det; let s = (d.0 * qy - d.1 * qx) / det; if t > 0.0 && (0.0..=1.0).contains(&s) { out = Some((o.0 + d.0 * t, o.1 + d.1 * t, run[k] + s * (run[k + 1] - run[k]))); } } out };
         let mut put = |o: (f32, f32), d: (f32, f32)| if let Some((x, y, u)) = hit(o, d) { let (w, drop) = table(&VAULT, u); rays.push(Ray { p: (x, y), d: (-d.0, -d.1), u, w, drop, lump: lump(u) }); };
         let mut y = -5.2; while y < c.1 - 0.1 { put((3.0, y), (-1.0, 0.0)); y += 0.4; }
         for k in 0..=9 { let a = std::f32::consts::PI * (1.0 - 0.5 * k as f32 / 9.0); put(c, (libm::cosf(a), libm::sinf(a))); }
-        let mut x = c.0 + 0.3; while x < 6.55 { put((x, -1.5), (0.0, 1.0)); x += 0.25; }
+        let mut x = c.0 + 0.3; while x < 6.55 { put((x, -2.2), (0.0, 1.0)); x += 0.25; }
         Body { rest, mass, hex, b, vol, gam, strands, node_hex, node_strand, floor, held, grid, touch, rays, l0, line }
     }
     /// distance to the wall, inward normal, length along the wall, half width, drop
@@ -214,7 +217,7 @@ impl<const L: usize> Sim<L> {
             let a = match s.a { End::Node(k) => self.x0[k], e => self.end(e, s0, c0) }; let d = sub(&self.x0[s.b], &a); let l = (dot(&d, &d) + 1e-6).sqrt(); let v = (l - self.slen[i]) * ih; let first = -self.slen[i] + 1e-9; let v = first.pick(F::O, v); self.slen[i] = l; self.tl[i] = l;
             let (t, k) = force(l * (1.0 / s.l0), v * (1.0 / (s.l0 * VMAX))); let p = self.act[s.m] * self.strength * s.peak; self.t0[i] = p * t; self.tk[i] = p * k * (ih / (s.l0 * VMAX)); len[s.m] += l * s.peak; vel[s.m] += v * s.peak; ws[s.m] += s.peak; }
         let mut load = [F::O; NM];
-        for m in 0..8 { self.len[m] = len[m] * (1.0 / (ws[m] * b.l0[m])); self.speed[m] = vel[m] * (1.0 / (ws[m] * b.l0[m])); }
+        for m in (0..8).chain(12..NM) { self.len[m] = len[m] * (1.0 / (ws[m] * b.l0[m])); self.speed[m] = vel[m] * (1.0 / (ws[m] * b.l0[m])); }
         let gap = self.lip_gap(); let lens = [(self.jaw * ARM[0] + JAW_L[0]) * (1.0 / JAW_L[0]), (-self.jaw * ARM[1] + JAW_L[1]) * (1.0 / JAW_L[1]), (gap * 0.4 - self.lip[2] * 0.6 + LIP_L[0]) * (1.0 / LIP_L[0]), ((self.lip[1] - self.lip[0]) * 0.4 + LIP_L[1]) * (1.0 / LIP_L[1])];
         let mut tf = [F::O; 4]; let mut kf = [F::O; 4]; let l1 = [JAW_L[0], JAW_L[1], LIP_L[0], LIP_L[1]];
         for k in 0..4 { let m = 8 + k; let v = (lens[k] - self.len[m]) * ih; self.speed[m] = v; self.len[m] = lens[k]; let (t, g) = force(lens[k], v * (1.0 / VMAX)); let p = self.act[m] * self.strength * (PEAK[m] * N); tf[k] = p * t; kf[k] = p * g * (ih / (l1[k] * VMAX)); }
@@ -273,7 +276,7 @@ impl<const L: usize> Sim<L> {
     pub fn volume(&self, b: &Body, k: usize) -> (f32, f32) { let mut t = 0.0; let mut w = 9f32; for (e, h) in b.hex.iter().enumerate() { let p = |i: usize| [self.x[h[i]][0].0[k], self.x[h[i]][1].0[k], self.x[h[i]][2].0[k]]; let mut v = 0.0; for q in [[0, 1, 2, 6], [0, 2, 3, 6], [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6], [0, 5, 1, 6]] { let o = p(q[0]); let d = |i: usize| { let a = p(q[i]); [a[0] - o[0], a[1] - o[1], a[2] - o[2]] }; let c = cross(d(2), d(3)); let a = d(1); v += (a[0] * c[0] + a[1] * c[1] + a[2] * c[2]) / 6.0; } let _ = e; t += v.abs(); let fm = &self.f[e]; let g = |r: usize, c: usize| fm[r][c].0[k]; w = w.min(g(0, 0) * (g(1, 1) * g(2, 2) - g(1, 2) * g(2, 1)) - g(0, 1) * (g(1, 0) * g(2, 2) - g(1, 2) * g(2, 0)) + g(0, 2) * (g(1, 0) * g(2, 1) - g(1, 1) * g(2, 0))); } (2.0 * t, w) }
 }
 /// Strands in series carry the same force; the load of a muscle is the mean along its chain.
-const CHAIN: [f32; NM] = [1.0, 1.0, 1.0, 1.0, (NS - 5) as f32, (NS - 6) as f32, (NZ - 1) as f32, (NR - 1) as f32, 1.0, 1.0, 1.0, 1.0];
+const CHAIN: [f32; NM] = [1.0, 1.0, 1.0, 1.0, (NS - 5) as f32, (NS - 6) as f32, (NZ - 1) as f32, (NR - 1) as f32, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 /// Force of a fully active muscle at rest, as a share of its peak, for length l; and the slope with speed for speed v (stretch above 0).
 #[inline(always)] fn force<const L: usize>(l: F<L>, v: F<L>) -> (F<L>, F<L>) {
     let e = (l - 1.0) * (1.0 / 0.55); let fl = (-e * e + 1.0).max(0.0); let v = v.max(-0.98).min(3.0);
@@ -285,4 +288,45 @@ const CHAIN: [f32; NM] = [1.0, 1.0, 1.0, 1.0, (NS - 5) as f32, (NS - 6) as f32, 
 #[inline(always)] fn pull<const L: usize>(d: &V3<L>, t0: F<L>, tk: F<L>, tl: F<L>, f: &mut V3<L>, h: &mut [F<L>; 6]) {
     let l2 = dot(d, d) + 1e-6; let l = l2.sqrt(); let t = (t0 + tk * (l - tl)).max(0.0); let p = t / l; let on = t.pick(tk, F::O); let q = (on - p) / l2;
     for c in 0..3 { f[c] += d[c] * p; h[c] += d[c] * d[c] * q + p; } h[3] += d[0] * d[1] * q; h[4] += d[0] * d[2] * q; h[5] += d[1] * d[2] * q;
+}
+
+/// The airway of one trial.
+#[derive(Clone, Debug)]
+pub struct Tube { /// 44 equal sections from the glottis to the lips, cm2
+    pub a: [f32; crate::sound::NA], pub cm: f32,
+    /// area at each line across the tract, then the teeth and the lips
+    pub at: Vec<f32>, /// midline height at each line
+    pub gap: Vec<f32>, /// least area at the lips, in the front of the palate and at the back of it; and where the last two are (length along the wall)
+    pub shut: [f32; 3], pub place: [f32; 2],
+}
+/// Limits between the front (ridge) and the back (velar) places, as length along the wall. /g/ from the middle of the soft palate to the back of
+/// the hard palate; /d/ from the front third of the hard palate to the teeth.
+pub const BACK: (f32, f32) = (9.0, 12.2);
+pub const FRONT: (f32, f32) = (13.4, 15.9);
+impl<const L: usize> Sim<L> {
+    pub fn tube(&self, b: &Body, k: usize) -> Tube {
+        const M: usize = 2 * (NS - 1) + 1; let mut line = [[(0f32, 0f32); M + 5]; NZ]; let mut zz = [[0f32; M + 5]; NZ];
+        let (s, c) = (libm::sinf(self.jaw.0[k]), libm::cosf(self.jaw.0[k])); let spin = |p: (f32, f32)| { let (x, y) = (p.0 - HINGE.0, p.1 - HINGE.1); (c * x + s * y + HINGE.0, c * y - s * x + HINGE.1) }; let edge = spin(LOWER_TEETH);
+        for z in 0..NZ { let g = |i: isize, c: usize| self.x[id(i.clamp(0, NS as isize - 1) as usize, NR - 1, z)][c].0[k];
+            let first = (g(0, 0) + 0.3, -9.5); line[z][0] = first; zz[z][0] = g(0, 2);
+            for q in 0..M { let i = (q / 2) as isize; let f = |c: usize| if q % 2 == 0 { g(i, c) } else { (9.0 * (g(i, c) + g(i + 1, c)) - g(i - 1, c) - g(i + 2, c)) / 16.0 }; line[z][q + 1] = (f(0), f(1)); zz[z][q + 1] = f(2); }
+            let t = line[z][M]; let d = (edge.0 - t.0).max(0.0); let mid = 0.5 * (t.0 + edge.0.max(t.0 + 0.1)); line[z][M + 1] = (mid, t.1.min(edge.1) - 1.2 * (d / 1.5).min(1.0)); line[z][M + 2] = (edge.0.max(t.0 + 0.2), edge.1); line[z][M + 3] = (9.5, edge.1); line[z][M + 4] = (9.6, edge.1); for q in 1..5 { zz[z][M + q] = zz[z][M]; } }
+        let lump = self.lump.0[k]; let mut at = vec![]; let mut gaps = vec![]; let mut mid = vec![]; let mut from = [0usize; NZ];
+        for r in &b.rays { let mut d = [0f32; NZ]; let mut z = [0f32; NZ];
+            for j in 0..NZ { let l = &line[j]; let side = |q: usize| r.d.0 * (l[q].1 - r.p.1) - r.d.1 * (l[q].0 - r.p.0); let mut q = from[j].saturating_sub(3); let mut a = side(q); let mut found = None;
+                while q + 1 < M + 5 { let e = side(q + 1); if a * e <= 0.0 && a != e { let t = a / (a - e); let p = (l[q].0 + t * (l[q + 1].0 - l[q].0), l[q].1 + t * (l[q + 1].1 - l[q].1)); let dd = (p.0 - r.p.0) * r.d.0 + (p.1 - r.p.1) * r.d.1; if dd > -0.8 && dd < 7.0 { found = Some((dd, zz[j][q] + t * (zz[j][q + 1] - zz[j][q]), q)); break; } } a = e; q += 1; }
+                match found { Some((dd, w, q)) => { d[j] = dd; z[j] = w; from[j] = q; } None => { d[j] = gaps.last().copied().unwrap_or(1.4); z[j] = r.w * j as f32 / 2.0; } } }
+            z[1] = z[1].max(0.1); z[2] = z[2].max(z[1] + 0.1); let mut area = 0.0; const Q: usize = 8;
+            for q in 0..Q { let w = r.w * (q as f32 + 0.5) / Q as f32; let e = w.min(z[2]); let h = d[0] * (e - z[1]) * (e - z[2]) / (z[1] * z[2]) + d[1] * e * (e - z[2]) / (z[1] * (z[1] - z[2])) + d[2] * e * (e - z[1]) / (z[2] * (z[2] - z[1])); area += (h - r.drop * (w / r.w) * (w / r.w) - lump * r.lump).max(0.0); }
+            let g = (d[0] - lump * r.lump).max(0.0); at.push(2.0 * area * r.w / Q as f32); gaps.push(g); let h = lump * r.lump + 0.5 * g; mid.push((r.p.0 + r.d.0 * h, r.p.1 + r.d.1 * h)); }
+        let zone = |lo: f32, hi: f32| { let mut m = (9f32, 0f32); for (r, a) in b.rays.iter().zip(&at) { if r.u >= lo && r.u <= hi && *a < m.0 { m = (*a, r.u); } } m }; let (front, back) = (zone(FRONT.0, FRONT.1), zone(BACK.0, BACK.1));
+        // teeth and lips
+        let bite = (self.jaw.0[k].max(0.0) * 7.3 + 0.3).min(3.0); let teeth = 2.4 * bite; let h = self.lip_gap().0[k]; let p = self.lip[2].0[k]; let wide = (3.4 - 2.1 * p.max(0.0)).max(0.7); let lips = 0.785 * h.max(0.0) * wide; at.push(teeth); at.push(lips); gaps.push(bite); gaps.push(h.max(0.0));
+        // glottis to lips: a fixed larynx tube, then the lines, then 0.4 cm of teeth, then the lips
+        let mut run = vec![(0.0, 0.25), (2.6, 0.36)]; let mut s = 3.5; for (i, a) in at[..b.rays.len()].iter().enumerate() { if i > 0 { let (p, q) = (mid[i - 1], mid[i]); s += ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt(); } run.push((s, *a)); }
+        run.push((s + 0.3, teeth)); run.push((s + 0.5, lips)); let cm = s + 0.5 + (0.9 + 0.8 * p).max(0.4); run.push((cm, lips));
+        let mut a = [0f32; crate::sound::NA]; let mut j = 0; const K: usize = 4; let dx = cm / crate::sound::NA as f32;
+        for (i, a) in a.iter_mut().enumerate() { let mut r = 0.0; for q in 0..K { let x = (i as f32 + (q as f32 + 0.5) / K as f32) * dx; while j + 2 < run.len() && run[j + 1].0 < x { j += 1; } let (u, v) = (run[j], run[j + 1]); let t = ((x - u.0) / (v.0 - u.0).max(1e-3)).clamp(0.0, 1.0); r += 1.0 / (u.1 + t * (v.1 - u.1)).max(0.004); } *a = K as f32 / r; }
+        Tube { a, cm, at, gap: gaps, shut: [lips, front.0, back.0], place: [front.1, back.1] }
+    }
 }

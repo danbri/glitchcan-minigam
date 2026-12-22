@@ -4,3 +4,5 @@ pub mod lanes;
 pub mod sim;
 pub mod sound;
 pub mod net;
+pub mod cma;
+pub mod task;
