@@ -66,7 +66,7 @@ function retina(id, s, span, dx, dy) {
 }
 // The two old images, for the script and for a network with the old eyes: brightness and redness, wide field and narrow field.
 const eyes = [['#wide', 8, 6, 0], ['#narrow', 16, 12, 48]]
-function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
+function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; $('#newEyes').hidden = !on; $('#oldEyes').hidden = on; $('#eyes').setAttribute('aria-label', on ? 'What the eyes see: a wide field of 200 degrees, and the middle 24 degrees enlarged' : 'What the eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels'); for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
   for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
 const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thumb', 'thumb tip', 'palm', 'forearm', 'upper arm', 'trunk or head', 'legs']
 let mode = 0, seed = 1, said = ''
@@ -115,7 +115,7 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
-  const HERS = 'ana-policy.bin?v=4', OURS = 'people-policy.bin?v=1', // Ana's own network; the one that all twelve practised with
+  const HERS = 'ana-policy.bin?v=5', OURS = 'people-policy.bin?v=1', // Ana's own network; the one that all twelve practised with
      get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=7'), get(HERS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
   // Each person can have a network file of their own (people.js); without one, the network of Ana.
