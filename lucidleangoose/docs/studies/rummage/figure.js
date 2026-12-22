@@ -20,17 +20,19 @@ export function fit(who, x, y, z, arms) {
 
 // The mesh has a straight open hand with no finger bones. Here its parts get the links of the simulated hand: index; middle with ring and
 // little finger; thumb. The thumb of the mesh is turned once at rest to the place of the simulated thumb, and the fingers move about 1 to 2 cm sideways, as there.
-// The numbers are places on mesh F. The hand of mesh M is the same shape within a few mm, moved by HAND_M (x, y, z).
-const HAND_M = [0, .018, .022]
-const digits = (x, y) => x > .012 - step(.70, .76, y) * .004 && y < .768 ? [7, 1 - step(.735, .768, y)] : y < .74 ? [x > -.030 ? 5 : 6, 1 - step(.700, .738, y)] : [5, 0]
+// HANDS: places on each source mesh. digits: which link a point follows, and how much. thumb: base and tip. line: middle of the curled fingers, z at height y.
+const HANDS = {
+  F: { digits: (x, y) => x > .002 && y > .672 && y < .775 ? [7, (1 - step(.728, .775, y)) * step(.002, .018, x)] : y < .74 ? [x > -.030 ? 5 : 6, 1 - step(.700, .738, y)] : [5, 0],
+    thumb: [[.014, .752, .215], [.036, .676, .203]], Y: [.62, .635, .65, .665, .68, .70, .74], Z: [.178, .184, .193, .209, .218, .220, .225] },
+  M: { digits: (x, y, z) => x > .002 && z < .219 && y > .69 && y < .775 ? [7, 1 - step(.742, .775, y)] : y < .742 ? [x > .002 ? 5 : 6, 1 - step(.704, .740, y)] : [5, 0],
+    thumb: [[.010, .764, .212], [.018, .700, .196]], Y: [.648, .658, .668, .678, .698, .718, .758], Z: [.186, .194, .206, .217, .234, .244, .247] } }
 function hand(who, rest, x, y, z) {
-  const m = who.form === 'M' ? HAND_M : [0, 0, 0], fitted = (x, y, z) => fit(who, x + m[0], y + m[1], z + m[2], 1), k0 = who.shape[1] / .957, p = fit(who, x, y, z, 1); x -= m[0]; y -= m[1]
-  const [b, k] = digits(x, y); if (!k) return p; const r = rest[b], sub = (a, c) => a.map((v, i) => v - c[i])
+  const h = HANDS[who.form], fitted = p => fit(who, ...p, 1), k0 = who.shape[1] / .957, p = fitted([x, y, z]), [b, k] = h.digits(x, y, z); if (!k) return p; const r = rest[b], sub = (a, c) => a.map((v, i) => v - c[i])
   if (b === 7) { // mesh thumb axis to simulated thumb axis
-    const base = fitted(.014, .752, .215), tip = fitted(.036, .676, .203), from = new T.Vector3(...sub(tip, base)), to = new T.Vector3(0, -.0764 * k0, .0222 * k0), q = new T.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize())
+    const base = fitted(h.thumb[0]), tip = fitted(h.thumb[1]), from = new T.Vector3(...sub(tip, base)), to = new T.Vector3(0, -.0764 * k0, .0222 * k0), q = new T.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize())
     const v = new T.Vector3(...sub(p, base)).applyQuaternion(q).multiplyScalar(to.length() / from.length()); return p.map((c, i) => mix(c, r[i] - (i === 1 ? FLOOR : 0) + v.getComponent(i), k)) }
   // The curled fingers of the mesh move sideways, so that their middle line lies on the simulated finger.
-  const Y = [.62, .635, .65, .665, .68, .70, .74], Z = [.178, .184, .193, .209, .218, .220, .225]; let n = 0; while (n < 5 && y > Y[n + 1]) n++; const line = fitted(x, y, mix(Z[n], Z[n + 1], Math.min(1, Math.max(0, (y - Y[n]) / (Y[n + 1] - Y[n])))))[2]
+  const { Y, Z } = h; let n = 0; while (n < 5 && y > Y[n + 1]) n++; const line = fitted([x, y, mix(Z[n], Z[n + 1], Math.min(1, Math.max(0, (y - Y[n]) / (Y[n + 1] - Y[n]))))])[2]
   return [p[0], p[1], p[2] + k * (r[2] - Math.max(0, r[1] - FLOOR - .042 * k0 - p[1]) * .78 - line)]
 }
 
@@ -46,7 +48,7 @@ export function shape(who, rest, bytes, indices) {
     if (kind >= 16) c.setRGB((u - 1) * 256 / 255, (v - 1) * 256 / 255, ((kind - 16) % 256) / 255, T.SRGBColorSpace).toArray(tint, 3 * i); if (kind >> 8 === 6 && who.skin) for (let k = 0; k < 3; k++) tint[3 * i + k] *= who.skin[k]; if (kind >= 16); else if (kind < 0) tint.set([.024, .036, .075], 3 * i); else { uv[2 * i] = u; uv[2 * i + 1] = v }
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
     const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
-    const m = who.form === 'M' ? HAND_M : [0, 0, 0], [which, digit] = palm ? digits(x - m[0], y - m[1]) : [5, 0]
+    const [which, digit] = palm ? HANDS[who.form].digits(x, y, z) : [5, 0]
     const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [PALM, fore * wrist * (1 - digit)], [which, fore * wrist * digit]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
     const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
   }
