@@ -67,6 +67,7 @@ export const LARYNX = { len: 0.13, d0: 0.5, d1: 0.6, ramp: 0.05 }
 //   modeStart  where the vowel modes begin (default MODE_START)
 //   modes      4 rows of J numbers: shape mode k is sum_j modes[k][j] cos((j + 1) pi u), in place of cos((k + 1) pi u)
 //   rg         reflection of the closed glottis in place of GLOTTAL_REFLECTION
+//   viscous    boundary-layer loss per cm in place of ACOUSTIC.viscous (a longer larynx tube has more narrow sections)
 //   outGain    level of the tube against the sources that bypass it, in place of ACOUSTIC.outGain
 // tract-core.js, transfer.js, gpu-fit.js (WGSL) and formant.js read the same object.
 // man168: 16.8 cm (46 sections at 48 kHz), larynx tube 3.0 cm, piriform branch 1.46 cm, closed glottis 0.97, F4 in the vowel
@@ -79,6 +80,7 @@ export const GEOMETRIES = {
     larynx: { len: 0.17888, d0: 0.5, d1: 0.6, ramp: 0.04711 },
     side: { at: 0.19565, len: 0.08696, area: 0.6 },
     rg: 0.97,
+    viscous: 0.0015,
     modes: [
       [0.961, -0.07281, -0.00625, -0.0063, 0.25624, 0.07375],
       [-0.07281, 0.81997, -0.01058, 0.00349, 0.38612, 0.41609],

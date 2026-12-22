@@ -138,11 +138,14 @@ export function glottalShelf(fs, out = new Float64Array(3)) {
 }
 
 // Per-step loss of a section of area A (cm^2) at the audio rate fs: ACOUSTIC.loss times exp(-alpha dx).
-export function sectionLoss(A, fs) {
+// geom.viscous (articulators.js GEOMETRIES) replaces ACOUSTIC.viscous.
+export const viscousOf = (geom) => geom?.viscous ?? ACOUSTIC.viscous
+export function sectionLoss(A, fs, geom = null) {
   const g = ACOUSTIC.loss
-  if (!ACOUSTIC.viscous) return g
+  const v = viscousOf(geom)
+  if (!v) return g
   const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
-  return g * Math.exp((-ACOUSTIC.viscous * sectionLength(fs)) / r)
+  return g * Math.exp((-v * sectionLength(fs)) / r)
 }
 
 // First-order lip reflection filter (b0, b1, a1) for a lip area A (cm^2) at the
@@ -568,7 +571,7 @@ export class Tract {
     this.tOld = new Float64Array(n + 1).fill(1)
     this.kNew = new Float64Array(n + 1)
     this.tNew = new Float64Array(n + 1).fill(1)
-    const geom = opts.geom || null // per-voice tract geometry (articulators.js GEOMETRIES)
+    const geom = (this.geom = opts.geom || null) // per-voice tract geometry (articulators.js GEOMETRIES)
     this.glottalReflection = opts.glottalReflection ?? geom?.rg ?? GLOTTAL_REFLECTION
     this.outGain = geom?.outGain ?? null // null: ACOUSTIC.outGain, read at use time
     this.lipReflection = lipReflectionFor(2)
@@ -584,7 +587,7 @@ export class Tract {
     this.gs = new Float64Array(n).fill(this.loss)
     this.gOld = new Float64Array(n).fill(this.loss)
     this.gNew = new Float64Array(n).fill(this.loss)
-    this.perSection = !opts.loss && ACOUSTIC.viscous > 0
+    this.perSection = !opts.loss && viscousOf(geom) > 0
     // Lip radiation filter (ACOUSTIC.radiation): coefficients and state.
     this.radiation = ACOUSTIC.radiation
     this.lipF = new Float64Array(3)
@@ -670,7 +673,7 @@ export class Tract {
     const v = ACOUSTIC.noseViscous
     if (!v) return this.loss
     const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
-    return this.loss * Math.exp((-ACOUSTIC.viscous * v * sectionLength(this.fs)) / r)
+    return this.loss * Math.exp((-viscousOf(this.geom) * v * sectionLength(this.fs)) / r)
   }
   setNoseJunctions() {
     for (let i = 1; i < this.nn; i++) this.NG[i] = this.noseLoss(this.NA[i])
@@ -693,7 +696,7 @@ export class Tract {
     }
     if (this.perSection) {
       this.gOld.set(this.gs)
-      for (let i = 0; i < this.n; i++) this.gNew[i] = sectionLoss(this.A[i], this.fs)
+      for (let i = 0; i < this.n; i++) this.gNew[i] = sectionLoss(this.A[i], this.fs, this.geom)
     }
     for (let i = 1; i < this.n; i++) {
       const a = this.A[i - 1]

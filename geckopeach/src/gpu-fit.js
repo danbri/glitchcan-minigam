@@ -12,7 +12,7 @@
 // fitting a voice to a recording, and rendering many voices offline.
 
 import { BOUNDS, W } from './fit.js'
-import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, sideAreaOf, latJunction, latSections, wallJunctions, RHO_C } from './tract-core.js'
+import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, sideAreaOf, viscousOf, latJunction, latSections, wallJunctions, RHO_C } from './tract-core.js'
 import { LARYNX, PHARYNX_U, MODE_START } from './articulators.js'
 export { BOUNDS }
 
@@ -57,7 +57,7 @@ const SIDE_M2: f32 = ${2 * sideSections(n, geom)};
 const LAT_A: f32 = ${+lat > 0 ? +lat : 0};
 const LAT_AT: u32 = ${latJunction(n, geom)}u;
 const LAT_M2: f32 = ${2 * latSections(n)};
-const VISC: f32 = ${ACOUSTIC.viscous || 0};
+const VISC: f32 = ${viscousOf(geom) || 0};
 const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
 const HF_D: f32 = ${ACOUSTIC.hfLoss || 0};
 // Wall ports (tract-core.js wallJunctions, wallPortArea, wallFilter).

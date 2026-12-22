@@ -12,7 +12,7 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, sideAreaOf, latJunction, latSections } from './tract-core.js'
+import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, viscousOf, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, sideAreaOf, latJunction, latSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss. lat: port area
@@ -33,8 +33,8 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   const zi = Math.sin(th)
   const g = o.loss ?? ACOUSTIC.loss
   // Per-section loss (ACOUSTIC.viscous): gi(i) for section i, as Tract runs it.
-  const per = o.loss == null && ACOUSTIC.viscous > 0
-  const gi = per ? (i) => sectionLoss(areas[i], fs) : () => g
+  const per = o.loss == null && viscousOf(geom) > 0
+  const gi = per ? (i) => sectionLoss(areas[i], fs, geom) : () => g
   // Lip reflection rl (complex): constant, or the radiation filter at z.
   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
   let rli = 0
