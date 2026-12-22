@@ -93,3 +93,29 @@ Page bins: 80 and the next 400. Other sets: 200 cases each. Raw tables: `rummage
   learning steps, because each step costs more.
 - Physics check of seed 2 (`honest3`, 60 cases): no force without a cause, no falls, 1.9 N on the bin; 46 wins with 40 solver sweeps against 53
   as practised; 0 wins with friction 0.05. In 30 of the 53 wins an overlap was more than 3 mm (deepest 5 mm).
+
+## What each part of the eye gives
+
+One part was removed for the whole of the lessons and for the test, so the network could adapt to the loss. Same start, teacher and time as the
+table above. Three seeds each, attention unless stated. CI runs 51024979400 and 51030976011; raw tables `rummage/ana/eyes-parts/`.
+
+| Eye | Page, 400 bins: wins of the 3 seeds | Mean | Belief error | Bin height, mean | Bin place, mean | Shape, mean |
+|---|---:|---:|---:|---:|---:|---:|
+| Complete | 84, 84, 86 | 84.7 % | 27-30 mm | 72 % | 37 % | 56 % |
+| No field beyond 25 degrees | 86, 81, 85 | 84.1 % | 28-31 mm | 69 % | 36 % | 52 % |
+| No detail inside 12 degrees | 78, 80, 77 | 78.4 % | 35-37 mm | 62 % | 28 % | 47 % |
+| One dense layer in place of attention | 79, 78, 80 | 79.0 % | 33-34 mm | 65 % | 33 % | 50 % |
+| No colour (no redness, no pops, no reflex) | 38, 47, 31 | 38.7 % | 75-90 mm | 27 % | 0 % | 22 % |
+
+- **Colour gives the most**, about 46 points on the page bins. This test removes redness, pops, reflex and the inborn habit together. It does not
+  tell which of them does the work.
+- **Detail gives about 6 points and attention about 6 points.** In both cases all three seeds are below all three complete seeds.
+- **The field beyond 25 degrees gives no measured gain in this task.** The core is always in a bin in front of her, so there is nothing to find at the
+  side. It is needed for things that appear at the side (the red ball test in `eyes3` is at 35 degrees).
+- A network that learned with the complete eye loses more when a part is taken away afterwards: with no colour it wins 7 % (practice cases) and
+  not 37 %. Use the table above for the value of a part, and the cut afterwards only for "does she use it".
+
+## Identity at step 0
+
+`open3` with the new start network (89 % of 500 practice cases): 80 page bins, 9747 control steps, 0 with a different output, 66 wins before and
+after.

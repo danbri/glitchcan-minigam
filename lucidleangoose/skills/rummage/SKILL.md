@@ -49,6 +49,20 @@ Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (st
 - **Page:** in JavaScript call the wasm function first, then make the typed array. A call can move the memory.
 - Pictures of the page at chosen times: `rummage/ana-bin/shot.cjs`.
 
+## Eyes (wide retina, red pops, attention; measured 2026-12-22)
+
+Record and tables: `docs/people-body/ana-eyes.md`. Code: `eye.rs`, `brain.rs`. Checks: `eyes3` (gradients, red ball, cost), `exameyes3` (all sets and cuts).
+
+- Measure what limits her before you build a sense. `oracle3` gave the network the true place of the core: 65 wins in place of 64, so it did not use its belief.
+  `aid3` gave the old pictures the true gaze: 81 in place of 65. The place of the gaze was the limit.
+- A teacher in lessons may have help that she never gets (the true gaze). The pupil then passes the teacher that has no help. Without that help the pupil only
+  equals the teacher.
+- Give the attention one inborn habit (one query looks at the red pops). Without it, short lessons won 19-23 of 100; with it 35-45.
+- A new sense: append the inputs, start with zero output weight, and test that every output is the same to the last bit (`open3 <old> <new> 1 80`).
+- To find what a part gives, remove it during learning (3 seeds). A cut after learning tells only if she uses the part: no colour 37 % against 7 %.
+- The field beyond 25 degrees gives nothing in the bin task. Test it with a task that has things at the side.
+- Her own arms are red to a red detector. Exclude her own arms from the reflex, not from the picture.
+
 ## Other bodies (twelve adults)
 
 Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d3/people.rs`.
