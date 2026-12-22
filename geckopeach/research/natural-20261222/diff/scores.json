@@ -1,0 +1,1970 @@
+{
+"utmos22|clean|rec|bdl-a0001": 4.364009857177734,
+"utmos22|clean|rec|bdl-a0002": 4.378893852233887,
+"utmos22|clean|rec|bdl-a0003": 4.366055965423584,
+"utmos22|clean|rec|bdl-a0004": 4.291292190551758,
+"utmos22|clean|rec|bdl-a0006": 4.390182018280029,
+"utmos22|clean|rec|bdl-a0007": 4.005423069000244,
+"utmos22|clean|rec|bdl-a0008": 4.450933933258057,
+"utmos22|clean|rec|bdl-a0009": 4.37535285949707,
+"utmos22|clean|rec|bdl-a0010": 4.30515718460083,
+"utmos22|clean|rec|bdl-a0011": 4.322206497192383,
+"utmos22|clean|rec|bdl-a0012": 4.354180335998535,
+"utmos22|clean|rec|bdl-a0014": 4.4011030197143555,
+"utmos22|clean|world|bdl-a0001": 3.5981314182281494,
+"utmos22|clean|world|bdl-a0002": 3.4797184467315674,
+"utmos22|clean|world|bdl-a0003": 3.7411065101623535,
+"utmos22|clean|world|bdl-a0004": 3.8464479446411133,
+"utmos22|clean|world|bdl-a0006": 3.897489309310913,
+"utmos22|clean|world|bdl-a0007": 3.68694806098938,
+"utmos22|clean|world|bdl-a0008": 4.02842903137207,
+"utmos22|clean|world|bdl-a0009": 3.9502034187316895,
+"utmos22|clean|world|bdl-a0010": 3.7355270385742188,
+"utmos22|clean|world|bdl-a0011": 3.822181224822998,
+"utmos22|clean|world|bdl-a0012": 3.884848117828369,
+"utmos22|clean|world|bdl-a0014": 3.884451389312744,
+"utmos22|clean|A|bdl-a0001": 3.8279049396514893,
+"utmos22|clean|A|bdl-a0002": 3.3177101612091064,
+"utmos22|clean|A|bdl-a0003": 3.748825788497925,
+"utmos22|clean|A|bdl-a0004": 3.6395342350006104,
+"utmos22|clean|A|bdl-a0006": 3.686426877975464,
+"utmos22|clean|A|bdl-a0007": 3.5363540649414062,
+"utmos22|clean|A|bdl-a0008": 3.7327916622161865,
+"utmos22|clean|A|bdl-a0009": 3.6482272148132324,
+"utmos22|clean|A|bdl-a0010": 3.4833953380584717,
+"utmos22|clean|A|bdl-a0011": 3.7943930625915527,
+"utmos22|clean|A|bdl-a0012": 3.710599184036255,
+"utmos22|clean|A|bdl-a0014": 3.7733373641967773,
+"utmos22|clean|B|bdl-a0001": 3.4881672859191895,
+"utmos22|clean|B|bdl-a0002": 3.144106864929199,
+"utmos22|clean|B|bdl-a0003": 3.586974620819092,
+"utmos22|clean|B|bdl-a0004": 3.4843530654907227,
+"utmos22|clean|B|bdl-a0006": 3.4152257442474365,
+"utmos22|clean|B|bdl-a0007": 2.978283405303955,
+"utmos22|clean|B|bdl-a0008": 3.155848503112793,
+"utmos22|clean|B|bdl-a0009": 3.403127431869507,
+"utmos22|clean|B|bdl-a0010": 3.2955100536346436,
+"utmos22|clean|B|bdl-a0011": 3.7435925006866455,
+"utmos22|clean|B|bdl-a0012": 3.2222142219543457,
+"utmos22|clean|B|bdl-a0014": 3.551462411880493,
+"moonshine-base|clean|rec|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip steals, etc..",
+"e": 1,
+"n": 8
+},
+"moonshine-base|clean|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"moonshine-base|clean|rec|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|rec|bdl-a0006": {
+"hyp": "God bless em, I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|rec|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|rec|bdl-a0008": {
+"hyp": "Gad,, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"moonshine-base|clean|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|clean|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|clean|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"moonshine-base|clean|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|rec|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip Steeles, etc..",
+"e": 1,
+"n": 8
+},
+"moonshine-base|phone|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"moonshine-base|phone|rec|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|rec|bdl-a0006": {
+"hyp": "God bless em, I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|rec|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|rec|bdl-a0008": {
+"hyp": "Gad,, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"moonshine-base|phone|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|phone|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|phone|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"moonshine-base|phone|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|world|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip steals, etc..",
+"e": 1,
+"n": 8
+},
+"moonshine-base|clean|world|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"moonshine-base|clean|world|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|world|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil..",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|world|bdl-a0006": {
+"hyp": "God bless em, I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|world|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|world|bdl-a0008": {
+"hyp": "Gad,, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"moonshine-base|clean|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|clean|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|clean|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"moonshine-base|clean|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|world|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip Steeles, etc..",
+"e": 1,
+"n": 8
+},
+"moonshine-base|phone|world|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"moonshine-base|phone|world|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|world|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|world|bdl-a0006": {
+"hyp": "God bless em, I hope, o' go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|phone|world|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|world|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"moonshine-base|phone|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|phone|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|phone|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"moonshine-base|phone|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|A|bdl-a0001": {
+"hyp": "Author of the danger trail Phillips Tales, etc.",
+"e": 2,
+"n": 8
+},
+"moonshine-base|clean|A|bdl-a0002": {
+"hyp": "Not at this particular pace, Tom apologized with more.",
+"e": 3,
+"n": 8
+},
+"moonshine-base|clean|A|bdl-a0003": {
+"hyp": "For the twentieth time, the teavning, the two men shall pans.",
+"e": 4,
+"n": 11
+},
+"moonshine-base|clean|A|bdl-a0004": {
+"hyp": "Lord, the time led to a sea, you again fill.",
+"e": 6,
+"n": 9
+},
+"moonshine-base|clean|A|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|clean|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative debris.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|clean|A|bdl-a0008": {
+"hyp": "Get your letter paying just in time",
+"e": 2,
+"n": 7
+},
+"moonshine-base|clean|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|A|bdl-a0010": {
+"hyp": "I'm claiming a single hand in what looks like a losing game",
+"e": 1,
+"n": 12
+},
+"moonshine-base|clean|A|bdl-a0011": {
+"hyp": "If I ever need a defiator in my life, I need one now.",
+"e": 2,
+"n": 13
+},
+"moonshine-base|clean|A|bdl-a0012": {
+"hyp": "Bragg's unshoved back has Charon rose to his feet.",
+"e": 5,
+"n": 10
+},
+"moonshine-base|clean|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|A|bdl-a0001": {
+"hyp": "Offer of the danger trail Phillip Steeles etc.",
+"e": 3,
+"n": 8
+},
+"moonshine-base|phone|A|bdl-a0002": {
+"hyp": "Not that this particular place Tom apologized with more.",
+"e": 4,
+"n": 8
+},
+"moonshine-base|phone|A|bdl-a0003": {
+"hyp": "For the twenty years time, the evening, the two men shook hands.",
+"e": 3,
+"n": 11
+},
+"moonshine-base|phone|A|bdl-a0004": {
+"hyp": "Lord, the time's led to a siege of again, Phil.",
+"e": 6,
+"n": 9
+},
+"moonshine-base|phone|A|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|phone|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|phone|A|bdl-a0008": {
+"hyp": "Gad, your letter pained just in time.",
+"e": 1,
+"n": 7
+},
+"moonshine-base|phone|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|A|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|phone|A|bdl-a0011": {
+"hyp": "If I ever need a defiator in my life I need one now.",
+"e": 2,
+"n": 13
+},
+"moonshine-base|phone|A|bdl-a0012": {
+"hyp": "Briggs and Shoftback has Charon rose to his feet.",
+"e": 6,
+"n": 10
+},
+"moonshine-base|phone|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|clean|B|bdl-a0001": {
+"hyp": "Author of the Dangered Rail Philip Steeles, etc.",
+"e": 3,
+"n": 8
+},
+"moonshine-base|clean|B|bdl-a0002": {
+"hyp": "Now that this particular case, I'm gonna apologize to it in the...",
+"e": 9,
+"n": 8
+},
+"moonshine-base|clean|B|bdl-a0003": {
+"hyp": "For the twentyth time that evening, the two men shook hands.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|clean|B|bdl-a0004": {
+"hyp": "The Lord, but I'm glad to see you again, Phil.",
+"e": 1,
+"n": 9
+},
+"moonshine-base|clean|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll be lying, seeing them forever.",
+"e": 3,
+"n": 11
+},
+"moonshine-base|clean|B|bdl-a0007": {
+"hyp": "And you always want to see it in the supportive degree.",
+"e": 1,
+"n": 11
+},
+"moonshine-base|clean|B|bdl-a0008": {
+"hyp": "Get your letter crane just in time",
+"e": 2,
+"n": 7
+},
+"moonshine-base|clean|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregs and across the table.",
+"e": 2,
+"n": 9
+},
+"moonshine-base|clean|B|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|clean|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|clean|B|bdl-a0012": {
+"hyp": "Braggson shoved back his chair and rose to his feet.",
+"e": 1,
+"n": 10
+},
+"moonshine-base|clean|B|bdl-a0014": {
+"hyp": "Now you're coming down to businessville he explained",
+"e": 3,
+"n": 9
+},
+"moonshine-base|phone|B|bdl-a0001": {
+"hyp": "Author of the Dangerter Rail Philip Steeles etc.",
+"e": 3,
+"n": 8
+},
+"moonshine-base|phone|B|bdl-a0002": {
+"hyp": "Now that this particular case, Tom, apologized to it and were.",
+"e": 6,
+"n": 8
+},
+"moonshine-base|phone|B|bdl-a0003": {
+"hyp": "For the two and a half time that evening the two men shook hands.",
+"e": 4,
+"n": 11
+},
+"moonshine-base|phone|B|bdl-a0004": {
+"hyp": "The Lord would angelate the Savior again, Phil.",
+"e": 7,
+"n": 9
+},
+"moonshine-base|phone|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll be lying, seeing them forever.",
+"e": 3,
+"n": 11
+},
+"moonshine-base|phone|B|bdl-a0007": {
+"hyp": "And you always want to see it in the supportive debris.",
+"e": 2,
+"n": 11
+},
+"moonshine-base|phone|B|bdl-a0008": {
+"hyp": "Get your letter claim just in time.",
+"e": 2,
+"n": 7
+},
+"moonshine-base|phone|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|B|bdl-a0010": {
+"hyp": "Time to lay him a single hand in what looks like a losing game.",
+"e": 4,
+"n": 12
+},
+"moonshine-base|phone|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"moonshine-base|phone|B|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"moonshine-base|phone|B|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil Hicks-Lind.",
+"e": 2,
+"n": 9
+},
+"parakeet-tdt|clean|rec|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etcetera.",
+"e": 2,
+"n": 8
+},
+"parakeet-tdt|clean|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|clean|rec|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|rec|bdl-a0006": {
+"hyp": "God bless em I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|rec|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|rec|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|clean|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|clean|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|clean|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|clean|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|rec|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etcetera.",
+"e": 2,
+"n": 8
+},
+"parakeet-tdt|phone|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|phone|rec|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|rec|bdl-a0006": {
+"hyp": "God bless'em, I hope I'll go on seeing them forever.",
+"e": 2,
+"n": 11
+},
+"parakeet-tdt|phone|rec|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|rec|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|phone|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|phone|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|phone|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|phone|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|world|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etcetera.",
+"e": 2,
+"n": 8
+},
+"parakeet-tdt|clean|world|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|clean|world|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|world|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|world|bdl-a0006": {
+"hyp": "God bless em, I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|world|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|world|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|clean|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|clean|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|clean|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|clean|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|world|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etcetera.",
+"e": 2,
+"n": 8
+},
+"parakeet-tdt|phone|world|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|phone|world|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|world|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|world|bdl-a0006": {
+"hyp": "God bless em, I hope I'll go on seeing them forever.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|world|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|world|bdl-a0008": {
+"hyp": "Gad, your letter came just in time",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|phone|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|phone|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|phone|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|phone|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|A|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etc.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|clean|A|bdl-a0002": {
+"hyp": "Not at this particular case, Tom apologized with no.",
+"e": 2,
+"n": 8
+},
+"parakeet-tdt|clean|A|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|A|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|A|bdl-a0006": {
+"hyp": "God bless them, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"parakeet-tdt|clean|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative debris.",
+"e": 1,
+"n": 11
+},
+"parakeet-tdt|clean|A|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|clean|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|A|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|clean|A|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|clean|A|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|clean|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|A|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etc.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|phone|A|bdl-a0002": {
+"hyp": "Not at this particular pace, Tom apologised with no.",
+"e": 4,
+"n": 8
+},
+"parakeet-tdt|phone|A|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|A|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|A|bdl-a0006": {
+"hyp": "God bless'em, I hope I'll go on seeing them forever.",
+"e": 2,
+"n": 11
+},
+"parakeet-tdt|phone|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|A|bdl-a0008": {
+"hyp": "Gad, your letter came just in time!",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|phone|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|A|bdl-a0010": {
+"hyp": "I'm playing a single-hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|phone|A|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|phone|A|bdl-a0012": {
+"hyp": "Gregson shoved back as Charon rose to his feet.",
+"e": 3,
+"n": 10
+},
+"parakeet-tdt|phone|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|B|bdl-a0001": {
+"hyp": "Author of The Danger Trail Philip Steeles etc.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|clean|B|bdl-a0002": {
+"hyp": "Not at this particular case Tom apologize do it more.",
+"e": 4,
+"n": 8
+},
+"parakeet-tdt|clean|B|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|B|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"parakeet-tdt|clean|B|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|B|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|clean|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|B|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|clean|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|clean|B|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|clean|B|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|B|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steeles, etc.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|phone|B|bdl-a0002": {
+"hyp": "Not at this particular case, Tom apologize to it more.",
+"e": 4,
+"n": 8
+},
+"parakeet-tdt|phone|B|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|B|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"parakeet-tdt|phone|B|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|B|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"parakeet-tdt|phone|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|B|bdl-a0010": {
+"hyp": "I'm playing a single-hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|phone|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"parakeet-tdt|phone|B|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"parakeet-tdt|phone|B|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|rec|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|clean|rec|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZED WHITMORE",
+"e": 1,
+"n": 8
+},
+"hubert-large|clean|rec|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|rec|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|rec|bdl-a0006": {
+"hyp": "GOD BLESS EM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 2,
+"n": 11
+},
+"hubert-large|clean|rec|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|rec|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|clean|rec|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGSON ACROSS THE TABLE",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|rec|bdl-a0010": {
+"hyp": "I'M PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 0,
+"n": 12
+},
+"hubert-large|clean|rec|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|clean|rec|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|clean|rec|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|rec|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|phone|rec|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZED WHITMORE",
+"e": 1,
+"n": 8
+},
+"hubert-large|phone|rec|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|rec|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|rec|bdl-a0006": {
+"hyp": "GOD BLESS EM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 2,
+"n": 11
+},
+"hubert-large|phone|rec|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|rec|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|phone|rec|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGSON ACROSS THE TABLE",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|rec|bdl-a0010": {
+"hyp": "I'M PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 0,
+"n": 12
+},
+"hubert-large|phone|rec|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|phone|rec|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|phone|rec|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|world|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|clean|world|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZED WHITMORE",
+"e": 1,
+"n": 8
+},
+"hubert-large|clean|world|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|world|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|world|bdl-a0006": {
+"hyp": "GOD BLESS EM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 2,
+"n": 11
+},
+"hubert-large|clean|world|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|world|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|clean|world|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGSON ACROSS THE TABLE",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|world|bdl-a0010": {
+"hyp": "I'M PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 0,
+"n": 12
+},
+"hubert-large|clean|world|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|clean|world|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|clean|world|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|world|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|phone|world|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZED WHITMORE",
+"e": 1,
+"n": 8
+},
+"hubert-large|phone|world|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|world|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|world|bdl-a0006": {
+"hyp": "GOD BLESS EM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 2,
+"n": 11
+},
+"hubert-large|phone|world|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|world|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|phone|world|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGSON ACROSS THE TABLE",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|world|bdl-a0010": {
+"hyp": "I'M PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 0,
+"n": 12
+},
+"hubert-large|phone|world|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|phone|world|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|phone|world|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|A|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP TEELS ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|clean|A|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR PACE TOM APOLOGIZED DWITTGO",
+"e": 2,
+"n": 8
+},
+"hubert-large|clean|A|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|A|bdl-a0004": {
+"hyp": "LORD THE TIME GLAD TO SEE YOU AGAIN PHIL",
+"e": 2,
+"n": 9
+},
+"hubert-large|clean|A|bdl-a0006": {
+"hyp": "GOD BLESS HEM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 3,
+"n": 11
+},
+"hubert-large|clean|A|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|A|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|clean|A|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGGSON ACROSS THE TABLE",
+"e": 1,
+"n": 9
+},
+"hubert-large|clean|A|bdl-a0010": {
+"hyp": "I'M PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSIN GAIN",
+"e": 2,
+"n": 12
+},
+"hubert-large|clean|A|bdl-a0011": {
+"hyp": "IF I EVER NEEDED E FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 1,
+"n": 13
+},
+"hubert-large|clean|A|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|clean|A|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|A|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELS ET CETERA",
+"e": 2,
+"n": 8
+},
+"hubert-large|phone|A|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR PACE TOM APOLOGIZED WITNOL",
+"e": 2,
+"n": 8
+},
+"hubert-large|phone|A|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|A|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|A|bdl-a0006": {
+"hyp": "GOD BLESS HEM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 3,
+"n": 11
+},
+"hubert-large|phone|A|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEBRI",
+"e": 1,
+"n": 11
+},
+"hubert-large|phone|A|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|phone|A|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGGSON ACROSS THE TABLE",
+"e": 1,
+"n": 9
+},
+"hubert-large|phone|A|bdl-a0010": {
+"hyp": "IN PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSIN GAIN",
+"e": 3,
+"n": 12
+},
+"hubert-large|phone|A|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|phone|A|bdl-a0012": {
+"hyp": "BREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 1,
+"n": 10
+},
+"hubert-large|phone|A|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHIL HE EXCLAIMED",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|B|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGRTRAL PHILIP STEELS ET CETERA",
+"e": 4,
+"n": 8
+},
+"hubert-large|clean|B|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZED DO ITTINALL",
+"e": 2,
+"n": 8
+},
+"hubert-large|clean|B|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|B|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|B|bdl-a0006": {
+"hyp": "GOD BLESS HIMI HOPE I'LL BLOW ON SEEING THEM FOR EVER",
+"e": 5,
+"n": 11
+},
+"hubert-large|clean|B|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|B|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|clean|B|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGGSON ACROSS THE TABLE",
+"e": 1,
+"n": 9
+},
+"hubert-large|clean|B|bdl-a0010": {
+"hyp": "AND LAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAIN",
+"e": 3,
+"n": 12
+},
+"hubert-large|clean|B|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|clean|B|bdl-a0012": {
+"hyp": "GREGSON SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 0,
+"n": 10
+},
+"hubert-large|clean|B|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHILL HE EXCLAIMED",
+"e": 1,
+"n": 9
+},
+"hubert-large|phone|B|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAL PHILIP STEELS ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|phone|B|bdl-a0002": {
+"hyp": "NOT AT THIS PARTICULAR CASE TOM APOLOGIZE DO WITTINGER",
+"e": 3,
+"n": 8
+},
+"hubert-large|phone|B|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|B|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|B|bdl-a0006": {
+"hyp": "GOD BLESS HIM I HOPE I'LL GO ON SEEING THEM FOR EVER",
+"e": 3,
+"n": 11
+},
+"hubert-large|phone|B|bdl-a0007": {
+"hyp": "AND YOU ALWAYS WANT TO SEE IT IN THE SUPERLATIVE DEGREE",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|B|bdl-a0008": {
+"hyp": "GAD YOUR LETTER CAME JUST IN TIME",
+"e": 0,
+"n": 7
+},
+"hubert-large|phone|B|bdl-a0009": {
+"hyp": "HE TURNED SHARPLY AND FACED GREGGSON ACROSS THE TABLE",
+"e": 1,
+"n": 9
+},
+"hubert-large|phone|B|bdl-a0010": {
+"hyp": "AND TO LAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAIN",
+"e": 4,
+"n": 12
+},
+"hubert-large|phone|B|bdl-a0011": {
+"hyp": "IF I EVER NEEDED A FIGHTER IN MY LIFE I NEED ONE NOW",
+"e": 0,
+"n": 13
+},
+"hubert-large|phone|B|bdl-a0012": {
+"hyp": "GREGSEN SHOVED BACK HIS CHAIR AND ROSE TO HIS FEET",
+"e": 1,
+"n": 10
+},
+"hubert-large|phone|B|bdl-a0014": {
+"hyp": "NOW YOU'RE COMING DOWN TO BUSINESS PHILL HE EXCLAIMED",
+"e": 1,
+"n": 9
+},
+"whisper-small.en|clean|rec|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steels, etc.",
+"e": 0,
+"n": 8
+},
+"whisper-small.en|clean|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|clean|rec|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|clean|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|rec|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|clean|rec|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|clean|rec|bdl-a0008": {
+"hyp": "Gad your letter came just in time",
+"e": 0,
+"n": 7
+},
+"whisper-small.en|clean|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|clean|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|clean|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|clean|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil,\" he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|rec|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steels, etc.",
+"e": 0,
+"n": 8
+},
+"whisper-small.en|phone|rec|bdl-a0002": {
+"hyp": "Not at this particular case, Tom, apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|phone|rec|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|rec|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|rec|bdl-a0006": {
+"hyp": "God bless him. I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|phone|rec|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|phone|rec|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"whisper-small.en|phone|rec|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|rec|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|phone|rec|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|phone|rec|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|phone|rec|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil,\" he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|world|bdl-a0001": {
+"hyp": "author of The Danger Trail, Philip Steeles, etc.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|clean|world|bdl-a0002": {
+"hyp": "Not at this particular case Tom. Apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|clean|world|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|clean|world|bdl-a0004": {
+"hyp": "Lord but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|world|bdl-a0006": {
+"hyp": "God bless him. I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|clean|world|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|clean|world|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"whisper-small.en|clean|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|clean|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|clean|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|clean|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil,\" he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|world|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steels, etc.",
+"e": 0,
+"n": 8
+},
+"whisper-small.en|phone|world|bdl-a0002": {
+"hyp": "Not at this particular case Tom. Apologized Whitmore.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|phone|world|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|world|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|world|bdl-a0006": {
+"hyp": "God bless him. I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|phone|world|bdl-a0007": {
+"hyp": "and you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|phone|world|bdl-a0008": {
+"hyp": "Gad, your letter came just in time.",
+"e": 0,
+"n": 7
+},
+"whisper-small.en|phone|world|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|world|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|phone|world|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|phone|world|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|phone|world|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil,\" he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|A|bdl-a0001": {
+"hyp": "author of the Danger Trail, Philip Steels, etc.",
+"e": 0,
+"n": 8
+},
+"whisper-small.en|clean|A|bdl-a0002": {
+"hyp": "Not at this particular pace. Tom, apologize. Do it more.",
+"e": 5,
+"n": 8
+},
+"whisper-small.en|clean|A|bdl-a0003": {
+"hyp": "For the 20th time that evening, the two men showed pants.",
+"e": 4,
+"n": 11
+},
+"whisper-small.en|clean|A|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|A|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|clean|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative degree.",
+"e": 0,
+"n": 11
+},
+"whisper-small.en|clean|A|bdl-a0008": {
+"hyp": "Get your letter pane just in time.",
+"e": 2,
+"n": 7
+},
+"whisper-small.en|clean|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|A|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|clean|A|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|clean|A|bdl-a0012": {
+"hyp": "Braxton shoved back his chair and rose to his feet.",
+"e": 1,
+"n": 10
+},
+"whisper-small.en|clean|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|A|bdl-a0001": {
+"hyp": "Offer of the danger, trail, fill up steels, etc.",
+"e": 3,
+"n": 8
+},
+"whisper-small.en|phone|A|bdl-a0002": {
+"hyp": "Not at this particular pace. Tom apologized with more.",
+"e": 3,
+"n": 8
+},
+"whisper-small.en|phone|A|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|A|bdl-a0004": {
+"hyp": "Lord, the time glad to see you again, Phil.",
+"e": 2,
+"n": 9
+},
+"whisper-small.en|phone|A|bdl-a0006": {
+"hyp": "God bless them. I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|phone|A|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative debris.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|phone|A|bdl-a0008": {
+"hyp": "Gad, your letter pained just in time.",
+"e": 1,
+"n": 7
+},
+"whisper-small.en|phone|A|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|A|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|phone|A|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|phone|A|bdl-a0012": {
+"hyp": "Braxton shoved back his chair and rose to his feet.",
+"e": 1,
+"n": 10
+},
+"whisper-small.en|phone|A|bdl-a0014": {
+"hyp": "Now you're coming down to business, Phil, he exclaimed.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|B|bdl-a0001": {
+"hyp": "author of the Danger Trail, Phillip Steels, etc.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|clean|B|bdl-a0002": {
+"hyp": "Now that this particular case, um, apologize, do it more.",
+"e": 7,
+"n": 8
+},
+"whisper-small.en|clean|B|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men showed pants.",
+"e": 4,
+"n": 11
+},
+"whisper-small.en|clean|B|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|clean|B|bdl-a0007": {
+"hyp": "And you always want to see it in the superlative debris.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|clean|B|bdl-a0008": {
+"hyp": "Get your letter cream just in time.",
+"e": 2,
+"n": 7
+},
+"whisper-small.en|clean|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|B|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|clean|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|clean|B|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|clean|B|bdl-a0014": {
+"hyp": "Now you're coming down to business, Will, he exclaimed.",
+"e": 1,
+"n": 9
+},
+"whisper-small.en|phone|B|bdl-a0001": {
+"hyp": "Offer of the Danger Trail, Phillips deals, etc.",
+"e": 3,
+"n": 8
+},
+"whisper-small.en|phone|B|bdl-a0002": {
+"hyp": "Now that this particular case, um, apologize, do it and learn.",
+"e": 8,
+"n": 8
+},
+"whisper-small.en|phone|B|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|B|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|B|bdl-a0006": {
+"hyp": "God bless him, I hope I'll go on seeing them forever.",
+"e": 1,
+"n": 11
+},
+"whisper-small.en|phone|B|bdl-a0007": {
+"hyp": "And you will always want to see it in the superlative debris.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|B|bdl-a0008": {
+"hyp": "Get your letter cream just in time.",
+"e": 2,
+"n": 7
+},
+"whisper-small.en|phone|B|bdl-a0009": {
+"hyp": "He turned sharply and faced Gregson across the table.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|B|bdl-a0010": {
+"hyp": "Time to lay in a single hand in what looks like a losing game.",
+"e": 4,
+"n": 12
+},
+"whisper-small.en|phone|B|bdl-a0011": {
+"hyp": "If I ever needed a fighter in my life, I need one now.",
+"e": 0,
+"n": 13
+},
+"whisper-small.en|phone|B|bdl-a0012": {
+"hyp": "Gregson shoved back his chair and rose to his feet.",
+"e": 0,
+"n": 10
+},
+"whisper-small.en|phone|B|bdl-a0014": {
+"hyp": "Now you're coming down to Businessville, he explained.",
+"e": 3,
+"n": 9
+}
+}
