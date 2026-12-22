@@ -134,6 +134,11 @@ import TitanFlight
 #print axioms FieldGeometry.channel_over
 #print axioms SurfaceVisibility.two_pass
 #print axioms TitanFlight.vault_inside
+#print axioms TitanFlight.melt_le
+#print axioms TitanFlight.erosion_lower
+#print axioms TitanFlight.bore_open
+#print axioms TitanFlight.melt_eval
+#print axioms TitanFlight.erode_eval
 #print axioms TitanFlight.stride_nonneg
 #print axioms TitanFlight.stride_le_request
 #print axioms TitanFlight.stride_margin

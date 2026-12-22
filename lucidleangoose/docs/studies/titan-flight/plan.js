@@ -4,6 +4,15 @@ export const RADIUS = 2575000
 export function vault(dx, y, dz) {
   return ((((dx * dx) + ((y - (11 / 2)) * (y - (11 / 2)))) + (dz * dz)) - 36)
 }
+// Smooth minimum. Requires k > 0.
+export function melt(a, b, k) {
+  const h = Math.max((k - Math.max((a - b), (-(a - b)))), 0)
+  return (Math.min(a, b) - (((h * h) * (1 / 4)) / k))
+}
+// Erosion in metres, from the mouth weight and three sine values.
+export function erode(mouth, s1, s2, s3) {
+  return (((52 / 100) + (mouth * (94 / 100))) * ((((132 / 100) + ((37 / 100) * s1)) + ((44 / 100) * s2)) + ((43 / 100) * s3)))
+}
 // Requires a lower bound on distance in metres.
 export function safeStride(clearance, request) {
   return Math.min(Math.max(0, request), (Math.max(0, (clearance - (8 / 100))) * (1 / 2)))
