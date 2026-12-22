@@ -1,0 +1,25 @@
+job people-win seed 3 minutes 30 commit ac4eed34e9fcf9ca9024daf779d696e418254ec3
+4
+model name	: Intel(R) Xeon(R) 6973P-C
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 27 % | 0 % | 28 % | 24 % | 0 % | 44 % |
+200 cases; drives not scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Ruth | 34 % | 0 % | 28 % | 33 % | 0 % | 44 % |
+network start.pi
+200 cases; drives scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 16 % | 0 % | 34 % | 16 % | 0 % | 46 % |
+200 cases; drives not scaled
+
+| Person | same bin: wins | falls | script wins | bin at hip height: wins | falls | script wins |
+|---|---:|---:|---:|---:|---:|---:|
+| Alma | 30 % | 0 % | 34 % | 24 % | 0 % | 46 % |
