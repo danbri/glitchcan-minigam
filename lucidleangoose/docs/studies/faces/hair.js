@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=3'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=4'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -80,11 +80,12 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
       const want = Math.min(out * step(0, zone < 2 && S.flow === 'part' ? 6.5 : 2.2 + out, u + .5), out), miss = want - sd; if (miss > 0) { const into = dot(d, gc); d = along(d, gc, Math.max(0, -into) * .8 + miss * (short ? .5 : 1.1) * ds * 2) } else if (sd < 3.4 && c[1] > -1 && !short) d = along(d, gc, miss * .35 * ds) // lie on the layer below, do not stand off
       if (tuck) { if (c[2] < -2.7) tuck = 0; else { const to = along(ear, c, -1), far = len(to); d = along(unit(d), flat(to, gc), ds * mix(2.6, .5, step(3, 10, far))) } } else if (by && zone !== 2 && c[0] * by > 3 && c[1] < 6 && c[1] > -3) d = along(d, [0, 0, -1], ds * 1.4 * step(-3.6, -2, c[2]))
       if (by && zone !== 2 && zone !== 4 && c[1] < 0) d = along(d, [by * .55, 0, S.cut.fore ?? 0], ds * .36 * step(0, -4, c[1]) * step(4.5, 1, c[2]) * step(2, 5, c[0] * by)) // below the ear the side hair comes forward again, in front of the shoulder
+      if (S.cut?.hang && zone !== 2 && zone !== 4 && c[1] < 3) { const r = [c[0], 0, c[2] + 1.5], R = len(r); d = along(d, unit(r), ds * 1.2 * step(S.cut.hang, S.cut.hang - 2, R)) } // the long hair hangs outside the collar
       if (S.turn && c[1] < -3) { const mid = unit([-c[0], 0, -1.5 - c[2]]); d = along(d, mid, S.turn * ds * .16 * step(-4, -9, c[1])) }
       d = unit(d) }
     p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0012 * u + .0004, .003) + (b < 9 ? 0 : 0); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) }
     pts.push(p); const now = frame.cm(p)
-    if (zone === 2 && now[1] < S.fringe.cut - (S.fringe.tilt ?? 0) * now[0] - (S.fringe.drop ?? 0) * step(S.fringe.from ?? 3, 6, Math.abs(now[0])) * tail + .10 * Math.abs(now[0]) * -1 + (S.fringe.rag ?? .35) * noise(X * 1.3, S.seed, Y) + .2) break
+    if (zone === 2 && now[1] < S.fringe.cut - (S.fringe.tilt ?? 0) * now[0] - (S.fringe.drop ?? 0) * step(S.fringe.from ?? 3, 6, Math.abs(now[0])) * (S.fringe.rag ? 1 : tail) + .10 * Math.abs(now[0]) * -1 + (S.fringe.rag ?? .35) * noise(X * 1.3, S.seed, Y) + .2) break
     if (S.cut && zone !== 2 && now[1] < S.cut.y + layer - S.cut.front * clamp(now[2] / 6, -1, 1) + (S.cut.rag ?? .7) * noise(X * .8, Z * .8, S.seed)) break }
   // the same number of points on each guide, equal steps
   const sum = [0]; for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + len(along(pts[i], pts[i - 1], -1))); const all = sum.at(-1), o = new Float32Array(3 * POINTS); for (let k = 0, i = 0; k < POINTS; k++) { const w = all * k / (POINTS - 1); while (i < pts.length - 2 && sum[i + 1] < w) i++; const t = pts.length < 2 ? 0 : clamp((w - sum[i]) / (sum[i + 1] - sum[i] || 1)); for (let j = 0; j < 3; j++) o[3 * k + j] = mix(pts[i][j], (pts[i + 1] ?? pts[i])[j], t) }
@@ -134,7 +135,7 @@ export function groom(who, face, fields, most = FULL) {
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], mix(.86, 1.04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
+    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue

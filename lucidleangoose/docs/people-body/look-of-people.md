@@ -23,3 +23,19 @@ The owner: "Limbs also look oddly attached especially her right forearm." Measur
 10.6 cm (right) and 9.3 cm (left) from the arm axis; the rest of the sleeve is 5 to 6 cm. When the elbow bent, the corner stood out as a point. `CUFF` in
 `docs/studies/rummage/figure.js` now limits it to about 6.3 cm, from 13 cm below to 7 cm above the elbow. The solved arm did not change.
 The hunch is a different fault, in the learned dance: pelvis 25 degrees and chest 11 degrees forward (medians), knees never straight.
+
+## Ana: the target look (owner, 2026-12-22, about 22:00 UTC). This replaces earlier notes about her.
+"make her look like this one (photo is distorted with a vertical stretch but orherwise this a screenshot of first good muscle face). Add real hair hands and dance skills and orchard/rummage skills. The hair should be shoulder length with bangs/fringe. Slightly reddish brown. Green eyes. Resting puzzled face."
+
+Reference with the stretch removed: `ana/look-target.jpg`. State after the first step: `ana/look-now.png`.
+
+| Item | Value | State |
+|---|---|---|
+| Face | the 25 muscle pairs, no left-right difference, no lumps | done (`PLAIN` in `faces/head.js`) |
+| Skin | the smooth skin of the first version (`oldSkin`); no spots, scars, redness. The detailed skin stays behind a button of the faces page and for other people | done |
+| Eyes | green, iris [.085, .115, .055] linear | done |
+| Resting face | puzzled: `RESTING.Ana` in `faces/expressions.js`, muscle pulls that an expression, danger or effort replaces | done |
+| Hair colour | slightly reddish brown, melanin [1.05, .95] | done, to be judged with the new cut |
+| Hair cut | shoulder length, even ends, full straight fringe down to the brows, smooth fall | in work |
+| Hands | the five-finger hands with muscles on the same body | on the hands page; other tasks with body 3 |
+| Skills | dance, bin (rummage), orchard | dance and bin on study pages; all in the app `#ana`, see `../one-platform.md` |
