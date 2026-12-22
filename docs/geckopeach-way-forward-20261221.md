@@ -126,6 +126,9 @@ follows the speech rate has no measured gain at a usable rate; WORLD analysis an
    STARTED 2026-12-22, 20:50 UTC (branches wip/geckopeach-round2 and wip/geckopeach-targets). Findings of the independent check of the hiss repair (20:50 UTC) that this round must use:
    - The /t/ before /r/ and the /th/ before /r/ make one pulse of about 1 ms. In the man it is about +5 dB against the vowels (real men -9 to -6 dB). Possibly the click where /t/ goes into
      /b/ has the same cause (not tested). The agent of the branch wip/geckopeach-pulse repairs this. For the MAN it gives a knob and a recommended value, and the fit of this round sets it.
+     KNOBS FOR THE MAN (on master, neutral; found from levels, no judge score; `research/pulse-20261222/settings.json`, `man-P`). Neutral value, then recommended value:
+     `CONS_KNOBS.relR` 1, 0.6 (/t/ before /r/); `CONS_KNOBS.relL` 1, 0.25 (/t d/ before /l/); `GESTURE_KNOBS.thrDeg` -1, 0.86 and `CONS_KNOBS.relTHR` 1, 0.9 (/th/ before /r/: a narrow
+     gap, not a closure); `GESTURE_KNOBS.rTipWait` 0, 0.04; `SOURCE_KNOBS.returnRoom` 0, 3 (0.2 % of his periods have Te at 1 or later); `SOURCE_KNOBS.hfTop` 0, 3000 (his `hfNoise` above 8 kHz).
    - The man's vowels have 5 to 11 dB too much energy at 8 to 16 kHz. His `hfNoise` (0.0135) is one cause. The recognisers hear only up to 8 kHz.
    - Hold these inside real limits in each fit: hiss levels of all fricatives, peaks with more than one noise seed (the page uses a random seed), the vowel spectrum up to 16 kHz, and the
      closure instant of the glottal pulse (Te under 1).
