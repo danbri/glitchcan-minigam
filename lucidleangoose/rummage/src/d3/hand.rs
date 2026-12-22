@@ -23,7 +23,7 @@ pub const BONES: [[f64; 4]; 4] = [[0.463, 0.245, 0.143, 0.097], [0.446, 0.266, 0
 /// Knuckles to the thumb side of the third metacarpal, as shares of the breadth of the hand (Buchholz 1992). Palm side offset (m) and roll of the flexion axis (deg): my choice.
 const ACROSS: [f64; 4] = [0.251, 0.0, -0.206, -0.402]; const ARCH: [f64; 4] = [0.0, 0.0, -0.001, -0.004]; const ROLL: [f64; 4] = [-3.0, 0.0, 6.0, 13.0]; const BREADTH: f64 = 0.42;
 /// The near bone of the thumb is turned to face the fingers by this (deg), my choice: in a person the base joint and the knuckle do this when the thumb closes (Cooney 1981: 17 deg at the base).
-const TWIST: f64 = -25.0;
+const TWIST: f64 = -30.0;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.

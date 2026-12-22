@@ -4,13 +4,15 @@ use super::{body::*, hand::*, math::*, world::*}; use std::sync::Arc;
 pub type Aim = [f64; 23];
 pub struct Bench { pub sim: Sim, pub aim: [Option<Aim>; 2], /// Effort for the aim, 0 to 1.
     pub effort: [f64; 2], /// Extra activation of each tendon, from the controls.
-    pub drive: Vec<f64>, pub base: Case, /// 0: loose objects. 1: they cannot move. 2: a grip meter: it can slide but not turn, and has no weight.
+    pub drive: Vec<f64>, pub base: Case, /// Pad forces that the muscles must make: hand, two digits (0 to 3 finger, 4 thumb), force (N, body units). Each pad pushes toward the other one.
+    pub squeeze: Vec<(usize, usize, usize, f64)>, /// The same against an object: hand, digit, object, force.
+    pub hold: Vec<(usize, usize, usize, f64)>, /// 0: loose objects. 1: they cannot move. 2: a grip meter: it can slide but not turn, and has no weight.
     pub fixed: u8 }
 /// Stiffness (N m/rad) and damping of a wish for a joint.
 fn gain(n: usize) -> (f64, f64) { match n { 0 | 1 => (6.0, 0.25), 2 => (8.0, 0.25), 19 | 20 => (3.0, 0.03), 21 => (1.5, 0.015), 22 => (0.8, 0.008), _ => [(1.6, 0.02), (1.0, 0.012), (0.9, 0.010), (0.35, 0.004)][(n - 3) % 4] } }
 impl Bench {
     pub fn new(model: Arc<Model>) -> Bench { let base = Case { rim: 0.4, near: 6.0, side: 6.0, width: 0.4, span: 0.4, depth: 0.3, core: [0.5; 2], turn: 0.0, strength: 1.0, mu: 0.6, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 1, steps: false, dull: 0.0, weary: 0.0 };
-        let mut sim = Sim::new(model, base); sim.objs.clear(); let mut h = vec![true; ND]; for j in 0..NJ { if is_hand(j) { h[j + 6] = false; } } sim.held = Some(h); sim.tendon.loose = [true; 2]; let n = sim.tendon.act.len(); let mut b = Bench { sim, aim: [None; 2], effort: [1.0; 2], drive: vec![0.0; n], base, fixed: 0 }; b.arms([[45.0, 10.0, 0.0, 95.0]; 2]); b }
+        let mut sim = Sim::new(model, base); sim.objs.clear(); let mut h = vec![true; ND]; for j in 0..NJ { if is_hand(j) { h[j + 6] = false; } } sim.held = Some(h); sim.tendon.loose = [true; 2]; let n = sim.tendon.act.len(); let mut b = Bench { sim, aim: [None; 2], effort: [1.0; 2], drive: vec![0.0; n], base, squeeze: vec![], hold: vec![], fixed: 0 }; b.arms([[45.0, 10.0, 0.0, 95.0]; 2]); b }
     /// Hold the arms: shoulder flexion, abduction, turn in, and elbow flexion (deg), right and left.
     pub fn arms(&mut self, a: [[f64; 4]; 2]) { for (s, l) in [ARM, LARM].into_iter().enumerate() { for n in 0..4 { self.sim.q[l + n] = a[s][n].to_radians(); } } self.sim.kin(); self.sim.lengths(); }
     pub fn set(&mut self, hand: usize, a: &Aim) { for (n, j) in HANDS[hand].all().into_iter().enumerate() { if !a[n].is_nan() { self.sim.q[j] = a[n].to_radians(); self.sim.qd[j + 6] = 0.0; } } self.sim.kin(); self.sim.lengths(); }
@@ -19,6 +21,9 @@ impl Bench {
     pub fn put(&mut self, x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3) { self.sim.objs.push(Obj::new(x, q, m, i, caps, colour)); self.sim.asleep = false; }
     pub fn step(&mut self) { let md = self.sim.model.clone(); let load = md.soft; self.sim.tendon.want.iter_mut().for_each(|w| *w = 0.0);
         for (s, h) in HANDS.iter().enumerate() { if let Some(a) = &self.aim[s] { for (n, j) in h.all().into_iter().enumerate() { if a[n].is_nan() { continue; } let (k, d) = gain(n); self.sim.tendon.want[j] = load * self.effort[s] * (k * (a[n].to_radians() - self.sim.q[j]) - d * self.sim.qd[j + 6]); } } }
+        let mut push: Vec<(usize, usize, V3, V3)> = vec![]; for (h, a, b, f) in &self.squeeze { let (p, _) = self.pad_at(*h, *a); let (q, _) = self.pad_at(*h, *b); let (ca, cb) = (self.core(*h, *a), self.core(*h, *b)); let n = mul(unit(sub(cb, ca)), *f); push.push((*h, *a, p, n)); push.push((*h, *b, q, mul(n, -1.0))); }
+        for (h, d, o, f) in &self.hold { if let Some(o) = self.sim.objs.get(*o) { let (p, n) = self.pad_at(*h, *d); push.push((*h, *d, p, mul(unit(add(n, unit(sub(o.x, self.core(*h, *d))))), *f))); } }
+        for (h, d, p, f) in push { let h = &HANDS[h]; let k = if d == 4 { h.tend } else { h.end[d] }; let w = Sf { n: cross(sub(p, self.sim.x), f), f }; let mut d = md.first[k] + md.count[k] - 1; while d != NONE && d >= 6 && is_hand(d - 6) { self.sim.tendon.want[d - 6] += self.sim.kin.s[d].dot(w); d = md.parent[d]; } }
         self.sim.tendon.drive.copy_from_slice(&self.drive); self.sim.asleep = self.sim.objs.is_empty(); if self.fixed > 0 { let slide = self.fixed == 2; let was: Vec<(V3, Quat)> = self.sim.objs.iter().map(|o| (o.x, o.q)).collect(); for o in self.sim.objs.iter_mut() { o.v = if slide { mul(o.v, 0.9) } else { [0.0; 3] }; o.v[1] += G * DT; o.w = [0.0; 3]; } self.sim.step(&[0.0; NM], &[0.0; NJ]); for (o, w) in self.sim.objs.iter_mut().zip(was) { o.w = [0.0; 3]; if slide { let x = o.x; o.move_to(x, w.1); } else { o.v = [0.0; 3]; o.move_to(w.0, w.1); } } } else { self.sim.step(&[0.0; NM], &[0.0; NJ]); } }
     /// A place in the frame of a palm, given for the right hand (the left is the mirror image), in shares of the length of the hand.
     pub fn at_palm(&self, hand: usize, p: V3) -> V3 { let h = HAND_LENGTH * self.sim.model.dim.hand; self.sim.place(HANDS[hand].palm, [p[0] * h, p[1] * h, p[2] * h * if hand == 0 { 1.0 } else { -1.0 }]) }
@@ -26,6 +31,8 @@ impl Bench {
     pub fn cord(&self, hand: usize, name: &str) -> usize { self.sim.model.tendons.iter().position(|t| t.hand == hand && t.name == name).expect(name) }
     pub fn cords(&self, hand: usize, part: &str) -> Vec<usize> { self.sim.model.tendons.iter().enumerate().filter(|(_, t)| t.hand == hand && t.name.starts_with(part)).map(|x| x.0).collect() }
     pub fn run(&mut self, seconds: f64) { for _ in 0..(seconds / DT) as usize { self.step(); } }
+    /// Middle of the end segment of a digit.
+    pub fn core(&self, hand: usize, digit: usize) -> V3 { let (p, n) = self.pad_at(hand, digit); let r = if digit == 4 { THICK[4][2] } else { THICK[digit][2] } * HAND_LENGTH * self.sim.model.dim.hand / 0.19; sub(p, mul(n, r)) }
     /// Middle of the pad of an end segment and the direction out of it (0 to 3 finger, 4 thumb).
     pub fn pad_at(&self, hand: usize, digit: usize) -> (V3, V3) { let h = &HANDS[hand]; let b = if digit == 4 { h.tend } else { h.end[digit] }; let l = HAND_LENGTH * self.sim.model.dim.hand; let (long, r) = if digit == 4 { (THUMB_BONES[2] * l, THICK[4][2]) } else { (BONES[digit][3] * l, THICK[digit][2]) }; let z = [0.0, 0.0, if hand == 0 { -1.0 } else { 1.0 }]; (self.sim.place(b, [0.0, -0.62 * long, z[2] * r * l / 0.19]), mv(&self.sim.kin.r[b], z)) }
     /// The shapes near a hand in the frame of its palm (mm), for a quick picture: `s x y z x y z r kind`, and contacts `c x y z nx ny nz force`.
