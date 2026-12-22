@@ -14,3 +14,6 @@ Rule between them: the character session supplies one module for each part, with
 1. **Skin** (`docs/studies/faces/skin.js`, branch `wip/skin`)
 2. **Hair** (`docs/studies/faces/hair.js`, branch `wip/hair`)
 3. Later: body shape and soft tissue that moves (belly, cheeks, upper arm, thigh), driven by the present physics.
+
+## Only Ana (owner, 2026-12-22)
+"Suspend all characters except Ana as they are lower quality". The pages show only Ana (`SHOWN` in `docs/studies/rummage/people.js`; `EVERYONE` still has all twelve for the build scripts). No data, network or result is deleted. New practice, skin, hair and hands are for Ana only. The others return when they are as good as Ana.

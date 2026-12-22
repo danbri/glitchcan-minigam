@@ -2,7 +2,7 @@
 // Record: docs/people-body/ana-push.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=3'
-import { PEOPLE } from '../rummage/people.js?v=2'
+import { PEOPLE } from '../rummage/people.js?v=3'
 import { bodyFace } from '../faces/body.js?v=7'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
