@@ -115,3 +115,14 @@ its ends, so that it has no sharp corner.  The WebGPU version is the same: [pict
 
 To get a picture of `hair-gpu.html` in software WebGPU: open it with `?hold`, call `__hair.draw(time, texture)` once into a texture of the size of the canvas on
 the page, and copy the texture to a buffer. A screenshot of the canvas is empty, and the free loop stopped the software device.
+
+## The haircut of Ana (2026-12-22, second version)
+
+Target: `ana/look-target.jpg`. Pictures: [front, 45 degrees, back, at 1.2 m, sides](hair/ana-haircut.jpg) (software renderer). This replaces `tuck: -1` above.
+- Fringe: `half` 6.4 cm, cut at the brows, `rag` .12 (even ends), `thick` .8 of the layer, thus it stands clear of the brow and no skin shows through.
+- Even ends: `rag` .2 on the whole head takes away the differences in length of the strands and locks. The ends become thin only in the last 12 mm; before, they were
+  half transparent over the last fifth of a strand and showed the skin as grey.
+- `cut.hang` 8.1 cm: the long hair stays at this distance from the neck axis, outside the collar. Without it the guides fell into the collar and wandered there.
+- `tuck: 2`: both ears are free in part. `cut.fore` brings the side hair forward in front of the shoulder.
+- White shine is 0.17 (was 0.32) and light through a fibre is halved, for all persons, in GLSL and WGSL. Both were set by eye against the target picture.
+- Still wrong: a pale patch at the crown from behind, yellow light in the fringe from her left side, and a visible border between fringe and side hair.
