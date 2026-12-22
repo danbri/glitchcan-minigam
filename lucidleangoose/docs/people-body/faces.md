@@ -151,7 +151,7 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - At the widest jaw a crease shows at the angle of the jaw.
 - The upper lip hides the upper front teeth when only the jaw opens. The lower front teeth are low.
 - Hair is still the old hard shell. On the women it covers one brow or a part of it. The front edge of the hair of some men is jagged.
-- Skin at the neck and the collar can show a small gap on a large turn of the head.
+- When a person bends far, the collar can open and show a part of the earlier neck (Finn at the bin).
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.
 - The speed test used a software renderer on a busy machine. No phone was tested.
