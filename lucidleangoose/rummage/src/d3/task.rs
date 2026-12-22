@@ -108,6 +108,7 @@ impl Env {
         if grip && k[1] > c.rim + 0.06 / dim.len { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
         r -= (300.0 * knock).min(1.0);
+        if let Some(m) = &self.mood { r -= 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
         if self.mood.is_some() { self.rouse(300.0 * knock.max(0.0), shove); }
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
         if self.held >= HOLD && !self.left { self.won = true; self.done = true; r += 5.0; }

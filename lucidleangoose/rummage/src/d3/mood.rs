@@ -39,8 +39,8 @@ impl Mood {
     pub fn eyes(&self) -> Look { let (d, q) = (self.danger(), self.rest()); Look { fast: 1.0 + 0.3 * d - 0.4 * q, need: 1.0 - 0.25 * d + 2.0 * q, stay: 1.0 - 0.4 * d, back: 1.0 + 2.5 * d - 0.5 * q, moves: 0.4 * (1.0 + 2.0 * d) * (1.0 - 0.9 * q), side: 2.0 * q, free: 1.0 - d, turn: d > 0.0, head: (0.3 + 0.7 * d) * (1.0 - q) } }
     /// Muscles: the common part of each pair (tone) and the drive of the network. `a`, `b`: the two muscles of a pair.
     pub fn tone(&self, a: f64, b: f64) -> (f64, f64) { let (d, q) = (self.danger(), self.rest()); let (co, g) = (0.5 * (a + b) * (1.0 - 0.6 * q) + 0.04 * d, 0.5 * (a - b)); (co + g, co - g) }
-    /// Gains of the balance reflex: up to 15 % stiffer in danger, 8 % softer at rest. Lead time, foot rule and aim stay (they were tuned as a set).
-    pub fn gains(&self) -> Reflex { let mut r = self.reflex; let k = 1.0 + 0.15 * self.danger() - 0.08 * self.rest(); for i in 3..16 { r.p[i] *= k; } r }
+    /// Gains of the balance reflex: up to 15 % stiffer in danger. Softer at rest was tried: she fell more and needed more effort. Lead time, foot rule and aim stay (they were tuned as a set).
+    pub fn gains(&self) -> Reflex { let mut r = self.reflex; let k = 1.0 + 0.15 * self.danger(); for i in 3..16 { r.p[i] *= k; } r }
     /// For a face or a voice: breaths, blinks and heart beats each minute.
     pub fn signs(&self) -> [f64; 3] { let l = self.level; [11.0 + 21.0 * l * l + 4.0 * l, (18.0 - 20.0 * l).max(4.0), 62.0 + 80.0 * l] }
 }
