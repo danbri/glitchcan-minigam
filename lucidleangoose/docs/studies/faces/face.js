@@ -56,7 +56,7 @@ export class Face {
       let yaw = 0, pitch = 0; if (g) { const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; yaw = clamp(Math.atan2(z, x), -.75, .75); pitch = clamp(Math.atan2(y, Math.hypot(x, z)), -.7, .5) }
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
-      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * .85 / e.gap, up = clamp(.10 + .62 * (1 - lift / .5) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.42, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
+      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, up = clamp(.10 + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
       e.up = ease(e.up, up, dt, up > e.up ? .018 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
     }
   }

@@ -7,7 +7,7 @@ let shared; const common = () => shared ??= (async () => { const pic = async (f,
   const [b, skin, lines] = await Promise.all([get('face.bin?v=1').then(r => r.arrayBuffer()), pic('skin.jpg?v=1'), pic('lines.jpg?v=1')]); return { face: unpack(b), skin, lines } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
 const TONE = [.55, .345, .255], IRIS = { Ana: [.16, .07, .025], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
-const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011] }, BASE = [.055, .032, .021]
+const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.105, .066, .032], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const num = v => v.toFixed(4)
 const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`

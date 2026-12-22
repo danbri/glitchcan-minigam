@@ -76,7 +76,7 @@ def person(z, h, name, form):
     wide = lambda p: cheek+(jaw-cheek)*(1-step(-7.3, 2.7, p[:, 1])); inner = step(-12, -8, x[:, 1])
     y = x.copy(); y[:, 0] *= 1+(wide(x)-1)*inner; k = step(8.8, 12.6, x[:, 2])*(1-step(1.7, 3.6, abs(x[:, 0])))*step(-2.2, -.6, x[:, 1])*(1-step(3, 5.4, x[:, 1])); y[:, 2] += (nose-1)*2.5*k*step(9, 12.6, x[:, 2])
     # below the collar the neck is a plain tube: the clothes and the earlier chest cover it
-    low = 1-step(-9.4, -5.8, y[:14062, 1]); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
+    low = (1-step(-9.4, -5.8, y[:14062, 1]))*np.maximum(1-step(1.5, 4.5, y[:14062, 2]), 1-step(-14.5, -10.5, y[:14062, 1])); q = np.c_[y[:14062, 0]/5.5, (y[:14062, 2]+.9)/5.4]; r_ = np.linalg.norm(q, axis=1); k = np.where(r_ > 1, 1+low*(1/np.maximum(r_, 1e-6)-1), 1); y[:14062, 0] *= k; y[:14062, 2] = (y[:14062, 2]+.9)*k-.9
     eyes = []
     for lo in (21451, 23021): # left, right: the eyeball stays round, and the lids move with it as one piece
         b = x[lo:lo+770]; A = np.c_[2*b, np.ones(len(b))]; q = np.linalg.lstsq(A, (b**2).sum(1), rcond=None)[0]; e, R = q[:3], np.sqrt(q[3]+q[:3]@q[:3]); m = np.array([e[0]*wide(e[None])[0], e[1], e[2]]); w = 1-step(R*1.05, R*1.9, np.linalg.norm(x-e, axis=1)); y += w[:, None]*(x+(m-e)-y); eyes.append((m, R)); v = y[:9409]-m; r_ = np.linalg.norm(v, axis=1); y[:9409] = m+v*np.where((r_ < R*1.015) & (v[:, 2] > -.1*R), R*1.015/np.maximum(r_, 1e-6), 1)[:, None]
