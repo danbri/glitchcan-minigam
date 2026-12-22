@@ -1,0 +1,34 @@
+bdl 99 751
+rms 100 751
+aew 100 751
+p311 98 753
+p334 94 753
+p345 96 751
+p360 99 753
+jmk 100 751
+p311m1 97 753
+p334m1 97 753
+p345m1 98 751
+p360m1 95 753
+e_man 100 747
+e_man168 100 747
+e_old 100 747
+e_manV 100 747
+e_manP 100 747
+e_manF 100 745
+simple measures 543 of 735
+e_man 541 measures: outside 43 %, fault 15.7 %, median |d| 1.10
+e_man168 541 measures: outside 42 %, fault 14.0 %, median |d| 1.10
+e_old 541 measures: outside 43 %, fault 16.5 %, median |d| 1.11
+e_manV 541 measures: outside 45 %, fault 15.3 %, median |d| 1.11
+e_manP 541 measures: outside 42 %, fault 15.7 %, median |d| 1.08
+e_manF 541 measures: outside 37 %, fault 10.0 %, median |d| 1.00
+jmk 543 measures: outside 42 %, fault 9.6 %, median |d| 1.07
+one man against six: bdl 543 measures: outside 28 %, fault 2.4 %, median |d| 0.81
+one man against six: rms 543 measures: outside 18 %, fault 2.0 %, median |d| 0.62
+one man against six: aew 543 measures: outside 32 %, fault 3.5 %, median |d| 0.87
+one man against six: p311 541 measures: outside 41 %, fault 8.9 %, median |d| 1.08
+one man against six: p334 543 measures: outside 28 %, fault 1.8 %, median |d| 0.83
+one man against six: p345 543 measures: outside 27 %, fault 1.8 %, median |d| 0.70
+one man against six: p360 543 measures: outside 22 %, fault 2.2 %, median |d| 0.66
+robust faults of e_man 82

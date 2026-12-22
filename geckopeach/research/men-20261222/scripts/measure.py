@@ -119,7 +119,7 @@ def run(d, planned=False):
                         sl = [np.polyfit(t[a:a + 6], y[a:a + 6], 1)[0] for a in range(len(y) - 5)] if np.isfinite(y).all() else []
                         v[nm] = r1(np.percentile(np.abs(sl), 80), 2) if len(sl) > 4 else None  # percent for each 10 ms = this value
                 # nasality: peak near F1 and near 250 Hz and 950 Hz (A1, P0, P1) at 15, 35, 55 ms from each edge
-                if p['p'] in ('AA', 'AE', 'AH', 'AX', 'EH', 'AO', 'OW', 'ER', 'IH', 'EY') and du >= .06 and ff[0]:
+                if p['p'] in ('AA', 'AE', 'AH', 'AX', 'EH', 'AO', 'OW', 'ER', 'IH', 'EY') and du >= .06 and (ff[0] or 0) > 200:
                     for side, nb, sg, e0 in (('N>V', pv, 1, t0), ('V>N', nx, -1, t1)):
                         if nb in NAS or nb in ORAL:
                             o = []
