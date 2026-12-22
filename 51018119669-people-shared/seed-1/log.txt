@@ -1,0 +1,8 @@
+job people-shared seed 1 minutes 330 commit 398c52aa43ba72e98c11b13cd88a8e6d25105988
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+2.0 min it 43 steps 1.06M | practice wins 0.419 falls 0.005 grip 0.49 lift 0.192 (4578) reward 0.0154 belief error 92 mm | from rest wins 0.46 falls 0.00 grip 0.53 | lr 3.6e-5 kl 0.0089 std 0.25 simtime 67%
+4.1 min it 85 steps 2.09M | practice wins 0.447 falls 0.004 grip 0.53 lift 0.207 (4867) reward 0.0188 belief error 91 mm | from rest wins 0.47 falls 0.00 grip 0.54 | lr 4.3e-5 kl 0.0107 std 0.25 simtime 66%
+6.1 min it 127 steps 3.12M | practice wins 0.485 falls 0.003 grip 0.57 lift 0.228 (5085) reward 0.0221 belief error 89 mm | from rest wins 0.56 falls 0.00 grip 0.62 | lr 4.3e-5 kl 0.0112 std 0.25 simtime 65%
+8.2 min it 169 steps 4.15M | practice wins 0.513 falls 0.005 grip 0.60 lift 0.242 (5310) reward 0.0249 belief error 87 mm | from rest wins 0.60 falls 0.00 grip 0.64 | lr 4.3e-5 kl 0.0117 std 0.25 simtime 65%
+10.2 min it 211 steps 5.19M | practice wins 0.547 falls 0.004 grip 0.63 lift 0.257 (5550) reward 0.0281 belief error 88 mm | from rest wins 0.62 falls 0.00 grip 0.69 | lr 4.3e-5 kl 0.0119 std 0.26 simtime 65%
