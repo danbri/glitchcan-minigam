@@ -35,6 +35,37 @@ pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0,
 pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0, 30.0, 10.0, 25.0, 0.0, 25.0, 10.0, 25.0, 0.0, 25.0, 10.0, 12.0, 10.0, 15.0, 20.0];
 /// Is this hinge in a hand or a forearm turn?
 pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
+/// Body 3 seen as body 2 (one hinge for each digit), for the networks that practised with body 2. Angle of a digit: the sum of its joint angles times SHARE, less OFFSET (deg), so that the
+/// pads meet on the core at the same angle in both bodies. The same shares carry a torque of that hinge to the joints. Digit 1 is the mean of the middle, ring and little finger.
+/// Finger: knuckle, middle joint, end joint. Thumb: base, knuckle, end joint. Choice, tuned with the bin (docs/people-body/hands.md).
+pub const SHARE: [[f64; 3]; 2] = [[1.0, 0.5, 0.2], [1.0, 0.6, 0.3]]; pub const OFFSET: [f64; 3] = [83.0, 83.0, 35.0];
+/// The real pinch point lies further in front of the palm than the grip point of body 2. So the networks see the palm turned: wrist bend and side bend are this much (deg) more than in truth, and
+/// the grip point is where the pads of thumb, index and middle finger meet (m, palm frame, hand of 0.183 m).
+pub const TURNED: [f64; 2] = [20.0, 5.0]; pub const MEET: V3 = [0.012, -0.112, -0.069];
+pub const SHAPE: [[(f64, f64); 3]; 2] = [[(43.0, 0.78), (46.0, 0.44), (20.0, 0.0)], [(17.0, 0.80), (12.0, 0.33), (9.0, 0.0)]];
+type View = ([[f64; 3]; 2], [f64; 3], [f64; 2], V3, f64);
+fn view() -> &'static View { static S: std::sync::OnceLock<View> = std::sync::OnceLock::new(); S.get_or_init(|| { let mut v = (SHARE, OFFSET, TURNED, MEET, 2.0); if let Ok(t) = std::env::var("FIRM") { v.4 = t.parse().unwrap(); } if let Ok(t) = std::env::var("TURN") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); v.2 = [x[0], x[1]]; if x.len() > 4 { v.3 = [x[2], x[3], x[4]]; } } if let Ok(t) = std::env::var("VIEW") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); for i in 0..3 { v.0[0][i] = x[i]; v.0[1][i] = x[3 + i]; v.1[i] = x[6 + i]; } } v }) }
+/// The joints of digit d of the right hand with their shares.
+fn digit(d: usize) -> ([(usize, f64); 9], usize) { let h = &HANDS[0]; let s = &view().0; let mut o = [(0, 0.0); 9]; if d == 2 { for (i, j) in [h.cmc[0], h.tmp, h.tip].into_iter().enumerate() { o[i] = (j, s[1][i]); } return (o, 3); }
+    let (f, k) = if d == 0 { (0..1, 1.0) } else { (1..4, 1.0 / 3.0) }; let mut n = 0; for f in f { for (i, j) in [h.mcp[f], h.pip[f], h.dip[f]].into_iter().enumerate() { o[n] = (j, k * s[0][i]); n += 1; } } (o, n) }
+/// Is this link part of a digit that can press the core? 0: a finger, 1: the thumb.
+pub fn finger_or_thumb(b: usize) -> Option<usize> { if b == THUMB { return Some(1); } if b == FINGER || b == FINGER2 { return Some(0); } if !REAL { return None; } let h = &HANDS[0]; if [h.meta, h.tprox, h.tend].contains(&b) { Some(1) } else if h.prox.contains(&b) || h.mid.contains(&b) || h.end.contains(&b) { Some(0) } else { None } }
+impl Sim {
+    /// Angle and speed of hinge j of body 2.
+    pub fn as_two(&self, j: usize) -> (f64, f64) { if !REAL || !(ARM + 5..HAND + 3).contains(&j) { return (self.q[j], self.qd[j + 6]); } if j < HAND { return (self.q[j] + view().2[j - ARM - 5].to_radians(), self.qd[j + 6]); } let (v, n) = digit(j - HAND); let mut o = (-view().1[j - HAND].to_radians(), 0.0); for (i, k) in &v[..n] { o.0 += k * self.q[*i]; o.1 += k * self.qd[*i + 6]; } o }
+    /// Directions of the palm, as the networks know them.
+    pub fn palm_two(&self) -> M3 { let r = self.kin.r[PALM]; if !REAL { return r; } let a = view().2; turn(&turn(&r, 0, a[0].to_radians()), 2, a[1].to_radians()) }
+    /// Where thumb and fingers meet.
+    pub fn grip_real(&self) -> V3 { self.place(PALM, mul(view().3, self.model.dim.hand)) }
+    /// Carry the torques of the three digit hinges of body 2 to the joints.
+    pub(super) fn share_out(&self, req: &mut [f64; NJ]) { let t = [req[HAND], req[HAND + 1], req[HAND + 2]]; for d in 0..3 { req[HAND + d] = 0.0; } for d in 0..3 { let (v, n) = digit(d); for (i, k) in &v[..n] { req[*i] += k * t[d]; } } self.keep_shape(req); }
+    /// The posture reflex of the digits: opening and closing goes along a path of the joints that keeps the pads at one depth in front of the palm, as in a precision grip. The path comes from
+    /// the search `hand3 where`. The reflex acts only across the path: a joint that leaves it gets a torque back to it. `SHAPE`: angle where the pads meet, and share of the closing, for each joint.
+    fn keep_shape(&self, req: &mut [f64; NJ]) { let h = &HANDS[0]; let load = self.model.soft * view().4; let s = &view().0; let deg = |j: usize| self.q[j].to_degrees();
+        let mut pull = |j: usize, to: f64, (k, d): (f64, f64)| req[j] += load * (k * (to - deg(j)).to_radians() - d * self.qd[j + 6]);
+        for f in 0..4 { let j = [h.mcp[f], h.pip[f], h.dip[f]]; let sum: f64 = (0..3).map(|i| s[0][i] * deg(j[i])).sum(); let at: f64 = (0..3).map(|i| s[0][i] * SHAPE[0][i].0).sum(); let g: f64 = (0..3).map(|i| s[0][i] * SHAPE[0][i].1).sum(); let x = (sum - at) / g; for i in 0..3 { pull(j[i], SHAPE[0][i].0 + SHAPE[0][i].1 * x, [(1.6, 0.02), (0.9, 0.010), (0.35, 0.004)][i]); } pull(h.spread[f], [2.0, 0.0, 0.0, 0.0][f], (1.0, 0.012)); }
+        let j = [h.cmc[0], h.tmp, h.tip]; let sum: f64 = (0..3).map(|i| s[1][i] * deg(j[i])).sum(); let at: f64 = (0..3).map(|i| s[1][i] * SHAPE[1][i].0).sum(); let g: f64 = (0..3).map(|i| s[1][i] * SHAPE[1][i].1).sum(); let x = (sum - at) / g; for i in 0..3 { pull(j[i], SHAPE[1][i].0 + SHAPE[1][i].1 * x, [(3.0, 0.03), (1.5, 0.015), (0.8, 0.008)][i]); } pull(h.cmc[1], 14.0, (3.0, 0.03)); }
+}
 /// Zones of the skin of a hand: right 0 to 6, left 12 to 18.
 pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
 /// A soft finger pad: force A (exp(B x) - 1) at the depth x: 1 N at 2 mm, 4 N at 3 mm, 200 N at 6 mm, then a straight line (choice, near what is known of the finger pulp).

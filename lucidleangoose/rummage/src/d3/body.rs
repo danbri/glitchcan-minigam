@@ -9,7 +9,7 @@
 //! and hand, and the ranges and peaks of the other joints are from general anatomy tables or are my choice (marked *).
 use super::{human::{Shoulder, PARTS, RANGE}, math::*};
 /// Body 2: 17 links, 31 hinges. The feature `hands` adds the links and hinges of two real hands behind them (hand.rs).
-pub const BB: usize = 17; pub const BJ: usize = 31; pub const REAL: bool = cfg!(feature = "hands");
+pub const BB: usize = 17; pub const BJ: usize = 31; pub const BM: usize = 2 * BJ; pub const REAL: bool = cfg!(feature = "hands");
 pub const NB: usize = if REAL { 49 } else { BB }; pub const NJ: usize = if REAL { 71 } else { BJ }; pub const ND: usize = NJ + 6; pub const NM: usize = 2 * NJ;
 /// One bit for each degree of freedom.
 #[cfg(feature = "hands")] pub type Mask = u128; #[cfg(not(feature = "hands"))] pub type Mask = u64;

@@ -93,7 +93,7 @@ impl Sim {
     }
     pub fn place(&self, b: usize, p: V3) -> V3 { add(self.kin.p[b], mv(&self.kin.r[b], p)) }
     pub fn speed_at(&self, b: usize, x: V3) -> V3 { self.kin.vel[b].at(sub(x, self.x)) }
-    pub fn grip(&self) -> V3 { self.place(PALM, mul(GRIP, self.model.dim.hand)) }
+    pub fn grip(&self) -> V3 { if REAL { return self.grip_real(); } self.place(PALM, mul(GRIP, self.model.dim.hand)) }
     /// Corner k of the soles: 0..4 right (heel in, heel out, toe in, toe out), 4..8 left.
     pub fn sole(&self, k: usize) -> (usize, V3) { let (b, s) = if k < 4 { (RFOOT, 1.0) } else { (LFOOT, -1.0) }; (b, self.place(b, [SOLE[k % 4 / 2], -FLOOR, s * if k % 2 == 0 { -SOLE_HALF } else { SOLE_HALF }])) }
     pub fn mid_feet(&self) -> V3 { mul(add(self.place(RFOOT, [0.045, -FLOOR, 0.0]), self.place(LFOOT, [0.045, -FLOOR, 0.0])), 0.5) }
@@ -120,9 +120,9 @@ impl Sim {
         let c = k.comp[0]; k.com = add(o, mul(c.c, 1.0 / c.m)); let mut p = [0.0; 3]; for b in 0..NB { p = add(p, own[b].on(k.vel[b]).f); } k.vcom = mul(p, 1.0 / c.m);
     }
     /// Moment arms, lengths and speeds of the muscles.
-    pub(super) fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (sn, cs) = (sin(self.q[j]), cos(self.q[j]));
-        for s in 0..2 { let m = 2 * j + s; let [sb, cb, lo] = self.trig[m]; let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * self.q[j] + 0.4 * (sn * cb - cs * sb) - lo) / self.l0[m];
-            self.arm[m] = r; self.len[m] = if s == 0 { 1.38 - path } else { 0.62 + path }; let z = (self.len[m] - 1.0) / 0.62; self.fl[m] = (1.0 - z * z).max(0.05); self.speed[m] = self.qd[j + 6] * r / self.l0[m] * if s == 0 { -1.0 } else { 1.0 }; } } }
+    pub(super) fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (q, qd) = self.as_two(j); let (sn, cs) = (sin(q), cos(q));
+        for s in 0..2 { let m = 2 * j + s; let [sb, cb, lo] = self.trig[m]; let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * q + 0.4 * (sn * cb - cs * sb) - lo) / self.l0[m];
+            self.arm[m] = r; self.len[m] = if s == 0 { 1.38 - path } else { 0.62 + path }; let z = (self.len[m] - 1.0) / 0.62; self.fl[m] = (1.0 - z * z).max(0.05); self.speed[m] = qd * r / self.l0[m] * if s == 0 { -1.0 } else { 1.0 }; } } }
     /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
     /// nominal body. It asks the legs for the ground force that returns the mass centre over the feet, inside the soles.
     pub fn balance(&self) -> [f64; NJ] {
@@ -175,7 +175,7 @@ impl Sim {
             // Ligaments: a soft zone before the limit, then a stiff stop.
             let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] = t; kd[d] = k; }
-        if REAL { self.pull(&req, &mut tau, &mut kd, &mut cords); }
+        if REAL { self.share_out(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
         let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
