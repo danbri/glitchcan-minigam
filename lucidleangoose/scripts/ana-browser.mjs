@@ -63,7 +63,8 @@ try {
     for (let i = 0; i < 8; i++) { await draw(0); await page.waitForTimeout(150) } // the flight goes by the clock of the page
     const tapped = await draw(0, 'double-tap')
     assert.ok(far(tapped.target, tapped.face) < 0.03, 'double tap: ' + far(tapped.target, tapped.face))
-    await page.tap('#ana-face'); await page.tap('#ana-face'); await draw(0)
+    assert.equal(await page.getAttribute('#ana-face', 'aria-pressed'), 'true')
+    await page.tap('#ana-face'); await draw(0)
     await page.tap('#ana-push')
     assert.equal(await page.evaluate(() => player.paused), false)
     await page.evaluate(() => { player.paused = true })
