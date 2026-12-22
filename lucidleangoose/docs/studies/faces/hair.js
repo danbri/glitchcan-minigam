@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=6'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=7'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -161,7 +161,9 @@ export class Motion {
     this.owed = Math.min(this.owed + dt, 3 * h); if (this.owed < h * .5) return false; const from = this.last, n = Math.max(1, Math.round(this.owed / h)); for (let k = 1; k <= n; k++) { const t = k / n, m = pose.map((v, i) => mix(from[i], v, t)); this.tick(h, m.slice(0, 16), m.slice(16), wind, W, calm) } this.owed = 0; this.last = pose; this.pull(H); return true
   }
   tick(h, H, C, wind, W, calm) {
-    const { g, x, old, keep, link } = this, { rest, G, S, long, head, chest } = g, P = POINTS, q = [0, 0, 0], T = (this.time += h), stiff = S.flow === 'out' ? .5 : S.long ? .035 : .22, damp = mix(.955, .8, calm), jump = Math.hypot(H[12] - (this.hx ?? H[12]), H[13] - (this.hy ?? H[13]), H[14] - (this.hz ?? H[14])) > .25; [this.hx, this.hy, this.hz] = [H[12], H[13], H[14]]
+    const { g, x, old, keep, link } = this, { rest, G, S, long, head, chest } = g, P = POINTS, q = [0, 0, 0], T = (this.time += h), stiff = S.flow === 'out' ? .5 : S.long ? S.hold ?? .035 : .22, damp = mix(.955, .8, calm), jump = Math.hypot(H[12] - (this.hx ?? H[12]), H[13] - (this.hy ?? H[13]), H[14] - (this.hz ?? H[14])) > .25; [this.hx, this.hy, this.hz] = [H[12], H[13], H[14]]
+    // Quick moves of the head (more than 1.2 m/s, also at a low frame rate) carry the hair with them: only the first part of the move throws it.
+    const was = this.held; this.held = H; if (was && !jump) { const move = Math.hypot(H[12] - was[12], H[13] - was[13], H[14] - was[14]) + .15 * Math.hypot(...[0, 1, 2, 4, 5, 6, 8, 9, 10].map(i => H[i] - was[i])), e = 1 - .02 / Math.max(move, .02); if (e > 0) for (const l of [x, old]) for (let o = 0; o < l.length; o += 3) { const a = l[o] - was[12], b = l[o + 1] - was[13], c = l[o + 2] - was[14], u = was[0] * a + was[1] * b + was[2] * c, v = was[4] * a + was[5] * b + was[6] * c, w = was[8] * a + was[9] * b + was[10] * c; l[o] = mix(l[o], H[0] * u + H[4] * v + H[8] * w + H[12], e); l[o + 1] = mix(l[o + 1], H[1] * u + H[5] * v + H[9] * w + H[13], e); l[o + 2] = mix(l[o + 2], H[2] * u + H[6] * v + H[10] * w + H[14], e) } }
     // At rest and upright the groom already carries its weight. Only the change of gravity in the frame of the head moves it.
     const gx = 9.81 * H[4], gy = 9.81 * (H[5] - 1), gz = 9.81 * H[6]
     for (let i = 0; i < G; i++) { const soft = clamp(long[i] / .25), free = 1 - mix(stiff, .5, 1 - soft)
