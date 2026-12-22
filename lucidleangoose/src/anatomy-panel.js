@@ -1,7 +1,7 @@
 // The Anatomy panel: a touch-first sheet (the node editor's and the Compositor sheet's look) for any character
 // that has anatomy (world.anatomy, characters/anatomy-xray.js registerAnatomy; a placed scene's own too). The
 // skin solid, ghost or off and the inner layers (bones, sinew, fat, muscles, joints) are the compositor's layers
-// node (L.skin:<mode>.anat:<letters>, comp= in the link); the panel is state in the link (panel=anatomy, with
+// part nodes of the person 'character' (P.character.<layer>:c<per cent>, comp= in the link); the panel is state in the link (panel=anatomy, with
 // follow=<character>). Over the view: an overlay of lines for vectors (each muscle's line of action and an arrow
 // from insertion toward origin, sized by force; each joint's limit sector, rest and current angle). A readout for
 // the tapped part; pause, one step and slow motion for this character only; the WebMCP tool get_anatomy.
@@ -9,6 +9,7 @@
 import { Bone, Link, Pause, Play, StepForward, X } from 'lucide'
 import { Vector3 } from 'three'
 import { ANATOMY_LAYERS, LAYER_OF, SKIN_MODES, anatomySummary, formatLayers, heat, jointDirection, layerName, layersOfState, parseLayers, partsOf } from './engine/characters/anatomy-view.js'
+import { setXray } from './engine/compositor.js'
 import { PLAIN_LOOK } from './engine/characters/anatomy-xray.js'
 import { readShare } from './time-place.js'
 import { registerTools } from './webmcp.js'
@@ -151,19 +152,10 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     return v
   }
 
-  // ---------- the look lives in the compositor's layers node
+  // ---------- the look lives in the compositor's part nodes
   function setLook(change) {
-    const g = structuredClone(compositor.graph())
-    delete g.preset
-    let lay = g.nodes.find((n) => n.type === 'layers')
-    if (!lay) {
-      let id = 'scene'
-      while (g.nodes.some((n) => n.id === id)) id += '_'
-      g.nodes.unshift((lay = { id, type: 'layers', in: [] }))
-    }
-    Object.assign(lay, change)
     try {
-      compositor.set({ graph: g })
+      compositor.set({ graph: setXray(compositor.graph(), change) })
       say('')
     } catch (e) {
       say(String(e?.message || e), true)
@@ -577,7 +569,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
         const l = lookNow()
         return {
           ...anatomySummary(state, { kinds: args.kinds ?? null, part: args.part ?? null }),
-          panel: { open, character: current()?.id ?? null, skin: l.skin, layers: layersOf(l.anatomy ?? ''), link: 'panel=anatomy&follow=' + p.id + ' in the route hash; the look is comp= (L.skin:<mode>.anat:<b s f m j>)' },
+          panel: { open, character: current()?.id ?? null, skin: l.skin, layers: layersOf(l.anatomy ?? ''), link: 'panel=anatomy&follow=' + p.id + ' in the route hash; the look is comp= (P.character.skin:c35.bones:c100)' },
           clock: p.clock.fixed ? { own: false, note: 'runs on its crowd’s clock' } : { paused: p.clock.paused, rate: p.clock.rate },
         }
       },
