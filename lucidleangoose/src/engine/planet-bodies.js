@@ -1,6 +1,8 @@
 import { optics } from './planet-light.js'
 
-export const objects=optics+`
+export const objects =
+  optics +
+  `
 @group(0) @binding(1) var<storage,read> items:array<Body>;
 struct Patch { @builtin(position) pos:vec4f,@location(0) @interpolate(flat) index:u32 }
 struct Material { @builtin(frag_depth) depth:f32,@location(0) colour:vec4f }
@@ -42,9 +44,24 @@ fn norm(q:vec3f,o:Body)->vec3f{
     let b=offset+mid*d;
     let sq=1.-dot(b,b);
     if(sq<=0.){discard;}
-    let h=mid-sqrt(sq/dot(d,d));
+    let chord=sqrt(sq/dot(d,d));
+    var h=mid-chord;
+    var end=mid+chord;
+    var normal=offset+h*d;
+    if(k==1u){
+      for(var j=0u;j<3u;j++){
+        let plane=fracture(o.r.w,j);
+        let f=plane.w-dot(offset,plane.xyz);
+        let g=dot(d,plane.xyz);
+        if(g<0.){
+          if(f/g>h){h=f/g;normal=plane.xyz;}
+        }else if(g>0.){end=min(end,f/g);}
+        else if(f<0.){discard;}
+      }
+      if(h>=end){discard;}
+    }
     t=centre+h;
-    n=normalize((offset+h*d)*scale);
+    n=normalize(normal*scale);
     hit=true;
   }else{
     for(var i=0;i<56;i++){

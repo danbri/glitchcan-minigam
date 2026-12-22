@@ -1,10 +1,44 @@
-import {basis} from './planet-field.js'
+import { basis } from './planet-field.js'
 
 // Camera-relative stack of powers of two.
-// Only invalidated levels are regenerated. One sample apron on all sides.
-export const GRID=96, LEVELS=16, SIDE=GRID+3
-export const ROCKS=5*40*40, TREES=16*16*2, ICE_CAPACITY=120000
-export const cache=basis+`
+// |layer.w|-1 selects the physical slot. A positive sign requests a refill.
+// Unchanged powers of two survive altitude changes. See Planet.lean.
+export function terrainCache() {
+  const keys = new Array(LEVELS)
+  let prevBase, prevCount
+  return function plan(eye, agl) {
+    const exponent = Math.max(-7, Math.floor(Math.log2(Math.max(0.01, agl * 0.031))))
+    let dirty = 0,
+      n = 0
+    const rows = []
+    for (let i = 0; i < LEVELS; i++) {
+      const size = 2 ** (exponent + i)
+      const x = (Math.round(eye[0] / size / 4) * 4 - GRID / 2) * size
+      const z = (Math.round(eye[2] / size / 4) * 4 - GRID / 2) * size
+      const slot = (exponent + 7 + i) % LEVELS
+      const key = x + ',' + z + ',' + size
+      const fresh = key !== keys[slot]
+      keys[slot] = key
+      rows.push(x, z, size, (slot + 1) * (fresh ? 1 : -1))
+      dirty += Number(fresh)
+      n++
+      if ((size * GRID) / 2 > Math.min(220000, Math.max(2400, agl * 12))) break
+    }
+    const changed = !!dirty || exponent !== prevBase || n !== prevCount
+    prevBase = exponent
+    prevCount = n
+    return { n, dirty, changed, rows }
+  }
+}
+export const GRID = 96,
+  LEVELS = 16,
+  SIDE = GRID + 3
+export const ROCKS = 5 * 40 * 40,
+  TREES = 16 * 16 * 2,
+  ICE_CAPACITY = 120000
+export const cache =
+  basis +
+  `
 @group(0) @binding(1) var<storage,read> levels:array<vec4f>;
 @group(0) @binding(2) var<storage,read_write> cells:array<vec4f>;
 @group(0) @binding(3) var<storage,read_write> bodies:array<Body>;
@@ -14,17 +48,37 @@ struct Sample { p:vec4f, n:vec4f }
 struct Draw {verts:u32, count:atomic<u32>, first:u32, start:u32}
 @group(0) @binding(6) var<storage,read_write> draw:Draw;
 
+// A footprint is lighting only. The visibility and contact queries still
+// use the clipped ellipsoid. Accumulate once per cached ground sample.
+fn occlusion(p:vec2f,spacing:f32)->f32{
+  var transmission=1.;
+  let light=normalize(F.sun.xz);
+  for(var i=0u;i<5u;i++){
+    let size=sizeAt(i);
+    if(spacing>.36*size){continue;}
+    let k=vec2i(floor(p/size+.14*light));
+    let rock=stoneProfile(size,k);
+    if(emptyLane(size,rock.xy)){continue;}
+    let d=(p-rock.xy)/rock.z;
+    let shade=clamp(-dot(d,light),0.,.43+1.09*rock.w);
+    let footprint=length(d+shade*light);
+    let penumbra=.23+min(.76,.55*spacing/rock.z);
+    let umbra=1.-smoothstep(.84-penumbra,.84+penumbra,footprint);
+    transmission*=1.-.85*umbra*smoothstep(.32,1.1,rock.z/spacing);
+  }
+  return transmission;
+}
 @compute @workgroup_size(8,8)
 fn ground(@builtin(global_invocation_id) id:vec3u) {
   let layer=levels[id.z];
-  if(id.x>=${SIDE}u || id.y>=${SIDE}u || layer.w==0.){return;}
+  if(id.x>=${SIDE}u || id.y>=${SIDE}u || layer.w<=0.){return;}
   let q=layer.xy+(vec2f(id.xy)-1.)*layer.z;
   let raw=baseHeight(q);
   let sea=lake(q);
   let wet=mode()==2u && sea>raw;
   let y=select(raw,sea,wet);
-  let lit=shadow(vec3f(q.x,y,q.y));
-  let s=id.z*${SIDE*SIDE}u+id.x+id.y*${SIDE}u;
+  let lit=shadow(vec3f(q.x,y,q.y))*select(occlusion(q,layer.z),1.,wet);
+  let s=(u32(layer.w)-1u)*${SIDE * SIDE}u+id.x+id.y*${SIDE}u;
   cells[s]=vec4f(y,lit,select(0.,sea-raw,wet),raw);
 }
 
@@ -33,6 +87,7 @@ fn scenery(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
   if(i>=u32(F.south.w)){return;}
   if(i<${ROCKS}u){
+    if((u32(F.params.z)&(1u<<(i/1600u)))==0u){return;}
     let j=i%1600u;
     let size=sizeAt(i/1600u);
     let k=vec2i(floor(F.eye.xz/size))+vec2i(vec2u(j%40u,j/40u))-vec2i(20);
@@ -41,6 +96,7 @@ fn scenery(@builtin(global_invocation_id) id:vec3u){
     bodies[i]=o;
     return;
   }
+  if(F.params.w==0.){return;}
   let j=i-${ROCKS}u;
   if(mode()==3u){
     var tower=lots[j];
@@ -84,7 +140,9 @@ fn glacier(@builtin(global_invocation_id) id:vec3u){
 // First frame reads the datum from the GPU, then every query returns a
 // signed gap, its limiting class, and a forward range. Storage survives
 // across draws. Strictly positive travel estimates are advisory.
-export const probe=basis+`
+export const probe =
+  basis +
+  `
 @group(0) @binding(1) var<storage,read> bodies:array<Body>;
 struct Result {data:array<vec4f,4>, minGap:atomic<u32>, ray:atomic<u32>, blocked:atomic<u32>}
 @group(0) @binding(2) var<storage,read_write> output:Result;

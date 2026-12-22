@@ -147,3 +147,10 @@ import AirExit
 #print axioms Planet.cover_endpoints
 #print axioms Planet.excludes_sign
 #print axioms Planet.cube_zero_free
+#print axioms Planet.terrainSlot_range
+#print axioms Planet.terrainSlot_injective
+#print axioms Planet.terrainSlot_shift
+#print axioms Planet.terrainSlot_disjoint
+#print axioms Planet.terrainAddress_range
+#print axioms Planet.terrainAddress_neighbour
+#print axioms Planet.clip_plane

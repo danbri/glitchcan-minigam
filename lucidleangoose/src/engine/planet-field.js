@@ -1,8 +1,10 @@
 // Stable metres in a local Titan tangent frame. All world queries, including
 // the probe and the surface cache, call the same functions below.
-import {planetWGSL} from './planet-plan.js'
+import { planetWGSL } from './planet-plan.js'
 
-export const basis = planetWGSL + `
+export const basis =
+  planetWGSL +
+  `
 struct Frame {
   eye:vec4f, fw:vec4f, rt:vec4f, up:vec4f,
   pole:vec4f, east:vec4f, south:vec4f,
@@ -63,8 +65,8 @@ fn baseHeight(q:vec2f)->f32 {
   // Local art direction within a destination. The background is always
   // sampled from the same global three-dimensional lattice.
   switch mode(){
-    case 1u:{z=mix(h*.58, h, smoothstep(140.,600.,d));}
-    case 2u:{z=h*.58+6.5*sin(q.x*.018+q.y*.009)*smoothstep(20.,280.,d);}
+    case 1u:{z=h;}
+    case 2u:{z=mix(h*.58+6.5*sin(q.x*.018+q.y*.009)*smoothstep(20.,280.,d),h,smoothstep(800.,2000.,d));}
     case 3u:{z=h*(.14+.86*smoothstep(300.,1100.,d));}
     case 4u:{z=h*(.06+.94*smoothstep(82.,420.,d));}
     case 5u:{z=h*(.38+.62*smoothstep(80.,400.,d));}
@@ -73,7 +75,7 @@ fn baseHeight(q:vec2f)->f32 {
   return bend+z;
 }
 fn lake(q:vec2f)->f32 {
-  return -.7-.038*q.y-.006*q.x-dot(q,q)*(.5/R);
+  return -.7-.038*q.y-.006*q.x-dot(q,q)*(.5/R)-3000.*smoothstep(1000.,2200.,length(q));
 }
 fn land(q:vec2f)->f32{
   let ground=baseHeight(q);
@@ -103,24 +105,53 @@ fn iceNormal(p:vec3f)->vec3f{
   return normalize(vec3f(ice(p+e)-ice(p-e),ice(p+e.yxz)-ice(p-e.yxz),ice(p+e.zyx)-ice(p-e.zyx)));
 }
 struct Body {c:vec4f, r:vec4f, tint:vec4f}
-fn stoneCell(size:f32, k:vec2i)->Body{
-  let id=h3(vec3i(k,i32(size*2048.)))^bitcast<u32>(F.east.w);
+fn stoneSeed(size:f32,k:vec2i)->u32{
+  return h3(vec3i(k,i32(size*2048.)))^bitcast<u32>(F.east.w);
+}
+fn stoneProfile(size:f32,k:vec2i)->vec4f{
+  let id=stoneSeed(size,k);
   let q=(vec2f(k)+.27+.46*vec2f(rand(id),rand(id+1u)))*size;
   let radius=size*(.04+.184*pow(rand(id+2u),2.35));
-  let a=rand(id+3u);
+  return vec4f(q,radius,rand(id+3u));
+}
+fn emptyLane(size:f32,q:vec2f)->bool{
+  return (mode()==3u && size>.9) || (size>1. && abs(q.x)<4. && abs(q.y)<65.);
+}
+fn stoneCell(size:f32, k:vec2i)->Body{
+  let id=stoneSeed(size,k);
+  let profile=stoneProfile(size,k);
+  let q=profile.xy;
+  let radius=profile.z;
+  let a=profile.w;
   var ry=radius*(.37+a*.54);
   let g=baseHeight(q);
-  if((mode()==2u && g<lake(q)) || (mode()==3u && size>.9) || (size>1. && abs(q.x)<4. && abs(q.y)<65.)){ry=0.;}
+  if((mode()==2u && g<lake(q)) || emptyLane(size,q)){ry=0.;}
   let c=mix(vec3f(.125,.11,.118),vec3f(.78,.578,.31),pow(rand(id+4u),2.3));
   return Body(vec4f(q.x,g+.26*ry,q.y,1.),vec4f(radius,ry,radius*(.72+.35*a),a),vec4f(c,0.));
 }
 fn sizeAt(i:u32)->f32{return .064*exp2(f32(i)*2.);}
 fn ellipse(p:vec3f,b:Body)->f32{return lens(p-b.c.xyz,max(b.r.xyz,vec3f(.00001)));}
+// Cleavage planes in unit-ellipsoid space. Both the ray interval and
+// the proximity field use these exact planes, including the seeded tilt.
+fn fracture(a:f32,j:u32)->vec4f{
+  let t=6.283185*a+f32(j)*2.39;
+  let y=select(.14+.37*a,1.6,j==0u);
+  return vec4f(normalize(vec3f(cos(t),y,sin(t))),.52+.39*fract(7.3*a+.31*f32(j)));
+}
 fn shape(p:vec3f,b:Body)->f32 {
   let v=p-b.c.xyz;
   let r=b.r.xyz;
   let kind=u32(b.c.w);
-  if(kind==1u||kind==5u||kind==10u){return ellipse(p,b);}
+  if(kind==1u){
+    let q=v/r;
+    var d=length(q)-1.;
+    for(var j=0u;j<3u;j++){
+      let plane=fracture(b.r.w,j);
+      d=max(d,dot(q,plane.xyz)-plane.w);
+    }
+    return d*min(r.x,min(r.y,r.z));
+  }
+  if(kind==5u||kind==10u){return ellipse(p,b);}
   if(kind==4u || kind==11u){
     return max(length(v.xz)-r.x,abs(v.y)-r.y);
   }
