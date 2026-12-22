@@ -495,13 +495,15 @@ export function installNavigation(player, opts = {}) {
     }
     motion.raf = requestAnimationFrame(step)
   }
-  function flyTo(P) {
+  // near: { point, range } from the thing itself (userData.focus): the middle of a face, and a good distance to it
+  function flyTo(P, near) {
     stop()
+    if (near) P = new Vector3(...near.point)
     const from = copyPose(pose())
     const dir = from.eye.clone().sub(from.target).normalize()
     // in to 45 % of the range (never out, never nearer than the zoom stop), looking at P along the same bearing
     const r0 = from.eye.distanceTo(P)
-    const range = Math.min(r0, Math.max(r0 * 0.45, zoomLimits().minRange), controls.maxDistance)
+    const range = near ? Math.min(controls.maxDistance, Math.max(controls.minDistance, near.range)) : Math.min(r0, Math.max(r0 * 0.45, zoomLimits().minRange), controls.maxDistance)
     const to = { eye: P.clone().addScaledVector(dir, range), target: P.clone() }
     const c = clearOf(to.eye)
     if (c < 0) to.eye.addScaledVector(upAt(P), -c)
@@ -535,7 +537,7 @@ export function installNavigation(player, opts = {}) {
     if (!hit) return
     stats.taps++
     if (!dbl && tapFollow(hit)) return showRing(hit.point, true)
-    if (dbl) return flyTo(hit.point)
+    if (dbl) return flyTo(hit.point, hit.object?.userData?.focus?.(hit.point))
     pivot = { point: hit.point.clone(), world: world(), kind: hit.kind, type }
     showRing(hit.point, true)
   }

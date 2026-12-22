@@ -2,12 +2,12 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin as bend } from '../rummage/figure.js?v=5'
 import { PEOPLE } from '../rummage/people.js?v=3'
-import { PLAIN, wear } from './head.js?v=23'
-import { Reflexes, REST } from './drive.js?v=11'
+import { PLAIN, wear } from './head.js?v=24'
+import { Reflexes, REST } from './drive.js?v=13'
 import { Fibres } from './fibres.js?v=2'
-import { RESTING, STARTS } from './expressions.js?v=4'
+import { RESTING, STARTS } from './expressions.js?v=6'
 import { tongue } from './tongue.js?v=2'
-import { orbit, buttons } from './orbit.js?v=2'
+import { orbit, buttons } from './orbit.js?v=4'
 let cam, drawn = 0
 const $ = s => document.querySelector(s), canvas = $('#world'), stage = $('#stage'), says = $('#says'), query = new URLSearchParams(location.search)
 const tell = (a, b = '') => { if (says.dataset.t === a + b) return; says.dataset.t = a + b; says.replaceChildren(a, Object.assign(document.createElement('small'), { textContent: b })) }

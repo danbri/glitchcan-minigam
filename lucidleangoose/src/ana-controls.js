@@ -1,0 +1,58 @@
+// The controls of #ana: a row of tasks, the few buttons of the present task, a strip that the task can draw, and its settings. A task (src/engine/ana/) says
+// what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | nothing (a button), get, set | run }].
+const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e }
+
+export function setupAna(player, { live, setView }) {
+  const $ = (id) => document.getElementById('ana-' + id)
+  let route = null, task = null, buttons = []
+  const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
+  function refresh() {
+    for (const [b, a] of buttons) {
+      const text = a.label()
+      if (b.textContent !== text) b.textContent = text
+      if (a.on) b.setAttribute('aria-pressed', String(!!a.on()))
+    }
+  }
+  function setting(s, ana) {
+    if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
+    const label = make('label', {}, s.label)
+    let input
+    if (s.choices) {
+      input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
+      input.value = s.get(); input.onchange = () => { s.set(input.value); refresh() }
+    } else if (s.file) { input = make('input', { type: 'file', accept: s.file }); input.onchange = () => input.files[0] && s.set(input.files[0]) }
+    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => s.set(+input.value) }
+    else { input = make('input', { type: 'checkbox', checked: s.get() }); input.onchange = () => s.set(input.checked) }
+    input.id = 'ana-' + s.id; label.append(input); return label
+  }
+  function build() {
+    const { ana } = route
+    task = ana.state
+    $('tasks').replaceChildren(...route.tasks.map(([id, text]) => { const b = make('button', { textContent: text, onclick: () => route.choose(id) }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
+    const face = { id: 'face', label: () => (route.view === 'face' ? 'Whole body' : 'Face'), on: () => route.view === 'face', run: () => setView(route.view === 'face' ? 'whole' : 'face') }
+    buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
+    $('buttons').replaceChildren(...buttons.map(([b]) => b))
+    $('settings').replaceChildren(...task.settings.map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana))
+    $('strip').hidden = !task.strip
+    refresh()
+  }
+  document.addEventListener('visibilitychange', () => route?.ana.state.awake?.(!document.hidden && !player.paused))
+  document.getElementById('play').addEventListener('click', () => setTimeout(() => route?.ana.state.awake?.(!player.paused)))
+  return (next) => {
+    route = next?.ana ? next : null
+    $('actions').hidden = $('settings').hidden = !route
+    for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
+    buttons = []
+    if (!route) return
+    build()
+    route.onTask = build
+    route.onView = refresh
+    // The camera and its pivot go with her, so that a step or a fall stays in the picture.
+    route.onStep = (d) => { for (const v of [player.camera.position, player.controls.target]) v.set(v.x + d[0], v.y + d[1], v.z + d[2]) }
+    route.onState = (state) => {
+      const place = document.getElementById('place')
+      if (place.textContent !== state.says) { place.textContent = state.says; refresh() }
+      state.strip?.($('strip'))
+    }
+  }
+}

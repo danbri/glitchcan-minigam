@@ -82,8 +82,9 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
     const c = Math.cos(j.open), s = Math.sin(j.open), y = j.side / .1, share = j.open / J.most, R = j.R; R.set([c, s, y, -s, c, 0, -y * c, -y * s, 1]) // turn about the condyles, then a small yaw. x forward, y up, z right
     const k = this.condyle, off = [share * J.slide[0] + j.thrust, share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
   }
-  /** Yaw and pitch that turn an eye to the gaze point (rest frame of the head), or straight ahead. */
-  wanted(s) { const g = this.gaze, e = this.eyes[s], [a, b] = this.wander; if (!g) return [a, b]; const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; return [clamp(Math.atan2(z, x) + a, -.75, .75), clamp(Math.atan2(y, Math.hypot(x, z)) + b, -.7, .5)] }
+  /** Yaw and pitch that turn an eye to the gaze point (rest frame of the head), or straight ahead. The line of sight goes through the fovea, not through the middle of the pupil: a pupil stands about 4 degrees
+   * outward of the point that the eye looks at (angle kappa). Without this a person who looks at something near seems cross-eyed. */
+  wanted(s) { const g = this.gaze, e = this.eyes[s], out = .07 * Math.sign(e.at[2] - this.eyes[1 - s].at[2]), a = this.wander[0] + out, b = this.wander[1]; if (!g) return [a, b]; const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; return [clamp(Math.atan2(z, x) + a, -.75, .75), clamp(Math.atan2(y, Math.hypot(x, z)) + b, -.7, .5)] }
   /** What a muscle feels: activation, force (N), how much shorter it is and what is left (share of its range). side 0 left, 1 right. */
   sense(id, side) { const k = this.at[id], p = this.pull.find(p => p.k === k), x = p ? this.short[2 * p.i + side] / p.m.run : 0; return { active: this.act[2 * k + side], force: this.force[2 * k + side], shorter: x, left: Math.max(0, 1 - x) } }
   stepEyes(dt) {

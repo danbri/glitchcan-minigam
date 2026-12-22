@@ -196,6 +196,7 @@ const worlds = [
     resolution: 384,
   },
   { id: 'expedition', name: 'Drift City', place: 'Titan', build: prepareCity, customSky: true },
+  atlasWorld('ana', 'Ana', 'Her muscles, her balance'),
   atlasWorld('orchard', 'Ana’s orchard', 'Heath, Earth −1'),
   atlasWorld('thames', 'Tidal Thames', 'Canary Wharf'),
   atlasWorld('orchid', 'Orchid Walk', 'Drift City'),
