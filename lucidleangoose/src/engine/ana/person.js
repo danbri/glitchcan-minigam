@@ -72,7 +72,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + lashes.count / 3
   let links = null, fingers, drawn = null, dirty = true
   const drawHead = head.draw; head.draw = () => { drawHead(); dirty = true }
-  const comb = { dt: 0 }; head.comb = (dt) => { comb.dt += dt }
+  // The strands move with each step of the body, not with each picture, so that a slow picture does not throw them.
+  const comb = { moved: false, count: 0 }
+  head.comb = (dt) => { link(H, links, 16); link(C, links, 1); if (person2.shows.hair && !hair.motion.still && hair.motion.step(Math.min(0.1, dt), H.elements, C.elements, a.wind, person2.calm ? 1 : 0)) comb.moved = true }
   const person2 = {
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, head: 1, hair: 1 },
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
@@ -89,7 +91,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       // The camera is at the origin, so that small numbers stay exact. The size of the person is in the view.
       const e = [rt, up, fw.map((v) => -v)], view = new Float32Array(16); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) view[4 * c + r] = e[r][c] * size; view[12 + r] = -(e[r][0] * eye[0] + e[r][1] * eye[1] + e[r][2] * eye[2]) } view[15] = 1
       const proj = new Float32Array(16); proj[0] = height / width / lens; proj[5] = 1 / lens; proj[14] = 0.018; proj[11] = -1
-      hair.update(Math.min(0.1, comb.dt), { head: H.elements, chest: C.elements }, { view, proj, height, light: { sun: SUN, rim: FILL, sky: SKY, ground: GROUND }, wind: a.wind, calm: person2.calm ? 1 : 0 }); comb.dt = 0
+      if (comb.moved) { comb.moved = false; hair.put(hair.motion.out); if (++comb.count % 12 === 0) hair.volume.fill(hair.motion.out) }
+      hair.update(0, { head: H.elements, chest: C.elements }, { view, proj, height, light: { sun: SUN, rim: FILL, sky: SKY, ground: GROUND }, wind: a.wind, calm: person2.calm ? 1 : 0 })
     },
     /** In the shadow pass of light.js. */
     shadow(pass) {

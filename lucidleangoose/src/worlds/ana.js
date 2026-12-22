@@ -47,7 +47,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.views = Object.keys(views)
   route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'whole'
   route.wide = () => Math.max(1, 0.62 / (canvas.width / canvas.height))
-  route.pose = () => { const [part, far] = views[route.view], target = ana.pivot(part), r = far * (route.view === 'whole' ? route.wide() : Math.max(1, 0.55 / (canvas.width / canvas.height))); return { target, camera: [target[0] + r * Math.cos(PITCH) * Math.cos(YAW), target[1] + r * Math.sin(PITCH), target[2] - r * Math.cos(PITCH) * Math.sin(YAW)] } }
+  route.pose = () => { const [part, far] = views[route.view], target = ana.pivot(part), r = far * route.wide(); return { target, camera: [target[0] + r * Math.cos(PITCH) * Math.cos(YAW), target[1] + r * Math.sin(PITCH), target[2] - r * Math.cos(PITCH) * Math.sin(YAW)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(views[route.view][0]), eye = route.pose().camera
@@ -65,7 +65,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     body.userData.on = on
     if (best != null && best >= caster.near && best <= caster.far) hits.push({ distance: best, point: caster.ray.at(best, caster.ray.origin.clone()), object: body })
   }
-  body.userData.focus = () => { route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: 0.95 } : null }
+  body.userData.focus = () => { route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: views.face[1] * route.wide() } : null }
   world.scene.add(body)
 
   let many, colour, z, one
