@@ -148,7 +148,8 @@ Why most of them win less: `people3 why` gives Ana one difference at a time (60 
 | size | 77 % | 75 % |
 | mass | 75 % | 72 % |
 
-The network has learned the length of Ana's arm. It is the only difference that matters much.
+The network has learned the length of Ana's arm: an arm that is 23 mm longer (Leon) costs half of the wins, and 71 mm (Ian) costs all of them.
+A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost little; age costs some.
 
 ## 7. Practice
 

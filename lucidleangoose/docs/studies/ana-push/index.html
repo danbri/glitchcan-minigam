@@ -21,6 +21,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 button{font:inherit;font-size:14px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
 button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
 #push{background:#ffbe79;color:#2c1810;font-weight:650;flex:1}
+select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4;min-width:0}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
 label{display:grid;grid-template-columns:84px 1fr 76px;align-items:center;gap:8px;font-size:14px;min-height:38px}
 input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
@@ -33,14 +34,15 @@ h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;heig
 <body>
 <div id="stage"><canvas aria-label="Ana stands on her own feet in 3D. Drag to turn the view. Pinch to zoom. Tap her to push her away from you."></canvas><p id="says" role="status">Loading</p></div>
 <div id="panel">
-<div class="row" id="tabs"><button id="tab-act" aria-pressed="true">Controls</button><button id="tab-feel" aria-pressed="false">Her senses</button></div>
+<div class="row" id="tabs"><button id="tab-act" aria-pressed="true">Controls</button><button id="tab-feel" aria-pressed="false">Senses</button></div>
 <div id="act">
-<div class="row"><button id="push">Push her away from me</button><button id="again">Stand up</button></div>
+<label>Person<select id="who"></select></label>
+<div class="row"><button id="push">Push away from me</button><button id="again">Stand up</button></div>
 <label>Push<input id="size" type="range" min="4" max="70" step="1" value="30"><output></output></label>
 <label>Strength<input id="strength" type="range" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
 <div class="row"><button id="steps" aria-pressed="true">Can step</button><button id="muscles" aria-pressed="false">Show muscles</button><button id="slow" aria-pressed="false">Slow</button><button id="limp">Switch muscles off</button></div>
-<p>Drag to turn the view. Pinch to zoom. Tap Ana to push her away from you.</p>
-<p>Nothing holds her up except her feet and 31 pairs of muscles. A reflex drives them. When a push is too strong for her feet, she steps to the place where she can stop, then brings her feet together again. Switch off Can step to compare. The reflex is designed and tuned, not a practised skill. A very strong push still makes her fall. After a fall the muscles relax. Press Stand up to start again. Her parts can pass through each other, and her fingers do not move.</p>
+<p>Drag to turn the view. Pinch to zoom. Tap the person to push them away from you.</p>
+<p>Twelve adults can stand here, each with their own lengths, masses, strength and joint range. One reflex with the same settings holds all of them (it grows with size and mass). Nothing holds them up except their feet and 31 pairs of muscles. A reflex drives them. When a push is too strong for the feet, the person steps to the place where they can stop, then brings the feet together again. Switch off Can step to compare. The reflex is designed and tuned, not a practised skill. A very strong push still makes them fall. After a fall the muscles relax. Press Stand up to start again. Her parts can pass through each other, and her fingers do not move.</p>
 <p>Show muscles: each pair is a red and a blue line at its joint; a thicker line works harder. The lines show drive, not anatomy. Orange dots are ground forces.</p>
 <p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/ana-push.md">Method, checks and limits</a></p>
 </div>
@@ -61,4 +63,4 @@ h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;heig
 <p>The reflex that keeps her up reads her joints and her balance directly from the simulation, without noise or delay. It does not use sight or skin. The practice with the bin, which is still in progress, uses the senses above.</p>
 </div>
 </div>
-<script src="ana.js?v=4" type="module"></script>
+<script src="ana.js?v=5" type="module"></script>
