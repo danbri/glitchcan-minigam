@@ -54,8 +54,11 @@ fn part(b: usize) -> usize { match b { PELVIS => 0, CHEST => 1, UPPER | LUPPER =
 /// Shoulder joint to the middle plane in the picture (scripts/build-heath-human.py and `proportions` in heath-human.mjs).
 fn broad(f: Form, s: &[f64; 8]) -> f64 { let (a, b) = if f == F { (0.173, 0.215) } else { (0.196, 0.237) }; a + (s[2] - 1.0) * b + (s[4] - s[2]).max(0.0) * 0.089 }
 
+/// Muscle force of the hand against a man of about 30 years: grip of women over men and age (Dodds 2014), and the cross-section of the muscles with the square of the length
+/// of the hand against 0.190 m (man) or 0.172 m (woman) (choice).
+pub fn hand_force(p: &Person) -> f64 { let l = HAND_LENGTH * p.len * p.shape[1] / CAST[0].shape[1]; let (typical, sex) = if p.form == M { (0.190, 1.0) } else { (0.172, GRIP_F[2] / GRIP_M[2]) }; kept(p.form, p.age) * sex * (l / typical).powi(2) }
 pub fn person(p: &Person) -> Model {
-    let mut md = ana(); let a = &CAST[0]; if p.name == a.name { return md; }
+    let mut md = plain(); let a = &CAST[0]; if p.name == a.name { return ana(); }
     let s = &p.shape; let r = |i: usize| s[i] / a.shape[i]; let man = p.form == M; let sex = |b: usize| if man { SEX[part(b)] } else { [1.0; 5] };
     let up = 0.001 * (s[0] - a.shape[0]); let reach = r(1); let wide = broad(p.form, s) - broad(F, &a.shape); let hip = r(3); let was: Vec<_> = md.links.iter().map(|l| l.rest).collect();
     // Joint places at rest.
@@ -79,12 +82,13 @@ pub fn person(p: &Person) -> Model {
         else { c.r *= if (PALM..=THUMB).contains(&b) { reach } else { z[0] * thick }; for e in [&mut c.a, &mut c.b] { for i in 0..3 { if i == 1 || (PALM..=THUMB).contains(&b) { e[i] *= z[1]; } } } if b == 10 || b == 13 { c.b[2] += lean(b); } } }
     // Muscles. Ana's peaks, (mass)^0.7 as in avbd-run.js, sex (Janssen 2000), age (Dodds 2014). Then in body units: moment / (mass x length).
     let m = p.mass / a.mass; let old = kept(p.form, p.age) / kept(F, a.age); let mut dim = Dim { len: p.len, mass: m, slow: 1.0 + 0.1 * (1.0 - kept(p.form, p.age)).max(0.0) / 0.265 * (p.age > 40.0) as u8 as f64, hand: reach, power: [1.0; NJ], ease: [1.0; NJ] };
-    for j in 0..NJ { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
+    for j in 0..BJ { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
     // Joint range. Hip flexion and shoulder: Stathokostas 2013, from 55 years. Lower back: Dreischarf 2014, 12 % of bending and 31 % of leaning back, reached at 60 (choice).
     let over = (p.age - 55.0).max(0.0) / 10.0; let back = ((p.age - 30.0) / 30.0).clamp(0.0, 1.0); let deg = std::f64::consts::PI / 180.0;
     md.pairs[SPINE].lim[1] *= 1.0 - 0.12 * back; md.pairs[SPINE].lim[0] *= 1.0 - 0.31 * back; md.shoulder.lower(deg * over * if man { 5.0 } else { 6.0 }); for l in [RLEG, LLEG] { md.pairs[l].lim[1] -= deg * over * if man { 6.0 } else { 7.0 }; }
     md.own = super::human::pairs(&md.parts, &md.links);
-    dim.ease = dim.power; md.dim = dim; md
+    for j in BJ..NJ { dim.power[j] = dim.power[ARM + 4]; }
+    dim.ease = dim.power; md.dim = dim; finish(&mut md, hand_force(p)); md
 }
 /// The person of a word in a command line: a name or a number.
 pub fn who(s: &str) -> &'static Person { CAST.iter().find(|p| p.name.eq_ignore_ascii_case(s)).unwrap_or_else(|| &CAST[s.parse::<usize>().expect("name or number of a person")]) }

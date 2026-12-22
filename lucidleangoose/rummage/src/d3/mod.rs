@@ -1,6 +1,7 @@
 //! Ana in three dimensions: free pelvis, two legs, muscle pairs, a bin and loose objects. See docs/people-body/rummage-ana.md.
 pub mod math;
-pub mod body;
+pub mod body; pub mod hand; #[cfg(feature = "hands")] pub mod bench;
+#[cfg(feature = "hands")] pub mod play;
 pub mod people;
 pub mod world;
 pub mod task;
@@ -8,5 +9,5 @@ pub mod eye;
 pub mod pose;
 pub mod mood; pub mod brain; pub mod trial;
 pub mod step;
-pub mod human;
+pub mod human; pub mod felt;
 pub mod fall;
