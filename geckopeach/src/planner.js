@@ -305,6 +305,12 @@ export const VOWEL_KNOBS = {
   // "a"; the man's +14 dB, the woman's +1 as slt's). 1 = off.
   andRel: 1,
   andEff: 0,
+  // flapTD 1: /t d/ after a vowel or /r/ and before an unstressed vowel of the same word, or word-final before an unstressed
+  // vowel-initial word, is the flap DX (US English; seven men: closure 17-45 ms). Not /t/ before "-en" ("button"). 0 = off.
+  flapTD: 0,
+  // viscRamp > 0: the movement to the 80 % shape (VOICE_KNOBS.visc) is a ramp in 10 steps from viscAt to this share of the vowel, not
+  // one step, so the formants move through the whole vowel. 0 = off. Both: research/lessrobotic-20261222.
+  viscRamp: 0,
   glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
   glideAW: 0.05,
   glideOY: 0.35,
@@ -434,6 +440,13 @@ function segmentsOf(phrases, rate, table, pros = null) {
       if (s.p !== 'D' || all[i - 1].p !== 'N' || s.word.text.toLowerCase() !== 'and' || n.wi === s.wi) continue
       if (VK.andDrop === 3 ? aMed(n, s) && (s.p = 'DX') : VK.andDrop === 1 ? aMed(n, s) : VOWELS.has(n.p)) VK.andDrop !== 3 && (all.splice(i, 1), (all[i - 1].dDrop = true))
     }
+    if (VK.flapTD > 0) for (let i = 1; i < all.length - 1; i++) {
+      const s = all[i], b = all[i - 1], n = all[i + 1]
+      if ((s.p !== 'T' && s.p !== 'D') || s.first || !(VOWELS.has(b.p) || b.p === 'R') || !VOWELS.has(n.p)) continue
+      if (n.stress !== 0 && !(n.wi !== s.wi && n.word.func)) continue
+      if (s.p === 'T' && n.wi === s.wi && n.p === 'AH' && all[i + 2]?.p === 'N' && all[i + 2].wi === s.wi) continue
+      s.p = 'DX'
+    }
     // Last vowel of the phrase: its syllable lengthens.
     let lastV = -1
     all.forEach((s, i) => VOWELS.has(s.p) && (lastV = i))
@@ -543,6 +556,8 @@ const VALUE_TABLES = { CONS, GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, 
 export function plan(phrases, voice, table, opts = {}) {
   return withValues(voice, VALUE_TABLES, () => planVoice(phrases, voice, table, opts))
 }
+// Accent k of n is a weak one of the alternating pattern (VOICE_KNOBS.accentAlt): every second accent back from the last, never the first.
+const altWeak = (n, k) => k > 0 && k < n - 1 && (n - 1 - k) % 2 === 1
 function planVoice(phrases, voice, table, opts) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
@@ -650,7 +665,8 @@ function planRules(phrases, voice, table, opts = {}) {
         // Vowel-inherent spectral change (Hillenbrand 1995: formants at 20%
         // and 80% of the vowel differ, most in /eI oU/ and the lax vowels).
         const end = towards(tgt, shape('p80'), V.visc * (OPEN_BACK.has(s.p) ? VK.viscOpen : 1))
-        add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
+        if (VK.viscRamp > V.viscAt) for (let j = 1; j <= 10; j++) add(t0 + (V.viscAt + ((VK.viscRamp - V.viscAt) * (j - 1)) / 10) * s.dur, 1, { a: pick(towards(tgt, end, j / 10), Q) })
+        else add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
         // Not the lips when a labial follows: in a short vowel this event came after the consonant's lip
         // gesture and undid it (/v/ in "the vase" never narrowed; found by tools/obstruents.py, 2026-12-15).
         const labialAfter = s.next && !s.next.isV && ['labial', 'labiodental'].includes(CONS[s.next.p]?.place)
@@ -670,7 +686,7 @@ function planRules(phrases, voice, table, opts = {}) {
         if (!velar && nv && nv.isV && nv.phrase === s.phrase && nc >= 1 && nc <= VK.v2vMax) {
           const here = traj && table[s.p]?.p80 && V.visc > 0 ? towards(tgt, shape('p80'), V.visc * (OPEN_BACK.has(s.p) ? VK.viscOpen : 1)) : tgt
           const there = vowelTargets(table, DIPHTHONGS[nv.p]?.[0] || nv.p, redOf(nv), 'p', true)
-          const at = Math.min(t0 + Math.max(VK.v2vAt, V.viscAt + 0.05) * s.dur, t1 - 0.04) // before an /l r/ body event
+          const at = Math.min(t0 + Math.max(VK.v2vAt, V.viscAt + 0.05, VK.viscRamp > V.viscAt ? VK.viscRamp : 0) * s.dur, t1 - 0.04) // before an /l r/ body event
           add(at, 1, { a: pick(towards(here, there, VK.v2v), Q) })
           const labialAfter = s.next && !s.next.isV && ['labial', 'labiodental'].includes(CONS[s.next.p]?.place)
           if (VK.v2vLips > 0 && !labialAfter) add(at, 1, { a: pick(towards(here, there, VK.v2v * VK.v2vLips), LIPS) })
@@ -998,6 +1014,7 @@ function planRules(phrases, voice, table, opts = {}) {
   // its last vowel; the last vowel of a phrase gets effortFinal dB more. Measured, CMU ARCTIC: vowel level falls
   // 2.3 (bdl) and 2.2 (slt) dB/s in a phrase; first vowel +1.9 / +1.5, last vowel -4.1 / -2.1 dB re the median.
   const effortSpan = []
+  const accOf = []
   for (const s of segs) {
     const e = effortSpan[s.phrase] || (effortSpan[s.phrase] = { t0: s.t0, tv: s.t0, lastV: null })
     if (s.isV) (e.tv = s.t0), (e.lastV = s)
@@ -1005,6 +1022,10 @@ function planRules(phrases, voice, table, opts = {}) {
   for (const s of segs) {
     if (!s.isV) continue
     let E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
+    if (V.accentAltDb && !s.word.func) {
+      const ac = (accOf[s.phrase] ||= [...new Set(segs.filter((x) => x.isV && x.phrase === s.phrase && x.stress === 1 && !x.word.func).map((x) => x.word))])
+      if (altWeak(ac.length, ac.indexOf(s.word))) E += V.accentAltDb
+    }
     if (pros && pros.effort && pros.effort[segs.indexOf(s)] != null) E = pros.effort[segs.indexOf(s)]
     // andEff (VOWEL_KNOBS; skill "Weak a"): dB added to the vowel of "and" before a medial "a" (CMU ARCTIC: that "a" is
     // 4-6 dB over the vowel of "and", the engine's -0.6 to +1.1). 0 = off.
@@ -1116,6 +1137,7 @@ function planRules(phrases, voice, table, opts = {}) {
       else if (V.accentFallShare > 0 && k + 1 < accents.length) fall = Math.max(0.04, V.accentFallShare * (accents[k + 1].t0 - peak))
       // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
       let h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
+      if (V.accentAlt > 0 && altWeak(accents.length, k)) h *= 1 - V.accentAlt
       if (V.accentDecl > 0) h = Math.max(0.25 * h, h - V.accentDecl * (peak - T0))
       // aHold: a medial weak "a" right after the accented vowel keeps the accent's height (VOICE_KNOBS.aHold).
       let hold = 0

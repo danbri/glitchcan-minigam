@@ -337,6 +337,12 @@ export const SOURCE_KNOBS = {
   hfNoise: 0, // aperiodic voice component: high-passed noise at this level re the pulse, in the open phase (flow-gated)
   hfHz: 2000, // corner of the second-order high-pass on hfNoise
   hfFloor: 0.2, // share of hfNoise in the closed phase
+  hfLp: 0, // Hz: second-order low-pass on hfNoise (0 = off), so the voice noise does not become a hiss above the band
+  // Period-to-period variation that is correlated in time (research/lessrobotic-20261222; 0 = off): a first-order process over the
+  // periods, pole corRho, SD jitCor (share of the period) and shimCor (share of the amplitude), on top of jitter and shimmer (white).
+  jitCor: 0,
+  shimCor: 0,
+  corRho: 0.6,
   // Subglottal coupling (2026-12-16, bandwidth work; the geckopeach skill, "Bandwidths"): when the glottal reflection
   // falls below GLOTTAL_REFLECTION (open phase with openR, abducted glottis), the energy it no longer reflects goes
   // into a trachea (a uniform lossy tube, quarter-wave resonances near 470, 1400, 2300 Hz for the man) and part of it
@@ -363,6 +369,10 @@ export const SOURCE_KNOB_RANGES = {
   hfNoise: [0, 1],
   hfHz: [500, 5000],
   hfFloor: [0, 1],
+  hfLp: [3000, 12000],
+  jitCor: [0, 0.03],
+  shimCor: [0, 0.15],
+  corRho: [0, 0.95],
   subglottal: [0, 1],
   subLen: [0.8, 1.5],
   subR: [-0.95, 0],
@@ -405,6 +415,10 @@ export class Glottis {
     this.flow = 0 // flow-pulse gate, 0..1 (aspPulse, openR, hfNoise)
     this.hfHp = new Highpass2()
     this.hfKey = 0
+    this.hfLp2 = new Lowpass2()
+    this.hfLpKey = 0
+    this.corJ = 0
+    this.corS = 0
   }
   newPeriod() {
     const g = this.target
@@ -435,7 +449,17 @@ export class Glottis {
       Rd *= 1 - 0.35 * c
       jit *= 1 + 3 * c
     }
-    const j = 1 + jit * this.rng()
+    let j = 1 + jit * this.rng()
+    let cs = 0
+    if (this.sk.jitCor || this.sk.shimCor) {
+      // Correlated period and amplitude variation; the draws are clipped by the uniform generator (1.73 SD at most for each step).
+      const r = this.sk.corRho
+      const q = Math.sqrt(1 - r * r) * 1.732
+      this.corJ = r * this.corJ + q * this.rng()
+      this.corS = r * this.corS + q * this.rng()
+      j += this.sk.jitCor * this.corJ
+      cs = this.sk.shimCor * this.corS
+    }
     if (this.sk.drift > 0) {
       // 1/f-like drift: three first-order bands, equal power, updated once per period.
       const T = 1 / Math.max(30, this.f0)
@@ -447,7 +471,7 @@ export class Glottis {
       }
       this.periodF0 = Math.max(30, this.f0 * j * pmul * Math.pow(2, (c * this.sk.drift) / 1.732 / 1200))
     } else this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander) * pmul)
-    this.periodAmp = (1 + g.shimmer * this.rng()) * amul
+    this.periodAmp = Math.max(0.2, 1 + g.shimmer * this.rng() + cs) * amul
     this.shape = lfShape(Math.max(this.sk.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale)
     this.shape.Tp = Math.PI / this.shape.omega
   }
@@ -501,7 +525,11 @@ export class Glottis {
         this.hfKey = this.sk.hfHz
         this.hfHp.set(this.sk.hfHz, this.fs)
       }
-      const hn = this.hfHp.run(this.rng())
+      let hn = this.hfHp.run(this.rng())
+      if (this.sk.hfLp) {
+        if (this.hfLpKey !== this.sk.hfLp) this.hfLp2.set((this.hfLpKey = this.sk.hfLp), this.fs)
+        hn = this.hfLp2.run(hn)
+      }
       asp += hn * this.sk.hfNoise * g.voicing * this.periodAmp * (this.sk.hfFloor + (1 - this.sk.hfFloor) * this.flow)
     }
     return v + asp

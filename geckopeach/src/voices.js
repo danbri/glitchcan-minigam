@@ -209,6 +209,10 @@ export const VOICE_KNOBS = {
   // to the middle of that "a", then falls (accentFall). CMU ARCTIC bdl/slt: such an "a" is -0.3 to +0.5 st re the
   // accented vowel; the engine's -3.1 to -3.9 after /p t k/ (the 200 ms fall runs through the closure).
   aHold: 0,
+  // Unequal accents (planner.js; research/lessrobotic-20261222; 0 = off): every second accent of a phrase, counted back from the last and
+  // never the first, loses the share accentAlt of its pitch height, and its word gets accentAltDb dB (negative) of effort.
+  accentAlt: 0,
+  accentAltDb: 0,
   pitchTop: 1.0, // st: the baseline at the start of a phrase (3 tried for the man)
   declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most (5.5 tried for the man)
   declinationRate: 1.6, // st per second: fall of the baseline in a short phrase
