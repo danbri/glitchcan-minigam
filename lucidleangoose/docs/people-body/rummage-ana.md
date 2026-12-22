@@ -253,6 +253,26 @@ So the hold is repaired, the grip is softer, and the late senses can be learned.
 this damping shakes them. A real muscle resists a movement at once, without a nerve. So the arm part now uses the true angle and speed of the arm joints at once, and legs, trunk and balance use the late body. With no more practice, the network of row 4 then wins 70 % with
 late senses and late reflex (`Practice`, Ana, 60 cases). Quiet standing did not get worse (`inner3-6.txt`).
 
+**The four versions and the start under the same senses** (240 `Practice` cases, twelve bodies, the solver after the repair of the arm reflex; `inner-try-table.txt`, `start-compare.txt`).
+"Late" = late and noisy senses and muscles that tire. "Late reflex" = the posture reflex uses them too. Effort = (activation / capacity that is left)², mean over muscles and time.
+
+| Network | Test | Wins | Falls | Left the bin | Up after 3 s | Forearm turn over 80 % | Wrist side over 80 % | Palm up | Effort | Right arm tired at the end |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ana-eyes (before) | exact | 84.2 | 0.0 | 0.0 | 28.2 | 1.0 | 28.4 | 3.7 | 0.0235 | 0 |
+| version 1, exact senses | exact | 97.1 | 0.0 | 0.0 | 96.6 | 0.7 | 35.7 | 16.3 | 0.0235 | 0 |
+| ana-eyes (before) | late | 57.5 | 0.0 | 0.0 | 13.8 | 1.0 | 29.9 | 8.7 | 0.0307 | 1.21 |
+| version 2, late senses (`people-inner`) | late | 71.2 | 0.0 | 0.0 | 92.4 | 0.2 | 19.6 | 8.2 | 0.0278 | 0.78 |
+| ana-eyes (before) | late, late reflex | 42.9 | 3.8 | 18.3 | 26.2 | 2.8 | 22.8 | 10.5 | 0.0447 | 1.30 |
+| version 3, late reflex | late, late reflex | 35.4 | 2.1 | 7.9 | 74.1 | 4.7 | 16.1 | 4.6 | 0.0429 | 1.57 |
+| version 4, late reflex after lessons | late, late reflex | 77.1 | 0.8 | 2.9 | 81.1 | 19.2 | 14.9 | 5.4 | 0.0370 | 0.65 |
+| version 2 | late, late reflex | 63.3 | 2.9 | 5.0 | 77.0 | 8.1 | 12.5 | 8.8 | 0.0402 | 0.92 |
+| `ana-state` | exact | 88.3 | 0.0 | 0.0 | 42.5 | 2.9 | 29.4 | 1.6 | 0.0239 | 0 |
+| `ana-state` | late | 57.5 | 0.4 | 0.0 | 37.0 | 6.1 | 24.1 | 7.5 | 0.0312 | 1.34 |
+| `ana-state` | late, late reflex | 55.8 | 4.2 | 12.1 | 45.5 | 17.9 | 21.3 | 6.6 | 0.0471 | 1.26 |
+
+Versions 3 and 4 practised with the old reflex, in which the arm part was late too. The late reflex costs effort: 0.037 to 0.047 against 0.028 to 0.031. The start of the long run is `people-inner`, not `ana-state`: more wins and a better hold in all three
+tests. `ana-state` keeps the palm down more with exact senses (1.6 % against 11.3 %). The long run has the body state on (STATE=1), so it can learn the effort at rest again. A tired limb now raises the state (`feel(5, tired)`).
+
 **Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
 Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
 
