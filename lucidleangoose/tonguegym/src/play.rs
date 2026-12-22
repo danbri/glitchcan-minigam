@@ -8,7 +8,7 @@ use crate::{lanes::*, net::*, postures::*, sim::*, task::*};
 /// p: lead of vowel 1, lead of the stop, release after the stop time, (s); speed of the vowel, stop and release filters (rad/s); share of the posture drive;
 /// length gain, speed gain; overshoot of the stop; weight of the second vowel in the stop posture; gain of the correction by ear; its damping; more lead for /d/ and /g/ (s); more overshoot for /d/ and /g/.
 /// Tuned on practice cases by src/bin/script.rs.
-pub const BEST: [f64; 17] = START;
+pub const BEST: [f64; 17] = [0.2848, 0.0938, -0.0313, 41.8711, 54.8148, 53.5803, 0.8349, 3.1053, 0.0307, 0.6537, 0.8460, 1.3189, -0.5283, 0.0575, 0.0290, -0.6297, -0.1866];
 pub const START: [f64; 17] = [0.16, 0.06, 0.01, 40.0, 60.0, 50.0, 1.0, 2.0, 0.05, 0.3, 0.5, 0.5, 0.3, 0.0, 0.0, 0.0, 0.0];
 #[derive(Clone)] pub struct Track { x: [[f32; 14]; 2], v: [[f32; 14]; 2] }
 impl Track { pub fn new() -> Track { Track { x: [[0.0; 14], [1.0; 14]], v: [[0.0; 14]; 2] } }

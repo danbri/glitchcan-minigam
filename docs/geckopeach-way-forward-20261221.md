@@ -54,12 +54,27 @@ Yes for clear speech. The method had stopped to work, not the engine.
 - No more tests of one global knob with an expected effect under 0.6 points: 150 sentences cannot see it.
 - Physical values come before fitted values. Fitted values must beat them by the same rule.
 
-## 5. State on 2026-12-22, 05:10 UTC
+## 5. State on 2026-12-22, 06:50 UTC
 
-- GC is adopted for the man (531835abd): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61. Woman, boy and girl are in test.
+- GC is adopted for the man (531835abd): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61. The woman has it too
+  (a80a33c1e): fresh set -5.53 +- 0.78, ARCTIC -3.70 +- 0.75. Boy and girl are in test.
 - comboP beat GC on lists 46-55: 12.5 to 9.3 % (-3.22 +- 0.58; clean -3.24 +- 0.58), UTMOS22 +0.105. It is the man voice now. Against the
   voice of 2026-12-21: 16.0 to 9.3 %. Record: research/combo-20261222/README.md.
 - Each voice can now have its own values of all shared tables (src/voice-values.js).
+- Other engines on the same 100 sentences (lists 46-55), four judges, word errors in % (clean / telephone / both):
+
+  | voice | clean | telephone | both | UTMOS22 |
+  |---|---|---|---|---|
+  | man voice of 2026-12-21 | 13.8 | 18.3 | 16.0 | 3.64 |
+  | man voice now | 8.3 | 10.4 | 9.3 | 3.81 |
+  | eSpeak NG 1.51, en-us | 11.7 | 29.3 | 20.5 | 2.30 |
+  | Kokoro-82M (int8, am_michael, our phones) | 1.3 | 1.6 | 1.5 | 4.19 |
+
+  Now against eSpeak NG: clean -3.48 +- 1.19, telephone -18.95 +- 1.66. Against Kokoro: +7.85 +- 1.06. The old voice was not better than
+  eSpeak NG in clean speech (+2.03 +- 1.38). Kokoro shows that the sentences are easy for the judges: most of the remaining errors come from our voice.
+  UTMOS22 was one of the targets of our fit, so it can favour our voice. Scripts: research/combo-20261222/refs.py and refs-table.py.
+- The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences that the step did not use; on top of the repairs):
+  woman -5.4 +- 1.0 points, boy -5.4 +- 1.2. The girl and the final test (lists 56-62) follow (branch wip/geckopeach-voices).
 
 ## 6. Next steps, in order
 
@@ -68,12 +83,12 @@ Yes for clear speech. The method had stopped to work, not the engine.
 3. A listening test by the owner, short and optional, before more work on naturalness.
 4. Speech rate 1.1 and 1.2 on the repaired voice, four judges, two seeds.
 5. A second joint round from the new voice, only with physical knobs (vowel shapes, places, consonant timing), clean speech weighted at least
-   as much as telephone. Test once on lists 56-65. If the unseen judges gain less than 1 point in clean speech, this search is finished.
+   as much as telephone. Test once on lists 63-72. If the unseen judges gain less than 1 point in clean speech, this search is finished.
 6. The replacement test again on the repaired engine, with a second human in every condition. It decides between a better movement
    law and a better shape model.
 7. Tract shape and F4: after measurements of two more real men.
 
-Unused Harvard lists: 56 to 72. Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting).
+Unused Harvard lists: 56 to 72 (56-62 reserved for the joint step of the woman, boy and girl; 63-72 for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting).
 
 ## 7. Related work
 
