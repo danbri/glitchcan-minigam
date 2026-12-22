@@ -36,3 +36,21 @@ SITE_ROOT=app SMOKE=1 W=392 H=256 node scripts/atlas-player-browser.mjs 'thames?
 ```
 
 Next test a single voluntary unloading and replacement of a forepaw. Measure lateral weight transfer, slip and clearance on a low step before attempting a walk. Compare against scaled side and front video when available. The faster poses on the sheet remain design targets.
+
+## Can Claudio run round an obstacle?
+
+22 December 2026 · [Current pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) · [Reproduce the two checks](../scripts/claudio-travel.mjs) with `node scripts/claudio-travel.mjs` from `lucidleangoose/`. These checks exercise the shipped model offline. The player still requests head movement in stance.
+
+**Sight.** The scene supplies cue locations. In a two-second test at 60 Hz, a moving viewer in the clear drew attention for 65 of 120 frames. Behind a timber post the viewer was still selected for 50 frames. An independent segment test from both eyes against the pier mesh confirmed both sightlines were blocked in all 120 frames. The two cue positions differ in distance and angle. The important failure is selecting a target that was never visible. The ray check is in the test only. It says nothing about detecting an unseen obstacle underfoot.
+
+**Propulsion.** In free mode the existing speed command also moves the ground. The check cancels that movement with opposite drift, ramps the walk command for one second and measures actual trunk displacement. No external force or scene transform advances the dog. Each trial ends at four seconds or earlier if pitch or roll exceeds 0.6 rad or trunk height drops below 16 cm. Results across 60, 72, 90 and 120 Hz follow.
+
+| Walk command | Time | Forward travel | Sideways drift | Largest pitch or roll |
+| --- | ---: | ---: | ---: | ---: |
+| Stand | 4 s | under 1 mm | under 1 mm | 0.25° |
+| 0.5 m/s | 2.58–2.60 s | 12.0–12.3 cm | 35.2–35.6 cm | 34.4–34.8° |
+| 2 m/s | 4 s | 36.2–36.4 cm backwards | 21.3–21.4 cm | 18.0° |
+
+The fast trial still has the four-beat walk timing. The trunk has pitch and roll, with yaw confined to the head. The turn input describes a moving reference frame. A circle requires whole-body turning, lateral support and clearance for the entire dog. The visible jaw is attached to the head and has no bark or audio controller.
+
+Next check a stationary-floor start, straight travel and braking through paw forces. Check both turn directions before randomising posts. A valid route needs space to stop and space for the chest and hindquarters on the inside of the turn. Test an obstructed exit as well as clear ones. Judge a bark separately with a stimulus, a coordinated breath, jaw and neck movement, and sound.
