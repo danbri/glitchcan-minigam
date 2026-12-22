@@ -1461,7 +1461,7 @@ bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a voc
 Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md ; data, rules, scripts: `research/swap2-20261222/`.
 98 unused ARCTIC sentences, base bdl, donor rms, second base aew; engine at the recorded times and f0, all through WORLD.
 - Both. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
-  difference is not confirmed by a second base or by a donor. The place is clear: +-30 ms at the boundaries close 80 %, the centres 4 %, 0-2.5 kHz 91 %.
+  difference is not confirmed by a second base or by a donor. The place is clear: +-30 ms at the boundaries close 80 %, the centres 4-15 %, 0-2.5 kHz 91 %.
 - Classes: vowels 34 % (51 % with aew), /l r w y/ 29 %, stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from
   vowels and boundaries, nothing from /l r w y/, stops and nasals.
 - TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster gain 3.7 +- 0.9 at

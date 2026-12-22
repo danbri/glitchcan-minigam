@@ -72,3 +72,17 @@ three men, spectral contrast, burst and closure levels. They explain; they do no
 - Added (17:55 UTC, after tier W: a uniform 1.5 times faster articulator is NOT a gain at the engine's own times, -2.1 +- 0.7): tier X, the opening movement
   of /l r w y/ and of the fricatives 20 ms earlier, at the engine's own times (rawA) and at the recorded times (rawB). Reason: `reltime.json` shows that the planner starts these
   openings at the END of the segment, so half of the way is done 15-26 ms after it. Exploration only, two judges, clean speech. Order: tier X before HuBERT, UTMOS22 and Whisper.
+- Speed again (19:00 and 19:22 UTC): HuBERT on 7 of the 10 planned conditions of tier O; Whisper on 8 conditions of tier A only; UTMOS22 on 20 conditions of A, 4 of O and 16 of B. The conditions were chosen for the main contrasts,
+  after I had read Moonshine and Parakeet.
+
+## Result
+
+The rule gives "BOTH or not decided": d1 = +1.4 +- 0.8 (z 1.6, four judges), d2 = -3.2 +- 1.1. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md
+
+## Files
+
+- `tables.md`: all tables. `rows.jsonl.gz`: each score and transcript (b = base, c = condition, j = judge; `ctc` = HuBERT large with words and loss v; e = errors, n = words). Again: `python3 -I scripts/table2.py rows.jsonl.gz --out .`
+- `tracks-bdl.json`, `tracks-aew.json`: `scripts/tracks.py` (E live engine, O old engine, D second man, R base). `forms.json`: `scripts/forms.py` (LPC formants). `reltime.json`: `scripts/reltime.mjs`.
+- Order to run: `pick.py`, `ref2.py`, `render2.mjs`, `variants.mjs`, then `run.sh` (paths in it are from the run; the old engine is a `git archive` of 92546e23 with `tools/swap-render.mjs`).
+- 98 of the 100 sentences were scored. Sentence b0053 had a different phone sequence in one speaker, and one more had fewer than 6 words.
+- Share of the speech time, bdl: within 15 ms of a boundary 36 %, within 30 ms 66 %, more than 30 ms 34 %; vowels 41, stops and affricates 17, /l r w y/ 13, nasals 10, fricatives 19 %. aew: 31, 58, 42; 39, 18, 13, 10, 21 %.
