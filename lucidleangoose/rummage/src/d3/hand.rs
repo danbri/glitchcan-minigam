@@ -55,8 +55,14 @@ fn two_of(q: &[f64; NJ], qd: &[f64; ND], j: usize) -> (f64, f64) { if !REAL || !
 pub fn seen(q: &[f64; NJ]) -> [f64; NJ] { let mut o = *q; if REAL { for j in ARM + 5..HAND + 3 { o[j] = two_of(q, &[0.0; ND], j).0; } } o }
 /// A palm frame, and the place where thumb and fingers meet, as the networks know them.
 pub fn palm_view(r: &M3) -> M3 { if !REAL { return *r; } let a = view().2; turn(&turn(r, 0, a[0].to_radians()), 2, a[1].to_radians()) }
+/// Digits opened by `open` rad as body 2 has it. Body 3: each bend joint of a digit gets the same angle; spread and the side movement of the thumb are zero; the left hand stays.
+pub fn opened(q: &[f64; NJ], open: f64) -> [Option<f64>; NJ] { let mut o = [None; NJ]; if !REAL { for d in 0..3 { o[HAND + d] = Some(-open); } return o; }
+    let h = &HANDS[1]; for j in [h.turn, h.bend, h.side].into_iter().chain((0..4).flat_map(|f| [h.mcp[f], h.spread[f], h.pip[f], h.dip[f]])).chain([h.cmc[0], h.cmc[1], h.tmp, h.tip]) { o[j] = Some(q[j]); }
+    let h = &HANDS[0]; for f in 0..4 { o[h.spread[f]] = Some(0.0); } o[h.cmc[1]] = Some(0.0); for d in 0..3 { let (v, n) = digit(d); let all: f64 = v[..n].iter().map(|x| x.1).sum(); let a = ((view().1[d].to_radians() - open) / all).clamp(0.0, 1.3); for (j, _) in &v[..n] { o[*j] = Some(a); } } o }
 pub fn meet_view() -> V3 { if REAL { view().3 } else { GRIP } }
 impl Sim {
+    /// Where thumb and fingers meet, as the networks know it.
+    pub fn meet(&self) -> V3 { if !REAL { return self.grip(); } add(self.kin.p[PALM], mv(&self.kin.r[PALM], mul(meet_view(), self.model.dim.hand))) }
     /// Angle and speed of hinge j of body 2.
     pub fn as_two(&self, j: usize) -> (f64, f64) { two_of(&self.q, &self.qd, j) }
     /// Directions of the palm, as the networks know them.
