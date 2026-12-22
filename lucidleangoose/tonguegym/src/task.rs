@@ -25,14 +25,16 @@ pub fn draw(set: Set, r: &mut Rng) -> Case {
     let block = if matches!(set, Set::Block | Set::All) { r.range(0.15, 0.20) } else { 0.0 }; Case { v1, c: r.below(3), v2, t1, tc, t2, strength, lump, block }
 }
 
-// ---- posture reflex -----------------------------------------------------------------------------------------------------------------
-/// Steady drive that holds the neutral shape of a nominal body (src/bin/reach.rs), and how the reflex answers stretch and speed.
-pub const TONE: [f32; NM] = [0.10, 0.02, 0.02, 0.10, 0.06, 0.03, 0.06, 0.02, 0.10, 0.02, 0.02, 0.06, 0.04, 0.02];
-const STRETCH: [f32; NM] = [0.5, 0.5, 0.5, 0.5, 0.3, 0.3, 0.5, 0.3, 1.5, 1.5, 0.0, 0.0, 0.3, 0.3];
-const RATE: [f32; NM] = [0.02, 0.02, 0.02, 0.02, 0.01, 0.01, 0.02, 0.01, 0.05, 0.05, 0.0, 0.0, 0.01, 0.01];
-pub const GAIN: f32 = 0.30;
-/// Excitation = tone + stretch reflex about the neutral length + the drive `a` of the controller. All controllers use it.
-#[inline] pub fn excite<const L: usize>(s: &Sim<L>, home: &[f32; NM], a: &[F<L>; NM]) -> [F<L>; NM] { std::array::from_fn(|m| ((s.len[m] - home[m]) * STRETCH[m] + s.speed[m] * RATE[m] + a[m] * GAIN + TONE[m]).max(0.0).min(1.0)) }
+// ---- reflexes -----------------------------------------------------------------------------------------------------------------------
+/// Steady drive that holds the neutral shape of a nominal body, and how the reflex answers stretch and speed.
+pub const TONE: [f32; 14] = [0.10, 0.02, 0.02, 0.10, 0.06, 0.03, 0.06, 0.02, 0.10, 0.02, 0.02, 0.06, 0.04, 0.10];
+const STRETCH: [f32; 14] = [0.5, 0.5, 0.5, 0.5, 0.3, 0.3, 0.5, 0.3, 1.5, 1.5, 0.0, 0.0, 0.3, 0.3];
+const RATE: [f32; 14] = [0.02, 0.02, 0.02, 0.02, 0.01, 0.01, 0.02, 0.01, 0.05, 0.05, 0.0, 0.0, 0.01, 0.01];
+/// Share of full excitation for a drive of 1.
+pub const GAIN: [f32; NM] = [0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.03, 0.03, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15];
+/// Excitation = reflexes + the drive `a` of the controller. All controllers use it. Tongue, jaw, lips and hyoid: tone and a stretch reflex about
+/// the neutral length. Breath, larynx and velum: quiet breathing, or the set for speech when a word is due (air.rs).
+#[inline] pub fn excite<const L: usize>(s: &Sim<L>, home: &[f32; NM], a: &[F<L>; NM]) -> [F<L>; NM] { let base = s.air.reflex(); std::array::from_fn(|m| (a[m] * GAIN[m] + if m < 14 { (s.len[m] - home[m]) * STRETCH[m] + s.speed[m] * RATE[m] + TONE[m] } else { base[m - 14] }).max(0.0).min(1.0)) }
 
 /// The neutral body at rest and its muscle lengths.
 pub struct World { pub body: Body, pub home: [f32; NM], pub rest: Sim<1> }

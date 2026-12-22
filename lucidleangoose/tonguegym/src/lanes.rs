@@ -19,6 +19,7 @@ impl<const L: usize> F<L> {
     #[inline(always)] pub fn max(mut self, b: f32) -> Self { for i in 0..L { self.0[i] = if self.0[i] > b { self.0[i] } else { b }; } self }
     #[inline(always)] pub fn min(mut self, b: f32) -> Self { for i in 0..L { self.0[i] = if self.0[i] < b { self.0[i] } else { b }; } self }
     #[inline(always)] pub fn sqrt(mut self) -> Self { for i in 0..L { self.0[i] = self.0[i].sqrt(); } self }
+    #[inline(always)] pub fn inv(mut self) -> Self { for i in 0..L { self.0[i] = 1.0 / self.0[i]; } self }
     /// a where self > 0, else b
     #[inline(always)] pub fn pick(mut self, a: Self, b: Self) -> Self { for i in 0..L { self.0[i] = if self.0[i] > 0.0 { a.0[i] } else { b.0[i] }; } self }
 }
