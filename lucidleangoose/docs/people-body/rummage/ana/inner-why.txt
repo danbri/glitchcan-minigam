@@ -1,0 +1,12 @@
+== ana-eyes, Ana, noise 1 delay 0
+[network] deepest overlap of a win, median 2.4 mm, 95 % 5.7 mm | Practice, 90 practice cases: wins 98.9 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 65.2 %, core still up after 3 s in 57.3 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 1.6 %, wrist side 30.6 %, any 30.6 %, palm up 5.8 % of the time
+== ana-eyes, Ana, noise 0.3 delay 0
+[network] deepest overlap of a win, median 2.4 mm, 95 % 4.5 mm | Practice, 90 practice cases: wins 97.8 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 81.8 %, core still up after 3 s in 65.9 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 1.9 %, wrist side 32.4 %, any 32.5 %, palm up 6.2 % of the time
+== ana-eyes, Ana, noise 0 delay 1
+[network] deepest overlap of a win, median 3.9 mm, 95 % 7.9 mm | Practice, 90 practice cases: wins 26.7 %, falls 2.2 %, left the bin 0.0 %, wins with no overlap over 3 mm 29.2 %, core still up after 3 s in 16.7 % of the wins | beyond 80 % of the range: forearm turn 0.3 %, wrist bend 0.6 %, wrist side 37.6 %, any 38.1 %, palm up 20.9 % of the time
+== ana-eyes, Ana, noise 0 delay 0.5
+[network] deepest overlap of a win, median 2.7 mm, 95 % 4.7 mm | Practice, 90 practice cases: wins 86.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 59.0 %, core still up after 3 s in 47.4 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 1.6 %, wrist side 30.5 %, any 30.6 %, palm up 7.5 % of the time
+== ana-eyes, Ana, noise 0 delay 0
+[network] deepest overlap of a win, median 2.3 mm, 95 % 4.6 mm | Practice, 90 practice cases: wins 98.9 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 74.2 %, core still up after 3 s in 58.4 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 1.7 %, wrist side 31.2 %, any 31.2 %, palm up 5.8 % of the time
+== ana-eyes, Ana, noise 0.5 delay 0.5
+[network] deepest overlap of a win, median 2.6 mm, 95 % 6.9 mm | Practice, 90 practice cases: wins 86.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 56.4 %, core still up after 3 s in 52.6 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.6 %, wrist side 30.0 %, any 30.1 %, palm up 7.8 % of the time

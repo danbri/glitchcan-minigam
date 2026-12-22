@@ -1,0 +1,26 @@
+[network] deepest overlap of a win, median 5.5 mm, 95 % 9.0 mm | Practice, 600 practice cases: wins 93.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 4.1 %, core still up after 3 s in 90.9 % of the wins
+[network] deepest overlap of a win, median 5.5 mm, 95 % 9.7 mm | Wide, 600 practice cases: wins 88.0 %, falls 0.2 %, left the bin 0.5 %, wins with no overlap over 3 mm 12.9 %, core still up after 3 s in 83.3 % of the wins
+112 wins of 120; in 108 a part of her own body is over 3 mm (seen at the end of a control step)
+  finger on bin wall: in 1 wins, 5 steps (0 with a grip), deepest 4.0 mm
+  finger on core: in 4 wins, 11 steps (10 with a grip), deepest 3.6 mm
+  finger on paper: in 2 wins, 62 steps (0 with a grip), deepest 7.3 mm
+  finger2 on bin floor or rim: in 58 wins, 101 steps (0 with a grip), deepest 5.9 mm
+  finger2 on core: in 12 wins, 43 steps (38 with a grip), deepest 4.0 mm
+  finger2 on paper: in 11 wins, 116 steps (0 with a grip), deepest 5.1 mm
+  thumb on bin floor or rim: in 90 wins, 132 steps (0 with a grip), deepest 9.6 mm
+  thumb on core: in 31 wins, 149 steps (148 with a grip), deepest 3.6 mm
+  thumb on paper: in 11 wins, 178 steps (0 with a grip), deepest 6.1 mm
+[network] deepest overlap of a win, median 3.7 mm, 95 % 6.8 mm | Practice, 600 practice cases: wins 89.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 27.7 %, core still up after 3 s in 87.0 % of the wins
+[network] deepest overlap of a win, median 3.9 mm, 95 % 7.3 mm | Wide, 600 practice cases: wins 83.8 %, falls 0.2 %, left the bin 0.2 %, wins with no overlap over 3 mm 29.4 %, core still up after 3 s in 84.3 % of the wins
+106 wins of 120; in 75 a part of her own body is over 3 mm (seen at the end of a control step)
+  finger on core: in 3 wins, 21 steps (20 with a grip), deepest 3.6 mm
+  finger on paper: in 3 wins, 13 steps (0 with a grip), deepest 4.0 mm
+  finger2 on bin floor or rim: in 37 wins, 65 steps (0 with a grip), deepest 8.0 mm
+  finger2 on core: in 5 wins, 18 steps (12 with a grip), deepest 4.6 mm
+  finger2 on paper: in 11 wins, 75 steps (0 with a grip), deepest 5.9 mm
+  thumb on bin floor or rim: in 40 wins, 55 steps (0 with a grip), deepest 7.1 mm
+  thumb on bin wall: in 1 wins, 1 steps (0 with a grip), deepest 3.2 mm
+  thumb on core: in 17 wins, 119 steps (117 with a grip), deepest 5.2 mm
+  thumb on paper: in 10 wins, 260 steps (0 with a grip), deepest 6.3 mm
+21.6 min it 61 steps 1.50M | practice wins 0.770 falls 0.003 dropped later 0.195 grip 0.83 lift 0.456 (395) reward -0.0336 belief error 143 mm | from rest wins 0.90 falls 0.00 grip 0.94 | lr 5.2e-5 kl 0.0097 std 0.28 simtime 60% | Ana wins 0.92 falls 0.00 | Ian wins 0.85 falls 0.00
+24.2 min it 65 steps 1.60M | practice wins 0.804 falls 0.004 dropped later 0.218 grip 0.88 lift 0.488 (545) reward -0.0308 belief error 141 mm | from rest wins 0.86 falls 0.00 grip 0.91 | lr 5.2e-5 kl 0.0096 std 0.28 simtime 60% | Ana wins 0.88 falls 0.00 | Ian wins 0.70 falls 0.00

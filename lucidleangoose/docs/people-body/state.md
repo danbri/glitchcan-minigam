@@ -2,7 +2,7 @@
 
 Owner, 2026-12-22, verbatim: "We should give them somewhat higher definition vision, weighted signals for danger/fight vs home/safe/rest settings".
 
-Status: work in progress. Builds on `ana-eyes.md`.
+Status: done, except the network on the page (still `ana-eyes`) and tiredness as a cause (nothing gives it yet). Builds on `ana-eyes.md`.
 
 ## Rule for the number of pixels, written before the results (2026-12-22, 15:26 UTC)
 
@@ -59,7 +59,8 @@ Full output: `rummage/ana/state/confirm.txt`. One network (seed 2 of the long pr
 ### Designed and learned
 
 - Designed by hand: all of `mood.rs` (causes, weights, times, all effects), the movement path of the retina, the bias on the attention.
-- Learned: nothing in the state yet. The networks have the inputs (4 values) with zero weight. Practice with the state on is not done.
+- Learned: how to move with less effort at rest, and to keep the task in all states (`ana-state.pi`, last section). In `ana-eyes.pi`, the network on the page, nothing
+  of the state is learned: its 4 inputs have zero weight.
 
 ### Interface for faces, voice and stories
 
@@ -114,3 +115,23 @@ Job `ana-state`, 90 minutes from `ana-eyes`: seeds 1-3 with the state (a random 
 times as much; in some trials a ball from the side), seeds 4-6 the same time without it. Test: `state3` on the page bins 401-520, and the seven sets.
 "Less effort at home" is confirmed when, for at least 2 of the 3 seeds with the state, home needs less effort than danger with t above 3 in all three
 cases, and at home she wins at most 5 % fewer bins than with no state. The skill is kept when the mean of the seven sets is at most 1 point below seeds 4-6.
+
+### Result: practice with the state passes
+
+CI run 51112248915, 90 minutes each, logs in `rummage/ana/state-practice/`. Bins 401-520, the same for all seeds.
+
+| | seeds 1-3, with the state | seeds 4-6, without it |
+|---|---|---|
+| Effort: home less than danger, dark ball | 0.53, 0.52, 0.52 (t 13.3, 9.5, 14.4) | 0.04, 0.29, 0.65 (t 0.3, 1.0, 2.7) |
+| the same, still red ball | 0.52, 0.51, 0.60 (t 14.0, 7.9, 11.4) | 0.07, 0.37, 0.58 (t 0.5, 1.9, 2.2) |
+| the same, large red ball | 0.73, 0.59, 0.62 (t 3.4, 5.4, 7.2) | -0.13, 0.47, 1.74 (t -0.3, 1.0, 3.0) |
+| Wins at home, large red ball | 120, 120, 120 of 120 | 113, 114, 119 of 120 |
+| Wins in danger, large red ball | 119, 120, 120 | 117, 116, 111 |
+| Danger looks sooner than home (three cases) | 0.56 to 1.17 s | 0.44 to 1.13 s |
+| Effort in usual bins: home / no state | 2.41/2.56, 2.32/2.54, 2.53/2.58 | 2.72/2.56, 2.65/2.47, 2.77/2.64 |
+| Mean of the seven sets, no state | 97.3, 96.9, 97.6: mean 97.3 % | 98.5, 97.1, 98.4: mean 98.0 % |
+
+- All three seeds with the state pass all limits; none of the other three does. The skill is kept by the rule (0.7 points lower, the limit is 1).
+- What practice gave: the saving of effort at rest, and no more lost wins because of the ball. The looking is designed; practice did not make it.
+- Seeds 1-3 differ from 4-6 in two ways, the state and the ball in some trials. This test cannot tell which of the two saves the wins with the ball.
+- Checkpoint: `rummage/checkpoints/ana-state.pi`, seed 3, chosen by the seven sets. It is not on the page: a new network needs a new map of her chances.

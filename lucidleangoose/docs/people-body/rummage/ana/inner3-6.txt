@@ -1,0 +1,31 @@
+| Dullness (Ana) | Reflex | Steps | Quiet: falls | trials with a step | sway (mm) | Push 8 N s: falls | with a step |
+|---|---|---|---:|---:|---:|---:|---:|
+| 0 | exact, exact sense | yes | 0 of 12 | 0 | 4.0 | 0 of 12 | 0 |
+| 1 | exact | yes | 0 of 12 | 0 | 4.0 | 0 of 12 | 0 |
+| 0.5 | felt | yes | 0 of 12 | 0 | 10.4 | 0 of 12 | 0 |
+| 1 | felt | yes | 0 of 12 | 0 | 14.8 | 0 of 12 | 0 |
+| 1.76 | felt | yes | 0 of 12 | 0 | 23.0 | 0 of 12 | 0 |
+| 3 | felt | yes | 12 of 12 | 12 | 157.0 | 12 of 12 | 12 |
+| 4 | felt | yes | 12 of 12 | 12 | 180.1 | 12 of 12 | 12 |
+| 0 | exact, exact sense | no | 0 of 12 | 0 | 4.0 | 0 of 12 | 0 |
+| 1 | exact | no | 0 of 12 | 0 | 4.0 | 0 of 12 | 0 |
+| 0.5 | felt | no | 0 of 12 | 0 | 10.4 | 0 of 12 | 0 |
+| 1 | felt | no | 0 of 12 | 0 | 14.8 | 0 of 12 | 0 |
+| 1.76 | felt | no | 0 of 12 | 0 | 23.0 | 0 of 12 | 0 |
+| 3 | felt | no | 12 of 12 | 0 | 74.2 | 12 of 12 | 0 |
+| 4 | felt | no | 12 of 12 | 0 | 83.8 | 12 of 12 | 0 |
+
+| Person | Dullness | Quiet: falls | with a step | sway (mm) | Push 8 N s x mass: falls |
+|---|---:|---:|---:|---:|---:|
+| Ana | 1.16 | 0 | 0 | 16.3 | 0 |
+| Anya | 1.04 | 0 | 0 | 14.8 | 0 |
+| Nell | 1.23 | 0 | 0 | 17.6 | 0 |
+| Jules | 1.42 | 0 | 0 | 19.4 | 0 |
+| Ruth | 1.64 | 0 | 0 | 22.8 | 0 |
+| Alma | 1.76 | 0 | 0 | 24.5 | 5 |
+| Eli | 1.00 | 0 | 0 | 14.5 | 0 |
+| Leon | 1.11 | 0 | 0 | 15.8 | 0 |
+| Omar | 1.34 | 0 | 0 | 18.2 | 0 |
+| Robin | 1.53 | 0 | 0 | 21.2 | 0 |
+| Ian | 1.76 | 0 | 1 | 24.7 | 0 |
+| Finn | 1.76 | 0 | 1 | 24.3 | 0 |

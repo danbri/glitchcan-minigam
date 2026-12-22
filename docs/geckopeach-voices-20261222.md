@@ -19,7 +19,7 @@ other voices, and does each voice gain more from a step of its own?
    Clean speech alone: -4.42 +- 0.83, -4.59 +- 1.01, -4.68 +- 1.09. The rule was fixed before the run. All three are ADOPTED and in the page.
 3. UTMOS22 against G: +0.142 +- 0.019, +0.179 +- 0.021, +0.149 +- 0.023. It was a small part of the target of the fit.
 4. No person listened. All judges are machines.
-5. **A fault that the judges did not see (found 2026-12-22, 14:05 UTC): the hiss sounds are much too loud** in all four voices. See section 8. A repair is in work.
+5. **A fault that the judges did not see (found 2026-12-22, 14:05 UTC): the hiss sounds are much too loud** in all four voices. See section 8. REPAIRED for the man, boy and girl; the woman still has it: docs/geckopeach-hiss-20261222.md.
 
 ## 2. Does the step of the man transfer?
 
@@ -217,8 +217,8 @@ ONE woman (slt). "Before" is a render from before the joint step (an older versi
 - The boy and the girl have the same fault with another method (/s/ +7 and +4 dB, /ch/ +10 and +11 dB against G).
 - The woman's peaks are at /ch/ and at /t/ before /r/. In the page 9 of 70 sentences clip (20 samples, 0.42 ms in 244 s). Boy and girl: none.
 - Reason (inferred): each judge gets sound with the same peak level, and louder hiss sounds help a recogniser. UTMOS22 does not punish it. No limit in the fit held the levels.
-- So a part of the gain of all four joint steps can come from hiss sounds that are not physical. How large that part is, is not known. The repair measures it:
-  branch `wip/geckopeach-hiss`.
+- So a part of the gain of all four joint steps can come from hiss sounds that are not physical. How large that part is, is not known. The repair measured it: with real levels the man,
+  boy and girl lose 0.7 to 0.8 points, the woman 1.1 to 1.7 (not adopted). Record: docs/geckopeach-hiss-20261222.md.
 
 **Corrected:** the overlap of the sentence sets (sections 2 and 3); the crest factor over many sentences; "/s/ can sound duller"; the boy's stopped run had 14
 finished sentences (about 42 clips), not 40 sentences; the score file missed 6 % of the rows (a filter in `scripts/autosave.sh` removed each key that starts with "a").

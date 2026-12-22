@@ -1,0 +1,103 @@
+//! Dancing on the spot to sound. The policy drives muscle pairs; the posture, balance and step reflexes of `world.rs` and `step.rs` hold the body up.
+//! Nothing here gives a movement or a curve. The policy hears only what `ears.rs` and `pulse.rs` give. The judge knows the true beat and pays
+//! for motion that keeps a relation with it; it does not say which relation, which phase sign, or how the joints move. Record: docs/people-body/dance.md
+use super::{band::*, body::*, ears::*, math::*, pulse::Pulse, step::*, world::*};
+use crate::sim::Rng;
+use libm::{cos, exp, log2, sin, sqrt};
+use std::sync::Arc;
+/// The style: ten numbers from 0 to 1 that say how much she likes each kind of motion (0 bounce, 1 sway, 2 hips, 3 twist of the chest, 4 bend of the chest, 5 arms, 6 head,
+/// 7 knees and heels), 8 slow or fast motion, 9 low or high arms.
+pub const NSTYLE: usize = 10; pub type Style = [f64; NSTYLE];
+pub const STYLES: [&str; NSTYLE] = ["bounce", "sway", "hips", "chest twist", "chest bend", "arms", "head", "knees", "fast", "arms up"];
+/// Muscle pairs that the policy drives (all but the fingers), then co-contraction of trunk, arms and legs.
+pub const PAIRS: [usize; 28] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]; pub const NDO: usize = 31;
+pub const NFEEL: usize = 12; pub const NSEE: usize = 4 * NJ + 8 + 6 + 7 + 6 + 6 + 3; pub const NIN: usize = NSEE + NHEAR + NFEEL + NSTYLE;
+/// Motions that the judge watches: 7 single ones (bounce, sway, hips, twist, bend, head, knees), then the two hands in three directions each.
+pub const NC: usize = 13; pub const NR4: usize = 4; pub const RATIO: [f64; NR4] = [0.25, 0.5, 1.0, 2.0]; pub const NWATCH: usize = NC * NR4 * 2 + 12; pub const NCRIT: usize = NIN + NWATCH;
+pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.15, 3..=6 => 0.20, 7..=9 => 0.10, 13..=16 => 0.20, 17 | 18 | 23 | 24 => 0.20, 19 | 25 => 0.10, 20 | 26 => 0.30, 21 | 22 | 27 | 28 => 0.15, 29.. => 0.20, _ => 0.0 } }
+pub fn drive(a: &[f32], m: &Model) -> [f64; NM] { let mut u = [0.0; NM]; for (i, &j) in PAIRS.iter().enumerate() { let e = m.dim.ease[j]; let g = gain(j) * (a[i] as f64).clamp(-3.0, 3.0) / e; let grp = if j < 3 || j > 28 { 0 } else if j < 17 { 1 } else { 2 }; let co = 0.03 * (a[28 + grp] as f64).clamp(0.0, 3.0) / e; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u }
+/// One moment of a track: what the dancer hears and feels, and the truth for the judge.
+#[derive(Clone, Copy, Debug, Default)] pub struct Frame { pub ear: Heard, pub feel: [f32; NFEEL], pub beat: f64, pub bps: f64,
+    /// Strength of the music that can be heard, 0.1 to 1; 0 = no beat to dance to.
+    pub drive: f64 }
+/// How strong the sound is over about one second: levels and onsets of the three bands.
+pub fn power(h: &Heard) -> f64 { (h[0] + h[1] + h[2]) as f64 / 3.0 + 0.5 * (h[3] + h[4] + h[5]) as f64 / 3.0 }
+pub const SLOW: f64 = 1.0 / RATE;
+/// Everything between the air and the dancer. `cut`: she has no sense of the beat (for a comparison).
+#[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool, last: [Heard; 4], feel: [f32; NFEEL], slow: [f64; 2] }
+impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut, last: [[0.0; NHEAR]; 4], feel: [0.0; NFEEL], slow: [0.0; 2] } }
+    /// What the policy gets now: the last levels, the strongest onsets of the last 40 ms, and the sense of the beat.
+    pub fn now(&self) -> (Heard, [f32; NFEEL]) { let mut e = self.last[0]; for h in &self.last { for k in 3..6 { e[k] = e[k].max(h[k]); } } (e, self.feel) }
+    pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } self.slow[0] += (power(&h) - self.slow[0]) * SLOW; self.slow[1] += (((h[3] + h[4] + h[5]) as f64) - self.slow[1]) * SLOW; f[10] = ((self.slow[0] - 0.15) / 0.225 - 1.0) as f32; f[11] = (4.0 * self.slow[1] - 1.0) as f32; self.last.rotate_right(1); self.last[0] = h; self.feel = f; self.now() } }
+#[derive(Clone)] pub struct Track { pub f: Vec<Frame>, pub family: u8 }
+impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) -> Track { let mut b = Band::new(FS, family, seed); b.wild = wild; let mut e = Ears::new(FS); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1); let mut slow = 0.0;
+        // She has heard some of it before she starts to dance.
+        for _ in 0..((secs + 3.0) * FS) as usize { let x = b.next(); if e.take(x) { let (ear, feel) = l.hear(e.now); slow += (power(&e.now) - slow) * SLOW; f.push(Frame { ear, feel, beat: b.beat, bps: b.bpm / 60.0, drive: if b.on && b.drive > 0.0 { ((slow - 0.15) / 0.45).clamp(0.1, 1.0) } else { 0.0 } }); } } f.drain(..300); Track { f, family } }
+    pub fn draw(r: &mut Rng, fams: &[u8], secs: f64, wild: f64, cut: bool) -> Track { let f = if fams.len() > 1 && r.u() < 0.07 { NOISE } else { fams[(r.u() * fams.len() as f64) as usize % fams.len()] }; Track::new(f, r.next(), secs, wild, cut) }
+    pub fn at(&self, t: f64) -> &Frame { &self.f[((t * RATE) as usize).min(self.f.len() - 1)] } }
+pub fn style(r: &mut Rng) -> Style { let mut s = [0.0; NSTYLE]; for x in &mut s { *x = r.u(); } let k = (r.u() * 8.0) as usize % 8; s[k] = 1.0; s }
+/// Usual size of each motion (m or rad) at one cycle in 0.6 s, and where in the style its weight is, and its liking for faster motion (octaves).
+pub const SIZE: [f64; NC] = [0.03, 0.05, 0.20, 0.25, 0.14, 0.16, 0.25, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12]; const LIKES: [usize; NC] = [0, 1, 2, 3, 4, 6, 7, 5, 5, 5, 5, 5, 5]; const QUICK: [f64; NC] = [0.7, -0.5, -0.4, -0.2, -0.4, 0.5, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+/// The judge: for each motion and each relation with the beat, the size of the part that keeps that relation (in place: turning points on the beats)
+/// and the size of the part that is a quarter cycle off, over the last cycles.
+#[derive(Clone)] pub struct Judge { pub s: [[f64; NR4]; NC], pub q: [[f64; NR4]; NC], pub p: [f64; NC], pub calm: f64 }
+impl Default for Judge { fn default() -> Self { Judge { s: [[0.0; NR4]; NC], q: [[0.0; NR4]; NC], p: [0.0; NC], calm: 0.0 } } }
+/// Points of one moment: share of the wanted motion that is in time (0 to 1), motion that keeps no relation, too much motion.
+#[derive(Clone, Copy, Debug, Default)] pub struct Mark { pub time: f64, pub loose: f64, pub over: f64, pub still: f64, /// for tests: power in time, all power, timing error (s, weighted by power), its weight, number of kinds of motion in use
+    pub locked: f64, pub power: f64, pub off: f64, pub used: f64, pub groups: [f64; 8] }
+impl Judge {
+    pub fn look(&mut self, v: &[f64; NC], f: &Frame, z: &Style, dt: f64) -> Mark {
+        let mut m = Mark::default(); let w = std::f64::consts::TAU * f.bps.max(0.5); let mut group = [0f64; 8]; let mut want = [0f64; 8]; let mut fast = 0.0; let feel = -0.7 + 1.3 * z[8];
+        for c in 0..NC { let ref_v = SIZE[c] * 6.0; fast += (v[c] / ref_v).powi(2); self.p[c] += (v[c] * v[c] - self.p[c]) * dt / 0.8; let mut lock = 0.0; let mut lp = 0.0; let mut pref = [0.0; NR4]; let mut top = 1e-9f64; for (r, p) in RATIO.iter().zip(&mut pref) { let x = (log2(r * f.bps.max(0.5)) - feel - QUICK[c]) / 0.7; *p = exp(-0.5 * x * x); top = top.max(*p); }
+            for (k, r) in RATIO.iter().enumerate() { let a = std::f64::consts::TAU * (f.beat * r - libm::floor(f.beat * r)); let tau = [3.0, 2.0, 1.5, 1.5][k] / f.bps.max(0.5); let g = dt / (tau + dt); let u = 2.0 * v[c] / (r * w); self.s[c][k] += (-u * sin(a) - self.s[c][k]) * g; self.q[c][k] += (u * cos(a) - self.q[c][k]) * g;
+                let (mut s, mut q) = (self.s[c][k], self.q[c][k]); if k == 0 && q.abs() > s.abs() { (s, q) = (-q, s); } // at four beats for a cycle, turning points on beats 1 and 3 or on 2 and 4
+                let size = SIZE[c] * [1.3, 1.15, 1.0, 0.6][k] * libm::pow((1.67 / (r * f.bps.max(0.5))).min(1.0), 1.5); let good = (s.abs() - 0.7 * q.abs()).max(0.0); lock += (pref[k] / top) * good / size; let pw = 0.5 * (r * w * good).powi(2); lp += pw; m.off += pw * libm::atan(q * s.signum() / s.abs().max(1e-9)) / (r * w); m.used += pw; }
+            let g = LIKES[c]; let part = if c < 7 { 1.0 } else { 0.4 }; group[g] += if c < 7 { lock } else { (part * lock).powi(2) }; want[g] = 1.0; let pn = self.p[c] / (ref_v * ref_v); m.power += pn * part; m.locked += (lp / (ref_v * ref_v)).min(pn) * part; m.loose += (pn - lp / (ref_v * ref_v)).max(0.0).min(3.0) * part; }
+        group[5] = sqrt(group[5]); self.calm += (fast - self.calm) * dt / 0.3; m.still = 1.0 / (1.0 + 4.0 * self.calm); m.groups = group; let mut sum = 0.0;
+        for g in 0..8 { let w = 0.12 + 0.88 * z[g] * z[g]; let t = w * (0.15 + 0.85 * f.drive); m.time += w * (group[g] / t).min(1.0); m.over += (group[g] - 1.25 * t).max(0.0).min(1.5); sum += w; } m.time /= sum; m }
+    pub fn tell(&self, f: &Frame, o: &mut [f32]) { let mut n = 0; for c in 0..NC { for k in 0..NR4 { for x in [self.s[c][k], self.q[c][k]] { o[n] = (x / SIZE[c]).clamp(-4.0, 4.0) as f32; n += 1; } } } for r in RATIO { let a = std::f64::consts::TAU * (f.beat * r - libm::floor(f.beat * r)); let on = (f.drive > 0.0) as u8 as f64; o[n] = (on * cos(a)) as f32; o[n + 1] = (on * sin(a)) as f32; n += 2; } o[n] = f.drive as f32; o[n + 1] = (f.bps - 2.0) as f32; o[n + 2] = (f.drive > 0.0) as u8 as f32; o[n + 3] = self.calm.min(4.0) as f32; } }
+/// The dancer without the track: body, reflexes with a dance setting, senses. The page uses this too.
+#[derive(Clone)] pub struct Dancer { pub sim: Sim, pub style: Style, pub wish: Style, pub feet: [f64; 8], was: Option<[f64; NC]>, pub v: [f64; NC], pub origin: V3, pub last: [f32; NDO], pub work: f64, pub jerk: f64, qd: [f64; NJ] }
+pub fn stage(strength: f64, seed: u64) -> Case { Case { dull: 0.0, weary: -1.0, rim: 0.6, near: 40.0, side: 0.0, width: 0.3, span: 0.3, depth: 0.2, core: [0.5; 2], turn: 0.0, strength, mu: 0.8, junk: 0, push: [0.0; 2], when: 0, light: 1.0, seed, steps: true } }
+impl Dancer {
+    pub fn new(m: &Arc<Model>, strength: f64, seed: u64, style: Style) -> Dancer { let mut s = Sim::new(m.clone(), stage(strength, seed)); s.stepper = Some(Stepper::new(STEP)); s.reflex.p[13] = 0.5; s.reflex.p[15] = 50.0; let home = Self::home(&style); for i in 0..4 { s.q[ARM + i] = home[i]; s.q[LARM + i] = home[i]; } s.q[NECK] = 0.08; s.ground(); let origin = s.mid_feet(); Dancer { sim: s, style, wish: style, feet: [0.0; 8], was: None, v: [0.0; NC], origin, last: [0.0; NDO], work: 0.0, jerk: 0.0, qd: [0.0; NJ] } }
+    /// Relaxed place of an arm (flexion, abduction, turn, elbow). DESIGNED: a weak posture tone (8 N m/rad) pulls to it; the style says how high.
+    fn home(z: &Style) -> [f64; 4] { let h = z[9]; [0.10 + 0.45 * h * h, 0.12 + 0.35 * h, 0.15, 0.35 + 1.25 * h] }
+    /// Posture tone that is not in the shared reflex: level head, arms, open relaxed hand.
+    pub fn tone(&self) -> [f64; NJ] { let s = &self.sim; let mut t = [0.0; NJ]; if s.tumble.is_some() { return t; } let look = s.neck_aim(); let r = &s.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); t[NECK] = s.reflex.p[14] * ((0.06 - pitch).clamp(-0.7, 0.9) - look[0]);
+        let c = r; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); let h = Self::home(&self.style); for i in 0..4 { t[ARM + i] = 8.0 * (h[i] - s.q[ARM + i]); t[LARM + i] = 8.0 * (h[i] - [hang, 0.05, 0.0, 0.25][i]); }
+        for (j, k, q) in [(7, 1.5, 0.1), (8, 1.5, 0.0), (9, 1.5, 0.0), (10, 0.15, 0.35), (11, 0.15, 0.4), (12, 0.15, 0.1)] { t[j] = k * (q - s.q[j]) - 0.06 * k * s.qd[j + 6]; } t }
+    /// Seconds in one control step for this body.
+    pub fn dt(&self) -> f64 { SUB as f64 * DT * self.sim.model.dim.time() }
+    fn places(&self) -> [f64; NC] { let s = &self.sim; let k = &s.kin; let m = s.mid_feet(); let p = &k.r[PELVIS]; let c = &k.r[CHEST]; let yaw = |r: &M3| libm::atan2(-r[2][0], r[0][0]); let rel = |b: usize| { let q = if b == PALM { s.place(PALM, [0.0, -0.08, 0.0]) } else { s.place(b, [0.0, -0.32, 0.0]) }; tmv(c, sub(q, s.place(CHEST, [0.0, 0.25, 0.0]))) }; let (a, b) = (rel(PALM), rel(LUPPER + 1)); let h = &k.r[HEAD];
+        [k.com[1], k.com[2] - m[2], yaw(p), s.q[SPINE + 2], libm::atan2(c[2][1], c[1][1]), libm::atan2(h[0][1], h[1][1]), s.q[RLEG + 3] - s.q[LLEG + 3], a[0], a[1], a[2], b[0], b[1], b[2]] }
+    /// One control step (about 1/30 s) with an action of the policy.
+    pub fn step(&mut self, a: &[f32], more: Option<&[f64; NJ]>) {
+        let dt = self.dt(); for (x, w) in self.style.iter_mut().zip(&self.wish) { *x += (w - *x) * (dt / 0.5).min(1.0); } let u = drive(a, &self.sim.model); let mut ft = [0.0; 8]; let w = 1.0 / (SUB as f64 * DT);
+        for _ in 0..SUB { let mut t = self.tone(); if let Some(m) = more { for j in 0..NJ { t[j] += m[j]; } } self.sim.step(if self.sim.tumble.is_some() { &[0.0; NM] } else { &u }, &t); for c in &self.sim.contacts { if (30..38).contains(&c.zone) { ft[c.zone - 30] += c.lam[0].max(0.0) * w; } } }
+        for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; } let p = self.places(); if let Some(o) = self.was { for c in 0..NC { let mut d = p[c] - o[c]; if d > 3.0 { d -= std::f64::consts::TAU; } if d < -3.0 { d += std::f64::consts::TAU; } self.v[c] = d / dt; } } self.was = Some(p);
+        self.work = 0.0; let mut j2 = 0.0; for (i, x) in a.iter().enumerate().take(NDO) { self.work += (*x as f64).clamp(-3.0, 3.0).powi(2); j2 += (*x as f64 - self.last[i] as f64).clamp(-3.0, 3.0).powi(2); self.last[i] = *x; } self.jerk = 0.0; for j in 0..NJ { if (HAND..LARM).contains(&j) { continue; } let d = (self.sim.qd[j + 6] - self.qd[j]) / (SUB as f64 * DT); self.jerk += d * d; self.qd[j] = self.sim.qd[j + 6]; } self.jerk = self.jerk / 28.0 / 2500.0 + 0.02 * j2; }
+    /// Her own senses (exact and with no delay, for now), then hearing, the sense of the beat, and the style.
+    pub fn sense(&self, ear: &Heard, feel: &[f32; NFEEL], o: &mut [f32]) { let s = &self.sim; let mut n = 0; let mut put = |x: f64| { o[n] = x.clamp(-4.0, 4.0) as f32; n += 1; };
+        for j in 0..NJ { put(3.0 * (s.len[2 * j] - 1.0)); } for j in 0..NJ { put(if (HAND..LARM).contains(&j) { 0.2 } else { 0.7 } * s.speed[2 * j]); } for m in 0..NM { put(2.0 * s.force[m] * s.model.dim.ease[m / 2]); } for x in self.feet { put(x); }
+        let k = &s.kin; let r = &k.r[CHEST]; put(3.0 * r[1][0]); put(3.0 * r[1][2]); let w = tmv(r, k.vel[CHEST].w); for x in w { put(0.5 * x); } put(2.0 * libm::atan2(-r[2][0], r[0][0]));
+        let r = &k.r[PELVIS]; put(3.0 * r[1][0]); put(3.0 * r[1][2]); let w = tmv(r, k.vel[PELVIS].w); for x in w { put(0.5 * x); } put(2.0 * libm::atan2(-r[2][0], r[0][0])); put(s.stepper.map_or(0.0, |s| if s.phase == Phase::Quiet { 0.0 } else { 1.0 }));
+        let m = s.mid_feet(); put(10.0 * (k.com[0] - m[0])); put(10.0 * (k.com[1] - 0.93)); put(10.0 * (k.com[2] - m[2])); for a in 0..3 { put(3.0 * k.vcom[a]); }
+        let p = self.places(); for c in 7..NC { put(3.0 * p[c] + if (c - 7) % 3 == 1 { 1.0 } else { 0.0 }); } put(5.0 * (m[0] - self.origin[0])); put(5.0 * (m[2] - self.origin[2])); put(4.0 * (s.kin.p[RFOOT][1] - s.kin.p[LFOOT][1]));
+        for x in ear { put(2.0 * *x as f64 - 0.5); } for x in feel { put(*x as f64); } for z in self.style { put(2.0 * z - 1.0); } debug_assert_eq!(n, NIN); }
+    /// How uncomfortable the pose is: joints near their stops, a trunk that leans, a turned pelvis.
+    pub fn strain(&self) -> f64 { let s = &self.sim; let mut x = 0.0; for j in 0..NJ { if (HAND..LARM).contains(&j) || (3..6).contains(&j) || (13..16).contains(&j) { continue; } let (lo, hi) = super::human::range(&s.model, &s.q, j); let (m, h) = (0.5 * (lo + hi), 0.5 * (hi - lo)); let u = ((s.q[j] - m).abs() / h - 0.8).max(0.0); if s.q[j] < 0.3 && (j == RLEG + 3 || j == LLEG + 3 || j == ARM + 3 || j == LARM + 3) { continue; } x += 5.0 * u; }
+        for a in [ARM, LARM] { for u in s.model.shoulder.past([s.q[a], s.q[a + 1], s.q[a + 2]]) { x += 3.0 * (u + 0.25).max(0.0); } } let r = &s.kin.r[CHEST]; x += 4.0 * (sqrt(r[0][1] * r[0][1] + r[2][1] * r[2][1]) - 0.25).max(0.0); let y = libm::atan2(-s.kin.r[PELVIS][2][0], s.kin.r[PELVIS][0][0]); x + 2.0 * (y.abs() - 0.45).max(0.0) }
+}
+/// Practice: a dancer, a track and the judge.
+#[derive(Clone)] pub struct Env { pub d: Dancer, pub track: Arc<Track>, pub t: f64, pub end: f64, pub judge: Judge, pub done: bool, pub fell: bool, pub mark: Mark, pub trod: usize, pub steps: usize, change: f64, rng: Rng, pub fix: bool }
+impl Env {
+    pub fn new(m: &Arc<Model>, track: Arc<Track>, secs: f64, z: Style, seed: u64) -> Env { let mut r = Rng(seed ^ 0xDA2CE); let s = r.range(0.9, 1.12); let d = Dancer::new(m, s, seed, z); let change = r.range(4.0, 10.0); Env { d, track, t: 0.0, end: secs, judge: Judge::default(), done: false, fell: false, mark: Mark::default(), trod: 0, steps: 0, change, rng: r, fix: false } }
+    pub fn sense(&self, o: &mut [f32]) { let f = self.track.at(self.t); self.d.sense(&f.ear, &f.feel, o); }
+    pub fn critic(&self, o: &mut [f32]) { self.sense(&mut o[..NIN]); self.judge.tell(self.track.at(self.t), &mut o[NIN..]); }
+    pub fn step(&mut self, a: &[f32], more: Option<&[f64; NJ]>) -> f64 {
+        self.change -= self.d.dt(); if self.change < 0.0 && !self.fix { self.d.wish = style(&mut self.rng); self.change = self.rng.range(5.0, 10.0); }
+        self.d.step(a, more); let dt = self.d.dt(); self.t += dt; let f = *self.track.at(self.t); let m = self.judge.look(&self.d.v, &f, &self.d.style, dt); self.mark = m; let mut r = if f.drive > 0.0 { 2.0 * m.time - 0.12 * m.loose - 0.35 * m.over } else { 2.0 * m.still };
+        r += 0.2 - 0.006 * self.d.work - 0.05 * self.d.jerk.min(10.0) - 0.15 * self.d.strain().min(5.0); let o = sub(self.d.sim.mid_feet(), self.d.origin); r -= 2.0 * (sqrt(o[0] * o[0] + o[2] * o[2]) - 0.05).max(0.0);
+        if let Some(s) = &self.d.sim.stepper { if s.steps > self.trod { r -= 2.0; self.steps += 1; } self.trod = s.steps; if s.phase != Phase::Quiet { r -= 0.5; } } if self.d.sim.fallen() || !self.d.sim.finite() { self.done = true; self.fell = true; r -= 20.0; } if self.t >= self.end { self.done = true; } 0.2 * r }
+}

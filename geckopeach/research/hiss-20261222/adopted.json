@@ -1,0 +1,26 @@
+{
+ "man": {
+  "CONS_KNOBS.sGain": 0.226,
+  "CONS_KNOBS.zGain": 0.4405,
+  "CONS.CH.gain": 0.3751,
+  "CONS.TH.gain": 0.1463,
+  "CONS.SH.gain": 0.8543
+ },
+ "girl": {
+  "CONS_KNOBS.sGain": 0.3991,
+  "CONS_KNOBS.zGain": 0.8604,
+  "CONS.SH.gain": 0.9946,
+  "CONS.CH.gain": 0.4868,
+  "CONS_KNOBS.tGain": 0.7885,
+  "CONS_KNOBS.kGain": 0.7647
+ },
+ "boy": {
+  "CONS_KNOBS.sGain": 0.2823,
+  "CONS_KNOBS.zGain": 0.6165,
+  "CONS.SH.gain": 1.164,
+  "CONS.CH.gain": 0.5142,
+  "CONS.JH.gain": 0.9954,
+  "CONS_KNOBS.tGain": 0.7558,
+  "CONS_KNOBS.kGain": 0.5383
+ }
+}

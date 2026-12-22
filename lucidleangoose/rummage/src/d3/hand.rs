@@ -50,11 +50,17 @@ fn digit(d: usize) -> ([(usize, f64); 9], usize) { let h = &HANDS[0]; let s = &v
     let (f, k) = if d == 0 { (0..1, 1.0) } else { (1..4, 1.0 / 3.0) }; let mut n = 0; for f in f { for (i, j) in [h.mcp[f], h.pip[f], h.dip[f]].into_iter().enumerate() { o[n] = (j, k * s[0][i]); n += 1; } } (o, n) }
 /// Is this link part of a digit that can press the core? 0: a finger, 1: the thumb.
 pub fn finger_or_thumb(b: usize) -> Option<usize> { if b == THUMB { return Some(1); } if b == FINGER || b == FINGER2 { return Some(0); } if !REAL { return None; } let h = &HANDS[0]; if [h.meta, h.tprox, h.tend].contains(&b) { Some(1) } else if h.prox.contains(&b) || h.mid.contains(&b) || h.end.contains(&b) { Some(0) } else { None } }
+fn two_of(q: &[f64; NJ], qd: &[f64; ND], j: usize) -> (f64, f64) { if !REAL || !(ARM + 5..HAND + 3).contains(&j) { return (q[j], qd[j + 6]); } if j < HAND { return (q[j] + view().2[j - ARM - 5].to_radians(), qd[j + 6]); } let (v, n) = digit(j - HAND); let mut o = (-view().1[j - HAND].to_radians(), 0.0); for (i, k) in &v[..n] { o.0 += k * q[*i]; o.1 += k * qd[*i + 6]; } o }
+/// Joint angles with the wrist and the digits as the networks know them.
+pub fn seen(q: &[f64; NJ]) -> [f64; NJ] { let mut o = *q; if REAL { for j in ARM + 5..HAND + 3 { o[j] = two_of(q, &[0.0; ND], j).0; } } o }
+/// A palm frame, and the place where thumb and fingers meet, as the networks know them.
+pub fn palm_view(r: &M3) -> M3 { if !REAL { return *r; } let a = view().2; turn(&turn(r, 0, a[0].to_radians()), 2, a[1].to_radians()) }
+pub fn meet_view() -> V3 { if REAL { view().3 } else { GRIP } }
 impl Sim {
     /// Angle and speed of hinge j of body 2.
-    pub fn as_two(&self, j: usize) -> (f64, f64) { if !REAL || !(ARM + 5..HAND + 3).contains(&j) { return (self.q[j], self.qd[j + 6]); } if j < HAND { return (self.q[j] + view().2[j - ARM - 5].to_radians(), self.qd[j + 6]); } let (v, n) = digit(j - HAND); let mut o = (-view().1[j - HAND].to_radians(), 0.0); for (i, k) in &v[..n] { o.0 += k * self.q[*i]; o.1 += k * self.qd[*i + 6]; } o }
+    pub fn as_two(&self, j: usize) -> (f64, f64) { two_of(&self.q, &self.qd, j) }
     /// Directions of the palm, as the networks know them.
-    pub fn palm_two(&self) -> M3 { let r = self.kin.r[PALM]; if !REAL { return r; } let a = view().2; turn(&turn(&r, 0, a[0].to_radians()), 2, a[1].to_radians()) }
+    pub fn palm_two(&self) -> M3 { palm_view(&self.kin.r[PALM]) }
     /// Where thumb and fingers meet.
     pub fn grip_real(&self) -> V3 { self.place(PALM, mul(view().3, self.model.dim.hand)) }
     /// Carry the torques of the three digit hinges of body 2 to the joints.

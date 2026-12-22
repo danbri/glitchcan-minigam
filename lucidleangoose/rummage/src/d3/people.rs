@@ -13,8 +13,12 @@ use super::{body::*, world::Case}; use libm::{pow, sqrt};
 /// body units (1 = Ana), and for each joint the strength in body units (1 = Ana).
 #[derive(Clone, Copy, Debug)] pub struct Dim { pub len: f64, pub mass: f64, pub slow: f64, pub hand: f64, pub power: [f64; NJ],
     /// Strength against the load of the own body, for the drives of the network and its sense of muscle load. The same as `power`.
-    pub ease: [f64; NJ] }
-pub const SAME: Dim = Dim { len: 1.0, mass: 1.0, slow: 1.0, hand: 1.0, power: [1.0; NJ], ease: [1.0; NJ] };
+    pub ease: [f64; NJ],
+    /// Dullness of the body sense from age: 1 at 22 years, 1.76 at 65 (Rahlf et al. 2019: mean error at the knee 2.5 against 4.4 degrees), a straight line; there are no data for older people, so it stays at 1.76 after 65.
+    pub dull: f64 }
+pub const SAME: Dim = Dim { len: 1.0, mass: 1.0, slow: 1.0, hand: 1.0, power: [1.0; NJ], ease: [1.0; NJ], dull: 1.159 };
+/// See Dim::dull.
+pub fn dull(age: f64) -> f64 { (1.0 + 0.76 * (age - 22.0) / 43.0).clamp(1.0, 1.76) }
 impl Dim {
     /// Seconds in one unit of body time.
     pub fn time(&self) -> f64 { sqrt(self.len) }
@@ -81,7 +85,7 @@ pub fn person(p: &Person) -> Model {
         if b == PELVIS || b == CHEST { let old = c.r; c.r *= z[0] * thick; for e in [&mut c.a, &mut c.b] { let half = (e[2].abs() + old) * z[2] * broad - c.r; e[1] *= z[1]; e[2] = e[2].signum() * half.max(0.02); } }
         else { c.r *= if (PALM..=THUMB).contains(&b) { reach } else { z[0] * thick }; for e in [&mut c.a, &mut c.b] { for i in 0..3 { if i == 1 || (PALM..=THUMB).contains(&b) { e[i] *= z[1]; } } } if b == 10 || b == 13 { c.b[2] += lean(b); } } }
     // Muscles. Ana's peaks, (mass)^0.7 as in avbd-run.js, sex (Janssen 2000), age (Dodds 2014). Then in body units: moment / (mass x length).
-    let m = p.mass / a.mass; let old = kept(p.form, p.age) / kept(F, a.age); let mut dim = Dim { len: p.len, mass: m, slow: 1.0 + 0.1 * (1.0 - kept(p.form, p.age)).max(0.0) / 0.265 * (p.age > 40.0) as u8 as f64, hand: reach, power: [1.0; NJ], ease: [1.0; NJ] };
+    let m = p.mass / a.mass; let old = kept(p.form, p.age) / kept(F, a.age); let mut dim = Dim { len: p.len, mass: m, slow: 1.0 + 0.1 * (1.0 - kept(p.form, p.age)).max(0.0) / 0.265 * (p.age > 40.0) as u8 as f64, hand: reach, power: [1.0; NJ], ease: [1.0; NJ], dull: dull(p.age) };
     for j in 0..BJ { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
     // Joint range. Hip flexion and shoulder: Stathokostas 2013, from 55 years. Lower back: Dreischarf 2014, 12 % of bending and 31 % of leaning back, reached at 60 (choice).
     let over = (p.age - 55.0).max(0.0) / 10.0; let back = ((p.age - 30.0) / 30.0).clamp(0.0, 1.0); let deg = std::f64::consts::PI / 180.0;

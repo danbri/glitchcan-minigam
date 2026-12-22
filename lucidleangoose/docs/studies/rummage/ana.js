@@ -3,7 +3,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, mix, skin } from './figure.js?v=3'
 import { PEOPLE } from './people.js?v=2'
-import { bodyFace } from '../faces/body.js?v=2'
+import { bodyFace } from '../faces/body.js?v=3'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, TOUCH = 818, FEET = 829, HITS = 840
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
@@ -73,6 +73,19 @@ function retina(id, s, span, dx, dy) {
 const eyes = [['#wide', 8, 6, 0], ['#narrow', 16, 12, 48]]
 function drawSight() { const s = new Float32Array(w.memory.buffer, w.bin_sight(), 1488), on = s[0] > 0; $('#field').hidden = $('#fovea').hidden = !on; $('#wide').hidden = $('#narrow').hidden = on; $('#newEyes').hidden = !on; $('#oldEyes').hidden = on; $('#eyes').setAttribute('aria-label', on ? 'What the eyes see: a wide field of 200 degrees, and the middle 24 degrees enlarged' : 'What the eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels'); for (const o of $('#sense').options) if (+o.value > 7) o.disabled = !on; if (on) { retina('#field', s, 2.44, s[1], s[2] - .35); retina('#fovea', s, .21, 0, 0); return }
   for (const [id, W, H, at] of eyes) { const g = $(id).getContext('2d'), im = g.createImageData(W, H); for (let k = 0; k < W * H; k++) { const i = SEEN + 2 * (at + k), l = now_[i] / 3 + .33, d = (now_[i + 1] + .4) / 4; im.data.set([l + .4 * d, l - .6 * d, l - .6 * d, 1].map(v => 255 * Math.min(1, Math.max(0, v))), 4 * k) } g.putImageData(im, 0, 0) } }
+// The inner sense: rows of joints in the order of rummage/src/d3/body.rs.
+const JOINTS = ['trunk bend', 'trunk side', 'trunk turn', 'R arm forward', 'R arm out', 'R arm turn', 'R elbow', 'R forearm turn', 'R wrist bend', 'R wrist side', 'index finger', 'other fingers', 'thumb', 'L arm forward', 'L arm out', 'L arm turn', 'L elbow', 'R hip bend', 'R hip side', 'R hip turn', 'R knee', 'R ankle', 'R foot side', 'L hip bend', 'L hip side', 'L hip turn', 'L knee', 'L ankle', 'L foot side', 'neck bend', 'neck side']
+const LIMBS = ['right arm', 'left arm', 'trunk and neck', 'right leg', 'left leg']
+function drawInner() {
+  if (!$('#inner').open || !w.bin_felt) return
+  const f = new Float32Array(w.memory.buffer, w.bin_felt(), 346), g = $('#body').getContext('2d'), H = 31, bar = (x, y, wide, v, c) => { g.fillStyle = '#ffffff18'; g.fillRect(x, y, wide, 10); g.fillStyle = c; g.fillRect(x, y, wide * Math.min(1, Math.max(0, v)), 10) }
+  g.clearRect(0, 0, 680, 1000); g.font = '20px system-ui'; g.fillStyle = '#9ae7d8'; for (const [t, x] of [['Angle', 180], ['Length', 350], ['Load', 460], ['Left', 570]]) g.fillText(t, x, 22)
+  JOINTS.forEach((n, j) => { const y = 34 + H * j, at = v => 180 + 75 * (1 + Math.min(1, Math.max(-1, v))); g.fillStyle = '#dce9e6'; g.fillText(n, 0, y + 20)
+    g.fillStyle = '#ffffff18'; g.fillRect(180, y + 8, 150, 10); g.fillStyle = '#d9583f88'; g.fillRect(180, y + 8, 15, 10); g.fillRect(315, y + 8, 15, 10); g.fillStyle = '#8fa5a2'; g.fillRect(at(f[253 + j]) - 1, y + 4, 3, 18); g.fillStyle = '#ffd23c'; g.fillRect(at(f[2 * j]) - 3, y + 2, 6, 22)
+    for (const s of [0, 1]) { const k = 62 + 3 * (2 * j + s), h = y + 2 + 13 * s; g.fillStyle = '#ffffff18'; g.fillRect(350, h, 90, 10); const l = Math.min(45, Math.max(-45, 90 * (f[k] - 1))); g.fillStyle = '#7fb6ff'; g.fillRect(395 + Math.min(0, l), h, Math.max(2, Math.abs(l)), 10); bar(460, h, 90, f[k + 1], '#ff9d6b'); bar(570, h, 100, f[k + 2] / 1.5, f[k + 2] < .5 ? '#d9583f' : '#7ad39b') } })
+  const sore = LIMBS.map((n, i) => [n, f[248 + i]]).filter(x => x[1] > .25).sort((a, b) => b[1] - a[1]).map(([n, a]) => `${n}${a > .7 ? ' (strong)' : ''}`)
+  $('#ache').textContent = sore.length ? 'Ache: ' + sore.join(', ') + '.' : 'No ache.'
+}
 const ZONES = ['index finger', 'index tip', 'middle finger', 'middle tip', 'thumb', 'thumb tip', 'palm', 'forearm', 'upper arm', 'trunk or head', 'legs']
 let mode = 0, seed = 1, said = ''
 function tell() {
@@ -90,16 +103,17 @@ async function openOdds() {
   odds.open = !odds.open; $('#odds').setAttribute('aria-pressed', odds.open); $('#cube').hidden = $('#chances').hidden = !odds.open; canvas.hidden = $('#eyes').hidden = odds.open; if (!odds.open) { said = ''; return tell() } if (odds.cube) { odds.cube.paint(); return odds.show() }
   if (odds.busy) return; odds.busy = true; says.textContent = 'Loading her chances'
   try {
-    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=3').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
+    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=2'), fetch('ana-chances.json?v=3').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'; if (data.fields[2] === 'held') $('#count').hidden = false; const k = () => odds.held ? 2 : 0
     const choose = (s, h, r) => { $('#strength').value = s; $('#rim').value = h; $('#junk').value = r; show(); fresh(); odds.mark() }
     odds.cube = await cube($('#cube'), map, choose); $('#legend span').style.background = `linear-gradient(90deg,${HARD},${EVEN},${EASY})`
-    odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a), [lo, hi] = map.range(p)
-      says.replaceChildren(`${pct(p)} chance to win`, Object.assign(document.createElement('small'), { textContent: `95% range ${pct(lo)} to ${pct(hi)} · falls ${pct(map.chance(w, ...a, 1))} · ${set}` })) }
-    odds.show = () => { const w = odds.who(); if (w) odds.cube.show(w); odds.mark(); if (!w) return
+    odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a, k()), [lo, hi] = map.range(p)
+      says.replaceChildren(`${pct(p)} chance to ${odds.held ? 'still hold it after 3 s' : 'lift it out'}`, Object.assign(document.createElement('small'), { textContent: `95% range ${pct(lo)} to ${pct(hi)} · falls ${pct(map.chance(w, ...a, 1))} · ${set}` })) }
+    odds.show = () => { const w = odds.who(); if (w) odds.cube.show(w, k()); odds.mark(); if (!w) return
       $('#how').textContent = `${w === 'script' ? 'Script' : 'Practised network'}: ${data.tries} tries at each of 363 settings, each with a different bin place, core place and noise. The same tries were used at each setting and for both controllers. Between the measured settings the map is calculated.` + (odds.old && w !== 'script' ? ' This map was measured with an earlier network than the one on this page.' : '')
-      $('#tables').replaceChildren(...[0, 1, 2].map(r => { const t = document.createElement('table'); t.createCaption().textContent = `Rubbish ${r}: wins in %, bin height (m) down, strength (%) across`; const row = (h, v) => { const l = t.insertRow(); for (const x of [h, ...v]) { const c = document.createElement(x === h || h === '' ? 'th' : 'td'); c.textContent = x; l.append(c) } }; const n = [...Array(11).keys()]; row('', n.map(i => 50 + 10 * i)); for (const j of n) row((.55 + .025 * j).toFixed(3), n.map(i => Math.round(100 * data[w][i + 11 * j + 121 * r][0] / data.tries))); return t })) }
-    for (const b of document.querySelectorAll('[data-goal]')) b.onclick = () => choose(...map.find(odds.who() ?? 'practised', +b.dataset.goal))
-    let h = 0xcbf29ce484222325n; for (const x of odds.net) h = (h ^ BigInt(x)) * 0x100000001b3n & 0xffffffffffffffffn; odds.old = h.toString(16).padStart(16, '0') !== data.policy_fnv
+      $('#tables').replaceChildren(...[0, 1, 2].map(r => { const t = document.createElement('table'); t.createCaption().textContent = `Rubbish ${r}: ${odds.held ? 'still held after 3 s' : 'lifted'}, in %, bin height (m) down, strength (%) across`; const row = (h, v) => { const l = t.insertRow(); for (const x of [h, ...v]) { const c = document.createElement(x === h || h === '' ? 'th' : 'td'); c.textContent = x; l.append(c) } }; const n = [...Array(11).keys()]; row('', n.map(i => 50 + 10 * i)); for (const j of n) row((.55 + .025 * j).toFixed(3), n.map(i => Math.round(100 * data[w][i + 11 * j + 121 * r][k()] / data.tries))); return t })) }
+    for (const b of document.querySelectorAll('[data-goal]')) b.onclick = () => choose(...map.find(odds.who() ?? 'practised', +b.dataset.goal, k()))
+    for (const b of document.querySelectorAll('[data-count]')) b.onclick = () => { odds.held = b.dataset.count === 'held'; for (const c of document.querySelectorAll('[data-count]')) c.setAttribute('aria-pressed', c === b); odds.show() }
+    let h = 0xcbf29ce484222325n; for (const x of odds.net) h = (h ^ BigInt(x)) * 0x100000001b3n & 0xffffffffffffffffn; odds.old = h.toString(16).padStart(16, '0') !== data.policy_fnv; $('#oldMap').hidden = !odds.old
     odds.show()
   } catch (e) { console.error(e); says.textContent = 'The map could not load.' } finally { odds.busy = false }
 }
@@ -110,14 +124,14 @@ const setPlace = () => { const p = +$('#place').value; w.bin_place(feels ? p : -
 function drawMood() { const on = new Float32Array(w.memory.buffer, w.bin_sight(), 1)[0] > 0, m = new Float32Array(w.memory.buffer, w.bin_mood(), 4); $('#moodBox').hidden = !on; $('#moodOn').hidden = !m[0]; if (mesh) mesh.userData.signal = m[0] ? { arousal: m[1], danger: Math.max(state[2] > 0 ? .6 : 0, (m[1] - .3) / .7), ...(m[3] > .1 && { busy: 1 }) } : undefined // for the face (../faces/drive.js)
   if (!m[0]) return; $('#level').value = m[1]; $('#levelName').value = NAMES.find(n => m[1] < n[0])[1]; $('#cause').textContent = (m[2] < 0 ? 'Nothing disturbs her now.' : `Cause now: ${CAUSE[m[2]]}.`) }
 $('#mood').onclick = e => { feels = !feels; e.currentTarget.setAttribute('aria-pressed', feels); setPlace(); drawMood() }; $('#place').oninput = setPlace
-function fresh() { w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); setPlace(); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight(); drawMood() }
+function fresh() { w.bin_inner?.(+$('#dull').value, +$('#tired').value || -1, 0); w.bin_new(mode, seed, +$('#rim').value, +$('#strength').value, +$('#junk').value, +$('#sense').value); setPlace(); was = now_ = state = fetchState(); owed = 0; makeBin(); tell(); drawSight(); drawMood() }
 function blend(t) { state = now_.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = mix(was[i], now_[i], t) }
-function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight(); drawMood() } }
+function frame(at) { requestAnimationFrame(frame); if (odds.open) { last = at; return } const dt = Math.min(.1, (at - last) / 1000 || 0); last = at; owed += dt * (seen.slow ? .25 : 1) * 30 / Math.sqrt(who.len); let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) { was = now_; w.bin_step(); now_ = fetchState() } blend(owed); draw(); if ((clock += dt) > .1) { clock = 0; tell(); drawSight(); drawMood(); drawInner() } }
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = +b.dataset.mode; for (const c of document.querySelectorAll('[data-mode]')) c.setAttribute('aria-pressed', c === b); fresh(); odds.show() }
 $('#again').onclick = fresh; $('#next').onclick = () => { seed++; fresh() }; const shove = () => w.bin_push(-Math.cos(view.yaw) * 6, Math.sin(view.yaw) * 6); $('#push').onclick = shove
 for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow'], ['near', 'near']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
-const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value }; show()
-$('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
+const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value; const d = +$('#dull').value; $('#dull').nextElementSibling.value = d ? d < .75 ? 'sharp' : d <= 1.25 ? 'usual' : 'dull' : 'exact'; $('#tired').nextElementSibling.value = Math.round(100 * $('#tired').value) + '%' }; show()
+$('#dull').oninput = $('#tired').oninput = $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 // One pointer turns, two zoom.
 const touch = new Map(); let gap = 0
 canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); gap = 0 }
@@ -126,12 +140,11 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
-  const HERS = 'ana-policy.bin?v=5', OURS = 'people-policy.bin?v=1', // Ana's own network; the one that all twelve practised with
-     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=8'), get(HERS)])
+  const OURS = 'people-policy.bin?v=2', // the one network that all twelve practised with
+     get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=9'), get(OURS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build()
-  // Each person can have a network file of their own (people.js); without one, the network of Ana.
-  const nets = { [HERS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
-  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; await learn(n ? OURS : HERS); w.bin_who(n); who = next; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom.'); said = ''; if (odds.open) await openOdds(); $('#odds').hidden = n > 0 // the map was measured with Ana only
+  const nets = { [OURS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }
+  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; await learn(OURS); w.bin_who(n); who = next; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom.'); said = ''; if (odds.open) await openOdds(); $('#odds').hidden = n > 0 // the map was measured with Ana only
     await human(); fresh(); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m, ${p.mass.toFixed(0)} kg`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked))
   await be(+pick.value); let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }

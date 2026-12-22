@@ -1,0 +1,102 @@
+# Geckopeach: level of the hiss sounds and the bursts (2026-12-22)
+
+Page: https://danbri.github.io/glitchcan-minigam/geckopeach/
+Data, scripts, scores, clips: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/hiss-20261222
+
+## 1. Result
+
+The joint steps of 2026-12-22 made the hiss sounds of all four voices louder than in any real speaker that we measured. New gains put them back.
+
+| voice | setting on master | word errors, live before to new, % | difference, points | UTMOS22 |
+|---|---|---|---|---|
+| man | R (mean of 7 real men) | 12.1 to 12.7 | +0.68 +- 0.23 | -0.092 +- 0.006 |
+| girl | R (mean of 4 real women) | 18.1 to 19.0 | +0.83 +- 0.32 | -0.085 +- 0.009 |
+| boy | U (loudest of 4 real women) | 15.9 to 16.6 | +0.71 +- 0.35 | -0.108 +- 0.009 |
+| woman | **not changed**: R and U both failed the rule | 13.1 to 14.8 (R), 14.2 (U) | +1.74 +- 0.34 (R), +1.11 +- 0.28 (U) | -0.109, -0.083 |
+
+- **The woman still has the fault**: her hiss sounds and /t k/ bursts are 5 to 14 dB over the loudest real woman, and 9 of 70 sentences clip in the page.
+- Each new voice loses some words: 0.7 to 0.8 points. All three losses are more than 2 SE. The rule allows this (less than 1.0 point), because real levels come before fitted levels.
+- The loss is larger in telephone sound for the boy and the girl. In clean sound it is +0.3 to +0.9.
+- UTMOS22 falls by about 0.1 in all voices: it gives a higher value to these voices with the loud hiss. (Inferred: this is a fault of the measure, because the new levels are those of
+  real speakers.) So UTMOS22 cannot find this fault. No person listened to the new voices.
+
+## 2. The fault
+
+The recognisers get sound with equal peaks. They do not lose words when /s/ is too loud, so the fits increased it. No check measured the level.
+
+The level is the power of the sound against the neighbouring vowel, in dB (`tools/obstruents.py`; median over the tokens of 100 sentences; +- is the SE over sentences).
+The affricates /ch jh/ are new in the tool: the loudest 30 ms.
+
+**Correction to earlier values.** The table that started this work gave /s/ -3.6 dB for the man before the joint step. The voice directly before the joint step had +1.0 dB
+(the voice before the change of 2026-12-21 had +0.2 dB). So a part of the fault is older than the joint step: the man's /s/, /ch/ and /th/, and the woman's /s/ and /ch/, were already
+louder than all real speakers. The joint step added 3 to 6 dB to the man's /s z sh ch/ and 4 to 10 dB to those of
+the woman, boy and girl.
+
+Levels, dB against the vowel (all sounds with SE: `levels/table.md`). "New" is R for the man and the girl, U for the boy; for the woman it is U, which is NOT on master.
+
+| sound | men: mean (range), n = 7 | man: live, new | women: mean (range), n = 4 | woman: live, U | boy: live, new | girl: live, new |
+|---|---|---|---|---|---|---|
+| s | -9.4 (-15.0 to -1.5) | 3.9, -9.6 | -12.0 (-13.3 to -10.8) | 3.1, -11.0 | 0.4, -10.9 | -3.1, -12.0 |
+| z | -7.8 (-11.1 to -3.6) | -0.3, -7.8 | -10.0 (-11.7 to -7.9) | 1.3, -8.0 | -1.8, -8.1 | -7.1, -10.1 |
+| sh | -7.8 (-11.9 to -2.9) | -2.9, -7.7 | -8.4 (-11.2 to -5.6) | -0.1, -5.6 | -3.5, -5.8 | -4.8, -8.6 |
+| ch | -6.4 (-10.6 to -1.4) | 4.4, -6.3 | -7.0 (-9.4 to -5.4) | 8.5, -5.6 | 3.5, -5.3 | 2.0, -7.2 |
+| jh | -4.5 (-7.0 to 0.1) | -0.2, 0.1 | -3.1 (-4.4 to -1.3) | 1.6, -1.2 | -1.3, -1.1 | -4.4, -3.9 |
+| f | -21.1 (-29.0 to -16.9) | -21.4, -21.4 | -26.4 (-27.5 to -24.8) | -20.9, -25.0 | -27.4, -27.2 | -26.1, -26.3 |
+| th | -22.1 (-26.4 to -17.0) | -5.9, -22.1 | -25.0 (-28.1 to -23.8) | -24.6, -24.6 | -33.7, -32.5 | -35.5, -35.4 |
+| t burst | -10.5 (-12.9 to -7.9) | -8.3, -8.6 | -11.5 (-11.9 to -10.6) | -4.8, -10.6 | -8.3, -10.8 | -9.4, -11.7 |
+| k burst | -14.8 (-17.9 to -11.8) | -12.7, -12.5 | -17.3 (-18.5 to -16.3) | -10.8, -16.1 | -13.4, -16.3 | -15.5, -17.1 |
+
+- Real men: bdl, rms, aew (CMU ARCTIC), p311, p334, p345, p360 (VCTK, other sentences). Real women: slt, clb, lnh, ljm (CMU ARCTIC, the same prompts as the voices).
+  One more woman (eey) is not used: her noise floor is only 24 dB under the vowels.
+- Boy and girl: we have no child recordings. ASSUMPTION: the range of the four women.
+- /zh/: one token for each speaker, so no decision; not changed.
+
+**Where the excess comes from** (one value at a time put back to its value before the joint step; `attrib-man.json` 12 sentences, `attrib-woman.json` 8 sentences). No single value makes it.
+Many small moves add up: the general hiss gain (`fricGain`, +1.3 dB on each sound), weaker vowels at the end of the sentence (`effortEnd`, +0.7 to +1.4 dB), the resonance of the front
+cavity (`alvPk`, `alvPkDb`: +0.7 to +2.0 dB for /s z/), the area at the teeth (`teethArea`, +0.6 to +1.7 dB), `zGain` (+0.9 to +2.3 dB) and `affrGain` (+1.1 dB, /ch/ of the woman).
+Most of these values also shape the spectrum. So the repair does not put them back: it changes only the gain of the sound.
+
+## 3. The repair
+
+Only gains, 5 to 7 values for each voice. Places, spectra, timing and vowel shapes of the joint steps stay. A sound inside the real range keeps its gain. The values were found from the
+levels only, before any score.
+
+| voice | values (`adopted.json`) |
+|---|---|
+| man, R | sGain 0.226, zGain 0.441, CONS.CH.gain 0.375, CONS.TH.gain 0.146, CONS.SH.gain 0.854 |
+| girl, R | sGain 0.399, zGain 0.860, CONS.SH.gain 0.995, CONS.CH.gain 0.487, tGain 0.789, kGain 0.765 |
+| boy, U | sGain 0.282, zGain 0.617, CONS.SH.gain 1.164, CONS.CH.gain 0.514, CONS.JH.gain 0.995, tGain 0.756, kGain 0.538 |
+
+- The man's /sh/ (-2.9 dB) is at the edge of the range. R moves it to the mean too, because it made crest factors over 19 dB.
+- The values are in `adopted.json`; the bake scripts read it. `sh research/hiss-20261222/scripts/bake.sh` (in `geckopeach/`) makes the same files again. Do not edit `src/voice-*.js`.
+- 10 rendered sentences of each new voice are the same, sample for sample, as the clips that the judges heard.
+
+## 4. Test
+
+150 CMU ARCTIC prompts that no file of this repository used, four judges, clean and telephone, seed 7. The rule was pushed before the first score: adopt R when it is less than 1.0
+point worse than the live voice; else U by the same limit; else nothing. Differences in points of word errors, +- paired SE. A minus sign is better.
+
+| voice, setting | all | clean | telephone | verdict |
+|---|---|---|---|---|
+| man R | +0.68 +- 0.23 | +0.87 +- 0.31 | +0.49 +- 0.30 | adopted |
+| girl R | +0.83 +- 0.32 | +0.41 +- 0.36 | +1.24 +- 0.50 | adopted |
+| boy R | +1.11 +- 0.37 | +0.77 +- 0.61 | +1.46 +- 0.45 | failed |
+| boy U | +0.71 +- 0.35 | +0.34 +- 0.56 | +1.08 +- 0.46 | adopted |
+| woman R | +1.74 +- 0.34 | +0.73 +- 0.38 | +2.74 +- 0.50 | failed |
+| woman U | +1.11 +- 0.28 | +0.75 +- 0.39 | +1.48 +- 0.45 | failed |
+
+The verdicts of boy R (+1.11), woman U (+1.11), girl R (+0.83) and boy U (+0.71) are nearer to the limit than one SE. With other sentences each can change.
+
+## 5. Peaks and clipping
+
+The page's own chain in Chromium (gain 1.2, limiter at -3 dB), the 70 sentences of `research/voices-20261222/sentences.json`. Safari was not tested.
+
+| voice | live before: largest raw peak, clipped sentences | new: largest raw peak, clipped sentences | crest factor over 19 dB, of 100 other prompts: before, new |
+|---|---|---|---|
+| man | 1.03, 2 | 0.90, 0 | 10, 0 |
+| girl | 0.94, 0 | 0.94, 0 | 0, 0 |
+| boy | 0.83, 0 | 0.76, 0 | 0, 0 |
+| woman | 1.80, **9** (not changed) | U, not on master: 0.87, 0 | 24, 0 |
+
+`tools/check.mjs` has a new check, "hiss" (ten sentences for each voice): the level of /s sh ch/ and of the /t k/ bursts inside the real range +- 3 dB, raw peak under 0.95, crest factor under
+19 dB. The smallest raw peak that clipped in 840 sentences was 0.957. The voices of commit 28b6b0b30 fail it. The woman prints FAULT (known), not FAIL, until she gets new gains.

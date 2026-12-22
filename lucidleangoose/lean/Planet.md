@@ -217,6 +217,15 @@ They do not certify tracking, grip, convergence, biological fidelity,
 floating-point evaluation or the correspondence to the drawn mesh.
 Exercise those separately with [the orchard checks](../docs/orchard.md).
 
+## Ana’s gaze in the orchard
+
+Each eye uses the same target in head coordinates. `Planet.worldToHead`
+subtracts the lifted neck pivot, undoes yaw in xz and pitch in xy, then
+adds the resting pivot. `Planet.gaze_roundtrip` proves that applying the
+mesh pose with `Planet.headToWorld` restores the original world target.
+This assumes exact rationals and `cos² + sin² = 1` for each rotation.
+Check eye movement limits and floating-point error separately.
+
 ## Ana’s posed triangles
 
 For triangle ABC, take `offset = eye − A`, `ab = B − A`, `ac = C − A`

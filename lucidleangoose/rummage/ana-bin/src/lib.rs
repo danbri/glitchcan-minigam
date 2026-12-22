@@ -1,9 +1,9 @@
 //! WebAssembly surface for docs/studies/rummage/ana.html: Ana (rummage::d3) reaches into the bin. The page can choose the case, the controller,
 //! the senses, and push her. It cannot set a pose. Build: see docs/people-body/rummage-ana.md.
-use rummage::{d3::{body::*, brain::*, eye, math::*, people::*, task::*, world::*}, sim::Rng};
+use rummage::{d3::{body::*, brain::*, comfort, eye, human, math::*, people::*, task::*, world::*}, sim::Rng};
 use std::sync::Arc;
 struct App { env: Env, script: Script, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool }
-static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new();
+static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut INNER: [f64; 2] = [0.0, -1.0];
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
 #[allow(static_mut_refs)] fn model() -> (Arc<Model>, Arc<Vec<V3>>) { unsafe { MODEL.get_or_insert_with(|| (Arc::new(ana()), Arc::new(eye::rays()))).clone() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
@@ -12,7 +12,12 @@ static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static 
 #[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } }
 fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length, Cut::Red, Cut::Wide, Cut::Fine][k as usize % 10] }
 /// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
-#[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }
+#[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let [d, w] = unsafe { INNER }; c.dull = d; c.weary = w; c.steps = true; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }
+/// The inner body sense of the next trial. dull: 0 exact, 1 usual for the age, 2 twice as dull. weary: greatest share of tired muscle at the start, below 0: muscles never tire. soft: the reflexes feel it too (only the first call counts).
+#[no_mangle] pub extern "C" fn bin_inner(dull: f64, weary: f64, soft: u32) { rummage::d3::felt::set_soft(soft != 0); unsafe { INNER = [dull, weary]; } }
+/// What she feels now: 31 joints x (angle in the range -1 to 1, distance from rest), 62 muscles x (length against rest, load as a share of the strongest, capacity), 5 aches, then the true angles (31) and the true capacity (62).
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_felt() -> *const f32 { static mut OUT: [f32; 346] = [0.0; 346]; let a = app(); let s = &a.env.sim; let o = unsafe { &mut OUT }; let f = s.felt.as_deref(); let q = f.map_or(&s.q, |f| &f.q); let part = |q: &[f64; NJ], j: usize| { let (lo, hi) = human::range(&s.model, q, j); (2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1)) as f32 }; let away = comfort::away(&s.model, q);
+    for j in 0..NJ { o[2 * j] = part(q, j); o[2 * j + 1] = away[j] as f32; o[253 + j] = part(&s.q, j); } for m in 0..NM { let k = 62 + 3 * m; o[k] = f.map_or(s.len[m], |f| f.len[m]) as f32; o[k + 1] = f.map_or(s.force[m], |f| f.force[m]) as f32; o[k + 2] = f.map_or(s.left(m), |f| f.cap[m]) as f32; o[284 + m] = s.left(m) as f32; } for k in 0..5 { o[248 + k] = a.env.ache[k] as f32; } o.as_ptr() }
 #[no_mangle] pub extern "C" fn bin_strength(s: f64) { let a = app(); if !a.down { a.env.sim.case.strength = s; } }
 #[no_mangle] pub extern "C" fn bin_sense(k: u32) { let a = app(); a.seen = cut(k); a.env.cut = a.seen; a.env.sim.case.light = if a.seen == Cut::Dim { 0.2 } else { 1.0 }; }
 /// The wide retina: [0 in use, 1 eyes turned to her right (rad), 2 eyes down (rad), 3 strength of the red pop that holds the eyes, 4 the policy holds the reflex back (0 to 1)],

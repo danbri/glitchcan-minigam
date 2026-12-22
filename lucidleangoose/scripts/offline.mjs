@@ -98,27 +98,59 @@ function expedition(source) {
 }
 const notices = [
   'third-party.txt',
+  'ICT-FaceKit-LICENSE.txt',
   'titan/CREDITS.md',
   'magpie/CREDITS.txt',
   'magpie/splatweb/third_party/ATTRIBUTION.md',
   'magpie/splatweb/third_party/Apache-2.0.txt',
 ]
+
+// Base85 uses five characters per four bytes. Keep the alphabet safe for
+// JSON in an inline script by excluding double quotes, backslashes and '<'.
+// Store the original byte count to trim the last zero-padded word.
+const alphabet85 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-./:;=?@[]^_~'
+function decode85(text, size) {
+  const digits = new Uint8Array(128)
+  for (let i = 0; i < alphabet85.length; i++) digits[alphabet85.charCodeAt(i)] = i
+  const words = new DataView(new ArrayBuffer((text.length / 5) * 4))
+  for (let i = 0, offset = 0; i < text.length; i += 5, offset += 4) {
+    let word = 0
+    for (let j = 0; j < 5; j++) word = word * 85 + digits[text.charCodeAt(i + j)]
+    words.setUint32(offset, word)
+  }
+  return new Uint8Array(words.buffer, 0, size)
+}
+function pack(bytes) {
+  const padded = Buffer.alloc(Math.ceil(bytes.length / 4) * 4)
+  bytes.copy(padded)
+  const encoded = Buffer.alloc((padded.length / 4) * 5)
+  for (let i = 0, offset = 0; i < padded.length; i += 4, offset += 5) {
+    let word = padded.readUInt32BE(i)
+    for (let j = 4; j >= 0; j--) {
+      encoded[offset + j] = alphabet85.charCodeAt(word % 85)
+      word = Math.floor(word / 85)
+    }
+  }
+  const text = encoded.toString('ascii')
+  if (!bytes.equals(decode85(text, bytes.length))) throw Error('Offline base85 round trip failed')
+  return [text, bytes.length]
+}
+
 const assets = Object.entries(resources).map(([name, mime]) => {
   let bytes = read(name)
   if (name === 'titan/expedition.js') bytes = Buffer.from(expedition(bytes.toString()))
   if (name === 'third-party.txt')
     bytes = Buffer.from(notices.map((file) => read(file).toString()).join('\n\n'))
-  // The shared LAM skin and large text tables compress well. Leave packed
-  // offsets, media and the already-gzipped London tile streams byte-exact.
-  if ((bytes.length > 100000 && /\.(js|mjs|json|geojson|glb)$/.test(name)) || name.startsWith('terrain/')) {
+  // The scene library contains many small but highly repetitive text files.
+  if (/\.(js|mjs|json|geojson|glb|txt|splat)$/.test(name) || name.startsWith('terrain/')) {
     const gzip = gzipSync(bytes, { level: 9 })
-    if (gzip.length < bytes.length * 0.9) return [name, dataURL(gzip, 'application/gzip'), mime]
+    if (gzip.length < bytes.length * 0.9) return [name, mime, ...pack(gzip), true]
   }
-  return [name, dataURL(bytes, mime)]
+  return [name, mime, ...pack(bytes)]
 })
 for (const film of films) {
   const name = 'docs/studies/picture-house/' + thumbnail(film)
-  assets.push([name, dataURL(readFileSync(new URL('../' + name, import.meta.url)), 'image/webp')])
+  assets.push([name, 'image/webp', ...pack(readFileSync(new URL('../' + name, import.meta.url)))])
 }
 const jsTag = /<script type="module"[^>]* src="([^"]+)"><\/script>/
 const cssTag = /<link rel="stylesheet"[^>]* href="([^"]+)">/
@@ -145,25 +177,27 @@ if (chunks.length !== 1 || !chunks[0].isEntry || chunks[0].imports.length || chu
 // Keep the complete app under the release cap. Its deferred imports are
 // already inlined above, so the module can run from a local Blob URL.
 // Reuse the same gzip support as for the city, maps and equipment.
-const compressedJS = dataURL(gzipSync(fetchPrelude + chunks[0].code, { level:9 }), 'application/gzip')
+const compressedJS = pack(gzipSync(fetchPrelude + chunks[0].code, { level: 9 }))
 const boot = `
-const response = await globalThis.fetch('${compressedJS}')
-const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-const url = URL.createObjectURL(await new Response(stream, { headers: { 'Content-Type':'text/javascript' } }).blob())
+const url = await unpackURL('text/javascript', ...${JSON.stringify(compressedJS)}, true)
 try { await import(url) } finally { URL.revokeObjectURL(url) }
 `
 
 // Resolve both the app's relative fetches and Three's Request objects, scoped
 // to our modules. Keep blob: URLs and other user-supplied resources intact.
 const prelude = `
-const embeddedFiles = new Map(await Promise.all(${JSON.stringify(assets)}.map(async ([name, data, mime]) => {
-  if (mime) {
-    const compressed = await globalThis.fetch(data)
-    const stream = compressed.body.pipeThrough(new DecompressionStream('gzip'))
-    const blob = await new Response(stream, { headers: { 'Content-Type': mime } }).blob()
-    data = URL.createObjectURL(blob)
+const alphabet85 = ${JSON.stringify(alphabet85)}
+${decode85}
+async function unpackURL(mime, text, size, compressed) {
+  let blob = new Blob([decode85(text, size)], { type: mime })
+  if (compressed) {
+    const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'))
+    blob = await new Response(stream, { headers: { 'Content-Type': mime } }).blob()
   }
-  return [new URL(name, document.baseURI).href, data]
+  return URL.createObjectURL(blob)
+}
+const embeddedFiles = new Map(await Promise.all(${JSON.stringify(assets)}.map(async ([name, ...asset]) => {
+  return [new URL(name, document.baseURI).href, await unpackURL(...asset)]
 })))
 const embeddedURL = path => embeddedFiles.get(new URL(path, document.baseURI).href)
 window.meridianResource = embeddedURL

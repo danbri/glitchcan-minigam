@@ -69,7 +69,7 @@ The next practice should include strengths from 60 to 150 % and all bin heights 
 
 ## Do it again for a new network
 
-1. Put the network in `docs/studies/rummage/ana-policy.bin` on master.
+1. Put the network in `docs/studies/rummage/people-policy.bin` on the branch or on master.
 2. Start the CI job `ana-chances` (`muscle-practice.yml`), for example 15 minutes and 10 seeds. Program: `rummage/src/bin/chance3.rs`.
 3. Get `<run>-ana-chances/seed-*/chances.json` from the branch `ml/results`, then
    `node scripts/merge-chances.mjs docs/studies/rummage/ana-chances.json <files>`. The tool refuses files from different networks.
