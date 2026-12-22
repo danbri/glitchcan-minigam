@@ -85,7 +85,7 @@ async function openOdds() {
   odds.open = !odds.open; $('#odds').setAttribute('aria-pressed', odds.open); $('#cube').hidden = $('#chances').hidden = !odds.open; canvas.hidden = $('#eyes').hidden = odds.open; if (!odds.open) { said = ''; return tell() } if (odds.cube) { odds.cube.paint(); return odds.show() }
   if (odds.busy) return; odds.busy = true; says.textContent = 'Loading her chances'
   try {
-    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=1').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
+    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=1'), fetch('ana-chances.json?v=2').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'
     const choose = (s, h, r) => { $('#strength').value = s; $('#rim').value = h; $('#junk').value = r; show(); fresh(); odds.mark() }
     odds.cube = await cube($('#cube'), map, choose); $('#legend span').style.background = `linear-gradient(90deg,${HARD},${EVEN},${EASY})`
     odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a), [lo, hi] = map.range(p)
