@@ -34,8 +34,10 @@ const RATE: [f32; 14] = [0.02, 0.02, 0.02, 0.02, 0.01, 0.01, 0.02, 0.01, 0.05, 0
 pub const GAIN: [f32; NM] = [0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.03, 0.03, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15];
 /// Excitation = reflexes + the drive `a` of the controller. All controllers use it. Tongue, jaw, lips and hyoid: tone and a stretch reflex about
 /// the neutral length. Breath, larynx and velum: quiet breathing, or the set for speech when a word is due (air.rs).
-#[inline] pub fn excite<const L: usize>(s: &Sim<L>, home: &[f32; NM], a: &[F<L>; NM]) -> [F<L>; NM] { let base = s.air.reflex(); std::array::from_fn(|m| (a[m] * GAIN[m] + if m < 14 { (s.len[m] - home[m]) * STRETCH[m] + s.speed[m] * RATE[m] + TONE[m] } else { base[m - 14] }).max(0.0).min(1.0)) }
+#[inline] pub fn excite<const L: usize>(s: &Sim<L>, home: &[f32; NM], a: &[F<L>; NM]) -> [F<L>; NM] { let base = s.air.reflex(); let gulp = s.swallow.pick(F::of(1.0), F::O); std::array::from_fn(|m| (gulp * GULP[m] + a[m] * GAIN[m] + if m < 14 { (s.len[m] - home[m]) * STRETCH[m] + s.speed[m] * RATE[m] + TONE[m] } else { base[m - 14] }).max(0.0).min(1.0)) }
 
+/// Added excitation during a swallow (0.7 s, only between words): the hyoid and larynx rise, the tongue presses up, the folds and the velum shut, no breath.
+const GULP: [f32; NM] = [0.25, 0.0, 0.0, 0.25, 0.1, 0.0, 0.0, 0.0, 0.2, 0.0, 0.2, 0.0, 0.5, 0.0, -1.0, 0.0, 0.0, 0.8, 0.0, 0.0, 0.8, 0.0];
 /// The neutral body at rest and its muscle lengths.
 pub struct World { pub body: Body, pub home: [f32; NM], pub rest: Sim<1> }
 impl World {
