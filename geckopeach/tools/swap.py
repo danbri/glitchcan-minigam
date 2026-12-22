@@ -180,7 +180,7 @@ class Item:
             return synth(s, f)
         if c == 'EcR': return synth(warp(S['Ap'], pairs(it.phA), pairs(it.ph), it.n), R.f0)
         op, k = c.split(':')
-        if op in ('ffix', 'fbrk'): return it.filt(op, k)
+        if op in ('ffix', 'fbrk', 'fhum'): return it.filt(op, k)
         if op in ('ruleB', 'ruleA'): return it.rule(op, k)
         if op == 'mod':  # the recording with one property changed, no engine part
             if k == 'uniform':  # stretched uniformly to the total speech time of the rule timing
@@ -267,7 +267,7 @@ class Item:
         """The envelope swap without a vocoder: the raw waveform of the base through a zero-phase time-varying filter
         whose gain is the envelope ratio (other / base) in the chosen frames and bands, so the excitation stays the
         base's own and the unchanged signal is exactly the raw one."""
-        a, b, x = (it.S['B'], it.S['R'], it.raw['B']) if op == 'ffix' else (it.S['R'], it.S['B'], it.raw['rec'])
+        a, b, x = (it.S['B'], it.S['R'], it.raw['B']) if op == 'ffix' else (it.S['R'], it.S['B' if op == 'fbrk' else 'D'], it.raw['rec'])
         n = len(it.raw['rec']); x = np.pad(x, (0, max(0, n - len(x))))[:n]
         g = np.clip(b.ls - a.ls, -9.2, 6.9) / 2  # log amplitude, -40 .. +30 dB
         if k == 'nrg': g = g * 0 + ((energy(b.ls) - energy(a.ls)) * np.log(10) / 20)[:, None]
@@ -302,6 +302,7 @@ FCONDS = [o + ':' + k for o in ('ffix', 'fbrk') for k in ['env', 'vow', 'lrwy', 
 CONDS2 = ['ruleB:decl', 'ruleB:pfade', 'ruleB:both', 'ruleA:decl', 'ruleA:pfade', 'ruleA:both', 'ffix:slow', 'fbrk:slow', 'mod:uniform',
           'mod:t30', 'mod:t60', 'mod:f200', 'mod:f500'] + [o + ':' + k for o in ('fix', 'brk') for k in ('son', 'obs', 'b0-2.5k', 'b2.5-8k')]
 CONDS3 = [o + ':' + k for o in ('fix', 'brk', 'hum') for k in ('edge15', 'mid15')] + [o + ':' + k for o in ('fix', 'brk') for k in ('edge30lo', 'dtw', 'gv')]
+CONDS4 = ['fhum:env', 'fhum:vow', 'fhum:edge30', 'fhum:nrg']
 
 
 # ---------- CTC loss ----------
@@ -381,7 +382,7 @@ def prep(a):
 
 
 def score(a):
-    conds = FCONDS if a.conds == 'filter' else CONDS2 if a.conds == 'second' else CONDS3 if a.conds == 'third' else a.conds.split(',') if a.conds else CONDS
+    conds = FCONDS if a.conds == 'filter' else CONDS2 if a.conds == 'second' else CONDS3 if a.conds == 'third' else CONDS4 if a.conds == 'fourth' else a.conds.split(',') if a.conds else CONDS
     js = a.judges.split(',')
     done = set()
     if os.path.exists(a.out):
