@@ -2,7 +2,7 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { Face, unpack } from './face.js?v=4'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=1'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=2'
 import { skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=1'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
