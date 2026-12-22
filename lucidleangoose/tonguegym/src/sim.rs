@@ -187,7 +187,8 @@ pub struct Sim<const L: usize> {
     pub stuck: Vec<F<L>>, pub lip_stuck: F<L>, /// amount of saliva: 0 dry, 1 usual, 2 flooded; and water in the vocal folds, 0 dry to 1
     pub wet: F<L>, pub moist: F<L>, /// time left of a swallow, s
     pub swallow: F<L>, /// for the honesty check: with `audit` on, each substep adds the unbalanced force on the tongue (x, y) and the sum of the sizes of the outer forces
-    pub audit: bool, pub resid: [F<L>; 2], pub gross: F<L>, slip: Vec<F<L>>, jg: Vec<F<L>>, pub jpush: Vec<F<L>>, jaw_y: F<L>, jaw_0: F<L>, pub net: V3<L>, pub deep: F<L>,
+    pub audit: bool, /// film force that let go in this control step, dyn: the page makes a small smack from it
+    pub snap: F<L>, pub resid: [F<L>; 2], pub gross: F<L>, slip: Vec<F<L>>, jg: Vec<F<L>>, pub jpush: Vec<F<L>>, jaw_y: F<L>, jaw_0: F<L>, pub net: V3<L>, pub deep: F<L>,
     /// for each trial: muscle strength, height of the lump on the palate (cm), least jaw angle that the bite block permits
     pub strength: F<L>, pub lump: F<L>, pub block: F<L>, pub lip_push: F<L>,
 }
@@ -205,7 +206,7 @@ fn floors() -> [(usize, u8); NJ] { let mut o = [(0, 0); NJ]; let mut k = 0; for 
 impl<const L: usize> Sim<L> {
     pub fn new(b: &Body) -> Self {
         let z3 = [F::O; 3]; let mut s = Sim { x: vec![z3; NN], v: vec![z3; NN], x0: vec![z3; NN], y: vec![z3; NN], f: vec![[z3; 3]; NE], fdamp: vec![[z3; 3]; NE], hg: vec![[z3; 4]; NE], mu: vec![F::of(MU); NE], lam: vec![F::O; NE], jaw: F::of(JAW_REST), jaw_v: F::O, hy: [F::O; 2], hy_v: [F::O; 2], air: crate::air::Air::new(), lip: z3, lip_v: z3, act: [F::O; NM], len: [F::of(1.0); NM], speed: [F::O; NM], load: [F::O; NM],
-            t0: vec![F::O; b.strands.len()], tk: vec![F::O; b.strands.len()], tl: vec![F::O; b.strands.len()], slen: vec![F::O; b.strands.len()], cn: vec![z3; NC], cg: vec![F::O; NC], cx: vec![z3; NC], push: vec![F::O; NC], stuck: vec![F::O; NC], lip_stuck: F::O, wet: F::of(1.0), moist: F::of(1.0), swallow: F::O, audit: false, resid: [F::O; 2], gross: F::O, slip: vec![F::O; NC], jg: vec![F::O; NJ], jpush: vec![F::O; NJ], jaw_y: F::O, jaw_0: F::O, net: z3, deep: F::O, strength: F::of(1.0), lump: F::O, block: F::O, lip_push: F::O };
+            t0: vec![F::O; b.strands.len()], tk: vec![F::O; b.strands.len()], tl: vec![F::O; b.strands.len()], slen: vec![F::O; b.strands.len()], cn: vec![z3; NC], cg: vec![F::O; NC], cx: vec![z3; NC], push: vec![F::O; NC], stuck: vec![F::O; NC], lip_stuck: F::O, wet: F::of(1.0), moist: F::of(1.0), swallow: F::O, audit: false, snap: F::O, resid: [F::O; 2], gross: F::O, slip: vec![F::O; NC], jg: vec![F::O; NJ], jpush: vec![F::O; NJ], jaw_y: F::O, jaw_0: F::O, net: z3, deep: F::O, strength: F::of(1.0), lump: F::O, block: F::O, lip_push: F::O };
         for i in 0..NN { for c in 0..3 { s.x[i][c] = F::of(b.rest[i][c]); } } s
     }
     /// Copy trial `j` of another set of trials into trial `k`.
@@ -219,7 +220,7 @@ impl<const L: usize> Sim<L> {
     /// Height of the lip opening, cm; below zero the lips press.
     pub fn lip_gap(&self) -> F<L> { self.jaw * 7.3 + self.lip[0] - self.lip[1] + 0.45 }
     /// One control step. `u` is the excitation of each muscle, 0 to 1.
-    pub fn step(&mut self, b: &Body, u: &[F<L>; NM]) { for c in 0..3 { self.net[c] = F::O; } for _ in 0..SUB { self.sub(b, u); } self.water(); }
+    pub fn step(&mut self, b: &Body, u: &[F<L>; NM]) { for c in 0..3 { self.net[c] = F::O; } self.snap = F::O; for _ in 0..SUB { self.sub(b, u); } self.water(); }
     /// Newton's law for the whole tongue at the end of a substep: mass times acceleration against gravity, drag and the outer forces, each computed again
     /// from the final positions. The forces inside the tongue cancel in pairs.
     fn check(&mut self, b: &Body, film: F<L>, film_k: F<L>, ih2: f32) {
@@ -325,8 +326,8 @@ impl<const L: usize> Sim<L> {
         self.jaw_v = (self.jaw - jaw0) * ih; for c in 0..2 { self.hy_v[c] = (self.hy[c] - hy0[c]) * ih; } self.air.step(&self.act, self.strength); self.air.muscles(&mut self.len, &mut self.speed); for m in 14..NM { load[m] = self.act[m] * self.strength * N; } for c in 0..3 { self.lip_v[c] = (self.lip[c] - lip0[c]) * ih; }
         for (n, st) in b.strands.iter().enumerate() { let (s, c) = (s1, c1); let d = sub(&self.x[st.b], &self.end(st.a, s, c)); let l = (dot(&d, &d) + 1e-6).sqrt(); load[st.m] += (self.t0[n] + self.tk[n] * (l - self.tl[n])).max(0.0) * 2.0; }
         for m in 0..NM { self.load[m] = load[m] * (1.0 / (PEAK[m] * N * CHAIN[m])); }
-        for k in 0..b.touch.len() { let g = self.cg[k] + dot(&self.cn[k], &sub(&self.x[b.touch[k]], &self.cx[k])); self.deep = (self.deep - g).pick(g, self.deep); let far = g - FILM_BREAK; let held = far.pick(F::O, self.stuck[k]); self.stuck[k] = (-g).pick(F::of(1.0), held); }
-        let g = self.lip_gap(); let held = (g - FILM_BREAK).pick(F::O, self.lip_stuck); self.lip_stuck = (-g).pick(F::of(1.0), held);
+        for k in 0..b.touch.len() { let g = self.cg[k] + dot(&self.cn[k], &sub(&self.x[b.touch[k]], &self.cx[k])); self.deep = (self.deep - g).pick(g, self.deep); let far = g - FILM_BREAK; let held = far.pick(F::O, self.stuck[k]); self.snap += (self.stuck[k] - held) * film; self.stuck[k] = (-g).pick(F::of(1.0), held); }
+        let g = self.lip_gap(); let held = (g - FILM_BREAK).pick(F::O, self.lip_stuck); self.snap += (self.lip_stuck - held) * film * 3.0; self.lip_stuck = (-g).pick(F::of(1.0), held);
     }
     pub fn finite(&self, k: usize) -> bool { self.jaw.0[k].is_finite() && self.x.iter().all(|p| p.iter().all(|c| c.0[k].abs() < 30.0)) }
     /// True volume of the tongue (both halves), cm3, from six tetrahedra for each cell; and the least volume ratio of a cell.
