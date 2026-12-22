@@ -10,6 +10,7 @@ export async function push(who, { strength = 1, steps = true } = {}) {
   const read = (p) => { state = new Float32Array(w.memory.buffer, p, 512) }
   const stand = () => { off = false; catching = 0; w.ana_stand(strength); w.ana_steps(steps ? 1 : 0); read(w.ana_tick(0)) }
   w.ana_who(0); stand()
+  let size = 30
   return {
     name: 'push',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.ana_rest(b, k))),
@@ -34,7 +35,15 @@ export async function push(who, { strength = 1, steps = true } = {}) {
     /** A push of so many N·s along [x, z] on the floor. */
     push(size, [x, z]) { const l = Math.hypot(x, z) || 1; w.ana_push((x / l) * size, (z / l) * size); catching = 1.6 },
     again: stand,
-    limp() { off = true; w.ana_limp(1) },
-    set(name, value) { if (name === 'strength') { strength = value; w.ana_strength(value) } else if (name === 'steps') steps = value },
+    actions: [
+      { id: 'push', label: () => 'Push', run: (ana) => ana.shove?.(size) },
+      { id: 'again', label: () => 'Stand up', run: stand },
+    ],
+    settings: [
+      { id: 'size', label: 'Push, N·s', range: [4, 70, 1], get: () => size, set: (v) => { size = v } },
+      { id: 'strength', label: 'Muscle strength', range: [0.3, 1.3, 0.05], get: () => strength, set: (v) => { strength = v; w.ana_strength(v) } },
+      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v } },
+      { id: 'limp', label: 'Muscles off', run: () => { off = true; w.ana_limp(1) } },
+    ],
   }
 }

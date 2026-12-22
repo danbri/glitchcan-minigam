@@ -8,7 +8,7 @@ import { createCrumbleC } from '../src/worlds/crumble-c-body.js'
 import { compileField } from '../src/engine/field-program.js'
 import { ANATOMY_LAYERS, anatomySummary, formatLayers, heat, innerChannels, innerFieldDoc, jointDirection, parseLayers, partsOf, readAnatomy } from '../src/engine/characters/anatomy-view.js'
 import { GHOST_FADE, PLAIN_LOOK, characterClock, registerAnatomy } from '../src/engine/characters/anatomy-xray.js'
-import { fromShort, layersOf, normalise, presetGraph, toShort } from '../src/engine/compositor.js'
+import { fromShort, normalise, presetGraph, setXray, toShort, xrayOf } from '../src/engine/compositor.js'
 
 const walking = (() => {
   let sim = null
@@ -101,11 +101,16 @@ test('colours and letters', () => {
   assert.equal(formatLayers(ANATOMY_LAYERS), 'bsfmj')
 })
 
-test('the x-ray is a setting of the compositor’s layers node, in the short form of the link', () => {
+test('the x-ray is parts of the person character in the compositor; the older link and the older graph still work', () => {
   const g = fromShort('L.skin:ghost.anat:mjb~main@person.finish')
-  assert.equal(layersOf(g).skin, 'ghost')
-  assert.equal(layersOf(g).anatomy, 'bmj')
-  assert.equal(toShort(g), 'L.skin:ghost.anat:bmj~main@person.finish')
+  assert.deepEqual(xrayOf(g), { skin: 'ghost', anatomy: 'bmj' })
+  const short = toShort(g)
+  assert.equal(short, 'P.character.bones:c100.joints:c100.muscles:c100.skin:c35~main@person.finish')
+  assert.deepEqual(xrayOf(fromShort(short)), { skin: 'ghost', anatomy: 'bmj' })
+  assert.deepEqual(xrayOf(setXray(g, { skin: 'off' })), { skin: 'off', anatomy: 'bmj' })
+  assert.equal(toShort(setXray(g, { skin: 'solid', anatomy: '' })), 'main@person.finish')
+  const old = normalise({ version: 2, nodes: [{ id: 's', type: 'layers', skin: 'off', anatomy: 'sb' }, { id: 'c', type: 'camera', in: { layers: ['s', 'out'] } }, { id: 'm', type: 'main', in: { view: ['c', 'out'] } }] })
+  assert.deepEqual(xrayOf(old), { skin: 'off', anatomy: 'bs' })
   assert.equal(toShort(presetGraph('default')), 'default', 'the default look has no x-ray')
   assert.throws(() => fromShort('L.anat:q~main@person'), /letters/)
   assert.throws(() => normalise({ nodes: [{ id: 's', type: 'layers', skin: 'glass' }, { id: 'c', type: 'camera', in: ['s'] }, { id: 'm', type: 'main', in: ['c'] }] }))

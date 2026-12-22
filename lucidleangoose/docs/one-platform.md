@@ -88,16 +88,19 @@ Target: each layer (section above) is a distance field in the rest pose, and the
 A step is finished when the app link works at phone size with touch, the browser test of the app covers it, and the old page redirects.
 
 ## State of `#ana` (2026-12-22)
-Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=push (`&view=face` opens at her face).
+Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=push (`&view=face` opens at her face). Dance, first version: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=dance
 
 | File | Contents |
 |---|---|
 | `src/worlds/ana.js` | floor, passes, camera places, taps, the followed pivot |
 | `src/engine/ana/actor.js` | the interface above; the eyes look at the viewer when no task moves them |
 | `src/engine/ana/push.js` | the task: WebAssembly in, links and muscles out |
+| `src/engine/ana/dance.js`, `sound.js`, `ring.js` | the task dance: network, her ears, the band, file or microphone, the ring that lights on her beat |
+| `src/ana-controls.js` | the panel: a task gives its own `actions` and `settings` |
 | `src/engine/ana/person.js`, `skin.js`, `textures.js` | buffers, pipelines and WGSL of body, clothes, face, eyes, teeth, lashes; `hair-gpu.js` draws the strands |
 | `src/engine/ana/light.js` | bind group 0: view, sun, sky, one shadow map of 2048 points |
 | `src/engine/ana/files.js` | addresses of the data files. The study modules ask `docs/studies/faces/where.js` for an address, so page and app use the same module |
+| `scripts/check-ana-wgsl.mjs` | compiles the shaders of Ana in some seconds, without a build |
 | `scripts/ana-browser.mjs` | browser test at 390 x 780 with touch, WebGPU in software |
 
 - One copy of each module: the app imports `head.js`, `body.js`, `figure.js`, `hair-gpu.js` from `docs/studies/`. `vite.config.js` maps their three.js file to the one of the app and removes the version marks. They move to `src/engine/ana/` with the redirects.

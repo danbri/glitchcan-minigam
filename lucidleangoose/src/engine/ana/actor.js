@@ -3,9 +3,11 @@
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { anaLight } from './light.js'
 import { createPerson } from './person.js'
+import { beatRing } from './ring.js'
 
-const tasks = { push: async (...a) => (await import('./push.js')).push(...a) }
-export const TASKS = Object.keys(tasks)
+const tasks = { push: async (...a) => (await import('./push.js')).push(...a), dance: async (...a) => (await import('./dance.js')).dance(...a) }
+/** Name and label of each task. */
+export const TASKS = [['push', 'Balance'], ['dance', 'Dance']]
 export const SAMPLES = 4
 
 /** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm } and the options of the task. */
@@ -17,17 +19,16 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
   let bare = null, loading = null, field = null
   const open = () => bare && person.shows.clothes < 1
+  const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
-  // Without a task for her eyes she looks at the viewer, when that needs no large turn of the eyes.
-  let eye = null
-  const glance = () => {
-    if (!eye) return null
-    const s = now.links, at = place(16, [0.02, 0.06, 0]), d = eye.map((v, i) => v - at[i]), [x, y, z] = [0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2]), look = [Math.atan2(z, x), -Math.atan2(y, Math.hypot(x, z))]
-    return Math.abs(look[0]) < 0.7 && Math.abs(look[1]) < 0.5 ? look : null
-  }
+  // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
+  const seen = (eye) => { const s = now.links, d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k])) }
   const ana = {
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
+    /** Go to another task: the same person, light and camera, another skill. */
+    async change(name, options = {}) { const next = await tasks[name](who, options); now.close?.(); now = next; ana.advance(0) },
+    close() { now.close?.() },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {
       /** clothes, head, hair; skin, fat, muscle, bone (body.js, loaded when it is first needed). Returns when the change can be seen. */
@@ -48,7 +49,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       get tissue() { return bare?.tissue ?? null },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { now.advance(dt); const s = now.signals; person.move(dt, now.links, { ...s, look: s.look ?? glance() }, now.fingers); bare?.advance(dt) },
+    advance(dt) { now.advance(dt); person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
     get state() { return now },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { person.live.reflex.extra = { ...set } },
@@ -61,10 +62,12 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { eye = frame.eye; const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); field?.update(person) },
+    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) ring.update([0, 0], now.beat) },
     shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
+    /** What the task shows on the floor; call it after the floor. */
+    after(pass) { if (now.beat) ring.draw(pass) },
     measure: () => person.measure(),
     get strands() { return person.hair.count2 },
   }

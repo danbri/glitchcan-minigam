@@ -117,7 +117,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     const all = device.createPipelineLayout({ bindGroupLayouts: [light.layout, first, layout] })
     return { group, pipes: await Promise.all(pipes.map(([v, f, primitive]) => device.createRenderPipelineAsync({ label: 'Head · ' + f, layout: all, vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: [{ format }] }, primitive, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }))) }
   }
-  const face = person.wgsl(light.wgsl).replace(/@fragment fn faceFragment\(i:Face,@builtin\(front_facing\) front:bool\)->@location\(0\) vec4f/, 'fn faceShade(i:Face,front:bool)->vec4f')
+  const face = person.wgsl(light.wgsl).replace(new RegExp('@fragment fn ' + person.fragment + '\\(i:Face,@builtin\\(front_facing\\) front:bool\\)->@location\\(0\\) vec4f'), 'fn faceShade(i:Face,front:bool)->vec4f')
   if (!face.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const skin = await make([...shared, ...own.skin], person.group.layout, face + common + '@group(2) @binding(10) var<storage,read> fold:array<f32>;\n' + skinCode(count), [['shellVertex', 'shellFragment', { cullMode: 'back' }]])

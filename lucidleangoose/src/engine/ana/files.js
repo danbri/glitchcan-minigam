@@ -11,7 +11,11 @@ import zones from '../../../docs/studies/faces/zones.jpg?url&no-inline'
 import person from '../../../docs/studies/faces/ana.bin?url&no-inline'
 import own from '../../../docs/studies/faces/ana-skin.jpg?url&no-inline'
 import hair from '../../../docs/studies/faces/ana.hair.bin?url&no-inline'
+import danceNet from '../../../docs/studies/dance/dance-policy.bin?url&no-inline'
+import dance from '../../../docs/studies/dance/dance.wasm?url&no-inline'
 import push from '../../../docs/studies/ana-push/ana.wasm?url&no-inline'
 Object.assign(files, { 'heath-human-F.bin': body, 'hand-F.bin': hand, 'hand-frames.json': frames, 'face.bin': face, 'skin.bin': info, 'skin.jpg': skin, 'lines.jpg': lines, 'zones.jpg': zones, 'ana.bin': person, 'ana-skin.jpg': own, 'ana.hair.bin': hair })
 /** The solver of each task. */
-export const solvers = { push }
+export const solvers = { push, dance }
+/** The learned network of a task. */
+export const networks = { dance: danceNet }

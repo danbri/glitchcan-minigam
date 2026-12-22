@@ -99,9 +99,9 @@ jobs:
               export STEPS=1 PEOPLE=all SOFT=0 COMFORT=0.02 EFFORT=0.5; (( SEED < 3 )) || export COMFORT=0.04; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
               for x in 0 1; do echo "INNER=$x comfort $COMFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
-            # Dance to live sound, Ana (docs/people-body/dance.md). dance: odd seeds start from the saved network, even seeds from zero.
+            # Dance to live sound, Ana (docs/people-body/dance.md). dance: from the saved network.
             # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).
-            dance)       s=../docs/people-body/dance/start; { [ -f "$s.pi" ] && (( SEED % 2 )); } || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
