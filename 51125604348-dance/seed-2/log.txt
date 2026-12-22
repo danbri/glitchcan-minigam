@@ -1,0 +1,9 @@
+job dance seed 2 minutes 75 commit 25f80c54fea73f8acf5ea589212e0826856cfa8e
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+1.0 min it 11 steps 0.27M | reward 0.088 | in time 0.233 loose 1.26 | still in silence 0.11 | falls 0.000 steps 0.00 length 10.3 s (593) | jerk 0.47 strain 0.01 | parts 0.01 0.02 0.02 0.02 0.05 0.16 0.18 0.08 | lr 3.0e-4 kl 0.0089 std 0.30 simtime 69%
+2.0 min it 22 steps 0.54M | reward 0.098 | in time 0.261 loose 1.22 | still in silence 0.11 | falls 0.000 steps 0.00 length 13.9 s (612) | jerk 0.46 strain 0.01 | parts 0.02 0.03 0.02 0.02 0.06 0.16 0.18 0.13 | lr 3.0e-4 kl 0.0101 std 0.29 simtime 69%
+3.0 min it 33 steps 0.81M | reward 0.112 | in time 0.311 loose 1.20 | still in silence 0.12 | falls 0.000 steps 0.00 length 13.9 s (688) | jerk 0.46 strain 0.02 | parts 0.02 0.05 0.02 0.02 0.08 0.17 0.23 0.21 | lr 3.0e-4 kl 0.0110 std 0.29 simtime 69%
+4.0 min it 44 steps 1.08M | reward 0.126 | in time 0.368 loose 1.20 | still in silence 0.12 | falls 0.000 steps 0.00 length 13.9 s (606) | jerk 0.45 strain 0.01 | parts 0.02 0.08 0.02 0.02 0.12 0.18 0.28 0.30 | lr 3.0e-4 kl 0.0117 std 0.29 simtime 69%
+5.0 min it 55 steps 1.35M | reward 0.134 | in time 0.408 loose 1.24 | still in silence 0.12 | falls 0.003 steps 0.09 length 13.9 s (597) | jerk 0.44 strain 0.03 | parts 0.04 0.12 0.03 0.02 0.15 0.19 0.30 0.34 | lr 3.0e-4 kl 0.0112 std 0.28 simtime 69%
+6.1 min it 66 steps 1.62M | reward 0.142 | in time 0.431 loose 1.22 | still in silence 0.13 | falls 0.001 steps 0.13 length 13.9 s (691) | jerk 0.44 strain 0.03 | parts 0.04 0.13 0.03 0.02 0.16 0.20 0.29 0.35 | lr 3.0e-4 kl 0.0122 std 0.28 simtime 69%
