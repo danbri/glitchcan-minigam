@@ -85,11 +85,13 @@ Yes for clear speech. The method had stopped to work, not the engine.
   UTMOS22 was one of the targets of our fit, so it can favour our voice. Scripts: research/combo-20261222/refs.py and refs-table.py.
 - The joint step of the man also helps the other voices without a fit to them (two judges, 105 sentences that the step did not use; on top of the repairs):
   woman -5.4 +- 1.0 points, boy -5.4 +- 1.2, girl -5.8 +- 0.9. Final test on lists 56-62 of each voice's OWN step, four judges, two seeds:
-  boy PASSED (20.8 to 15.4 %, -5.4 +- 0.9; UTMOS22 +0.18); woman PASSED (16.3 to 11.7 %, -4.6 +- 0.8; UTMOS22 +0.14); girl is running (branch wip/geckopeach-voices).
+  all three PASSED and are in the page since 2026-12-22, 13:40 UTC: woman 16.3 to 11.7 % (-4.6 +- 0.8; clean -4.4 +- 0.8; UTMOS22 +0.14), boy 20.8 to 15.4 % (-5.4 +- 0.9;
+  clean -4.6 +- 1.0; +0.18), girl 23.9 to 16.3 % (-7.6 +- 1.1; clean -4.7 +- 1.1; +0.15). Against the voices of 2026-12-21: woman 21.2, boy 29.2, girl 30.3 %.
+  No person listened. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md
 
 ## 6. Next steps, in order
 
-1. DONE: GC in all four voices. Running: the final tests of the own joint steps of the woman, boy and girl.
+1. DONE: GC in all four voices, and the own joint steps of the woman, boy and girl.
 2. DONE: comboP against GC on Harvard lists 46-55.
 3. A listening test by the owner, short and optional, before more work on naturalness.
 4. Speech rate: screen done on the live man voice (2026-12-22, `geckopeach/research/rate-live-20261222/`). 1.1 keeps the words (+0.3 +- 0.5 points,
@@ -102,9 +104,12 @@ Yes for clear speech. The method had stopped to work, not the engine.
 8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
    no clipped sample in the four live voices, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of
    speech; boy and girl none. No change is necessary. Safari was not tested. Scripts: `geckopeach/research/verify-20261222/scripts/clip.cjs`, `peaks.mjs`.
-9. The woman at a rate that gives the old total time: is a part of her gain only slower speech?
+9. The woman at a rate that gives the old total time: is a part of her gain only slower speech? (The new woman voice is 1.5 % slower than the old one and 2 %
+   faster than G, so her gain against G is not from slower speech.)
+10. A second step for all four voices together: one pooled design (docs/geckopeach-voices-20261222.md, section 3) from the present voices. The step of
+   section 5 was small and its slopes were clear, so more gain is possible (not measured). Only lists 63-72 are unused: get more sentences first.
 
-Unused Harvard lists: 56 to 72 (56-62 reserved for the joint step of the woman, boy and girl; 63-72 for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting).
+Unused Harvard lists: 63 to 72 (reserved for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting), 56-62 (own steps of the woman, boy and girl).
 
 ## 7. Related work
 
