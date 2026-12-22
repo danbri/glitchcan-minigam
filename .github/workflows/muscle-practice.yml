@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -95,6 +95,9 @@ jobs:
             effort-try) # as wrist-try, but the exact reflex and the body state on. Seeds 1 to 4: discomfort cost 0.02, 0.02, 0.02, 0.05; cost of effort against the capacity that is left 0, 0.5, 2, 0
               c=(0.02 0.02 0.02 0.05); f=(0 0.5 2 0); k=$(((SEED - 1) % 4)); export STEPS=1 PEOPLE=all SOFT=0 COMFORT=${c[$k]} EFFORT=${f[$k]}; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
               for x in 0 1; do echo "INNER=$x comfort $COMFORT effort $EFFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
+            pose-try) # the pay for holding depends on the pose; exact reflex, body state on. Seeds 1, 2: discomfort cost 0.02. Seed 3: 0.04
+              export STEPS=1 PEOPLE=all SOFT=0 COMFORT=0.02 EFFORT=0.5; (( SEED < 3 )) || export COMFORT=0.04; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
+              for x in 0 1; do echo "INNER=$x comfort $COMFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
             # Dance to live sound, twelve bodies (docs/people-body/dance.md). dance: practise, from the saved network if there is one (START=0 in the seed: seeds above 8 start from zero).
             # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).

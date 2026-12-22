@@ -1,0 +1,70 @@
+== 0
+won 57 of 60, kept 55
+joint  0: range -25 to 75 deg, distance from rest at 3 s: 10 % -0.93, median -0.86, 90 % -0.77; drive difference, median -0.19
+joint  1: range -32 to 32 deg, distance from rest at 3 s: 10 % 0.12, median 0.27, 90 % 0.44; drive difference, median 0.05
+joint  2: range -35 to 35 deg, distance from rest at 3 s: 10 % -0.56, median -0.30, 90 % 0.11; drive difference, median -0.07
+joint  3: range -60 to 175 deg, distance from rest at 3 s: 10 % 0.08, median 0.16, 90 % 0.21; drive difference, median -0.08
+joint  4: range -50 to 130 deg, distance from rest at 3 s: 10 % -0.34, median -0.20, 90 % -0.09; drive difference, median -0.06
+joint  5: range -130 to 130 deg, distance from rest at 3 s: 10 % -0.94, median -0.92, 90 % -0.91; drive difference, median -0.11
+joint  6: range 0 to 145 deg, distance from rest at 3 s: 10 % -0.72, median -0.56, 90 % -0.32; drive difference, median -0.11
+joint  7: range -85 to 80 deg, distance from rest at 3 s: 10 % 0.17, median 0.34, 90 % 0.49; drive difference, median 0.06
+joint  8: range -65 to 75 deg, distance from rest at 3 s: 10 % -0.71, median -0.19, 90 % 0.21; drive difference, median -0.00
+joint  9: range -30 to 20 deg, distance from rest at 3 s: 10 % -1.03, median -1.01, 90 % -0.99; drive difference, median -0.66
+joint 29: range -45 to 55 deg, distance from rest at 3 s: 10 % 0.97, median 0.99, 90 % 1.00; drive difference, median 0.32
+joint 30: range -65 to 65 deg, distance from rest at 3 s: 10 % -0.32, median -0.06, 90 % 0.04; drive difference, median -0.24
+== 1
+won 57 of 60, kept 49
+joint  0: range -25 to 75 deg, distance from rest at 3 s: 10 % -0.88, median -0.82, 90 % -0.76; drive difference, median -0.17
+joint  1: range -32 to 32 deg, distance from rest at 3 s: 10 % -0.07, median 0.17, 90 % 0.36; drive difference, median 0.02
+joint  2: range -35 to 35 deg, distance from rest at 3 s: 10 % -0.35, median -0.10, 90 % 0.17; drive difference, median -0.02
+joint  3: range -60 to 175 deg, distance from rest at 3 s: 10 % 0.09, median 0.14, 90 % 0.18; drive difference, median -0.10
+joint  4: range -50 to 130 deg, distance from rest at 3 s: 10 % -0.29, median -0.14, 90 % -0.08; drive difference, median -0.08
+joint  5: range -130 to 130 deg, distance from rest at 3 s: 10 % -0.94, median -0.92, 90 % -0.90; drive difference, median -0.12
+joint  6: range 0 to 145 deg, distance from rest at 3 s: 10 % -0.81, median -0.67, 90 % -0.06; drive difference, median -0.13
+joint  7: range -85 to 80 deg, distance from rest at 3 s: 10 % -0.15, median 0.09, 90 % 0.28; drive difference, median 0.05
+joint  8: range -65 to 75 deg, distance from rest at 3 s: 10 % -0.78, median -0.38, 90 % 0.18; drive difference, median 0.00
+joint  9: range -30 to 20 deg, distance from rest at 3 s: 10 % -0.16, median -0.04, 90 % 0.19; drive difference, median 0.16
+joint 29: range -45 to 55 deg, distance from rest at 3 s: 10 % 0.92, median 0.97, 90 % 0.99; drive difference, median 0.28
+joint 30: range -65 to 65 deg, distance from rest at 3 s: 10 % -0.42, median -0.18, 90 % -0.07; drive difference, median -0.25
+== 2
+won 57 of 60, kept 45
+joint  0: range -25 to 75 deg, distance from rest at 3 s: 10 % -0.85, median -0.78, 90 % -0.60; drive difference, median -0.11
+joint  1: range -32 to 32 deg, distance from rest at 3 s: 10 % -0.41, median -0.00, 90 % 0.32; drive difference, median -0.01
+joint  2: range -35 to 35 deg, distance from rest at 3 s: 10 % -0.32, median -0.00, 90 % 0.22; drive difference, median 0.00
+joint  3: range -60 to 175 deg, distance from rest at 3 s: 10 % 0.11, median 0.17, 90 % 0.41; drive difference, median -0.03
+joint  4: range -50 to 130 deg, distance from rest at 3 s: 10 % -0.52, median -0.17, 90 % -0.09; drive difference, median -0.05
+joint  5: range -130 to 130 deg, distance from rest at 3 s: 10 % -0.94, median -0.91, 90 % -0.72; drive difference, median -0.11
+joint  6: range 0 to 145 deg, distance from rest at 3 s: 10 % -0.95, median -0.81, 90 % -0.71; drive difference, median -0.28
+joint  7: range -85 to 80 deg, distance from rest at 3 s: 10 % -0.00, median -0.00, 90 % 0.00; drive difference, median 0.00
+joint  8: range -65 to 75 deg, distance from rest at 3 s: 10 % -0.01, median 0.00, 90 % 0.02; drive difference, median -0.01
+joint  9: range -30 to 20 deg, distance from rest at 3 s: 10 % -0.12, median -0.01, 90 % 0.10; drive difference, median 0.06
+joint 29: range -45 to 55 deg, distance from rest at 3 s: 10 % 0.82, median 0.96, 90 % 0.98; drive difference, median 0.25
+joint 30: range -65 to 65 deg, distance from rest at 3 s: 10 % -0.41, median -0.27, 90 % -0.09; drive difference, median -0.26
+== 3
+won 57 of 60, kept 53
+joint  0: range -25 to 75 deg, distance from rest at 3 s: 10 % -0.01, median -0.00, 90 % -0.00; drive difference, median 0.01
+joint  1: range -32 to 32 deg, distance from rest at 3 s: 10 % -0.00, median -0.00, 90 % 0.00; drive difference, median -0.00
+joint  2: range -35 to 35 deg, distance from rest at 3 s: 10 % -0.00, median -0.00, 90 % 0.00; drive difference, median 0.00
+joint  3: range -60 to 175 deg, distance from rest at 3 s: 10 % 0.10, median 0.19, 90 % 0.26; drive difference, median -0.08
+joint  4: range -50 to 130 deg, distance from rest at 3 s: 10 % -0.40, median -0.20, 90 % -0.11; drive difference, median -0.08
+joint  5: range -130 to 130 deg, distance from rest at 3 s: 10 % -0.93, median -0.92, 90 % -0.90; drive difference, median -0.11
+joint  6: range 0 to 145 deg, distance from rest at 3 s: 10 % -0.76, median -0.63, 90 % -0.11; drive difference, median -0.09
+joint  7: range -85 to 80 deg, distance from rest at 3 s: 10 % 0.04, median 0.24, 90 % 0.53; drive difference, median 0.04
+joint  8: range -65 to 75 deg, distance from rest at 3 s: 10 % -0.57, median -0.22, 90 % 0.36; drive difference, median 0.01
+joint  9: range -30 to 20 deg, distance from rest at 3 s: 10 % -1.03, median -1.01, 90 % -0.96; drive difference, median -0.63
+joint 29: range -45 to 55 deg, distance from rest at 3 s: 10 % 0.92, median 0.95, 90 % 0.98; drive difference, median 0.33
+joint 30: range -65 to 65 deg, distance from rest at 3 s: 10 % -0.26, median -0.22, 90 % -0.18; drive difference, median -0.22
+== 4
+won 57 of 60, kept 39
+joint  0: range -25 to 75 deg, distance from rest at 3 s: 10 % -0.01, median -0.00, 90 % 0.00; drive difference, median 0.01
+joint  1: range -32 to 32 deg, distance from rest at 3 s: 10 % -0.01, median 0.00, 90 % 0.01; drive difference, median -0.00
+joint  2: range -35 to 35 deg, distance from rest at 3 s: 10 % -0.01, median -0.00, 90 % 0.00; drive difference, median -0.00
+joint  3: range -60 to 175 deg, distance from rest at 3 s: 10 % 0.15, median 0.26, 90 % 0.46; drive difference, median -0.03
+joint  4: range -50 to 130 deg, distance from rest at 3 s: 10 % -0.53, median -0.21, 90 % -0.10; drive difference, median -0.05
+joint  5: range -130 to 130 deg, distance from rest at 3 s: 10 % -0.94, median -0.90, 90 % -0.62; drive difference, median -0.09
+joint  6: range 0 to 145 deg, distance from rest at 3 s: 10 % -0.96, median -0.84, 90 % -0.45; drive difference, median -0.25
+joint  7: range -85 to 80 deg, distance from rest at 3 s: 10 % -0.00, median -0.00, 90 % 0.00; drive difference, median 0.00
+joint  8: range -65 to 75 deg, distance from rest at 3 s: 10 % -0.01, median 0.00, 90 % 0.02; drive difference, median -0.00
+joint  9: range -30 to 20 deg, distance from rest at 3 s: 10 % -0.11, median -0.03, 90 % 0.11; drive difference, median 0.07
+joint 29: range -45 to 55 deg, distance from rest at 3 s: 10 % 0.75, median 0.88, 90 % 0.94; drive difference, median 0.26
+joint 30: range -65 to 65 deg, distance from rest at 3 s: 10 % -0.36, median -0.27, 90 % -0.21; drive difference, median -0.26

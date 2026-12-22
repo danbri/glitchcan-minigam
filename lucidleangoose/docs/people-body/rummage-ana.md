@@ -294,6 +294,26 @@ tests. `ana-state` keeps the palm down more with exact senses (1.6 % against 11.
 Fewer lifts but more cores held, so the page uses `people-inner` for all twelve. Anya and Ian lift fewer; Ian also holds fewer. With the usual late senses (bins 3001 to 3100) Ana lifts 77, Jules 50, Eli 85 and Ian 66 of 100.
 In the pictures the trunk and the neck are near the end of their range while a person holds the core: they lean back.
 
+**Size of the discomfort and effort costs** (60 minutes each from `people-inner`, twelve bodies; logs and tables in `cost-trials/`; exact senses in the test; "over" = beyond 80 % of the range).
+
+| Discomfort cost | Effort cost | Reflex in practice | Wins | Up after 3 s | Reach: wrist side over | palm up | Hold: trunk over | neck over | wrist over |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| start | 0 | | 96.8 | 97.1 | 27.7 | 10.5 | 80 | 97 | 100 |
+| 0.008 | 0 | late | 95.8 | 80.9 | 26.3 | 4.3 | 75 | 98 | 100 |
+| 0.02 | 0 | late | 89.4 | 87.6 | 14.4 | 2.3 | 21 | 94 | 89 |
+| 0.05 | 0 | late | 78.1 | 3.6 | 7.4 | 0.1 | 1 | 75 | 60 |
+| 0.02 | 0 | exact, state on | 0 | | | | | | |
+| 0.02 | 0.5 | exact, state on | 89.2 | 94.2 | 5.2 | 0.1 | not measured | | |
+| 0.02 | 2 | exact, state on | 90.5 | 43.6 | 5.0 | 0.2 | not measured | | |
+| 0.05 | 0 | exact, state on | 0 | | | | | | |
+
+- The cost moves the wrist, but no size is good. Where the cost is larger than the pay, she drops the core at once (a drop ends the trial and the cost) or does not reach at all.
+- **A better pose in the hold is possible for the body** (`hold-possible.txt`, `pose4`). When the drives of trunk or wrist are replaced by a pull to rest right after the win, she keeps 53 (trunk), 49 (wrist side), 45 (whole wrist) and 39 (all) of 57 cores, against 55
+  with no change, and the joints go to rest. So the approach direction of the grasp is not the cause. The network itself drives the wrist to the side and the neck down into the limit.
+- **The change:** after the win, discomfort is no longer a cost. It makes the pay for holding smaller: 0.05 + 0.2 / (1 + discomfort) for each step. So a drop never pays. Before the win, forearm and wrist cost in full and the joints that a reach must bend a quarter.
+  Trial: `pose-try`.
+- **Bodies:** a body that fails more gets more trials in practice, from its own share of failed trials. The fixed list is gone.
+
 **Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
 Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
 
