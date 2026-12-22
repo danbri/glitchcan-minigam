@@ -137,5 +137,6 @@ impl Script {
         for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[6] } else { 2.0 * (-p[13] - s.q[j]) }; } t[NECK] = 2.0; t
     }
 }
-pub const BEST: [f64; NS] = P0;
+/// Tuned on practice cases only (script3).
+pub const BEST: [f64; NS] = [0.4231, 0.4642, 0.8977, 0.4122, 0.2744, 0.5478, 1.0220, -1.2084, 0.2007, 0.2852, 346.2184, 51.5007, 5.8811, 0.6055, 0.0291, 0.0364, 0.0084, 0.0074, 0.5691, 0.4336, 476.3123];
 

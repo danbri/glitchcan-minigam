@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, tongue]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -55,6 +55,9 @@ jobs:
             step-reflex) ./target/release/step3 tune "$MINUTES" 4 "$SEED" ;;
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
+            # The scripted opponent: tune it. Lessons: copy the script for a third of the time, then practise from there.
+            ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
+            ana-lessons) ./target/release/clone3 "$out/copy" $((MINUTES / 3)) 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES * 2 / 3)) "$SEED" 4 "$out/copy" ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
           esac 2>&1 | tee -a "$out/log.txt"
       - uses: actions/upload-artifact@v4

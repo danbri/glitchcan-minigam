@@ -1,6 +1,7 @@
 //! WebAssembly surface for docs/studies/ana-push: Ana (rummage::d3) on her own feet. The page may push her, weaken her, or switch
 //! her muscles off. It cannot set a pose or a position. Run: see docs/people-body/ana-push.md.
-use rummage::{d3::{body::*, eye, math::*, step::*, world::*}, sim::Rng};
+mod eye;
+use rummage::{d3::{body::*, math::*, step::*, world::*}, sim::Rng};
 use std::sync::Arc;
 pub struct App { pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
 static mut ANA: Option<App> = None;
