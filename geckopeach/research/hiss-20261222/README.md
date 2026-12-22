@@ -25,7 +25,7 @@ stays as it is (not the fault of this work) and is reported.
 - **U**: such a sound goes to the loudest real speaker.
 
 The crest factor must stay under 19 dB. The man's /sh/ is inside the range (its upper edge: -2.9 dB), but with the other sounds at R it still makes the largest peaks (2 of 100
-prompts over 19 dB). So R moves the man's /sh/ to the mean too; U does not (added 15:05 UTC, before any score of the man was made).
+prompts over 19 dB). So R moves the man's /sh/ to the mean too; U does not (added 15:02 UTC, before any score of the man was made).
 
 A level that falls by less than 2 dB when the gain is 0.3 of its value is not made by the noise (the voicing in the burst window of /b g/): it is not changed (added 14:41 UTC,
 before any score).

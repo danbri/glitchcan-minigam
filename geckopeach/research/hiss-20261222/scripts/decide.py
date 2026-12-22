@@ -31,4 +31,4 @@ if __name__ == '__main__':
         js = [j for j in J + ['utmos22'] if (f'{v}-{s}', j) in D and (f'{v}-live', j) in D]; o = compare(T, D, f'{v}-{s}', f'{v}-live', js)
         print(f'\n{v}: {s} minus live' + (', equal loudness of the vowels' if loud else '') + '\n| | live | ' + s + ' | change |\n|---|---|---|---|')
         for k, (b, a, d, se, n) in o.items(): print(f'| {k} | {b:.3f} | {a:.3f} | {d:+.3f} +- {se:.3f} |' if k == 'UTMOS22' else f'| {k} | {b:.1f} | {a:.1f} | {d:+.2f} +- {se:.2f} |')
-        print('sentences', n, '' if loud or len(js) < 5 else ('PASS' if o['all'][2] < 1 else 'FAIL') + ' (rule: all < +1.0)')
+        print('sentences', n, 'of', len(T), 'INCOMPLETE: no verdict' if n < len(T) else '' if loud or len(js) < 5 else ('PASS' if o['all'][2] < 1 else 'FAIL') + ' (rule: all < +1.0)')
