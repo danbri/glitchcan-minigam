@@ -187,5 +187,5 @@ impl Script {
 /// Tuned on practice cases only: script3, CI run 50971107850, seed 1 (40 minutes, 4 threads): 202 of 400 practice cases, 20 falls.
 pub const BEST: [f64; NS] = [0.3619, 0.6487, 0.8882, 0.3290, 0.2627, 0.3916, 1.0713, -1.3894, 0.0484, 0.2582, 479.7898, 44.7413, 6.7260, 0.7182, 0.0301, 0.0330, -0.0021, 0.0040, 0.8400, 0.4198, 512.3464];
 /// The same, tuned while it is told the rim.
-pub const BEST_TOLD: [f64; NS] = BEST;
+pub const BEST_TOLD: [f64; NS] = [0.3590, 0.6570, 0.8804, 0.3462, 0.2122, 0.3989, 1.0025, -1.5120, 0.2221, 0.2099, 426.6984, 53.4337, 7.0911, 0.8161, 0.0300, 0.0288, 0.0009, -0.0064, 0.6176, 0.4175, 536.1033];
 
