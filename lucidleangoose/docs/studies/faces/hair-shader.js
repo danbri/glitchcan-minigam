@@ -29,10 +29,10 @@ Clump clump(float i) { ivec2 q = ivec2(int(i) % 256 * 4, int(i) / 256); return C
 vec3 strand(Clump c, vec3 base, vec3 root, vec4 r, float t, out float far) {
   float q = clamp(t, 0., 1.) * 16.; int k = min(int(q), 15); q -= float(k); vec3 a = vec3(0), b = vec3(0); float L = 0.;
   for (int i = 0; i < 3; i++) { if (c.w[i] < .01) continue; int g = int(c.g[i]); vec4 A = texelFetch(guides, ivec2(k, g), 0), B = texelFetch(guides, ivec2(k + 1, g), 0); a += c.w[i] * A.xyz; b += c.w[i] * B.xyz; L += c.w[i] * A.w; }
-  vec3 T = normalize(b - a + 1e-7), S = normalize(c.side.xyz - T * dot(T, c.side.xyz) + 1e-6), B = cross(T, S); float s = far = t * L, loose = r.w > .75 ? (r.w - .75) * 4. : 0., pull = lock.y * (1. - .7 * loose);
+  vec3 T = normalize(b - a + 1e-7), S = normalize(c.side.xyz - T * dot(T, c.side.xyz) + 1e-6), B = cross(T, S); float s = far = t * L, loose = r.w > .75 ? (r.w - .75) * 4. : 0., pull = lock.y * abs(c.w.w) * (1. - .7 * loose);
   vec3 p = base + mix(a, b, q) + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
-  float an = 6.2832 * r.x, rad = sqrt(r.y) * lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .25 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
-  float R = wave.x * smoothstep(wave.z - .02, wave.z + .4, t) * (.7 + .6 * c.at.w), ph = 6.2832 * (s / (wave.y * (.8 + .45 * c.side.w)) + c.side.w * 7.) * c.w.w + (r.z - .5) * mix(2.2, .7, lock.y); p += R * (cos(ph) * S + sin(ph) * B);
+  float an = 6.2832 * r.x, rad = sqrt(r.y) * lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .42 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
+  float R = wave.x * smoothstep(wave.z - .02, wave.z + .4, t) * (.7 + .6 * c.at.w), ph = 6.2832 * (s / (wave.y * (.8 + .45 * c.side.w)) + c.side.w * 7.) * sign(c.w.w) + (r.z - .5) * mix(2.2, .7, lock.y); p += R * (cos(ph) * S + sin(ph) * B);
   float f = lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);
   p += sway.xyz * s * s * .35 * (.5 + .5 * sin(sway.w * 7. + dot(base, vec3(31., 23., 27.))) + .3 * sin(sway.w * 17. + r.x * 9.));
   vec4 e = texture(skull, (p - skullLo) / skullSize); float d = (e.w - .5) * .064, least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) p += normalize(e.xyz - .5) * (least - d);
@@ -42,19 +42,21 @@ const COMMON = `precision highp float; precision highp int; precision highp samp
 uniform vec3 sunTo, sunLight, rimTo, rimLight, upTo, skyLight, groundLight; uniform vec3 melanin, greyMelanin; uniform vec2 finish; uniform float opacity;`
 export const VERTEX = `${COMMON}
 in vec2 corner; in vec4 root; in vec4 rnd; in vec4 more; uniform mat4 modelViewMatrix, projectionMatrix; uniform float pixel, few; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize; ${STRAND_GLSL}
-out vec3 vT, vP, vSigma, vBase; out vec4 vVol; out vec3 vAcross;
+out vec3 vT, vP, vSigma, vBase; out vec4 vVol; out vec3 vAcross; out vec2 vLock;
 void main() {
   Clump c = clump(root.w); vec3 base = c.at.xyz; for (int i = 0; i < 3; i++) if (c.w[i] >= .01) base -= c.w[i] * texelFetch(guides, ivec2(0, int(c.g[i])), 0).xyz;
   float size = min(1., more.y * mix(1., 2.2, few)), t = (min(more.x, 1. - size) + corner.y * size) * more.w * c.g.w, s, s2; vec3 p = strand(c, base, root.xyz, rnd, t, s), q = strand(c, base, root.xyz, rnd, t + .006, s2);
   vec4 a = modelViewMatrix * vec4(p, 1.), b = modelViewMatrix * vec4(q, 1.); vec3 T = normalize(b.xyz - a.xyz), side = normalize(cross(T, a.xyz)); float px = -a.z * pixel, w = max(wave.w * lock.w, px * .75) * (.75 + .5 * rnd.z), wide = w * mix(1., .35, smoothstep(.5, 1., corner.y));
-  a.xyz += side * wide * .5 * corner.x; gl_Position = projectionMatrix * a; vT = T; vP = a.xyz; vAcross = vec3(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .22);
+  a.xyz += side * wide * .5 * corner.x; gl_Position = projectionMatrix * a; vT = T; vP = a.xyz; vAcross = vec3(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .14);
   vec3 own = melanin * (.7 + .65 * rnd.x) * (1. - .22 * t); vSigma = exp(mix(log(own), log(greyMelanin * (.6 + .8 * rnd.x)), more.z)); vBase = exp(-3.3 * sqrt(vSigma)); // one ribbon stands for some hairs, thus grey is a share
-  vVol = texture(volume, (p - volumeLo) / volumeSize);
+  float loose = step(.76, rnd.w), y = smoothstep(.004, .05, s); vVol = texture(volume, (p - volumeLo) / volumeSize);
+  // a hair at the edge of its lock lies in the gap between two locks: dark; a loose hair shines less. Then the tips become thin.
+  vLock = vec2(loose > .5 ? .55 : mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * lock.y) * mix(.5, 1., smoothstep(.0, .035, s)), 1. - .75 * smoothstep(.80, 1., corner.y));
 }`
 /** Short hairs that stand on the moving skin: brows, beard, stubble. Each root lies in a triangle of the face. */
 export const FACE_VERTEX = `${COMMON}
 in vec2 corner; in vec4 tri; in vec4 place; in vec4 kind; uniform mat4 modelViewMatrix, projectionMatrix; uniform float pixel, thick, curl; uniform vec2 longest; uniform highp sampler2D skin; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;
-out vec3 vT, vP, vSigma, vBase; out vec4 vVol; out vec3 vAcross;
+out vec3 vT, vP, vSigma, vBase; out vec4 vVol; out vec3 vAcross; out vec2 vLock;
 vec3 at(float i) { return texelFetch(skin, ivec2(int(i) % 64, int(i) / 64), 0).xyz; }
 void main() {
   vec3 A = at(tri.x), B = at(tri.y), C = at(tri.z), n = normalize(cross(B - A, C - A)), e = normalize(B - A), f = cross(n, e), root = A + place.x * (B - A) + place.y * (C - A); float an = place.z * 6.2832, L = kind.x * (kind.w > .5 ? longest.y : longest.x), lift = place.w, r = fract(tri.w), t = corner.y;
@@ -62,15 +64,15 @@ void main() {
   for (int i = 0; i < 2; i++) { float k = t + float(i) * .05, s = k * L; vec3 o = root + d * s * mix(1., .75, lift * (1. - k)) + n * (lift * s * (1. - .55 * k) + .00012) + R * k * (sin(s / .0031 + r * 6.28) * S + cos(s / .0031 + r * 6.28) * n) + S * (r - .5) * .35 * s * k + vec3(0., -.12, 0.) * s * k * lift; if (i == 0) p = o; else q = o; }
   vec4 a = modelViewMatrix * vec4(p, 1.), z = modelViewMatrix * vec4(q, 1.); vec3 T = normalize(z.xyz - a.xyz), side = normalize(cross(T, a.xyz)); float px = -a.z * pixel, w = thick * (.7 + .6 * r), keep = min(1., w / (px * .7)), wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); if (fract(tri.w * 7.) > keep) wide = 0.;
   a.xyz += side * wide * .5 * corner.x; gl_Position = projectionMatrix * a; vT = T; vP = a.xyz; vAcross = vec3(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2);
-  vSigma = exp(mix(log(melanin * (.7 + .6 * r)), log(greyMelanin), kind.z)); vBase = exp(-3.3 * sqrt(vSigma)); vVol = texture(volume, (p - volumeLo) / volumeSize);
+  vSigma = exp(mix(log(melanin * (.7 + .6 * r)), log(greyMelanin), kind.z)); vBase = exp(-3.3 * sqrt(vSigma)); vVol = texture(volume, (p - volumeLo) / volumeSize); vLock = vec2(1.);
 }`
 export const FRAGMENT = `${COMMON} ${FIBRE_GLSL}
-in vec3 vT, vP, vSigma, vBase; in vec4 vVol; in vec3 vAcross; out vec4 colour; uniform float exposure;
+in vec3 vT, vP, vSigma, vBase; in vec4 vVol; in vec3 vAcross; in vec2 vLock; out vec4 colour; uniform float exposure;
 vec3 film(vec3 c) { c *= exposure / .6; c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); c = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; return clamp(c, 0., 1.); }
 void main() {
   // A wide ribbon shows as some single hairs.
   float x = vAcross.x / max(vAcross.y, 1e-4), many = clamp(floor(vAcross.y / 2.2), 1., 4.), cell = (x * .5 + .5) * many, k = fract(cell) * 2. - 1., thin = many > 1. ? 1. - smoothstep(.55, 1., abs(k)) * .85 : 1.;
   vec3 V = normalize(-vP), T = normalize(vT + vAcross.z * normalize(V - vT * dot(V, vT)) + .05 * (floor(cell) - .5 * many + .5) * V * step(1.5, many)), c = lit(T, V, sunTo, sunLight, vVol.r, vSigma, vBase, finish.x, finish.y) + lit(T, V, rimTo, rimLight, vVol.g, vSigma, vBase, finish.x, finish.y);
   float open = vVol.b; vec3 N = normalize(V - T * dot(V, T)), deep = vBase * mix(vec3(1.), .5 + vBase, 1. - open), sky = mix(groundLight, skyLight, .5 + .5 * dot(N, upTo)); c += deep * sky * (.12 + .88 * open) * .62; c += .006 * sky * open * open;
-  float alpha = thin * opacity; if (alpha < .06) discard; c = film(c); colour = vec4(mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)), alpha);
+  c *= vLock.x; float alpha = thin * opacity * vLock.y; if (alpha < .06) discard; c = film(c); colour = vec4(mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)), alpha);
 }`

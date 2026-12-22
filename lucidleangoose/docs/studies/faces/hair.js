@@ -122,12 +122,12 @@ export function groom(who, face, fields, most = FULL) {
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], mix(.86, 1.04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, S.sync ? 1 : rnd() < .5 ? -1 : 1, ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
+    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], mix(.86, 1.04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - .32 * rnd() ** 2.2 - (rnd() < .07 ? .4 * rnd() : 0), rag = rnd() < S.fly ? 1 : 0, small = mix(.3, 1, step(.02, .6, r.w))
-    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 200 + 55 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : 0, 255 * short * small], 8 * n); n++ }
+    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : 0, 255 * short * small], 8 * n); n++ }
   return { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
 }
 
@@ -139,7 +139,9 @@ export const GREY = [.045, .062, .10]
 /** Movement of the guides: position based, fixed step, in the world of the body. */
 export class Motion {
   constructor(g) { this.g = g; this.x = g.rest.slice(); this.old = g.rest.slice(); this.out = g.rest.slice(); this.owed = 0; this.time = 0; this.awake = 1; this.last = null; this.still = !(Math.max(...g.long) > .10); // short hair keeps its shape; the shader bends it in the wind
-    const { rest, head, chest, G } = g, P = POINTS; this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
+    const { rest, head, chest, G } = g, P = POINTS; this.a = new Float32Array(rest.length); this.b = new Float32Array(rest.length); this.near = new Uint16Array(4 * G)
+    for (let i = 0; i < G; i++) { const l = []; for (let j = 0; j < G; j++) if (j !== i) { let d = g.zone[i] === g.zone[j] ? 0 : .05; for (const k of [0, P >> 1, P - 1]) d += Math.hypot(...[0, 1, 2].map(q => rest[3 * (i * P + k) + q] - rest[3 * (j * P + k) + q])); l.push([d, j]) } l.sort((a, b) => a[0] - b[0]); for (let q = 0; q < 4; q++) this.near[4 * i + q] = l[q]?.[1] ?? i }
+    this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
   /** H, C: rest to world of head and chest (column order of Three.js, 16 numbers). wind: m/s in the world. calm: 0 to 1. Returns true when the picture changed. */
   step(dt, H, C, wind = [0, 0, 0], calm = 0) {
     if (this.still) return false; const h = 1 / 60, W = Math.hypot(...wind) * (1 - calm), pose = [...H, ...C]; if (!this.last || pose.some((v, i) => Math.abs(v - this.last[i]) > 2e-5) || W > .02) this.awake = 1.2; if (!this.last) this.last = pose; if (this.awake <= 0) return false; this.awake -= dt
@@ -152,7 +154,7 @@ export class Motion {
     for (let i = 0; i < G; i++) { const soft = clamp(long[i] / .25), free = 1 - mix(stiff, .5, 1 - soft)
       for (let k = 0; k < P; k++) { const j = i * P + k, o = 3 * j, a = rest[o], b = rest[o + 1], c = rest[o + 2], X = H[0] * a + H[4] * b + H[8] * c + H[12], Y = H[1] * a + H[5] * b + H[9] * c + H[13], Z = H[2] * a + H[6] * b + H[10] * c + H[14]; if (k < 2 || jump) { x[o] = old[o] = X; x[o + 1] = old[o + 1] = Y; x[o + 2] = old[o + 2] = Z; continue }
         const t = k / (P - 1), vx = clamp((x[o] - old[o]) * damp, -.05, .05), vy = clamp((x[o + 1] - old[o + 1]) * damp, -.05, .05), vz = clamp((x[o + 2] - old[o + 2]) * damp, -.05, .05); old[o] = x[o]; old[o + 1] = x[o + 1]; old[o + 2] = x[o + 2]
-        const gust = W ? (.55 + .45 * Math.sin(T * 2.3 + a * 9 + c * 7) + .35 * Math.sin(T * 5.9 + b * 21 + i * .7)) * t * 1.6 : 0; x[o] += vx + h * h * (gx + wind[0] * gust * (1 - calm)); x[o + 1] += vy + h * h * (gy + (wind[1] + .12 * W * Math.sin(T * 4.1 + i)) * gust * (1 - calm)); x[o + 2] += vz + h * h * (gz + wind[2] * gust * (1 - calm))
+        const gust = W ? (.55 + .45 * Math.sin(T * 2.3 + a * 9 + c * 7) + .35 * Math.sin(T * 5.9 + b * 21)) * t * 1.6 : 0; x[o] += vx + h * h * (gx + wind[0] * gust * (1 - calm)); x[o + 1] += vy + h * h * (gy + (wind[1] + .12 * W * Math.sin(T * 4.1 + a * 9)) * gust * (1 - calm)); x[o + 2] += vz + h * h * (gz + wind[2] * gust * (1 - calm))
         // shape: towards the rest place of the head, and towards the rest bend from the point before
         const p = o - 3, e = free * soft, whole = (1 - e) * (1 - .55 * t) * .5 + .012; let dx = X - x[o], dy = Y - x[o + 1], dz = Z - x[o + 2]; x[o] += dx * whole; x[o + 1] += dy * whole; x[o + 2] += dz * whole
         const ra = a - rest[p], rb = b - rest[p + 1], rc = c - rest[p + 2], bend = .10 + .25 * (1 - soft); dx = x[p] + H[0] * ra + H[4] * rb + H[8] * rc - x[o]; dy = x[p + 1] + H[1] * ra + H[5] * rb + H[9] * rc - x[o + 1]; dz = x[p + 2] + H[2] * ra + H[6] * rb + H[10] * rc - x[o + 2]; x[o] += dx * bend; x[o + 1] += dy * bend; x[o + 2] += dz * bend
@@ -161,8 +163,12 @@ export class Motion {
         // the length stays (follow the leader, Müller and others 2012)
         dx = x[o] - x[p]; dy = x[o + 1] - x[p + 1]; dz = x[o + 2] - x[p + 2]; const l = Math.hypot(dx, dy, dz) || 1, s = link[j] / l; x[o] = x[p] + dx * s; x[o + 1] = x[p + 1] + dy * s; x[o + 2] = x[p + 2] + dz * s } }
   }
-  /** The guides in the frame of the head, for the picture. */
-  pull(H) { const { x, out } = this; for (let o = 0; o < x.length; o += 3) { const a = x[o] - H[12], b = x[o + 1] - H[13], c = x[o + 2] - H[14]; out[o] = H[0] * a + H[1] * b + H[2] * c; out[o + 1] = H[4] * a + H[5] * b + H[6] * c; out[o + 2] = H[8] * a + H[9] * b + H[10] * c } }
+  /** The guides in the frame of the head, for the picture. Hairs rub on their neighbours and do not fold: each move is a mean along the guide and over the four nearest guides. */
+  pull(H) { const { x, out, near, a: A, b: B } = this, { rest, G } = this.g, P = POINTS, W = 3 * P
+    for (let o = 0; o < x.length; o += 3) { const a = x[o] - H[12], b = x[o + 1] - H[13], c = x[o + 2] - H[14]; A[o] = H[0] * a + H[1] * b + H[2] * c - rest[o]; A[o + 1] = H[4] * a + H[5] * b + H[6] * c - rest[o + 1]; A[o + 2] = H[8] * a + H[9] * b + H[10] * c - rest[o + 2] }
+    for (let i = 0; i < G; i++) for (let k = 0; k < W; k++) { const o = i * W + k; B[o] = .32 * A[o]; for (let q = 0; q < 4; q++) B[o] += .17 * A[near[4 * i + q] * W + k] }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < G; i++) { const o = i * W; for (let q = 0; q < 3; q++) { let was = B[o + q]; for (let k = 1; k < P; k++) { const j = o + 3 * k + q, now = B[j], next = k < P - 1 ? B[j + 3] : now; B[j] = .5 * now + .25 * (was + next); was = now } } }
+    for (let o = 0; o < x.length; o++) out[o] = rest[o] + B[o] }
 }
 
 /** How much light reaches each place in and near the hair: a small volume in the frame of the head. Red: first light, green: second light, blue: sky, alpha: hair density. */
@@ -185,9 +191,13 @@ export class Volume {
     const { n, h, sigma, solid, tau } = this, a = Math.abs(d[0]) > Math.abs(d[1]) ? Math.abs(d[0]) > Math.abs(d[2]) ? 0 : 2 : Math.abs(d[1]) > Math.abs(d[2]) ? 1 : 2, b = (a + 1) % 3, c = (a + 2) % 3, st = [1, n[0], n[0] * n[1]], up = d[a] > 0 ? 1 : -1, db = d[b] / Math.abs(d[a]), dc = d[c] / Math.abs(d[a]), l = h / Math.abs(d[a])
     for (let i = up > 0 ? n[a] - 1 : 0; i >= 0 && i < n[a]; i -= up) { const pi = i + up, open = pi < 0 || pi >= n[a]; for (let k = 0; k < n[c]; k++) for (let j = 0; j < n[b]; j++) { const o = i * st[a] + j * st[b] + k * st[c]; if (open) { tau[o] = 0; continue } const y = j + db, z = k + dc; if (y < 0 || z < 0 || y > n[b] - 1 || z > n[c] - 1) { tau[o] = 0; continue } const y0 = Math.min(y | 0, n[b] - 2), z0 = Math.min(z | 0, n[c] - 2), u = y - y0, v = z - z0, q = pi * st[a] + y0 * st[b] + z0 * st[c], f = m => tau[m] + (sigma[m] + solid[m]) * l; tau[o] = (f(q) * (1 - u) + f(q + st[b]) * u) * (1 - v) + (f(q + st[c]) * (1 - u) + f(q + st[b] + st[c]) * u) * v } } return tau
   }
-  /** lights: directions to the lights in the frame of the head. Returns true when the data changed. */
+  /** lights: directions to the lights in the frame of the head. The first call does all; later at most two directions in a call, so that a moving head costs little in each frame.
+   *  Returns true when the data changed. */
   light(lights) {
-    const same = (a, b) => a && b && dot(a, b) > .9995; let changed = false; if (!this.fresh) { this.sum.fill(0); const sky = [[0, 1, .1], [.7, .6, .1], [-.7, .6, .1], [.1, .55, .8], [.1, .55, -.8], [.9, -.3, .1], [0, -.35, .9], [0, -.35, -.9]], w = [.24, .15, .13, .13, .13, .10, .06, .06]; sky.forEach((d, i) => { const t = this.sweep(unit(d)); for (let o = 0; o < this.N; o++) this.sum[o] += w[i] * Math.exp(-.1 * t[o]) }); for (let o = 0; o < this.N; o++) this.data[4 * o + 2] = 255 * this.sum[o]; changed = true }
-    for (const i of [0, 1]) if (lights[i] && (!this.fresh || !same(this.dirs[i], lights[i]))) { const t = this.sweep(lights[i]); for (let o = 0; o < this.N; o++) this.data[4 * o + i] = 255 * Math.exp(-.1 * t[o]); this.dirs[i] = [...lights[i]]; changed = true } this.fresh = true; return changed
+    const same = (a, b) => a && b && dot(a, b) > .998, { N, data, sum } = this; let left = this.lit ? 2 : 99, changed = false; if (!this.fresh) { this.fresh = true; this.age = [1, 1]; if (!(this.sky < SKY.length)) { this.sky = 0; sum.fill(0) } }
+    for (const i of [0, 1]) if (left && lights[i] && (this.age[i] || !same(this.dirs[i], lights[i]))) { const t = this.sweep(lights[i]); for (let o = 0; o < N; o++) data[4 * o + i] = 255 * Math.exp(-.1 * t[o]); this.dirs[i] = [...lights[i]]; this.age[i] = 0; changed = true; left-- }
+    while (left && this.sky < SKY.length) { const [w, ...d] = SKY[this.sky], t = this.sweep(unit(d)); for (let o = 0; o < N; o++) sum[o] += w * Math.exp(-.1 * t[o]); left--; if (++this.sky === SKY.length) { for (let o = 0; o < N; o++) data[4 * o + 2] = 255 * sum[o]; changed = true } }
+    this.lit = true; return changed
   }
 }
+const SKY = [[.24, 0, 1, .1], [.15, .7, .6, .1], [.13, -.7, .6, .1], [.13, .1, .55, .8], [.13, .1, .55, -.8], [.10, .9, -.3, .1], [.06, 0, -.35, .9], [.06, 0, -.35, -.9]] // share and direction; choice
