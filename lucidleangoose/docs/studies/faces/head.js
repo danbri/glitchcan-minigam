@@ -71,7 +71,7 @@ export async function makeHead(who) {
   // Lashes: thin bent triangles on the edge of each lid.
   const roots = lashRoots(face), lp = new Float32Array(roots.length * 9 * 2), lg = new T.BufferGeometry(); put(lg, 'position', lp, 3).setUsage(T.DynamicDrawUsage); const lash = new T.Mesh(lg, new T.MeshBasicMaterial({ color: new T.Color(...(who.age > 60 ? [.05, .04, .035] : [.006, .004, .003])), side: T.DoubleSide })); lash.frustumCulled = false; group.add(lash)
   const head = { who, face, group, skin, eyes, hard, lash, u, dirty: true,
-    draw() { face.pose(); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
+    draw() { face.pose(); head.hair?.skin(face.pos); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
       for (const k of ['position', 'normal', 'fold']) g.attributes[k].needsUpdate = true
       eyes.forEach((m, i) => { const e = face.eyes[i]; m.rotation.set(0, -e.yaw, e.pitch, 'YZX'); m.updateMatrix(); m.userData.turned.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(m.rotation)); m.userData.edge.value.set(e.top - e.up * e.gap, e.base + e.low * e.gap, 0) })
       const [L, R] = face.eyes, key = [L.up, L.low, R.up, R.low].map(v => Math.round(v * 400)).join(); if (key !== lash.userData.key) { lash.userData.key = key; drawLashes(face, roots, lp); lg.attributes.position.needsUpdate = true } } }

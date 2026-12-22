@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { NB, shape } from '../docs/studies/rummage/figure.js'
 import { PEOPLE } from '../docs/studies/rummage/people.js'
 import { Face, unpack } from '../docs/studies/faces/face.js'
-import { STYLES } from '../docs/studies/faces/hair-styles.js'
+import { STYLES, heal } from '../docs/studies/faces/hair.js'
 import { dressSource } from './heath-wardrobe.mjs'
 const dir = new URL('../docs/studies/faces/', import.meta.url), load = f => { const b = readFileSync(new URL(f, dir)); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
 const w = (await WebAssembly.instantiate(readFileSync(new URL('../rummage/ana.wasm', dir)), {})).instance.exports, common = load('face.bin'), only = process.argv.slice(2)
@@ -30,7 +30,7 @@ function field(pos, tri, lo, hi, h) {
 }
 for (const [i, who] of PEOPLE.entries()) {
   const name = who.name.toLowerCase(); if (only.length && !only.includes(name)) continue
-  const p = load(name + '.bin'), f = new Face(common, p), s = p.size, m = p.move, at = (X, Y, Z) => [m[0] + s * Z, m[1] + s * Y, m[2] - s * X], out = {}, a = common.a, fold = v => v < f.n ? v : a.dup[v - f.n], tri = a.tri.map(fold)
+  const p = load(name + '.bin'), f = new Face(common, p), s = p.size, m = (heal(f), p.move), at = (X, Y, Z) => [m[0] + s * Z, m[1] + s * Y, m[2] - s * X], out = {}, a = common.a, fold = v => v < f.n ? v : a.dup[v - f.n], tri = a.tri.map(fold)
   out.head = field(f.rest, tri, [m[0] - .108, m[1] - .135, m[2] - .112], [m[0] + .150, m[1] + .170, m[2] + .112], .008)
   if (STYLES[who.name].long) {
     const file = readFileSync(new URL(`../picture-house/heath-human-${who.form}.bin`, dir)), data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), d = new DataView(data), n = d.getUint32(4, true), c = d.getUint32(8, true)
