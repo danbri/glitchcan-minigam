@@ -2,7 +2,7 @@
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { BONES, spread, turn } from './twist.js?v=1'
-import { PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=1'
+import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
 export const NB = 17, FLOOR = .082
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 export const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
@@ -45,9 +45,10 @@ export function shape(who, rest, bytes, indices, more, real = false) {
 }
 
 /** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */
-const SHIFT = new T.Vector3(-.008, 0, 0), LPALM = 33
-function wrists(rest, real) { const r = rest[PALM], k = real ? (rest[23][1] - rest[24][1]) / FRAMES_LONG : (r[1] - rest[5][1]) / .08, x = real ? 0 : SHIFT.x * k; return [{ at: [r[0] + x, r[1], r[2]], k }, { at: [r[0] + (real ? 0 : 0), r[1], -r[2]], k }] }
-const FRAMES_LONG = 1
+const SHIFT = new T.Vector3(-.008, 0, 0), LPALM = BONES + 2 * PARTS // body 3 has a left palm of its own (link 33), and a left forearm that turns (link 32)
+function wrists(rest, real) {
+  const r = rest[PALM]; if (real) { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; return [{ at: r, k }, { at: rest[33], k }] }
+  const k = (r[1] - rest[5][1]) / .08, x = r[0] + SHIFT.x * k; return [{ at: [x, r[1], r[2]], k }, { at: [r[0], r[1], -r[2]], k }] }
 
 const files = {} // each source mesh and its pictures load once
 const source = form => files[form] ??= (async () => {
@@ -79,11 +80,12 @@ function digits(links, rest) {
   const right = two(k, bend(5), bend(6), at(7, [0, 0, 0]), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k)).map(m => m.premultiply(palm))
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
 }
-const M = new Float32Array((BONES + 2 * PARTS) * 12)
-/** Move the skin. links: for each of the 17 links the place and the rotation rows (12 numbers). */
+const M = new Float32Array((BONES + 2 * PARTS + 1) * 12)
+/** Move the skin. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. */
 export function skin(mesh, links, rest, fingers) {
-  const real = mesh.userData.real, h = fingers ?? digits(links, rest); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
-  for (let b = 0; b < NB; b++) { const o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * b + 4 * i) } }
+  const real = mesh.userData.real; if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
+  const h = fingers ?? digits(links, rest); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
+  for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }
   turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b])
   const { pos, nor, bone, wt, n } = mesh.userData, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array
   for (let i = 0; i < n; i++) { const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], u = nor[3 * i], v = nor[3 * i + 1], q = nor[3 * i + 2]

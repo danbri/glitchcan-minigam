@@ -147,7 +147,11 @@ def build(form, folder):
         # Smooth normals of the straight hand.
         fn = np.cross(out[T[:, 1]]-out[T[:, 0]], out[T[:, 2]]-out[T[:, 0]]); nn = np.zeros((nk, 3))
         for a in range(3): np.add.at(nn, kq[T[:, a]], fn)
-        hand = 1-smooth(-.045, -.012, q[:, 1]); nn = unit(hand[:, None]*unit(nn)[kq]+(1-hand)[:, None]*keep[:, 16:19])
+        hand = 1-smooth(-.045, -.012, q[:, 1])
+        # The edge toward the forearm follows the body mesh, and the change goes over some rows of points: no crack.
+        e, c = np.unique(np.sort(np.concatenate([kq[T[:, [0, 1]]], kq[T[:, [1, 2]]], kq[T[:, [2, 0]]]]), 1), axis=0, return_counts=True); far = np.full(nk, 99); far[e[c == 1].ravel()] = 0
+        for _ in range(6): np.minimum.at(far, pair[:, 0], far[pair[:, 1]]+1); np.minimum.at(far, pair[:, 1], far[pair[:, 0]]+1)
+        hand = hand*smooth(0, 4, far[kq].astype(float)); nn = unit(hand[:, None]*unit(nn)[kq]+(1-hand)[:, None]*keep[:, 16:19])
         v = np.zeros(len(q), np.dtype([('p', '<i2', 4), ('n', 'i1', 4), ('uv', '<f2', 2), ('l', 'u1', 8), ('s', '<i2', 3), ('h', 'u1'), ('o', 'u1'), ('g', 'u1', 4), ('w', 'u1', 4)])); assert v.itemsize == 40
         v['p'][:, :3] = np.round(keep[:, :3]); v['p'][:, 3] = sg*(keep[:, 15]+2); v['n'][:, :3] = np.round(127*nn*flip); v['uv'] = keep[:, 3:5]; v['l'][:, :5] = np.round(keep[:, 5:10]); v['l'][:, 5] = 255*(form == 'M'); v['s'] = np.round(out*flip*1e5); v['h'] = np.round(255*hand); v['g'] = top; v['w'] = wt
         verts.append(v); tris.append((T if sg > 0 else T[:, ::-1])+base); base += len(v); print(form, side, len(v), 'vertices', len(T), 'triangles')

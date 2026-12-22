@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Hands that work by their tendons · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.4 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526;--line:#ffffff29}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+canvas#world{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#says{position:absolute;left:8px;max-width:calc(100% - 16px);padding:5px 9px;border-radius:10px;background:#0c1d1fb8;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;pointer-events:none}
+#says small{display:block;font-size:14px;font-weight:400;color:var(--mint)}
+#map{position:absolute;left:10px;bottom:10px;width:172px;height:122px;pointer-events:none}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:46dvh;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+label{display:grid;grid-template-columns:128px 1fr 58px;align-items:center;gap:8px;font-size:14px;min-height:44px}
+input{accent-color:var(--mint);width:100%;min-height:32px}output{text-align:right;font-variant-numeric:tabular-nums}
+select{font:inherit;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
+p{margin:8px 0;font-size:14px;color:#c4d6d2}a{color:var(--mint)}
+h2{font-size:15px;margin:10px 0 4px}summary{min-height:44px;line-height:44px;cursor:pointer;font-size:15px;font-weight:650}
+table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}td,th{padding:4px;text-align:right;font-weight:400;border-bottom:1px solid var(--line)}th:first-child{text-align:left}thead th{color:var(--mint)}
+[hidden]{display:none!important}
+@media(orientation:portrait){#map{width:141px;height:100px}}
+@media(orientation:landscape) and (max-width:899px){body{flex-direction:row}#panel{width:48vw;max-height:none;border-top:0;border-left:1px solid var(--line)}#map{width:113px;height:80px}}
+@media(min-width:900px){body{flex-direction:row}#panel{width:380px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<div id="stage"><canvas id="world" aria-label="A person with both hands in front. Drag to turn the view, pinch or use the wheel to zoom."></canvas><p id="says" role="status">Loading</p><canvas id="map" width="344" height="244" role="img" aria-label="Touch on each part of the hand"></canvas></div>
+<div id="panel">
+<div class="row" role="group" aria-label="Pose" id="poses"></div>
+<div class="row" role="group" aria-label="Hand"><button data-hand="0">Right hand</button><button data-hand="1">Left hand</button><button data-hand="2" aria-pressed="true">Both</button></div>
+<div class="row" role="group" aria-label="View"><button data-view="skin" aria-pressed="true">Skin</button><button data-view="muscles">Muscles</button><button data-view="bones">Bones</button><button id="slow" aria-pressed="false">Slow</button></div>
+<label>Person<select id="who"></select></label>
+<h2>Wrist and forearm</h2>
+<div id="wrist"></div>
+<details><summary>Muscles</summary><p>Each control adds activation to one group of muscles. The muscles only pull. Set all to zero to give the hand back to the pose.</p><div id="groups"></div><div class="row"><button id="zero">All to zero</button></div></details>
+<details><summary>Tiredness</summary><p>A muscle that works gets tired and loses force. At full effort a finger muscle has 56 % of its force left after one minute and 33 % after two. The poses use little effort, so they make almost no tiredness: use the muscle controls. The faster setting is only for a look.</p><div class="row" role="group" aria-label="Tiredness"><button data-tire="0" aria-pressed="true">Off</button><button data-tire="1">As in a person</button><button data-tire="20">20 times faster</button></div><p id="tired"></p></details>
+<details><summary>Joint angles now</summary><table><thead><tr><th scope="col">Degrees<th scope="col">Knuckle<th scope="col">To side<th scope="col">Middle<th scope="col">End</thead><tbody id="angles"></tbody></table><p>For the thumb: base across the palm, base away from the palm, knuckle, end joint.</p></details>
+<p>Each hand, with its wrist and forearm, has 23 joint directions and 34 muscles with tendons. A tendon goes over several joints, so the end joint of a finger bends with the middle joint, and relaxed fingers close when the wrist goes back. The page asks for a pose; muscle forces, ligaments and contact do the rest. Nothing is drawn by hand.</p>
+<p>The ball and the cup stay still for one second while the fingers close. After that only friction holds them. The body and the upper arm do not move on this page.</p>
+<p>Joint ranges, bone lengths, tendon distances and forces come from published measurements; ligament rest angles and the direction of the thumb are our choice. This hand is new: the people at the bin still use the hand with two fingers.</p>
+<p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/hands.md">Method, sources, results and limits</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html">Ana at the bin</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html">Twelve adults</a></p>
+</div>
+<script src="hands.js?v=1" type="module"></script>
+</html>

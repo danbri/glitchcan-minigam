@@ -9,7 +9,7 @@ export let FRAMES
 export const hands = form => files[form] ??= (async () => {
   const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw Error('hands'); return r }
   FRAMES ??= await (await get('hand-frames.json?v=1')).json()
-  const b = await (await get(`hand-${form}.bin?v=1`)).arrayBuffer(), d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true)
+  const b = await (await get(`hand-${form}.bin?v=2`)).arrayBuffer(), d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true)
   return { n, raw: new Uint8Array(b, 12, 40 * n), tri: new Uint32Array(b.slice(12 + 40 * n, 12 + 40 * n + 4 * m)) } })()
 /** Take the old hands out of a body mesh (LGH1 bytes, 24 for each vertex) and put the new ones in. More: straight hand, share, bones and weights of each vertex from `start`. */
 export function swap(bytes, indices, h) {
