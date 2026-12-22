@@ -1,0 +1,6 @@
+job tongue seed 2 minutes 60 commit 531835abd6d175bed2cd874e88ab1ede1cb4c08e
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+4 threads
+2.0 min it 181 steps 1.7M practice wins 0.006 0.008 0.012 | vowel1 0.21 stop 0.22 vowel2 0.19 | reward/step 0.0613 effort 21.91 | test of 192: 0.021 0.068 0.115 | lr 7.5e-4 kl 0.0159 std 0.56 sim 66%
+4.0 min it 358 steps 3.3M practice wins 0.171 0.188 0.192 | vowel1 0.80 stop 0.32 vowel2 0.76 | reward/step 0.1152 effort 20.01 | test of 192: 0.224 0.276 0.312 | lr 4.4e-4 kl 0.0126 std 0.54 sim 65%

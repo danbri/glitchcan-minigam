@@ -1,0 +1,2 @@
+2.0 min it 173 steps 1.6M practice wins 0.007 0.012 0.016 | vowel1 0.25 stop 0.20 vowel2 0.14 | reward/step 0.0613 effort 22.50 | test of 192: 0.094 0.177 0.214 | lr 7.5e-4 kl 0.0150 std 0.56 sim 66%
+4.0 min it 350 steps 3.2M practice wins 0.158 0.173 0.179 | vowel1 0.81 stop 0.31 vowel2 0.67 | reward/step 0.1116 effort 21.77 | test of 192: 0.203 0.266 0.271 | lr 5.7e-4 kl 0.0147 std 0.53 sim 65%
