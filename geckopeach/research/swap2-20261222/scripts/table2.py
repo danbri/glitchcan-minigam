@@ -74,6 +74,7 @@ for b in ('bdl', 'aew'):
     block(f'{b}: engine with real parts', b, 'ERR', 'RRR', ['fix:' + p for p in A_])
     HM = ['fix:' + p for p in ('b0-2.5k', 'edge15', 'edge30', 'mid30', *CL, 'dtw', 'shp', 'mov')]
     if b == 'bdl': block('bdl: main conditions, three judges', b, 'ERR', 'RRR', ['EEE'] + HM); block('bdl: main conditions of the old engine, three judges', b, 'ERR:old', 'RRR', ['EEE:old'] + [c + ':old' for c in HM if (b, c + ':old', JN['H']) in D])
+    if b == 'aew': block('aew: main conditions, two judges (added after the independent check)', b, 'ERR', 'RRR', HM, 'MP')  # the block above drops Parakeet, because it is missing for a few class splits
     block(f'{b}: the same with Whisper', b, 'ERR', 'RRR', ['fix:' + p for p in A_ if (b, 'fix:' + p, JN['W']) in D], 'MPHW')
     block(f'{b}: engine with real parts, subset', b, 'ERR', 'RRR', ['fix:closure', 'fix:release', 'fix:mid15'], 'MP')
     block(f'{b}: engine with the second man\'s parts', b, 'ERR', 'RRR', ['fixD:' + p for p in P0], 'MP')

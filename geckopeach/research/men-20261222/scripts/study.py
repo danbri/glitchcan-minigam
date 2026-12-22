@@ -1,6 +1,8 @@
 """The men, their spread, and the engine's distance.  python3 -I study.py <dir with <set>.json.gz> <out dir>
 Sets: bdl rms aew p311 p334 p345 p360 (reference), jmk (held out), p3xxm1 (VCTK mic1), e_man e_man168 e_old (ARCTIC sentences), e_manV (VCTK
-sentences), e_manP (e_man at the planner's phone times), e_manF (rate 1.35). Writes table.json, reference.json. Rule: ../README.md, section 5."""
+sentences), e_manP (e_man at the planner's phone times), e_manF (rate 1.35). Writes table.json, reference.json. Rule: ../README.md, section 5.
+Corrected 2026-12-22 after the independent check: a phone duration (dur.*) is a robust fault only if it is also a fault at the planner's phone times, because
+PocketSphinx makes the engine's nasals 32 ms too long (../aligncheck.txt); reference.json names the faults that depend on the choice to leave jmk out."""
 import importlib.util, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +42,8 @@ for k in keys:
     if e and e['side']:
         a = r['eng'].get('e_manV'); b = e['v'] > r['mic1'][1] if e['side'] > 0 else e['v'] < r['mic1'][0]
         r['robust'] = bool(e['fault'] and a and a['side'] == e['side'] and b)
+        w = r['eng'].get('e_manP')
+        if r['robust'] and k.startswith('dur.') and not (w and w['fault'] and w['side'] == e['side']): r['robust'] = False; r['aligner'] = True
     else: r['robust'] = False
     # after the first table: also outside all eight men (with jmk), and outside the four ARCTIC men (same sentences, same kind of recording)
     if e and e['side']:
@@ -61,11 +65,20 @@ def clean(o):
     if isinstance(o, (float, np.floating)): return None if not np.isfinite(o) else float(f'{o:.4g}')
     if isinstance(o, np.integer): return int(o)
     return o
+def with_jmk(r):  # still a fault if jmk is the eighth man of the reference? limit t(7) = 2.365
+    x = np.array([v for v in [*r['men'].values(), r['jmk']] if np.isfinite(v)]); return bool(abs(r['eng']['e_man']['v'] - x.mean()) > 2.365 * np.sqrt(1 + 1 / len(x)) * x.std(ddof=1))
+FAULTS = sorted([k for k in R if R[k]['robust'] and R[k]['out8'] and '@' not in k], key=lambda k: -abs(R[k]['eng']['e_man']['d']))
+NOTES = dict(voice='The man voice BEFORE the hiss repair (5114a1411, 2026-12-22, 16:39 UTC). Measure the present voice again before a fit uses this list.',
+             removed_aligner_error={k: dict(aligner_ms=R[k]['eng']['e_man']['v'], planner_ms=R[k]['eng']['e_manP']['v'], lo_ms=R[k]['lo'], hi_ms=R[k]['hi']) for k in sorted(R) if R[k].get('aligner')},
+             not_a_fault_with_jmk_in_the_reference=[k for k in FAULTS if not with_jmk(R[k])],
+             F4='F4 values are Burg values. In back vowels of the engine Burg takes the larynx-tube resonance, not F4. Use the spectrum levels (band.*) and the closed-form F4 as targets.',
+             source='No target for a fit: docs/geckopeach-source2-20261221.md tested more jitter, shimmer and noise and adopted nothing. Praat jitter does not follow the jitter of the engine.',
+             check='geckopeach/research/swap2-20261222/independent-check.md')
 os.makedirs(OUT, exist_ok=True)
 json.dump(clean(R), open(OUT + '/table.json', 'w'), separators=(',', ':'))
 json.dump(dict(about='Acoustic reference of seven US men (CMU ARCTIC bdl rms aew; VCTK p311 p334 p345 p360), 100 sentences each. Per measure: mean and SD between men, range, SE of one man, values. '
                'Made by scripts/study.py; names: README.md. No recordings. CMU ARCTIC: free licence, (c) 2003 Carnegie Mellon University. VCTK 0.92: CC BY 4.0, University of Edinburgh.',
-               speakers=MEN, faults_of_man_20261222=sorted([k for k in R if R[k]['robust'] and R[k]['out8'] and '@' not in k], key=lambda k: -abs(R[k]['eng']['e_man']['d'])), measures={k: dict(mean=r['mean'], sd=r['sd'], lo=r['lo'], hi=r['hi'], n=r['n_men'], se1=r['se_man'], men=[r['men'][c] for c in MEN]) for k, r in clean(R).items()}), open(OUT + '/reference.json', 'w'), separators=(',', ':'))
+               speakers=MEN, faults_of_man_20261222=FAULTS, notes_on_faults=clean(NOTES), measures={k: dict(mean=r['mean'], sd=r['sd'], lo=r['lo'], hi=r['hi'], n=r['n_men'], se1=r['se_man'], men=[r['men'][c] for c in MEN]) for k, r in clean(R).items()}), open(OUT + '/reference.json', 'w'), separators=(',', ':'))
 # counts, only simple measures (no means of others, no check formant ceilings, no ratio copies)
 simple = [k for k in R if '@' not in k and not k.startswith(('band.mean', 'band.front', 'band.back', 'durrel.', 'durratio', 'nasal.M-N', 'tract', 'space', 'tilt')) and '.mean' not in k]
 def row(f, ks): q = [f(R[k]) for k in ks]; q = [v for v in q if v]; return f"{len(q)} measures: outside {100*np.mean([v['side'] != 0 for v in q]):.0f} %, fault {100*np.mean([v['fault'] for v in q]):.1f} %, median |d| {np.median([abs(v['d']) for v in q]):.2f}"

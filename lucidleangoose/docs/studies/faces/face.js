@@ -14,7 +14,7 @@ export const JAW = { inertia: .0011, stiff: 6.2, damp: .055, arm: { masseter: .0
 
 export class Face {
   /** common: unpack(face.bin). person: unpack(<name>.bin). uneven: size of the difference between left and right, 0 to 1. age: 0 (28 years) to 1 (78 years) */
-  constructor(common, person, { uneven: amount = 1, age = .3 } = {}) {
+  constructor(common, person, { uneven: amount = 1, age = .3, wide = 1 } = {}) {
     const c = this.common = common, a = c.a, p = person.a, n = this.n = c.points, all = this.all = n + c.extra; this.person = person; this.size = person.size
     this.ids = c.muscles.map(m => m.id); this.at = Object.fromEntries(this.ids.map((k, i) => [k, i])); const M = this.M = c.muscles.length
     this.openLook = false // true: lids as in the first version of the faces (the owner's choice for Ana)
@@ -22,11 +22,12 @@ export class Face {
     this.drive = new Float32Array(2 * M); this.act = new Float32Array(2 * M); this.force = new Float32Array(2 * M) // index 2 m: left, 2 m + 1: right
     this.pull = c.muscles.filter(m => a['u_' + m.id]).map((m, i) => ({ m, i, k: this.at[m.id], ids: a['i_' + m.id], u: a['u_' + m.id] })); const P = this.pull.length; this.q = new Float32Array(2 * P); this.short = new Float32Array(2 * P)
     this.rest = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) this.rest[i] = (p.p[i]) * p.p.k + person.at[i % 3]
+    if (wide !== 1) this.widen(person.eyes, wide)
     const own = this.uneven = uneven(person, amount, age), move = [0, 0, 0]; if (amount) this.bend(own, move, a)
-    this.lid = p.lid; this.hold = p.hold; this.pos = new Float32Array(3 * all); this.nor = new Float32Array(3 * all); this.d = new Float32Array(3 * n); this.fold = new Float32Array(2 * all); this.W = Float32Array.from(a.jaw, v => v / 65535)
+    this.lid = p.lid; this.grow = wide; this.hold = p.hold; this.pos = new Float32Array(3 * all); this.nor = new Float32Array(3 * all); this.d = new Float32Array(3 * n); this.fold = new Float32Array(2 * all); this.W = Float32Array.from(a.jaw, v => v / 65535)
     this.lidded = []; for (let i = 0; i < n; i++) if (this.hold[i]) this.lidded.push(i)
     this.jaw = { open: 0, speed: 0, thrust: 0, side: 0, bite: 0, held: null, R: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), t: new Float32Array(3) }; const [, cy, cz] = c.condyle, s = this.size, t = person.move; this.condyle = [cz * s + t[0], cy * s + t[1], t[2]]
-    this.eyes = person.eyes.map((e, i) => ({ ...e, at: [e.at[0], e.at[1] + own.eye[i], e.at[2]], droop: own.lid[i], yaw: 0, pitch: 0, up: 0, low: 0, side: i ? -1 : 1 })) // left, right. up, low: share of the opening that each lid has shut
+    this.eyes = person.eyes.map((e, i) => ({ ...e, r: e.r * wide, at: [e.at[0] - (wide - 1) * e.r, e.at[1] + own.eye[i], e.at[2]], droop: own.lid[i], yaw: 0, pitch: 0, up: 0, low: 0, side: i ? -1 : 1 })) // left, right. up, low: share of the opening that each lid has shut
     this.gaze = null; this.look = [0, 0]; this.water = 0; this.contact = new Float32Array(9); this.time = 0
     // contact of the lips: gap of pair k by 1 N of contact j
     const pair = this.pair = Array.from(a.lipU, (u, k) => [u, a.lipL[k]]), field = this.press = [...Array(9).keys()].map(k => ({ ids: a['i_c' + k], u: a['u_c' + k] })), row = new Map(); field.forEach((f, j) => f.ids.forEach((id, r) => row.set(j * 65536 + id, f.u[3 * r + 1] * f.u.k)))
@@ -38,6 +39,8 @@ export class Face {
     this.L0 = [a.foldA, a.foldB].map(f => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.gap(this.rest, f[2 * i], f[2 * i + 1]); return o }); this.shut0 = pair.map(([u, l]) => Math.min(0, this.rest[3 * u + 1] - this.rest[3 * l + 1]))
     this.pose()
   }
+  /** Larger eyes: the lids grow with the eyeball about its front, so that the eye does not stand out; the change fades out between 16 and 30 mm. */
+  widen(eyes, wide) { const { rest, n } = this; for (let i = 0, o = 0; i < n; i++, o += 3) for (const e of eyes) { const x = rest[o] - e.at[0] - e.r, y = rest[o + 1] - e.at[1], z = rest[o + 2] - e.at[2], t = clamp((Math.hypot(x + e.r, y, z) - .016) / .014), k = (wide - 1) * (1 - t * t * (3 - 2 * t)); if (k > 0) { rest[o] += k * x; rest[o + 1] += k * y; rest[o + 2] += k * z } } }
   /** Left and right differ (uneven.js). Lumps move a point along its own direction out of the head. */
   bend(own, move, a) {
     const { rest, n } = this, nor = new Float32Array(3 * n), T = a.tri, at = i => 3 * (i < n ? i : a.dup[i - n]); for (let t = 0; t < T.length; t += 3) { const i = at(T[t]), j = at(T[t + 1]), k = at(T[t + 2]), e = [0, 1, 2].map(q => rest[j + q] - rest[i + q]), f = [0, 1, 2].map(q => rest[k + q] - rest[i + q]), c = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; for (const v of [i, j, k]) for (let q = 0; q < 3; q++) nor[v + q] += c[q] }
@@ -73,7 +76,7 @@ export class Face {
       const [yaw, pitch] = this.wanted(s)
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
-      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = this.openLook ? .1 : clamp((e.top - .335) / e.gap, .1, .34) + e.droop, below = this.openLook ? 0 : clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, this.openLook ? .3 + .15 * shut : .42)
+      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = this.openLook ? .16 : clamp((e.top - .335) / e.gap, .1, .34) + e.droop, below = this.openLook ? 0 : clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, this.openLook ? .3 + .15 * shut : .42)
       e.up = ease(e.up, up, dt, up > e.up ? this.openLook ? .018 : .026 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
     }
   }
