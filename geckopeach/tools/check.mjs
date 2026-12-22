@@ -263,6 +263,7 @@ if (selected('hiss')) {
   const WOMEN = { S: [-13.3, -10.8], SH: [-11.2, -5.6], CH: [-9.4, -5.4], T: [-11.9, -10.6], K: [-18.5, -16.3], Z: [-11.7, -7.9], JH: [-4.4, -1.3], TH: [-28.1, -23.8], F: [-27.5, -24.8] }
   const UPPER = ['Z', 'JH', 'TH', 'F'] // only the upper limit: too weak /th/ is open work, not a fault of the hiss
   const MARGIN = 3
+  const over = (p) => (p === 'Z' ? 0 : MARGIN) // /z/: the man's old gain was only 3 dB over the loudest man
   const PEAK = 0.95 // smallest raw peak that clipped after the page chain: 0.957 (840 sentences, research/hiss-20261222/clip.json)
   const CREST = 19
   // Loudest real speaker, largest 1 ms at 2 kHz and more after /t/ and /th/, dB re the vowels (seven speakers, research/pulse-20261222/real-pulse.json).
@@ -325,7 +326,7 @@ if (selected('hiss')) {
     const bad = []
     const l = Object.entries(voice === 'man' ? MEN : WOMEN).map(([p, [lo, hi]]) => {
       const m = median(D[p])
-      if (!(m < hi + MARGIN && (UPPER.includes(p) || m > lo - MARGIN))) bad.push(`${p} ${m.toFixed(1)} (real ${lo} to ${hi})`)
+      if (!(m < hi + over(p) && (UPPER.includes(p) || m > lo - MARGIN))) bad.push(`${p} ${m.toFixed(1)} (real ${lo} to ${hi})`)
       return `${p} ${m.toFixed(1)}`
     })
     judge(!bad.length, voice, 'hiss', `${voice}: hiss level re the vowel, dB: ${l.join(', ')}${bad.length ? '; out of range: ' + bad.join(', ') : ''}`)
