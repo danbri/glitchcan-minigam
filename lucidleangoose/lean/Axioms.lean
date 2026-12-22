@@ -168,6 +168,8 @@ import AirExit
 #print axioms Planet.infiniteDepth_range
 #print axioms Planet.surface_relative
 #print axioms Planet.surface_rebase
+#print axioms Planet.sky_direction
+#print axioms Planet.lamp_intercept
 #print axioms Planet.retainedDepth_le
 #print axioms Planet.retainedDepth_mono
 #print axioms Planet.retainedDepth_same

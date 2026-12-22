@@ -416,6 +416,38 @@ theorem surface_rebase (p eye origin axis forward : Point) (A B s offset : Rat) 
   dsimp only
   rw [shift, shift]
 
+/-- The sky uses homogeneous weight zero. Projecting a direction in the
+    new camera includes the rotation but no translation from either eye. -/
+theorem sky_direction (src dst ray axis forward : Point) (s offset : Rat) :
+    let component (a : Point) := dot a ray + 0 * viewCoord a dst src
+    projectAxis s offset (component axis) (component forward) =
+      projectAxis s offset (dot axis ray) (dot forward ray) := by
+  simp [Rat.add_zero]
+
+/-- Market stone shader. In the lamp grid's frame, a reflected ray with
+    positive local rise meets a higher lamp plane once, ahead of the eye. -/
+theorem lamp_intercept (p ray up : Point) (height : Rat)
+    (rise : 0 < dot ray up) (above : dot p up < height) :
+    let t := (height - dot p up) / dot ray up
+    0 < t ∧ ∀ u, dot (rayPoint p ray u) up = height ↔ u = t := by
+  dsimp only
+  constructor
+  · rw [Rat.lt_div_iff rise, Rat.zero_mul]
+    grind
+  intro u
+  have linear : dot (rayPoint p ray u) up = dot p up + u * dot ray up := by
+    simp only [dot, rayPoint]
+    grind
+  rw [linear]
+  have nz : dot ray up ≠ 0 := by grind
+  constructor
+  · intro hit
+    have delta : height - dot p up = u * dot ray up := by grind
+    rw [delta, Rat.mul_div_cancel nz]
+  · intro hit
+    rw [hit, Rat.div_mul_cancel nz]
+    grind
+
 /-- Target depths of fragments covering one pixel after clipping. Depth
     clears to zero. A strict greater test updates the depth to the maximum. -/
 def retainedDepth : List Rat → Rat

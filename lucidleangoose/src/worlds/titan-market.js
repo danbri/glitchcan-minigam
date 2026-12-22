@@ -40,11 +40,11 @@ const rainbow = (k) => [0, 0.33, 0.67].map((o) => 0.5 + 0.5 * Math.cos(6.2831 * 
 
 /**
  * The pieces of a plan's markets in the block's tangent frame (metres from (cx, cz), y up from the block plane):
- * { boxes, awnings, cylinders, strips, lamps, lanterns, pools, floors, tea } where each item is
+ * { boxes, produce, awnings, cylinders, strips, lamps, lanterns, pools, floors, tea } where each item is
  * { x, y, z, sx, sy, sz, ry, rx, tint } (a box or sphere centred at y, a cylinder or a floor standing on y).
  */
 export function marketPieces(plan, cx = 0, cz = 0) {
-  const out = { boxes: [], awnings: [], cylinders: [], strips: [], lamps: [], lanterns: [], pools: [], floors: [], tea: [] }
+  const out = { boxes: [], produce: [], awnings: [], cylinders: [], strips: [], lamps: [], lanterns: [], pools: [], floors: [], tea: [] }
   const markets = plan.markets ?? []
   for (const m of markets) out.floors.push({ x: m.x - cx, y: 0.02, z: m.z - cz, sx: 24, sy: 1, sz: 16, ry: 0, rx: 0, tint: [1, 1, 1] })
   for (const st of plan.stalls) {
@@ -62,6 +62,14 @@ export function marketPieces(plan, cx = 0, cz = 0) {
     }
     const [cw, ch, cd] = STALL.counter
     out.boxes.push(P(0, ch / 2, 0, cw, ch, cd, WOOD))
+    // The fascia is timber with inset panels, worn kickboard and a brass rail.
+    const timber = [0.147, 0.058, 0.039], brass = [0.69, 0.39, 0.118]
+    for (let bay=-1; bay<=1; bay++) {
+      out.boxes.push(P(bay*.805, .5, cd/2+.009, .745, .686, .018, timber))
+      out.boxes.push(P(bay*.805, .5, cd/2+.022, .666, .590, .011, [0.29, 0.112, 0.051]))
+    }
+    out.boxes.push(P(0,.074,cd/2+.026,cw,.148,.052, POST))
+    out.boxes.push(P(0,.891,cd/2+.025,cw,.028,.05,brass))
     out.strips.push(P(0, STALL.top.y + STALL.top.h / 2, 0, cw + 0.03, STALL.top.h, cd + 0.03, rainbow(h * 2 + 0.17 * st.colour)))
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const z = sz * STALL.post.z
@@ -80,7 +88,24 @@ export function marketPieces(plan, cx = 0, cz = 0) {
       for (let i = 0; i < 3; i++) {
         const x = (i - 1) * 0.78
         out.boxes.push(P(x, top + 0.12, 0.05, 0.62, 0.24, 0.48, [0.36, 0.23, 0.12]))
-        out.boxes.push(P(x, top + 0.26, 0.05, 0.56, 0.06, 0.42, [[0.95, 0.42, 0.06], [0.38, 0.62, 0.14], [0.72, 0.1, 0.07]][Math.floor(h * 7 + i) % 3]))
+        for (const sign of [-1,1]){
+          out.boxes.push(P(x,top+.254,.05+sign*.235,.62,.066,.018,timber))
+          out.boxes.push(P(x+sign*.307,top+.254,.05,.017,.066,.453,timber))
+        }
+        out.boxes.push(P(x,top+.14,.303,.176,.088,.017,brass))
+        // Two staggered layers in the tray. Keep the silhouette readable
+        // even when the top row is only a few pixels tall.
+        const tint = [[0.95, 0.31, 0.034], [0.43, 0.62, 0.10], [0.82, 0.064, 0.042]][Math.floor(h * 7 + i) % 3]
+        for (let row = 0; row < 2; row++) {
+          for (let a = 0; a < 4 - row; a++) for (let b = 0; b < 3 - row; b++) {
+            const c = a - 1.5 + row * 0.5
+            const d = b - 1 + row * 0.5
+            const shade = 0.9 + 0.1 * Math.cos(17 * c + 5 * d + i + h)
+            if (row) out.boxes.push(P(x + .145*c, top + .484, .05 + .145*d, .008, .046, .008, timber, { rx: .27 }))
+            out.produce.push(P(x + 0.145 * c, top + 0.31 + 0.096 * row, 0.05 + 0.145 * d,
+              0.142, 0.14, 0.14, tint.map(v => v * shade)))
+          }
+        }
       }
     else if (st.kind === 'jars')
       for (let i = 0; i < 8; i++) out.cylinders.push(P(-0.95 + (i % 4) * 0.62 + (i > 3 ? 0.3 : 0), top, i > 3 ? -0.2 : 0.22, 0.16, 0.24 + 0.08 * ((i * 7) % 3), 0.16, goodsColour(h + i * 0.13)))
@@ -115,7 +140,7 @@ export const MARKET_LAMPS = Object.freeze({
   colour: LAMP_LIGHT,
 })
 
-/** Drift's open-lot paving (3 m pavers, grout, worn stones) drawn on a canvas: 256 px for 6 m (two pavers each way). */
+/** Drift's open-lot paving (1.5 m slabs, grout, worn stones) drawn on a canvas: 256 px for 6 m (two pavers each way). */
 export function drawPaving(doc) {
   const S = 256
   const cv = doc.createElement('canvas')
@@ -132,8 +157,20 @@ export function drawPaving(doc) {
       g.fillStyle = `rgb(${v + 8},${v + 2},${v - 6})`
       g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60)
     }
-  g.strokeStyle = '#3e3a36'
-  g.lineWidth = 3
+  // A narrow bevel, iron inclusions and abrasion. Baked once, so these
+  // follow the ground through pans and mip filtering at a distance.
+  for (let i = 0; i < 21000; i++) {
+    const pale = rnd() > 0.54
+    g.fillStyle = pale ? 'rgba(248,231,199,.13)' : 'rgba(24,31,47,.15)'
+    g.fillRect(rnd() * S, rnd() * S, 0.55 + 2.7 * rnd() ** 6, 0.4 + 1.4 * rnd())
+  }
+  g.fillStyle = 'rgba(231,217,205,.26)'
+  for (let i = 0; i < S; i += 64) {
+    g.fillRect(i + 1, 0, 1, S)
+    g.fillRect(0, i + 1, S, 1)
+  }
+  g.strokeStyle = '#474340'
+  g.lineWidth = 1.4
   for (let k = 0; k <= 4; k++) {
     g.beginPath()
     g.moveTo(k * 64, 0)

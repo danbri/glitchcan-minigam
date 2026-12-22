@@ -1,5 +1,6 @@
 // The old orchard. All dimensions are in metres. One indexed draw per
 // layer, including the grass blades, branch forks and the basket's weave.
+import { applePoint } from '../engine/apple.js'
 import { RADIUS } from '../engine/fruit-contact.js'
 const { PI, cos, sin, sqrt, hypot } = Math
 const tau = 2 * PI
@@ -106,13 +107,12 @@ export function grove(fruit, basket) {
         x = sin(t)
       for (let i = 0; i < steps; i++) {
         const a = (tau * i) / steps,
-          u = radial(x, y, a),
-          d = 1 + 0.027 * cos(5 * a) * y * y
-        const point = radial(d * x * (1 + 0.115 * y), 0.97 * y - 0.24 * y ** 9, a)
+          u = radial(x, y, a)
+        const point = applePoint(a, y, x)
         const stripe = Math.max(0, 0.8 * cos(3 * a) + 0.24 * sin(11 * a) + 0.51 * y)
         vertex(
           add(p, point, r),
-          unit([u[0], y * (1 - 1.1 * y ** 10), u[2]]),
+          unit([u[0] * (1 - (y / 0.86) ** 8), y - 0.095 * (1 - y * y), u[2] * (1 - (y / 0.86) ** 8)]),
           add(c, [0.133, 0.36, 0.052], stripe),
         )
         const k = base + j * steps + i,
@@ -123,7 +123,7 @@ export function grove(fruit, basket) {
     mat = 1
     if (steps > 6) {
       const top = add(p, [r * 0.18, r * 1.19, r * 0.16])
-      tube(add(p, up, 0.7 * r), top, 0.0025, 0.0017, twig, 5)
+      tube(add(p, up, 0.68 * r), top, 0.0025, 0.0017, twig, 5)
       mat = 2
       leaf(top, id * 1.7, 0.046, 0.17, [0.36, 0.49, 0.082])
     }

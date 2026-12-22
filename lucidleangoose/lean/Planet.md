@@ -189,9 +189,33 @@ under `capture % 3`. Each in-range record fits. With up to 524,288 records
 of 16 bytes and 128 bytes of metadata per slot, the three slots require
 at most 25,166,208 bytes (24 MiB + 384 bytes). This counts payload only.
 
+For background samples, `sky_direction` drops both translations at
+homogeneous weight zero. The renderer rotates a direction and assigns
+it a small positive depth behind finite hits. For the separate wet stone
+effect, `lamp_intercept` proves a ray with positive rise reaches the
+higher plane of the fixtures at exactly one positive parameter. This
+does not certify occlusion, radiance or the blur used for the highlight.
+
 The model assumes valid static hits. It gives no coverage guarantee after
 eviction or camera motion. Check stale or moving surfaces, splat footprints,
 ties after rounding and actual GPU allocations separately.
+
+## Ana’s orchard arm
+
+The controller in [orchard.js](../src/engine/orchard.js) solves a symmetric
+two-link mass matrix for shoulder and elbow flexion, plus a separate yaw
+inertia. The exact rational model in Planet.lean uses the same segment
+masses, centres of mass, lengths and inertias. For any nonnegative palm
+load and elbow cosine between −1 and 1, `armDet_bound` proves
+`I * J - K * K > 0.0049`. This includes the 165 g fruit. With positive
+nominal radii, `armRadius_positive` preserves positive leverage under both
+angle corrections. `armTorque_signed` proves that increasing flexor
+tension raises joint torque while increasing extensor tension lowers it.
+
+These statements concern the equations before numerical integration.
+They do not certify tracking, grip, convergence, biological fidelity,
+floating-point evaluation or the correspondence to the drawn mesh.
+Exercise those separately with [the orchard checks](../docs/orchard.md).
 
 ## Ana’s posed triangles
 

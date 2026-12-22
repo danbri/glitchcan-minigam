@@ -54,3 +54,16 @@ test('The length of a display frame does not drive the simulated arm', () => {
   assert.deepEqual(a.drive.q, b.drive.q)
   assert.deepEqual(a.events, b.events)
 })
+
+test('Both fruit meshes have a dimple at the stem and rest at the contact height', async () => {
+  const { applePoint } = await import('../src/engine/apple.js')
+  for (const sign of [-1, 1]) {
+    assert.ok(applePoint(0, sign, 0)[1] * sign < 0.9)
+    const y = sign * 0.86
+    assert.equal(applePoint(0, y, Math.sqrt(1 - y * y))[1], sign)
+    for (let i = 0; i <= 1000; i++) {
+      const q = i / 1000
+      assert.ok(Math.abs(applePoint(0, sign * q, Math.sqrt(1 - q * q))[1]) <= 1)
+    }
+  }
+})

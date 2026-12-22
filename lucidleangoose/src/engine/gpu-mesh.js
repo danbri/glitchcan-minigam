@@ -522,6 +522,37 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
   return vec4f(mix(rgb,env,f)+glint,f);
 }
 
+// Damp stone. Intersect the reflected ray with the plane of the stall
+// lamps and choose the column at that intercept. Lamp axes are relative
+// to the floating origin. The wear stays on the lot as the camera moves.
+fn marketSheen(rgb:vec3f,wp:vec3f,n:vec3f,v:vec3f,sun:vec3f,uv:vec2f)->vec3f{
+  let up=upAt(wp);
+  let ax=draw.lampX.xyz;
+  let az=draw.lampZ.xyz;
+  let scale=length(ax);
+  let delta=(wp-draw.lampC.xyz)/scale;
+  let p=vec2f(dot(delta,ax),dot(delta,az))/scale;
+  let slab=floor(uv*4.);
+  let wear=leafNoise(vec3f(p.x*2.1,1.,p.y*3.6));
+  let grain=leafNoise(vec3f(p.y*13.,4.,p.x*24.));
+  let damp=smoothstep(.16,.76,wear*.52+grain*.13+ldnHash(slab)*.35);
+  let N=normalize(n+(ax*(grain-.5)+az*(wear-.5))*(.063/scale));
+  let coat=.21+.52*damp;
+  let stone=coatOver(rgb*(1.-.24*damp),N,v,sun,wp,coat).rgb;
+  let bounce=reflect(-v,N);
+  let c=dot(bounce,up);
+  if(c<.095){return stone;}
+  let t=(draw.lampP.y-dot(delta,up))/c;
+  let q=p+vec2f(dot(bounce,ax),dot(bounce,az))*(t/scale);
+  let pitch=draw.lampX.w;
+  let x=clamp(round(q.x/pitch),-draw.lampK.w,draw.lampK.w)*pitch;
+  let miss=vec2f(abs(q.x-x)-draw.lampP.x,abs(q.y)-draw.lampZ.w);
+  let spread=.025+(.012-.008*damp)*t*t;
+  let fresnel=.04+.96*pow(1.-clamp(dot(v,N),0.,1.),5.);
+  let glint=exp(-dot(miss,miss)/spread)/spread;
+  return stone+draw.lampK.rgb*(draw.lampC.w*glint*fresnel*coat);
+}
+
 // A tree's crown (kind 28, moglob-trees.js): leaf clumps in the normal and
 // the shade (form metres, so they stay on the tree as it sways), fading with
 // the pixel's footprint; light through the leaves when the eye faces the sun.
@@ -637,6 +668,7 @@ fn sampleAlbedo(uv:vec2f)->vec4f {
       let sh=sunShadow(i.wp,n,sun);
       let lit=mix(1.,sh.x,sh.y);
       rgb=litMesh(base,n,v,sun,i.wp,lit)+base*(1.-draw.params.y)*lampGrid(i.wp,n);
+      if(draw.lampA.w>0. && draw.lampC.w>0.){rgb=marketSheen(rgb,i.wp,n,v,sun,i.uv);}
       // a person's lit parts (characters/body.js, slot 9: suit lights, android rings, knee lamps): Drift's glow,
       // 0.6 by day to 2 at night (scene.wgsl case 24, part 8)
       if(kind==29u && abs(i.panel.x-9.)<.5){rgb+=base*mix(.6,2.,smoothstep(.05,-.15,dot(sun,upAt(i.wp))));}
@@ -1736,6 +1768,7 @@ export function createMeshGPU(device, format, depthFormat) {
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
       // thin cloth lit from behind by the lamp grid (an awning: titan-market.js AWNING_TRANSLUCENCY)
       values[111] = m.userData?.translucent ?? 0
+      values[119] = m.userData?.marketStone ? 1 : 0
       // Drift's frond glow (titan-wild.js userData.frond: Drift's kind sp): one Drift emission unit is the window
       // emitter's radiance over 0.9 W (as the Drift facades, gpu-facade.js)
       const frond = kind === 0 ? m.userData?.frond : undefined
