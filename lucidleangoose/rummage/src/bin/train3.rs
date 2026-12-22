@@ -30,7 +30,7 @@ fn main() {
         let per = envs * T; let n = per * k; steps += n; since += n; sim_t += tr.elapsed().as_secs_f64(); for r in &rs { sum.wins += r.wins; sum.ends += r.ends; sum.falls += r.falls; sum.had += r.had; sum.top += r.top; sum.score += r.score; sum.miss += r.miss; }
         let mean = rs.iter().flat_map(|r| &r.adv).sum::<f32>() / n as f32; let sd = (rs.iter().flat_map(|r| &r.adv).map(|x| (x - mean).powi(2)).sum::<f32>() / n as f32).sqrt() + 1e-6; let mut idx: Vec<u32> = (0..n as u32).collect(); let (mut kls, mut kn) = (0.0, 0);
         for _ in 0..3 { for i in (1..n).rev() { idx.swap(i, (rng.next() % (i as u64 + 1)) as usize); }
-            for mb in idx.chunks(4096) { let c = mb.len().div_ceil(k); let (pr, vr, rr, lsr) = (&pi, &vf, &rs, &ls);
+            for mb in idx.chunks(2048) { let c = mb.len().div_ceil(k); let (pr, vr, rr, lsr) = (&pi, &vf, &rs, &ls);
                 let gs: Vec<(Vec<f32>, Vec<f32>, f32)> = std::thread::scope(|s| { let h: Vec<_> = mb.chunks(c).map(|ch| s.spawn(move || { let mut g = vec![0f32; np + NACT]; let mut gv = vec![0f32; vr.w.len()]; let mut kl = 0.0; let (mut tp, mut tv) = (Trace::default(), Tape::default()); let inv = 1.0 / mb.len() as f32;
                     for &i in ch { let (r, i) = (&rr[i as usize / per], i as usize % per); let a = &r.a[i * NACT..(i + 1) * NACT]; pr.run(&r.o[i * NOBS..(i + 1) * NOBS], &mut tp); let y = tp.out(); let lp = logp(a, y, lsr); let ratio = (lp - r.lp[i]).exp(); kl += ratio - 1.0 - (lp - r.lp[i]);
                         let adv = ((r.adv[i] - mean) / sd).clamp(-6.0, 6.0); let clipped = (adv > 0.0 && ratio > 1.2) || (adv < 0.0 && ratio < 0.8); let c = if clipped { 0.0 } else { -adv * ratio * inv }; let mut d = [0f32; NOUT];
