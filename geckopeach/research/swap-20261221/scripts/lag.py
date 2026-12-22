@@ -1,8 +1,9 @@
-import sys,importlib.util
-sp=importlib.util.spec_from_file_location('s','/home/user/wt-swap/geckopeach/tools/swap.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+import sys,os,importlib.util
+HERE=os.path.dirname(os.path.abspath(__file__))  # usage: python3 -I <this> <work dir with d/ (bdl) and rms/ (donor)>
+sp=importlib.util.spec_from_file_location('s',os.path.join(HERE,'../../../tools/swap.py')); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 import numpy as np, argparse, json
 from collections import defaultdict
-S='/tmp/claude-0/s/771556418488/scratchpad/swap'
+S=sys.argv[1]
 K=lambda p:next((k for k,v in m.CLASSES.items() if p in v))
 L=defaultdict(list); A=[]; dist={'B':[], 'dtw':[]}
 for it in m.load(argparse.Namespace(dir=S+'/d',donor=S+'/rms',ids='')):
@@ -19,4 +20,4 @@ out={}
 for k,v in sorted(L.items(),key=lambda q:-len(q[1])):
     v=np.array(v)
     if len(v)>=15: print(k,len(v),'engine %.0f sd %.0f | donor %.0f sd %.0f'%(v[:,0].mean(),v[:,0].std(),v[:,1].mean(),v[:,1].std())); out[k]=[len(v)]+[round(float(x),1) for x in (v[:,0].mean(),v[:,0].std(),v[:,1].mean(),v[:,1].std())]
-json.dump(out,open('/home/user/wt-swap/geckopeach/research/swap-20261221/lags.json','w'),indent=0)
+json.dump(out,open(os.path.join(HERE,'../lags.json'),'w'),indent=0)

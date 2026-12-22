@@ -1,7 +1,8 @@
-import sys,importlib.util,json,argparse
-sp=importlib.util.spec_from_file_location('s','/tmp/claude-0/s/771556418488/scratchpad/swap/swap_run.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+import sys,os,importlib.util
+HERE=os.path.dirname(os.path.abspath(__file__))  # usage: python3 -I <this> <work dir with d/ (bdl) and rms/ (donor)>
+sp=importlib.util.spec_from_file_location('s',os.path.join(HERE,'../../../tools/swap.py')); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 import numpy as np
-S='/tmp/claude-0/s/771556418488/scratchpad/swap'
+S=sys.argv[1]
 a=argparse.Namespace(dir=S+'/d',donor=S+'/rms',ids='')
 tok=[];pau={c:{'pre':[],'mid':[],'post':[]} for c in 'RBD'}
 wd={c:{} for c in 'RBD'}

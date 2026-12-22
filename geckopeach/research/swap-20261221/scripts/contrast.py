@@ -1,7 +1,8 @@
-import sys,importlib.util
-sp=importlib.util.spec_from_file_location('s','/tmp/claude-0/s/771556418488/scratchpad/swap/swap_run3.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+import sys,os,importlib.util
+HERE=os.path.dirname(os.path.abspath(__file__))  # usage: python3 -I <this> <work dir with d/ (bdl) and rms/ (donor)>
+sp=importlib.util.spec_from_file_location('s',os.path.join(HERE,'../../../tools/swap.py')); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 import numpy as np, argparse, json
-S='/tmp/claude-0/s/771556418488/scratchpad/swap'
+S=sys.argv[1]
 cs=[(0,500),(500,1000),(1000,2500),(2500,5000),(5000,8001)]
 sm=lambda X,w:np.apply_along_axis(lambda v:np.convolve(np.pad(v,len(w)//2,mode='edge'),w/w.sum(),'valid'),1,X)
 wide=np.hanning(81)
@@ -21,4 +22,4 @@ for it in m.load(argparse.Namespace(dir=S+'/d',donor=S+'/rms',ids='')):
 out={}
 for k in sorted({q[:2] for q in A}):
     r={c:round(float(np.mean(np.concatenate(A[k+(c,)]))),2) for c in ('R','D','B','R200')}; print(k,r); out['%s %d'%k]=r
-json.dump(out,open('/home/user/wt-swap/geckopeach/research/swap-20261221/contrast.json','w'),indent=0)
+json.dump(out,open(os.path.join(HERE,'../contrast.json'),'w'),indent=0)
