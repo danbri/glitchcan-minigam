@@ -274,6 +274,22 @@ Test ([run 51082948156](https://github.com/danbri/glitchcan-minigam/actions/runs
 - The step reflex changes nothing for the shared network at these rims (0.62 to 0.72 m), because it does not fall there.
 - The script here is the newer one (tuned with steps on CI), so its numbers are higher than in 6.1.
 
+**High rims.** Wins with the step reflex on, 40 bins for each rim (60 for "Ana: before"; error up to +-16 points). "Before" is the network of Ana. Data: `rims-shared.txt`.
+
+| Rim | Ana: before | Ana: shared | Anya: before | Anya: shared | Ian: before | Ian: shared |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.60 m | 90 % | 95 % | 52 % | 95 % | 12 % | 92 % |
+| 0.64 m | 91 % | 100 % | 62 % | 92 % | 27 % | 97 % |
+| 0.68 m | 91 % | 92 % | 45 % | 90 % | 22 % | 95 % |
+| 0.72 m | 90 % | 100 % | 17 % | 92 % | 15 % | 92 % |
+| 0.76 m | 55 % | 92 % | 2 % | 85 % | 17 % | 97 % |
+| 0.80 m | 3 % | 90 % | 0 % | 75 % | 15 % | 82 % |
+| 0.84 m | 0 % | 62 % | 0 % | 15 % | 0 % | 70 % |
+| 0.88 m | 0 % | 50 % | 0 % | 0 % | 0 % | 45 % |
+
+The shared network also wins at 0.76 to 0.84 m, where Ana's own network fails. Its practice had more high rims: half of the cases of the other people are scaled by their size. Falls were 0 % at all these rims, except Anya at 0.88 m (12 %); trials that end because the
+feet left the bin are not counted in this table.
+
 **Still wrong: the hand knocks hard.** Of the wins in 60 bins, those with less than 3 mm of overlap in the soft contact (condition 5 of the pass rule for Ana) are 3 of 56 for Ana, 4 of 56 for Anya and 0 of
 53 for Ian. The middle of the largest overlap in a trial is 5.2, 4.3 and 8.6 mm; with the network of Ana before this practice it was 4.2, 3.8 and 7.0 mm. This practice had no cost for knocks. The next practice has one (`people3 knocks`, `knocks.txt`).
 
