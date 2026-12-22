@@ -8,7 +8,7 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51139365629, seed 1: 60 minutes of practice on GitHub (16 million steps) with the shared costs of comfort, effort and tiredness. A longer practice with a stricter judge of time runs now.
+The page has the network of run 51174863003, seed 3 (Ana alone, 60 minutes, upright posture, small motion). A practice for bigger motion runs now (51189562859).
 The final test on music that practice never used is not done yet.
 
 ## Before and after the costs of comfort and tiredness
@@ -18,7 +18,7 @@ capacity that is left, and muscles that tire. The sizes are for the dance: 0.15 
 
 Practice music, 24 dances (the first page: 24 dances through the WebAssembly file). Sizes are the largest minus the smallest value in 2 s, mean of twelve people. These are not results of the final test.
 
-| number | first page | bigger motion, no shared costs | bigger motion, shared costs (on the page now) |
+| number | first page | bigger motion, no shared costs | bigger motion, shared costs (on the page until 23:05 on 22 December) |
 |---|---|---|---|
 | network | 40 min, seed 1 | `dance/before-comfort.pi` | `dance/shared-costs.pi` |
 | pelvis up and down | 1.1 cm | 3.6 cm | 3.0 cm |
@@ -38,6 +38,30 @@ Practice music, 24 dances (the first page: 24 dances through the WebAssembly fil
 With the costs she still dances: the vertical motion is 17 % smaller, the effort 32 % smaller. The second seed with the costs held an arm out for 85 % of the time, so the shared costs alone do not decide this. An arm at 40 degrees to the
 side is far from the end of its range and needs little force. A rule for the time with an arm out is in the practice that runs now.
 Pictures, eight over two beats, Ana, Ian and Anya: `dance/strip-shared-costs.jpg`.
+
+## The hunch, 22 December
+
+The owner about the live page: "The dancer pose is very awkward and unhappy- hunched over. Limbs also look oddly attached especially her right forearm."
+
+Cause, measured with `posture3` on four practice tracks (degrees; least / median / most from 4 to 20 s):
+
+| part | reflex alone, before | network before | reflex alone, now | network now (seed 3) |
+|---|---|---|---|---|
+| pelvis forward | 0 / 0 / 1 | 7 / 18 / 31 | 1 / 1 / 1 | -5 / -2 / 1 |
+| chest forward | -6 / -5 / -4 | -8 / 6 / 17 | -5 / -5 / -4 | -6 / -1 / 6 |
+| right knee | 19 / 20 / 20 | 12 / 28 / 45 | 9 / 9 / 10 | 0 / 7 / 18 |
+| left knee | 19 / 20 / 20 | 11 / 24 / 40 | 9 / 9 / 10 | 1 / 8 / 20 |
+| right elbow | 22 / 44 / 55 | 28 / 61 / 95 | 19 / 19 / 19 | 26 / 47 / 77 |
+| left elbow | 22 / 44 / 55 | 15 / 60 / 101 | 19 / 19 / 19 | 6 / 19 / 51 |
+| right upper arm from the trunk | 9 / 13 / 16 | 4 / 24 / 40 | 7 / 7 / 7 | 0 / 5 / 12 |
+| pelvis before the feet (cm) | -1 / -1 / -1 | -11 / -7 / -2 | 0 / 0 / 0 | -3 / -1 / 1 |
+
+The balance reflex stands upright, so the network learned the hunch. The judge paid only for the speed of motion, not for posture. Two designed settings helped the fault: a rest bend of the knees of 20 degrees, and a style number that lifted the elbows to 63
+degrees. Both are changed. The mean posture over about two seconds now costs (`Dancer::posture`): pelvis, chest, hands in front of the chest, pelvis over the feet, upper arms held away, and knees that never open. A dip on the beat is free.
+
+The price: the motion became small. Pelvis up and down 0.6 cm (before 3.1), side to side 4.8 cm (4.7), knees 13 degrees (22), order of the turning points 0.28 (0.12). Two reasons were found: a motion 55 ms off the beat gave nothing at all, so a first small bounce never
+paid, and near straight legs a bend of the knees hardly moves the height. The next practice has points that rise smoothly with size and time, counts the bend of the knees for the bounce, and has more stops.
+Pictures from the side: `dance/side-before-posture-cost.jpg`, `dance/side-after-posture-cost.jpg`.
 
 ## What is learned and what is designed
 
