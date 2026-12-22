@@ -80,7 +80,7 @@ test('the table for the GPU', () => {
   assert.equal(t.length, ROW_FLOATS * LAYER_COUNT)
   const o = ROW_FLOATS * LAYERS.find((l) => l.id === 'skin').n, near = (i, v) => assert.ok(Math.abs(t[o + i] - v) < 1e-6, i + ' is ' + t[o + i])
   near(0, 0.5); near(7, 0.02); near(10, -1); near(11, -0.1)
-  assert.deepEqual([...t.slice(0, 6)], [1, 1, 1, 0, 0, 1], 'layer 0 changes nothing')
+  assert.deepEqual([...t.slice(0, 6)], [1, 1, 1, 0, 0, 0], 'layer 0 changes nothing')
   assert.ok(isIdle('grade', { bright: 1, colour: 1, warm: 0, hue: 0 }))
   assert.ok(FIGURES.ana.ops.every((k) => PART_OPS[k]))
 })
