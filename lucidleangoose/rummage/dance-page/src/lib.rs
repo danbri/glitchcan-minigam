@@ -38,8 +38,8 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn b_play(n: usize) -> *const f32 { let b = band(); unsafe { SOUND = (0..n).map(|_| b.next()).collect(); SOUND.as_ptr() } }
 /// 0 beats so far, 1 beats per minute, 2 strength, 3 it plays, 4 number of events, 5 the last event.
 #[no_mangle] pub extern "C" fn b_truth(k: u32) -> f64 { let b = band(); match k { 0 => b.beat, 1 => b.bpm, 2 => b.drive, 3 => b.on as u8 as f64, 4 => b.events.len() as f64, _ => b.events.last().map_or(-1.0, |e| e.1 as u8 as f64) } }
-/// 0 tempo, 1 swing, 2 chance of a surprise at each bar, 3 missing hits, 4 strength.
-#[no_mangle] pub extern "C" fn b_set(k: u32, x: f64) { let b = band(); match k { 0 => b.tempo(x), 1 => b.swing = x.clamp(0.0, 0.33), 2 => b.wild = x, 3 => b.miss = x, _ => b.drive = x.clamp(0.3, 1.0) } }
+/// 0 tempo, 1 swing, 2 chance of a surprise at each bar, 3 missing hits, 4 strength, 5 drift of the tempo.
+#[no_mangle] pub extern "C" fn b_set(k: u32, x: f64) { let b = band(); match k { 0 => b.tempo(x), 1 => b.swing = x.clamp(0.0, 0.33), 2 => b.wild = x, 3 => b.miss = x, 5 => b.drift = x, _ => b.drive = x.clamp(0.3, 1.0) } }
 #[no_mangle] pub extern "C" fn b_event(k: u32) { band().event([Event::Jump, Event::Stop, Event::Fill, Event::Quiet, Event::Loud, Event::Drop][k as usize % 6]); }
 /// New patterns, the same sounds and tempo.
 #[no_mangle] pub extern "C" fn b_write() { band().write(); }
