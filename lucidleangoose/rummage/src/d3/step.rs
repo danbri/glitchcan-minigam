@@ -5,7 +5,8 @@ use super::{body::*, math::*, world::*};
 use libm::{exp, sqrt};
 pub const NP: usize = 22;
 /// Values found by `step3` (cross-entropy search on pushes).
-pub const STEP: Gains = Gains { p: [0.025, 0.28, 0.055, 0.03, 1.0, 1500.0, 110.0, 40.0, 3.0, 6000.0, 700.0, 180.0, 28.0, 0.72, 0.5, 0.07, 0.5, 40.0, 0.03, 60.0, 0.850, 0.10] };
+/// Tuned on CI, run 50964781278, seed 9 (docs/people-body/ci-practice.md).
+pub const STEP: Gains = Gains { p: [0.0131, 0.2855, 0.0987, 0.0236, 1.333, 2760.2738, 200.1906, 41.7377, 3.1803, 3618.6343, 404.7518, 72.9817, 35.7134, 0.8216, 0.5584, 0.0461, 0.3125, 35.4257, 0.0544, 99.3714, 0.8072, 0.0916] };
 /// 0 the trigger acts this far inside the front and back edge of the feet (m), 1 swing time (s), 2 lift (m), 3 landing past the capture point (m), 4 gain on the capture point,
 /// 5 6 swing foot stiffness and damping, 7 8 the same for its angle, 9 10 hip height stiffness and damping, 11 12 trunk stiffness and
 /// damping, 13 longest step (m), 14 share of the swing reaction given to the standing leg, 15 shortest double support (s),
