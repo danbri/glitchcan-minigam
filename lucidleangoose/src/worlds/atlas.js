@@ -50,7 +50,7 @@ async function river(canvas, host, q, route) {
   const { views: riverViews, deck } = await import('../engine/atlas/wharf-layout.js')
   const views = { ...riverViews }
   const anatomy = ['stifle', 'structure'].includes(q.get('view'))
-  if (['laps','delivery'].includes(q.get('view'))) {
+  if (['laps', 'delivery', 'gallop'].includes(q.get('view'))) {
     const { pierVisit, visitViews } = await import('./claudio-visit.js')
     Object.assign(views, visitViews)
     host.addActors = (actors) => { route.claudio = pierVisit(actors, q) }

@@ -90,9 +90,41 @@ for (const direction of [1, -1])
       assert.ok(worst < 0.005 && loaded < 0.001 && clear > 0.18)
       assert.equal(s.mode, 'gone')
       assert.equal(evt?.kind ?? 'none', cue)
-      assert.ok(fast > 2.45 && flight > 0 && s.arc > 4 * Math.PI && s.x < gate)
+      assert.ok(fast > 3.65 && flight > 0 && s.arc > 4 * Math.PI && s.x < gate)
     })
   }
+
+for (const direction of [1, -1])
+  test('Rotary strike order and two free flights, direction ' + direction, () => {
+    const { s, sim, paws, tick, dt } = makeRun({ gate, direction })
+    const strikes = [],
+      long = [],
+      short = []
+    while (s.phase < 5) {
+      const { vx, vy, vz } = s
+      const support = paws.filter((p) => p.down)
+      tick(centre(), pierPosts)
+      if (s.phase < 1 || s.phase >= 5) continue
+      for (const p of paws) if (p.down && !support.includes(p)) strikes.push(p.l.name)
+      const phase = s.phase % 1
+      if (phase < 0.44 || (phase >= 0.5 && phase < 0.94)) continue
+      assert.ok(paws.every((p) => !p.down && p.l.force.every((f) => f === 0)))
+      assert.equal(s.vx, vx)
+      assert.equal(s.vz, vz)
+      assert.ok(Math.abs((s.vy - vy) / dt + 9.81) < 1e-9)
+      // Measure the solved toes, not the requested swing trajectories.
+      const span = paws.reduce(
+        (z, p) => z + (p.l.fore ? 0.5 : -0.5) * sim.trunkPoint(p.l.points[3])[2],
+        0,
+      )
+      ;(phase < 0.5 ? long : short).push(span)
+    }
+    const order =
+      direction === 1 ? ['hindL', 'hindR', 'foreR', 'foreL'] : ['hindR', 'hindL', 'foreL', 'foreR']
+    assert.deepEqual(strikes, Array(4).fill(order).flat())
+    assert.ok(long.length >= 4 && short.length >= 4)
+    assert.ok(Math.min(...long) > 0.8 && Math.max(...short) < 0.25)
+  })
 
 test('Removing girdle force removes propulsion, even as the phase clock advances', () => {
   const { sim, tick, s } = makeRun({ gate })
@@ -110,7 +142,9 @@ test('Shared field pose, dropped object, exit and rewind', () => {
   draw(2)
   assert.deepEqual(stats, before)
   assert.ok(stats.message.y > 0.25)
-  draw(7)
+  draw(6)
+  assert.equal(stats.event.kind, 'clue')
+  draw(stats.event.time + 0.12)
   assert.equal(stats.event.kind, 'clue')
   assert.ok(stats.message.y > 0.026 && stats.message.vy < 0)
   draw(8)
@@ -127,9 +161,9 @@ test('Shared field pose, dropped object, exit and rewind', () => {
 test('Short reverse visit catches the fox’s attention without spawning a clue', () => {
   const actors = wildlife()
   const { stats } = pierVisit(actors, new URLSearchParams('turn=left&laps=1&cue=distract'))
-  actors[0].pose(5)
+  actors[0].pose(3.5)
   assert.ok(!stats.event && stats.attention < 0.6)
-  actors[0].pose(5.5)
+  actors[0].pose(4.35)
   assert.equal(stats.event.kind, 'distract')
   assert.ok(stats.attention > 0.8)
   assert.equal(stats.message, null)
