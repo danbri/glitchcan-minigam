@@ -71,8 +71,10 @@ digits, and lifts or tries again. It has 21 numbers, tuned on practice cases onl
    that comes nearer to the core, touching digits, a grip, height, and a win. A fall costs 4 points; a win gives 5. 40 % of the trials start
    part-way. In the first 12 rounds only the judge's own estimate learns.
 
-**The memory was necessary.** Without it, the network that copied the script won 1 to 6 of about 50 trials that it drove itself: a grip and an
-empty closed hand need different actions at the same place, and nothing told it what it was doing. With 13 memory numbers it wins about 25 %.
+**The memory helps the copy, but practice can do without it.** After lessons without the memory numbers, the network won 1 to 6 of about 50 trials
+that it drove itself. With 13 memory numbers it won about 25 %. But 40 minutes of practice after 20 minutes of lessons without memory
+(CI run 50971113901, 4 seeds) reached 55, 60, 65 and 74 % of 100 practice cases. So I first wrote here that the memory was necessary, and that was wrong.
+The runners had different speeds, so these numbers are not an equal comparison of the two networks. Logs: `rummage/ana/no-memory-*.log`.
 
 ## The pass rule (written 2026-12-22, before the final test)
 
