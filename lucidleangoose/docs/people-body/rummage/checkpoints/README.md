@@ -12,3 +12,4 @@
 The step reflex and the balance reflex are not networks. Their tuned values are in `rummage/src/d3/step.rs` and `world.rs`.
 
 - `ana-eyes.pi`, `ana-eyes.vf`: wide retina with attention and red pops, no old images. 25 minutes of lessons, then 245 minutes of practice from `ana-start` (run 51035863741, seed 2). Record: `docs/people-body/ana-eyes.md`.
+- `ana-state.pi/.vf`: `ana-eyes` after 90 minutes of practice with the body state (run 51112248915, seed 3). Record: `../../state.md`.
