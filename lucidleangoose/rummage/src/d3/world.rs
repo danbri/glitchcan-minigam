@@ -18,12 +18,15 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
-    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, pub ext: V3, l0: [f64; NM],
+    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
+    /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
+    pub asleep: bool, calm: usize,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
-#[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; 16] }
-/// lead time of the mass centre, gain on its error (x, z), pelvis stiffness (pitch, roll, yaw), its damping, stance stiffness and damping of the legs (hip pitch, others), spine stiffness (flexion, others), damping, arm damping scale, neck stiffness, knee stiffness
-pub const REFLEX: Reflex = Reflex { p: [0.32, 0.7, 0.7, 60.0, 250.0, 150.0, 20.0, 40.0, 120.0, 8.0, 40.0, 150.0, 25.0, 1.0, 12.0, 250.0] };
+#[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
+pub const NR: usize = 17;
+/// lead time of the mass centre, gain on its error (x, z), pelvis stiffness (pitch, roll, yaw), its damping, stance stiffness and damping of the legs (hip pitch, others), spine stiffness (flexion, others), damping, arm damping scale, neck stiffness, knee stiffness, place of the wanted pressure in front of the ankle (m)
+pub const REFLEX: Reflex = Reflex { p: [0.4234, 1.0004, 0.6246, 16.5, 69.6, 154.8, 23.5, 13.5, 132.9, 16.3, 24.9, 75.8, 46.5, 2.043, 15.0, 92.4, 0.0477] };
 
 fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
     let (d1, d2, r) = (sub(q1, p1), sub(q2, p2), sub(p1, p2)); let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r)); let c = dot(d1, r); let b = dot(d1, d2); let den = a * e - b * b;
@@ -47,8 +50,8 @@ pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet sta
 impl Sim {
     /// Ana stands at rest; the objects have settled. The muscles start with the excitation that holds the pose.
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
-        let mut l0 = [0.0; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0 };
+        let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0 };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.35;
         s.ground(); s.fill(); s
@@ -67,7 +70,7 @@ impl Sim {
             o([at(rng.u(), c.width, c.near), fl + 0.08 + 0.07 * k as f64, at(rng.u(), c.span, c.side - c.span / 2.0)], [1.0, 0.0, 0.0, 0.0], m, [0.5 * m * r * r; 3], vec![([0.0; 3], [0.0; 3], r)], col); }
         // Let them settle. Damping acts only here, before the trial starts.
         for n in 0..160 { self.contacts_of(false); self.solve(false); for b in self.objs.iter_mut() { let f = if n < 60 { 0.99 } else { 0.93 }; b.v = mul(b.v, f); b.w = mul(b.w, f - 0.03); } }
-        for b in self.objs.iter_mut() { b.v = [0.0; 3]; b.w = [0.0; 3]; } self.contacts.clear(); self.old.clear(); self.steps = 0;
+        for b in self.objs.iter_mut() { b.v = [0.0; 3]; b.w = [0.0; 3]; } self.contacts.clear(); self.old.clear(); self.steps = 0; self.asleep = true;
     }
     pub fn place(&self, b: usize, p: V3) -> V3 { add(self.kin.p[b], mv(&self.kin.r[b], p)) }
     pub fn speed_at(&self, b: usize, x: V3) -> V3 { self.kin.vel[b].at(sub(x, self.x)) }
@@ -99,7 +102,7 @@ impl Sim {
     }
     /// Moment arms, lengths and speeds of the muscles.
     fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (sn, cs) = (sin(self.q[j]), cos(self.q[j]));
-        for s in 0..2 { let m = 2 * j + s; let (sb, cb) = (sin(p.best[s]), cos(p.best[s])); let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * (self.q[j] - p.lo) + 0.4 * ((sn * cb - cs * sb) - (sin(p.lo) * cb - cos(p.lo) * sb))) / self.l0[m];
+        for s in 0..2 { let m = 2 * j + s; let [sb, cb, lo] = self.trig[m]; let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * self.q[j] + 0.4 * (sn * cb - cs * sb) - lo) / self.l0[m];
             self.arm[m] = r; self.len[m] = if s == 0 { 1.38 - path } else { 0.62 + path }; let z = (self.len[m] - 1.0) / 0.62; self.fl[m] = (1.0 - z * z).max(0.05); self.speed[m] = self.qd[j + 6] * r / self.l0[m] * if s == 0 { -1.0 } else { 1.0 }; } } }
     /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
     /// nominal body. It asks the legs for the ground force that returns the mass centre over the feet, inside the soles.
@@ -107,7 +110,7 @@ impl Sim {
         let p = &self.reflex.p; let k = &self.kin; let md = &*self.model; let mut t = [0.0; NJ]; let o = self.x;
         for d in 6..ND { let c = &k.comp[md.hinges[d - 6].body]; t[d - 6] = -k.s[d].dot(Sf { n: cross(c.c, [0.0, -G, 0.0]), f: [0.0, -G * c.m, 0.0] }); }
         let mid = self.mid_feet(); let feet = [self.place(RFOOT, [0.0, -FLOOR, 0.0]), self.place(LFOOT, [0.0, -FLOOR, 0.0])]; let h = (k.com[1] - mid[1]).max(0.4);
-        let mut cop = [0.0; 2]; for (n, a) in [0usize, 2].into_iter().enumerate() { let xi = k.com[a] + p[0] * k.vcom[a]; cop[n] = xi + p[1 + n] * (xi - mid[a]); }
+        let mut cop = [0.0; 2]; for (n, a) in [0usize, 2].into_iter().enumerate() { let xi = k.com[a] + p[0] * k.vcom[a]; let aim = mid[a] + if a == 0 { p[16] - 0.045 } else { 0.0 }; cop[n] = xi + p[1 + n] * (xi - aim); }
         let (lo, hi) = (feet[0][0].max(feet[1][0]) + SOLE[0] + 0.01, feet[0][0].min(feet[1][0]) + SOLE[1] - 0.015); cop[0] = cop[0].clamp(lo.min(hi), hi.max(lo));
         let (zr, zl) = (feet[0][2], feet[1][2]); let w = ((cop[1] - zl) / (zr - zl).max(0.05)).clamp(0.0, 1.0); let over = (cop[1] - (zl + w * (zr - zl))).clamp(-SOLE_HALF + 0.008, SOLE_HALF - 0.008); let cz = zl + w * (zr - zl) + over;
         let f = [MASS * G / h * (k.com[0] - cop[0]), MASS * G, MASS * G / h * (k.com[2] - cz)];
@@ -128,7 +131,10 @@ impl Sim {
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
         let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
-        self.contacts_of(true); self.advance(&u); self.kin(); self.lengths();
+        let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
+        if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
+            if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
+        self.advance(&u); self.kin(); self.lengths();
     }
     fn advance(&mut self, u: &[f64; NM]) {
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let md = self.model.clone();
@@ -160,7 +166,8 @@ impl Sim {
     fn solve(&mut self, body: bool) { self.rows.clear(); for _ in 0..self.contacts.len() { self.rows.push([Row { z: [0.0; NZ], a: 0.0 }; 3]); } let mut vel = [0.0; NZ]; self.solve_rows(&mut vel, body); }
     fn solve_rows(&mut self, vel: &mut [f64; NZ], _body: bool) {
         // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
-        for (n, o) in self.objs.iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = ND + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
+        let awake = if self.asleep { 0 } else { self.objs.len() };
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = ND + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
         for (c, r) in self.contacts.iter_mut().zip(self.rows.iter_mut()) { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b >= OBJ && b < STATIC { let n = b - OBJ; let o = &self.objs[n]; let at = ND + 6 * n; let arm = sub(c.pt, o.x); let s = 1.0 / sqrt(o.m);
                 for (k, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let w = tmv(&o.r, cross(arm, dir)); for a in 0..3 { r[k].z[at + a] += sg * dir[a] * s; r[k].z[at + 3 + a] += sg * w[a] / sqrt(o.i[a]); } } } }
             for k in 0..3 { r[k].a = r[k].z.iter().map(|x| x * x).sum::<f64>().max(1e-9); if c.lam[k] != 0.0 { for (v, z) in vel.iter_mut().zip(&r[k].z) { *v += z * c.lam[k]; } } } }
@@ -172,7 +179,7 @@ impl Sim {
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
             c.lam[1] = x; c.lam[2] = y; ax(vel, &r[1].z, x - o1); ax(vel, &r[2].z, y - o2); } }
-        for (n, o) in self.objs.iter_mut().enumerate() { let at = ND + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { let at = ND + 6 * n; let s = 1.0 / sqrt(o.m); let mut l = [0.0; 3]; for a in 0..3 { o.v[a] = vel[at + a] * s; l[a] = vel[at + 3 + a] / sqrt(o.i[a]); } o.w = mv(&o.r, l); let big = mv(&o.r, [l[0] * o.i[0], l[1] * o.i[1], l[2] * o.i[2]]);
             o.x = add(o.x, mul(o.v, DT)); o.q = qturn(o.q, mul(o.w, DT)); o.refresh(); let b = tmv(&o.r, big); o.w = mv(&o.r, [b[0] / o.i[0], b[1] / o.i[1], b[2] / o.i[2]]); }
     }
     fn touch(&mut self, id: (usize, usize, usize), a: usize, b: usize, zone: usize, zone_b: usize, pt: V3, n: V3, gap: f64, mu: f64, k: f64, d: f64) {
@@ -188,24 +195,24 @@ impl Sim {
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
-        for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let skin = zone < 9; let me = b < NB; let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M; let _ = skin;
+        let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
             if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
                 if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }
                 let dir = sub(q, p); let ball = dot(dir, dir) < 1e-12; let mut t = 0.0;
                 if !ball { let sl = |t: f64| { let x = add(p, mul(dir, t)); dot(sub(x, clampbox(x, w)), dir) }; if sl(0.0) >= 0.0 { t = 0.0; } else if sl(1.0) <= 0.0 { t = 1.0; } else { let (mut a, mut b) = (0.0, 1.0); for _ in 0..12 { let m = 0.5 * (a + b); if sl(m) > 0.0 { b = m; } else { a = m; } } t = 0.5 * (a + b); } }
-                let mut put = |s: &mut Sim, t: f64, tag: usize| { let x = add(p, mul(dir, t)); let y = clampbox(x, w); let e = sub(x, y); let l = len(e); if l > m { return; }
+                let put = |s: &mut Sim, t: f64, tag: usize| { let x = add(p, mul(dir, t)); let y = clampbox(x, w); let e = sub(x, y); let l = len(e); if l > m { return; }
                     let nrm = if l > 1e-6 { mul(e, 1.0 / l) } else { let mut v = [0.0; 3]; let c = add(p, mul(dir, 0.5)); v[w.n] = if c[w.n] >= w.lo[w.n] { 1.0 } else { -1.0 }; v }; s.touch((id, wn, tag), b, STATIC, zone, 0, add(y, mul(nrm, WALL)), nrm, l - r - WALL, f, k, d); };
                 put(self, t, 0); if !ball && len(dir) > 0.02 { for (e, tag) in [(0.0, 1), (1.0, 2)] { if (e - t).abs() > 0.3 { put(self, e, tag); } } } } }
             if !me && p[1].min(q[1]) < r + M { for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((id, 61, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.5, 3.0e4, 30.0); } if p == q { break; } } }
-            for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone == 9 || zone == 10 { continue; } self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }
+            for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone == 9 || zone == 10 { continue; } wake |= me & self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }
             // The digits can touch each other.
             if zone < 4 && me { for j in i + 1..first { let (b2, id2, z2, p2, q2, r2) = ws[j]; if z2 == 4 || z2 == 5 { self.caps((id, id2, 1), b, b2, zone, z2, (p, q, r), (p2, q2, r2), mu, 1.0e4, 25.0); } } }
         }
-        self.walls = walls;
+        self.walls = walls; if wake { self.asleep = false; self.calm = 0; }
     }
-    fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) {
-        const M: f64 = 0.015; let m = p.2 + q.2 + M; for a in 0..3 { if p.0[a].min(p.1[a]) > q.0[a].max(q.1[a]) + m || q.0[a].min(q.1[a]) > p.0[a].max(p.1[a]) + m { return; } }
-        let (x, y) = seg_seg(p.0, p.1, q.0, q.1); let e = sub(x, y); let l = len(e); if l > m || l < 1e-7 { return; } let n = mul(e, 1.0 / l); let gap = l - p.2 - q.2; self.touch(id, a, b, za, zb, add(y, mul(n, q.2 + 0.5 * gap)), n, gap, mu, k, d);
+    fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) -> bool {
+        const M: f64 = 0.015; let m = p.2 + q.2 + M; for a in 0..3 { if p.0[a].min(p.1[a]) > q.0[a].max(q.1[a]) + m || q.0[a].min(q.1[a]) > p.0[a].max(p.1[a]) + m { return false; } }
+        let (x, y) = seg_seg(p.0, p.1, q.0, q.1); let e = sub(x, y); let l = len(e); if l > m || l < 1e-7 { return false; } let n = mul(e, 1.0 / l); let gap = l - p.2 - q.2; self.touch(id, a, b, za, zb, add(y, mul(n, q.2 + 0.5 * gap)), n, gap, mu, k, d); true
     }
     /// Normal force between two things, N.
     pub fn push(&self, a: usize, b: usize) -> f64 { self.contacts.iter().filter(|c| (c.a == a && c.b == b) || (c.a == b && c.b == a)).map(|c| c.lam[0] / DT).sum() }

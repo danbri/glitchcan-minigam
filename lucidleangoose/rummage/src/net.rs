@@ -16,13 +16,14 @@ impl Net {
             for i in 0..ni { let v = a[i]; if v != 0.0 { let row = &self.w[o + i * no..o + (i + 1) * no]; for (z, w) in z.iter_mut().zip(row) { *z += v * w; } } }
             let y = &mut tail[0]; y.clear(); if l + 2 == k { y.extend_from_slice(z); } else { y.extend(z.iter().map(|x| squash(*x))); } o += ni * no + no; }
     }
-    /// Add the gradient for output gradient `d` to `g`.
-    pub fn back(&self, t: &Tape, d: &[f32], g: &mut [f32]) {
+    /// Add the gradient for output gradient `d` to `g`. Returns the gradient at the input.
+    pub fn back(&self, t: &Tape, d: &[f32], g: &mut [f32]) -> Vec<f32> {
         let k = self.n.len(); let mut o = self.w.len(); let mut d = d.to_vec();
         for l in (0..k - 1).rev() { let (ni, no) = (self.n[l], self.n[l + 1]); o -= ni * no + no; let mut e = vec![0f32; ni];
             for i in 0..ni { let v = t.a[l][i]; let row = &self.w[o + i * no..o + (i + 1) * no]; let gr = &mut g[o + i * no..o + (i + 1) * no]; for (g, d) in gr.iter_mut().zip(&d) { *g += v * d; }
                 let mut s = [0f32; 16]; let (rc, dc) = (row.chunks_exact(16), d.chunks_exact(16)); let rest: f32 = rc.remainder().iter().zip(dc.remainder()).map(|(a, b)| a * b).sum(); for (r, d) in rc.zip(dc) { for q in 0..16 { s[q] += r[q] * d[q]; } } e[i] = rest + s.iter().sum::<f32>(); }
             for j in 0..no { g[o + ni * no + j] += d[j]; } if l > 0 { for i in 0..ni { e[i] *= slope(t.z[l][i]); } } d = e; }
+        d
     }
     pub fn save(&self, extra: &[f32]) -> Vec<u8> { let mut b = vec![]; b.extend((self.n.len() as u32).to_le_bytes()); for n in &self.n { b.extend((*n as u32).to_le_bytes()); } for w in self.w.iter().chain(extra) { b.extend(w.to_le_bytes()); } b }
     pub fn load(b: &[u8]) -> (Net, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[4 * i..4 * i + 4].try_into().unwrap()) as usize; let k = u(0); let n: Vec<usize> = (1..=k).map(u).collect(); let len: usize = n.windows(2).map(|p| p[0] * p[1] + p[1]).sum();
