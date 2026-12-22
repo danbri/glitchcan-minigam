@@ -177,6 +177,15 @@ practice cases only. The tables and overlap figures above are with the older scr
 
 So the overlap limit is close to possible: the usual script nearly meets it. The network presses too hard.
 
+### How the eyes are chosen (written 2026-12-22, before the results of run 51035863741 were read)
+
+Six networks of Ana, the same practice time: seeds 1 to 3 have the wide retina, 4 to 6 have the two old images. Each does the same 500 Practice and 500 Wide validation cases
+(first case 7,100,000,000, `STEPS=1`, `exam3 ... pick`). The score of a network is the mean of its two win shares.
+
+- **The wide retina is chosen** when the mean score of its three seeds is not more than 2 points below that of the old images, and its falls (with leaving) are not more than 2 points higher.
+- In all other cases the old images stay.
+- A tie goes to the wide retina, because the owner asked for a wide field with a sharp centre and red that stands out.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
