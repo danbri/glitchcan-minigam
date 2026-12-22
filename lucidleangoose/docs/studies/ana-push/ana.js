@@ -38,7 +38,8 @@ function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (gl.domElement.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); gl.domElement.dataset.size = W + 'x' + H }
   skin(mesh, state.subarray(4, 4 + 12 * NB), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
   const n = state[2]; dots.count = n; for (let i = 0; i < n; i++) { const o = 4 + 12 * NB + NM + 4 * i, r = .004 + .0011 * Math.sqrt(state[o + 3]); mat.makeScale(r, r, r).setPosition(state[o], state[o + 1], state[o + 2]); dots.setMatrixAt(i, mat) } dots.instanceMatrix.needsUpdate = true
-  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); aim.lerp(new T.Vector3(c.x, Math.max(.35, c.y * .94), c.z), .08); const fit = Math.max(1, .62 / camera.aspect), l = view.far * fit
+  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); aim.lerp(new T.Vector3(c.x, Math.max(.35, c.y * .94), c.z), .08); const fit = Math.max(1, .62 / camera.aspect), l = view.far * fit * (seen.near ? .27 : 1)
+  if (seen.near) aim.copy(place(16, [.02, .06, 0]).multiplyScalar(who.len)) // close to the face
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z + l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
 // Her senses, as `ana_sense` in rummage/ana-page gives them.
@@ -73,7 +74,7 @@ const stand = () => { off = false; hit = 0; w.ana_stand(+$('#strength').value); 
 const shove = () => { const s = +$('#size').value; w.ana_push(-Math.cos(view.yaw) * s, -Math.sin(view.yaw) * s); hit = 1.6; face?.push(Math.min(1, s / +$('#size').max * 1.2)) }
 $('#push').onclick = shove; $('#again').onclick = stand; $('#limp').onclick = () => { off = true; w.ana_limp(1) }
 $('#steps').onclick = e => { can = !can; e.currentTarget.setAttribute('aria-pressed', can) }
-for (const [id, k] of [['muscles', 'on'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
+for (const [id, k] of [['muscles', 'on'], ['slow', 'slow'], ['near', 'near']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
 const show = () => { $('#size').nextElementSibling.value = $('#size').value + ' N·s'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%' }
 $('#size').oninput = show; $('#strength').oninput = () => { show(); w?.ana_strength(+$('#strength').value) }; show()
 // One pointer turns, two zoom, a tap on the person pushes.

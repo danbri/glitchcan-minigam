@@ -565,7 +565,7 @@
   "masseter": 2.88,
   "temporalis": -0.43
  },
- "stepMs": 0.01,
- "poseMs": 1.53,
+ "stepMs": 0.016,
+ "poseMs": 2.63,
  "fails": []
 }
