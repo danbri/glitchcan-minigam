@@ -1,6 +1,7 @@
 import Lean
 import Field
 import FieldGeometry
+import SurfaceVisibility
 import Bake
 import Pyramid
 import Tiles
@@ -15,7 +16,7 @@ run_cmd do
   let env ← getEnv
   let allowed := [`propext, `Classical.choice, `Quot.sound]
   let mut checked := 0
-  for m in [`AirExit, `March, `Js, `Field, `FieldGeometry, `Bake, `Pyramid, `Tiles, `Governor] do
+  for m in [`AirExit, `March, `Js, `Field, `FieldGeometry, `Bake, `Pyramid, `Tiles, `Governor, `SurfaceVisibility] do
     let some i := env.getModuleIdx? m | throwError "missing renderer module {m}"
     for info in env.header.moduleData[i.toNat]!.constants do
       if info.isTheorem || (match info with | .axiomInfo _ => true | _ => false) then

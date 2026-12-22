@@ -5,6 +5,8 @@ description: Audit, prove and measure Lucid Goose field bounds, ray intersection
 
 # Verified distance fields
 
+For [opaque surface visibility](../../docs/mote-visibility-20261222.md), keep depth and identity together. Compare the winning pair with a packed integer oracle and preserve zero as a valid ID. When splitting the reduction across dispatches, freeze the candidate set between them. Verify tie handling and background separately. The two-pass fixture measures correctness on precomputed hits and cannot predict live memory or GPU time.
+
 The [acceleration comparison](../../docs/sdf-acceleration-20261222.md) explains why a proxy that skipped half of eligible taper evaluations stayed out of the viewer. Separate empty-space steps, per-step operand cost, rebuilds and draw time. Keep sorted alpha splats distinct from opaque depth-winning surface samples.
 
 Work from `lucidleangoose/`. The [audit and primary sources](../../docs/sdf-audit-20261222.md) describe what has been measured. Read [LEAN.md](../../LEAN.md) and the [field performance record](../../FIELD-PERFORMANCE.md). For finishes, compositing and colour follow [node-compositing](../node-compositing/SKILL.md). For real camera views follow [goose-visual-studies](../goose-visual-studies/SKILL.md). Keep graphics changes on a dedicated branch and check the current upstream diff by path before integrating. Other contributors can work anywhere.

@@ -1,5 +1,7 @@
 # Splat studio
 
+See [opaque visibility for SDF-derived splats](docs/mote-visibility-20261222.md) for the Mote comparison and portable WebGPU experiment. The viewer continues to use sorted blending.
+
 Open `#splats` and choose **Splat studio**. The mint button with overlapping circles opens the inspector on a phone. The arrow beside it cycles scenes. The **Scene** menu opens a fresh example and **Undo** restores the previous composition. The links below choose a starting scene. Save JSON to keep edits across reloads.
 
 | Route | What to try |

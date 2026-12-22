@@ -32,6 +32,8 @@ Same 96 × 72 Squibb views, seven interleaved pairs and an extra untimed draw fo
 
 ## Experiment 2 · What mote suggests for our own bricks
 
+[Follow-up experiment](mote-visibility-20261222.md) on resolving the nearest opaque surface using portable WebGPU, including a Lean proof and two-view GPU checks.
+
 The [shared X post](https://x.com/mark_k/status/2134229404452860091?s=46) returned HTTP 403 here. The [creator's repository](https://github.com/3merillon/mote/tree/30d4bf3f0c1a02922ed5a49c8003cacb84ddb804) and [demo](https://mote.gs/) provide a more useful technical record. I did not run mote.
 
 Mote generates opaque surface samples from procedural density. Its [emission shader](https://github.com/3merillon/mote/blob/30d4bf3f0c1a02922ed5a49c8003cacb84ddb804/src/shaders/emit.wgsl#L139-L214) projects sign-crossing cells to a spline surface. Its [visibility shader](https://github.com/3merillon/mote/blob/30d4bf3f0c1a02922ed5a49c8003cacb84ddb804/src/shaders/splat.wgsl#L54-L84) chooses depth and ID together, with a solid-cell hull for occlusion and gaps. The GPU selects and replaces 16³-cell bricks over 29 levels. Parent transitions hide changes in detail. The author's 1.4 mm refers to grit radius. Brick residency changes with the camera and lighting continues to update.

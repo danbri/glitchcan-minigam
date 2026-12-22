@@ -5,6 +5,7 @@ import Tiles
 import Governor
 import AirExit
 import FieldGeometry
+import SurfaceVisibility
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -130,3 +131,4 @@ import FieldGeometry
 #print axioms FieldGeometry.guard_sound
 #print axioms FieldGeometry.proxy_sound
 #print axioms FieldGeometry.channel_over
+#print axioms SurfaceVisibility.two_pass
