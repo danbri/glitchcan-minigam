@@ -25,7 +25,7 @@ const dull = (l, b, oxy) => b * blood(l, oxy) + (1 - b) * flesh(l) + 2.2 * Math.
 /** Share of light that comes back at one wavelength (nm). */
 export function reflect(l, mel, b, oxy = .75) {
   const s = spread(l), a = s / (s + dull(l, b, oxy)), q = Math.sqrt(3 * (1 - a)), A = 3.25, back = .5 * a * (1 + Math.exp(-4 / 3 * A * q)) * Math.exp(-q) // dipole for a half space, index 1.4
-  const x = (mel * melanosome(l) + (1 - mel) * flesh(l)) * EPI, dark = x * (1.8 + (PATH - 1.8) / (1 + 2 * x)), /* light with a long way is lost first, so the mean way becomes shorter */ top = .38 * s * EPI * (1 - Math.exp(-dark)) / dark // light that turns back inside the epidermis
+  const x = (mel * melanosome(l) + (1 - mel) * flesh(l)) * EPI, dark = x * (1.8 + (PATH - 1.8) / (1 + 2 * x)), /* light with a long way is lost first, so the mean way becomes shorter */ top = .52 * s * EPI * (1 - Math.exp(-dark)) / dark // light that turns back inside the epidermis
   return top + back * (1 - top) ** 2 * Math.exp(-dark)
 }
 /** How far light goes sideways in the dermis, in mm, for red, green and blue. */
@@ -111,10 +111,10 @@ const SURFACE = light => `
   mask = texture2D(map, vMapUv).rgb; lineMap = texture2D(lines, lp).rgb; lineMap.b = texture2D(lines, vMapUv).b; mine = mix(vec3(.5), texture2D(own, vec2(vMapUv.x * 2., vMapUv.y)).rgb, front); zone = mix(vec3(.3, .16, .1), texture2D(zones, vec2(vMapUv.x * 2., vMapUv.y)).rgb, front); mine.rg = mix(vec2(.5), mine.rg, show.z);
   amp = (smoothstep(vec2(.03, .04), vec2(.34, .40), vFold) + age * vec2(.30, .24)) * (.55 + .75 * breakup); float lip = smoothstep(.40, .80, texture2D(map, vMapUv, 1.6).g + .10 * (sk_noise(vMapUv * vec2(300., 150.)) - .5)) * skin, m = mine.r * 2. - 1., b = mine.g * 2. - 1.; skLip = lip;
   // state: heat and effort open the vessels, danger closes them, cold makes nose and ears red
-  float hot = zone.b * flush + .16 * flush, blood = base.y * exp(3. * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.4, 1.3, smoothstep(.03, .2, base.x)) * m) + .3 * max(0., m - .45);
+  float hot = zone.b * flush + .16 * flush, blood = base.y * exp(mix(2.7, 2., smoothstep(.02, .13, base.x)) * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.2, 1.1, smoothstep(.02, .13, base.x)) * m) + .3 * max(0., m - .45);
   float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.003 + .010 * tired); float blue = clamp(.10 + under * (.35 + .6 * tired) + .25 * pale, 0., 1.);
-  skMel = mix(skMel, skMel * .35 + .012 + .18 * base.x, lip); blood = mix(blood, .05 * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.75 + .5 * sk_noise(vMapUv * vec2(420., 60.))), lip);
-  skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), lipColour, lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
+  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.05, .09, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.75 + .5 * sk_noise(vMapUv * vec2(420., 60.))), lip);
+  skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), mix(lipColour, vec3(.94, .80, .98), deepLip), lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
   // hair in the skin
   vec2 mm = vMapUv * ${size2}; vec4 p1 = texture2D(tiny, mm / 20. + self);
   vec3 tuft = hairs * (.7 + .6 * sk_noise(vMapUv * vec2(900., 260.))); skTint = mix(skTint, hairs, mask.b * base.w); float scalp = max(0., lineMap.b - .5) * 2. * (1. - .8 * age * smoothstep(.02, .06, vRest.x)), beard = min(lineMap.b, .5) * 2. * (1. - step(.5, lineMap.b)) * beardy;
