@@ -1,11 +1,11 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { unpack } from './face.js?v=3'
+import { unpack } from './face.js?v=4'
 import { Field, faceHair, heal, GREY, FULL, Motion, POINTS, Volume, absorb, groom } from './hair.js?v=1'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=1'
 const here = new URL('.', import.meta.url), WIDTH = .00009
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
-export const LEVELS = { near: [1, 16], middle: [.4, 8], far: [.1, 4], phone: [.42, 8] }
+export const LEVELS = { near: [1, 16], middle: [.4, 8], far: [.1, 4], phone: [.3, 14] }
 const WIDE = 3, LEAST = .75 // width of a ribbon at the full number of strands, in hairs; least width in pixels
 const ribbon = n => { const p = [], I = []; for (let i = 0; i <= n; i++) { p.push(-1, i / n, 1, i / n); if (i < n) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3) } return [new T.Float32BufferAttribute(p, 2), I] }
 const float = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RGBAFormat, T.FloatType); t.needsUpdate = true; return t }
@@ -49,7 +49,7 @@ export async function makeHair(who, face, { level = 'near', most = FULL } = {}) 
  *  attribute once; underHair changes each skin material before its first picture. */
 export function rootsOf(geometry, face, hair) { const n = face.all, roots = new Float32Array(n), dup = face.common.a.dup; for (let i = 0; i < n; i++) roots[i] = hair.groom.share[i < face.n ? i : dup[i - face.n]]; geometry.setAttribute('roots', new T.BufferAttribute(roots, 1)); hair.on = { value: 1 } }
 export function underHair(m, hair) {
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms
+  if (m.userData.hair === hair) return m; m.userData.hair = hair; const before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms
   m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
     c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .010 * normal;')
     c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')

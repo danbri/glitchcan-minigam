@@ -1,8 +1,8 @@
 // A person dances to live sound. The body, the ears, the sense of the beat, the network and the band are Rust (rummage/dance-page) as WebAssembly, the
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=1'
-import { PEOPLE } from '../rummage/people.js?v=1'
+import { NB, figure, skin } from '../rummage/figure.js?v=3'
+import { PEOPLE } from '../rummage/people.js?v=2'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62
 const LIKES = ['bounce', 'sway of the body', 'turn of the hips', 'twist of the chest', 'bend to the side', 'arms', 'head', 'knees and heels']
@@ -17,7 +17,7 @@ let ctx, tap, gain, from = 'band', on = false, blocks = [], source, stream, made
 function audible() { if (!ctx) return 0; const t = ctx.getOutputTimestamp?.(), guess = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0); if (from === 'mic') return ctx.currentTime
   let a = guess; if (t && t.contextTime > 0 && t.performanceTime > 0) { const b = t.contextTime + (performance.now() - t.performanceTime) / 1000; if (Math.abs(b - ctx.currentTime) < .6) a = Math.min(b, ctx.currentTime) } speaker += (ctx.currentTime - a - speaker) * .05; return a }
 async function audio() {
-  if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); await Promise.race([ctx.resume(), new Promise(f => setTimeout(f, 500))]); await ctx.audioWorklet.addModule('tap.js?v=1')
+  if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); await Promise.race([ctx.resume(), new Promise(f => setTimeout(f, 500))]); await ctx.audioWorklet.addModule('tap.js?v=2')
   tap = new AudioWorkletNode(ctx, 'tap', { outputChannelCount: [2] }); gain = ctx.createGain(); tap.connect(gain).connect(ctx.destination); tap.port.onmessage = e => { if (on) blocks.push(e.data) }; w.d_ears(ctx.sampleRate); loud() }
 const loud = () => { const v = $('#volume').value / 100; if (gain) gain.gain.setTargetAtTime(from === 'mic' ? 0 : v * v * 1.6, ctx.currentTime, .02) }
 function newBand(keep) { const bpm = w.b_new(ctx?.sampleRate ?? 48000, FAMILIES[music % FAMILIES.length], 700 + music); if (keep) w.b_set(0, +$('#tempo').value); else { $('#tempo').value = Math.round(bpm); $('#swing').value = 0 } w.b_set(1, $('#swing').value / 300); w.b_set(2, seen.wild ? .3 : 0); show() }
@@ -101,7 +101,7 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }; canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(8, Math.max(.8, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 
 try {
-  const [c, net] = await Promise.all([get('dance.wasm?v=1'), get('dance-policy.bin?v=1')]); code = c; w = (await WebAssembly.instantiate(code, {})).instance.exports; build(); { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) } if (!w.d_learned()) throw Error('The network does not fit the body.')
+  const [c, net] = await Promise.all([get('dance.wasm?v=2'), get('dance-policy.bin?v=2')]); code = c; w = (await WebAssembly.instantiate(code, {})).instance.exports; build(); { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) } if (!w.d_learned()) throw Error('The network does not fit the body.')
   const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; w.d_who(n); const r = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.d_rest(b, k))), keep = mesh; mesh = null; if (keep) { world.remove(keep); keep.geometry.dispose() } who = next; rest = r; world.scale.setScalar(who.len); w.d_new(seed); fresh(); const m = await figure(who, rest); world.add(m); mesh = m; said = ''; canvas.setAttribute('aria-label', who.name + ' dances on the spot. Drag to turn the view. Pinch to zoom.'); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked)); await be(+pick.value); likes(); newBand(); $('#play').disabled = false
   let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }

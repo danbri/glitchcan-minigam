@@ -10,13 +10,14 @@
 //   gaze    [x, y, z] in metres in the rest frame of the head, or null; busy 0..1: how strongly something holds the attention (a red pop: 1)
 //   free    true: the gaze has no goal, so the eyes may look to the side now and then
 //   dry     0..1    dryness of mouth and air at the eye
+//   cold    0..1    cold air: nose and ears become red, cheeks pale
 //   mouth   { jaw: rad or null, shut: 0..1, open: 0..1, round: 0..1 }: from the tongue gym, see tongue.js
 //   face.reflex.push(size 0..1): a sudden push or a loud sound (an event, not a level)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), over = (v, a) => clamp((v - a) / (1 - a))
-export const REST = { arousal: .3, danger: 0, effort: 0, tired: 0, breath: 0, vent: .1, gaze: null, busy: 0, dry: .15, mouth: null }
+export const REST = { arousal: .3, danger: 0, effort: 0, tired: 0, breath: 0, vent: .1, gaze: null, busy: 0, dry: .15, cold: 0, mouth: null }
 
 export class Reflexes {
-  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8 }
+  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8; this.heat = 0; this.sweat = 0; this.red = 0 }
   random() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647 }
   /** A sudden push. The size grows with danger (a startle is larger in fear). */
   push(size) { this.shock = { t: 0, size: clamp(size * (.7 + .5 * this.low.danger)) } }
@@ -49,10 +50,14 @@ export class Reflexes {
       const r = win(.25, .7 + .5 * z, .7); add('frontalisInner', .8 * z * r); add('frontalisOuter', .75 * z * r); if (this.shut <= 0) add('levatorPalpebrae', .3 * z * r); add('openers', .20 * z * r); if (t > 2.6) this.shock = null }
     // Speech: the lips take the activation of the tongue gym; the jaw is one bone, so the face takes its angle from there.
     const m = s.mouth; f.jaw.held = m?.jaw ?? null; if (m) { const shut = m.shut ?? 0, open = m.open ?? 0, round = m.round ?? 0; add('orisInner', shut); add('orisOuter', round); add('mentalis', .55 * shut); add('depressorLabii', open); add('levatorLabii', .55 * open) }
+    // Blood and sweat are slow. Heat collects with effort; the skin becomes red after some seconds and stays red after the effort; sweat comes later (times are choices).
+    const H = clamp(.75 * E + .45 * over(s.vent, .2)); this.heat += (H - this.heat) * (1 - Math.exp(-dt / (H > this.heat ? 14 : 45))); this.red += (clamp(.35 * E + .75 * this.heat) - this.red) * (1 - Math.exp(-dt / 3)); this.sweat += (clamp(1.5 * (this.heat - .3)) - this.sweat) * (1 - Math.exp(-dt / (this.heat > .3 ? 16 : 60)))
     for (const k in this.extra) { const v = this.extra[k]; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
     f.drive.fill(0); for (const k in d) Array.isArray(d[k]) ? (f.set(k, d[k][0], 0), f.set(k, d[k][1], 1)) : f.set(k, d[k]); this.drives = d; f.gaze = s.gaze
     this.pupil += (.115 + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
   }
+  /** Jump to the state after minutes, for a slider or a still picture. */
+  settle() { const s = this.signal; for (const k in this.low) this.low[k] = s[k]; this.heat = clamp(.75 * s.effort + .45 * over(s.vent, .2)); this.red = clamp(.35 * s.effort + .75 * this.heat); this.sweat = clamp(1.5 * (this.heat - .3)) }
   /** Values for the skin and the eyes in head.js. */
-  look(u) { const L = this.low, s = this.signal; u.pupil.value = this.pupil; u.flush.value = clamp(.8 * L.effort + .4 * s.vent - .1); u.pale.value = clamp(L.danger - .3 * L.effort); u.tired.value = L.tired; u.sore.value = clamp(.55 * L.tired + .5 * (s.dry - .3)); u.wet.value = clamp(1 - s.dry * 1.1) }
+  look(u) { const L = this.low, s = this.signal; u.pupil.value = this.pupil; u.flush.value = this.red; if (u.sweat) { u.sweat.value = this.sweat; u.cold.value = s.cold ?? 0; u.dry.value = clamp(s.dry - .1) } u.pale.value = clamp(L.danger - .3 * L.effort); u.tired.value = L.tired; u.sore.value = clamp(.55 * L.tired + .5 * (s.dry - .3)); u.wet.value = clamp(1 - s.dry * 1.1) }
 }
