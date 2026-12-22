@@ -69,6 +69,11 @@ export class Player {
   projection() {
     if (!this.view) return
     const a = this.camera.aspect
+    if (this.world?.atlas) {
+      this.camera.fov = 2 * Math.atan(this.world.atlas.lensFor(a)) * 180 / Math.PI
+      this.camera.clearViewOffset()
+      return
+    }
     const portrait = Math.min(1, Math.max(0, (1.13 - a) / 0.68))
     this.camera.fov = (this.view.fov ?? 45) + portrait * (this.view.portraitZoom ?? 19)
     this.camera.clearViewOffset()
@@ -100,7 +105,7 @@ export class Player {
     const generation = ++this.generation
     const world = new World(options)
     try {
-      const view = await setup(world)
+      let view = await setup(world)
       world.fieldView ??= () => ({ programs: [] })
       this.stagePromise ??= this.startStage().catch((e) => {
         this.stagePromise = null
@@ -111,6 +116,13 @@ export class Player {
       if (generation !== this.generation) {
         world.dispose()
         return
+      }
+      if (world.openAtlas) {
+        view = await world.openAtlas(this.stage, this.canvas)
+        if (generation !== this.generation) {
+          world.dispose()
+          return
+        }
       }
       this.xr?.detach()
       this.world?.dispose()
@@ -141,7 +153,7 @@ export class Player {
       prefer,
       why,
       status: this.renderer,
-      webgpu: () => fieldStage(this.canvas, report, { onLost: (info) => this.stageLost(info) }),
+      webgpu: () => fieldStage(this.canvas, report, { atlas: true, onLost: (info) => this.stageLost(info) }),
       webgl2: (reason) => glStage(this.canvas, { report, reason }),
     })
   }
@@ -163,7 +175,7 @@ export class Player {
       old?.dispose()
     } catch {}
     try {
-      this.stagePromise = again
+      this.stagePromise = again && rendererPreference(globalThis.location?.search, globalThis.location?.hash)!=='webgpu'
         ? this.startStage('webgl2', 'WebGPU device lost twice within a minute (' + (info?.reason ?? 'unknown') + ')')
         : this.startStage()
       this.adoptStage(await this.stagePromise)
@@ -191,7 +203,7 @@ export class Player {
     this.last = null
     this.resize()
     // A world that holds the old device itself (Drift City) is opened again on the new stage.
-    if (this.world?.expedition) this.onStageReplaced?.(this.stage)
+    if (this.world?.expedition || this.world?.atlas) this.onStageReplaced?.(this.stage)
   }
   // Try a stage again after a failed recovery: WebGPU first (the browser restarts its GPU process), then WebGL2.
   retryStage(attempt) {
@@ -262,6 +274,7 @@ export class Player {
   // Shared by the window and the XR spectator camera, including streamed cells.
   updateWorld(elapsed, economy) {
     this.world.sparring?.quality(economy)
+    if (this.stage?.atlas?.held) return this.controls.update(Math.min(0.2, elapsed))
     const dt = this.paused ? 0 : Math.min(0.2, elapsed) * this.speed
     if (!this.paused) this.world.step(dt)
     // Riding with Squibb (#moglob's patrol, worlds/moglob-patrol.js) takes the view from Crumble's street camera.
@@ -349,7 +362,7 @@ export class Player {
     this.last = ms
     const scale = this.quality.scale
     const artwork = this.view.lucid && this.world.objects.get('sdf')
-    const still = (artwork && !artwork.lucidAnimated) || (this.paused && !this.world.stream)
+    const still = this.stage.atlas?.held || (artwork && !artwork.lucidAnimated) || (this.paused && !this.world.stream)
     if (this.scale == null && !still && !this.paused) this.quality.sample(elapsed)
     if (this.wasPaused !== this.paused) {
       this.wasPaused = this.paused

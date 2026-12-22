@@ -260,17 +260,19 @@ fn water(p:vec3f,d:vec3f,uv:vec2f,dist:f32)->vec3f{
  c+=sparkle*mix(vec3f(.09,.14,.26),vec3f(1.8,.9,.37),F.pole.x)*smoothstep(0.,.055,light.y);
  return c+vec3f(.4,.53,.55)*trail*(.16+.84*F.pole.x);
 }
-@fragment fn river(s:Screen)->@location(0) vec4f{
+struct WetSurface { @location(0) color:vec4f, @builtin(frag_depth) depth:f32 }
+@fragment fn river(s:Screen)->WetSurface{
  let d=ray(s.uv);
  let pixel=vec2i(s.pos.xy);
  let t=textureLoad(depth,pixel,0);
  let src=textureLoad(scene,pixel,0);
  let dist=(F.eye.y-F.up.w)/max(1e-7,-d.y);
  let p=F.eye.xyz+dist*d;
- if(d.y<0. && src.a>=0. && t*dist*dot(d,F.fw.xyz)<.018 && p.x> -3000. && p.x<2350. && p.z> -2000. && p.z<2700.){
-   return vec4f(water(p,d,s.uv,dist),1.);
+ let z=dist*dot(d,F.fw.xyz);
+ if(d.y<0. && z>=.018 && src.a>=0. && t*z<.018 && p.x> -3000. && p.x<2350. && p.z> -2000. && p.z<2700.){
+   return WetSurface(vec4f(water(p,d,s.uv,dist),1.),.018/z);
  }
- return vec4f(src.rgb,1.);
+ return WetSurface(vec4f(src.rgb,1.),t);
 }
 @fragment fn glare(s:Screen)->@location(0) vec4f{
  var light=vec3f(0.);

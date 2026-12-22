@@ -274,18 +274,208 @@ theorem actor_forward (eye worldDir forward : Point) (s t : Rat) :
   simp only [dot, rayPoint]
   grind
 
+/-! Atlas surface samples. Camera coordinates use positive forward z = clip W.
+    Apply the axis formulas independently to right and up. -/
+def cameraDepth (A B z : Rat) : Rat := A + B / z
+
+def cameraForward (A B d : Rat) : Rat := B / (d - A)
+
+def projectAxis (s offset x z : Rat) : Rat := (s * x + offset * z) / z
+
+def recoverAxis (s offset q z : Rat) : Rat := (q - offset) * z / s
+
+/-- The denominator used to reconstruct a point in front of the eye is positive. -/
+theorem cameraDepth_positive (A B z : Rat) (hB : 0 < B) (hz : 0 < z) :
+    0 < cameraDepth A B z - A := by
+  have h : 0 < B / z := (Rat.lt_div_iff hz).mpr (by simp [hB])
+  unfold cameraDepth
+  grind
+
+theorem cameraDepth_order (A B a b : Rat) (hB : 0 < B) (ha : 0 < a) (hb : 0 < b) :
+    cameraDepth A B b < cameraDepth A B a ↔ a < b := by
+  have swap (x y z : Rat) : x / y * z = x * z / y := by
+    simp only [Rat.div_def]
+    grind
+  unfold cameraDepth
+  rw [Rat.add_lt_add_left, Rat.lt_div_iff ha, swap, Rat.div_lt_iff hb,
+      Rat.mul_lt_mul_left hB]
+
+/-- Decode a projected point. A signed nonzero scale allows either axis orientation. -/
+theorem surface_roundtrip (A B s offset x z : Rat) (hB : 0 < B) (hs : s ≠ 0) (hz : 0 < z) :
+    let w := cameraForward A B (cameraDepth A B z)
+    w = z ∧ recoverAxis s offset (projectAxis s offset x z) w = x := by
+  have positive := cameraDepth_positive A B z hB hz
+  have depth : z * (cameraDepth A B z - A) = B := by
+    have cancel : B / z * z = B := Rat.div_mul_cancel (Rat.ne_of_gt hz)
+    unfold cameraDepth
+    grind
+  have axis : (projectAxis s offset x z - offset) * z = x * s := by
+    have cancel : projectAxis s offset x z * z = s * x + offset * z :=
+      Rat.div_mul_cancel (Rat.ne_of_gt hz)
+    grind
+  have forward : cameraForward A B (cameraDepth A B z) = z := by
+    have cancel := Rat.mul_div_cancel (a := z) (Rat.ne_of_gt positive)
+    rw [depth] at cancel
+    exact cancel
+  refine ⟨forward, ?_⟩
+  rw [forward, recoverAxis, axis, Rat.mul_div_cancel hs]
+
+/-- Reproject a stored sample from the same camera. The reconstructed point is
+    in front of the eye and gives back both the depth and the screen coordinate. -/
+theorem surface_reproject (A B s offset q d : Rat) (hB : 0 < B) (hs : s ≠ 0) (hd : A < d) :
+    let z := cameraForward A B d
+    0 < z ∧ cameraDepth A B z = d ∧ projectAxis s offset (recoverAxis s offset q z) z = q := by
+  intro z
+  have pos : 0 < d - A := by grind
+  have hz : 0 < z := (Rat.lt_div_iff pos).mpr (by simp [hB])
+  have dz : (d - A) * z = B := by
+    rw [Rat.mul_comm]
+    exact Rat.div_mul_cancel (Rat.ne_of_gt pos)
+  have axis : s * recoverAxis s offset q z + offset * z = q * z := by
+    unfold recoverAxis
+    rw [Rat.mul_comm s, Rat.div_mul_cancel hs]
+    grind
+  refine ⟨hz, ?_, ?_⟩
+  · unfold cameraDepth
+    rw [← dz, Rat.mul_div_cancel (Rat.ne_of_gt hz)]
+    grind
+  · unfold projectAxis
+    rw [axis, Rat.mul_div_cancel (Rat.ne_of_gt hz)]
+
+/-- The finite perspective coefficients give depthAt in depth.js. -/
+theorem finiteDepth (n f z : Rat) (hn : 0 < n) (hf : n < f) (hz : 0 < z) :
+    let A := -n / (f - n)
+    let B := n * f / (f - n)
+    A < 0 ∧ 0 < B ∧ cameraDepth A B z = n * (f - z) / (z * (f - n)) := by
+  have gap : 0 < f - n := by grind
+  have product := Rat.mul_pos hn (show 0 < f by grind)
+  refine ⟨(Rat.div_lt_iff gap).mpr (by grind), (Rat.lt_div_iff gap).mpr (by simp [product]), ?_⟩
+  have cancel := Rat.mul_inv_cancel z (Rat.ne_of_gt hz)
+  have sides := Rat.mul_inv_cancel (f - n) (Rat.ne_of_gt gap)
+  have both := Rat.mul_inv_cancel (z * (f - n)) (Rat.ne_of_gt (Rat.mul_pos hz gap))
+  simp only [cameraDepth, Rat.div_def]
+  grind
+
+/-- The depth test against zero includes the near plane and excludes the far plane. -/
+theorem finiteDepth_range (n f z : Rat) (hn : 0 < n) (hf : n < f) (hz : 0 < z) :
+    let d := cameraDepth (-n / (f - n)) (n * f / (f - n)) z
+    0 < d ∧ d ≤ 1 ↔ n ≤ z ∧ z < f := by
+  have gap : 0 < f - n := by grind
+  have pos := Rat.mul_pos hz gap
+  dsimp only
+  rw [(finiteDepth n f z hn hf hz).2.2, Rat.lt_div_iff pos, Rat.zero_mul,
+    Rat.mul_pos_iff_of_pos_left hn, ← Rat.not_lt, Rat.lt_div_iff pos, Rat.one_mul]
+  have order := Rat.mul_lt_mul_right (a := z) (b := n) (show 0 < f by grind)
+  grind
+
+theorem infiniteDepth_range (n z : Rat) (hn : 0 < n) (hz : 0 < z) :
+    let d := cameraDepth 0 n z
+    0 < d ∧ d ≤ 1 ↔ n ≤ z := by
+  simp only [cameraDepth, Rat.zero_add, Rat.lt_div_iff hz, Rat.zero_mul, hn, true_and]
+  rw [← Rat.not_lt, Rat.lt_div_iff hz, Rat.one_mul, Rat.not_lt]
+
+/-! Row-major cache slots. A width × height draw visits each pixel once. -/
+theorem surface_index (width height i : Nat) (hw : 0 < width) (hi : i < width * height) :
+    i % width < width ∧ i / width < height ∧ width * (i / width) + i % width = i := by
+  rw [Nat.mul_comm] at hi
+  exact ⟨Nat.mod_lt i hw, (Nat.div_lt_iff_lt_mul hw).mpr hi,
+    (Nat.add_comm _ _).trans (Nat.mod_add_div i width)⟩
+
+theorem surface_pixel (width height x y : Nat) (hx : x < width) (hy : y < height) :
+    let i := width * y + x
+    i < width * height ∧ i % width = x ∧ i / width = y := by
+  have hw : 0 < width := by omega
+  have next := Nat.mul_le_mul_left width hy
+  rw [Nat.mul_succ] at next
+  refine ⟨Nat.lt_of_lt_of_le (Nat.add_lt_add_left hx _) next, ?_, ?_⟩
+  · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hx]
+  · rw [Nat.mul_add_div hw, Nat.div_eq_of_lt hx, Nat.add_zero]
+
+def surfaceExtent (size stride : Nat) : Nat := (size + stride - 1) / stride
+
+/-- Each index below the rounded-up grid extent selects an in-bounds texel,
+    including the final partial row or column. -/
+theorem surface_stride (size stride i : Nat) (hs : 0 < stride) :
+    i < surfaceExtent size stride ↔ i * stride < size := by
+  rw [surfaceExtent, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hs, Nat.succ_mul]
+  omega
+
+/-- NDC along the screen x axis. Negate for the downward raster y axis. -/
+def pixelCenter (size i : Nat) : Rat := ((i + 1 / 2) / size - 1 / 2) * 2
+
+theorem pixelCenter_inside (size i : Nat) (hi : i < size) :
+    -1 < pixelCenter size i ∧ pixelCenter size i < 1 ∧
+    (1 + pixelCenter size i) * size / 2 = (i : Rat) + 1 / 2 := by
+  have hs := Rat.natCast_pos.mpr (show 0 < size by omega)
+  have lower := Rat.natCast_nonneg (a := i)
+  have upper := Rat.natCast_le_natCast.mpr (show i + 1 ≤ size from hi)
+  rw [Rat.natCast_add] at upper
+  have lo : 0 < ((i : Rat) + 1 / 2) / size := (Rat.lt_div_iff hs).mpr (by grind)
+  have high : ((i : Rat) + 1 / 2) / size < 1 := (Rat.div_lt_iff hs).mpr (by grind)
+  have cancel : ((i : Rat) + 1 / 2) / size * size = (i : Rat) + 1 / 2 :=
+    Rat.div_mul_cancel (Rat.ne_of_gt hs)
+  unfold pixelCenter
+  grind
+
+/-- With the source camera unchanged, the decoded sample returns to its original
+    raster centre and depth. The viewport reverses the vertical axis. -/
+theorem surface_center (width height stride i : Nat) (A B sx sy ox oy d guard : Rat)
+    (hs : 0 < stride) (hi : i < surfaceExtent width stride * surfaceExtent height stride)
+    (hB : 0 < B) (hx : sx ≠ 0) (hy : sy ≠ 0) (hd : A < d) (safe : guard ≤ d - A) :
+    let col := i % surfaceExtent width stride * stride
+    let row := i / surfaceExtent width stride * stride
+    let z := B / max guard (d - A)
+    let x := (pixelCenter width col - ox) / sx * z
+    let y := (-pixelCenter height row - oy) / sy * z
+    0 < z ∧ cameraDepth A B z = d ∧
+    (1 + projectAxis sx ox x z) * width / 2 = (col : Rat) + 1 / 2 ∧
+    (1 - projectAxis sy oy y z) * height / 2 = (row : Rat) + 1 / 2 := by
+  have hw : 0 < surfaceExtent width stride := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt hi)
+  obtain ⟨cx, cy, _⟩ := surface_index _ _ _ hw hi
+  intro col row z x y
+  have hcol : col < width := (surface_stride _ _ _ hs).mp cx
+  have hrow : row < height := (surface_stride _ _ _ hs).mp cy
+  have h := surface_reproject A B sx ox (pixelCenter width col) d hB hx hd
+  have v := surface_reproject A B sy oy (-pixelCenter height row) d hB hy hd
+  have hz : z = cameraForward A B d := by
+    unfold z cameraForward
+    rw [show max guard (d - A) = d - A by grind]
+  have axis (q o s : Rat) : (q - o) / s * z = recoverAxis s o q (cameraForward A B d) := by
+    rw [hz]
+    simp only [recoverAxis, Rat.div_def]
+    grind
+  dsimp only [x, y]
+  rw [axis, axis, hz, h.2.2, v.2.2, Rat.sub_eq_add_neg, Rat.neg_neg]
+  exact ⟨h.1, h.2.1, (pixelCenter_inside _ _ hcol).2.2, (pixelCenter_inside _ _ hrow).2.2⟩
+
+/-- On a plane away from the eye, opposite pixel offsets change the
+    ray-plane dot product u by opposite increments. The numerator of the
+    contact test vanishes for three valid samples from the same plane. -/
+theorem planar_contact (A B a b z u h c : Rat) (hc : c ≠ 0)
+    (left : a * (u - h) = c) (right : b * (u + h) = c) (center : z * u = c) :
+    cameraDepth A B a + cameraDepth A B b - 2 * cameraDepth A B z = 0 := by
+  have ray (w v : Rat) (hit : w * v = c) : c * w⁻¹ = v := by
+    have nonzero : w ≠ 0 := by
+      intro zero
+      rw [zero, Rat.zero_mul] at hit
+      exact hc hit.symm
+    have cancel := Rat.mul_inv_cancel w nonzero
+    grind
+  have lo := ray _ _ left
+  have hi := ray _ _ right
+  have mid := ray _ _ center
+  have cancel := Rat.mul_inv_cancel c hc
+  simp only [cameraDepth, Rat.div_def]
+  grind
+
 def reversedDepth (w : Rat) : Rat := (18 / 1000) / w
 
 /-- For hits ahead of the camera, the greater depth wins exactly when
     its forward distance is smaller. -/
 theorem reversedDepth_order (a b : Rat) (ha : 0 < a) (hb : 0 < b) :
     reversedDepth b < reversedDepth a ↔ a < b := by
-  have swap (x y z : Rat) : x / y * z = x * z / y := by
-    simp only [Rat.div_def]
-    grind
-  unfold reversedDepth
-  rw [Rat.lt_div_iff ha, swap, Rat.div_lt_iff hb,
-      Rat.mul_lt_mul_left (show (0 : Rat) < 18 / 1000 by grind)]
+  simpa only [cameraDepth, Rat.zero_add, reversedDepth] using
+    cameraDepth_order 0 (18 / 1000) a b (by grind) ha hb
 
 /-- The sampled sweep reduces *all* actors before testing a movement.
     With a positive inside margin in micrometres and allowance for rounding,

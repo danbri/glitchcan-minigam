@@ -1712,7 +1712,12 @@ async function init() {
     device.queue.writeBuffer(evBuf, 0, EVN);
     { const lg = lifeUpdate(CITYP.on ? 0 : dtS); if (lg) device.queue.writeBuffer(evBuf, 1024, lg); }
     const pyr = !inSpace && ffStep(frameNo < 2 ? 1 : 3);
-    const measure = hasTS && !qBusy && frameNo % 6 === 0;
+    // Do not retain the placeholder frame while a room pipeline is loading.
+    const rk = EVN[210], room = !inSpace && rk && roomPipe(rk);
+    const capture = !bridge.xr && NAV.spaceMix <= 0.001 && (!rk || room);
+    const atlas = bridge.atlas?.begin(capture ? U : null, rk, GEO.E);
+    const held = atlas?.held;
+    const measure = !held && hasTS && !qBusy && frameNo % 6 === 0;
     ran.fill(0);
     const encT0 = performance.now();
     const enc = device.createCommandEncoder();
@@ -1736,7 +1741,7 @@ async function init() {
       }
       c.end(); ran[1] = 1;
     }
-    if (!compact && !inSpace) {
+    if (!held && !compact && !inSpace) {
       const p = enc.beginRenderPass({
         colorAttachments: [{ view: T.px.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 1e9, g: 0, b: 0, a: 0 } }],
         depthStencilAttachment: { view: T.pxd.createView(), depthClearValue: bridge.depth.clear, depthLoadOp: "clear", depthStoreOp: "discard" },
@@ -1769,25 +1774,28 @@ async function init() {
       const c = enc.beginComputePass({ timestampWrites: tsw(9, measure) });
       c.setPipeline(PHYS.step); c.setBindGroup(0, PHYS.bg); c.dispatchWorkgroups(PHYS.n / 64); c.end(); ran[9] = 1;
     }
-    if (!inSpace) {
-      const rk = EVN[210];
-      rpass(enc, (rk && roomPipe(rk)) || pScene, T.sc[smActive], T.scene.createView(), 3, measure);
+    if (!held && !inSpace) {
+      rpass(enc, room || pScene, T.sc[smActive], T.scene.createView(), 3, measure);
     }
     if (NAV.spaceMix > 0.001) {
       const p = enc.beginRenderPass({ colorAttachments: [{ view: T.scene.createView(), loadOp: inSpace ? "clear" : "load", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
       p.setPipeline(pSpace); p.setBindGroup(0, spaceBG); p.draw(3); p.end();
     }
-    rpass(enc, pTaa, carryBG || T.taa[cur], T.hist[cur].createView(), 4, measure);
-    rpass(enc, pDown, T.down[cur], T.bA.createView(), 5, measure);
-    rpass(enc, pBH, T.bh, T.bB.createView(), 6, measure);
-    rpass(enc, pBV, T.bv, T.bA.createView(), 7, measure);
-    const outView = (bridge.surface?.texture ?? ctx.getCurrentTexture()).createView();
-    rpass(enc, pComp, T.comp[cur], outView, 8, measure);
-    if (physOn && !roomNow()) { // the grit and snow live in the city, not in a venue's room
-      const p = enc.beginRenderPass({ colorAttachments: [{ view: outView, loadOp: "load", storeOp: "store" }], timestampWrites: tsw(10, measure) });
+    const out = bridge.surface?.texture ?? ctx.getCurrentTexture();
+    if (!held) {
+      rpass(enc, pTaa, carryBG || T.taa[cur], T.hist[cur].createView(), 4, measure);
+      rpass(enc, pDown, T.down[cur], T.bA.createView(), 5, measure);
+      rpass(enc, pBH, T.bh, T.bB.createView(), 6, measure);
+      rpass(enc, pBV, T.bv, T.bA.createView(), 7, measure);
+      rpass(enc, pComp, T.comp[cur], (atlas?.target ?? out).createView(), 8, measure);
+      for (let i = 3; i < 9; i++) ran[i] = 1;
+    }
+    atlas?.resolve(enc, out, T.hist[cur], ubuf);
+    // Particles have no surface depth. Overlay them only on a live colour view.
+    if (physOn && !roomNow() && (!atlas || atlas.particles)) {
+      const p = enc.beginRenderPass({ colorAttachments: [{ view: out.createView(), loadOp: "load", storeOp: "store" }], timestampWrites: tsw(10, measure) });
       p.setPipeline(PHYS.draw); p.setBindGroup(0, T.pd[cur]); p.draw(6, PHYS.n); p.end(); ran[10] = 1;
     }
-    for (let i = 3; i < 9; i++) ran[i] = 1;
     if (measure) {
       enc.resolveQuerySet(qs, 0, passNames.length * 2, qResolve, 0);
       enc.copyBufferToBuffer(qResolve, 0, qRead, 0, passNames.length * 16);
@@ -1814,8 +1822,8 @@ async function init() {
       }).catch(() => { qBusy = false; });
     }
     prev = { pos: [U[4], U[5], U[6]], f: cam.f, r: cam.r, up: cam.up };
-    histValid = true;
-    cur = 1 - cur;
+    histValid = !held;
+    if (!held) cur = 1 - cur;
     frameNo++;
     hudTick += dt;
     if (hudTick > 0.25) {

@@ -11,6 +11,7 @@ import {
 } from './planet-cache.js'
 import { optics, surfaces } from './planet-light.js'
 import { objects } from './planet-bodies.js'
+import { depthCompare } from './depth.js'
 
 const R = 2575000
 export const lensScale = (w, h) => Math.max(0.58, Math.min(1.02, (0.49 * h) / w))
@@ -27,17 +28,17 @@ const metadata = (site, lots) => {
 
 // Allocate once, including all bind groups. No GPU draw data come back to JS.
 // The two small readbacks are the datum/sensor record and the indirect header.
-export async function planetGPU(canvas, site, lots, fail, createMarket) {
+export async function planetGPU(canvas, site, lots, fail, createMarket, host = null) {
   if (!navigator.gpu) throw Error('WebGPU is unavailable in this browser.')
-  const adapter = await navigator.gpu.requestAdapter()
+  const adapter = host || await navigator.gpu.requestAdapter()
   if (!adapter) throw Error('No WebGPU adapter found.')
-  const device = await adapter.requestDevice()
-  device.lost.then((info) => fail('The graphics device stopped. ' + info.message))
-  device.onuncapturederror = (e) => fail(e.error.message)
-  device.pushErrorScope('validation')
-  const format = navigator.gpu.getPreferredCanvasFormat()
-  const context = canvas.getContext('webgpu')
-  context.configure({ device, format, alphaMode: 'opaque' })
+  const device = host?.device ?? await adapter.requestDevice()
+  if (!host) device.lost.then((info) => fail('The graphics device stopped. ' + info.message))
+  if (!host) device.onuncapturederror = (e) => fail(e.error.message)
+  if (!host) device.pushErrorScope('validation')
+  const format = host?.format ?? navigator.gpu.getPreferredCanvasFormat()
+  const context = host?.context ?? canvas.getContext('webgpu')
+  if (!host) context.configure({ device, format, alphaMode: 'opaque' })
   const U = GPUBufferUsage
   const buffers = []
   function make(label, size, usage = U.STORAGE) {
@@ -112,8 +113,8 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
           },
           primitive: { topology: sky ? 'triangle-list' : 'triangle-strip' },
           depthStencil: {
-            depthWriteEnabled: !sky,
-            depthCompare: sky ? 'always' : 'greater',
+            depthWriteEnabled: !sky || !!host,
+            depthCompare: sky ? 'always' : depthCompare('less'),
             format: 'depth32float',
           },
         })
@@ -139,7 +140,7 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
     register('surfaces', 'crystal', [uniform, null, null, glacier], 'shadeDisc'),
     register('objects', 'bodyVS', [uniform, bodies], 'bodyFS'),
   ])
-  const issue = await device.popErrorScope()
+  const issue = !host && await device.popErrorScope()
   if (issue) throw Error(issue.message)
   const stats = {
     adapter: adapter.info?.description || adapter.info?.architecture || 'WebGPU',
@@ -158,7 +159,7 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
   let market
   const inMarket = (frame) => site.mode === 6 && Math.hypot(...frame.eye) < 125
   const lens = (frame, w, h) =>
-    inMarket(frame) ? Math.min(0.83, Math.max(0.426, (0.456 * h) / w)) : lensScale(w, h)
+    frame.f ?? (inMarket(frame) ? Math.min(0.83, Math.max(0.426, (0.456 * h) / w)) : lensScale(w, h))
   const clear = new Uint32Array(20)
   clear[16] = clear[17] = 0xffffffff
   function constants(frame, prev, w, h, mask = 0, fillLots = false, output = uniform) {
@@ -235,7 +236,9 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
     available = result.catch(() => {})
     return result
   }
-  async function measure(frame, previous, init) {
+  // The interactive player may already have one small sensor record
+  // in flight. Still populate visible cells, without mapping twice.
+  async function measure(frame, previous, init, download = true) {
     const p = frame.eye
     // Anchor each size class to its own grid. Distant objects and buildings
     // do not need rebuilding each time we cross a 64 mm stone cell.
@@ -279,6 +282,10 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
       )
     run.resolve(pass, 1)
     pass.end()
+    if (!download) {
+      device.queue.submit([cmd.finish()])
+      return
+    }
     cmd.copyBufferToBuffer(measurement, 0, readback, 0, 80)
     cmd.copyBufferToBuffer(draw, 0, readback, 80, 16)
     device.queue.submit([cmd.finish()])
@@ -315,7 +322,7 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
     constants(frame, frame.eye, w, h)
     if (inMarket(frame)) {
       const cmd = device.createCommandEncoder()
-      market.render(
+      const marketDepth = market.render(
         cmd,
         context.getCurrentTexture().createView(),
         frame,
@@ -326,14 +333,14 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
       )
       device.queue.submit([cmd.finish()])
       stats.frames++
-      return
+      return marketDepth
     }
     if (!depth || depth.width !== w || depth.height !== h) {
       depth?.destroy()
       depth = device.createTexture({
         size: [w, h],
         format: 'depth32float',
-        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
       })
     }
     const cmd = device.createCommandEncoder()
@@ -359,7 +366,7 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
         view: depth.createView(),
         depthClearValue: 0,
         depthLoadOp: 'clear',
-        depthStoreOp: 'discard',
+        depthStoreOp: host ? 'store' : 'discard',
       },
     })
     run.screen(pass, 3)
@@ -371,6 +378,11 @@ export async function planetGPU(canvas, site, lots, fail, createMarket) {
     pass.end()
     device.queue.submit([cmd.finish()])
     stats.frames++
+    return depth
   }
-  return { sense, render, relocate, stats, device }
+  // For an attached player after relocate(). Queue compute before draw.
+  // Unlike the stand-alone flight controller, the player needn't wait on
+  // this sample to decide whether movement is safe.
+  const populate = (frame, download) => measure(frame, frame.eye, false, download)
+  return { sense, render, relocate, stats, device, populate }
 }

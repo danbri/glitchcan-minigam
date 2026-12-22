@@ -35,15 +35,15 @@ function lightCamera(frame, day) {
     f: 0.094,
   }
 }
-export async function renderer(canvas, fail) {
-  const adapter = await navigator.gpu?.requestAdapter()
+export async function renderer(canvas, fail, host = null) {
+  const adapter = host || await navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('WebGPU unavailable')
-  const device = await adapter.requestDevice()
-  device.addEventListener('uncapturederror', (e) => fail(e.error))
-  device.lost.then((info) => fail(Error(info.message || 'WebGPU device lost')))
-  const context = canvas.getContext('webgpu'),
-    format = navigator.gpu.getPreferredCanvasFormat()
-  context.configure({ device, format, alphaMode: 'opaque' })
+  const device = host?.device ?? await adapter.requestDevice()
+  if (!host) device.addEventListener('uncapturederror', (e) => fail(e.error))
+  if (!host) device.lost.then((info) => fail(Error(info.message || 'WebGPU device lost')))
+  const context = host?.context ?? canvas.getContext('webgpu'),
+    format = host?.format ?? navigator.gpu.getPreferredCanvasFormat()
+  if (!host) context.configure({ device, format, alphaMode: 'opaque' })
   const U = GPUBufferUsage,
     T = GPUTextureUsage,
     hdr = 'rgba16float'
@@ -68,7 +68,7 @@ export async function renderer(canvas, fail) {
   const clock = make(32, U.UNIFORM)
   const measurement = make(96, U.STORAGE | U.COPY_SRC)
   const actors = wildlife()
-  const loads = [district(), company(device, hdr, measurement, actors)]
+  const loads = [district(host?.london), company(device, hdr, measurement, actors)]
   const sample = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
   const cube = device.createTexture({
     size: [256, 256, 6],
@@ -106,7 +106,7 @@ export async function renderer(canvas, fail) {
         ? {
             depthStencil: {
               format: 'depth32float',
-              depthWriteEnabled: !lamp && vs !== 'full',
+              depthWriteEnabled: fs === 'river' || (!lamp && vs !== 'full'),
               depthCompare: vs === 'full' ? 'always' : 'greater',
             },
           }
@@ -123,7 +123,7 @@ export async function renderer(canvas, fail) {
       pipe('roofVS', 'outerFS', [3, 3]),
       pipe('bankVS', 'bankFS', [4]),
       pipe('lampVS', 'lampFS', [4]),
-      ...['river', 'glare', 'finish'].map((fs) => pipe('full', fs, [], false)),
+      ...['river', 'glare', 'finish'].map((fs) => pipe('full', fs, [], fs === 'river')),
     ],
   )
   const skyGroup = bind(bake, [
@@ -216,7 +216,7 @@ export async function renderer(canvas, fail) {
     const tex = device.createTexture({
       size: [w, h],
       format: depth ? 'depth32float' : hdr,
-      usage: T.TEXTURE_BINDING | (copy ? T.COPY_DST : T.RENDER_ATTACHMENT | T.COPY_SRC),
+      usage: T.TEXTURE_BINDING | T.RENDER_ATTACHMENT | (copy ? T.COPY_DST : T.COPY_SRC),
     })
     textures.push(tex)
     return { tex, view: tex.createView() }
@@ -237,7 +237,9 @@ export async function renderer(canvas, fail) {
     const group = (p, source, extra = []) =>
       bind(p, [frames[0], null, sample, null, null, null, null, source.view, ...extra])
     post = [
-      [river, group(river, main.c, [mirror.c.view, main.z.view]), soaked.view],
+      // All opaque passes are finished. Reuse the main occlusion scratch for
+      // the visible river plane and the rest of the scene's depth.
+      [river, group(river, main.c, [mirror.c.view, main.z.view]), soaked.view, main.other],
       [glare, group(glare, soaked), glow.view],
       [finish, group(finish, soaked, [null, null, glow.view])],
     ]
@@ -355,14 +357,15 @@ export async function renderer(canvas, fail) {
         fields.end()
       }
     }
-    for (const [pipe, group, output] of post) {
-      const screen = open(cmd, output || context.getCurrentTexture().createView())
+    for (const [pipe, group, output, z] of post) {
+      const screen = open(cmd, output || context.getCurrentTexture().createView(), z)
       run(screen, pipe, group)
       screen.end()
     }
     device.queue.submit([cmd.finish()])
     stats.frames++
     stats.level = sea
+    return views[0].other.tex
   }
   async function probe() {
     const read = device.createBuffer({ size: 96, usage: U.COPY_DST | U.MAP_READ })

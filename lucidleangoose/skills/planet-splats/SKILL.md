@@ -7,6 +7,10 @@ description: Work on Lucid Goose's WebGPU Titan terrain, signed fields, surface 
 
 Read this before editing the Titan atlas. Work from lucidleangoose. Keep the [WebGL2 valley](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-flight/) available as an independent reference on devices without WebGPU. It bakes one site at load time. Do not infer the performance of a new GPU path from that experiment.
 
+## Shared player and Atlas
+
+Start at [the map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse). Use the [player checks](../../docs/atlas-worlds.md) when changing projection, a camera, the tide or a world renderer. Keep the camera paired with the colour and depth it produced. Test a rotated view with the capture count fixed, return to Live, switch worlds, then check a visible point against the underlying field or water level. The common WebGPU surface only knows what the camera saw. Keep the persistent planet samples and the independent world queries available for unseen ground. Review [the Lake contract](../../lean/Planet.md#atlas-surface-cache) before changing depth encoding.
+
 ## Earth water and wildlife
 
 [Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night) shares the Atlas frame, field renderer and reversed depth. Read the [river record](../../docs/studies/titan-atlas/README.md) before changing either bundle. London uses local metres with z south. Only the map rings need the decimetre conversion. Reflect the eye about the current tide and negate the vertical component of all three axes. Rebuilding a right-handed basis flips the reflected image. Check Planet.mirror_intercept and Planet.mirror_forward, then run wharf.test.mjs and wharf-browser.mjs beside the Titan browser test. The flat-plane results do not cover wind distortion. A centre animal probe can see through walls.

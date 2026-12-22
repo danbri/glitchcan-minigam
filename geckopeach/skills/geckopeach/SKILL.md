@@ -1896,6 +1896,23 @@ Before more work here: a second real man (one other man has the engine's level a
 - The 3-3.5 kHz band is still 11 dB weak (was 22), OW 21 dB: not an F4 matter any more; look at the source and the lips.
 - Not done: woman (F4 10-20 % high in back vowels), boy and girl (16-50 % high in back vowels, 5-15 % in front ones); record, section 9.
 
+## Reference: seven real men (2026-12-22)
+
+Record: docs/geckopeach-men-20261222.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md); targets, scripts, tables `research/men-20261222/`.
+
+- **Do not tune to bdl alone.** He is the extreme man at 3-3.5 kHz (mean -20 dB, the others -24 to -41, live man -39), in H1-H2 (-3.7 dB; men to +4.8, live man +2.1) and in
+  tilt. These three, the /k/ transitions, the voice bar level, /p t k/ VOT and the acoustic nasality of the live man are IN the range of seven US men. Leave them.
+- **Outside all the men (robust):** F4 of AO OW UW ER (+1 kHz; `man168` repairs it), source too regular (HNR 2-5 kHz 10.7 against 2.4-6.7 dB, jitter 1.7 against 2.6-3.9 %, CPP), F1 and F2
+  nearly still in long vowels, schwa F1 577 against 395-454 Hz, F2 at the release of /n/ 200 Hz high, /th/ 10 dB and /d g/ bursts 3-5 dB over the loudest man, /p/ burst weak and bright,
+  /n/ zero 300 Hz too high, NO FLAPS (/t d/ before a weak vowel: closure 83-89 against 17-45 ms; DX exists, only "and a" uses it), pitch and level fall too small. Closures and vowels are long
+  because the rate is slow. /s/ is 5 dB over the loudest man (outside, d 2.3).
+- **Compare any voice** (no judge, about 5 s for each sentence): `python3 -I geckopeach/research/men-20261222/scripts/compare.py <voice> --n 100`. `reference.json` has mean, SD, range for each
+  measure: a fit must keep each value in the RANGE, not go to one man's value.
+- **A count of "outside" proves nothing:** a held-out real man is outside in 42 % of the measures, the engine in 43 %. Use |d| (over 6 SD: engine 3.7 %, real men 0-0.9 %) and robustness.
+- **Release detector:** the full-band 10 dB rule of `tools/obstruents.py` finds pulses of the engine's voice bar in /b d g/ (closure "24 ms"). Use `stops()` in `scripts/measure.py` (level at 1-4 kHz).
+- PocketSphinx also aligns renders (start -1 ms, IQR +-11 ms against the planner). Extract `seg()` inside the loop, and make a new decoder after a failure.
+- Clean renders have no room noise, so a part of the HNR and jitter difference can come from the recordings.
+
 ## Held-out set rotation (2026-12-21)
 
 Record: docs/geckopeach-freshset-20261221.md

@@ -35,6 +35,17 @@ const PROPOSALS = Object.freeze({
   licence: 'Moglob licence (details pending)',
 })
 
+function atlasWorld(id, name, place) {
+  return { id, name, place, customSky: true, build(world) {
+    const params = new URLSearchParams(location.hash.split('?')[1])
+    world.openAtlas = async (stage, canvas) => {
+      if (!stage.atlas) throw Error(name + ' requires WebGPU. Other worlds are available from Scenes.')
+      const { open } = await import('./atlas.js')
+      return open(world, id, params, stage, canvas)
+    }
+  } }
+}
+
 const worlds = [
   {
     id: 'titan',
@@ -185,6 +196,9 @@ const worlds = [
     resolution: 384,
   },
   { id: 'expedition', name: 'Drift City', place: 'Titan', build: prepareCity, customSky: true },
+  atlasWorld('thames', 'Tidal Thames', 'Canary Wharf'),
+  atlasWorld('orchid', 'Orchid Walk', 'Drift City'),
+  atlasWorld('atlas', 'Titan Atlas', 'Aster Vale'),
 ]
 export { worlds }
 

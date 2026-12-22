@@ -15,6 +15,13 @@ const CCBY4 = { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by
  * only where a cited clause asks for it (docs/sources-and-credits-20261214.md, section 3).
  */
 export const SOURCES = Object.freeze({
+  'ana-kana': {
+    name: 'Free 018 Kana Walk · ddd',
+    provides: 'Ana’s base scan. New face treatment, pose and flight suit.',
+    licence: CCBY4,
+    attribution: 'Free 018 Kana Walk by ddd, adapted for Lucid Goose (CC BY 4.0).',
+    homepage: 'https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f',
+  },
   osm: {
     name: 'OpenStreetMap',
     provides: 'Building outlines, roads, water, parks and place names',
@@ -184,6 +191,9 @@ export const SOURCES = Object.freeze({
 /** The base sources of each world (its id in worlds/index.js). */
 export const WORLD_SOURCES = Object.freeze({
   titan: ['lucid-goose'],
+  atlas: ['drift-city', 'iau-titan', 'lucid-goose'],
+  orchid: ['drift-city', 'lucid-goose', 'ana-kana'],
+  thames: ['londat', 'osm', 'osm-building-use', 'lucid-goose'],
   london: ['londat', 'osm', 'osm-building-use', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],
   moglob: ['moglob', 'osm', 'osm-building-use', 'overture', 'microsoft-buildings', 'ghs-built-h', 'londat', 'ea-lidar', 'ea-aerial'],
   titancity: ['drift-city', 'iau-titan'],

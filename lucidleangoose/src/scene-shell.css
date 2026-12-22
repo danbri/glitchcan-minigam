@@ -160,6 +160,12 @@ body.ss-open #scene-footer .title {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The patrol names both riders. Keep both names readable when the flight
+   controls and the playback bar share one row. */
+.flying .scene-heading h1 {
+  white-space: normal;
+  text-wrap: balance;
+}
 .scene-heading .eyebrow {
   font:
     540 12px/1.35 Inter,
@@ -581,7 +587,7 @@ body.clear-view #scene-footer {
   bottom: max(env(safe-area-inset-bottom), 10px);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   #scene-footer .title {
     gap: 14px;
   }
@@ -820,6 +826,21 @@ body.clear-view #scene-footer {
     font-size: 13px;
   }
 }
+/* Leave the full Sources hit target inside the bar when Sound is available. */
+@media (max-width: 420px) {
+  #scene-footer .transport:has(#scene-sound:not([hidden])) #scene-picker {
+    margin: 0;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .transport:has(#scene-sound:not([hidden])) #scene-picker svg:first-child {
+    display: none;
+  }
+  .transport:has(#scene-sound:not([hidden])) #speed {
+    min-width: 44px;
+    padding-inline: 0;
+  }
+}
 @media (max-width: 340px) {
   .tools {
     --button-size: 35px;
@@ -881,7 +902,7 @@ body.clear-view #scene-footer {
     padding: 0 8px;
   }
 }
-@media (max-height: 570px) and (max-width: 660px) {
+@media (max-height: 570px) and (max-width: 720px) {
   #scene-footer {
     flex-wrap: wrap;
     justify-content: center;
@@ -925,7 +946,7 @@ body.clear-view #scene-footer {
     display: none;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 399px) {
   #scene-footer .transport:has(#world-xr:not([hidden])) {
     --button-size: 37px;
     padding-inline: 2px;
@@ -936,6 +957,17 @@ body.clear-view #scene-footer {
   }
   #scene-footer #world-xr {
     padding-inline: 6px;
+  }
+}
+@media (max-width: 354px) {
+  /* All eight controls need two rows here. Preserve the labelled Scenes
+     button, touch targets and keyboard order. */
+  #scene-footer .transport:has(#world-xr:not([hidden])):has(#scene-sound:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    gap: 4px;
+    --button-size: 44px;
   }
 }
 @media (min-width: 881px) and (max-width: 990px) and (min-height: 571px) {
