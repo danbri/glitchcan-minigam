@@ -9,7 +9,7 @@ import numpy as np
 W = sys.argv[1]; LAY = (1, 3, 6, 9, 12)
 F = {}
 for p in glob.glob(W + '/feat/*.npz'):
-    if 'swap-' in p: continue
+    if 'swap-' in p or 'fresh-' in p: continue
     z = np.load(p); F[os.path.basename(p)[:-4]] = {k: z[k] for k in z}
 SP = ['bdl', 'rms', 'aew', 'clb', 'slt', 'ljm', 'lnh']; IDS = sorted({i for s in SP for i in F['real-' + s]['ids']}); half = {i: k // 2 % 2 for k, i in enumerate(IDS)}
 fam = lambda s: 'real' if s.startswith('real-') and '+' not in s else 'fault' if s.startswith('real-') else 'ours' if s[:3] in ('man', 'wom', 'lr-') else s.split('-')[0]
