@@ -9,15 +9,16 @@ import numpy as np
 W = sys.argv[1]; LAY = (1, 3, 6, 9, 12)
 F = {}
 for p in glob.glob(W + '/feat/*.npz'):
+    if 'swap-' in p: continue
     z = np.load(p); F[os.path.basename(p)[:-4]] = {k: z[k] for k in z}
-SP = ['bdl', 'rms', 'aew', 'clb', 'slt', 'ljm', 'lnh']; IDS = sorted({i for s in SP for i in F['real-' + s]['ids']}); half = {i: k % 2 for k, i in enumerate(IDS)}
+SP = ['bdl', 'rms', 'aew', 'clb', 'slt', 'ljm', 'lnh']; IDS = sorted({i for s in SP for i in F['real-' + s]['ids']}); half = {i: k // 2 % 2 for k, i in enumerate(IDS)}
 fam = lambda s: 'real' if s.startswith('real-') and '+' not in s else 'fault' if s.startswith('real-') else 'ours' if s[:3] in ('man', 'wom', 'lr-') else s.split('-')[0]
 spk = lambda s: s.split('-')[1].split('+')[0] if s.startswith('real-') else None
 flt = lambda s: s.split('+')[1] if '+' in s else None
 def X(s, l, how='ms'): f = F[s]; return np.concatenate([f['mu'][:, l], f['sd'][:, l]], 1).astype(np.float64)
 def ridge(R, M, lam=.3):
     """Balanced ridge regression, dual form. R, M: lists of arrays (real, machine groups; each group has the same weight in its class)."""
-    A = np.concatenate(R + M); w = np.concatenate([np.full(len(r), 1 / len(R) / len(r)) for r in R] + [np.full(len(m), 1 / len(M) / len(m)) for m in M]); y = np.r_[-np.ones(sum(map(len, R))), np.ones(sum(map(len, M)))]
+    R, M = [r for r in R if len(r)], [m for m in M if len(m)]; A = np.concatenate(R + M); w = np.concatenate([np.full(len(r), 1 / len(R) / len(r)) for r in R] + [np.full(len(m), 1 / len(M) / len(m)) for m in M]); y = np.r_[-np.ones(sum(map(len, R))), np.ones(sum(map(len, M)))]
     c = np.concatenate(R); mu, sd = c.mean(0), c.std(0) + 1e-4; Z = (A - mu) / sd; w = w / w.sum(); m = w @ Z; ym = w @ y; q = np.sqrt(w)[:, None]; B = (Z - m) * q; K = B @ B.T; a = np.linalg.solve(K + lam * np.trace(K) / len(K) * np.eye(len(K)), (y - ym) * q[:, 0]); v = B.T @ a
     return lambda x: ((x - mu) / sd - m) @ v + ym
 def fitted(kind, l):
@@ -55,19 +56,20 @@ def judges():
             s, i = q.split('/')
             for k, x in v.items(): O.setdefault('-' + k, {}).setdefault(s, {})[i] = -x
     return {k: {s: np.array([v[s].get(i, np.nan) for i in F[s]['ids']]) for s in F if s in v} for k, v in O.items()}
-def auc(a, b): return float((a[:, None] > b[None]).mean() + .5 * (a[:, None] == b[None]).mean())
+def auc(a, b):
+    a, b = a[np.isfinite(a)], b[np.isfinite(b)]; return float((a[:, None] > b[None]).mean() + .5 * (a[:, None] == b[None]).mean())
 MEN = ['real-bdl', 'real-rms', 'real-aew']; WOM = ['real-clb', 'real-slt', 'real-ljm', 'real-lnh']
 def report(O):
     m = lambda s: float(np.nanmean(O[s])); r = {'man': np.mean([m(s) for s in MEN]), 'woman': np.mean([m(s) for s in WOM])}; G = {v: m(v + '-now') - r[v] for v in r}; o = {'G': G}
-    allr = {v: np.concatenate([O[s] for s in S]) for v, S in (('man', MEN), ('woman', WOM))}; sdr = {v: float(allr[v].std()) for v in allr}; o['dprime'] = {v: G[v] / np.sqrt((sdr[v] ** 2 + O[v + '-now'].std() ** 2) / 2) for v in G}
+    allr = {v: np.concatenate([O[s] for s in S]) for v, S in (('man', MEN), ('woman', WOM))}; sdr = {v: float(np.nanstd(allr[v])) for v in allr}; o['dprime'] = {v: G[v] / np.sqrt((sdr[v] ** 2 + np.nanstd(O[v + '-now']) ** 2) / 2) for v in G}
     o['T1'] = {v: auc(O[v + '-now'], allr[v]) for v in r}; rel = lambda s, v: (m(s) - r[v]) / G[v]; o['rel'] = {}
     for s in O:
         if '+' in s or s in MEN + WOM: continue
         v = 'woman' if s.startswith('woman') or s.endswith('-f') or 'af_' in s else 'man'; o['rel'][s] = (m(s) - np.mean(list(r.values()))) / np.mean(list(G.values())) if s == 'real-libri' else rel(s, v)
     o['relspk'] = {s: rel(s, 'man' if s in MEN else 'woman') for s in MEN + WOM}
-    d = O['man-now'] - O['man-before']; o['T3'] = [float(d.mean() / G['man']), float(d.std(ddof=1) / len(d) ** .5 / abs(G['man']))]
+    d = O['man-now'] - O['man-before']; d = d[np.isfinite(d)]; o['T3'] = [float(d.mean() / G['man']), float(d.std(ddof=1) / len(d) ** .5 / abs(G['man']))]
     o['T4'] = {}; o['T5'] = {}; ix = {s: {i: k for k, i in enumerate(F[s]['ids'])} for s in O}
-    def paired(a, b): return np.array([O[a][k] - O[b][ix[b][i]] for i, k in ix[a].items()])
+    def paired(a, b): return np.array([O[a][k] - O[b][ix[b][i]] for i, k in ix[a].items() if np.isfinite(O[a][k] - O[b][ix[b][i]])])
     from collections import defaultdict
     for t in sorted({flt(s) for s in O if fam(s) == 'fault'}):
         for base in ('', '+world') if t in ('f0flat', 'f0smooth', 'pulse', 'buzz', 'envbroad', 'envslow', 'envsteps') else ('',):
@@ -78,7 +80,7 @@ def report(O):
 if __name__ == '__main__':
     A = judges(); L = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else range(0, 13)
     for l in L:
-        for k in ('fault', 'tts', 'both'): A[f'{k}{l}'] = fitted(k, l)
+        for k in ('fault', 'tts', 'both') if l % 4 == 0 else ('fault',): A[f'{k}{l}'] = fitted(k, l)
         print(l, flush=True)
     for j, l in enumerate(LAY): A[f'knn{l}'] = knn(j); print('knn', l, flush=True)
     R = {k: report(O) for k, O in A.items() if 'man-now' in O and 'woman-now' in O}; json.dump(R, open(W + '/eval.json', 'w'), default=float); np.savez_compressed(W + '/clips.npz', **{f'{k}|{s}': v for k, O in A.items() for s, v in O.items()})

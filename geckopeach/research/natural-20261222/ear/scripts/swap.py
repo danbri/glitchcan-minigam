@@ -7,10 +7,10 @@ os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_
 import numpy as np, soundfile as sf
 from numba import njit
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-import wavlm, faults as F
+import jax, wavlm, faults as F
 from norm import norm
 from feats import embed
-W = sys.argv[1]; IDS = [s['id'] for s in json.load(open(H + '/../sentences.json'))][::2]
+W = sys.argv[1]; IDS = [s['id'] for s in json.load(open(H + '/../sentences.json'))][2::5]
 P = wavlm.load(W + '/m/wavlm-base-plus-pytorch_model.bin'); L = lambda s, i: sf.read(f'{W}/norm/{s}/{i}.wav')[0]
 @njit(cache=False)
 def dtw(C):
@@ -47,6 +47,7 @@ def job(base, donor, tag, ids):
         if os.path.exists(f'{W}/norm/swap-{tag}-u-slow/{i}.wav'): continue
         x, y = L(base, i), L(donor, i); A, B = an(x), an(y); sh = np.median(A['g'][A['v']]) - np.median(B['g'][B['v']]); B['g'] = B['g'] + sh
         for T, (Ax, Bx) in (('r', (A, warp(B, path(x, y)[:len(A['v'])]))), ('o', (warp(A, path(y, x)[:len(B['v'])]), B))):
+            if T == 'o' and tag.endswith('hum'): continue
             n = min(len(Ax['v']), len(Bx['v'])); a, b = ({k: v[:n] for k, v in q.items()} for q in (Ax, Bx))
             for c in range(8): E, S, G = ((a, b)[c >> k & 1] for k in (2, 1, 0)); put(f'swap-{tag}-' + ''.join('ro'[c >> k & 1] for k in (2, 1, 0)) + T, i, syn(E['e'], S['v'], S['a'], G['g']))
             if T == 'o': continue
@@ -58,4 +59,4 @@ def job(base, donor, tag, ids):
             for nm, (d, u) in parts.items(): put(f'swap-{tag}-d-{nm}', i, syn(d, a['v'], a['a'], a['g'])); put(f'swap-{tag}-u-{nm}', i, syn(u, a['v'], a['a'], a['g']))
         print(tag, i, flush=True)
 if __name__ == '__main__':
-    for b, d, t, n in (('real-bdl', 'man-now', 'bdl-us', 30), ('real-bdl', 'real-rms', 'bdl-hum', 30), ('real-slt', 'woman-now', 'slt-us', 30), ('real-slt', 'real-clb', 'slt-hum', 30)): job(b, d, t, IDS[:n])
+    for b, d, t, n in (('real-bdl', 'man-now', 'bdl-us', 12), ('real-bdl', 'real-rms', 'bdl-hum', 12), ('real-slt', 'woman-now', 'slt-us', 12), ('real-slt', 'real-clb', 'slt-hum', 12)): job(b, d, t, IDS[:n])
