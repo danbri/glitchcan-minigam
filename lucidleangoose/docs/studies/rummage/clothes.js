@@ -35,7 +35,7 @@ export function clothes(a, tris, ankles) {
     const place = (y, t, r) => { const [x, z] = mid(y); return [x + r * Math.cos(t), y, z + s * r * Math.sin(t)] }
     for (const [i, y, t, r] of own) { if (y < .185) { if (y > .115) { flesh[i] = .5; const p = place(y > .175 ? .13 : y, t, Math.min(r, .046)); for (let k = 0; k < 3; k++) pos[3 * i + k] = p[k] } continue }
       const k = Math.min(1, (.36 - y) / (.36 - OLD)), to = y > .36 ? y : .36 - (.36 - HEM - .004) * k ** 1.0, rest = Math.max(-.004, Math.min(.004, (r - radius(fit(Math.max(y, .25)), t)) * .5)) * step(.215, .25, y), p = place(to, t, mix(r, radius(tube(to), t) + rest, 1 - step(.33, .39, y))); for (let q = 0; q < 3; q++) pos[3 * i + q] = p[q]; flesh[i] = .1 }
-    const r = (t, y) => radius(tube(y), t), path = [[HEM + .034, -.0015], [HEM + .0335, .0008, .8], [HEM + .032, .0022], [HEM + .020, .0026], [HEM + .008, .0028], [HEM + .002, .0026], [HEM, .0012, .9], [HEM + .0004, -.0008, .7], [HEM + .003, -.0022, .5], [HEM + .03, -.0035, .4]]
+    const r = (t, y) => radius(tube(y), t), path = [[HEM + .040, -.0025], [HEM + .0395, .0008, .8], [HEM + .038, .0022], [HEM + .020, .0026], [HEM + .008, .0028], [HEM + .002, .0026], [HEM, .0012, .9], [HEM + .0004, -.0008, .7], [HEM + .003, -.0022, .5], [HEM + .03, -.0035, .4]]
     const b = band(40, path, (t, y, d) => place(y, t, r(t, y) + d), [.70, .66, .62]); if (s < 0) for (let j = 0; j < b.out.length; j += 3) [b.out[j + 1], b.out[j + 2]] = [b.out[j + 2], b.out[j + 1]]; made.push({ on: s > 0 ? 'right' : 'left', ...b })
   }
   // 3. The shoes: the old straps and toes become one smooth upper. The sole and the heel stay.
