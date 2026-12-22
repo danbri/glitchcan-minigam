@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 27 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 29 Planet theorems.
 
 ## Terrain cache
 
@@ -106,3 +106,27 @@ when trial + 10 µm is smaller than old. `Planet.actor_escape` and
 part of Parkie used to prevent retreat from a deeper contact. The browser
 test reproduces that ray. The sampling interval, bounds, moving poses
 and WGSL conversion from floats to micrometres remain empirical.
+
+## Ana’s posed triangles
+
+For triangle ABC, take `offset = eye − A`, `ab = B − A`, `ac = C − A`
+and ray direction `dir` in one coordinate frame. The Möller–Trumbore
+test uses these signed quantities.
+
+```text
+p = dir × ac         q = offset × ab
+den = ab · p         u = offset · p
+v = dir · q          t = ac · q
+```
+
+When `den ≠ 0`, `Planet.triangle_ray` proves that the ray at `t / den`
+reaches `A + (u / den) ab + (v / den) ac`. Let `s` be the sign of `den`.
+`Planet.triangle_hit_iff` proves that the tests `s u ≥ 0`, `s v ≥ 0`,
+`s u + s v ≤ |den|` and `s t > 0` accept exactly the nonnegative
+barycentric weights with positive ray parameter. Both windings include
+the edges and vertices. The test excludes the ray origin.
+
+These results use exact rationals for a single triangle. They do not
+cover zero determinants, tolerance choices, floating-point errors,
+pose updates or nearest-hit selection. The ray parameter gives distance
+in metres only for a unit direction in metre coordinates.

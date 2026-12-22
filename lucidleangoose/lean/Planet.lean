@@ -208,6 +208,49 @@ def rayPoint (origin dir : Point) (t : Rat) : Point :=
 def dot (a b : Point) : Rat :=
   a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
 
+def cross (a b : Point) : Point :=
+  (a.2.1 * b.2.2 - a.2.2 * b.2.1, a.2.2 * b.1 - a.1 * b.2.2, a.1 * b.2.1 - a.2.1 * b.1)
+
+/-- Measured from vertex A, the ray and barycentric coordinates give
+    the same point. offset is the eye minus A, and ab and ac are edges. -/
+theorem triangle_ray (offset dir ab ac : Point) :
+    let p := cross dir ac
+    let q := cross offset ab
+    let den := dot ab p
+    let u := dot offset p
+    let v := dot dir q
+    let t := dot ac q
+    den ≠ 0 → rayPoint offset dir (t / den) =
+      (u / den * ab.1 + v / den * ac.1, u / den * ab.2.1 + v / den * ac.2.1,
+       u / den * ab.2.2 + v / den * ac.2.2) := by
+  intro p q den u v t h
+  have coord (x d b c : Rat) (eq : den * x + t * d = u * b + v * c) :
+      x + t / den * d = u / den * b + v / den * c := by
+    have cancel := Rat.mul_inv_cancel den h
+    simp only [Rat.div_def]
+    grind
+  simp only [rayPoint, Prod.mk.injEq]
+  refine ⟨coord _ _ _ _ ?_, coord _ _ _ _ ?_, coord _ _ _ _ ?_⟩ <;>
+    simp only [den, u, v, t, p, q, dot, cross] <;> grind
+
+/-- Two-sided ray test on signed Möller–Trumbore numerators. Include all
+    three edges and require a strictly positive ray parameter. -/
+theorem triangle_hit_iff (den u v t : Rat) (h : den ≠ 0) :
+    let s : Rat := if den < 0 then -1 else 1
+    (0 ≤ s * u ∧ 0 ≤ s * v ∧ s * u + s * v ≤ March.absQ den ∧ 0 < s * t) ↔
+    0 ≤ u / den ∧ 0 ≤ v / den ∧ u / den + v / den ≤ 1 ∧ 0 < t / den := by
+  intro s
+  have pos : 0 < March.absQ den := by unfold March.absQ; grind
+  have scale (x : Rat) : x / den * March.absQ den = s * x := by
+    have cancel : x / den * den = x := Rat.div_mul_cancel h
+    unfold s March.absQ
+    grind
+  have le (x y : Rat) : x ≤ y ↔ x * March.absQ den ≤ y * March.absQ den := by
+    rw [← Rat.not_lt, ← Rat.not_lt, Rat.mul_lt_mul_right pos]
+  rw [le 0 (u / den), le 0 (v / den), le (u / den + v / den) 1,
+      ← Rat.mul_lt_mul_right (a := 0) (b := t / den) pos]
+  simp only [Rat.zero_mul, Rat.one_mul, Rat.add_mul, scale]
+
 /-- Apply one row of the actor rotation. The local origin maps to the
     camera eye, and the rotation alone maps the unit ray direction. -/
 theorem actor_ray (row localOrigin localDir : Point) (base s t eye worldDir : Rat)
