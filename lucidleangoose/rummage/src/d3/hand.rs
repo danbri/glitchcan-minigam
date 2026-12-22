@@ -27,7 +27,7 @@ const TWIST: f64 = -30.0;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.
-const HOME: [f64; 23] = [0.0, -12.0, -3.0, 32.0, 2.0, 38.0, 14.0, 36.0, 0.0, 41.0, 15.0, 40.0, -1.0, 43.0, 15.0, 44.0, -4.0, 43.0, 15.0, 2.0, -2.0, 14.0, 18.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.120, 0.015][(k - 3) % 4] } }
+const HOME: [f64; 23] = [0.0, -12.0, -3.0, 32.0, 2.0, 38.0, 14.0, 36.0, 0.0, 41.0, 15.0, 40.0, -1.0, 43.0, 15.0, 44.0, -4.0, 43.0, 15.0, 2.0, -2.0, 14.0, 18.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
 
 /// A usual relaxed posture (deg), the start of a simulation. The physics moves it from here.
 pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0, 36.0, 13.0, 39.0, 0.0, 38.0, 13.0, 43.0, 0.0, 36.0, 13.0, 0.0, 0.0, 12.0, 15.0];
@@ -38,13 +38,13 @@ pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 /// Body 3 seen as body 2 (one hinge for each digit), for the networks that practised with body 2. Angle of a digit: the sum of its joint angles times SHARE, less OFFSET (deg), so that the
 /// pads meet on the core at the same angle in both bodies. The same shares carry a torque of that hinge to the joints. Digit 1 is the mean of the middle, ring and little finger.
 /// Finger: knuckle, middle joint, end joint. Thumb: base, knuckle, end joint. Choice, tuned with the bin (docs/people-body/hands.md).
-pub const SHARE: [[f64; 3]; 2] = [[1.0, 0.5, 0.2], [1.0, 0.6, 0.3]]; pub const OFFSET: [f64; 3] = [83.0, 83.0, 35.0];
+pub const SHARE: [[f64; 3]; 2] = [[1.0, 0.116, 0.291], [1.0, 1.885, 0.221]]; pub const OFFSET: [f64; 3] = [39.8, 91.8, 27.4];
 /// The real pinch point lies further in front of the palm than the grip point of body 2. So the networks see the palm turned: wrist bend and side bend are this much (deg) more than in truth, and
 /// the grip point is where the pads of thumb, index and middle finger meet (m, palm frame, hand of 0.183 m).
-pub const TURNED: [f64; 2] = [20.0, 5.0]; pub const MEET: V3 = [0.012, -0.112, -0.069];
+pub const TURNED: [f64; 2] = [15.7, 25.1]; pub const MEET: V3 = [0.051, -0.183, -0.046];
 pub const SHAPE: [[(f64, f64); 3]; 2] = [[(43.0, 0.78), (46.0, 0.44), (20.0, 0.0)], [(17.0, 0.80), (12.0, 0.33), (9.0, 0.0)]];
 type View = ([[f64; 3]; 2], [f64; 3], [f64; 2], V3, f64);
-fn view() -> &'static View { static S: std::sync::OnceLock<View> = std::sync::OnceLock::new(); S.get_or_init(|| { let mut v = (SHARE, OFFSET, TURNED, MEET, 2.0); if let Ok(t) = std::env::var("FIRM") { v.4 = t.parse().unwrap(); } if let Ok(t) = std::env::var("TURN") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); v.2 = [x[0], x[1]]; if x.len() > 4 { v.3 = [x[2], x[3], x[4]]; } } if let Ok(t) = std::env::var("VIEW") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); for i in 0..3 { v.0[0][i] = x[i]; v.0[1][i] = x[3 + i]; v.1[i] = x[6 + i]; } } v }) }
+fn view() -> &'static View { static S: std::sync::OnceLock<View> = std::sync::OnceLock::new(); S.get_or_init(|| { let mut v = (SHARE, OFFSET, TURNED, MEET, 0.3); if let Ok(t) = std::env::var("FIRM") { v.4 = t.parse().unwrap(); } if let Ok(t) = std::env::var("TURN") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); v.2 = [x[0], x[1]]; if x.len() > 4 { v.3 = [x[2], x[3], x[4]]; } } if let Ok(t) = std::env::var("VIEW") { let x: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect(); for i in 0..3 { v.0[0][i] = x[i]; v.0[1][i] = x[3 + i]; v.1[i] = x[6 + i]; } } v }) }
 /// The joints of digit d of the right hand with their shares.
 fn digit(d: usize) -> ([(usize, f64); 9], usize) { let h = &HANDS[0]; let s = &view().0; let mut o = [(0, 0.0); 9]; if d == 2 { for (i, j) in [h.cmc[0], h.tmp, h.tip].into_iter().enumerate() { o[i] = (j, s[1][i]); } return (o, 3); }
     let (f, k) = if d == 0 { (0..1, 1.0) } else { (1..4, 1.0 / 3.0) }; let mut n = 0; for f in f { for (i, j) in [h.mcp[f], h.pip[f], h.dip[f]].into_iter().enumerate() { o[n] = (j, k * s[0][i]); n += 1; } } (o, n) }

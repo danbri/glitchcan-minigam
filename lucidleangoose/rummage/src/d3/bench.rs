@@ -9,7 +9,7 @@ pub struct Bench { pub sim: Sim, pub aim: [Option<Aim>; 2], /// Effort for the a
     pub hold: Vec<(usize, usize, usize, f64)>, /// 0: loose objects. 1: they cannot move. 2: a grip meter: it can slide but not turn, and has no weight.
     pub fixed: u8 }
 /// Stiffness (N m/rad) and damping of a wish for a joint.
-fn gain(n: usize) -> (f64, f64) { match n { 0 | 1 => (6.0, 0.25), 2 => (8.0, 0.25), 19 | 20 => (3.0, 0.03), 21 => (1.5, 0.015), 22 => (0.8, 0.008), _ => [(1.6, 0.02), (1.0, 0.012), (0.9, 0.010), (0.35, 0.004)][(n - 3) % 4] } }
+fn gain(n: usize) -> (f64, f64) { match n { 0 | 1 => (6.0, 0.25), 2 => (8.0, 0.25), 19 | 20 => (3.0, 0.03), 21 => (1.2, 0.030), 22 => (0.8, 0.008), _ => [(1.6, 0.02), (0.6, 0.024), (0.9, 0.010), (0.35, 0.004)][(n - 3) % 4] } }
 impl Bench {
     pub fn new(model: Arc<Model>) -> Bench { let base = Case { rim: 0.4, near: 6.0, side: 6.0, width: 0.4, span: 0.4, depth: 0.3, core: [0.5; 2], turn: 0.0, strength: 1.0, mu: 0.6, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 1, steps: false };
         let mut sim = Sim::new(model, base); sim.objs.clear(); let mut h = vec![true; ND]; for j in 0..NJ { if is_hand(j) { h[j + 6] = false; } } sim.held = Some(h); sim.tendon.loose = [true; 2]; let n = sim.tendon.act.len(); let mut b = Bench { sim, aim: [None; 2], effort: [1.0; 2], drive: vec![0.0; n], base, squeeze: vec![], hold: vec![], fixed: 0 }; b.arms([[45.0, 10.0, 0.0, 95.0]; 2]); b }

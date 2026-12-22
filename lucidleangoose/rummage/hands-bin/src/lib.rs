@@ -38,3 +38,5 @@ fn fresh(n: usize) -> App { let md = Arc::new(person(&CAST[n % CAST.len()])); le
     let hits: Vec<_> = s.contacts.iter().filter(|c| c.lam[0] / DT * s.model.dim.mass > 0.05).take(40).collect(); put(hits.len() as f64); for i in 0..40 { if let Some(c) = hits.get(i) { for x in c.pt { put(x); } put(c.lam[0] / DT * s.model.dim.mass); } else { for _ in 0..4 { put(0.0); } } }
     for l in lines(s) { put(l.len().min(12) as f64); for i in 0..12 { let v = l.get(i).copied().unwrap_or([0.0; 3]); for x in v { put(x); } } }
     a.out.as_ptr() }
+/// 1 while the simulation is sound. 0: a speed or a place is out of all bounds, and `hand_step` does nothing more. The page then starts the person again.
+#[no_mangle] pub extern "C" fn hand_ok() -> u32 { app().play.bench.sim.finite() as u32 }

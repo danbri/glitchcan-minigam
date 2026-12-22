@@ -4,8 +4,7 @@ use super::{bench::*, body::*, felt, hand::*, math::*, world::*}; use std::sync:
 pub const RELAX: usize = 0; pub const FIST: usize = 1; pub const POINT: usize = 2; pub const PINCHED: usize = 3; pub const SPREAD: usize = 4; pub const BALL: usize = 5; pub const CUP: usize = 6; pub const OPEN: usize = 7;
 const N: f64 = f64::NAN;
 /// Radius of the ball, radius of the cup and half the length of the straight part of the cup (m), masses (kg).
-pub const BALL_R: f64 = 0.033; pub const CUP_R: f64 = 0.029; pub const CUP_L: f64 = 0.036; const BALL_M: f64 = 0.06; const CUP_M: f64 = 0.25; const CLOSE: f64 = 0.9; /// Activation of the finger flexors on the cup.
-const GRIP: f64 = 0.17;
+pub const BALL_R: f64 = 0.033; pub const CUP_R: f64 = 0.029; pub const CUP_L: f64 = 0.036; const BALL_M: f64 = 0.06; const CUP_M: f64 = 0.25; const CLOSE: f64 = 0.9;
 pub struct Play { pub bench: Bench, pub pose: [usize; 2], pub since: [f64; 2], /// Wish for the wrist: turn, bend, to the thumb side (deg). NAN: relaxed.
     pub wrist: [[f64; 3]; 2], /// Which object a hand has.
     pub has: [Option<usize>; 2], /// Muscles get tired this many times faster than in a person; 0: they do not tire.
@@ -16,30 +15,35 @@ impl Play {
     pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[42.0, 8.0, 26.0, 82.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
     fn drop(&mut self, h: usize) { if let Some(i) = self.has[h].take() { self.bench.sim.objs.remove(i); for x in self.has.iter_mut().flatten() { if *x > i { *x -= 1; } } } }
     /// Choose a pose for a hand (0 right, 1 left). A pose that needs the wrist in one place sets it.
-    pub fn choose(&mut self, h: usize, p: usize) { self.drop(h); self.pose[h] = p; self.since[h] = 0.0; self.wrist[h] = match p { RELAX => [20.0, N, N], BALL => [65.0, -20.0, 0.0], CUP => [0.0, -20.0, 0.0], SPREAD | OPEN => [20.0, -5.0, 0.0], _ => [20.0, -20.0, 0.0] }; }
+    pub fn choose(&mut self, h: usize, p: usize) { self.drop(h); self.pose[h] = p;
+        self.wrist[h] = match p { RELAX => [20.0, N, N], BALL => [65.0, -20.0, 0.0], CUP => [0.0, -20.0, 0.0], SPREAD | OPEN => [20.0, -5.0, 0.0], _ => [20.0, -20.0, 0.0] }; }
     pub fn tick(&mut self) {
         let b = &mut self.bench; b.hold.clear(); b.squeeze.clear(); b.drive.copy_from_slice(&self.user); let u = 1.0 / b.sim.model.dim.len; let mut fixed = false; let time = DT * b.sim.model.dim.time();
-        for h in 0..2 { let t = self.since[h]; let early = t < 0.35; let (come, go) = if self.pose[h] == CUP { (0.5, 1.5) } else { (0.15, CLOSE) }; let up = [-8.0, 24.0, 4.0, 0.0];
-            let (mut a, e) = match self.pose[h] { RELAX => ([N; 23], 1.0),
+        for h in 0..2 { let t = self.since[h]; let early = t < 0.35; let go = CLOSE; let up = [-8.0, 24.0, 4.0, 0.0];
+            let empty = matches!(self.pose[h], BALL | CUP) && self.has[h].is_none(); // the hand opens; the object comes when its place is free
+            let (mut a, e) = match if empty { OPEN } else { self.pose[h] } { RELAX => ([N; 23], 1.0),
                 FIST => (aim([74.0, 76.0, 78.0, 82.0], [0.0; 4], [98.0; 4], [56.0; 4], if early { up } else { [24.0, 16.0, 30.0, 40.0] }), 1.6),
                 POINT => (aim([2.0, 76.0, 78.0, 82.0], [0.0; 4], [4.0, 98.0, 98.0, 98.0], [2.0, 56.0, 56.0, 56.0], if early { up } else { [24.0, 16.0, 26.0, 34.0] }), 4.0),
                 PINCHED => (aim([49.0, 28.0, 22.0, 18.0], [2.0, 0.0, 0.0, 0.0], [34.0, 26.0, 22.0, 20.0], [10.0, 10.0, 10.0, 10.0], [17.0, 12.0, 9.0, -4.0]), 2.0),
-                SPREAD => (aim([-4.0; 4], [16.0, 2.0, -12.0, -22.0], [3.0; 4], [2.0; 4], [-24.0, 6.0, 0.0, -4.0]), 4.0),
-                OPEN => (aim([0.0; 4], [0.0; 4], [3.0; 4], [2.0; 4], [-14.0, 6.0, 2.0, 0.0]), 4.0),
+                SPREAD => (aim([-4.0; 4], [16.0, 2.0, -12.0, -22.0], [3.0; 4], [2.0; 4], [-24.0, 6.0, 0.0, -4.0]), 2.0),
+                OPEN => (aim([0.0; 4], [0.0; 4], [3.0; 4], [2.0; 4], [-14.0, 6.0, 2.0, 0.0]), 2.0),
                 BALL => (aim([34.0, 32.0, 34.0, 40.0], [6.0, 2.0, -3.0, -8.0], [44.0, 48.0, 46.0, 44.0], [22.0; 4], if early { up } else { [14.0, 14.0, 22.0, 26.0] }), 0.5),
-_ => { let open = [-10.0, 26.0, 0.0, 0.0]; let (mut a, mut e) = (aim([0.0; 4], [0.0; 4], [8.0; 4], [4.0; 4], open), 4.0); // the long flexors close round the cup, then the thumb
-                    if t > 0.62 { for x in a[3..19].iter_mut() { *x = N; } let g = GRIP * ((t - 0.62) / 0.3).min(1.0); let up = if t < 1.0 { 0.0 } else { g }; if t > 1.0 { for x in a[19..].iter_mut() { *x = N; } } else { e = 2.0; }
-                        for (i, c) in b.sim.model.tendons.iter().enumerate() { if c.hand == h { let n = c.name; b.drive[i] += if n.starts_with("deep") || n.starts_with("superf") || n.starts_with("inter") { g } else if n == "opponens" || n.ends_with("thumb flexor") || n == "short thumb abductor" { up * 1.4 } else { 0.0 }; } } }
-                    (a, e) } };
-            a[..3].copy_from_slice(&self.wrist[h]); b.aim[h] = Some(a); b.effort[h] = e * (t / 0.3).clamp(0.05, 1.0);
+                // The fingers go round the cup, and the thumb comes from the other side.
+                _ => (aim([16.3, 16.3, 18.3, 21.3], [3.0, 1.0, -2.0, -5.0], [7.2; 4], [59.2; 4], if early { [-14.0, 26.0, 0.0, 0.0] } else { [17.8, -14.8, 22.8, -10.2] }), 1.06) };
+            if empty { if self.pose[h] == CUP { for f in 0..4 { a[3 + 4 * f] = -12.0; a[5 + 4 * f] = -2.0; } } a[19..].copy_from_slice(&if self.pose[h] == BALL { up } else { [-14.0, 26.0, 0.0, 0.0] }); }
+            a[..3].copy_from_slice(&self.wrist[h]); b.aim[h] = Some(a); b.effort[h] = e * if !empty { (t / if matches!(self.pose[h], BALL | CUP) { 0.6 } else { 0.3 }).clamp(0.05, 1.0) } else { 1.2 };
             if self.pose[h] == PINCHED && t > 0.4 { b.squeeze.push((h, 0, 4, 8.0 / b.sim.model.dim.mass)); }
             if self.pose[h] == BALL || self.pose[h] == CUP { let ball = self.pose[h] == BALL; let l = HAND_LENGTH * b.sim.model.dim.hand;
-                if self.has[h].is_none() && t > come { let r = if ball { BALL_R } else { CUP_R } * u; let x = b.at_palm(h, if ball { [0.02, -0.52, -(r + 0.0135 * l / 0.19) / l] } else { [-0.03, -0.44, -(r + 0.0125 * l / 0.19) / l] });
+                if empty { let r = if ball { BALL_R } else { CUP_R } * u; let x = b.at_palm(h, if ball { [0.02, -0.52, -(r + 0.0135 * l / 0.19) / l] } else { [0.153, -0.602, -(r + 0.0129 * l / 0.19) / l] });
                     let s = b.sim.kin.r[HANDS[h].palm]; let m = if ball { BALL_M } else { CUP_M } / b.sim.model.dim.mass; let (r2, h2) = (0.4 * r * r, (2.0 * CUP_L * u).powi(2) / 12.0);
                     // The cup stands along the line across the palm, with its top to the thumb side.
-                    let q = quat(&if ball { s } else { turn(&s, 2, -0.08) }); let (i, cap) = if ball { ([m * r2; 3], ([0.0; 3], [0.0; 3], r)) } else { ([m * r2, m * (r2 + h2), m * (r2 + h2)], ([-CUP_L * u, 0.0, 0.0], [CUP_L * u, 0.0, 0.0], r)) };
-                    b.put(x, q, m, i, vec![cap], if ball { [0.9, 0.35, 0.2] } else { [0.85, 0.88, 0.92] }); self.has[h] = Some(b.sim.objs.len() - 1); }
-                if let Some(o) = self.has[h] { if t < go { fixed = true; } let f = 1.3 / b.sim.model.dim.mass; if ball && t > 0.4 { let s = ((t - 0.4) / 0.3).min(1.0); for d in 0..5 { b.hold.push((h, d, o, f * s * if d == 4 { 2.4 } else { 1.0 })); } } } }
+                    let q = quat(&if ball { s } else { turn(&s, 2, -0.026) }); let (i, cap) = if ball { ([m * r2; 3], ([0.0; 3], [0.0; 3], r)) } else { ([m * r2, m * (r2 + h2), m * (r2 + h2)], ([-CUP_L * u, 0.0, 0.0], [CUP_L * u, 0.0, 0.0], r)) };
+                    // Not while the hand still turns or opens. The place moves away from the palm by up to 8 mm until it is free.
+                    let still = HANDS[h].all().iter().all(|j| b.sim.qd[j + 6].abs() < 0.6 * b.sim.model.dim.time()) && b.sim.q[HANDS[h].cmc[1]].to_degrees() > 11.0; let out = mv(&b.sim.kin.r[HANDS[h].palm], [0.0, 0.0, if h == 0 { -0.001 * u } else { 0.001 * u }]);
+                    let free = |x: V3| { let o = Obj::new(x, q, m, i, vec![cap], [0.0; 3]); let (p, e) = (o.place(cap.0), o.place(cap.1)); b.sim.model.caps.iter().filter(|c| skin(c.zone) && (c.zone > 6) == (h == 1)).all(|c| { let (y, z) = seg_seg(p, e, b.sim.place(c.body, c.a), b.sim.place(c.body, c.b)); len(sub(y, z)) > r + c.r - 0.002 * u }) };
+                    let at = if still { (0..9).map(|n| add(x, mul(out, n as f64))).find(|x| free(*x)) } else { None };
+                    if let Some(x) = at { b.put(x, q, m, i, vec![cap], if ball { [0.9, 0.35, 0.2] } else { [0.85, 0.88, 0.92] }); self.has[h] = Some(b.sim.objs.len() - 1); } else { self.since[h] = -time; } }
+                if let Some(o) = self.has[h] { if t < go { fixed = true; } let f = if ball { 1.3 } else { 0.905 } / b.sim.model.dim.mass; if t > 0.4 { let s = ((t - 0.4) / 0.3).min(1.0); for d in 0..5 { b.hold.push((h, d, o, f * s * if d == 4 { 2.4 } else { 1.0 })); } } } }
             self.since[h] += time; }
         b.fixed = fixed as u8; b.sim.tendon.tires = self.tire > 0.0; b.step();
         if self.tire > 0.0 { let p = &mut b.sim.tendon; for i in 0..p.act.len() { p.tired[i] = felt::fatigue(p.tired[i], p.act[i], felt::rates(ARM + 4), time * (self.tire - 1.0)); } } else { b.sim.tendon.tired.iter_mut().for_each(|x| *x = 0.0); }
