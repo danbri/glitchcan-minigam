@@ -17,18 +17,21 @@ pub fn draw(set: Set, rng: &mut Rng) -> Case {
     Case { rim, core_u, strength, near: rng.range(0.29, 0.35), width: rng.range(0.32, 0.40), depth: rng.range(0.22, 0.28), core_th: rng.range(-3.1, 3.1), mu: rng.range(0.6, 1.0), junk: (rng.u() * 4.0) as usize, seed: rng.next() }
 }
 #[derive(Clone)]
-pub struct Env { pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], fast: [f64; NT], slow: [f64; NT], last: [f64; 5], core0: f64, phi: f64, pub done: bool, pub won: bool, pub effort: f64 }
+pub struct Env { pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], fast: [f64; NT], slow: [f64; NT], last: [f64; 5], core0: f64, phi: f64, pub done: bool, pub won: bool, pub effort: f64, pub touched: bool, pub had: bool, pub top: f64 }
 impl Env {
     pub fn new(case: Case, hand: Option<(f64, f64, f64)>) -> Env {
         let sim = Sim::new(case, hand); let core0 = sim.bodies[CORE].p[1];
-        let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 5], core0, phi: 0.0, done: false, won: false, effort: 0.0 }; e.phi = e.potential(); e
+        let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 5], core0, phi: 0.0, done: false, won: false, effort: 0.0, touched: false, had: false, top: 0.0 }; e.phi = e.potential(); e
     }
     /// Practice also starts part-way through the task. Tests always start from the standing rest pose.
     pub fn practice(rng: &mut Rng) -> Env {
-        let c = draw(Set::Practice, rng); let z = rng.u(); if z < 0.35 { return Env::new(c, None); }
+        let c = draw(Set::Practice, rng); let z = rng.u(); if z < 0.3 { return Env::new(c, None); }
         let fl = c.rim - c.depth; let cx = c.near + 0.055 + c.core_u * (c.width - 0.11); let (lo, hi) = (c.near + 0.075, c.near + c.width - 0.075);
-        let h = if z < 0.7 { ((cx + 0.02 * rng.normal()).clamp(lo, hi), fl + rng.range(0.09, 0.16) , rng.range(20.0, 50.0)) } else { (rng.range(lo, hi), rng.range(c.rim, c.rim + 0.2), rng.range(-10.0, 50.0)) };
-        Env::new(c, Some(h))
+        if z < 0.55 { for _ in 0..4 { // the open hand is already around the core
+            let mut e = Env::new(c, Some(((cx + 0.012 * rng.normal()).clamp(lo, hi), fl + rng.range(0.04, 0.07), rng.range(15.0, 50.0)))); let mut s = e.sim.clone(); let u = s.act; s.step(&u);
+            if s.worst_gap() > -0.002 { e.t = 180; return e; } } }
+        let h = if z < 0.75 { ((cx + 0.02 * rng.normal()).clamp(lo, hi), fl + rng.range(0.09, 0.16) , rng.range(20.0, 50.0)) } else { (rng.range(lo, hi), rng.range(c.rim, c.rim + 0.2), rng.range(-10.0, 50.0)) };
+        let mut e = Env::new(c, Some(h)); e.t = 120; e
     }
     pub fn gripped(&self) -> bool {
         // Both digits press the core, from opposite sides.
@@ -43,7 +46,7 @@ impl Env {
     }
     fn potential(&self) -> f64 {
         let k = self.sim.bodies[CORE].p; let g = self.gripped(); let goal = self.sim.case.rim + 0.10; let up = ((k[1] - self.core0) / (goal - self.core0)).clamp(0.0, 1.0);
-        let d = self.way(); -2.0 * d + 0.4 * exp(-(d / 0.04) * (d / 0.04)) + if g { 0.6 + 3.0 * up } else { 0.0 }
+        let d = self.way(); -2.0 * d + 0.4 * exp(-(d / 0.04) * (d / 0.04)) + if g { 0.8 + 4.0 * up } else { 0.15 * ((self.sim.push(4, CORE) > 0.2) as u8 + (self.sim.push(5, CORE) > 0.2) as u8) as f64 }
     }
     pub fn step(&mut self, exc: &[f64; NM]) -> f64 {
         let mut tc = [0.0; NT];
@@ -55,7 +58,8 @@ impl Env {
         self.t += 1; let work: f64 = exc.iter().map(|x| x * x).sum(); self.effort += work;
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi;
         let c = self.sim.case; let k = self.sim.bodies[CORE].p;
-        if self.gripped() && k[1] > c.rim + 0.06 { self.held += 1; r += 0.15; } else { self.held = 0; }
+        let grip = self.gripped(); self.had |= grip; self.touched |= self.sim.push(4, CORE) + self.sim.push(5, CORE) > 0.2; if grip { self.top = self.top.max(k[1] - self.core0); }
+        if grip && k[1] > c.rim + 0.06 { self.held += 1; r += 0.15; } else { self.held = 0; }
         if self.held >= HOLD { self.won = true; self.done = true; r += 5.0; }
         if !self.sim.finite() { self.done = true; r = -5.0; }
         if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } // the core is on the ground outside
@@ -101,4 +105,12 @@ impl Script {
         if squeeze < 0.0 { tau[4] = 2.0 * (want[4] - q[4]) - 0.02 * qd[4]; tau[5] = 2.0 * (want[5] - q[5]) - 0.02 * qd[5]; } else { tau[4] = -squeeze; tau[5] = squeeze; }
         e.sim.excite_for(&tau, 0.03)
     }
+}
+
+/// Muscle excitation = posture reflex + the policy's own drive to each muscle. The reflex senses only joint angle and speed: it
+/// carries the weight of a nominal body and damps motion. The scripted opponent has the same reflex. It knows nothing of the task.
+pub fn excitation(e: &Env, a: &[f32]) -> [f64; NM] {
+    const GAIN: [f64; NJ] = [0.07, 0.10, 0.10, 0.14, 0.30, 0.30]; const DAMP: [f64; NJ] = [90.0, 22.0, 13.0, 1.2, 0.012, 0.012];
+    let qd = e.sim.qd(); let mut t = e.sim.gravity_hold(); for j in 0..NJ { t[j] -= DAMP[j] * qd[j]; }
+    let mut u = e.sim.excite_for(&t, 0.03); for m in 0..NM { u[m] = (u[m] + GAIN[m / 2] * a[m] as f64).clamp(0.0, 1.0); } u
 }

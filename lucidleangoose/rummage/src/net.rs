@@ -20,7 +20,8 @@ impl Net {
     pub fn back(&self, t: &Tape, d: &[f32], g: &mut [f32]) {
         let k = self.n.len(); let mut o = self.w.len(); let mut d = d.to_vec();
         for l in (0..k - 1).rev() { let (ni, no) = (self.n[l], self.n[l + 1]); o -= ni * no + no; let mut e = vec![0f32; ni];
-            for i in 0..ni { let v = t.a[l][i]; let row = &self.w[o + i * no..o + (i + 1) * no]; let gr = &mut g[o + i * no..o + (i + 1) * no]; let mut s = 0f32; for j in 0..no { gr[j] += v * d[j]; s += row[j] * d[j]; } e[i] = s; }
+            for i in 0..ni { let v = t.a[l][i]; let row = &self.w[o + i * no..o + (i + 1) * no]; let gr = &mut g[o + i * no..o + (i + 1) * no]; for (g, d) in gr.iter_mut().zip(&d) { *g += v * d; }
+                let mut s = [0f32; 16]; let (rc, dc) = (row.chunks_exact(16), d.chunks_exact(16)); let rest: f32 = rc.remainder().iter().zip(dc.remainder()).map(|(a, b)| a * b).sum(); for (r, d) in rc.zip(dc) { for q in 0..16 { s[q] += r[q] * d[q]; } } e[i] = rest + s.iter().sum::<f32>(); }
             for j in 0..no { g[o + ni * no + j] += d[j]; } if l > 0 { for i in 0..ni { e[i] *= slope(t.z[l][i]); } } d = e; }
     }
     pub fn save(&self, extra: &[f32]) -> Vec<u8> { let mut b = vec![]; b.extend((self.n.len() as u32).to_le_bytes()); for n in &self.n { b.extend((*n as u32).to_le_bytes()); } for w in self.w.iter().chain(extra) { b.extend(w.to_le_bytes()); } b }
@@ -31,4 +32,3 @@ pub struct Adam { m: Vec<f32>, v: Vec<f32>, t: i32 }
 impl Adam { pub fn new(n: usize) -> Adam { Adam { m: vec![0.0; n], v: vec![0.0; n], t: 0 } }
     pub fn step(&mut self, w: &mut [f32], g: &[f32], lr: f32, clip: f32) { self.t += 1; let l = g.iter().map(|x| x * x).sum::<f32>().sqrt(); let s = if l > clip { clip / l } else { 1.0 }; let (c1, c2) = (1.0 - 0.9f32.powi(self.t), 1.0 - 0.999f32.powi(self.t));
         for i in 0..w.len() { let g = g[i] * s; self.m[i] = 0.9 * self.m[i] + 0.1 * g; self.v[i] = 0.999 * self.v[i] + 0.001 * g * g; w[i] -= lr * (self.m[i] / c1) / ((self.v[i] / c2).sqrt() + 1e-5); } } }
-pub fn excitation(a: &[f32], out: &mut [f64]) { for i in 0..out.len() { out[i] = (0.12 + 0.3 * a[i] as f64).clamp(0.0, 1.0); } }
