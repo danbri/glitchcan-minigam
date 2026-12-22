@@ -1,7 +1,7 @@
 # Reference values from more real men (2026-12-22)
 
-Status: **plan, written and pushed before any value was read.** The results are added below the plan when they exist.
-Record at the end: docs/geckopeach-men-20261222.md. Nothing in `geckopeach/src` or `geckopeach/data` changes. No voice is adopted.
+Status: complete. Sections 1 to 6 are the plan; it was pushed before any value was read. Section 7 was added at the end.
+Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md. Nothing in `geckopeach/src` or `geckopeach/data` changes. No voice is adopted.
 
 ## 1. Questions
 
@@ -88,3 +88,30 @@ A fault by this rule says "not like a real man". It does not say that listeners 
 | 12 | vowel levels too equal, no level fall in the sentence | SD of the vowel level, fall |
 | 13 | formant contrast at 500 to 1000 Hz too small | spectral contrast |
 | 14 | formants stand still in long vowels | F2 speed in vowels of 110 ms or more |
+
+## 7. Results, files, how to run (added at the end)
+
+Counts (`counts.txt`): the live man is outside the seven men in 43 % of 545 simple measures and has 16.0 % faults; the held-out real man jmk 42 % and 9.9 %; one man against
+the other six 18 to 41 % and 1.8 to 8.8 %. Over 6 SD: engine 3.7 %, jmk 0.5 %, the men 0 to 0.9 %. 82 simple robust faults that are also outside with jmk.
+Added after the first table was read (not blind): `glide.*` (change of F1 and F2 from 20 to 80 % of a stressed vowel) and the check with jmk (`out8`).
+
+| file | what |
+|---|---|
+| `reference.json` | the targets: for each measure the values of the seven men, mean, SD, range, SE; `faults_of_man_20261222` is the list of the live man |
+| `table.json`, `table.md` | all measures with all conditions and verdicts |
+| `tokens/*.json.gz` | one row for each token (measured numbers only, no sound), 18 sets; `*m1` = VCTK mic1 |
+| `sentences.json`, `aligncheck.txt`, `counts.txt` | prompts, aligner check, counts and controls |
+
+Names: `band.<vowel>.<kHz>` dB re the level below 1 kHz; `F1.<vowel>` Hz (`@4700`, `@5300`: other Burg ceiling); `locus.<c>.slope`, `.at1500`; `cv.<c>.dF2.<ms>` F2 distance to
+mid-vowel in %; `vc.` the same before the closure; `stop.<c>.closure` ms, `.voicebar`, `.closelevel` dB re the vowel; `flap.<c>` = medial, before a weak vowel; `vot.<c>` ms;
+`burst.<c>.`, `fric.<c>.` `level` dB re the vowel, `cog`, `peak` Hz, `b01 b12 b24 b48` share of the bands 0-1, 1-2, 2-4, 4-8 kHz in dB; `nasal.<n>.<Hz>` dB re the vowel;
+`nasality.<side>.<A1P0 or A1P1>.<ms>` oral minus nasal context, dB; `dur.` ms; `src.` source; `move.` % in 10 ms; `f0.fall` semitones; `level.fall` dB.
+
+Compare a voice with the men (renders, aligns, measures; about 5 s for each sentence; needs Node, pocketsphinx, parselmouth, soundfile):
+
+    python3 -I geckopeach/research/men-20261222/scripts/compare.py man --n 100 --top 40
+    python3 -I geckopeach/research/men-20261222/scripts/compare.py man --tokens geckopeach/research/men-20261222/tokens/e_man.json.gz   # from a finished token table
+
+Use 100 sentences for consonant measures; with 8 sentences only 338 of 737 measures have 5 tokens. A fit must use the range and the SD, not the mean of one man, and must keep
+the measures that are in the range now. `scripts/named.py table.json` prints the named faults; `scripts/prep.py`, `measure.py`, `study.py`, `report.py` made the tables (the recordings were
+deleted after the run; `prep.py` reads the Hub files again).
