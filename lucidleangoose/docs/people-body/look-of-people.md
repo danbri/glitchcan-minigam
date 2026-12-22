@@ -33,9 +33,12 @@ Reference with the stretch removed: `ana/look-target.jpg`. State after the first
 |---|---|---|
 | Face | the 25 muscle pairs, no left-right difference, no lumps | done (`PLAIN` in `faces/head.js`) |
 | Skin | the smooth skin of the first version (`oldSkin`); no spots, scars, redness. The detailed skin stays behind a button of the faces page and for other people | done |
-| Eyes | green, iris [.085, .115, .055] linear | done |
-| Resting face | puzzled: `RESTING.Ana` in `faces/expressions.js`, muscle pulls that an expression, danger or effort replaces | done |
+| Eyes | green, iris [.085, .115, .055] linear; eyes 10 % larger (`wide` in `faces/face.js`), larger iris and pupil, upper lid a little over the iris, no lower lashes, short upper lashes, neat brows | done |
+| Resting face | relaxed and confident (second message of the owner, below; it replaces "puzzled", which stays as an expression): `RESTING.Ana` in `faces/expressions.js`, muscle pulls that an expression, danger or effort replaces | done |
 | Hair colour | slightly reddish brown, melanin [1.05, .95] | done, to be judged with the new cut |
 | Hair cut | shoulder length, even ends, full straight fringe down to the brows, smooth fall | in work |
 | Hands | the five-finger hands with muscles on the same body | on the hands page; other tasks with body 3 |
 | Skills | dance, bin (rummage), orchard | dance and bin on study pages; all in the app `#ana`, see `../one-platform.md` |
+
+Second message of the owner, about 22:15 UTC, about the live look: "the rest looks like a prison documentary, weird haircut, eyes tiny pinheads, scared default face, blotchier skin. No makeup needed but shouldn't look default distressed. Eyes should be relaxed, confident and not "ai assistant" in tone. Larger eyes and pupils is acceptable but not make up /mascara. Just a face."
+What made the face look distressed: inner brows up, lids wide open, small pupils, dotted lashes under the eyes, red and dark patches in the skin colour. All are changed.
