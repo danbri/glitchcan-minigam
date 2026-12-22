@@ -11,7 +11,7 @@
 // 1.3 ms an evaluation on a desktop CPU: the full march (intersectField) took 120 ms a ray, this one takes a few.
 // Design and costs: docs/navigation-20261215.md, "Long press on a character".
 import { Matrix4, Ray, Vector3 } from 'three'
-import { airExit, regionDistance } from './field-sample.js'
+import { airExit, ellipsoidHit, regionDistance } from './field-sample.js'
 
 const inverse = new Matrix4(),
   local = new Ray(),
@@ -82,6 +82,15 @@ function boxDistance(g, p) {
  * (an ellipsoid's estimate can be a little long, as intersectField's 0.85). Gives up (null) past deadline (ms).
  */
 export function marchRegions(regions, origin, dir, t0, t1, eps, steps = 64, deadline = Infinity) {
+  if (regions.length === 1 && steps > 0 && t0 <= t1) {
+    const { shapes } = regions[0].g
+    if (shapes.length === 1 && shapes[0].type === 'ellipsoid') {
+      if (performance.now() > deadline) return null
+      const hit = ellipsoidHit(shapes[0], origin, dir, t0, t1)
+      if (hit != null) return hit
+      // A finger also selects a near miss within its pixel tolerance.
+    }
+  }
   // one cut region (a cave's rock): start where the ray leaves the air of its cutters (lean/AirExit.lean)
   let t = regions.length === 1 ? airExit(regions[0].g, origin, dir, t0, t1) : t0
   for (const r of regions) r.lo = -Infinity

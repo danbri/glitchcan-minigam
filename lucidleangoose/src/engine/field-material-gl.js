@@ -17,29 +17,39 @@ const v = new T.Vector3(),
   q = new T.Quaternion(),
   bq = new T.Quaternion()
 
+// Reuse the minimizing station found by the distance query, including on
+// sweeps of varying width. Apply the ramp before the region joins its paint.
+const station = {}, pigment = new T.Vector3()
+function paintAt(s, p) {
+  const d = primitiveDistance(s, p, station)
+  pigment.copy(s.color)
+  if (s.type === 'sweep' && s.endColor) pigment.lerp(s.endColor, station.along)
+  return d
+}
+
 // The paint and finish of a region at a point, as the field shader's surfaceAt chooses them: in a smooth
 // union the nearer primitive's finish and the paints mixed with the join's polynomial weight; in other
-// operations the first primitive's. (A sweep's paint is its start colour here: its gradient is not baked.)
+// operations the first primitive's.
 function surfaceOf(g, p, out) {
   const shapes = g.shapes
   let s = shapes[0]
-  let a = primitiveDistance(s, p)
+  let a = paintAt(s, p)
   out.finish = s.finish
-  out.r = s.color.x
-  out.g = s.color.y
-  out.b = s.color.z
+  out.r = pigment.x
+  out.g = pigment.y
+  out.b = pigment.z
   out.e = s.emit
   if (g.op !== 'smoothUnion') return out
   const k = g.k
   for (let j = 1; j < shapes.length; j++) {
     s = shapes[j]
-    const b = primitiveDistance(s, p)
+    const b = paintAt(s, p)
     const delta = a - b
     const t = k > 0 ? Math.min(1, Math.max(0, 0.5 + (0.5 * delta) / Math.max(k, 1e-12))) : delta > 0 ? 1 : 0
     if (b < a) out.finish = s.finish
-    out.r += (s.color.x - out.r) * t
-    out.g += (s.color.y - out.g) * t
-    out.b += (s.color.z - out.b) * t
+    out.r += (pigment.x - out.r) * t
+    out.g += (pigment.y - out.g) * t
+    out.b += (pigment.z - out.b) * t
     out.e += (s.emit - out.e) * t
     const h = Math.max(0, k - Math.abs(delta))
     a = Math.min(a, b) - (0.25 * h * h) / Math.max(1e-12, k)

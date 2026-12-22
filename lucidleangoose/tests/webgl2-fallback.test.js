@@ -136,6 +136,26 @@ test('startStage: WebGPU when it starts; WebGL2 with the reason when it does not
   assert.equal(forced.state.active, 'webgl2')
 })
 
+test('WebGL2 bakes the full sweep paint ramp through the rounded caps', () => {
+  const program = compileField({
+    fieldVersion: 1, root: {
+      type: 'sweep',
+      params: { start: [-1,0,0], control: [0,0,0], end: [1,0,0], radii: [.2,.2,.2] },
+      material: { color: [1,0,0], endColor: [0,0,1] },
+    },
+  })
+  const g = bakeSurface(program, 24)
+  const pos = g.getAttribute('position'), col = g.getAttribute('fPaint')
+  let tips = 0
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), t = Math.max(0, Math.min(1, .5 + .5 * x))
+    if (x > 1) tips++
+    assert.ok(Math.abs(col.getZ(i) - t) < 1e-6 && Math.abs(col.getX(i) - (1 - t)) < 1e-6)
+  }
+  assert.ok(tips > 0)
+  g.dispose()
+})
+
 test('A field program (no triangles) bakes to a closed, coloured mesh for WebGL2', () => {
   const program = compileField({
     fieldVersion: 1,
