@@ -1,0 +1,84 @@
+//! Step reflex: when the moving mass centre will pass the edge of the feet, one foot steps to the place where the fall can stop.
+//! The place is the predicted capture point of an inverted pendulum (xi = com + vcom / omega). All of it is torque requests to the
+//! muscle pairs, as in the balance reflex; nothing is moved directly. Record: docs/people-body/ana-push.md
+use super::{body::*, math::*, world::*};
+use libm::{exp, sqrt};
+pub const NP: usize = 18;
+/// Values found by `step3` (cross-entropy search on pushes).
+pub const STEP: Gains = Gains { p: [0.012, 0.30, 0.055, 0.03, 1.0, 1500.0, 110.0, 40.0, 3.0, 6000.0, 700.0, 180.0, 28.0, 0.62, 0.5, 0.07, 0.5, 40.0] };
+/// 0 margin of the trigger (m), 1 swing time (s), 2 lift (m), 3 landing past the capture point (m), 4 gain on the capture point,
+/// 5 6 swing foot stiffness and damping, 7 8 the same for its angle, 9 10 hip height stiffness and damping, 11 12 trunk stiffness and
+/// damping, 13 longest step (m), 14 share of the swing reaction given to the standing leg, 15 shortest double support (s),
+/// 16 share of leg inertia in the swing force, 17 stiffness of hip twist
+#[derive(Clone, Copy, Debug)] pub struct Gains { pub p: [f64; NP] }
+#[derive(Clone, Copy, Debug, PartialEq)] pub enum Phase { Quiet, Swing, Double, Shift }
+#[derive(Clone, Copy, Debug)] pub struct Stepper { pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
+    pub leg: usize, pub from: V3, pub to: V3, pub time: f64, pub steps: usize, pub tidy: bool, calm: f64 }
+impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, calm: 0.0 } } }
+const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; const SIDE: [f64; 2] = [1.0, -1.0];
+const BACK: f64 = SOLE[0] + 0.012; const FRONT: f64 = SOLE[1] - 0.02; const HALF: f64 = SOLE_HALF - 0.008; const MIDX: f64 = 0.045; const GAP: f64 = 0.13; const STANCE: f64 = 0.172;
+fn away(v: f64, lo: f64, hi: f64) -> f64 { if v < lo { v - lo } else if v > hi { v - hi } else { 0.0 } }
+impl Sim {
+    fn ankle(&self, n: usize) -> V3 { self.kin.p[FOOT[n]] }
+    fn omega(&self) -> f64 { sqrt(G / (self.kin.com[1] - self.ankle(0)[1].min(self.ankle(1)[1]) + FLOOR).max(0.5)) }
+    pub fn capture(&self) -> [f64; 2] { let w = self.omega(); let k = &self.kin; [k.com[0] + k.vcom[0] / w, k.com[2] + k.vcom[2] / w] }
+    /// Nearest point to c that the given feet can press on, and the share of the right foot.
+    fn press(&self, c: [f64; 2], on: [bool; 2]) -> ([f64; 2], f64) {
+        let f = [self.ankle(0), self.ankle(1)]; let within = |n: usize, r: [f64; 2]| [r[0].clamp(BACK - MIDX, FRONT - MIDX), r[1].clamp(-HALF, HALF)]; let _ = within(0, [0.0; 2]);
+        let mid = |n: usize| [f[n][0] + MIDX, f[n][2]];
+        let w = if on[0] && on[1] { let (a, b) = (mid(1), mid(0)); let d = [b[0] - a[0], b[1] - a[1]]; (((c[0] - a[0]) * d[0] + (c[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]).max(1e-4)).clamp(0.0, 1.0) } else if on[0] { 1.0 } else { 0.0 };
+        let base = [mid(1)[0] + w * (mid(0)[0] - mid(1)[0]), mid(1)[1] + w * (mid(0)[1] - mid(1)[1])]; let r = within(0, [c[0] - base[0], c[1] - base[1]]); ([base[0] + r[0], base[1] + r[1]], w) }
+    /// Where the foot of leg n must land, and how far that is from the place that would stop the fall.
+    fn landing(&self, n: usize, left: f64, g: &Gains, tidy: bool) -> (V3, f64) {
+        let o = 1 - n; let xi = self.capture(); let on = [o == 0, o == 1]; let s = self.ankle(o); let f = self.ankle(n);
+        let (cop, _) = self.press([xi[0] + 0.5 * (xi[0] - s[0] - MIDX), xi[1] + 0.5 * (xi[1] - s[2])], on); let e = exp(self.omega() * left); let d = [(xi[0] - cop[0]) * e, (xi[1] - cop[1]) * e]; let l = sqrt(d[0] * d[0] + d[1] * d[1]).max(1e-6);
+        let home = [s[0], s[2] + SIDE[n] * STANCE]; if tidy && l < 0.10 { return ([home[0], FLOOR, home[1]], 0.0); }
+        let ideal = [cop[0] + d[0] * (1.0 + g.p[3] / l) - MIDX, cop[1] + d[1] * (1.0 + g.p[3] / l)];
+        // Stay on the own side, inside the reach of the leg.
+        let mut x = ideal[0]; let mut z = ideal[1]; z = if n == 0 { z.max(s[2] + GAP) } else { z.min(s[2] - GAP) }; let r = [x - s[0], z - s[2]]; let far = sqrt(r[0] * r[0] + r[1] * r[1]); if far > g.p[13] { x = s[0] + r[0] * g.p[13] / far; z = s[2] + r[1] * g.p[13] / far; }
+        let miss = [away(ideal[0] - x, BACK - MIDX, FRONT - MIDX), away(ideal[1] - z, -HALF, HALF)]; let way = sqrt((x - f[0]).powi(2) + (z - f[2]).powi(2)); ([x, FLOOR, z], sqrt(miss[0] * miss[0] + miss[1] * miss[1]) + 0.15 * way) }
+    fn outside(&self, on: [bool; 2]) -> f64 { let xi = self.capture(); let (c, _) = self.press(xi, on); sqrt((xi[0] - c[0]).powi(2) + (xi[1] - c[1]).powi(2)) }
+    /// Decide when and where to step. Called once for each solver step.
+    pub fn plan(&mut self) {
+        let Some(mut st) = self.stepper else { return }; let g = st.g; st.t += DT; let out = self.outside([true, true]); let v = len(self.kin.vcom);
+        let lift = |me: &Sim, st: &mut Stepper, n: usize, tidy: bool, time: f64| { st.phase = Phase::Swing; st.t = 0.0; st.leg = n; st.from = me.ankle(n); st.time = time; st.tidy = tidy; st.steps += 1; st.to = me.landing(n, time, &g, tidy).0; };
+        let best = |me: &Sim| { let (a, b) = (me.landing(0, g.p[1], &g, false).1, me.landing(1, g.p[1], &g, false).1); if a <= b { 0 } else { 1 } };
+        match st.phase {
+            Phase::Quiet => if out > g.p[0] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); },
+            Phase::Swing => { let n = st.leg; let left = st.time - st.t; if left > 0.22 * st.time { st.to = self.landing(n, left, &g, st.tidy).0; }
+                let load: f64 = self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND).map(|c| c.lam[0]).sum::<f64>() / DT;
+                if st.t > 0.6 * st.time && load > 30.0 || st.t > st.time + 0.4 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } }
+            Phase::Double => { st.calm = if v < 0.06 && out < 0.001 { st.calm + DT } else { 0.0 };
+                if out > g.p[0] && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
+                else if st.calm > 0.35 { let d = sub(self.ankle(0), self.ankle(1)); if d[0].abs() < 0.05 && (d[2] - STANCE).abs() < 0.05 { st.phase = Phase::Quiet; st.steps = 0; } else { st.phase = Phase::Shift; st.t = 0.0; let c = self.kin.com; let far = |n: usize| (c[0] - self.ankle(n)[0] - MIDX).abs() + (c[2] - self.ankle(n)[2]).abs(); st.leg = if far(0) > far(1) { 0 } else { 1 }; } } }
+            Phase::Shift => { let n = st.leg; if out > g.p[0] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); if (xi[0] - s[0] - MIDX).abs() < 0.04 && (xi[1] - s[2]).abs() < 0.022 && v < 0.12 { lift(self, &mut st, n, true, 0.42); } else if st.t > 4.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
+        }
+        self.stepper = Some(st);
+    }
+    /// Torque requests of the legs while she steps, or stands with her feet apart.
+    pub(super) fn step_legs(&self, st: &Stepper, t: &mut [f64; NJ]) {
+        let g = &st.g.p; let k = &self.kin; let o = self.x; let w = self.omega(); let xi = self.capture(); let swing = st.phase == Phase::Swing; let on = if swing { [st.leg == 1, st.leg == 0] } else { [true, true] };
+        let f = [self.ankle(0), self.ankle(1)]; let aim = if swing || st.phase == Phase::Shift { let s = f[1 - st.leg]; [s[0] + MIDX, s[2]] } else { [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2])] };
+        // In a slow shift of weight the wanted point moves over 1 s.
+        let aim = if st.phase == Phase::Shift { let s = (st.t / 1.0).min(1.0); let m = [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2])]; [m[0] + s * (aim[0] - m[0]), m[1] + s * (aim[1] - m[1])] } else { aim };
+        let (cop, share) = self.press([xi[0] + g[4] * (xi[0] - aim[0]), xi[1] + g[4] * (xi[1] - aim[1])], on);
+        // Hip height that the standing legs can reach with a slightly bent knee.
+        let mut high = HIP_Y - 0.012; for n in 0..2 { if on[n] { let hip = k.p[RTHIGH + 3 * n]; let d = (hip[0] - f[n][0]).powi(2) + (hip[2] - f[n][2]).powi(2); high = high.min(f[n][1] + sqrt((0.868f64 * 0.868 - d).max(0.36))); } }
+        let fy = (MASS * G + g[9] * (high - o[1]) - g[10] * self.qd[1]).clamp(0.3 * MASS * G, 1.8 * MASS * G); let h = G / (w * w); let force = [fy / h * (k.com[0] - cop[0]), fy, fy / h * (k.com[2] - cop[1])];
+        let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]);
+        let mut mw = [-g[11] * up[2] - g[12] * om[0], -g[11] * yaw - g[12] * om[1], g[11] * up[0] - g[12] * om[2]];
+        if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let s = a * a * a * (10.0 - 15.0 * a + 6.0 * a * a); let ds = 30.0 * a * a * (1.0 - a) * (1.0 - a) / st.time; let dds = if a < 1.0 { 60.0 * a * (1.0 - a) * (1.0 - 2.0 * a) / (st.time * st.time) } else { 0.0 };
+            let way = sub(st.to, st.from); let (pi, late) = (std::f64::consts::PI, (st.t - st.time).max(0.0)); let mut p = add(st.from, mul(way, s)); let mut v = mul(way, ds); let mut acc = mul(way, dds);
+            p[1] += g[2] * libm::sin(pi * a) - 0.4 * late; v[1] += if a < 1.0 { g[2] * pi / st.time * libm::cos(pi * a) } else { -0.4 }; acc[1] -= g[2] * (pi / st.time).powi(2) * libm::sin(pi * a);
+            let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); }
+            let r = &k.r[FOOT[n]]; let fo = k.vel[FOOT[n]].w; let turn = [-g[7] * r[2][1] - g[8] * fo[0], g[7] * r[2][0] - g[8] * fo[1], g[7] * r[0][1] - g[8] * fo[2]];
+            let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
+            t[l + 2] += -g[17] * self.q[l + 2] - 3.0 * self.qd[l + 8]; let back = cross(sub(f[n], o), pull); for i in 0..3 { mw[i] += g[14] * back[i]; } }
+        for n in 0..2 { if !on[n] { continue; } let l = LEGS[n]; let part = if n == 0 { share } else { 1.0 - share };
+            let base = [f[1][0] + MIDX + share * (f[0][0] - f[1][0]), f[1][2] + share * (f[0][2] - f[1][2])]; let at = [f[n][0] + MIDX + cop[0] - base[0], f[n][1] - FLOOR, f[n][2] + cop[1] - base[1]];
+            let gr = mul(force, part); let wr = Sf { n: cross(sub(at, o), gr), f: gr }; for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= part * dot(k.s[j + 6].w, mw); }
+            t[l + 2] += -g[17] * self.q[l + 2]; for j in 0..6 { t[l + j] -= [4.0, 4.0, 3.0, 5.0, 3.0, 2.0][j] * self.qd[l + j + 6]; }
+            // A foot with little load stays flat.
+            if part < 0.3 { let r = &k.r[FOOT[n]]; t[l + 4] -= 25.0 * dot(k.s[l + 10].w, [r[2][1], 0.0, -r[0][1]]); t[l + 5] -= 25.0 * dot(k.s[l + 11].w, [r[2][1], 0.0, -r[0][1]]); } }
+    }
+}

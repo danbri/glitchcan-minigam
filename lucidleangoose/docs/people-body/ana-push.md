@@ -18,10 +18,9 @@ practised skill: a posture and balance reflex drives the muscles.
 | Quiet standing, 20 s | no fall; mean ground force 725.9 N, weight 725.9 N |
 | Push of 11 N s, eight directions | no fall |
 | Push of 14 / 18 / 22 N s | falls in 1 / 3 / 5 of 8 directions |
-| Falls (pushes of 30 to 45 N s, muscles off) | she comes to rest on the ground; deepest overlap 13 mm |
+| Falls (pushes of 30 to 45 N s, muscles off) | she comes to rest on the ground; deepest overlap 31 mm, for a moment |
 
-`cargo run --release --bin check3`, and `cargo test --release --manifest-path ana-page/Cargo.toml -- --nocapture`. The fall row was measured before
-the muscles relaxed automatically after a fall. The page was tested in headless Chromium with software WebGL, not on a phone.
+`cargo run --release --bin check3`, and `cargo test --release --manifest-path ana-page/Cargo.toml -- --nocapture`. The page was tested in headless Chromium with software WebGL, not on a phone.
 
 ## Limits
 
