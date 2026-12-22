@@ -33,7 +33,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const make = (label, size, usage) => device.createBuffer({ label, size, usage: usage | U.COPY_DST })
   const asset = (label, data, usage) => { const b = make(label, (data.byteLength + 3) & ~3, usage); device.queue.writeBuffer(b, 0, data); return b }
   const frame = make('Ana · view', 192, U.UNIFORM), media = (s) => !!globalThis.matchMedia?.(s).matches
-  const keys = new URLSearchParams(q), task = TASKS.includes(keys.get('do')) ? keys.get('do') : 'push'
+  const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)') })
   const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
@@ -52,9 +52,19 @@ export async function anaWorld(canvas, host, q, route, world) {
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(views[route.view][0]), eye = route.pose().camera
   route.part = views[route.view][0]
-  world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), d = sub(at, was); was = at; route.onStep?.(d) })
+  world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
   route.look = (part) => { route.part = part; was = ana.pivot(part) }
-  route.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
+  route.tasks = TASKS
+  let going = null
+  /** Another task without a new world: the address changes with it. */
+  route.choose = async (name) => {
+    if (going || name === ana.state.name) return
+    going = name
+    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } finally { going = null }
+  }
+  // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
+  const LAG = { body: 0.45, face: 0.12 }
+  ana.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
   // Taps meet capsules on the solved links. On the head the view goes to the middle of the face.
   const body = new Mesh(new BufferGeometry(), new MeshBasicMaterial())
   body.name = 'Ana'; body.frustumCulled = false; body.userData.cardName = 'Ana'
@@ -67,6 +77,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   }
   body.userData.focus = () => { route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: views.face[1] * route.wide() } : null }
   world.scene.add(body)
+  world.cleanup(() => ana.close())
 
   let many, colour, z, one
   route.render = (view) => {
@@ -84,7 +95,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
     const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd)
     const pass = cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
-    ana.render(pass); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.end()
+    ana.render(pass); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); ana.after(pass); pass.end()
     const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
     device.queue.submit([cmd.finish()])

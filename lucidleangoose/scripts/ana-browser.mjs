@@ -72,8 +72,16 @@ try {
     const after = await draw(5, 'after')
     assert.ok(!after.fallen && far(after.target, after.body) < 0.05, JSON.stringify(after))
     assert.ok(far(after.body, start.body) > 0.02)
-    await page.evaluate(() => player.world.atlas.ana.state.limp()); const down = await draw(3, 'down')
+    await page.evaluate(() => { document.querySelector('#ana-limp').click(); player.paused = true }); const down = await draw(3, 'down')
     assert.ok(down.fallen); await page.tap('#ana-again'); await page.evaluate(() => { player.paused = true }); const up = await draw(1); assert.ok(!up.fallen)
+  }
+  if (!process.env.SHORT || process.env.SHORT === 'dance') {
+    // Dance: the band goes to her ears without a loudspeaker; she finds the beat and stays on her feet.
+    await page.tap('[data-task=dance]'); await page.waitForFunction(() => player.world.atlas.ana.state.name === 'dance' && document.querySelector('#ana-play'))
+    assert.match(await page.evaluate(() => location.hash), /do=dance/)
+    if (!process.env.SHORT) assert.match(await page.evaluate(() => { player.world.step(0.03); return player.world.atlas.ana.state.says }), /Waits/)
+    const heard = await page.evaluate(() => player.world.atlas.ana.state.feed(14)), dances = await draw(0.1, 'dance')
+    console.log('Dance', heard); assert.ok(!heard.fell && heard.sure > 0.35 && Math.abs(heard.speed * 60 - heard.bpm) < 6); assert.match(dances.says, /Dances/)
   }
   const files = [...new Set(sent)].filter((f) => /\.(bin|wasm|jpg)$/.test(f))
   console.log('Ana', { skinError_mm: skin.most, points: skin.points, triangles: start.triangles, strands: [start.strands, face.strands], files: files.length })

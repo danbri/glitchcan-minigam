@@ -1,3 +1,5 @@
+import { setupAna } from './ana-controls.js'
+
 const $ = (id) => document.getElementById('atlas-' + id)
 const title = (k) => (k === 'ana' ? 'Ana' : k[0].toUpperCase() + k.slice(1))
 
@@ -13,55 +15,13 @@ export function setupAtlas(player, remember) {
   }
   $('mode').onchange = (e) => mode(e.target.value)
   $('return').onclick = () => mode(player.stage?.atlas?.mode === 'survey' ? 'trail' : 'live')
-  /** The few controls of #ana: push, stand up, face or whole view; the rest is in Settings. */
-  function showAna(route) {
-    const $a = (id) => document.getElementById('ana-' + id)
-    const ana = route?.ana
-    $a('actions').hidden = $a('settings').hidden = !ana
-    for (const id of ['push', 'again', 'face', 'limp']) $a(id).onclick = null
-    if (!ana) return
-    const wake = () => {
-      mode('live')
-      if (player.paused) document.getElementById('play').click()
-    }
-    const seeing = () => {
-      const on = route.view === 'face'
-      $a('face').setAttribute('aria-pressed', String(on))
-      $a('face').textContent = on ? 'See all of her' : 'See her face'
-    }
-    route.onView = seeing
-    seeing()
-    // The camera and its pivot go with her, so that a step or a fall stays in the picture.
-    route.onStep = (d) => {
-      for (const v of [player.camera.position, player.controls.target]) v.set(v.x + d[0], v.y + d[1], v.z + d[2])
-    }
-    $a('push').onclick = () => {
-      wake()
-      route.shove(+$a('size').value)
-    }
-    $a('again').onclick = () => {
-      wake()
-      ana.state.again()
-    }
-    $a('limp').onclick = () => {
-      wake()
-      ana.state.limp()
-    }
-    $a('face').onclick = () => {
-      $('view').value = route.view === 'face' ? 'whole' : 'face'
+  const showAna = setupAna(player, {
+    live: () => mode('live'),
+    setView: (name) => {
+      $('view').value = name
       $('view').onchange({ target: $('view') })
-    }
-    $a('strength').oninput = (e) => ana.state.set('strength', +e.target.value)
-    $a('steps').onchange = (e) => ana.state.set('steps', e.target.checked)
-    $a('slow').onchange = (e) => (route.slow = e.target.checked)
-    $a('strength').value = 1
-    $a('steps').checked = true
-    $a('slow').checked = false
-    route.onState = (s) => {
-      const place = document.getElementById('place')
-      if (place.textContent !== s.says) place.textContent = s.says
-    }
-  }
+    },
+  })
   function show(world, q) {
     const route = world.atlas
     $('tools').hidden = !player.stage?.atlas
