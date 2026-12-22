@@ -2,6 +2,7 @@
 import { files } from '../../../docs/studies/faces/where.js'
 import body from '../../../docs/studies/picture-house/heath-human-F.bin?url&no-inline'
 import hand from '../../../docs/studies/hands/hand-F.bin?url&no-inline'
+import frames from '../../../docs/studies/hands/hand-frames.json?url&no-inline'
 import face from '../../../docs/studies/faces/face.bin?url&no-inline'
 import info from '../../../docs/studies/faces/skin.bin?url&no-inline'
 import skin from '../../../docs/studies/faces/skin.jpg?url&no-inline'
@@ -11,6 +12,6 @@ import person from '../../../docs/studies/faces/ana.bin?url&no-inline'
 import own from '../../../docs/studies/faces/ana-skin.jpg?url&no-inline'
 import hair from '../../../docs/studies/faces/ana.hair.bin?url&no-inline'
 import push from '../../../docs/studies/ana-push/ana.wasm?url&no-inline'
-Object.assign(files, { 'heath-human-F.bin': body, 'hand-F.bin': hand, 'face.bin': face, 'skin.bin': info, 'skin.jpg': skin, 'lines.jpg': lines, 'zones.jpg': zones, 'ana.bin': person, 'ana-skin.jpg': own, 'ana.hair.bin': hair })
+Object.assign(files, { 'heath-human-F.bin': body, 'hand-F.bin': hand, 'hand-frames.json': frames, 'face.bin': face, 'skin.bin': info, 'skin.jpg': skin, 'lines.jpg': lines, 'zones.jpg': zones, 'ana.bin': person, 'ana-skin.jpg': own, 'ana.hair.bin': hair })
 /** The solver of each task. */
 export const solvers = { push }
