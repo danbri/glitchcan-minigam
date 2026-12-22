@@ -58,6 +58,7 @@ fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w
 fn tissue(x: f64, stop: f64, t: [f64; 3], span: f64) -> (f64, f64) { let w = t[1].min(0.2 * span); if x <= -w { (0.0, 0.0) } else if x < 0.0 { let u = (x + w) / w; let m = t[0] * stop; (m * u * u, 2.0 * m * u / w) } else { (t[0] * stop + stop * x, stop) } }
 impl Kin { fn new() -> Kin { Kin { r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
 impl Obj {
+    pub fn move_to(&mut self, x: V3, q: Quat) { self.x = x; self.q = q; self.r = qmat(q); }
     pub fn new(x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3) -> Obj { Obj { x, q, v: [0.0; 3], w: [0.0; 3], m, i, caps, colour, r: qmat(q) } }
     fn refresh(&mut self) { self.r = qmat(self.q); }
     pub fn place(&self, p: V3) -> V3 { add(self.x, mv(&self.r, p)) }

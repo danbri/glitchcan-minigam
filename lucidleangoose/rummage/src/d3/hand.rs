@@ -22,6 +22,8 @@ pub const LIMIT: [(f64, f64); 23] = [(-85.0, 80.0), (-65.0, 75.0), (-30.0, 20.0)
 pub const BONES: [[f64; 4]; 4] = [[0.463, 0.245, 0.143, 0.097], [0.446, 0.266, 0.170, 0.108], [0.421, 0.244, 0.165, 0.107], [0.414, 0.204, 0.117, 0.093]]; pub const THUMB_BONES: [f64; 3] = [0.251, 0.196, 0.158];
 /// Knuckles to the thumb side of the third metacarpal, as shares of the breadth of the hand (Buchholz 1992). Palm side offset (m) and roll of the flexion axis (deg): my choice.
 const ACROSS: [f64; 4] = [0.251, 0.0, -0.206, -0.402]; const ARCH: [f64; 4] = [0.0, 0.0, -0.001, -0.004]; const ROLL: [f64; 4] = [-3.0, 0.0, 6.0, 13.0]; const BREADTH: f64 = 0.42;
+/// The near bone of the thumb is turned to face the fingers by this (deg), my choice: in a person the base joint and the knuckle do this when the thumb closes (Cooney 1981: 17 deg at the base).
+const TWIST: f64 = -25.0;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.
@@ -29,6 +31,8 @@ const HOME: [f64; 23] = [0.0, -12.0, -3.0, 32.0, 2.0, 38.0, 14.0, 36.0, 0.0, 41.
 
 /// A usual relaxed posture (deg), the start of a simulation. The physics moves it from here.
 pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0, 36.0, 13.0, 39.0, 0.0, 38.0, 13.0, 43.0, 0.0, 36.0, 13.0, 0.0, 0.0, 12.0, 15.0];
+/// Start of the search for the pinch of thumb and index (deg).
+pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0, 30.0, 10.0, 25.0, 0.0, 25.0, 10.0, 25.0, 0.0, 25.0, 10.0, 12.0, 10.0, 15.0, 20.0];
 /// Is this hinge in a hand or a forearm turn?
 pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 /// Zones of the skin of a hand: right 0 to 6, left 12 to 18.
@@ -105,11 +109,11 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
             put(h.mid[f], h.prox[f], [0.0, -b[1] * hl, 0.0], b[2] * hl, r[1] * k, None, md); put(h.end[f], h.mid[f], [0.0, -b[2] * hl, 0.0], b[3] * hl, r[2] * k, None, md);
             for (n, q) in [h.prox[f], h.mid[f], h.end[f]].into_iter().enumerate() { let tip = if n == 2 { b[3] * hl - r[2] * k } else { b[n + 1] * hl }; let zn = (2 * f.min(1) + (n > 0) as usize) + 12 * s; md.caps.push(Cap { body: q, a: [0.0, if n == 0 { -0.004 * k } else { 0.0 }, 0.0], b: [0.0, -tip, 0.0], r: r[n] * k, zone: zn }); }
             for (j, bd, ax, sn, name) in [(h.mcp[f], if s == 0 && f < 2 { FINGER + f } else { h.prox[f] }, 0, sg, ["index knuckle", "middle finger knuckle", "ring finger knuckle", "little finger knuckle"][f]), (h.spread[f], h.prox[f], 2, 1.0, ["index to thumb side", "middle finger to thumb side", "ring finger to thumb side", "little finger to thumb side"][f]), (h.pip[f], h.mid[f], 0, sg, ["index middle joint", "middle finger middle joint", "ring finger middle joint", "little finger middle joint"][f]), (h.dip[f], h.end[f], 0, sg, ["index end joint", "middle finger end joint", "ring finger end joint", "little finger end joint"][f])] { md.hinges[j] = Hinge { name, body: bd, axis: ax, sign: sn }; } }
-        // Thumb. Middle of its base joint against the third metacarpal: 48 deg to the side, 38 deg to the palm, turned by 80 deg (Cooney 1981).
-        let (a, b) = (rad(48.0), rad(38.0)); let d = [a.sin() * b.cos(), -a.cos() * b.cos(), -b.sin()]; let u = unit(sub([0.0, 0.0, -1.0], mul(d, -d[2]))); let mut v = cross(d, u); if v[0] > 0.0 { v = mul(v, -1.0); } let pad = add(mul(u, rad(80.0).cos()), mul(v, rad(80.0).sin())); let (ey, ez) = (mul(d, -1.0), mul(pad, -1.0)); let ex = cross(ey, ez); let t = mirror([[ex[0], ey[0], ez[0]], [ex[1], ey[1], ez[1]], [ex[2], ey[2], ez[2]]]);
+        // Thumb. Middle of its base joint against the third metacarpal: 36 deg to the side, 30 deg to the palm (choice; the trapezium itself is at 48 and 38 deg), turned by 80 deg (Cooney 1981).
+        let (a, b) = (rad(36.0), rad(30.0)); let d = [a.sin() * b.cos(), -a.cos() * b.cos(), -b.sin()]; let u = unit(sub([0.0, 0.0, -1.0], mul(d, -d[2]))); let mut v = cross(d, u); if v[0] > 0.0 { v = mul(v, -1.0); } let pad = add(mul(u, rad(80.0).cos()), mul(v, rad(80.0).sin())); let (ey, ez) = (mul(d, -1.0), mul(pad, -1.0)); let ex = cross(ey, ez); let t = mirror([[ex[0], ey[0], ez[0]], [ex[1], ey[1], ez[1]], [ex[2], ey[2], ez[2]]]);
         let base = z([0.085 * hl, -0.118 * hl, -0.055 * hl]); let b = [THUMB_BONES[0] * hl, THUMB_BONES[1] * hl, THUMB_BONES[2] * hl]; let r = THICK[4];
         if s == 0 { put(THUMB, h.palm, base, 0.004 * k, 0.006 * k, Some(t), md); put(h.meta, THUMB, [0.0; 3], b[0], r[0] * k, None, md); } else { put(h.meta, h.palm, base, b[0], r[0] * k, Some(t), md); }
-        put(h.tprox, h.meta, [0.0, -b[0], 0.0], b[1], r[1] * k, None, md); put(h.tend, h.tprox, [0.0, -b[1], 0.0], b[2], r[2] * k, None, md); let zt = 12 * s;
+        put(h.tprox, h.meta, [0.0, -b[0], 0.0], b[1], r[1] * k, Some(mirror(turn(&EYE, 1, rad(-TWIST)))), md); put(h.tend, h.tprox, [0.0, -b[1], 0.0], b[2], r[2] * k, None, md); let zt = 12 * s;
         md.caps.push(Cap { body: h.meta, a: [0.0, -0.4 * b[0], 0.0], b: [0.0, -b[0], 0.0], r: r[0] * k, zone: 6 + zt }); md.caps.push(Cap { body: h.tprox, a: [0.0; 3], b: [0.0, -b[1], 0.0], r: r[1] * k, zone: 4 + zt }); md.caps.push(Cap { body: h.tend, a: [0.0; 3], b: [0.0, -b[2] + r[2] * k, 0.0], r: r[2] * k, zone: 5 + zt });
         for (j, bd, ax, sn, name) in [(h.cmc[0], if s == 0 { THUMB } else { h.meta }, 0, sg, "thumb base across the palm"), (h.cmc[1], h.meta, 2, 1.0, "thumb base away from the palm"), (h.tmp, h.tprox, 0, sg, "thumb knuckle"), (h.tip, h.tend, 0, sg, "thumb end joint"), (h.turn, h.fore, 1, sg, "forearm pronation"), (h.bend, h.palm, 0, sg, "wrist flexion"), (h.side, h.palm, 2, 1.0, "wrist to thumb side")] { md.hinges[j] = Hinge { name, body: bd, axis: ax, sign: sn }; }
         // Palm: four metacarpals and the ball on the side of the little finger.
