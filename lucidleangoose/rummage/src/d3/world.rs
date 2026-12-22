@@ -9,7 +9,8 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
 
 /// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
 #[derive(Clone, Copy, Debug)] pub struct Case { pub rim: f64, pub near: f64, pub side: f64, pub width: f64, pub span: f64, pub depth: f64, pub core: [f64; 2], pub turn: f64, pub strength: f64, pub mu: f64, pub junk: usize, pub push: [f64; 2], pub when: usize, pub light: f64, pub seed: u64, /// She may step to catch herself (the step reflex of step.rs); this changes the fall rule too.
-    pub steps: bool }
+    pub steps: bool, /// Dullness of the inner body sense for a person of 22 years (0: exact and immediate, as before 22 December), and the greatest share of tired muscle at the start. Below 0: no fatigue at all.
+    pub dull: f64, pub weary: f64 }
 #[derive(Clone, Debug)] pub struct Obj { pub x: V3, pub q: Quat, pub v: V3, pub w: V3, pub m: f64, pub i: V3, pub caps: Vec<(V3, V3, f64)>, pub colour: V3, r: M3 }
 #[derive(Clone, Copy, Debug)] pub struct Wall { pub lo: V3, pub hi: V3, pub n: usize }
 #[derive(Clone, Copy, Debug)] pub struct Contact { pub key: u64, pub a: usize, pub b: usize, pub zone: usize, pub zone_b: usize, pub pt: V3, pub n: V3, pub t: [V3; 2], pub gap: f64, pub mu: f64, k: f64, d: f64, pub lam: V3 }
@@ -19,7 +20,7 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
-    arm: [f64; NM], fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
+    pub(super) arm: [f64; NM], pub(super) fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
     /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
     pub asleep: bool, calm: usize,
     /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
@@ -31,6 +32,10 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
     pub know: f64,
     /// Protective reaction after the balance is lost (fall.rs). None in practice.
     pub tumble: Option<super::fall::Tumble>,
+    /// Tired share of each muscle (felt.rs); stays 0 when case.weary < 0.
+    pub tired: [f64; NM],
+    /// What she feels of her own body. None: the exact state.
+    pub felt: Option<Box<super::felt::Felt>>,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
 #[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
@@ -64,7 +69,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
@@ -114,7 +119,7 @@ impl Sim {
         let c = k.comp[0]; k.com = add(o, mul(c.c, 1.0 / c.m)); let mut p = [0.0; 3]; for b in 0..NB { p = add(p, own[b].on(k.vel[b]).f); } k.vcom = mul(p, 1.0 / c.m);
     }
     /// Moment arms, lengths and speeds of the muscles.
-    fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (sn, cs) = (sin(self.q[j]), cos(self.q[j]));
+    pub(super) fn lengths(&mut self) { for (j, p) in self.model.pairs.iter().enumerate() { let (sn, cs) = (sin(self.q[j]), cos(self.q[j]));
         for s in 0..2 { let m = 2 * j + s; let [sb, cb, lo] = self.trig[m]; let r = p.r0[s] * (0.6 + 0.4 * (cs * cb + sn * sb)); let path = p.r0[s] * (0.6 * self.q[j] + 0.4 * (sn * cb - cs * sb) - lo) / self.l0[m];
             self.arm[m] = r; self.len[m] = if s == 0 { 1.38 - path } else { 0.62 + path }; let z = (self.len[m] - 1.0) / 0.62; self.fl[m] = (1.0 - z * z).max(0.05); self.speed[m] = self.qd[j + 6] * r / self.l0[m] * if s == 0 { -1.0 } else { 1.0 }; } } }
     /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
@@ -152,16 +157,17 @@ impl Sim {
     }
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
-        self.know += (self.case.strength - self.know) * DT / 0.4; self.plan(); self.fall_on(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+        self.know += (self.case.strength - self.know) * DT / 0.4; self.fall_on(); let mut u = match self.felt.take() { Some(mut f) if f.reflex => { // The arms resist a movement with the muscle itself, at once; legs, trunk and balance use the late body.
+            let keep = (f.q, f.qd); for j in ARM..RLEG { f.q[j] = self.q[j]; f.qd[j + 6] = self.qd[j + 6]; } self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); (f.q, f.qd) = keep; self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
-        self.advance(&u); self.kin(); self.lengths();
+        if self.case.weary >= 0.0 { self.tire(); } self.advance(&u); self.kin(); self.lengths(); self.sense_body();
     }
     fn advance(&mut self, u: &[f64; NM]) {
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..NJ { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
-            for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
+            for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] = (self.act[m] + (u[m] - self.act[m]) * DT / (tc + DT)).min(1.0 - self.tired[m]);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 

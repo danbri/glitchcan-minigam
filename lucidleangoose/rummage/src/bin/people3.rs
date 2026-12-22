@@ -1,7 +1,7 @@
 //! The twelve bodies. people3 bodies | stand | win <policy .pi> <cases> <threads> [person, or all] [plain] | why <policy .pi> <cases> <person> | json
 //! Record: docs/people-body/twelve-people.md. All printed values are in metres, kilograms, newtons and seconds.
 use rummage::{d3::{body::*, brain::*, eye, math::*, people::*, step::*, task::*, world::*}, sim::Rng}; use std::{f64::consts::PI, sync::Arc};
-fn case(push: [f64; 2]) -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push, when: 240, light: 1.0, seed: 3, steps: false } }
+fn case(push: [f64; 2]) -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push, when: 240, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
 fn sim(m: &Arc<Model>, push: [f64; 2], step: bool) -> Sim { let mut s = Sim::new(m.clone(), case(push)); s.asleep = true; if step { s.stepper = Some(Stepper::new(STEP)); } s }
 fn run(s: &mut Sim, secs: f64) -> bool { let n = (secs / DT / s.model.dim.time()) as usize; for _ in 0..n { s.step(&[0.0; NM], &[0.0; NJ]); if s.fallen() || !s.finite() { return false; } } true }
 fn main() {

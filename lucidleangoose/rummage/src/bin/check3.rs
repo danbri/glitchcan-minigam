@@ -1,7 +1,7 @@
 //! Checks of the 3D solver: free flight, momentum, energy, friction cone, resting objects, quiet standing and pushes. check3 [pushes only]
 use rummage::d3::{body::*, math::*, world::*};
 use std::sync::Arc;
-fn case() -> Case { Case { rim: 0.66, near: 0.32, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 2, push: [0.0; 2], when: 0, light: 1.0, seed: 3, steps: false } }
+fn case() -> Case { Case { rim: 0.66, near: 0.32, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 2, push: [0.0; 2], when: 0, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
 fn momentum(s: &Sim) -> (V3, V3) { let mut l = [0.0; 3]; for b in 0..NB { let k = &s.model.links[b]; let r = &s.kin.r[b]; let c = s.place(b, k.c); let v = s.speed_at(b, c); let w = tmv(r, s.kin.vel[b].w); let h = mv(r, [w[0] * k.i[0], w[1] * k.i[1], w[2] * k.i[2]]); l = add(l, add(h, mul(cross(sub(c, s.kin.com), v), k.m))); } (mul(s.kin.vcom, MASS), l) }
 fn main() {
     let m = Arc::new(ana()); println!("mass {:.3} kg, height of mass centre {:.3} m", m.links.iter().map(|l| l.m).sum::<f64>(), Sim::new(m.clone(), case()).kin.com[1]);
