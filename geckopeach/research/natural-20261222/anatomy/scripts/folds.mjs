@@ -19,17 +19,16 @@ export const FOLDS = {
   twitch: 0.006, twitchHz: 18, // motor-unit ripple of the tension (share, RMS); Titze 1991 calculates 0.2 to 1.2 % in f0
   drift: 0.006, driftHz: 1.5, pRip: 0.02, pRipHz: 8, // slow drift of tension; ripple of the lung pressure (share, RMS)
   gRip: 0.0012, gRipHz: 12, // cm: ripple of the half gap
-  noise: 1, reC: 1200, // flow noise
+  noise: 1, reC: 1200, nLp: 0.3, // flow noise: gain, critical Reynolds number, coefficient of the second low pass
   servo: 0.25, // share of the pitch error corrected in each period
   couple: 1, // 0: the tract does not act on the folds and the flow
   mfdr: 350000, level: 1, // cm3/s2 that equals 1 in the LF source; level match
   subLen: 17, subA: 2.5, subR: -0.8,
 }
 const gauss = (r) => (r() + r() + r()) // three uniform numbers in -1..1: SD 1
-class Rip { // first-order low-pass noise with SD 1, two in series
-  constructor(hz, fs) { this.a = Math.exp((-2 * Math.PI * hz) / fs); this.x = 0; this.y = 0; const a = this.a; this.g = Math.sqrt(((1 - a * a) ** 3) / (1 + a * a)) / (1 - a) ; this.b = 1 - a }
+class Rip { // low-pass noise with SD 1, two first-order filters in series
+  constructor(hz, fs) { const a = Math.exp((-2 * Math.PI * hz) / fs), b = 1 - a; this.b = b; this.x = this.y = 0; this.k = Math.sqrt((1 - a * a) ** 3 / (b ** 4 * (1 + a * a))) }
   step(n) { this.x += this.b * (n - this.x); this.y += this.b * (this.x - this.y); return this.y * this.k }
-  get k() { return this._k ??= (() => { const a = this.a, b = this.b; return Math.sqrt((1 - a * a) ** 3 / (b ** 4 * (1 + a * a))) })() }
 }
 export class Folds {
   constructor(fs, rng, o = {}) {
@@ -37,7 +36,7 @@ export class Folds {
     this.x1 = this.x2 = 0; this.xb = 0; this.v1 = this.v2 = this.vb = 0; this.U = 0; this.Up = 0; this.s = 1; this.corr = 1; this.pe = 0
     this.sub = new Float64Array(2 * Math.round((q.subLen / C) * fs)); this.si = 0; this.psb = 0
     this.tw = new Rip(q.twitchHz, fs); this.dr = new Rip(q.driftHz, fs); this.pr = new Rip(q.pRipHz, fs); this.gr = new Rip(q.gRipHz, fs)
-    this.n1 = this.n2 = 0; this.since = 0; this.wasOpen = false; this.f = 0; this.log = null; this.Udc = 0; q.dcA = Math.exp((-2 * Math.PI * 15) / fs)
+    this.n1 = this.n2 = this.n3 = 0; this.since = 0; this.wasOpen = false; this.f = 0; this.log = null; this.Udc = 0; q.dcA = Math.exp((-2 * Math.PI * 15) / fs)
     this.x0 = 0.1; this.p = 0
   }
   // f0: wanted pitch. ps: lung pressure (dyn/cm2). po: static pressure in the mouth. x0: half gap at the back. peb: wave from the tract at the glottis. Ae: area of the first section
@@ -59,7 +58,8 @@ export class Folds {
     const U = ((ag * C) / kt) * Math.sign(dp) * (-y + Math.sqrt(y * y + (4 * kt * Math.abs(dp)) / (RHO * C * C)))
     // turbulence over the critical Reynolds number (width of the slit about 2 ag / L)
     const w = r(), Re = (RHO * Math.abs(U)) / (1.86e-4 * q.L); this.n1 += 0.35 * (w - this.n1); this.n2 += 0.04 * (this.n1 - this.n2)
-    const Un = Re > q.reC ? q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * (this.n1 - this.n2) : 0
+    this.n3 += q.nLp * (this.n1 - this.n2 - this.n3)
+    const Un = Re > q.reC ? q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * this.n3 : 0
     this.Udc = q.dcA * this.Udc + (1 - q.dcA) * U
     // trachea: wave down with loss at the lungs, back after one round trip
     const pd = psf - (RHO * C * U) / A; this.sub[this.si] = 0.9 * ps + q.subR * pd * 0.985; this.si = (this.si + 1) % this.sub.length
