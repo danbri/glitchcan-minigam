@@ -4,7 +4,7 @@ import glob, os, sys, time, zlib
 os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1')
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-import jax, wavlm
+import jax, wavlm; jax.config.update('jax_compilation_cache_dir', os.path.expanduser('~/.cache/geckopeach-ear-jax')); jax.config.update('jax_persistent_cache_min_compile_time_secs', 1)
 from norm import norm, pink, LEVEL, FLOOR, frames_db
 LAY = (1, 3, 6, 9, 12); DIM = 96; run = jax.jit(wavlm.apply)
 def embed(P, x):
@@ -24,10 +24,14 @@ if __name__ == '__main__':
         for l in LAY: X = np.concatenate(F[l]); m = X.mean(0); w, V = np.linalg.eigh(np.cov((X - m).T)); o[f'm{l}'] = m; o[f'V{l}'] = V[:, ::-1][:, :DIM]; print('pca', l, X.shape, w[::-1][:DIM].sum() / w.sum(), flush=True)
         np.savez(W + '/pca.npz', **o)
     Q = np.load(W + '/pca.npz'); Q = {k: Q[k] for k in Q}
-    for d in sorted(glob.glob(W + '/norm/*'), key=lambda d: ('+' in d, d)):
+    import json; S = [x['id'] for x in json.load(open(H + '/../sentences.json'))]; HALF = set(sorted(S[1::5] + S[3::5])[:24][::2]); MAIN = ('real', 'man-now', 'man-before', 'woman-now', 'espeak', 'kokoro', 'kitten')
+    # all sentences for the main systems, 30 for the older versions, 12 for each fault and cheat, all for the swaps
+    use = lambda s, i: 'swap-' in s or ((i in HALF) if '+' in s else s.startswith(MAIN) or i in S[::2])
+    for d in sorted(glob.glob(W + '/norm/' + (sys.argv[2] if len(sys.argv) > 2 else '*')), key=lambda d: ('+' in d, not os.path.basename(d).startswith(MAIN), d)):
         s = os.path.basename(d); o = f'{W}/feat/{s}.npz'
         if os.path.exists(o): continue
         ids, mu, sd, fr, nf = [], [], [], [], []; t = time.process_time(); dur = 0
         for p in sorted(glob.glob(d + '/*.wav')):
+            if not use(s, os.path.basename(p)[:-4]): continue
             x = L(p); h, a = embed(P, x); dur += len(x) / 16000; ids.append(os.path.basename(p)[:-4]); mu.append(h[:, a].mean(1)); sd.append(h[:, a].std(1)); nf.append(a.sum()); fr.append(np.stack([(h[l][a] - Q[f'm{l}']) @ Q[f'V{l}'] for l in LAY]))
         np.savez(o, ids=ids, mu=np.array(mu, np.float16), sd=np.array(sd, np.float16), nf=nf, fr=np.concatenate(fr, 1).astype(np.float16)); print(s, len(ids), 'CPU s per s', round((time.process_time() - t) / dur, 3), flush=True)

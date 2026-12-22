@@ -12,7 +12,7 @@ def kok():
     sp = importlib.util.spec_from_file_location('kp', R + '/geckopeach/tools/kokoro-prosody.py'); k = importlib.util.module_from_spec(sp); sp.loader.exec_module(k)
     json.dump(T, open(W + '/t.json', 'w'))
     phr = json.loads(subprocess.check_output(['node', R + '/geckopeach/tools/prosody-transfer.mjs', 'phones', W + '/t.json']))['phrases']
-    vocab = json.load(open(get(k.REPO, 'tokenizer.json')))['model']['vocab']; s1 = k.session(1)
+    vocab = json.load(open(get(k.REPO, 'tokenizer.json')))['model']['vocab']; o = ort.SessionOptions(); o.intra_op_num_threads = 1; s1 = ort.InferenceSession(get(k.REPO, 'onnx/model.onnx'), o)
     for v in ('am_michael', 'am_fenrir', 'af_bella', 'af_heart'):
         pack = np.fromfile(get(k.REPO, f'voices/{v}.bin'), dtype=np.float32).reshape(-1, 1, 256)
         for s, p in zip(S, phr):
@@ -29,4 +29,5 @@ def kit():
             ids = [0] + [ix[c] for c in ' '.join(re.findall(r'\w+|[^\w\s]', p)) if c in ix] + [0]
             y = m.run(None, {'input_ids': np.array([ids], dtype=np.int64), 'style': st[:1] if st.shape[0] == 1 else st[min(len(s['text']), len(st) - 1)][None], 'speed': np.array([1.], dtype=np.float32)})[0]
             put('kitten-' + v[-1], s['id'], y, 24000)
-for f in (es, kit, kok): f(); print(f.__name__, flush=True)
+for f in (es, kit, kok):
+    if len(sys.argv) < 4 or f.__name__ in sys.argv[3]: f(); print(f.__name__, flush=True)
