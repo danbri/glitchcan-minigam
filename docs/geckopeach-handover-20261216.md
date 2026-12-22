@@ -308,8 +308,8 @@ Findings:
    confirm run (research/combo-20261222), a listening check, then a second round from the new point.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md
    The release, tongue-body and velum repairs of the audit are ADOPTED for the man, with the consonant and vowel durations moved in
-   the same step (11 knobs): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all 16 cells better. Repairs alone or
-   timing alone gave nothing. Woman, the same setting without vStress, ADOPTED: -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12.
+   the same step (11 knobs): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all 16 cells better. Repairs and
+   timing give about half of the word gain each; the repairs give the UTMOS22 gain. Woman, the same setting without vStress, ADOPTED: -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12.
    Boy (and votCR 1.6), ADOPTED: -7.58 +- 0.84, -5.58 +- 0.94. Girl (the man's
    setting), ADOPTED: -5.93 +- 0.73, -4.60 +- 0.93.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md

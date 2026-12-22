@@ -19,10 +19,10 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
    **+0.068 +- 0.012**. All 8 judge-condition cells are better on both sets. ADOPTED for the man
    (531835abd). On 2026-12-22 the coordinator put the joint step of the loss record on top of GC (d9f3f98c4); that is the present man
    voice: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222
-2. **The repairs alone gave almost nothing, and the new timing alone gave almost nothing. Together they give the gain** (section 5).
-   This is the reason why one-knob steps did not find it.
+2. **The repairs and the new timing give about half of the word gain each** (section 5). The repairs alone carry the gain in UTMOS22, mostly
+   the tongue-body gesture. No single repair carries the words: each part is under or near the noise of the test, so one-knob steps did not find it.
 3. **The largest co-tuned knobs are durations, not release gains**: longer consonants, shorter stressed vowels.
-4. **The opening times and the locus slopes are now near bdl** (section 9).
+4. **The opening times and the locus slopes are now near bdl** (section 9). The cost of a faster speech rate is smaller (section 6).
 5. **Woman: the same setting without `vStress` is a larger step:** fresh set **-5.53 +- 0.78**, ARCTIC **-3.70 +- 0.75**, UTMOS22 +0.098 +- 0.015 and
    +0.116 +- 0.018, all 16 cells better. ADOPTED.
 6. **Boy: the man's setting and `votCR` 1.6:** fresh set **-7.58 +- 0.84**, ARCTIC **-5.58 +- 0.94**, UTMOS22 +0.054 +- 0.018 and +0.027 +- 0.017, all 16 cells
@@ -95,38 +95,48 @@ Step 3, the line: G10 (22 changed knobs) -130 +- 34 on `search`. GC keeps only t
 GC is equal to G10 (+3 +- 7 mnat with both CTC judges; WER +0.1 +- 0.5). `aPreDN` stays at 0.55: the design showed no effect (+3 +- 3).
 `aPreC` and `aPreVL` (woman, boy, girl) were not searched.
 
-## 5. Which repair carries the gain? (check set, 105 sentences, man)
+## 5. Which part carries the gain? (check set, 105 sentences, man, one seed)
 
-Change of the w2v2 loss (mnat) and UTMOS22. G10 is the 22-knob winner; "no R" is G10 with R turned back, and so on.
+Loss (mnat) and WER: the mean of both CTC judges, clean and telephone. G10 is the 22-knob winner; "no R" is G10 with R turned back, and so
+on. Full table with each judge: `tables/ablation.txt`.
 
-| setting | against the base (602) | UTMOS22 against the base | against G10 | UTMOS22 against G10 |
-|---|---|---|---|---|
-| repairs only (R + L + V, all other knobs old) | -13 +- 21 | +0.086 +- 0.008 | +83 +- 21 | +0.025 +- 0.009 |
-| R only | +24 +- 16 | +0.020 +- 0.007 | | |
-| timing and gains only (no repair) | -28 +- 18 | -0.028 +- 0.009 | +67 +- 21 | -0.089 +- 0.010 |
-| **both (G10)** | **-95 +- 25** | **+0.061 +- 0.012** | | |
-| G10, no R | -65 +- 27 | +0.037 +- 0.010 | +31 +- 15 | -0.024 +- 0.008 |
-| G10, no L | -74 +- 20 | -0.003 +- 0.011 | +22 +- 19 | -0.064 +- 0.009 |
-| G10, no V | -82 +- 25 | +0.056 +- 0.012 | +14 +- 8 | -0.005 +- 0.003 |
+| setting | loss against the base (443) | WER against the base (28.9 %) | UTMOS22 against the base |
+|---|---|---|---|
+| R only | +21 +- 12 | +0.9 +- 0.7 | +0.020 +- 0.007 |
+| the three repairs, all other knobs old | -22 +- 17 | -1.1 +- 1.0 | **+0.086 +- 0.008** |
+| timing and gains only, no repair | **-43 +- 13** | **-1.8 +- 0.8** | -0.028 +- 0.009 |
+| **both (G10)** | **-83 +- 21** | **-3.9 +- 1.1** | **+0.061 +- 0.012** |
+| GC (11 knobs, the adopted setting) | -80 +- 21 | -3.8 +- 1.1 | +0.066 +- 0.013 |
 
-- **Words:** no single repair carries the gain. Release (2.0 SE) and velum (1.8 SE) have a sign that agrees with a gain; the
-  tongue-body part is 1.1 SE. The interaction of repairs and timing is the largest effect.
-- **UTMOS22:** the tongue-body gesture carries it (-0.064 +- 0.009 without it), then the release time (-0.024 +- 0.008).
-- The base itself scored worse with the new timing but no repair (UTMOS22 -0.028): the old timing was right for the faults.
+| G10 with one part turned back | loss against G10 | WER against G10 | UTMOS22 against G10 |
+|---|---|---|---|
+| no R (release) | +14 +- 12 | +0.3 +- 0.7 | -0.024 +- 0.008 |
+| no L (tongue body) | +13 +- 14 | +0.5 +- 0.7 | **-0.064 +- 0.009** |
+| no V (velum) | +10 +- 5 | +0.9 +- 0.4 | -0.005 +- 0.003 |
+| no repair | **+41 +- 16** | **+2.0 +- 0.9** | **-0.089 +- 0.010** |
+| repairs, but the old timing | **+61 +- 16** | **+2.8 +- 0.9** | +0.025 +- 0.009 |
 
-## 6. Speech rate with the repairs on (search2, 60 sentences, man)
+- **Words: the repairs and the new timing give about half each.** Each half has a gain when the other half is on (2.5 and 3.8 SE).
+- **No single repair carries the word gain.** Only the velum is over 2 SE, and only in WER.
+- **UTMOS22: the repairs carry all of it**, and most of that is the tongue-body gesture. The new timing alone lowers UTMOS22.
+- **R alone is worse, not better** (+1.7 SE). It shortens the closures; `stopDur` must give the time back.
+- **Correction.** An earlier version of this record (master, 2026-12-22, 04:45 to 10:20 UTC) said that each half alone gives almost nothing and that only both
+  together give the gain. That came from one judge (w2v2-base: -13 +- 21, -28 +- 18, both -95 +- 25). With the second judge the halves
+  add: the extra gain of the combination is -18 +- 15 mnat and -0.9 +- 0.9 WER points, which is not significant.
 
-w2v2 loss, one seed; `RATE_KNOBS.rate` 1.1 and 1.2 (speech time -8 % at 1.1; the VOT keeps its length):
+## 6. Speech rate with the repairs on (search2, 60 sentences, man, one seed)
 
-| | rate 1.1 against 1.0 | rate 1.2 against 1.0 |
+`RATE_KNOBS.rate` 1.1 and 1.2 (speech time -8 % at 1.1; the VOT keeps its length). Mean of both CTC judges (`tables/rate.txt`):
+
+| cost of the faster rate | rate 1.1: loss, WER, UTMOS22 | rate 1.2: loss, WER, UTMOS22 |
 |---|---|---|
-| before | +8 +- 25 | +27 +- 27 |
-| G10 | -12 +- 17 | +21 +- 20 |
-| G10 against the old voice at the same rate | -219 +- 27 | -206 +- 30 |
+| old voice | +9 +- 17, +1.1 +- 0.8, +0.008 +- 0.012 | +37 +- 19, **+2.4 +- 1.1**, -0.014 +- 0.012 |
+| G10 | -3 +- 14, -1.7 +- 0.9, +0.016 +- 0.009 | +4 +- 17, +0.2 +- 1.0, +0.014 +- 0.011 |
+| difference of the two costs | -12 +- 18, **-2.8 +- 1.0** | -33 +- 18, -2.2 +- 1.2 |
 
-The cost of a faster rate is a little smaller at 1.1, but the difference is inside the noise. **On this score the old voice has no
-clear rate cost either**, so the test cannot show a repair of the rate cost. The four-judge WER of the rate was not
-measured. The G10 voice at rate 1.2 is much better than the old voice at rate 1.0 (-179 +- 32).
+**Yes, the cost of a faster rate is smaller now.** The old voice loses 2.4 points at rate 1.2; the repaired voice shows no loss up to 1.2. The
+evidence is moderate: 60 screen sentences, one seed, two judges, and the difference is 1.8 to 2.9 SE in three of the four numbers. No rate was
+adopted. A faster rate of 1.1 is a good candidate for the four-judge confirm step, in each voice.
 
 ## 7. Confirm
 
@@ -245,11 +255,12 @@ to 20-26 %. The vowel before the nasal does not change (28 ms).
 
 ## 10. Not done, limits
 
-- `aPreC`, `aPreVL` and `contactBody` stay at the old values. `aPreDN` has no measured effect together with the repairs (+3 +- 3 mnat), but
-  0.55 stays: it was adopted for the word "a", and this work did not count that word.
+- `aPreC`, `aPreVL` and `contactBody` stay at the old values. `aPreDN` has no measured effect together with the repairs (+3 +- 3 mnat);
+  0.55 stays, because it was adopted for the word "a", and the search did not count that word.
 - /k/: the locus slope is farther from bdl than before (0.12 +- 0.12; bdl 0.62 +- 0.22, n = 20). The audit already has the open item "velar transitions".
 - /m b/ before a rounded vowel still open 8 ms late: the lips stay narrow.
-- One noise seed in the search and in the confirm step.
+- One noise seed in the search and in the confirm step. No decision was close (4.9 to 9 SE in each voice and set), so three seeds were not run.
+- The sets were seen before by other changes: Harvard 21-35 decided 4 adoptions before these 4 (now 8 of about 10: rotate soon).
 - bdl is the only acoustic reference. The woman, boy and girl were not measured against a real speaker.
 - No person has judged the result yet. Clips (six fixed sentences, not selected by ear or score):
   https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/release3-20261221/clips
