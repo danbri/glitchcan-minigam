@@ -49,6 +49,34 @@ def ctc_nll(logp, labels, blank=0):
     return -float(np.logaddexp(a[-1], a[-2]) if n > 1 else a[-1])
 
 
+def ctc_align(logp, labels, blank=0):
+    """Best single path: for each frame the index into the extended sequence blank, l1, blank, l2, ..., blank (Viterbi)."""
+    T = len(logp)
+    ext = np.full(2 * len(labels) + 1, blank)
+    ext[1::2] = labels
+    n = len(ext)
+    e = logp[:, ext]
+    skip = np.zeros(n, bool)
+    skip[3::2] = ext[3::2] != ext[1:-2:2]
+    a = np.full(n, -np.inf)
+    a[:2] = e[0, :2]
+    B = np.zeros((T, n), np.int8)
+    ix = np.arange(n)
+    for t in range(1, T):
+        c = np.full((3, n), -np.inf)
+        c[0] = a
+        c[1, 1:] = a[:-1]
+        c[2, 2:] = np.where(skip[2:], a[:-2], -np.inf)
+        B[t] = c.argmax(0)
+        a = c[B[t], ix] + e[t]
+    q = n - 1 if n == 1 or a[-1] > a[-2] else n - 2
+    path = np.zeros(T, int)
+    for t in range(T - 1, -1, -1):
+        path[t] = q
+        q -= B[t, q]
+    return path, ext
+
+
 def brute_nll(logp, labels, blank=0):
     """The same by enumeration of every path (tiny cases only)."""
     T, V = logp.shape
@@ -85,13 +113,21 @@ class Loss:
         out = [self.j.itos.get(int(i), '') for i, _ in itertools.groupby(ids) if i != self.j.blank]
         return ' '.join(''.join(t for t in out if not t.startswith('<')).replace('|', ' ').split())
 
-    def loss(self, audio, text, cond='clean', rng=0):
+    def loss(self, audio, text, cond='clean', rng=0, words=False):
         z = self.logits(audio if cond == 'clean' else augment.apply(cond, audio, rng=rng))
         t = ctc_text(text)
         ids = [self.stoi[c] for c in t]
         lp = log_softmax(z)
-        nll = -np.logaddexp(-ctc_nll(lp, ids, self.j.blank), -ctc_nll(lp, ids + [self.stoi['|']], self.j.blank))
-        return {'loss': float(nll / len(ids)), 'nll': float(nll), 'chars': len(ids), 'hyp': self.greedy(z)}
+        end = ids + [self.stoi['|']]
+        n0, n1 = ctc_nll(lp, ids, self.j.blank), ctc_nll(lp, end, self.j.blank)
+        nll = -np.logaddexp(-n0, -n1)
+        r = {'loss': float(nll / len(ids)), 'nll': float(nll), 'chars': len(ids), 'hyp': self.greedy(z)}
+        if words:  # cost of the best path per word (nats): local, so an effect in one word is not lost in the others
+            path, ext = ctc_align(lp, end if n1 < n0 else ids, self.j.blank)
+            w = np.concatenate([[0], np.cumsum(np.array(list(t)) == '|')])  # word of character c; '|' starts a word
+            wi = w[1:][np.clip((path - 1) // 2, 0, len(ids) - 1)]  # a blank belongs to the character before it
+            r['words'] = np.bincount(wi, weights=-lp[np.arange(len(path)), ext[path]], minlength=t.count('|') + 1).tolist()
+        return r
 
 
 def selftest():
@@ -106,6 +142,11 @@ def selftest():
             n += 1
             if np.isinf(b): assert np.isinf(a), (T, lab)
             else: worst = max(worst, abs(a - b))
+    for _ in range(200):  # the best path: legal, spells the text, and no path is cheaper (brute force)
+        T, V = 6, 3; lab = [[1], [1, 1], [1, 2], [2, 1, 1]][rng.integers(4)]; lp = log_softmax(rng.standard_normal((T, V)) * 3)
+        path, ext = ctc_align(lp, lab)
+        best = min(-sum(lp[t, k] for t, k in enumerate(p)) for p in itertools.product(range(V), repeat=T) if [k for k, _ in itertools.groupby(p) if k] == lab)
+        assert [k for k, _ in itertools.groupby(ext[path]) if k] == lab and abs(-lp[np.arange(T), ext[path]].sum() - best) < 1e-9
     # total probability: the sum over all label sequences is 1
     lp = log_softmax(rng.standard_normal((4, 3)))
     tot = sum(np.exp(-ctc_nll(lp, list(l))) for k in range(5) for l in itertools.product([1, 2], repeat=k))
