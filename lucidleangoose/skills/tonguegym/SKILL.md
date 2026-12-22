@@ -44,3 +44,6 @@ Record, pass rule and results: `lucidleangoose/docs/people-body/tongue-gym.md`. 
 - When you tune the script, test its mean on fixed practice cases and keep the best. The search alone drifts with the noise of the cases.
 - Long runs: the CI workflow `muscle-practice.yml`, jobs `tongue`, `tongue-script` and `tongue-exam` (see `docs/people-body/ci-practice.md`). GitHub allows a
   new job name only when it is in `options`. Build the crate before you push.
+- Run the honesty check on the opponent too. Its lips passed through each other and this gave it words; the policies did not show the fault.
+- After a change of the body, compare the old and the new script numbers and postures on the same practice words. The older set was better once.
+- Final test of 22 December 2026: practice 99.0% and script 58.1% on held-out pairs; 27.0% and 10.1% with a blocked jaw; both near 2% with all changes.

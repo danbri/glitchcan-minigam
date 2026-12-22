@@ -8,7 +8,8 @@ struct Worker { envs: Vec<Env>, rng: Rng, tr: Trace, tape: Tape, part: f64 }
 /// Place of action i in the output of the network: drives and memory first; the eyes (only with the wide retina) come after the belief.
 #[inline] fn at(i: usize) -> usize { if i < NACT { i } else { i + NBEL } }
 fn logp(a: &[f32], m: &[f32], s: &[f32]) -> f32 { (0..a.len()).map(|i| { let z = (a[i] - m[at(i)]) / s[i].exp(); -0.5 * z * z - s[i] }).sum() }
-fn any<'a>(m: &'a [Arc<Model>], r: &mut Rng) -> &'a Arc<Model> { if m.len() == 1 { &m[0] } else { &m[(r.u() * m.len() as f64) as usize % m.len()] } }
+/// A body for the next trial. The bodies that win least get more trials (Ian 3; Anya, Nell, Alma, Robin 2), and Ana gets 2 so that she does not get worse.
+fn any<'a>(m: &'a [Arc<Model>], r: &mut Rng) -> &'a Arc<Model> { if m.len() == 1 { &m[0] } else if m.len() == CAST.len() { const TURNS: [usize; 19] = [0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 9, 9, 10, 10, 10, 11]; &m[TURNS[(r.u() * 19.0) as usize % 19]] } else { &m[(r.u() * m.len() as f64) as usize % m.len()] } }
 fn roll(w: &mut Worker, m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, ls: &[f32], vf: &Net) -> Roll {
     let n = w.envs.len(); let (no, na) = (pi.nobs(), ls.len()); let mut r = Roll { o: vec![0.0; n * T * no], c: vec![0.0; n * T * NPRIV], a: vec![0.0; n * T * na], b: vec![0.0; n * T * NBEL], lp: vec![0.0; n * T], adv: vec![0.0; n * T], ret: vec![0.0; n * T], ..Default::default() };
     for e in 0..n { let mut v = [0f32; T + 1]; let mut rew = [0f32; T]; let mut boot = [None; T];
@@ -46,6 +47,7 @@ fn main() {
                 let mut w = pi.flat(); w.extend(&ls); if it >= warm { ap.step(&mut w, &g, lr, 1.0); } ls.copy_from_slice(&w[np..]); pi.set(&w[..np]); for x in ls.iter_mut() { *x = x.clamp(-2.5, 0.0); } av.step(&mut vf.w, &gv, 1e-3, 1.0); } }
         let kl = kls / kn as f32; if it < warm { lr = 3e-5; } else if kl > 0.02 { lr = (lr / 1.3).max(1e-5); } else if kl < 0.008 { lr = (lr * 1.2).min(1e-3); } it += 1; let el = t0.elapsed().as_secs_f64();
         if el - mark > 120.0 { mark = el; let p = exam(&m, &rays, &pi, if m.len() > 1 { 240 } else { 100 }, k); let f = sum.ends.max(1) as f64; let line = format!("{:.1} min it {it} steps {:.2}M | practice wins {:.3} falls {:.3} grip {:.2} lift {:.3} ({}) reward {:.4} belief error {:.0} mm | from rest wins {:.2} falls {:.2} grip {:.2} | lr {:.1e} kl {:.4} std {:.2} simtime {:.0}%", el / 60.0, steps as f64 / 1e6, sum.wins as f64 / f, sum.falls as f64 / f, sum.had as f64 / f, sum.top / f, sum.ends, sum.score / since as f64, 1e3 * sum.miss / since as f64, p.0, p.1, p.2, lr, kl, ls.iter().map(|x| x.exp()).sum::<f32>() / na as f32, 100.0 * sim_t / el);
+            let line = if m.len() > 1 { let a = exam(&m[..1], &rays, &pi, 60, k); let i = exam(&m[10..11], &rays, &pi, 60, k); format!("{line} | Ana wins {:.2} falls {:.2} | Ian wins {:.2} falls {:.2}", a.0, a.1, i.0, i.1) } else { line };
             println!("{line}"); writeln!(log, "{line}").unwrap(); sum = Roll::default(); since = 0; std::fs::write(format!("{out}.pi"), pi.save(&ls)).unwrap(); std::fs::write(format!("{out}.vf"), vf.save(&[])).unwrap(); if p.0 >= best { best = p.0; std::fs::write(format!("{out}.best"), pi.save(&ls)).unwrap(); } }
     }
 }
