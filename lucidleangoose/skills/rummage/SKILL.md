@@ -4,7 +4,8 @@ description: >-
   Work on lucidleangoose/rummage - the muscle-driven arm that learned by practice to find an apple core by touch and lift it out of a
   bin (Rust AVBD solver with friction contacts, muscle pairs, touch senses, PPO learner, scripted opponent, WebAssembly page). Use for
   growing a new physical skill the same way, retraining, changing senses or body, or checking that a policy does not win by a physics
-  fault.
+  fault. Also Ana in 3D (src/d3): a free standing body with 62 muscles, balance reflex, crude 2D sight, lessons from the script, then
+  practice on GitHub CI, and the page ana.html with her mesh.
 ---
 
 # Rummage: grow a physical skill by practice
@@ -31,3 +32,19 @@ Test zero friction too, and find out why it wins if it wins.
 - Tests use the same unseen cases for all controllers, from seeds apart from practice and tuning.
 - Page and practice use one Rust source. After a change to `src/`, rebuild the wasm and raise the `?v=` numbers.
 - `runs/` is not in git. Copy a policy or a table that matters into `docs/`.
+
+## Ana in 3D, standing on her own feet (`src/d3`, measured 2026-12-22)
+
+Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (standing, pushes), `reflex3`, `script3`, `clone3` (lessons), `train3`
+(practice), `exam3` (final test), `honest3` (physics checks). Page: `docs/studies/rummage/ana.html`, wasm from `rummage/ana-bin`.
+
+- **First the body, then the skill.** Check standing, pushes and bent poses with the reflex alone. Then check that a hand that starts round the core
+  can close and lift (`grip3`). Both were broken at first (reflex gains; a thumb 22 mm too short), and no learner could have shown it.
+- **Practice from zero gave no wins from standing:** 5 seeds, 39 to 83 million steps. Lessons first (copy the script through her own senses), then practice, worked.
+- **After lessons, take small steps:** learning rate 3e-5, and train only the value network for the first 12 rounds. With 1e-4 the first update was
+  5 times too large (KL 0.11).
+- **A copy needs what the teacher remembers.** The script has phases. Give the network a few numbers that it writes and reads at the next step.
+- **Sight:** the core must cover more than one pixel. A narrow field and eyes that turn to the believed place did more than more pixels.
+- **Programs were 2 to 3 times slower without `target-cpu=native`.** It is in `rummage/.cargo/config.toml`. For wasm set `RUSTFLAGS=""`.
+- **Page:** in JavaScript call the wasm function first, then make the typed array. A call can move the memory.
+- Pictures of the page at chosen times: `rummage/ana-bin/shot.cjs`.

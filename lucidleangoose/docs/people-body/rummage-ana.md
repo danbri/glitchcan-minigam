@@ -6,12 +6,15 @@
   2.5 mm. The mean ground force is 725.9 N, equal to her weight.
 - **Falls.** Pushes of 5, 8 and 11 N·s from 8 directions: no fall. 14 N·s: she falls for a straight backward push only.
   18 N·s: 3 of 8 directions. 22 N·s: 5 of 8. She cannot take a step, so a large push always wins.
-- **Reaches and lifts.** The scripted opponent (same muscles, same reflex, same pixels) wins 73 of 200 practice trials from standing after 6 rounds
-  of tuning, with 10 falls. When she starts with the hand around the core, close and lift works in 29 to 30 of 30.
-- **Learner.** A network that copied the script for 2 minutes wins its first trials. Long practice now runs on GitHub CI.
+- **Reaches and lifts.** The scripted opponent (same muscles, same reflex, same pixels) wins 202 of 400 practice trials from standing, with 20 falls,
+  after 40 minutes of tuning with 4 threads.
+- **Learner.** After 25 minutes of lessons (it copies the script through its own senses) the network alone wins about 1 trial in 4. Practice from
+  there raises it slowly and with almost no falls. Long practice runs on GitHub CI, 6 seeds, 270 minutes each.
 - **Sight.** Two fields (8 by 6 and 16 by 12 pixels). The eyes turn to the place where she believes the core is.
 - **Cost.** About 25 µs for each step of 1/240 s on one core at first; this machine became about 2 to 3 times slower after a restart.
-- **Next.** Tune the script, long practice, pass rule, test, then a page with her mesh and the bin.
+- **Page.** https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html (her mesh, the bin, and what her eyes see).
+- **Human limits.** Joint, shoulder and self contact faults in a reach: 13.2 % of the time before, 0.0 % now. After a fall: 96.9 % before, 3.5 % now.
+- **Next.** Long practice, then the final test with the pass rule below.
 
 Raw output: `rummage/ana/check3.txt` and `rummage/ana/reflex-tuning.txt` in this folder.
 Code: `lucidleangoose/rummage/src/d3/`, programs `src/bin/*3.rs`. The planar arm (`rummage.md`) is unchanged.
@@ -30,6 +33,60 @@ Code: `lucidleangoose/rummage/src/d3/`, programs `src/bin/*3.rs`. The planar arm
 - **Contacts.** Four points under each foot (heel and toe, inner and outer), capsules for the rest, friction everywhere. Nothing holds the pelvis.
 - **Solver.** Reduced coordinates in Rust (`d3/world.rs`): the joints cannot open, so there is no joint gap to report. 240 Hz, 14 sweeps for the
   contacts. This is not the AVBD solver of the flat arm. I estimated a 3D AVBD body at about 10 times the cost.
+
+## Body 2: human limits (2026-12-22)
+
+The owner said that she often looks unnatural: an arm twisted backwards, or a fall "as if deflated". We measured it first (`human3`, 300 trials
+for each line; a fault is any joint more than 2 degrees past its human range, a shoulder pose that a person cannot make, or a part of her more than 10 mm inside another
+part). Then we changed the body and measured the same cases again.
+
+| Part of the time with a fault | Before | After |
+|---|---:|---:|
+| Practised network, reach | 13.2 % | **0.0 %** |
+| Script, reach | 30.0 % | **0.6 %** |
+| Reflex alone, stands | 0.0 % | 0.0 % |
+| 5 s after a fall (network) | 96.9 % | **3.5 %** |
+| 5 s after a fall (script) | 97.1 % | **5.3 %** |
+
+| Skill on the same 300 cases, same network, no new practice | Before | After |
+|---|---:|---:|
+| Practised network: wins / falls | 211 / 0 | 217 / 0 |
+| Script: wins / falls | 138 / 20 | 137 / 28 |
+
+Full tables, with each joint: `rummage/ana/human-before.md` and `rummage/ana/human-after.md`.
+
+**What was wrong in the physics.** The upper arm turned up to 26 degrees too far in a reach and up to 113 degrees too far after a fall. The hinges of the
+shoulder had separate limits, so impossible combinations were possible. The left arm and the legs went through her body. After a fall the page
+set the muscles to 2 % of their strength.
+**What was wrong only in the picture.** The mesh took all of the forearm turn at the elbow, and all of the upper arm turn at the shoulder. Now the
+skin turns little by little along the arm (`docs/studies/rummage/twist.js`).
+
+**What changed.**
+
+- **Joint ranges** come from `d3/human.rs`, with a source letter for each joint. Hip and knee: Soucie et al. 2011
+  (https://doi.org/10.1111/j.1365-2516.2010.02399.x). Others: usual clinical values (AAOS, from memory; we could not open the book). Fingers and
+  thumb: our choice, because her hand has one hinge for each digit.
+- **Shoulder.** The arm must stay inside a reach cone, and its turn has a range that depends on the direction of the arm. Wang et al. 1998 measured
+  94 to 157 degrees of turn (https://doi.org/10.1016/s0021-9290(98)00098-0). The shape between the directions is our choice.
+- **Coupled ranges.** A bent spine has less side bend and twist; a bent wrist has less sideways range.
+- **Ligaments.** A soft force starts about 12 degrees before each limit. A stiff stop follows. The idea is from Riener and Edrich 1999
+  (https://doi.org/10.1016/s0021-9290(99)00009-3); the numbers are ours. (These articles were found through PubMed.)
+- **Her own parts touch each other.** 18 shapes press on each other with friction: arms and hands on trunk, head and legs, and leg on leg.
+- **Falls: a designed reflex, not a learned skill.** `d3/fall.rs`. When she cannot stay up, she bends hips and knees, tucks the chin (or lifts
+  it on a forward fall) and puts her arms out to the side of the fall. When she lies still, the tone goes down to 16 % and she relaxes. All of it goes
+  through the muscles. It starts after the trial is lost, so it cannot help her to win.
+- **The free arm** hangs when the trunk bends.
+
+**Cost.** One step was 88.9 and 62.3 µs before, and 90.0 and 75.9 µs after (two runs on a busy machine): between 1 % and 22 % more.
+
+**What stayed the same.** Standing 20 s: foot moved 2.51 mm (2.50), ground force 725.9 N, equal to her weight. The push table is the same: no fall at
+11 N·s, 1 of 8 directions at 14, 3 at 18, 5 at 22.
+**What became a little worse.** The step reflex: at 50 N·s she stays up in 47 of 60 trials (before: 52), and at 40 N·s she is quiet at the end in 41
+(before: 50). At 30 and below she always stays up (before: 59 of 60 at 30). We did not tune the step reflex again.
+
+**Weak muscles.** With 65 % strength or less the balance reflex alone falls in 60 of 60 trials, also when she only stands. At 70 % and more it never
+falls. The reflex asks for a torque as if she had her usual strength, so weak muscles carry too little. That is a limit of the reflex, not of a weak
+person. (`weak3`, table in `rummage/ana/weak3-body2.txt`.)
 
 ## Balance reflex
 
@@ -61,7 +118,29 @@ The script has the same muscles, reflex and pixels. Its detector looks for the p
 puts it on a floor of the usual height. It moves the hand above this place, goes down until it touches, closes, judges the grip from the angles of the
 digits, and lifts or tries again. It has 21 numbers, tuned on practice cases only (`script3`).
 
+## How she learns
+
+1. **Lessons** (`clone3`). The network watches the script and learns to give the same drives, but from its own senses. More and more often the network
+   drives and the script only says what it would do (the DAgger method). So the first skill is a copy, not a discovery.
+2. **Practice** (`train3`). Then she tries, and proximal policy optimisation (PPO) makes the actions that helped more probable. The judge rewards a hand
+   that comes nearer to the core, touching digits, a grip, height, and a win. A fall costs 4 points; a win gives 5. 40 % of the trials start
+   part-way. In the first 12 rounds only the judge's own estimate learns.
+
+**The memory helps the copy, but practice can do without it.** After lessons without the memory numbers, the network won 1 to 6 of about 50 trials
+that it drove itself. With 13 memory numbers it won about 25 %. But 40 minutes of practice after 20 minutes of lessons without memory
+(CI run 50971113901, 4 seeds) reached 55, 60, 65 and 74 % of 100 practice cases. So I first wrote here that the memory was necessary, and that was wrong.
+The runners had different speeds, so these numbers are not an equal comparison of the two networks. Logs: `rummage/ana/no-memory-*.log`.
+
+**Practice from zero failed.** Five seeds practised for 150 minutes with no lessons (CI run 50971110841, 39 to 83 million steps, the network without
+memory). All five won 0 of 100 trials from standing. Two of them learned to win about 8 % of the part-way trials. So the skill below starts from the
+script; practice improves it. Logs (each 8th line): `rummage/ana/from-zero-*.log`.
+
 ## The pass rule (written 2026-12-22, before the final test)
+
+**Changes before the test (2026-12-22, 09:10 UTC; no final test was done yet).** (1) She has body 2. (2) From now she practises bin heights 0.55 to
+0.80 m and strengths 65 to 150 %, because the map of her chances showed that she was weak there. So the sets Height and Strength are **practised**
+ranges, not new ones. New to her stay: Place (the core near a wall), Push, and a 7th set, **Shape** (a bin of another width, deeper, nearer or farther).
+"All three" has practised heights and strengths and a new place. The six conditions below do not change; they apply to all 7 sets.
 
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and
 the place where she must press to stop is inside her soles, for 10 control steps (1/3 s). A **fall** ends the trial as a failure. The limit is 12 s.

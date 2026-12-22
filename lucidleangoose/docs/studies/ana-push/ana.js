@@ -1,6 +1,7 @@
 // Ana in 3D: the physics is rummage/src/d3 as WebAssembly; the picture is her existing dressed mesh, moved by the solved links.
 // Record: docs/people-body/ana-push.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
+import { BONES, spread, turn } from '../rummage/twist.js?v=1'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NB = 17, NM = 62, FLOOR = .082, SHAPE = [-49, .957, 1.045, .948, .94, 1.035, .95, 1.055, .965, .942, 1.045] // scripts/heath-presets.mjs, ana
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
@@ -23,7 +24,7 @@ const view = { yaw: .75, pitch: .1, far: 3.5 }
 async function human() {
   const r = await fetch('../picture-house/heath-human-F.bin?v=c706c1d9'); if (!r.ok) throw Error('mesh')
   const data = await r.arrayBuffer(), d = new DataView(data), n = d.getUint32(4, true), m = d.getUint32(8, true)
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), bone = new Uint8Array(n * 5), wt = new Float32Array(n * 5)
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), bone = new Uint8Array(n * 6), wt = new Float32Array(n * 6)
   const half = T.DataUtils.fromHalfFloat
   for (let i = 0, o = 16; i < n; i++, o += 24) {
     const x = d.getInt16(o, true) / 1e4, y = d.getInt16(o + 2, true) / 1e4, z = d.getInt16(o + 4, true) / 1e4, right = d.getInt16(o + 6, true) > 0
@@ -32,20 +33,21 @@ async function human() {
     uv[2 * i] = half(d.getUint16(o + 12, true)); uv[2 * i + 1] = half(d.getUint16(o + 14, true))
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
     const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), hand = right ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
-    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], [right ? UPPER : LUPPER, upper], [right ? FORE : LFORE, fore * (1 - hand)], [PALM, fore * hand]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[5 * i + k] = b; wt[5 * i + k] = v / sum })
+    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - hand), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [PALM, fore * hand]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
   }
   const index = new Uint32Array(data.slice(16 + n * 24, 16 + n * 24 + m * 4)); let o = 16 + n * 24 + m * 4; const size = d.getUint32(o, true)
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(data, o + 4, size)])), map = new T.Texture(bitmap); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(index, 1))
   mesh = new T.Mesh(g, new T.MeshStandardMaterial({ map, roughness: .78, side: T.DoubleSide, alphaTest: .4 })); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = { pos, nor, bone, wt, n }; scene.add(mesh)
 }
-const M = new Float32Array(NB * 12)
+const M = new Float32Array(BONES * 12)
 function skin() {
   for (let b = 0; b < NB; b++) { const o = 4 + 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = state[o + 3 + 3 * i], c = state[o + 4 + 3 * i], e = state[o + 5 + 3 * i]; M.set([a, c, e, state[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * b + 4 * i) } }
+  turn(M, b => state.subarray(4 + 12 * b + 3, 4 + 12 * b + 12), b => rest[b])
   const { pos, nor, bone, wt, n } = mesh.userData, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array
   for (let i = 0; i < n; i++) { const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], u = nor[3 * i], v = nor[3 * i + 1], q = nor[3 * i + 2]
-    for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 5 * i; j < 5 * i + 5 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }
+    for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 6 * i; j < 6 * i + 6 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }
   mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.normal.needsUpdate = true
 }
 const read = p => { state = new Float32Array(w.memory.buffer, p, 512) }
@@ -120,6 +122,6 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(
 let last = 0, owed = 0, clock = 0
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; owed += dt * (seen.slow ? .25 : 1) * 240; const n = Math.floor(owed); owed -= n; if (n) hit -= n / 240; w.ana_steps(can ? 1 : 0); read(w.ana_tick(n)); sense(now); draw(); if ((clock += dt) > .2) { clock = 0; tell() } }
 try {
-  const code = await (await fetch('ana.wasm?v=3')).arrayBuffer(); w = (await WebAssembly.instantiate(code, {})).instance.exports; stand(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.ana_rest(b, k)))
+  const code = await (await fetch('ana.wasm?v=4')).arrayBuffer(); w = (await WebAssembly.instantiate(code, {})).instance.exports; stand(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.ana_rest(b, k)))
   build(); await human(); window.__ana = { w, view, state: () => state }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }

@@ -19,7 +19,8 @@ fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balan
 /// One control step (1/30 s).
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_step() {
     let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
-    if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.floor = true; a.env.sim.case.strength = 0.02; } for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
+    if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.drop(); } // the protective reaction (d3/fall.rs)
+        for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
     let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) => { a.script.go(&mut a.env); } _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
 /// [0 time, 1 won, 2 fell, 3 grips, 4 steps held, 5 objects, 6 contacts, 7 finite, 8..14 bin near, side, width, span, depth, rim, 14..17 believed core, 17..20 gaze point, 20..23 eye],
 /// from 24: 17 links x (place, rotation rows); from 228: 62 activations; from 290: 3 objects x (place, rotation, radius, colour); from 338: 480 image values;

@@ -17,16 +17,18 @@ pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand,
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
     Wide, Fine, Red, Flat }
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push }
-pub const SETS: [Set; 6] = [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All, Set::Push];
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push, Shape, Wide }
+/// Wide is what she practises since body 2: half of the cases from Practice, half with any bin height and strength. So Height and Strength are
+/// practised ranges, and Place, Push and Shape (narrower or wider, deep bins, nearer or farther) stay unseen.
+pub const SETS: [Set; 7] = [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All, Set::Push, Set::Shape];
 pub fn draw(set: Set, r: &mut Rng) -> Case {
-    let two = |r: &mut Rng, a: f64, b: f64, c: f64, d: f64| if r.u() < 0.5 { r.range(a, b) } else { r.range(c, d) }; let all = set == Set::All;
-    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else { r.range(0.62, 0.72) };
+    let two = |r: &mut Rng, a: f64, b: f64, c: f64, d: f64| if r.u() < 0.5 { r.range(a, b) } else { r.range(c, d) }; let all = set == Set::All; let wide = set == Set::Wide && r.u() < 0.5; let shape = set == Set::Shape;
+    let rim = if set == Set::Height || all { two(r, 0.56, 0.61, 0.73, 0.78) } else if wide { r.range(0.55, 0.80) } else { r.range(0.62, 0.72) };
     // Place: one of the two directions, or both, lies in the outer band of the floor.
     let core = if set == Set::Place || all { let a = two(r, 0.0, 0.15, 0.85, 1.0); let b = r.u(); if r.u() < 0.5 { [a, b] } else { [b, a] } } else { [r.range(0.2, 0.8), r.range(0.2, 0.8)] };
-    let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else { r.range(0.88, 1.15) };
+    let strength = if set == Set::Strength || all { two(r, 0.70, 0.82, 1.2, 1.4) } else if wide { if r.u() < 0.5 { r.range(0.65, 1.0) } else { r.range(1.0, 1.5) } } else { r.range(0.88, 1.15) };
     let (push, when) = if set == Set::Push { let a = r.range(0.0, 6.2832); let j = r.range(4.0, 8.0); ([j * libm::cos(a), j * libm::sin(a)], (r.range(1.0, 3.0) / DT) as usize) } else { ([0.0; 2], 0) };
-    Case { rim, core, strength, push, when, near: r.range(0.27, 0.33), side: r.range(0.04, 0.18), width: r.range(0.32, 0.38), span: r.range(0.34, 0.42), depth: r.range(0.20, 0.26), turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next() }
+    Case { rim, core, strength, push, when, near: if shape { two(r, 0.24, 0.26, 0.34, 0.36) } else { r.range(0.27, 0.33) }, side: r.range(0.04, 0.18), width: if shape { two(r, 0.28, 0.31, 0.39, 0.42) } else { r.range(0.32, 0.38) }, span: r.range(0.34, 0.42), depth: if shape { r.range(0.27, 0.30) } else { r.range(0.20, 0.26) }, turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next() }
 }
 fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; 3]; } }
 /// The wide retina of one body: the image that has arrived, the one on its way, and the eyes.
@@ -44,7 +46,7 @@ impl Env {
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
-        let c = draw(Set::Practice, rng); let mut s = Sim::new(m.clone(), c); let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
+        let c = draw(Set::Wide, rng); let mut s = Sim::new(m.clone(), c); let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
