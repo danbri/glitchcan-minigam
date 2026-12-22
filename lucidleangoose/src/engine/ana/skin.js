@@ -46,7 +46,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 // A slope of the surface in mm for each picture point turns the normal.
 fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
-export const faceWGSL = (light) => light + personWGSL + lit + `
+export const faceWGSL = (light, tone = [0.55, 0.345, 0.255], lash = [0.006, 0.004, 0.003, 1]) => light + personWGSL + lit + `
 @group(1) @binding(7) var picture:texture_2d<f32>;
 @group(1) @binding(8) var lines:texture_2d<f32>;
 @group(1) @binding(9) var own:texture_2d<f32>;
@@ -95,23 +95,54 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  if(drop>.5){ k.rough=.14; k.film=.9; k.cav=1.; } k.rough+=.2*mask.b+.2*scalp;
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
- // the shade of the strands on forehead, ears and neck
+ return vec4f(film(c*underHair(i)),1.); }
+// The shade of the strands on forehead, ears and neck.
+fn underHair(i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- c*=mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*smoothstep(.5,1.,i.more.y)),hairOn); return vec4f(film(c),1.); }
+ return vec3f(mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*smoothstep(.5,1.,i.more.y)),P.lips.w)); }
+
+// The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
+const TONE=vec3f(${tone.map((v) => v.toFixed(5))});
+fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b-1.5*(b.r*amp.x+b.g*amp.y); }
+@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->@location(0) vec4f{
+ let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=P.lips.w; let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
+ let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
+ var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.55,hairOn); let lineMap=textureSample(lines,edge,uv).rgb; let amp=smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28);
+ var red=clamp(mask.g*(1.+.55*flush)-.16+.10*flush-.10*pale,0.,1.); red*=mix(.35,1.,smoothstep(.40,.62,mask.g));
+ var c=TONE*(1.+(mask.r-.5))*mix(vec3f(1.),vec3f(1.02,.50,.47),red*.95); c=mix(c,vec3f(dot(c,grey))*vec3f(1.05,1.,.95),.18*pale);
+ let lips=smoothstep(.45,.75,mask.g); c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs,mask.b*.5);
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn); c=mix(c,hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.93);
+ c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
+ let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
+ else { let sky=smoothstep(.05,.72,i.kind.z); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
+ var rough=mix(.5,mix(.55,.30,wet),smoothstep(.6,.85,mask.g))+.25*mask.b; rough=select(.25,rough,skin);
+ let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=.028*exp(-dot(px,px)*1690000.);
+ let dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0)); let n1=select(n,slope(n,i.p,dh*1.1),skin);
+ let p=i.p+F.eye.xyz; var o=plain(c,n1,v,rough,.0248,sunlit(p,n,i.pos.xy));
+ // light goes a little way through the skin: a soft red edge where the light turns away
+ let nl=dot(n1,L.sunTo.xyz); let w=sat((nl+.35)/1.35); o+=max(0.,w*w-max(0.,nl))*L.sunColour.rgb*c*vec3f(.34,.10,.06)*.9;
+ return vec4f(film(o*underHair(i)),1.); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
 fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz,d),dot(P.eyes[o+2u].xyz,d),dot(P.eyes[o+3u].xyz,d)); }
 @vertex fn eyeVertex(@location(0) d:vec3f,@builtin(instance_index) id:u32)->Eye{ let at=P.eyes[5u*id]; let t=turned(id,d); let w=headPoint(at.xyz+t*at.w*.992)-F.eye.xyz; return Eye(project(w),w,headWay(t),d,id); }
+// The eye in layers (eyeMaterial of head.js): white with vessels, iris behind the clear front, shadow of the lids, wet coat with a window and the edge of the tears.
 @fragment fn eyeFragment(i:Eye)->@location(0) vec4f{
- let e=normalize(i.dir); let r=acos(clamp(e.x,-1.,1.)); let a=atan2(e.y,e.z); let I=.372; let pupil=P.b.y; let sore=P.b.z; let lid=P.eyes[5u*i.id+4u];
- let vein=pow(sk_noise(vec2f(a*9.+3.*sk_noise(vec2f(a*5.,r*6.)),r*5.)),5.); let white=mix(vec3f(.70,.655,.60),vec3f(.62,.22,.17),clamp((.05+sore*.6)*smoothstep(.45,1.1,r)+vein*(.10+sore*.8)*smoothstep(.40,.75,r),0.,.8));
- let ray=sk_noise(vec2f(a*14.,r*7.))*.6+sk_noise(vec2f(a*34.,r*12.))*.4; var ir=P.iris.rgb*(.55+1.15*ray)*(1.+.9*(1.-smoothstep(pupil,.30,r))*(1.-smoothstep(pupil,pupil+.10,r)))*1.65; ir*=mix(1.,.20,smoothstep(I-.075,I+.01,r))*(.7+.3*sk_noise(vec2f(a*5.,3.)));
- var col=mix(ir,white,smoothstep(I-.03,I+.045,r)); col*=smoothstep(pupil-.012,pupil+.014,r)*.985+.015;
- let w=turned(i.id,e); let hi=atan2(w.y,w.x); col*=mix(.30,1.,smoothstep(-.02,.30,lid.x-hi))*mix(.62,1.,smoothstep(-.02,.12,hi-lid.y))*(1.-.45*smoothstep(.35,.85,abs(w.z))); col*=mix(vec3f(.62),vec3f(.86,.83,.80),smoothstep(I-.018,I+.022,r));
- let n=normalize(i.n); let v=normalize(-i.p); let p=i.p+F.eye.xyz; var c=plain(col,n,v,.06,.03,sunlit(p,n,i.pos.xy));
- // the bright window in the wet surface
- let mir=reflect(-v,n); let win=normalize(F.rt.xyz*.30+F.up.xyz*.36-F.fw.xyz*.86); c+=smoothstep(.962,.974,dot(mir,win))*vec3f(1.05,1.05,1.)*smoothstep(-.02,.12,lid.x-hi)+.035*smoothstep(.1,1.,dot(mir,F.up.xyz));
- return vec4f(film(c),1.); }
+ let I=P.iris.w; let pupil=P.b.y; let sore=P.b.z; let o=5u*i.id; let lid=P.eyes[o+4u]; let e=normalize(i.dir); let v=normalize(-i.p);
+ let h=v.x*P.head[0].xyz+v.y*P.head[1].xyz+v.z*P.head[2].xyz; let back=normalize(h.x*P.eyes[o+1u].xyz+h.y*P.eyes[o+2u].xyz+h.z*P.eyes[o+3u].xyz);
+ let r0=acos(clamp(e.x,-1.,1.)); let cornea=1.-smoothstep(I-.05,I+.05,r0); let bent=refract(-back,e,1./1.336); let q=normalize(e+bent*.20*cornea*(1.-.55*r0*r0/(I*I))/max(.3,-bent.x));
+ let r=mix(r0,acos(clamp(q.x,-1.,1.)),cornea); let a=atan2(q.y,q.z); let aw=atan2(e.y,e.z); let wide=fwidth(r)+.004;
+ let vein=pow(sk_noise(vec2f(aw*9.+3.*sk_noise(vec2f(aw*5.,r0*6.)),r0*5.)),5.); let white=mix(vec3f(.47,.405,.355),vec3f(.60,.25,.19),clamp((.10+sore*.6)*smoothstep(.5,1.05,r0)+vein*(.12+sore*.8)*smoothstep(.42,.8,r0),0.,.8));
+ let fine=sk_noise(vec2f(a*46.,r*9.))*.45+sk_noise(vec2f(a*21.,r*5.+3.))*.35+sk_noise(vec2f(a*7.,r*3.))*.2; let k=r/I; var ir=mix(P.iris.rgb*vec3f(1.25,.95,.8),P.iris.rgb,smoothstep(.42,.70,k+.14*(fine-.5)));
+ ir*=.72*(.45+1.1*fine)*mix(1.,.22,smoothstep(.62,1.,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.55*(1.-smoothstep(-.75,.35,sin(a)))*smoothstep(.35,.75,k);
+ var col=mix(ir,white,smoothstep(I-.06,I+.10,r))*mix(.012,1.,smoothstep(pupil-.012-wide,pupil+.012+wide,r));
+ let w=turned(i.id,e); let hi=atan2(w.y,w.x); let shade=mix(.10,1.,smoothstep(-.02,.46,lid.x-hi))*mix(.55,1.,smoothstep(-.02,.16,hi-lid.y))*(1.-.62*smoothstep(.30,.85,abs(w.z))); col*=mix(vec3f(1.),vec3f(.94,.80,.72),1.-shade)*shade;
+ let cn=normalize(i.n); let n=normalize(mix(cn,v,.55)); let p=i.p+F.eye.xyz; let s=sunlit(p,cn,i.pos.xy); let edge5=pow(1.-clamp(dot(cn,v),0.,1.),5.);
+ var c=plain(col,n,v,.75,.006,s)*(.96-.96*edge5)+L.sunColour.rgb*s*ggx(cn,v,L.sunTo.xyz,.09,.04)+L.fillColour.rgb*ggx(cn,v,L.fillTo.xyz,.09,.04);
+ let m=reflect(-v,cn); let mir=vec3f(dot(m,F.rt.xyz),dot(m,F.up.xyz),-dot(m,F.fw.xyz)); let pane=abs(mir.xy-vec2f(.20,.27)); let win=(1.-smoothstep(.05,.10,pane.x))*(1.-smoothstep(.07,.14,pane.y))*step(0.,mir.z);
+ c+=smoothstep(0.,.20,lid.x-hi)*(win*vec3f(.62,.63,.62)+(.025+.975*edge5)*mix(vec3f(.10,.08,.06),vec3f(.75,.78,.80),smoothstep(-.2,.8,mir.y)));
+ c+=smoothstep(0.,.025,hi-lid.y)*(1.-smoothstep(.03,.065,hi-lid.y))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z)); return vec4f(film(c),1.); }
 
 struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f }
 @vertex fn hardVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) hard:vec3f)->Hard{ let q=vec4f(p,1.); let j=vec3f(dot(P.jaw[0],q),dot(P.jaw[1],q),dot(P.jaw[2],q)); let m=vec3f(dot(P.jaw[0].xyz,n),dot(P.jaw[1].xyz,n),dot(P.jaw[2].xyz,n));
@@ -119,7 +150,7 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 @fragment fn hardFragment(i:Hard,@builtin(front_facing) front:bool)->@location(0) vec4f{ let col=mix(vec3f(.66,.60,.47),vec3f(.42,.13,.11),i.hard.x)*mix(.20,1.,1.-smoothstep(.004,.052,i.hard.z))*(.45+.55*P.b.w); return vec4f(film(plain(col,normalize(i.n)*select(-1.,1.,front),normalize(-i.p),.22,.04,1.)),1.); }
 
 @vertex fn lashVertex(@location(0) p:vec3f)->@builtin(position) vec4f{ return project(headPoint(p)-F.eye.xyz); }
-@fragment fn lashFragment()->@location(0) vec4f{ return vec4f(film(vec3f(.006,.004,.003)),1.); }
+@fragment fn lashFragment()->@location(0) vec4f{ return vec4f(film(vec3f(${lash.slice(0, 3)})),${lash[3].toFixed(2)}); }
 `
 export const bodyWGSL = (light) => light + personWGSL + bonesWGSL(1, 1) + lit + `
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;

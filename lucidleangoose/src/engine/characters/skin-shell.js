@@ -47,11 +47,11 @@ struct Tet{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) bar
  var bary=vec4f(0.); bary[k]=1.; var o:Tet; o.pos=select(project(w[k]),vec4f(0.),abs(det)<1e-15); o.p=w[k]; o.bary=bary; o.tet=tet; let e=1./select(det,1.,det==0.); o.g1=cross(b,c)*e; o.g2=cross(c,a)*e; o.g3=cross(a,b)*e; o.cap=select(0u,1u,tet%3u==2u&&f==0u); return o; }
 struct Seen{ @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
 @fragment fn shellFragment(i:Tet)->Seen{
- let B=bodies[0]; let ray=normalize(i.p); let d3=vec3f(dot(i.g1,ray),dot(i.g2,ray),dot(i.g3,ray)); let db=vec4f(-d3.x-d3.y-d3.z,d3); let b0=max(i.bary,vec4f(0.));
+ let B=bodies[0]; let ray=normalize(i.p); let d3=vec3f(dot(i.g1,ray),dot(i.g2,ray),dot(i.g3,ray)); let db=vec4f(-d3.x-d3.y-d3.z,d3); let b0=i.bary;
  var q:array<vec2u,4>; var r=mat4x3f(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k]); }
  let p0=r*b0; let dp=r*db; let fast=max(length(dp),1e-3); var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
  var t=0.; var hit=false; var steps=0.; var d=bricksAt(B,p0);
- if(d<=0.){ hit=i.cap==1u||d>-.00006; } else { for(var s=0u;s<24u;s++){ steps+=1.; t+=max(d,.00002)/fast; if(t>end+.00001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=true; break; } } }
+ if(d<=0.){ hit=i.cap==1u||d>-.00006; } else { for(var s=0u;s<24u;s++){ steps+=1.; t+=max(d,.00002)/fast; if(t>end+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=end+.00001/fast; break; } } }
  let b=b0+db*t; let rest=p0+dp*t; let p=i.p+ray*t;
  let g=bricksWay(B,rest,.0009); let gw=g*r; let n=normalize(i.g1*(gw.y-gw.x)+i.g2*(gw.z-gw.x)+i.g3*(gw.w-gw.x)+ray*1e-9);
  // the values of the skin at this place, from the three corners of the cage triangle

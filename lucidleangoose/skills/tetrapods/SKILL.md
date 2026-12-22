@@ -9,6 +9,8 @@ description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose
 
 Use [Claudio’s case and measurements](../../docs/claudio.md) and [his tests](../../tests/claudio-body.test.js). Express both attachment offsets in their actual bone frames. Derive both signed arms from one length and feed both rates into one Hill unit. Show the actual offsets in the anatomy view. Disable that unit on one side and compare angles and contralateral load in a free stance with posture springs off. Sweep the full range and check instantaneous power. Keep small tissue masses positive through serialization. Key attention history by individual, even when several actors share the same field or species code. Check that a far-away duplicate leaves the local gaze trace unchanged. The public character sheet is approved. The source photos remain private.
 
+Run `node scripts/claudio-travel.mjs` before claiming travel under muscle power. In the current anatomy solver even `free: true` keeps the treadmill moving. For a straight test use `speed: v, drift: [0, -v], turn: 0` and measure trunk displacement on the fixed floor. Inspect the two eye rays against actual pier triangles. [Baseline and failure cases](../../docs/claudio.md#can-claudio-run-round-an-obstacle).
+
 ## Species and scale checks from the Heath · 21 December 2026
 
 See [the session guide](../scene-direction/session.md) and [whole-body](../whole-body/SKILL.md). Keep the ape, human and running lion useful as independent tests of one body abstraction.

@@ -5,9 +5,9 @@ import { FRAMES } from './hand-skin.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=3'
 import { orbit } from '../faces/orbit.js?v=1'
 import { personLight } from '../faces/light.js?v=1'
-import { bodyFace } from '../faces/body.js?v=12'
+import { bodyFace } from '../faces/body.js?v=16'
 import { Fibres } from '../faces/fibres.js?v=2'
-import { STARTS } from '../faces/expressions.js?v=1'
+import { STARTS } from '../faces/expressions.js?v=3'
 let cam, drawn = 0, face = null, fibres = null, mood = 'Rest'
 const QUIET = new Float32Array(80)
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
