@@ -49,7 +49,19 @@ listener has the same input. So the fault is not only the F4 frequency: the ener
 `fitgeo.mjs`; each row is a new fit of 12 vowels. "HF error": RMS difference to bdl in seven bands, 2 to 8 kHz. "Path": formants
 of the half-way shape of all 66 vowel pairs against the mean of the ends (F1, F2, F3, RMS %): a measure of smoothness.
 
-@@GEOTABLE@@
+| geometry | F1-F4 error (RMS %) | B1-B4 (Hz) | 2-2.5 2.5-3 3-3.5 3.5-4 4-5 5-6 6-8 kHz (dB) | HF error (dB) | log-area distance to the old shapes | path (%) |
+|---|---|---|---|---|---|---|
+| present man (15.8 cm, larynx 2.05, piriform 6 sections, 0.9), F1-F3 fit | 0.1 0.1 0.2 9.8 | 90 104 132 100 | -20 -22 -32 -29 -31 -40 -40 | 9.2 | 0 | 11.1 7.6 2.9 |
+| the same tube, F4 (vowel means) in the fit | 0.2 0.1 0.2 2.9 | 88 108 116 326 | -20 -22 -31 -28 -32 -41 -40 | 8.5 | 0.24 | 13.5 7.8 3.5 |
+| 16.5 cm, larynx 2.6, piriform 5, 0.97, F4 means | 0.3 0.3 0.2 0.1 | 86 102 114 172 | -19 -20 -28 -22 -29 -40 -39 | 6.1 | 0.15 | 12.3 7.4 2.5 |
+| 16.8 cm, larynx 2.6, piriform 4, 0.97, F4 means | 0.6 0.9 0.5 0.5 | 86 104 120 176 | -19 -20 -26 -21 -26 -38 -40 | 5.3 | 0.17 | 12.2 7.4 2.9 |
+| **16.8 cm, larynx 3.0, piriform 4, 0.97, F4 means** | 0.5 0.6 0.4 0.5 | 88 106 118 162 | -19 -20 -26 -22 -27 -38 -33 | 5.2 | 0.19 | 11.9 7.4 2.5 |
+| 16.8 cm, larynx 3.0, piriform 4, 0.97, F4 3400 Hz | 0.3 0.4 0.2 0.1 | 88 106 142 162 | -18 -18 -21 -29 -29 -40 -34 | 5.6 | 0.14 | 10.9 8.0 2.4 |
+| 17.2 cm, larynx 3.0, piriform 4, 0.97, F4 means | 1.3 1.3 1.0 1.4 | 88 104 128 166 | -18 -20 -24 -20 -26 -37 -33 | 4.3 | 0.2 | 11.7 7.1 3.0 |
+| 17.2 cm, larynx 3.0, piriform 4, 0.97, F4 3400 Hz | 0.7 0.9 0.7 0.3 | 88 106 138 162 | -18 -18 -19 -25 -29 -38 -34 | 4.0 | 0.17 | 12.3 7.8 2.6 |
+| the same, closed glottis 0.9 | 0.7 0.9 0.7 0.2 | 90 116 150 264 | -18 -19 -20 -25 -30 -38 -35 | 4.4 | 0.17 | 11.8 7.8 2.5 |
+| 17.2 cm, larynx 2.8 narrow (0.4-0.5), piriform 4, 0.97, F4 3400 Hz | 0.5 0.6 0.4 0.1 | 84 104 138 188 | -18 -18 -19 -24 -30 -40 -34 | 4.0 | 0.16 | 11.2 7.8 2.4 |
+| **man168** as shipped (16.8 cm, `viscous` 0.0015) | 0.5 0.7 0.5 0.5 | 66 80 110 116 | -19 -20 -27 -21 -27 -38 -33 | 5.3 | 0.19 | 12.9 7.8 3.2 |
 
 - With the length and the larynx tube, F4 is right in all vowels and the vowels stay smooth. F1-F3 are exact at 16.8 cm or less. At 17.2 cm
   the most forward vowels (AE, IY) miss F2 by 3 to 5 %: the mean man of Hillenbrand has a shorter tract than 17.2 cm.
@@ -60,14 +72,57 @@ of the half-way shape of all 66 vowel pairs against the mean of the ends (F1, F2
 
 85 sentences of CMU ARCTIC bdl, the same texts; Burg at the vowel middle; band levels in dB re 0-8 kHz.
 
-@@F4TABLE@@
+| vowel (n) | F4 bdl | F4 present man | F4 man168 | 3-3.5 kHz re bdl: present | man168 | 3.5-4 kHz: present | man168 |
+|---|---|---|---|---|---|---|---|
+| IY (110) | 3358 | 3728 | 3576 | -16 | -10 | -8 | -1 |
+| IH (90) | 3462 | 3741 | 3593 | -21 | -12 | -13 | -6 |
+| EY (48) | 3360 | 3722 | 3615 | -15 | -9 | -7 | +2 |
+| EH (71) | 3402 | 3667 | 3677 | -15 | -11 | -5 | +4 |
+| AE (39) | 3397 | 3710 | 3597 | -13 | -7 | -4 | +3 |
+| AH (130) | 3420 | 4175 | 3362 | -24 | -8 | -13 | -11 |
+| ER (77) | 3262 | 4158 | 3244 | -26 | -9 | -11 | -14 |
+| AA (33) | 3346 | 4212 | 3623 | -20 | -10 | -9 | +4 |
+| AO (35) | 3287 | 4446 | 3358 | -26 | -9 | -18 | -10 |
+| OW (41) | 3349 | 4534 | 3333 | -38 | -21 | -35 | -25 |
+| UW (28) | 3350 | 4488 | 3352 | -28 | -12 | -22 | -16 |
+| mean of the 11 vowels | | | | **-22.0** | **-10.7** | -13.3 | -6.5 |
+
+Mean band differences to bdl, dB, at 2-2.5, 2.5-3, 3-3.5, 3.5-4, 4-5 kHz: present -1.8 -8.9 -22.0 -13.3 +3.9; man168 +1.2 -4.8 -10.7 -6.5 +2.9
+(17.2 cm with F4 at 3400 Hz, `g3`: `f4-g3.txt`). So the repair is about half of the band fault. F4 of the back and central vowels is now 3.24 to
+3.36 kHz (bdl 3.26 to 3.42 kHz). F4 of the front vowels and AA stays 130 to 275 Hz above bdl, because the target is the mean man of Hillenbrand and
+not bdl. The back rounded vowels OW and UW are still 12 to 21 dB weak at 3-3.5 kHz: their level comes from the narrow lips and the source, not from F4.
 
 ## 6. Judges on the screen sentences
 
 CTC loss: negative log-likelihood of the correct text, nats per character, w2v2-base and hubert-large, clean and telephone (a copy of
 the tool on branch wip/geckopeach-loss is in `loss/`). Change against the present man +- paired SE over sentences. Lower is better.
 
-@@SCREEN@@
+Final screen, 40 sentences of each set, 2 noise seeds per sentence:
+
+| set | variant | w2v2 clean | w2v2 tel | hubert clean | hubert tel | all four | UTMOS22 |
+|---|---|---|---|---|---|---|---|
+| old 150 | present man | 0.598 | 0.573 | 0.248 | 0.323 | 0.436 | 3.690 |
+| | present, `viscous` 0.002 | -0.004 +- 0.005 | -0.008 +- 0.011 | -0.012 +- 0.005 | -0.004 +- 0.007 | -0.007 +- 0.005 | +0.030 +- 0.003 |
+| | **man168** | -0.004 +- 0.043 | -0.003 +- 0.028 | -0.048 +- 0.017 | -0.074 +- 0.037 | **-0.032 +- 0.020** | **+0.004 +- 0.015** |
+| | man168, levels 2 | -0.011 +- 0.043 | +0.000 +- 0.028 | -0.049 +- 0.017 | -0.077 +- 0.040 | -0.034 +- 0.022 | +0.006 +- 0.014 |
+| ARCTIC aa | present man | 0.620 | 0.633 | 0.260 | 0.253 | 0.441 | 3.521 |
+| | present, `viscous` 0.002 | +0.010 +- 0.005 | -0.017 +- 0.010 | +0.002 +- 0.003 | +0.003 +- 0.003 | -0.000 +- 0.003 | +0.031 +- 0.003 |
+| | **man168** | +0.005 +- 0.027 | -0.062 +- 0.032 | -0.042 +- 0.022 | -0.040 +- 0.025 | **-0.035 +- 0.017** | **+0.059 +- 0.015** |
+| | man168, levels 2 | -0.006 +- 0.028 | -0.045 +- 0.029 | -0.048 +- 0.024 | -0.048 +- 0.024 | -0.037 +- 0.017 | +0.044 +- 0.016 |
+
+"Levels 2" = `sGain` 0.83, `tGain` 0.76, `dGain` 0.81, `dhGain` 1.7 (section 8). Geometries, first 40 sentences of the old 150, 1 seed, `viscous` 0.003:
+
+| geometry | loss, all four | UTMOS22 |
+|---|---|---|
+| g3: 17.2 cm, larynx 3.0, F4 3400 Hz | -0.016 +- 0.022 | -0.050 +- 0.017 |
+| g3n: 17.2 cm, larynx 2.8 narrow, F4 3400 Hz | -0.030 +- 0.023 | -0.096 +- 0.018 |
+| g5: 16.8 cm, larynx 3.0, F4 3400 Hz | -0.026 +- 0.023 | -0.057 +- 0.015 |
+| g3h: 17.2 cm, larynx 3.0, F4 vowel means | -0.043 +- 0.024 | -0.032 +- 0.016 |
+| **g5h: 16.8 cm, larynx 3.0, F4 vowel means (now man168)** | -0.043 +- 0.019 | -0.027 +- 0.016 |
+| g6h: 16.5 cm, larynx 2.6, F4 vowel means | -0.026 +- 0.018 | -0.017 +- 0.012 |
+
+The differences between the geometries are smaller than their SE; 16.8 cm was taken because it had the largest z-score of the loss, exact F1-F3 and
+the smaller fall of UTMOS22.
 
 What the screens showed:
 - **Every 16.5 to 17.2 cm geometry lowered the loss** (6 of 6), most of it from HuBERT (-0.05 to -0.09, 20 to 25 % of its loss).
@@ -90,16 +145,42 @@ What the screens showed:
 
 `tools/obstruents.py` on the 85 sentences, level re the neighbouring vowel (dB):
 
-@@OBS@@
+| sound (n) | bdl | present | man168 | | sound (n) | bdl | present | man168 |
+|---|---|---|---|---|---|---|---|---|
+| s (112) | -7.7 | 0.3 | 1.3 | | p burst (66) | -17.0 | -23.8 | -25.5 |
+| z (96) | -9.3 | -3.5 | -3.8 | | t burst (186) | -12.3 | -8.2 | -5.8 |
+| sh (35) | -8.0 | -7.0 | -7.6 | | k burst (80) | -18.1 | -13.8 | -13.5 |
+| f (80) | -28.8 | -25.4 | -26.2 | | b burst (43) | -11.2 | -14.5 | -14.0 |
+| v (37) | -11.4 | -13.7 | -13.2 | | d burst (143) | -9.6 | -8.1 | -6.8 |
+| th (16) | -26.6 | -6.6 | -15.1 | | g burst (36) | -14.7 | -11.4 | -10.7 |
+| dh (82) | -17.8 | -15.1 | -19.7 | | b closure, voice bar | -38.6 | -25.7 | -26.1 |
+| h (82) | -10.6 | -11.0 | -8.9 | | t aspiration | -11.8 | -14.7 | -12.7 |
 
-The consonant places are fractions of the tract, so the front cavities are 6 % longer in cm. The centres of gravity stay: /s/ 5.12 -> 5.14 kHz,
-/sh/ 3.87 -> 3.93 (bdl 4.26), /k/ 2.27 -> 2.38 (bdl 2.34), /t/ 4.67 -> 4.86. The sounds that bypass the tube (/f/, /p/, the voice bar) keep
-their level re the vowel within 1.3 dB, so `outGain` stays 3.85.
-@@LEVELS@@
+The consonant places are fractions of the tract, so the front cavities are 6 % longer in cm. The centres of gravity stay: /s/ 5.12 -> 5.12 kHz (bdl 5.28),
+/sh/ 3.87 -> 3.76 (bdl 4.26), /k/ 2.27 -> 2.36 (bdl 2.34), /t/ 4.67 -> 4.85 (bdl 3.61). The sounds that bypass the tube (/f/, /p/, the voice bar) keep
+their level re the vowel within 1.7 dB, so `outGain` stays 3.85.
+The largest moves are /th/ (-8.5 dB, towards bdl), /dh/ (-4.6 dB, now 2 dB under bdl), the /t/ burst (+2.4) and /h/ (+2.1).
+"Levels 2" puts /s/, /t/, /d/ and /dh/ back to the levels of the present man. It did not change the loss (difference 0.002) and gave UTMOS22 +0.002 and
+-0.015 on the two sets, so no level knob was changed.
 
 ## 9. The other three voices
 
-@@OTHERS@@
+Closed form at the trained shapes (`others.mjs`, `others.txt`) against the F4 means of the Hillenbrand groups. Nothing was changed.
+
+| voice | tract | larynx tube | piriform | F4 against the group mean | vowels |
+|---|---|---|---|---|---|
+| woman | 37 sections, 13.5 cm | 1.75 cm | 5 sections, 1.82 cm | mean 6.6 % too high, RMS 10.9 % | front vowels and AA are right (within 4 %); the others are 10 to 20 % high (4.6 to 4.7 kHz for 3.9 to 4.1) |
+| boy | 34 sections, 12.4 cm | 1.61 cm | 4 sections, 1.46 cm | mean 19.7 % too high, RMS 22.6 % | front vowels 5 to 11 % high; the others 23 to 50 % high (5.3 to 5.7 kHz for 3.7 to 4.3) |
+| girl | 33 sections, 12.0 cm | 1.56 cm | 4 sections, 1.46 cm | mean 20.2 % too high, RMS 22.4 % | front vowels 7 to 15 % high; the others 16 to 45 % high (4.9 to 5.8 kHz for 3.9 to 4.4) |
+
+Each voice needs the same four steps: (1) F4 targets of its group (they are in `hillenbrand-f4.json` of the physics audit; copy them into
+`hillenbrand1995-means.json` as was done for the men); (2) a search with `fitgeo.mjs` over the tract length, a larynx tube of about 17 to 18 % of
+the tract and the piriform length in whole sections; (3) a table with `train-vowels.mjs --geometry <name>`; (4) level checks and the same
+confirmation. The woman needs a
+small change, in the back and central vowels only. In the children the front vowels too are high, which points to a tract that is too short (an
+inference, not a test). The boy and girl also have the warp `pharynx` 0.906; the geometry object must carry it, and the search must include it. Their
+piriform length is in steps of 0.36 cm, 3 % of the tract. Set `viscous` again for each voice. In the old man's tube, F4 in the fit alone moved F4
+to within 2.9 % (section 4) but not the band levels, so for each voice test this simpler step first and look at the bands, not only at F4.
 
 ## 10. Limits
 
