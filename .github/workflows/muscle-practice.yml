@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-chances, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -58,6 +58,8 @@ jobs:
             # The scripted opponent: tune it. Lessons: copy the script (a third of the time, at most 40 minutes), then practise from there.
             ana-script)  ./target/release/script3 "$MINUTES" 4 - "$SEED" ;;
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
+            ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
+              ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;
