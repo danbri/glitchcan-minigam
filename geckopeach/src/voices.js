@@ -146,6 +146,10 @@ function tune(v, t) {
 }
 tune(VOICES.man, MAN_TUNED)
 
+// man168: the man in a 16.8 cm tract with a 3.0 cm larynx tube and F4 in the vowel fit (articulators.js GEOMETRIES). A TEST voice for
+// listening, not adopted: the four-judge rule failed (docs/geckopeach-geometry-20261221.md; skill "Tract geometry").
+VOICES.man168 = { ...VOICES.man, geometry: 'man168' }
+
 // Tunable constants of the voice source, the vowels and the prosody, in one
 // object for black-box search (owner, 2026-12-15). The engine reads each one
 // at use time, so changing a value here changes the next render; nothing

@@ -150,14 +150,17 @@ if (selected('vowels')) {
 // The vowel target of a voice: the measured one, moved as its tuned shape offsets (voices.js shapeOffsets) move the closed form.
 // So the word checks ask if the rendered vowel reaches the voice's OWN shape; the check here keeps that shape near the human one.
 const ownTarget = {}
+const tableOf = (voice) => VOICES[voice].geometry || voice // a voice with a tract geometry plays the table of that name
 function targetOf(voice, v) {
-  const row = vowelTable.groups[voice][v]
+  const table = tableOf(voice)
+  const row = vowelTable.groups[table][v]
   if (!VOICES[voice].shapeOffsets) return row.target
   const key = voice + v
   if (!ownTarget[key]) {
-    const n = sectionsFor(vowelTable.tractCm[voice], FS)
-    const a = formantsOf(vowelsFor(vowelTable, VOICES[voice])[v].p, n, FS, null)
-    const b = formantsOf(row.p, n, FS, null)
+    const geom = GEOMETRIES[table] || null
+    const n = sectionsFor(geom ? geom.tractCm : vowelTable.tractCm[table], FS)
+    const a = formantsOf(vowelsFor(vowelTable, VOICES[voice])[v].p, n, FS, geom)
+    const b = formantsOf(row.p, n, FS, geom)
     ownTarget[key] = row.target.map((x, k) => (k < 3 ? (x * a[k]) / b[k] : x))
   }
   return ownTarget[key]
@@ -166,7 +169,7 @@ if (selected('words'))
   for (const voice of Object.keys(VOICES).filter((x) => VOICES[x].shapeOffsets)) {
     let worst = 0
     let where = ''
-    for (const [v, row] of Object.entries(vowelTable.groups[voice])) {
+    for (const [v, row] of Object.entries(vowelTable.groups[tableOf(voice)])) {
       const t = targetOf(voice, v)
       for (let k = 0; k < 3; k++) {
         const e = Math.abs(t[k] - row.target[k]) / row.target[k]
@@ -179,11 +182,11 @@ if (selected('words'))
 // 3. Vowels inside rendered words.
 if (selected('words')) {
   const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER' }
-  for (const [voice, backend] of [['man', 'tube'], ['woman', 'tube'], ['man', 'formant'], ['woman', 'formant']]) {
+  for (const [voice, backend] of [['man', 'tube'], ['woman', 'tube'], ['man168', 'tube'], ['man', 'formant'], ['woman', 'formant']]) {
     let worst = 0
     let where = ''
     for (const [w, v] of Object.entries(words)) {
-      const r = renderText(w + '.', voice, FS, { pitch: voice === 'man' ? 1 : 0.55, backend })
+      const r = renderText(w + '.', voice, FS, { pitch: voice.startsWith('man') ? 1 : 0.55, backend })
       const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
       const f = lpcFormants(r.audio, FS, { from: s.t0 + 0.35 * (s.t1 - s.t0) - 0.02, len: 0.04, count: 3 })
       const tgt = targetOf(voice, v)
@@ -202,7 +205,7 @@ if (selected('words')) {
 // vowel in place. Added 2026-12-15 with F3: the LPC check above sees only F1/F2 within 12%.
 if (selected('words')) {
   const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER', who_d: 'UW' }
-  for (const voice of ['man', 'woman']) {
+  for (const voice of ['man', 'woman', 'man168']) {
     let worst = 0
     let where = ''
     for (const [w, v] of Object.entries(words)) {
@@ -225,7 +228,7 @@ if (selected('words')) {
 // 4. Stability and levels.
 if (selected('stability')) {
   const text = 'The quick brown fox jumps over the lazy dog. She sells sea shells, then he hides fifty big cats. Measure the azure hinge, judge the young thing! Why? Oil, ahoy, rhythm, vision.'
-  const runs = ['man', 'woman', 'boy', 'girl'].map((v) => [v, 'tube'])
+  const runs = ['man', 'woman', 'boy', 'girl', 'man168'].map((v) => [v, 'tube'])
   for (const b of ['formant', 'hybrid']) for (const v of ['man', 'woman', 'boy', 'girl']) runs.push([v, b])
   for (const [voice, backend] of runs) {
     const r = renderText(text, voice, FS, { backend })
