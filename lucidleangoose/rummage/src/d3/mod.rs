@@ -2,3 +2,7 @@
 pub mod math;
 pub mod body;
 pub mod world;
+pub mod task;
+pub mod eye;
+pub mod pose;
+pub mod brain;
