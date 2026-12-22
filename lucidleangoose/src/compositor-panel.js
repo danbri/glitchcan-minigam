@@ -4,12 +4,14 @@
 // shows why. Opened by the top-bar button or ?comp in the address. Design: docs/compositor-20261215.md
 import { Blend, Camera, Link, Plus, Trash2, Workflow, X } from 'lucide'
 import { NODE_TYPES } from './engine/compositor.js'
+import { withAllParts } from './engine/compositor.js'
+import { personPanel } from './person-panel.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import { curve, row, top, width } from './node-ui-layout.js'
 import './compositor-panel.css'
 
-const TONES = { source: '#80ead4', 'camera-op': '#76bfef', 'image-op': '#c2acff', output: '#ffb178' }
-const COLUMN = { source: 0, 'camera-op': 1, 'image-op': 2, output: 3 }
+const TONES = { part: '#f1d486', 'part-op': '#f595bc', join: '#80ead4', source: '#80ead4', 'camera-op': '#76bfef', 'image-op': '#c2acff', output: '#ffb178' }
+const COLUMN = { part: 0, 'part-op': 1, join: 2, source: 3, 'camera-op': 4, 'image-op': 5, output: 6 }
 const GAP_X = 72
 const GAP_Y = 26
 
@@ -54,6 +56,11 @@ export function compositorPanel(compositor) {
     adder.value = ''
   }
 
+  const everyLayer = button('A node for every layer of the person', null, () => {
+    const [who] = compositor.people()
+    if (who) apply({ graph: withAllParts(compositor.graph(), who) })
+  }, 'All layers')
+
   const status = el('p', 'ce-status')
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
@@ -64,6 +71,7 @@ export function compositorPanel(compositor) {
     brand,
     presets,
     adder,
+    everyLayer,
     button('Copy the link to this look', Link, copyLink),
     button('Close', X, close),
   )
@@ -104,7 +112,11 @@ export function compositorPanel(compositor) {
   const edit = (fn) => {
     const g = structuredClone(compositor.graph())
     delete g.preset
-    fn(g)
+    try {
+      fn(g)
+    } catch (e) {
+      return say(String(e?.message || e), true)
+    }
     apply({ graph: g })
   }
 
@@ -119,6 +131,16 @@ export function compositorPanel(compositor) {
         const main = g.nodes.find((x) => x.type === 'main')
         node.in = main.in.slice()
         main.in = [node.id]
+      } else if (type === 'join') {
+        for (const n of g.nodes) if (n.type === 'camera' || n.type === 'drone') n.in = [...n.in, node.id]
+      } else if (kind === 'part' || kind === 'part-op') {
+        const join = g.nodes.find((x) => x.type === 'join')
+        if (kind === 'part-op') { if (!join?.in.length) throw Error('Add a layer of a person first.'); node.in = [join.in.pop()] }
+        if (join) join.in.push(node.id)
+        else {
+          g.nodes.push({ id: 'people', type: 'join', in: [node.id] })
+          for (const n of g.nodes) if (n.type === 'camera' || n.type === 'drone') n.in = [...n.in, 'people']
+        }
       } else if (kind === 'output') {
         const cam = g.nodes.find((x) => x.type === 'camera')
         if (cam) node.in = [cam.id]
@@ -132,6 +154,17 @@ export function compositorPanel(compositor) {
   function removeNode(id) {
     edit((g) => {
       const gone = g.nodes.find((n) => n.id === id)
+      // A layer goes away with the operations that follow it.
+      if (gone.type === 'part') {
+        const chain = new Set([id])
+        for (let more = true; more; ) {
+          more = false
+          for (const n of g.nodes) if (NODE_TYPES[n.type].kind === 'part-op' && !chain.has(n.id) && chain.has(n.in[0])) more = !!chain.add(n.id)
+        }
+        g.nodes = g.nodes.filter((n) => !chain.has(n.id))
+        for (const n of g.nodes) n.in = n.in.filter((x) => !chain.has(x))
+        return
+      }
       g.nodes = g.nodes.filter((n) => n.id !== id)
       // Bridge over a removed operation: its downstream takes its input.
       for (const n of g.nodes) n.in = n.in.flatMap((x) => (x === id ? (gone.in ?? []) : [x]))
@@ -140,13 +173,13 @@ export function compositorPanel(compositor) {
   function connect(from, to) {
     edit((g) => {
       const n = g.nodes.find((x) => x.id === to)
-      n.in = [from]
+      n.in = NODE_TYPES[n.type].inputs === 'any' ? [...new Set([...n.in, from])] : [from]
     })
   }
 
   // ---- layout: columns by kind, rows in graph order
   function layoutNodes(nodes) {
-    const cols = [0, 0, 0, 0]
+    const cols = [0, 0, 0, 0, 0, 0, 0]
     const out = new Map()
     // Only the kinds in the graph take a column (no empty column on a phone).
     const used = [...new Set(nodes.map((n) => COLUMN[NODE_TYPES[n.type].kind]))].sort()
@@ -203,6 +236,7 @@ export function compositorPanel(compositor) {
     graph = compositor.graph()
     const state = compositor.get()
     presets.value = state.preset ?? ''
+    everyLayer.hidden = !compositor.people().length
     pos = layoutNodes(graph.nodes)
     world.replaceChildren(wires)
     const paths = []
@@ -339,7 +373,9 @@ export function compositorPanel(compositor) {
     dialog.close()
     opener.setAttribute('aria-expanded', 'false')
   }
-  opener.onclick = () => (dialog.open ? close() : open())
+  const layers = personPanel(compositor, { openBoard: open })
+  // In a world with a person the button opens the list of layers; the node board is one tap further.
+  opener.onclick = () => (dialog.open ? close() : layers.shown ? layers.close() : compositor.people().length ? layers.open() : open())
   compositor.onChange(() => dialog.open && draw())
-  return { open, close, dialog, addNode: (t) => addNode(t) }
+  return { open, close, layers, dialog, addNode: (t) => addNode(t) }
 }
