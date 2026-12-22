@@ -20,7 +20,7 @@ def lpc(x, t):
     z = np.roots(np.r_[1, -c]); z = z[z.imag > 0]; F = np.angle(z) * 10000 / 2 / np.pi; B = -np.log(np.abs(z)) * 10000 / np.pi
     F = np.sort(F[(F > 200) & (F < 4500) & (B < 500)]); return list(F[:3]) if len(F) >= 3 else [np.nan] * 3
 ref = {s: {r['id']: r for r in json.load(open(f'{W}/{s}/ref.json'))} for s in ('bdl', 'rms', 'aew')}; ref.update({k: {i: {'phones': v} for i, v in json.load(open(f'{W}/bdl/segs-{k}.json')).items()} for k in ('A', 'A-old')}); bad = {x[0] for x in json.load(open(f'{W}/bdl/bad.json'))}
-S = {'bdl': ('bdl', 'bdl'), 'rms': ('rms', 'rms'), 'aew': ('aew', 'aew'), 'E': ('bdl', 'bdl/B'), 'O': ('bdl', 'bdl/B-old'), 'EA': ('A', 'bdl/Ap'), 'OA': ('A-old', 'bdl/Ap-old')}
+S = {'bdl': ('bdl', 'bdl'), 'rms': ('rms', 'rms'), 'aew': ('aew', 'aew'), 'E': ('bdl', 'bdl/B'), 'O': ('bdl', 'bdl/B-old'), 'EA': ('A', 'bdl/Ap'), 'OA': ('A-old', 'bdl/Ap-old'), **{v: ('bdl', 'bdl/B-' + v) for v in ('fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12') if os.path.isdir(f'{W}/bdl/B-{v}')}}
 T, ph, dur, nxt = {}, None, None, None
 for s, (rs, d) in S.items():
     o, q, du = [], [], []
@@ -43,7 +43,7 @@ for p in SON:
 # all vowels: slope of the token's log formant at 50 % on bdl's (1 = the same spread and order), by duration
 for nm, j in (('vowels', v), ('vowels under 70 ms', v & (np.array(dur) < .07)), ('vowels 70 ms and more', v & (np.array(dur) >= .07))):
     R[nm] = {'tokens': int(j.sum())}
-    for s in ('rms', 'aew', 'E', 'O', 'EA', 'OA'): R[nm][s] = {'r_mid': [cor(T[s][j, 2, k], T['bdl'][j, 2, k]) for k in range(3)], 'r_move': [cor(T[s][j, 4, k] - T[s][j, 0, k], T['bdl'][j, 4, k] - T['bdl'][j, 0, k]) for k in range(3)],
+    for s in S.keys() - {'bdl'}: R[nm][s] = {'r_mid': [cor(T[s][j, 2, k], T['bdl'][j, 2, k]) for k in range(3)], 'r_move': [cor(T[s][j, 4, k] - T[s][j, 0, k], T['bdl'][j, 4, k] - T['bdl'][j, 0, k]) for k in range(3)],
         'sd_rel': [round(float(np.nanstd(T[s][j, 2, k]) / np.nanstd(T['bdl'][j, 2, k])), 2) for k in range(3)], 'move_rel': [round(float(np.nanmedian(np.abs(T[s][j, 4, k] - T[s][j, 0, k])) / np.nanmedian(np.abs(T['bdl'][j, 4, k] - T['bdl'][j, 0, k]))), 2) for k in range(3)]}
 json.dump(R, open(out, 'w'), indent=1)
-for k in ('vowels', 'vowels under 70 ms', 'vowels 70 ms and more'): print(k, json.dumps(R[k]).replace('"', ''))
+for k in ('vowels', 'vowels under 70 ms', 'vowels 70 ms and more'): print(k); [print(' ', s, json.dumps(v).replace('"', '')) for s, v in R[k].items() if s != 'tokens']
