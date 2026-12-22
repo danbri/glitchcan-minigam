@@ -65,6 +65,7 @@ async function river(canvas, host, q, route) {
   route.views = Object.keys(views)
   route.lensFor = (a) => views[route.view][2] * Math.max(1, Math.min(2.15, 0.92 / a))
   route.stats = gpu.stats
+  route.clearLayers = gpu.clearLayers
   route.render = (frame) => gpu.render(frame, { ...state, t: frame.time })
   return route.pose()
 }

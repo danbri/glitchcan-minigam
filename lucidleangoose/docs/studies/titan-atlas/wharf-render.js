@@ -201,7 +201,7 @@ export async function renderer(canvas, fail, host = null) {
   ]
   const lights = store(new Float32Array(city.shore.lights))
   const lampGroups = frames.map((u) => bind(lamps, [u]))
-  const fixed = [fixedLayer(device, hdr), fixedLayer(device, hdr)]
+  const fixed = [0, 1].map(() => fixedLayer(device, hdr, { maxShift: 0.65 }))
   const stats = {
     layers: fixed.map(layer => layer.stats),
     ...city.counts,
@@ -347,12 +347,13 @@ export async function renderer(canvas, fail, host = null) {
       // Boat, lamps, bank shadows and wildlife remain live in both cameras.
       const original = host?.mode?.() === 'source'
       if (!original) {
-        fixed[i].draw(cmd, cameras[i], v.c.tex, v.z.tex, [hour, sea, wind], () => {
+        const frame = { ...cameras[i], lens: [h / (w * f), 1 / f, 0, 0] }
+        fixed[i].draw(cmd, frame, v.c.tex, v.z.tex, [hour, sea, wind], () => {
           const buildings = open(cmd, v.c.view, v.z)
           run(buildings, back, skyViews[i])
           for (let j = 1; j < draws.length; j++) draws[j](buildings, i)
           buildings.end()
-        })
+        }, (host?.mode?.() ?? 'live') === 'live')
       }
       const front = open(cmd, v.c.view, v.z, original ? 'clear' : 'load')
       if (original) {
@@ -396,5 +397,5 @@ export async function renderer(canvas, fail, host = null) {
       ? null
       : { actor: ['', 'Fox', 'Gull', 'Gull'][code & 15], range: (code >>> 4) / 1000 }
   }
-  return { render, probe, stats, device }
+  return { render, probe, stats, device, clearLayers: () => fixed.forEach(layer => layer.invalidate()) }
 }

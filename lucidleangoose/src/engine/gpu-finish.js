@@ -353,7 +353,7 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
     target(w, h) {
       if (!image || image.width !== w || image.height !== h) {
         release()
-        image = device.createTexture({ label: 'Scene colour (' + sceneFormat + ') ' + ++serial, size: [w, h], format: sceneFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+        image = device.createTexture({ label: 'Scene colour (' + sceneFormat + ') ' + ++serial, size: [w, h], format: sceneFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST })
         glow = device.createTexture({ label: 'Finish glow', size: [Math.ceil(w / 4), Math.ceil(h / 4)], format: glowFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
         soft = device.createTexture({ label: 'Finish soft copy', size: [Math.ceil(w / 4), Math.ceil(h / 4)], format: glowFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
       }

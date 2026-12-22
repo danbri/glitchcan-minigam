@@ -199,7 +199,8 @@ export async function orchard(canvas, host, q, route, world) {
   const [head, sky, objects, ana] = await load
   const background = bind(sky, [frame]),
     plants = bind(objects, [frame, crop])
-  const fixed = fixedLayer(device, format)
+  const fixed = fixedLayer(device, format, { maxShift: 0.032 })
+  route.clearLayers = fixed.invalidate
   const stats = (route.stats = {
     layer: fixed.stats,
     triangles: geometry.indices.length / 3,
@@ -282,7 +283,7 @@ export async function orchard(canvas, host, q, route, world) {
       p.end()
     }
     if (color.usage & T.COPY_DST && color.usage & T.COPY_SRC && host.mode() !== 'source')
-      fixed.draw(cmd, { eye, rt, up, fw, f }, color, z, 0, draw)
+      fixed.draw(cmd, { eye, rt, up, fw, f }, color, z, 0, draw, host.mode() === 'live')
     else draw()
     const live = open('load')
     foliage(live, geometry.fixed, geometry.indices.length)

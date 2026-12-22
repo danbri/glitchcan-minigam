@@ -184,6 +184,13 @@ import AirExit
 #print axioms Planet.pixelCenter_inside
 #print axioms Planet.surface_center
 #print axioms Planet.planar_contact
+#print axioms Planet.splatKey_range
+#print axioms Planet.splatKey_mask
+#print axioms Planet.splatKey_order
+#print axioms Planet.splatWinner_same
+#print axioms Planet.splatWinner_max
+#print axioms Planet.splatWinner_empty
+#print axioms Planet.splatWinner_read
 #print axioms Planet.reversedDepth_order
 #print axioms Planet.actor_escape
 #print axioms Planet.actor_stop
