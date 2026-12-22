@@ -97,7 +97,7 @@ The verdicts of boy R (+1.11), woman U (+1.11), girl R (+0.83) and boy U (+0.71)
 
 The sibilants and affricates carry the loss, in telephone sound. (Inferred: the telephone filter stops at 3.4 kHz and removes most of an /s/. The loud /s/ gave the recognisers a part that
 stays. A real voice does not have that part.) The first group alone is less than 1.0 point worse, but this is an ablation on the same sentences after two failed settings, so it is not adopted.
-It also does not repair the peaks: 5 of 150 sentences stay over 19 dB, and 2 of 70 clip (/t/ before /r/), because the bursts stay loud.
+It also does not repair the peaks: 5 of 150 sentences stay over 19 dB, and 2 of 70 clip (/t/ before /r/), because the bursts stay loud (all five peaks over 19 dB are at /t/ before /r/).
 
 **Equal loudness (for information, not in the rule).** Moonshine and UTMOS22 with equal power of the vowels in place of equal peaks, R minus live. (The other three judges normalise the level
 themselves.) The losses do not go away, so they do not come from the peak normalisation of the clips.
