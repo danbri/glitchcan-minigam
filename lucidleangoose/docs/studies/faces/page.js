@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin as bend } from '../rummage/figure.js?v=5'
 import { PEOPLE } from '../rummage/people.js?v=3'
-import { PLAIN, wear } from './head.js?v=15'
+import { PLAIN, wear } from './head.js?v=16'
 import { Reflexes, REST } from './drive.js?v=7'
 import { Fibres } from './fibres.js?v=2'
 import { RESTING, STARTS } from './expressions.js?v=3'

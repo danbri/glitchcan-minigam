@@ -41,6 +41,26 @@ ana.pivot('face' | 'body')      // for the camera
 
 The orchard, Titan market and London can then use the same actor. Codex decides when `#orchard` changes to it.
 
+## Every layer of a person is a compositor node
+The owner, 2026-12-22: "Remember we must have all body internal organ layers in compositor as distinct layer nodes for filtering and manipulation, including skin, tattoos/wounds/jewellery, underwear, shirts, outer clothes, shoes, coats, items being carried etc. This needs to happen!" And: "We would often benefit in post-Atlas graphics regime with a compositing framework of layers otheriwse it is common to get this crude doll-like cgi/fx feel."
+
+The compositor exists (`src/engine/compositor.js`, `docs/compositor-20261215.md`). Its `layers` node has only `skin` and `anatomy` for a character. It gets one node for each layer:
+
+| Group | Layers, from the inside | State of the data (22:25 UTC) |
+|---|---|---|
+| Inside | bones, joints and discs, sinew, organs (brain, heart, lungs, liver, stomach, bowel, kidneys and the rest), blood vessels, nerves | bones, discs, tendons: `wip/body-layers`. Organs, vessels, nerves: none |
+| Flesh | muscles, fat | `wip/body-layers`; soft tissue solver in work |
+| Surface | skin, wounds, tattoos, face hair, hair, eyes | skin, hair, eyes: live on the study pages. Wounds, tattoos: none |
+| Worn | jewellery, underwear, shirt, trousers, outer clothes, shoes, coat | shirt, trousers and shoes are one mesh now and must be separated; underwear: `wip/body-layers`; jewellery, coat: none |
+| Carried | items in the hands, on the back | core and fruit exist as objects of their tasks |
+
+Rules:
+1. A layer is a node `part` with a figure (`figure: 'ana'`) and a layer name. Nodes after it change only that layer: show, clear, colour, light, outline, cut plane, push outwards, glow, blur. A `join` node puts the layers together in depth order.
+2. Every pixel knows its layer (a layer number beside colour and depth). Changes of colour, clearness, cut and outline then cost no extra pass. A layer gets its own colour and depth picture only when a node needs its neighbours (blur, glow), and only inside the pass budget of the device.
+3. The normal picture uses the same nodes. This is where the doll look is repaired: soft light through skin, contact shadow of hair and lids on skin, wet edges of the eyes, soft hair edges, skin and cloth with different glow and grain.
+4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
+5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
+
 ## Order
 1. `#ana?do=push` with the solved body, clothes, face and hair in WebGPU: the smallest complete slice. Compare pictures and frame time with the study page.
 2. `do=dance` (sound in, beat display), `do=bin`, `do=hands`, `do=face`. After each: its study page becomes a redirect.
