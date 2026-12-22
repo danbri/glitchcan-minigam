@@ -206,3 +206,25 @@ test('Camera and WebGPU actor use the same tick and keep a manually chosen offse
   assert.ok(start.equals(camera.position))
   assert.equal(stats.event, null)
 })
+
+test('The visible pads skim the boards under load and clear them in both flights', () => {
+  const actors = wildlife()
+  const { stats } = pierVisit(actors, new URLSearchParams('cue=clue'))
+  const program = actors.find((a) => a.name === 'Claudio').program
+  const shapes = new Map(program.groups.flatMap((g) => g.shapes.map((s) => [s.id, s])))
+  const pads = Object.entries({ foreL: 'handL', foreR: 'handR', hindL: 'footL', hindR: 'footR' })
+  let contacts = 0
+  for (let tick = 1; tick <= 1680; tick++) {
+    actors[0].pose(tick / 120)
+    if (stats.mode === 'gone') break
+    for (const [leg, id] of pads) {
+      const y = shapes.get(id).bounds.min.y
+      assert.ok(y >= 0, leg + ' below deck at ' + tick)
+      if (stats.loads[leg] > 0) {
+        contacts++
+        assert.ok(y < 0.001, leg + ' floats at ' + tick)
+      }
+    }
+  }
+  assert.ok(contacts > 1000)
+})
