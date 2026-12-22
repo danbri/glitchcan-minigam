@@ -4,6 +4,7 @@ import Pyramid
 import Tiles
 import Governor
 import AirExit
+import FieldGeometry
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -116,3 +117,14 @@ import AirExit
 #print axioms AirExit.lt_min3
 #print axioms AirExit.ellipsoid_inside
 #print axioms AirExit.ellipsoid_form
+#print axioms AirExit.chord_roots
+#print axioms AirExit.first_in_chord
+#print axioms FieldGeometry.closest
+#print axioms FieldGeometry.line_miss
+#print axioms FieldGeometry.chord_eval
+#print axioms FieldGeometry.chord_clip
+#print axioms FieldGeometry.extra_eval
+#print axioms FieldGeometry.axis_envelope
+#print axioms FieldGeometry.shear_bound
+#print axioms FieldGeometry.prune_cell
+#print axioms FieldGeometry.channel_over

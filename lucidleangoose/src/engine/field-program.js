@@ -3,6 +3,7 @@
 // Animation mutates numeric records only. No expansion into surface triangles.
 import { Vector3 as V, Matrix4, Quaternion, Euler, Box3 } from 'three'
 import { inflation, sweepBounds } from './field-plan.js'
+import { extraExtent } from './field-geometry-plan.js'
 import { validateDocument } from './lucid-flow.js'
 import { createLucidState, scalarOps } from './lucid-rig.js'
 import { dependsOn, fieldSchedule } from './field-schedule.js'
@@ -121,7 +122,8 @@ function groupBounds(g) {
       // below already supplies 'blend' on each side.
       const { size, bounds } = shape
       const r = Math.min(size.x, size.y, size.z)
-      bounds.getSize(extra).multiplyScalar(.5 / r).subScalar(1).clampScalar(0, Infinity).multiplyScalar(blend)
+      bounds.getSize(extra)
+      extra.set(extraExtent(extra.x, r, blend), extraExtent(extra.y, r, blend), extraExtent(extra.z, r, blend))
       box.union(expanded.copy(bounds).expandByVector(extra))
     } else if (!cut || shape === g.shapes[0]) box.union(shape.bounds)
     if (!shape.a) strokes = false

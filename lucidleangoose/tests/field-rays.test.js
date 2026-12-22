@@ -5,6 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Ray, Vector3 } from 'three'
 import { compileField } from '../src/engine/field-program.js'
+import { chordHit, chordHitWGSL, extraExtent } from '../src/engine/field-geometry-plan.js'
 import { intersectField, sampleField } from '../src/engine/field-sample.js'
 import { fieldShaderSource, portableFieldShaderSource } from '../src/engine/field-shader.js'
 import { fieldDevice, fieldEye } from './support/field-device.js'
@@ -86,6 +87,31 @@ function audit(name, values) {
   console.log(name, JSON.stringify(summary))
   return Object.values(summary).every((s) => !s.misses && !s.falseHits && s.maxErrorMM < 0.45)
 }
+
+test('generated first-hit selection includes tangent and interval endpoints in both passes', () => {
+  for (const source of [fieldShaderSource, portableFieldShaderSource])
+    assert.ok(source().includes(chordHitWGSL))
+  for (let m = -8; m <= 8; m++) {
+    for (let h = 0; h <= 8; h++) {
+      const candidate = chordHit(m, h)
+      for (const limit of [-1, 0, 1, 4, 8, 16]) {
+        const clipped = candidate >= 0 && candidate <= limit ? candidate : null
+        const expected = [m - h, m + h].find((x) => x >= 0 && x <= limit)
+        assert.equal(clipped, expected ?? null)
+      }
+    }
+  }
+})
+
+test('generated expansion plus the common margin encloses the full estimator band', () => {
+  for (const r of [0.01, 0.05, 0.1, 1, 2])
+    for (const extent of [r, 2 * r, 40 * r, 150 * r])
+      for (const blend of [0, 0.001, 0.025, 0.5]) {
+        const extra = extraExtent(2 * extent, r, blend)
+        const needed = extent * (1 + blend / r)
+        assert.ok(extra >= 0 && Math.abs(extent + blend + extra - needed) <= 1e-12 * needed)
+      }
+})
 
 test('CPU picking agrees with closed form rays through eccentric ellipsoids and both sides of a fold', () => {
   const values = probes.map(({ i, origin, direction, near, far }) => {

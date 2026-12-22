@@ -1,4 +1,5 @@
 import { sceneOutputWGSL } from './scene-output.js'
+import { chordHitWGSL } from './field-geometry-plan.js'
 import { NEAR_Z } from './depth.js'
 import { materialSource } from './materials.js'
 
@@ -417,7 +418,7 @@ fn ellipsoidHit(f:Shape,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
  let h2=1.-dot(closest,closest);
  if(h2<0.){return -1.;}
  let h=sqrt(h2/a);
- let hit=select(t+h,t-h,t>=h);
+ let hit=${chordHitWGSL};
  return select(-1.,start+hit,hit>=0. && hit<=limit-start);
 }
 // Negative distance signals a miss. Return before running surface and

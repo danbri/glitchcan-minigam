@@ -6,7 +6,8 @@
     "test": "tests"
   },
   "scripts": {
-    "verify:lean": "cd lean && lake build Render && lake exe renderPlans --check",
+    "verify:lean": "cd lean && lake build Render && lake exe renderPlans --check && lake env lean CheckRender.lean",
+    "verify:sdf": "npm run verify:lean && MERIDIAN_WEBGPU=1 node --test --test-isolation=none tests/field-*.test.js tests/air-exit.test.js tests/lean-proofs.test.js tests/render-plan.test.js",
     "generate:lean": "cd lean && lake exe renderPlans",
     "test": "node --test --test-isolation=none tests/*.test.js",
     "dev": "vite",

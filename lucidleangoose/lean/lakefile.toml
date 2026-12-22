@@ -8,4 +8,4 @@ root = "Main"
 
 [[lean_lib]]
 name = "Render"
-roots = ["Pyramid", "Field", "Bake", "Js", "March", "Tiles", "Governor","AirExit","VBD"]
+roots = ["Pyramid", "Field", "Bake", "Js", "March", "Tiles", "Governor", "AirExit", "VBD", "FieldGeometry"]

@@ -1,6 +1,7 @@
 // CPU queries consume exactly the same live groups and poses as the renderer.
 // All coordinates, normals and distances here are in the program's frame.
 import { outsideBand } from './field-plan.js'
+import { chordHit } from './field-geometry-plan.js'
 import { packPrimitive } from './field-portable.js'
 import { Quaternion, Triangle, Vector3 } from 'three'
 
@@ -293,7 +294,7 @@ export function ellipsoidHit(shape, origin, dir, near, far, normal) {
   const h2 = 1 - p.addScaledVector(d, t).lengthSq()
   if (h2 < 0) return null
   const h = Math.sqrt(h2 / a)
-  const hit = t >= h ? t - h : t + h
+  const hit = chordHit(t, h)
   if (hit < 0 || hit > far - near) return null
   if (normal) normal.copy(p).addScaledVector(d, hit - t).divide(size).applyQuaternion(quat).normalize()
   return near + hit
