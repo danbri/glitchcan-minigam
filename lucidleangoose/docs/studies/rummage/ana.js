@@ -1,6 +1,7 @@
 // Ana reaches into the bin. The physics, her senses and her network are rummage/src/d3 as WebAssembly (rummage/ana-bin); the picture is her
 // existing dressed mesh, moved by the solved links. The mesh code follows ../ana-push/ana.js. Record: docs/people-body/rummage-ana.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
+import { BONES, spread, turn } from './twist.js?v=1'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, TOUCH = 818, FEET = 829, HITS = 840, FLOOR = .082, SHAPE = [-49, .957, 1.045, .948, .94, 1.035, .95, 1.055, .965, .942, 1.045] // scripts/heath-presets.mjs, ana
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
@@ -37,7 +38,7 @@ const view = { yaw: -.95, pitch: .22, far: 2.9 }
 async function human() {
   const r = await fetch('../picture-house/heath-human-F.bin?v=c706c1d9'); if (!r.ok) throw Error('mesh')
   const data = await r.arrayBuffer(), d = new DataView(data), n = d.getUint32(4, true), m = d.getUint32(8, true)
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), bone = new Uint8Array(n * 5), wt = new Float32Array(n * 5)
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), bone = new Uint8Array(n * 6), wt = new Float32Array(n * 6)
   const half = T.DataUtils.fromHalfFloat
   for (let i = 0, o = 16; i < n; i++, o += 24) {
     const x = d.getInt16(o, true) / 1e4, y = d.getInt16(o + 2, true) / 1e4, z = d.getInt16(o + 4, true) / 1e4, right = d.getInt16(o + 6, true) > 0
@@ -47,20 +48,21 @@ async function human() {
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
     const trunk = Math.max(0, 1 - thigh - shin - foot - upper - fore), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
     const [which, digit] = palm ? digits(x, y) : [5, 0]
-    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], [right ? UPPER : LUPPER, upper], [right ? FORE : LFORE, fore * (1 - wrist)], [PALM, fore * wrist * (1 - digit)], [which, fore * wrist * digit]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[5 * i + k] = b; wt[5 * i + k] = v / sum })
+    const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...spread(right ? UPPER : LUPPER, upper, pos[3 * i + 1], rest[UPPER][1], rest[FORE][1]), ...spread(right ? FORE : LFORE, fore * (1 - wrist), pos[3 * i + 1], rest[FORE][1], rest[PALM][1]), [PALM, fore * wrist * (1 - digit)], [which, fore * wrist * digit]].filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
   }
   const index = new Uint32Array(data.slice(16 + n * 24, 16 + n * 24 + m * 4)); let o = 16 + n * 24 + m * 4; const size = d.getUint32(o, true)
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(data, o + 4, size)])), map = new T.Texture(bitmap); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(index, 1))
   mesh = new T.Mesh(g, new T.MeshStandardMaterial({ map, roughness: .78, side: T.DoubleSide, alphaTest: .4 })); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = { pos, nor, bone, wt, n }; scene.add(mesh)
 }
-const M = new Float32Array(NB * 12)
+const M = new Float32Array(BONES * 12)
 function skin() {
   for (let b = 0; b < NB; b++) { const o = LINKS + 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = state[o + 3 + 3 * i], c = state[o + 4 + 3 * i], e = state[o + 5 + 3 * i]; M.set([a, c, e, state[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * b + 4 * i) } }
+  turn(M, b => state.subarray(LINKS + 12 * b + 3, LINKS + 12 * b + 12), b => rest[b])
   const { pos, nor, bone, wt, n } = mesh.userData, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array
   for (let i = 0; i < n; i++) { const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], u = nor[3 * i], v = nor[3 * i + 1], q = nor[3 * i + 2]
-    for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 5 * i; j < 5 * i + 5 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }
+    for (let k = 0; k < 3; k++) { let p = 0, s = 0; for (let j = 6 * i; j < 6 * i + 6 && wt[j]; j++) { const m = 12 * bone[j] + 4 * k, f = wt[j]; p += f * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); s += f * (M[m] * u + M[m + 1] * v + M[m + 2] * q) } P[3 * i + k] = p; N[3 * i + k] = s } }
   mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.normal.needsUpdate = true
 }
 
@@ -103,7 +105,7 @@ function draw() {
   const n = state[6]; dots.visible = !!seen.on; dots.count = n; for (let i = 0; i < n; i++) { const o = HITS + 4 * i, r = .004 + .0011 * Math.sqrt(state[o + 3]); mat.makeScale(r, r, r).setPosition(state[o], state[o + 1], state[o + 2]); dots.setMatrixAt(i, mat) } dots.instanceMatrix.needsUpdate = true
   things.forEach((t, i) => { const o = OBJ + 16 * i, q = state, s = i ? q[o + 12] : 1; t.visible = i < state[5]; t.matrix.set(q[o + 3] * s, q[o + 4] * s, q[o + 5] * s, q[o], q[o + 6] * s, q[o + 7] * s, q[o + 8] * s, q[o + 1], q[o + 9] * s, q[o + 10] * s, q[o + 11] * s, q[o + 2], 0, 0, 0, 1); if (i) t.material.color.setRGB(q[o + 13], q[o + 14], q[o + 15], T.SRGBColorSpace) })
   ghost.visible = !!seen.mind && mode < 2; ghost.position.set(state[14], state[15], state[16]); ghost.quaternion.copy(camera.quaternion)
-  const c = place(PELVIS, [0, 0, 0]); aim.lerp(new T.Vector3(c.x + .22, Math.max(.35, c.y * .9), c.z + .05), .06); const l = view.far * Math.max(1.12, .98 / camera.aspect)
+  const c = place(PELVIS, [0, 0, 0]), low = state[2] > 0, k = place(CHEST, [0, .2, 0]); aim.lerp(low ? new T.Vector3((c.x + k.x) / 2, .3, (c.z + k.z) / 2) : new T.Vector3(c.x + .22, Math.max(.35, c.y * .9), c.z + .05), .06); const l = view.far * Math.max(1.12, .98 / camera.aspect)
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z - l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
 // Exactly the pixels that she gets: brightness and redness, wide field and narrow field.
@@ -115,7 +117,7 @@ function tell() {
   const s = now_, name = ['Practised', 'Script', 'Reflex only'][mode], what = !s[7] ? 'The calculation failed' : s[2] ? 'She fell' : s[1] ? 'She has it' : s[3] ? 'Holding the core' : s[0] >= 11.9 ? 'Time is up' : s[0] < .4 ? 'Standing' : 'Reaching', feel = ZONES.filter((_, i) => s[TOUCH + i] > .25)
   const left = Math.round(s.slice(FEET + 4, FEET + 8).reduce((a, b) => a + b, 0) / 10) * 10, right = Math.round(s.slice(FEET, FEET + 4).reduce((a, b) => a + b, 0) / 10) * 10, line = `${name} · ${s[0].toFixed(0)} s`
   if (what + line !== said) { said = what + line; says.replaceChildren(what, Object.assign(document.createElement('small'), { textContent: line })) }
-  $('#feel').textContent = s[2] ? 'After a fall her muscles go slack and the trial is lost.' : `Left foot ${left} N, right foot ${right} N. ` + (feel.length ? `Touch: ${feel.join(', ')}.` : 'No touch on her hand.')
+  $('#feel').textContent = s[2] ? 'The trial is lost. Her arms, chin and knees protect her by a designed reflex, not by practice.' : `Left foot ${left} N, right foot ${right} N. ` + (feel.length ? `Touch: ${feel.join(', ')}.` : 'No touch on her hand.')
 }
 const fetchState = () => { const at = w.bin_state(); return new Float32Array(w.memory.buffer, at, 1040).slice() } // the call can move the memory
 let owed = 0, last = 0, clock = 0
@@ -135,7 +137,7 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.6, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 try {
-  const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=1'), get('ana-policy.bin?v=2')])
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=2'), get('ana-policy.bin?v=2')])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k)))
   build(); fresh(); await human(); window.__ana = { w, view, seen, state: () => now_ }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }

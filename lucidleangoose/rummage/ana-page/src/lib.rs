@@ -11,7 +11,7 @@ fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span:
 #[no_mangle] pub extern "C" fn ana_strength(s: f64) { let a = app(); a.on = s; if !a.limp { a.sim.case.strength = s; } }
 #[no_mangle] pub extern "C" fn ana_limp(on: u32) { let a = app(); a.limp = on != 0; let s = if a.limp { 0.02 } else { a.on }; a.sim.case.strength = s; }
 /// Step reflex on or off. Off only acts from the quiet stance: a step in progress ends first.
-#[no_mangle] pub extern "C" fn ana_steps(on: u32) { let s = &mut app().sim; if on != 0 { if s.stepper.is_none() { s.stepper = Some(Stepper::new(STEP)); } } else if s.stepper.map_or(false, |s| s.phase == Phase::Quiet) { s.stepper = None; } }
+#[no_mangle] pub extern "C" fn ana_steps(on: u32) { let s = &mut app().sim; if s.tumble.is_some() { return; } if on != 0 { if s.stepper.is_none() { s.stepper = Some(Stepper::new(STEP)); } } else if s.stepper.map_or(false, |s| s.phase == Phase::Quiet) { s.stepper = None; } }
 /// 0 stands, 1 a foot is in the air, 2 both feet down after a step, 3 moves her weight to bring the feet together.
 #[no_mangle] pub extern "C" fn ana_phase() -> u32 { app().sim.stepper.map_or(0, |s| s.phase as u32) }
 /// A new picture each 0.1 s. What she sees is one picture old, as in the bin practice.
@@ -30,8 +30,8 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
 #[no_mangle] pub extern "C" fn ana_tick(n: usize) -> *const f32 {
     let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; } a.sim.step(&[0.0; NM], &[0.0; NJ]); if a.sim.steps % 24 == 0 { see(); }
         for c in &a.sim.contacts { let f = c.lam[0] / DT / n as f64; if f <= 0.0 || c.a >= NB { continue; } if c.zone >= 30 { ft[c.zone - 30] += f; } else { if c.zone < 11 { tc[c.zone] += f; } if c.b < NB && c.zone_b < 11 { tc[c.zone_b] += f; } } }
-        // She has no reflex for lying down: after a fall the muscles relax.
-        if !a.limp && a.sim.fallen() { a.limp = true; a.sim.case.strength = 0.02; } }
+        // When she cannot stay up, she protects herself and then lies relaxed (d3/fall.rs).
+        if a.sim.tumble.is_none() && a.sim.fallen() { a.sim.drop(); } }
     if n > 0 { a.feet = ft; a.touch = tc; }
     let s = &a.sim; let mut o = vec![s.steps as f64 * DT, s.fallen() as u8 as f64, 0.0, s.finite() as u8 as f64];
     for b in 0..NB { o.extend(s.kin.p[b]); for r in s.kin.r[b] { o.extend(r); } } o.extend(s.act);
