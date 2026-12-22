@@ -11,6 +11,13 @@ from scipy.signal import resample_poly
 HERE = os.path.dirname(os.path.abspath(__file__))
 GP = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(GP, 'tools')); sys.path.insert(0, GP)
+import onnxruntime as _ort  # noqa: E402
+_IS = _ort.InferenceSession
+def _session(*a, **k):  # no memory arena: it grows with every clip length (3 GB for hubert-large)
+    for o in list(a) + list(k.values()):
+        if isinstance(o, _ort.SessionOptions): o.enable_cpu_mem_arena = False; o.enable_mem_pattern = False
+    return _IS(*a, **k)
+_ort.InferenceSession = _session
 import ctcloss  # noqa: E402
 from harness import augment, judges, mos  # noqa: E402
 

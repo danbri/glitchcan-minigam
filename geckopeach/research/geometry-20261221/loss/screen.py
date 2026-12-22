@@ -18,13 +18,14 @@ if cmd == 'run':
     k, of, vf, s, n, sd = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6]), int(sys.argv[7])
     ms = sys.argv[8].split(',') if len(sys.argv) > 8 else MS
     R = lossrun.Runner('s%d-%d' % (k, os.getpid())); V = json.load(open(vf)); t0 = time.time()
-    fps = {}
+    ff = os.path.join(lossrun.WORK, 'fp-%s-%s-%d.json' % (os.path.basename(vf)[:-5], s, k)); fps = json.load(open(ff)) if os.path.exists(ff) else {}
     for q, t in enumerate(texts(s, n)):
-        if q % of != k: continue
+        if q % of != k or all('%s|%s|%d|%d' % (v, s, q, e) in fps for v in V for e in range(sd)): continue
         for v, kn in V.items():
             for e in range(sd): fps['%s|%s|%d|%d' % (v, s, q, e)] = R.eval(kn, t, ms, 7 + e)[0]
         print(q, R.new, round(time.time() - t0), flush=True)
-        json.dump(fps, open(os.path.join(lossrun.WORK, 'fp-%s-%s-%d.json' % (os.path.basename(vf)[:-5], s, k)), 'w'))
+        json.dump(fps, open(ff, 'w'))
+        if int(open('/proc/self/statm').read().split()[1]) * 4096 > 3.0e9: R.p.kill(); os.execv(sys.executable, [sys.executable] + sys.argv)  # the ONNX arena grows with every clip length
 else:
     LM = [] if 'mos' in sys.argv else MS[:4]
     if not LM: MS = ['utmos22']; sys.argv.remove('mos')
