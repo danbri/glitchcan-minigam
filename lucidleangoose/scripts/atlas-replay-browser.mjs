@@ -1,6 +1,7 @@
 // Compare held Atlas views against a fresh render on one SwiftShader device.
 // SITE_ROOT=app node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1' orchard
 // JSON lines on stdout. CAPTURE=<existing directory> also saves each frame.
+// GPUTIME=0 disables timestamp queries. gpuMs sums the command buffer spans of a frame.
 // See skills/planet-splats/SKILL.md.
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -14,13 +15,53 @@ if (!slugs.length) slugs.push('thames?view=pier&light=day', 'titancity?place=mar
 const viewport = { width: +process.env.W || 320, height: +process.env.H || 198 }
 const origin = 'https://atlas.test'
 
-function instrument() {
+function instrument(timeGpu) {
   const bench = (window.replayBench = { devices: 0, presented: 0 })
+  // A native renderer and the Atlas resolve can submit separately. Bracket
+  // each submission, excluding CPU work between submissions from the sum.
+  function measure(device) {
+    const queue = device.queue
+    const submit = queue.submit.bind(queue)
+    queue.submit = (commands) => {
+      if (!bench.timing) return submit(commands)
+      const querySet = device.createQuerySet({ type: 'timestamp', count: 2 })
+      const resolve = device.createBuffer({
+        size: 16,
+        usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+      })
+      const read = device.createBuffer({
+        size: 16,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      })
+      const before = device.createCommandEncoder()
+      const after = device.createCommandEncoder()
+      before.beginComputePass({ timestampWrites: { querySet, beginningOfPassWriteIndex: 0 } }).end()
+      after.beginComputePass({ timestampWrites: { querySet, endOfPassWriteIndex: 1 } }).end()
+      after.resolveQuerySet(querySet, 0, 2, resolve, 0)
+      after.copyBufferToBuffer(resolve, 0, read, 0, 16)
+      submit([before.finish(), ...commands, after.finish()])
+      bench.times.push(
+        read
+          .mapAsync(GPUMapMode.READ)
+          .then(() => {
+            const [a, b] = new BigUint64Array(read.getMappedRange())
+            return a > 0n && b >= a ? Number(b - a) / 1e6 : null
+          })
+          .finally(() => {
+            read.destroy()
+            resolve.destroy()
+            querySet.destroy()
+          }),
+      )
+    }
+  }
   const request = GPUAdapter.prototype.requestDevice
   GPUAdapter.prototype.requestDevice = async function (...args) {
     const device = await request.apply(this, args)
     bench.devices++
     bench.device = device
+    bench.timestampQuery = timeGpu && device.features.has('timestamp-query')
+    if (bench.timestampQuery) measure(device)
     device.addEventListener('uncapturederror', (e) => console.error(e.error.message))
     device.lost.then((info) => console.error('Device lost', info.message))
     return device
@@ -64,7 +105,13 @@ function prepare() {
     time: world.time,
     images: {},
   })
-  return { world: world.worldId, adapter: stage.adapter, unitsPerMetre, time: world.time }
+  return {
+    world: world.worldId,
+    adapter: stage.adapter,
+    unitsPerMetre,
+    time: world.time,
+    timestampQuery: replayBench.timestampQuery,
+  }
 }
 
 function requestFrame({ mode, offsetM }) {
@@ -81,7 +128,13 @@ function requestFrame({ mode, offsetM }) {
   controls.target.copy(b.target).addScaledVector(b.right, shift)
   controls.update()
   player.stillFrame = null
-  player.frame(performance.now())
+  b.times = []
+  b.timing = true
+  try {
+    player.frame(performance.now())
+  } finally {
+    b.timing = false
+  }
   if (
     camera.position.distanceTo(b.eye.clone().addScaledVector(b.right, shift)) > 1e-6 ||
     controls.target.distanceTo(b.target.clone().addScaledVector(b.right, shift)) > 1e-6
@@ -89,7 +142,7 @@ function requestFrame({ mode, offsetM }) {
     throw Error('Camera moved off the test path')
 }
 
-function readFrame({ mode, save }) {
+async function readFrame({ label, mode, save }) {
   const b = replayBench
   const { stage, world } = player
   const stats = lucidGoose.atlas.stats
@@ -111,33 +164,40 @@ function readFrame({ mode, save }) {
   )
     throw Error('Unexpected capture or reuse in ' + mode + ' ' + JSON.stringify(stats))
   const { width, height, data } = b.image
-  b.images[mode] = data
+  b.images[label] = data
   const colors = new Set()
   for (let i = 0; i < data.length; i += 4)
     if (data[i + 3]) colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2])
   if (colors.size < 16) throw Error('Empty frame in ' + mode)
+  const layer = world.atlas?.stats
+  const gpuSubmissionsMs = await Promise.all(b.times)
+  const gpuMs =
+    gpuSubmissionsMs.length && gpuSubmissionsMs.every(Number.isFinite)
+      ? +gpuSubmissionsMs.reduce((a, b) => a + b, 0).toFixed(6)
+      : null
   return {
     width,
     height,
     colors: colors.size,
     stats,
+    layer: layer?.layers ?? layer?.layer ?? null,
+    gpuSubmissionsMs,
+    gpuMs,
     requestToPresentationMs: +(b.readyAt - b.start).toFixed(2),
     png: save ? player.outputCanvas.toDataURL() : undefined,
   }
 }
 
 function compare() {
-  const { points, trail, source, depth } = replayBench.images
+  const { points, trail, source, sourceRepeat, live, liveRepeat, depth } = replayBench.images
   const pixels = source.length / 4
   // Display bytes for the disc clear colour and the zero-depth branch in atlas-surface.js.
   const rgb = (values) => values.map((v) => Math.round(255 * v))
   const clear = rgb([0.012, 0.024, 0.042])
   const sky = rgb([0.016, 0.03, 0.065])
   const matches = (data, i, c) => data[i] === c[0] && data[i + 1] === c[1] && data[i + 2] === c[2]
-  const delta = (data, i) =>
-    Math.abs(data[i] - source[i]) +
-    Math.abs(data[i + 1] - source[i + 1]) +
-    Math.abs(data[i + 2] - source[i + 2])
+  const delta = (data, i, ref = source) =>
+    Math.abs(data[i] - ref[i]) + Math.abs(data[i + 1] - ref[i + 1]) + Math.abs(data[i + 2] - ref[i + 2])
   const mae = (total, count) => (count ? +(total / (3 * count)).toFixed(4) : null)
   let visible = 0,
     filled = 0,
@@ -178,11 +238,25 @@ function compare() {
       visibleRgbMae: mae(visibleError, visible),
     }
   }
+  function difference(data, ref) {
+    let error = 0,
+      changedPixels = 0
+    for (let i = 0; i < data.length; i += 4) {
+      const diff = delta(data, i, ref)
+      error += diff
+      if (diff) changedPixels++
+    }
+    return { changedPixels, rgbMae: mae(error, pixels) }
+  }
   return {
     pixels,
     visible,
     points: metrics(points),
     trail: metrics(trail),
+    sourceVsLive: difference(live, source),
+    sourceVsLiveRepeat: difference(liveRepeat, source),
+    sourceVsSourceRepeat: difference(sourceRepeat, source),
+    liveVsLiveRepeat: difference(liveRepeat, live),
     filled,
     filledRgbMae: mae(fillError, filled),
     lost,
@@ -207,7 +281,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1000))
   })
-  await page.addInitScript(instrument)
+  await page.addInitScript(instrument, process.env.GPUTIME !== '0')
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
     const path = resolve(root, decodeURIComponent(url.pathname.slice(1)))
@@ -242,6 +316,7 @@ try {
       await page.evaluate(requestFrame, { mode, offsetM })
       await page.waitForFunction(() => !player.stage.busy && !player.stage.pending)
       const { png, width, height, ...frame } = await page.evaluate(readFrame, {
+        label,
         mode,
         save: !!process.env.CAPTURE,
       })
@@ -257,7 +332,10 @@ try {
     await draw('B', 'survey', 0)
     await draw('C', 'survey', step)
     const returnM = +(-0.75 * step).toFixed(3)
-    for (const mode of ['points', 'trail', 'source', 'depth']) await draw(mode, mode, returnM)
+    for (const mode of ['points', 'trail', 'source', 'live', 'depth']) {
+      await draw(mode, mode, returnM)
+      if (mode === 'source' || mode === 'live') await draw(mode + 'Repeat', mode, returnM)
+    }
     const comparison = await page.evaluate(compare)
     const elapsedMs = Math.round(performance.now() - start)
     console.log(JSON.stringify({ slug, ...scene, viewport, loadMs, elapsedMs, frames, comparison }))
