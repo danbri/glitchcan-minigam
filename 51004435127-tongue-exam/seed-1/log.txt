@@ -1,0 +1,12 @@
+job tongue-exam seed 1 minutes 30 commit 3cd25cd4809435731ae4244d325ab022a850d78c
+4
+model name	: AMD EPYC 7763 64-Core Processor
+Correct words, % (mean of three tries). Practised: mean of 3 policies, then each policy. Difference: practised minus script, with the 95% interval over cases.
+
+| set | practised | each policy | script | reflex only | difference | practised by try 1, 2, 3 | script by try | practised: vowel 1, stop, vowel 2 | script: the same |
+|---|---:|---|---:|---:|---:|---|---|---|---|
+| Practice | 98.9 | 97.7 99.2 99.7 | 57.3 | 0.0 | +41.6 ± 2.9 | 98.2 99.3 99.2 | 52.3 59.1 60.4 | 99.6 99.2 100.0 | 97.5 66.9 86.5 |
+| Pairs | 99.0 | 97.8 99.2 99.9 | 58.0 | 0.0 | +40.9 ± 2.9 | 98.6 99.2 99.1 | 52.3 60.3 61.5 | 99.8 99.1 100.0 | 98.1 67.4 90.5 |
+| Fast | 79.1 | 85.3 62.9 89.0 | 27.3 | 0.0 | +51.7 ± 2.5 | 72.4 82.4 82.4 | 20.1 29.6 32.3 | 86.8 98.4 90.7 | 55.2 62.4 54.8 |
+| Strength | 97.7 | 97.2 96.6 99.1 | 51.9 | 0.0 | +45.8 ± 2.9 | 97.4 97.8 97.8 | 45.6 54.8 55.3 | 99.6 98.1 100.0 | 97.0 62.0 83.1 |
+| Palate | 96.6 | 93.8 97.0 99.0 | 53.1 | 0.0 | +43.5 ± 2.8 | 94.1 97.8 98.0 | 51.2 55.9 52.2 | 98.3 98.7 99.6 | 95.4 64.5 84.4 |
