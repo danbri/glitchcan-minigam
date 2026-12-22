@@ -307,8 +307,16 @@ Findings:
    used). The gain is in vowel shapes and consonants; leave out the acoustic part (formants too narrow). Next: the combined
    confirm run (research/combo-20261222), a listening check, then a second round from the new point.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md
+   The release, tongue-body and velum repairs of the audit are ADOPTED for the man, with the consonant and vowel durations moved in
+   the same step (11 knobs): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all 16 cells better. Repairs alone or
+   timing alone gave nothing. Woman, boy, girl: see the record.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md
 9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
    https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
+
+10. 2026-12-22: START HERE for new work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md
+   (confirmed and refuted findings, the new rule for changes, next steps). The man voice now has the release and tongue repair and a
+   joint step of about 350 values: 16.0 to 9.3 % word errors on 100 unused sentences, four judges. Leads 4 and 6 above are out of date.
 
 ## 8. Limits to expect
 

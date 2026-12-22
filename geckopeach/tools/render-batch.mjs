@@ -22,7 +22,7 @@ for await (const line of rl) {
     const job = JSON.parse(line)
     apply(job.knobs)
     for (const it of job.items) {
-      const r = renderText(it.text, it.voice || 'man', 48000, { backend: it.backend || 'tube' })
+      const r = renderText(it.text, it.voice || 'man', 48000, { backend: it.backend || 'tube', seed: it.seed })
       let pk = 1e-9
       for (const x of r.audio) pk = Math.max(pk, Math.abs(x))
       const a = new Float32Array(r.audio.length)

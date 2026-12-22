@@ -21,3 +21,21 @@ After the adversarial check of all results (docs/geckopeach-way-forward-20261221
 - Rule: comboP becomes the man voice only if its four-judge mean is better than GC by more than 1.645 SE AND the mean over the
   clean cells is not worse than GC. Otherwise GC alone. UTMOS22 counts only for a difference over 0.03. Clean and telephone are
   reported separately.
+
+## Result, 2026-12-22 04:53 UTC: comboP passes the rule and is the man voice
+
+100 sentences, four judges (Parakeet, Whisper small.en, Moonshine base, HuBERT large), one noise seed; `decide.py`, `rows-h46.jsonl.gz`.
+Word errors in %, change in points with the paired bootstrap SE:
+
+| | old voice | GC | comboP | comboP - GC | comboP - old voice |
+|---|---|---|---|---|---|
+| clean and telephone | 16.0 | 12.5 | 9.3 | -3.22 +- 0.58 | -6.70 +- 0.76 |
+| clean | 13.8 | 11.5 | 8.3 | -3.24 +- 0.58 | -5.51 +- 0.84 |
+| telephone | 18.3 | 13.6 | 10.4 | -3.21 +- 0.74 | -7.90 +- 0.94 |
+| three judges that did not guide the fit | | | | -3.11 +- 0.64 | -6.13 +- 0.82 |
+| UTMOS22 | 3.640 | 3.701 | 3.806 | +0.105 +- 0.012 | +0.167 +- 0.014 |
+
+All 8 judge cells are better than GC and than the old voice. Limits: one noise seed, machine judges only, UTMOS22 was one of the
+targets of the fit, one voice. Harvard lists 46-55 are now used.
+
+`bake.mjs` makes src/voice-man.js from spec.json. The renders of the voice are equal to the judged ones, sample for sample (8 sentences).

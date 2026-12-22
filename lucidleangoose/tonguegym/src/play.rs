@@ -1,22 +1,23 @@
 //! Controllers and the test bench. All controllers get the same reflexes, the same muscles and the same cases.
 use crate::{lanes::*, net::*, postures::*, sim::*, task::*};
 /// What drives the muscles.
-#[derive(Clone)] pub enum Who { Policy(Net, Vec<usize>), Script([f64; 13]), Reflex }
+#[derive(Clone)] pub enum Who { Policy(Net, Vec<usize>), Script([f64; 17]), Reflex }
 /// The scripted opponent: planner-style targets at set lead times, smoothed by critically damped filters (as in geckopeach/src/articulators.js), and a
 /// controller of muscle length and speed. Its targets are the best static postures of this same body (src/bin/reach.rs), and it corrects them by ear with
 /// the measured slope of ln F. It has the same senses as the policy.
 /// p: lead of vowel 1, lead of the stop, release after the stop time, (s); speed of the vowel, stop and release filters (rad/s); share of the posture drive;
-/// length gain, speed gain; overshoot of the stop; weight of the second vowel in the stop posture; gain of the correction by ear; its damping.
+/// length gain, speed gain; overshoot of the stop; weight of the second vowel in the stop posture; gain of the correction by ear; its damping; more lead for /d/ and /g/ (s); more overshoot for /d/ and /g/.
 /// Tuned on practice cases by src/bin/script.rs.
-pub const BEST: [f64; 13] = START;
-pub const START: [f64; 13] = [0.16, 0.06, 0.01, 40.0, 60.0, 50.0, 1.0, 2.0, 0.05, 0.3, 0.5, 0.5, 0.3];
+pub const BEST: [f64; 17] = START;
+pub const START: [f64; 17] = [0.16, 0.06, 0.01, 40.0, 60.0, 50.0, 1.0, 2.0, 0.05, 0.3, 0.5, 0.5, 0.3, 0.0, 0.0, 0.0, 0.0];
 #[derive(Clone)] pub struct Track { x: [[f32; 14]; 2], v: [[f32; 14]; 2] }
 impl Track { pub fn new() -> Track { Track { x: [[0.0; 14], [1.0; 14]], v: [[0.0; 14]; 2] } }
-    pub fn act<const L: usize>(&mut self, p: &[f64; 13], t: &Trial, s: &Sim<L>, home: &[f32; NM], k: usize) -> [f32; NM] {
+    pub fn act<const L: usize>(&mut self, p: &[f64; 17], t: &Trial, s: &Sim<L>, home: &[f32; NM], k: usize) -> [f32; NM] {
         let c = &t.case; let time = t.t as f32 * DT; let at = |i: i32| i as f32 * DT; let q = |i: usize| p[i] as f32; if t.t == 0 { self.x = [[0.0; 14], std::array::from_fn(|m| home[m])]; self.v = [[0.0; 14]; 2]; }
+        let own = |i: usize| match c.c { 1 => q(i), 2 => q(i + 1), _ => 0.0 }; let (lead, over) = (q(1) + own(13), q(9) + own(15));
         let ear = |v: usize, e: &[f32; 3]| -> [f32; 14] { let j = &SLOPE[v]; let mut a = [[0f64; 4]; 3]; for r in 0..3 { for c in 0..3 { a[r][c] = (0..14).map(|m| (j[r][m] * j[c][m]) as f64).sum(); } a[r][r] += (p[12] * 0.1).powi(2) + 1e-5; a[r][3] = e[r] as f64; }
             for i in 0..3 { let d = a[i][i]; for c in 0..4 { a[i][c] /= d; } for r in 0..3 { if r != i { let f = a[r][i]; for c in 0..4 { a[r][c] -= f * a[i][c]; } } } } std::array::from_fn(|m| (-(p[11]) * (0..3).map(|r| j[r][m] as f64 * a[r][3]).sum::<f64>()).clamp(-1.5, 1.5) as f32) };
-        let (goal, w): (Pose, f32) = if time < at(c.t1) - q(0) { (([0.0; 14], std::array::from_fn(|m| home[m])), 30.0) } else if time < at(c.tc) - q(1) { let mut g = VOWEL[c.v1]; let d = ear(c.v1, &t.memory[0]); for m in 0..14 { g.0[m] += d[m]; } (g, q(3)) } else if time < at(c.tc) + q(2) { let (a, b) = (STOP[c.c][c.v1], STOP[c.c][c.v2]); let (u, v) = (VOWEL[c.v1], VOWEL[c.v2]); let y = q(10).clamp(0.0, 1.0); let mix = |a: f32, b: f32| a * (1.0 - y) + b * y; let mut g = a; for m in 0..14 { let (s, n) = (mix(a.0[m], b.0[m]), mix(u.0[m], v.0[m])); g.0[m] = s + q(9) * (s - n); let (s, n) = (mix(a.1[m], b.1[m]), mix(u.1[m], v.1[m])); g.1[m] = s + q(9) * (s - n); } (g, q(4)) } else { let mut g = VOWEL[c.v2]; let d = ear(c.v2, &t.memory[1]); for m in 0..14 { g.0[m] += d[m]; } (g, q(5)) };
+        let (goal, w): (Pose, f32) = if time < at(c.t1) - q(0) { (([0.0; 14], std::array::from_fn(|m| home[m])), 30.0) } else if time < at(c.tc) - lead { let mut g = VOWEL[c.v1]; let d = ear(c.v1, &t.memory[0]); for m in 0..14 { g.0[m] += d[m]; } (g, q(3)) } else if time < at(c.tc) + q(2) { let (a, b) = (STOP[c.c][c.v1], STOP[c.c][c.v2]); let (u, v) = (VOWEL[c.v1], VOWEL[c.v2]); let y = q(10).clamp(0.0, 1.0); let mix = |a: f32, b: f32| a * (1.0 - y) + b * y; let mut g = a; for m in 0..14 { let (s, n) = (mix(a.0[m], b.0[m]), mix(u.0[m], v.0[m])); g.0[m] = s + over * (s - n); let (s, n) = (mix(a.1[m], b.1[m]), mix(u.1[m], v.1[m])); g.1[m] = s + over * (s - n); } (g, q(4)) } else { let mut g = VOWEL[c.v2]; let d = ear(c.v2, &t.memory[1]); for m in 0..14 { g.0[m] += d[m]; } (g, q(5)) };
         let w = w.clamp(5.0, 200.0); let g = [goal.0, goal.1]; for i in 0..2 { for m in 0..14 { self.v[i][m] = (self.v[i][m] + DT * w * w * (g[i][m] - self.x[i][m])) / (1.0 + 2.0 * w * DT); self.x[i][m] += self.v[i][m] * DT; } }
         let mut a = [0f32; NM]; for m in 0..14 { let u = q(6) * self.x[0][m] + (q(7) * (s.len[m].0[k] - self.x[1][m]) + q(8) * (s.speed[m].0[k] - self.v[1][m])) / GAIN[m]; a[m] = u.clamp(-4.0, 4.0); } a }
 }

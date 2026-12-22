@@ -1,0 +1,2 @@
+man fresh GC SAME 12 of 12
+man arctic GC SAME 12 of 12

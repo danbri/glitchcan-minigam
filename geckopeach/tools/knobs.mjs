@@ -16,6 +16,9 @@ const defaults = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, {
 // SOURCE_KNOBS overrides). The first value of each touched field is kept and put back on the next applyKnobs.
 const { VOICES } = mods[MODULES.indexOf('../src/voices.js')]
 const voiceSaved = new Map()
+// A voice's own `values` (src/voice-values.js) win over the tables. A knob set here also replaces that value in every voice
+// that has it, or the knob would do nothing for the voice. (A knob in a voice's `plan` still wins; set it there.)
+const valuesSaved = new Map()
 function voiceField(name) {
   const p = name.split('.').slice(1)
   if (!VOICES[p[0]] || !(p.length === 2 || (p.length === 3 && p[1] === 'source'))) throw new Error('unknown knob ' + name)
@@ -25,6 +28,8 @@ function voiceField(name) {
 // Reset every table to its default, then set the given knobs. Throws on an unknown name.
 export function applyKnobs(knobs = {}) {
   for (const [k, v] of Object.entries(defaults)) Object.assign(tables[k], v)
+  for (const [V, old] of valuesSaved) V.values = old
+  valuesSaved.clear()
   for (const [name, old] of voiceSaved) {
     const [voice, a, b] = voiceField(name)
     if (b === undefined) old === undefined ? delete VOICES[voice][a] : (VOICES[voice][a] = old)
@@ -48,6 +53,11 @@ export function applyKnobs(knobs = {}) {
     const [t, key] = name.split('.')
     if (!tables[t] || !(key in tables[t])) throw new Error('unknown knob ' + name)
     tables[t][key] = val
+    for (const V of Object.values(VOICES)) {
+      if (!V.values || !(name in V.values)) continue
+      if (!valuesSaved.has(V)) valuesSaved.set(V, V.values)
+      V.values = { ...V.values, [name]: val }
+    }
   }
 }
 

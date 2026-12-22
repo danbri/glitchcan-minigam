@@ -8,6 +8,7 @@
 // towards its latest target with its own dynamics, so overlap between
 // neighbouring gestures is not scheduled here; it follows from the timing.
 import { VOWELS, DIPHTHONGS, DUR, CONS, CONS_KNOBS as K, spectrum, constriction } from './phonemes.js'
+import { withValues } from './voice-values.js'
 import { NEUTRAL, PLACE, OMEGA } from './articulators.js'
 import { VOICE_KNOBS as V } from './voices.js'
 import { AIR } from './tract-core.js'
@@ -471,6 +472,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
         if (CONS[s.p]?.glide) d *= GK.glideDur
         if (s.p === 'L') d *= GK.lDur
+        if (CONS[s.p]?.manner === 'stop' && !CONS[s.p].flap) d *= K.stopDur
+        if (CONS[s.p]?.manner === 'nasal') d *= K.nasDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         if (s.dDrop) d *= VK.andN
@@ -535,7 +538,12 @@ function segmentsOf(phrases, rate, table, pros = null) {
 // Per-voice articulation knobs (voices.js `plan`: {GESTURE_KNOBS: {...}, CONS_KNOBS: {...}}): set for the duration of
 // one plan and restored, so a voice can keep a gesture another voice changed (skill: "Consonants after the plateau").
 // Only knobs the planner reads take effect this way (not those tract-core.js reads at render time).
+// Shared tables that a voice's `values` may set for one plan (voice-values.js).
+const VALUE_TABLES = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS, DUR, VOWEL_MS, OMEGA, PLACE }
 export function plan(phrases, voice, table, opts = {}) {
+  return withValues(voice, VALUE_TABLES, () => planVoice(phrases, voice, table, opts))
+}
+function planVoice(phrases, voice, table, opts) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
   const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V, LIQUID_KNOBS, RATE_KNOBS }
@@ -1225,6 +1233,9 @@ function teacherF0(f, segs, ruleEv) {
 // Singing: notes [{ lyric, midi, beats }] at bpm. Onset consonants come
 // before the beat, the vowel holds the note, coda consonants close it.
 export function planSong(notes, voice, table, g2pWord, opts = {}) {
+  return withValues(voice, VALUE_TABLES, () => planSongVoice(notes, voice, table, g2pWord, opts))
+}
+function planSongVoice(notes, voice, table, g2pWord, opts) {
   const bpm = opts.bpm || 90
   const beat = 60 / bpm
   const phrases = []
