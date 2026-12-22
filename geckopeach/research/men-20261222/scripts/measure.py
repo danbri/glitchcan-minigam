@@ -14,6 +14,23 @@ from scipy.signal import butter, sosfiltfilt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sp = importlib.util.spec_from_file_location('ob', HERE + '/../../../tools/obstruents.py'); ob = importlib.util.module_from_spec(sp); sp.loader.exec_module(ob)
 FS = 16000
+LAG = np.arange(int(.0025 * FS), int(.016 * FS))
+
+
+def voiced_frames(x, t_from, t_to, vowel_db):
+    """ob.voiced_frames with the lag loop as one correlation (the same result, about 20 times faster)."""
+    a0 = max(0, int(t_from * FS) - 1600); z = x[a0:int(t_to * FS) + 400]  # the filters are causal and short: 0.1 s of run-in is sufficient
+    y, yl = ob.sosfilt(ob.LP, z), ob.sosfilt(ob.LOW, z); out = []; n = int(.02 * FS)
+    for t in np.arange(t_from, t_to, .0025):
+        a = int(t * FS) - a0; s = y[a:a + n]
+        if len(s) < n: out.append((t, False)); continue
+        s = s - s.mean(); e = np.sum(s * s); q = np.sum(z[a:a + n] ** 2)
+        if e < 1e-12 or 10 * np.log10(q / n + 1e-14) < vowel_db - 25 or np.sum(yl[a:a + n] ** 2) < .1 * q: out.append((t, False)); continue
+        c = np.correlate(s, s, 'full')[n - 1:][LAG]; E = np.concatenate([[0], np.cumsum(s * s)])
+        out.append((t, bool((c / np.sqrt(E[n - LAG] * (E[n] - E[LAG]) + 1e-20)).max() > .6)))
+    return out
+
+
 V12 = 'IY IH EY EH AE AH ER AA AO OW UH UW'.split()
 VOW = set(V12) | {'AW', 'AY', 'OY', 'AX'}
 SON = VOW | set('L R W Y M N NG'.split())
@@ -123,7 +140,7 @@ def run(d, planned=False):
                 fm_ = [np.nanmedian([fv(j, m + g) for g in (-.006, 0, .006)]) for j in (1, 2, 3)]
                 vot = None
                 if pv in STOP:
-                    vf = ob.voiced_frames(x, rel, rel + .15, db(np.mean(x[int((t0 + .2 * du) * FS):int((t1 - .2 * du) * FS)] ** 2)))
+                    vf = voiced_frames(x, rel, rel + .15, db(np.mean(x[int((t0 + .2 * du) * FS):int((t1 - .2 * du) * FS)] ** 2)))
                     vot = next((vf[a][0] + .01 - rel for a in range(len(vf) - 2) if vf[a][1] and vf[a + 1][1] and vf[a + 2][1]), None)
                 on = rel + max(.008, (vot or 0) + .004)
                 add('CV', c=pv, p=p['p'], st=p['s'], ini=ph[i - 1]['j'] == 0, bnd=r1(1000 * (rel - t0), 1), rise=r1(max(rise), 1), vot=r1(vot, 4), F1=[r1(fv(1, rel + t), 0) for t in TT], F2=[r1(fv(2, rel + t), 0) for t in TT],
@@ -131,19 +148,6 @@ def run(d, planned=False):
             if p['p'] in V12 and nx in STOP | NAS and du >= .07:
                 ts = np.arange(t1 - .045, t1 + .045, .001); fall = [at(e14, t - .003) - at(e14, t + .003) for t in ts]; cl = float(ts[int(np.argmax(fall))]); fv = lambda j, t: fcv.get_value_at_time(j, t)
                 add('VC', c=nx, p=p['p'], st=p['s'], F2=[r1(fv(2, cl - g), 0) for g in (.008, .02, .04)], F1=[r1(fv(1, cl - g), 0) for g in (.008, .02, .04)], mid=[r1(np.nanmedian([fv(j, m + g) for g in (-.006, 0, .006)]), 0) for j in (1, 2, 3)])
-            # stops: closure start (largest fall of the 1-4 kHz level near the start), release (tools/obstruents.py), voice bar
-            if p['p'] in STOP and pv in SON:
-                v = ob.neighbour_vowel(ph, i)
-                if v is None: continue
-                vd = v['t1'] - v['t0']; vm = slice(int((v['t0'] + .2 * vd) * FS), int((v['t1'] - .2 * vd) * FS) + 1); vdb = db(np.mean(x[vm] ** 2)); vlo = db(np.mean(blo[vm] ** 2))
-                ts = np.arange(t0 - .045, min(t0 + .045, t1), .001); fall = [at(e14, t - .003) - at(e14, t + .003) for t in ts]; c0 = float(ts[int(np.argmax(fall))])
-                a = max(c0 + .008, t0 + .1 * du); tt, e = ob.env_1ms(x, a - .015, t1 + .05); rise = np.array([e[k] - e[max(0, k - 15):k].min() for k in range(15, len(e))])
-                if not len(rise): continue
-                k = int(np.argmax(rise >= max(10, .6 * rise.max()))); rel = float(tt[15 + k]); g0, g1 = c0 + .25 * (rel - c0), c0 + .8 * (rel - c0)
-                if g1 - g0 < .008: continue
-                sl = slice(int(g0 * FS), int(g1 * FS)); w = elo[sl]
-                add('ST', c=p['p'], pos='ini' if p['j'] == 0 and nx in SON else 'fin' if p['j'] == p['nj'] - 1 else 'med', nx=nx, nst=ph[i + 1]['s'] if i + 1 < len(ph) else None, clo=r1(rel - c0, 4), rise=r1(rise[k], 1),
-                    bar=r1(db(np.mean(blo[sl] ** 2)) - vlo), lev=r1(db(np.mean(x[sl] ** 2)) - vdb), vs=r1(np.mean(elo[int(c0 * FS):int(rel * FS)] - vlo > -20)))
         # sentence
         vl = np.array(vl); st = [float(12 * np.log2(f)) for f in pit.selected_array['frequency'] if f > 0]; pt = [(t, 12 * np.log2(f)) for t, f in zip(pit.xs(), pit.selected_array['frequency']) if f > 0]
         pp = call([s, pit], 'To PointProcess (cc)'); third = lambda a, k: np.median(a[int(len(a) * k / 3):int(np.ceil(len(a) * (k + 1) / 3))])
@@ -153,15 +157,52 @@ def run(d, planned=False):
         if si % 25 == 0: print(d, si, flush=True)
     # fricatives and bursts: tools/obstruents.py, unchanged
     json.dump(ref, open(d + '/ref_used.json', 'w')); os.makedirs(d + '/obs', exist_ok=True); json.dump([dict(r, wav='../' + r['wav']) for r in ref], open(d + '/obs/ref.json', 'w'))
+    ob.voiced_frames = voiced_frames
     for t in ob.measure(d + '/obs'):
         z = dict(s=t['id'], k='OB', c=t['p'], dur=r1(t['dur'], 4))
-        if 'burst' in t: z.update(ini=bool(t['initial']), pre=t['pre'], vot=r1(t.get('vot'), 4), clo=r1(t['closure']), burst=[r1(t['burst'][k]) for k in ('level', 'cog', 'peak', 'slope', 'b12', 'b24', 'b48')], asp=[r1(t['asp'][k]) for k in ('level', 'cog', 'b48')] if 'asp' in t else None)
-        else: z.update(fr=[r1(t[k]) for k in ('level', 'cog', 'peak', 'slope', 'b01', 'b12', 'b24', 'b48')])
+        if 'burst' in t: continue  # stops() below
+        z.update(fr=[r1(t[k]) for k in ('level', 'cog', 'peak', 'slope', 'b01', 'b12', 'b24', 'b48')])
         rows.append(z)
+    return rows + stops(d, ref)
+
+
+def stops(d, ref):
+    """Closure start: the largest fall of the 1-4 kHz level near the start of the stop, after a sonorant. Release: the first rise of that level (6 ms) that
+    is 60 % of the largest one. (The release of tools/obstruents.py uses the level of all frequencies; in the engine's voiced stops the pulses of the
+    loud voice bar pass its 10 dB limit, so it finds a "release" in the closure.) Burst, aspiration and voice onset then as in that tool."""
+    rows = []
+    for r in ref:
+        x, _ = sf.read(f"{d}/{r['wav']}", dtype='float64'); ph = r['phones']
+        b14 = sosfiltfilt(butter(4, [1000, 4000], 'bandpass', fs=FS, output='sos'), x); blo = sosfiltfilt(butter(4, [60, 400], 'bandpass', fs=FS, output='sos'), x)
+        ev = lambda y, w: db(np.convolve(y ** 2, np.ones(w) / w, 'same')); e14, elo = ev(b14, 64), ev(blo, 320); at = lambda e, t: e[np.clip((np.asarray(t) * FS).astype(int), 0, len(e) - 1)]
+        for i, p in enumerate(ph):
+            v = ob.neighbour_vowel(ph, i) if p['p'] in STOP else None
+            if v is None: continue
+            t0, t1 = p['t0'], p['t1']; du = t1 - t0; near = lambda k: 0 <= k < len(ph) and abs(ph[k]['t0'] - t1 if k > i else t0 - ph[k]['t1']) < .1
+            pv = ph[i - 1]['p'] if near(i - 1) else None; nx = ph[i + 1]['p'] if near(i + 1) else None
+            vd = v['t1'] - v['t0']; vm = slice(int((v['t0'] + .2 * vd) * FS), int((v['t1'] - .2 * vd) * FS) + 1); vp = np.mean(x[vm] ** 2) + 1e-14; vdb = db(vp); vlo = db(np.mean(blo[vm] ** 2)); c0 = None
+            if pv in SON:
+                ts = np.arange(t0 - .045, min(t0 + .045, t1), .001); c0 = float(ts[int(np.argmax(at(e14, ts - .003) - at(e14, ts + .003)))])
+            ts = np.arange(max(c0 + .008, t0 + .1 * du) if c0 is not None else t0 + .25 * du, t1 + .05, .001)
+            if len(ts) < 5: continue
+            rise = at(e14, ts + .003) - at(e14, ts - .003); k = int(np.argmax(rise >= .6 * rise.max())); k += int(np.argmax(rise[k:k + 6])); rel = float(ts[k])
+            z = dict(s=r['id'], k='ST', c=p['p'], pos='ini' if p['j'] == 0 and nx in SON else 'fin' if p['j'] == p['nj'] - 1 else 'med', pv=pv, nx=nx, nst=ph[i + 1]['s'] if nx else None, rise=r1(rise[k], 1))
+            if c0 is not None and rel - c0 > .012:
+                g = slice(int((c0 + .2 * (rel - c0)) * FS), int((c0 + .85 * (rel - c0)) * FS) + 1)
+                z.update(clo=r1(rel - c0, 4), bar=r1(db(np.mean(blo[g] ** 2)) - vlo), lev=r1(db(np.mean(x[g] ** 2)) - vdb), vs=r1(np.mean(elo[int(c0 * FS):int(rel * FS)] - vlo > -20)))
+            if nx in SON:
+                vf = voiced_frames(x, rel, rel + .15, vdb); z['vot'] = r1(next((vf[a][0] + .01 - rel for a in range(len(vf) - 2) if vf[a][1] and vf[a + 1][1] and vf[a + 2][1]), None), 4)
+            w = min(.03, max(.01, z.get('vot') or .03)); f, Q = ob.spec(x, rel - .001, rel - .001 + w); q = ob.features(f, Q, vp); z['burst'] = [r1(db(ob.power(x, rel - .001, rel - .001 + w)) - vdb)] + [r1(q[n]) for n in ('cog', 'peak', 'slope', 'b12', 'b24', 'b48')]
+            if (z.get('vot') or 0) > .025: f, Q = ob.spec(x, rel + .01, rel + z['vot']); z['asp'] = [r1(db(ob.power(x, rel + .01, rel + z['vot'])) - vdb), r1(ob.features(f, Q, vp)['cog'])]
+            rows.append(z)
     return rows
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 3 and sys.argv[3].startswith('stops'):  # only the stop rows of a finished table, again
+        R = [r for r in json.load(gzip.open(sys.argv[2], 'rt')) if r['k'] != 'ST' and not ('burst' in r)]; R += stops(sys.argv[1], json.load(open(sys.argv[1] + '/ref.json')) if sys.argv[3] == 'stops' else [dict(r, phones=[dict(p, t0=p['pt0'], t1=p['pt1']) for p in r['phones']]) for r in json.load(open(sys.argv[1] + '/ref.json'))])
+        with gzip.open(sys.argv[2], 'wt') as f: json.dump(R, f, separators=(',', ':'))
+        sys.exit(print(sys.argv[2], len(R)))
     R = run(sys.argv[1], len(sys.argv) > 3 and sys.argv[3] == 'planned')
     with gzip.open(sys.argv[2], 'wt') as f: json.dump(R, f, separators=(',', ':'))
     print(sys.argv[2], len(R))

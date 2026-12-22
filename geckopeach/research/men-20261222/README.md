@@ -45,7 +45,9 @@ All: 48 kHz render, the engine's own timing and pitch, then the same path to 16 
 - Burg formants (Praat, 5 formants to 5000 Hz, 25 ms); check with 4700 and 5300 Hz. Tract length from the formant spacing; the engine's known length (15.8 and 16.8 cm)
   calibrates this estimate.
 - Releases, closures and voice onsets are found in the signal, not taken from the aligner.
-- Fricatives and bursts: `tools/obstruents.py`. Source measures: as `research/source2-20261221/scripts/srcmeasure.py`, plus the correction of H1, H2 and A3 for F1 and F2.
+- Change after the first look at one measure (14:25 UTC, closure durations of bdl, rms, aew and the engine only): the release detector of `tools/obstruents.py` finds
+  pulses of the engine's loud voice bar in /b d g/ (closure "24 ms"). `measure.py stops()` uses the level at 1 to 4 kHz in its place, for all speakers and all stops.
+- Fricatives: `tools/obstruents.py`; bursts: the same features at the release of `stops()`. Source measures: as `research/source2-20261221/scripts/srcmeasure.py`, plus the correction of H1, H2 and A3 for F1 and F2.
 
 Measure groups: vowel band levels (500 Hz bands, 1 to 6 kHz, re the level below 1 kHz); F1 to F4 for each vowel; tract length; locus slopes and F2 transitions of /b d g p t k
 n m/; closure, release, voice onset by place; voice bar; nasal murmur and nasality of the neighbouring vowels; durations; fricative and burst spectra; f0 and source; movement and level in the sentence.
