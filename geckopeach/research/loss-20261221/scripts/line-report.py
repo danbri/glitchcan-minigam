@@ -8,6 +8,8 @@ from harness import text
 from stats import paired
 ST = json.load(open(sys.argv[1])); S = line.SETS[sys.argv[2]]
 R = lossrun.Runner('t'); F = {n: [R.fp(k, t) for t in S] for n, k in ST.items()}; C = R.cache
+keep = [q for q in range(len(S)) if all(F[n][q] + '|utmos22' in C for n in F)]  # a run in progress: the finished sentences
+if len(keep) < len(S): print(len(keep), 'of', len(S), 'sentences'); S = [S[q] for q in keep]; F = {n: [f[q] for q in keep] for n, f in F.items()}
 have = lambda m: all(f + '|' + m in C for n in F for f in F[n])
 CH = np.array([len(ctc_text(t)) for t in S], float); RW = [text.normalise(t) for t in S]; W = np.array([len(r) for r in RW], float)
 def loss(n, m): return np.array([C[f + '|' + m][0] for f in F[n]]) * CH
