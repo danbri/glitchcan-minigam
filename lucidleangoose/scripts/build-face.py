@@ -84,7 +84,7 @@ def person(z, h, name, form):
 
 def main():
     z = load(sys.argv[1]); heads = json.load(open(sys.argv[2])); f = Face(z); f.jawall = f.jaw; n = f.n; x = f.x; ms = f.m
-    pull = [m for m in ms if any(k in m for k in ('skin', 'belly', 'ring', 'lips'))]; U = f.solve(np.stack([f.force(m) for m in pull], 2)); W = np.clip(f.jawweight(), 0, 1); own, angle = share(z); print('jaw-open shape of the source: %.1f degrees' % np.degrees(angle), 'lips', own[[5533, 5517]], W[[5533, 5517]])
+    pull = [m for m in ms if any(k in m for k in ('skin', 'belly', 'ring', 'lips'))]; U = f.solve(np.stack([f.force(m) for m in pull], 2)); W = np.clip(f.jawweight()/.92, 0, 1); own, angle = share(z); print('jaw-open shape of the source: %.1f degrees' % np.degrees(angle), 'lips', own[[5533, 5517]], W[[5533, 5517]])
     rim = W-own[:n]; bag = np.arange(11248, 13294); on = np.unique(z['F'][((z['F'] < 9409) & (z['F'] >= 0)).any(1) & ((z['F'] >= 11248) & (z['F'] < 13294)).any(1)]); on = on[on < 9409]; dd, kk = cKDTree(x[on]).query(x[bag]); W[bag] = np.clip(own[bag]+rim[on][kk]*np.exp(-(dd/.6)**2), 0, 1)
     U = lining(f, own, U)
     # skin points: the pairs of place and picture place; extra pairs go to the end
@@ -144,7 +144,7 @@ def main():
     P.put('foldA', two(dirA).astype('<u2')); P.put('foldB', two(dirB).astype('<u2'))
     ao = shade(x, f.N, T); W_ = f.W; ao = .5*ao+.5*(W_@ao)/np.maximum(np.asarray(W_.sum(1)).ravel(), 1); P.put('shade', np.rint(255*np.clip(ao, 0, 1)).astype('u1')); print('shade: cheek %.2f, nostril %.2f' % (ao[tree.query((4.2, .2, 9.4))[1]], ao[tree.query((.6, .1, 11.4))[1]]))
     # hard parts: teeth and gums with the skull, and with the jaw and the tongue
-    hard = [((F[:, 0] >= 14062) & (F[:, 0] < 21451))]; Fh = F[hard[0]]; H = np.unique(Fh[Fh >= 0]); lut = -np.ones(len(z['neutral']), int); lut[H] = np.arange(len(H)); Th = lut[tris(Fh)]; p = z['neutral'][H]
+    hard = [((F[:, 0] >= 14062) & (F[:, 0] < 21451))]; Fh = F[hard[0]]; H = np.unique(Fh[Fh >= 0]); lut = -np.ones(len(z['neutral']), int); lut[H] = np.arange(len(H)); Th = lut[tris(Fh)]; p = z['neutral'][H].copy(); p[:, 2] -= .35*(1-step(-5.9, -5.1, p[:, 1]))+.45*step(-1.9, -1.1, p[:, 1])*(p[:, 2] > 9) # the roots of the teeth stay clear of the skin
     import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
     lab = connected_components(sp.coo_matrix((np.ones(2*len(Th)), (np.r_[Th[:, 0], Th[:, 1]], np.r_[Th[:, 1], Th[:, 2]])), shape=(len(H),)*2), directed=False)[1]; kind = np.zeros(len(H), 'u1')
     for l in np.unique(lab): s = lab == l; kind[s] = (0 if H[s].min() >= 17039 else 1) | (2 if p[s, 1].mean() < -3.35 else 0)

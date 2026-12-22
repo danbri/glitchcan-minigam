@@ -58,7 +58,7 @@ export async function makeHead(who) {
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).
   const kind = new Float32Array(4 * all), smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, front = person.eyes[0].at, lip = face.pair[9][0], low = front[1] - .155 * size * 100, high = front[1] - .06 * size * 100
-  for (let i = 0; i < all; i++) { const j = i < n ? i : a.dup[i - n]; kind.set([a.part[j], 1 - smooth(low, high, face.rest[3 * j + 1]), a.shade[j] / 255, Math.max(0, face.rest[3 * lip] - face.rest[3 * j])], 4 * i) } put(g, 'kind', kind, 4); g.setIndex(new T.BufferAttribute(a.tri, 1))
+  for (let i = 0; i < all; i++) { const j = i < n ? i : a.dup[i - n]; kind.set([a.part[j], (1 - smooth(low, high, face.rest[3 * j + 1])) * (1 - smooth(front[0] - .052, front[0] - .022, face.rest[3 * j]) * smooth(low - .02, low + .02, face.rest[3 * j + 1])) * (1 - face.W[j]), a.shade[j] / 255, Math.max(0, face.rest[3 * lip] - face.rest[3 * j])], 4 * i) } put(g, 'kind', kind, 4); g.setIndex(new T.BufferAttribute(a.tri, 1))
   const skin = new T.Mesh(g, skinMaterial(s, who, face, u)); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true; group.add(skin)
   const ball = new T.SphereGeometry(1, 40, 28); ball.rotateZ(-Math.PI / 2); const eyes = face.eyes.map(e => { const own = { turned: { value: new T.Matrix3() }, edge: { value: new T.Vector3() } }, m = new T.Mesh(ball, eyeMaterial(who, u, own)); m.position.set(...e.at); m.scale.setScalar(e.r * .992); m.userData = own; m.frustumCulled = false; group.add(m); return m })
   const h = new T.BufferGeometry(), hn = a.hardKind.length, hp = new Float32Array(3 * hn), info = new Float32Array(3 * hn), A = person.hard; for (let i = 0; i < hn; i++) { const x = a.hard[3 * i] / 1000, y = a.hard[3 * i + 1] / 1000, z = a.hard[3 * i + 2] / 1000; for (let k = 0; k < 3; k++) hp[3 * i + k] = A[k][0] * x + A[k][1] * y + A[k][2] * z + A[k][3]; info.set([a.hardKind[i] & 1, a.hardJaw[i] / 255, face.rest[3 * lip] - hp[3 * i]], 3 * i) }
@@ -69,7 +69,7 @@ export async function makeHead(who) {
     draw() { face.pose(); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
       for (const k of ['position', 'normal', 'fold']) g.attributes[k].needsUpdate = true
       eyes.forEach((m, i) => { const e = face.eyes[i]; m.rotation.set(0, -e.yaw, e.pitch, 'YZX'); m.updateMatrix(); m.userData.turned.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(m.rotation)); m.userData.edge.value.set(e.top - e.up * e.gap, e.base + e.low * e.gap, 0) })
-      drawLashes(face, roots, lp); lg.attributes.position.needsUpdate = true } }
+      const [L, R] = face.eyes, key = [L.up, L.low, R.up, R.low].map(v => Math.round(v * 400)).join(); if (key !== lash.userData.key) { lash.userData.key = key; drawLashes(face, roots, lp); lg.attributes.position.needsUpdate = true } } }
   head.draw(); return head
 }
 
