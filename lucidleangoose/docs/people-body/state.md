@@ -61,3 +61,11 @@ Full output: `rummage/ana/state/confirm.txt`. One network (seed 2 of the long pr
 
 Write only `place` (-1 home to 1 dangerous). It moves the resting level by at most 0.3; the senses can still take it to 1 or lower.
 `feel(k, x)` adds a cause: for tiredness call `feel(5, tired)` each step with the values of the inner sense, when that is on master. Now nothing calls it.
+
+## Second confirmation: the rule, before the result (2026-12-22)
+
+The page showed a fault: with the place "home" the level went to 0.4-0.6 because of movement that she made herself. In 30 bins of 5 s (bins 201-230)
+two thirds of the images with movement showed the background, which moves when her head travels. Two changes were made after the first confirmation:
+movement counts less when her head travels fast (her balance organ gives the speed; factor exp(-(v / 0.2 m/s)^2)), and a red pop counts only
+when two images in a row show it. High levels at home fell from 5 to 2 of 30 bins. So the first confirmation is not valid for the present code. The
+second one is one run on the page bins 281-400 (`state3 ana-eyes.pi 120 all 280`), with the same limits. Both results stay here.

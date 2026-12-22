@@ -12,10 +12,10 @@ pub const USUAL: f64 = 0.3; pub const RISE: f64 = 0.3; pub const FALL: f64 = 10.
 pub const NSTATE: usize = 4;
 #[derive(Clone, Debug)] pub struct Mood { pub level: f64, pub place: f64, pub cause: [f64; NCAUSE], /// She knows this place: grows while nothing happens (30 s), falls when something moves fast.
     pub known: f64, /// Both feet carry her and she does not sway (1 s).
-    pub firm: f64, pub reflex: Reflex, rush: f64 }
+    pub firm: f64, pub reflex: Reflex, rush: f64, glow: f64 }
 impl Mood {
     /// She has been in this place for some time: the level starts where the place alone brings it.
-    pub fn new(place: f64, reflex: Reflex) -> Mood { let mut m = Mood { level: USUAL, place: place.clamp(-1.0, 1.0), cause: [0.0; NCAUSE], known: 0.5, firm: 1.0, reflex, rush: 0.0 }; m.level = m.base(); m }
+    pub fn new(place: f64, reflex: Reflex) -> Mood { let mut m = Mood { level: USUAL, place: place.clamp(-1.0, 1.0), cause: [0.0; NCAUSE], known: 0.5, firm: 1.0, reflex, rush: 0.0, glow: 0.0 }; m.level = m.base(); m }
     fn safe(&self) -> f64 { self.known * self.firm }
     /// The level with no cause.
     pub fn base(&self) -> f64 { (USUAL + 0.3 * self.place - 0.3 * (self.safe() - 0.5)).clamp(0.0, 1.0) }
@@ -23,6 +23,8 @@ impl Mood {
     pub fn threat(&self) -> f64 { 1.0 - self.cause.iter().zip(WEIGHT).map(|(c, w)| 1.0 - w * c).product::<f64>() }
     /// A cause (0 to 1) as her senses give it now. It fades over 1 s.
     pub fn feel(&mut self, k: usize, x: f64) { self.cause[k] = self.cause[k].max(x.clamp(0.0, 1.0)); }
+    /// A new image: the red pop at the thing that holds her eyes. Only what two images in a row show counts, because one can be noise.
+    pub fn red(&mut self, glow: f64) { self.feel(0, glow.min(self.glow) / 0.5); self.glow = glow; }
     /// A new image: the share of the field that moved. It counts only when two images in a row have movement, so one flicker is no alarm.
     pub fn image(&mut self, rush: f64) { if rush > 0.0 && self.rush > 0.0 { self.feel(1, (rush + self.rush) / 0.12); } self.rush = rush; }
     pub fn step(&mut self, dt: f64, firm: bool) { let t = self.threat(); let to = self.base(); let to = to + (1.0 - to) * t; let tau = if to > self.level { RISE } else { FALL }; self.level += (to - self.level) * (1.0 - exp(-dt / tau));

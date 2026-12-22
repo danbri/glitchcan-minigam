@@ -34,7 +34,7 @@ h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;heig
 #wide{width:64px;height:48px}#narrow{width:112px;height:84px}#field{width:138px;height:92px}#fovea{width:92px;height:92px}
 select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
 #cube{touch-action:none;background:#13292c}#play{background:#ffbe79;color:#2c1810;font-weight:650;flex:1}#odds{flex:1}
-#legend{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:6px;align-items:center;font-variant-numeric:tabular-nums}#legend i{height:0}#legend span{grid-column:1/-1;height:12px;border-radius:4px}
+meter{width:100%;height:16px}#legend{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:6px;align-items:center;font-variant-numeric:tabular-nums}#legend i{height:0}#legend span{grid-column:1/-1;height:12px;border-radius:4px}
 #tables{overflow:auto}table{border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--mint)}td,th{padding:3px 5px;text-align:right;font-weight:400}th{color:#c4d6d2}summary{min-height:44px;line-height:44px;cursor:pointer;font-size:13px}
 </style>
 <body>
@@ -51,6 +51,10 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 <p>Tap a map to choose strength, bin height and rubbish. Drag to turn, pinch to zoom. Each white line joins places with equal chance, in steps of 10%; the thick line is 50%.</p>
 <details><summary>Numbers and method</summary><p id="how"></p><div id="tables"></div></details>
 </div>
+<div id="moodBox" hidden><div class="row"><button id="mood" aria-pressed="false">Body state</button></div>
+<div id="moodOn" hidden><label>This place<input id="place" type="range" min="-1" max="1" step="0.25" value="0" aria-label="This place, from home to dangerous"><output></output></label>
+<label>Her state<meter id="level" min="0" max="1" value="0.3"></meter><output id="levelName"></output></label><p id="cause"></p>
+<p>The state goes up in about 0.3 s and down in about 10 s. Her own senses move it: red things, fast movement, a push, loss of balance, pain. “This place” only moves its level at rest. In danger her eyes go to things that move and her muscles are stiffer; at home she ignores more. These effects are designed, not learned. Push her to see it.</p></div></div>
 <div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="mind" aria-pressed="false">Show the guess</button><button id="slow" aria-pressed="false">Slow</button></div>
 <label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option><option value="7">No colour</option><option value="8">No field beyond 25 degrees</option><option value="9">No detail at the centre</option></select></label>
 <label>Bin height<input id="rim" type="range" min="0.55" max="0.8" step="0.01" value="0.67"><output></output></label>
