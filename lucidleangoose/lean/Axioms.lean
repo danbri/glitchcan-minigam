@@ -6,6 +6,7 @@ import Governor
 import AirExit
 import FieldGeometry
 import SurfaceVisibility
+import TitanFlight
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -132,3 +133,13 @@ import SurfaceVisibility
 #print axioms FieldGeometry.proxy_sound
 #print axioms FieldGeometry.channel_over
 #print axioms SurfaceVisibility.two_pass
+#print axioms TitanFlight.vault_inside
+#print axioms TitanFlight.stride_nonneg
+#print axioms TitanFlight.stride_le_request
+#print axioms TitanFlight.stride_margin
+#print axioms TitanFlight.lod_range
+#print axioms TitanFlight.lod_mono
+#print axioms TitanFlight.lod_endpoints
+#print axioms TitanFlight.vault_eval
+#print axioms TitanFlight.stride_eval
+#print axioms TitanFlight.lod_eval

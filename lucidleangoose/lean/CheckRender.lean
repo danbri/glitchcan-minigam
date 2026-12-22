@@ -6,6 +6,7 @@ import Bake
 import Pyramid
 import Tiles
 import Governor
+import TitanFlight
 
 /-! Run after lake build Render. Fail on an unapproved dependency, including
     sorryAx. Inspect imported modules directly so private support theorems
@@ -16,7 +17,8 @@ run_cmd do
   let env ← getEnv
   let allowed := [`propext, `Classical.choice, `Quot.sound]
   let mut checked := 0
-  for m in [`AirExit, `March, `Js, `Field, `FieldGeometry, `Bake, `Pyramid, `Tiles, `Governor, `SurfaceVisibility] do
+  for m in [`AirExit, `March, `Js, `Field, `FieldGeometry, `Bake, `Pyramid, `Tiles, `Governor,
+            `SurfaceVisibility, `TitanFlight] do
     let some i := env.getModuleIdx? m | throwError "missing renderer module {m}"
     for info in env.header.moduleData[i.toNat]!.constants do
       if info.isTheorem || (match info with | .axiomInfo _ => true | _ => false) then
