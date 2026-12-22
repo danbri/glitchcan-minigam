@@ -1,7 +1,7 @@
 // The face on a moving body (the bin, the push). It reads the solved body and gives the signals of drive.js. Another part of the body can write
 // mesh.userData.signal (any of the fields in drive.js); what it writes there wins over the estimates here.
-import { wear } from './head.js?v=3'
-import { Reflexes } from './drive.js?v=2'
+import { wear } from './head.js?v=4'
+import { Reflexes } from './drive.js?v=3'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export async function bodyFace(mesh, who, rest) {
   const head = await wear(mesh, who, rest), reflex = new Reflexes(head.face, who.age), s = reflex.signal, e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); let owed = 0, breath = 0, tired = 0, vent = .1, clear = false, shown = null

@@ -156,3 +156,9 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.
 - The speed test used a software renderer on a busy machine. No phone was tested.
+
+## Ana keeps the first look (owner, 2026-12-22)
+
+The owner sent a recording of the first version (commit e209a340) and asked: "Please restore this version." For Ana the hair is again as the source has it, her lids are open as before, and the small eye jumps are off. The other eleven keep the later look. The switch is `FIRST` in `docs/studies/faces/head.js`; it sets `face.openLook`. Do not change Ana's look again without the owner's agreement.
+
+Fault made on the way: a flag called `first` replaced the stored surface directions of the same name in `face.js`, and the face became black. All numeric checks passed, because they do not test the surface directions. After a change in `face.js`, always look at a picture too.
