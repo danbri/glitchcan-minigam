@@ -75,7 +75,11 @@ async function river(canvas, host, q, route) {
     return { camera, target }
   }
   route.views = Object.keys(views)
-  route.lensFor = (a) => views[route.view][2] * Math.max(1, Math.min(2.15, 0.92 / a))
+  route.lensFor = (a) => {
+    // Hold both arcs of the visit inside the narrow side of a phone screen.
+    const laps = route.view === 'laps'
+    return views[route.view][2] * Math.max(1, Math.min(laps ? 3.15 : 2.15, (laps ? 1.23 : 0.92) / a))
+  }
   route.stats = gpu.stats
   if (route.claudio) route.stats.claudio = route.claudio.stats
   route.clearLayers = gpu.clearLayers

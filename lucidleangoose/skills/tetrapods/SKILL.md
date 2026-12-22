@@ -5,6 +5,14 @@ description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose
 
 # Tetrapods: one definition, many species
 
+## Short visits by Claudio · 22 December 2026
+
+Use [the live visit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=CYO9_Ov0#thames?view=laps&cue=clue&light=day), [controller](../../src/worlds/claudio-run.js), [scene binding](../../src/worlds/claudio-visit.js), [licences and timing](../../docs/claudio-data.md) and [measurements](../../docs/claudio.md). The Thames and field company now live in `src/engine/atlas/`. The original study imports them. Test the app, then rebuild and check the legacy bundles with `node docs/studies/titan-atlas/build.mjs` and `--check` after shared changes.
+
+* Use `makeRun` with one live focus, a flat floor, approach and exit on the negative X side and circular props. Count actual bearing changes. Fire the authored cue once at a turn fraction. When the dog goes, remove his field from drawing and contact queries. Keep the dropped object. Reset from scratch on rewind. Test the same time twice, a slow device skipping the drop tick, and the reversed visit.
+* Keep the reduced trot separate from the detailed anatomy solver. Test that a gait clock cannot advance the trunk with zero muscle strength, a paw has zero traction in flight, each plant stays in world space, and the pose obeys joint limits. The normal impulse shape and vertical controller are prescribed. Lean verifies single-contact algebra. Do not infer whole-body balance from the proofs. Run `node --test --test-isolation=none tests/claudio-{body,run}.test.js`. Inspect both curves in portrait and the near rail in the delivery view. Test against a moving focus, a prop on a bend, a prop on the return lane and both directions.
+* Tail colour is directional. Keep the warm underside on the ventral normal at both resolutions and move it with the dark edge. Compare a broadside, a rear view and a raised moving tail. Keep appearance widths independent of anatomical lever arms.
+
 ## Testing a muscle that crosses two joints
 
 Use [Claudio’s case and measurements](../../docs/claudio.md) and [his tests](../../tests/claudio-body.test.js). Express both attachment offsets in their actual bone frames. Derive both signed arms from one length and feed both rates into one Hill unit. Show the actual offsets in the anatomy view. Disable that unit on one side and compare angles and contralateral load in a free stance with posture springs off. Sweep the full range and check instantaneous power. Keep small tissue masses positive through serialization. Key attention history by individual, even when several actors share the same field or species code. Check that a far-away duplicate leaves the local gaze trace unchanged. The public character sheet is approved. The source photos remain private.
