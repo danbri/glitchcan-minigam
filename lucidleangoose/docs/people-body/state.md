@@ -23,3 +23,41 @@ and one test situation was corrected (the core is grey when "nothing happens", b
 cases stay in the test and are reported. The numbers are now fixed. The confirmation is one run of `state3` on the page bins 41-160
 (`state3 ana-eyes.pi 120 all 40`), which were not used for the design. Limits as in the program: danger looks at least 0.1 s sooner than home with
 t below -3; fewer pulls and less effort at home with t above 3; at home at most 5 % fewer wins than with no state.
+
+### Result of the confirmation
+
+Full output: `rummage/ana/state/confirm.txt`. One network (seed 2 of the long practice), 120 new bins, paired. It was run one time.
+
+| case | looks at it: home / danger (of 120) | danger sooner by | pulls of the eyes: home less by | effort: home less by | wins: no state / home / danger |
+|---|---|---|---|---|---|
+| dark ball 12 cm, 2 m/s | 40 / 87 | 0.44 s (t -6.2) confirmed | 1.6 (t 9.7) | 1.07 (t 4.3) | 120 / 119 / 119 |
+| still red ball 6 cm | 28 / 48 | 0.12 s (t -2.0) NOT confirmed | 1.3 (t 5.3) | 0.96 (t 3.0) | 120 / 118 / 118 |
+| red ball 12 cm, 2 m/s | 108 / 119 | 0.08 s (t -2.4) NOT confirmed | 4.2 (t 8.0) | 5.23 (t 6.1) | 117 / 116 / 84 |
+
+- A fast dark thing: the state decides if she looks. With no state she never looks at it, because the old reflex knows only red.
+- A red thing: the state does not make a proved difference in time. The red reflex takes the eyes in all states, after about 0.9 s for the large ball.
+- "Less effort" is home against danger. Home against no state is not less (2.79 against 2.71 in usual bins): danger costs effort, rest saves none.
+- "Danger" is not measurably faster than "usual" in any case (dark ball 1.17 s against 1.08 s). The difference is between home and the other two.
+- Danger has a cost: with the large red ball she wins 84 of 120 and falls 10 times.
+- State off, new inputs with zero weight: 4284 control steps in 80 bins, 0 different.
+- The levels rise and fall as designed: a push 0.29 to 0.58, a dark ball that flies past to 0.62, a red ball to 0.48; back near the start after 31 s.
+
+### Designed and learned
+
+- Designed by hand: all of `mood.rs` (causes, weights, times, all effects), the movement path of the retina, the bias on the attention.
+- Learned: nothing in the state yet. The networks have the inputs (4 values) with zero weight. Practice with the state on is not done.
+
+### Interface for faces, voice and stories
+
+`env.stir(place)` starts the state; without it the code is skipped. `env.mood: Option<Box<Mood>>`:
+
+| read | meaning |
+|---|---|
+| `level` | 0 rest, 0.3 usual, 1 danger. Rises in 0.3 s, falls in 10 s |
+| `danger()`, `rest()` | distance from usual, 0 to 1 each; one of them is always 0 |
+| `cause[k]`, `why()` | strength of each cause (names in `CAUSES`), and the strongest now |
+| `known`, `firm` | how known the place is, how steady she stands, 0 to 1 |
+| `signs()` | breaths, blinks and heart beats each minute. Designed values, not measured on people |
+
+Write only `place` (-1 home to 1 dangerous). It moves the resting level by at most 0.3; the senses can still take it to 1 or lower.
+`feel(k, x)` adds a cause: for tiredness call `feel(5, tired)` each step with the values of the inner sense, when that is on master. Now nothing calls it.
