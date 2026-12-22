@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Rummage · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.35 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526;--line:#ffffff29}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#says{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000}
+#says small{display:block;font-size:13px;font-weight:400;color:var(--mint)}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:46dvh;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+label{display:grid;grid-template-columns:112px 1fr 58px;align-items:center;gap:8px;font-size:14px;min-height:36px}
+input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
+p{margin:6px 0;font-size:13px;color:#c4d6d2}a{color:var(--mint)}
+@media(min-width:900px){body{flex-direction:row}#panel{width:360px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+</style>
+<body>
+<div id="stage"><canvas aria-label="Side view of a muscle-driven arm that reaches into a bin"></canvas><p id="says" role="status">Loading</p></div>
+<div id="panel">
+<div class="row" role="group" aria-label="Who controls the muscles"><button data-mode="0" aria-pressed="true">Practised</button><button data-mode="1" aria-pressed="false">Script</button><button data-mode="2" aria-pressed="false">Reflex only</button></div>
+<div class="row"><button id="again">Again</button><button id="next">New bin</button><button id="knock">Knock the core</button><button id="slow" aria-pressed="false">Slow</button></div>
+<label>Bin height<input id="rim" type="range" min="0.5" max="0.82" step="0.01" value="0.66"><output></output></label>
+<label>Core place<input id="place" type="range" min="0" max="1" step="0.05" value="0.5"><output></output></label>
+<label>Strength<input id="strength" type="range" min="0.4" max="1.5" step="0.05" value="1"><output></output></label>
+<label>Skin friction<input id="mu" type="range" min="0" max="1.2" step="0.05" value="0.8"><output></output></label>
+<label>Rubbish<input id="junk" type="range" min="0" max="5" step="1" value="2"><output></output></label>
+<p id="note"></p>
+<p>Red is muscle drive. Orange dots are contact forces. The controller senses touch, joint angle and speed, muscle load and time. It does not get the place of the bin or the core. Strength and friction act at once; the other sliders start a new try. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/rummage.md">Method, tests and limits</a></p>
+</div>
+<script src="rummage.js?v=1" type="module"></script>

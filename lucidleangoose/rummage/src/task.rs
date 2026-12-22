@@ -114,3 +114,5 @@ pub fn excitation(e: &Env, a: &[f32]) -> [f64; NM] {
     let qd = e.sim.qd(); let mut t = e.sim.gravity_hold(); for j in 0..NJ { t[j] -= DAMP[j] * qd[j]; }
     let mut u = e.sim.excite_for(&t, 0.03); for m in 0..NM { u[m] = (u[m] + GAIN[m / 2] * a[m] as f64).clamp(0.0, 1.0); } u
 }
+/// The script after tuning on practice cases (src/bin/script.rs).
+pub const BEST: [f64; 14] = [0.4851, 0.0742, -0.0745, 0.8911, 0.3523, 0.2887, 0.2856, 1.1759, -0.3394, 0.8257, 0.4029, 1.1130, 0.1278, 39.3410];
