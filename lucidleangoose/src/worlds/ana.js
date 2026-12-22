@@ -2,6 +2,7 @@
 import { BufferGeometry, Mesh, MeshBasicMaterial } from 'three'
 import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
+import { ANA_FILES } from '../engine/ana/files.js'
 import { encodeWGSL } from '../engine/ana/light.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { resolveFigure } from '../engine/person-layers.js'
@@ -95,7 +96,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.cleanup(() => ana.close())
 
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
-  const states = Object.fromEntries([...['bones', 'joints', 'sinew', 'muscles', 'eyes', 'mouth', 'facehair', 'hair', 'underwear', 'shirt', 'trousers', 'belt', 'shoes'].map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['fat', 'held']])
+  const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
+  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   world.personLayers = () => ({ ana: states })
   let asked = null, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
@@ -106,7 +108,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     asked = parts
     const next = parts && resolveFigure('ana', parts, { tier: sharedGovernor().stats().tier, live: states })
     if (!next || !changesPicture(next)) { list = null; ana.nodes.show(null); return null }
-    const targets = [{ format: LIGHT }, { format: LAYER }], body = under(next)
+    const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
     person ??= personPasses(device, encodeWGSL)
     loading = (async () => {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)

@@ -1,10 +1,11 @@
 // The head and neck of Ana as a signed distance field in place of the mesh of her face: a proof (docs/one-platform.md, "Ana becomes a signed distance field").
 // On with ana.layers.set('field', 1). Bake: scripts/layers/head-sdf.mjs. Drawing: ../characters/skin-shell.js. Record: docs/people-body/body-sdf.md.
-import file from '../../../public/characters/ana-head-sdf.bin?url&no-inline'
+import { ANA_FILES } from './files.js'
 import { layerRig } from '../characters/layer-rig.js'
 import { headField, readHeadSdf } from '../characters/skin-shell.js'
 
 /** host: { device, format, asset, light }. person: person.js. joints: the rest joints. */
+const file = ANA_FILES['ana-head-sdf.bin']
 export async function createHeadField(host, person, joints) {
   const r = await fetch(file); if (!r.ok) throw Error('The distance field of the head did not load.')
   const data = await readHeadSdf(await r.arrayBuffer()), rest = person.face.rest
