@@ -2,7 +2,7 @@
 //! the drive of the muscle pairs and her new belief about the bin and the core. The belief returns as an input at the next step.
 //! `Sight` reads the wide retina (eye::look_wide) by attention: a query from her own senses and her belief asks the patches of the image. It adds
 //! features for the main network, a correction of the belief, and the drive of the eyes. Record: docs/people-body/ana-eyes.md
-use crate::{net::*, sim::Rng}; use super::{eye::{self, *}, task::*};
+use crate::{net::*, sim::Rng}; use super::{eye::{self, *}, mood::NSTATE, task::*};
 pub const NEYE: usize = 32; pub const NOUT: usize = NACT + NBEL;
 /// With `Sight` the output also has NLOOK values at the end.
 pub const NALL: usize = NOUT + NLOOK;
@@ -27,7 +27,7 @@ impl Sight {
         let n1 = self.head.n[1]; let mut w = vec![]; for h in 0..H { w.extend_from_slice(&self.head.w[h * (V + old) * n1..(h + 1) * (V + old) * n1]); w.extend(vec![0f32; (new - old) * n1]); } w.extend_from_slice(&self.head.w[H * (V + old) * n1..]); self.head.w = w; self.head.n[0] += H * (new - old); self }
     pub fn len(&self) -> usize { self.w.len() + self.head.w.len() }
     /// `own`: her own senses (NOWN). `s`: the wide retina (NFOV). `flat`: equal attention, for a test.
-    pub fn run(&self, own: &[f32], s: &[f32], t: &mut Seen, flat: bool) { t.ask.clear(); t.ask.extend_from_slice(&own[NOWN - NASK..NOWN]); let w = &self.w;
+    pub fn run(&self, own: &[f32], s: &[f32], t: &mut Seen, flat: bool, bias: &[f32]) { t.ask.clear(); t.ask.extend_from_slice(&own[NOWN - NASK..NOWN]); let w = &self.w;
         if self.dense { let r = w.len() / (NFOV + 1); t.z.clear(); t.z.extend_from_slice(&w[NFOV * r..]); mul_in(s, &w[..NFOV * r], &mut t.z); t.r.clear(); t.r.extend(t.z.iter().map(|x| squash(*x))); t.tape.a = vec![s.to_vec()]; }
         else { let e = eye::retina(); let (px, geo) = s.split_at(NSEEN); t.tok.clear(); for (p, v) in e.patch.iter().enumerate() { for n in v { t.tok.extend_from_slice(&px[CHAN * n..CHAN * (n + 1)]); } t.tok.extend_from_slice(&geo[NGEO * p..NGEO * (p + 1)]); }
             t.z.clear(); t.k.clear(); t.k.resize(NPATCH * HK, 0.0); t.v.clear(); t.v.resize(NPATCH * HV, 0.0); for _ in 0..NPATCH { t.z.extend_from_slice(&w[NTOK * DT..W1]); }
@@ -35,7 +35,7 @@ impl Sight {
             for (p, h) in t.h.chunks_exact(DT).enumerate() { mul_in(h, &w[W1..W2], &mut t.k[p * HK..(p + 1) * HK]); mul_in(h, &w[W3..WS], &mut t.v[p * HV..(p + 1) * HV]); }
             t.q.clear(); t.q.extend_from_slice(&w[W2 + NASK * HK..W3]); mul_in(&t.ask, &w[W2..W2 + NASK * HK], &mut t.q);
             t.a.clear(); t.a.resize(H * NPATCH, 0.0); t.r.clear(); t.r.resize(READ, 0.0);
-            for h in 0..H { let a = &mut t.a[h * NPATCH..(h + 1) * NPATCH]; if !flat { for (p, a) in a.iter_mut().enumerate() { *a = 0.3536 * t.q[h * K..(h + 1) * K].iter().zip(&t.k[p * HK + h * K..p * HK + (h + 1) * K]).map(|(a, b)| a * b).sum::<f32>(); } }
+            for h in 0..H { let a = &mut t.a[h * NPATCH..(h + 1) * NPATCH]; if !flat { for (p, a) in a.iter_mut().enumerate() { *a = 0.3536 * t.q[h * K..(h + 1) * K].iter().zip(&t.k[p * HK + h * K..p * HK + (h + 1) * K]).map(|(a, b)| a * b).sum::<f32>(); } for (a, b) in a.iter_mut().zip(bias) { *a += b; } }
                 let m = a.iter().cloned().fold(f32::MIN, f32::max); let mut sum = 0.0; for a in a.iter_mut() { *a = libm::expf(*a - m); sum += *a; } let r = &mut t.r[h * (V + NGEO)..(h + 1) * (V + NGEO)];
                 for (p, a) in a.iter_mut().enumerate() { *a /= sum; for (r, v) in r.iter_mut().zip(t.v[p * HV + h * V..p * HV + (h + 1) * V].iter().chain(&geo[NGEO * p..NGEO * (p + 1)])) { *r += *a * v; } } } }
         let mut x = std::mem::take(&mut t.r); let n = x.len(); x.extend_from_slice(&t.ask); self.head.run(&x, &mut t.head); x.truncate(n); t.r = x; }
@@ -49,24 +49,27 @@ impl Sight {
         mul_back(&t.ask, w, &dq, &mut g[W2..W2 + NASK * HK], None); for (g, d) in g[W2 + NASK * HK..W3].iter_mut().zip(&dq) { *g += d; }
         for p in 0..NPATCH { let h = &t.h[p * DT..(p + 1) * DT]; let mut dh = [0f32; DT]; mul_back(h, &w[W1..W2], &dk[p * HK..(p + 1) * HK], &mut g[W1..W2], Some(&mut dh)); mul_back(h, &w[W3..WS], &dv[p * HV..(p + 1) * HV], &mut g[W3..WS], Some(&mut dh)); for (d, z) in dh.iter_mut().zip(&t.z[p * DT..]) { *d *= slope(*z); } mul_back(&t.tok[p * NTOK..(p + 1) * NTOK], w, &dh, &mut g[..NTOK * DT], None); for (g, d) in g[NTOK * DT..W1].iter_mut().zip(&dh) { *g += d; } } }
 }
-/// `old`: the dense layer on the two old images is in use. Input of `main`: own senses, old features (if `old`), new features (if `sight`).
-#[derive(Clone)] pub struct Brain { pub eye: Net, pub main: Net, pub sight: Option<Sight>, pub old: bool }
+/// `old`: the dense layer on the two old images is in use. Input of `main`: own senses, old features (if `old`), new features (if `sight`), the state between rest and danger (if `feel`).
+#[derive(Clone)] pub struct Brain { pub eye: Net, pub main: Net, pub sight: Option<Sight>, pub old: bool, pub feel: bool }
 #[derive(Default, Clone)] pub struct Trace { pub eye: Tape, pub main: Tape, pub seen: Seen, x: Vec<f32>, y: Vec<f32>, pub flat: bool }
 impl Trace { pub fn out(&self) -> &[f32] { &self.y } }
 impl Brain {
-    pub fn new(h: usize, rng: &mut Rng) -> Brain { let mut main = Net::new(&[NOWN + NEYE, h, h, NOUT], 0.05, rng); main.n.shrink_to_fit(); Brain { eye: Net::new(&[NIMG, NEYE], 1.3, rng), main, sight: None, old: true } }
+    pub fn new(h: usize, rng: &mut Rng) -> Brain { let mut main = Net::new(&[NOWN + NEYE, h, h, NOUT], 0.05, rng); main.n.shrink_to_fit(); Brain { eye: Net::new(&[NIMG, NEYE], 1.3, rng), main, sight: None, old: true, feel: false } }
     /// The same policy with the wide retina added. The weights from the new features start at zero: the first step is exactly as before.
     pub fn open(&self, dense: bool, rng: &mut Rng) -> Brain { let mut b = self.clone(); let (ni, no) = (self.main.n[0], self.main.n[1]); let mut w = self.main.w[..ni * no].to_vec(); w.extend(vec![0f32; NEYE * no]); w.extend(&self.main.w[ni * no..]); b.main.w = w; b.main.n[0] = ni + NEYE; b.sight = Some(Sight::new(dense, rng)); b }
+    /// The same policy with the inputs for the Mood. Their weights start at zero.
+    pub fn feels(&self) -> Brain { let mut b = self.clone(); if b.feel || b.sight.is_none() { return b; } let at = b.main.n[0] * b.main.n[1]; b.main.w.splice(at..at, vec![0f32; NSTATE * b.main.n[1]]); b.main.n[0] += NSTATE; b.feel = true; b }
     /// The new features take the place of the old ones (they were taught to say the same), and the two old images are gone.
     pub fn swap(&self, sight: Sight) -> Brain { let mut b = self.clone(); b.sight = Some(sight); b.old = false; b }
-    /// `o`: NOBS values, or NFULL with the wide retina.
+    /// `o`: NOBS values, or NFULL with the wide retina, or NMOST with the Mood too.
     pub fn run(&self, o: &[f32], t: &mut Trace) { t.x.clear(); t.x.extend_from_slice(&o[..NOWN]); if self.old { self.eye.run(&o[NOWN..NOBS], &mut t.eye); t.x.extend(t.eye.a[1].iter().map(|x| squash(*x))); }
-        if let Some(s) = &self.sight { s.run(&o[..NOWN], &o[NOBS..NFULL], &mut t.seen, t.flat); t.x.extend(t.seen.head.a.last().unwrap()[..NEYE].iter().map(|x| squash(*x))); }
+        if let Some(s) = &self.sight { s.run(&o[..NOWN], &o[NOBS..NFULL], &mut t.seen, t.flat, if self.feel { &o[NFULL + NSTATE..NMOST] } else { &[] }); t.x.extend(t.seen.head.a.last().unwrap()[..NEYE].iter().map(|x| squash(*x))); }
+        if self.feel { t.x.extend_from_slice(&o[NFULL..NFULL + NSTATE]); }
         self.main.run(&t.x, &mut t.main); t.y.clear(); t.y.extend_from_slice(t.main.a.last().unwrap()); if self.sight.is_some() { let e = &t.seen.head.a.last().unwrap()[NEYE..]; for j in 0..NBEL { t.y[NACT + j] += e[j]; } t.y.extend_from_slice(&e[NBEL..]); } }
-    pub fn nout(&self) -> usize { if self.sight.is_some() { NALL } else { NOUT } } pub fn nobs(&self) -> usize { if self.sight.is_some() { NFULL } else { NOBS } }
+    pub fn nout(&self) -> usize { if self.sight.is_some() { NALL } else { NOUT } } pub fn nobs(&self) -> usize { if self.feel { NMOST } else if self.sight.is_some() { NFULL } else { NOBS } }
     fn parts(&self) -> [usize; 3] { [if self.old { self.eye.w.len() } else { 0 }, self.main.w.len(), self.sight.as_ref().map_or(0, |s| s.len())] }
     pub fn len(&self) -> usize { self.parts().iter().sum() }
-    pub fn back(&self, t: &Trace, d: &[f32], g: &mut [f32]) { let [a, b, _] = self.parts(); let (ga, r) = g.split_at_mut(a); let (gb, gc) = r.split_at_mut(b); let mut e = self.main.back(&t.main, &d[..NOUT], gb).split_off(NOWN);
+    pub fn back(&self, t: &Trace, d: &[f32], g: &mut [f32]) { let [a, b, _] = self.parts(); let (ga, r) = g.split_at_mut(a); let (gb, gc) = r.split_at_mut(b); let mut e = self.main.back(&t.main, &d[..NOUT], gb).split_off(NOWN); if self.feel { e.truncate(e.len() - NSTATE); }
         if let Some(s) = &self.sight { let f = e.split_off(e.len() - NEYE); let mut h = [0f32; NEYE + NBEL + NLOOK]; for (h, (f, z)) in h.iter_mut().zip(f.iter().zip(t.seen.head.a.last().unwrap())) { *h = f * slope(*z); } h[NEYE..].copy_from_slice(&d[NACT..NALL]); s.back(&t.seen, &h, gc); }
         if self.old { for (e, z) in e.iter_mut().zip(&t.eye.a[1]) { *e *= slope(*z); } self.eye.back(&t.eye, &e, ga); } }
     pub fn flat(&self) -> Vec<f32> { let mut w = if self.old { self.eye.w.clone() } else { vec![] }; w.extend(&self.main.w); if let Some(s) = &self.sight { w.extend(&s.w); w.extend(&s.head.w); } w }
@@ -76,11 +79,11 @@ impl Brain {
         let a = if self.old { self.eye.save(&[]) } else { vec![] }; b.extend((a.len() as u32).to_le_bytes()); b.extend(a); b.extend(self.main.save(extra)); b }
     pub fn load(b: &[u8]) -> (Brain, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mut o, mut sight, mut old) = (0, None, true);
         if &b[..4] == b"SIGH" { let (n, h) = (u(12), u(16)); old = u(4) == 1; let w = b[20..20 + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); sight = Some(Sight { w, dense: u(8) == 1, head: Net::load(&b[20 + 4 * n..20 + 4 * n + h]).0 }.grown()); o = 20 + 4 * n + h; }
-        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (main, x) = Net::load(&b[o + 4 + n..]); (Brain { eye, main, sight, old }, x) }
+        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (main, x) = Net::load(&b[o + 4 + n..]); let feel = sight.is_some() && main.n[0] == NOWN + NEYE * (1 + old as usize) + NSTATE; (Brain { eye, main, sight, old, feel }, x) }
     /// Senses for this network. The body gets the wide retina when the network has one.
-    pub fn sense(&self, e: &mut Env, o: &mut [f32]) { if self.sight.is_some() && (e.fov.is_none() || e.old_eye != self.old) { e.wake(self.old); } e.sense(o); }
+    pub fn sense(&self, e: &mut Env, o: &mut [f32]) { if self.sight.is_some() && (e.fov.is_none() || e.old_eye != self.old) { e.wake(self.old); } e.sense(o); if self.feel { e.sense_mood(&mut o[NFULL..NMOST]); } }
     /// The parts of the output that are not muscles: belief, memory, eyes.
     pub fn mind(e: &mut Env, y: &[f32]) { for i in 0..NBEL { e.belief[i] = (y[NACT + i] as f64).clamp(-3.0, 3.0); } if y.len() >= NALL { for i in 0..NLOOK { e.look[i] = (y[NOUT + i] as f64).clamp(-4.0, 4.0); } } e.keep(&y[..NACT]); }
     /// One control step with no exploration noise.
-    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { let mut o = [0f32; NFULL]; let o = &mut o[..self.nobs()]; self.sense(e, o); t.flat = e.cut == Cut::Flat; self.run(o, t); let u = drive(&t.out()[..NACT]); Self::mind(e, t.out()); e.step(&u, &[0.0; super::body::NJ]) }
+    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { let mut o = [0f32; NMOST]; let o = &mut o[..self.nobs()]; self.sense(e, o); t.flat = e.cut == Cut::Flat; self.run(o, t); let u = drive(&t.out()[..NACT]); Self::mind(e, t.out()); e.step(&u, &[0.0; super::body::NJ]) }
 }

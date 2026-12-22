@@ -1,5 +1,5 @@
 //! The apple-core task for the standing body: cases, senses, the training judge and the scripted opponent.
-use super::{body::*, eye, math::*, step::{Phase, Stepper, STEP}, world::*};
+use super::{body::*, eye, math::*, mood::{self, Mood}, step::{Phase, Stepper, STEP}, world::*};
 use crate::sim::Rng;
 use libm::exp;
 use std::sync::Arc;
@@ -12,6 +12,8 @@ pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 +
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
+/// With a Mood (mood.rs): its state for the main network, and a bias of the attention for each patch.
+pub const NFEEL: usize = mood::NSTATE + eye::NPATCH; pub const NMOST: usize = NFULL + NFEEL;
 pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
 /// Groups of senses that a test can remove.
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand,
@@ -40,6 +42,8 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
 #[derive(Clone)] pub struct Fov { pub img: Vec<f32>, coming: Vec<f32>, pub view: eye::Gaze, next: eye::Gaze, pub eyes: eye::Eyes, rng: Rng, glim: [Vec<[f32; 2]>; 3], hint: Rng, was: eye::Gaze, /// What moved, on the base grid, and the share of the field that moved.
     pub mov: Vec<f32>, pub rush: f64 }
 #[derive(Clone)] pub struct Env {
+    /// Rest or danger. None: the code is skipped.
+    pub mood: Option<Box<Mood>>, 
     pub fov: Option<Box<Fov>>, pub old_eye: bool, /// What the wide retina lacks, for comparisons.
     pub lack: Cut, /// Help for a teacher in lessons, never for her: 1 = the two old images look at the true core, 2 = they have no noise, 4 = they are not late.
     pub aid: u8, pub look: [f64; NLOOK],
@@ -50,7 +54,7 @@ impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -74,7 +78,8 @@ impl Env {
         // The gaze: her goal, moved by the policy, or a strong red pop.
         let d = unit(to); let side = unit(cross(d, [0.0, 1.0, 0.0])); let up = cross(side, d); let k = self.look; let goal = unit(add(d, add(mul(side, 0.15 * k[0]), mul(up, 0.15 * k[1])))); let calm = if self.cut == Cut::Red || self.lack == Cut::Red { 1.0 } else { (0.5 * k[2]).clamp(0.0, 1.0) }; let mut own: Vec<(V3, f64)> = Vec::with_capacity(48); for c in self.sim.model.caps.iter().filter(|c| c.zone <= 8) { for k in 0..3 { let p = self.sim.place(c.body, add(c.a, mul(sub(c.b, c.a), 0.5 * k as f64))); let p = sub(p, f.view.o); let l = len(p); let w = ((c.r + 0.05) / l).min(0.9); own.push((mul(p, 1.0 / l), libm::sqrt(1.0 - w * w))); } }
         { let v = f.view.o; let all: Vec<(V3, f64)> = self.sim.model.caps.iter().filter(|c| c.body != HEAD && c.zone > 8).flat_map(|c| [0.0, 0.5, 1.0].map(|k| (c, k))).map(|(c, k)| { let p = sub(self.sim.place(c.body, add(c.a, mul(sub(c.b, c.a), k))), v); let l = len(p); let w = ((c.r + 0.05) / l).min(0.9); (mul(p, 1.0 / l), libm::sqrt(1.0 - w * w)) }).chain(own.iter().copied()).collect(); f.rush = eye::moved(&f.glim[1], &f.view.r, &f.glim[0], &f.was.r, &all, &mut f.mov); }
-        f.eyes.choose(&f.img, &f.view.r, goal, calm, 0.1, &own);
+        let k = self.mood.as_ref().map_or(mood::PLAIN, |m| m.eyes()); let pulls = f.eyes.pulls; f.eyes.choose(&f.img, &f.view.r, goal, calm, 0.1, &own, &f.mov, &k);
+        if let Some(m) = &mut self.mood { m.image(f.rush); if f.eyes.why == 1 && f.eyes.pulls > pulls { m.feel(0, f.eyes.red / 0.5); } }
         let r = f.eyes.frame(&h); f.next = eye::Gaze { o, r, at: add(o, mul([r[0][0], r[1][0], r[2][0]], l)) }; let mut col = [[0.0; 3]; eye::NRET]; let mut rays = [[0.0; 3]; eye::NBASE * eye::SUBRAY]; eye::look_wide(&self.sim, &f.next, &mut col, &mut rays); self.veil(&mut rays); if self.cut == Cut::Sight { rays.fill([0.33 / 4.0; 3]); } eye::glimpse(&rays, &mut f.hint, &mut f.glim[2]); self.veil(&mut col); let e = eye::retina(); let not = |c| self.cut == c || self.lack == c; if self.lack == Cut::Red { grey(&mut col); }
         if not(Cut::Wide) { for (c, a) in col.iter_mut().zip(&e.ecc) { if *a > 0.436 { *c = [0.33; 3]; } } }
         if not(Cut::Fine) { for v in e.whole.iter().filter(|v| e.ecc[v[v.len() - 1]] < 0.21) { let mut m = [0.0; 3]; for n in v { m = add(m, mul(col[*n], 1.0 / v.len() as f64)); } for n in v { col[*n] = m; } } }
@@ -89,9 +94,9 @@ impl Env {
         -2.0 * d + 0.5 * exp(-(d / 0.04) * (d / 0.04)) + 0.15 * down.min(0.9) + if self.gripped() { 0.9 + 4.0 * up } else { 0.15 * (t(THUMB) + (t(FINGER) + t(FINGER2)).min(1.0)) } }
     /// One control step (1/30 s). Returns the reward of the training judge.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> f64 {
-        let dim = self.sim.model.dim; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } let given = &asked; // the same drive gives the same share of the load of her own body
+        let dim = self.sim.model.dim; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } if let Some(m) = &self.mood { for j in 0..NJ { (asked[2 * j], asked[2 * j + 1]) = m.tone(asked[2 * j], asked[2 * j + 1]); } self.sim.reflex = m.gains(); if let Some(f) = self.fov.as_ref().filter(|f| f.eyes.why > 0) { let g = m.eyes().head * 0.5; let k = NECK + 1; asked[2 * k] -= g * f.eyes.yaw; asked[2 * k + 1] += g * f.eyes.yaw; } } let given = &asked; // the same drive gives the same share of the load of her own body
         let mut tc = [0.0; NT]; let mut sh = [0.0; 6]; let mut ft = [0.0; 8]; let w = 1.0 / (SUB as f64 * DT);
-        let mut knock = 0.0f64; for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { knock = knock.max(-c.gap - 0.0025); } let f = c.lam[0]; if f <= 0.0 { continue; }
+        let mut knock = 0.0f64; let shove = len(self.sim.ext); for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } if c.a < NB && c.b >= NB && c.b != GROUND { knock = knock.max(-c.gap - 0.0025); } let f = c.lam[0]; if f <= 0.0 { continue; }
             if c.zone >= 30 { ft[c.zone - 30] += f * w; continue; } if c.a < NB && c.b == STATIC && c.zone >= 7 { self.lean += c.n[1].max(0.0) * f; }
             for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.kin.r[PALM]; let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
         let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z] * dim.mass, if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z] * dim.mass, 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
@@ -102,12 +107,18 @@ impl Env {
         if grip && k[1] > c.rim + 0.06 / dim.len { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
         r -= (300.0 * knock).min(1.0);
+        if self.mood.is_some() { self.rouse(300.0 * knock.max(0.0), shove); }
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
         if self.held >= HOLD && !self.left { self.won = true; self.done = true; r += 5.0; }
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
         if k[1] < c.rim - c.depth - 0.03 { self.done = true; r -= 2.0; } if self.t >= LIMIT { self.done = true; } r
     }
+    /// What her other senses tell the Mood: a push on the skin of her chest (N s), her feet and balance, pain.
+    fn rouse(&mut self, pain: f64, push: f64) { let k = &self.sim.kin; let f = self.sim.mid_feet(); let out = |a: usize, lo: f64, hi: f64| { let x = k.com[a] + 0.32 * k.vcom[a] - f[a]; (x - hi).max(lo - x).max(0.0) }; let off = out(0, -0.10, 0.115).max(out(2, -0.13, 0.13)); let firm = off == 0.0 && self.feet[..4].iter().sum::<f64>() > -3.6 && self.feet[4..].iter().sum::<f64>() > -3.6; let dt = SUB as f64 * DT * self.sim.model.dim.time();
+        let m = self.mood.as_mut().unwrap(); m.feel(2, push / 6.0); m.feel(3, off / 0.08); m.feel(4, pain); m.step(dt, firm); }
+    /// Let her have a state between rest and danger. `place`: -1 home, 0 nothing special, 1 dangerous.
+    pub fn stir(&mut self, place: f64) { self.mood = Some(Box::new(Mood::new(place, self.sim.reflex))); }
     /// Her own hand from her joint angles and her known limb lengths, from a point between her feet: place, fingers direction, palm direction.
     pub fn hand(&self) -> [f64; 9] { let g = sub(self.sim.grip(), self.origin); let r = &self.sim.kin.r[PALM]; [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
     /// The truth behind the belief. The training judge uses it as the target; the policy never gets it.
@@ -132,6 +143,10 @@ impl Env {
             for (p, q) in b.chunks_exact_mut(eye::NGEO).enumerate() { let d = mv(&g.r, e.axis[p]); let t = (c[1] - g.o[1]) / d[1].min(-0.02); let ok = d[1] < -0.02 && t > 0.0 && t < 3.0; let z = if ok { [6.0 * (g.o[0] + t * d[0] - c[0]), 6.0 * (g.o[2] + t * d[2] - c[2])] } else { [4.0 * d[0], 4.0 * d[2]] };
                 let moves = e.patch[p].iter().map(|n| f.mov[e.parent[*n]]).fold(0.0, f32::max) as f64; for (q, x) in q.iter_mut().zip([z[0], z[1], ok as u8 as f64, e.place[p][0], e.place[p][1], e.place[p][2], 2.0 * (d[1] + 0.7), moves]) { *q = x.clamp(-4.0, 4.0) as f32; } } } }
     }
+    /// The state for a network that has it: NSTATE values, then for each patch the bias of the attention. Danger draws it to red pops and movement that are not
+    /// at the place of the task; rest keeps it away from them and from the side.
+    pub fn sense_mood(&self, o: &mut [f32]) { o.fill(0.0); let (Some(m), Some(f)) = (&self.mood, &self.fov) else { return }; for (o, x) in o.iter_mut().zip(m.state()) { *o = x as f32; } let e = eye::retina(); let (d, q) = (m.danger(), m.rest()); let goal = unit(sub(self.believed_core(), f.view.o));
+        for (p, o) in o[mood::NSTATE..].iter_mut().enumerate() { let mut t = 0f32; for n in &e.patch[p] { let b = e.parent[*n]; let x = f.img[eye::CHAN * n + 2].max(f.mov[b]); if x > t && dot(mv(&f.view.r, e.mid[*n]), goal) < 0.985 { t = x; } } *o = ((1.0 * d - 1.5 * q) * t.min(2.0) as f64 - if e.place[p][0] > 0.4 { q } else { 0.0 }) as f32; } }
     /// The state for the critic, in training only.
     pub fn judge(&self, o: &mut [f32]) {
         self.sense(&mut o[..NOWN]); let s = &self.sim; let c = &s.case; let g = s.grip(); let k = &s.objs[0]; let r = qmat(k.q); let m = s.mid_feet(); let mut n = NOWN; let mut put = |x: f64| { o[n] = x.clamp(-4.0, 4.0) as f32; n += 1; }; let d = sub(k.x, g);

@@ -2,7 +2,7 @@
 //! so her arm, her hand and the bin wall hide what is behind them. A pixel holds brightness and redness with noise, and no distance.
 //! The eyes turn in the head toward the place where she believes the core is, inside the range of real eyes. So the gaze follows her
 //! belief, not the truth. The neck pairs turn the head.
-use super::{body::*, math::*, world::*}; use crate::sim::Rng; use libm::{cos, sin, sqrt};
+use super::{body::*, math::*, mood::Look, world::*}; use crate::sim::Rng; use libm::{cos, sin, sqrt};
 /// Wide field and narrow field: columns, rows, half width (rad).
 pub const FIELDS: [(usize, usize, f64); 2] = [(8, 6, 0.80), (16, 12, 0.27)];
 pub const WIDE: usize = 48; pub const SUBRAY: usize = 4; pub const NPIX: usize = WIDE + 192; pub const NIMG: usize = 2 * NPIX;
@@ -110,19 +110,23 @@ pub const MOVED: f32 = 0.5;
 /// goal (where she believes the core is, moved by the policy). A strong red pop pulls them for 0.3 s; then this place has no pull for 4 s. She knows
 /// where her own arms are, so their colour does not pull.
 /// The policy can hold the reflex back (`calm`, 0 to 1).
-#[derive(Clone, Debug)] pub struct Eyes { pub yaw: f64, pub down: f64, pub to: V3, pub red: f64, pub calm: f64, held: f64, tags: [(V3, f64); 4] }
+#[derive(Clone, Debug)] pub struct Eyes { pub yaw: f64, pub down: f64, pub to: V3, pub red: f64, pub calm: f64, /// Speed of the eyes against the usual 500 degrees each second.
+    pub fast: f64, /// 0 nothing, 1 a red pop, 2 movement; and how often something has pulled her eyes.
+    pub why: u8, pub pulls: usize, held: f64, tags: [(V3, f64); 4] }
 pub const PULL: f64 = 0.15;
 impl Eyes {
-    pub fn new(h: &M3, d: V3) -> Eyes { let mut e = Eyes { yaw: 0.0, down: 0.5, to: d, red: 0.0, calm: 0.0, held: 0.0, tags: [([0.0, 1.0, 0.0], 0.0); 4] }; e.turn(h, 10.0); e }
+    pub fn new(h: &M3, d: V3) -> Eyes { let mut e = Eyes { yaw: 0.0, down: 0.5, to: d, red: 0.0, calm: 0.0, fast: 1.0, why: 0, pulls: 0, held: 0.0, tags: [([0.0, 1.0, 0.0], 0.0); 4] }; e.turn(h, 10.0); e }
     pub fn frame(&self, h: &M3) -> M3 { let (y, d) = (self.yaw, self.down); let f = [cos(d) * cos(y), -sin(d), cos(d) * sin(y)]; let side = [-sin(y), 0.0, cos(y)]; let (f, up, side) = (mv(h, f), mv(h, cross(side, f)), mv(h, side)); [[f[0], up[0], side[0]], [f[1], up[1], side[1]], [f[2], up[2], side[2]]] }
     /// Turn toward the target for `dt`. The target is a direction in the room, so the eyes stay on it while the head moves.
-    pub fn turn(&mut self, h: &M3, dt: f64) { let e = tmv(h, self.to); let y = libm::atan2(e[2], e[0].max(1e-6)).clamp(-0.66, 0.66) - self.yaw; let d = libm::atan2(-e[1], sqrt(e[0] * e[0] + e[2] * e[2])).clamp(-0.44, 0.96) - self.down; let l = sqrt(y * y + d * d); let k = if l > 8.73 * dt { 8.73 * dt / l } else { 1.0 }; self.yaw += k * y; self.down += k * d; }
+    pub fn turn(&mut self, h: &M3, dt: f64) { let e = tmv(h, self.to); let y = libm::atan2(e[2], e[0].max(1e-6)).clamp(-0.66, 0.66) - self.yaw; let d = libm::atan2(-e[1], sqrt(e[0] * e[0] + e[2] * e[2])).clamp(-0.44, 0.96) - self.down; let l = sqrt(y * y + d * d); let v = 8.73 * self.fast; let k = if l > v * dt { v * dt / l } else { 1.0 }; self.yaw += k * y; self.down += k * d; }
+    /// A thing that holds her eyes and moves: go on to the strongest pop or movement within 30 degrees of the last place.
+    fn follow(&mut self, img: &[f32], r: &M3, mov: &[f32]) { let e = retina(); let (mut best, mut to) = (0.1f32, None); for n in 0..NBASE { let p = if self.why == 1 { img[CHAN * e.child[n] + 2] } else { mov[n] }; if p > best { let d = mv(r, e.base[n].0); if dot(d, self.to) > 0.866 { best = p; to = Some(d); } } } if let Some(d) = to { self.to = d; } }
     /// Choose the target when an image arrives. `img` was taken with the eye frame `r`; `goal` is a direction in the room; `dt` is the time since the last image.
     /// `own`: directions of her own arms with the cosine of their half width.
-    pub fn choose(&mut self, img: &[f32], r: &M3, goal: V3, calm: f64, dt: f64, own: &[(V3, f64)]) { self.calm = calm; for t in self.tags.iter_mut() { t.1 -= dt; }
-        if self.held > 0.0 { self.held -= dt; if self.held > 1e-9 { return; } self.tags.rotate_right(1); self.tags[0] = (self.to, 4.0); self.red = 0.0; }
-        let e = retina(); let (mut best, mut to) = (PULL, None); let near = |d: V3, x: V3, c: f64| dot(d, x) > c;
-        for n in 0..NBASE { let p = img[CHAN * e.child[n] + 2] as f64 * (1.0 - calm); if p > best { let d = mv(r, e.base[n].0); let ecc = libm::acos(e.base[n].0[0].clamp(-1.0, 1.0)); // not where she looks already, and not where she looked just now
-            if near(d, goal, 0.9962) || self.tags.iter().any(|t| t.1 > 0.0 && near(d, t.0, 0.985)) || own.iter().any(|w| near(d, w.0, w.1 - 0.35 * ecc * (1.0 - w.1 * w.1).sqrt())) { continue; } best = p; to = Some(d); } }
-        if let Some(d) = to { self.to = d; self.red = best; self.held = 0.3; } else { self.to = goal; } }
+    pub fn choose(&mut self, img: &[f32], r: &M3, goal: V3, calm: f64, dt: f64, own: &[(V3, f64)], mov: &[f32], k: &Look) { self.calm = calm; self.fast = k.fast; for t in self.tags.iter_mut() { t.1 -= k.back * dt; }
+        if self.held > 0.0 { self.held -= dt; if self.held > 1e-9 && !(k.turn && self.why == 1 && mov.iter().any(|m| k.moves * *m as f64 > 1.3 * self.red)) { if k.moves > 0.0 { self.follow(img, r, mov); } return; } self.tags.rotate_right(1); self.tags[0] = (self.to, 4.0); self.red = 0.0; self.why = 0; }
+        let e = retina(); let (mut best, mut to, mut why) = (PULL * k.need, None, 1); let calm = calm * k.free; let near = |d: V3, x: V3, c: f64| dot(d, x) > c;
+        for n in 0..NBASE { let mut p = img[CHAN * e.child[n] + 2] as f64 * (1.0 - calm); let mut w = 1; if k.moves > 0.0 { let m = k.moves * mov[n] as f64; if m > p { p = m; w = 2; } } if k.side > 0.0 { p *= libm::exp(-k.side * libm::acos(e.base[n].0[0].clamp(-1.0, 1.0))); } if p > best { let d = mv(r, e.base[n].0); let ecc = libm::acos(e.base[n].0[0].clamp(-1.0, 1.0)); // not where she looks already, and not where she looked just now
+            if near(d, goal, 0.9962) || self.tags.iter().any(|t| t.1 > 0.0 && near(d, t.0, 0.985)) || own.iter().any(|w| near(d, w.0, w.1 - 0.35 * ecc * (1.0 - w.1 * w.1).sqrt())) { continue; } best = p; to = Some(d); why = w; } }
+        if let Some(d) = to { self.to = d; self.red = best; self.why = why; self.pulls += 1; self.held = 0.3 * k.stay; } else { self.to = goal; } }
 }
