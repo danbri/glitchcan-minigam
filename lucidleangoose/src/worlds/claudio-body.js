@@ -9,7 +9,8 @@ import { tetrapodBody, tetrapodChannels, tetrapodField, tetrapodSignals, withAbd
 // the loaded pad centre. The hock stays high and behind the stifle.
 // Fit the adult's longer back at both girdles. Preserve the limb links and
 // their moment arms, translating each complete chain including its support.
-const halfBack = 0.206
+const halfBack = 0.242
+const stretch = halfBack - 0.206
 const front = [[0.356, halfBack], [0.236, halfBack - 0.062], [0.089, halfBack - 0.016], [0.022, halfBack + 0.022]]
 const rear = [[0.372, -halfBack], [0.235, -halfBack + 0.074], [0.132, -halfBack - 0.070], [0.022, -halfBack - 0.032]]
 function chain(points, joints) {
@@ -53,8 +54,8 @@ const tail = tip.slice(1).flatMap((b, i) => {
 // ellipsoid. Add the long metapodials on segment 2 so the heel remains
 // clear of the floor. Each pale paw represents the toes as one volume.
 const socks = sides.flatMap(([s]) => [
-  { id: 'pastern' + s, kind: 'bone', limb: 'fore' + s, seg: 2, r: [0.015, 0.012], paint: 'pale' },
-  { id: 'instep' + s, kind: 'bone', limb: 'hind' + s, seg: 2, r: [0.016, 0.012], paint: 'tan' },
+  { id: 'pastern' + s, kind: 'bone', limb: 'fore' + s, seg: 2, r: [0.0135, 0.011], paint: 'pale' },
+  { id: 'instep' + s, kind: 'bone', limb: 'hind' + s, seg: 2, r: [0.014, 0.011], paint: 'tan' },
 ])
 const pad = y => ({ t: 1, off: [0, 0, 0], radii: [0.023, y, 0.032], paint: 'pale' })
 
@@ -67,20 +68,20 @@ function band(id,paint,r,points) {
   }))
 }
 const gear = [
-  { id: 'vest', kind: 'trunk', p: [0, .03, .137], radii: [.093, .077, .093], paint: 'blue' },
-  { id: 'buckle', kind: 'trunk', p: [0, .108, .118], radii: [.023, .006, .024], paint: 'metal' },
+  { id: 'vest', kind: 'trunk', p: [0, .027, .137], radii: [.083, .069, .093], paint: 'blue' },
+  { id: 'buckle', kind: 'trunk', p: [0, .098, .118], radii: [.023, .006, .024], paint: 'metal' },
   ...band('collar', 'red', .008, Array.from({ length: 15 }, (_, i) => {
     const a = i * Math.PI / 7
-    return [.062 * Math.sin(a), .116 + .044 * Math.cos(a), .279 - .045 * Math.cos(a)]
+    return [.056 * Math.sin(a), .116 + .040 * Math.cos(a), .279 - .041 * Math.cos(a)]
   })),
   ...sides.flatMap(([s, x]) => [
-    ...band('girth' + s, 'web', .009, Array.from({ length: 9 }, (_, i) => {
+    ...band('girth' + s, 'web', .007, Array.from({ length: 9 }, (_, i) => {
       const a = i * Math.PI / 8
-      return [x * .089 * Math.sin(a), .103 * Math.cos(a), .088 + .014 * Math.cos(a)]
+      return [x * .077 * Math.sin(a), .090 * Math.cos(a), .088 + .014 * Math.cos(a)]
     })),
-    ...band('strap' + s, 'blue', .010, [
-      [x*.091,.018,.116], [x*.088,.013,.184], [x*.075,.001,.235],
-      [x*.054,-.013,.263], [0,-.022,.281],
+    ...band('strap' + s, 'blue', .0085, [
+      [x*.080,.018,.116], [x*.077,.013,.184], [x*.067,.001,.235],
+      [x*.049,-.013,.263], [0,-.022,.281],
     ]),
   ]),
 ]
@@ -105,16 +106,16 @@ const spec = {
   fore: {
     radius: front[3][0], pad: pad(0.01615),
     segments: chain(front, [
-      { radius: [0.047, 0.028], coatRadius: [.04,.022], lo: -1.5, hi: 1.2, lift: 0.25, push: -1 },
-      { radius: [0.025, 0.016], coatRadius: [.022,.014], paint: 'tan', lo: 0.05, hi: 2.2, lift: 0.7, push: -1 },
+      { radius: [0.047, 0.028], coatRadius: [.036,.019], lo: -1.5, hi: 1.2, lift: 0.25, push: -1 },
+      { radius: [0.025, 0.016], coatRadius: [.019,.012], paint: 'tan', lo: 0.05, hi: 2.2, lift: 0.7, push: -1 },
       { radius: [0.017, 0.014], lo: -1.9, hi: 0.65, lift: -0.9 },
     ]),
   },
   hind: {
     radius: rear[3][0], pad: pad(0.01965),
     segments: chain(rear, [
-      { radius: [0.064, 0.038], coatRadius: [.056,.034], lo: -0.7, hi: 1.85, lift: 0.3, push: -1 },
-      { radius: [0.031, 0.017], coatRadius: [.028,.016], paint: 'tan', lo: -2.3, hi: -0.2, lift: -0.6, push: 1 },
+      { radius: [0.064, 0.038], coatRadius: [.050,.031], lo: -0.7, hi: 1.85, lift: 0.3, push: -1 },
+      { radius: [0.031, 0.017], coatRadius: [.024,.014], paint: 'tan', lo: -2.3, hi: -0.2, lift: -0.6, push: 1 },
       { radius: [0.018, 0.014], lo: 0.2, hi: 2.25, lift: 0.5, push: -1 },
     ]),
   },
@@ -127,7 +128,7 @@ const spec = {
   contact: { zeta: 0.8, mu: 1.1 },
   substeps: 1 / 1440,
   softSubsteps: 3,
-  fat: [{ name: 'belly', at: { frame: 'trunk', p: [0, -0.055, 0.065] }, radii: [0.066, 0.055, 0.115] }],
+  fat: [{ name: 'belly', at: { frame: 'trunk', p: [0, -0.048, 0.104] }, radii: [0.057, 0.041, 0.108] }],
   palette: {
     coat: { color: [0.017, 0.018, 0.023], finish: 'hair', label: 'Black coat' },
     tan: { color: [0.39, 0.154, 0.062], finish: 'fur', label: 'Russet markings' },
@@ -145,14 +146,14 @@ const spec = {
     muscles: false,
     blend: { trunk: 0.021, head: 0.009, limb: 0.011 },
     trunk: [
-      { id: 'chest', kind: 'trunk', p: [0, -0.003, 0.116], radii: [0.088, 0.103, 0.176] },
-      { id: 'loin', kind: 'trunk', p: [0, 0.018, -0.065], radii: [0.068, 0.073, 0.172] },
-      { id: 'rump', kind: 'trunk', p: [0, 0.006, -0.198], radii: [0.08, 0.084, 0.101] },
-      { id: 'belly', kind: 'fat', radii: [.059,.04,.098], paint: 'coat' },
-      { id: 'neck', kind: 'trunk', a: [0, 0.011, 0.183], b: [0, 0.155, 0.317], r: [0.079, 0.053] },
+      { id: 'chest', kind: 'trunk', p: [0, -0.003, 0.151], radii: [0.077, 0.092, 0.194] },
+      { id: 'loin', kind: 'trunk', p: [0, 0.023, -0.059], radii: [0.055, 0.057, 0.201] },
+      { id: 'rump', kind: 'trunk', p: [0, 0.011, -0.234], radii: [0.071, 0.074, 0.110] },
+      { id: 'belly', kind: 'fat', radii: [.052,.035,.106], paint: 'coat' },
+      { id: 'neck', kind: 'trunk', a: [0, 0.011, 0.183], b: [0, 0.155, 0.317], r: [0.068, 0.049] },
     ],
     head: [
-      { id: 'skull', kind: 'head', p: [0, 0.002, 0], radii: [0.060, 0.059, 0.073] },
+      { id: 'skull', kind: 'head', p: [0, 0.002, 0], radii: [0.056, 0.056, 0.073] },
       { id: 'muzzle', kind: 'head', a: [0, -0.016, 0.05], b: [0, -0.026, 0.126], r: [0.037, 0.025], paint: 'pale' },
       { id: 'jaw', kind: 'head', p: [0, -0.047, 0.075], radii: [0.025, 0.014, 0.061], paint: 'pale' },
       ...sides.flatMap(([s, x]) => [
@@ -173,7 +174,7 @@ const spec = {
         { id: 'pupil'+s,kind:'head',p:[x*.033,.011,.067],radii:[.005,.005,.003],paint:'nose' },
         { id: 'lip'+s,kind:'head',a:[x*.035,-.035,.062],b:[x*.026,-.042,.128],r:[.003,.0035],paint:'nose' },
         { id: 'fold'+s,kind:'head',p:[x*.062,.002,-.015],radii:[.011,.05,.031],paint:'coat' },
-        { id: 'flank'+s,kind:'trunk',p:[x*.054,-.021,-.193],radii:[.047,.078,.074],paint:'coat' },
+        { id: 'flank'+s,kind:'trunk',p:[x*.050,-.017,-.193],radii:[.040,.069,.071],paint:'coat' },
         { id: 'brow' + s, kind: 'head', p: [x * 0.032, 0.029, 0.048], radii: [0.012, 0.006, 0.006], paint: 'tan' },
       ]),
     ],
@@ -186,7 +187,14 @@ const spec = {
 }
 for(const group of [spec.skin.trunk,spec.skin.face]){
   for(const s of group) if(s.kind==='trunk'){
-    for(const k of ['a','b','p']) if(s[k]) s[k]=toTrunk(s[k])
+    // Refit the sleeves on their own girdles. Never stretch the neck,
+    // straps or the two layers of the tail themselves.
+    const dz = group === spec.skin.face || s.id === 'neck'
+      ? (/^(tail|ventral|flank)/.test(s.id) ? -stretch : stretch) : 0
+    for(const k of ['a','b','p']) if(s[k]) {
+      const [x,y,z]=s[k]
+      s[k]=toTrunk([x,y,z+dz])
+    }
   }
 }
 for(const pad of spec.fat) pad.at.p=toTrunk(pad.at.p)
