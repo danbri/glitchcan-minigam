@@ -12,11 +12,15 @@ New parts, envelope only. Each phone has a node at its centre (diphthong: at 30 
 closure and centre of the release; also the pauses). The node value is the mean log envelope over 20 ms. P = the nodes joined
 by straight lines (the SHAPES), M = envelope - P (the MOVEMENT). shp = P from the other signal, mov = M from the other
 signal; shp@k, mov@k = only the nodes, or only the frames, of class k. shp + mov = env.
+  Before the split every envelope gets a floor, 40 dB under the base's median vowel frame in each bin: the engine's closures are
+  digital silence, and without the floor a small error in time gives a burst of up to 40 dB. For the same reason
+  a hybrid may not be louder, in a bin, than the louder of its two signals within 30 ms.
   lin:<x>  P of x alone, no M.  law:<x>  the nodes of x held, with 60 ms cosine changes centred on the recorded boundaries.
 Prosody: three letters, envelope, timing, f0, as in the first test (E = engine rule); RRD = the donor's f0 (scaled to the
 base's median); RDR = the donor's phone times; RDD both."""
 import argparse, importlib.util, json, os, sys, time
 import numpy as np
+from scipy.ndimage import maximum_filter1d
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sp = importlib.util.spec_from_file_location('swap', os.path.join(HERE, '../../../tools/swap.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
@@ -36,6 +40,8 @@ TIERS = {
          + F('brk', MAINP[:-2] + ['closure', 'release', 'mid15']) + F('hum', MAINP + ['closure', 'release', 'mid15']) + F('fixD', MAINP + SPLIT + ['closure', 'release']),
     'S': ['raw:rec', 'raw:B', 'RRR', 'ERR'] + F('fix', OLDP) + F('fix', SPLIT) + F('brk', ['edge15', 'edge30', 'mid30'] + CL) + F('hum', ['edge15', 'edge30', 'mid30'] + CL + ['shp', 'mov']) + F('fixD', ['b0-2.5k', 'edge15', 'edge30', 'mid30', 'vow', 'stop', 'shp', 'mov']),
 }
+FLOOR = 40  # dB; see above
+SUB = None  # --ids: a JSON list of prompt ids
 DIPH = set('AY AW OY EY OW'.split())
 
 
@@ -57,6 +63,7 @@ class It(m.Item):
             x.ls -= np.median(m.energy(x.ls)[m.classmask(len(x.v), ph, 'vow')]) * np.log(10) / 10
         s.M = s.masks(); s.masks = lambda: s.M
         s.nodes(); s.memo = {}
+        s.floor = np.median(s.S['R'].ls[s.M['vow']], 0) - FLOOR * np.log(10) / 10
 
     def nodes(s):
         """Times and classes of the nodes; the release start of a stop is the one of masks()."""
@@ -94,7 +101,8 @@ class It(m.Item):
         return o
 
     def dec(s, c):
-        if c not in s.memo: V = s.at(s.S[c]); s.memo[c] = (V, s.S[c].ls - s.path(V))
+        if c not in s.memo:
+            x = s.S[c].copy(); x.ls = np.maximum(x.ls, s.floor); V = s.at(x); s.memo[c] = (V, x.ls - s.path(V))
         return s.memo[c]
 
     def make2(s, c):
@@ -121,7 +129,8 @@ class It(m.Item):
         if p in ('shp', 'mov'):
             (Va, Ma), (Vb, Mb) = s.dec(an), s.dec(bn)
             if p == 'shp': q.ls = s.path(np.where((s.nk == cl)[:, None], Vb, Va) if cl else Vb) + Ma
-            else: w = m.ramp(s.M[cl])[:, None] if cl else 1; q.ls = a.ls + w * (Mb - Ma)
+            else: w = m.ramp(s.M[cl])[:, None] if cl else 1; q.ls = s.path(Va) + Ma + w * (Mb - Ma)
+            q.ls = np.minimum(q.ls, maximum_filter1d(np.maximum(a.ls, b.ls), 13, axis=0))
         elif k in s.M: q = m.mix(a, b, m.ramp(s.M[k]))
         elif k in m.BANDS: w = s.bandw(k); q.ls = a.ls * (1 - w) + b.ls * w
         elif k == 'dtw': u = s.dtw(a, b); q = m.warp(a, [(x * m.DT, x * m.DT) for x in u], [(i * m.DT, i * m.DT) for i in range(s.n)], s.n)
@@ -135,7 +144,8 @@ def refs(work, base):
     a, d = P(base), P(DONOR[base]); f = [os.path.join(work, base, x) for x in ('bad.json', 'bad-old.json')]
     bad = {i for x in f if os.path.exists(x) for i, _ in json.load(open(x))}
     bad |= {i for i in a if i in d and [p['p'] for p in a[i]['phones']] != [p['p'] for p in d[i]['phones']]}
-    return [(a[i], d[i]) for i in a if i in d and i not in bad]
+    sub = SUB and set(json.load(open(SUB)))
+    return [(a[i], d[i]) for i in a if i in d and i not in bad and (not sub or i in sub)]
 
 
 def items(work, base, need):
@@ -181,6 +191,6 @@ def judge(a):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['make', 'judge', 'list'])
     for x in ('work', 'base', 'tier', 'judge', 'out'): ap.add_argument(x, nargs='?')
-    ap.add_argument('--conds'); a = ap.parse_args()
+    ap.add_argument('--conds'); ap.add_argument('--ids'); a = ap.parse_args(); SUB = a.ids
     if a.cmd == 'list': print({k: (len(v), v) for k, v in TIERS.items()})
     else: {'make': make, 'judge': judge}[a.cmd](a)
