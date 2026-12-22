@@ -48,15 +48,15 @@ impl Sim {
         let lift = |me: &Sim, st: &mut Stepper, n: usize, tidy: bool, time: f64| { st.phase = Phase::Swing; st.t = 0.0; st.leg = n; st.from = me.ankle(n); st.time = time; st.tidy = tidy; st.steps += 1; st.up = false; st.to = me.landing(n, time, &g, tidy).0; };
         let best = |me: &Sim| { let (a, b) = (me.landing(0, g.p[1], &g, false).1, me.landing(1, g.p[1], &g, false).1); if a <= b { 0 } else { 1 } };
         match st.phase {
-            Phase::Quiet => if near > 0.0 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); },
+            Phase::Quiet => if near > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); },
             Phase::Swing => { let n = st.leg; let left = st.time - st.t; if left > 0.22 * st.time { st.to = self.landing(n, left, &g, st.tidy).0; }
                 let load: f64 = self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND).map(|c| c.lam[0]).sum::<f64>() / DT;
                 if load < 10.0 && self.ankle(n)[1] > FLOOR + 0.004 { st.up = true; }
                 if st.up && st.t > 0.6 * st.time && load > 30.0 || st.t > st.time + 0.3 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } }
             Phase::Double => { st.calm = if v < 0.06 && out < 0.001 { st.calm + DT } else { 0.0 };
-                if out > 0.0 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
+                if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
                 else if st.calm > 0.35 { let d = sub(self.ankle(0), self.ankle(1)); if d[0].abs() < 0.05 && (d[2] - STANCE).abs() < 0.05 { st.phase = Phase::Quiet; st.steps = 0; } else { st.phase = Phase::Shift; st.t = 0.0; let c = self.kin.com; let far = |n: usize| (c[0] - self.ankle(n)[0] - MIDX).abs() + (c[2] - self.ankle(n)[2]).abs(); st.leg = if far(0) > far(1) { 0 } else { 1 }; } } }
-            Phase::Shift => { let n = st.leg; if out > 0.0 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); if (xi[0] - s[0] - MIDX).abs() < 0.04 && (xi[1] - s[2]).abs() < 0.022 && v < 0.12 { lift(self, &mut st, n, true, 0.42); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
+            Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); if (xi[0] - s[0] - MIDX).abs() < 0.04 && (xi[1] - s[2]).abs() < 0.022 && v < 0.12 { lift(self, &mut st, n, true, 0.42); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
         self.stepper = Some(st);
     }
