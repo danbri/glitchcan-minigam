@@ -3,7 +3,7 @@
 Record (after the run): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md
 First test (voice of 2026-12-20): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
 
-**This part was written and pushed before any score was read (2026-12-22, 13:55 UTC).** The time of the push is in the git history.
+**This part was written and pushed before any score was read (2026-12-22, 13:51 UTC).** The time of the push is in the git history.
 
 ## Question
 
@@ -28,6 +28,8 @@ vowels; stops and affricates, closure and release; /l r w y/; nasals; fricatives
 has a node at its centre (two for diphthongs and for stops: closure and release). The path through the nodes (straight lines in the
 log envelope) is the SHAPES; the envelope minus the path is the MOVEMENT. shp + mov = the whole envelope. shp@k and mov@k do this for
 one class. lin and law: only the nodes, joined by straight lines, or held with 60 ms cosine changes on the boundaries (no other movement).
+Before the split each envelope gets a floor 40 dB under the base's median vowel frame, and a hybrid may not be louder than the louder of its two
+signals within 30 ms (added 2026-12-22, 14:05 UTC, after a look at the sample peaks and before any score).
 Left out, because the first test showed them empty: over 5 kHz, 2.5-5 kHz, loudness contour, long-term spectrum, gain rules, pauses.
 
 Tiers: A (live engine, 31 conditions) and O (old engine, 15) on all sentences; B (controls, 74) and S (second base, 52) on the subset.
