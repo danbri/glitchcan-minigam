@@ -90,5 +90,10 @@ pub fn person(p: &Person) -> Model {
     md.own = super::human::pairs(&md.parts, &md.links);
     dim.ease = dim.power; md.dim = dim; md
 }
+/// Ana with small random changes, so that a skill does not depend on her exact numbers: whole size 3 %, mass for that size 7 %, trunk length 15 mm, each limb length and girth 3 % (one standard
+/// deviation, at most two). Strength changes with the case. Sizes: choices. Number 0 is Ana herself.
+pub fn near(n: u64) -> Model { if n == 0 { return ana(); } let mut r = crate::sim::Rng(0xA2A ^ n.wrapping_mul(0x9E3779B97F4A7C15)); let mut g = || r.normal().clamp(-2.0, 2.0); let mut p = CAST[0]; p.name = "near Ana"; p.len = 1.0 + 0.03 * g(); p.mass *= p.len.powi(3) * (1.0 + 0.07 * g()); p.tall *= p.len; p.shape[0] += 15.0 * g(); for x in &mut p.shape[1..] { *x *= 1.0 + 0.03 * g(); } person(&p) }
+/// The bodies of a program, from the environment PEOPLE: nothing = Ana, all = the twelve, near = Ana and 15 bodies near her, else a name.
+pub fn bodies() -> Vec<std::sync::Arc<Model>> { use std::sync::Arc; match std::env::var("PEOPLE").as_deref() { Err(_) => vec![Arc::new(ana())], Ok("all") => CAST.iter().map(|p| Arc::new(person(p))).collect(), Ok("near") => (0..16).map(|n| Arc::new(near(n))).collect(), Ok(n) => vec![Arc::new(person(who(n)))] } }
 /// The person of a word in a command line: a name or a number.
 pub fn who(s: &str) -> &'static Person { CAST.iter().find(|p| p.name.eq_ignore_ascii_case(s)).unwrap_or_else(|| &CAST[s.parse::<usize>().expect("name or number of a person")]) }
