@@ -117,11 +117,9 @@ def steps(d, r, segs, tf0):
     return o
 
 # ---- more steps: smoothness and transitions of the envelope
-def modfilt(E, G):
-    """each cepstral track of the log envelope through the modulation gain G(f) (list over 0..100 Hz, 41 points), zero phase."""
-    C = np.fft.irfft(E, NF, axis=1)[:, :NF // 2 + 1]; m = C.mean(0); P = 100; X = np.pad(C - m, ((P, P), (0, 0)), 'edge'); F = np.fft.rfft(X, axis=0)
-    g = np.interp(np.fft.rfftfreq(len(X), .005), np.linspace(0, 100, 41), G); y = np.fft.irfft(F * g[:, None], len(X), axis=0)[P:-P] + m
-    y = np.concatenate([y, y[:, -2:0:-1]], 1); return np.fft.rfft(y, NF, axis=1).real
+def smooth2(E, hz):
+    """low-pass of each frequency bin of the log envelope over time, zero phase."""
+    P = 100; X = np.pad(E, ((P, P), (0, 0)), 'edge'); return sosfiltfilt(butter(2, hz / (FS / HOP / 2), output='sos'), X, axis=0)[P:-P]
 
 def near(phones, n, ms=30):
     """1 within ms of a phone boundary, 0 elsewhere, 10 ms ramps."""
@@ -129,12 +127,13 @@ def near(phones, n, ms=30):
     return np.clip((ms / 1000 + .005 - d) / .01, 0, 1)
 
 def extra(d, r):
-    """smo: the man's envelope with our amount of movement; var: our envelope with the man's amount of movement (same direction as ours);
+    """The mean modulation spectrum of our envelope at the recorded times is the man's within 9 % (modgain.py), so the smoothness differs only in place: inside the sounds.
+    smo: the man's envelope with the centres (more than 30 ms from a boundary) smoothed under 5 Hz; var: our envelope plus the man's movement over 5 Hz in the centres;
     tran: our envelope, the man's within 30 ms of each phone boundary; cent: the reverse. All with the man's excitation, loudness contour of the target speaker."""
-    G = json.load(open(os.path.join(os.path.dirname(d), 'modgain.json'))); i = r['id']; R = rd(f'{d}/{i}.wav'); N = len(R); B = rd(f'{d}/B/{i}.wav'); B = np.pad(B, (0, max(0, N - len(B))))[:N]
+    i = r['id']; R = rd(f'{d}/{i}.wav'); N = len(R); B = rd(f'{d}/B/{i}.wav'); B = np.pad(B, (0, max(0, N - len(B))))[:N]
     fR = pitch(R); ER = env(R, fill(fR, r['phones'])); EB = env(B, pitch(B)); eR = exc(R, ER); lR, lB = level(ER), level(EB)
     dl = lR - lB; dl -= np.median(dl[lR > lR.max() - 25]); g = np.clip(smooth(np.clip(dl, -15, 15), 8), -12, 12); EBL = EB + g[:, None]
     off = np.median((lR - level(EBL))[lR > lR.max() - 25]); EBL = EBL + off; m = near(r['phones'], len(ER))[:, None]
-    fix = lambda E, l: E - (level(E) - l)[:, None]
-    return {'smo': colour(eR, fix(modfilt(ER, G['down']), lR)), 'var': colour(eR, fix(modfilt(EBL, G['up']), level(EBL))), 'tran': colour(eR, m * ER + (1 - m) * EBL), 'cent': colour(eR, (1 - m) * ER + m * EBL)}
+    slow = smooth2(ER, 5); fast = ER - slow
+    return {'smo': colour(eR, m * ER + (1 - m) * slow), 'var': colour(eR, EBL + (1 - m) * fast), 'tran': colour(eR, m * ER + (1 - m) * EBL), 'cent': colour(eR, (1 - m) * ER + m * EBL)}
 import os

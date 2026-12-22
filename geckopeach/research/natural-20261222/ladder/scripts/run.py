@@ -22,7 +22,7 @@ if what == 'men':
 else:
     d = W + '/bdl'; L = {r['id']: r for r in J(d + '/lref.json')}; SG, TF = J(d + '/segs.json'), J(d + '/T-f0.json')
     for i in ids:
-        r = L[i]; o = steps(d, r, SG[i], TF[i]); o.update(extra(d, r)) if os.path.exists(W + '/modgain.json') else 0
+        r = L[i]; o = steps(d, r, SG[i], TF[i]); o.update(extra(d, r))
         live = [{**p, 't0': q['t0'], 't1': q['t1']} for p, q in zip(r['phones'], SG[i])]; z = live[0]['t0']; pr = [{**p, 't0': p['t0'] - z, 't1': p['t1'] - z} for p in live]
         for c, x in o.items():
             ph = live if c in ('live', 'raw-live') else pr if c in ('pros', 'raw-pros') else r['phones']
