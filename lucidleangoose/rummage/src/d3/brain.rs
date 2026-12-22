@@ -15,5 +15,5 @@ impl Brain {
     pub fn save(&self, extra: &[f32]) -> Vec<u8> { let a = self.eye.save(&[]); let mut b = (a.len() as u32).to_le_bytes().to_vec(); b.extend(a); b.extend(self.main.save(extra)); b }
     pub fn load(b: &[u8]) -> (Brain, Vec<f32>) { let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize; let (main, x) = Net::load(&b[4 + n..]); (Brain { eye: Net::load(&b[4..4 + n]).0, main }, x) }
     /// One control step with no exploration noise.
-    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { let mut o = [0f32; NOBS]; e.sense(&mut o); self.run(&o, t); let y = t.out(); for i in 0..NBEL { e.belief[i] = (y[NACT + i] as f64).clamp(-3.0, 3.0); } let u = drive(&y[..NACT]); e.step(&u, &[0.0; super::body::NJ]) }
+    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { let mut o = [0f32; NOBS]; e.sense(&mut o); self.run(&o, t); let y = t.out(); for i in 0..NBEL { e.belief[i] = (y[NACT + i] as f64).clamp(-3.0, 3.0); } let u = drive(&y[..NACT]); e.keep(&y[..NACT]); e.step(&u, &[0.0; super::body::NJ]) }
 }

@@ -4,10 +4,11 @@ use crate::sim::Rng;
 use libm::exp;
 use std::sync::Arc;
 /// The policy drives each antagonist pair (one signed value: more on one muscle, less on the other) and the co-contraction of four groups.
-pub const NACT: usize = NJ + 4;
+/// The last outputs drive no muscle: they are a small memory that she writes and reads at the next step (what she is doing, where her hand goes).
+pub const NDRIVE: usize = NJ + 4; pub const NMEM: usize = 13; pub const NACT: usize = NDRIVE + NMEM;
 /// What she believes: core (x, y, z), rim height, near wall, side of the bin. It is her own network output of the step before.
 pub const NBEL: usize = 6;
-pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL; // senses without sight, with the belief
+pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 pub const LIMIT: usize = 360; pub const HOLD: usize = 10;
 /// Groups of senses that a test can remove.
@@ -25,11 +26,11 @@ pub fn draw(set: Set, r: &mut Rng) -> Case {
 }
 #[derive(Clone)] pub struct Env {
     pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
-    pub belief: [f64; NBEL], pub done: bool, pub won: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -75,6 +76,8 @@ impl Env {
     pub fn truth(&self) -> [f64; NBEL] { let k = sub(self.sim.objs[0].x, self.origin); let c = &self.sim.case; Self::scale([k[0], k[1] + self.origin[1], k[2], c.rim, c.near - self.origin[0], c.side - self.origin[2]]) }
     fn scale(k: [f64; NBEL]) -> [f64; NBEL] { [(k[0] - 0.42) * 6.0, (k[1] - 0.45) * 5.0, (k[2] - 0.11) * 6.0, (k[3] - 0.67) * 8.0, (k[4] - 0.25) * 8.0, (k[5] - 0.11) * 8.0] }
     pub fn believed_core(&self) -> V3 { let b = &self.belief; add(self.origin, [b[0] / 6.0 + 0.42, b[1] / 5.0 + 0.45 - self.origin[1], b[2] / 6.0 + 0.11]) }
+    /// Write the memory from the last outputs of the network.
+    pub fn keep(&mut self, a: &[f32]) { for i in 0..NMEM { self.mem[i] = (a[NDRIVE + i] as f64).clamp(-3.0, 3.0); } }
     /// The senses: muscles, touch, feet, balance, memory of the last touch, own hand, belief, sight.
     pub fn sense(&self, o: &mut [f32]) {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
@@ -85,7 +88,7 @@ impl Env {
         for (i, x) in self.last.iter().enumerate() { put(if i == 10 { *x } else if i < 3 { 3.0 * (x - [0.42, 0.5, 0.11][i]) * self.last[10] } else { *x }, t); }
         let h = self.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); for i in 0..9 { put(if i < 3 { g[i] } else { h[i] }, cut == Cut::Hand); }
         put(self.t as f64 / 150.0 - 1.0, false); let v = &self.view; let a = Self::scale([v.at[0] - self.origin[0], v.at[1], v.at[2] - self.origin[2], 0.67, 0.25, 0.11]); for i in 0..3 { put(a[i], false); } for i in 0..3 { put(4.0 * (v.o[i] - self.origin[i] * (i != 1) as u8 as f64 - [0.2, 1.35, 0.0][i]), false); }
-        for x in self.belief { put(x, false); } for i in 0..3 { put(self.belief[i] - g[i], false); } put(self.belief[3] - (h[1] - 0.67) * 8.0, false); put(self.belief[4] - (h[0] - 0.25) * 8.0, false); put(self.belief[5] - (h[2] - 0.11) * 8.0, false); }
+        for x in self.belief { put(x, false); } for x in self.mem { put(x, false); } for i in 0..3 { put(self.belief[i] - g[i], false); } put(self.belief[3] - (h[1] - 0.67) * 8.0, false); put(self.belief[4] - (h[0] - 0.25) * 8.0, false); put(self.belief[5] - (h[2] - 0.11) * 8.0, false); }
         if o.len() >= NOBS { o[NOWN..NOBS].copy_from_slice(&self.image); }
     }
     /// The state for the critic, in training only.
@@ -112,6 +115,8 @@ pub const NS: usize = 21;
 pub const P0: [f64; NS] = [0.45, 0.4, 0.85, 0.40, 0.25, 0.40, 1.0, -1.1, 0.30, 0.40, 300.0, 60.0, 6.0, 0.5, 0.04, 0.04, -0.02, -0.01, 0.4, 0.44, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3] } }
+    /// What the script remembers, as targets for the memory of the network in the lessons.
+    pub fn state(&self, e: &Env) -> [f32; NMEM] { let g = Env::scale([self.goal[0] - e.origin[0], self.goal[1], self.goal[2] - e.origin[2], 0.67, 0.25, 0.11]); let mut m = [0f32; NMEM]; m[self.phase.min(4) as usize] = 1.5; for i in 0..3 { m[5 + i] = g[i] as f32; m[8 + i] = (self.sum[i] / 80.0) as f32; } m[11] = (self.t / 1.5).min(2.5) as f32; m[12] = (self.tries as f32 / 2.0).min(2.5); m }
     fn spot(&mut self, e: &Env) { // the detector
         let p = &self.p; let g = &e.view; let (nc, nr, _) = eye::FIELDS[1]; let at = |x: usize, y: usize| e.image[2 * (eye::WIDE + y * nc + x) + 1] as f64; let (mut s, mut w) = ([0.0; 3], 0.0); let mut best = p[0];
         let spot = |x: usize, y: usize| { let (mut m, mut n) = (0.0, 0.0); for b in y.saturating_sub(2)..(y + 3).min(nr) { for a in x.saturating_sub(2)..(x + 3).min(nc) { if a.abs_diff(x).max(b.abs_diff(y)) == 2 { m += at(a, b); n += 1.0; } } } at(x, y) - m / n }; // redder than its surround

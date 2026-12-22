@@ -16,6 +16,51 @@
 Raw output: `rummage/ana/check3.txt` and `rummage/ana/reflex-tuning.txt` in this folder.
 Code: `lucidleangoose/rummage/src/d3/`, programs `src/bin/*3.rs`. The planar arm (`rummage.md`) is unchanged.
 
+## Body
+
+- **Source.** Masses, lengths, mass centres and radii of gyration come from `parts` and `fitLinks` (`src/engine/characters/avbd-body.js`),
+  `runningRig` (`avbd-run.js`) and Ana's values in `scripts/heath-presets.mjs` (74 kg, shoulders 49 mm lower, arm length 0.957). Hip, shoulder and
+  sole widths come from `reflex-lateral.js`, `avbd-frontal.js` and `reflex-balance.js`. The head of `rummage/src/d3/body.rs` lists each source.
+- **My choices.** The rig has one trunk. I split it into pelvis and upper trunk at the lower back. I also chose the split of forearm and hand, the
+  ranges and peak moments of the joints that the rig does not have, and all of the hand: the rig has no physical hand.
+- **Hand.** Palm, index finger, a second finger, and a thumb with one hinge each. The thumb is longer than a real one, so that its tip meets the
+  finger tips. With the shorter thumb no grip held.
+- **Muscles.** Two muscles pull against each other on each of the 31 hinges. A muscle cannot push. Force depends on length, speed and activation
+  (rise 25 ms, fall 50 ms). There are no muscles over two joints and no elastic tendons.
+- **Contacts.** Four points under each foot (heel and toe, inner and outer), capsules for the rest, friction everywhere. Nothing holds the pelvis.
+- **Solver.** Reduced coordinates in Rust (`d3/world.rs`): the joints cannot open, so there is no joint gap to report. 240 Hz, 14 sweeps for the
+  contacts. This is not the AVBD solver of the flat arm. I estimated a 3D AVBD body at about 10 times the cost.
+
+## Balance reflex
+
+The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
+can. The policy, the script and the "reflex only" control use the same reflex.
+
+**Limit:** the reflex reads exact joint angles, joint speeds and the exact place of her mass centre from the simulation. It is not made from noisy
+senses. It also carries the weight of a body of usual strength. She does not step in these tests; the step reflex of `ana-push` is off.
+
+## Senses of the controller
+
+| Sense | What it gives |
+|---|---|
+| Muscle length, speed, load | one value for each of the 62 muscles |
+| Touch | force on 11 zones, a fast and a slow memory of it, sideways force on the digits, and where the hand last felt something |
+| Feet | force on 4 points under each foot |
+| Balance | tilt and turning speed of the trunk |
+| Own hand | place and direction of the hand, from the joint angles |
+| Sight | two pictures, 8 by 6 pixels (wide) and 16 by 12 pixels (narrow); brightness and redness, noise, 10 pictures each second, 0.1 s late |
+| Belief | her own last guess of the core and the bin |
+| Memory | 13 numbers that she writes for the next step |
+
+The eyes turn to the place where she **believes** the core is, not to the true place. She gets no depth, no labels and no coordinates of the bin
+or the core. In training only, the guess is compared with the true place, and the judge of the practice reads the true state.
+
+## The script
+
+The script has the same muscles, reflex and pixels. Its detector looks for the patch that is redder than its surround in the narrow picture and
+puts it on a floor of the usual height. It moves the hand above this place, goes down until it touches, closes, judges the grip from the angles of the
+digits, and lifts or tries again. It has 21 numbers, tuned on practice cases only (`script3`).
+
 ## The pass rule (written 2026-12-22, before the final test)
 
 A trial is a **win** when the thumb and at least one finger press the core from opposite sides, the core is more than 60 mm above the rim, and

@@ -11,7 +11,7 @@ fn roll(w: &mut Worker, m: &Arc<Model>, rays: &Arc<Vec<V3>>, pi: &Brain, ls: &[f
         for t in 0..=T { let mut c = [0f32; NPRIV]; w.envs[e].judge(&mut c); vf.run(&c, &mut w.tape); v[t] = w.tape.a.last().unwrap()[0]; if t == T { break; }
             let i = e * T + t; r.c[i * NPRIV..(i + 1) * NPRIV].copy_from_slice(&c); let o = &mut r.o[i * NOBS..(i + 1) * NOBS]; w.envs[e].sense(o); pi.run(o, &mut w.tr); let y = w.tr.out(); let a = &mut r.a[i * NACT..(i + 1) * NACT];
             for k in 0..NACT { a[k] = y[k] + ls[k].exp() * w.rng.normal() as f32; } r.lp[i] = logp(a, y, ls); let truth = w.envs[e].truth(); for k in 0..NBEL { r.b[i * NBEL + k] = truth[k] as f32; w.envs[e].belief[k] = (y[NACT + k] as f64).clamp(-3.0, 3.0); } r.miss += ((0..3).map(|k| ((truth[k] - y[NACT + k] as f64) / [6.0, 5.0, 6.0][k]).powi(2)).sum::<f64>()).sqrt();
-            rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32; r.score += rew[t] as f64; let x = &w.envs[e];
+            w.envs[e].keep(a); rew[t] = w.envs[e].step(&drive(a), &[0.0; NJ]) as f32; r.score += rew[t] as f64; let x = &w.envs[e];
             if x.done { let mut b = 0.0; if x.t >= LIMIT && !x.won && !x.fell { x.judge(&mut c); vf.run(&c, &mut w.tape); b = w.tape.a.last().unwrap()[0]; } boot[t] = Some(b); r.ends += 1; r.falls += x.fell as usize; r.had += x.had as usize; r.top += x.top; r.wins += x.won as usize; w.envs[e] = Env::practice(m, rays, &mut w.rng, w.part); } }
         let mut g = 0f32; for t in (0..T).rev() { let (nv, c) = match boot[t] { Some(b) => (b, 0.0), None => (v[t + 1], 1.0) }; let d = rew[t] + GAMMA * nv - v[t]; g = d + GAMMA * LAM * c * g; r.adv[e * T + t] = g; r.ret[e * T + t] = g + v[t]; } }
     r
