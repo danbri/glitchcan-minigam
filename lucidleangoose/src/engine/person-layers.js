@@ -70,7 +70,7 @@ const num = (min, max, value, label, scale = 100) => ({ type: 'number', min, max
 export const PART_OPS = Object.freeze({
   show: { label: 'Show or clear', key: 'c', passes: 0, note: 'How solid the layer is: 1 solid, 0 taken away.', params: { clear: num(0, 1, 1, 'Solid (0: away)') } },
   grade: { label: 'Colour', key: 'g', passes: 0, note: 'Colour of the layer only: brightness, colour strength, warm or cool, turn of the hue.', params: { bright: num(0.2, 3, 1, 'Brightness'), colour: num(0, 2, 1, 'Colour strength'), warm: num(-1, 1, 0, 'Warm (+) or cool (-)'), hue: num(-180, 180, 0, 'Hue, degrees', 1) } },
-  light: { label: 'Light', key: 'l', passes: 0, note: 'Light on the layer only: its gain, and light along its rim.', params: { gain: num(0, 3, 1, 'Light'), rim: num(0, 2, 0, 'Rim light') } },
+  light: { label: 'Light', key: 'l', passes: 0, note: 'More light on the layer only: from the viewer, and along its rim.', params: { front: num(0, 2, 0.4, 'From the viewer'), rim: num(0, 2, 0, 'Along the rim') } },
   outline: { label: 'Outline', key: 'o', passes: 0, note: 'A line where the layer ends, in the screen.', params: { width: num(0, 4, 1.5, 'Width, px', 10), tone: num(0, 1, 0.9, 'Dark (0) to light (1)') } },
   cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
@@ -86,7 +86,7 @@ const opDefaults = (op) => Object.fromEntries(Object.entries(PART_OPS[op].params
 export function isIdle(op, v) {
   if (op === 'show') return v.clear === 1
   if (op === 'grade') return v.bright === 1 && v.colour === 1 && v.warm === 0 && v.hue === 0
-  if (op === 'light') return v.gain === 1 && v.rim === 0
+  if (op === 'light') return v.front === 0 && v.rim === 0
   if (op === 'outline') return v.width === 0
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
@@ -122,11 +122,11 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
 export const ROW_FLOATS = 16
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
-  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ROW_FLOATS * n)
+  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ROW_FLOATS * n)
   for (const l of list) {
     const { grade: g, light, outline, cut, push, glow, blur } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
-    out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.gain ?? 1, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
+    out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
       ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, glow?.amount ?? 0, blur?.radius ?? 0], ROW_FLOATS * l.n)
   }
   return out
