@@ -1,5 +1,7 @@
 // A short guest appearance on an existing Thames landing. The dog, fox,
 // carryable, shadow camera and river reflection all share one world time.
+import { followRig } from '../engine/cameras.js'
+import { minJerk } from '../engine/characters/whole-body.js'
 import { position } from '../engine/atlas/company.js'
 import { pierPosts, deck } from '../engine/atlas/wharf-layout.js'
 import { compileField } from '../engine/field-program.js'
@@ -9,7 +11,7 @@ import { makeRun } from './claudio-run.js'
 const { sin, cos, atan2, PI, min, max } = Math
 export const visitViews = {
   laps: [[-931.95, 6.72, 25.36], [-931.96, 4.33, 20.95], 0.36],
-  gallop: [[-933.72, 4.55, 20.05], [-933.29, 4.37, 21.99], 0.34],
+  gallop: [[-933.72, 4.55, 20.05], [-933.29, 4.37, 21.99], 0.382],
   delivery: [[-932.31, 5.79, 24.08], [-932.02, 4.4, 21.66], 0.375],
 }
 
@@ -175,7 +177,7 @@ export function pierVisit(actors, q) {
       : null
   if (tube) actors.push(tube)
   // Drive before the first field batch so the fox can turn on this tick.
-  fox.pose = function (t) {
+  function advanceTo(t) {
     const target = max(1, Math.round(t / run.dt))
     if (target < ticks) {
       run = makeRun(options)
@@ -184,8 +186,8 @@ export function pierVisit(actors, q) {
       attention = 0
     }
     const { s, dt } = run
-    const x = this.matrix.elements[12],
-      z = this.matrix.elements[14]
+    const x = fox.matrix.elements[12],
+      z = fox.matrix.elements[14]
     while (ticks < target && s.mode !== 'gone') {
       run.tick({ x, z }, pierPosts)
       ticks++
@@ -205,14 +207,18 @@ export function pierVisit(actors, q) {
       const wants = s.event?.kind === 'distract' && s.t - s.event.time < 1.1
       const dx = s.x - x,
         dz = s.z - z
-      const see = dx * sin(this.yaw) + dz * cos(this.yaw) > -0.15
+      const see = dx * sin(fox.yaw) + dz * cos(fox.yaw) > -0.15
       const interest = (wants ? 1 : see ? 0.53 : 0) * min(1, 2 / (dx * dx + dz * dz))
       attention += (interest - attention) * dt * (wants ? 16 : 6)
-      const gaze = atan2(dx, dz) - this.yaw
+      const gaze = atan2(dx, dz) - fox.yaw
       s.foxLook =
         (s.foxLook ?? 0) +
         dt * 10 * (attention * max(-1.1, min(1.1, atan2(sin(gaze), cos(gaze)))) - (s.foxLook ?? 0))
     }
+    return s
+  }
+  fox.pose = function (t) {
+    const s = advanceTo(t)
     dog.absent = s.mode === 'gone'
     move(dog, s.x, deck, s.z, s.yaw)
     dog.program.update(coat(run, channels))
@@ -233,9 +239,60 @@ export function pierVisit(actors, q) {
       event: s.event,
       attention,
       message: item && { ...item },
+      stride: dog.absent ? null : s.phase % 1,
       paws: dog.absent ? 0 : run.paws.filter((p) => p.down).length,
       loads: dog.absent ? {} : Object.fromEntries(run.paws.map((p) => [p.l.name, p.l.force[1]])),
     })
   }
-  return { stats }
+  return { stats, advanceTo, fox }
+}
+
+// Translate alongside the approach, rising to see across the fox and rail
+// as he banks. Stop on the boards behind him so he can run out of shot.
+// Both camera and field read the same tick, including after a replay.
+export function gallopCamera(visit, time) {
+  let wide = false
+  function locate() {
+    const s = visit.advanceTo(time())
+    const leaving = s.mode === 'leave' || s.mode === 'gone'
+    const x = leaving ? max(-934.03, s.x) : s.x
+    const fox = visit.fox.matrix.elements
+    const back = s.mode === 'gone' ? minJerk((time() - s.t) / 1.45) : 0
+    return [x + (fox[12] - x) * back, deck + 0.285, s.z + (fox[14] - s.z) * back]
+  }
+  function frame() {
+    const target = locate()
+    const [x, y, z] = target
+    const rise =
+      visit.advanceTo(time()).mode === 'enter'
+        ? max(minJerk((x + 934.5) / 2.42), minJerk((21.95 - z) / 1.67))
+        : 1
+    const distance = wide ? 1.45 : 1
+    return {
+      target,
+      eye: [x - 0.35 * distance, y + (0.19 + 1.52 * rise) * distance, z - 2.06 * distance],
+    }
+  }
+  const rig = followRig({
+    views: { gallop: { name: 'Claudio', follows: true, frame } },
+    locate,
+    time,
+    start: 'gallop',
+    glide: 80,
+  })
+  return {
+    rig,
+    follow: rig.follow,
+    get wide() {
+      return wide
+    },
+    home() {
+      wide = false
+      rig.set('gallop', 'Claudio', { jump: true })
+    },
+    toggle() {
+      wide = !wide
+      rig.set('gallop', 'Claudio', { jump: true })
+    },
+  }
 }

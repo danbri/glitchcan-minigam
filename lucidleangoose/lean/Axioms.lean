@@ -212,7 +212,8 @@ import Gallop
 #print axioms VBD.paw_friction
 #print axioms VBD.paw_unloaded
 #print axioms VBD.paw_velocity
-#print axioms Gallop.disjoint
+#print axioms Gallop.support_iff
 #print axioms Gallop.pair_overlap
+#print axioms Gallop.disjoint
 #print axioms Gallop.extended
 #print axioms Gallop.gathered

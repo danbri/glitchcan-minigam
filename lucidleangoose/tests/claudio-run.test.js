@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { wildlife, pierPosts } from '../src/engine/atlas/wharf-layout.js'
 import { makeRun } from '../src/worlds/claudio-run.js'
-import { pierVisit } from '../src/worlds/claudio-visit.js'
+import { Vector3 } from 'three'
+import { gallopCamera, pierVisit } from '../src/worlds/claudio-visit.js'
 
 const gate = -937.24
 const centre = () => ({ x: -931.94, z: 20.63 })
@@ -169,4 +170,39 @@ test('Short reverse visit catches the fox’s attention without spawning a clue'
   assert.equal(stats.message, null)
   actors[0].pose(14)
   assert.equal(stats.mode, 'gone')
+})
+
+test('Camera and WebGPU actor use the same tick and keep a manually chosen offset', () => {
+  const actors = wildlife()
+  const visit = pierVisit(actors, new URLSearchParams('cue=clue'))
+  let time = 1.47
+  const tracking = gallopCamera(visit, () => time)
+  const camera = { position: new Vector3() },
+    controls = { target: new Vector3() }
+  const render = () => {
+    tracking.follow(camera, controls)
+    actors[0].pose(time)
+  }
+  tracking.home()
+  render()
+  const { stats, fox } = visit
+  assert.equal(controls.target.x, stats.x)
+  assert.equal(controls.target.z, stats.z)
+  assert.equal(stats.paws, 0)
+  const start = camera.position.clone()
+  controls.personMoves = 1
+  camera.position.y += 0.45
+  time = 3.55
+  render()
+  assert.equal(camera.position.y, start.y + 0.45)
+  assert.equal(controls.target.x, stats.x)
+  time = 17
+  render()
+  assert.equal(stats.mode, 'gone')
+  assert.equal(controls.target.x, fox.matrix.elements[12])
+  time = 1.47
+  tracking.home()
+  render()
+  assert.ok(start.equals(camera.position))
+  assert.equal(stats.event, null)
 })
