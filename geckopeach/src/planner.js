@@ -471,6 +471,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
         if (CONS[s.p]?.glide) d *= GK.glideDur
         if (s.p === 'L') d *= GK.lDur
+        if (CONS[s.p]?.manner === 'stop' && !CONS[s.p].flap) d *= K.stopDur
+        if (CONS[s.p]?.manner === 'nasal') d *= K.nasDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         if (s.dDrop) d *= VK.andN

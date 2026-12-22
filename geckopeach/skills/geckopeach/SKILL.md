@@ -1825,7 +1825,8 @@ Record: docs/geckopeach-physics-20261221.md
 
 - **Releases open late.** The planner leads closings by their time to contact, not releases: a tip closure opens 16 ms and a
   body closure 23 ms after the command, so closures are 27-36 ms too long, the /g/ release noise is over before the opening,
-  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it; tune `vot` again with it (try 0.035-0.04).
+  and the heard VOT is 16-24 ms shorter than `vot`. `GESTURE_KNOBS.relLead` 1 repairs it (ADOPTED with new
+  durations: next section; `vot` stayed at 0.047).
 - **No coronal locus.** /t d n s z/ have a tip gesture only; F2 at the release is the vowel's (locus slope /n/ 0.93, /d/ 0.83; bdl
   0.51, 0.53). `GESTURE_KNOBS.corBody` 0.4-0.6 (body towards IH until the release): 0.60-0.45 and 0.61-0.45.
 - **Do not blame the articulator speed.** At bdl's phone times the vowels reach their targets as bdl's do. Minimum jerk with the
@@ -1837,6 +1838,24 @@ Record: docs/geckopeach-physics-20261221.md
   Do not move the velum junction (`NASAL_KNOBS.at`): the /m/-/n/ contrast at 1-1.3 kHz went away from bdl.
 - Checked, no fault: block rate, LF aliasing, area = d^2 (one unit everywhere), radiation.
 - Measure CV cues on the release found in the signal (`cvaudio.py`), not on the aligner's boundary (4-36 ms late in bdl).
+
+## Release, locus and velum repairs (2026-12-22)
+
+Record: docs/geckopeach-release3-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md); scripts, specs, rows, transcripts,
+clips `research/release3-20261221/`.
+
+- The three repairs of the audit (`relLead` 1, `corBody` 0.62, `nvLead` 0.04) are ON for the voices that hold them in their plan, together with
+  the durations (`stopDur` 1.14, `nasDur` 1.1, `fricDur` 1.36, `vStress` 0.91, `vWeak` 1.05) and `votShort` 0.014, `closureLead` 0.024, `contactTip` 1.
+  Man: fresh set -3.38 +- 0.63 WER points, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all cells better. It is ONE setting: do not test one part alone.
+- **Repair a fault and move the knobs around it in the same step.** On 105 sentences: repairs alone -13 +- 21 mnat, timing alone -28 +- 18
+  (UTMOS22 -0.028), both -95 +- 25 (UTMOS22 +0.061). A one-knob test rejects each half.
+- What matters around the repairs is DURATION (longer consonants, shorter stressed vowels), not `vot`, `vBurst`, `vRelDur`, `stopRelease`, `burstGain`.
+  `vot` is flat from 0.035 to 0.047: the audit's 0.035-0.04 was not confirmed. When a closure becomes honest, give the time back (`stopDur`).
+- Method that worked: an orthogonal two-level design (`scripts/design.py`, 24 and 16 runs, every run moves all knobs) on the CTC loss, then a
+  line search along the fitted direction, then drop the knobs with no effect. About 2 h of one core for the man. Fit with one intercept per sentence.
+- `scripts/run.py`, `table.py` (screen: loss, WER, UTMOS22, cached by render fingerprint), `conf.py` + `confirm.sh` (four judges), `adoptcheck.py`
+  (voices.js renders = judged renders). The engine source of the worktree is the base: do not edit voices.js while a run reads it.
 
 ## Held-out set rotation (2026-12-21)
 
@@ -1852,7 +1871,7 @@ look worse there and the last ones look better than they are (winner's curse). T
 |---|---|---|
 | Harvard 1-3, 5-6 | `harness/sentences.py` | tuning and 30 held-out (chart); used |
 | Harvard 4, 7-20 (150) | `research/largeset-20261216/sentences.json` | the confirm set to 2026-12-21; now a SCREEN set only |
-| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2): rotate after about 10 |
+| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2) and the release repairs on 2026-12-22 (5 to 8): rotate after about 10 |
 | Harvard 36-72 (370) | not written out (`make-sets.py` reads the 720-sentence parquet) | unused; the next rotation. List 46 #10 repeats an earlier sentence |
 | CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | unused before; harder text (names, quotes); 2 start with "a" |
 | CMU ARCTIC, the other ~500 unused | `make-sets.py` | unused |

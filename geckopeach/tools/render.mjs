@@ -22,7 +22,7 @@ export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
   const env = typeof process !== 'undefined' ? process.env.GECKO_WEAKFORMS : undefined
   const weakForms = opts.weakForms ?? (env === undefined || env === '' ? undefined : env === '1')
   const score = plan(textToPhrases(text, { weakForms }), voice, vowelsFor(vowelTable, voice), opts)
-  return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube' }) }
+  return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube', seed: opts.seed }) }
 }
 
 export const TEST_SONG = [

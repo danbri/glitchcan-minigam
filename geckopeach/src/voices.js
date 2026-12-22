@@ -20,7 +20,11 @@ export const VOICES = {
       // 62 ms, the engine's 10). 150 sentences: four-judge mean -0.62, no cell worse by 2 SE, UTMOS22 +0.007 +- 0.004.
       // latArea 0.5 (skill "Lateral channel", 2026-12-20): /l/ opens a closed side pocket at 0.75 of the tract, 0.23 long.
       // 150 sentences: four-judge mean -0.36 +- 0.19, all 8 cells better, UTMOS22 +0.007 +- 0.001; /l r/ words missed 21.4 -> 20.6 %.
-      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5 },
+      // Release, locus and velum repairs with the durations moved together (skill "Release, locus and velum repairs", 2026-12-22;
+      // setting GC): relLead, corBody, nvLead (repairs), votShort, closureLead, stopDur, nasDur, fricDur, contactTip, vStress, vWeak.
+      // One setting: do not turn back one part. Fresh set (Harvard 21-35): four-judge mean -3.38 +- 0.63, all 8 cells better,
+      // UTMOS22 +0.070 +- 0.011; ARCTIC 100: -3.20 +- 0.61, all 8 better, +0.068 +- 0.012. docs/geckopeach-release3-20261221.md.
+      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4, velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.01, nasStopRel: 0.3, votCR: 1.6, latArea: 0.5, nvLead: 0.04, votShort: 0.014, closureLead: 0.024, stopDur: 1.14, nasDur: 1.1, fricDur: 1.36 },
       // funcIH 0.15 (skill "Function words", 2026-12-21): an unstressed IH of a function word ("in", weak "his", "him") is
       // reduced 0.15, not 0.6 ("in" F1 532 -> 463 Hz, bdl 429; it was heard as "and"). 150 sentences: four-judge mean
       // -0.50 +- 0.21, all 8 cells better, UTMOS22 -0.001 +- 0.001; "in" missed 47 -> 15 of 160.
@@ -42,7 +46,8 @@ export const VOICES = {
       // onset (it was at 0.6 of the vowel, 0.36 syllables; CMU ARCTIC bdl 0.05). 150 sentences: four-judge mean
       // -0.50 +- 0.37, no cell worse by 2 SE, UTMOS22 +0.039 +- 0.005. docs/geckopeach-accent-20261221.md.
       VOICE_KNOBS: { accentPeakSyl: 0.25 },
-      GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
+      GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04, relLead: 1, corBody: 0.62, contactTip: 1 },
+      RATE_KNOBS: { vStress: 0.91, vWeak: 1.05 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
       // failed on 150 sentences. To try it: VOICE_KNOBS: { pitchTop: 3, declination: 5.5, finalLow: -5, accentAlign: 0.45,
