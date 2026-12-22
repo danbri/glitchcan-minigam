@@ -12,8 +12,8 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-CYO9_Ov0.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BZrWS8yd.css">
+    <script type="module" crossorigin src="./assets/index-CvJoHuK5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cl6xPooW.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
@@ -144,6 +144,13 @@
       </select></label>
       <label id="atlas-places" hidden>Landing<select id="atlas-site"></select></label>
       <label id="atlas-views" hidden>View<select id="atlas-view"></select></label>
+      <div id="ana-settings" hidden>
+        <label>Push, N·s<input type="range" min="4" max="70" value="30" id="ana-size" /></label>
+        <label>Muscle strength<input type="range" min=".3" max="1.3" step=".05" value="1" id="ana-strength" /></label>
+        <label>Can step<input type="checkbox" id="ana-steps" checked /></label>
+        <label>Slow<input type="checkbox" id="ana-slow" /></label>
+        <button id="ana-limp">Muscles off</button>
+      </div>
       <div id="atlas-river" hidden>
         <label>Time (UTC)<input type="range" min="0" max="23.99" step=".01" id="atlas-hour" /></label>
         <label>Tide<input type="range" min="0" max="1" step=".01" id="atlas-tide" /></label>
@@ -408,6 +415,11 @@
             <button class="glass" id="whale-next">
               <i data-icon="SkipForward"></i><span>Surface</span>
             </button>
+          </div>
+          <div id="ana-actions" hidden>
+            <button class="glass" id="ana-push" aria-label="Push her away from you">Push</button>
+            <button class="glass" id="ana-again" aria-label="Stand her up again">Stand up</button>
+            <button class="glass" id="ana-face" aria-pressed="false">See her face</button>
           </div>
           <div id="orchard-actions" hidden>
             <button class="glass" id="fruit-again" aria-label="Start a new harvest">Pick again</button>
