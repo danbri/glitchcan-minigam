@@ -126,3 +126,33 @@ Target: `ana/look-target.jpg`. Pictures: [front, 45 degrees, back, at 1.2 m, sid
 - `tuck: 2`: both ears are free in part. `cut.fore` brings the side hair forward in front of the shoulder.
 - White shine is 0.17 (was 0.32) and light through a fibre is halved, for all persons, in GLSL and WGSL. Both were set by eye against the target picture.
 - Still wrong: a pale patch at the crown from behind, yellow light in the fringe from her left side, and a visible border between fringe and side hair.
+
+## Movement (2026-12-22, third version of `Motion`; pages and app use the same class)
+
+Owner: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." No wave is stored. Each guide has 17 points in the room:
+- inertia: Verlet steps of 1/60 s. The head moves, the points stay behind.
+- pull to the groomed place as in a hanging chain: frequency about 1.2 sqrt(g / length) (textbook result for a chain), strongest at the root, which carries all the weight.
+  Fringe 2.2 times as strong (short hair is stiff). Each guide has its own mass (0.55 to 1.45), so that locks do not move as one.
+- friction between hairs (against the move of the head) 4.8 /s, air 0.6 to 2.6 /s from root to end, slow air in the room 0.05 m/s, wind of the page.
+- bending 5 % each step, length by three passes that share the correction between two points; then contact with head, neck, shoulders and collar.
+- the picture: mean with four near guides (64 % own), then exact length and contact again.
+The constants of friction, air and mass are choices, set with the tests below.
+
+`node scripts/check-hair-motion.mjs [old hair.js]` gives the numbers (60 steps a second, no browser):
+
+| | before | now |
+|---|---|---|
+| turn of 40 degrees in 0.3 s: ends behind the head | 77 ms | 76 ms |
+| the same, middle of the hair (overlap) | 71 ms | 53 ms |
+| ends go past the head | 40 degrees | 8 degrees |
+| ends are still (2 degrees) after the stop | 1.17 s | 0.98 s |
+| fringe behind the head | 17 ms, all the same | 40 ms, spread 10 ms |
+| bounce at 120 beats a minute, way of ends: long, fringe | 85, 3 mm | 32, 10 mm |
+| push, way of ends: long, fringe | 219, 40 mm | 68, 44 mm |
+| at rest | 4 mm | 1.7 mm |
+| change of length, worst | 54 % | below 0.1 % |
+| inside the head, inside the clothes, worst | 32, 10 mm | 0, 3 mm |
+| she stands: 60 against 3 pictures a second, difference at the ends | 78 mm | 0.2 mm |
+| median time of a step (loaded machine, Node) | 1.5 ms | about 3 ms |
+
+The hair that stuck out on the dance and push pages was a fault of the old model (shape against length against contact), also at 60 steps a second; the low picture rate made it worse.
