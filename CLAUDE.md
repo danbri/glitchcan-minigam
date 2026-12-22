@@ -218,6 +218,7 @@ skills, in danbri/londat since 2026-10-07, where they were cut to 1,024 characte
 | cwplans skills (18: `docklands-data-curation`, `docklands-3d-page`, `docklands-sky`, `photo-view-reconstruction`, `blender-station-models`, `cwplans-*`) | danbri/londat `cwplans/skills/`, `cwplans/docklands/skills/` | the Canary Wharf / Docklands project, in danbri/londat since 2026-10-07: https://github.com/danbri/londat/blob/main/CLAUDE.md lists them |
 | `geckopeach` | `geckopeach/skills/` | `geckopeach/` — the physically modelled browser voice (speech and song): LF glottis, normalised Kelly-Lochbaum tract with nose, articulator dynamics, vowel shapes trained on Hillenbrand 1995 formants, WebGPU formant search; checks, retraining, faults already found. Record: `docs/geckopeach-20261215.md` |
 | `game-mcp` | `tools/game-mcp/skills/` | exploring or checking the running game without a new script: the project MCP server ("glitchcan" in `.mcp.json`) keeps one browser open and makes the hooks tools — stories, choices, the city's Titan coordinates, picks, window-menu actions, the bus, screenshots, WebGPU renders. States what the headless WebGL fallback cannot do |
+| `camera-gestures` | `lucidleangoose/skills/` | any 3D view needs a camera, or a gesture feels wrong: the one gesture table, its limits in `nav-rules.js`, and the two implementations (places, figures). Do not write pointer code in a page |
 | `lucid-scene-authoring` | `lucid/skills/` | scene JSON — primitives, CSG, transforms, `defs`/`ref`, params |
 | `lucid-renderer-interop` | `lucid/skills/` | across Mayfly (WebGL/GLSL) and Stinkyfish (WebGPU/WGSL) |
 | `lucid-rigging-and-physics` | `lucid/skills/` | `rig-evaluator.js`, the XPBD stacks, param uniforms |
@@ -340,6 +341,11 @@ WebGL renders via SwiftShader at ~2 FPS on heavy scenes — fine for screenshots
   in panels. Leave the parent document and keyboard zoom alone.
 - Follow the [shared gesture rules and tests](lucidleangoose/skills/goose-visual-studies/SKILL.md#pinches-stay-in-the-demo).
   Check holds and pinches in both the iOS in-app browser and Safari.
+
+## Lucid Goose: one platform (owner, 2026-12-22)
+"All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
+Visible work in `lucidleangoose/` goes into the app (`lucidleangoose/src/`, `app/#...`), not into a new page under `docs/studies/`; study pages
+get fault corrections only. Owners of the parts, the shared Ana actor and the order of the move: `lucidleangoose/docs/one-platform.md`.
 
 ## Project Structure
 - Each minigame in its own subdirectory with self-contained assets

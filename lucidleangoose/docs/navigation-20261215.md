@@ -81,6 +81,8 @@ limits (other modules read `controls.target`), but its own input is disconnected
 
 ### Gestures
 
+The current definition for all views (this app and the figure pages) is the [camera-gestures skill](../skills/camera-gestures/SKILL.md). The limits and speeds are in `src/engine/nav-rules.js`.
+
 | Input | Action |
 |---|---|
 | One finger drag / left mouse drag | Orbit around the pivot (turn and tilt). |

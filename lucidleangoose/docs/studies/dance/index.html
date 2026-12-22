@@ -32,10 +32,11 @@ summary{min-height:44px;line-height:44px;cursor:pointer}
 @media(min-width:900px){body{flex-direction:row}#panel{width:370px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
 </style>
 <body>
-<div id="stage"><canvas id="world" aria-label="A person dances on the spot. Drag to turn the view. Pinch to zoom."></canvas><p id="says" role="status">Loading</p>
+<div id="stage"><canvas id="world" aria-label="A person dances on the spot. Drag to turn, two fingers to slide and zoom, double tap to centre."></canvas><p id="says" role="status">Loading</p>
 <canvas id="heard" role="img" aria-label="What the dancer hears: low, middle and high sound of the last 3 seconds, and lines where the dancer expects the beat"></canvas></div>
 <div id="panel">
 <div class="row"><button id="play" disabled>Start sound</button><button id="push">Push</button><button id="style">New style</button></div>
+<div class="row" role="group" aria-label="View"><button id="face" aria-pressed="false">See the face</button><button id="whole" aria-pressed="true">Whole body</button></div>
 <div class="row" role="group" aria-label="Sound"><button data-from="band" aria-pressed="true">Band</button><button data-from="mic" aria-pressed="false">Mic</button><button data-from="file" aria-pressed="false">File</button><button data-from="pad" aria-pressed="false">Drums</button></div>
 <div id="band"><label>Tempo<input id="tempo" type="range" min="60" max="180" step="1" value="112"><output></output></label>
 <label>Swing<input id="swing" type="range" min="0" max="100" step="5" value="0"><output></output></label>
@@ -48,6 +49,7 @@ summary{min-height:44px;line-height:44px;cursor:pointer}
 <div class="row"><button id="slow" aria-pressed="false">Slow replay</button><button id="again">Stand up again</button><button id="muscles" aria-pressed="false">Show muscles</button></div>
 <p id="likes"></p>
 <p id="note"></p>
+<details><summary>Move the camera</summary><p>One finger turns the view. Two fingers slide it, pinch zooms and twist turns. Double tap a point to put it in the centre; double tap beside the person for the start view. Mouse: the right button slides, the wheel zooms. Keys: arrows slide, Shift and arrows turn, plus and minus zoom, 0 start view, F face.</p></details>
 <details><summary>How it works</summary>
 <p>Nothing on this page is a recorded dance. A small network moves the muscle pairs of a simulated body, and tells her balance reflex where to keep the weight and how much to bend the knees. Gravity, the floor and the limits of the body do the rest. It learned by practice (reinforcement learning) with computer-made music. Effort, tired muscles and uncomfortable poses cost points.</p>
 <p>The dancer hears only the raw sound: how strong the low, middle and high sounds are, and when they start. This comes about 0.08 s late, as in a person. A designed sense of the beat predicts the next beat from it. The posture, balance and step reflexes are designed too.</p>
@@ -55,4 +57,4 @@ summary{min-height:44px;line-height:44px;cursor:pointer}
 <p id="delay"></p>
 <p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/dance.md">Record, tests and limits</a></p></details>
 </div>
-<script src="dance.js?v=3" type="module"></script>
+<script src="dance.js?v=6" type="module"></script>

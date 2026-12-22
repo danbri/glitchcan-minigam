@@ -105,3 +105,28 @@ Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d
 - **One network for many bodies is enough.** 4 hours of practice on all twelve, from Ana's network, with more trials for the weakest bodies and no size input, gave 89 to 98 % for each person (before: 20 to 92 %), and Ana did not get worse. Do this before you think of one network for each person.
 - `people3 rims | why | ends` give wins against rim height, one body difference at a time, and the forces on the bin before a fall. Compare rims in units of the body (rim / `len`), not in metres.
 - The rummaging task has no step reflex (`sim.stepper` is None). A forearm that rests on a high rim pushes a small person back slowly until the fall rule ends the trial. With `Stepper::new(STEP)` most of these falls go away and the wins stay equal.
+
+## Dance to live sound (Ana, `d3/{ears,pulse,band,dance}.rs`; measured 2026-12-22)
+
+Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/dance/`, wasm from `rummage/dance-page`. Programs: `pulse3`, `dance3`, `danceexam3`, `dancetakes3`.
+
+- **Print the size of the motion in cm and degrees from the first trial.** The first network scored well in time and was almost still. Print what the judge asks for at the usual input too: ours asked for half of the full size.
+- **The balance reflex fights a dance.** Muscle drives alone moved the pelvis 1 cm. Two outputs that move the set point of the reflex (`Sim::wish`) gave 3 cm and a weight shift.
+- **State a time tolerance in milliseconds, not as a part of the cycle.** A tolerance in phase let slow motions be 100 ms off, and each part of the body took its own delay.
+- **Test with a measure that does not come from the judge** (order of the turning points). It showed the loose timing; the judge did not.
+- **Check that a target can be heard.** The hidden arrangement level of the generator had a correlation of 0.05 to 0.2 with the ears.
+- **Costs of comfort and effort make the motion a little smaller, not still,** when they are about 10 % of the points. They do not stop an arm that is held out: that needs little force. Cost the time.
+- **Automatic clicks are no test of a drum pad.** The software renderer delays them. `dance-page/pad.cjs` makes the taps inside the page and prints their true intervals.
+
+## Hands with all joints (body 3)
+
+Record: `docs/people-body/hands.md`. Build with `--features hands`; without it the code is body 2.
+
+- Prove body 2 with `same3` against a clean build of `master` after each merge. Compare builds of the same commit.
+- **Do not raise a limit after a failure.** Find the cause. The bar pressed 6.3 mm because the palm had the pad law of a finger tip.
+- **A search score is not a result.** 13 numbers searched on 16 to 48 cases gave 29 to 38 % wins; new cases gave 2 to 18 %.
+- Try each start network on the new body before a decision. `ana-eyes` won 22 %, the shared network 8 %.
+- Put an object in a hand only when its place is free. A ball that starts inside a finger makes 640 N and stops the simulation.
+- `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
+- Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
+- A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).

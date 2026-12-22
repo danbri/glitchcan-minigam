@@ -3,6 +3,10 @@
 import { STYLES, FACE_HAIR } from './hair-styles.js?v=2'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
+/** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
+export const LEVELS = { near: [1, 16], middle: [.4, 8], far: [.1, 4], phone: [.75, 12] }
+export const WIDTH = .00009, WIDE = 3, LEAST = .75 // width of a ribbon at the full number of strands, in hairs; least width in pixels
+export const levelOf = (g, name, most) => { const [share, seg] = LEVELS[name]; return { share, seg: g.S.window ? Math.max(6, seg) : seg, wide: WIDE * FULL / most / share } }
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k], flat = (d, n) => unit(along(d, n, -dot(d, n)))
 export const random = seed => { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -201,3 +205,5 @@ export class Volume {
   }
 }
 const SKY = [[.24, 0, 1, .1], [.15, .7, .6, .1], [.13, -.7, .6, .1], [.13, .1, .55, .8], [.13, .1, .55, -.8], [.10, .9, -.3, .1], [.06, 0, -.35, .9], [.06, 0, -.35, -.9]] // share and direction; choice
+/** The distance field of the head as RGBA8: direction out (0 to 1 for -1 to 1), then distance (0 to 1 for -32 to 32 mm). */
+export function shell({ n, v }) { const d = new Uint8Array(4 * v.length), [X, Y, Z] = n, id = (i, j, k) => Math.min(X - 1, Math.max(0, i)) + X * (Math.min(Y - 1, Math.max(0, j)) + Y * Math.min(Z - 1, Math.max(0, k))); for (let k = 0, o = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, o++) { const g = [v[id(i + 1, j, k)] - v[id(i - 1, j, k)], v[id(i, j + 1, k)] - v[id(i, j - 1, k)], v[id(i, j, k + 1)] - v[id(i, j, k - 1)]], l = Math.hypot(...g) || 1; d.set([...g.map(q => 127.5 + 127.5 * q / l), 127.5 + v[o]], 4 * o) } return d }

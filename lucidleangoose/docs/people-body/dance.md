@@ -68,6 +68,15 @@ the inner pulse, follows the winner and runs ahead by the delay of the ears. The
 
 Test alone, on tracks that the tuning did not use, from the practice families: `pulse3 test`, `pulse3 taps`.
 
+### "A wrong beat" on the phone, 22 December
+
+The owner's pictures: tempo slider 127, no surprises, and she expects 142 at 93 % and then 122 at 65 %. **She was right and the slider was wrong.** Some tracks of the band had a tempo that drifts, by up to 12 %, also with Surprises off:
+the first track of the page really went from 112 to 142 beats a minute. The page now sets the drift to zero without Surprises, and the slider shows the real tempo after a jump or a drift.
+
+Test with the WebAssembly file and the music of the page (48,000 samples a second, 8 practice tracks of 60 s, `dance-page/beat.cjs`): the tempo is right (within 5 %, or exactly half of it) for 96 % of the time at 60, 99 % at 80, 100 % at
+100, 127, 145 and 180, and 94 % at 160 beats a minute. At 180, or with a strong swing, she often takes every second beat (90): this is a normal choice of a person. In a browser with the renderer in software, 3 to 5 pictures a second, she expected 126 or 127
+at 127 (`dance-page/tempo.cjs`). With 2 to 3 pictures a second there are breaks in the sound, and she was up to 4 % off for some seconds. The page now makes the music 0.45 s ahead, not 0.25 s. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
+
 ## Music
 
 `band.rs` makes all music in code: 13 families of patterns, with new patterns, timbres, layers, tempo (70 to 160), swing, drift, missing hits, fills, jumps, stops, quiet and loud parts for each
@@ -84,6 +93,7 @@ bells, plucked chords) are only for the final test.** 7 % of the practice tracks
   environment cannot open that server. With it, the sizes of 70 real dancers could be measured with the same program. Until then the wanted sizes below are a design choice, not a measurement of people.
 
 Wanted size at full strength of the music (largest minus smallest): mass centre 5 cm up and down, 10 cm side to side, pelvis turn 18 degrees, chest twist 23 degrees, side bend 14 degrees, head nod 14 degrees, knees 14 degrees apart, hands 24 cm.
+The wanted size grows with the strength of the music: 0.4 of these sizes for quiet, 0.9 for usual and 1.5 for loud practice music (before 20:55 on 22 December: 0.3, 0.55 and 0.9, and the result was a shuffle).
 
 ## The judge of the practice, and the tricks that it must stop
 

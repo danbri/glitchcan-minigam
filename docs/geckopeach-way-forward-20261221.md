@@ -97,6 +97,23 @@ Yes for clear speech. The method had stopped to work, not the engine.
   woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. REPAIRED for the man, boy and girl (0.7 to 0.8 points of the gain are
   lost); the woman still has the fault: docs/geckopeach-hiss-20261222.md.
 
+## 6a. CHANGE OF DIRECTION (2026-12-22, 21:35 UTC): naturalness first
+
+The owner heard the live man before and after the hiss repair: "Almost indistinguishable. Both sound like 1970s tech demos ... mostly comprehensible ... but appallingly non-natural, dalek
+foghorn". So the search with small knob changes against recognisers and UTMOS22 stops. The second round of the man (section 6, item 5) is stopped before its fit; its engine code and
+measurements stay on the branches wip/geckopeach-round2 and wip/geckopeach-targets. Only the repair of real faults continues (item 12, wip/geckopeach-pulse).
+New work (2026-12-22, 21:45 UTC; results in geckopeach/research/natural-20261222/, plan in docs/geckopeach-naturalness-20261222.md when it is ready):
+1. A training signal that hears the machine sound (real against ours).
+2. A ladder from a real recording to the engine: which part makes the robot?
+3. A differentiable tract, fitted with gradients to real speech: is the fault in the control or in the physics?
+4. More anatomy and body state, also from lucidleangoose/, in the order of what listeners hear.
+5. Then one plan for a learned controller, its data and its compute.
+
+The independent checks refuted some claims of the records of 2026-12-22. Read them first:
+geckopeach/research/swap2-20261222/independent-check.md and geckopeach/research/hiss-20261222/independent-check.md.
+The most important: the vowel space of the man is inside the range of seven men (not too small); the releases of /t k g/ are too loud (not too weak), only /p/ is too weak; a mouth speed that
+follows the speech rate has no measured gain at a usable rate; WORLD analysis and synthesis makes the raw engine 3.5 +- 1.2 points BETTER in words, reason not known (phase, pulse shape or f0).
+
 ## 6. Next steps, in order
 
 1. DONE: GC in all four voices, and the own joint steps of the woman, boy and girl.

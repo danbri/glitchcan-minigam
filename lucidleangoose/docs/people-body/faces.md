@@ -13,6 +13,8 @@ This is a model for characters. It is not a medical model.
 
 ## Is it learned or designed?
 
+The light and the marks of the skin have their own record: [skin.md](skin.md).
+
 **Designed.** No part of the face is learned. The muscles, the skin and the jaw are physics with numbers that we chose. The rules from the body to the face muscles are
 reflexes that we wrote by hand from sources. One exception: when a person says "aba", the lip and jaw drives come from the tongue gym, and that controller did learn by practice.
 
@@ -151,7 +153,7 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - The pucker is weak.
 - At the widest jaw a crease shows at the angle of the jaw.
 - The upper lip hides the upper front teeth when only the jaw opens. The lower front teeth are low.
-- Hair is still the old hard shell. On the women it covers one brow or a part of it. The front edge of the hair of some men is jagged. At the temple of Alma a narrow grey strip still shows between hair and face from some sides.
+- The hard shell of hair was replaced by single strands on 2026-12-22: [hair.md](hair.md).
 - When a person bends far, the collar can open and show a part of the earlier neck (Finn at the bin).
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.
