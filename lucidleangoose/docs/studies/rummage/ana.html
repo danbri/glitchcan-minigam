@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13292c">
+<title>Ana reaches into the bin · Lucid Goose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../picture-house/gestures.css?v=2">
+<script src="../picture-house/gestures.js?v=2"></script>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.35 system-ui,sans-serif;color:#edf6f3;background:#13292c;--mint:#9ae7d8;--panel:#102526;--line:#ffffff29}
+body{margin:0;display:flex;flex-direction:column;height:100dvh}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#says{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));margin:0;font-size:17px;font-weight:650;text-shadow:0 1px 4px #000;pointer-events:none}
+#says small{display:block;font-size:13px;font-weight:400;color:var(--mint)}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));max-height:42dvh;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0c;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--mint);color:#102526;font-weight:650}
+#push{background:#ffbe79;color:#2c1810;font-weight:650;flex:1}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffbe79;outline-offset:2px}
+label{display:grid;grid-template-columns:84px 1fr 76px;align-items:center;gap:8px;font-size:14px;min-height:38px}
+input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
+p{margin:6px 0;font-size:13px;color:#c4d6d2}a{color:var(--mint)}
+@media(min-width:900px){body{flex-direction:row}#panel{width:340px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+#tabs{position:sticky;top:-8px;background:var(--panel);padding:4px 0;z-index:1}#tabs button{flex:1}
+h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;height:auto;display:block;cursor:auto;border-radius:6px}#sight{image-rendering:pixelated;background:#000}
+.none{color:#ffcf9d}[hidden]{display:none!important}
+#eyes{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));margin:0;display:flex;gap:6px;align-items:flex-end;pointer-events:none}
+#eyes canvas{position:static;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;background:#000}
+#wide{width:64px;height:48px}#narrow{width:112px;height:84px}
+select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inherit;border:1px solid var(--line);border-radius:10px;padding:0 8px;grid-column:2/4}
+</style>
+<body>
+<div id="stage"><canvas id="world" aria-label="Ana stands in front of a bin and reaches for an apple core. Drag to turn the view. Pinch to zoom."></canvas><p id="says" role="status">Loading</p>
+<div id="eyes" role="img" aria-label="What her eyes see: a wide picture of 8 by 6 pixels and a narrow picture of 16 by 12 pixels"><canvas id="wide" width="8" height="6"></canvas><canvas id="narrow" width="16" height="12"></canvas></div></div>
+<div id="panel">
+<div class="row" role="group" aria-label="Who controls the muscles"><button data-mode="0" aria-pressed="true">Practised</button><button data-mode="1" aria-pressed="false">Script</button><button data-mode="2" aria-pressed="false">Reflex only</button></div>
+<div class="row"><button id="next">New bin</button><button id="again">Again</button><button id="push">Push her</button></div>
+<div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="mind" aria-pressed="false">Show her guess</button><button id="slow" aria-pressed="false">Slow</button></div>
+<label>Senses<select id="sense"><option value="0">All senses</option><option value="1">Eyes closed</option><option value="2">Lights dim</option><option value="3">No touch</option><option value="4">No sense of trunk tilt</option><option value="5">No foot pressure</option><option value="6">No muscle length</option></select></label>
+<label>Bin height<input id="rim" type="range" min="0.55" max="0.8" step="0.01" value="0.67"><output></output></label>
+<label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
+<label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
+<p id="feel"></p>
+RESULTS
+<p>The small pictures are exactly what her eyes give her: brightness and redness, with noise, 10 times each second, 0.1 s late. She never gets the place of the bin or the core. The ring of “Show her guess” is where she thinks the core is.</p>
+<p>Her hand in the simulation has two fingers and a thumb. The middle, ring and little finger of the picture move together, and the fingers of the picture are straighter than the simulated ones, so a finger can look up to about 1 cm away from what it touches. The legs of the bin are only a picture.</p>
+<p><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/ana-push/">Push Ana</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/">The first flat arm</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/rummage-ana.md">Method, results and limits</a></p>
+</div>
+<script src="ana.js?v=1" type="module"></script>

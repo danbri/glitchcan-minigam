@@ -1,0 +1,32 @@
+//! WebAssembly surface for docs/studies/rummage/ana.html: Ana (rummage::d3) reaches into the bin. The page can choose the case, the controller,
+//! the senses, and push her. It cannot set a pose. Build: see docs/people-body/rummage-ana.md.
+use rummage::{d3::{body::*, brain::*, eye, math::*, task::*, world::*}, sim::Rng};
+use std::sync::Arc;
+struct App { env: Env, script: Script, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool }
+static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new();
+#[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
+#[allow(static_mut_refs)] fn model() -> (Arc<Model>, Arc<Vec<V3>>) { unsafe { MODEL.get_or_insert_with(|| (Arc::new(ana()), Arc::new(eye::rays()))).clone() } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_learned() { unsafe { PI = Some(Brain::load(&BYTES).0); } }
+fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length][k as usize % 7] }
+/// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
+#[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }
+#[no_mangle] pub extern "C" fn bin_strength(s: f64) { let a = app(); if !a.down { a.env.sim.case.strength = s; } }
+#[no_mangle] pub extern "C" fn bin_sense(k: u32) { let a = app(); a.seen = cut(k); a.env.cut = a.seen; a.env.sim.case.light = if a.seen == Cut::Dim { 0.2 } else { 1.0 }; }
+/// An impulse (N s) at the chest.
+#[no_mangle] pub extern "C" fn bin_push(x: f64, z: f64) { app().env.sim.ext = [x, 0.0, z]; }
+#[no_mangle] pub extern "C" fn bin_rest(b: usize, k: usize) -> f64 { model().0.links[b].rest[k] }
+/// One control step (1/30 s).
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_step() {
+    let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
+    if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.floor = true; a.env.sim.case.strength = 0.02; } for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
+    let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) => { a.script.go(&mut a.env); } _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
+/// [0 time, 1 won, 2 fell, 3 grips, 4 steps held, 5 objects, 6 contacts, 7 finite, 8..14 bin near, side, width, span, depth, rim, 14..17 believed core, 17..20 gaze point, 20..23 eye],
+/// from 24: 17 links x (place, rotation rows); from 228: 62 activations; from 290: 3 objects x (place, rotation, radius, colour); from 338: 480 image values;
+/// from 818: 11 touch; from 829: 8 feet (N); from 840: contacts x (place, force N), at most 48.
+#[no_mangle] pub extern "C" fn bin_state() -> *const f32 { let a = app(); let e = &a.env; let s = &e.sim; let c = &s.case; let mut o = vec![0f32; 1040]; let mut n = 0; let mut put = |x: f64| { o[n] = x as f32; n += 1; };
+    let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.lam[0] / DT > 0.3).take(48).collect();
+    for x in [e.t as f64 / 30.0, e.won as u8 as f64, a.down as u8 as f64, e.gripped() as u8 as f64, e.held as f64, s.objs.len() as f64, hits.len() as f64, s.finite() as u8 as f64, c.near, c.side, c.width, c.span, c.depth, c.rim] { put(x); } for x in e.believed_core() { put(x); } for x in e.view.at { put(x); } for x in e.view.o { put(x); } put(0.0);
+    for b in 0..NB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } } for x in s.act { put(x); }
+    for i in 0..3 { match s.objs.get(i) { Some(b) => { for x in b.x { put(x); } for r in qmat(b.q) { for x in r { put(x); } } put(b.caps[0].2); for x in b.colour { put(x); } } None => for _ in 0..16 { put(0.0); } } }
+    for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT); } a.out = o; a.out.as_ptr() }
