@@ -108,3 +108,10 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - Why not `src/worlds/orchard-head.js`: its pass is tied to the light, the scan and the posture of the orchard. Nothing of the orchard is changed. A later step can give the orchard this head.
 - Data (about 3.9 MB with the body) is fetched, not packed. `Lucid-Goose.html` finds it only beside the app.
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
+
+### Two ways to the field (22 December, 23:30 UTC)
+The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
+- **Analytic head** (branch `wip/sdf-head`): a list of parameters, fitted to the present face. Few bytes, sharp at each distance, and the muscles move the parameters. Method only: the code of complete Shadertoy scenes is not free to copy.
+- **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
+- Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
+- Special layers: hair (strands), lashes and brows.
