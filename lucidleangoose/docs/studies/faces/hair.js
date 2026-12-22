@@ -1,8 +1,12 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=1'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=2'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
+/** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
+export const LEVELS = { near: [1, 16], middle: [.4, 8], far: [.1, 4], phone: [.75, 12] }
+export const WIDTH = .00009, WIDE = 3, LEAST = .75 // width of a ribbon at the full number of strands, in hairs; least width in pixels
+export const levelOf = (g, name, most) => { const [share, seg] = LEVELS[name]; return { share, seg: g.S.window ? Math.max(6, seg) : seg, wide: WIDE * FULL / most / share } }
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], along = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k], flat = (d, n) => unit(along(d, n, -dot(d, n)))
 export const random = seed => { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -47,7 +51,7 @@ export const frameOf = person => { const s = person.size, m = person.move; retur
 function comb(S, zone, q, n) {
   const [X, Y, Z] = q, down = [0, -1, 0]; let c
   if (S.flow === 'out') return unit(along(n, [0, .75, -.15], step(2, 8, Z)))
-  if (zone === 2) return flat([S.fringe.sweep, -.5, 1], n)
+  if (zone === 2) return flat([S.fringe.sweep + (S.fringe.fan ?? 0) * X, -.5, 1], n)
   const w = [X - WHORL[0], Y - WHORL[1], Z - WHORL[2]], r = len(w), radial = flat(w, n), spin = cross(n, radial), twist = 1.1 * Math.exp(-r / 3.2), whorl = unit([0, 1, 2].map(k => radial[k] * Math.cos(twist) + spin[k] * Math.sin(twist)))
   if (S.flow === 'part') { const s = zone === 3 ? clamp(X / 3, -1, 1) : zone ? 1 : -1, behind = step(-1, -6, Z), high = step(6, 12, Y); c = flat([s * mix(1, .06, behind), -.55, mix(-.42, -.1, behind) * high], n); return unit(along(c, whorl, .6 * behind * high)) }
   const side = step(5, 7.6, Math.abs(X)); if (S.flow === 'swept') { const s = -Math.sign(S.part), front = step(-6, -2, Z), over = S.order ? 1 - step(-2.5, 3, X * -s - Math.abs(S.part)) : zone ? 0 : 1, high = step(6, 9, Y); c = unit(along(whorl, flat([s * mix(-1, 1, over), mix(-.8, .1, over), mix(-.5, -.12, over)], n), 3 * front * high * (S.order ?? 1))); return unit(along(c, flat([0, -1, -.55], n), 1.6 * side * (over ? 1 - high * step(4, 0, X * s) : 1))) }
@@ -61,6 +65,7 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
   let L = lengthAt(S, X, Y, Z) * mix(.94, 1.04, rnd()); if (zone === 2) L = 12
   if (S.form) { const { at, r } = S.form; let a = 0; const way = comb(S, 0, q, nc); for (let k = 0; k < 16; k++) { const p = along(q, way, a), e = Math.hypot((p[0] - at[0]) / r[0], (p[1] - at[1]) / r[1], (p[2] - at[2]) / r[2]); a += (1 - e) * r[0] * .6; if (a < 0) a = 0 } L = Math.max(.5, a) * mix(.93, 1.05, rnd()) * (1 + .05 * noise(X * .5, Y * .5, Z * .5 + S.seed)) }
   let d = unit(along(comb(S, zone, q, nc), nc, S.flow === 'out' ? 0 : S.lift * 1.6)), p = root; { const m = S.mess ?? .12; d = unit(along(d, [rnd() - .5, rnd() - .5, rnd() - .5], 2 * m)) } const jx = .10 * noise(X, Y, Z + S.seed), jy = .10 * noise(X + 9, Y, Z), short = L < 14, roam = .09 * step(0, 6, L) * (S.roam ?? 1), way = [.36 + .2 * rnd(), 0, .3 + .2 * rnd()], turns = [6.3 * noise(X * .22, Z * .22, S.seed), 0, 6.3 * noise(X * .22, S.seed, Z * .22)]
+  const tail = .3 + 1.1 * rnd(), layer = (S.cut?.layer ?? 0) * rnd() ** 1.5
   for (let u = 0; u < L; u += ds) {
     const c = frame.cm(p); let sd = head.at(p[0], p[1], p[2], g) / s, gc = frame.back(g); const b = chest ? chest.at(p[0], p[1], p[2]) / s : 9; if (b < sd) { chest.at(p[0], p[1], p[2], g); sd = b; gc = frame.back(g) }
     if (S.flow === 'out') { d = unit([d[0] + .02 * (jx + rnd() - .5), d[1] - .010 * u * ds, d[2] + .02 * (jy + rnd() - .5)]) } else {
@@ -71,8 +76,8 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
       d = unit(d) }
     p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0012 * u + .0004, .003) + (b < 9 ? 0 : 0); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) }
     pts.push(p); const now = frame.cm(p)
-    if (zone === 2 && now[1] < S.fringe.cut + .10 * Math.abs(now[0]) * -1 + .35 * noise(X * 1.3, S.seed, Y) + .2) break
-    if (S.cut && zone !== 2 && now[1] < S.cut.y - S.cut.front * clamp(now[2] / 6, -1, 1) + .7 * noise(X * .8, Z * .8, S.seed)) break }
+    if (zone === 2 && now[1] < S.fringe.cut - (S.fringe.drop ?? 0) * step(3, 6, Math.abs(now[0])) * tail + .10 * Math.abs(now[0]) * -1 + .35 * noise(X * 1.3, S.seed, Y) + .2) break
+    if (S.cut && zone !== 2 && now[1] < S.cut.y + layer - S.cut.front * clamp(now[2] / 6, -1, 1) + .7 * noise(X * .8, Z * .8, S.seed)) break }
   // the same number of points on each guide, equal steps
   const sum = [0]; for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + len(along(pts[i], pts[i - 1], -1))); const all = sum.at(-1), o = new Float32Array(3 * POINTS); for (let k = 0, i = 0; k < POINTS; k++) { const w = all * k / (POINTS - 1); while (i < pts.length - 2 && sum[i + 1] < w) i++; const t = pts.length < 2 ? 0 : clamp((w - sum[i]) / (sum[i + 1] - sum[i] || 1)); for (let j = 0; j < 3; j++) o[3 * k + j] = mix(pts[i][j], (pts[i + 1] ?? pts[i])[j], t) }
   return { p: o, long: all }
@@ -117,16 +122,16 @@ export function groom(who, face, fields, most = FULL) {
   const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
   seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C)
-  roots.forEach((r, i) => { const z = zoneOf(S, ...frame.cm(r.p)), near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
+  roots.forEach((r, i) => { const q = frame.cm(r.p), blur = S.blur ?? 0, z = zoneOf(S, q[0] + (rnd() - .5) * .6 * blur, q[1], q[2] + (rnd() - .5) * 2.4 * blur), near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], mix(.86, 1.04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, rnd() < .5 ? -1 : 1, ...side, rnd()], 16 * i) })
+    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], mix(.86, 1.04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - .32 * rnd() ** 2.2 - (rnd() < .07 ? .4 * rnd() : 0), rag = rnd() < S.fly ? 1 : 0, small = mix(.3, 1, step(.02, .6, r.w))
-    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 200 + 55 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : 0, 255 * short * small], 8 * n); n++ }
+    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : 0, 255 * short * small], 8 * n); n++ }
   return { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
 }
 
@@ -138,7 +143,9 @@ export const GREY = [.045, .062, .10]
 /** Movement of the guides: position based, fixed step, in the world of the body. */
 export class Motion {
   constructor(g) { this.g = g; this.x = g.rest.slice(); this.old = g.rest.slice(); this.out = g.rest.slice(); this.owed = 0; this.time = 0; this.awake = 1; this.last = null; this.still = !(Math.max(...g.long) > .10); // short hair keeps its shape; the shader bends it in the wind
-    const { rest, head, chest, G } = g, P = POINTS; this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
+    const { rest, head, chest, G } = g, P = POINTS; this.a = new Float32Array(rest.length); this.b = new Float32Array(rest.length); this.near = new Uint16Array(4 * G)
+    for (let i = 0; i < G; i++) { const l = []; for (let j = 0; j < G; j++) if (j !== i) { let d = g.zone[i] === g.zone[j] ? 0 : .05; for (const k of [0, P >> 1, P - 1]) d += Math.hypot(...[0, 1, 2].map(q => rest[3 * (i * P + k) + q] - rest[3 * (j * P + k) + q])); l.push([d, j]) } l.sort((a, b) => a[0] - b[0]); for (let q = 0; q < 4; q++) this.near[4 * i + q] = l[q]?.[1] ?? i }
+    this.keep = new Float32Array(G * P); this.link = new Float32Array(G * P); for (let j = 1; j < G * P; j++) this.link[j] = Math.hypot(rest[3 * j] - rest[3 * j - 3], rest[3 * j + 1] - rest[3 * j - 2], rest[3 * j + 2] - rest[3 * j - 1]); for (let i = 0; i < G * P; i++) { const x = rest[3 * i], y = rest[3 * i + 1], z = rest[3 * i + 2]; this.keep[i] = .8 * Math.max(0, Math.min(head.at(x, y, z), chest ? chest.at(x, y, z) : 1, .03)) } }
   /** H, C: rest to world of head and chest (column order of Three.js, 16 numbers). wind: m/s in the world. calm: 0 to 1. Returns true when the picture changed. */
   step(dt, H, C, wind = [0, 0, 0], calm = 0) {
     if (this.still) return false; const h = 1 / 60, W = Math.hypot(...wind) * (1 - calm), pose = [...H, ...C]; if (!this.last || pose.some((v, i) => Math.abs(v - this.last[i]) > 2e-5) || W > .02) this.awake = 1.2; if (!this.last) this.last = pose; if (this.awake <= 0) return false; this.awake -= dt
@@ -151,7 +158,7 @@ export class Motion {
     for (let i = 0; i < G; i++) { const soft = clamp(long[i] / .25), free = 1 - mix(stiff, .5, 1 - soft)
       for (let k = 0; k < P; k++) { const j = i * P + k, o = 3 * j, a = rest[o], b = rest[o + 1], c = rest[o + 2], X = H[0] * a + H[4] * b + H[8] * c + H[12], Y = H[1] * a + H[5] * b + H[9] * c + H[13], Z = H[2] * a + H[6] * b + H[10] * c + H[14]; if (k < 2 || jump) { x[o] = old[o] = X; x[o + 1] = old[o + 1] = Y; x[o + 2] = old[o + 2] = Z; continue }
         const t = k / (P - 1), vx = clamp((x[o] - old[o]) * damp, -.05, .05), vy = clamp((x[o + 1] - old[o + 1]) * damp, -.05, .05), vz = clamp((x[o + 2] - old[o + 2]) * damp, -.05, .05); old[o] = x[o]; old[o + 1] = x[o + 1]; old[o + 2] = x[o + 2]
-        const gust = W ? (.55 + .45 * Math.sin(T * 2.3 + a * 9 + c * 7) + .35 * Math.sin(T * 5.9 + b * 21 + i * .7)) * t * 1.6 : 0; x[o] += vx + h * h * (gx + wind[0] * gust * (1 - calm)); x[o + 1] += vy + h * h * (gy + (wind[1] + .12 * W * Math.sin(T * 4.1 + i)) * gust * (1 - calm)); x[o + 2] += vz + h * h * (gz + wind[2] * gust * (1 - calm))
+        const gust = W ? (.55 + .45 * Math.sin(T * 2.3 + a * 9 + c * 7) + .35 * Math.sin(T * 5.9 + b * 21)) * t * 1.6 : 0; x[o] += vx + h * h * (gx + wind[0] * gust * (1 - calm)); x[o + 1] += vy + h * h * (gy + (wind[1] + .12 * W * Math.sin(T * 4.1 + a * 9)) * gust * (1 - calm)); x[o + 2] += vz + h * h * (gz + wind[2] * gust * (1 - calm))
         // shape: towards the rest place of the head, and towards the rest bend from the point before
         const p = o - 3, e = free * soft, whole = (1 - e) * (1 - .55 * t) * .5 + .012; let dx = X - x[o], dy = Y - x[o + 1], dz = Z - x[o + 2]; x[o] += dx * whole; x[o + 1] += dy * whole; x[o + 2] += dz * whole
         const ra = a - rest[p], rb = b - rest[p + 1], rc = c - rest[p + 2], bend = .10 + .25 * (1 - soft); dx = x[p] + H[0] * ra + H[4] * rb + H[8] * rc - x[o]; dy = x[p + 1] + H[1] * ra + H[5] * rb + H[9] * rc - x[o + 1]; dz = x[p + 2] + H[2] * ra + H[6] * rb + H[10] * rc - x[o + 2]; x[o] += dx * bend; x[o + 1] += dy * bend; x[o + 2] += dz * bend
@@ -160,8 +167,12 @@ export class Motion {
         // the length stays (follow the leader, Müller and others 2012)
         dx = x[o] - x[p]; dy = x[o + 1] - x[p + 1]; dz = x[o + 2] - x[p + 2]; const l = Math.hypot(dx, dy, dz) || 1, s = link[j] / l; x[o] = x[p] + dx * s; x[o + 1] = x[p + 1] + dy * s; x[o + 2] = x[p + 2] + dz * s } }
   }
-  /** The guides in the frame of the head, for the picture. */
-  pull(H) { const { x, out } = this; for (let o = 0; o < x.length; o += 3) { const a = x[o] - H[12], b = x[o + 1] - H[13], c = x[o + 2] - H[14]; out[o] = H[0] * a + H[1] * b + H[2] * c; out[o + 1] = H[4] * a + H[5] * b + H[6] * c; out[o + 2] = H[8] * a + H[9] * b + H[10] * c } }
+  /** The guides in the frame of the head, for the picture. Hairs rub on their neighbours and do not fold: each move is a mean along the guide and over the four nearest guides. */
+  pull(H) { const { x, out, near, a: A, b: B } = this, { rest, G } = this.g, P = POINTS, W = 3 * P
+    for (let o = 0; o < x.length; o += 3) { const a = x[o] - H[12], b = x[o + 1] - H[13], c = x[o + 2] - H[14]; A[o] = H[0] * a + H[1] * b + H[2] * c - rest[o]; A[o + 1] = H[4] * a + H[5] * b + H[6] * c - rest[o + 1]; A[o + 2] = H[8] * a + H[9] * b + H[10] * c - rest[o + 2] }
+    for (let i = 0; i < G; i++) for (let k = 0; k < W; k++) { const o = i * W + k; B[o] = .32 * A[o]; for (let q = 0; q < 4; q++) B[o] += .17 * A[near[4 * i + q] * W + k] }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < G; i++) { const o = i * W; for (let q = 0; q < 3; q++) { let was = B[o + q]; for (let k = 1; k < P; k++) { const j = o + 3 * k + q, now = B[j], next = k < P - 1 ? B[j + 3] : now; B[j] = .5 * now + .25 * (was + next); was = now } } }
+    for (let o = 0; o < x.length; o++) out[o] = rest[o] + B[o] }
 }
 
 /** How much light reaches each place in and near the hair: a small volume in the frame of the head. Red: first light, green: second light, blue: sky, alpha: hair density. */
@@ -184,9 +195,15 @@ export class Volume {
     const { n, h, sigma, solid, tau } = this, a = Math.abs(d[0]) > Math.abs(d[1]) ? Math.abs(d[0]) > Math.abs(d[2]) ? 0 : 2 : Math.abs(d[1]) > Math.abs(d[2]) ? 1 : 2, b = (a + 1) % 3, c = (a + 2) % 3, st = [1, n[0], n[0] * n[1]], up = d[a] > 0 ? 1 : -1, db = d[b] / Math.abs(d[a]), dc = d[c] / Math.abs(d[a]), l = h / Math.abs(d[a])
     for (let i = up > 0 ? n[a] - 1 : 0; i >= 0 && i < n[a]; i -= up) { const pi = i + up, open = pi < 0 || pi >= n[a]; for (let k = 0; k < n[c]; k++) for (let j = 0; j < n[b]; j++) { const o = i * st[a] + j * st[b] + k * st[c]; if (open) { tau[o] = 0; continue } const y = j + db, z = k + dc; if (y < 0 || z < 0 || y > n[b] - 1 || z > n[c] - 1) { tau[o] = 0; continue } const y0 = Math.min(y | 0, n[b] - 2), z0 = Math.min(z | 0, n[c] - 2), u = y - y0, v = z - z0, q = pi * st[a] + y0 * st[b] + z0 * st[c], f = m => tau[m] + (sigma[m] + solid[m]) * l; tau[o] = (f(q) * (1 - u) + f(q + st[b]) * u) * (1 - v) + (f(q + st[c]) * (1 - u) + f(q + st[b] + st[c]) * u) * v } } return tau
   }
-  /** lights: directions to the lights in the frame of the head. Returns true when the data changed. */
+  /** lights: directions to the lights in the frame of the head. The first call does all; later at most two directions in a call, so that a moving head costs little in each frame.
+   *  Returns true when the data changed. */
   light(lights) {
-    const same = (a, b) => a && b && dot(a, b) > .9995; let changed = false; if (!this.fresh) { this.sum.fill(0); const sky = [[0, 1, .1], [.7, .6, .1], [-.7, .6, .1], [.1, .55, .8], [.1, .55, -.8], [.9, -.3, .1], [0, -.35, .9], [0, -.35, -.9]], w = [.24, .15, .13, .13, .13, .10, .06, .06]; sky.forEach((d, i) => { const t = this.sweep(unit(d)); for (let o = 0; o < this.N; o++) this.sum[o] += w[i] * Math.exp(-.1 * t[o]) }); for (let o = 0; o < this.N; o++) this.data[4 * o + 2] = 255 * this.sum[o]; changed = true }
-    for (const i of [0, 1]) if (lights[i] && (!this.fresh || !same(this.dirs[i], lights[i]))) { const t = this.sweep(lights[i]); for (let o = 0; o < this.N; o++) this.data[4 * o + i] = 255 * Math.exp(-.1 * t[o]); this.dirs[i] = [...lights[i]]; changed = true } this.fresh = true; return changed
+    const same = (a, b) => a && b && dot(a, b) > .998, { N, data, sum } = this; let left = this.lit ? 2 : 99, changed = false; if (!this.fresh) { this.fresh = true; this.age = [1, 1]; if (!(this.sky < SKY.length)) { this.sky = 0; sum.fill(0) } }
+    for (const i of [0, 1]) if (left && lights[i] && (this.age[i] || !same(this.dirs[i], lights[i]))) { const t = this.sweep(lights[i]); for (let o = 0; o < N; o++) data[4 * o + i] = 255 * Math.exp(-.1 * t[o]); this.dirs[i] = [...lights[i]]; this.age[i] = 0; changed = true; left-- }
+    while (left && this.sky < SKY.length) { const [w, ...d] = SKY[this.sky], t = this.sweep(unit(d)); for (let o = 0; o < N; o++) sum[o] += w * Math.exp(-.1 * t[o]); left--; if (++this.sky === SKY.length) { for (let o = 0; o < N; o++) data[4 * o + 2] = 255 * sum[o]; changed = true } }
+    this.lit = true; return changed
   }
 }
+const SKY = [[.24, 0, 1, .1], [.15, .7, .6, .1], [.13, -.7, .6, .1], [.13, .1, .55, .8], [.13, .1, .55, -.8], [.10, .9, -.3, .1], [.06, 0, -.35, .9], [.06, 0, -.35, -.9]] // share and direction; choice
+/** The distance field of the head as RGBA8: direction out (0 to 1 for -1 to 1), then distance (0 to 1 for -32 to 32 mm). */
+export function shell({ n, v }) { const d = new Uint8Array(4 * v.length), [X, Y, Z] = n, id = (i, j, k) => Math.min(X - 1, Math.max(0, i)) + X * (Math.min(Y - 1, Math.max(0, j)) + Y * Math.min(Z - 1, Math.max(0, k))); for (let k = 0, o = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, o++) { const g = [v[id(i + 1, j, k)] - v[id(i - 1, j, k)], v[id(i, j + 1, k)] - v[id(i, j - 1, k)], v[id(i, j, k + 1)] - v[id(i, j, k - 1)]], l = Math.hypot(...g) || 1; d.set([...g.map(q => 127.5 + 127.5 * q / l), 127.5 + v[o]], 4 * o) } return d }

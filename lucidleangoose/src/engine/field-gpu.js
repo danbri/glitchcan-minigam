@@ -1,4 +1,5 @@
-import { atlasSurface } from './atlas-surface.js'
+import { atlasSurface, lensOf } from './atlas-surface.js'
+import { fixedLayer } from './fixed-layer.js'
 import { finishPass } from './gpu-finish.js'
 import { finishSettings } from './looks.js'
 import { sceneOutputWGSL, sceneTarget } from './scene-output.js'
@@ -473,6 +474,8 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
   // format: what the stage presents (the swap chain, the readback copy, an XR surface); gpu.format: the scene's.
   const format = displayFormat
   const cache = atlas ? atlasSurface(device, format) : null
+  const galleryLayer = atlas ? fixedLayer(device, gpu.format, { maxShift: 0.03 }) : null
+  if (cache) cache.stats.galleryLayer = galleryLayer.stats
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
@@ -503,6 +506,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     disposed = false,
     serial = 0
   function invalidate() {
+    galleryLayer?.release()
     sceneDepth?.destroy()
     sceneDepth = sceneDepthView = null
     depth?.destroy()
@@ -516,8 +520,8 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     height = h
     const size = [width, height]
     // TEXTURE_BINDING: the finish (contact shade, haze, depth of field) and the styles read depth
-    // COPY_SRC: copied for the SDF fields' scene depth test.
-    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC })
+    // COPY_SRC for the fields' scene depth test. Atlas can also restore the studio's cached depth.
+    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | (atlas ? GPUTextureUsage.COPY_DST : 0) })
     if (readback) {
       target = device.createTexture({
         size,
@@ -563,6 +567,8 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     const started = performance.now()
     if (active !== world) {
       cache?.reset()
+      // Some destinations draw outside this stage. Release on leaving the studio.
+      if (galleryLayer && world.replaceLucid) world.cleanup(galleryLayer.release)
       layers?.dispose()
       active = world
       layers = world.atlas || (world.character && !world.preset) ? null : createWorldGPU(gpu, depthFormat)
@@ -725,81 +731,105 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     // three passes are always timed apart (no extra cut is made for it).
     const low = cut && half
     const apart = split || (low && !!timed)
-    let pass = scenePass(SCENE, true, !split && !cut)
-    if (outdoors) {
-      if (view.landscape) scenery.draw(pass, view)
-    } else if (!view.preset || view.preset.customSky) {
-      pass.setPipeline(gpu.studio)
-      pass.draw(3)
-    }
-    let depthCopy = null
     const profiled = []
-    if (low) {
-      layers?.draw(pass, view, true)
-      pass.end()
-      upsampler ??= createFieldUpsample(device, gpu.format, depthFormat)
-      const t = upsampler.prepare(encoder, depth, width, height)
-      if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
-      const fieldPass = encoder.beginRenderPass(upsampler.fieldPass(t, timed?.writes(FIELDS)))
-      layers?.drawFields(fieldPass, view)
-      for (const batch of batches) if (batch.draw(fieldPass, fieldFlags, t.meshView)) profiled.push(batch)
-      fieldPass.end()
-      pass = scenePass(apart ? AFTER : -1, false, true)
-      upsampler.composite(pass, t)
-    } else {
-      if (split || cut) {
+    function drawScene() {
+      let pass = scenePass(SCENE, true, !split && !cut)
+      if (outdoors) {
+        if (view.landscape) scenery.draw(pass, view)
+      } else if (!view.preset || view.preset.customSky) {
+        pass.setPipeline(gpu.studio)
+        pass.draw(3)
+      }
+      let depthCopy = null
+      if (low) {
         layers?.draw(pass, view, true)
         pass.end()
-        if (cut) {
-          sceneDepth ??= device.createTexture({
-            label: 'Scene depth for the SDF fields',
-            size: [width, height],
-            format: depthFormat,
-            usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
-          })
-          sceneDepthView ??= sceneDepth.createView()
-          encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
-          depthCopy = sceneDepthView
-          if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+        upsampler ??= createFieldUpsample(device, gpu.format, depthFormat)
+        const t = upsampler.prepare(encoder, depth, width, height)
+        if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+        const fieldPass = encoder.beginRenderPass(upsampler.fieldPass(t, timed?.writes(FIELDS)))
+        layers?.drawFields(fieldPass, view)
+        for (const batch of batches) if (batch.draw(fieldPass, fieldFlags, t.meshView)) profiled.push(batch)
+        fieldPass.end()
+        pass = scenePass(apart ? AFTER : -1, false, true)
+        upsampler.composite(pass, t)
+      } else {
+        if (split || cut) {
+          layers?.draw(pass, view, true)
+          pass.end()
+          if (cut) {
+            sceneDepth ??= device.createTexture({
+              label: 'Scene depth for the SDF fields',
+              size: [width, height],
+              format: depthFormat,
+              usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+            })
+            sceneDepthView ??= sceneDepth.createView()
+            encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
+            depthCopy = sceneDepthView
+            if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+          }
+          pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
+          layers?.drawFields(pass, view)
+        } else layers?.draw(pass, view)
+        for (const batch of batches) if (batch.draw(pass, fieldFlags, depthCopy)) profiled.push(batch)
+        if (split) {
+          pass.end()
+          pass = scenePass(AFTER, false, true)
         }
-        pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
-        layers?.drawFields(pass, view)
-      } else layers?.draw(pass, view)
-      for (const batch of batches) if (batch.draw(pass, fieldFlags, depthCopy)) profiled.push(batch)
-      if (split) {
-        pass.end()
-        pass = scenePass(AFTER, false, true)
       }
-    }
-    if (timed) timing.apart = apart
-    layers?.finish(pass, view)
-    if (outdoors && view.effects) effects.draw(pass, view)
-    if (patrol && view.effects && (view.pose.fire > 0.001 || view.lure.visible)) {
-      const model = view.actor.matrixWorld
-      effects.draw(pass, {
-        ...view,
-        vp: localVP.multiplyMatrices(vp, model),
-        eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
-      })
-    }
-    // Placed scenes' fires (worlds/placed.js world.fires: Squibb in Stromboli), in the dragon's own frame as the
-    // patrol's; one a frame (the fire pass has one uniform buffer), the first that burns.
-    if (!patrol && !outdoors && world.fires?.size) {
-      for (const f of world.fires) {
-        const fire = f()
-        if (!(fire.pose.fire > 0.001)) continue
-        effects ??= createFireGPU(device, gpu.format, depthFormat)
-        const model = fire.actor.matrixWorld
+      if (timed) timing.apart = apart
+      layers?.finish(pass, view)
+      if (outdoors && view.effects) effects.draw(pass, view)
+      if (patrol && view.effects && (view.pose.fire > 0.001 || view.lure.visible)) {
+        const model = view.actor.matrixWorld
         effects.draw(pass, {
           ...view,
-          ...fire,
           vp: localVP.multiplyMatrices(vp, model),
           eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
         })
-        break
       }
+      // Placed scenes' fires (worlds/placed.js world.fires: Squibb in Stromboli), in the dragon's own frame as the
+      // patrol's; one a frame (the fire pass has one uniform buffer), the first that burns.
+      if (!patrol && !outdoors && world.fires?.size) {
+        for (const f of world.fires) {
+          const fire = f()
+          if (!(fire.pose.fire > 0.001)) continue
+          effects ??= createFireGPU(device, gpu.format, depthFormat)
+          const model = fire.actor.matrixWorld
+          effects.draw(pass, {
+            ...view,
+            ...fire,
+            vp: localVP.multiplyMatrices(vp, model),
+            eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
+          })
+          break
+        }
+      }
+      pass.end()
     }
-    pass.end()
+    // openLucid's single editable studio field has fixed lights. Keep the
+    // compositor and Atlas presentation live, outside the cached scene pass.
+    const artwork = shared && world.replaceLucid && world.objects.get('sdf')
+    if (
+      artwork?.lucidField && !artwork.lucidAnimated && artwork.visible && artwork.material.visible &&
+      view.environment === 'studio' && !view.preset && !world.globe && !view.scene.fog &&
+      world.objects.size === 1 && !list.length && !world.fires?.size &&
+      camera.isPerspectiveCamera && texture !== styled
+    ) {
+      // The gallery and its inspector shift the lens centre even in landscape.
+      const m = camera.matrixWorld.elements
+      const lens = lensOf(projection)
+      const frame = {
+        eye: eye.toArray(), rt: m.slice(0, 3), up: m.slice(4, 7), fw: m.slice(8, 11).map((x) => -x),
+        lens: lens.slice(0, 4), depth: lens.slice(4),
+      }
+      const revision = [world.revision, artwork.id, artwork.editRevision, artwork.material.version, ...artwork.matrixWorld.elements].join('/')
+      galleryLayer.draw(encoder, frame, texture, depth, revision, drawScene, shared.mode === 'live')
+    } else {
+      if (galleryLayer?.stats.bytes) galleryLayer.release()
+      drawScene()
+    }
     const tallied = profiled.filter((b) => b.copyTally(encoder))
     view.readDriftPick?.(encoder)
     if (finishing)
@@ -874,6 +904,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     device,
     format,
     atlas: cache,
+    galleryLayer,
     /** The scene target (scene-output.js): { hdr, format, bytes, why }. */
     scene: gpu.scene,
     /** The finish of a headset's eyes on a float target (compositor-view.js sets it; null: the bare transform). */

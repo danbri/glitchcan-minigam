@@ -25,7 +25,7 @@ In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atl
 
 ## Current checks
 
-The orchard brings the total to 17 cards and 178 destinations, 180 with both gates open. The touch test preserved all 177 earlier IDs and links. The shell passed 21 routes at 11 viewport sizes. The standalone release is 24,140,035 bytes. The retained sample, skyline, orchard and market checks are in [the new report](orchard.md).
+The orchard brings the total to 17 cards and 178 destinations, 180 with both gates open. The touch test preserved all 177 earlier IDs and links. The shell passed 21 routes at 11 viewport sizes. The standalone release is 24,442,660 bytes. [Claudio and the fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) share the pier. See [how the dog is supported](claudio.md). The retained sample, skyline, orchard and market checks are in [the new report](orchard.md).
 
 ## Earlier evidence and failures
 
@@ -54,6 +54,32 @@ SMOKE=1 W=320 H=198 node scripts/atlas-player-browser.mjs 'titancity?place=marke
 OFFLINE=1 ENTRY=Lucid-Goose.html SMOKE=1 W=256 H=168 node scripts/atlas-player-browser.mjs 'orchid?view=ana' 'thames?light=day' dragon
 ```
 
-## Next experiment
+## Live camera motion
 
-Combine the live actor split with a moving camera. Export static world hits before drawing water or actors, reject occluded samples on camera changes and fill newly visible regions from the source field. Compare motion, stale foreground, memory and GPU time on the recorded paths. Keep Live as the default.
+The [fixed layer](../src/engine/fixed-layer.js) now reuses static geometry across small camera moves in the orchard, both Thames cameras and single, static, editable studio fields. Live is the default. The orchard still authors scenery as meshes and has no editable Lucid graph. Ana, wildlife, boats and water continue drawing independently. Drift City’s moving scene still needs a reliable static split.
+
+A stationary camera copies the exact source colour and reversed depth. On first motion [WebGPU](../src/engine/world-samples.js) reconstructs the original hits relative to the source eye and saves directions for the sky. A 16-byte record and 4-byte destination bin per pixel plus 256 bytes cost 1,267,456 additional bytes for one 320 × 198 layer. The cap is 2²¹ pixels. One set of hits can serve up to eight moving frames, within 32 mm in the orchard, 650 mm on the river or 30 mm in the studio and at most 0.025 change in each camera basis vector. Larger moves, edits, lens, lighting and size changes require a source redraw. The first settled frame also restores exact imagery. Only fresh source renders seed the cache.
+
+The closest logarithmic depth rank wins. A source index resolves ties. Winners retain source colour and projected floating-point depth. Newly exposed holes can borrow colour from a farther neighbour but get zero depth. That loses silhouettes and can leak background. Use the underlying geometry for collision and sensing. [Lean and Lake](../lean/Planet.md#atlas-surface-cache) verify packing, order and winner selection in exact arithmetic. Shader compilation, quantisation and reconstructed visibility need separate checks. A first WGSL version failed to convert unsigned pixel addresses to signed pairs. The explicit vector conversion now compiles in Chromium.
+
+### Measurement on 22 December
+
+Chromium, Google SwiftShader, 320 × 198, fixed scene time. Each row uses three sideways positions (6, 12, 18 mm or 80, 160, 240 mm for the river). Times are medians of sums of timestamp-query spans, with first-motion capture included in the sample. RGB error is the maximum frame mean absolute channel error on a 0–255 scale. The final column counts pixels out of 63,360 exceeding 20 in any channel on the worst frame. Every first settled frame differed from a fresh render on **zero pixels**.
+
+| View | Live pan ms | Fresh ms | Max RGB error | Pixels over 20 |
+| --- | ---: | ---: | ---: | ---: |
+| [Orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard) | 52.9 | 139.1 | 5.467 | 5,919 |
+| [Hand](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=hand&time=1) | 75.6 | 144.5 | 4.560 | 4,994 |
+| [Day pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=pier&light=day) | 491.0 | 826.1 | 0.672 | 587 |
+| [Night river](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=river&light=night) | 250.7 | 478.0 | 1.991 | 1,458 |
+| [Capsule](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#lucid/prim/capsule) | 32.2 | 62.7 | 0.406 | 174 |
+| [Sunflower](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#lucid/nature/sunflower) | 33.0 | 48.9 | 0.796 | 593 |
+
+The release rerun reproduced the orchard, day pier, capsule and sunflower errors. Concurrent software rendering made timings noisy. The first capsule pan even cost 75.2 ms against 70.4 ms fresh. The capsule edit (radius 0.2 to 0.45) triggered a rebuild. The portrait harvest picked six apples. These are short software runs. Mobile and hardware timings remain open.
+
+```sh
+LIVE_PAN=1 SITE_ROOT=app node scripts/atlas-replay-browser.mjs orchard 'orchard?view=hand&time=1' 'thames?view=pier&light=day' 'thames?view=river&light=night' lucid/prim/capsule lucid/nature/sunflower
+SITE_ROOT=app node scripts/orchard-browser.mjs
+```
+
+Next compare selective exact redraws around grass, disocclusions and thin foregrounds against a smaller movement budget. Retain the same comparison against each fresh view.

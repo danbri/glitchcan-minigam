@@ -84,6 +84,7 @@ bells, plucked chords) are only for the final test.** 7 % of the practice tracks
   environment cannot open that server. With it, the sizes of 70 real dancers could be measured with the same program. Until then the wanted sizes below are a design choice, not a measurement of people.
 
 Wanted size at full strength of the music (largest minus smallest): mass centre 5 cm up and down, 10 cm side to side, pelvis turn 18 degrees, chest twist 23 degrees, side bend 14 degrees, head nod 14 degrees, knees 14 degrees apart, hands 24 cm.
+The wanted size grows with the strength of the music: 0.4 of these sizes for quiet, 0.9 for usual and 1.5 for loud practice music (before 20:55 on 22 December: 0.3, 0.55 and 0.9, and the result was a shuffle).
 
 ## The judge of the practice, and the tricks that it must stop
 
@@ -93,8 +94,8 @@ finds the part that keeps a fixed relation with the beat: one cycle in 4 beats, 
 | trick | what stops it |
 |---|---|
 | One small knee bounce | Each kind of motion has its own limit. More of the same motion gives nothing. The style says which kinds count most, and it changes each 5 to 10 s |
-| Fast shaking | Only four slow relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
-| Motion a little late | The part a quarter cycle off is subtracted, 1.4 times since 20:00 on 22 December (0.7 before: turning points up to 80 ms off still paid) |
+| Fast shaking | Only four relations count. Motion with no relation costs, and so do acceleration and fast changes of the drive |
+| Motion a little late | The part a quarter cycle off is subtracted. At first turning points up to 80 to 160 ms from the beat still paid, and the network used that: each part of the body had its own delay, from -133 ms (hand) to +128 ms (side bend). Now a motion pays nothing when its turning points are 55 ms or more from the beat |
 | Large motion at all times | The wanted size follows the strength of the music. Too much costs |
 | Motion in silence | In a stop or in noise only stillness pays |
 | Extreme poses | Joints near their stops, a leaning trunk and a turned pelvis cost |
@@ -120,6 +121,9 @@ noise. Each motion is measured against its own track and against a track that th
 
 **One change, made before any final run.** At first rule 3 used the hidden number of the generator that says how full the arrangement is. A check on practice music showed that this number is almost not in the sound (correlation 0.05 to 0.2
 with what the ears give), so nobody can follow it. The strength is now the sound itself: level and onsets of the three bands over about one second. The limit of 0.3 did not change.
+
+**A third change: only Ana, 22 December 2026, 20:35, before any run on unheard music.** The owner: "Suspend all characters except Ana as they are lower quality". The test now uses Ana's body in all 240 dances, not twelve bodies. Practice uses her
+body with 3 and 6 % less and more mass and with 90 to 112 % strength. All limits stay. The numbers for the other bodies are kept, and `ALL=1` still runs the twelve.
 
 **A second change, also before any final run.** The judge became stricter about time. The share of motion in time comes from the judge, so this number is now lower for each dancer and each control. The rules did not change.
 

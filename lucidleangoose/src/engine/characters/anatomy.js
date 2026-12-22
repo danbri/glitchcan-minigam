@@ -12,7 +12,7 @@
 // +Y up, +Z forward. Docs: docs/crumble-c-anatomy-20261215.md; the skill
 // lucid/skills/lucid-rigging-and-physics, section "Muscle-driven characters".
 import { SoftXpbd } from './xpbd.js'
-import { createHingeTendon, hingeAnchors } from './hinge-tendon.js'
+import { createHingeTendon, hingeAnchors, twoHingeTendon } from './hinge-tendon.js'
 import { createSwingLimit, limitSwing } from './swing-limit.js'
 import { compileSoft, TISSUES } from '../../../../lucid/core/physics/soft-model.js'
 
@@ -142,7 +142,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     const L0 = m.fibre + m.slack
     return { ...m, j, L0, arm: m.sign * m.r, route: null, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius, gain: m.gain ?? 1 }
   })
-  const guided = muscles.filter(m => m.wrapRadius != null)
+  const guided = muscles.filter(m => m.wrapRadius != null || m.twoHinge)
   // Calibrate at the authored rest pose, including after a live limb resize.
   // Restrict this drive to a single hinge and a single winding of the guide.
   function fitGuide(m) {
@@ -150,6 +150,15 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     if (!limb || j.abduct || j.k < 1) throw Error('A guide needs an internal hinge')
     const parent = limb.joints[j.k - 1], old = m.route
     if (old && old.a === parent.length && old.b === j.length && old.s === parent.splay && old.t === j.splay) return
+    if (m.twoHinge) {
+      const path = twoHingeTendon(limb, m)
+      const p = path.solve(j.rest, parent.rest)
+      m.arm = p.arm
+      m.route = { path, rest:p.length, length:m.L0, angle:j.rest, rate:0, target:j.rest,
+        proximal:parent, proximalArm:p.proximalArm, proximalAngle:parent.rest, proximalRate:0,
+        a:parent.length, b:j.length, s:parent.splay, t:j.splay }
+      return
+    }
     const path = createHingeTendon({ ...hingeAnchors(limb, m), radius: m.wrapRadius })
     path.solve(j.lo)
     path.solve(j.hi)
@@ -1042,7 +1051,16 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
     // Save the scalar force sample before integration. solve() returns shared scratch.
     for (let n = 0; n < guided.length; n++) {
       const m = guided[n], r = m.route, j = m.j
-      const p = r.path.solve(j.angle)
+      const p = r.path.solve(j.angle, r.proximal?.angle)
+      if (r.proximal) {
+        r.proximalArm = p.proximalArm
+        r.proximalAngle = r.proximal.angle
+        r.proximalRate = r.proximal.rate
+        // A stance command requests net torque. Account for the other
+        // joint's tension from the preceding tick before recruiting its
+        // own antagonists. The force step still applies both torques.
+        if (solveOpts && Number.isFinite(r.proximal.stance)) r.proximal.ff -= p.proximalArm * m.force
+      }
       r.angle = j.angle
       r.rate = j.rate
       r.length = m.L0 + (p.length - r.rest)
@@ -1132,7 +1150,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       // Threshold length for this target angle (normalised to the optimal length).
       // Both drives use the last force sample for reflex feedback.
       if (m.route) m.route.target = target
-      const wanted = m.route ? m.L0 + (m.route.path.targetLength(target) - m.route.rest) : m.L0 - m.arm * (target - j.rest)
+      const wanted = m.route ? m.L0 + (m.route.path.targetLength(target, m.route.proximal?.rest) - m.route.rest) : m.L0 - m.arm * (target - j.rest)
       const lambda = (wanted - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
       const st = solveOpts && j.stance === j.stance
@@ -1148,7 +1166,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       const j = m.j
       const L = m.route ? m.route.length : m.L0 - m.arm * (j.angle - j.rest)
       const lnorm = (L - m.slack) / m.optimal
-      const rate = (-m.arm * j.rate) / (m.vmax * m.optimal)
+      // Both joint velocities change the length of a two-joint muscle.
+      const other = m.route?.proximal
+      const rate = (-m.arm * j.rate - (other ? m.route.proximalArm * other.rate : 0)) / (m.vmax * m.optimal)
       m.lnorm = lnorm
       m.lv = rate
       // activation dynamics, faster to rise than to fall
@@ -1156,6 +1176,7 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       m.a += ((m.u - m.a) * h) / tau
       m.force = m.fmax * hill(m.a, lnorm, rate)
       j.torque += m.arm * m.force
+      if (other) other.torque += m.route.proximalArm * m.force
     }
   }
 
@@ -1240,6 +1261,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       // the limb's share of the weight: equal when standing; in the gait it rises after touchdown and falls before
       // lift-off (o.profile), so a limb about to lift is not asked to push
       l.share = !l.stanceOn ? 0 : level < 0.1 || !solveOpts.profile || l.phase >= gait.duty ? 1 : max(0.05, sin((PI * l.phase) / gait.duty)) ** solveOpts.profile
+      // A species can bias the motor to match an off-centre trunk.
+      // Contact forces themselves are still solved at the pads.
+      l.share *= l.supportWeight ?? 1
       holding += l.share
     }
     let W = max(0, M * G - (force ? force[1] : 0))
@@ -1579,7 +1603,8 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
       let toward = m.o, length = m.L0 - m.arm * (m.j.angle - m.j.rest), route
       if (m.route) {
         const { path, rest, angle, rate } = m.route
-        const p = path.solve(m.j.angle)
+        const other = m.route.proximal
+        const p = path.solve(m.j.angle, other?.angle)
         length = m.L0 + (p.length - rest)
         if (p.arc) {
           const limb = m.j.limb, off = path.point(p.exit, [0, 0, 0])
@@ -1587,8 +1612,13 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
           off[0] *= limb.side
           toward = segmentPoint(limb, m.j.k - 1, 1, off, [0, 0, 0])
         }
-        route = { arm: p.arm, arc: p.arc, length: p.length, speed: -p.arm * m.j.rate,
+        route = { arm: p.arm, arc: p.arc ?? 0, length: p.length, speed: -p.arm * m.j.rate - (other ? p.proximalArm * other.rate : 0),
           forceSample: { angle, rate, length: m.route.length, arm: m.arm, torque: m.arm * m.force } }
+        if (other) {
+          const { proximalAngle, proximalRate, proximalArm } = m.route
+          route.proximal = { joint:other.name, arm:p.proximalArm }
+          route.forceSample.proximal = { angle:proximalAngle, rate:proximalRate, arm:proximalArm, torque:proximalArm*m.force }
+        }
       }
       const d = [toward[0] - m.i[0], toward[1] - m.i[1], toward[2] - m.i[2]]
       const l = hypot(d[0], d[1], d[2]) || 1
@@ -1634,6 +1664,9 @@ export function createAnatomy(body, { soft = null, groundPose = null } = {}) {
  */
 export function softLayer(body, muscles, fat) {
   const r4 = (v) => v.map((x) => +x.toFixed(4))
+  // Zero inverse mass pins a particle. Rounding kilograms to tenths
+  // froze small animals' muscles and fat below 50 g.
+  const kg = (mass) => mass < 0.1 ? +mass.toPrecision(6) : +mass.toFixed(1)
   const points = [],
     constraints = [],
     skin = []
@@ -1645,7 +1678,7 @@ export function softLayer(body, muscles, fat) {
       { id: m.name + '.origin', at: r4(m.o), pose: true, from: m.origin },
       { id: m.name + '.insertion', at: r4(m.i), pose: true, from: m.insertion },
       { id: m.name + '.guide', at: r4(mid), pose: true, from: 'midpoint of the tendons, lifted out by the bulge' },
-      { id: m.name, at: r4(mid), tissue: 'muscle', mass: +(TISSUES.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)).toFixed(1) },
+      { id: m.name, at: r4(mid), tissue: 'muscle', mass: kg(TISSUES.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)) },
     )
     constraints.push(
       { type: 'distance', a: m.name + '.origin', b: m.name, tissue: 'tendon', span: half },
@@ -1657,7 +1690,7 @@ export function softLayer(body, muscles, fat) {
   for (const f of fat) {
     points.push(
       { id: f.name + '.home', at: r4(f.home), pose: true, from: f.at },
-      { id: f.name, at: r4(f.home), tissue: 'fat', mass: +f.mass.toFixed(1) },
+      { id: f.name, at: r4(f.home), tissue: 'fat', mass: kg(f.mass) },
     )
     constraints.push({ type: 'spring', a: f.name, b: f.name + '.home', tissue: 'fat' })
     skin.push({ shape: f.name, kind: 'point', point: f.name })

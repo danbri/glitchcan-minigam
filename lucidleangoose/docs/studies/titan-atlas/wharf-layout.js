@@ -29,6 +29,7 @@ export function wildlife() {
   const pair = [
     position(
       {
+        name: 'Fox',
         program: vixen,
         animal: 1,
         pose(t) {
@@ -48,6 +49,7 @@ export function wildlife() {
     ),
     position(
       {
+        name: 'Gull',
         program: perch,
         animal: 2,
         pose(t) {
@@ -61,6 +63,7 @@ export function wildlife() {
     ),
     position(
       {
+        name: 'Gull',
         program: flight,
         animal: 2,
         pose(t) {
