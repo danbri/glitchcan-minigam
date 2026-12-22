@@ -1,7 +1,7 @@
 //! The 3D solver. Ana is a tree of links in reduced coordinates, so a joint cannot open. Contacts and friction are impulses that act
 //! equally and oppositely (projected Gauss-Seidel with a true circular cone). Muscles, tissue damping and joint stops act between two
 //! links only, and enter as a linearised implicit term. No other force exists except gravity and a push that a test asks for.
-use super::{body::*, math::*};
+use super::{body::*, human::range, math::*};
 use crate::sim::Rng;
 use libm::{cos, sin, sqrt};
 pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.81; pub const WALL: f64 = 0.008; pub const MAXO: usize = 3;
@@ -25,6 +25,8 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
     pub floor: bool,
     /// Step reflex (step.rs). None in practice: then the feet stay where they are.
     pub stepper: Option<super::step::Stepper>,
+    /// Protective reaction after the balance is lost (fall.rs). None in practice.
+    pub tumble: Option<super::fall::Tumble>,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
 #[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
@@ -32,7 +34,7 @@ pub const NR: usize = 17;
 /// lead time of the mass centre, gain on its error (x, z), pelvis stiffness (pitch, roll, yaw), its damping, stance stiffness and damping of the legs (hip pitch, others), spine stiffness (flexion, others), damping, arm damping scale, neck stiffness, knee stiffness, place of the wanted pressure in front of the ankle (m)
 pub const REFLEX: Reflex = Reflex { p: [0.4234, 1.0004, 0.6246, 16.5, 69.6, 154.8, 23.5, 13.5, 132.9, 16.3, 24.9, 75.8, 46.5, 2.043, 15.0, 92.4, 0.0477] };
 
-fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
+pub fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
     let (d1, d2, r) = (sub(q1, p1), sub(q2, p2), sub(p1, p2)); let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r)); let c = dot(d1, r); let b = dot(d1, d2); let den = a * e - b * b;
     let mut s = if den > 1e-10 * a * e + 1e-18 { ((b * f - c * e) / den).clamp(0.0, 1.0) } else { 0.5 }; let mut t = if e > 1e-14 { (b * s + f) / e } else { 0.0 };
     if !(0.0..=1.0).contains(&t) { t = t.clamp(0.0, 1.0); s = if a > 1e-14 { ((b * t - c) / a).clamp(0.0, 1.0) } else { 0.0 }; }
@@ -40,6 +42,8 @@ fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> (V3, V3) {
 }
 fn clampbox(p: V3, w: &Wall) -> V3 { [p[0].clamp(w.lo[0], w.hi[0]), p[1].clamp(w.lo[1], w.hi[1]), p[2].clamp(w.lo[2], w.hi[2])] }
 
+/// Moment (N m) and stiffness of the tissue at x rad past the limit (negative: before it). It rises as a square in the soft zone.
+fn tissue(x: f64, stop: f64, t: [f64; 3], span: f64) -> (f64, f64) { let w = t[1].min(0.2 * span); if x <= -w { (0.0, 0.0) } else if x < 0.0 { let u = (x + w) / w; let m = t[0] * stop; (m * u * u, 2.0 * m * u / w) } else { (t[0] * stop + stop * x, stop) } }
 impl Kin { fn new() -> Kin { Kin { r: [EYE; NB], p: [[0.0; 3]; NB], s: [Sv::default(); ND], vel: [Sv::default(); NB], comp: [Mass::default(); NB], com: [0.0; 3], vcom: [0.0; 3], m: Box::new([[0.0; ND]; ND]), bias: [0.0; ND] } } }
 impl Obj {
     fn refresh(&mut self) { self.r = qmat(self.q); }
@@ -56,7 +60,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None };
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
@@ -112,6 +116,7 @@ impl Sim {
     /// Posture and balance reflex. It uses joint angles and speeds, the tilt and turning rate of the pelvis, and the known weight of a
     /// nominal body. It asks the legs for the ground force that returns the mass centre over the feet, inside the soles.
     pub fn balance(&self) -> [f64; NJ] {
+        if let Some(f) = &self.tumble { return self.protect(f); }
         let p = &self.reflex.p; let k = &self.kin; let md = &*self.model; let mut t = [0.0; NJ]; let o = self.x;
         for d in 6..ND { let c = &k.comp[md.hinges[d - 6].body]; t[d - 6] = -k.s[d].dot(Sf { n: cross(c.c, [0.0, -G, 0.0]), f: [0.0, -G * c.m, 0.0] }); }
         let mid = self.mid_feet(); let feet = [self.place(RFOOT, [0.0, -FLOOR, 0.0]), self.place(LFOOT, [0.0, -FLOOR, 0.0])]; let h = (k.com[1] - mid[1]).max(0.4);
@@ -142,7 +147,7 @@ impl Sim {
     }
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
-        self.plan(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+        self.plan(); self.fall_on(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
@@ -154,11 +159,16 @@ impl Sim {
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] += (u[m] - self.act[m]) * DT / (tc + DT);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
-            k += p.damp * 0.25; t -= p.damp * 0.25 * qd; let e = if q < p.lo { q - p.lo } else if q > p.hi { q - p.hi } else { 0.0 };
-            if e != 0.0 { let c = 0.02 * p.stop; t -= p.stop * (e + DT * qd) + c * qd; k += c + DT * p.stop; }
+            k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
+            // Ligaments: a soft zone before the limit, then a stiff stop.
+            let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] = t; kd[d] = k; }
+        // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
+        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(x[i], md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
+            let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
         // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
         let mut l = self.kin.m.clone(); let mut b = [0.0; ND]; for d in 0..ND { l[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - self.kin.bias[d]); }
+        for (a, g, c) in &ties { for i in 0..3 { for j in 0..=i { l[a + i][a + j] += DT * c * g[i] * g[j]; } } }
         if self.steps == self.case.when && (self.case.push[0] != 0.0 || self.case.push[1] != 0.0) { self.ext = [self.case.push[0], 0.0, self.case.push[1]]; }
         if self.ext != [0.0; 3] { let at = sub(self.place(CHEST, [0.0, 0.25, 0.0]), self.x); let w = Sf { n: cross(at, self.ext), f: self.ext }; let mut d = md.first[CHEST] + md.count[CHEST] - 1; loop { b[d] += self.kin.s[d].dot(w); d = md.parent[d]; if d == NONE { break; } } }
         let mut di = [0.0; ND]; for i in (0..ND).rev() { let e = 1.0 / l[i][i]; let anc = &md.depth[i]; for (n, &j) in anc.iter().enumerate() { let a = l[i][j] * e; for &g in &anc[n..] { l[j][g] -= a * l[i][g]; } l[i][j] = a; } di[i] = sqrt(e); }
@@ -209,8 +219,6 @@ impl Sim {
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
         if body && self.floor {
             for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
-            // The left arm has no practice shape: elbow, wrist, hand.
-            for (e, (b, at, r)) in [(LUPPER, [-0.012, -0.2785, -0.041], 0.040), (LUPPER + 1, [0.003, -0.216, -0.008], 0.031), (LUPPER + 1, [0.0, -0.30, -0.008], 0.020)].into_iter().enumerate() { let x = self.place(b, at); if x[1] < r + M { self.touch((63, e, 0), b, GROUND, 9, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 3.0e4, 400.0); } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
@@ -222,10 +230,12 @@ impl Sim {
                     let nrm = if l > 1e-6 { mul(e, 1.0 / l) } else { let mut v = [0.0; 3]; let c = add(p, mul(dir, 0.5)); v[w.n] = if c[w.n] >= w.lo[w.n] { 1.0 } else { -1.0 }; v }; s.touch((id, wn, tag), b, STATIC, zone, 0, add(y, mul(nrm, WALL)), nrm, l - r - WALL, f, k, d); };
                 put(self, t, 0); if !ball && len(dir) > 0.02 { for (e, tag) in [(0.0, 1), (1.0, 2)] { if (e - t).abs() > 0.3 { put(self, e, tag); } } } } }
             if !me && p[1].min(q[1]) < r + M { for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((id, 61, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.5, 3.0e4, 30.0); } if p == q { break; } } }
-            for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone == 9 || zone == 10 { continue; } wake |= me & self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }
+            for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone >= 9 && zone < 20 { continue; } wake |= me & self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }
             // The digits can touch each other.
             if zone < 4 && me { for j in i + 1..first { let (b2, id2, z2, p2, q2, r2) = ws[j]; if z2 == 4 || z2 == 5 { self.caps((id, id2, 1), b, b2, zone, z2, (p, q, r), (p2, q2, r2), mu, 1.0e4, 25.0); } } }
         }
+        // Her own parts press on each other.
+        if body { let e: Vec<(V3, V3, f64)> = md.parts.iter().map(|c| (self.place(c.body, c.a), self.place(c.body, c.b), c.r)).collect(); for &(i, j, z) in &md.own { let (a, b) = (&md.parts[i], &md.parts[j]); let mut p = e[i]; p.2 += z; self.caps((70 + i, j, 0), a.body, b.body, a.zone, b.zone, p, e[j], 0.4, 2.0e4, 300.0); } }
         self.walls = walls; if wake { self.asleep = false; self.calm = 0; }
     }
     fn caps(&mut self, id: (usize, usize, usize), a: usize, b: usize, za: usize, zb: usize, p: (V3, V3, f64), q: (V3, V3, f64), mu: f64, k: f64, d: f64) -> bool {
@@ -235,6 +245,8 @@ impl Sim {
     /// Normal force between two things, N.
     pub fn push(&self, a: usize, b: usize) -> f64 { self.contacts.iter().filter(|c| (c.a == a && c.b == b) || (c.a == b && c.b == a)).map(|c| c.lam[0] / DT).sum() }
     pub fn worst_gap(&self) -> f64 { self.contacts.iter().map(|c| c.gap).fold(0.0, f64::min) }
+    /// She has fallen. This is what the pages do then: the protective reaction starts, and her whole body can touch the ground.
+    pub fn drop(&mut self) { self.floor = true; self.stepper = None; if self.tumble.is_none() { self.tumble = Some(super::fall::Tumble::new(self)); } }
     pub fn finite(&self) -> bool { self.qd.iter().chain(&self.q).chain(&self.x).all(|x| x.is_finite() && x.abs() < 500.0) && self.objs.iter().all(|o| o.x.iter().chain(&o.v).all(|x| x.is_finite() && x.abs() < 500.0)) }
     /// Lost: the mass centre is low, or it is far outside the feet, or the trunk, a hip or a knee is at the ground.
     pub fn fallen(&self) -> bool { let c = self.kin.com; let m = self.mid_feet(); c[1] < 0.58 || self.stepper.is_none() && ((c[0] - m[0]).abs() > 0.32 || (c[2] - m[2]).abs() > 0.36) || self.x[1] < 0.55 || self.kin.p[CHEST][1] < 0.5 || self.kin.p[11][1] < 0.12 || self.kin.p[14][1] < 0.12 }

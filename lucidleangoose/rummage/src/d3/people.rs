@@ -73,8 +73,8 @@ pub fn person(p: &Person) -> Model {
     let total: f64 = md.links.iter().map(|l| l.m).sum(); let share: Vec<f64> = md.links.iter().enumerate().map(|(b, l)| { let z = size(b); l.m * z[0] * z[1] * z[2] * sex(b)[0] }).collect(); let fix = total / share.iter().sum::<f64>();
     for (b, l) in md.links.iter_mut().enumerate() { let z = size(b); let x = sex(b); let m = share[b] * fix; let g = m / l.m; l.m = m; l.c = [l.c[0] * z[0], l.c[1] * z[1] * x[1], l.c[2] * z[2] + if b == 10 || b == 13 { 0.45 * lean(b) } else { 0.0 }];
         l.i = [l.i[0] * g * (z[1] * x[2]).powi(2), l.i[1] * g * z[0] * z[2] * x[3] * x[3], l.i[2] * g * (z[1] * x[4]).powi(2)]; }
-    // Capsules follow the picture. Thickness of the man's mesh against the woman's, both with neutral shape: measured (docs, table 4).
-    for c in md.caps.iter_mut() { let b = c.body; let z = size(b); let (thick, broad) = if man { match b { PELVIS => (0.985, 1.044), CHEST => (1.015, 1.167), UPPER | LUPPER => (1.129, 1.0), FORE | 9 => (0.844, 1.0), 10 | 13 => (0.972, 1.0), 11 | 14 => (0.854, 1.0), _ => (1.0, 1.0) } } else { (1.0, 1.0) };
+    // Capsules follow the picture, for contact with the world and with her own parts. Thickness of the man's mesh against the woman's, both with neutral shape: measured (docs, table 4).
+    for c in md.caps.iter_mut().chain(md.parts.iter_mut()) { let b = c.body; let z = size(b); let (thick, broad) = if man { match b { PELVIS => (0.985, 1.044), CHEST => (1.015, 1.167), UPPER | LUPPER => (1.129, 1.0), FORE | 9 => (0.844, 1.0), 10 | 13 => (0.972, 1.0), 11 | 14 => (0.854, 1.0), _ => (1.0, 1.0) } } else { (1.0, 1.0) };
         if b == PELVIS || b == CHEST { let old = c.r; c.r *= z[0] * thick; for e in [&mut c.a, &mut c.b] { let half = (e[2].abs() + old) * z[2] * broad - c.r; e[1] *= z[1]; e[2] = e[2].signum() * half.max(0.02); } }
         else { c.r *= if (PALM..=THUMB).contains(&b) { reach } else { z[0] * thick }; for e in [&mut c.a, &mut c.b] { for i in 0..3 { if i == 1 || (PALM..=THUMB).contains(&b) { e[i] *= z[1]; } } } if b == 10 || b == 13 { c.b[2] += lean(b); } } }
     // Muscles. Ana's peaks, (mass)^0.7 as in avbd-run.js, sex (Janssen 2000), age (Dodds 2014). Then in body units: moment / (mass x length).
@@ -82,8 +82,8 @@ pub fn person(p: &Person) -> Model {
     for j in 0..NJ { let arm = (ARM..RLEG).contains(&j); let x = if !man { 1.0 } else if arm { 1.424 } else { 1.276 }; dim.power[j] = pow(m, 0.7) * x * old / (m * p.len); for k in &mut md.pairs[j].peak { *k *= dim.power[j]; } }
     // Joint range. Hip flexion and shoulder: Stathokostas 2013, from 55 years. Lower back: Dreischarf 2014, 12 % of bending and 31 % of leaning back, reached at 60 (choice).
     let over = (p.age - 55.0).max(0.0) / 10.0; let back = ((p.age - 30.0) / 30.0).clamp(0.0, 1.0); let deg = std::f64::consts::PI / 180.0;
-    md.pairs[SPINE].hi *= 1.0 - 0.12 * back; md.pairs[SPINE].lo *= 1.0 - 0.31 * back;
-    for u in [ARM, LARM] { for j in [u, u + 1] { md.pairs[j].hi -= deg * over * if man { 5.0 } else { 6.0 }; } } for l in [RLEG, LLEG] { md.pairs[l].hi -= deg * over * if man { 6.0 } else { 7.0 }; }
+    md.pairs[SPINE].lim[1] *= 1.0 - 0.12 * back; md.pairs[SPINE].lim[0] *= 1.0 - 0.31 * back; md.shoulder.lower(deg * over * if man { 5.0 } else { 6.0 }); for l in [RLEG, LLEG] { md.pairs[l].lim[1] -= deg * over * if man { 6.0 } else { 7.0 }; }
+    md.own = super::human::pairs(&md.parts, &md.links);
     dim.ease = dim.power; md.dim = dim; md
 }
 /// The person of a word in a command line: a name or a number.
