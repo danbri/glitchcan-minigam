@@ -16,7 +16,19 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 14 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 20 Planet theorems.
+
+## Terrain cache
+
+For a base exponent of at least −7, level `i` uses slot
+`(i + baseExponent + 7) % 16`. Levels 0 through 15 have disjoint address
+ranges. If the base increases by one, the old level `i + 1` and the new
+level `i` share a slot. The same equality applies in reverse.
+
+Each slot holds a 99 × 99 grid. For x and z from 1 through 96, the slope
+reads at offsets ±1 and ±99 reach the intended neighbours in the same slot.
+These integer proofs cover the layout. The runtime still needs to check
+that the cached origin and sample spacing match before reusing data.
 
 ## Isolated compute check
 

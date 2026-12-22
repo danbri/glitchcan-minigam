@@ -94,6 +94,22 @@ try {
     ice: cave.reading.range,
   })
 
+  // Exercise the actual LOD bind group as the finest layer comes and goes.
+  const cycle = await page.evaluate(async () => {
+    const { gpu,pilot } = atlas
+    const pose = pilot.frame()
+    // Start away from the cave and ground fixtures so every origin is cold.
+    const records = []
+    for (const h of [8.7,4,2,1,.5,.25,.5,1,2,4,8.7]) {
+      gpu.render({...pose,eye:[512,h,512]},h)
+      await gpu.device.queue.onSubmittedWorkDone()
+      records.push(gpu.stats.lastUpdates)
+    }
+    return records
+  })
+  assert.deepEqual(cycle,[9,2,1,1,1,0,0,0,0,0,0])
+  console.log('GPU level fills', cycle.join(','))
+  assert.deepEqual(errors,[])
   await page.goto('https://atlas.test/?site=drift')
   const city = await frame()
   const lot = driftLots().find((b) => b.name === 'building:24,-31')
@@ -105,6 +121,15 @@ try {
   const tower = await frame(city.frames)
   hit(tower.reading, 3, 5)
   console.log('Drift', city.adapter, city.bodies, 'bodies, tower range', tower.reading.range)
+  await page.evaluate(()=>atlas.jump('orbit'))
+  await frame(tower.frames)
+  await page.mouse.click(179,120)
+  await page.waitForURL(/lat=.*lon=.*tour=1/)
+  await frame()
+  const dest = await page.evaluate(()=>[atlas.site.id,atlas.site.lat,atlas.site.lon,!!atlas.pilot.run])
+  assert.equal(dest[0],'custom')
+  assert.ok(dest[2]>42.04 && dest[3])
+  console.log('Globe tap',dest)
 } finally {
   await browser.close()
 }

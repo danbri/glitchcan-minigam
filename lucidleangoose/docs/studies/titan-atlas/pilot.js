@@ -1,6 +1,7 @@
 import {Vector3} from 'three/src/math/Vector3.js'
 import {flyCamera} from '../../../src/engine/flight-run.js'
 import {flatFrame} from '../../../src/engine/flight.js'
+import {lensScale} from '../../../src/engine/planet-gpu.js'
 import {RADIUS} from '../titan-flight/plan.js'
 import {frameAt,TITAN_DESTINATIONS,lon180} from '../../../src/worlds/titan-sites.js'
 import {HALL} from '../../../src/worlds/drift-splat-sites.js'
@@ -20,12 +21,28 @@ export function locate(query){
       s={name:lat.toFixed(2)+'°, '+lon.toFixed(2)+'°',lat,lon,mode:1,id:'custom'}
       const point=new Vector3().setFromSphericalCoords(1,(90-lat)*rad,lon*rad)
       const region=sites.find(t=>point.distanceTo(new Vector3().setFromSphericalCoords(1,(90-t.lat)*rad,t.lon*rad))<.00005)
-      if(region)s.mode=region.mode===3?1:region.mode
+      if(region)s=region
     }
   }
   const lat=s.lat*rad,l=Math.abs(s.lat)===90?0:s.lon*rad
   const {E,U,N}=frameAt([Math.cos(lat)*Math.cos(l),Math.sin(lat),Math.cos(lat)*Math.sin(l)])
   return {...s,U,E,S:N.map(x=>-x)}
+}
+// Pick the same unit sphere as heavens(). Use the submitted pose so a
+// queued navigation event cannot shift a landing point under the finger.
+export function landingAt(site,frame,x,y,w,h){
+  const f=lensScale(w,h)
+  const ray=new Vector3(...frame.fw)
+    .addScaledVector(new Vector3(...frame.rt), (2*x-w)/h*f)
+    .addScaledVector(new Vector3(...frame.up), (1-2*y/h)*f).normalize()
+  const o=new Vector3(...frame.eye).sub(origin).divideScalar(RADIUS)
+  const b=o.dot(ray)
+  const disc=1-o.clone().cross(ray).lengthSq()
+  if(disc<0||b>=0)return null
+  const hit=o.addScaledVector(ray,-b-Math.sqrt(disc)).normalize()
+  const point=new Vector3(...site.U).multiplyScalar(hit.y)
+    .addScaledVector(new Vector3(...site.E),hit.x).addScaledVector(new Vector3(...site.S),hit.z)
+  return {lat:Math.atan2(point.y,Math.hypot(point.x,point.z))/rad,lon:lon180(Math.atan2(point.z,point.x)/rad)}
 }
 export function stopsFor(site,sample){
   const city=site.mode===3
@@ -66,7 +83,7 @@ export class Pilot {
   frame(){return {eye:this.eye.toArray(),fw:this.direction.toArray(),rt:this.right.toArray(),up:this.right.cross(this.direction).toArray()}}
   jump(name){
     this.stop()
-    this.view=this.stops[name]?name:'land'
+    this.view=Object.hasOwn(this.stops,name)&&(!['exit','cave'].includes(name)||this.site.mode===4)?name:'land'
     this.eye.fromArray(this.stops[this.view].eye)
     this.target.fromArray(this.stops[this.view].target)
   }

@@ -1,7 +1,7 @@
 import {planetGPU} from '../../../src/engine/planet-gpu.js'
 import {driftLots} from '../../../src/worlds/drift-splat-sites.js'
 import {bind} from './controls.js'
-import {locate,sites,Pilot} from './pilot.js'
+import {locate,sites,Pilot,landingAt} from './pilot.js'
 const canvas=document.querySelector('canvas')
 const query=new URLSearchParams(location.search)
 const site=locate(query)
@@ -12,6 +12,14 @@ const act=fn=>(...args)=>{
   fn(...args);dirty=true;serial++
 }
 const ui=bind({title:site.name,sites,
+  pick:(x,y)=>{
+    if(!lastFrame||!pilot||pilot.view!=='orbit')return
+    const box=canvas.getBoundingClientRect()
+    const point=landingAt(site,lastFrame,(x-box.left)*canvas.width/box.width,
+      (y-box.top)*canvas.height/box.height,canvas.width,canvas.height)
+    if(!point)return
+    location.search=new URLSearchParams({lat:point.lat.toFixed(8),lon:point.lon.toFixed(8),tour:'1'})
+  },
   jump:act(view=>{pilot.jump(view);jumped=true}),
   tour:act(()=>{if(pilot.run)pilot.run.pause(!pilot.run.paused);else {pilot.tour();jumped=true}}),
   takeover:act(()=>pilot.stop()),

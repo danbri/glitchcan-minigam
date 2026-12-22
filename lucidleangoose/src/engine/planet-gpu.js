@@ -1,8 +1,9 @@
-import {cache,probe,GRID,SIDE,LEVELS,ROCKS,TREES,ICE_CAPACITY} from './planet-cache.js'
+import {cache,probe,terrainCache,GRID,SIDE,LEVELS,ROCKS,TREES,ICE_CAPACITY} from './planet-cache.js'
 import {optics,surfaces} from './planet-light.js'
 import {objects} from './planet-bodies.js'
 
 const R=2575000
+export const lensScale=(w,h)=>Math.max(.58,Math.min(1.02,.49*h/w))
 const metadata=(site,lots)=>{
   const u=site.U, point=u.map(x=>x*R),high=point.map(x=>Math.round(x/4096)*4096)
   const low=point.map((v,i)=>v-high[i])
@@ -87,32 +88,18 @@ export async function planetGPU(canvas,site,lots,fail) {
   const issue=await device.popErrorScope()
   if(issue)throw Error(issue.message)
   const stats={adapter:adapter.info?.description||adapter.info?.architecture||'WebGPU',bytes:buffers.reduce((s,b)=>s+b.size,0),bodies:count,levels:0,updates:0,ice:0,frames:0}
-  let datum=0,depth,prepared=false,priorCells='',last=[]
+  let datum=0,depth,prepared=false,priorCells=[],lotsReady=false
   const clear=new Uint32Array(20)
   clear[16]=clear[17]=0xffffffff
-  function constants({eye,fw,rt,up},prev,w,h){
-    const f=Math.max(.58,Math.min(1.02,.49*h/w))
+  function constants({eye,fw,rt,up},prev,w,h,mask=0,fillLots=false){
+    const f=lensScale(w,h)
     write(uniform,new Float32Array([...eye,0,...fw,f,...rt,w/h,...up,0,...site.U,site.mode,...site.E,seed,...site.S,count,
-       ...high,datum,...low,0,...light,0,...prev,0,1/w,1/h,0,0]))
+       ...high,datum,...low,0,...light,0,...prev,0,1/w,1/h,mask,Number(fillLots)]))
   }
+  const plan=terrainCache()
   function levels(eye,agl){
-    const base=2**Math.max(-7,Math.floor(Math.log2(Math.max(.01,agl*.031))))
-    let n=0,dirty=0
-    const rows=[]
-    for(let i=0;i<LEVELS;i++){
-      const size=base*2**i
-      const x=(Math.round(eye[0]/size/4)*4-GRID/2)*size
-      const z=(Math.round(eye[2]/size/4)*4-GRID/2)*size
-      const key=x+','+z+','+size
-      const fresh=key!==last[i]
-      last[i]=key
-      rows.push(x,z,size,Number(fresh))
-      dirty+=Number(fresh)
-      n++
-      if(size*GRID/2>Math.min(220000,Math.max(2400,agl*12)))break
-    }
-    last.length=n
-    if(dirty)write(layer,new Float32Array(rows))
+    const {n,dirty,changed,rows}=plan(eye,agl)
+    if(changed)write(layer,new Float32Array(rows))
     stats.levels=n;stats.updates+=dirty;stats.lastUpdates=dirty
     return {n,dirty}
   }
@@ -126,13 +113,24 @@ export async function planetGPU(canvas,site,lots,fail) {
   }
   async function measure(frame,previous,init){
     const p=frame.eye
-    constants(frame,previous,canvas.width,canvas.height)
+    // Anchor each size class to its own grid. Distant objects and buildings
+    // do not need rebuilding each time we cross a 64 mm stone cell.
+    let mask=0
+    const fillLots=!init&&!lotsReady
+    if(!init&&p[1]<8000){
+      for(let i=0;i<5;i++){
+        const size=Math.fround(.064*4**i)
+        const key=[p[0],p[2]].map(v=>Math.floor(Math.fround(Math.fround(v)/size))).join(':')
+        if(key!==priorCells[i]){priorCells[i]=key;mask|=1<<i}
+      }
+    }
+    stats.stoneBands=mask
+    constants(frame,previous,canvas.width,canvas.height,mask,fillLots)
     write(measurement,clear)
     const cmd=device.createCommandEncoder()
     const pass=cmd.beginComputePass()
-    const key=[Math.floor(p[0]/.064),Math.floor(p[2]/.064)].join(':')
-    if(!init&&key!==priorCells){
-      run.scenery(pass,Math.ceil(count/64));priorCells=key
+    if(mask||fillLots){
+      run.scenery(pass,Math.ceil(count/64));lotsReady=true
     }
     if(!init&&!prepared&&site.mode===4){
       run.glacier(pass,40,19,25)
@@ -148,7 +146,7 @@ export async function planetGPU(canvas,site,lots,fail) {
     const raw=readback.getMappedRange().slice(0)
     readback.unmap()
     const m=new Float32Array(raw)
-    if(init){datum=m[0];priorCells=''}
+    if(init){datum=m[0];priorCells=[];lotsReady=false}
     stats.ice=new Uint32Array(raw)[21]
     return {datum:m[0],altitude:m[1],ice:m[2],ground:m[3],bed:m[4],landing:m[5],gallery:m[6],
       gap:m[8],step:m[9],object:m[10],range:m[11],blocked:m[12]!==0,propGap:m[13],nearest:m[14]}

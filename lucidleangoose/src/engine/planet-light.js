@@ -117,7 +117,7 @@ fn emptyDisc()->Disc{return Disc(vec4f(0,0,-1,1),vec2f(0),vec3f(0),vec3f(0,1,0),
     let pd=(q-prev.xy)/prev.z;
     if(all(pd>vec2f(2.5))&&all(pd<vec2f(${GRID-3}.))){return emptyDisc();}
   }
-  let a=z*${SIDE*SIDE}u+(uv.y+1u)*${SIDE}u+uv.x+1u;
+  let a=(u32(abs(layer.w))-1u)*${SIDE*SIDE}u+(uv.y+1u)*${SIDE}u+uv.x+1u;
   let s=grid[a];
   let p=vec3f(q.x,s.x,q.y);
   let w=p-F.eye.xyz;

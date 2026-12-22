@@ -36,7 +36,7 @@ function height(h) {
   return h.toFixed(h < 10 ? 1 : 0) + ' m'
 }
 
-export function bind({ title, sites, jump, tour, takeover, turn, move }) {
+export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
   protectGestures()
   const $ = (s) => document.querySelector(s)
   const canvas = $('canvas'),
@@ -47,6 +47,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
   const altitudeText = $('#height'),
     sensor = $('#sense'),
     hint = $('#hint')
+  const flightHint = hint.textContent
   const keys = new Set(),
     pointers = new Map(),
     lifts = new Map()
@@ -177,7 +178,9 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
     if (dx || dy) turn(dx * 0.004, dy * 0.004)
   }
   canvas.onpointerup = (e) => {
-    if (pointers.delete(e.pointerId) && !drag && mode !== 'free') takeover()
+    if (!pointers.delete(e.pointerId) || drag) return
+    if (mode !== 'free') takeover()
+    else if (view === 'orbit') pick?.(e.clientX, e.clientY)
   }
   canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId)
   canvas.addEventListener(
@@ -241,6 +244,8 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
         'd',
         mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z',
       )
+      hint.toggleAttribute('data-orbit', view === 'orbit')
+      hint.textContent = view === 'orbit' ? 'Tap Titan to choose a landing site' : flightHint
       hint.hidden = !view || mode !== 'free'
     },
     fail(message) {

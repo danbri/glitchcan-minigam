@@ -1,7 +1,33 @@
 import {basis} from './planet-field.js'
 
 // Camera-relative stack of powers of two.
-// Only invalidated levels are regenerated. One sample apron on all sides.
+// |layer.w|-1 selects the physical slot. A positive sign requests a refill.
+// Unchanged powers of two survive altitude changes. See Planet.lean.
+export function terrainCache(){
+  const keys=new Array(LEVELS)
+  let prevBase, prevCount
+  return function plan(eye,agl){
+    const exponent=Math.max(-7,Math.floor(Math.log2(Math.max(.01,agl*.031))))
+    let dirty=0,n=0
+    const rows=[]
+    for(let i=0;i<LEVELS;i++){
+      const size=2**(exponent+i)
+      const x=(Math.round(eye[0]/size/4)*4-GRID/2)*size
+      const z=(Math.round(eye[2]/size/4)*4-GRID/2)*size
+      const slot=(exponent+7+i)%LEVELS
+      const key=x+','+z+','+size
+      const fresh=key!==keys[slot]
+      keys[slot]=key
+      rows.push(x,z,size,(slot+1)*(fresh?1:-1))
+      dirty+=Number(fresh)
+      n++
+      if(size*GRID/2>Math.min(220000,Math.max(2400,agl*12)))break
+    }
+    const changed=!!dirty||exponent!==prevBase||n!==prevCount
+    prevBase=exponent;prevCount=n
+    return {n,dirty,changed,rows}
+  }
+}
 export const GRID=96, LEVELS=16, SIDE=GRID+3
 export const ROCKS=5*40*40, TREES=16*16*2, ICE_CAPACITY=120000
 export const cache=basis+`
@@ -17,14 +43,14 @@ struct Draw {verts:u32, count:atomic<u32>, first:u32, start:u32}
 @compute @workgroup_size(8,8)
 fn ground(@builtin(global_invocation_id) id:vec3u) {
   let layer=levels[id.z];
-  if(id.x>=${SIDE}u || id.y>=${SIDE}u || layer.w==0.){return;}
+  if(id.x>=${SIDE}u || id.y>=${SIDE}u || layer.w<=0.){return;}
   let q=layer.xy+(vec2f(id.xy)-1.)*layer.z;
   let raw=baseHeight(q);
   let sea=lake(q);
   let wet=mode()==2u && sea>raw;
   let y=select(raw,sea,wet);
   let lit=shadow(vec3f(q.x,y,q.y));
-  let s=id.z*${SIDE*SIDE}u+id.x+id.y*${SIDE}u;
+  let s=(u32(layer.w)-1u)*${SIDE*SIDE}u+id.x+id.y*${SIDE}u;
   cells[s]=vec4f(y,lit,select(0.,sea-raw,wet),raw);
 }
 
@@ -33,6 +59,7 @@ fn scenery(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
   if(i>=u32(F.south.w)){return;}
   if(i<${ROCKS}u){
+    if((u32(F.params.z)&(1u<<(i/1600u)))==0u){return;}
     let j=i%1600u;
     let size=sizeAt(i/1600u);
     let k=vec2i(floor(F.eye.xz/size))+vec2i(vec2u(j%40u,j/40u))-vec2i(20);
@@ -41,6 +68,7 @@ fn scenery(@builtin(global_invocation_id) id:vec3u){
     bodies[i]=o;
     return;
   }
+  if(F.params.w==0.){return;}
   let j=i-${ROCKS}u;
   if(mode()==3u){
     var tower=lots[j];

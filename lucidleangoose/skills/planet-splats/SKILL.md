@@ -27,3 +27,11 @@ Keep geometry changes in `src/engine/planet-field.js`. The cache and range probe
 The extraction threshold uses a 0.4 m covering radius for candidate offsets of at most 0.226 m on each axis. The chosen slope and arithmetic allowances still need independent bounds. A handheld device can report different counts. Record failures at the hollow gallery, near the water line and at layer changes.
 
 Run `node docs/studies/titan-atlas/browser.mjs` with Playwright Chromium (or CHROMIUM set to a local Chromium executable). The 320×240 SwiftShader check covers stationary cache reuse, a floor crossing in both directions, ice and a Drift façade at five metres.
+
+## Reusing a height layer
+
+Give each exponent its own slot modulo 16, with a bias of seven. A negative descriptor retains its data, a positive one fills the layer. Both are one-based. Invalidate on a change of snapped origin **or spacing**. Recreate the plan on a change of chart, datum or field. Stone grids have separate sizes. The GPU reads their update mask in F.params.z. Static lots use F.params.w.
+
+Run `node --test --test-isolation=none tests/{drift-splat-sites,flight,titan-atlas}.test.js` in Bash. The fixed vertical pass from 8.7 m to 0.25 m and back produced 14 layer fills with the WebGPU test. The old policy of matching by relative depth would fill 104. To reproduce a cold pass after visiting the cave, start 512 m east and south. At the origin four layers were already valid. This measures resampling work only. On a site change, invalidate all GPU data unless it shares the same world addresses.
+
+The orbit picker must invert the rendered projection, including its aspect clamp and north convention. Check misses outside the limb, date-line wrap, poles and the actual portrait and landscape centres. Preserve the selected location in a shareable URL.
