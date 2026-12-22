@@ -26,7 +26,7 @@ export class Reflexes {
   get rate() { const a = this.blinks.filter(t => t > this.t - 60).length; return Math.round(a * 60 / Math.min(60, Math.max(10, this.t))) }
   step(dt) {
     const s = this.signal, f = this.face, L = this.low, d = {}; this.t += dt; for (const k in L) L[k] += (s[k] - L[k]) * (1 - Math.exp(-dt / (k === 'tired' ? 1 : .25)))
-    const add = (id, v) => { d[id] = (d[id] ?? 0) + v }, { effort: E, arousal: A, danger: D, tired: W } = L
+    const add = (id, v) => { d[id] = (d[id] ?? 0) + v }, { effort: E, arousal: A, danger: D } = L, W = f.openLook ? L.tired * L.tired : L.tired // a person with the open look stays awake until the tiredness is large
     // Eyelids: the levator holds the lid up while awake; the tired lid hangs, and the brow muscle helps to lift it.
     add('levatorPalpebrae', clamp(.5 + .16 * (A - .3) + .32 * D - .27 * W * (1 - .7 * D), .08, 1))
     // Effort: frown first, then narrow eyes, then the mouth corners go out and the teeth press together.

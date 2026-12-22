@@ -1,0 +1,87 @@
+# Independent check of the replacement test 2 (docs/geckopeach-swap2-20261222.md) and of the men study (docs/geckopeach-men-20261222.md)
+
+Date: 2026-12-22. The checker calculated and measured with its own code. Where this file and the record disagree, this file is correct.
+
+## Verdicts
+
+- **CONFIRMED**: swap2: the rules were fixed before the scores, and one voice was used in all tiers.
+  I tried to show that the hiss repair (master 16:39 UTC) entered the later tiers. It did not. On origin/wip/geckopeach-swap2 the rule commits are 4dcae4c5a (13:51) and 2b1670d11 (13:54), and geckopeach/src, data and tools do not change to the end. I rendered 98 sentences again from that tree. Moonshine gave the same text in 98 of 98 clips for 10 conditions, and in 87 of 98 for raw fast15 (148 against 151 errors, other sample scaling). Parakeet gave the same text in 13 of 13 clips for 10 conditions (12 of 13 for raw fast15), before I stopped that part. BUT the hashes on master (c4b802b30, cfe641e18) were rebased at 20:32 UTC. They do not prove the push time, and their tree has the later voice with lower hiss.
+- **CONFIRMED**: swap2: the gap is in shapes AND movement; 'BOTH or not decided'.
+  My own code gives gap 11.06 +- 1.13, shapes 61 +- 6 %, movement 46 +- 8 %, d1 +1.38 +- 0.86, d2 -3.16 +- 1.08. The negative d2 blocks the result 'SHAPES' in any case. The correct reading is 'not decided': the straight path through the centres also holds a part of the real transition. 'Shapes' is not the vocal tract shape and 'movement' is not the movement law.
+- **CONFIRMED**: swap2: the fault is within 30 ms of the phone boundaries.
+  Shares calculated again: 80 +- 4 % within 30 ms, 4 +- 9 % for the centres. That zone is 66 % of the speech time and it contains all phones of 60 ms or less, so I tested 'short phones' as another explanation (new conditions, bdl, 98 sentences, 2 judges). Whole short phones (23 % of the time) gain 1.9 +- 1.0 points. The edges of the longer phones (44 %) gain 6.2 +- 1.1. The difference is 4.3 +- 1.1, with the same sign in both judges. Limits: one base man, and the contrast in equal time (15 ms zone against centres) needs Moonshine and HuBERT. Without Moonshine it is 1.4 +- 0.9.
+- **CONFIRMED**: swap2: the band under 2.5 kHz closes 91 % of the gap.
+  Calculated again: 90.9 +- 3.6 % (3 judges). Base aew with two judges gives 85 +- 7 %, and the donor's parts give 87 +- 6 % (bdl). This is for words in clean speech through WORLD, not for naturalness.
+- **UNPROVEN**: swap2: vowels are the first class and /l r w y/ the second.
+  With bdl each gain is proved (3.7 +- 1.2 and 3.2 +- 0.7), but the order is not: vowels minus /l r w y/ = +0.5 +- 1.1. Vowels have 41 % of the time and /l r w y/ 13 %. The vowel gain appears in all four sets. The /l r w y/ gain does not repeat: aew with two judges 10 +- 12 %, donor with two judges 10 +- 8 % (Parakeet -1.5 +- 1.3). The report prints the Moonshine-only values, 15 % and 21 %.
+- **REFUTED**: swap2: the donor and aew columns are the best available values.
+  The table script removes a judge that is missing for ANY row of a block. So the committed Parakeet rows for all main aew conditions are not used and not mentioned, and the donor (bdl) column is Moonshine only. With both judges, aew: shapes 51 +- 10, movement 45 +- 13, vowels 45 +- 9, /l r w y/ 10 +- 12 % (printed 61, 54, 51, 15). Donor on bdl: shapes 40, movement 29, /l r w y/ 10 % (printed 44, 37, 21).
+- **CONFIRMED**: swap2: the repairs and the joint step closed one third of the old gap.
+  16.5 to 11.1 points, 5.5 +- 1.0. The parts agree too: 15 ms zone 6.2 +- 1.2, vowels 4.6 +- 1.1, centres 3.7 +- 1.0, shapes 4.0 +- 1.2, movement 4.1 +- 1.1.
+- **UNPROVEN**: swap2: the joint step did not reduce the shares of /l r w y/, stops and nasals.
+  The changes are +0.2 +- 1.4, +0.8 +- 1.4 and +0.9 +- 1.0 (2 judges). This shows no change, but it does not exclude a change of 2 to 3 points, which is as large as the shares.
+- **CONFIRMED**: swap2: faster articulators help at bdl's times and harm at the engine's own times.
+  The report compared WORLD audio with raw audio. I repeated it with the same path on both sides (bdl, 98 sentences). Raw: +2.6 +- 1.2 at bdl's times, -2.1 +- 0.7 at the own times, interaction 4.7 +- 1.3. WORLD: +3.7 +- 0.9 and -2.6 +- 0.8, interaction 6.3 +- 1.0. Both judges have the same sign. In raw audio the gain at bdl's times is one third smaller than in the report.
+- **UNPROVEN**: swap2: so a speed that follows the rate is the first next step, with 3 to 4 points expected at bdl's rate.
+  The interaction is true only at a very fast speed (bdl needs 25 % less time). At rate 1.2 the faster articulators gave -0.6 +- 0.9 (interaction with the rate +1.4 +- 1.1). Rate 1.2 itself loses 2.1 +- 0.8 here and 1.6 +- 0.6 in research/rate-live-20261222. The live voice is not used at bdl's rate, so there is no measured gain at a usable rate. In raw audio the gain is 2.6, not 3 to 4.
+- **UNPROVEN**: swap2: a large part of the gap comes from the speed (6.5 points fewer errors at the own times).
+  The judges disagree: Moonshine 8.8 +- 1.9, Parakeet 4.2 +- 1.0, HuBERT 0.0 +- 1.5; the mean of three is 4.3 +- 1.0. The value 6.5 leaves out HuBERT. The gap at the own rate also depends on the judge: Moonshine 11.0 +- 1.7, Parakeet 2.1 +- 1.0.
+- **REFUTED**: WORLD damage is counted as an engine fault.
+  It is the opposite. The resynthesis (with the recorded f0) REPAIRS the engine: raw 16.6 %, through WORLD 13.1 % (3.5 +- 1.2 points better, Moonshine 6.3 +- 2.1, Parakeet 0.8 +- 0.8). The raw gap at bdl's times is 15.4 +- 1.6, not 11.7. So the shares are shares of a smaller gap, and 'the source has no share' is true only after WORLD has changed the source. The reason for this repair is not known.
+- **UNPROVEN**: swap2: the movement of /l r w y/ has almost no relation to the real movement.
+  The number is correct: r = 0.06, and at the best constant shift (-20 to +40 ms) only 0.16, so a simple delay is not the reason. But the wording is too strong. The report's own formant table shows that the engine's F2 change in /l/, /r/, /w/ correlates 0.58, 0.69 and 0.64 with bdl (two other men 0.65 to 0.90). It is weaker than in a real man, not absent.
+- **REFUTED**: swap2: the vowel space is too small (0.64 and 0.69).
+  This is a comparison mostly with bdl, over all vowel tokens and schwas at his fast times. In the men study (stressed vowels, seven men) the engine is INSIDE the range: F1 spread 20.6 % (men 19.5 to 27.6), F2 spread 29.7 % (18.2 to 31.6). bdl has the largest F2 spread of the seven. Enlarging the targets lost points at the own times (-1.6 +- 0.7, all from Moonshine).
+- **UNPROVEN**: swap2: the vowels change too little with their neighbours (0.62).
+  The measure is the complete spread inside one phone: neighbours, stress, length, chance variation of a person and analysis noise. The engine always says a phone in the same way, so a smaller spread is expected also with correct coarticulation. The effect of the neighbours alone was not measured.
+- **REFUTED**: swap2: the stop releases of /t k g/ are too weak (4 to 7 dB), so make them stronger.
+  The other report finds the opposite: /t/ -6.9, /k/ -11.7, /g/ -9.1 dB, against men's means of -11.5, -15.1, -14.1. I measured at bdl's OWN times with the men's method. Engine against bdl: /t/ -8.5 and -10.7, /k/ -12.7 and -16.9, /g/ -10.2 and -16.1, /d/ -4.3 and -11.1, so louder. Only /p/ is weaker (-23.0 and -18.1). The swap2 value is a mean of dB in the window of bdl's release, so timing, closure silence and aspiration are in it.
+- **UNPROVEN**: swap2: the live voice is at or near a local optimum.
+  At the own times only a few knobs were tried, each with one step and in one direction. Slower articulators, smaller vowel targets and later openings were not tested there. Moonshine carries most of the losses.
+- **CONFIRMED**: swap2: rule timing and rule pitch cost few words.
+  Rule timing on real envelopes costs +1.8 +- 0.5 points, a second man's timing +1.0 +- 0.5. The pitch part has one judge only (+0.3 +- 0.3).
+- **CONFIRMED**: men: 82 of 545 simple measures are robust faults; a count of flags proves little.
+  I counted the committed table again: outside 43 %, fault 16.0 %, 82 robust. The caution is correct. The list depends on jmk: with him IN the reference (8 men, limit 2.51), 71 of 82 stay. F2 speed, F2 and F1 change in a monophthong, the level fall and the /p/ burst level drop out (they stay outside the range). At rate 1.35 only 49 of 82 are still faults. With the planner's phone times 75 of 80 stay.
+- **REFUTED**: men: /n/ is too long (100 ms against 61).
+  It is an aligner error. aligncheck.txt shows that PocketSphinx makes the engine's nasals 32 ms too long. The planner's /n/ is 57 ms, inside the range (50 to 80), and this value is in the study's own column e_manP. /b/ duration, /k/ duration and the median phone also stop being faults at the planner's times. The report does not say this.
+- **UNPROVEN**: men: F4 of AO, OW, UW, ER is about 1 kHz high.
+  The values 4.36 to 4.50 kHz are correct as Burg values. But the geometry record says that in back vowels Burg takes the larynx-tube resonance. The real F4 is 3.85 to 3.97 kHz and 11 to 35 dB weaker than that resonance. The spectral fault is real (too much energy at 4.5-5 kHz, too little in UW at 3-3.5), but 'F4 is 1 kHz high' is not the correct name. The limits section says this; the short report does not.
+- **CONFIRMED**: men: the 3-3.5 kHz mean, H1-H2 and the tilt are only a difference to bdl.
+  The engine is inside the range of the seven men, and bdl is the extreme man. But 'inside a wide range' does not prove 'correct': the two VCTK microphones differ by up to 6 dB there, and UW, ER, OW, AO, AH and UH are outside the range in this band.
+- **CONFIRMED**: men: the voice source is too regular.
+  I tried to explain it with recording noise and room (40 sentences, bdl). His noise at his level, and 20 dB louder, changes the engine's 2-5 kHz HNR from 10.5 to 10.4 at most. White noise 30 dB under the vowels gives 9.7. With bdl's own times and pitch it is 10.8, with a strong synthetic room (DRR 8 dB) 7.4; bdl has 4.5. So the difference is real, and noise is not the reason. A room can explain a part.
+- **REFUTED**: men: make the source less regular as step 2 (jitter to 3 %, HNR to 6.7 dB).
+  The record does not say that this was already tested (docs/geckopeach-source2-20261221.md, older man voice). Jitter and shimmer towards bdl: UTMOS22 -0.020 +- 0.007. Upper-band noise at bdl's HNR: -0.017 +- 0.011, words not better. More noise: -0.132 +- 0.015. That record also says that Praat jitter does not follow the engine's jitter, so 'jitter 3 %' is not a usable target. A listener can still disagree with UTMOS22.
+- **CONFIRMED**: men: the engine has no flaps, and its closures are too long.
+  Closures of /t d/ before a weak vowel are 89 and 83 ms (men 22 to 44.5), and still 67 and 63 at rate 1.35. The planner uses DX only for 'and a' (planner.js). At bdl's own phone times the closures of /t d g/ are also 14 to 16 ms longer than his (48, 50, 69 against 32, 36, 54). So 'mostly the slow rate' is only partly true for /t d/. No word or naturalness gain is measured.
+- **CONFIRMED**: men: vowels are too still, also at a faster rate.
+  The engine is outside all eight men, and still outside at rate 1.35. But the measure in a monophthong is not blind, and it is not a fault at rate 1.35 (d -2.6 for F2, -2.0 for F1). The spread of F1 change in the /ay ow/ type is inside the range. The number '50 % more movement' has no test behind it.
+- **UNPROVEN**: men: lower the hiss and burst levels first.
+  The levels are outside the range of the men. But most of it is already on master since 16:39 UTC (5114a1411), so the list 'faults of the live man' describes the former voice. The change cost +0.68 +- 0.23 points of word errors and -0.092 +- 0.006 UTMOS22. So a value inside the men's range is a physical target, not a proof of a better score.
+- **UNPROVEN**: Do the two reports agree with each other?
+  They agree on: too little movement, closures and changes that are late, nasals with a wrong spectrum, and no words from the band over 2.5 kHz or from the source. They disagree on: burst levels of /t k g/ (opposite sign; the men study is correct) and vowel space (too small against inside the range; the men study has more speakers). No report names the conflict. The men study has no judge, so it cannot confirm a word share.
+
+## Must be corrected
+
+- swap2, record, way-forward and skill: remove 'release noise of /t k g/ is too weak'. At the release the engine is LOUDER than bdl and at or over the loudest men. Only /p/ is weak. Section 7, item 4 of docs/geckopeach-swap2-20261222.md gives the wrong direction.
+- swap2, table of section 3 and short answer: print the two-judge values for aew and for the donor on bdl (the Parakeet rows are committed). /l r w y/ becomes 10 +- 12 % and 10 +- 8 %. Say that /l r w y/ is proved with bdl only, and that the order of vowels and /l r w y/ is not decided (+0.5 +- 1.1).
+- swap2: say that WORLD makes the engine 3.5 +- 1.2 points better, that the raw gap at bdl's times is 15.4 +- 1.6, and that the gain of the faster articulators is 2.6 +- 1.2 in raw audio.
+- swap2 and way-forward, section 6 item 6: the first step 'articulator speed follows the rate' has no measured gain at a usable rate (rate 1.2: -0.6 +- 0.9). Do not list it as the next step for the live voice.
+- swap2: withdraw 'the vowel space is too small'. Seven men put the engine inside the range. Change 'changes too little with the neighbours' to 'smaller spread inside a phone, reason not measured'.
+- swap2: give the hash of the voice that was measured (src of 4dcae4c5a, the man of d9f3f98c4). The rebased hash c4b802b30 has the later voice with the lower hiss. Keep the original hashes 4dcae4c5a and 2b1670d11 as proof of the time, and keep the wip branch or a tag until that is done.
+- swap2: say that the 6.5 points for the speed are without HuBERT. With HuBERT it is 4.3 +- 1.0.
+- men: remove the /n/ duration (and mark /b/ and /k/ duration and the median phone) from the fault list, from the table and from faults_of_man_20261222 in reference.json. It is a 32 ms aligner error, and the study's own planner-time column shows it. compare.py must use the planner's times for the engine, or correct this bias, because a fit would shorten correct nasals.
+- men: step 2 (less regular source) must refer to docs/geckopeach-source2-20261221.md, which tested it and adopted nothing, and must drop the jitter target of 3 %.
+- men: write in the short answer that the F4 values are Burg values of the larynx-tube resonance in back vowels. State the target as spectrum levels (less energy at 4.5-5 kHz) and use the closed-form F4.
+- men: mark the fault list as the voice BEFORE the hiss repair of 16:39 UTC, and measure the present man again before a fit uses the list. Mark the movement faults and the level fall as dependent on the choice to leave jmk out.
+
+## Next steps that the checker proposes
+
+- Best support: the changes at the phone edges under 2.5 kHz, as one joint fit of movement and targets at the engine's OWN times. The place has passed my new control (edges of long phones +6.2 +- 1.1, short phones +1.9 +- 1.0), and the men study separately finds late or long closures and little movement in vowels. Single changes lost points or gave nothing, so a joint fit is an inference, not a result. Start with the vowels and their edges (the only class with a gain in all four sets), then /l r w y/. Use the seven men as limits, not bdl.
+- Best cheap test: flaps. The fault is very large (89 and 83 ms against 17 to 44.5), it is stable with rate, text and planner times, and the phone DX exists. Use DX for /t d/ between a vowel and a weak vowel, about one place in two sentences. Test it with four judges and UTMOS22 on unused ARCTIC prompts. The gain is not known.
+- Shorter closures of /t d g/ at the same phone times (14 to 16 ms too long against bdl) belong in the same joint fit.
+- Before the fit: run the replacement test at the engine's own times (real parts moved to the rule timing), because all shares are from bdl's fast times and the gap at the own rate is only 2.1 +- 1.0 for Parakeet. Use at least two base men and the same judges for each.
+- Find out why WORLD makes the raw engine 3.5 +- 1.2 points better at fast times (phase, pulse shape, or f0 smoothing). It is as large as the best knob and it needs no new movement model.
+- Rate-dependent articulator speed: keep it as a later test, together with rate 1.1, only if the owner wants a faster voice.
+- Do not do now: a noisier or more irregular source, stronger /t k g/ releases, a uniformly larger vowel space, F4 for the words.
+- What I ran: 98 bdl sentences rendered again; Moonshine on 16 conditions, Parakeet on the four new conditions; bursts at bdl's times; movement correlation with shifts; noise and room test on 40 sentences. What I did not run: my own runs of HuBERT and UTMOS22 (I calculated from the committed rows), Whisper (started, stopped, not used), base aew or a donor in new renders, new renders of the men study, a listening test. My new tests have ONE base man. My test plan was written before my scores, but it was not pushed, because the task forbids a commit. The scratch folder and the download (CMU ARCTIC bdl, card licence MIT) are deleted, and nothing was committed.

@@ -1,0 +1,51 @@
+# One platform for Codex and Claude Code
+
+2026-12-22. The owner: "All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
+
+## The rule
+1. The platform is the Lucid Goose app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/ (source `lucidleangoose/src/`, WebGPU).
+2. New work that a person can see is a world, a view, a layer or an actor in the app. No new page under `docs/studies/`, no new renderer, light, camera, gesture code or control panel.
+3. The study pages are frozen. They get corrections of faults only. When the app can do the same thing, the page becomes a redirect to the app link (the address stays, the code stays in git history). Nothing is deleted without the owner's agreement.
+4. Reusable code lives in `src/engine/`. A world in `src/worlds/` only puts parts together. `src/` must stop importing from `docs/studies/`: move the shared part to `src/engine/` when you touch it, and let the old page import it from there.
+5. One owner for each part (below). Another agent reads it, imports it, and asks for a change through this file or a commit message; it does not make a second copy.
+
+## One Ana
+Today there are at least three: the solved body of `rummage/` (17 or 34 links, 62 muscles and more, learned skills) in five study pages with WebGL and a skin on the CPU; the scan with an arm model in `#orchard`; the runner of `picture-house/run.html`. The target is one actor.
+
+| Part | Place | State today | Owner |
+|---|---|---|---|
+| Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | five files, one for each page | Claude Code |
+| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | to write | Claude Code |
+| Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | JavaScript on the CPU | Claude Code |
+| Face muscles, expressions, reflexes | `src/engine/ana/face/`, from `docs/studies/faces/` | already shared with the orchard | Claude Code |
+| Head picture (WGSL), hair (WGSL) | `src/worlds/orchard-head.js`; `docs/studies/faces/hair-gpu.js` | the orchard has the head; the new hair is not in it | Codex: head pass and lights; Claude Code: skin colour, hair |
+| Layers: clothes, skin, fat, muscle, bone | `src/engine/characters/` | in work (`wip/body-layers`) | Claude Code |
+| Camera and gestures | `src/navigation.js`, `src/engine/nav-rules.js` (skill `camera-gestures`) | shared limits | both, through the skill |
+| Scenes, lights, shadows, retained layers, fast SDF, orchard | `src/worlds/`, `src/engine/fixed-layer.js` | live | Codex |
+
+## One world for her skills: `#ana`
+`#ana?do=dance|bin|push|hands|face` and `layers=...`, built with `atlasWorld` and `src/worlds/atlas.js` as `#orchard` is. One body, one light, one camera; `do` changes the task, the things round her and the few controls of that task. The body goes on when the task changes.
+
+Actor interface (first version; change it here first):
+
+```js
+const ana = await createAna({ device, format, frame, asset, bind })   // the helpers of atlas.js
+ana.task('dance', options)      // loads the learned network of the task
+ana.advance(dt)                 // physics, reflexes, network, face
+ana.state                       // links (place and rotation), muscle activation, contacts, senses, task signals
+ana.express({ zygomaticusMajor: .75 })   // muscle activation of the face, added to the reflexes
+ana.layers.set('skin', false)
+ana.pose(compute); ana.shadow(cmd); ana.render(pass)
+ana.pivot('face' | 'body')      // for the camera
+```
+
+The orchard, Titan market and London can then use the same actor. Codex decides when `#orchard` changes to it.
+
+## Order
+1. `#ana?do=push` with the solved body, clothes, face and hair in WebGPU: the smallest complete slice. Compare pictures and frame time with the study page.
+2. `do=dance` (sound in, beat display), `do=bin`, `do=hands`, `do=face`. After each: its study page becomes a redirect.
+3. Layers and tissue.
+4. One WebAssembly file for all tasks.
+5. The orchard's fruit as a learned task of the same body.
+
+A step is finished when the app link works at phone size with touch, the browser test of the app covers it, and the old page redirects.
