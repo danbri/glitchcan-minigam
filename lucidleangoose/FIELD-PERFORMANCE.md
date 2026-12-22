@@ -1,5 +1,7 @@
 # Field performance in Lucid Goose
 
+The [22 December audit](docs/sdf-audit-20261222.md) covers clipped hits, folded sheets, CPU/GPU parity and paired Squibb timings. Use the [verified SDF workflow](skills/verified-sdf/SKILL.md) to repeat or extend the measurements.
+
 See [the Lean 4 project](LEAN.md) for version 28 measurements and proof coverage.
 
 ## Version 27

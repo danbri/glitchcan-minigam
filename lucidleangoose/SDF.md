@@ -1,5 +1,7 @@
 # Portable distance fields
 
+For the separate live region renderer, its overlap with the portable graph and the numerical limits of each, see the [SDF audit](docs/sdf-audit-20261222.md) and [graphics verification skill](skills/verified-sdf/SKILL.md).
+
 A field is a directed acyclic graph stored as plain JSON. `root` names a node in the `nodes` dictionary. An operation's ordered `inputs` reference other node IDs. Multiple operations can use the same shape, and editing the shared shape updates every occurrence.
 
 The following example cuts a hole through a small block. You can pass the graph to `createSDF` or put it in a Lucid Goose scene node with `type: "sdf"`. The gates in [harbor.json](./src/worlds/harbor.json) use this second approach with template arguments.

@@ -1,0 +1,62 @@
+[
+  {
+    "mode": "portable",
+    "view": "wide",
+    "samples": 7,
+    "ms": [
+      257,
+      283
+    ],
+    "bodyIoU": 1,
+    "bodyMeanRgbError": 0,
+    "pixelsOver24": 0,
+    "attempted": 274283,
+    "skipped": 144055,
+    "steps": 85696
+  },
+  {
+    "mode": "portable",
+    "view": "near",
+    "samples": 7,
+    "ms": [
+      1042,
+      1162
+    ],
+    "bodyIoU": 1,
+    "bodyMeanRgbError": 0,
+    "pixelsOver24": 0,
+    "attempted": 1500059,
+    "skipped": 797146,
+    "steps": 496715
+  },
+  {
+    "mode": "standard",
+    "view": "wide",
+    "samples": 7,
+    "ms": [
+      316,
+      331
+    ],
+    "bodyIoU": 1,
+    "bodyMeanRgbError": 0,
+    "pixelsOver24": 0,
+    "attempted": 296894,
+    "skipped": 154630,
+    "steps": 93615
+  },
+  {
+    "mode": "standard",
+    "view": "near",
+    "samples": 7,
+    "ms": [
+      1040,
+      1148
+    ],
+    "bodyIoU": 1,
+    "bodyMeanRgbError": 0,
+    "pixelsOver24": 0,
+    "attempted": 1647311,
+    "skipped": 877276,
+    "steps": 548871
+  }
+]

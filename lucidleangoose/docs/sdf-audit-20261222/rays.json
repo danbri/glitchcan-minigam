@@ -1,0 +1,228 @@
+{
+  "before": {
+    "CPU": {
+      "inside": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.0871913395907864,
+        "steps": 0
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 1,
+        "maxErrorMM": 0,
+        "steps": 0
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 8,
+        "maxErrorMM": 0.10001555619620905,
+        "steps": 0
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 1187,
+        "falseHits": 0,
+        "maxErrorMM": 2.9897777361940214,
+        "steps": 0
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 180.04500000000002,
+        "steps": 0
+      }
+    },
+    "standard": {
+      "inside": {
+        "rays": 4,
+        "misses": 2,
+        "falseHits": 0,
+        "maxErrorMM": 0.06942749023441941,
+        "steps": 20
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 2,
+        "maxErrorMM": 0,
+        "steps": 8
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 8,
+        "maxErrorMM": 0.21125292982326904,
+        "steps": 10692
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 1444,
+        "falseHits": 0,
+        "maxErrorMM": 4.0898898676065,
+        "steps": 202167
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 180.08000373840338,
+        "steps": 248
+      }
+    },
+    "portable": {
+      "inside": {
+        "rays": 4,
+        "misses": 2,
+        "falseHits": 0,
+        "maxErrorMM": 0.06942749023441941,
+        "steps": 20
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 2,
+        "maxErrorMM": 0,
+        "steps": 8
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 8,
+        "maxErrorMM": 0.21125292982326904,
+        "steps": 10692
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 1476,
+        "falseHits": 0,
+        "maxErrorMM": 3.766763083371316,
+        "steps": 197899
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 180.08000373840338,
+        "steps": 248
+      }
+    }
+  },
+  "after": {
+    "CPU": {
+      "inside": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 2.7755575615628914e-14,
+        "steps": 0
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0,
+        "steps": 0
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 1.1102230246251565e-13,
+        "steps": 0
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 2.3359092438113294e-10,
+        "steps": 0
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.13482835840994412,
+        "steps": 0
+      }
+    },
+    "standard": {
+      "inside": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.00004768371586472142,
+        "steps": 0
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0,
+        "steps": 0
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.00003415861893341088,
+        "steps": 0
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.15374270039680837,
+        "steps": 0
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.28666430616031136,
+        "steps": 753
+      }
+    },
+    "portable": {
+      "inside": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.00004768371586472142,
+        "steps": 0
+      },
+      "clipped": {
+        "rays": 4,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0,
+        "steps": 0
+      },
+      "face": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.00003415861893341088,
+        "steps": 0
+      },
+      "edge": {
+        "rays": 3072,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.15374270039680837,
+        "steps": 0
+      },
+      "fold": {
+        "rays": 124,
+        "misses": 0,
+        "falseHits": 0,
+        "maxErrorMM": 0.28666430616031136,
+        "steps": 753
+      }
+    }
+  }
+}

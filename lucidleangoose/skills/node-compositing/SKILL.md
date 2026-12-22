@@ -5,6 +5,8 @@ description: Node-based visual compositing for Lucid Goose (lucidleangoose/) and
 
 # Node-based compositing for Lucid Goose
 
+For changes to the field pass also use [verified-sdf](../verified-sdf/SKILL.md). Filter premultiplied colour and alpha with the same depth-selected weights. In `tests/field-upsample.test.js` the GPU check composites a quarter-opaque red surface over blue. Preserve that check when changing the filter or blend state.
+
 Owner, 2026-12-15, verbatim: "Make a skill for understanding ai node based visual compositing ecosystem and use
 it when working on our own. Pull down tools and examples as needed." Earlier the same day: "Compositing can create
 stunning visuals. Use it wisely".

@@ -1,0 +1,9 @@
+{"jaw":0,"n":2,"regions":118,"cells":944,"evaluations":3304,"removed":35,"checks":8496,"fraction":0.01059,"queriesPerCellToRecoup":94.4}
+{"jaw":0,"n":4,"regions":118,"cells":7552,"evaluations":26432,"removed":2891,"checks":67968,"fraction":0.10938,"queriesPerCellToRecoup":9.14}
+{"jaw":0,"n":8,"regions":118,"cells":60416,"evaluations":211456,"removed":45736,"checks":543744,"fraction":0.21629,"queriesPerCellToRecoup":4.62}
+{"jaw":0.6,"n":2,"regions":118,"cells":944,"evaluations":3304,"removed":33,"checks":8496,"fraction":0.00999,"queriesPerCellToRecoup":100.12}
+{"jaw":0.6,"n":4,"regions":118,"cells":7552,"evaluations":26432,"removed":2867,"checks":67968,"fraction":0.10847,"queriesPerCellToRecoup":9.22}
+{"jaw":0.6,"n":8,"regions":118,"cells":60416,"evaluations":211456,"removed":45672,"checks":543744,"fraction":0.21599,"queriesPerCellToRecoup":4.63}
+{"jaw":1,"n":2,"regions":118,"cells":944,"evaluations":3304,"removed":33,"checks":8496,"fraction":0.00999,"queriesPerCellToRecoup":100.12}
+{"jaw":1,"n":4,"regions":118,"cells":7552,"evaluations":26432,"removed":2843,"checks":67968,"fraction":0.10756,"queriesPerCellToRecoup":9.3}
+{"jaw":1,"n":8,"regions":118,"cells":60416,"evaluations":211456,"removed":45374,"checks":543744,"fraction":0.21458,"queriesPerCellToRecoup":4.66}
