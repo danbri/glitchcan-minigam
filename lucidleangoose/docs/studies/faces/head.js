@@ -1,8 +1,9 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
+import { isHead } from './shirt.js?v=2'
 import { Face, unpack } from './face.js?v=5'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=4'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=6'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
@@ -109,9 +110,8 @@ function fitHair(mesh, a, face, who) {
 }
 /** options: those of makeHead, and hair: options of makeHair (hair-view.js), false for the hard shell of the source, or 'other' when another renderer draws the strands. */
 export async function wear(mesh, who, rest, options = {}) {
-  const head = await makeHead(who, options), other = options.hair === 'other', hair = other ? false : options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, neck = 1.383 + up, F = who.form === 'F', keep = [], groups = []
-  a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => { const y = a.pos[3 * i + 1], x = a.pos[3 * i], z = a.pos[3 * i + 2]; if (l >= 8 || y < neck - .03 || Math.hypot(x, z) > .19) return false; if (l === -1) return who.look && y > neck + .02 && Math.hypot(a.tint[3 * i] - .62 * (who.skin?.[0] ?? 1), 0) < .02 && Math.hypot(x + .008, z) < .075
-      if (!F) return l === 1 || l === 2; if (who.look) return l === 0; const u = a.uv[2 * i], v = a.uv[2 * i + 1]; return !who.hair && l === 0 && u > .425 && u < .592 && v > .795 && !(u < .43 && v > .71875) && y > neck && (y > neck + .075 || Math.hypot(x + .008, z) < .072) } // the back of the collar shares that part of the picture
+  const head = await makeHead(who, options), other = options.hair === 'other', hair = other ? false : options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, F = who.form === 'F', keep = [], groups = []
+  a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => isHead(a, who, l, i)
     for (let j = start; j < start + count; j += 3) { const t = [idx[j], idx[j + 1], idx[j + 2]]; if (!t.every(old)) keep.push(...t) } groups.push([from, keep.length - from]) })
   if (!mesh.userData.combed) { mesh.userData.combed = true; if (!head.face.openLook) fitHair(mesh, a, head.face, who) }
   if (hair) { head.hair = await makeHair(who, head.face, hair); head.group.add(head.hair.group); rootsOf(head.skin.geometry, head.face, head.hair); underHair(head.skin.material, head.hair) }

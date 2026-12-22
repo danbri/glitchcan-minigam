@@ -1,6 +1,7 @@
 // The picture of a person: the existing dressed mesh in the proportions of the solver, and its skin moved by the solved links. The same shape numbers
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
+import { sew } from '../faces/shirt.js?v=2'
 import { BONES, spread, turn } from './twist.js?v=1'
 import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
 import { at as place_ } from '../faces/where.js'
@@ -45,7 +46,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
   const curl = i => who.form === 'M' ? layer[i] === 4 : layer[i] === 0 && uv[2 * i] < .43 && uv[2 * i + 1] > .71875 && pos[3 * i + 1] > 1.35, lists = new Map(), at = (i, k) => pos[3 * i + k]
   for (let j = 0; j < indices.length; j += 3) { let [a, b, c] = indices.subarray(j, j + 3); const l = layer[a] + (who.hair && curl(a) && curl(b) && curl(c) ? 8 : 0), u = [0, 1, 2].map(k => at(b, k) - at(a, k)), v = [0, 1, 2].map(k => at(c, k) - at(a, k)); let side = 0; for (let k = 0; k < 3; k++) { const p = (k + 1) % 3, q = (k + 2) % 3; side += (u[p] * v[q] - u[q] * v[p]) * (nor[3 * a + k] + nor[3 * b + k] + nor[3 * c + k]) }
     if (side < 0) [b, c] = [c, b]; if (!lists.has(l)) lists.set(l, []); lists.get(l).push(a, b, c) }
-  return { n, pos, nor, uv, tint, bone, wt, flesh, lists: [...lists].sort((a, b) => a[0] - b[0]) }
+  return sew({ n, pos, nor, uv, tint, bone, wt, flesh, lists: [...lists].sort((a, b) => a[0] - b[0]) }, who, more.image)
 }
 
 /** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */
@@ -67,9 +68,9 @@ export async function figure(who, rest, real = false) {
   const [s, h] = await Promise.all([source(who.form), hands(who.form)]); let { bytes, indices } = s
   if (who.look) ({ bytes, indices } = (await import('../../../scripts/heath-wardrobe.mjs')).dressSource(s.data, who.form, who.look, who.name.toLowerCase()))
   const more = swap(bytes, indices, h); ({ bytes, indices } = more)
-  const a = shape(who, rest, bytes, indices, more, real), g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
+  more.image = s.maps[0]?.image; const a = shape(who, rest, bytes, indices, more, real), g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
   g.attributes.position.setUsage(T.DynamicDrawUsage); g.attributes.normal.setUsage(T.DynamicDrawUsage)
-  const index = new Uint32Array(indices.length), look = []; let o = 0; for (const [l, v] of a.lists) { index.set(v, o); g.addGroup(o, v.length, look.length); o += v.length; const m = new T.MeshStandardMaterial({ map: s.maps[l % 8] ?? null, vertexColors: l < 0, roughness: .78, side: T.DoubleSide, alphaTest: l < 0 ? 0 : .4 }); look.push(m)
+  const index = new Uint32Array(a.lists.reduce((n, l) => n + l[1].length, 0)), look = []; let o = 0; for (const [l, v] of a.lists) { index.set(v, o); g.addGroup(o, v.length, look.length); o += v.length; const m = new T.MeshStandardMaterial({ map: s.maps[l % 8] ?? null, vertexColors: l < 0, roughness: .78, side: T.DoubleSide, alphaTest: l < 0 ? 0 : .4 }); look.push(m)
     if (l >= 8) { const dye = who.hair.map(v => v.toFixed(3)); m.customProgramCacheKey = () => 'hair' + dye; m.onBeforeCompile = c => { c.fragmentShader = c.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = vec3(${dye.slice(0, 3)}) * pow(clamp(dot(diffuseColor.rgb, vec3(.23, .68, .09)), .0002, .29), ${dye[3]});`) } } else if (l >= 0 && who.skin) m.color.setRGB(...who.skin) } g.setIndex(new T.BufferAttribute(index, 1))
   const mesh = new T.Mesh(g, look); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = a; a.real = real
   if (!real) skin(mesh, rest.flatMap(r => [...r, 1, 0, 0, 0, 1, 0, 0, 0, 1]), rest); return mesh

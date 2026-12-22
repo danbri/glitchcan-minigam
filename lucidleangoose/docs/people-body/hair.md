@@ -106,3 +106,12 @@ With reduced motion the wind stops and the hair is damped more.
 - Hashed edges (one sample) look like noise without a filter over time.
 - On the WebGPU check page the head is plain, thus the scalp shows light at the parting.
 - The other eleven persons did not get the second pass.
+
+## Hair behind the ear (2026-12-22)
+
+`tuck: -1` in `hair-styles.js` (Ana) sends the long hair in front of the right ear over the ear and lets it fall behind it. The short hair round that ear is a
+zone of its own (4): a mix of a short and a long guide gave loose hairs through the ear. `fringe.from` and `fringe.drop` lengthen the fringe step by step to
+its ends, so that it has no sharp corner.  The WebGPU version is the same: [picture](hair/ana-webgpu-ear.jpg)
+
+To get a picture of `hair-gpu.html` in software WebGPU: open it with `?hold`, call `__hair.draw(time, texture)` once into a texture of the size of the canvas on
+the page, and copy the texture to a buffer. A screenshot of the canvas is empty, and the free loop stopped the software device.

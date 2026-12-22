@@ -1459,19 +1459,23 @@ bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a voc
 ## Replacement test 2, on the live man: movement or shapes? (2026-12-22)
 
 Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md ; data, rules, scripts: `research/swap2-20261222/`.
-98 unused ARCTIC sentences, base bdl, donor rms, second base aew; engine at the recorded times and f0, all through WORLD.
-- Both. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
+**Corrected after the independent check, 2026-12-22**: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
+98 unused ARCTIC sentences, base bdl, donor rms, second base aew; the man BEFORE the hiss repair, at the recorded times and f0, all through WORLD.
+- Both, or not decided. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
   difference is not confirmed by a second base or by a donor. The place is clear: +-30 ms at the boundaries close 80 %, the centres 4-15 %, 0-2.5 kHz 91 %.
-- Classes: vowels 34 % (51 % with aew), /l r w y/ 29 %, stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from
-  vowels and boundaries, nothing from /l r w y/, stops and nasals.
-- TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster gain 3.7 +- 0.9 at
-  bdl's times and LOSE 2.1 +- 0.7 at our own times. Test each idea from a hybrid at the engine's own times (raw audio) before you build it.
-- At the own rate every single change lost or gave nothing (faster consonants, wider vowels, earlier releases of /l r w y/ or fricatives): the voice
-  is at a local optimum of the joint step. Change a movement and its targets as one joint fit.
-- Tracks: the /l r w y/ movement has a correlation of 0.06 with the real one (second man 0.51); vowel centres change with the context by only 0.62 of the real amount;
-  releases of /t k g/ are 4-7 dB too weak. The planner starts the opening of /l r w y/ and fricatives AT the segment end, so half of the way is 15-26 ms late.
-- Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. Compare the fraction of
-  TIME of two parts before you compare their gains.
+- Classes: vowels 34 % (45 % with aew) are the only class with a gain in all four sets. /l r w y/ 29 % with bdl only (aew and the donor's parts 10 %); their order is not decided.
+  Stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from vowels and boundaries; no change was measured for /l r w y/, stops and nasals (+- 1.0 to 1.4 points).
+- TRAP: WORLD makes the raw engine 3.5 +- 1.2 points BETTER at bdl's times (16.6 to 13.1 %; raw gap 15.4), reason not known. Compare raw with raw, or WORLD with WORLD, never one with the other.
+- TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster, raw audio: +2.6 +- 1.2 points at
+  bdl's times, -2.1 +- 0.7 at our own times, -0.6 +- 0.9 at rate 1.2. So a speed that follows the rate has no measured gain at a usable rate: it is not a next step.
+  Test each idea from a hybrid at the engine's own times (raw audio) before you build it.
+- At the own rate every single change lost or gave nothing (faster consonants, wider vowels, earlier releases of /l r w y/ or fricatives). Only a few knobs were tried, in one direction, so a
+  local optimum is not proved. Next: the replacement test at the engine's own times, then one joint fit of movement and targets at the phone edges, vowels first.
+- Tracks: the /l r w y/ movement of the complete envelope has a correlation of 0.06 with the real one (second man 0.51), but the F2 change of /l r w/ has 0.58-0.69 (men 0.65-0.90): weak, not absent.
+  The spread inside one vowel phone is 0.62 of bdl's, reason not measured. The planner starts the opening of /l r w y/ and fricatives AT the segment end, so half of the way is 15-26 ms late.
+- WITHDRAWN: "releases of /t k g/ are too weak" (they are LOUDER than bdl's; only /p/ is weak) and "the vowel space is too small" (it is inside the range of seven men).
+- Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. A mean of dB in the time window of ANOTHER signal's burst holds the
+  timing too: measure a burst at its own release. Compare the fraction of TIME of two parts before you compare their gains. A table that leaves out a judge must say so.
 
 ## Lateral channel (2026-12-20)
 
@@ -1916,19 +1920,27 @@ Before more work here: a second real man (one other man has the engine's level a
 ## Reference: seven real men (2026-12-22)
 
 Record: docs/geckopeach-men-20261222.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md); targets, scripts, tables `research/men-20261222/`.
+**Corrected after the independent check, 2026-12-22**: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
+The list is for the man BEFORE the hiss repair (16:39 UTC): measure the present man again before a fit uses it.
 
 - **Do not tune to bdl alone.** He is the extreme man at 3-3.5 kHz (mean -20 dB, the others -24 to -41, live man -39), in H1-H2 (-3.7 dB; men to +4.8, live man +2.1) and in
   tilt. These three, the /k/ transitions, the voice bar level, /p t k/ VOT and the acoustic nasality of the live man are IN the range of seven US men. Leave them.
-- **Outside all the men (robust):** F4 of AO OW UW ER (+1 kHz; `man168` repairs it), source too regular (HNR 2-5 kHz 10.7 against 2.4-6.7 dB, jitter 1.7 against 2.6-3.9 %, CPP), F1 and F2
+- **Outside all the men (robust):** too much energy at 4.5-5 kHz in AO OW UW and too little at 3-3.5 kHz in UW (Burg "F4" 4.4-4.5 kHz there is the larynx-tube resonance, not F4: use band levels and the
+  closed-form F4 as targets; `man168` repairs it), source too regular (HNR 2-5 kHz 10.7 against 2.4-6.7 dB, jitter 1.7 against 2.6-3.9 %, CPP), F1 and F2
   nearly still in long vowels, schwa F1 577 against 395-454 Hz, F2 at the release of /n/ 200 Hz high, /th/ 10 dB and /d g/ bursts 3-5 dB over the loudest man, /p/ burst weak and bright,
-  /n/ zero 300 Hz too high, NO FLAPS (/t d/ before a weak vowel: closure 83-89 against 17-45 ms; DX exists, only "and a" uses it), pitch and level fall too small. Closures and vowels are long
-  because the rate is slow. /s/ is 5 dB over the loudest man (outside, d 2.3).
+  /n/ zero 300 Hz too high, NO FLAPS (/t d/ before a weak vowel: closure 83-89 against 17-45 ms; DX exists, only "and a" uses it), pitch and level fall too small. Vowels are long
+  because the rate is slow; the closures of /t d g/ are 14-16 ms too long also at bdl's own times. /s/ is 5 dB over the loudest man (outside, d 2.3).
+- **Do not make the source less regular as a repair.** The difference is real, but docs/geckopeach-source2-20261221.md tested it: UTMOS22 fell and nothing was adopted. Praat jitter does not follow the engine's jitter.
+- **PocketSphinx makes the engine's nasals 32 ms too long and its vowels 17 ms too short** (`aligncheck.txt`). /n/ is 57 ms at the planner's times (men 50-80), not 100: do not shorten nasals. /b/, /k/ and the median
+  phone are not faults at the planner's times. `compare.py` uses the planner's times for a render (`--aligner`: the old way).
+- **F2 speed, F1 and F2 change in a monophthong, the level fall and the /p/ burst level** are faults only if jmk is not in the reference (`notes_on_faults` in `reference.json`).
+- **Best cheap test: flaps** (DX for /t d/ between a vowel and a weak vowel). No gain is measured yet.
 - **Compare any voice** (no judge, about 5 s for each sentence): `python3 -I geckopeach/research/men-20261222/scripts/compare.py <voice> --n 100`. `reference.json` has mean, SD, range for each
   measure: a fit must keep each value in the RANGE, not go to one man's value.
 - **A count of "outside" proves nothing:** a held-out real man is outside in 42 % of the measures, the engine in 43 %. Use |d| (over 6 SD: engine 3.7 %, real men 0-0.9 %) and robustness.
 - **Release detector:** the full-band 10 dB rule of `tools/obstruents.py` finds pulses of the engine's voice bar in /b d g/ (closure "24 ms"). Use `stops()` in `scripts/measure.py` (level at 1-4 kHz).
-- PocketSphinx also aligns renders (start -1 ms, IQR +-11 ms against the planner). Extract `seg()` inside the loop, and make a new decoder after a failure.
-- Clean renders have no room noise, so a part of the HNR and jitter difference can come from the recordings.
+- PocketSphinx also aligns renders (start -1 ms, IQR +-11 ms against the planner; lengths have the bias above). Extract `seg()` inside the loop, and make a new decoder after a failure.
+- Room sound can explain a part of the HNR difference; the noise of the recordings cannot (checker: engine HNR 10.5 to 10.4 dB with bdl's noise 20 dB louder).
 
 ## Held-out set rotation (2026-12-21)
 

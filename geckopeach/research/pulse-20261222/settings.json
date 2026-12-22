@@ -1,0 +1,7 @@
+{
+ "woman-P": {"SOURCE_KNOBS.returnRoom": 3, "VOICE_KNOBS.returnPhase": 0.8, "SOURCE_KNOBS.hfNoise": 0.05, "SOURCE_KNOBS.hfTop": 3000, "CONS_KNOBS.relR": 0.13, "CONS_KNOBS.relL": 0.1, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15},
+ "boy-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.42, "CONS_KNOBS.relL": 0.15, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15},
+ "girl-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.33, "CONS_KNOBS.relL": 0.2, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15},
+ "man-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.6, "CONS_KNOBS.relL": 0.25, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.9},
+ "guard": {"SOURCE_KNOBS.returnRoom": 3}
+}

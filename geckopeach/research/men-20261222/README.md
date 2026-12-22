@@ -1,6 +1,12 @@
 # Reference values from more real men (2026-12-22)
 
 Status: complete. Sections 1 to 6 are the plan; it was pushed before any value was read. Section 7 was added at the end.
+
+**Corrected after the independent check, 2026-12-22** (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md):
+four phone durations (/n/, /b/, /k/, all phones) are not faults. PocketSphinx makes the engine's nasals 32 ms too long. `study.py` now asks that a duration
+fault is also a fault at the planner's phone times; `compare.py` uses the planner's times for a render; `table.md` has a column for them; `reference.json` has `notes_on_faults`.
+The rule of section 5 did not change for the other measures. The engine here is the man voice BEFORE the hiss repair of 16:39 UTC (5114a1411).
+
 Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md. Nothing in `geckopeach/src` or `geckopeach/data` changes. No voice is adopted.
 
 ## 1. Questions
@@ -92,12 +98,12 @@ A fault by this rule says "not like a real man". It does not say that listeners 
 ## 7. Results, files, how to run (added at the end)
 
 Counts (`counts.txt`): the live man is outside the seven men in 43 % of 545 simple measures and has 16.0 % faults; the held-out real man jmk 42 % and 9.9 %; one man against
-the other six 18 to 41 % and 1.8 to 8.8 %. Over 6 SD: engine 3.7 %, jmk 0.5 %, the men 0 to 0.9 %. 82 simple robust faults that are also outside with jmk.
+the other six 18 to 41 % and 1.8 to 8.8 %. Over 6 SD: engine 3.7 %, jmk 0.5 %, the men 0 to 0.9 %. 78 simple robust faults that are also outside with jmk (82 before the correction).
 Added after the first table was read (not blind): `glide.*` (change of F1 and F2 from 20 to 80 % of a stressed vowel) and the check with jmk (`out8`).
 
 | file | what |
 |---|---|
-| `reference.json` | the targets: for each measure the values of the seven men, mean, SD, range, SE; `faults_of_man_20261222` is the list of the live man |
+| `reference.json` | the targets: for each measure the values of the seven men, mean, SD, range, SE; `faults_of_man_20261222` is the list of the live man before the hiss repair (84 names; 88 before the correction). `notes_on_faults`: the four names that were removed, the ten that are not faults if jmk is in the reference, and the limits of F4 and of the source values |
 | `table.json`, `table.md` | all measures with all conditions and verdicts |
 | `tokens/*.json.gz` | one row for each token (measured numbers only, no sound), 18 sets; `*m1` = VCTK mic1 |
 | `sentences.json`, `aligncheck.txt`, `counts.txt` | prompts, aligner check, counts and controls |
@@ -110,7 +116,9 @@ mid-vowel in %; `vc.` the same before the closure; `stop.<c>.closure` ms, `.voic
 Compare a voice with the men (renders, aligns, measures; about 5 s for each sentence; needs Node, pocketsphinx, parselmouth, soundfile):
 
     python3 -I geckopeach/research/men-20261222/scripts/compare.py man --n 100 --top 40
-    python3 -I geckopeach/research/men-20261222/scripts/compare.py man --tokens geckopeach/research/men-20261222/tokens/e_man.json.gz   # from a finished token table
+    python3 -I geckopeach/research/men-20261222/scripts/compare.py man --tokens geckopeach/research/men-20261222/tokens/e_manP.json.gz   # from a finished token table (planner's times)
+
+`e_man.json.gz` has the PocketSphinx times (option `--aligner` for a render): do not fit durations with it. `e_manP.json.gz` has no `glide.*` rows.
 
 Use 100 sentences for consonant measures; with 8 sentences only 338 of 737 measures have 5 tokens. A fit must use the range and the SD, not the mean of one man, and must keep
 the measures that are in the range now. `scripts/named.py table.json` prints the named faults; `scripts/prep.py`, `measure.py`, `study.py`, `report.py` made the tables (the recordings were
