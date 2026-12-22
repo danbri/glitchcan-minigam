@@ -186,6 +186,7 @@ export const CONS_KNOBS = {
   tdCoda: 1, // /t d/ extra factor when word-final and not before a vowel (bdl/slt codas -11 dB, onsets -9..+5)
   relR: 1, // /t/ before /r/ in a word (planner.js liqG; docs/geckopeach-pulse-20261222.md)
   relDR: 1, // /d/ before /r/
+  relTHR: 1, // noise of /th/ before /r/ (with GESTURE_KNOBS.thrDeg, which opens its constriction)
   relL: 1, // /t d/ before /l/
   kGain: 1, // /k/
   bGain: 1, // /b/ (vBurst covers /b d g/ together)
@@ -209,7 +210,7 @@ export const CONS_KNOBS = {
 }
 export const CONS_KNOB_RANGES = {
   latArea: [0, 1.5], latCoda: [0, 3], latR: [0, 1.5], funcVelLead: [0, 0.07], aPreVelLead: [0, 0.07],
-  tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], relR: [0.05, 1], relDR: [0.05, 1], relL: [0.05, 1], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
+  tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], relR: [0.05, 1], relDR: [0.05, 1], relL: [0.05, 1], relTHR: [0.02, 1], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],

@@ -7,7 +7,8 @@ Record at the end: docs/geckopeach-pulse-20261222.md
 
 - **P** (all four voices): the pulse and the release repaired.
   - `SOURCE_KNOBS.returnRoom` 3: the return phase of the LF pulse gets room for three time constants before the end of the period, so Te stays under 1.
-  - `CONS_KNOBS.relR`, `relL`: release gain of /t/ before /r/ and of /t d/ before /l/. `GESTURE_KNOBS.rTipWait` 0.04: after /th/ the tip opens before it moves to the /r/ place.
+  - `CONS_KNOBS.relR`, `relL`: release gain of /t/ before /r/ and of /t d/ before /l/. /th/ before /r/: `GESTURE_KNOBS.thrDeg` 0.86 (a narrow gap, not a closure),
+    `CONS_KNOBS.relTHR` (its noise), `GESTURE_KNOBS.rTipWait` 0.04 (the tip opens before it moves to the /r/ place).
   - Woman only: `returnPhase` 0.8, `hfNoise` 0.05, `hfTop` 3000. The valid pulse alone left her above 10 real women at 8 to 16 kHz (section 4 of the record).
 - **PR**, **PU** (woman): P plus the hiss settings R and U of `../hiss-20261222/set-woman.json`.
 

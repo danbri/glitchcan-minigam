@@ -14,9 +14,9 @@
 //  4. stability: every phoneme, every voice, in running text: finite, and
 //     the peak within 20 dB of the vowel RMS (catches growing waves).
 //     The same for the formant and hybrid backends (src/formant.js).
-//  4b. hiss: over ten sentences, every voice: the level of /s sh ch/ and of the /t k/ bursts against the vowel stays under the loudest
-//     real speaker + 3 dB (seven men, four women; boy and girl: the women) and over the weakest - 3 dB; raw peak and crest factor stay under what the page's
-//     gain and limiter pass with no clipped sample. Skill: "Hiss level and peaks".
+//  4b. hiss: over fourteen sentences, every voice, against the loudest (and weakest) real speaker with 3 dB margin: level of /s sh ch z jh th f/ and of the /t k/
+//     bursts; the 1 ms pulse of /t th/ before /r/ (three noise seeds); raw peak and crest factor (what the page's gain and limiter pass with no clipped sample);
+//     every glottal period closes inside the period; vowel spectrum at 5-6.5, 8-10 and 12-16 kHz. Skill: "Hiss level and peaks", "Pulse and release".
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
 // Options (for the tuning harness, geckopeach/harness/safety.py):
@@ -26,7 +26,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { formantsCPU, responseAt, DEFAULTS } from '../src/transfer.js'
-import { sectionsFor, SOUND_SPEED, ACOUSTIC, Tract } from '../src/tract-core.js'
+import { sectionsFor, SOUND_SPEED, ACOUSTIC, Tract, Glottis } from '../src/tract-core.js'
 import { shapeDiameters, diametersToAreas, GEOMETRIES } from '../src/articulators.js'
 import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
@@ -35,7 +35,7 @@ import { Engine } from '../src/engine.js'
 import { VOICES, vowelsFor } from '../src/voices.js'
 import { renderText, vowelTable } from './render.mjs'
 import { applyKnobs } from './knobs.mjs'
-import { levels, median } from './hiss-levels.mjs'
+import { levels, median, releases, vowelBands } from './hiss-levels.mjs'
 
 const argv = process.argv.slice(2)
 const opt = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null)
@@ -256,43 +256,78 @@ if (selected('stability')) {
   }
 }
 
-// 4b. Hiss level and peaks.
+// 4b. Hiss level and peaks, releases into /r l/, glottal pulse, vowel spectrum.
 if (selected('hiss')) {
   // Weakest and loudest real speaker, dB re the vowel (research/hiss-20261222/real.json).
-  const MEN = { S: [-15.0, -1.5], SH: [-11.9, -2.9], CH: [-10.6, -1.4], T: [-12.9, -7.9], K: [-17.9, -11.8] }
-  const WOMEN = { S: [-13.3, -10.8], SH: [-11.2, -5.6], CH: [-9.4, -5.4], T: [-11.9, -10.6], K: [-18.5, -16.3] }
+  const MEN = { S: [-15.0, -1.5], SH: [-11.9, -2.9], CH: [-10.6, -1.4], T: [-12.9, -7.9], K: [-17.9, -11.8], Z: [-11.1, -3.6], JH: [-7.0, 0.1], TH: [-26.4, -17.0], F: [-29.0, -16.9] }
+  const WOMEN = { S: [-13.3, -10.8], SH: [-11.2, -5.6], CH: [-9.4, -5.4], T: [-11.9, -10.6], K: [-18.5, -16.3], Z: [-11.7, -7.9], JH: [-4.4, -1.3], TH: [-28.1, -23.8], F: [-27.5, -24.8] }
+  const UPPER = ['Z', 'JH', 'TH', 'F'] // only the upper limit: too weak /th/ is open work, not a fault of the hiss
   const MARGIN = 3
   const PEAK = 0.95 // smallest raw peak that clipped after the page chain: 0.957 (840 sentences, research/hiss-20261222/clip.json)
   const CREST = 19
-  // A fault that is on master and is not decided: it prints FAULT, not FAIL. Remove the line when the voice gets its gains.
-  const KNOWN = { woman: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md' }
-  const judge = (ok, voice, msg) => (ok || !KNOWN[voice] ? check(ok, msg) : console.log(`FAULT ${msg} (known: ${KNOWN[voice]})`))
+  // Loudest real speaker, largest 1 ms at 2 kHz and more after /t/ and /th/, dB re the vowels (seven speakers, research/pulse-20261222/real-pulse.json).
+  const RELEASE = { TR: -8.2, THR: -11.5 }
+  // Loudest of 4 real men and of 10 real women, vowels, dB re 50 to 1000 Hz: 5 to 6.5 kHz, 8 to 10 kHz, 12 to 16 kHz (research/pulse-20261222/men.json, women.json).
+  const SPECTRUM = { man: MENBANDS, other: [-33.9, -46.4, -44.3] }
+  const BANDS = [[5000, 6500], [8000, 10000], [12000, 16000]]
+  // Faults that are on master and are not decided: they print FAULT, not FAIL. Remove a line when the voice gets its values.
+  const KNOWN = {
+    woman: { hiss: 'KW', peak: 'KW' },
+  }
+  const judge = (ok, voice, what, msg) => (ok || !KNOWN[voice]?.[what] ? check(ok, msg) : console.log(`FAULT ${msg} (known: ${KNOWN[voice][what]})`))
   const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'Tell Tom to take a taxi to town.', 'Fresh fish and chips cost too much.',
-    'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Ten tall men talk about the tower.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.']
+    'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Ten tall men talk about the tower.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.',
+    'George is busy with those thick jazz magazines.', 'Three thin thieves threw the zebra through the fence.', 'He was thirsty, so Zoe found the orange juice in the fridge.', 'Try to trust the truth; the tree fell across the trail.']
+  const PEAKS = [1, 8, 11, 13] // the sentences with /t th/ before /r/: three seeds, because one pulse of noise is chance
+  // Every glottal period: the closure instant Te is inside the period, or the pulse is cut (a jump in the source).
+  let te = null
+  const np = Glottis.prototype.newPeriod
+  Glottis.prototype.newPeriod = function () {
+    np.call(this)
+    if (te && this.target.voicing > 0.05) te.push(this.shape.Te)
+  }
   for (const voice of ['man', 'woman', 'boy', 'girl']) {
     const D = {}
+    const R = {}
+    const B = []
     let peak = 0
     let crest = 0
-    for (const text of texts) {
-      const r = renderText(text, voice, FS, { seed: 7 })
-      for (const t of levels(r.audio, FS, r.score.segments)) (D[t.p] ||= []).push(t.level)
-      let p = 0
-      let e = 0
-      let c = 0
-      for (const x of r.audio) p = Math.max(p, Math.abs(x))
-      for (const s of r.score.segments) if (/^[AEIOU]/.test(s.p)) for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += r.audio[i] ** 2), c++
-      peak = Math.max(peak, p)
-      crest = Math.max(crest, 20 * Math.log10(p / Math.sqrt(e / c)))
-    }
+    te = []
+    texts.forEach((text, i) => {
+      for (const seed of PEAKS.includes(i) ? [7, 1, 2] : [7]) {
+        const r = renderText(text, voice, FS, { seed })
+        const g = r.score.segments
+        for (const t of releases(r.audio, g)) (R[t.p] ||= []).push(t.p1)
+        if (seed === 7) {
+          for (const t of levels(r.audio, FS, g)) (D[t.p] ||= []).push(t.level)
+          B.push(...vowelBands(r.audio, g, BANDS))
+        }
+        let p = 0
+        let e = 0
+        let c = 0
+        for (const x of r.audio) p = Math.max(p, Math.abs(x))
+        for (const s of g) if (/^[AEIOU]/.test(s.p)) for (let k = Math.floor(s.t0 * FS); k < s.t1 * FS; k++) (e += r.audio[k] ** 2), c++
+        peak = Math.max(peak, p)
+        crest = Math.max(crest, 20 * Math.log10(p / Math.sqrt(e / c)))
+      }
+    })
     const bad = []
     const l = Object.entries(voice === 'man' ? MEN : WOMEN).map(([p, [lo, hi]]) => {
       const m = median(D[p])
-      if (!(m < hi + MARGIN && m > lo - MARGIN)) bad.push(`${p} ${m.toFixed(1)} (real ${lo} to ${hi})`)
+      if (!(m < hi + MARGIN && (UPPER.includes(p) || m > lo - MARGIN))) bad.push(`${p} ${m.toFixed(1)} (real ${lo} to ${hi})`)
       return `${p} ${m.toFixed(1)}`
     })
-    judge(!bad.length, voice, `${voice}: hiss level re the vowel, dB: ${l.join(', ')}${bad.length ? '; out of range: ' + bad.join(', ') : ''}`)
-    judge(peak < PEAK && crest < CREST, voice, `${voice}: raw peak ${peak.toFixed(2)} (limit ${PEAK}), crest factor ${crest.toFixed(1)} dB (limit ${CREST}) over ${texts.length} sentences`)
+    judge(!bad.length, voice, 'hiss', `${voice}: hiss level re the vowel, dB: ${l.join(', ')}${bad.length ? '; out of range: ' + bad.join(', ') : ''}`)
+    judge(peak < PEAK && crest < CREST, voice, 'peak', `${voice}: raw peak ${peak.toFixed(2)} (limit ${PEAK}), crest factor ${crest.toFixed(1)} dB (limit ${CREST}) over ${texts.length} sentences, ${PEAKS.length} of them with 3 seeds`)
+    const q = Object.entries(RELEASE).map(([k, hi]) => [k, median(R[k]), hi + MARGIN, R[k].length])
+    judge(q.every(([, m, hi]) => m < hi), voice, 'release', `${voice}: largest 1 ms of the release into /r/, dB re the vowels: ${q.map(([k, m, hi, n]) => `${k} ${m.toFixed(1)} (limit ${hi.toFixed(1)}, n ${n})`).join(', ')}`)
+    const cut = te.filter((x) => x >= 1).length
+    judge(!cut, voice, 'te', `${voice}: glottal closure inside the period: largest Te ${Math.max(...te).toFixed(3)}, ${cut} of ${te.length} periods cut`)
+    const hi = SPECTRUM[voice] || SPECTRUM.other
+    const m = BANDS.map((_, k) => median(B.map((v) => v[k])))
+    judge(m.every((x, k) => x < hi[k] + MARGIN), voice, 'spectrum', `${voice}: vowels re 0-1 kHz, dB: ${BANDS.map(([a, b], k) => `${a / 1000}-${b / 1000} kHz ${m[k].toFixed(1)} (limit ${(hi[k] + MARGIN).toFixed(1)})`).join(', ')}`)
   }
+  Glottis.prototype.newPeriod = np
 }
 
 // 5. Speed.

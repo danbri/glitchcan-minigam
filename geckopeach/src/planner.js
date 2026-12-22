@@ -140,6 +140,8 @@ export const GESTURE_KNOBS = {
   // /th/ into /r/ (2026-12-22; docs/geckopeach-pulse-20261222.md): the tip first opens where it is and moves back to the /r/ place this many
   // seconds later. With one command it slid back along the palate nearly closed under full pressure: a pulse of noise. 0 = off (the old rule).
   rTipWait: 0,
+  // thrDeg: degree of the /th/ constriction before /r/ (-1 = CONS_KNOBS.dentalDeg). dentalDeg 1 closes the tract: a silent stop and a release burst.
+  thrDeg: -1,
 }
 const COR = new Set(['T', 'D', 'N', 'S', 'Z'])
 // Tongue body targets of a coronal consonant s: the next vowel's (else the last one's) mode weights, moved corBody towards IH.
@@ -174,7 +176,7 @@ export const GESTURE_KNOB_RANGES = {
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelV: [0, 100], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
-  lFit: [0, 1.2], rFit: [0, 1.2], relLead: [0, 1.2], corBody: [0, 0.8], rTipWait: [0, 0.06],
+  lFit: [0, 1.2], rFit: [0, 1.2], relLead: [0, 1.2], corBody: [0, 0.8], rTipWait: [0, 0.06], thrDeg: [-1, 1],
 }
 // Allophone of a liquid segment (LIQUID_KNOBS).
 function liquidAllo(s) {
@@ -851,14 +853,14 @@ function planRules(phrases, voice, table, opts = {}) {
     if (c.manner === 'fric') {
       const isTip = !['labiodental', 'labial', 'velar', 'palatal', 'glottal'].includes(c.place)
       const dhM = s.p === 'DH' && !phraseInit && !!s.prev && (s.prev.isV || !!CONS[s.prev.p]?.voiced)
-      const g = constriction(c, c.place === 'dental' ? (dhM && K.dhMedDeg >= 0 ? K.dhMedDeg : K.dentalDeg) : isTip ? 0.9 : 0.85)
+      const g = constriction(c, c.place === 'dental' ? (dhM && K.dhMedDeg >= 0 ? K.dhMedDeg : GK.thrDeg >= 0 && s.p === 'TH' && s.next && s.next.p === 'R' && s.next.phrase === s.phrase ? GK.thrDeg : K.dentalDeg) : isTip ? 0.9 : 0.85)
       // Lips: /sh zh/ protrude; /s z/ keep at least a medium opening even before
       // /u/, or the teeth source radiates through a 0.3 cm^2 hole and /su/
       // turned into /hu/ (lips anticipating /u/ fully).
       const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: K.shLipLen } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
       // The constriction is formed when the noise starts, not 30 ms later.
       const dhI = s.p === 'DH' && phraseInit
-      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1) * (s.p === 'DH' ? (dhI ? K.dhInitGain : K.dhGain) : 1)
+      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1) * (s.p === 'DH' ? (dhI ? K.dhInitGain : K.dhGain) : s.p === 'TH' && s.next && s.next.p === 'R' && s.next.phrase === s.phrase ? K.relTHR : 1)
       if (s.p === 'DH' && K.dhPkDb !== null && K.dhPkDb !== undefined) spec.pkDb = K.dhPkDb
       const fricV = c.voiced ? (dhI && K.dhInitVoicing >= 0 ? K.dhInitVoicing : dhM && K.dhMedVoicing >= 0 ? K.dhMedVoicing : K.vFricVoicing) : 0
       const vAb = dhM && K.dhMedAbduct >= 0 ? K.dhMedAbduct : K.vFricAbduct
