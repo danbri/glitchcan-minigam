@@ -1,0 +1,30 @@
+Ana with nothing changed: 98 %
+Ana with the trunk length of Ian: 78 %
+Ana with the arm length of Ian: 53 %
+Ana with the shoulder width of Ian: 92 %
+Ana with the hip of Ian: 95 %
+Ana with the waist of Ian: 98 %
+Ana with the ribs of Ian: 98 %
+Ana with the leg girth of Ian: 93 %
+Ana with the arm girth of Ian: 92 %
+size: 92 %
+mass: 90 %
+form (and strength): 95 %
+age: 88 %
+Ian without the arm length: 67 %
+Ian complete: 12 %
+Ana with nothing changed: 98 %
+Ana with the trunk length of Anya: 85 %
+Ana with the arm length of Anya: 82 %
+Ana with the shoulder width of Anya: 90 %
+Ana with the hip of Anya: 95 %
+Ana with the waist of Anya: 90 %
+Ana with the ribs of Anya: 95 %
+Ana with the leg girth of Anya: 95 %
+Ana with the arm girth of Anya: 92 %
+size: 87 %
+mass: 95 %
+form (and strength): 98 %
+age: 100 %
+Anya without the arm length: 62 %
+Anya complete: 40 %

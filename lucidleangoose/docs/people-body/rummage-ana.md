@@ -125,6 +125,27 @@ finger tip knock on the floor of the bin for one or two control steps, with up t
 The script does it too (36 of 60 trials over 3 mm). It is a rough movement, not a way through the wall. We do not change the rule. From 10:35 UTC
 practice has a **pain cost**: more than 2.5 mm costs 0.3 for each mm in each control step, at most 1 (a win gives 5).
 
+### Why she fell at a high rim (the body is able; the controllers were not)
+
+The map of chances showed many falls at rim 0.80 m, for the script too. `high3` gives the reasons (40 cases for each cell, no paper, wins / got a grip / falls):
+
+| Rim, strength | Network | Script | Script that is told the rim |
+|---|---:|---:|---:|
+| 0.67 m, 100 % | 40 / 40 / 0 | 25 / 34 / 3 | 25 / 34 / 3 |
+| 0.75 m, 100 % | 31 / 34 / 1 | 12 / 20 / 10 | 24 / 36 / 1 |
+| 0.75 m, 140 % | 14 / 18 / 9 | 15 / 20 / 9 | 23 / 40 / 2 |
+| 0.80 m, 100 % | 6 / 12 / 3 | 2 / 7 / 23 | 18 / 35 / 6 |
+| 0.80 m, 140 % | 1 / 2 / 25 | 1 / 7 / 27 | 17 / 38 / 6 |
+
+- **The body and the fall rule are not the cause.** The third column is the same body, the same reflex and the same rule. Only three numbers of the script
+  follow the rim: hand height over the bin, the height where a touch counts, and the height where it expects the core. It gets a grip in 35 of 40.
+- **The cause.** The script carries the hand at a fixed 0.89 m, so at a rim of 0.80 m the finger tips meet the rim. It also expects the core 13 cm too low and so aims too far. Then it presses down
+  on the rim or the far wall with 50 to 150 N, and the wall pushes her over backward. Nearly all falls are "mass centre more than 0.32 m behind the feet". That is a
+  real fall, not a lean. The network does the same: it learned from this script and practised only rims from 0.62 to 0.72 m.
+- **The running practice** has 9 % of its cases above 0.75 m, and about two thirds of these start part-way; 2 % are above 0.75 m and stronger than 130 %.
+- **A stronger opponent for the final test.** A script that does not know the rim is too weak at unusual heights. So the test also reports the
+  script that is told the true rim. This is a help that the network does not get. The pass rule still compares with the usual script.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they

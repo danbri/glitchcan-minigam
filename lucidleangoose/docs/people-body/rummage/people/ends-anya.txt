@@ -1,0 +1,85 @@
+  0 miss t 360 mass centre forward 27 mm side -29 mm, trunk lean 80 deg, nearest hand to core 46 mm, rim 0.71 near 0.34 side +0.11 | at the end: mass centre 0.83 high, -0 mm forward, -28 mm side, pelvis 0.95, chest 1.01, shins 0.51 0.51 (lengths of the body)
+  1 FALL t 102 mass centre forward 10 mm side +63 mm, trunk lean 64 deg, nearest hand to core 191 mm, rim 0.77 near 0.32 side +0.12 | at the end: mass centre 0.83 high, -321 mm forward, +63 mm side, pelvis 0.83, chest 0.94, shins 0.46 0.49 (lengths of the body)
+      t 58 mass centre +8 mm, force on the bin: link 3 20 N, link 7 10 N
+      t 61 mass centre +6 mm, force on the bin: link 3 25 N, link 7 13 N
+      t 64 mass centre +4 mm, force on the bin: link 3 24 N, link 7 17 N
+      t 67 mass centre +1 mm, force on the bin: link 3 23 N, link 7 21 N
+      t 70 mass centre -3 mm, force on the bin: link 3 26 N, link 7 26 N
+      t 73 mass centre -8 mm, force on the bin: link 3 23 N, link 7 28 N
+      t 76 mass centre -21 mm, force on the bin: link 3 23 N, link 7 32 N
+      t 79 mass centre -49 mm, force on the bin: link 3 19 N, link 7 34 N
+      t 82 mass centre -91 mm, force on the bin: link 3 21 N, link 7 32 N
+      t 85 mass centre -143 mm, force on the bin: link 3 30 N, link 7 25 N
+      t 88 mass centre -191 mm, force on the bin: link 3 28 N, link 7 28 N
+      t 91 mass centre -220 mm, force on the bin: link 3 40 N, link 4 19 N, link 7 34 N
+      t 94 mass centre -197 mm, force on the bin: link 3 65 N, link 4 20 N, link 7 19 N
+      t 97 mass centre -233 mm, force on the bin: link 4 10 N, link 7 5 N
+      t 100 mass centre -281 mm, force on the bin: 
+  2 win  t  93 mass centre forward 28 mm side -24 mm, trunk lean 90 deg, nearest hand to core 15 mm, rim 0.69 near 0.33 side +0.18 | at the end: mass centre 0.95 high, +3 mm forward, -6 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+  3 miss t 360 mass centre forward 23 mm side -29 mm, trunk lean 77 deg, nearest hand to core 25 mm, rim 0.70 near 0.32 side +0.07 | at the end: mass centre 0.85 high, -2 mm forward, -24 mm side, pelvis 0.95, chest 1.02, shins 0.51 0.51 (lengths of the body)
+  4 win  t  70 mass centre forward 25 mm side -16 mm, trunk lean 67 deg, nearest hand to core 7 mm, rim 0.74 near 0.30 side +0.19 | at the end: mass centre 0.97 high, -0 mm forward, -7 mm side, pelvis 0.96, chest 1.08, shins 0.51 0.51 (lengths of the body)
+  5 miss t 360 mass centre forward 24 mm side -24 mm, trunk lean 85 deg, nearest hand to core 28 mm, rim 0.71 near 0.31 side +0.12 | at the end: mass centre 0.87 high, +10 mm forward, -15 mm side, pelvis 0.95, chest 1.04, shins 0.51 0.51 (lengths of the body)
+  6 had  t 360 mass centre forward 24 mm side -22 mm, trunk lean 82 deg, nearest hand to core 8 mm, rim 0.74 near 0.30 side +0.19 | at the end: mass centre 0.90 high, +11 mm forward, -20 mm side, pelvis 0.95, chest 1.05, shins 0.51 0.51 (lengths of the body)
+  7 miss t 360 mass centre forward 26 mm side -35 mm, trunk lean 85 deg, nearest hand to core 67 mm, rim 0.70 near 0.36 side +0.14 | at the end: mass centre 0.90 high, +2 mm forward, -18 mm side, pelvis 0.95, chest 1.04, shins 0.51 0.51 (lengths of the body)
+  8 win  t 120 mass centre forward 23 mm side +15 mm, trunk lean 74 deg, nearest hand to core 23 mm, rim 0.71 near 0.34 side +0.07 | at the end: mass centre 0.97 high, -1 mm forward, -8 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+  9 had  t 360 mass centre forward 23 mm side -30 mm, trunk lean 80 deg, nearest hand to core 15 mm, rim 0.73 near 0.32 side +0.11 | at the end: mass centre 0.87 high, +1 mm forward, -21 mm side, pelvis 0.95, chest 1.03, shins 0.51 0.51 (lengths of the body)
+ 10 miss t 360 mass centre forward 14 mm side -26 mm, trunk lean 74 deg, nearest hand to core 32 mm, rim 0.77 near 0.29 side +0.10 | at the end: mass centre 0.92 high, +12 mm forward, -17 mm side, pelvis 0.95, chest 1.05, shins 0.51 0.51 (lengths of the body)
+ 11 miss t 360 mass centre forward 25 mm side -28 mm, trunk lean 84 deg, nearest hand to core 40 mm, rim 0.69 near 0.33 side +0.05 | at the end: mass centre 0.81 high, +4 mm forward, -28 mm side, pelvis 0.95, chest 1.02, shins 0.51 0.51 (lengths of the body)
+ 12 win  t  74 mass centre forward 26 mm side -19 mm, trunk lean 80 deg, nearest hand to core 13 mm, rim 0.69 near 0.32 side +0.11 | at the end: mass centre 0.97 high, +1 mm forward, -8 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 13 miss t 360 mass centre forward 17 mm side -30 mm, trunk lean 75 deg, nearest hand to core 82 mm, rim 0.74 near 0.30 side +0.06 | at the end: mass centre 0.86 high, -1 mm forward, -28 mm side, pelvis 0.95, chest 1.02, shins 0.51 0.51 (lengths of the body)
+ 14 miss t 360 mass centre forward 25 mm side -30 mm, trunk lean 82 deg, nearest hand to core 53 mm, rim 0.69 near 0.35 side +0.11 | at the end: mass centre 0.83 high, +5 mm forward, -22 mm side, pelvis 0.95, chest 1.01, shins 0.51 0.51 (lengths of the body)
+ 15 miss t 360 mass centre forward 20 mm side -22 mm, trunk lean 82 deg, nearest hand to core 2 mm, rim 0.76 near 0.33 side +0.16 | at the end: mass centre 0.90 high, +14 mm forward, -15 mm side, pelvis 0.95, chest 1.05, shins 0.51 0.51 (lengths of the body)
+ 16 had  t 360 mass centre forward 24 mm side -22 mm, trunk lean 77 deg, nearest hand to core 23 mm, rim 0.75 near 0.31 side +0.12 | at the end: mass centre 0.87 high, -4 mm forward, -20 mm side, pelvis 0.95, chest 1.02, shins 0.51 0.51 (lengths of the body)
+ 17 miss t 360 mass centre forward 27 mm side -31 mm, trunk lean 88 deg, nearest hand to core 45 mm, rim 0.74 near 0.34 side +0.10 | at the end: mass centre 0.87 high, -13 mm forward, -21 mm side, pelvis 0.95, chest 1.03, shins 0.51 0.51 (lengths of the body)
+ 18 win  t 117 mass centre forward 21 mm side -14 mm, trunk lean 77 deg, nearest hand to core 13 mm, rim 0.68 near 0.29 side +0.05 | at the end: mass centre 0.97 high, -1 mm forward, -7 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 19 win  t  85 mass centre forward 25 mm side -17 mm, trunk lean 79 deg, nearest hand to core 7 mm, rim 0.72 near 0.35 side +0.16 | at the end: mass centre 0.97 high, -1 mm forward, -8 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 20 win  t  77 mass centre forward 24 mm side -18 mm, trunk lean 76 deg, nearest hand to core 33 mm, rim 0.71 near 0.30 side +0.15 | at the end: mass centre 0.97 high, -3 mm forward, -12 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 21 FALL t 205 mass centre forward 11 mm side -23 mm, trunk lean 84 deg, nearest hand to core 251 mm, rim 0.78 near 0.30 side +0.05 | at the end: mass centre 0.75 high, -341 mm forward, -9 mm side, pelvis 0.82, chest 0.90, shins 0.47 0.47 (lengths of the body)
+      t 161 mass centre -32 mm, force on the bin: link 2 11 N, link 3 37 N
+      t 164 mass centre -37 mm, force on the bin: link 3 42 N
+      t 167 mass centre -43 mm, force on the bin: link 2 6 N, link 3 34 N
+      t 170 mass centre -51 mm, force on the bin: link 3 37 N
+      t 173 mass centre -59 mm, force on the bin: link 3 37 N
+      t 176 mass centre -69 mm, force on the bin: link 3 42 N
+      t 179 mass centre -81 mm, force on the bin: link 3 32 N
+      t 182 mass centre -95 mm, force on the bin: link 3 21 N
+      t 185 mass centre -109 mm, force on the bin: link 3 29 N
+      t 188 mass centre -125 mm, force on the bin: link 3 27 N
+      t 191 mass centre -144 mm, force on the bin: link 3 22 N
+      t 194 mass centre -167 mm, force on the bin: link 3 29 N
+      t 197 mass centre -199 mm, force on the bin: link 3 14 N
+      t 200 mass centre -240 mm, force on the bin: link 3 33 N
+      t 203 mass centre -296 mm, force on the bin: link 3 6 N
+ 22 win  t  76 mass centre forward 28 mm side -21 mm, trunk lean 82 deg, nearest hand to core 25 mm, rim 0.68 near 0.29 side +0.12 | at the end: mass centre 0.97 high, -0 mm forward, -7 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 23 win  t 166 mass centre forward 24 mm side -21 mm, trunk lean 74 deg, nearest hand to core 17 mm, rim 0.73 near 0.32 side +0.13 | at the end: mass centre 0.97 high, -6 mm forward, -12 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 24 win  t 204 mass centre forward 23 mm side -17 mm, trunk lean 82 deg, nearest hand to core 18 mm, rim 0.74 near 0.32 side +0.18 | at the end: mass centre 0.96 high, -7 mm forward, -9 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 25 had  t 360 mass centre forward 25 mm side -27 mm, trunk lean 84 deg, nearest hand to core 21 mm, rim 0.69 near 0.30 side +0.15 | at the end: mass centre 0.88 high, -5 mm forward, -18 mm side, pelvis 0.95, chest 1.04, shins 0.51 0.51 (lengths of the body)
+ 26 miss t 360 mass centre forward 27 mm side -23 mm, trunk lean 89 deg, nearest hand to core 24 mm, rim 0.68 near 0.36 side +0.18 | at the end: mass centre 0.85 high, +19 mm forward, -16 mm side, pelvis 0.95, chest 1.03, shins 0.51 0.51 (lengths of the body)
+ 27 miss t 360 mass centre forward 22 mm side -17 mm, trunk lean 76 deg, nearest hand to core 6 mm, rim 0.77 near 0.35 side +0.09 | at the end: mass centre 0.93 high, +18 mm forward, -12 mm side, pelvis 0.96, chest 1.06, shins 0.51 0.51 (lengths of the body)
+ 28 had  t 360 mass centre forward 22 mm side -26 mm, trunk lean 74 deg, nearest hand to core 35 mm, rim 0.70 near 0.32 side +0.11 | at the end: mass centre 0.86 high, +5 mm forward, -23 mm side, pelvis 0.95, chest 1.02, shins 0.51 0.51 (lengths of the body)
+ 29 win  t  81 mass centre forward 26 mm side -19 mm, trunk lean 77 deg, nearest hand to core 12 mm, rim 0.73 near 0.34 side +0.16 | at the end: mass centre 0.97 high, -0 mm forward, -6 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 30 win  t  81 mass centre forward 26 mm side -22 mm, trunk lean 78 deg, nearest hand to core 29 mm, rim 0.74 near 0.34 side +0.16 | at the end: mass centre 0.97 high, -4 mm forward, -8 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 31 win  t 170 mass centre forward 20 mm side -19 mm, trunk lean 75 deg, nearest hand to core 18 mm, rim 0.76 near 0.33 side +0.11 | at the end: mass centre 0.97 high, -6 mm forward, -11 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 32 win  t  76 mass centre forward 25 mm side -19 mm, trunk lean 78 deg, nearest hand to core 16 mm, rim 0.69 near 0.34 side +0.07 | at the end: mass centre 0.96 high, -0 mm forward, -13 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 33 miss t 360 mass centre forward 24 mm side -22 mm, trunk lean 77 deg, nearest hand to core 81 mm, rim 0.69 near 0.30 side +0.06 | at the end: mass centre 0.86 high, +3 mm forward, -22 mm side, pelvis 0.95, chest 1.04, shins 0.51 0.51 (lengths of the body)
+ 34 win  t  73 mass centre forward 26 mm side -21 mm, trunk lean 79 deg, nearest hand to core 25 mm, rim 0.71 near 0.34 side +0.10 | at the end: mass centre 0.97 high, -3 mm forward, -13 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 35 miss t 360 mass centre forward 17 mm side -34 mm, trunk lean 81 deg, nearest hand to core 43 mm, rim 0.78 near 0.34 side +0.14 | at the end: mass centre 0.89 high, +9 mm forward, -18 mm side, pelvis 0.95, chest 1.04, shins 0.51 0.51 (lengths of the body)
+ 36 FALL t 326 mass centre forward 331 mm side -25 mm, trunk lean 72 deg, nearest hand to core 30 mm, rim 0.75 near 0.35 side +0.16 | at the end: mass centre 0.93 high, +331 mm forward, -8 mm side, pelvis 0.92, chest 1.03, shins 0.49 0.49 (lengths of the body)
+      t 282 mass centre +49 mm, force on the bin: link 4 39 N
+      t 285 mass centre +57 mm, force on the bin: link 4 36 N
+      t 288 mass centre +66 mm, force on the bin: link 4 29 N
+      t 291 mass centre +77 mm, force on the bin: link 4 20 N
+      t 294 mass centre +88 mm, force on the bin: link 4 16 N
+      t 297 mass centre +100 mm, force on the bin: 
+      t 300 mass centre +111 mm, force on the bin: 
+      t 303 mass centre +123 mm, force on the bin: 
+      t 306 mass centre +135 mm, force on the bin: 
+      t 309 mass centre +147 mm, force on the bin: 
+      t 312 mass centre +162 mm, force on the bin: 
+      t 315 mass centre +182 mm, force on the bin: 
+      t 318 mass centre +208 mm, force on the bin: 
+      t 321 mass centre +244 mm, force on the bin: 
+      t 324 mass centre +291 mm, force on the bin: 
+ 37 had  t 360 mass centre forward 25 mm side -20 mm, trunk lean 76 deg, nearest hand to core 25 mm, rim 0.72 near 0.32 side +0.14 | at the end: mass centre 0.90 high, +7 mm forward, -19 mm side, pelvis 0.95, chest 1.05, shins 0.51 0.51 (lengths of the body)
+ 38 win  t  86 mass centre forward 27 mm side -24 mm, trunk lean 86 deg, nearest hand to core 22 mm, rim 0.68 near 0.36 side +0.11 | at the end: mass centre 0.95 high, -1 mm forward, -12 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
+ 39 win  t 203 mass centre forward 24 mm side -14 mm, trunk lean 81 deg, nearest hand to core 9 mm, rim 0.75 near 0.31 side +0.19 | at the end: mass centre 0.97 high, -2 mm forward, -2 mm side, pelvis 0.96, chest 1.07, shins 0.51 0.51 (lengths of the body)
