@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 20 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 27 Planet theorems.
 
 ## Terrain cache
 
@@ -72,3 +72,37 @@ The fragment shader deliberately discards zero-length tangencies. The
 ellipsoid intersection, choice of normals, texture, finite precision and
 the range march are outside this theorem. The browser test probes the
 Aster ground ray and measures the residual at the returned hit.
+
+## Lucid actor rays and depth
+
+Let the actor transform be `base + s * R * p`, with rotation `R` and
+`s > 0` metres per local unit. The local ray starts at the inverse image
+of `F.eye.xyz`. Rotating its unit direction gives the unit world ray from
+[`view`](../src/engine/planet-light.js). Given these two relations,
+`Planet.actor_ray` proves the following identity for each row of `R`.
+
+```text
+base + s * R * (localOrigin + t * localDir) = F.eye.xyz + (s * t) * worldDir
+```
+
+For a world range limit in metres, `Planet.actor_beyond` proves that
+`t > limit / s` and `s * t > limit` reject the same hits. Both keep equality.
+
+[`project`](../src/engine/planet-light.js) uses clip Z = 0.018 and
+W = `dot(hit - F.eye.xyz, F.fw.xyz)`. By `Planet.actor_forward`, W equals
+`(s * t) * dot(worldDir, F.fw.xyz)`. The dot product accounts for rays
+away from the centre of the image. For positive W, `Planet.reversedDepth_order`
+proves that the smaller W gives the larger `0.018 / W`. This is the
+[`greater` depth comparison](../src/engine/planet-gpu.js).
+
+These proofs use exact rationals. Check the packed transforms, unit
+directions, ray hits, near clipping and `depth32float` rounding separately.
+Two distinct depths can round to the same value.
+
+The Orchid Walk probe reduces the old actor gap and eight trial samples
+across eligible regions. It starts both minima at 55,000 µm and stops
+when trial + 10 µm is smaller than old. `Planet.actor_escape` and
+`Planet.actor_stop` check the integer comparison under union. A second
+part of Parkie used to prevent retreat from a deeper contact. The browser
+test reproduces that ray. The sampling interval, bounds, moving poses
+and WGSL conversion from floats to micrometres remain empirical.

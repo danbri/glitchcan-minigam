@@ -24,7 +24,7 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await page.route('**/*', (route) => {
-    const file = route.request().url().endsWith('/atlas.js') ? 'atlas.js' : 'index.html'
+    const file = new URL(route.request().url()).pathname.endsWith('/atlas.js') ? 'atlas.js' : 'index.html'
     return route.fulfill({ path: fileURLToPath(new URL(file, import.meta.url)) })
   })
 
@@ -184,6 +184,56 @@ try {
   assert.equal(dest[0], 'custom')
   assert.ok(dest[2] > 42.04 && dest[3])
   console.log('Globe tap', dest)
+
+  await page.goto('https://atlas.test/?site=market&time=2')
+  const night = await frame()
+  assert.equal(night.market.actors, 9)
+  assert.ok(night.market.primitives >= 1548)
+  hit(night.reading, 8, 8.841)
+  // Stop just inside the first surface, then retreat over the same segment.
+  // The held frame must be restored before another draw.
+  const results = await page.evaluate(async () => {
+    const { gpu, pilot } = atlas
+    const saved = { ...pilot.frame(), time: 2 }
+    const samples = {}
+    for (const [label, x, y, z, time] of [
+      ['Parkie', 1.43, 1.48, 4, 2],
+      ['coat', -1.92, 1.18, 4, 2],
+      ['android', 3.23, 1.3, 4, 2],
+      ['booth', 4.1, 0.8, 0.7, 2],
+      ['dragon', -1.35, 1.65, 6, 2],
+      ['changed', 0, 1.22, 9.05, 5],
+    ]) {
+      const pose =
+        label === 'changed'
+          ? { ...saved, time }
+          : { ...saved, eye: [x, y, z], fw: [0, 0, -1], rt: [1, 0, 0], up: [0, 1, 0], time }
+      const { object, range } = await gpu.sense(pose)
+      const to = { ...pose, eye: pose.eye.map((p, i) => p + (range + 0.012) * pose.fw[i]) }
+      const approach = await gpu.sense(to, pose.eye)
+      const away = await gpu.sense(pose, to.eye)
+      samples[label] = { object, range, blocked: approach.blocked, exit: away.blocked }
+    }
+    await gpu.sense(saved)
+    return samples
+  })
+  console.log('Orchid', results)
+  for (const [label, kind, distance] of [
+    ['Parkie', 9, 1.937],
+    ['coat', 12, 2.198],
+    ['android', 13, 2.474],
+    ['booth', 14, 1.01],
+    ['dragon', 8, 7.161],
+    ['changed', 8, 8.493],
+  ]) {
+    hit(results[label], kind, distance)
+    assert.ok(results[label].blocked && !results[label].exit, label)
+  }
+  await page.locator('[data-view=gate]').click()
+  const close = await frame(night.frames)
+  assert.equal(close.reading.object, 8)
+  assert.equal(await page.locator('#tour span').textContent(), 'Play')
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
 }

@@ -36,7 +36,14 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
     loader = $('main'),
     pilot = $('#pilot'),
     knob = $('#knob')
-  const views = document.querySelectorAll('[data-view]')
+  const views = [...document.querySelectorAll('[data-view]')]
+  const atlasViews = views.map((b) => [b.dataset.view, b.textContent])
+  const marketViews = [
+    ['lanterns', 'Wide'],
+    ['land', 'Square'],
+    ['gate', 'Close'],
+  ]
+  let market, still
   const altitudeText = $('#height'),
     sensor = $('#sense'),
     hint = $('#hint')
@@ -57,7 +64,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
   document.title = title + ' · Titan Atlas'
   for (const { id, name } of sites) {
     const link = document.createElement('a')
-    link.href = '?site=' + encodeURIComponent(id) + '&view=orbit'
+    link.href = '?site=' + encodeURIComponent(id) + (id === 'market' ? '' : '&view=orbit')
     link.textContent = name
     if (name === title) link.setAttribute('aria-current', 'location')
     $('#sites').append(link)
@@ -236,15 +243,35 @@ export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
       const text = height(state.altitude)
       if (altitudeText.textContent !== text) altitudeText.textContent = text
       if (sensor.textContent !== state.sense) sensor.textContent = state.sense || ''
-      if (mode === state.mode && view === state.view) return
+      if (mode === state.mode && view === state.view && market === state.market && still === state.still)
+        return
+      market = state.market
+      still = state.still
+      $('#market-views').hidden = !market
+      views.forEach((button, i) => {
+        const [key, label] = (market ? marketViews : atlasViews)[i]
+        button.dataset.view = key
+        button.textContent = label
+      })
       mode = state.mode
       view = state.view
       for (const button of views) button.setAttribute('aria-pressed', button.dataset.view === view)
-      $('#tour span').textContent = mode === 'tour' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Fly descent'
-      $('#tour path').setAttribute('d', mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z')
+      $('#tour span').textContent = market
+        ? still
+          ? 'Play'
+          : 'Pause'
+        : mode === 'tour'
+          ? 'Pause'
+          : mode === 'paused'
+            ? 'Resume'
+            : 'Fly descent'
+      $('#tour path').setAttribute(
+        'd',
+        mode === 'tour' || (market && !still) ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z',
+      )
       hint.toggleAttribute('data-orbit', view === 'orbit')
       hint.textContent = view === 'orbit' ? 'Drag to rotate · Tap to land' : flightHint
-      hint.hidden = !view || mode !== 'free'
+      hint.hidden = market || !view || mode !== 'free'
     },
     fail(message) {
       failed = true
