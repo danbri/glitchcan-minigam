@@ -1,0 +1,942 @@
+{
+"CONS_KNOBS.fricGain": [
+2.2425,
+0.8759,
+0.0
+],
+"CONS_KNOBS.aspGain": [
+1.1946,
+0.0449,
+0.0
+],
+"CONS_KNOBS.nonSibGain": [
+1.0365,
+0.438,
+0.0
+],
+"CONS_KNOBS.glottisSpan": [
+0.9601,
+0.3994,
+0.0
+],
+"CONS_KNOBS.sHz": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.fHz": [
+0.1035,
+0.0015,
+0.0
+],
+"CONS_KNOBS.pHz": [
+0.5578,
+0.0074,
+0.0
+],
+"CONS_KNOBS.codaNoise": [
+1.8193,
+0.0094,
+0.0
+],
+"CONS_KNOBS.codaGlottal": [
+1.5754,
+0.2909,
+0.0
+],
+"CONS_KNOBS.codaExpand": [
+1.3884,
+0.0044,
+0.0
+],
+"CONS_KNOBS.teethArea": [
+1.0283,
+0.9988,
+0.0
+],
+"CONS_KNOBS.preVoiceless": [
+4.2213,
+0.5679,
+0.0154
+],
+"CONS_KNOBS.nasalGain": [
+0.6374,
+0.0505,
+0.0
+],
+"CONS_KNOBS.wallHz": [
+0.5727,
+0.0388,
+0.0
+],
+"CONS_KNOBS.vFricAbduct": [
+1.4388,
+0.2588,
+0.0
+],
+"CONS_KNOBS.votShort": [
+1.9852,
+0.3696,
+0.0039
+],
+"CONS_KNOBS.burstLp": [
+1.2529,
+0.422,
+0.0
+],
+"CONS_KNOBS.dhInitVoicing": [
+0.6012,
+0.0084,
+0.0
+],
+"CONS_KNOBS.dhGain": [
+0.9495,
+0.2438,
+0.0
+],
+"CONS_KNOBS.dhMedVoicing": [
+0.6016,
+0.0106,
+0.0
+],
+"CONS_KNOBS.dhMedDeg": [
+2.6151,
+0.3039,
+0.0
+],
+"CONS_KNOBS.dentalLead": [
+1.5889,
+0.1584,
+0.0
+],
+"CONS_KNOBS.fricDur": [
+4.9908,
+0.7655,
+0.0227
+],
+"CONS_KNOBS.hAbduct": [
+0.8969,
+0.0141,
+0.0
+],
+"CONS_KNOBS.hRiseDb": [
+0.6551,
+0.0089,
+0.0
+],
+"CONS_KNOBS.openGlottisR": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.velumLead": [
+0.2107,
+0.0209,
+0.0
+],
+"CONS_KNOBS.aspBw": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.velFront": [
+0.9839,
+0.163,
+0.0
+],
+"CONS_KNOBS.labPk": [
+0.3919,
+0.0012,
+0.0
+],
+"CONS_KNOBS.labLp": [
+3.8414,
+0.0137,
+0.0
+],
+"CONS_KNOBS.ldPkDb": [
+0.7943,
+0.0264,
+0.0
+],
+"CONS_KNOBS.dtPk": [
+0.7413,
+0.034,
+0.0
+],
+"CONS_KNOBS.dtLp": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.alvPkDb": [
+1.1009,
+0.8101,
+0.0
+],
+"CONS_KNOBS.paPk": [
+1.4739,
+0.2273,
+0.0
+],
+"CONS_KNOBS.paLp": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.velPkDb": [
+0.7,
+0.0057,
+0.0
+],
+"CONS_KNOBS.affrRel": [
+2.259,
+0.1469,
+0.0
+],
+"CONS_KNOBS.affrGain": [
+1.2006,
+0.1758,
+0.0
+],
+"CONS_KNOBS.affrTail": [
+0.5233,
+0.0776,
+0.0
+],
+"CONS_KNOBS.alvStopPkDb": [
+1.2051,
+0.4141,
+0.0
+],
+"CONS_KNOBS.velFrontPk": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.velFrontLp": [
+0.1188,
+0.0016,
+0.0
+],
+"CONS_KNOBS.fPk": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.fLp": [
+0.0,
+0.0,
+0.0
+],
+"CONS_KNOBS.shLipLen": [
+0.9646,
+0.028,
+0.0
+],
+"CONS_KNOBS.vGain": [
+1.8142,
+0.2331,
+0.0
+],
+"CONS_KNOBS.zGain": [
+0.9389,
+0.1552,
+0.0
+],
+"CONS_KNOBS.vBurst": [
+1.0843,
+0.5293,
+0.0
+],
+"CONS_KNOBS.vRelDur": [
+0.7787,
+0.0044,
+0.0
+],
+"CONS_KNOBS.vExpandEnd": [
+1.8208,
+0.6415,
+0.0
+],
+"CONS_KNOBS.gBurst": [
+1.7415,
+0.4419,
+0.0
+],
+"CONS_KNOBS.velumShut": [
+1.4307,
+0.0581,
+0.0
+],
+"CONS_KNOBS.nasStopRel": [
+1.5776,
+0.1044,
+0.0
+],
+"CONS_KNOBS.dGain": [
+1.2855,
+0.4392,
+0.0
+],
+"CONS_KNOBS.kGain": [
+1.0631,
+0.2158,
+0.0
+],
+"CONS_KNOBS.votAbduct": [
+1.6019,
+0.4364,
+0.0
+],
+"CONS_KNOBS.latArea": [
+0.323,
+0.0095,
+0.0
+],
+"CONS_KNOBS.latR": [
+1.0971,
+0.0239,
+0.0
+],
+"CONS_KNOBS.aPreVelLead": [
+0.9586,
+0.2057,
+0.0
+],
+"LATERAL_KNOBS.len": [
+0.3077,
+0.023,
+0.0
+],
+"SOURCE_KNOBS.loudFloor": [
+0.8989,
+0.0472,
+0.0
+],
+"SOURCE_KNOBS.aspPulse": [
+0.0,
+0.0,
+0.0
+],
+"SOURCE_KNOBS.drift": [
+2.1604,
+0.9294,
+0.0
+],
+"SOURCE_KNOBS.hfNoise": [
+2.275,
+0.9332,
+0.0
+],
+"VOICE_KNOBS.breathiness": [
+0.0,
+0.0,
+0.0
+],
+"VOICE_KNOBS.viscAt": [
+0.4861,
+0.01,
+0.0
+],
+"VOICE_KNOBS.accent": [
+2.1456,
+0.753,
+0.0
+],
+"VOICE_KNOBS.accentFall": [
+2.0832,
+0.8915,
+0.0
+],
+"VOICE_KNOBS.nuclear": [
+1.2951,
+0.1056,
+0.0
+],
+"VOICE_KNOBS.pitchTop": [
+1.5884,
+0.9849,
+0.0
+],
+"VOICE_KNOBS.finalLow": [
+1.4504,
+0.252,
+0.0
+],
+"VOICE_KNOBS.f0Smooth": [
+1.0022,
+0.2411,
+0.0
+],
+"VOICE_KNOBS.promUnstressed": [
+1.2126,
+0.3928,
+0.0
+],
+"VOICE_KNOBS.effortLung": [
+1.6243,
+0.127,
+0.0
+],
+"VOICE_KNOBS.effortStart": [
+0.7612,
+0.1951,
+0.0
+],
+"VOICE_KNOBS.effortFinal": [
+0.846,
+0.082,
+0.0
+],
+"VOICE_KNOBS.reduceFunc": [
+1.2151,
+0.1834,
+0.0
+],
+"GESTURE_KNOBS.contactLips": [
+1.2471,
+0.0226,
+0.0
+],
+"GESTURE_KNOBS.contactShare": [
+0.3684,
+0.0393,
+0.0
+],
+"GESTURE_KNOBS.fricReach": [
+1.0683,
+0.0592,
+0.0
+],
+"GESTURE_KNOBS.velarRelax": [
+1.4878,
+0.0106,
+0.0
+],
+"GESTURE_KNOBS.lReduce": [
+0.4595,
+0.0551,
+0.0
+],
+"GESTURE_KNOBS.lBodyPlace": [
+1.6097,
+0.0802,
+0.0
+],
+"GESTURE_KNOBS.lDur": [
+3.8271,
+0.4921,
+0.0101
+],
+"GESTURE_KNOBS.rTip": [
+1.4103,
+0.2679,
+0.0
+],
+"GESTURE_KNOBS.rLipAp": [
+0.6721,
+0.0113,
+0.0
+],
+"GESTURE_KNOBS.wLipAp": [
+0.9344,
+0.0464,
+0.0
+],
+"GESTURE_KNOBS.wBodyPlace": [
+1.1943,
+0.0519,
+0.0
+],
+"GESTURE_KNOBS.yBodyPlace": [
+1.0252,
+0.089,
+0.0
+],
+"GESTURE_KNOBS.glideLead": [
+2.0947,
+0.0714,
+0.0
+],
+"GESTURE_KNOBS.glideRelease": [
+0.6479,
+0.0102,
+0.0
+],
+"GESTURE_KNOBS.wRamp": [
+0.8992,
+0.0184,
+0.0
+],
+"RATE_KNOBS.rate": [
+12.9742,
+0.9371,
+0.1583
+],
+"RATE_KNOBS.vWeak": [
+5.2218,
+0.928,
+0.0225
+],
+"RATE_KNOBS.final": [
+3.9974,
+0.3042,
+0.0275
+],
+"RATE_KNOBS.artSpeed": [
+2.0513,
+0.7942,
+0.0
+],
+"VOWEL_KNOBS.durTable": [
+6.2109,
+0.8629,
+0.0265
+],
+"VOWEL_KNOBS.durFloor": [
+3.7491,
+0.7566,
+0.0121
+],
+"VOWEL_KNOBS.durFunc": [
+4.7764,
+0.7945,
+0.0155
+],
+"VOWEL_KNOBS.finalLenC": [
+4.5968,
+0.2393,
+0.0149
+],
+"VOWEL_KNOBS.preRDur": [
+4.6878,
+0.4345,
+0.0163
+],
+"VOWEL_KNOBS.durTense": [
+8.1163,
+0.8538,
+0.0536
+],
+"VOWEL_KNOBS.reduceFuncStressed": [
+1.2991,
+0.1082,
+0.0
+],
+"VOWEL_KNOBS.funcSchwa": [
+1.0479,
+0.0828,
+0.0
+],
+"VOWEL_KNOBS.aReduce": [
+0.5531,
+0.0127,
+0.0
+],
+"VOWEL_KNOBS.onsetRamp": [
+1.0308,
+0.0083,
+0.0
+],
+"VOWEL_KNOBS.onsetCreakT": [
+0.8661,
+0.2332,
+0.0
+],
+"VOWEL_KNOBS.aMedDur": [
+2.4215,
+0.4724,
+0.0054
+],
+"VOWEL_KNOBS.aPreDN": [
+1.5948,
+0.2481,
+0.0029
+],
+"VOWEL_KNOBS.glideAW": [
+0.0,
+0.0,
+0.0
+],
+"VOWEL_KNOBS.glideReduce": [
+0.0,
+0.0,
+0.0
+],
+"VOWEL_KNOBS.viscOpen": [
+0.6478,
+0.0705,
+0.0
+],
+"VOWEL_KNOBS.preL": [
+0.9546,
+0.0575,
+0.0
+],
+"VOWEL_KNOBS.v2v": [
+1.1512,
+0.1284,
+0.0
+],
+"ACOUSTIC.sideArea": [
+0.5961,
+0.3304,
+0.0
+],
+"ACOUSTIC.loss": [
+0.5556,
+0.3559,
+0.0
+],
+"ACOUSTIC.hfLoss": [
+0.0,
+0.0,
+0.0
+],
+"ACOUSTIC.wallMass": [
+0.0,
+0.0,
+0.0
+],
+"ACOUSTIC.noseViscous": [
+0.0,
+0.0,
+0.0
+],
+"OMEGA.q1": [
+0.544,
+0.0022,
+0.0
+],
+"OMEGA.q3": [
+0.6398,
+0.2094,
+0.0
+],
+"OMEGA.lipLen": [
+0.5402,
+0.0044,
+0.0
+],
+"OMEGA.tipDeg": [
+1.6208,
+0.7057,
+0.0
+],
+"OMEGA.bodyDeg": [
+1.7262,
+0.2896,
+0.0
+],
+"PLACE.dental": [
+3.7452,
+0.516,
+0.0
+],
+"PLACE.postalveolar": [
+1.8328,
+0.3072,
+0.0
+],
+"PLACE.velar": [
+1.7024,
+0.1928,
+0.0
+],
+"DUR.D": [
+4.2253,
+0.6592,
+0.0128
+],
+"DUR.P": [
+3.3388,
+0.4606,
+0.0085
+],
+"DUR.K": [
+3.2915,
+0.4492,
+0.0073
+],
+"DUR.JH": [
+3.9748,
+0.3056,
+0.0101
+],
+"DUR.TH": [
+3.5697,
+0.5873,
+0.0077
+],
+"DUR.V": [
+3.2001,
+0.6417,
+0.0072
+],
+"DUR.Z": [
+3.9629,
+0.7126,
+0.0124
+],
+"DUR.HH": [
+2.4633,
+0.5518,
+0.0048
+],
+"DUR.N": [
+2.8293,
+0.6294,
+0.0065
+],
+"DUR.L": [
+3.6838,
+0.7572,
+0.0109
+],
+"DUR.W": [
+3.2957,
+0.3512,
+0.0062
+],
+"VOWEL_MS.IY.0": [
+6.1811,
+0.785,
+0.0297
+],
+"VOWEL_MS.IY.2": [
+5.2583,
+0.7882,
+0.0163
+],
+"VOWEL_MS.IH.1": [
+3.1255,
+0.4613,
+0.0077
+],
+"VOWEL_MS.EY.0": [
+5.8248,
+0.7544,
+0.029
+],
+"VOWEL_MS.EH.2": [
+4.4153,
+0.8893,
+0.0096
+],
+"VOWEL_MS.AE.2": [
+2.9872,
+0.5611,
+0.006
+],
+"VOWEL_MS.AO.0": [
+6.1255,
+0.6452,
+0.023
+],
+"VOWEL_MS.OW.2": [
+6.4732,
+0.5843,
+0.0192
+],
+"VOWEL_MS.UW.0": [
+5.3798,
+0.6023,
+0.0209
+],
+"VOWEL_MS.AH.0": [
+4.1855,
+0.8678,
+0.0105
+],
+"VOWEL_MS.AH.2": [
+4.437,
+0.6294,
+0.0128
+],
+"VOWEL_MS.ER.1": [
+3.8048,
+0.4813,
+0.0229
+],
+"VOWEL_MS.AY.0": [
+5.4089,
+0.528,
+0.0241
+],
+"VOWEL_MS.OY.0": [
+7.1065,
+0.6157,
+0.0298
+],
+"VOICE.f0": [
+1.64,
+0.7804,
+0.0
+],
+"VOICE.rdLoud": [
+1.1616,
+0.1005,
+0.0
+],
+"VOICE.shimmer": [
+0.0,
+0.0,
+0.0
+],
+"VOICE.lipNoise": [
+1.2033,
+0.1369,
+0.0
+],
+"SHAPE.AA.1": [
+0.2591,
+0.0151,
+0.0
+],
+"SHAPE.AA.3": [
+0.8842,
+0.0662,
+0.0
+],
+"SHAPE.AE.0": [
+0.7555,
+0.0661,
+0.0
+],
+"SHAPE.AE.2": [
+0.8124,
+0.0782,
+0.0
+],
+"SHAPE.AE.4": [
+0.7804,
+0.1183,
+0.0
+],
+"SHAPE.AH.1": [
+0.6472,
+0.0027,
+0.0
+],
+"SHAPE.AH.3": [
+0.7321,
+0.0741,
+0.0
+],
+"SHAPE.AO.0": [
+0.8152,
+0.0747,
+0.0
+],
+"SHAPE.AO.2": [
+0.809,
+0.2786,
+0.0
+],
+"SHAPE.AO.4": [
+0.0,
+0.0,
+0.0
+],
+"SHAPE.EH.1": [
+0.1061,
+0.0012,
+0.0
+],
+"SHAPE.EH.3": [
+0.2193,
+0.0047,
+0.0
+],
+"SHAPE.ER.0": [
+0.7984,
+0.0654,
+0.0
+],
+"SHAPE.ER.2": [
+1.0445,
+0.1187,
+0.0
+],
+"SHAPE.ER.4": [
+1.5088,
+0.3073,
+0.0
+],
+"SHAPE.EY.1": [
+0.5762,
+0.0296,
+0.0
+],
+"SHAPE.EY.3": [
+0.7404,
+0.0742,
+0.0
+],
+"SHAPE.IH.0": [
+0.7415,
+0.2218,
+0.0
+],
+"SHAPE.IH.2": [
+0.7781,
+0.0849,
+0.0
+],
+"SHAPE.IH.4": [
+1.0963,
+0.0879,
+0.0
+],
+"SHAPE.IY.1": [
+0.8612,
+0.0791,
+0.0
+],
+"SHAPE.IY.3": [
+1.3138,
+0.2461,
+0.0
+],
+"SHAPE.OW.0": [
+0.8518,
+0.0966,
+0.0
+],
+"SHAPE.OW.2": [
+1.2616,
+0.1012,
+0.0
+],
+"SHAPE.OW.4": [
+1.2237,
+0.1049,
+0.0
+],
+"SHAPE.UH.1": [
+0.2006,
+0.0022,
+0.0
+],
+"SHAPE.UH.3": [
+0.5558,
+0.035,
+0.0
+],
+"SHAPE.UW.0": [
+0.5103,
+0.0288,
+0.0
+],
+"SHAPE.UW.2": [
+0.9085,
+0.0609,
+0.0
+],
+"SHAPE.UW.4": [
+2.7335,
+0.1287,
+0.0
+]
+}
