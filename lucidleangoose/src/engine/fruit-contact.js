@@ -1,7 +1,7 @@
 // Metres, seconds, Y up. The basket dimensions describe its inner surface.
 export const RADIUS = 0.039
 export const BASKET = Object.freeze({
-  x: 0.30, z: 0.33, bottom: 0.685, top: 0.875, baseRadius: 0.128, radius: 0.168, rim: 0.009
+  x: 0.30, z: 0.33, bottom: 0.74, top: 0.875, baseRadius: 0.128, radius: 0.158, rim: 0.009
 })
 
 export function inside([x, y, z], basket = BASKET) {

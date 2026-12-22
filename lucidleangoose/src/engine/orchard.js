@@ -142,6 +142,7 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
   let accumulator = 0
   const events = [],
     skipped = new Set()
+  let desiredWind = breeze
   const gust = (i, time) => breeze * (0.016 * sin(time * 1.7 + i) + 0.008 * sin(time * 2.9 - i))
   function change(name) {
     events.push({ time: t, phase: name, index, hand: hand.slice() })
@@ -157,6 +158,7 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
     change(index === -1 ? 'rest' : 'reach')
   }
   function tick() {
+    breeze += (desiredWind - breeze) * (1 - exp(-dt * 3))
     age += dt
     t += dt
     for (const f of fruit)
@@ -254,6 +256,9 @@ export function harvest({ strength = 1, branches = crop, basket = BASKET, breeze
     get count() {
       return fruit.filter((f) => f.state === 'free' && inside(f.p, basket) && hypot(...f.v) < 0.13)
         .length
+    },
+    wind(value) {
+      desiredWind = limit(value, 0, 4)
     },
     advance(seconds) {
       accumulator += seconds

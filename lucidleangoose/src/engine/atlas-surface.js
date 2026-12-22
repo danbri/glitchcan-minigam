@@ -135,7 +135,7 @@ export function atlasSurface(device, format) {
         label: 'Atlas · colour',
         size: [width, height],
         format,
-        usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING,
+        usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST,
       })
     }
     return image

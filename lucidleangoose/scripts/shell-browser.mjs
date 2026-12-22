@@ -176,7 +176,7 @@ try {
   const routes = await page
     .locator('#worlds img')
     .evaluateAll((imgs) => imgs.map((img) => img.src.split('/').pop().split('.')[0]))
-  assert.equal(routes.length, 16)
+  assert.equal(routes.length, 17)
   await inspect('dragon')
   for (const id of ['layers', 'settings']) {
     await page.tap('#' + id)
