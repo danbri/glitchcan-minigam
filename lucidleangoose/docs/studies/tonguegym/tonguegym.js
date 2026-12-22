@@ -108,7 +108,7 @@ for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => 
 try {
   const get = async f => { const r = await fetch(f); return r.ok ? r.arrayBuffer() : null }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=1'), get('policy.bin?v=1')])
   w = (await WebAssembly.instantiate(code, {})).instance.exports
-  if (policy) { const p = w.alloc(policy.byteLength); new Uint8Array(w.memory.buffer).set(new Uint8Array(policy), p); w.init(p, policy.byteLength) } else { w.init(0, 0); $('[data-mode="0"]').disabled = true; if (!mode) mode = 1 }
+  if (policy) { const p = w.alloc(policy.byteLength); new Uint8Array(w.memory.buffer).set(new Uint8Array(policy), p); w.init(p, policy.byteLength) } else { w.init(0, 0); $('[data-mode="0"]').disabled = true; if (!mode) mode = 1; $('[data-mode="0"]').textContent = 'Practised: soon' }
   let p = w.shape(), n = read(p, 1)[0]; wall = read(p, 1 + 5 * n); p = w.strands(); n = read(p, 1)[0]; strands = read(p, 1 + 6 * n)
   w.wet(val('wet')); body(); for (let i = 0; i < 60; i++) s = read(w.tick(), 600)
   window.__tonguegym = { state: () => s, say: () => say(false), trace: () => trace, step: k => { for (let i = 0; i < k; i++) tick(); draw(); drawPairs() }, yaw: y => yaw = y }
