@@ -1,0 +1,29 @@
+job ana-eyes-parts seed 3 minutes 25 commit 02eaa3920bb7e4d836b889e0b1629cfa37337bae
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+teacher, two old images: wins 65.0 % (65 of 100) | falls 0.0 % | grip 69.0 % | belief error 61 mm, level error at the rim 33 mm | hand to core 30 mm | descents 1.10
+3.2 min it 93 steps 0.43M nocolour seed 3 | copy error 0.066 belief error (rms) 94 mm | from rest, wide retina only: wins 10.0 % (10 of 100) | falls 0.0 % | grip 12.0 % | belief error 106 mm, level error at the rim 71 mm | hand to core 71 mm | descents 1.06
+6.3 min it 184 steps 0.85M nocolour seed 3 | copy error 0.111 belief error (rms) 109 mm | from rest, wide retina only: wins 8.0 % (8 of 100) | falls 0.0 % | grip 11.0 % | belief error 105 mm, level error at the rim 72 mm | hand to core 73 mm | descents 1.02
+9.5 min it 276 steps 1.27M nocolour seed 3 | copy error 0.142 belief error (rms) 114 mm | from rest, wide retina only: wins 16.0 % (16 of 100) | falls 0.0 % | grip 19.0 % | belief error 102 mm, level error at the rim 69 mm | hand to core 66 mm | descents 1.05
+12.6 min it 368 steps 1.70M nocolour seed 3 | copy error 0.159 belief error (rms) 113 mm | from rest, wide retina only: wins 15.0 % (15 of 100) | falls 0.0 % | grip 19.0 % | belief error 99 mm, level error at the rim 68 mm | hand to core 67 mm | descents 1.04
+15.8 min it 460 steps 2.12M nocolour seed 3 | copy error 0.160 belief error (rms) 114 mm | from rest, wide retina only: wins 19.0 % (19 of 100) | falls 0.0 % | grip 22.0 % | belief error 98 mm, level error at the rim 66 mm | hand to core 66 mm | descents 1.02
+18.9 min it 553 steps 2.55M nocolour seed 3 | copy error 0.156 belief error (rms) 114 mm | from rest, wide retina only: wins 21.0 % (21 of 100) | falls 0.0 % | grip 26.0 % | belief error 95 mm, level error at the rim 68 mm | hand to core 66 mm | descents 1.02
+22.0 min it 645 steps 2.97M nocolour seed 3 | copy error 0.160 belief error (rms) 116 mm | from rest, wide retina only: wins 25.0 % (25 of 100) | falls 0.0 % | grip 27.0 % | belief error 94 mm, level error at the rim 65 mm | hand to core 61 mm | descents 1.03
+25.0 min it 734 steps 3.38M nocolour seed 3 | copy error 0.160 belief error (rms) 115 mm | from rest, wide retina only: wins 24.0 % (24 of 100) | falls 0.0 % | grip 27.0 % | belief error 97 mm, level error at the rim 64 mm | hand to core 66 mm | descents 1.04
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | sight: wide retina
+page, 80 bins: wins 28.8 % (23 of 80) | falls 0.0 % | grip 31.2 % | belief error 90 mm, level error at the rim 62 mm | hand to core 58 mm | descents 1.02
+  838 us for one control step, 40 times real time on one thread
+page, next 400 bins: wins 31.0 % (124 of 400) | falls 0.0 % | grip 35.0 % | belief error 90 mm, level error at the rim 55 mm | hand to core 57 mm | descents 1.06
+Practice: wins 23.5 % (47 of 200) | falls 0.0 % | grip 27.5 % | belief error 96 mm, level error at the rim 56 mm | hand to core 58 mm | descents 1.03
+Height: wins 15.5 % (31 of 200) | falls 0.0 % | grip 20.0 % | belief error 99 mm, level error at the rim 63 mm | hand to core 67 mm | descents 1.60
+Place: wins 0.0 % (0 of 200) | falls 0.0 % | grip 0.0 % | belief error 143 mm, level error at the rim 140 mm | hand to core 137 mm | descents 1.09
+Strength: wins 17.0 % (34 of 200) | falls 5.5 % | grip 24.0 % | belief error 100 mm, level error at the rim 60 mm | hand to core 62 mm | descents 1.38
+All: wins 0.5 % (1 of 200) | falls 8.5 % | grip 0.5 % | belief error 150 mm, level error at the rim 141 mm | hand to core 140 mm | descents 2.25
+Push: wins 23.5 % (47 of 200) | falls 0.0 % | grip 28.5 % | belief error 93 mm, level error at the rim 59 mm | hand to core 59 mm | descents 1.06
+Shape: wins 18.5 % (37 of 200) | falls 0.0 % | grip 23.0 % | belief error 112 mm, level error at the rim 68 mm | hand to core 66 mm | descents 1.25
+Practice without sight: wins 0.0 % (0 of 200) | falls 0.0 % | grip 0.5 % | belief error 159 mm, level error at the rim 142 mm | hand to core 161 mm | descents 1.07
+Practice without colour (red pop and reflex too): wins 23.5 % (47 of 200) | falls 0.0 % | grip 27.5 % | belief error 96 mm, level error at the rim 56 mm | hand to core 58 mm | descents 1.03
+Practice without 80 % of the light: wins 0.0 % (0 of 200) | falls 0.0 % | grip 0.0 % | belief error 260 mm, level error at the rim 39 mm | hand to core 306 mm | descents 0.17
+Practice without the field beyond 25 degrees: wins 22.5 % (45 of 200) | falls 0.0 % | grip 27.5 % | belief error 101 mm, level error at the rim 59 mm | hand to core 60 mm | descents 1.05
+Practice without detail inside 12 degrees: wins 27.5 % (55 of 200) | falls 0.0 % | grip 32.5 % | belief error 97 mm, level error at the rim 56 mm | hand to core 59 mm | descents 1.04
+Practice without choice of patches: wins 10.0 % (20 of 200) | falls 0.0 % | grip 11.0 % | belief error 221 mm, level error at the rim 117 mm | hand to core 124 mm | descents 0.94
