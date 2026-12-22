@@ -61,3 +61,5 @@ Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet
 - Eyes: lighter iris and white, larger soft window, and a goal: with no task she looks at the camera for 7 of 9 s (`meet` in `faces/body.js`), with small jumps of the eye. A slight smile at rest.
 - The face view (`faceFar` in `faces/orbit.js`) holds the whole head and all of the hair on each page.
 - Open: the arm (shoulder seam, folds and width of the sleeve), hard collar.
+
+Skin, 23:15 UTC, after the third Gemini text: light spreads under the skin with a different reach for red, green and blue; ears and nostrils let light through; pores from `micro` in `faces/skin.js`; forehead, nose and chin shine a little, cheeks are matt. Pictures: `docs/people-body/ana/look-2-*.jpg`. Open: neck tendons, collar, weave of the cloth, single hard hairs at the forehead, brows look too pale from 1 m.
