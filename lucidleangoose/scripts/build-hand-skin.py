@@ -1,6 +1,6 @@
 """The skin of both hands with finger bones, from the two source meshes of build-heath-human.py. Record: docs/people-body/hands.md.
 Run from lucidleangoose: python3 scripts/build-hand-skin.py <directory with the GLB files>. Writes docs/studies/hands/hand-F.bin and hand-M.bin.
-Each hand is made straight and put on the bones of the simulated hand at zero angles (scripts/hand-frames.json, from `hand3 frames`):
+Each hand is made straight and put on the bones of the simulated hand at zero angles (docs/studies/hands/hand-frames.json, from `hand3 frames`):
 a point of a finger keeps its place along the finger (as a share of each bone) and round it; the palm follows its knuckles smoothly.
 File: 'LHN1', vertices, indices; for each vertex the 24 bytes of LGH1, then the straight hand (3 int16, 1e-5 m, palm frame), share of the hand
 against the forearm (u8), 0, four segments (u8: 0 palm, 1 to 12 fingers, 13 to 15 thumb, + 16 for the half bone at its joint) and four weights (u8).
@@ -14,7 +14,7 @@ from scipy.spatial.transform import Rotation
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('human', Path(__file__).parent/'build-heath-human.py'); human = importlib.util.module_from_spec(spec); spec.loader.exec_module(human)
 unit = human.unit
-FRAMES = json.loads((Path(__file__).parent/'hand-frames.json').read_text())
+FRAMES = json.loads(Path('docs/studies/hands/hand-frames.json').read_text())
 HAND = .191*.957  # length of Ana's hand
 # Lengths of the source hands (m, measured), direction of the back of the thumb in the source, and how far the skin lies outside (+) or inside the contact shape.
 FORM = {'F': dict(long=.190, thumb=(.75, 0, .65)), 'M': dict(long=.186, thumb=(.85, 0, .5))}
