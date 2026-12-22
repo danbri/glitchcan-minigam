@@ -2,7 +2,7 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { Face, unpack } from './face.js?v=4'
-import { skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=1'
+import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=2'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
@@ -66,14 +66,14 @@ export async function makeHead(who, { uneven = 1, light = globalThis.matchMedia?
   const kind = new Float32Array(4 * all), front = person.eyes[0].at, lip = face.pair[9][0], base = front[1] - .155 * size * 100, high = front[1] - .06 * size * 100
   for (let i = 0; i < all; i++) { const j = i < n ? i : a.dup[i - n]; kind.set([a.part[j], (1 - smooth(base, high, face.rest[3 * j + 1])) * (1 - smooth(front[0] - .052, front[0] - .022, face.rest[3 * j]) * smooth(base - .02, base + .02, face.rest[3 * j + 1])) * (1 - face.W[j]), a.shade[j] / 255, Math.max(0, face.rest[3 * lip] - face.rest[3 * j])], 4 * i) } put(g, 'kind', kind, 4); g.setIndex(new T.BufferAttribute(a.tri, 1))
   const { soft, bend } = skinPoints(face, s.info); put(g, 'soft', soft, 4); put(g, 'bend', bend, 1); const hairs = HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6), looks = {}, look = k => looks[k] ??= k === 'old' ? oldSkin(s, who, face, u) : living(s.skin, u, { hairs, beard: BEARD[who.name] ?? 0, lips: who.form === 'M' ? [1, .90, .90] : [1, .82, .84], light: k === 'light' })
-  const skin = new T.Mesh(g, look(light ? 'light' : 'full')); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true; group.add(skin)
+  const skin = new T.Mesh(g, look(light ? 'light' : 'full')); skin.userData.light = light; skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true; group.add(skin)
   const ball = new T.SphereGeometry(1, 40, 28); ball.rotateZ(-Math.PI / 2); const eyes = face.eyes.map(e => { const own = { turned: { value: new T.Matrix3() }, edge: { value: new T.Vector3() } }, m = new T.Mesh(ball, eyeMaterial(who, u, own)); m.position.set(...e.at); m.scale.setScalar(e.r * .992); m.userData = own; m.receiveShadow = true; m.frustumCulled = false; group.add(m); return m })
   const h = new T.BufferGeometry(), hn = a.hardKind.length, hp = new Float32Array(3 * hn), info = new Float32Array(3 * hn), A = person.hard; for (let i = 0; i < hn; i++) { const x = a.hard[3 * i] / 1000, y = a.hard[3 * i + 1] / 1000, z = a.hard[3 * i + 2] / 1000; for (let k = 0; k < 3; k++) hp[3 * i + k] = A[k][0] * x + A[k][1] * y + A[k][2] * z + A[k][3]; const go = face.uneven.move(hp[3 * i], hp[3 * i + 1], hp[3 * i + 2], [0, 0, 0]); for (let k = 0; k < 3; k++) hp[3 * i + k] += go[k]; info.set([a.hardKind[i] & 1, a.hardJaw[i] / 255, face.rest[3 * lip] - hp[3 * i]], 3 * i) }
   put(h, 'position', hp, 3); put(h, 'hard', info, 3); h.setIndex(new T.BufferAttribute(a.hardTri, 1)); h.computeVertexNormals(); const hard = new T.Mesh(h, hardMaterial(u)); hard.frustumCulled = false; group.add(hard)
   // Lashes: thin bent triangles on the edge of each lid.
   const roots = lashRoots(face), lp = new Float32Array(roots.length * 9 * 2), lg = new T.BufferGeometry(); put(lg, 'position', lp, 3).setUsage(T.DynamicDrawUsage); const lash = new T.Mesh(lg, new T.MeshBasicMaterial({ color: new T.Color(...(who.age > 60 ? [.05, .04, .035] : [.006, .004, .003])), side: T.DoubleSide })); lash.frustumCulled = false; group.add(lash)
   const head = { who, face, group, skin, eyes, hard, lash, u, dirty: true, wobble: new Wobble(u.wob.value),
-    /** 'full', 'light' (cheaper) or 'old' (before). */ wearSkin(k) { const old = skin.material, m = look(k); m.transparent = old.transparent; m.opacity = old.opacity; m.side = old.side; m.depthWrite = old.depthWrite; skin.material = m },
+    /** 'full', 'light' (cheaper) or 'old' (before). */ wearSkin(k) { u.live.value = +(k !== 'old'); const old = skin.material, m = look(k); m.transparent = old.transparent; m.opacity = old.opacity; m.side = old.side; m.depthWrite = old.depthWrite; skin.material = m },
     draw() { face.pose(); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
       for (const k of ['position', 'normal', 'fold']) g.attributes[k].needsUpdate = true
       eyes.forEach((m, i) => { const e = face.eyes[i]; m.rotation.set(0, -e.yaw, e.pitch, 'YZX'); m.updateMatrix(); m.userData.turned.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(m.rotation)); m.userData.edge.value.set(e.top - e.up * e.gap, e.base + e.low * e.gap, 0) })
@@ -114,5 +114,5 @@ export async function wear(mesh, who, rest, options) {
   g.setIndex(new T.BufferAttribute(new Uint32Array(keep), 1)); g.clearGroups(); groups.forEach(([s, c], k) => g.addGroup(s, c, k)); mesh.add(head.group); head.group.matrixAutoUpdate = false
   const H = new T.Matrix4(), C = new T.Matrix4(), link = (m, links, b) => { const o = 12 * b, r = rest[b], L = links, v = k => L[o + k] - L[o + 3 + 3 * k] * r[0] - L[o + 4 + 3 * k] * r[1] - L[o + 5 + 3 * k] * r[2]; return m.set(L[o + 3], L[o + 4], L[o + 5], v(0), L[o + 6], L[o + 7], L[o + 8], v(1), L[o + 9], L[o + 10], L[o + 11], v(2), 0, 0, 0, 1) }
   head.follow = links => { link(H, links, 16); link(C, links, 1); head.group.matrix.copy(H); head.group.matrixWorldNeedsUpdate = true; head.u.chest.value.copy(H).invert().multiply(C) }
-  mesh.userData.head = head; return head
+  bodySkin(mesh, who, head.u, options?.light ?? head.skin.userData.light); mesh.userData.head = head; return head
 }

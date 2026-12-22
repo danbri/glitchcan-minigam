@@ -1,8 +1,8 @@
 // The page of the faces: the head of one person, the muscles, the state of the body. The physics is in face.js, the reflexes in drive.js.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure } from '../rummage/figure.js?v=2'
+import { NB, figure } from '../rummage/figure.js?v=4'
 import { PEOPLE } from '../rummage/people.js?v=2'
-import { wear } from './head.js?v=6'
+import { wear } from './head.js?v=7'
 import { Reflexes, REST } from './drive.js?v=4'
 import { Fibres } from './fibres.js?v=2'
 import { tongue } from './tongue.js?v=2'
@@ -59,7 +59,7 @@ function step(dt) {
 }
 function render() {
   const W = stage.clientWidth, H = stage.clientHeight, size = W + 'x' + H; if (canvas.dataset.size !== size) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = size }
-  const e = head.face.eyes, y = (e[0].at[1] + e[1].at[1]) / 2, z = (e[0].at[2] + e[1].at[2]) / 2, fit = Math.max(1, .8 / camera.aspect), far = closeUp ? view.far * fit : 4.2 * view.far / .62 * Math.max(1, .5 / camera.aspect); aim.set(closeUp ? .02 : 0, closeUp ? y - .035 : y * .52, z); camera.position.set(aim.x + far * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.05, aim.y + far * Math.sin(view.pitch)), aim.z - far * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); head.draw(); const { sun } = lamps; sun.target.position.set(0, y - .06, z); sun.position.copy(sun.userData.from).add(sun.target.position); if (sun.userData.key !== $('#light').value + closeUp) { sun.userData.key = $('#light').value + closeUp; const w = closeUp ? .21 : 1.1, c = sun.shadow.camera; Object.assign(c, { left: -w, right: w, top: w, bottom: -w, near: .3, far: 3 }); c.updateProjectionMatrix() } if (fibres.group.visible) fibres.update(chosen); gl.render(scene, camera)
+  const e = head.face.eyes, y = (e[0].at[1] + e[1].at[1]) / 2, z = (e[0].at[2] + e[1].at[2]) / 2, fit = Math.max(1, .8 / camera.aspect), far = closeUp ? view.far * fit : 4.2 * view.far / .62 * Math.max(1, .5 / camera.aspect); aim.set(closeUp ? .02 : 0, closeUp ? y - .035 : y * .52, z); if (view.at) aim.fromArray(view.at); camera.position.set(aim.x + far * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.05, aim.y + far * Math.sin(view.pitch)), aim.z - far * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); head.draw(); const { sun } = lamps; sun.target.position.set(0, y - .06, z); sun.position.copy(sun.userData.from).add(sun.target.position); if (sun.userData.key !== $('#light').value + closeUp) { sun.userData.key = $('#light').value + closeUp; const w = closeUp ? .21 : 1.1, c = sun.shadow.camera; Object.assign(c, { left: -w, right: w, top: w, bottom: -w, near: .3, far: 3 }); c.updateProjectionMatrix() } if (fibres.group.visible) fibres.update(chosen); gl.render(scene, camera)
 }
 function report() {
   const f = head.face; if (mode === 'pull') { for (const m of f.common.muscles) { const o = $('#out-' + m.id), a = f.sense(m.id, 0), b = f.sense(m.id, 1), t = `${Math.round(50 * (a.active + b.active))} %` + (a.force + b.force > .05 ? ` · ${((a.force + b.force) / 2).toFixed(1)} N` : ''); if (o.value !== t) o.value = t } return }
