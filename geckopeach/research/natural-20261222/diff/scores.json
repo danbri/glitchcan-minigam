@@ -1966,5 +1966,15 @@
 "hyp": "Now you're coming down to Businessville, he explained.",
 "e": 3,
 "n": 9
-}
+},
+"utmos22|clean|a|bdl-a0001": 2.9580397605895996,
+"utmos22|clean|a|bdl-a0003": 3.2026894092559814,
+"utmos22|clean|a|bdl-a0004": 3.3383631706237793,
+"utmos22|clean|b|bdl-a0001": 2.848090171813965,
+"utmos22|clean|b|bdl-a0003": 3.2271556854248047,
+"utmos22|clean|b|bdl-a0004": 3.55224609375,
+"utmos22|clean|c|bdl-a0003": 3.259307861328125,
+"utmos22|clean|c|bdl-a0004": 3.4595930576324463,
+"utmos22|clean|d|bdl-a0003": 3.500048875808716,
+"utmos22|clean|d|bdl-a0004": 3.895907163619995
 }
