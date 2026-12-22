@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from '../rummage/figure.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=2'
-import { wear } from './head.js?v=5'
+import { wear } from './head.js?v=6'
 import { Reflexes, REST } from './drive.js?v=3'
 import { Fibres } from './fibres.js?v=2'
 import { tongue } from './tongue.js?v=2'
@@ -55,7 +55,7 @@ function report() {
   const f = head.face; if (mode === 'pull') { for (const m of f.common.muscles) { const o = $('#out-' + m.id), a = f.sense(m.id, 0), b = f.sense(m.id, 1), t = `${Math.round(50 * (a.active + b.active))} %` + (a.force + b.force > .05 ? ` · ${((a.force + b.force) / 2).toFixed(1)} N` : ''); if (o.value !== t) o.value = t } return }
   const top = Object.entries(reflex.drives).map(([k, v]) => [k, Array.isArray(v) ? Math.max(...v) : v]).filter(([k, v]) => v > .08 && k !== 'levatorPalpebrae').sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => f.common.muscles.find(m => m.id === k).name.toLowerCase()); const t = `${top.length ? 'Most active now: ' + top.join('; ') + '.' : 'Almost all muscles rest.'} Blinks: about ${reflex.rate} in a minute.`; if ($('#tells').textContent !== t) $('#tells').textContent = t
 }
-function frame(t) { requestAnimationFrame(frame); if (!head || document.hidden) { last = t; return } const dt = Math.min(.05, (t - last) / 1000); last = t; step(dt); render(); if (t - slow > 250) { slow = t; report() } }
+function frame(t) { requestAnimationFrame(frame); if (!head || document.hidden || window.__faces?.hold) { last = t; return } const dt = Math.min(.05, (t - last) / 1000); last = t; step(dt); render(); if (t - slow > 250) { slow = t; report() } }
 
 const touch = new Map(); let gap = 0, mid0
 const point = e => { const r = canvas.getBoundingClientRect(); finger.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2) }
@@ -87,5 +87,5 @@ try {
   const set = Object.fromEntries((query.get('set') ?? '').split(',').filter(Boolean).map(t => { const [k, v] = t.split(':'), n = (v ?? '').split('~').map(x => Math.min(1, Math.max(0, +x || 0))); return [k, n.length > 1 ? n.slice(0, 2) : n[0]] }))
   if (mode === 'pull') { apply(set); if (Object.values(set).some(Array.isArray)) $('#link').checked = false; sync() } else for (const [k] of SIGNALS) if (k in set) { const v = [set[k]].flat()[0]; reflex.signal[k] = v; const i = $('#sig-' + k); i.value = v; i.show(v) }
   for (const c of controls()) c.disabled = false
-  window.__faces = { view, get head() { return head }, get reflex() { return reflex }, run: (sec, dt = 1 / 60) => { for (let i = 0; i < sec / dt; i++) step(dt); render() } }; requestAnimationFrame(t => { last = t; frame(t) })
+  window.__faces = { view, get scene() { return scene }, get camera() { return camera }, get gl() { return gl }, get head() { return head }, get reflex() { return reflex }, run: (sec, dt = 1 / 60) => { for (let i = 0; i < sec / dt; i++) step(dt); render() } }; requestAnimationFrame(t => { last = t; frame(t) })
 } catch (e) { console.error(e); tell('This page could not start', 'It needs WebGL and WebAssembly.') }
