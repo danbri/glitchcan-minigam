@@ -34,7 +34,10 @@ What an answer tells us:
   2 is a robot: our voice source is a cause.         5 is a robot: our mouth (tract shapes and movement) is a cause.
   6 is a robot: our timing and pitch are a cause.    4 is a robot: the processing is at fault, and the test is not valid.
 
+Caution for 6: our vowels are longer, and the method (PSOLA) repeats voice periods to make them longer. Thus the pulses become too equal. If 6 is a
+robot, a part of it can be the method.
+
 All six are 16 kHz recordings, so they have no sound above 8 kHz (the page has). Made with scripts/listen.py from commit-time master (72923ce80, live man).
-Recording: CMU ARCTIC, speaker bdl (US man), prompt arctic_a0039. Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute; free licence:
-use, copy, modify and distribute without restriction, with this notice kept. Kominek and Black (2004), "The CMU ARCTIC speech databases".
-Copy used: https://huggingface.co/datasets/MikhailT/cmu-arctic (card: MIT). Changes to the recording: as the KEY says.
+Recording: CMU ARCTIC, speaker bdl (US man), prompt arctic_a0039. Carnegie Mellon University, Language Technologies Institute.
+Kominek and Black (2004), "The CMU ARCTIC speech databases". Copy used: https://huggingface.co/datasets/MikhailT/cmu-arctic (its card states the licence MIT; the licence file of the
+original corpus was not read here). Changes to the recording: as the KEY says.
