@@ -197,15 +197,32 @@ New network, 60 bins for each value (error about +-12 points). `people3 rims`, `
 | 0.84 m | 0 % | 31 % | 0 % | 78 % | 1 % | 11 % | 0 % |
 | 0.88 m | 0 % | 45 % | 0 % | 83 % | 0 % | 31 % | 1 % |
 
-**Ian: the bin is not too low.** A higher bin does not help. The body can do the task: the script wins 41 to 48 % at the usual rims, twice the share of the network. The difference is the arm:
-Ana with Ian's arm length falls from 98 % to 53 %, with Ian's trunk length to 78 %, and with any other single difference she keeps 88 % or more. Ian with Ana's arm length wins 67 %
-(Ian complete in the same 60 bins: 12 %). The network moves an arm of the length that it knows. This is a matter for practice, not for the body.
+The usual script and the network do not know the height of the rim. The script of `high3` is told the rim, and only its three heights follow it. It shows what the body can do (40 bins, error about
++-15 points):
 
-**Anya: the rim is high for the body, and the feet stay in place.** Ana also falls when the rim is high (10 % at 0.80 m). A rim of 0.72 m is 0.78 of Anya's length unit. Three of the four
-falls in 60 trials go backward. For two of these the forces are recorded: the forearm lies on the rim with 20 to 40 N, and the body moves back slowly for about one second or more, until
-the mass centre is 0.32 of a length unit behind the feet. In the fourth fall the hand leaves the rim and the body goes forward. The script falls as often as the network (0.72 m: 17 % and 15 %; 0.76 m: 47 % and 40 %; 40 bins).
-Thus the cause is not a lean that the network learned, and it is not the gains of the standing reflex: a push of this kind needs a step, and **the rummaging task does not use the step reflex**
-(for any person, also Ana).
+| Rim | Anya, usual script: wins / falls | Anya, script told the rim: wins / falls | Ian, usual script: wins / falls | Ian, script told the rim: wins / falls |
+|---|---:|---:|---:|---:|
+| 0.60 m | 20 % / 2 % | 25 % / 7 % | 47 % / 0 % | 30 % / 22 % |
+| 0.64 m | 37 % / 5 % | 32 % / 10 % | 50 % / 7 % | 32 % / 22 % |
+| 0.68 m | 30 % / 7 % | 35 % / 5 % | 45 % / 15 % | 30 % / 25 % |
+| 0.72 m | 15 % / 17 % | 37 % / 5 % | 15 % / 20 % | 37 % / 10 % |
+| 0.76 m | 7 % / 47 % | 32 % / 7 % | 2 % / 27 % | 52 % / 15 % |
+| 0.80 m | 5 % / 52 % | 30 % / 5 % | 12 % / 40 % | 45 % / 7 % |
+| 0.84 m | 0 % / 92 % | 17 % / 10 % | 0 % / 97 % | 50 % / 12 % |
+| 0.88 m | 0 % / 97 % | 10 % / 22 % | 0 % / 100 % | 60 % / 15 % |
+
+**Ian: mostly practice, and a higher bin is easier for the body.** The usual script wins about twice the share of the network at the usual rims, so the body can do more than the network
+does. With the script that is told the rim, Ian wins about 30 % at 0.60 to 0.68 m and 50 to 60 % at 0.76 to 0.88 m: the usual bin is low for this body. But the present network does not use this: it wins no more
+at a higher bin. The difference that costs the network most is the arm: Ana with Ian's arm length falls from 98 % to 53 %, with Ian's trunk length to 78 %; with any other single difference
+she keeps 88 % or more. Ian with Ana's arm length wins 67 % (Ian complete in the same 60 bins: 12 %).
+
+**Anya: the hand is carried too low over a high rim, and the feet stay in place.** A rim of 0.72 m is 0.78 of Anya's length unit, and the first network practice of Ana had few rims so high; Ana also falls at 0.80 m.
+Three of the four falls in 60 trials go backward. For two of these the forces are recorded: the forearm lies on the rim with 20 to 40 N, and the body moves back slowly for about one second or
+more, until the mass centre is 0.32 of a length unit behind the feet. In the fourth fall the hand leaves the rim and the body goes forward. The usual script falls as often. The script that is told
+the rim falls in 5 to 7 % at 0.72 to 0.80 m and not in 17 to 52 %. So the cause is the control of the hand, not the 51 kg and not the gains of the standing reflex. This agrees with the
+result for Ana ([rummage-ana.md](rummage-ana.md), "Why she fell at a high rim").
+
+The falls get another chance if a step follows: **the rummaging task does not use the step reflex** (for any person, also Ana).
 
 With the step reflex on, in the same bins (a test only, the task is not changed). The rule for a fall also changes: with steps, a mass centre far from the feet is not yet a fall.
 
