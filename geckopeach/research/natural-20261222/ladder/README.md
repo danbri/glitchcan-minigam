@@ -94,7 +94,23 @@ what the ear hears: the owner's answer to the listening file decides. aew, ahw a
 
 ## 5. UTMOS22 of the steps
 
-TABLE2
+41 sentences, bdl (M).
+
+| step | UTMOS22 (SE) | difference from the control, paired (SE) |
+|---|---|---|
+| raw-rec | 4.36 (0.01) | +0.01 (0.00) |
+| rec | 4.35 (0.01) | +0.00 (0.00) |
+| src | 3.47 (0.04) | -0.89 (0.03) |
+| env | 2.96 (0.04) | -1.39 (0.04) |
+| eng | 3.36 (0.03) | -1.00 (0.03) |
+| pros | 3.44 (0.04) | -0.92 (0.04) |
+| live | 3.56 (0.03) | -0.79 (0.03) |
+
+- One exchanged part of any kind costs 0.9 to 1.4. Our mouth costs the most. The costs do not add: with our source also in place the score goes up again.
+- So a share of the gap "for the envelope" and "for the prosody" depends on the order of the exchange. It is not a property of the voice.
+- UTMOS22 gives the live voice more than each half-real step. The live voice was tuned with this judge (I: that is a part of the reason).
+- Control for the exchange: his source inside our tube gets 3.03, the exchange at the output 3.04 (6 sentences, difference -0.01 +- 0.11).
+  `src` has no such second method, so a part of its cost can be the method.
 
 ## 6. Why "ship" is heard as "shit"
 
