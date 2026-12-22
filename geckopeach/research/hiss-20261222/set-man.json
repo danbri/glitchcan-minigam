@@ -1,0 +1,15 @@
+{
+ "R": {
+  "CONS_KNOBS.sGain": 0.226,
+  "CONS_KNOBS.zGain": 0.4405,
+  "CONS.CH.gain": 0.3751,
+  "CONS.TH.gain": 0.1463,
+  "CONS.SH.gain": 0.8543
+ },
+ "U": {
+  "CONS_KNOBS.sGain": 0.5664,
+  "CONS_KNOBS.zGain": 0.7478,
+  "CONS.CH.gain": 0.7421,
+  "CONS.TH.gain": 0.2681
+ }
+}
