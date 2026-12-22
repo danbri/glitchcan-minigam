@@ -1,0 +1,14 @@
+STEPS=0
+[network] deepest overlap of a win, median 4.1 mm, 95 % 6.4 mm | Practice, 200 practice cases: wins 88.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 13.6 %
+[script] deepest overlap of a win, median 2.5 mm, 95 % 3.5 mm | Practice, 200 practice cases: wins 51.5 %, falls 12.5 %, left the bin 0.0 %, wins with no overlap over 3 mm 91.3 %
+[told script] deepest overlap of a win, median 2.7 mm, 95 % 3.7 mm | Practice, 200 practice cases: wins 65.0 %, falls 5.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 72.3 %
+[network] deepest overlap of a win, median 4.3 mm, 95 % 6.5 mm | Wide, 200 practice cases: wins 66.0 %, falls 4.5 %, left the bin 0.0 %, wins with no overlap over 3 mm 21.2 %
+[script] deepest overlap of a win, median 2.7 mm, 95 % 3.4 mm | Wide, 200 practice cases: wins 45.5 %, falls 15.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 76.9 %
+[told script] deepest overlap of a win, median 2.7 mm, 95 % 3.7 mm | Wide, 200 practice cases: wins 62.0 %, falls 6.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 77.4 %
+STEPS=1
+[network] deepest overlap of a win, median 4.1 mm, 95 % 6.4 mm | Practice, 200 practice cases: wins 89.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 13.5 %
+[script] deepest overlap of a win, median 2.5 mm, 95 % 3.5 mm | Practice, 200 practice cases: wins 51.5 %, falls 1.0 %, left the bin 5.0 %, wins with no overlap over 3 mm 91.3 %
+[told script] deepest overlap of a win, median 2.7 mm, 95 % 3.7 mm | Practice, 200 practice cases: wins 65.0 %, falls 0.0 %, left the bin 1.0 %, wins with no overlap over 3 mm 72.3 %
+[network] deepest overlap of a win, median 4.3 mm, 95 % 6.5 mm | Wide, 200 practice cases: wins 66.0 %, falls 0.5 %, left the bin 1.0 %, wins with no overlap over 3 mm 21.2 %
+[script] deepest overlap of a win, median 2.7 mm, 95 % 3.4 mm | Wide, 200 practice cases: wins 46.0 %, falls 0.5 %, left the bin 4.5 %, wins with no overlap over 3 mm 76.1 %
+[told script] deepest overlap of a win, median 2.7 mm, 95 % 3.7 mm | Wide, 200 practice cases: wins 62.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 77.4 %

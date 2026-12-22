@@ -166,6 +166,17 @@ Practice 87.8 % to 83.2 %. This is one run with one seed.
 **Overlap.** Condition 5 of the pass rule (95 % of the wins under 3 mm) is hard. 150 practice cases: the network is under 3 mm in 19 % of its wins (median of the deepest overlap 4.2 mm, 95 %: 5.9 mm),
 the usual script in 50 % (3.0 mm, 4.0 mm). The finger tip has 15 N for each mm, so 4.2 mm is about 63 N. The limit was written before these figures and it does not change.
 
+**Longer tuning on CI (run 51041753036, 70 minutes, 4 threads, `rummage/ana/script-tune-51041753036.txt`).** The usual script is now seed 2 and the told script is seed 3, chosen on
+practice cases only. The tables and overlap figures above are with the older script values. New figures, 200 fresh practice cases, old rule / rule with steps (`rummage/ana/both-rules.txt`):
+
+| Controller | Practice: wins | falls or left | Wide: wins | falls or left | wins under 3 mm of overlap, Practice |
+|---|---:|---:|---:|---:|---:|
+| Network (`ana-start`) | 88.5 / 89.0 % | 0 / 0 % | 66.0 / 66.0 % | 4.5 / 1.5 % | 13.5 % |
+| Usual script | 51.5 / 51.5 % | 12.5 / 6.0 % | 45.5 / 46.0 % | 15.0 / 5.0 % | 91.3 % |
+| Told script | 65.0 / 65.0 % | 5.0 / 1.0 % | 62.0 / 62.0 % | 6.0 / 0 % | 72.3 % |
+
+So the overlap limit is close to possible: the usual script nearly meets it. The network presses too hard.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
