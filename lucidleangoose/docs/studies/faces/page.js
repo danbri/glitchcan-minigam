@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from '../rummage/figure.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=2'
-import { wear } from './head.js?v=4'
+import { wear } from './head.js?v=5'
 import { Reflexes, REST } from './drive.js?v=3'
 import { Fibres } from './fibres.js?v=2'
 import { tongue } from './tongue.js?v=2'

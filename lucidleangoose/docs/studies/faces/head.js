@@ -7,8 +7,8 @@ let shared; const common = () => shared ??= (async () => { const pic = async (f,
   const [b, skin, lines] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2')]); return { face: unpack(b), skin, lines } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
 const TONE = [.55, .345, .255], IRIS = { Ana: [.16, .07, .025], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
-// People who keep the look of the first version (commit e209a340): open lids, the hair as the source has it, no small eye jumps. The owner asked for this for Ana, 2026-12-22.
-const FIRST = new Set(['Ana'])
+// People who keep the look of the first version (commit e209a340): open lids, the hair as the source has it, no small eye jumps. Nobody now: the owner wants the newest look (2026-12-22).
+const FIRST = new Set()
 const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
