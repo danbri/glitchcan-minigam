@@ -12,8 +12,8 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-OSYKKGUV.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B2sDQZSi.css">
+    <script type="module" crossorigin src="./assets/index-CZmCaz7j.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DZPHPL-j.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
@@ -88,6 +88,7 @@
         <i data-icon="X"></i>
       </button>
     </aside>
+    <button class="glass" id="atlas-return" hidden>Return to live</button>
     <div id="loading" role="status"><span>Preparing world</span></div>
     <div id="error" role="alert" hidden></div>
     <section class="panel glass" id="layerPanel" hidden>
@@ -133,6 +134,21 @@
           the right stick to recenter.
         </p>
       </section>
+      <label id="atlas-tools" hidden>Atlas surface<select id="atlas-mode">
+        <option value="live">Live</option>
+        <option value="depth">Depth</option>
+        <option value="points">Orbit samples</option>
+        <option value="source">Original colour</option>
+      </select></label>
+      <label id="atlas-places" hidden>Landing<select id="atlas-site"></select></label>
+      <label id="atlas-views" hidden>View<select id="atlas-view"></select></label>
+      <div id="atlas-river" hidden>
+        <label>Time (UTC)<input type="range" min="0" max="23.99" step=".01" id="atlas-hour" /></label>
+        <label>Tide<input type="range" min="0" max="1" step=".01" id="atlas-tide" /></label>
+        <label>Water<select id="atlas-water">
+          <option value="0.025">Glass</option><option value="0.42">Ripple</option><option value="1">Chop</option>
+        </select></label>
+      </div>
       <button id="live-edit" aria-controls="live-panel"><i data-icon="Workflow"></i>Live edit</button>
       <button id="anatomy-open" aria-controls="anat-panel" hidden><i data-icon="ScanEye"></i>Anatomy</button>
       <label
