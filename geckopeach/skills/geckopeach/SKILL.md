@@ -2082,8 +2082,9 @@ Record: docs/geckopeach-pulse-20261222.md. Data and scripts: research/pulse-2026
   `hfNoise` is flat to 24 kHz and is 5 to 10 dB over real vowels above 8 kHz; `hfTop` is a low-pass on it.
 - **A gain that is fitted to one context is wrong in another.** The release gain of /t/ is fitted to a 5 ms opening into a vowel. Before /r l/ the tip slides back with a gap under 0.1 cm^2 for 15 to
   25 ms, so the same gain is 10 to 20 dB too loud. `CONS_KNOBS.relR`, `relDR`, `relL`.
-- **/th/ is a stop in all four voices**: the fitted `dentalDeg` is 1.00, the tract shuts, and only the release is heard. Before /r/ this is repaired (`GESTURE_KNOBS.thrDeg` 0.86 with
-  `CONS_KNOBS.relTHR`, `rTipWait`). Before vowels it is not. If you open it, the noise gain must fall by about 16 dB at the same time (all fricative gain is on a shut tract now).
+- **/th/ is a stop in the woman, boy and girl**: with their fitted `dentalDeg` of 1.00 the tract is shut for 60 to 100 % of each /th/ (`scripts/th-shut.mjs`), so only the release is heard. In the man
+  the gap stays open; only the way back to /r/ touches the palate for a moment, and that fires a burst. Before /r/ this is repaired (`GESTURE_KNOBS.thrDeg` 0.86 with `CONS_KNOBS.relTHR`,
+  `rTipWait`). Before vowels it is not. If you open it there, the noise gain must fall by about 16 dB at the same time (it was fitted on a shut tract).
 - **Measure a release with the largest 1 ms and the largest 30 ms**, over five or more seeds, for each next sound apart (`scripts/levels.mjs`, `tools/hiss-levels.mjs` `releases()`). A median over all
   contexts hid a fault of 15 dB. The page takes a random seed, so one seed proves nothing about clipping (`scripts/clip.cjs` here uses random seeds).
 - `node tools/check.mjs --only hiss`: about 1 minute. It holds all of this. KNOWN lists the open faults of each voice with a reason.

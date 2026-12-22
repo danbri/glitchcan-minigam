@@ -43,8 +43,9 @@ Bold: outside the range of the ten women. Bands at the noise floor of a recordin
 
 1. **/t/ before /r/ and /t d/ before /l/: the release noise.** The gain of the release noise is fitted to an opening into a vowel, which takes about 5 ms. Before /r/ and /l/ the tongue tip does not go
    away. It moves back along the palate, and the gap stays under 0.1 cm^2 for 15 to 25 ms under full pressure. So the same gain makes 10 to 20 dB more noise.
-2. **/th/ before /r/: a false closure.** The fitted degree of the /th/ constriction is 1.00, which shuts the tract: silence, then a release burst. A real /th/ has a narrow gap. When the tip
-   then moved back to the /r/ place, nearly closed, the burst and the friction noise came at full pressure.
+2. **/th/ before /r/: a false closure.** In the woman, boy and girl the fitted degree of the /th/ constriction (1.00) shuts the tract for 60 to 75 % of the sound: silence, then a release under
+   full pressure. A real /th/ has a narrow gap all the time. In the man the gap stays open, but the tip touches the palate for a moment on its way to the /r/ place. The engine takes this as a
+   stop and adds a burst.
 
 **Repair** (only before /r l/):
 
