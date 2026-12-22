@@ -11,9 +11,9 @@ pub const NBEL: usize = 6;
 pub const NT: usize = 11; /// The newest inputs come first: joint angles (share of the range) and the capacity of each muscle. An older network gets them with zero weights (brain.rs).
 pub const NINNER: usize = BJ + BM + BJ + 5 + BM;
 /// Cost of effort for each control step. Environment EFFORT changes it.
-pub fn effort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("EFFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
+pub fn effort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("EFFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.5)) }
 /// Cost of discomfort for each control step. Environment COMFORT changes it for a trial of the cost.
-pub fn comfort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("COMFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.008)) } pub const NBODY: usize = NINNER + 3 * BM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
+pub fn comfort_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("COMFORT").ok().and_then(|x| x.parse().ok()).unwrap_or(0.02)) } pub const NBODY: usize = NINNER + 3 * BM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
@@ -124,11 +124,12 @@ impl Env {
         self.t += 1; if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
-        if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.05 } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
-        // Discomfort (comfort.rs): the true pose. At the end of the range the forearm or the wrist costs 0.013 for each step, a tenth of that costs at two thirds.
-        let far = super::comfort::away(&self.sim.model, &self.sim.q); r -= comfort_cost() * (0..BJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>();
-        // A person who reaches down has the palm down or to the side: the upward part of the palm costs up to 0.016 for each step.
-        let up = -self.sim.kin.r[PALM][1][2]; r -= 4.0 * comfort_cost() * up.max(0.0);
+        // Discomfort (comfort.rs) of the true pose. After the win it makes the pay for holding smaller instead of costing: a cost there taught her to drop the core, because a drop ends the cost.
+        let far = super::comfort::away(&self.sim.model, &self.sim.q); let ill = (0..BJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>(); let up = -self.sim.kin.r[PALM][1][2]; let ease = 0.2 / (1.0 + ill + 3.0 * up.max(0.0));
+        if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.05 + ease } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
+        // Before the win: forearm and wrist cost in full, the joints that a reach must bend a quarter. With the full cost for all, one of two networks stopped reaching (run 51139224939).
+        // A person who reaches down has the palm down or to the side.
+        if !self.won { let hand = super::comfort::WRIST.iter().map(|j| super::comfort::weight(*j) * super::comfort::strain(far[*j])).sum::<f64>(); r -= comfort_cost() * (hand + 0.25 * (ill - hand) + 4.0 * up.max(0.0)); }
         let mut any = up > 0.3; self.odd[4] += any as usize; any = false; for (n, j) in super::comfort::WRIST.iter().enumerate() { if far[*j].abs() > 0.8 { self.odd[n] += 1; any = true; } } self.odd[3] += any as usize;
         let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
         // Effort against the capacity that is left (comfort.rs).

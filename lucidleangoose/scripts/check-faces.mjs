@@ -12,7 +12,7 @@ const FACS = { frontalisInner: [['browIn', 1, 1, 4, 14]], frontalisOuter: [['bro
   risorius: [['corner', 0, 1, 4, 13]], buccinator: [['corner', 0, 1, 2, 11]], orisOuter: [['corner', 0, -1, 3, 12], ['lipUpMid', 2, 1, 1, 10]], orisInner: [['lipUpMid', 2, -1, .0, 6]], depressorAnguli: [['corner', 1, -1, 4, 12]], depressorLabii: [['lipLow', 1, -1, 3, 11]], mentalis: [['chinTop', 1, 1, 3, 12], ['lipLowMid', 1, 1, 0, 9]], platysma: [['corner', 1, -1, .8, 10]],
   masseter: [['jawSide', 0, 1, .5, 4]], temporalis: [['temple', 0, 1, .2, 3]], openers: [['chin', 1, -1, 22, 60]] }
 for (const name of names) {
-  const f = new Face(common, load(name + '.bin')), r = out.people[name] = {}, base = settle(f, {}).pos.slice(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 1000, P = i => [f.pos[3 * i], f.pos[3 * i + 1], f.pos[3 * i + 2]]
+  const f = Object.assign(new Face(common, load(name + '.bin')), { openLook: false }), r = out.people[name] = {}, base = settle(f, {}).pos.slice(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 1000, P = i => [f.pos[3 * i], f.pos[3 * i + 1], f.pos[3 * i + 2]]
   let still = 0; for (let i = 0; i < 9409; i++) if (!f.hold[i]) still = Math.max(still, dist(P(i), [f.rest[3 * i], f.rest[3 * i + 1], f.rest[3 * i + 2]])); r.stillMm = +still.toFixed(3); must(still < .3, `${name}: ${still} mm with no drive`)
   // each muscle alone, both sides, against the unit; and the mirror error
   let mirror = 0; for (const [id, rules] of Object.entries(FACS)) { settle(f, { [id]: 1 }); if (name === 'leon') out.muscles[id] = { au: common.muscles.find(m => m.id === id).au, N: +f.force[2 * f.at[id]].toFixed(1), move: Object.fromEntries(rules.map(([m]) => [m, move(f, base, K[m])])) }

@@ -16,6 +16,7 @@ export class Face {
   constructor(common, person) {
     const c = this.common = common, a = c.a, p = person.a, n = this.n = c.points, all = this.all = n + c.extra; this.person = person; this.size = person.size
     this.ids = c.muscles.map(m => m.id); this.at = Object.fromEntries(this.ids.map((k, i) => [k, i])); const M = this.M = c.muscles.length
+    this.openLook = false // true: lids as in the first version of the faces (the owner's choice for Ana)
     this.wander = [0, 0] // small own movements of the eyes (rad), written by drive.js
     this.drive = new Float32Array(2 * M); this.act = new Float32Array(2 * M); this.force = new Float32Array(2 * M) // index 2 m: left, 2 m + 1: right
     this.pull = c.muscles.filter(m => a['u_' + m.id]).map((m, i) => ({ m, i, k: this.at[m.id], ids: a['i_' + m.id], u: a['u_' + m.id] })); const P = this.pull.length; this.q = new Float32Array(2 * P); this.short = new Float32Array(2 * P)
@@ -65,8 +66,8 @@ export class Face {
       const [yaw, pitch] = this.wanted(s)
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
-      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = clamp((e.top - .335) / e.gap, .1, .34), below = clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .42)
-      e.up = ease(e.up, up, dt, up > e.up ? .026 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
+      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = this.openLook ? .1 : clamp((e.top - .335) / e.gap, .1, .34), below = this.openLook ? 0 : clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, this.openLook ? .3 + .15 * shut : .42)
+      e.up = ease(e.up, up, dt, up > e.up ? this.openLook ? .018 : .026 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
     }
   }
   /** Points, normals and folds from the present state. */
