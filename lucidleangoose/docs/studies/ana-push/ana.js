@@ -75,11 +75,12 @@ function draw() {
   const c = place(PELVIS, [0, 0, 0]); aim.lerp(new T.Vector3(c.x, Math.max(.35, c.y * .94), c.z), .08); const fit = Math.max(1, .62 / camera.aspect), l = view.far * fit
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z + l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
-let off = false, hit = 0, held = null
-const tell = () => { const s = !state[3] ? 'The calculation failed' : off ? 'Muscles off' : state[1] ? 'She fell' : hit > 0 ? 'Catching her balance' : 'Standing'; const f = Array.from({ length: state[2] }, (_, i) => state[4 + 12 * NB + NM + 4 * i + 3]).reduce((a, b) => a + b, 0); const t = s + '|' + `ground force ${Math.round(f / 10) * 10} N · weight 726 N`; if (t !== held) { held = t; const [a, b] = t.split('|'); says.replaceChildren(a, Object.assign(document.createElement('small'), { textContent: b })) } }
-const stand = () => { off = false; hit = 0; w.ana_stand(+$('#strength').value); read(w.ana_tick(0)) }
+let can = true, off = false, hit = 0, held = null
+const tell = () => { const s = !state[3] ? 'The calculation failed' : off ? 'Muscles off' : state[1] ? 'She fell' : w.ana_phase() === 1 ? 'Stepping' : w.ana_phase() > 1 ? 'Getting her feet together' : hit > 0 ? 'Catching her balance' : 'Standing'; const f = Array.from({ length: state[2] }, (_, i) => state[4 + 12 * NB + NM + 4 * i + 3]).reduce((a, b) => a + b, 0); const t = s + '|' + `ground force ${Math.round(f / 10) * 10} N · weight 726 N`; if (t !== held) { held = t; const [a, b] = t.split('|'); says.replaceChildren(a, Object.assign(document.createElement('small'), { textContent: b })) } }
+const stand = () => { off = false; hit = 0; w.ana_stand(+$('#strength').value); w.ana_steps(can ? 1 : 0); read(w.ana_tick(0)) }
 const shove = () => { const s = +$('#size').value; w.ana_push(-Math.cos(view.yaw) * s, -Math.sin(view.yaw) * s); hit = 1.6 }
 $('#push').onclick = shove; $('#again').onclick = stand; $('#limp').onclick = () => { off = true; w.ana_limp(1) }
+$('#steps').onclick = e => { can = !can; e.currentTarget.setAttribute('aria-pressed', can) }
 for (const [id, k] of [['muscles', 'on'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
 const show = () => { $('#size').nextElementSibling.value = $('#size').value + ' N·s'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%' }
 $('#size').oninput = show; $('#strength').oninput = () => { show(); w?.ana_strength(+$('#strength').value) }; show()
@@ -91,8 +92,8 @@ canvas.onpointermove = e => { const p = touch.get(e.pointerId); if (!p) return; 
 canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); gap = 0; if (e.type === 'pointerup' && moved < 8 && mesh) { const r = canvas.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); mesh.geometry.computeBoundingSphere(); if (ray.intersectObject(mesh).length) shove() } }
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(7, Math.max(.9, view.far * Math.exp(e.deltaY * .001))) }, { passive: false })
 let last = 0, owed = 0, clock = 0
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; owed += dt * (seen.slow ? .25 : 1) * 240; const n = Math.floor(owed); owed -= n; if (n) hit -= n / 240; read(w.ana_tick(n)); draw(); if ((clock += dt) > .2) { clock = 0; tell() } }
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; owed += dt * (seen.slow ? .25 : 1) * 240; const n = Math.floor(owed); owed -= n; if (n) hit -= n / 240; w.ana_steps(can ? 1 : 0); read(w.ana_tick(n)); draw(); if ((clock += dt) > .2) { clock = 0; tell() } }
 try {
-  const code = await (await fetch('ana.wasm?v=1')).arrayBuffer(); w = (await WebAssembly.instantiate(code, {})).instance.exports; stand(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.ana_rest(b, k)))
+  const code = await (await fetch('ana.wasm?v=2')).arrayBuffer(); w = (await WebAssembly.instantiate(code, {})).instance.exports; stand(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.ana_rest(b, k)))
   build(); await human(); window.__ana = { w, view, state: () => state }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }
