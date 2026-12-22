@@ -37,8 +37,8 @@ pub const PINCH: [f64; 23] = [0.0, -25.0, 0.0, 48.0, 0.0, 45.0, 22.0, 30.0, 0.0,
 pub fn is_hand(j: usize) -> bool { (ARM + 4..LARM).contains(&j) || j >= BJ }
 /// Zones of the skin of a hand: right 0 to 6, left 12 to 18.
 pub fn skin(z: usize) -> bool { z < 7 || (12..19).contains(&z) }
-/// Stiffness of a soft finger pad when it is pressed in by -gap: force A (exp(B x) - 1), 1 N at 2 mm and 4 N at 3 mm, as a secant, not above `k`.
-pub fn pad(gap: f64, k: f64, _d: f64) -> (f64, f64) { let x = (-gap).max(1e-5); let f = 0.079 * (libm::exp(1310.0 * x.min(0.006)) - 1.0); let s = (f / x).clamp(100.0, k); (s, 5.0 + s * 0.002) }
+/// Stiffness of a soft finger pad when it is pressed in by -gap: force A (exp(B x) - 1), 1 N at 2 mm and 4 N at 3 mm, as a secant, not above 40 kN/m.
+pub fn pad(gap: f64, k: f64, _d: f64) -> (f64, f64) { let x = (-gap).max(1e-5); let f = 0.079 * (libm::exp(1310.0 * x.min(0.006)) - 1.0); let s = (f / x).clamp(100.0, k.max(4.0e4)); (s, 5.0 + s * 0.002) }
 
 /// A muscle with its tendon. `path`: hinge, moment arm at 30 degrees (m, positive when it flexes), growth of the arm for each radian (share). `mix`: hinges a, b and c: the length also changes by c q_a q_b.
 #[derive(Clone, Debug)] pub struct Tendon { pub name: &'static str, pub hand: usize, /// 0 to 3 finger, 4 thumb, 5 wrist and forearm.
@@ -80,6 +80,10 @@ impl Sim {
         for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { let c = md.soft * soft(n); tau[j + 6] -= c * (self.q[j] + DT * self.qd[j + 6] - HOME[n].to_radians()); kd[j + 6] += DT * c; } }
         self.tendon = p;
     }
+    /// Energy in the passive tissues of the hands: tendons, soft ligaments, ties and stops (body units).
+    pub fn stored(&self) -> f64 { let md = &self.model; let mut e = 0.0; let mut a = [(0, 0.0); 8]; for t in &md.tendons { let (x, _) = t.at(&self.q, &mut a); let s = (-(x - t.best) / t.fibre / 0.6).clamp(0.0, 1.4); e += t.peak * t.fibre * 0.6 * (libm::exp(4.0 * s) / 4.0 - s - 0.25) / 53.598; }
+        for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { e += 0.5 * md.soft * soft(n) * (self.q[j] - HOME[n].to_radians()).powi(2); let (lo, hi) = super::human::range(md, &self.q, j); let x = if self.q[j] > 0.5 * (lo + hi) { self.q[j] - hi } else { lo - self.q[j] }; let w = md.tissue[1].min(0.2 * (hi - lo)); let m = md.tissue[0] * md.pairs[j].stop; if x > 0.0 { e += m * w / 3.0 + m * x + 0.5 * md.pairs[j].stop * x * x; } else if x > -w { let u = (x + w) / w; e += m * w * u * u * u / 3.0; } } }
+        for t in &md.ties { let x = (self.q[t.b] - t.share * self.q[t.a] - t.free).max(0.0); e += 0.5 * t.k * x * x; } e }
     /// Torque that the joint pair of body 2 asks for (N m), without lag: the tendons have their own.
     pub(super) fn ask_pair(&mut self, j: usize, u: &[f64; NM]) -> f64 { let p = self.model.pairs[j]; let mut t = 0.0; for s in 0..2 { let m = 2 * j + s; self.act[m] = u[m]; t += p.peak[s] * self.case.strength * self.fl[m] * u[m] * self.arm[m] * if s == 0 { 1.0 } else { -1.0 }; } t }
     /// Put both hands in the usual relaxed posture.
