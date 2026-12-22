@@ -89,9 +89,9 @@ impl Sim {
     pub(super) fn ask_pair(&mut self, j: usize, u: &[f64; NM]) -> f64 { let p = self.model.pairs[j]; let mut t = 0.0; for s in 0..2 { let m = 2 * j + s; self.act[m] = u[m]; t += p.peak[s] * self.case.strength * self.fl[m] * u[m] * self.arm[m] * if s == 0 { 1.0 } else { -1.0 }; } t }
     /// Put both hands in the usual relaxed posture.
     pub fn easy_hands(&mut self) { for h in &HANDS { for (n, j) in h.all().into_iter().enumerate() { self.q[j] = EASY[n].to_radians(); } } }
-    /// Force on each of the 16 parts of a hand (`Hand::segments`): pad side, back, sideways (N).
+    /// Force on each of the 16 parts of a hand (`Hand::segments`): pad side, back, sideways: friction, and pressure on the side of a finger (N).
     pub fn touch_map(&self, hand: usize) -> [[f64; 3]; 16] { let seg = HANDS[hand].segments(); let s = if hand == 0 { 1.0 } else { -1.0 }; let mut o = [[0.0; 3]; 16]; let w = self.model.dim.mass / DT;
-        for c in &self.contacts { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if let Some(k) = seg.iter().position(|x| *x == b) { let n = tmv(&self.kin.r[b], mul(c.n, sg)); let f = c.lam[0] * w; let z = n[2] * s; o[k][(z < -0.17) as usize] += f; o[k][2] += w * libm::sqrt(c.lam[1] * c.lam[1] + c.lam[2] * c.lam[2]); } } } o }
+        for c in &self.contacts { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if let Some(k) = seg.iter().position(|x| *x == b) { let n = tmv(&self.kin.r[b], mul(c.n, sg)); let f = c.lam[0] * w; let z = n[2] * s; if z.abs() < 0.3 { o[k][2] += f; } else { o[k][(z < 0.0) as usize] += f; } o[k][2] += w * libm::sqrt(c.lam[1] * c.lam[1] + c.lam[2] * c.lam[2]); } } } o }
 }
 
 /// Give a body-2 model two real hands. `length`: length of the hand (m, body units). `force`: muscle force against a young man (body units). `load`: 1 / (mass x length) for ligaments.
