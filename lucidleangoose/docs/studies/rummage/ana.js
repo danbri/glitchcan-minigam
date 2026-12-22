@@ -1,7 +1,7 @@
 // Ana reaches into the bin. The physics, her senses and her network are rummage/src/d3 as WebAssembly (rummage/ana-bin); the picture is her
 // existing dressed mesh, moved by the solved links. The mesh code follows ../ana-push/ana.js. Record: docs/people-body/rummage-ana.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, mix, skin } from './figure.js?v=3'
+import { NB, figure, mix, skin } from './figure.js?v=4'
 import { PEOPLE } from './people.js?v=3'
 import { bodyFace } from '../faces/body.js?v=9'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
