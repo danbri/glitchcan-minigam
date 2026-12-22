@@ -133,8 +133,12 @@ follows the speech rate has no measured gain at a usable rate; WORLD analysis an
    - Hold these inside real limits in each fit: hiss levels of all fricatives, peaks with more than one noise seed (the page uses a random seed), the vowel spectrum up to 16 kHz, and the
      closure instant of the glottal pulse (Te under 1).
 6. DONE (2026-12-22): the replacement test again on the live man voice, with a second human. Result: both. The gap is at the phone boundaries under 2.5 kHz.
-   Next: articulator speed that follows the speech rate; then /l r w y/ (movement and targets together); then vowel targets that depend on the context.
-   Record: docs/geckopeach-swap2-20261222.md, section 7.
+   CORRECTED after the independent check (2026-12-22): do NOT make "articulator speed that follows the speech rate" the next step. It has no measured gain at a usable rate (rate 1.2: -0.6 +- 0.9 points). It
+   helps only at bdl's very fast rate (raw audio +2.6 +- 1.2). Do not make /t k g/ releases stronger, and do not make the vowel space larger.
+   Next: (a) the replacement test at the engine's own times, with two or more base men; (b) one joint fit of movement and targets at the phone edges under 2.5 kHz, vowels first, then /l r w y/;
+   (c) find out why WORLD makes the raw engine 3.5 +- 1.2 points better; (d) flaps (DX for /t d/ before a weak vowel) as a cheap test.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md, section 7.
+   Check: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
 7. Tract shape and F4: after measurements of two more real men, and then with a new joint step made in that tract.
 8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
    no clipped sample in the four voices that were live then, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of
