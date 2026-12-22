@@ -142,8 +142,10 @@ export function pierDog(actors, deck, anatomy) {
       animal: 0.6,
       program: dog.program,
       pose(t, frame) {
-        const cues = neighbours.map((a) => ({
-          id: a.name + ' ' + a.code,
+        // The river's hit codes label species. The perched and flying gull
+        // share a code but must never share motion or habituation history.
+        const cues = neighbours.map((a, i) => ({
+          id: a.name + ' ' + (i + 1),
           point: new Vector3(0, a.name === 'Fox' ? 0.32 : 0.12, 0)
             .applyMatrix4(a.matrix)
             .applyMatrix4(this.inverse)

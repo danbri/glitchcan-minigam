@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compileField } from '../src/engine/field-program.js'
 import { CLAUDIO, createClaudioBody } from '../src/worlds/claudio-body.js'
+import { claudio, dogViews, hindlimbs, lookout, pierDog } from '../src/worlds/claudio.js'
+import { deck, wildlife } from '../docs/studies/titan-atlas/wharf-layout.js'
 
 test('Claudio stands on four loaded pads with the elbow back and the stifle forward', () => {
   const { sim, signals } = createClaudioBody()
@@ -67,7 +69,6 @@ test('the near and far coat follow the same pose with all four visible paws at g
   }
 })
 
-import { claudio, hindlimbs, lookout } from '../src/worlds/claudio.js'
 
 test('the gastrocnemius keeps leverage through both ranges and conserves instantaneous power', () => {
   const {sim} = createClaudioBody()
@@ -125,4 +126,21 @@ test('a moving cue interrupts fixation, then habituates. A second camera cannot 
   dog.pose(.3,[right])
   assert.equal(dog.sim.yaw.angle,yaw)
   assert.equal(dog.stats.paws,4)
+})
+
+test('a distant flying gull cannot make the perched gull seem to move', () => {
+  function trace(includeFlight) {
+    const actors = wildlife()
+    if (!includeFlight) actors.pop()
+    const dog = pierDog(actors, deck, false)
+    const frame = { eye: dogViews.claudio[0] }
+    return Array.from({ length: 7 }, (_, i) => {
+      for (const actor of actors) actor.pose(0.9 + i * 0.5, frame)
+      assert.equal(dog.stats.paws, 4)
+      return [dog.stats.target, dog.stats.yaw]
+    })
+  }
+  const near = trace(false)
+  assert.ok(new Set(near.map(([target]) => target)).size > 1)
+  assert.deepEqual(trace(true), near)
 })

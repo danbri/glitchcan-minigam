@@ -25,7 +25,7 @@ In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atl
 
 ## Current checks
 
-The orchard brings the total to 17 cards and 178 destinations, 180 with both gates open. The touch test preserved all 177 earlier IDs and links. The shell passed 21 routes at 11 viewport sizes. The standalone release is 24,442,655 bytes. [Claudio and the fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) share the pier. See [how the dog is supported](claudio.md). The retained sample, skyline, orchard and market checks are in [the new report](orchard.md).
+The orchard brings the total to 17 cards and 178 destinations, 180 with both gates open. The touch test preserved all 177 earlier IDs and links. The shell passed 21 routes at 11 viewport sizes. The standalone release is 24,442,660 bytes. [Claudio and the fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) share the pier. See [how the dog is supported](claudio.md). The retained sample, skyline, orchard and market checks are in [the new report](orchard.md).
 
 ## Earlier evidence and failures
 

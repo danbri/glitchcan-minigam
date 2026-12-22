@@ -153,7 +153,7 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 - The pucker is weak.
 - At the widest jaw a crease shows at the angle of the jaw.
 - The upper lip hides the upper front teeth when only the jaw opens. The lower front teeth are low.
-- Hair is still the old hard shell. On the women it covers one brow or a part of it. The front edge of the hair of some men is jagged. At the temple of Alma a narrow grey strip still shows between hair and face from some sides.
+- The hard shell of hair was replaced by single strands on 2026-12-22: [hair.md](hair.md).
 - When a person bends far, the collar can open and show a part of the earlier neck (Finn at the bin).
 - In "ada" the lips nearly shut (0.4 mm), but they must stay open.
 - The faces of the women are about 6 % smaller than the scanned face before.

@@ -11,8 +11,8 @@
 Rule between them: the character session supplies one module for each part, with plain WGSL and GLSL functions, buffers and a stated cost. A scene imports it and does not copy or change it. A wish or a fault goes into this file.
 
 ## Work
-1. **Skin** (`docs/studies/faces/skin.js`, record: [skin.md](skin.md))
-2. **Hair** (`docs/studies/faces/hair.js`, branch `wip/hair`)
+1. **Skin** (`docs/studies/faces/skin.js`): live since 2026-12-22. Record: [skin.md](skin.md)
+2. **Hair** (`docs/studies/faces/hair.js`): single strands, live since 2026-12-22. Record: [hair.md](hair.md). For the orchard: `hair-gpu.js` (WGSL)
 3. Later: body shape and soft tissue that moves (belly, cheeks, upper arm, thigh), driven by the present physics.
 
 ## Only Ana (owner, 2026-12-22)
