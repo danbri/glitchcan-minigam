@@ -157,7 +157,8 @@ impl Sim {
     }
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
-        self.know += (self.case.strength - self.know) * DT / 0.4; self.fall_on(); let mut u = match self.felt.take() { Some(mut f) if f.reflex => { self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+        self.know += (self.case.strength - self.know) * DT / 0.4; self.fall_on(); let mut u = match self.felt.take() { Some(mut f) if f.reflex => { // The arms resist a movement with the muscle itself, at once; legs, trunk and balance use the late body.
+            let keep = (f.q, f.qd); for j in ARM..RLEG { f.q[j] = self.q[j]; f.qd[j + 6] = self.qd[j + 6]; } self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); (f.q, f.qd) = keep; self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }

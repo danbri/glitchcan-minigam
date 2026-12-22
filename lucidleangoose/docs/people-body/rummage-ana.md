@@ -236,11 +236,28 @@ but that was only 0.7 million steps: a CI machine does about 250,000 steps in a 
 only 6 to 8 mm in the hand. With the finger drives of the win kept, the drops are 6, 10 and 7; there the core rolls 36 to 48 mm in a weak grip. Cause: practice stopped at the win, so she never saw what comes after it. Change: a quarter of the practice trials
 start with the core in the hand, just won, and 3 of the 5 points of a win come only when she still holds it after 5 s. The win of the tests is not changed; the share still up after 3 s is reported.
 
+**Trial of the parts on CI** (`inner-try-51116279037.txt`: 60 minutes, all bodies, 600 Practice cases, from the new-eyes network):
+
+| Practised with | Tested with | Wins | No overlap over 3 mm | Core still up after 3 s | Wrist side bend beyond 80 % | Palm up |
+|---|---|---:|---:|---:|---:|---:|
+| the start (300 cases) | exact senses | 83.7 % | 64.5 % | 27.9 % | 27.9 % | 3.7 % |
+| exact senses, new costs, hold | exact senses | 96.0 % | 84.7 % | 97.4 % | 31.8 % | 13.7 % |
+| late senses, exact reflex | exact senses | 94.7 % | 86.4 % | 96.8 % | 26.1 % | 9.7 % |
+| late senses, exact reflex | late senses | 70.8 % | 77.2 % | 92.7 % | 22.3 % | 8.4 % |
+| late senses, late reflex | late senses and late reflex | 0.0 % | | | | |
+| the same after 15 minutes of lessons | late senses and late reflex | 2.2 % | | | | |
+
+So the hold is repaired, the grip is softer, and the late senses can be learned. The discomfort cost did nothing for the wrist: its first shape cost almost nothing at 80 % of the range, where she keeps the wrist. It is now steeper from the middle.
+
+**Why the late reflex gave no wins.** The delay alone did it, not the noise (Ana, 60 cases: 85 % with noise off and no delay, 0 % with the delay). The arm part of the reflex damps the light joints of arm and hand, and with 20 ms delay
+this damping shakes them. A real muscle resists a movement at once, without a nerve. So the arm part now uses the true angle and speed of the arm joints at once, and legs, trunk and balance use the late body. With no more practice, the network of row 4 then wins 70 % with
+late senses and late reflex (`Practice`, Ana, 60 cases). Quiet standing did not get worse (`inner3-6.txt`).
+
 **Soft-grip trial (25 minutes from the shared network, all bodies, 600 cases, `soft-grip-short.txt`).** Wins with no overlap over 3 mm: Practice 4.1 to 27.7 %, Wide 12.9 to 29.4 %. Wins: 93.5 to 89.7 % and 88.0 to 83.8 %.
 Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost works; the cost for a dropped core did not help in this short time.
 
-**Discomfort cost in practice.** For each step 0.004 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.7) / 0.3 above 0.7. Weight 3 for forearm turn and wrist, 1 for the
-other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.016 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
+**Discomfort cost in practice.** For each step 0.008 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.5) / 0.5 above 0.5 (first 0.004, from 0.7). Weight 3 for forearm turn and wrist, 1 for the
+other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.032 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
 RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
 
 ## Balance reflex
