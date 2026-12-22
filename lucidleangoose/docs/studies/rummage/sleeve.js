@@ -1,8 +1,8 @@
 // The arms and sleeves of Ana's source mesh, made regular in the rest pose. That mesh is one skin: the sleeve, a rolled cuff with a sharp hook and the
 // forearm, with no arm inside. Here the sleeve and the forearm become smooth tubes with a small part of their old folds, the shoulder loses its puffed
 // step, and a real cuff (folded cloth with thickness, an opening and a lining) goes on the forearm. Record: docs/people-body/look-of-people.md, "The arm".
-const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
-const TOP = -.028, END = -.097, COUNT = 40 // the cuff: heights from the elbow (m), and points round the arm. Choices.
+export const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
+const TOP = -.020, END = -.097, COUNT = 40 // the cuff: heights from the elbow (m), and points round the arm. Choices.
 /** Neighbours of each place of the mesh. Points at one place (a seam of the picture) are one node. */
 export function net(pos, tris) {
   const at = new Map(), node = new Int32Array(pos.length / 3), near = []; for (let i = 0; i < node.length; i++) { const k = [0, 1, 2].map(q => Math.round(pos[3 * i + q] * 1e4)).join(); if (!at.has(k)) { at.set(k, near.length); near.push(new Set()) } node[i] = at.get(k) }
@@ -15,11 +15,11 @@ export function smooth({ node, near }, v, k, how, times, back = 0) {
   node.forEach((m, i) => { if (how[i]) for (let q = 0; q < k; q++) v[i * k + q] = a[m * k + q] })
 }
 /** Least squares for the radius round the arm: mean, first and second harmonic. L: rows [angle, radius, weight]. */
-function round(L) {
+export function round(L) {
   const A = Array.from({ length: 5 }, (_, i) => Array.from({ length: 6 }, (_, j) => i === j ? 1e-4 : 0)); for (const [t, r, w] of L) { const f = [1, Math.cos(t), Math.sin(t), Math.cos(2 * t), Math.sin(2 * t), r]; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) A[i][j] += w * f[i] * f[j] }
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (j !== i) { const f = A[j][i] / A[i][i]; for (let k = i; k < 6; k++) A[j][k] -= f * A[i][k] } return A.map((r, i) => r[5] / r[i])
 }
-const radius = (c, t) => c[0] + c[1] * Math.cos(t) + c[2] * Math.sin(t) + c[3] * Math.cos(2 * t) + c[4] * Math.sin(2 * t)
+export const radius = (c, t) => c[0] + c[1] * Math.cos(t) + c[2] * Math.sin(t) + c[3] * Math.cos(2 * t) + c[4] * Math.sin(2 * t)
 /** a: arrays of shape() in figure.js, with a.arm (share of the arm for each point) and a.side (1 right, -1 left). joints: shoulder, elbow, wrist (right). */
 export function sleeves(a, [S, E, H], tris) {
   const { pos, nor, n } = a, N = net(pos, tris), how = new Float32Array(n), made = []
@@ -57,9 +57,9 @@ function cuff({ s, surface, skin, point }) {
   const P = [], C = [], out = [], M = path.length; for (let j = 0; j < COUNT; j++) { const t = 2 * Math.PI * j / COUNT, tilt = .0035 * Math.sin(t + .6 * s) + .0012 * Math.sin(2 * t + 1.7 * s); for (const [h, r, inner] of path) { P.push(point(h + tilt, t, Math.max(base(t) + r + .0006 * Math.sin(5 * t + 90 * h), radius(skin(h), t) + .002))); C.push([.70, .60, .50].map(v => v * (inner ? .45 : 1))) } }
   for (let j = 0; j < COUNT; j++) for (let i = 0; i + 1 < M; i++) { const u = j * M + i, v = ((j + 1) % COUNT) * M + i, q = s > 0 ? [u, u + 1, v, v, u + 1, v + 1] : [u, v, u + 1, v, v + 1, u + 1]; out.push(...q) } return { s, P, C, out }
 }
-/** Put the cuffs behind the other points. weights(s, y): bones and weights of a point on the forearm. */
-export function wearCuffs(a, cuffs, weights) {
-  const m = cuffs.reduce((v, c) => v + c.P.length, 0), more = (v, k) => { const o = new v.constructor(k * (a.n + m)); o.set(v.subarray(0, k * a.n)); return o }, next = { ...a, n: a.n + m, sewn: a.sewn ?? a.n }; for (const [name, k] of [['pos', 3], ['nor', 3], ['uv', 2], ['tint', 3], ['flesh', 1], ['bone', 6], ['wt', 6]]) next[name] = more(a[name], k)
-  let o = a.n; const tri = []; for (const { s, P, C, out } of cuffs) { P.forEach((p, i) => { next.pos.set(p, 3 * (o + i)); next.tint.set(C[i], 3 * (o + i)); weights(s, p[1]).forEach(([b, v], k) => { next.bone[6 * (o + i) + k] = b; next.wt[6 * (o + i) + k] = v }) }); for (const i of out) tri.push(o + i); o += P.length }
+/** Put new pieces of cloth behind the other points. pieces: { P: places, C: colours, out: triangles, own: true for a colour that the dye must not change }. weights(piece, place): bones and weights. */
+export function wearPieces(a, pieces, weights) {
+  const m = pieces.reduce((v, c) => v + c.P.length, 0), more = (v, k) => { const o = new v.constructor(k * (a.n + m)); o.set(v.subarray(0, k * a.n)); return o }, next = { ...a, n: a.n + m, sewn: a.sewn ?? a.n, dye: new Uint8Array(a.n + m) }; for (const [name, k] of [['pos', 3], ['nor', 3], ['uv', 2], ['tint', 3], ['flesh', 1], ['bone', 6], ['wt', 6]]) next[name] = more(a[name], k)
+  let o = a.n; const tri = []; for (const c of pieces) { c.P.forEach((p, i) => { next.pos.set(p, 3 * (o + i)); next.tint.set(c.C[i], 3 * (o + i)); next.dye[o + i] = c.dye ?? 0; weights(c, p).forEach(([b, v], k) => { next.bone[6 * (o + i) + k] = b; next.wt[6 * (o + i) + k] = v }) }); for (const i of c.out) tri.push(o + i); o += c.P.length }
   normals(next, tri, net(next.pos, tri), i => i >= a.n); const plain = a.lists.findIndex(([l]) => l === -1); next.lists = a.lists.map((l, i) => i === plain ? [-1, [...l[1], ...tri]] : l); if (plain < 0) next.lists.unshift([-1, tri]); return next
 }

@@ -2,7 +2,8 @@
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { sew } from '../faces/shirt.js?v=3'
-import { net, sleeves, smooth, wearCuffs } from './sleeve.js?v=1'
+import { net, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
+import { clothes } from './clothes.js?v=1'
 import { BONES, bend, spread, turn } from './twist.js?v=2'
 import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=2'
 export const NB = 17, FLOOR = .082, CUFF = .056
@@ -20,6 +21,9 @@ export function fit(who, x, y, z, arms) {
   const s = mix(1, arm, step(.8, 1.19, y)), off = (wide - 1) * mid + Math.max(0, waist - wide) * .089
   return [mix(bx, (x + .021) * s - .021, arms), mix(by, 1.346 + up + (y - 1.346) * reach, arms), mix(bz, z + side * off + (z - side * mid) * (s - 1), arms)]
 }
+
+/** Share of the foot in the lowest part of a trouser leg: the front of the hem lies on the shoe. */
+const shoe = p => .4 * step(.17, .10, p[1]) * step(-.02, .06, p[0])
 
 /** Share of the arm for each point, smooth across the shoulder, so that no step shows there when the arm moves. */
 function softArms(d, n, indices) {
@@ -43,7 +47,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
     flesh[i] = i >= more.start || kind >> 8 === 6 || who.look && kind >= 0 && kind < 16 && y < 1.3 ? 1 : !who.look && kind >= 0 && kind < 16 && (arms > .5 && y < 1.09 || foot > .5) ? .5 : 0
     if (kind >= 16) c.setRGB((u - 1) * 256 / 255, (v - 1) * 256 / 255, ((kind - 16) % 256) / 255, T.SRGBColorSpace).toArray(tint, 3 * i); if (kind >> 8 === 6 && who.skin) for (let k = 0; k < 3; k++) tint[3 * i + k] *= who.skin[k]; if (kind >= 16); else if (kind < 0) tint.set([.024, .036, .075], 3 * i); else { uv[2 * i] = u; uv[2 * i + 1] = v }
     // The mesh has one trunk and one forearm with hand. The new body splits them at the lower back, the neck and the wrist.
-    const limb = soft[i], trunk = Math.max(0, 1 - thigh - shin - foot - limb), head = step(1.405, 1.506, y), low = 1 - step(.93, 1.09, y), wrist = right || real ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
+    const limb = soft[i], trunk = Math.max(0, 1 - thigh - shin - foot - limb), head = step(1.405, 1.506, y), low = plain ? 1 - .5 * step(.90, 1.0, y) - .5 * step(1.075, 1.18, y) : 1 - step(.93, 1.09, y), wrist = right || real ? 1 - step(rest[PALM][1] - .02, rest[PALM][1] + .035, pos[3 * i + 1]) : 0
     const open = f ? 1 - f.h : 1, digits = f ? f.w.map(([b, v]) => [BONES + side * PARTS + b, v * f.h]) : []
     const leg = right ? RTHIGH : LTHIGH, all = [[PELVIS, trunk * low], [CHEST, trunk * (1 - low) * (1 - head)], [HEAD, trunk * head], [leg, thigh], [leg + 1, shin], [leg + 2, foot], ...bend(side, limb * (1 - wrist), pos[3 * i + 1], rest), [right ? PALM : real ? LPALM : LFORE, limb * wrist]].map(([b, v]) => [b, v * open]).concat(digits).filter(a => a[1] > .002).sort((a, b) => b[1] - a[1]).slice(0, 6)
     const sum = all.reduce((a, b) => a + b[1], 0); all.forEach(([b, v], k) => { bone[6 * i + k] = b; wt[6 * i + k] = v / sum })
@@ -53,7 +57,9 @@ export function shape(who, rest, bytes, indices, more, real = false) {
   for (let j = 0; j < indices.length; j += 3) { let [a, b, c] = indices.subarray(j, j + 3); const l = layer[a] + (who.hair && curl(a) && curl(b) && curl(c) ? 8 : 0), u = [0, 1, 2].map(k => at(b, k) - at(a, k)), v = [0, 1, 2].map(k => at(c, k) - at(a, k)); let side = 0; for (let k = 0; k < 3; k++) { const p = (k + 1) % 3, q = (k + 2) % 3; side += (u[p] * v[q] - u[q] * v[p]) * (nor[3 * a + k] + nor[3 * b + k] + nor[3 * c + k]) }
     if (side < 0) [b, c] = [c, b]; if (!lists.has(l)) lists.set(l, []); lists.get(l).push(a, b, c) }
   const all = { n, pos, nor, uv, tint, bone, wt, flesh, arm, side: sides, lists: [...lists].sort((a, b) => a[0] - b[0]) }; if (!plain) return sew(all, who, more.image)
-  const cuffs = sleeves(all, [rest[UPPER], rest[FORE], rest[PALM]], all.lists.flatMap(l => l[1])); return wearCuffs(sew(all, who, more.image), cuffs, (s, y) => bend(s > 0 ? 0 : 1, 1, y, rest))
+  const tris = all.lists.flatMap(l => l[1]), cuffs = sleeves(all, [rest[UPPER], rest[FORE], rest[PALM]], tris), more_ = clothes(all, tris, [rest[RTHIGH + 2], rest[LTHIGH + 2]])
+  for (let i = 0; i < n; i++) if (Math.abs(flesh[i] - .1) < .01) { const p = pos.subarray(3 * i, 3 * i + 3), k = shoe(p), leg = p[2] > 0 ? RTHIGH : LTHIGH; if (p[1] < .36) { wt.fill(0, 6 * i, 6 * i + 6); bone[6 * i] = leg + 1; wt[6 * i] = 1 - k; bone[6 * i + 1] = leg + 2; wt[6 * i + 1] = k } }
+  return wearPieces(sew(all, who, more.image), [...cuffs, ...more_.map(p => ({ ...p, dye: p.on === 'belt' ? 1 : 2 }))], ({ s, on }, p) => { if (s) return bend(s > 0 ? 0 : 1, 1, p[1], rest); if (on === 'belt') return [[PELVIS, .5], [CHEST, .5]]; const leg = on === 'right' ? RTHIGH : LTHIGH, k = shoe(p); return [[leg + 1, 1 - k], [leg + 2, k]] })
 }
 
 /** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */
