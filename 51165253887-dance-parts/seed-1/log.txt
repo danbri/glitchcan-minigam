@@ -1,0 +1,7 @@
+job dance-parts seed 1 minutes 120 commit 4169b285047a19618d0fb188e21e4beb56e109af
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+1.1 min it 18 steps 0.44M | reward -0.063 | in time 0.077 loose 1.47 | still in silence 0.09 | falls 0.000 steps 0.00 length 9.8 s (1254) | jerk 0.54 strain 0.06 | parts 0.01 0.01 0.01 0.01 0.03 0.02 0.09 0.02 | lr 3.0e-4 kl 0.0123 std 0.29 simtime 64%
+2.1 min it 35 steps 0.86M | reward -0.006 | in time 0.065 loose 0.95 | still in silence 0.12 | falls 0.000 steps 0.00 length 13.6 s (993) | jerk 0.52 strain 0.05 | parts 0.01 0.01 0.01 0.01 0.02 0.02 0.05 0.02 | lr 3.0e-4 kl 0.0115 std 0.29 simtime 64%
+3.1 min it 52 steps 1.28M | reward 0.009 | in time 0.057 loose 0.72 | still in silence 0.14 | falls 0.000 steps 0.00 length 13.9 s (1043) | jerk 0.51 strain 0.05 | parts 0.01 0.01 0.01 0.01 0.02 0.02 0.04 0.02 | lr 3.0e-4 kl 0.0121 std 0.28 simtime 64%
+4.1 min it 70 steps 1.72M | reward 0.014 | in time 0.052 loose 0.60 | still in silence 0.16 | falls 0.000 steps 0.00 length 13.9 s (1032) | jerk 0.49 strain 0.04 | parts 0.01 0.01 0.01 0.01 0.02 0.02 0.03 0.02 | lr 3.0e-4 kl 0.0140 std 0.27 simtime 64%
