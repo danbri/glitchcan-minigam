@@ -19,7 +19,7 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
    **+0.068 +- 0.012**. All 8 judge-condition cells are better on both sets. ADOPTED for the man
    (531835abd). On 2026-12-22 the coordinator put the joint step of the loss record on top of GC (d9f3f98c4); that is the present man
    voice: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222
-2. **The repairs and the new timing give about half of the word gain each** (section 5). The repairs alone carry the gain in UTMOS22, mostly
+2. **The repairs and the new timing both give a part of the word gain; the shares are not known** (section 5, corrected). The repairs alone carry the gain in UTMOS22, mostly
    the tongue-body gesture. No single repair carries the words: each part is under or near the noise of the test, so one-knob steps did not find it.
 3. **The largest co-tuned knobs are durations, not release gains**: longer consonants, shorter stressed vowels.
 4. **The opening times and the locus slopes are now near bdl** (section 9). The cost of a faster speech rate is smaller (section 6).
@@ -50,7 +50,8 @@ The setting is one unit. Do not turn back one part of it. The boy has `CONS_KNOB
 woman has no `vStress` change (section 8).
 
 The new knobs `stopDur` and `nasDur` are 1 by default. With 1 all four voices are byte-identical to master.
-The total speech time changes by only +1.3 % (fresh set, man: 518.7 to 525.4 s). So the gain is not from slower speech.
+The total speech time of the man changes by only +1.3 % (fresh set: 518.7 to 525.4 s), so slower speech is not a probable cause of his gain. The other voices are
+slower by more (fresh set and ARCTIC): woman +3.7 and +3.8 %, boy +2.0 and +2.2 %, girl +1.8 and +2.1 %. No test separates this from the repairs; for the woman it is an open question.
 
 ## 3. Method
 
@@ -116,13 +117,16 @@ on. Full table with each judge: `tables/ablation.txt`.
 | no repair | **+41 +- 16** | **+2.0 +- 0.9** | **-0.089 +- 0.010** |
 | repairs, but the old timing | **+61 +- 16** | **+2.8 +- 0.9** | +0.025 +- 0.009 |
 
-- **Words: the repairs and the new timing give about half each.** Each half has a gain when the other half is on (2.5 and 3.8 SE).
+- **Words: both parts help; the shares are not known.** Each part has a gain when the other part is on (2.5 and 3.8 SE). On this set the shares look like one half each, but the
+  repairs alone have another size on the other sets (w2v2 judge): -65 +- 30, -96 +- 24 and -13 +- 21; together -50 +- 14 on 225 sentences. The timing alone was tested on this set only.
 - **No single repair carries the word gain.** Only the velum is over 2 SE, and only in WER.
 - **UTMOS22: the repairs carry all of it**, and most of that is the tongue-body gesture. The new timing alone lowers UTMOS22.
-- **R alone is worse, not better** (+1.7 SE). It shortens the closures; `stopDur` must give the time back.
+- **R alone has no measurable effect.** This set gives +21 +- 12, but the first screen gave -41 +- 23 for the same setting; w2v2 judge, both sets, 165 sentences: -0.4 +- 13.5.
+  It shortens the closures. That `stopDur` must give the time back is an inference; the two were never tested as a pair.
 - **Correction.** An earlier version of this record (master, 2026-12-22, 04:45 to 10:20 UTC) said that each half alone gives almost nothing and that only both
   together give the gain. That came from one judge (w2v2-base: -13 +- 21, -28 +- 18, both -95 +- 25). With the second judge the halves
-  add: the extra gain of the combination is -18 +- 15 mnat and -0.9 +- 0.9 WER points, which is not significant.
+  add: the extra gain of the combination is -18 +- 15 mnat and -0.9 +- 0.9 WER points, which is not significant. A second correction (13:00 UTC, independent check,
+  https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/verify-20261222/README.md): "about half each" and "R alone is worse" were too strong. The text above is correct now.
 
 ## 6. Speech rate with the repairs on (search2, 60 sentences, man, one seed)
 
@@ -134,8 +138,10 @@ on. Full table with each judge: `tables/ablation.txt`.
 | G10 | -3 +- 14, -1.7 +- 0.9, +0.016 +- 0.009 | +4 +- 17, +0.2 +- 1.0, +0.014 +- 0.011 |
 | difference of the two costs | -12 +- 18, **-2.8 +- 1.0** | -33 +- 18, -2.2 +- 1.2 |
 
-**Yes, the cost of a faster rate is smaller now.** The old voice loses 2.4 points at rate 1.2; the repaired voice shows no loss up to 1.2. The
-evidence is moderate: 60 screen sentences, one seed, two judges, and the difference is 1.8 to 2.9 SE in three of the four numbers. No rate was
+**Yes, the cost of a faster rate is smaller now.** The old voice loses 2.4 points at rate 1.2; G10 shows no loss up to 1.2 here. **This is not true for the live man
+voice**: four judges, two seeds: +0.3 +- 0.5 points at 1.1 and +1.6 +- 0.6 at 1.2
+(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/rate-live-20261222/README.md). The
+evidence of the table is moderate: 60 screen sentences, one seed, two judges, and the difference is 1.8 to 2.9 SE in three of the four numbers. No rate was
 adopted. A faster rate of 1.1 is a good candidate for the four-judge confirm step, in each voice.
 
 ## 7. Confirm
