@@ -3,11 +3,11 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=5'
 import { PEOPLE } from '../rummage/people.js?v=3'
-import { personLight } from '../faces/light.js?v=1'
-import { bodyFace } from '../faces/body.js?v=18'
+import { personLight } from '../faces/light.js?v=2'
+import { bodyFace } from '../faces/body.js?v=21'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
-import { orbit, buttons } from '../faces/orbit.js?v=1'
+import { orbit, buttons } from '../faces/orbit.js?v=2'
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 // The solver works in the units of the body; `world` holds what it moves, and its scale is the size of the person.
 let who = PEOPLE[0], world, w, state, mesh, muscles, dots, scene, camera, gl, rest = []

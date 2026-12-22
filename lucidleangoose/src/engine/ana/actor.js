@@ -18,13 +18,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   person.calm = calm
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
-  // Without a task for her eyes she looks at the viewer, when that needs no large turn of the eyes.
-  let eye = null
-  const glance = () => {
-    if (!eye) return null
-    const s = now.links, at = place(16, [0.02, 0.06, 0]), d = eye.map((v, i) => v - at[i]), [x, y, z] = [0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2]), look = [Math.atan2(z, x), -Math.atan2(y, Math.hypot(x, z))]
-    return Math.abs(look[0]) < 0.7 && Math.abs(look[1]) < 0.5 ? look : null
-  }
+  // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
+  const seen = (eye) => { const s = now.links, d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k])) }
   const ana = {
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
@@ -34,7 +29,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: { set(name, value) { if (name in person.shows) person.shows[name] = +value }, get shows() { return person.shows } },
     /** Physics, reflexes and face. */
-    advance(dt) { now.advance(dt); const s = now.signals; person.move(dt, now.links, { ...s, look: s.look ?? glance() }, now.fingers) },
+    advance(dt) { now.advance(dt); person.move(dt, now.links, now.signals, now.fingers) },
     get state() { return now },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { person.live.reflex.extra = { ...set } },
@@ -47,7 +42,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { eye = frame.eye; const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (now.beat) ring.update([0, 0], now.beat) },
+    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (now.beat) ring.update([0, 0], now.beat) },
     shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); pass.end() },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass) },

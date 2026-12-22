@@ -42,17 +42,17 @@ export class Face {
   }
   /** Larger eyes: the lids grow with the eyeball about its front, so that the eye does not stand out; the change fades out between 16 and 30 mm. */
   widen(eyes, wide) { const { rest, n } = this; for (let i = 0, o = 0; i < n; i++, o += 3) for (const e of eyes) { const x = rest[o] - e.at[0] - e.r, y = rest[o + 1] - e.at[1], z = rest[o + 2] - e.at[2], t = clamp((Math.hypot(x + e.r, y, z) - .016) / .014), k = (wide - 1) * (1 - t * t * (3 - 2 * t)); if (k > 0) { rest[o] += k * x; rest[o + 1] += k * y; rest[o + 2] += k * z } } }
-  /** The face of a grown woman (25 to 30): a narrower jaw and chin of full length, a flatter brow ridge, a narrower nose, fuller lips, clear cheekbones with a flat cheek below them (round cheeks, a short chin and large eyes make a child). soft: 0 to 1. Lengths in mm from the middle between the eyes. */
+  /** The face of a grown woman (25 to 30): a slightly narrower jaw with a round line, a chin of full length, a flatter brow ridge, a narrower nose, soft cheeks. Small changes: a narrow jaw with strong cheekbones makes a triangle, a short chin and large eyes make a child. soft: 0 to 1. Lengths in mm from the middle between the eyes. */
   soften(eyes, soft) {
     const { rest, n } = this, X = eyes[0].at[0], Y = (eyes[0].at[1] + eyes[1].at[1]) / 2, Z = (eyes[0].at[2] + eyes[1].at[2]) / 2, up = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }, hill = (v, w) => Math.exp(-v * v / (w * w)), S = this.pairY ?? (this.pairY = (() => { const u = this.common.a.lipU, m = u[u.length >> 1]; return (rest[3 * m + 1] - Y) * 1000 })())
     for (let i = 0, o = 0; i < n; i++, o += 3) {
       const x = (rest[o] - X) * 1000, y = (rest[o + 1] - Y) * 1000, z = (rest[o + 2] - Z) * 1000, w = Math.abs(z); let dx = 0, dy = 0, dz = 0
-      const low = up(-20, -92, y) * up(-155, -112, y) * up(-110, -30, x); dz -= z * .095 * low
-      const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .045 * chin; dy -= 1.6 * chin; dx += .6 * chin
+      const low = up(-20, -92, y) * up(-155, -112, y) * up(-110, -30, x); dz -= z * .030 * low
+      const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .055 * chin; dy -= 1.6 * chin; dx += .6 * chin
       dx -= 2.4 * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x)
-      const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .19 * nose; const tip = nose * hill(y + 36, 16); dx -= 1.6 * tip; dy += 1.0 * tip
-      const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy += (t > 0 ? 1.15 : 1.35) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx += 1.9 * hill(t, 1.25) * lips
-const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += 1.5 * bone - 1.3 * flat; dz += Math.sign(z) * (1.7 * bone - 2.3 * flat)
+      const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .13 * nose; const tip = nose * hill(y + 36, 16); dx -= 1.6 * tip; dy += 1.0 * tip
+      const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy += (t > 0 ? .45 : .75) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx += .8 * hill(t, 1.25) * lips
+const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += .9 * bone + .5 * flat; dz += Math.sign(z) * (.2 * bone + .6 * flat)
       rest[o] += dx * soft / 1000; rest[o + 1] += dy * soft / 1000; rest[o + 2] += dz * soft / 1000
     }
   }

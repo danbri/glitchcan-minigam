@@ -61,6 +61,13 @@ Rules:
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
 5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
 
+## Lowest quality for people and clothes
+The owner, 2026-12-22, about the drawn "silk" outfit of `scripts/heath-wardrobe.mjs`: "Never ever use graphics this bad!"
+- Do not put the drawn outfits of `scripts/heath-wardrobe.mjs` (and its coat, tailor, layer files) on a person in the app or on a page of Ana: flat colour, tube sleeves, thick outlines, ribbon collars.
+- A garment needs: real cut and seams, folds that follow the body, cloth with thickness at every edge, a weave or grain that shows at 0.4 m, and cloth physics or a fitted deformation. Sources: photographed or scanned cloth with a clear licence, or a simulated pattern.
+- Look at each garment at 0.4 m and 4 m, from front, side and back, before it goes to `master`. If it looks like a cartoon, do not publish it; "no data" in the layer list is better.
+- The outfits are still in the older picture-house and street studies. They go away when those people move to the app.
+
 ## Ana becomes a signed distance field
 The owner, 2026-12-22: "Mesh? This is supposed to be SDF modeled, no?" Correct. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
 
