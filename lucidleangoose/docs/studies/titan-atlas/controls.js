@@ -12,7 +12,9 @@ function protectGestures() {
       type,
       (event) => {
         const pinch = type === 'wheel' ? event.ctrlKey : !event.touches || event.touches.length > 1
-        if (pinch && event.cancelable) event.preventDefault()
+        // Otherwise a fast swipe can consume the next tap as a stop-scroll gesture.
+        const swipe = type === 'touchmove' && event.target.closest?.('canvas, #pilot, [data-lift]')
+        if ((pinch || swipe) && event.cancelable) event.preventDefault()
       },
       { capture: true, passive: false },
     )
@@ -47,7 +49,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
     hint = $('#hint')
   const keys = new Set(),
     pointers = new Map(),
-    lifts = new Set()
+    lifts = new Map()
   let padX = 0,
     padY = 0,
     stickId = null,
@@ -135,15 +137,20 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
   }
   for (const button of document.querySelectorAll('[data-lift]')) {
     const direction = Number(button.dataset.lift)
+    const hold = { pointerId: null, polled: false }
     button.onpointerdown = (e) => {
       closePanel()
       button.setPointerCapture(e.pointerId)
-      lifts.add(direction)
+      hold.pointerId = e.pointerId
+      hold.polled = false
+      lifts.set(direction, hold)
     }
-    button.onlostpointercapture = () => lifts.delete(direction)
-    // Keyboard and assistive clicks have no preceding pointer hold.
+    button.onlostpointercapture = (e) => {
+      if (hold.pointerId === e.pointerId) lifts.delete(direction)
+    }
+    // Include short taps between frames and keyboard or assistive activation.
     button.onclick = (e) => {
-      if (e.detail === 0) fly(0, 0, direction, 0.15)
+      if (e.detail === 0 || !hold.polled) fly(0, 0, direction, 0.1)
     }
   }
 
@@ -184,7 +191,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
   )
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (failed || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Escape') {
       if (panel) closePanel()
       else takeover()
@@ -212,6 +219,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
       const forward = axis('w', 's') + padY
       const side = axis('d', 'a') + padX
       const rise = axis('e', 'q') + Number(lifts.has(1)) - Number(lifts.has(-1))
+      for (const hold of lifts.values()) hold.polled = true
       const yaw = axis('arrowright', 'arrowleft'),
         pitch = axis('arrowup', 'arrowdown')
       if (forward || side || rise) fly(forward, side, rise, dt, keys.has('shift') ? 4 : 1)
