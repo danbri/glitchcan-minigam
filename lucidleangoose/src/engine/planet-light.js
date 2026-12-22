@@ -179,7 +179,7 @@ fn emptyDisc()->Disc{return Disc(vec4f(0,0,-1,1),vec2f(0),vec3f(0),vec3f(0,1,0),
     col=mix(vec3f(.032,.19,.227),skyTone(viewDir)*.79,.17+.68*fres)+spec*amber;
     col+=vec3f(.47,.51,.44)*(1.-smoothstep(.01,.16,in.mat.y))*(.5+.5*v0);
   }
-  let fade=smoothstep(22000.,115000.,F.eye.y);
-  return vec4f(atmo(col,v),1.-fade);
+  let w=cover(93000.,F.eye.y-22000.);
+  return vec4f(atmo(col,v),w*w*(3.-2.*w));
 }
 `

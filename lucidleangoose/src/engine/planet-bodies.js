@@ -10,7 +10,9 @@ struct Material { @builtin(frag_depth) depth:f32,@location(0) colour:vec4f }
   let c=o.c.xyz-F.eye.xyz;
   let z=dot(c,F.fw.xyz);
   let side=quad(i);
-  if(o.r.y<=0. || z< -r || r<z*F.params.y*.32){return Patch(vec4f(0,0,-1,1),index);}
+  let halfFov=F.fw.w*vec2f(F.rt.w,1.);
+  let outside=any(abs(vec2f(dot(c,F.rt.xyz),dot(c,F.up.xyz)))>max(z,0.)*halfFov+r*(1.+halfFov));
+  if(outside || o.r.y<=0. || z< -r || r<z*F.params.y*.32){return Patch(vec4f(0,0,-1,1),index);}
   if(z<r*1.03){return Patch(vec4f(side,.99,1.),index);}
   let p=project(c);
   let pad=vec2f(r)/(F.fw.w*vec2f(F.rt.w,1.));

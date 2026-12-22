@@ -1,6 +1,6 @@
 import {basis} from './planet-field.js'
 
-// Rolling powers of two. A physical slot belongs to exponent mod LEVELS.
+// Camera-relative stack of powers of two.
 // Only invalidated levels are regenerated. One sample apron on all sides.
 export const GRID=96, LEVELS=16, SIDE=GRID+3
 export const ROCKS=5*40*40, TREES=16*16*2, ICE_CAPACITY=120000
@@ -69,7 +69,8 @@ fn glacier(@builtin(global_invocation_id) id:vec3u){
   let h=.4;
   let x=(vec3f(id)-vec3f(80,6,50))*h;
   let a=ice(x);
-  if(excludes(a,4.,.2,.005)){return;}
+  // The projection below can move by .226 along all three axes.
+  if(excludes(a,4.,.4,.005)){return;}
   let n=iceNormal(x);
   let slope=max(.28,(ice(x+.09*n)-ice(x-.09*n))/.18);
   let p=x-n*a/slope;
@@ -121,7 +122,9 @@ fn probe(@builtin(global_invocation_id) id:vec3u){
   if(id.x<u32(F.south.w)){testBody(bodies[id.x],p,start);}
   if(id.x!=0u){return;}
   let y=land(p.xz);
-  let h=p.y-y;
+  // Beyond the tangent patch report radial height above the reference sphere.
+  let radial=length(p+vec3f(0,R,0))-R;
+  let h=mix(p.y-y,radial,smoothstep(120000.,220000.,length(p)));
   let rock=ice(p);
   output.data[0]=vec4f(geom(vec2f(0)),h,rock,y);
   output.data[1]=vec4f(land(vec2f(0.,-33.)),land(vec2f(0.,44.)),land(vec2f(0.,-8.)),land(vec2f(0.)));
@@ -147,10 +150,10 @@ fn probe(@builtin(global_invocation_id) id:vec3u){
 @compute @workgroup_size(1)
 fn resolve(){
   let g=atomicLoad(&output.minGap);
-  let obj=f32(g>>4u)*.0001-20.;
+  let obj=select(f32(g>>4u)*.0001-20.,1e7,g==0xffffffffu);
   let h=output.data[0].y;
   let wall=output.data[0].z;
-  let d=solidGap(h*.5,wall*.25,select(1e6,obj,(g&15u)==1u),select(obj,1e6,(g&15u)==1u));
+  let d=solidGap(h*.5,wall*.25,select(1e7,obj,(g&15u)==1u),select(obj,1e7,(g&15u)==1u));
   let r=atomicLoad(&output.ray);
   output.data[2]=vec4f(d,travelLimit(d,1e6),f32(r&15u),f32(r>>4u)*.001);
   output.data[3]=vec4f(f32(atomicLoad(&output.blocked)),obj,f32(g&15u),0.);

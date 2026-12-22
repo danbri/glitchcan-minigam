@@ -17,3 +17,11 @@ Change [Planet.lean](../../lean/Planet.lean) first for field combination, overla
 
 Test free flight in addition to a flyCamera path. Check the same points with the sensing and rendering kernels. Check device errors after readback. A fallback screenshot does not verify WebGPU. Record adapter, dimensions, caches and test duration with any speed claim. Separate startup and moving-frame times. Compare using [Mote's actual requirements](https://github.com/3merillon/mote#requirements).
 
+
+## First playable Atlas
+
+Build with `node docs/studies/titan-atlas/build.mjs` and check the committed bundle with the same command plus `--check`. Verify city origins and clearances with `node --test tests/drift-splat-sites.test.js`. [Atlas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/) uses Lucid Goose's flyCamera and frameAt. Drift City imports the actual plan around the Assembly Hall. The simplified shells and windows are study materials.
+
+Keep geometry changes in `src/engine/planet-field.js`. The cache and range probes share land, ice and object functions. Projected discs approximate the ice surface. In the GPU inspector check window.atlas.gpu.stats and window.atlas.reading after the first frame. A probe updates the active stone neighbourhood. Use an isolated Pilot to advance test routes, then restore the rendered pose before drawing. A second mapAsync on a pending buffer failed in a concurrent test, so keep the single readback serialized. Check the no-object sentinel in orbit. Do not convert it to a finite obstacle at 26.8 km.
+
+The extraction threshold uses a 0.4 m covering radius for candidate offsets of at most 0.226 m on each axis. The chosen slope and arithmetic allowances still need independent bounds. A handheld device can report different counts. Record failures at the hollow gallery, near the water line and at layer changes.

@@ -86,7 +86,7 @@ fn coneGap(a:f32,b:f32,k:f32)->f32 {
 fn lens(p:vec3f,s:vec3f)->f32{return (length(p/s)-1.)*min(s.x,min(s.y,s.z));}
 // Double opening, a cross gallery, and a shaft through folded strata.
 fn ice(p:vec3f)->f32 {
-  if(mode()!=4u){return 1000000.;}
+  if(mode()!=4u){return 1e7;}
   let core=coneGap(lens(p-vec3f(-11.,6.,1.),vec3f(17.,15.,17.)),
        lens(p-vec3f(12.,4.,-3.),vec3f(18.,15.,17.)),3.);
   let ridge=coneGap(core,lens(p-vec3f(-6.,14.,1.),vec3f(18.,7.,11.)),3.);

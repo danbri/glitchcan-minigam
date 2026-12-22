@@ -1,6 +1,8 @@
 # Lean 4 and the renderer
 
-The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes the Lake project in `lean/`. Small generated JavaScript modules ship in the app (six generated files are checked; the proofs added on 2026-12-14 for SDF step bounds, tile replacement and the memory governor are described in [docs/lean-proofs-20261214.md](docs/lean-proofs-20261214.md)). They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
+The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes the Lake project in `lean/`. Small generated JavaScript modules ship in the app (seven generated files are checked. The proofs added on 2026-12-14 for SDF step bounds, tile replacement and the memory governor are described in [docs/lean-proofs-20261214.md](docs/lean-proofs-20261214.md)). They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
+
+[Titan Atlas](docs/studies/titan-atlas/) compiles the four operations in [Planet.lean](lean/Planet.lean) into both WGSL and JavaScript. [Scope and tests](lean/Planet.md) distinguish exact arithmetic from the field and adapter measurements.
 
 [Aster Vale](docs/studies/titan-flight/README.md) uses [TitanFlight](lean/TitanFlight.lean) to generate the tunnel, erosion, smooth minimum, step limit and LOD weights. Its bore proof establishes the field sign. Test floating-point flight and contact separately.
 
