@@ -16,7 +16,7 @@ const shape = [0, 4, 8].map((i) => 'vec4f(' + ana.shape.slice(i, i + 4).join(','
 // Both scenes consume the same fitted scan, portrait, suit shadow and pose
 // buffers. Only the encounter supplies a moth. The orchard supplies joint
 // state and gaze from the reach controller, in the same right-handed frame.
-const code = (picking) =>
+const code = (picking,handStart) =>
   frameWGSL +
   projectionWGSL +
   `
@@ -39,6 +39,7 @@ struct Sweep {old:atomic<i32>,along:atomic<i32>}
 @group(0) @binding(9) var<storage,read_write> sweep:Sweep;
 @group(0) @binding(10) var occlusion:texture_depth_2d;
 @group(0) @binding(11) var compare:sampler_comparison;
+${picking?'@group(0) @binding(12) var<storage,read> hands:array<Posed>;':''}
 fn rest(v:Thread)->vec3f{
  return .0001*vec3f(vec3i(bitcast<i32>(v.xy<<16u)>>16u,bitcast<i32>(v.xy)>>16u,bitcast<i32>(v.zl<<16u)>>16u));
 }
@@ -72,7 +73,7 @@ ${portraitCode('F.eye.w', '0.', 'true')}
  let look=watch();
  var q=proportions(p,arms,legs,hard,extra.y>.5);
  var n=norm.xyz;
- if(p.y>1.46 && layerOf(v)<16){q+=sculpt(p,min(1.,abs(look.x)));}
+${picking?'':' if(p.y>1.46 && layerOf(v)<16){q+=sculpt(p,min(1.,abs(look.x)));}'}
 
 ${picking ? `
  let shoulder=vec3f(-.021,1.297,side*.23);
@@ -80,12 +81,14 @@ ${picking ? `
  let upper=select(-.12+.045*sin(t*1.9),F.previous.x,side>0.);
  let lower=select(.29+.045*cos(t*1.9),F.previous.y,side>0.);
  let bearing=select(-.15,F.previous.z,side>0.);
- // Curl the existing fingertips towards the fruit. The contact centre is
- // 364 mm below the elbow and 32 mm in from the palm at rest.
- let curl=F.previous.w*(1.-smoothstep(.615,.715,q.y))*select(0.,1.,side>0.);
- let finger=vec3f(-.022,.678,.229);
- let palm=vec3f(q.x,finger.yz+turn(curl*1.65,q.yz-finger.yz));
- let arm=mix(q,elbow+pitch(palm-elbow,lower),extra.x);
+ // Both articulated hands are in the fitted rest frame. The weights at
+ // the cuff blend to the original arm before applying either elbow turn.
+ if(id.x>=${handStart}u){
+   let h=hands[id.x-${handStart}u];
+   q=mix(q,h.pos.xyz,h.pos.w);
+   n=mix(n,h.n.xyz,h.pos.w);
+ }
+ let arm=mix(q,elbow+pitch(q-elbow,lower),extra.x);
  q=mix(q,shoulder+yaw(pitch(arm-shoulder,upper),bearing),arms);
  n=mix(n,yaw(pitch(n,upper+lower*extra.x),bearing),arms);
 ` : `
@@ -99,6 +102,18 @@ ${picking ? `
  n=mix(n,pitch(n,upper+lower*extra.x),arms);
 `}
 
+${picking?`
+ // F.pole carries the same head transform used for the new face. Keep
+ // the curls fixed to the skull, with the collar on the breathing trunk.
+ let hair=(piece==2 || (layerOf(v)==0 && p.y>1.35));
+ if(hair){
+   let neck=vec3f(0.,F.pole.w-anchor.y,0.);
+   q=neck+yaw(pitch(q-neck,F.pole.x),F.pole.y);
+   n=yaw(pitch(n,F.pole.x),F.pole.y);
+ }
+ let chest=smoothstep(.84,1.31,p.y)*(1.-legs)*(1.-arms);
+ q.y+=F.pole.z*chest;
+`:`
  // Ease the wool cowl over her flight harness. The folds stay with
  // the chest while her jaw and goggles follow her head.
  let scarf=piece==1 && (layerOf(v)-16)/256==9;
@@ -114,9 +129,10 @@ ${picking ? `
  q=neck+yaw(pitch(q-neck,tilt),swivel);
  n=yaw(pitch(n,tilt),swivel);
  let chest=smoothstep(.84,1.31,p.y)*(1.-legs)+arms*(1.-smoothstep(.84,1.31,p.y));
- let twist=chest*(${picking ? '(1.-arms)*.024*sin(t*.86)' : '-.038+.025*sin(t*.86)'});
- q=yaw(q,twist)+chest*${picking?'vec3f(0.,.003*breath*(1.-arms),0.)':'vec3f(.012+.002*breath,.0035*breath,.012)'};
+ let twist=chest*(-.038+.025*sin(t*.86));
+ q=yaw(q,twist)+chest*vec3f(.012+.002*breath,.0035*breath,.012);
  n=yaw(n,twist);
+`}
  // Staggered feet. Keep both tread planes intact.
  q+=legs*(1.-smoothstep(.08,.88,p.y))*side*vec3f(.078,0.,.044);
  pose[id.x]=Posed(vec4f(anchor+yaw(q,heading),1.),vec4f(yaw(n,heading),0.));
@@ -263,18 +279,21 @@ fn gap(p:vec3f,a:vec3f,b:vec3f,c:vec3f)->f32{
 }
 `
 
-export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep, url, picking=false }) {
+export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep, url, picking=null }) {
   const response = await fetch(url ?? '../picture-house/heath-human-F.bin')
   if (!response.ok) throw Error('Could not load Ana’s Heath scan (' + response.status + ').')
   const data = await response.arrayBuffer()
   const { atlas } = await humanTextures(device, data)
-  const { bytes, indices } = picking ? dressSource(data, ana.form, 'denim', ana.id) : costume(data)
+  const suit = picking ? picking(dressSource(data, ana.form, 'denim', ana.id)) : costume(data)
+  const { bytes, indices } = suit
   const U = GPUBufferUsage
+  const hands = picking && asset('Ana · weighted palms and fingers', suit.pose(0), U.STORAGE)
+  let grip = 0
   const source = asset('Ana · tailored rest mesh', bytes, U.STORAGE)
   const index = asset('Ana · triangles', indices, U.INDEX | U.STORAGE)
   const count = bytes.length / 24
   const dressed = make('Ana · posed vertices', count * 32, U.STORAGE)
-  const module = device.createShaderModule({ code: code(picking) + probe, label: 'Orchid Walk · Ana' })
+  const module = device.createShaderModule({ code: code(picking,suit.start) + probe, label: 'Orchid Walk · Ana' })
   const errors = (await module.getCompilationInfo()).messages.filter((x) => x.type === 'error')
   if (errors.length) throw Error('Ana ' + errors[0].lineNum + ' ' + errors[0].message)
   const compute = (entryPoint) =>
@@ -308,7 +327,7 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
     addressModeV: 'repeat',
   })
   const fabric = atlas.createView({ dimension: '2d-array' })
-  const fit = bind(pose, [frames[0], source, dressed, null, null, null, null, null, flame])
+  const fit = bind(pose, [frames[0], source, dressed, null, null, null, null, null, flame, null, null, null, hands])
   const range = bind(check, [frames[0], null, null, dressed, index, measurement, null, null, null, sweep])
   const shade = bind(shadow, [null, null, null, dressed])
   const depth = device
@@ -325,6 +344,9 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
   return {
     triangles: indices.length / 3,
     shadow: depth,
+    grasp(value) {
+      if (hands && value !== grip) device.queue.writeBuffer(hands,0,suit.pose(grip=value))
+    },
     pose(pass) {
       pass.setPipeline(pose)
       pass.setBindGroup(0, fit)
@@ -336,7 +358,7 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
       pass.setBindGroup(0, range)
       pass.dispatchWorkgroups(Math.ceil(indices.length / 192))
     },
-    light(cmd) {
+    light(cmd, extra) {
       const pass = cmd.beginRenderPass({
         colorAttachments: [],
         depthStencilAttachment: {
@@ -350,6 +372,7 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
       pass.setBindGroup(0, shade)
       pass.setIndexBuffer(index, 'uint32')
       pass.drawIndexed(indices.length)
+      extra?.(pass)
       pass.end()
     },
     render(pass, i) {
