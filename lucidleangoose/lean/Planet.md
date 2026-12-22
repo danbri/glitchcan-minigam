@@ -16,7 +16,7 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 29 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 35 Planet theorems.
 
 ## Terrain cache
 
@@ -130,3 +130,25 @@ These results use exact rationals for a single triangle. They do not
 cover zero determinants, tolerance choices, floating-point errors,
 pose updates or nearest-hit selection. The ray parameter gives distance
 in metres only for a unit direction in metre coordinates.
+
+## Canary Wharf water reflection
+
+Use the same water height `h` for both cameras in a frame. For the eye and
+other points, `Planet.mirrorPoint` changes `y` to `2h − y`. For each camera
+axis and ray direction, `Planet.mirrorDir` changes `y` to `−y`. Both keep x
+and z. The two involution proofs show that a second reflection at the same
+height restores the original camera.
+
+`Planet.mirror_ray` shows that evaluating the reflected ray at any parameter
+gives the reflection of the original ray point. When `dir.y ≠ 0`,
+`Planet.mirror_intercept` proves that both rays meet the plane at the same
+world point and the same `t = (h − eye.y) / dir.y`. Check `t > 0` for a hit
+ahead of the eye. By `Planet.mirror_forward`, reflecting the point, eye and
+forward axis together preserves `dot(point − eye, forward)`. A point on
+the water therefore has the same clip W in both views.
+
+For a nonnegative amplitude and a wave sample in [−1, 1], `Planet.tide_range`
+bounds `mean + amplitude × wave` between `mean − amplitude` and
+`mean + amplitude`. These proofs cover exact rational arithmetic on a flat
+plane. Check the wave samples, rounding near the horizon and any ripple
+offsets in the renderer separately.

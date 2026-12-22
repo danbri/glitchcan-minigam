@@ -162,3 +162,9 @@ import AirExit
 #print axioms Planet.reversedDepth_order
 #print axioms Planet.actor_escape
 #print axioms Planet.actor_stop
+#print axioms Planet.mirrorPoint_involution
+#print axioms Planet.mirrorDir_involution
+#print axioms Planet.mirror_ray
+#print axioms Planet.mirror_intercept
+#print axioms Planet.mirror_forward
+#print axioms Planet.tide_range
