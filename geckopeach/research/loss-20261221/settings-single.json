@@ -1,0 +1,39 @@
+{
+"now": {},
+"SHAPE.UW.3 -1": {
+"SHAPE.UW.3": -0.149165
+},
+"SHAPE.IH.4 +1": {
+"SHAPE.IH.4": 0.273648
+},
+"SHAPE.AH.0 +1": {
+"SHAPE.AH.0": 0.15
+},
+"SHAPE.EH.4 +1": {
+"SHAPE.EH.4": 0.331565
+},
+"VOWEL_KNOBS.durScale -1": {
+"VOWEL_KNOBS.durScale": 1.88
+},
+"OMEGA.tipDeg +1": {
+"OMEGA.tipDeg": 78.292201
+},
+"CONS_KNOBS.vot +1": {
+"CONS_KNOBS.vot": 0.0526
+},
+"VOICE.f0 +1": {
+"VOICE.f0": 113.365854
+},
+"ACOUSTIC.loss +1": {
+"ACOUSTIC.loss": 0.99996
+},
+"ACOUSTIC.viscous -1": {
+"ACOUSTIC.viscous": 0.00156
+},
+"VOICE_KNOBS.effortEnd -1": {
+"VOICE_KNOBS.effortEnd": -2.648332
+},
+"SOURCE_KNOBS.hfNoise +1": {
+"SOURCE_KNOBS.hfNoise": 0.07033
+}
+}
