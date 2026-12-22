@@ -9,14 +9,16 @@ pub const NDRIVE: usize = NJ + 4; pub const NMEM: usize = 13; pub const NACT: us
 /// What she believes: core (x, y, z), rim height, near wall, side of the bin. It is her own network output of the step before.
 pub const NBEL: usize = 6;
 pub const NT: usize = 11; /// The newest inputs come first: joint angles (share of the range) and the capacity of each muscle. An older network gets them with zero weights (brain.rs).
-pub const NINNER: usize = NJ + NM; pub const NBODY: usize = NINNER + 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
+pub const NINNER: usize = NJ + NM + NJ + 5;
+/// Cost of discomfort for each control step.
+pub const COMFORT: f64 = 0.004; pub const NBODY: usize = NINNER + 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL + NMEM; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 /// What the policy does with the eyes of the wide retina: move the gaze to her right and up from the believed core, and hold the red reflex back.
 pub const NLOOK: usize = 3; pub const NFULL: usize = NOBS + eye::NFOV;
 pub const LIMIT: usize = 360; pub const HOLD: usize = 10; /// Practice goes on for this many control steps after a win (3 s): she must keep the core.
 pub const AFTER: usize = 90;
 /// Groups of senses that a test can remove.
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand, /** joint angles */ Angle, /** capacity that is left */ Left,
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Cut { None, Sight, Dim, Touch, Balance, Feet, Length, Speed, Load, Hand, /** joint angles */ Angle, /** capacity that is left */ Left, /** distance from the resting posture, and ache */ Comfort,
     /// Only for the wide retina: nothing beyond 25 degrees; no detail inside 12 degrees. For both kinds of eye: no colour. For the network: equal attention to all patches.
     Wide, Fine, Red, Flat }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Set { Practice, Height, Place, Strength, All, Push, Shape, Wide, /** Practice cases with a dull body sense (3) and tired muscles (up to 60 %). */ Body }
@@ -49,13 +51,15 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
     pub belief: [f64; NBEL], pub mem: [f64; NMEM], pub done: bool, pub won: bool, /// With steps: she went too far from the bin.
     pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
+    /// Ache of each limb (comfort.rs), and control steps with the forearm turn, the wrist bend or the wrist side bend beyond 80 % of its range; the last value: any of them.
+    pub ache: [f64; 5], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** and [4]: palm up */ pub odd: [usize; 5],
     pub after: usize, since: usize, pub dropped: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
         sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], pain: 0.0, odd: [0; 5], after: 0, since: 0, dropped: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -107,9 +111,15 @@ impl Env {
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
         if grip && k[1] > c.rim + 0.06 / dim.len { r += if self.won { 0.03 } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
+        // Discomfort (comfort.rs): the true pose. At the end of the range the forearm or the wrist costs 0.013 for each step, a tenth of that costs at two thirds.
+        let far = super::comfort::away(&self.sim.model, &self.sim.q); r -= COMFORT * (0..NJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>();
+        // A person who reaches down has the palm down or to the side: the upward part of the palm costs up to 0.016 for each step.
+        let up = -self.sim.kin.r[PALM][1][2]; r -= 4.0 * COMFORT * up.max(0.0);
+        let mut any = up > 0.3; self.odd[4] += any as usize; any = false; for (n, j) in super::comfort::WRIST.iter().enumerate() { if far[*j].abs() > 0.8 { self.odd[n] += 1; any = true; } } self.odd[3] += any as usize;
+        let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
-        r -= (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0);
+        self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= self.pain;
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
         if self.won { self.since += 1; if k[1] < c.rim { self.dropped = true; self.done = true; r -= 4.0; } if self.since >= self.after { self.done = true; } }
         else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 5.0; }
@@ -130,6 +140,7 @@ impl Env {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
         let (q, kin, len, speed, force) = match &s.felt { Some(f) => (&f.q, &f.kin, &f.len, &f.speed, &f.force), None => (&s.q, &s.kin, &s.len, &s.speed, &s.force) };
         for j in 0..NJ { let (lo, hi) = super::human::range(&s.model, q, j); put(2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1), cut == Cut::Angle); } for m in 0..NM { put(2.0 * (s.felt.as_ref().map_or_else(|| s.left(m), |f| f.cap[m]) - 1.0), cut == Cut::Left); }
+        let far = super::comfort::away(&s.model, q); for d in far { put(d, cut == Cut::Comfort); } for a in self.ache { put(2.0 * a, cut == Cut::Comfort); }
         for m in 0..NM { put(3.0 * (len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
         let t = cut == Cut::Touch; for z in 0..NT { put(self.touch[z], t); } for z in 0..NT { put(2.0 * self.fast[z], t); } for z in 0..NT { put(4.0 * self.slow[z], t); } for x in self.shear { put(x, t); }
         for x in self.feet { put(x, cut == Cut::Feet); }

@@ -186,6 +186,46 @@ Six networks of Ana, the same practice time: seeds 1 to 3 have the wide retina, 
 - In all other cases the old images stay.
 - A tie goes to the wide retina, because the owner asked for a wide field with a sharp centre and red that stands out.
 
+**Choice: the wide retina.** The coordinator decided this on the validation cases of the eyes agent (`ana-eyes.md`): the three wide retina networks win 99 to 100 % of Practice
+and 90 to 92 % with all changes together; the old images 92 to 96 % and 61 to 72 %. The exact test of my rule (Practice and Wide with steps) was not run, because the difference is far larger than its margin.
+
+## Inner body sense, tiredness and comfort (2026-12-22, work in progress)
+
+The owner, 2026-12-22: "Most normally functioning bodies should have a direct internal (even if noisy when pld or not sporty or ill) sense pf the angle of each joint, or the
+stretch % of each muscle and the remaining capacity it retains." And: "a signal for when their limbs aren't in normal restong position. Maybe muscles tire? We need to get away
+from them having weird upside down wrist/hand poses."
+
+Code: `src/d3/felt.rs` and `src/d3/comfort.rs`. With `Case.dull` = 0 and `Case.weary` below 0 the noise, the delay and the tiredness are off, and `same3` gives the same fingerprints as before.
+
+**New inputs (129), all with zero weights in an older network, so at step 0 it does exactly the same:**
+
+| Input | Number | Meaning |
+|---|---:|---|
+| Joint angle | 31 | -1 and 1 at the two ends of the human range |
+| Capacity | 62 | force that the muscle still has against its fresh value at usual strength (includes the strength setting and the tiredness) |
+| Distance from rest | 31 | 0 in the resting posture, -1 and 1 at the ends of the range; for the shoulder also the edge of the reach cone and of the arm turn |
+| Ache | 5 | right arm, left arm, trunk and neck, right leg, left leg: rises in about 4 s to the worst discomfort of the limb, goes in about 2 s |
+
+**Late and noisy.** What she feels is an old state of her body with an error: joint angles and speeds, and from them muscle length and speed, the place of the hand, trunk tilt; also load and
+capacity. The posture and step reflexes use the same felt body.
+
+| Value (person of 22 years) | Size | Source |
+|---|---|---|
+| Error of a joint angle | 0.8 degrees (one standard deviation), it changes in about 1 s | my choice; mean errors in position tests are 2 to 2.5 degrees for young adults (Rahlf et al. 2019, seen through a web search: https://pmc.ncbi.nlm.nih.gov/articles/PMC7739624), but these tests also contain memory and aim |
+| Error of a joint speed | 1.7 degrees/s | my choice |
+| Error of load and of capacity | 8 % and 10 % | my choice |
+| Delay | 40 ms at dullness 1, 60 ms at 2, 80 ms at 3 | my choice, near the nerve path from the leg |
+| Growth with age | x 1.76 from 22 to 65 years, a straight line, not above 2.1 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
+
+**Tiredness.** The three-compartment model: active, tired and resting muscle. dMF/dt = F MA - R MF, and the tired part cannot act, so it limits the force in the simulation. F and R for each joint are from
+table 1 of Frey-Law, Looft and Heitsman 2012 (according to PubMed, https://doi.org/10.1016/j.jbiomech.2012.04.018). At rest the recovery is 15 times faster, 30 times for the hand
+(Looft, Herkert and Frey-Law 2018, according to PubMed, https://doi.org/10.1016/j.jbiomech.2018.06.005; the two numbers came through a web search). Choices: hip and neck use the general values, the forearm turn and wrist use the hand;
+the target of a muscle is taken as its present activation. A trial has only 12 s, so half of the wider practice trials start with some tired muscles: each of right arm, left arm, trunk and legs up to 70 %.
+
+**Discomfort cost in practice.** For each step 0.004 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.7) / 0.3 above 0.7. Weight 3 for forearm turn and wrist, 1 for the
+other joints of arms, trunk and neck, 0 for fingers and legs. The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
+RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
