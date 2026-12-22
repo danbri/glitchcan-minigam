@@ -200,6 +200,7 @@ export const WORLD_SOURCES = Object.freeze({
   titan: ['lucid-goose'],
   atlas: ['drift-city', 'iau-titan', 'lucid-goose'],
   orchard: ['lucid-goose', 'ana-kana', 'ict-facekit'],
+  ana: ['lucid-goose', 'ana-kana', 'ict-facekit'],
   orchid: ['drift-city', 'lucid-goose', 'ana-kana'],
   thames: ['londat', 'osm', 'osm-building-use', 'lucid-goose'],
   london: ['londat', 'osm', 'osm-building-use', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],

@@ -3,11 +3,16 @@
 // Design and rules: docs/compositor-20261215.md
 import { registerTools } from './webmcp.js'
 import { BROWSER_AGENT, PERSON } from './engine/cameras.js'
-import { NODE_TYPES, PRESETS } from './engine/compositor.js'
+import { NODE_TYPES, PRESETS, lint } from './engine/compositor.js'
+import { FIGURE_IDS, LAYERS, PART_OPS } from './engine/person-layers.js'
 
 const text = (d) => ({ type: 'string', description: d })
 
 export function compositorTools({ compositor, cameras }) {
+  function mayChange(caller) {
+    if (caller.kind !== 'person' && !cameras?.holds(caller, 'move_view'))
+      throw new Error('The person has not let ' + (caller.label ?? caller.id) + ' change their view (move_view).')
+  }
   const tools = [
     {
       name: 'get_compositor',
@@ -36,12 +41,46 @@ export function compositorTools({ compositor, cameras }) {
         additionalProperties: false,
       },
       run: (args, caller) => {
-        if (caller.kind !== 'person' && !cameras?.holds(caller, 'move_view'))
-          throw new Error('The person has not let ' + (caller.label ?? caller.id) + ' change their view (move_view).')
+        mayChange(caller)
         const given = ['preset', 'short', 'graph'].filter((k) => args[k] != null)
         if (given.length !== 1) throw new Error('Give exactly one of preset, short or graph.')
         if (args.preset != null && !PRESETS[args.preset]) throw new Error('Unknown preset ' + args.preset + '. Presets: ' + Object.keys(PRESETS).join(', ') + '.')
         return compositor.set(args.preset != null ? { preset: args.preset } : args.short != null ? String(args.short) : { graph: args.graph })
+      },
+    },
+    {
+      name: 'get_person_layers',
+      readOnly: true,
+      description:
+        'The layers of the people in the open world, from the inside to the outside (bones, organs by name, vessels, nerves, muscles, fat, skin, wounds, tattoos, hair, eyes, jewellery, underwear, shirt, trousers, outer clothes, shoes, coat, items carried): state live, part or none (no data), how solid, and the operations on it. Also the operations with their ranges and the warnings of the linter.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: () => {
+        const s = compositor.get()
+        return { people: s.people, short: s.short, operations: Object.fromEntries(Object.entries(PART_OPS).map(([k, o]) => [k, { note: o.note, params: o.params, own_picture: o.passes > 0 }])), warnings: lint(compositor.graph(), { tier: s.tier, live: Object.fromEntries(Object.entries(s.people).map(([k, l]) => [k, Object.fromEntries(l.map((x) => [x.layer, x.state]))])) }) }
+      },
+    },
+    {
+      name: 'set_person_layer',
+      readOnly: false,
+      description:
+        'Change one layer of one person: operation show (clear 0 to 1), grade, light, outline, cut, push, glow or blur, with its values; remove: true takes the operation away. Only that layer changes. Underwear stays when skin or fat is shown. It changes what the person sees, so an agent needs the move_view grant. Returns the new layer.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          person: { type: 'string', enum: [...FIGURE_IDS], description: 'Default ana' },
+          layer: { type: 'string', enum: LAYERS.map((l) => l.id) },
+          operation: { type: 'string', enum: Object.keys(PART_OPS) },
+          values: { type: 'object', description: 'For example { clear: 0.4 } or { width: 2, tone: 1 }' },
+          remove: { type: 'boolean' },
+        },
+        required: ['layer', 'operation'],
+        additionalProperties: false,
+      },
+      run: ({ person = 'ana', layer, operation, values = {}, remove }, caller) => {
+        mayChange(caller)
+        compositor.setPart(person, layer, operation, remove ? null : values)
+        const { state, clear, ops } = compositor.person(person).find((l) => l.id === layer)
+        return { person, layer, state, clear, ops, short: compositor.get().short }
       },
     },
     {

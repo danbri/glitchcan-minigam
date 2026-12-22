@@ -1,13 +1,14 @@
 // The skin of both hands with finger bones: hand-F.bin and hand-M.bin (scripts/build-hand-skin.py) in place of the hands of the body mesh.
 // Used by ../rummage/figure.js for the present body (two digits and a thumb) and for the real hands (body 3). Record: docs/people-body/hands.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-const base = new URL('.', import.meta.url), files = {}
+import { at as place } from '../faces/where.js'
+const base = import.meta.url, files = {}
 export const PARTS = 32 // for each hand: palm, 12 finger bones, 3 thumb bones, and the half bone at each joint
 const CUT = 8000, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 /** The bones of the straight hand (hand-frames.json, from `hand3 frames`): place in the palm frame (m, hand of Ana), rotation rows, length, radius. */
 export let FRAMES
 export const hands = form => files[form] ??= (async () => {
-  const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw Error('hands'); return r }
+  const get = async f => { const r = await fetch(place(f, base)); if (!r.ok) throw Error('hands'); return r }
   FRAMES ??= await (await get('hand-frames.json?v=1')).json()
   const b = await (await get(`hand-${form}.bin?v=2`)).arrayBuffer(), d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true)
   return { n, raw: new Uint8Array(b, 12, 40 * n), tri: new Uint32Array(b.slice(12 + 40 * n, 12 + 40 * n + 4 * m)) } })()
