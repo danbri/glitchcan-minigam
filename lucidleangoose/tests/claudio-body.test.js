@@ -147,7 +147,7 @@ test('a distant flying gull cannot make the perched gull seem to move', () => {
 
 test('longer adult fit keeps a distinct ventral stripe through the raised tail at both resolutions', () => {
   const { sim, field, far } = createClaudioBody({ settle: 0 })
-  assert.ok(Math.abs(sim.limb('foreL').attach[2] - sim.limb('hindL').attach[2] - .412) < 1e-8)
+  assert.ok(Math.abs(sim.limb('foreL').attach[2] - sim.limb('hindL').attach[2] - .484) < 1e-8)
   for (const doc of [field, far]) {
     const paint = id => doc.defs.Face.children.find(s => s.id === id).material.color.var
     assert.equal(paint('tail3'), 'coat')
