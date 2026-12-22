@@ -72,6 +72,8 @@ for b in ('bdl', 'aew'):
     block(f'{b}: prosody and simple laws, two judges', b, 'ERR', 'RRR', ['RER', 'RDR', 'REE', 'EEE', 'EcR', 'lin:R', 'lin:D', 'lin:E', 'law:R', 'law:D', 'law:E'], 'MP')
     A_ = [c for c in P0 + SP if c not in ('closure', 'release', 'mid15')]
     block(f'{b}: engine with real parts', b, 'ERR', 'RRR', ['fix:' + p for p in A_])
+    HM = ['fix:' + p for p in ('b0-2.5k', 'edge15', 'edge30', 'mid30', *CL, 'dtw', 'shp', 'mov')]
+    if b == 'bdl': block('bdl: main conditions, three judges', b, 'ERR', 'RRR', ['EEE'] + HM); block('bdl: main conditions of the old engine, three judges', b, 'ERR:old', 'RRR', ['EEE:old'] + [c + ':old' for c in HM if (b, c + ':old', JN['H']) in D])
     block(f'{b}: the same with Whisper', b, 'ERR', 'RRR', ['fix:' + p for p in A_ if (b, 'fix:' + p, JN['W']) in D], 'MPHW')
     block(f'{b}: engine with real parts, subset', b, 'ERR', 'RRR', ['fix:closure', 'fix:release', 'fix:mid15'], 'MP')
     block(f'{b}: engine with the second man\'s parts', b, 'ERR', 'RRR', ['fixD:' + p for p in P0], 'MP')
@@ -100,6 +102,6 @@ contrast('bdl: timing', 'bdl', [('rule timing on real envelopes: RER - RRR', [('
 block('bdl: engine variants at its own times, raw audio (added after the first scores)', 'bdl', 'raw:Ap', 'raw:rec', ['rawA:' + v for v in ('fast15', 'fastc15', 'hyper12', 'rate12', 'rate12fast15')], 'MP')
 block('bdl: earlier openings at its own times, raw audio (added after the first scores)', 'bdl', 'raw:Ap', 'raw:rec', ['rawA:' + v for v in ('relL', 'relF', 'relLF')], 'MP')
 block('bdl: earlier openings at the recorded times, raw audio (added after the first scores)', 'bdl', 'raw:B', 'raw:rec', ['rawB:' + v for v in ('relL', 'relF', 'relLF')], 'MP')
-contrast('bdl: rate and speed', 'bdl', [('rate 1.2: fast articulators', [('rawA:rate12', 1), ('rawA:rate12fast15', -1)]), ('interaction speed x rate', [('rawA:rate12', 1), ('rawA:rate12fast15', -1), ('raw:Ap', -1), ('rawA:fast15', 1)]), ('interaction q15 x c15 at the recorded times', [('ERR:fastq15', 1), ('ERR:fastc15', 1), ('ERR', -1), ('ERR:fast15', -1)])])
+contrast('bdl: rate and speed', 'bdl', [('fast articulators: gain at the recorded times (WORLD) - gain at its own times (raw)', [('ERR', 1), ('ERR:fast15', -1), ('raw:Ap', -1), ('rawA:fast15', 1)]), ('/l r w y/ openings 20 ms earlier: gain at the recorded times - gain at its own times (raw)', [('raw:B', 1), ('rawB:relL', -1), ('raw:Ap', -1), ('rawA:relL', 1)]), ('rate 1.2: fast articulators', [('rawA:rate12', 1), ('rawA:rate12fast15', -1)]), ('interaction speed x rate', [('rawA:rate12', 1), ('rawA:rate12fast15', -1), ('raw:Ap', -1), ('rawA:fast15', 1)]), ('interaction q15 x c15 at the recorded times', [('ERR:fastq15', 1), ('ERR:fastc15', 1), ('ERR', -1), ('ERR:fast15', -1)])])
 block('bdl: engine variants at the recorded times (added after the first scores)', 'bdl', 'ERR', 'RRR', ['ERR:' + v for v in ('fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12', 'hyper08', 'lead10')], 'MP')
 if a.out: open(os.path.join(a.out, 'tables.md'), 'w').write('\n'.join(OUT) + '\n')
