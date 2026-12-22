@@ -13,7 +13,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), num = v => v.toFixed(5)
 
 // Melanin and blood of each person. Choices inside the ranges of Jacques: 1 to 6 % light, 11 to 16 % middle, 18 to 43 % dark skin.
-export const PEOPLE_SKIN = { Ana: { mel: .022, blood: .0112, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
+export const PEOPLE_SKIN = { Ana: { mel: .0165, blood: .0118, oil: .5, pore: .55, fuzz: 1 }, Anya: { mel: .006, blood: .0112, oil: .42, pore: .4, fuzz: 1.1 }, Nell: { mel: .4, blood: .039, oil: .62, pore: .6, fuzz: .7 }, Jules: { mel: .052, blood: .0128, oil: .5, pore: .7, fuzz: 1 }, Ruth: { mel: .145, blood: .0255, oil: .5, pore: .8, fuzz: .9 }, Alma: { mel: .185, blood: .021, oil: .32, pore: .75, fuzz: .9 },
   Eli: { mel: .076, blood: .018, oil: .75, pore: .8, fuzz: .7 }, Leon: { mel: .021, blood: .0112, oil: .55, pore: .75, fuzz: .7 }, Omar: { mel: .125, blood: .024, oil: .6, pore: .9, fuzz: .7 }, Robin: { mel: .021, blood: .0158, oil: .62, pore: 1, fuzz: .7 }, Ian: { mel: .01, blood: .0112, oil: .35, pore: .85, fuzz: .8 }, Finn: { mel: .016, blood: .0128, oil: .4, pore: 1, fuzz: .8 } }
 
 // Extinction of blood pigment with and without oxygen, cm-1 per mol/l, each 10 nm from 400 (compilation of S. Prahl, OMLC).
@@ -90,7 +90,7 @@ void skDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, con
   r.directDiffuse += c * skTint * mix(plain, under, show.x) * hole;
   r.directDiffuse += c * skTint * sk_through(vSoft.x) * sk_sat((-n0 + .35) / 1.35) * 2.2 * show.x;
   r.directSpecular += dl.color * sk_gloss(skNs, gv, l, skRough, skFilm) * s * skCav * hole;
-  r.directSpecular += dl.color * sk_fuzz(skN0, gv, l, .05 * skFuzz) * mix(vec3(.75, .62, .5), vec3(.95, .85, .7), skTint.r) * mix(1., s, .7) * hole; }
+  r.directSpecular += dl.color * sk_fuzz(skN0, gv, l, .032 * skFuzz) * mix(vec3(.70, .60, .54), vec3(.92, .84, .78), skTint.r) * s * hole; }
 void skIndirect(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){
   float x = smoothstep(.03, .74, skSky); r.indirectDiffuse += irr * RECIPROCAL_PI * skTint * mix(vec3(x), sk_hollow(x, skTint), show.x);
   vec3 q = reflect(-gv, skNs); float nv = sk_sat(dot(skNs, gv)); vec3 e = vec3(0.);
@@ -115,8 +115,8 @@ const SURFACE = light => `
   amp = (smoothstep(vec2(.03, .04), vec2(.34, .40), vFold) + age * vec2(.30, .24)) * (.55 + .75 * breakup); float lip = smoothstep(.30, .92, texture2D(map, vMapUv, 2.4).g + .16 * (sk_noise(vMapUv * vec2(300., 150.)) - .5) + .10 * (sk_noise(vMapUv * vec2(90., 60.)) - .5)) * skin, m = mine.r * 2. - 1., b = mine.g * 2. - 1.; skLip = lip;
   // state: heat and effort open the vessels, danger closes them, cold makes nose and ears red
   float hot = zone.b * flush + .16 * flush, blood = base.y * exp(mix(2.7, 2., smoothstep(.02, .13, base.x)) * b) * (1. + 4.5 * hot + 2.6 * cold * smoothstep(.5, .9, zone.b)) * (1. - .72 * pale) * (1. - .35 * cold * (1. - zone.b)); skMel = base.x * exp(mix(3.2, 1.1, smoothstep(.02, .13, base.x)) * m) + .3 * max(0., m - .45);
-  float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.003 + .010 * tired); float blue = clamp(.10 + under * (.35 + .6 * tired) + .25 * pale, 0., 1.);
-  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.034, .07, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.6 + .55 * sk_noise(vMapUv * vec2(420., 60.)) + .35 * sk_noise(vMapUv * vec2(60., 45.))), lip);
+  float under = smoothstep(.53, .40, mask.r) * front * (1. - lip); blood += under * (.0015 + .010 * tired); float blue = clamp(.10 + under * (.16 + .6 * tired) + .25 * pale, 0., 1.);
+  float deepLip = smoothstep(.02, .30, base.x); skMel = mix(skMel, skMel * mix(.35, .62, deepLip) + .012 + .18 * base.x, lip); blood = mix(blood, mix(.044, .075, deepLip) * (1. - .45 * age) * (1. - .6 * pale) * (1. + .5 * flush) * (.6 + .55 * sk_noise(vMapUv * vec2(420., 60.)) + .35 * sk_noise(vMapUv * vec2(60., 45.))), lip);
   skTint = sk_colour(skMel, blood, blue) * mix(vec3(1.), mix(lipColour, vec3(.93, .86, .98), deepLip), lip); float worn = clamp(lineMap.r * amp.x + lineMap.g * amp.y, 0., 1.); skTint *= mix(vec3(1.), vec3(.80, .66, .60), worn);
   // hair in the skin
   vec2 mm = vMapUv * ${size2}; vec4 p1 = texture2D(tiny, mm / 20. + self);
@@ -125,14 +125,14 @@ const SURFACE = light => `
   if (vKind.x > .5 && vKind.x < 1.5) { float deep = smoothstep(.02, .06, vKind.w); skTint = mix(skTint * .2 + vec3(.40, .13, .11), vec3(.16, .035, .03), deep) * mix(1., .25, deep); } else if (vKind.x > 1.5) skTint = mix(skTint, vec3(.52, .20, .17), .8);
   skSky = vKind.x < .5 ? mix(vKind.z, max(vKind.z, .24 + .4 * gape), lip) : 1.; diffuseColor.rgb = skTint;`
 const NORMALS = light => `
-  skN0 = normal; skN1 = normal; skNs = normal; skCav = 1.; float grease = zone.r * base.z * 2.; skFilm = clamp(.10 + .5 * grease * (1. - dry) + .5 * sweat, 0., .9); float patchy = sk_noise(mm / 1.9) * .6 + sk_noise(mm / 5.3 + 4.) * .6; skFilm *= mix(.35 + .9 * patchy * patchy, 1., sweat); skRough = mix(.54, .40, clamp(grease * .7 - .3 * dry, 0., 1.)) + .10 * (.6 - patchy) * (1. - sweat); skRough = mix(skRough, .30, clamp(sweat * zone.r * 1.2, 0., 1.)); skFuzz = show.w * uFuzz * (1. - scalp) * (1. - lip) * (.5 + .9 * smoothstep(-.02, -.09, vRest.x - uEye.x) * step(uEye.y - .11, vRest.y)) * (.55 + .9 * sk_noise(mm * vec2(3.2, .9)));
+  skN0 = normal; skN1 = normal; skNs = normal; skCav = 1.; float grease = zone.r * base.z * 2.; skFilm = clamp(.10 + .5 * grease * (1. - dry) + .5 * sweat, 0., .9); float patchy = sk_noise(mm / 1.9) * .6 + sk_noise(mm / 5.3 + 4.) * .6; skFilm *= mix(.35 + .9 * patchy * patchy, 1., sweat) * smoothstep(-.42, -.04, mine.b - .5); skRough = mix(.54, .40, clamp(grease * .7 - .3 * dry, 0., 1.)) + .10 * (.6 - patchy) * (1. - sweat); skRough = mix(skRough, .30, clamp(sweat * zone.r * 1.2, 0., 1.)); skFuzz = show.w * uFuzz * (1. - scalp) * (1. - lip) * (.5 + .9 * smoothstep(-.02, -.09, vRest.x - uEye.x) * step(uEye.y - .11, vRest.y)) * (.55 + .9 * sk_noise(mm * vec2(3.2, .9)));
   if (skin > .5) { vec2 px = dFdx(vMapUv), py = dFdy(vMapUv); float h0 = skHeight(lp); vec2 dh = ${light ? 'vec2(dFdx(h0), dFdy(h0))' : 'vec2(skHeight(lp + px) - h0, skHeight(lp + py) - h0)'}; dh *= smoothstep(.0, .004, abs(vMapUv.x - .5));
     // pores and fine lines: deeper where the skin gets shorter, flat where it is stretched
     float tight = clamp(1. + 5. * max(vFold.x, vFold.y) + 3. * min(0., min(vFold.x, vFold.y)), .35, 2.4), fine = (.34 + 1.5 * zone.g * uPore + .25 * age) * tight * show.y * (1. - .5 * lip); vec4 d1 = p1;
     ${light ? '' : 'const mat2 R = mat2(.8, -.6, .6, .8); vec4 d2 = texture2D(tiny, R * mm / 27.4 + self.yx + .37); d2.xy = (d2.xy - .5) * R + .5; d1 = mix(p1, d2, smoothstep(.38, .62, sk_noise(mm / 6.)));'}
     vec2 g = (d1.xy * 2. - 1.) * fine; if (lip > .01) g.x += lip * .95 * show.y * (sk_noise(vec2(mm.x * 1.5 + 2. * sk_noise(mm * .3), mm.y * .16)) - .5) * (1.6 - wet);
     float drop = 0.; ${light ? '' : 'if (sweat > .02 && lip < .5) { vec3 w = sk_drops(mm, sweat * smoothstep(.22, .6, zone.r) * (1. - scalp)); g += w.xy * .75; drop = w.z; }'}
-    dh += vec2(dot(g, px * ${size2}), dot(g, py * ${size2})); skCav = mix(1., d1.a, clamp(fine * .8, 0., 1.)) * (1. - .5 * worn); float hole = (1. - d1.a) * clamp(fine, 0., 1.4) * (1. - lip); skTint *= 1. - vec3(.32, .42, .46) * hole; diffuseColor.rgb = skTint;
+    dh += vec2(dot(g, px * ${size2}), dot(g, py * ${size2})); skCav = mix(1., d1.a, clamp(fine * .8, 0., 1.)) * (1. - .5 * worn); float hole = (1. - d1.a) * clamp(fine, 0., 1.4) * (1. - lip); skTint *= 1. - vec3(.20, .27, .30) * hole * (.4 + 1.2 * patchy); diffuseColor.rgb = skTint;
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2) * .001; skN1 = normalize(abs(det) * normal - grad); skNs = skN1;
     float lost = smoothstep(.08, .6, length(fwidth(mm)) * .5); skRough = sqrt(skRough * skRough + .06 * lost * fine); skRough = mix(skRough, mix(.60, .44, wet), lip); skFilm = mix(skFilm, .04 + .22 * wet, lip); if (drop > .5) { skRough = .14; skFilm = .9; skCav = 1.; } skRough += .2 * mask.b + .2 * scalp; }
   else { skRough = .24; skFilm = .7; skFuzz = 0.; } normal = skN1;`

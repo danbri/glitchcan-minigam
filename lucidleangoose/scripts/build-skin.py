@@ -13,7 +13,7 @@ s = importlib.util.spec_from_file_location('face', Path(__file__).parent/'build-
 OUT, step, H = face.OUT, face.step, 1024
 # How many of each mark. All are choices, by age and complexion. m: moles, f: freckles, p: raised brown papules, spot: age spots, acne: inflamed now, mark: left by acne, pit: scars, vein: broken veins,
 # bump: razor bumps, patch: brown patches (melasma), red: redness of cheek and nose, lump: size of small lumps, blot: uneven colour
-WHO = dict(Ana=dict(m=12, f=160, mark=18, acne=5, pit=12, vein=4, red=.4, lump=1, blot=1.4), Anya=dict(m=7, f=1500, mark=10, acne=6, pit=5, vein=6, red=.6, lump=.8, blot=1.3), Nell=dict(m=10, p=16, mark=44, acne=5, pit=22, red=.15, lump=1, blot=1.7),
+WHO = dict(Ana=dict(m=12, f=160, mark=26, acne=6, pit=26, vein=4, red=.4, lump=1, blot=1.4), Anya=dict(m=7, f=1500, mark=10, acne=6, pit=5, vein=6, red=.6, lump=.8, blot=1.3), Nell=dict(m=10, p=16, mark=44, acne=5, pit=22, red=.15, lump=1, blot=1.7),
            Jules=dict(m=8, f=60, spot=8, mark=14, acne=2, patch=9, pit=10, vein=12, red=.4, lump=1.2, blot=1.5), Ruth=dict(m=8, p=34, spot=8, mark=10, pit=6, red=.2, lump=1.2, blot=1.3), Alma=dict(m=7, p=22, spot=26, mark=4, pit=4, red=.15, lump=1.4, blot=1.5),
            Eli=dict(m=5, f=30, acne=36, mark=95, pit=60, red=.5, lump=1.2, blot=1.4), Leon=dict(m=8, f=70, acne=9, mark=45, pit=130, vein=4, red=.45, lump=1.3, blot=1.4), Omar=dict(m=5, mark=44, acne=5, pit=45, bump=80, spot=2, red=.15, lump=1.2, blot=1.3),
            Robin=dict(m=7, f=60, spot=12, vein=60, acne=12, mark=26, pit=80, red=1, lump=1.7, blot=1.2), Ian=dict(m=9, f=260, spot=34, vein=30, mark=3, pit=6, red=.6, lump=1.2, blot=1.5), Finn=dict(m=11, f=120, spot=46, vein=46, mark=3, pit=8, red=.8, lump=1.5, blot=1.5))
@@ -32,7 +32,7 @@ def paint(name, P, w):
     eye = np.hypot((a-3.1)/1.75, (Y-3.55)/.95) < 1; hole = (Z > 9.5) & (a < 1.35) & (Y < .1) & (Y > -1.3) & (np.gradient(Z, axis=0) < -.12); free = ~lips & ~eye & (Z > 1.5) & (Y > -13)
     M = np.zeros((H, H), 'f4'); B = np.zeros((H, H), 'f4'); D = np.zeros((H, H), 'f4') # melanin, blood (logarithmic), height in mm
     uneven = 1+.35*noise(120, r) # one side has more than the other
-    M += w.get('blot', 1)*(.055*noise(34, r)+.030*noise(11, r)+.016*noise(3.2, r)+.02*noise(1.1, r)); B += w.get('blot', 1)*(.085*noise(30, r)+.06*noise(10, r)+.035*noise(3.6, r))
+    M += w.get('blot', 1)*.62*(.055*noise(34, r)+.030*noise(11, r)+.016*noise(3.2, r)+.02*noise(1.1, r)); B += w.get('blot', 1)*(.085*noise(30, r)+.06*noise(10, r)+.035*noise(3.6, r))
     M += -.05*G(3.6, .4, 1.8, 1.4)*front+.06*G(0, 8.6, 5, 2.4)*front+.05*G(3.0, 2.2, 1.5, .6)*front+.045*G(3.2, 4.7, 1.8, .6)*front-.05*step(-6.5, -9, Y)+.05*G(0, -5.6, 2.4, 1)*front
     red = w.get('red', .3); shape = G(4.0, -.5, 1.7, 1.5)*front*(1+.3*noise(9, r))+.9*G(0, -.1, 1.35, 1.0)*step(10, 11.6, Z)+.35*G(0, -6.3, 1.4, .9)*front+.55*G(1.75, -.9, .45, .8)*front; B += (.12+.62*red)*np.clip(shape, 0, 1.4)*uneven
     B += .10*G(3.0, 2.4, 1.6, .7)*front+.10*G(3.0, 4.6, 1.6, .5)*front
@@ -67,7 +67,7 @@ def paint(name, P, w):
         rad = .14*np.exp(r.normal(0, .35)); s, d, e = near(i, j, c, 3.2*rad); B[s] += .95*np.exp(-(ragged(e, d, rad, .15)/(1.15*rad))**2); D[s] += r.uniform(.16, .36)*np.exp(-(d/(.8*rad))**2)
         if r.random() < .4: k = 1-step(.22*rad, .42*rad, d); B[s] -= 1.1*k; M[s] -= .25*k; D[s] += .06*k
     for i, j, c in at(G(4.0, -2.2, 1.7, 2.2)*all_+.25*spotty, w.get('pit', 0), .10): # scars: narrow deep, box, wide shallow
-        t = r.random(); rad, deep, soft = (r.uniform(.035, .065), r.uniform(.28, .48), .6) if t < .5 else (r.uniform(.09, .16), r.uniform(.20, .34), .35) if t < .75 else (r.uniform(.18, .34), r.uniform(.16, .28), 1.); s, d, e = near(i, j, c, 2.4*rad); q = ragged(e, d, rad, .22); k = 1-step(rad*(1-.75*soft), rad*(1+.45*soft), q); D[s] -= deep*k; D[s] += .12*deep*np.exp(-((q-1.5*rad)/(.35*rad))**2); B[s] += .07*k; M[s] -= .03*k
+        t = r.random(); rad, deep, soft = (r.uniform(.035, .065), r.uniform(.28, .48), .6) if t < .5 else (r.uniform(.09, .16), r.uniform(.20, .34), .35) if t < .75 else (r.uniform(.18, .34), r.uniform(.16, .28), 1.); s, d, e = near(i, j, c, 2.4*rad); q = ragged(e, d, rad, .22); k = 1-step(rad*(1-.95*soft), rad*(1+.75*soft), q); D[s] -= deep*k; D[s] += .05*deep*np.exp(-((q-1.5*rad)/(.35*rad))**2); B[s] += .07*k; M[s] -= .03*k
     for i, j, c in at(G(2.4, -7, 3.2, 1.6)*front+step(-7.2, -9, Y)*step(-12, -10, Y)*front, w.get('bump', 0), .12): # razor bumps
         rad = .048*np.exp(r.normal(0, .25)); s, d, e = near(i, j, c, 2.6*rad); k = np.exp(-(d/rad)**2); D[s] += .17*k; M[s] += .16*k; B[s] += .22*k
     V = np.zeros((H, H), 'f4') # broken veins: thin branching walks
