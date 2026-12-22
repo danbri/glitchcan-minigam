@@ -24,6 +24,9 @@ stays as it is (not the fault of this work) and is reported.
 - **R**: such a sound goes to the mean of the real speakers of that sex.
 - **U**: such a sound goes to the loudest real speaker.
 
+A level that falls by less than 2 dB when the gain is 0.3 of its value is not made by the noise (the voicing in the burst window of /b g/): it is not changed (added 14:41 UTC,
+before any score).
+
 The gains are found from the levels only (the 100 prompts of section 2), before any judge runs.
 
 ## 4. Test and rule (fixed now)
