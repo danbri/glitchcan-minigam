@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=2'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=3'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -53,11 +53,12 @@ function comb(S, zone, q, n) {
   if (S.flow === 'out') return unit(along(n, [0, .75, -.15], step(2, 8, Z)))
   if (zone === 2) return flat([S.fringe.sweep + (S.fringe.fan ?? 0) * X, -.5, 1], n)
   const w = [X - WHORL[0], Y - WHORL[1], Z - WHORL[2]], r = len(w), radial = flat(w, n), spin = cross(n, radial), twist = 1.1 * Math.exp(-r / 3.2), whorl = unit([0, 1, 2].map(k => radial[k] * Math.cos(twist) + spin[k] * Math.sin(twist)))
-  if (S.flow === 'part') { const s = zone === 3 ? clamp(X / 3, -1, 1) : zone ? 1 : -1, behind = step(-1, -6, Z), high = step(6, 12, Y); c = flat([s * mix(1, .06, behind), -.55, mix(-.42, -.1, behind) * high], n); return unit(along(c, whorl, .6 * behind * high)) }
+  if (S.flow === 'part') { const s = zone >= 3 ? clamp(X / 3, -1, 1) : zone ? 1 : -1, behind = step(-1, -6, Z), high = step(6, 12, Y); c = flat([s * mix(1, .06, behind), -.55, mix(-.42, -.1, behind) * high], n); return unit(along(c, whorl, .6 * behind * high)) }
   const side = step(5, 7.6, Math.abs(X)); if (S.flow === 'swept') { const s = -Math.sign(S.part), front = step(-6, -2, Z), over = S.order ? 1 - step(-2.5, 3, X * -s - Math.abs(S.part)) : zone ? 0 : 1, high = step(6, 9, Y); c = unit(along(whorl, flat([s * mix(-1, 1, over), mix(-.8, .1, over), mix(-.5, -.12, over)], n), 3 * front * high * (S.order ?? 1))); return unit(along(c, flat([0, -1, -.55], n), 1.6 * side * (over ? 1 - high * step(4, 0, X * s) : 1))) }
   return unit(along(along(whorl, flat([0, -.2, 1], n), (S.forward ?? 0) * step(9, 12.5, Y) * step(-5, 0, Z)), flat([0, -1, -.35], n), 1.4 * side))
 }
-const zoneOf = (S, X, Y, Z) => S.fringe && Z > S.fringe.deep + .24 * Math.abs(X) + 1.1 * noise(X * .9, Z * .7, S.seed) && Math.abs(X - .4) < S.fringe.half && Y > 7.6 ? 2 : S.flow === 'part' ? Z < -5.2 || Y < 7 && Z < -1 ? 3 : +(X > S.part + .25 * Math.sin(Z * .7 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' && !S.order && Y > 6 && Z > -3.5 ? +(X * Math.sign(S.part) > Math.abs(S.part) + .2 * Math.sin(Z * .8 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' ? 3 : 0
+const byEar = (S, X, Y, Z) => S.tuck && X * S.tuck > 0 && Y < 5.4 && Z > -2.6 // the short hair round an ear that shows: zone 4, never mixed with long hair
+const zoneOf = (S, X, Y, Z) => byEar(S, X, Y, Z) ? 4 : S.fringe && Z > S.fringe.deep + .24 * Math.abs(X) + 1.1 * noise(X * .9, Z * .7, S.seed) && Math.abs(X - .4) < S.fringe.half && Y > 7.6 ? 2 : S.flow === 'part' ? Z < -5.2 || Y < 7 && Z < -1 ? 3 : +(X > S.part + .25 * Math.sin(Z * .7 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' && !S.order && Y > 6 && Z > -3.5 ? +(X * Math.sign(S.part) > Math.abs(S.part) + .2 * Math.sin(Z * .8 + S.seed) + .7 * noise(X * 1.7, Z * 1.7, S.seed)) : S.flow === 'swept' ? 3 : 0
 function lengthAt(S, X, Y, Z) { const top = step(6.5, 10.5, Y), back = step(1, -4, Z); let l = mix(mix(S.side, S.back, back), S.top, top); if (S.fade) { const k = step(S.fade[0] - 5, S.fade[1], Y); l = mix(.22, l, .12 + .88 * k) } return l }
 
 function grow(S, frame, head, chest, root, n, zone, rnd) {
@@ -67,7 +68,7 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
   let d = unit(along(comb(S, zone, q, nc), nc, S.flow === 'out' ? 0 : S.lift * 1.6)), p = root; { const m = S.mess ?? .12; d = unit(along(d, [rnd() - .5, rnd() - .5, rnd() - .5], 2 * m)) } const jx = .10 * noise(X, Y, Z + S.seed), jy = .10 * noise(X + 9, Y, Z), short = L < 14, roam = .09 * step(0, 6, L) * (S.roam ?? 1), way = [.36 + .2 * rnd(), 0, .3 + .2 * rnd()], turns = [6.3 * noise(X * .22, Z * .22, S.seed), 0, 6.3 * noise(X * .22, S.seed, Z * .22)]
   // tuck: on this side (-1 right) the long hair in front of the ear goes over the ear and falls behind it
   let tuck = S.tuck && zone !== 2 && X * S.tuck > 0 && Z > -2.6 ? 1 : 0; const ear = [8 * (S.tuck ?? 0), 6.3 + .9 * rnd() + .10 * Math.max(0, Y - 6), -3.1 - .5 * rnd()]
-  if (tuck && Y < 5.4) { tuck = 0; if (Z > .8) L = .5 + .8 * rnd() } // the short hair in front of the ear
+  if (zone === 4) { tuck = 0; L = Z > .8 ? .5 + .8 * rnd() : .3 } // the short hair in front of the ear
   const tail = .3 + 1.1 * rnd(), layer = (S.cut?.layer ?? 0) * rnd() ** 1.5
   for (let u = 0; u < L; u += ds) {
     const c = frame.cm(p); let sd = head.at(p[0], p[1], p[2], g) / s, gc = frame.back(g); const b = chest ? chest.at(p[0], p[1], p[2]) / s : 9; if (b < sd) { chest.at(p[0], p[1], p[2], g); sd = b; gc = frame.back(g) }
@@ -126,7 +127,7 @@ export function groom(who, face, fields, most = FULL) {
   const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
   seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C)
-  roots.forEach((r, i) => { const q = frame.cm(r.p), blur = S.blur ?? 0, z = zoneOf(S, q[0] + (rnd() - .5) * .6 * blur, q[1], q[2] + (rnd() - .5) * 2.4 * blur), near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
+  roots.forEach((r, i) => { const q = frame.cm(r.p), blur = S.blur ?? 0, z0 = zoneOf(S, q[0] + (rnd() - .5) * .6 * blur, q[1], q[2] + (rnd() - .5) * 2.4 * blur), z = byEar(S, ...q) ? 4 : z0 === 4 ? 0 : z0, near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] === 4 || z === 4 ? 1 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)

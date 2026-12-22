@@ -1,8 +1,9 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
+import { isHead, mendShirt } from './shirt.js?v=1'
 import { Face, unpack } from './face.js?v=5'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=4'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=5'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=3'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
@@ -108,15 +109,15 @@ function fitHair(mesh, a, face, who) {
 }
 /** options: those of makeHead, and hair: options of makeHair (hair-view.js), or false for the hard shell of the source. */
 export async function wear(mesh, who, rest, options = {}) {
-  const head = await makeHead(who, options), hair = options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, neck = 1.383 + up, F = who.form === 'F', keep = [], groups = []
-  a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => { const y = a.pos[3 * i + 1], x = a.pos[3 * i], z = a.pos[3 * i + 2]; if (l >= 8 || y < neck - .03 || Math.hypot(x, z) > .19) return false; if (l === -1) return who.look && y > neck + .02 && Math.hypot(a.tint[3 * i] - .62 * (who.skin?.[0] ?? 1), 0) < .02 && Math.hypot(x + .008, z) < .075
-      if (!F) return l === 1 || l === 2; if (who.look) return l === 0; const u = a.uv[2 * i], v = a.uv[2 * i + 1]; return !who.hair && l === 0 && u > .425 && u < .592 && v > .795 && !(u < .43 && v > .71875) && y > neck && (y > neck + .075 || Math.hypot(x + .008, z) < .072) } // the back of the collar shares that part of the picture
+  const head = await makeHead(who, options), hair = options.hair ?? {}, g = mesh.geometry, a = mesh.userData, idx = g.index.array, up = who.shape[0] * .001 + .082, F = who.form === 'F', keep = [], groups = []
+  a.lists.forEach(([l], k) => { const { start, count } = g.groups[k], from = keep.length; const old = i => isHead(a, who, l, i)
     for (let j = start; j < start + count; j += 3) { const t = [idx[j], idx[j + 1], idx[j + 2]]; if (!t.every(old)) keep.push(...t) } groups.push([from, keep.length - from]) })
   if (!mesh.userData.combed) { mesh.userData.combed = true; if (!head.face.openLook) fitHair(mesh, a, head.face, who) }
   if (hair) { head.hair = await makeHair(who, head.face, hair); head.group.add(head.hair.group); rootsOf(head.skin.geometry, head.face, head.hair); underHair(head.skin.material, head.hair) }
   const shell = groups.map(() => null), y0 = head.face.eyes[0].at[1] - .27; a.lists.forEach(([l], k) => { const isHair = i => l >= 8 || !who.hair && (F ? l === 0 && a.uv[2 * i] < .43 && a.uv[2 * i + 1] > .71875 && a.pos[3 * i + 1] > y0 : l === 4), [from, count] = groups[k], hairy = [], rest = []; for (let j = from; j < from + count; j += 3) (isHair(keep[j]) && isHair(keep[j + 1]) && isHair(keep[j + 2]) ? hairy : rest).push(keep[j], keep[j + 1], keep[j + 2]); shell[k] = [rest, hairy] })
   // The old shell stays in the list of triangles behind each material, so that one switch can show it again.
   keep.length = 0; shell.forEach(([r, h], k) => { groups[k] = [keep.length, r.length, r.length + h.length]; for (const v of r) keep.push(v); for (const v of h) keep.push(v) })
+  if (F && !who.look) mendShirt(mesh, keep, groups, head.face)
   head.strands = on => { on = on && !!head.hair; if (head.hair) { head.hair.group.visible = on; head.hair.on.value = +on } g.clearGroups(); groups.forEach(([s, r, all], k) => g.addGroup(s, on ? r : all, k)) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(keep), 1)); head.strands(true); mesh.add(head.group); head.group.matrixAutoUpdate = false
   const H = new T.Matrix4(), C = new T.Matrix4(), link = (m, links, b) => { const o = 12 * b, r = rest[b], L = links, v = k => L[o + k] - L[o + 3 + 3 * k] * r[0] - L[o + 4 + 3 * k] * r[1] - L[o + 5 + 3 * k] * r[2]; return m.set(L[o + 3], L[o + 4], L[o + 5], v(0), L[o + 6], L[o + 7], L[o + 8], v(1), L[o + 9], L[o + 10], L[o + 11], v(2), 0, 0, 0, 1) }

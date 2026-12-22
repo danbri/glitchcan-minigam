@@ -116,3 +116,8 @@ See `skills/faces/SKILL.md`, "Skin".
 - The face was dark brown on the bin, push and dance pages, and right on the face page. The shader was not the cause: with the sun of the face page (4.5 in
   place of 2.7) and the same tone mapping the face is the same at 0.56 m, 2.2 m and 4 m. Test one light at a time, with shadows off, before a change of colour.
 - The before button gave a black face after the third hair version: a text replacement put the name `tuft` in the old shader, which does not have it.
+- Dark patches beside the collar. The source mesh of the shirt has no cloth under the old hair cap: the back of the collar, the top of the back and a strip
+  on the left shoulder are absent, so one saw the inner side of the shirt. `shirt.js` makes the cloth when the head goes on: a yoke, a collar round the back
+  and the strip, about 1,450 triangles. The colour comes from the shirt picture near the edge and the bones from the edge and the chest. Method to
+  find it: hide the head and draw the back sides of triangles in red. Looked at from the front, the back and above, with the right arm raised by 126 degrees.
+  `scripts/build-hair.mjs` uses the same cloth, so that the hair falls over the collar.
