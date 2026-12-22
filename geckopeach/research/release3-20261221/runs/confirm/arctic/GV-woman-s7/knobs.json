@@ -1,12 +1,10 @@
 {
- "VOICES.man.plan": {
+ "VOICES.woman.plan": {
   "CONS_KNOBS": {
-   "vOnsetVoicing": 0.5,
-   "vBurst": 4,
    "velumShut": -1.5,
    "velumShutOn": 2,
    "velumShutFunc": 0,
-   "velumShutLead": -0.01,
+   "velumShutLead": -0.02,
    "nasStopRel": 0.3,
    "votCR": 1.6,
    "latArea": 0.5,
@@ -17,28 +15,27 @@
    "nasDur": 1.1,
    "fricDur": 1.36
   },
+  "VOICE_KNOBS": {
+   "effortStart": 1.4,
+   "accentPeakSyl": 0.3
+  },
   "VOWEL_KNOBS": {
+   "durTense": 0.85,
    "funcIH": 0.15,
    "onsetRamp": 0.025,
    "onsetCreak": 0.6,
-   "onsetWords": "",
+   "onsetWords": "a",
    "aPreDN": 0.55,
-   "andDrop": 3
-  },
-  "VOICE_KNOBS": {
-   "accentPeakSyl": 0.25
+   "aPreC": 0.55,
+   "aPreVL": 0.55
   },
   "GESTURE_KNOBS": {
-   "lBodyDeg": 0.8,
-   "lBodyPlace": 0.5,
-   "lDur": 1.4,
-   "lLead": 0.04,
    "relLead": 1,
    "corBody": 0.62,
    "contactTip": 1
   },
   "RATE_KNOBS": {
-   "vStress": 0.91,
+   "vStress": 1,
    "vWeak": 1.05
   }
  }
