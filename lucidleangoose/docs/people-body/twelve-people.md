@@ -184,5 +184,17 @@ A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost lit
 
 ## 7. Practice
 
-Running. Practice on GitHub Actions (`people-tune`: one network for each person, 100 minutes; `people-shared`: one network for all twelve, 330 minutes, two seeds), all from the
-same start. No size input: a network can find the size only from what it sees (its hand, the bin) and feels.
+### 7.1 Running: one shared network from the best network
+
+[Run 51033896527](https://github.com/danbri/glitchcan-minigam/actions/runs/51033896527) on GitHub Actions, started 22 December, 10:27 UTC: job `people-shared`, 3 seeds, 240 minutes.
+The start is the new network of Ana (`checkpoints/ana-start.pi` and `.vf`), on the final body. All twelve are in practice; of each 19 new trials Ian gets 3, Ana, Anya, Nell, Alma
+and Robin get 2, and the others 1 (a choice). The log shows the wins of Ana and of Ian separately (60 bins each). There is no size input: a network can find the size only from what it sees
+(its hand, the bin) and feels.
+
+Twelve separate networks are not started. They wait for the comparison of the eyes, and only the people for whom the shared network is clearly below Ana get one.
+
+### 7.2 Stopped: practice from the old network
+
+Two runs were stopped on 22 December: 51020735082 (one network for each person) and 51020740034 (one network for all). Their start was the old network, which was not the best one, and the
+reflex changed after they started. The logs of the first four people are in `rummage/people/old-practice/`. Wins from rest after 63 minutes, 100 bins of the practice exam (not the 200 bins
+of the tables above, so do not compare them directly): Ana 72 %, Anya 76 %, Nell 80 %, Jules 83 %. Practice in the own body thus helped Nell most (zero-shot with the same old network: 4 %).
