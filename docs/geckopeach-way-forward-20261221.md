@@ -64,6 +64,8 @@ Yes for clear speech. The method had stopped to work, not the engine.
 - The CTC loss alone is not sufficient for a change of the tract or of the vowel shapes: it missed the Moonshine fault two times. Add Moonshine and Parakeet, clean and
   telephone, to each such screen.
 - Physical values come before fitted values. Fitted values must beat them by the same rule.
+- **A fit to recognisers must hold the level of the hiss sounds and bursts, and the peaks, inside real limits** (`check.mjs --only hiss`). The judges and UTMOS22 do not see this fault
+  (docs/geckopeach-hiss-20261222.md).
 
 ## 5. State on 2026-12-22, 06:50 UTC
 
@@ -91,7 +93,8 @@ Yes for clear speech. The method had stopped to work, not the engine.
   clean -4.6 +- 1.0; +0.18), girl 23.9 to 16.3 % (-7.6 +- 1.1; clean -4.7 +- 1.1; +0.15). Against the voices of 2026-12-21: woman 21.2, boy 29.2, girl 30.3 %.
   No person listened. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md
 - **Fault of all four joint steps (found 2026-12-22, 14:05 UTC): hiss sounds much too loud.** /s/ against the vowel: man +3.8 dB (real man -7.2), woman +3.2 dB (real
-  woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. Repair and test: `wip/geckopeach-hiss`.
+  woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. REPAIRED for the man, boy and girl (0.7 to 0.8 points of the gain are
+  lost); the woman still has the fault: docs/geckopeach-hiss-20261222.md.
 
 ## 6. Next steps, in order
 
@@ -113,6 +116,9 @@ Yes for clear speech. The method had stopped to work, not the engine.
    faster than G, so her gain against G is not from slower speech.)
 10. A second step for all four voices together: one pooled design (docs/geckopeach-voices-20261222.md, section 3) from the present voices. The step of
    section 5 was small and its slopes were clear, so more gain is possible (not measured). Only lists 63-72 are unused: get more sentences first.
+11. PART DONE: hiss level (2026-12-22, docs/geckopeach-hiss-20261222.md). Man, boy and girl are back in the range of real speakers, and no sentence of the 70 clips. OPEN: the woman.
+   Both settings lost more words than the rule allows (+1.7 and +1.1 points), so her hiss sounds are still 5 to 14 dB too loud. Next: her other consonant values fitted again with
+   the hiss levels fixed, or a decision by the owner to accept about 1 point.
 
 Unused Harvard lists: 63 to 72 (reserved for the second round of the man). Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting), 56-62 (own steps of the woman, boy and girl).
 

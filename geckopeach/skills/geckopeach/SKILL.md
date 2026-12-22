@@ -2035,6 +2035,23 @@ Record: docs/geckopeach-voices-20261222.md
   (`scripts/page.cjs <url>`; it reads the level at the speaker node).
 - The fit moves the /s/ noise centre down (8.0 to 6.8-7.2 kHz). The judges hear to 8 kHz only, so this is not a proof of a better /s/.
 
+## Hiss level and peaks (2026-12-22)
+
+Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-20261222/.
+
+- **A fit to recognisers must hold the level of the hiss sounds and the peaks inside real limits.** The judges get equal peaks and lose no words when /s/ is
+  10 dB too loud; UTMOS22 even goes UP with it (about 0.1). So put the limits into the fit, and look at the levels before the scores.
+- Real level against the vowel, dB (median; range over speakers). 7 men: s -9 (-15 to -1.5), sh -8 (-12 to -3), ch -6 (-11 to -1), t -10.5 (-13 to -8), k -15 (-18 to -12), th -22.
+  4 women: s -12 (-13 to -11), sh -8 (-11 to -6), ch -7 (-9 to -5), t -11.5 (-12 to -11), k -17 (-18.5 to -16), f -26, th -25. Children: not measured, the women's range is assumed.
+  One speaker is not a reference: the men differ by 13 dB for /s/.
+- The gains are in research/hiss-20261222/adopted.json (`CONS_KNOBS.sGain`, `CONS.CH.gain` ...). A voice may hold `CONS.<phone>.gain` in `values`: use it for /sh ch jh th/, because their
+  shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
+- `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs`.
+- The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
+- `node tools/check.mjs --only hiss` (17 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
+  (`aspGain` is shared with /h/) and the burst window of /b g/.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
