@@ -21,12 +21,12 @@ impl Mood {
     pub fn base(&self) -> f64 { (USUAL + 0.3 * self.place - 0.3 * (self.safe() - 0.5)).clamp(0.0, 1.0) }
     /// All causes together, 0 to 1: each one closes a part of the way that is left.
     pub fn threat(&self) -> f64 { 1.0 - self.cause.iter().zip(WEIGHT).map(|(c, w)| 1.0 - w * c).product::<f64>() }
-    /// A cause (0 to 1) as her senses give it now. It fades over 0.5 s.
+    /// A cause (0 to 1) as her senses give it now. It fades over 1 s.
     pub fn feel(&mut self, k: usize, x: f64) { self.cause[k] = self.cause[k].max(x.clamp(0.0, 1.0)); }
     /// A new image: the share of the field that moved. It counts only when two images in a row have movement, so one flicker is no alarm.
     pub fn image(&mut self, rush: f64) { if rush > 0.0 && self.rush > 0.0 { self.feel(1, (rush + self.rush) / 0.12); } self.rush = rush; }
     pub fn step(&mut self, dt: f64, firm: bool) { let t = self.threat(); let to = self.base(); let to = to + (1.0 - to) * t; let tau = if to > self.level { RISE } else { FALL }; self.level += (to - self.level) * (1.0 - exp(-dt / tau));
-        self.known += if t < 0.1 { dt / 30.0 * (1.0 - self.known) } else { -dt * t * self.known }; self.firm += dt * (firm as u8 as f64 - self.firm); for c in self.cause.iter_mut() { *c = (*c - 2.0 * dt).max(0.0); } }
+        self.known += if t < 0.1 { dt / 30.0 * (1.0 - self.known) } else { -dt * t * self.known }; self.firm += dt * (firm as u8 as f64 - self.firm); for c in self.cause.iter_mut() { *c = (*c - dt).max(0.0); } }
     /// How far from the usual level: toward danger, toward rest (0 to 1).
     pub fn danger(&self) -> f64 { ((self.level - USUAL) / (1.0 - USUAL)).max(0.0) } pub fn rest(&self) -> f64 { ((USUAL - self.level) / USUAL).max(0.0) }
     /// The strongest cause now, if any.
