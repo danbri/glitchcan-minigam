@@ -92,4 +92,5 @@ for b in ('bdl', 'aew'):
     contrast(f'{b}: old engine against live engine (+ = the live engine is better, or the old one gained more from the part)', b,
              [('gap', [('ERR:old', 1), ('ERR', -1)]), ('raw, at the recorded prosody', [('raw:B:old', 1), ('raw:B', -1)]), ('rule prosody (EEE)', [('EEE:old', 1), ('EEE', -1)])]
              + [(f'gain old - gain live: {p}', [('ERR:old', 1), (f'fix:{p}:old', -1), ('ERR', -1), (f'fix:{p}', 1)]) for p in P0] + [('d1 old - d1 live', [('fix:mov:old', 1), ('fix:shp:old', -1), ('fix:mov', -1), ('fix:shp', 1)])])
+block('bdl: engine variants at the recorded times (added after the first scores)', 'bdl', 'ERR', 'RRR', ['ERR:' + v for v in ('fast15', 'fast20', 'fastq15', 'fastc15', 'hyper12', 'hyper08', 'lead10')], 'MP')
 if a.out: open(os.path.join(a.out, 'tables.md'), 'w').write('\n'.join(OUT) + '\n')

@@ -67,3 +67,5 @@ three men, spectral contrast, burst and closure levels. They explain; they do no
   the recorded timing. It asks whether the movement is worse at the faster rate, or whether short sounds are enough to explain it.
 - Added (15:05 UTC): tier V, engine variants at the recorded times (`scripts/variants.mjs`): faster articulators, wider and narrower vowel shapes, articulators 10 ms earlier.
   They test the explanation on the engine itself. They do not decide a rule. Two judges (Moonshine, Parakeet).
+- Added (16:40 UTC, after I had read tier V: faster articulators gave 3.7 +- 0.9 points at the recorded times): tier W, the same idea at the engine's OWN times, raw audio:
+  is it also a gain for the voice as it runs, and at rate 1.2? Exploration only, two judges, clean speech.

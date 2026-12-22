@@ -13,11 +13,14 @@ $P judge $W aew S parakeet-tdt $O/parakeet-tdt.jsonl $SUB --conds $(l S 'raw.*|R
 [ -d $W/bdl/B-lead10 ] || nice -n 10 node $X/scripts/variants.mjs /home/user/wt-swap2 $W/bdl fast15,fast20,fastq15,fastc15,hyper12,hyper08,lead10
 $P make $W bdl V
 for j in moonshine-base parakeet-tdt; do $P judge $W bdl V $j $O/$j.jsonl; done
-$P judge $W bdl A ctc $O/ctc.jsonl --conds $H
-$P judge $W bdl O ctc $O/ctc.jsonl --conds $HO
 $P make $W bdl B $SUB
 $P judge $W bdl B moonshine-base $O/moonshine-base.jsonl $SUB
 $P judge $W bdl B parakeet-tdt $O/parakeet-tdt.jsonl $SUB --conds $(l B 'RDR|RER|EcR|l...?:.|fix:.*|brk:[^@]*|hum:[^@]*|fixD:[^@]*')
+[ -d $W/bdl/A-rate12fast15 ] || nice -n 10 node $X/scripts/variants.mjs /home/user/wt-swap2 $W/bdl fast15,fastc15,hyper12,rate12,rate12fast15 A
+$P make $W bdl W
+for j in moonshine-base parakeet-tdt; do $P judge $W bdl W $j $O/$j.jsonl; done
+$P judge $W bdl A ctc $O/ctc.jsonl --conds $H
+$P judge $W bdl O ctc $O/ctc.jsonl --conds $HO
 $P judge $W bdl A utmos22 $O/utmos22.jsonl
 $P judge $W bdl O utmos22 $O/utmos22.jsonl --conds raw:B:old,ERR:old,EEE:old,fix:shp:old,fix:mov:old
 $P judge $W bdl A whisper-small.en $O/whisper.jsonl --conds ERR,RRR,fix:edge15,fix:mid30,fix:shp,fix:mov,fix:vow,fix:lrwy
