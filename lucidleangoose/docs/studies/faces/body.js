@@ -4,7 +4,7 @@ import { wear } from './head.js?v=6'
 import { Reflexes } from './drive.js?v=3'
 const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export async function bodyFace(mesh, who, rest) {
-  const head = await wear(mesh, who, rest, { level: coarse.matches ? 'phone' : 'near' }), reflex = new Reflexes(head.face, who.age), s = reflex.signal, e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); let owed = 0, breath = 0, tired = 0, vent = .1, clear = false, shown = null
+  const head = await wear(mesh, who, rest, { hair: { level: coarse.matches ? 'phone' : 'near' } }), reflex = new Reflexes(head.face, who.age), s = reflex.signal, e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); let owed = 0, breath = 0, tired = 0, vent = .1, clear = false, shown = null
   return { head, reflex,
     /** dt in seconds. links: 12 numbers for each link. b: { act: activation of the body muscles, look: [yaw to the right, down] in rad or null, pop: strength of a red pop, down: lies on the floor } */
     live(dt, links, b) { head.follow(links); head.comb(dt, { wind: mesh.userData.wind, calm: still.matches ? 1 : 0 }); owed += dt; if (owed < 1 / 32) return; const h = Math.min(.1, owed); owed = 0

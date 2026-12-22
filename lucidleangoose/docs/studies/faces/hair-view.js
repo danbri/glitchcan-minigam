@@ -24,7 +24,7 @@ export async function makeHair(who, face, { level = 'near', most = FULL } = {}) 
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, side: T.DoubleSide, alphaToCoverage: true }), geo = new T.InstancedBufferGeometry(), mesh = new T.Mesh(geo, m), group = new T.Group(); mesh.frustumCulled = false; group.add(mesh)
   geo.setAttribute('root', new T.InstancedBufferAttribute(g.a, 4)); const inter = new T.InstancedInterleavedBuffer(g.b, 8); geo.setAttribute('rnd', new T.InterleavedBufferAttribute(inter, 4, 0, true)); geo.setAttribute('more', new T.InterleavedBufferAttribute(inter, 4, 4, true))
   // brows and beard
-  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, skin: { value: skin }, thick: { value: fh.longest[1] > .005 ? .00016 : .00013 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
+  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, skin: { value: skin }, finish: { value: new T.Vector2(.34, .035) }, thick: { value: fh.longest[1] > .005 ? .00016 : .00013 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
   fg.setAttribute('corner', sp); fg.setIndex(sI); fg.instanceCount = fh.N; fg.setAttribute('tri', new T.InstancedBufferAttribute(fh.tri, 4)); fg.setAttribute('place', new T.InterleavedBufferAttribute(info, 4, 0, true)); fg.setAttribute('kind', new T.InterleavedBufferAttribute(info, 4, 4, true)); short.frustumCulled = false; group.add(short)
   const sun = new T.Vector3(), M = new T.Matrix4(), size = new T.Vector2(), own = { name: null, light: null }
   const hair = { who, groom: g, short,
@@ -45,14 +45,15 @@ export async function makeHair(who, face, { level = 'near', most = FULL } = {}) 
   hair.level(level); hair.skin(face.pos); return hair
 }
 
-/** The skin under the hair: the root colour where hairs grow, less painted brow, and the shade of the hair on forehead, ears and neck. Call before the first picture. */
-export function hairOnSkin(skin, face, hair) {
-  const m = skin.material, before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms, n = face.all, roots = new Float32Array(n), dup = face.common.a.dup; for (let i = 0; i < n; i++) roots[i] = hair.groom.share[i < face.n ? i : dup[i - face.n]]
-  skin.geometry.setAttribute('roots', new T.BufferAttribute(roots, 1)); hair.on = { value: 1 }
+/** The skin under the hair: the root colour where hairs grow, less painted brow and beard, and the shade of the hair on forehead, ears and neck. rootsOf adds the
+ *  attribute once; underHair changes each skin material before its first picture. */
+export function rootsOf(geometry, face, hair) { const n = face.all, roots = new Float32Array(n), dup = face.common.a.dup; for (let i = 0; i < n; i++) roots[i] = hair.groom.share[i < face.n ? i : dup[i - face.n]]; geometry.setAttribute('roots', new T.BufferAttribute(roots, 1)); hair.on = { value: 1 } }
+export function underHair(m, hair) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms
   m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
-    c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .006 * normal;')
+    c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .010 * normal;')
     c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
-      .replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.;)/, '$1 mask.b *= mix(1., .35, hairOn); beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.35, 1., vRoots) * .85, hairOn);')
-      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .008 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= mix(1., (.42 + .58 * h.r) * (.62 + .38 * h.b), 1.); }\n#include <opaque_fragment>`) }
-  m.customProgramCacheKey = () => key + 'hair'; m.needsUpdate = true
+      .replace(/(mask = texture2D\(map, vMapUv\)\.rgb;)/, '$1 mask.b *= mix(1., .55, hairOn);').replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.[^;]*;)/, '$1 beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.35, 1., vRoots) * .92, hairOn);')
+      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b); }\n#include <opaque_fragment>`) }
+  m.customProgramCacheKey = () => key + 'hair'; m.needsUpdate = true; return m
 }

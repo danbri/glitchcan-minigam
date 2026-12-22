@@ -31,7 +31,7 @@ function keep() { const q = new URLSearchParams({ who: who.name.toLowerCase(), m
 
 async function person(p) {
   if (busy) return; busy = true; $('#who').disabled = true; tell('Loading ' + p.name); const old = reflex?.signal
-  w.bin_who(PEOPLE.indexOf(p)); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); const next = await figure(p, rest), h = await wear(next, p, rest, { level: LEVEL })
+  w.bin_who(PEOPLE.indexOf(p)); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))); const next = await figure(p, rest), h = await wear(next, p, rest, { hair: { level: LEVEL } })
   if (mesh) { scene.remove(mesh); mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose() } }) } mesh = next; head = h; who = p; scene.add(mesh); reflex = new Reflexes(h.face, p.age); if (old) Object.assign(reflex.signal, old, { mouth: null, gaze: null }); h.strands($('#strands').getAttribute('aria-pressed') === 'true'); links = Float64Array.from(rest.flatMap(r => [...r, 1, 0, 0, 0, 1, 0, 0, 0, 1])); fibres = new Fibres(h); see($('#fibres').getAttribute('aria-pressed') === 'true'); if (!Object.keys(drive).length) { buildMuscles(h.face.common.muscles); apply({}); sync() }
   $('#who').value = p.name; $('#who').disabled = false; busy = false; tell(p.name, `${p.age} years`)
 }
