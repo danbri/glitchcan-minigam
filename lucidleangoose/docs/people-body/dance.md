@@ -84,6 +84,7 @@ bells, plucked chords) are only for the final test.** 7 % of the practice tracks
   environment cannot open that server. With it, the sizes of 70 real dancers could be measured with the same program. Until then the wanted sizes below are a design choice, not a measurement of people.
 
 Wanted size at full strength of the music (largest minus smallest): mass centre 5 cm up and down, 10 cm side to side, pelvis turn 18 degrees, chest twist 23 degrees, side bend 14 degrees, head nod 14 degrees, knees 14 degrees apart, hands 24 cm.
+The wanted size grows with the strength of the music: 0.4 of these sizes for quiet, 0.9 for usual and 1.5 for loud practice music (before 20:55 on 22 December: 0.3, 0.55 and 0.9, and the result was a shuffle).
 
 ## The judge of the practice, and the tricks that it must stop
 

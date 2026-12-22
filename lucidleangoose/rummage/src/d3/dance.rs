@@ -19,7 +19,7 @@ pub const NC: usize = 13; pub const NR4: usize = 4; pub const RATIO: [f64; NR4] 
 pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.15, 3..=6 => 0.20, 7..=9 => 0.10, 13..=16 => 0.20, 17 | 18 | 23 | 24 => 0.20, 19 | 25 => 0.10, 20 | 26 => 0.30, 21 | 22 | 27 | 28 => 0.15, 29.. => 0.20, _ => 0.0 } }
 pub fn drive(a: &[f32], m: &Model) -> [f64; NM] { let mut u = [0.0; NM]; for (i, &j) in PAIRS.iter().enumerate() { let e = m.dim.ease[j]; let g = gain(j) * (a[i] as f64).clamp(-3.0, 3.0) / e; let grp = if j < 3 || j > 28 { 0 } else if j < 17 { 1 } else { 2 }; let co = 0.03 * (a[28 + grp] as f64).clamp(0.0, 3.0) / e; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u }
 /// What each dance needs, whatever the style: the body goes up and down, the weight moves from foot to foot, the hips and both arms take part.
-pub const BASE: [f64; 8] = [0.6, 0.6, 0.3, 0.2, 0.15, 0.5, 0.1, 0.15];
+pub const BASE: [f64; 8] = [0.6, 0.6, 0.3, 0.3, 0.15, 0.5, 0.1, 0.3];
 /// Costs of discomfort and effort (comfort.rs) against the points for the dance (2 for a full dance). About 0.2 of a full dance at the pose and the effort of a lively dance, so that standing still never pays.
 pub const COMFORT: f64 = 0.15; pub const EFFORT: f64 = 15.0;
 /// One moment of a track: what the dancer hears and feels, and the truth for the judge.
@@ -44,6 +44,8 @@ impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) 
 pub fn style(r: &mut Rng) -> Style { let mut s = [0.0; NSTYLE]; for x in &mut s { *x = r.u(); } let k = (r.u() * 8.0) as usize % 8; s[k] = 1.0; s }
 /// Usual size of each motion (m or rad) at one cycle in 0.6 s, and where in the style its weight is, and its liking for faster motion (octaves).
 pub const SIZE: [f64; NC] = [0.025, 0.05, 0.16, 0.20, 0.12, 0.12, 0.25, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12]; const LIKES: [usize; NC] = [0, 1, 2, 3, 4, 6, 7, 5, 5, 5, 5, 5, 5]; const QUICK: [f64; NC] = [0.7, -0.5, -0.4, -0.2, -0.4, 0.5, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+/// How the wanted size grows with the strength that can be heard (drive: 0.16, 0.46 and 0.85 at 5, 50 and 95 % of the practice music): 0.4, 0.9 and 1.5 of SIZE. With 0.85 before, the usual size was half of SIZE: a shuffle.
+const BIG: f64 = 1.6;
 /// The judge: for each motion and each relation with the beat, the size of the part that keeps that relation (in place: turning points on the beats)
 /// and the size of the part that is a quarter cycle off, over the last cycles.
 #[derive(Clone)] pub struct Judge { pub s: [[f64; NR4]; NC], pub q: [[f64; NR4]; NC], pub p: [f64; NC], pub calm: f64 }
@@ -60,7 +62,7 @@ impl Judge {
                 let size = SIZE[c] * [1.3, 1.15, 1.0, 0.6][k] * libm::pow((1.67 / (r * f.bps.max(0.5))).min(1.0), 1.5); let strict = { let x = (r * w * 0.055).min(1.2); (cos(x) / sin(x)).min(3.5) }; /* no points for turning points 55 ms or more from the beat */ let good = (s.abs() - strict * q.abs()).max(0.0); lock += (pref[k] / top) * good / size; let pw = 0.5 * (r * w * good).powi(2); lp += pw; m.off += pw * libm::atan(q * s.signum() / s.abs().max(1e-9)) / (r * w); m.used += pw; }
             let g = LIKES[c]; let part = if c < 7 { 1.0 } else { 0.4 }; group[g] += if c < 7 { lock } else { 0.0 }; if c >= 7 { arm[(c - 7) / 3] += (part * lock).powi(2); } want[g] = 1.0; let pn = self.p[c] / (ref_v * ref_v); m.power += pn * part; m.locked += (lp / (ref_v * ref_v)).min(pn) * part; m.loose += (pn - lp / (ref_v * ref_v)).max(0.0).min(3.0) * part; }
          let (a, b) = (sqrt(arm[0]), sqrt(arm[1])); group[5] = 2.6 * a * b / (a + b + 0.05); self.calm += (fast - self.calm) * dt / 0.3; m.still = 1.0 / (1.0 + 2.5 * sqrt(self.calm) + 3.0 * self.calm); m.groups = group; let mut sum = 0.0;
-        for g in 0..8 { let base = BASE[g]; let w = base + (1.0 - base) * z[g] * z[g]; let t = w * (0.15 + 0.85 * f.drive); m.time += w * (group[g] / t).min(1.0); m.over += (group[g] - 1.25 * t).max(0.0).min(1.5); sum += w; } m.time /= sum; m }
+        for g in 0..8 { let base = BASE[g]; let w = base + (1.0 - base) * z[g] * z[g]; let t = w * (0.15 + BIG * f.drive); m.time += w * (group[g] / t).min(1.0); m.over += (group[g] - 1.25 * t).max(0.0).min(1.5); sum += w; } m.time /= sum; m }
     pub fn tell(&self, f: &Frame, o: &mut [f32]) { let mut n = 0; for c in 0..NC { for k in 0..NR4 { for x in [self.s[c][k], self.q[c][k]] { o[n] = (x / SIZE[c]).clamp(-4.0, 4.0) as f32; n += 1; } } } for r in RATIO { let a = std::f64::consts::TAU * (f.beat * r - libm::floor(f.beat * r)); let on = (f.drive > 0.0) as u8 as f64; o[n] = (on * cos(a)) as f32; o[n + 1] = (on * sin(a)) as f32; n += 2; } o[n] = f.drive as f32; o[n + 1] = (f.bps - 2.0) as f32; o[n + 2] = (f.drive > 0.0) as u8 as f32; o[n + 3] = self.calm.min(4.0) as f32; } }
 /// The dancer without the track: body, reflexes with a dance setting, senses. The page uses this too.
 #[derive(Clone)] pub struct Dancer { pub sim: Sim, pub style: Style, pub wish: Style, pub feet: [f64; 8], /** ache of each limb (comfort.rs) */ pub ache: [f64; 5], pub nod: f64, pub hold: [f64; 2], was: Option<[f64; NC]>, pub v: [f64; NC], pub origin: V3, pub last: [f32; NDO], pub work: f64, pub jerk: f64, qd: [f64; NJ] }
