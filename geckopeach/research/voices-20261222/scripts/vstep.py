@@ -60,8 +60,8 @@ if __name__ == '__main__':
     d = load(voice); K, na, ch = d['K'], np.maximum(d['na'], 1), d['chars']
     import pool
     vs = sys.argv[3].split(','); PK, o = pool.stack(vs); use = vs + ['man']; pna = np.maximum(sum(o[x]['na'] for x in vs) / len(vs), 1); W = pna / pna.mean(); one = np.ones(len(PK)); all_ = lambda g: np.ones(len(g), bool)
-    ix = [PK.index(k) for k in K]; b = pool.solve(pool.grams(o, all_), W, 100, 10)[voice][ix]; ub = pool.solve(pool.grams(o, all_, True), one, 30, 10)[voice][ix]
-    hs = pool.held(o, voice, use, W, 100, 10); us = pool.held(o, voice, use, one, 30, 10, True)
+    ix = [PK.index(k) for k in K]; b = pool.solve(pool.grams(o, all_), W, 300, 3)[voice][ix]; ub = pool.solve(pool.grams(o, all_, True), one, 30, 3)[voice][ix]
+    hs = pool.held(o, voice, use, W, 300, 3); us = pool.held(o, voice, use, one, 30, 3, True)
     base = []; p = 0
     while p < len(d['g']): i = d['g'][p]; base.append(d['b0'][i]); p += len(d['b0'][i])
     base = np.concatenate(base); s2 = (d['X'] ** 2).sum(1); de = d['e'] - base; cv = 2 * (np.clip(de, -4, 4) * s2).sum() / (s2 ** 2).sum()
