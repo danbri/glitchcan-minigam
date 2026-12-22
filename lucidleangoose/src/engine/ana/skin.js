@@ -46,7 +46,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 // A slope of the surface in mm for each picture point turns the normal.
 fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
-export const faceWGSL = (light) => light + personWGSL + lit + `
+export const faceWGSL = (light, tone = [0.55, 0.345, 0.255]) => light + personWGSL + lit + `
 @group(1) @binding(7) var picture:texture_2d<f32>;
 @group(1) @binding(8) var lines:texture_2d<f32>;
 @group(1) @binding(9) var own:texture_2d<f32>;
@@ -95,15 +95,40 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  if(drop>.5){ k.rough=.14; k.film=.9; k.cav=1.; } k.rough+=.2*mask.b+.2*scalp;
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
- // the shade of the strands on forehead, ears and neck
+ return vec4f(film(c*underHair(i)),1.); }
+// The shade of the strands on forehead, ears and neck.
+fn underHair(i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- c*=mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*smoothstep(.5,1.,i.more.y)),hairOn); return vec4f(film(c),1.); }
+ return vec3f(mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*smoothstep(.5,1.,i.more.y)),P.lips.w)); }
+
+// The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
+const TONE=vec3f(${tone.map((v) => v.toFixed(5))});
+fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b-1.5*(b.r*amp.x+b.g*amp.y); }
+@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->@location(0) vec4f{
+ let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=P.lips.w; let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
+ let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
+ var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.55,hairOn); let lineMap=textureSample(lines,edge,uv).rgb; let amp=smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28);
+ var red=clamp(mask.g*(1.+.55*flush)-.16+.10*flush-.10*pale,0.,1.); red*=mix(.35,1.,smoothstep(.40,.62,mask.g));
+ var c=TONE*(1.+(mask.r-.5))*mix(vec3f(1.),vec3f(1.02,.50,.47),red*.95); c=mix(c,vec3f(dot(c,grey))*vec3f(1.05,1.,.95),.18*pale);
+ let lips=smoothstep(.45,.75,mask.g); c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs,mask.b*.8);
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn); c=mix(c,hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.93);
+ c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
+ let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
+ else { let sky=smoothstep(.05,.72,i.kind.z); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
+ var rough=mix(.5,mix(.55,.30,wet),smoothstep(.6,.85,mask.g))+.25*mask.b; rough=select(.25,rough,skin);
+ let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=.028*exp(-dot(px,px)*1690000.);
+ let dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0)); let n1=select(n,slope(n,i.p,dh*1.1),skin);
+ let p=i.p+F.eye.xyz; var o=plain(c,n1,v,rough,.0248,sunlit(p,n,i.pos.xy));
+ // light goes a little way through the skin: a soft red edge where the light turns away
+ let nl=dot(n1,L.sunTo.xyz); let w=sat((nl+.35)/1.35); o+=max(0.,w*w-max(0.,nl))*L.sunColour.rgb*c*vec3f(.34,.10,.06)*.9;
+ return vec4f(film(o*underHair(i)),1.); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
 fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz,d),dot(P.eyes[o+2u].xyz,d),dot(P.eyes[o+3u].xyz,d)); }
 @vertex fn eyeVertex(@location(0) d:vec3f,@builtin(instance_index) id:u32)->Eye{ let at=P.eyes[5u*id]; let t=turned(id,d); let w=headPoint(at.xyz+t*at.w*.992)-F.eye.xyz; return Eye(project(w),w,headWay(t),d,id); }
 @fragment fn eyeFragment(i:Eye)->@location(0) vec4f{
- let e=normalize(i.dir); let r=acos(clamp(e.x,-1.,1.)); let a=atan2(e.y,e.z); let I=.372; let pupil=P.b.y; let sore=P.b.z; let lid=P.eyes[5u*i.id+4u];
+ let e=normalize(i.dir); let r=acos(clamp(e.x,-1.,1.)); let a=atan2(e.y,e.z); let I=P.iris.w; let pupil=P.b.y; let sore=P.b.z; let lid=P.eyes[5u*i.id+4u];
  let vein=pow(sk_noise(vec2f(a*9.+3.*sk_noise(vec2f(a*5.,r*6.)),r*5.)),5.); let white=mix(vec3f(.70,.655,.60),vec3f(.62,.22,.17),clamp((.05+sore*.6)*smoothstep(.45,1.1,r)+vein*(.10+sore*.8)*smoothstep(.40,.75,r),0.,.8));
  let ray=sk_noise(vec2f(a*14.,r*7.))*.6+sk_noise(vec2f(a*34.,r*12.))*.4; var ir=P.iris.rgb*(.55+1.15*ray)*(1.+.9*(1.-smoothstep(pupil,.30,r))*(1.-smoothstep(pupil,pupil+.10,r)))*1.65; ir*=mix(1.,.20,smoothstep(I-.075,I+.01,r))*(.7+.3*sk_noise(vec2f(a*5.,3.)));
  var col=mix(ir,white,smoothstep(I-.03,I+.045,r)); col*=smoothstep(pupil-.012,pupil+.014,r)*.985+.015;

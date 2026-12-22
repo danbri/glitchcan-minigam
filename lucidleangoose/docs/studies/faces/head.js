@@ -16,6 +16,8 @@ const FIRST = new Set(['Ana'])
 // People with the smooth skin and the even face of the first muscle face (the owner's reference picture for Ana, 2026-12-22). 'full' and 'light' give this skin; 'living' gives the detailed skin.
 export const PLAIN = new Set(['Ana'])
 const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
+/** The colours that another renderer (src/engine/ana/) needs. */
+export const lookOf = who => ({ plain: PLAIN.has(who.name), iris: IRIS[who.name] ?? IRIS.Ana, ring: PLAIN.has(who.name) ? .41 : .372, hairs: HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6), lips: who.form === 'M' ? [1, .97, .97] : [1, .80, .68] })
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const num = v => v.toFixed(4)
