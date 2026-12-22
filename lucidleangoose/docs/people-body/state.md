@@ -71,7 +71,9 @@ Full output: `rummage/ana/state/confirm.txt`. One network (seed 2 of the long pr
 | `danger()`, `rest()` | distance from usual, 0 to 1 each; one of them is always 0 |
 | `cause[k]`, `why()` | strength of each cause (names in `CAUSES`), and the strongest now |
 | `known`, `firm` | how known the place is, how steady she stands, 0 to 1 |
-| `signs()` | breaths, blinks and heart beats each minute. Designed values, not measured on people |
+
+On the bin page `drawMood` in `ana.js` writes `mesh.userData.signal` for the face (`faces.md`): `arousal` = level, `danger` = danger(), `busy` = 1 while a
+cause is active. Blink rate and breath come from the face module. With the state off, the face uses its own estimates.
 
 Write only `place` (-1 home to 1 dangerous). It moves the resting level by at most 0.3; the senses can still take it to 1 or lower.
 `feel(k, x)` adds a cause: for tiredness call `feel(5, tired)` each step with the values of the inner sense, when that is on master. Now nothing calls it.
@@ -98,6 +100,13 @@ Full output: `rummage/ana/state/confirm2.txt` (120 new bins, one run).
 - The muscles do not: at home she needs the same effort, because the trial is longer (56 steps against 50), and she loses some wins.
 - Cause, on bins 1-120 (used before): the softer balance reflex at rest gave most falls and effort. It is removed. Slower eyes alone also make the
   trial longer. The network practised only in the usual state, so each change of her body at rest is a disturbance to it.
+
+### Third run: the code on the page
+
+After the softer reflex was removed, `state3 ana-eyes.pi 120 all 520` was run one time on new bins (521-640), same limits: `rummage/ana/state/live.txt`.
+Danger looks sooner by 0.76 s, 0.43 s and 0.90 s (t -14.7, -8.6, -22.1). Pulls at home are fewer by 1.9, 2.0 and 3.7 (t 13.2, 8.2, 7.4). All six are confirmed.
+Effort at home is less than in danger by 0.94 (t 3.1), 0.49 (t 1.3, NOT confirmed) and 3.13 (t 3.4). In usual bins home needs 2.76 and no state 2.57: rest does not save effort.
+Wins at home against no state: 119/120, 115/120, and 109/118 with the large red ball (this fails the limit).
 
 ## Practice with the state on: the rule, before the result (2026-12-22)
 

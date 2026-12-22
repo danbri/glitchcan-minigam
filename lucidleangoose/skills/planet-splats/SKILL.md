@@ -11,6 +11,14 @@ Read this before editing the Titan atlas. Work from lucidleangoose. Keep the [We
 
 Start at [the map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse). Use the [player checks](../../docs/atlas-worlds.md) when changing projection, a camera, the tide or a world renderer. Keep the camera paired with the colour and depth it produced. Test a rotated view with the capture count fixed, return to Live, switch worlds, then check a visible point against the underlying field or water level. The common WebGPU surface only knows what the camera saw. Keep the persistent planet samples and the independent world queries available for unseen ground. Review [the Lake contract](../../lean/Planet.md#atlas-surface-cache) before changing depth encoding.
 
+## Survey, replay and moving subjects
+
+Read [the orchard and replay results](../../docs/orchard.md) and run
+`SITE_ROOT=dist node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1' orchard`
+after a production build. Require three distinct slots and the same frozen clock. Report uncovered pixels **and** error on visible reference pixels. Angular sky samples can fill holes. Check for wrong occlusion, view-dependent light, stale motion and cold compilation. A second render of the same source can differ in a streaming city. Separate SwiftShader timestamp queries from physical GPU measurements.
+
+[World samples](../../src/engine/world-samples.js) retain three rebased surveys, at most 524,288 XYZ and packed colour records per camera. Depth zero carries a direction with homogeneous w = 0. Never feed those rays to collision. [Fixed layers](../../src/engine/fixed-layer.js) cache exact views for live actors. Pair reversed depth with colour on every restore. Invalidate both cameras on a lighting, plane or pose change. Keep the boat, pier, field shadows, wildlife and water live. Regenerate the two study bundles after touching their imports and run the Wharf browser test. Test the ring on the city bridge with `MERIDIAN_WEBGPU=1 node --test tests/atlas-city.test.js`.
+
 ## Earth water and wildlife
 
 [Canary Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/titan-atlas/wharf.html?light=night) shares the Atlas frame, field renderer and reversed depth. Read the [river record](../../docs/studies/titan-atlas/README.md) before changing either bundle. London uses local metres with z south. Only the map rings need the decimetre conversion. Reflect the eye about the current tide and negate the vertical component of all three axes. Rebuilding a right-handed basis flips the reflected image. Check Planet.mirror_intercept and Planet.mirror_forward, then run wharf.test.mjs and wharf-browser.mjs beside the Titan browser test. The flat-plane results do not cover wind distortion. A centre animal probe can see through walls.

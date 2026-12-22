@@ -23,7 +23,7 @@ test(
     try {
       const page = await browser.newPage()
       const modules = new Map()
-      for (const name of ['atlas-city', 'atlas-surface', 'depth'])
+      for (const name of ['atlas-city', 'atlas-surface', 'world-samples', 'depth'])
         modules.set('/' + name + '.js', new URL('../src/engine/' + name + '.js', import.meta.url))
       for (const name of ['three.module.js', 'three.core.js'])
         modules.set('/' + name, new URL(name, import.meta.resolve('three')))
@@ -85,21 +85,34 @@ test(
         u[4] += 2
         draw()
         const held = await cache.probe()
+        cache.mode = 'survey'
+        for (const x of [0, 0, 0.001, 1, 2, 3]) {
+          u[4] = x
+          draw()
+        }
+        cache.mode = 'trail'
+        draw()
+        const survey = { ...cache.stats, frozen: city.frozen }
         city.begin(null)
         const cleared = !city.active && !cache.held && !(await cache.probe())
         const error = (await device.popErrorScope())?.message
         city.dispose()
         cache.dispose()
         device.destroy()
-        return { error, sky, side, held, cleared, stats: cache.stats }
+        return { error, sky, side, held, cleared, survey, stats: cache.stats }
       })
       assert.equal(result.error, undefined)
       assert.equal(result.sky, null)
       assert.ok(Math.abs(result.side.range - 10) < 1e-4)
       assert.ok(result.side.point[2] > 35)
       assert.deepEqual(result.held.point.map(Math.round), [33, 4, 35])
-      assert.equal(result.stats.captures, 1)
-      assert.equal(result.stats.reused, 1)
+      assert.equal(result.stats.captures, 7)
+      assert.equal(result.stats.reused, 2)
+      assert.equal(result.survey.slots, 3)
+      assert.equal(result.survey.worldBytes, 3 * (81 * 16 + 128))
+      assert.equal(result.survey.samples, 3 * 81)
+      assert.ok(result.survey.frozen)
+      assert.equal(result.stats.worldBytes, 0)
       assert.ok(result.cleared)
     } finally {
       await browser.close()

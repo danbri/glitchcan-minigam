@@ -54,6 +54,7 @@ import {
   UniformsUtils,
   Vector3,
 } from 'three'
+import { applePoint } from '../engine/apple.js'
 import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
@@ -452,12 +453,23 @@ function unitShapes() {
   // every 6 m (a 24 x 16 m quad, scaled by the instance)
   const cube = new BoxGeometry(1, 1, 1)
   const ball = new SphereGeometry(0.5, 10, 7)
+  const apple = ball.clone()
+  const skin = apple.attributes.position, blush = []
+  for (let i = 0; i < skin.count; i++) {
+    const a = Math.atan2(skin.getZ(i),skin.getX(i)), y = 2 * skin.getY(i)
+    const point = applePoint(a,y,2 * Math.hypot(skin.getX(i),skin.getZ(i)))
+    skin.setXYZ(i,point[0]/2,point[1]/2,point[2]/2)
+    const warmth = .93 + .33*y + .14*Math.cos(a*3)
+    blush.push(warmth, warmth*.84, warmth*.78)
+  }
+  apple.setAttribute('color',new Float32BufferAttribute(blush,3))
+  apple.computeVertexNormals()
   const jar = new CylinderGeometry(0.5, 0.5, 1, 10).translate(0, 0.5, 0)
   const pool = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const paving = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const uv = paving.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * (16 / 6))
-  return { box, cap, drum, round, dome, gable, wheel, halo, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, awning: awningCanvas(), ball, jar, pool, paving }
+  return { box, cap, drum, round, dome, gable, wheel, halo, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, awning: awningCanvas(), ball, apple, jar, pool, paving }
 }
 /** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
 function withoutFace(box, face) {
@@ -991,13 +1003,15 @@ export async function titanCity(world, sun) {
   // the light the stall lamps pool on the paving (added: AdditiveBlending, as the cars' beams)
   const poolLight = emitter('pool', { map: doc ? texture(drawPool(doc)) : null, transparent: true, blending: AdditiveBlending, depthWrite: false })
   const paving = new MeshStandardMaterial({ map: doc ? texture(drawPaving(doc), true) : null, roughness: 0.7, metalness: 0 })
+  paving.userData.marketStone = true
   // the stalls and goods: Drift's matt wood and canvas (spec 0.04)
+  const fruitSkin = new MeshStandardMaterial({roughness: .32, metalness: 0, vertexColors: true})
   const marketMatt = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
   // the awnings' cloth: as the stalls, and lit from behind by the lamps under it (gpu-mesh.js lampGrid)
   const awningCloth = new MeshStandardMaterial({ roughness: 0.9, metalness: 0, vertexColors: true, side: DoubleSide })
   awningCloth.userData.translucent = AWNING_TRANSLUCENCY
   // the market's own materials, marked for the bench switch ?benchab=market (their clones in the batches keep it)
-  for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt, awningCloth]) m.userData.market = true
+  for (const m of [stallLamp, counterGlow, poolLight, paving, fruitSkin, marketMatt, awningCloth]) m.userData.market = true
   // the tubes' glass (scene.wgsl tubesFx): clear, the sky reflected by Fresnel's law and nothing else. Drift's
   // 0.015 + 0.2 (1 - cos)^5 of a reflection at 0.45 - 0.2 W of the sky is a coat of 0.08 on a sheet with no colour of
   // its own (gpu-mesh.js coatOver). A pale sheet at 0.2 drew a milky band across the view behind every market.
@@ -1203,6 +1217,7 @@ export async function titanCity(world, sun) {
     add(S.awning, awningCloth, mk.awnings, piece, 'Drift market awnings')
     add(S.cube, counterGlow, mk.strips, piece, 'Drift counter strips')
     add(S.jar, marketMatt, mk.cylinders, piece, 'Drift market goods')
+    add(S.apple, fruitSkin, mk.produce, piece, 'Drift market fruit')
     add(S.paving, paving, mk.floors, piece, 'Drift market paving')
     add(S.pool, poolLight, mk.pools, piece, 'Drift lamp pools')
     // the wires (a short straight piece from lantern to lantern) and the poles that carry them
@@ -1709,6 +1724,10 @@ export async function titanCity(world, sun) {
     { label: 'Aerial', id: 'aerial', camera: [-760 * SCALE, 420 * SCALE, 760 * SCALE], target: [-200 * SCALE, 20 * SCALE, 40 * SCALE], ...near },
     { label: 'Titan orbit', id: 'orbit', ...orbitView(), ...near },
     { label: 'City edge', id: 'edge', camera: [-900 * SCALE, 260 * SCALE, -2400 * SCALE], target: [-221 * SCALE, 40 * SCALE, 48 * SCALE], ...near },
+    // Fourth stall of the north row at market_1. Stand clear of the posts on the aisle side.
+    { label: 'Fruit stall', id: 'market_fruit', ...near, fov: 52,
+      camera: onSphere(-219.49,64.27,1.92).map(x=>x*SCALE),
+      target: onSphere(-217.79,61.47,1.39).map(x=>x*SCALE) },
   ]
   // Drift's destinations (titan-sites.js): a view 250 m over each, built with its landscape when asked for
   const destView = (d) => {

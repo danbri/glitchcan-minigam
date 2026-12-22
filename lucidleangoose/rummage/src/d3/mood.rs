@@ -41,8 +41,6 @@ impl Mood {
     pub fn tone(&self, a: f64, b: f64) -> (f64, f64) { let (d, q) = (self.danger(), self.rest()); let (co, g) = (0.5 * (a + b) * (1.0 - 0.6 * q) + 0.04 * d, 0.5 * (a - b)); (co + g, co - g) }
     /// Gains of the balance reflex: up to 15 % stiffer in danger. Softer at rest was tried: she fell more and needed more effort. Lead time, foot rule and aim stay (they were tuned as a set).
     pub fn gains(&self) -> Reflex { let mut r = self.reflex; let k = 1.0 + 0.15 * self.danger(); for i in 3..16 { r.p[i] *= k; } r }
-    /// For a face or a voice: breaths, blinks and heart beats each minute.
-    pub fn signs(&self) -> [f64; 3] { let l = self.level; [11.0 + 21.0 * l * l + 4.0 * l, (18.0 - 20.0 * l).max(4.0), 62.0 + 80.0 * l] }
 }
 #[derive(Clone, Copy, Debug)] pub struct Look { pub fast: f64, pub need: f64, pub stay: f64, pub back: f64, pub moves: f64, pub side: f64, pub free: f64, /// Movement can take the eyes from a pop that holds them.
     pub turn: bool, /// How much the head turns with the eyes to a thing that pulls them.

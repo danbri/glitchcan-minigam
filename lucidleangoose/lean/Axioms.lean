@@ -166,6 +166,18 @@ import AirExit
 #print axioms Planet.finiteDepth
 #print axioms Planet.finiteDepth_range
 #print axioms Planet.infiniteDepth_range
+#print axioms Planet.surface_relative
+#print axioms Planet.surface_rebase
+#print axioms Planet.sky_direction
+#print axioms Planet.lamp_intercept
+#print axioms Planet.retainedDepth_le
+#print axioms Planet.retainedDepth_mono
+#print axioms Planet.retainedDepth_same
+#print axioms Planet.retainedDepth_merge
+#print axioms Planet.retainedDepth_repeat
+#print axioms Planet.retainedDepth_clear
+#print axioms Planet.retainedDepth_actor
+#print axioms Planet.retained_ring
 #print axioms Planet.surface_index
 #print axioms Planet.surface_pixel
 #print axioms Planet.surface_stride
@@ -181,3 +193,6 @@ import AirExit
 #print axioms Planet.mirror_intercept
 #print axioms Planet.mirror_forward
 #print axioms Planet.tide_range
+#print axioms Planet.armDet_bound
+#print axioms Planet.armRadius_positive
+#print axioms Planet.armTorque_signed

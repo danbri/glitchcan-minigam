@@ -1,0 +1,571 @@
+{
+ "muscles": {
+  "frontalisInner": {
+   "au": "AU1",
+   "N": 4.5,
+   "move": {
+    "browIn": [
+     -0.06,
+     9.06,
+     -0.06
+    ]
+   }
+  },
+  "frontalisOuter": {
+   "au": "AU2",
+   "N": 6.2,
+   "move": {
+    "browOut": [
+     0.6,
+     7.41,
+     -4.42
+    ]
+   }
+  },
+  "corrugator": {
+   "au": "AU4",
+   "N": 3.5,
+   "move": {
+    "browIn": [
+     -2.67,
+     -2.62,
+     0.49
+    ]
+   }
+  },
+  "procerus": {
+   "au": "AU4, AU9",
+   "N": 1.5,
+   "move": {
+    "browIn": [
+     0.14,
+     -3.52,
+     0
+    ]
+   }
+  },
+  "oculiOrbital": {
+   "au": "AU6",
+   "N": 2,
+   "move": {
+    "cheek": [
+     -0.11,
+     2.55,
+     0.35
+    ],
+    "browOut": [
+     -0.14,
+     -1.42,
+     0.99
+    ]
+   }
+  },
+  "zygomaticusMajor": {
+   "au": "AU12",
+   "N": 18,
+   "move": {
+    "corner": [
+     7.95,
+     5.61,
+     -2.92
+    ]
+   }
+  },
+  "zygomaticusMinor": {
+   "au": "AU11",
+   "N": 4.6,
+   "move": {
+    "lipUp": [
+     1.73,
+     2.4,
+     -1.03
+    ]
+   }
+  },
+  "levatorLabii": {
+   "au": "AU10",
+   "N": 5.2,
+   "move": {
+    "lipUp": [
+     1.65,
+     6.36,
+     -0.34
+    ]
+   }
+  },
+  "levatorAlaeque": {
+   "au": "AU9",
+   "N": 8.6,
+   "move": {
+    "ala": [
+     0.81,
+     2.55,
+     -0.21
+    ],
+    "lipUp": [
+     0.26,
+     3.87,
+     0.17
+    ]
+   }
+  },
+  "levatorAnguli": {
+   "au": "AU13",
+   "N": 11.7,
+   "move": {
+    "corner": [
+     1.75,
+     5.73,
+     -0.73
+    ]
+   }
+  },
+  "nasalis": {
+   "au": "AU38, AU39",
+   "N": 2.6,
+   "move": {
+    "ala": [
+     -0.26,
+     -0.58,
+     -1.24
+    ]
+   }
+  },
+  "risorius": {
+   "au": "AU20",
+   "N": 7.8,
+   "move": {
+    "corner": [
+     4.64,
+     0.07,
+     -4.77
+    ]
+   }
+  },
+  "buccinator": {
+   "au": "AU14",
+   "N": 7.6,
+   "move": {
+    "corner": [
+     3.48,
+     0.71,
+     -4.41
+    ]
+   }
+  },
+  "orisOuter": {
+   "au": "AU18, AU22",
+   "N": 7.7,
+   "move": {
+    "corner": [
+     -8.93,
+     1.98,
+     2.44
+    ],
+    "lipUpMid": [
+     0,
+     -1.64,
+     2.85
+    ]
+   }
+  },
+  "orisInner": {
+   "au": "AU23, AU24",
+   "N": 3.5,
+   "move": {
+    "lipUpMid": [
+     0,
+     -3.12,
+     -1.38
+    ]
+   }
+  },
+  "depressorAnguli": {
+   "au": "AU15",
+   "N": 7.9,
+   "move": {
+    "corner": [
+     1.75,
+     -5.29,
+     -4.25
+    ]
+   }
+  },
+  "depressorLabii": {
+   "au": "AU16",
+   "N": 4.6,
+   "move": {
+    "lipLow": [
+     1.26,
+     -8.02,
+     -2.04
+    ]
+   }
+  },
+  "mentalis": {
+   "au": "AU17",
+   "N": 3.9,
+   "move": {
+    "chinTop": [
+     0,
+     10.77,
+     -0.42
+    ],
+    "lipLowMid": [
+     0,
+     6.17,
+     -1.04
+    ]
+   }
+  },
+  "platysma": {
+   "au": "AU21",
+   "N": 10,
+   "move": {
+    "corner": [
+     0.66,
+     -4.38,
+     -1.08
+    ]
+   }
+  },
+  "masseter": {
+   "au": "AU26 off, AU31",
+   "N": 190,
+   "move": {
+    "jawSide": [
+     1.43,
+     1.21,
+     -0.48
+    ]
+   }
+  },
+  "temporalis": {
+   "au": "AU31",
+   "N": 140,
+   "move": {
+    "temple": [
+     0.6,
+     -0.02,
+     -0.72
+    ]
+   }
+  },
+  "openers": {
+   "au": "AU26, AU27",
+   "N": 48,
+   "move": {
+    "chin": [
+     0,
+     -38.73,
+     -40.51
+    ]
+   }
+  }
+ },
+ "people": {
+  "ana": {
+   "stillMm": 0,
+   "mirrorMm": 0.11,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.12,
+   "lidCrossMm": 0.01,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.3,
+   "jawDeg": 32.4,
+   "openMm": 61.5,
+   "biteN": 309
+  },
+  "anya": {
+   "stillMm": 0,
+   "mirrorMm": 0.44,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.08,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.3,
+   "jawDeg": 32.4,
+   "openMm": 59.9,
+   "biteN": 309
+  },
+  "nell": {
+   "stillMm": 0,
+   "mirrorMm": 0.25,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.05,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.3,
+   "jawDeg": 32.4,
+   "openMm": 68.5,
+   "biteN": 309
+  },
+  "jules": {
+   "stillMm": 0,
+   "mirrorMm": 0.46,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.08,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.3,
+   "jawDeg": 32.4,
+   "openMm": 60.7,
+   "biteN": 309
+  },
+  "ruth": {
+   "stillMm": 0,
+   "mirrorMm": 0.36,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.12,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.29,
+   "jawDeg": 32.4,
+   "openMm": 67.3,
+   "biteN": 309
+  },
+  "alma": {
+   "stillMm": 0,
+   "mirrorMm": 0.54,
+   "oneSide": [
+    [
+     13.32,
+     4.71,
+     -4.35
+    ],
+    [
+     -6.01,
+     0.43,
+     1.71
+    ]
+   ],
+   "lidGapMm": 0.13,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.3,
+   "jawDeg": 32.4,
+   "openMm": 65.6,
+   "biteN": 309
+  },
+  "eli": {
+   "stillMm": 0,
+   "mirrorMm": 0.12,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.06,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.28,
+   "jawDeg": 32.4,
+   "openMm": 56.8,
+   "biteN": 309
+  },
+  "leon": {
+   "stillMm": 0,
+   "mirrorMm": 0.16,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.07,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.26,
+   "jawDeg": 32.4,
+   "openMm": 56.6,
+   "biteN": 309
+  },
+  "omar": {
+   "stillMm": 0,
+   "mirrorMm": 0.37,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.06,
+   "lidCrossMm": 0.01,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.25,
+   "jawDeg": 32.4,
+   "openMm": 61.1,
+   "biteN": 309
+  },
+  "robin": {
+   "stillMm": 0,
+   "mirrorMm": 0.15,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.08,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.28,
+   "jawDeg": 32.4,
+   "openMm": 59.8,
+   "biteN": 309
+  },
+  "ian": {
+   "stillMm": 0,
+   "mirrorMm": 0.21,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.04,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.27,
+   "jawDeg": 32.4,
+   "openMm": 56.9,
+   "biteN": 309
+  },
+  "finn": {
+   "stillMm": 0,
+   "mirrorMm": 0.14,
+   "oneSide": [
+    [
+     12.34,
+     4.36,
+     -4.03
+    ],
+    [
+     -5.57,
+     0.4,
+     1.59
+    ]
+   ],
+   "lidGapMm": 0.1,
+   "lidCrossMm": 0,
+   "lidInEyeMm": 0,
+   "lipOverlapMm": 0.28,
+   "jawDeg": 32.4,
+   "openMm": 63,
+   "biteN": 309
+  }
+ },
+ "volume": {
+  "restMl": 2235.3,
+  "frontalisInner": 12.42,
+  "frontalisOuter": 13.89,
+  "corrugator": -3.92,
+  "procerus": -3.66,
+  "oculiOrbital": 4.98,
+  "zygomaticusMajor": -7.12,
+  "zygomaticusMinor": -2.19,
+  "levatorLabii": 1.02,
+  "levatorAlaeque": 0.07,
+  "levatorAnguli": -4.57,
+  "nasalis": -0.17,
+  "risorius": -4.59,
+  "buccinator": -3.84,
+  "orisOuter": 0.14,
+  "orisInner": -4.92,
+  "depressorAnguli": -4.7,
+  "depressorLabii": 3.48,
+  "mentalis": -1.61,
+  "platysma": -4.71,
+  "masseter": 2.88,
+  "temporalis": -0.43
+ },
+ "stepMs": 0.016,
+ "poseMs": 2.63,
+ "fails": []
+}

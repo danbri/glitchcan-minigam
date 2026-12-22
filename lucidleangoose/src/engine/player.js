@@ -274,7 +274,7 @@ export class Player {
   // Shared by the window and the XR spectator camera, including streamed cells.
   updateWorld(elapsed, economy) {
     this.world.sparring?.quality(economy)
-    if (this.stage?.atlas?.held) return this.controls.update(Math.min(0.2, elapsed))
+    if (this.stage?.atlas?.held || this.stage?.atlas?.mode === 'survey') return this.controls.update(Math.min(0.2, elapsed))
     const dt = this.paused ? 0 : Math.min(0.2, elapsed) * this.speed
     if (!this.paused) this.world.step(dt)
     // Riding with Squibb (#moglob's patrol, worlds/moglob-patrol.js) takes the view from Crumble's street camera.
@@ -362,7 +362,7 @@ export class Player {
     this.last = ms
     const scale = this.quality.scale
     const artwork = this.view.lucid && this.world.objects.get('sdf')
-    const still = this.stage.atlas?.held || (artwork && !artwork.lucidAnimated) || (this.paused && !this.world.stream)
+    const still = this.stage.atlas?.held || this.stage.atlas?.mode === 'survey' || (artwork && !artwork.lucidAnimated) || (this.paused && !this.world.stream)
     if (this.scale == null && !still && !this.paused) this.quality.sample(elapsed)
     if (this.wasPaused !== this.paused) {
       this.wasPaused = this.paused

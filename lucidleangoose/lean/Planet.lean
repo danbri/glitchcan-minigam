@@ -374,6 +374,152 @@ theorem infiniteDepth_range (n z : Rat) (hn : 0 < n) (hz : 0 < z) :
   simp only [cameraDepth, Rat.zero_add, Rat.lt_div_iff hz, Rat.zero_mul, hn, true_and]
   rw [← Rat.not_lt, Rat.lt_div_iff hz, Rat.one_mul, Rat.not_lt]
 
+/-! World-space samples retained across camera moves. -/
+def relativeTo (p origin : Point) : Point :=
+  (p.1 - origin.1, p.2.1 - origin.2.1, p.2.2 - origin.2.2)
+
+/-- One destination view coordinate. Use the right, up or forward unit axis. -/
+def viewCoord (axis eye p : Point) : Rat :=
+  dot axis (relativeTo p eye)
+
+/-- Decode a source hit, including the negative Z of the camera frame.
+    Applying a row of view(new) * world(old) gives the same coordinate as
+    storing the hit in world space and then subtracting the new eye. -/
+theorem surface_relative (src dst right up back axis : Point)
+    (A B sx sy ox oy x y z : Rat) (hB : 0 < B) (hx : sx ≠ 0) (hy : sy ≠ 0) (hz : 0 < z) :
+    let w := cameraForward A B (cameraDepth A B z)
+    let hit := (recoverAxis sx ox (projectAxis sx ox x z) w,
+                recoverAxis sy oy (projectAxis sy oy y z) w, -w)
+    let world := rayPoint (rayPoint (rayPoint src right x) up y) back (-z)
+    let row := (dot axis right, dot axis up, dot axis back)
+    dot row hit + viewCoord axis dst src = viewCoord axis dst world := by
+  obtain ⟨fw, rx⟩ := surface_roundtrip A B sx ox x z hB hx hz
+  have ry := (surface_roundtrip A B sy oy y z hB hy hz).2
+  dsimp only
+  rw [rx, ry, fw]
+  simp only [viewCoord, relativeTo, rayPoint, dot]
+  grind
+
+/-- Rebase both the world point and the target eye by a common origin.
+    The destination screen coordinate and reversed depth stay fixed. -/
+theorem surface_rebase (p eye origin axis forward : Point) (A B s offset : Rat) :
+    let localPoint := relativeTo p origin
+    let localEye := relativeTo eye origin
+    let project (e q : Point) :=
+      let z := viewCoord forward e q
+      (projectAxis s offset (viewCoord axis e q) z, cameraDepth A B z)
+    project localEye localPoint = project eye p := by
+  have shift (a : Point) :
+      viewCoord a (relativeTo eye origin) (relativeTo p origin) = viewCoord a eye p := by
+    simp only [viewCoord, relativeTo, dot]
+    grind
+  dsimp only
+  rw [shift, shift]
+
+/-- The sky uses homogeneous weight zero. Projecting a direction in the
+    new camera includes the rotation but no translation from either eye. -/
+theorem sky_direction (src dst ray axis forward : Point) (s offset : Rat) :
+    let component (a : Point) := dot a ray + 0 * viewCoord a dst src
+    projectAxis s offset (component axis) (component forward) =
+      projectAxis s offset (dot axis ray) (dot forward ray) := by
+  simp [Rat.add_zero]
+
+/-- Market stone shader. In the lamp grid's frame, a reflected ray with
+    positive local rise meets a higher lamp plane once, ahead of the eye. -/
+theorem lamp_intercept (p ray up : Point) (height : Rat)
+    (rise : 0 < dot ray up) (above : dot p up < height) :
+    let t := (height - dot p up) / dot ray up
+    0 < t ∧ ∀ u, dot (rayPoint p ray u) up = height ↔ u = t := by
+  dsimp only
+  constructor
+  · rw [Rat.lt_div_iff rise, Rat.zero_mul]
+    grind
+  intro u
+  have linear : dot (rayPoint p ray u) up = dot p up + u * dot ray up := by
+    simp only [dot, rayPoint]
+    grind
+  rw [linear]
+  have nz : dot ray up ≠ 0 := by grind
+  constructor
+  · intro hit
+    have delta : height - dot p up = u * dot ray up := by grind
+    rw [delta, Rat.mul_div_cancel nz]
+  · intro hit
+    rw [hit, Rat.div_mul_cancel nz]
+    grind
+
+/-- Target depths of fragments covering one pixel after clipping. Depth
+    clears to zero. A strict greater test updates the depth to the maximum. -/
+def retainedDepth : List Rat → Rat
+  | [] => 0
+  | d :: ds => max d (retainedDepth ds)
+
+theorem retainedDepth_le (ds : List Rat) (bound : Rat) :
+    retainedDepth ds ≤ bound ↔ 0 ≤ bound ∧ ∀ d ∈ ds, d ≤ bound := by
+  induction ds with
+  | nil => simp [retainedDepth]
+  | cons d ds ih =>
+    rw [retainedDepth]
+    simp only [List.mem_cons]
+    grind
+
+/-- Keeping all old fragments and adding more cannot open a hole. -/
+theorem retainedDepth_mono {xs ys : List Rat} (keep : xs ⊆ ys) :
+    retainedDepth xs ≤ retainedDepth ys := by
+  obtain ⟨clear, upper⟩ := (retainedDepth_le ys _).mp Rat.le_refl
+  exact (retainedDepth_le xs _).mpr ⟨clear, fun _ h => upper _ (keep h)⟩
+
+/-- The same depths in any order or multiplicity have the same result.
+    A tie can still select a different colour. -/
+theorem retainedDepth_same {xs ys : List Rat} (same : ∀ d, d ∈ xs ↔ d ∈ ys) :
+    retainedDepth xs = retainedDepth ys :=
+  Rat.le_antisymm (retainedDepth_mono fun ⦃d⦄ h => (same d).mp h)
+    (retainedDepth_mono fun ⦃d⦄ h => (same d).mpr h)
+
+/-- Drawing two groups together gives the same depth as merging their
+    separately resolved depths. -/
+theorem retainedDepth_merge (xs ys : List Rat) :
+    retainedDepth (xs ++ ys) = max (retainedDepth xs) (retainedDepth ys) := by
+  induction xs with
+  | nil =>
+    have := ((retainedDepth_le ys _).mp Rat.le_refl).1
+    rw [List.nil_append, retainedDepth]
+    grind
+  | cons x xs ih =>
+    rw [List.cons_append, retainedDepth, retainedDepth, ih]
+    grind
+
+theorem retainedDepth_repeat (xs : List Rat) :
+    retainedDepth (xs ++ xs) = retainedDepth xs :=
+  retainedDepth_same (by simp)
+
+theorem retainedDepth_clear (xs : List Rat) :
+    retainedDepth (0 :: xs) = retainedDepth xs := by
+  have := ((retainedDepth_le xs _).mp Rat.le_refl).1
+  rw [retainedDepth]
+  grind
+
+/-- A live actor passes the strict greater test exactly when it lies in
+    front of every static hit at this pixel in the destination camera. -/
+theorem retainedDepth_actor (A B z : Rat) (hits : List Rat) (hB : 0 < B) (hz : 0 < z)
+    (visible : 0 < cameraDepth A B z) (ahead : ∀ w ∈ hits, 0 < w) :
+    retainedDepth (hits.map (cameraDepth A B)) < cameraDepth A B z ↔ ∀ w ∈ hits, z < w := by
+  induction hits with
+  | nil => simp [retainedDepth, visible]
+  | cons w ws ih =>
+    have head := cameraDepth_order A B z w hB hz (ahead w List.mem_cons_self)
+    have tail := ih (fun _ h => ahead _ (List.mem_cons_of_mem _ h))
+    simp only [List.map_cons, retainedDepth, List.mem_cons]
+    grind
+
+/-- Three slots of 16-byte records plus 128 bytes of metadata per slot.
+    Consecutive captures do not collide within a window of three. -/
+theorem retained_ring (capture capacity : Nat) (limit : capacity ≤ 524288) :
+    capture % 3 < 3 ∧ (∀ j, capture < j → j < capture + 3 → capture % 3 ≠ j % 3) ∧
+    (∀ i < capacity, i * 16 + 16 ≤ capacity * 16) ∧
+    3 * (capacity * 16 + 128) ≤ 25166208 := by
+  refine ⟨by omega, ?_, ?_, by omega⟩ <;> intros <;> omega
+
 /-! Row-major cache slots. A width × height draw visits each pixel once. -/
 theorem surface_index (width height i : Nat) (hw : 0 < width) (hi : i < width * height) :
     i % width < width ∧ i / width < height ∧ width * (i / width) + i % width = i := by
@@ -539,6 +685,56 @@ theorem tide_range (mean amplitude wave : Rat)
     mean - amplitude ≤ mean + amplitude * wave ∧ mean + amplitude * wave ≤ mean + amplitude := by
   have lo := Rat.mul_le_mul_of_nonneg_left unit.1 amp
   have hi := Rat.mul_le_mul_of_nonneg_left unit.2 amp
+  grind
+
+/-! Orchard arm (src/engine/orchard.js). Exact decimal parameters in SI units.
+    The inputs m and c represent the palm load and the cosine of elbow flexion. -/
+def armCoupling (m : Rat) : Rat :=
+  2785 / 10000 * (154 / 100 * (151 / 1000) + m * (364 / 1000))
+
+def armDet (m c : Rat) : Rat :=
+  let A : Rat := 2785 / 10000
+  let B : Rat := 364 / 1000
+  let ca : Rat := 126 / 1000
+  let cb : Rat := 151 / 1000
+  let I := 18 / 1000 + 154 / 100 * cb * cb + m * B * B
+  let H := armCoupling m
+  let J := 21 / 1000 + 202 / 100 * ca * ca + (154 / 100 + m) * A * A + I + 2 * H * c
+  let K := I + H * c
+  I * J - K * K
+
+/-- A straight elbow minimizes the determinant. The lower bound covers
+    the empty hand, a 165 g apple and any other nonnegative load. -/
+theorem armDet_bound (m c : Rat) (load : 0 ≤ m) (cosine : -1 ≤ c ∧ c ≤ 1) :
+    49 / 10000 < armDet m c := by
+  have flat : 49 / 10000 < armDet m 1 := by
+    unfold armDet armCoupling
+    grind
+  have h : 0 ≤ armCoupling m := by
+    unfold armCoupling
+    grind
+  have slack := Rat.mul_nonneg (Rat.mul_nonneg h h)
+    (Rat.mul_nonneg (show 0 ≤ 1 - c by grind) (show 0 ≤ 1 + c by grind))
+  unfold armDet at *
+  grind
+
+/-- Both angle corrections preserve the sign of the nominal tendon radius.
+    Use the elbow sine for the first expression and the joint cosine for the second. -/
+theorem armRadius_positive (r t : Rat) (radius : 0 < r) (unit : -1 ≤ t ∧ t ≤ 1) :
+    0 < r * (72 / 100 + 28 / 100 * t) ∧ 0 < r * (94 / 100 + 6 / 100 * t) :=
+  ⟨Rat.mul_pos radius (by grind), Rat.mul_pos radius (by grind)⟩
+
+def armTorque (rf re flex ext : Rat) : Rat := rf * flex - re * ext
+
+/-- Flexor and extensor tension increments have opposite effects on joint
+    torque before gravity, Coriolis and damping terms. -/
+theorem armTorque_signed (rf re flex ext inc : Rat)
+    (hf : 0 < rf) (he : 0 < re) (increase : 0 < inc) :
+    armTorque rf re flex (ext + inc) < armTorque rf re flex ext ∧
+    armTorque rf re flex ext < armTorque rf re (flex + inc) ext := by
+  have f := Rat.mul_pos hf increase
+  have e := Rat.mul_pos he increase
+  unfold armTorque
   grind
 
 /-! The same expression trees feed both printers. -/

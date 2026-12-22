@@ -21,8 +21,8 @@ fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balan
     if a.mode == 0 { if let Some(f) = &a.env.fov { let e = &f.eyes; o[..5].copy_from_slice(&[1.0, e.yaw as f32, e.down as f32, e.red as f32, e.calm as f32]); o[8..8 + eye::NSEEN].copy_from_slice(&f.img); for (i, x) in a.tr.seen.a.iter().enumerate() { o[8 + eye::NSEEN + i % eye::NPATCH] += 0.25 * x; } } } o.as_ptr() }
 /// The body state between rest and danger (rummage/src/d3/mood.rs). place: -1 home to 1 dangerous; below -1 turns the state off. Only for a network with the wide retina.
 #[no_mangle] pub extern "C" fn bin_place(p: f64) { let a = app(); let can = a.mode == 0 && unsafe { (*(&raw const PI)).as_ref() }.map_or(false, |b| b.sight.is_some()); if p < -1.0 || !can { if let Some(m) = a.env.mood.take() { a.env.sim.reflex = m.reflex; } } else if let Some(m) = &mut a.env.mood { m.place = p.min(1.0); } else { a.env.stir(p); } }
-/// [0 on, 1 level, 2 number of the strongest cause (CAUSES) or -1, 3 threat, 4 breaths, 5 blinks, 6 heart beats each minute]
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_mood() -> *const f32 { static mut OUT: [f32; 7] = [0.0; 7]; let o = unsafe { &mut OUT }; o.fill(0.0); if let Some(m) = &app().env.mood { let s = m.signs(); *o = [1.0, m.level as f32, m.why().map_or(-1.0, |k| k as f32), m.threat() as f32, s[0] as f32, s[1] as f32, s[2] as f32]; } o.as_ptr() }
+/// [0 on, 1 level, 2 number of the strongest cause (CAUSES) or -1, 3 threat]
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_mood() -> *const f32 { static mut OUT: [f32; 4] = [0.0; 4]; let o = unsafe { &mut OUT }; o.fill(0.0); if let Some(m) = &app().env.mood { *o = [1.0, m.level as f32, m.why().map_or(-1.0, |k| k as f32), m.threat() as f32]; } o.as_ptr() }
 /// An impulse (N s) at the chest.
 #[no_mangle] pub extern "C" fn bin_push(x: f64, z: f64) { let s = &mut app().env.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
 #[no_mangle] pub extern "C" fn bin_rest(b: usize, k: usize) -> f64 { model().0.links[b].rest[k] }

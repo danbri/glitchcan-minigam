@@ -2,15 +2,18 @@
 
 22 December 2026 · [Open the world map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse) · [Earlier release](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/classic.html) · [Single HTML download](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/Lucid-Goose.html)
 
-The player keeps the existing scene links, map, gallery, travel controls, story, graph editor and splat studio. Three new destinations share its WebGPU device. Open Settings to change the view. The Thames also has UTC, tide and water controls. The stand-alone [Titan flight study](studies/titan-atlas/README.md) still has the more extensive flight controller.
+The player keeps the existing scene links, map, gallery, travel controls, story, graph editor and splat studio. Four new destinations share its WebGPU device. Open Settings to change the view. The Thames also has UTC, tide and water controls. The stand-alone [Titan flight study](studies/titan-atlas/README.md) still has the more extensive flight controller.
 
 | Try | Look for |
 | --- | --- |
+| [Ana’s orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard) · [Basket](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=basket&time=16) | Try Wind and Pick again. See [arm model, tests and graphics measurements](orchard.md). |
 | [Orchid Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchid) · [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchid?view=ana) | Compare Ana’s textured geometry, Parkie and Squibb in the same light. |
 | [Day at the pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=pier&light=day) · [Night river](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?light=night) · [Fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=fox&water=chop) · [Gull](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=gull) | The tide moves the reflecting plane. Ripples affect the optics. Keep the OpenStreetMap attribution with captures. |
 | [Titan orbit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#atlas?view=orbit) · [Cave](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#atlas?view=cave) | Change Landing or View. The persistent planet samples are specific to the terrain path. |
 | [Drift City](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition) · [Street market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1) · [Moglob patrol](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=squibb) | Compare the original Drift raymarcher and the separate shared-engine city. Check the story, sound and travel controls. |
 | [Squibb samples](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#dragon?surface=points) · [Live](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#dragon) | Turn the held view a little, inspect the gaps, then return to Live. [Where the model came from](../DRAGON.md#where-squibb-came-from). |
+
+Select **Settings → Atlas surface → Record views (pan)**. Move the camera sideways by about half a metre or orbit by at least six degrees. Tap **Orbit recorded views** to inspect the frozen samples. **Return to live** clears the recording. Try the [pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=pier&light=day&surface=survey) or [market aisle](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&time=night&surface=survey). See the [evidence and limitations](orchard.md#three-views).
 
 ## What the port does
 
@@ -18,9 +21,13 @@ The old renderers still produce geometry, colour and depth. The [WebGPU stage](.
 
 [Drift’s adapter](../src/engine/atlas-city.js) reads hit distance from the temporal pass, converts radial distance to camera depth and pairs it with the appropriate origin. Room transitions, orbital blends and headset passes can bypass the cache. The new destinations require WebGPU in screen mode. The earlier WebGL2 paths still exist. A card appearing on the map does not guarantee feature parity on a headset.
 
-In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atlas.probe(0.5, 0.68)`. Coordinates are normalized in the captured image from the top left. A hit reports a visible point and range. This is **one visible surface per sample**. Keep collision, off-camera sensing and occluded geometry on their world representations. No body solver changes here.
+In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atlas.probe(0.5, 0.68)`. Coordinates are normalized in the captured image from the top left. A hit reports a visible point and range. This is **one visible surface per sample**. Keep collision, off-camera sensing and occluded geometry on their world representations. The orchard arm has a separate task controller.
 
-## Evidence and failures
+## Current checks
+
+The orchard brings the total to 17 cards and 178 destinations, 180 with both gates open. The touch test preserved all 177 earlier IDs and links. The shell passed 21 routes at 11 viewport sizes. The standalone release is 24,140,035 bytes. The retained sample, skyline, orchard and market checks are in [the new report](orchard.md).
+
+## Earlier evidence and failures
 
 - Compared the app map against the previous release. The 13 existing cards and 174 destination IDs are preserved. With the three additions there are 16 cards, 177 destinations before story unlocks and 179 with both gates open. A portrait touch test took the map to the fox, Ana and orbit. The London and Moglob navigation checks exercised pinch, orbit, pan, inertia, held keys and gamepad. A fixed wait could interrupt a flight before the next gesture. The test now waits for flight completion.
 - All [72 gallery entries](studies/titan-atlas/catalog-check.json) had distinct pixel signatures and at least 181 visible pixels at 160 × 100 on SwiftShader. These are smoke checks. Individual art direction still needs review. The broader 15-route smoke included patrol with one sound control. The compact Drift journey checked 65 cameras, the story and a round trip via baking Squibb.
@@ -49,4 +56,4 @@ OFFLINE=1 ENTRY=Lucid-Goose.html SMOKE=1 W=256 H=168 node scripts/atlas-player-b
 
 ## Next experiment
 
-Cross a foreground occluder on the pier and in Drift’s market. Retain static samples from more than one camera in world-space tiles. Reject stale depth where actors or water moved. Compare uncovered pixels, incorrect retained foreground, memory and GPU time against a fresh render along the same camera path. Preserve the original view as a fallback until the comparison wins.
+Combine the live actor split with a moving camera. Export static world hits before drawing water or actors, reject occluded samples on camera changes and fill newly visible regions from the source field. Compare motion, stale foreground, memory and GPU time on the recorded paths. Keep Live as the default.
