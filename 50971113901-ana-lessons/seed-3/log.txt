@@ -1,0 +1,41 @@
+job ana-lessons seed 3 minutes 60 commit c92ece2d913333c2afdc50454ffc2a7ebdb475f5
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+1.0 min it 41 steps 0.38M copy error 0.088 belief error 82 mm | script drives 330/1093 | network drives 0/0 | share of script 1.00
+2.0 min it 82 steps 0.76M copy error 0.068 belief error 67 mm | script drives 329/1196 | network drives 0/0 | share of script 1.00
+3.1 min it 123 steps 1.13M copy error 0.058 belief error 61 mm | script drives 317/1188 | network drives 0/0 | share of script 1.00
+4.1 min it 163 steps 1.50M copy error 0.146 belief error 62 mm | script drives 267/1112 | network drives 6/34 | share of script 0.92
+5.1 min it 204 steps 1.88M copy error 0.262 belief error 58 mm | script drives 281/1062 | network drives 9/115 | share of script 0.84
+6.1 min it 245 steps 2.26M copy error 0.376 belief error 60 mm | script drives 237/932 | network drives 29/224 | share of script 0.75
+7.1 min it 286 steps 2.64M copy error 0.481 belief error 60 mm | script drives 192/826 | network drives 54/330 | share of script 0.67
+8.1 min it 327 steps 3.01M copy error 0.532 belief error 59 mm | script drives 183/745 | network drives 69/411 | share of script 0.59
+9.1 min it 368 steps 3.39M copy error 0.650 belief error 61 mm | script drives 186/662 | network drives 96/514 | share of script 0.51
+10.1 min it 410 steps 3.78M copy error 0.704 belief error 59 mm | script drives 140/560 | network drives 106/609 | share of script 0.43
+11.1 min it 451 steps 4.16M copy error 0.771 belief error 61 mm | script drives 148/491 | network drives 154/676 | share of script 0.35
+12.2 min it 493 steps 4.54M copy error 0.892 belief error 61 mm | script drives 96/363 | network drives 115/800 | share of script 0.27
+13.2 min it 534 steps 4.92M copy error 0.927 belief error 62 mm | script drives 64/280 | network drives 188/870 | share of script 0.19
+14.2 min it 576 steps 5.31M copy error 0.998 belief error 61 mm | script drives 48/178 | network drives 225/995 | share of script 0.15
+15.2 min it 617 steps 5.69M copy error 0.997 belief error 62 mm | script drives 43/163 | network drives 197/987 | share of script 0.15
+16.2 min it 658 steps 6.06M copy error 0.983 belief error 59 mm | script drives 50/187 | network drives 199/961 | share of script 0.15
+17.2 min it 699 steps 6.44M copy error 0.974 belief error 60 mm | script drives 51/187 | network drives 220/975 | share of script 0.15
+18.2 min it 740 steps 6.82M copy error 1.000 belief error 58 mm | script drives 36/166 | network drives 212/978 | share of script 0.15
+19.2 min it 782 steps 7.21M copy error 0.977 belief error 58 mm | script drives 39/181 | network drives 179/973 | share of script 0.15
+2.0 min it 34 steps 0.84M | practice wins 0.142 falls 0.004 grip 0.34 lift 0.062 (2945) reward -0.0056 belief error 69 mm | from rest wins 0.21 falls 0.00 grip 0.43 | lr 5.0e-5 kl 0.0230 std 0.25 simtime 67%
+4.1 min it 67 steps 1.65M | practice wins 0.150 falls 0.001 grip 0.31 lift 0.064 (3016) reward -0.0039 belief error 66 mm | from rest wins 0.17 falls 0.00 grip 0.33 | lr 5.0e-5 kl 0.0148 std 0.25 simtime 66%
+6.1 min it 100 steps 2.46M | practice wins 0.194 falls 0.000 grip 0.35 lift 0.081 (3134) reward -0.0020 belief error 65 mm | from rest wins 0.28 falls 0.00 grip 0.49 | lr 5.0e-5 kl 0.0192 std 0.25 simtime 65%
+8.2 min it 133 steps 3.27M | practice wins 0.230 falls 0.001 grip 0.39 lift 0.095 (3208) reward 0.0001 belief error 66 mm | from rest wins 0.35 falls 0.00 grip 0.51 | lr 5.0e-5 kl 0.0182 std 0.25 simtime 65%
+10.2 min it 166 steps 4.08M | practice wins 0.283 falls 0.000 grip 0.43 lift 0.115 (3401) reward 0.0033 belief error 65 mm | from rest wins 0.45 falls 0.00 grip 0.59 | lr 5.0e-5 kl 0.0172 std 0.25 simtime 65%
+12.3 min it 199 steps 4.89M | practice wins 0.338 falls 0.001 grip 0.47 lift 0.133 (3582) reward 0.0067 belief error 67 mm | from rest wins 0.47 falls 0.00 grip 0.60 | lr 5.0e-5 kl 0.0234 std 0.25 simtime 65%
+14.3 min it 232 steps 5.70M | practice wins 0.367 falls 0.000 grip 0.50 lift 0.142 (3657) reward 0.0087 belief error 67 mm | from rest wins 0.48 falls 0.00 grip 0.60 | lr 5.0e-5 kl 0.0192 std 0.25 simtime 65%
+16.4 min it 265 steps 6.51M | practice wins 0.405 falls 0.000 grip 0.53 lift 0.157 (3827) reward 0.0115 belief error 67 mm | from rest wins 0.50 falls 0.00 grip 0.61 | lr 5.0e-5 kl 0.0184 std 0.25 simtime 65%
+18.5 min it 298 steps 7.32M | practice wins 0.444 falls 0.000 grip 0.56 lift 0.172 (3935) reward 0.0146 belief error 67 mm | from rest wins 0.55 falls 0.00 grip 0.69 | lr 5.0e-5 kl 0.0165 std 0.25 simtime 65%
+20.5 min it 330 steps 8.11M | practice wins 0.483 falls 0.000 grip 0.59 lift 0.187 (4023) reward 0.0182 belief error 67 mm | from rest wins 0.55 falls 0.00 grip 0.69 | lr 5.0e-5 kl 0.0189 std 0.25 simtime 65%
+22.5 min it 363 steps 8.92M | practice wins 0.506 falls 0.000 grip 0.61 lift 0.195 (4201) reward 0.0203 belief error 69 mm | from rest wins 0.69 falls 0.00 grip 0.77 | lr 5.0e-5 kl 0.0210 std 0.25 simtime 65%
+24.6 min it 396 steps 9.73M | practice wins 0.514 falls 0.000 grip 0.61 lift 0.198 (4281) reward 0.0215 belief error 69 mm | from rest wins 0.63 falls 0.00 grip 0.72 | lr 5.0e-5 kl 0.0207 std 0.25 simtime 65%
+26.6 min it 428 steps 10.52M | practice wins 0.551 falls 0.000 grip 0.64 lift 0.210 (4349) reward 0.0251 belief error 69 mm | from rest wins 0.69 falls 0.00 grip 0.77 | lr 5.0e-5 kl 0.0138 std 0.25 simtime 65%
+28.6 min it 460 steps 11.30M | practice wins 0.572 falls 0.000 grip 0.66 lift 0.221 (4484) reward 0.0272 belief error 69 mm | from rest wins 0.76 falls 0.00 grip 0.79 | lr 5.0e-5 kl 0.0146 std 0.25 simtime 65%
+30.6 min it 492 steps 12.09M | practice wins 0.593 falls 0.000 grip 0.67 lift 0.226 (4627) reward 0.0299 belief error 69 mm | from rest wins 0.74 falls 0.00 grip 0.79 | lr 5.0e-5 kl 0.0236 std 0.25 simtime 65%
+32.6 min it 524 steps 12.88M | practice wins 0.626 falls 0.000 grip 0.70 lift 0.237 (4759) reward 0.0332 belief error 71 mm | from rest wins 0.73 falls 0.00 grip 0.80 | lr 5.0e-5 kl 0.0151 std 0.25 simtime 65%
+34.7 min it 556 steps 13.66M | practice wins 0.625 falls 0.001 grip 0.70 lift 0.238 (4861) reward 0.0341 belief error 69 mm | from rest wins 0.70 falls 0.00 grip 0.79 | lr 5.0e-5 kl 0.0179 std 0.25 simtime 66%
+36.7 min it 588 steps 14.45M | practice wins 0.664 falls 0.001 grip 0.73 lift 0.254 (5061) reward 0.0391 belief error 70 mm | from rest wins 0.74 falls 0.01 grip 0.81 | lr 5.0e-5 kl 0.0122 std 0.25 simtime 66%
+38.8 min it 620 steps 15.24M | practice wins 0.666 falls 0.002 grip 0.74 lift 0.258 (5113) reward 0.0397 belief error 71 mm | from rest wins 0.74 falls 0.01 grip 0.79 | lr 5.0e-5 kl 0.0172 std 0.25 simtime 66%
