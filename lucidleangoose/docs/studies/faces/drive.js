@@ -8,6 +8,7 @@
 //   tired   0..1    how much of the capacity is used up
 //   breath  -1..1   air flow: -1 fast out, +1 fast in. vent 0..1: how much air the body needs in each minute
 //   gaze    [x, y, z] in metres in the rest frame of the head, or null; busy 0..1: how strongly something holds the attention (a red pop: 1)
+//   free    true: the gaze has no goal, so the eyes may look to the side now and then
 //   dry     0..1    dryness of mouth and air at the eye
 //   mouth   { jaw: rad or null, shut: 0..1, open: 0..1, round: 0..1 }: from the tongue gym, see tongue.js
 //   face.reflex.push(size 0..1): a sudden push or a loud sound (an event, not a level)
@@ -15,7 +16,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), over = (v, a) =>
 export const REST = { arousal: .3, danger: 0, effort: 0, tired: 0, breath: 0, vent: .1, gaze: null, busy: 0, dry: .15, mouth: null }
 
 export class Reflexes {
-  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15 }
+  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8 }
   random() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647 }
   /** A sudden push. The size grows with danger (a startle is larger in fear). */
   push(size) { this.shock = { t: 0, size: clamp(size * (.7 + .5 * this.low.danger)) } }
@@ -40,6 +41,8 @@ export class Reflexes {
     // Tear film: it dries while the eye is open; at the limit the eye shuts. The mean time follows the sources: about 17 blinks in a minute at rest, fewer with attention.
     const talk = s.mouth ? 1 : 0, per = 17 * (1 + .55 * talk) * (1 - .72 * s.busy * (1 - .5 * W)) * (1 + 1.1 * s.dry) * (1 + .5 * W) * (1 + .3 * (A - .3)) / 1.165; this.film -= dt * per / 60 / (this.mean ||= .35 + 1.3 * this.random()); if (this.film <= 0) { this.blink(.085 + .13 * W * W + .03 * this.random()); this.film = 1; this.mean = 0 }
     const e = f.eyes[0], g = f.wanted?.(0) ?? [e.yaw, e.pitch], jump = Math.hypot(g[0] - e.yaw, g[1] - e.pitch); if (jump > .5 && this.random() < dt * 9) this.blink() // large turns of the eyes come with a blink
+    // The eyes never stand still: small jumps of 0.3 to 1.5 degrees, two in three seconds, and at rest a look to the side now and then (sizes and times are choices).
+    if ((this.next -= dt) <= 0) { const calm = 1 - s.busy, big = !s.busy && (!s.gaze || s.free) && this.random() < .16 * (1 - D), r = big ? .06 + .13 * this.random() : (.005 + .021 * this.random()) * (.4 + .6 * calm), t = this.random() * 6.283; f.wander = [r * Math.cos(t), r * Math.sin(t) * (big ? .4 : .8)]; this.next = (big ? .5 : .5) + 1.9 * this.random() }
     this.shut -= dt; if (this.shut > 0) { add('oculiLid', 1); d.levatorPalpebrae = 0 }
     // Startle: eye blink after 40 ms, then neck, mouth and brow for a short time; after a quarter of a second the surprise: brows and lids up, jaw drops.
     if (this.shock) { const k = this.shock, t = k.t += dt, z = k.size, win = (a, b, c) => clamp((t - a) / .02) * (1 - clamp((t - b) / c)); if (win(.04, .12, .05) > .1) { add('oculiLid', z * 1.4); add('oculiOrbital', .8 * z) } const q = win(.06, .16, .12); add('platysma', .8 * z * q); add('risorius', .6 * z * q); add('corrugator', .5 * z * q); add('masseter', .15 * z * q)

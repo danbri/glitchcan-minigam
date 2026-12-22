@@ -16,6 +16,7 @@ export class Face {
   constructor(common, person) {
     const c = this.common = common, a = c.a, p = person.a, n = this.n = c.points, all = this.all = n + c.extra; this.person = person; this.size = person.size
     this.ids = c.muscles.map(m => m.id); this.at = Object.fromEntries(this.ids.map((k, i) => [k, i])); const M = this.M = c.muscles.length
+    this.wander = [0, 0] // small own movements of the eyes (rad), written by drive.js
     this.drive = new Float32Array(2 * M); this.act = new Float32Array(2 * M); this.force = new Float32Array(2 * M) // index 2 m: left, 2 m + 1: right
     this.pull = c.muscles.filter(m => a['u_' + m.id]).map((m, i) => ({ m, i, k: this.at[m.id], ids: a['i_' + m.id], u: a['u_' + m.id] })); const P = this.pull.length; this.q = new Float32Array(2 * P); this.short = new Float32Array(2 * P)
     this.rest = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) this.rest[i] = (p.p[i]) * p.p.k + person.at[i % 3]
@@ -30,6 +31,7 @@ export class Face {
     // The back of the head never moves: its normals and folds stay from the first picture.
     const live = new Uint8Array(n); for (const p of this.pull) p.ids.forEach((id, r) => { const o = 3 * r; if ((Math.abs(p.u[o]) + Math.abs(p.u[o + 1]) + Math.abs(p.u[o + 2])) * p.u.k > .02) live[id] = live[a.mirror[id]] = 1 }); for (let i = 0; i < n; i++) if (this.W[i] > .004 || this.hold[i]) live[i] = 1
     const near = []; for (let t = 0; t < a.tri.length; t += 3) { const q = [0, 1, 2].map(k => a.tri[t + k] < n ? a.tri[t + k] : a.dup[a.tri[t + k] - n]); if (q.some(i => live[i])) near.push(3 * q[0], 3 * q[1], 3 * q[2]) } this.near = Uint32Array.from(near); const edge = new Uint8Array(n); for (const o of this.near) edge[o / 3] = 1; this.live = Uint32Array.from([...Array(n).keys()].filter(i => edge[i])); this.first = null
+    for (const [q, e] of this.eyes.entries()) { const at = L => Array.from(L, i => q ? this.common.a.mirror[i] : i).map(i => Math.atan2(this.rest[3 * i + 1] - e.at[1], this.rest[3 * i] - e.at[0])); e.top = Math.max(...at(this.common.a.lashU)); e.base = Math.min(...at(this.common.a.lashL)) } // angles of the lid edges as the source has them
     this.L0 = [a.foldA, a.foldB].map(f => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.gap(this.rest, f[2 * i], f[2 * i + 1]); return o }); this.shut0 = pair.map(([u, l]) => Math.min(0, this.rest[3 * u + 1] - this.rest[3 * l + 1]))
     this.pose()
   }
@@ -55,7 +57,7 @@ export class Face {
     const k = this.condyle, off = [share * J.slide[0] + j.thrust, share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
   }
   /** Yaw and pitch that turn an eye to the gaze point (rest frame of the head), or straight ahead. */
-  wanted(s) { const g = this.gaze, e = this.eyes[s]; if (!g) return [0, 0]; const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; return [clamp(Math.atan2(z, x), -.75, .75), clamp(Math.atan2(y, Math.hypot(x, z)), -.7, .5)] }
+  wanted(s) { const g = this.gaze, e = this.eyes[s], [a, b] = this.wander; if (!g) return [a, b]; const x = Math.max(.05, g[0] - e.at[0]), y = g[1] - e.at[1], z = g[2] - e.at[2]; return [clamp(Math.atan2(z, x) + a, -.75, .75), clamp(Math.atan2(y, Math.hypot(x, z)) + b, -.7, .5)] }
   /** What a muscle feels: activation, force (N), how much shorter it is and what is left (share of its range). side 0 left, 1 right. */
   sense(id, side) { const k = this.at[id], p = this.pull.find(p => p.k === k), x = p ? this.short[2 * p.i + side] / p.m.run : 0; return { active: this.act[2 * k + side], force: this.force[2 * k + side], shorter: x, left: Math.max(0, 1 - x) } }
   stepEyes(dt) {
@@ -63,8 +65,8 @@ export class Face {
       const [yaw, pitch] = this.wanted(s)
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
-      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, up = clamp(.10 + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(.55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .3 + .15 * shut)
-      e.up = ease(e.up, up, dt, up > e.up ? .018 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
+      const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = clamp((e.top - .335) / e.gap, .1, .34), below = clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + .35 * follow * (follow < 0 ? 1 : -.6), -.25, .42)
+      e.up = ease(e.up, up, dt, up > e.up ? .026 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
     }
   }
   /** Points, normals and folds from the present state. */

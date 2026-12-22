@@ -1,11 +1,11 @@
 // The page of the faces: the head of one person, the muscles, the state of the body. The physics is in face.js, the reflexes in drive.js.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from '../rummage/figure.js?v=2'
-import { PEOPLE } from '../rummage/people.js?v=1'
-import { wear } from './head.js?v=1'
-import { Reflexes, REST } from './drive.js?v=1'
-import { Fibres } from './fibres.js?v=1'
-import { tongue } from './tongue.js?v=1'
+import { PEOPLE } from '../rummage/people.js?v=2'
+import { wear } from './head.js?v=2'
+import { Reflexes, REST } from './drive.js?v=2'
+import { Fibres } from './fibres.js?v=2'
+import { tongue } from './tongue.js?v=2'
 const $ = s => document.querySelector(s), canvas = $('#world'), stage = $('#stage'), says = $('#says'), view = { yaw: .3, pitch: .03, far: .62 }, query = new URLSearchParams(location.search)
 const tell = (a, b = '') => { if (says.dataset.t === a + b) return; says.dataset.t = a + b; says.replaceChildren(a, Object.assign(document.createElement('small'), { textContent: b })) }
 const DOES = { frontalisInner: 'lifts the inner brow', frontalisOuter: 'lifts the outer brow', corrugator: 'pulls the brows together and down', procerus: 'pulls the skin between the brows down', oculiOrbital: 'lifts the cheek and narrows the eye', oculiLid: 'shuts the lids', levatorPalpebrae: 'lifts the upper lid; half is the tone of an awake person', zygomaticusMajor: 'pulls the mouth corner back and up: the smile', zygomaticusMinor: 'lifts the upper lip to the side', levatorLabii: 'lifts the upper lip', levatorAlaeque: 'lifts the wing of the nose and the lip', levatorAnguli: 'lifts the mouth corner', nasalis: 'narrows the nostril', risorius: 'pulls the mouth corner back', buccinator: 'presses the cheek to the teeth', orisOuter: 'makes the lips round and pushes them forward', orisInner: 'presses the lips together', depressorAnguli: 'pulls the mouth corner down', depressorLabii: 'pulls the lower lip down', mentalis: 'lifts the skin of the chin and the lower lip', platysma: 'pulls the mouth corner and the neck skin down', masseter: 'shuts the jaw', temporalis: 'shuts the jaw', openers: 'open the jaw', pterygoid: 'pulls the jaw forward; one side alone moves the chin to the other side' }
@@ -78,12 +78,14 @@ $('#zero').onclick = () => { for (const k in drive) drive[k] = [0, 0]; chosen = 
 $('#look').onchange = () => keep()
 $('#push').onclick = () => reflex?.push(.9); $('#blink').onclick = () => reflex?.blink(); $('#calm').onclick = () => { for (const [k] of SIGNALS) { reflex.signal[k] = REST[k]; const i = $('#sig-' + k); i.value = REST[k]; i.show(REST[k]) } keep() }
 $('#say').onclick = async e => { const b = e.currentTarget; if (gym?.speaking) return; try { if (!gym) { b.disabled = true; tell('Loading the tongue gym'); gym = await tongue() } gym.say(4, 0, 4); tell(who.name, 'says “aba”, without sound'); setTimeout(() => tell(who.name, `${who.age} years`), 1600) } catch (x) { console.error(x); tell('The tongue gym could not start') } b.disabled = false }
+const controls = () => document.querySelectorAll('#panel button, #panel input, #panel select'); for (const c of controls()) c.disabled = true // until the first face is there
 try {
   gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.ACESFilmicToneMapping; scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(24, 1, .03, 40)
   scene.add(new T.HemisphereLight('#dff3ff', '#54463a', 1.5)); const sun = new T.DirectionalLight('#fff0db', 2.7); sun.position.set(2.4, 2.5, 1.6); scene.add(sun); const rim = new T.DirectionalLight('#bfe4ff', .7); rim.position.set(-1.6, 1.2, -2.4); scene.add(rim); dot = new T.Mesh(new T.SphereGeometry(.006, 16, 12), new T.MeshBasicMaterial({ color: '#ff5d4d' })); dot.visible = false; scene.add(dot)
-  const r = await fetch('../rummage/ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; buildSignals(); if (query.get('muscles')) $('#fibres').setAttribute('aria-pressed', true); if (['ahead', 'camera', 'dot', 'finger'].includes(query.get('look'))) $('#look').value = query.get('look')
+  const r = await fetch('../rummage/ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; buildSignals(); for (const c of controls()) c.disabled = true; if (query.get('muscles')) $('#fibres').setAttribute('aria-pressed', true); if (['ahead', 'camera', 'dot', 'finger'].includes(query.get('look'))) $('#look').value = query.get('look')
   await person(PEOPLE.find(p => p.name.toLowerCase() === query.get('who')) ?? PEOPLE[0]); if (query.get('mode') === 'pull') choose('pull')
   const set = Object.fromEntries((query.get('set') ?? '').split(',').filter(Boolean).map(t => { const [k, v] = t.split(':'), n = (v ?? '').split('~').map(x => Math.min(1, Math.max(0, +x || 0))); return [k, n.length > 1 ? n.slice(0, 2) : n[0]] }))
   if (mode === 'pull') { apply(set); if (Object.values(set).some(Array.isArray)) $('#link').checked = false; sync() } else for (const [k] of SIGNALS) if (k in set) { const v = [set[k]].flat()[0]; reflex.signal[k] = v; const i = $('#sig-' + k); i.value = v; i.show(v) }
+  for (const c of controls()) c.disabled = false
   window.__faces = { view, get head() { return head }, get reflex() { return reflex }, run: (sec, dt = 1 / 60) => { for (let i = 0; i < sec / dt; i++) step(dt); render() } }; requestAnimationFrame(t => { last = t; frame(t) })
 } catch (e) { console.error(e); tell('This page could not start', 'It needs WebGL and WebAssembly.') }

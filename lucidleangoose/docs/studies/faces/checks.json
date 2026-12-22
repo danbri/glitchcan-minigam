@@ -302,7 +302,7 @@
      1.71
     ]
    ],
-   "lidGapMm": 0.08,
+   "lidGapMm": 0.07,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.3,
@@ -348,12 +348,12 @@
      1.71
     ]
    ],
-   "lidGapMm": 0.08,
+   "lidGapMm": 0.07,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.3,
    "jawDeg": 32.4,
-   "openMm": 60.7,
+   "openMm": 60.1,
    "biteN": 309
   },
   "ruth": {
@@ -371,12 +371,12 @@
      1.71
     ]
    ],
-   "lidGapMm": 0.12,
+   "lidGapMm": 0.11,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
-   "lipOverlapMm": 0.29,
+   "lipOverlapMm": 0.3,
    "jawDeg": 32.4,
-   "openMm": 67.3,
+   "openMm": 64.4,
    "biteN": 309
   },
   "alma": {
@@ -394,12 +394,12 @@
      1.71
     ]
    ],
-   "lidGapMm": 0.13,
+   "lidGapMm": 0.12,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.3,
    "jawDeg": 32.4,
-   "openMm": 65.6,
+   "openMm": 59.8,
    "biteN": 309
   },
   "eli": {
@@ -440,7 +440,7 @@
      1.59
     ]
    ],
-   "lidGapMm": 0.07,
+   "lidGapMm": 0.06,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.26,
@@ -463,7 +463,7 @@
      1.59
     ]
    ],
-   "lidGapMm": 0.06,
+   "lidGapMm": 0.05,
    "lidCrossMm": 0.01,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.25,
@@ -473,7 +473,7 @@
   },
   "robin": {
    "stillMm": 0,
-   "mirrorMm": 0.15,
+   "mirrorMm": 0.16,
    "oneSide": [
     [
      12.34,
@@ -486,17 +486,17 @@
      1.59
     ]
    ],
-   "lidGapMm": 0.08,
+   "lidGapMm": 0.07,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.28,
    "jawDeg": 32.4,
-   "openMm": 59.8,
+   "openMm": 58.3,
    "biteN": 309
   },
   "ian": {
    "stillMm": 0,
-   "mirrorMm": 0.21,
+   "mirrorMm": 0.23,
    "oneSide": [
     [
      12.34,
@@ -512,14 +512,14 @@
    "lidGapMm": 0.04,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
-   "lipOverlapMm": 0.27,
+   "lipOverlapMm": 0.28,
    "jawDeg": 32.4,
-   "openMm": 56.9,
+   "openMm": 53.4,
    "biteN": 309
   },
   "finn": {
    "stillMm": 0,
-   "mirrorMm": 0.14,
+   "mirrorMm": 0.15,
    "oneSide": [
     [
      12.34,
@@ -532,40 +532,40 @@
      1.59
     ]
    ],
-   "lidGapMm": 0.1,
+   "lidGapMm": 0.09,
    "lidCrossMm": 0,
    "lidInEyeMm": 0,
    "lipOverlapMm": 0.28,
    "jawDeg": 32.4,
-   "openMm": 63,
+   "openMm": 56.7,
    "biteN": 309
   }
  },
  "volume": {
-  "restMl": 2235.3,
+  "restMl": 2237.9,
   "frontalisInner": 12.42,
-  "frontalisOuter": 13.89,
+  "frontalisOuter": 13.9,
   "corrugator": -3.92,
-  "procerus": -3.66,
-  "oculiOrbital": 4.98,
-  "zygomaticusMajor": -7.12,
+  "procerus": -3.65,
+  "oculiOrbital": 4.8,
+  "zygomaticusMajor": -7.11,
   "zygomaticusMinor": -2.19,
-  "levatorLabii": 1.02,
+  "levatorLabii": 1.03,
   "levatorAlaeque": 0.07,
   "levatorAnguli": -4.57,
   "nasalis": -0.17,
   "risorius": -4.59,
   "buccinator": -3.84,
-  "orisOuter": 0.14,
-  "orisInner": -4.92,
-  "depressorAnguli": -4.7,
+  "orisOuter": 0.16,
+  "orisInner": -4.91,
+  "depressorAnguli": -4.68,
   "depressorLabii": 3.48,
-  "mentalis": -1.61,
-  "platysma": -4.71,
-  "masseter": 2.88,
+  "mentalis": -1.6,
+  "platysma": -4.68,
+  "masseter": 2.89,
   "temporalis": -0.43
  },
- "stepMs": 0.016,
- "poseMs": 2.63,
+ "stepMs": 0.018,
+ "poseMs": 3.34,
  "fails": []
 }

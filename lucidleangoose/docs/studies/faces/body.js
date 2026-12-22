@@ -1,7 +1,7 @@
 // The face on a moving body (the bin, the push). It reads the solved body and gives the signals of drive.js. Another part of the body can write
 // mesh.userData.signal (any of the fields in drive.js); what it writes there wins over the estimates here.
-import { wear } from './head.js?v=1'
-import { Reflexes } from './drive.js?v=1'
+import { wear } from './head.js?v=2'
+import { Reflexes } from './drive.js?v=2'
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export async function bodyFace(mesh, who, rest) {
   const head = await wear(mesh, who, rest), reflex = new Reflexes(head.face, who.age), s = reflex.signal, e = head.face.eyes, mid = [0, 1, 2].map(k => (e[0].at[k] + e[1].at[k]) / 2); let owed = 0, breath = 0, tired = 0, vent = .1, clear = false, shown = null
@@ -10,7 +10,7 @@ export async function bodyFace(mesh, who, rest) {
     live(dt, links, b) { head.follow(links); owed += dt; if (owed < 1 / 32) return; const h = Math.min(.1, owed); owed = 0
       let q = 0; for (const a of b.act) q += a * a; const effort = clamp((Math.sqrt(q / b.act.length) - .12) / .5) // choice: root mean square of the drives; 0.12 is quiet standing
       vent += (.1 + .9 * effort - vent) * (1 - Math.exp(-h / 12)); tired = clamp(tired + h * (effort * (1 - tired) / 60 - (1 - effort) * tired / 90)) // choice: minutes, as for whole-body work
-      const g = b.look ?? [0, .12], cy = Math.cos(g[0]), sy = Math.sin(g[0]); Object.assign(s, { effort, tired, vent, busy: b.pop > 0 ? 1 : .35 * clamp(effort * 2), arousal: .3 + .4 * effort + .2 * clamp(b.pop ?? 0), danger: b.down ? .6 : 0, gaze: [mid[0] + .7 * cy * Math.cos(g[1]), mid[1] - .7 * Math.sin(g[1]), mid[2] + .7 * sy * Math.cos(g[1])] }, mesh.userData.signal)
+      const g = b.look ?? [0, .12], cy = Math.cos(g[0]), sy = Math.sin(g[0]); Object.assign(s, { free: !b.look, effort, tired, vent, busy: b.pop > 0 ? 1 : .35 * clamp(effort * 2), arousal: .3 + .4 * effort + .2 * clamp(b.pop ?? 0), danger: b.down ? .6 : 0, gaze: [mid[0] + .7 * cy * Math.cos(g[1]), mid[1] - .7 * Math.sin(g[1]), mid[2] + .7 * sy * Math.cos(g[1])] }, mesh.userData.signal)
       breath += h * (.2 + .55 * s.vent) * 6.283; s.breath = Math.sin(breath) * (.25 + .75 * s.vent); const n = Math.ceil(h * 60); for (let i = 0; i < n; i++) { reflex.step(h / n); head.face.step(h / n) } reflex.look(head.u); const f = head.face, now = [...f.act, f.jaw.open, ...f.eyes.flatMap(e => [e.yaw * 3, e.pitch * 3])]; if (!shown || now.some((v, i) => Math.abs(v - shown[i]) > .008)) { shown = now; head.draw() } }, // no new picture when nothing moved enough to see
     push(size) { reflex.push(size) },
     see(on) { if (clear === on) return; clear = on; const m = head.skin.material; m.transparent = on; m.opacity = on ? .8 : 1; m.needsUpdate = true; head.hard.visible = !on } } // a clearer skin shows eyeballs and teeth and looks frightening
