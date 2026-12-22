@@ -31,7 +31,7 @@ impl Play {
                 // The fingers go round the cup, and the thumb comes from the other side.
                 _ => (aim([16.3, 16.3, 18.3, 21.3], [3.0, 1.0, -2.0, -5.0], [7.2; 4], [59.2; 4], if early { [-14.0, 26.0, 0.0, 0.0] } else { [17.8, -14.8, 22.8, -10.2] }), 1.06) };
             if empty { if self.pose[h] == CUP { for f in 0..4 { a[3 + 4 * f] = -12.0; a[5 + 4 * f] = -2.0; } } a[19..].copy_from_slice(&if self.pose[h] == BALL { up } else { [-14.0, 26.0, 0.0, 0.0] }); }
-            a[..3].copy_from_slice(&self.wrist[h]); b.aim[h] = Some(a); b.effort[h] = e * if !empty { (t / if matches!(self.pose[h], BALL | CUP) { 0.6 } else { 0.3 }).clamp(0.05, 1.0) } else { 1.2 };
+            a[..3].copy_from_slice(&self.wrist[h]); b.aim[h] = Some(a); b.effort[h] = e * if !empty { (t / if matches!(self.pose[h], BALL | CUP) { 0.8 } else { 0.3 }).clamp(0.05, 1.0) } else { 1.2 };
             if self.pose[h] == PINCHED && t > 0.4 { b.squeeze.push((h, 0, 4, 8.0 / b.sim.model.dim.mass)); }
             if self.pose[h] == BALL || self.pose[h] == CUP { let ball = self.pose[h] == BALL; let l = HAND_LENGTH * b.sim.model.dim.hand;
                 if empty { let r = if ball { BALL_R } else { CUP_R } * u; let x = b.at_palm(h, if ball { [0.02, -0.52, -(r + 0.0135 * l / 0.19) / l] } else { [0.153, -0.602, -(r + 0.0129 * l / 0.19) / l] });

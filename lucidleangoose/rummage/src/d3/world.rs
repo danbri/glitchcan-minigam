@@ -5,8 +5,8 @@ use super::{body::*, human::range, math::*};
 use crate::sim::Rng;
 use libm::{cos, sin, sqrt};
 pub const DT: f64 = 1.0 / 240.0; pub const SUB: usize = 8; pub const G: f64 = 9.81; pub const WALL: f64 = 0.008; pub const MAXO: usize = 3;
-/// Fingers of one hand enter the solver at this gap (m): a closing speed of 1 m/s. Neighbours that lie side by side: a quarter of it.
-const NEAR: f64 = 0.004;
+/// Fingers of one hand enter the solver at this gap (m): a closing speed of 2 m/s; with 4 mm a fast change of pose pressed 8 mm deep. When both hands move freely (the bench): 15 mm. Neighbours that lie side by side: a quarter of it.
+const NEAR: f64 = 0.008;
 const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pub const GROUND: usize = 1001; pub const OBJ: usize = 100; pub const CORE: usize = OBJ;
 
 /// One trial. The bin is an open box that is fixed to the ground. `push`: impulse on the trunk (N s, x and z) at step `when`.
@@ -273,7 +273,7 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
             if zone < 4 && me && !REAL { for j in i + 1..first { let (b2, id2, z2, p2, q2, r2) = ws[j]; if z2 == 4 || z2 == 5 { self.caps((id, id2, 1), b, b2, zone, z2, (p, q, r), (p2, q2, r2), mu, 1.0e4, 25.0); } } }
         }
         // Real hands: fingers on their neighbours, on the thumb and on the palm. Neighbours lie 3 mm in each other at rest (soft skin).
-        if body { for &(i, j, kind) in &md.within { if self.still && md.caps[i].zone > 6 { continue; } let (b, _, z, p, q, r) = ws[i]; let (b2, _, z2, p2, q2, r2) = ws[j]; let r = if kind == 1 { r - 0.003 * r / 0.009 } else { r }; self.caps_near((i, j, 3), b, b2, z, z2, (p, q, r), (p2, q2, r2), if kind == 1 { 0.2 } else { mu }, 1.0e4, 25.0, if kind == 1 { 0.25 * NEAR } else { NEAR }); } }
+        if body { for &(i, j, kind) in &md.within { if self.still && md.caps[i].zone > 6 { continue; } let (b, _, z, p, q, r) = ws[i]; let (b2, _, z2, p2, q2, r2) = ws[j]; let r = if kind == 1 { r - 0.003 * r / 0.009 } else { r }; self.caps_near((i, j, 3), b, b2, z, z2, (p, q, r), (p2, q2, r2), if kind == 1 { 0.2 } else { mu }, 1.0e4, 25.0, (if self.still { NEAR } else { 0.015 }) * if kind == 1 { 0.25 } else { 1.0 }); } }
         // Her own parts press on each other.
         if body { let e: Vec<(V3, V3, f64)> = md.parts.iter().map(|c| (self.place(c.body, c.a), self.place(c.body, c.b), c.r)).collect(); for &(i, j, z) in &md.own { let (a, b) = (&md.parts[i], &md.parts[j]); let mut p = e[i]; p.2 += z; self.caps((70 + i, j, 0), a.body, b.body, a.zone, b.zone, p, e[j], 0.4, 2.0e4, 300.0); } }
         self.walls = walls; if wake { self.asleep = false; self.calm = 0; }
