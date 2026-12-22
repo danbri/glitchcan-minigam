@@ -47,7 +47,14 @@ const read = (obj, key, d) => (Object.hasOwn(obj, key) ? obj[key] : d)
 
 async function river(canvas, host, q, route) {
   const { renderer } = await import('../../docs/studies/titan-atlas/wharf-render.js')
-  const { views } = await import('../../docs/studies/titan-atlas/wharf-layout.js')
+  const { views: riverViews, deck } = await import('../../docs/studies/titan-atlas/wharf-layout.js')
+  const views = { ...riverViews }
+  const anatomy = ['stifle', 'structure'].includes(q.get('view'))
+  if (anatomy || ['claudio', 'lookout'].includes(q.get('view'))) {
+    const { pierDog, dogViews, legViews } = await import('./claudio.js')
+    Object.assign(views, anatomy ? legViews : dogViews)
+    host.addActors = (actors) => { route.claudio = pierDog(actors, deck, anatomy) }
+  }
   const { times } = await import('../../docs/studies/titan-atlas/thames-clock.js')
   const gpu = await renderer(canvas, null, host)
   const water = { glass: 0.025, ripple: 0.42, chop: 1 }
@@ -65,6 +72,8 @@ async function river(canvas, host, q, route) {
   route.views = Object.keys(views)
   route.lensFor = (a) => views[route.view][2] * Math.max(1, Math.min(2.15, 0.92 / a))
   route.stats = gpu.stats
+  if (route.claudio) route.stats.claudio = route.claudio.stats
+  route.clearLayers = gpu.clearLayers
   route.render = (frame) => gpu.render(frame, { ...state, t: frame.time })
   return route.pose()
 }

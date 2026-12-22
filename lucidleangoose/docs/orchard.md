@@ -39,7 +39,7 @@ Five additional perturbed layouts and breeze levels yielded 30 of 30. Disabling 
 
 [World samples](../src/engine/world-samples.js) reconstruct XYZ and pack colour on the GPU. A common origin is subtracted before converting the camera to f32. Sky directions ignore translation. Three slots merge with a reversed depth test. The ring used 3,041,664 bytes at 320 × 198 and is capped at 25,166,208 bytes. This excludes render targets, drivers and pipeline storage. The [Lean model](../lean/Planet.md#atlas-surface-cache) covers projection, rebasing, sky direction, merge order, addressing and the payload bound. The shader, sampling density and visibility still require image checks.
 
-**Two distinct uses.** A survey freezes the scene, including actors, lighting and reflections. In Live, the [fixed layers](../src/engine/fixed-layer.js) cache colour and depth only at an unchanged viewpoint. At this resolution the orchard layer uses 506,880 bytes and skips 289,543 of 294,751 indexed scenery triangles on a hit. The two Thames cameras use 1,093,584 bytes combined. Sky, roofs and the skyline are reusable while the bank, boats, lights, shadows, SDF fox and birds, and water render again. Camera changes invalidate the layers. Drift’s moving city still draws its own scene live.
+**Two distinct uses.** A survey freezes the scene, including actors, lighting and reflections. In Live, the [fixed layers](../src/engine/fixed-layer.js) restore exact colour and depth at an unchanged viewpoint and reproject the original world samples on [small camera movements](atlas-worlds.md#live-camera-motion). At this resolution the orchard layer uses 506,880 bytes and skips 289,543 of 294,751 indexed scenery triangles on a hit. The two Thames cameras use 1,093,584 bytes combined. Sky, roofs and the skyline are reusable while the bank, boats, lights, shadows, SDF fox and birds, and water render again. A large move, a revision or the first stationary frame after reprojection rebuilds the layers. The memory figures above exclude the additional buffers allocated on first motion. Drift’s moving city still draws its own scene live.
 
 ### Measurements before the moving face and hands
 
@@ -69,4 +69,4 @@ SITE_ROOT=dist node scripts/atlas-nav-browser.mjs
 SITE_ROOT=dist node scripts/shell-browser.mjs
 ```
 
-Next, export static hits before actor and water passes, retain them across motion and reject newly occluded samples. Measure false foreground and missing surfaces during a pan. For Ana, replace the proximity constraint with separate fingertip contacts and measure slip before adding a second picking position and whole-body support.
+Next, prioritise exact redraws at newly exposed surfaces and thin grass. Measure false foreground and missing surfaces during a pan. For Ana, replace the proximity constraint with separate fingertip contacts and measure slip before adding a second picking position and whole-body support.

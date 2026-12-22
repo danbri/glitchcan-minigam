@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Vector3 } from 'three'
-import { grid, rebased } from '../src/engine/world-samples.js'
-import { fixedLayer } from '../src/engine/fixed-layer.js'
+import { grid, rebased, liveMatrix, liveCapacity } from '../src/engine/world-samples.js'
+import { fixedLayer, closeView } from '../src/engine/fixed-layer.js'
 
 test('each sample grid fits the byte bound in Planet.retained_ring including the ragged edge', () => {
   for (const w of [1, 511, 512, 513, 1111, 2160, 4096, 16384])
@@ -86,4 +86,27 @@ test('static layer reuses both depth and colour, with camera, lighting and resiz
   assert.equal(draws, 7)
   cache.release()
   assert.equal(disposed, 4)
+})
+
+test('live hits restore a reflected or ordinary camera, with translation only for surfaces', () => {
+  assert.equal(liveCapacity, 2 ** 21)
+  for (const sign of [1, -1]) {
+    const src = { eye: [2575000, sign * 18, 3], rt: [1, 0, 0], up: [0, sign, 0], fw: [0, 0, -1] }
+    const a = 0.013,
+      x = Math.cos(a),
+      z = Math.sin(a)
+    const to = { ...src, eye: [2575000.002, sign * 18.003, 3], rt: [x, 0, z], fw: [z, 0, -x] }
+    assert.ok(closeView(src, to, 0.004))
+    assert.ok(!closeView(src, to, 0.003))
+    assert.ok(!closeView(src, { ...to, up: [0, -sign, 0] }, 0.01))
+    const old = new Matrix4().fromArray(new Float32Array(liveMatrix(src)))
+    const now = new Matrix4().fromArray(new Float32Array(liveMatrix(to, src.eye)))
+    const hit = new Vector3(0.221, 0.3, -4).applyMatrix4(old)
+    const axes = [to.rt, to.up, to.fw]
+    const rel = hit.clone().sub(new Vector3(0.002, 0.003 * sign, 0))
+    const expected = new Vector3(...axes.map((v) => rel.dot(new Vector3(...v))))
+    assert.ok(hit.clone().applyMatrix4(now).distanceTo(expected) < 1e-6)
+    const sky = new Vector3(...axes.map((v) => hit.dot(new Vector3(...v)))).normalize()
+    assert.ok(hit.transformDirection(now).distanceTo(sky) < 1e-6)
+  }
 })

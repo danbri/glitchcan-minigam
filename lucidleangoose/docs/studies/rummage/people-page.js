@@ -1,8 +1,8 @@
 // The twelve bodies side by side in their rest pose: the picture of each person and the contact shapes of the solver. Nothing moves here.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from './figure.js?v=3'
-import { PEOPLE } from './people.js?v=2'
-import { wear } from '../faces/head.js?v=5'
+import { PEOPLE } from './people.js?v=3'
+import { wear } from '../faces/head.js?v=8'
 const $ = s => document.querySelector(s), canvas = $('#world'), stage = $('#stage'), says = $('#says'), view = { yaw: -.12, pitch: .2, far: 1 }
 $('tbody').append(...PEOPLE.map(p => { const r = document.createElement('tr'), a = Object.assign(document.createElement('a'), { href: 'ana.html?who=' + p.name.toLowerCase(), textContent: p.name }); for (const c of [a, p.age, p.tall.toFixed(2) + ' m', p.mass.toFixed(0) + ' kg']) { const d = document.createElement('td'); d.append(c); r.append(d) } return r }))
 let gl, scene, camera, dirty = true
@@ -27,6 +27,6 @@ try {
   const r = await fetch('ana.wasm?v=7'); if (!r.ok) throw Error('ana.wasm'); const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; requestAnimationFrame(draw); const all = []
   for (const [i, p] of PEOPLE.entries()) { says.textContent = `Loading ${i + 1} of ${PEOPLE.length}`; w.bin_who(i); const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))), g = new T.Group(), hard = new T.Group()
     for (let c = 0; c < w.bin_caps(); c++) { const v = Array.from({ length: 8 }, (_, k) => w.bin_cap(c, k)), o = rest[v[0]]; hard.add(capsule([0, 1, 2].map(k => o[k] + v[1 + k]), [0, 1, 2].map(k => o[k] + v[4 + k]), v[7])) } hard.visible = false; all.push(hard)
-    g.userData.i = i; g.scale.setScalar(p.len); g.position.set(...spots(i)); const tag = label(p.name); tag.position.y = (p.tall + .1) / p.len; tag.scale.multiplyScalar(1 / p.len); const body = await figure(p, rest); await wear(body, p, rest).catch(e => console.error(e)); g.add(body, hard, tag); scene.add(g); dirty = true; await new Promise(f => setTimeout(f)) }
+    g.userData.i = i; g.scale.setScalar(p.len); g.position.set(...spots(i)); const tag = label(p.name); tag.position.y = (p.tall + .1) / p.len; tag.scale.multiplyScalar(1 / p.len); const body = await figure(p, rest); await wear(body, p, rest, { light: true, hair: { level: 'middle', most: 9000 } }).catch(e => console.error(e)); g.add(body, hard, tag); scene.add(g); dirty = true; await new Promise(f => setTimeout(f)) }
   says.textContent = ''; $('#solid').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); for (const h of all) h.visible = on; dirty = true }; window.__people = { view, scene, redraw: () => { dirty = true } }
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }

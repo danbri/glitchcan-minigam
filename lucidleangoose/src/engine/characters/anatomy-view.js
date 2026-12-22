@@ -132,7 +132,7 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
     joints.push({ id: 'neck', kind: 'joint', name: 'Neck (pitch)', socket: 'hinge', at: r3(T(head.base)), axis: r3(across), plane: { u: r3(down), v: r3(ahead), offset: 0 }, reach: +(0.5 * head.length).toFixed(3), angle: +neck.angle.toFixed(4), rest: neck.rest, lo: neck.lo, hi: neck.hi, rate: +neck.rate.toFixed(4), torque: +(neck.torque ?? 0).toPrecision(4), density: boneDensity })
     joints.push({ id: 'yaw', kind: 'joint', name: 'Neck (turn)', socket: 'hinge', at: r3(skull), axis: r3(D([0, 1, 0])), plane: { u: r3(ahead), v: r3(across), offset: 0 }, reach: +head.radius.toFixed(3), angle: +yaw.angle.toFixed(4), rest: 0, lo: yaw.lo, hi: yaw.hi, rate: +yaw.rate.toFixed(4), torque: +(yaw.torque ?? 0).toPrecision(4), density: boneDensity })
   }
-  // muscles: Hill-type, one joint each; the length of the muscle-tendon unit is the simulation's (inspect)
+  // muscles: Hill-type, primary joint and optional proximal joint; the length of the muscle-tendon unit is the simulation's (inspect)
   for (const m of sim.muscles) {
     const x = liveMuscle.get(m.name)
     const L = x.length
@@ -141,6 +141,7 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
       kind: 'muscle',
       name: muscleName(m.name),
       joint: x.joint,
+      ...(x.route?.proximal && { proximal: x.route.proximal, forceSample: x.route.forceSample }),
       drawn: x.drawn,
       activation: +x.activation.toFixed(4),
       command: +(x.excitation ?? 0).toFixed(4),
@@ -163,7 +164,7 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
         span: +(x.span ?? len(sub(x.insertion, x.origin))).toFixed(3),
         radius: m.radius,
         thick: +m.thick.toFixed(4),
-        mass: +(m.mass ?? 0).toFixed(1),
+        mass: +(m.mass ?? 0).toPrecision(5),
       })
       for (const [k, a, b] of [[1, x.origin, belly], [2, belly, x.insertion]]) {
         const length = len(sub(b, a))
@@ -175,7 +176,7 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
   for (const f of live.fat) {
     const d = soft === 'cpu' ? sub(f.position, f.home) : null // on the GPU the position is the home: no readback
     const size = (f.radii[0] + f.radii[1] + f.radii[2]) / 3
-    fat.push({ id: f.id, kind: 'fat', name: fatName(f.id), home: r3(f.home), at: r3(f.position), radii: f.radii, displacement: d && r3(d), lag: d && +len(d).toFixed(4), lag_share: d && +(len(d) / size).toFixed(4), mass: +f.mass.toFixed(1), density: MATERIALS.fat.density })
+    fat.push({ id: f.id, kind: 'fat', name: fatName(f.id), home: r3(f.home), at: r3(f.position), radii: f.radii, displacement: d && r3(d), lag: d && +len(d).toFixed(4), lag_share: d && +(len(d) / size).toFixed(4), mass: +f.mass.toPrecision(5), density: MATERIALS.fat.density })
   }
   return { character: id, name, height, soft, time: +(live.time ?? sim.time ?? 0).toFixed(3), frame: 'actor: metres, +Y up, +Z forward', bones, joints, muscles, tendons, fat }
 }
@@ -308,7 +309,7 @@ export function anatomySummary(state, { kinds = null, part = null } = {}) {
   if (want('joints'))
     out.joints = keep(state.joints).map(({ id, name, socket, at, angle, rest, lo, hi, rate, torque }) => ({ id, name, socket, at, angle_deg: deg(angle), rest_deg: deg(rest), limits_deg: [deg(lo), deg(hi)], rate_deg_s: deg(rate), torque_nm: torque }))
   if (want('muscles'))
-    out.muscles = keep(state.muscles).map(({ id, name, joint, drawn, activation, command, force, force_share, length, rest_length, length_ratio, direction, belly, density, mass }) => ({ id, name, joint, drawn, activation, command, force_n: force, force_share, length_m: length, rest_length_m: rest_length, length_ratio, ...(direction ? { contraction_direction: direction, belly } : {}), density, ...(mass ? { mass } : {}) }))
+    out.muscles = keep(state.muscles).map(({ id, name, joint, proximal, forceSample, drawn, activation, command, force, force_share, length, rest_length, length_ratio, direction, belly, density, mass }) => ({ id, name, joint, ...(proximal && {proximal, forceSample}), drawn, activation, command, force_n: force, force_share, length_m: length, rest_length_m: rest_length, length_ratio, ...(direction ? { contraction_direction: direction, belly } : {}), density, ...(mass ? { mass } : {}) }))
   if (want('sinew')) out.tendons = keep(state.tendons).map(({ id, name, muscle, length, rest_length, tension, tension_share, density }) => ({ id, name, muscle, length_m: length, rest_length_m: rest_length, tension_n: tension, tension_share, density }))
   if (want('fat')) out.fat = keep(state.fat).map(({ id, name, home, at, displacement, lag, mass, density }) => ({ id, name, home, at, displacement, lag_m: lag, mass, density }))
   if (want('fat') && state.volumes?.length)

@@ -1,0 +1,76 @@
+{
+ "own times": {
+  "fricatives, affricates": {
+   "n": 336,
+   "closer": 21,
+   "shape": -9
+  },
+  "W": {
+   "n": 76,
+   "closer": 15,
+   "shape": 9
+  },
+  "R": {
+   "n": 89,
+   "closer": 21,
+   "shape": 14
+  },
+  "L": {
+   "n": 91,
+   "closer": 21,
+   "shape": 2
+  },
+  "stops": {
+   "n": 327,
+   "closer": -7,
+   "shape": -11
+  },
+  "nasals": {
+   "n": 117,
+   "closer": 8,
+   "shape": 19
+  },
+  "Y": {
+   "n": 24,
+   "closer": 26,
+   "shape": 11
+  }
+ },
+ "recorded times": {
+  "fricatives, affricates": {
+   "n": 335,
+   "closer": 17,
+   "shape": -9
+  },
+  "W": {
+   "n": 76,
+   "closer": 6,
+   "shape": 0
+  },
+  "R": {
+   "n": 89,
+   "closer": 17,
+   "shape": 1
+  },
+  "L": {
+   "n": 91,
+   "closer": 19,
+   "shape": -5
+  },
+  "stops": {
+   "n": 327,
+   "closer": 5,
+   "shape": -2
+  },
+  "nasals": {
+   "n": 114,
+   "closer": 10,
+   "shape": -9
+  },
+  "Y": {
+   "n": 24,
+   "closer": 23,
+   "shape": 5
+  }
+ }
+}

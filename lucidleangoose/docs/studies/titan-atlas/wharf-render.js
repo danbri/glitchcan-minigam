@@ -69,6 +69,7 @@ export async function renderer(canvas, fail, host = null) {
   const clock = make(32, U.UNIFORM)
   const measurement = make(96, U.STORAGE | U.COPY_SRC)
   const actors = wildlife()
+  host?.addActors?.(actors)
   const loads = [district(host?.london), company(device, hdr, measurement, actors)]
   const sample = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
   const cube = device.createTexture({
@@ -201,7 +202,7 @@ export async function renderer(canvas, fail, host = null) {
   ]
   const lights = store(new Float32Array(city.shore.lights))
   const lampGroups = frames.map((u) => bind(lamps, [u]))
-  const fixed = [fixedLayer(device, hdr), fixedLayer(device, hdr)]
+  const fixed = [0, 1].map(() => fixedLayer(device, hdr, { maxShift: 0.65 }))
   const stats = {
     layers: fixed.map(layer => layer.stats),
     ...city.counts,
@@ -347,12 +348,13 @@ export async function renderer(canvas, fail, host = null) {
       // Boat, lamps, bank shadows and wildlife remain live in both cameras.
       const original = host?.mode?.() === 'source'
       if (!original) {
-        fixed[i].draw(cmd, cameras[i], v.c.tex, v.z.tex, [hour, sea, wind], () => {
+        const frame = { ...cameras[i], lens: [h / (w * f), 1 / f, 0, 0] }
+        fixed[i].draw(cmd, frame, v.c.tex, v.z.tex, [hour, sea, wind], () => {
           const buildings = open(cmd, v.c.view, v.z)
           run(buildings, back, skyViews[i])
           for (let j = 1; j < draws.length; j++) draws[j](buildings, i)
           buildings.end()
-        })
+        }, (host?.mode?.() ?? 'live') === 'live')
       }
       const front = open(cmd, v.c.view, v.z, original ? 'clear' : 'load')
       if (original) {
@@ -394,7 +396,7 @@ export async function renderer(canvas, fail, host = null) {
     read.destroy()
     return code === 0xffffffff
       ? null
-      : { actor: ['', 'Fox', 'Gull', 'Gull'][code & 15], range: (code >>> 4) / 1000 }
+      : { actor: actors.find(a => a.code === (code & 15))?.name, range: (code >>> 4) / 1000 }
   }
-  return { render, probe, stats, device }
+  return { render, probe, stats, device, clearLayers: () => fixed.forEach(layer => layer.invalidate()) }
 }
