@@ -1,0 +1,4 @@
+job ana-chances seed 5 minutes 20 commit 990bb7c852a155dc7716da1d277deccd1a608007
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+30 rounds in 1227 s; wins over all cells: practised 52.2 %, script 28.0 %

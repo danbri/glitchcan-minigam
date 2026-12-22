@@ -1,0 +1,4 @@
+job ana-chances seed 4 minutes 20 commit 990bb7c852a155dc7716da1d277deccd1a608007
+4
+model name	: AMD EPYC 7763 64-Core Processor
+47 rounds in 1204 s; wins over all cells: practised 49.5 %, script 29.2 %
