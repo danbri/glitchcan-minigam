@@ -1,0 +1,9 @@
+//! Tune the scripted opponent on practice cases (cross-entropy search), then print its parameters. script <minutes>
+use rummage::{sim::*, task::*};
+fn wins(p: [f64; 14], set: Set, n: usize, seed: u64) -> usize { std::thread::scope(|s| { let h: Vec<_> = (0..4).map(|w| s.spawn(move || { let mut win = 0; for i in (w..n).step_by(4) { let mut r = Rng(seed + 7919 * i as u64); let mut e = Env::new(draw(set, &mut r), None); let mut c = Script::new(p); while !e.done { let u = c.act(&e); e.step(&u); } win += e.won as usize; } win })).collect(); h.into_iter().map(|h| h.join().unwrap()).sum() }) }
+fn main() { let min: f64 = std::env::args().nth(1).unwrap().parse().unwrap(); let t = std::time::Instant::now(); let mut rng = Rng(5); let mut mean = P0; let mut sd = [0.05, 0.03, 0.03, 0.05, 0.12, 0.1, 0.12, 0.7, 0.25, 0.25, 0.15, 0.4, 0.04, 8.0]; let mut g = 0;
+    println!("start {}/400", wins(P0, Set::Practice, 400, 500_000));
+    while t.elapsed().as_secs_f64() < min * 60.0 { g += 1; let mut pop: Vec<(usize, [f64; 14])> = (0..24).map(|k| { let mut p = mean; if k > 0 { for i in 0..14 { p[i] += sd[i] * rng.normal(); } } for i in [4, 5, 6, 7, 10, 11, 12] { p[i] = p[i].max(0.02); } (wins(p, Set::Practice, 96, 600_000 + g * 1_000_003), p) }).collect();
+        pop.sort_by(|a, b| b.0.cmp(&a.0)); for i in 0..14 { let m = pop[..6].iter().map(|x| x.1[i]).sum::<f64>() / 6.0; let v = pop[..6].iter().map(|x| (x.1[i] - m).powi(2)).sum::<f64>() / 6.0; mean[i] = 0.3 * mean[i] + 0.7 * m; sd[i] = 0.4 * sd[i] + 0.6 * (v.sqrt() + 0.02 * P0[i].abs().max(0.05)); }
+        println!("gen {g} best {}/96 mean {}/96 {:.0}s", pop[0].0, pop.iter().map(|x| x.0).sum::<usize>() / 24, t.elapsed().as_secs_f64()); }
+    println!("{mean:.4?}"); for s in [Set::Practice, Set::Height, Set::Place, Set::Strength, Set::All] { println!("{s:?} {}/400", wins(mean, s, 400, 500_000)); } }
