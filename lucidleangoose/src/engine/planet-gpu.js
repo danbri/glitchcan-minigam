@@ -27,7 +27,7 @@ const metadata = (site, lots) => {
 
 // Allocate once, including all bind groups. No GPU draw data come back to JS.
 // The two small readbacks are the datum/sensor record and the indirect header.
-export async function planetGPU(canvas, site, lots, fail) {
+export async function planetGPU(canvas, site, lots, fail, createMarket) {
   if (!navigator.gpu) throw Error('WebGPU is unavailable in this browser.')
   const adapter = await navigator.gpu.requestAdapter()
   if (!adapter) throw Error('No WebGPU adapter found.')
@@ -155,15 +155,20 @@ export async function planetGPU(canvas, site, lots, fail) {
     prepared = false,
     priorCells = [],
     lotsReady = false
+  let market
+  const inMarket = (frame) => site.mode === 6 && Math.hypot(...frame.eye) < 125
+  const lens = (frame, w, h) =>
+    inMarket(frame) ? Math.min(0.83, Math.max(0.426, (0.456 * h) / w)) : lensScale(w, h)
   const clear = new Uint32Array(20)
   clear[16] = clear[17] = 0xffffffff
-  function constants({ eye, fw, rt, up }, prev, w, h, mask = 0, fillLots = false) {
-    const f = lensScale(w, h)
+  function constants(frame, prev, w, h, mask = 0, fillLots = false, output = uniform) {
+    const { eye, fw, rt, up } = frame
+    const f = lens(frame, w, h)
     write(
-      uniform,
+      output,
       new Float32Array([
         ...eye,
-        0,
+        frame.time ?? 0,
         ...fw,
         f,
         ...rt,
@@ -175,7 +180,7 @@ export async function planetGPU(canvas, site, lots, fail) {
         ...site.E,
         seed,
         ...site.S,
-        count,
+        inMarket(frame) ? 0 : count,
         ...high,
         datum,
         ...low,
@@ -213,6 +218,10 @@ export async function planetGPU(canvas, site, lots, fail) {
     const result = available.then(async () => {
       site = next
       ;({ high, low, count, seed, light } = metadata(site, lots))
+      if (site.mode === 6 && !market) {
+        market = await createMarket({ device, format, measurement, uniform, make, write })
+        stats.market = market.summary
+      }
       stats.bodies = count
       plan = terrainCache()
       prepared = false
@@ -231,8 +240,9 @@ export async function planetGPU(canvas, site, lots, fail) {
     // Anchor each size class to its own grid. Distant objects and buildings
     // do not need rebuilding each time we cross a 64 mm stone cell.
     let mask = 0
-    const fillLots = !init && !lotsReady
-    if (!init && p[1] < 8000 && Math.hypot(...p) < 390000) {
+    const local = inMarket(frame)
+    const fillLots = !local && !init && !lotsReady
+    if (!local && !init && p[1] < 8000 && Math.hypot(...p) < 390000) {
       for (let i = 0; i < 5; i++) {
         const size = Math.fround(0.064 * 4 ** i)
         const key = [p[0], p[2]].map((v) => Math.floor(Math.fround(Math.fround(v) / size))).join(':')
@@ -242,6 +252,7 @@ export async function planetGPU(canvas, site, lots, fail) {
         }
       }
     }
+    stats.bodies = local ? 0 : count
     stats.stoneBands = mask
     constants(frame, previous, canvas.width, canvas.height, mask, fillLots)
     write(measurement, clear)
@@ -255,7 +266,17 @@ export async function planetGPU(canvas, site, lots, fail) {
       run.glacier(pass, 40, 19, 25)
       prepared = true
     }
-    run.probe(pass, Math.ceil(count / 64))
+    run.probe(pass, local ? 1 : Math.ceil(count / 64))
+    if (!init && local)
+      market.sense(
+        cmd,
+        pass,
+        frame,
+        previous,
+        lens(frame, canvas.width, canvas.height),
+        canvas.width,
+        canvas.height,
+      )
     run.resolve(pass, 1)
     pass.end()
     cmd.copyBufferToBuffer(measurement, 0, readback, 0, 80)
@@ -292,6 +313,21 @@ export async function planetGPU(canvas, site, lots, fail) {
     const w = canvas.width,
       h = canvas.height
     constants(frame, frame.eye, w, h)
+    if (inMarket(frame)) {
+      const cmd = device.createCommandEncoder()
+      market.render(
+        cmd,
+        context.getCurrentTexture().createView(),
+        frame,
+        lens(frame, w, h),
+        w,
+        h,
+        constants,
+      )
+      device.queue.submit([cmd.finish()])
+      stats.frames++
+      return
+    }
     if (!depth || depth.width !== w || depth.height !== h) {
       depth?.destroy()
       depth = device.createTexture({

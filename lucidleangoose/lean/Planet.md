@@ -98,3 +98,11 @@ proves that the smaller W gives the larger `0.018 / W`. This is the
 These proofs use exact rationals. Check the packed transforms, unit
 directions, ray hits, near clipping and `depth32float` rounding separately.
 Two distinct depths can round to the same value.
+
+The Orchid Walk probe reduces the old actor gap and eight trial samples
+across eligible regions. It starts both minima at 55,000 µm and stops
+when trial + 10 µm is smaller than old. `Planet.actor_escape` and
+`Planet.actor_stop` check the integer comparison under union. A second
+part of Parkie used to prevent retreat from a deeper contact. The browser
+test reproduces that ray. The sampling interval, bounds, moving poses
+and WGSL conversion from floats to micrometres remain empirical.

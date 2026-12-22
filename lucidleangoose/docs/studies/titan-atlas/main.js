@@ -1,3 +1,4 @@
+import { nightMarket } from './market.js'
 import { planetGPU } from '../../../src/engine/planet-gpu.js'
 import { driftLots } from '../../../src/worlds/drift-splat-sites.js'
 import { bind } from './controls.js'
@@ -16,10 +17,13 @@ const names = [
   'Dome',
   'Spire',
   'Turret',
-  '',
-  '',
+  'Squibb',
+  'Parkie',
   'Lantern',
   'Trunk',
+  'Settler',
+  'Android',
+  'Architecture',
 ]
 let gpu,
   pilot,
@@ -55,7 +59,10 @@ async function change({ point, view }) {
   site = next
   pilot = new Pilot(site, sample)
   if (view === 'free') pilot.rebase(previous)
-  else if (view === 'tour') {
+  else if (view === 'tour' && site.mode === 6) {
+    pilot.jump('land')
+    coords.set('view', 'land')
+  } else if (view === 'tour') {
     pilot.tour()
     coords.set('tour', '1')
   } else {
@@ -96,6 +103,10 @@ const ui = bind({
     jumped = true
   }),
   tour: act(() => {
+    if (site.mode === 6 && !pilot.run && pilot.eye.length() < 125) {
+      still = !still
+      return
+    }
     if (pilot.orbitRight) return centre('tour')
     if (pilot.run) pilot.run.pause(!pilot.run.paused)
     else {
@@ -126,7 +137,8 @@ function resize() {
 async function draw() {
   const token = serial
   const pose = pilot.frame()
-  const from = jumped ? pose.eye : lastFrame.eye
+  pose.time = elapsed
+  const from = jumped || !lastFrame ? pose.eye : lastFrame.eye
   const probe = await gpu.sense(pose, from)
   if (token !== serial) {
     // While a drag is still arriving, present the most recent completed
@@ -150,16 +162,24 @@ async function draw() {
       : (names[reading.object] || 'Surface') + ' · ' + reading.range.toFixed(2) + ' m'
   ui.update({
     mode: !pilot.run ? 'free' : pilot.run.paused ? 'paused' : 'tour',
+    market: site.mode === 6 && !pilot.run && pilot.eye.length() < 125,
+    still,
     view: pilot.view,
     altitude: reading.altitude,
     sense,
   })
 }
+let still = query.has('time') || matchMedia('(prefers-reduced-motion: reduce)').matches
+let elapsed = Number(query.get('time')) || 0
 async function tick(now) {
   if (failed) return
   const dt = Math.min(0.12, Math.max(0, (now - clock) / 1000))
   clock = now
   ui.poll(dt)
+  if (site.mode === 6 && !still && !document.hidden && pilot.eye.length() < 125 && !pilot.run?.paused) {
+    elapsed += dt
+    dirty = true
+  }
   if (!pending && dirty && !pilot.run && !pilot.view) select(pilot.nextChart(), 'free')
   if (pending) await change(pending)
   if (pilot.run && !pilot.run.paused) {
@@ -176,11 +196,11 @@ async function tick(now) {
   requestAnimationFrame((t) => tick(t).catch(fail))
 }
 async function main() {
-  gpu = await planetGPU(canvas, site, driftLots(), fail)
+  gpu = await planetGPU(canvas, site, driftLots(), fail, nightMarket)
   reading = await gpu.relocate(site)
   pilot = new Pilot(site, reading)
   pilot.jump(query.get('view') || 'land')
-  if (query.get('tour') === '1') pilot.tour()
+  if (query.get('tour') === '1' && site.mode !== 6) pilot.tour()
   window.onresize = () => (dirty = true)
   window.atlas = {
     get site() {

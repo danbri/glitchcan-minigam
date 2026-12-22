@@ -158,3 +158,5 @@ import AirExit
 #print axioms Planet.actor_beyond
 #print axioms Planet.actor_forward
 #print axioms Planet.reversedDepth_order
+#print axioms Planet.actor_escape
+#print axioms Planet.actor_stop

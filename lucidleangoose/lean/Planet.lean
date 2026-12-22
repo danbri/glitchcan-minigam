@@ -244,6 +244,20 @@ theorem reversedDepth_order (a b : Rat) (ha : 0 < a) (hb : 0 < b) :
   rw [Rat.lt_div_iff ha, swap, Rat.div_lt_iff hb,
       Rat.mul_lt_mul_left (show (0 : Rat) < 18 / 1000 by grind)]
 
+/-- The sampled sweep reduces *all* actors before testing a movement.
+    With a positive inside margin in micrometres and allowance for rounding,
+    a newly approached detail cannot trap an eye escaping a deeper contact.
+    Here a and b can each be the minimum of a whole subtree. -/
+theorem actor_escape (a b nextA nextB : Int)
+    (ha : min a b ≤ nextA + 10) (hb : min a b ≤ nextB + 10) :
+    ¬ (min nextA nextB + 10 < min 55000 (min a b)) := by omega
+
+/-- Once inside the clearance, a sample deeper than the previous union
+    minimum (including the allowance) must stop the move. -/
+theorem actor_stop (before sample other : Int)
+    (inside : sample + 10 < 55000) (deeper : sample + 10 < before) :
+    min sample other + 10 < min 55000 before := by omega
+
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=
   .min (.min (.var "ground") (.var "ice")) (.min (.var "pebble") (.var "prop"))
