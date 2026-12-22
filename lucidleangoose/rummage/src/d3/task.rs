@@ -7,7 +7,7 @@ use std::sync::Arc;
 pub const NACT: usize = NJ + 4;
 /// What she believes: core (x, y, z), rim height, near wall, side of the bin. It is her own network output of the step before.
 pub const NBEL: usize = 6;
-pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1; pub const NOWN: usize = NBODY + 2 * NBEL; // senses without sight, with the belief
+pub const NT: usize = 11; pub const NBODY: usize = 3 * NM + 3 * NT + 6 + 8 + 6 + 11 + 9 + 1 + 6; pub const NOWN: usize = NBODY + 2 * NBEL; // senses without sight, with the belief
 pub const NOBS: usize = NOWN + eye::NIMG; pub const NPRIV: usize = NOWN + 34;
 pub const LIMIT: usize = 300; pub const HOLD: usize = 10;
 /// Groups of senses that a test can remove.
@@ -24,12 +24,12 @@ pub fn draw(set: Set, r: &mut Rng) -> Case {
     Case { rim, core, strength, push, when, near: r.range(0.27, 0.33), side: r.range(0.04, 0.18), width: r.range(0.32, 0.38), span: r.range(0.34, 0.42), depth: r.range(0.20, 0.26), turn: r.range(-3.1, 3.1), mu: r.range(0.6, 1.0), junk: (r.u() * 3.0) as usize, light: 1.0, seed: r.next() }
 }
 #[derive(Clone)] pub struct Env {
-    pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>,
+    pub sim: Sim, pub t: usize, pub held: usize, pub touch: [f64; NT], shear: [f64; 6], fast: [f64; NT], slow: [f64; NT], last: [f64; 11], pub feet: [f64; 8], pub image: Vec<f32>, coming: Vec<f32>, rng: Rng, rays: Arc<Vec<V3>>, pub view: eye::Gaze, next: eye::Gaze,
     pub belief: [f64; NBEL], pub done: bool, pub won: bool, pub fell: bool, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
-        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), belief: [0.0; NBEL], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let g = eye::gaze(&sim, add(origin, [0.42, 0.45, 0.11])); let mut e = Env { sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], done: false, won: false, fell: false, had: false, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -43,7 +43,7 @@ impl Env {
         if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); } let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.35 { 170 } else { 110 }; e
     }
     /// A new image each 100 ms. What she sees is one image old.
-    fn see(&mut self) { let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&self.sim, &self.rays, &mut col); if self.cut == Cut::Sight { col = [[0.33; 3]; eye::NPIX]; } std::mem::swap(&mut self.image, &mut self.coming); eye::nerve(&col, &mut self.rng, &mut self.coming); }
+    fn see(&mut self) { let mut col = [[0.0; 3]; eye::NPIX]; self.view = self.next; self.next = eye::gaze(&self.sim, self.believed_core()); eye::look(&self.sim, &self.next, &self.rays, &mut col); if self.cut == Cut::Sight { col = [[0.33; 3]; eye::NPIX]; } std::mem::swap(&mut self.image, &mut self.coming); eye::nerve(&col, &mut self.rng, &mut self.coming); }
     /// The thumb and a finger press the core from opposite sides.
     pub fn gripped(&self) -> bool { let mut n = [[0.0; 3]; 2]; for c in &self.sim.contacts { if c.b == CORE && (c.a == THUMB || c.a == FINGER || c.a == FINGER2) { let k = (c.a == THUMB) as usize; n[k] = add(n[k], mul(c.n, c.lam[0] / DT)); } } let (a, b) = (len(n[0]), len(n[1])); a > 0.3 && b > 0.3 && dot(n[0], n[1]) < -0.3 * a * b }
     /// The point where she must press to stop is inside the soles.
@@ -72,9 +72,9 @@ impl Env {
     /// Her own hand from her joint angles and her known limb lengths, from a point between her feet: place, fingers direction, palm direction.
     pub fn hand(&self) -> [f64; 9] { let g = sub(self.sim.grip(), self.origin); let r = &self.sim.kin.r[PALM]; [g[0], g[1], g[2], -r[0][1], -r[1][1], -r[2][1], -r[0][2], -r[1][2], -r[2][2]] }
     /// The truth behind the belief. The training judge uses it as the target; the policy never gets it.
-    pub fn truth(&self) -> [f64; NBEL] { let k = sub(self.sim.objs[0].x, self.origin); let c = &self.sim.case; Self::scale([k[0], k[1], k[2], c.rim, c.near - self.origin[0], c.side - self.origin[2]]) }
+    pub fn truth(&self) -> [f64; NBEL] { let k = sub(self.sim.objs[0].x, self.origin); let c = &self.sim.case; Self::scale([k[0], k[1] + self.origin[1], k[2], c.rim, c.near - self.origin[0], c.side - self.origin[2]]) }
     fn scale(k: [f64; NBEL]) -> [f64; NBEL] { [(k[0] - 0.42) * 6.0, (k[1] - 0.45) * 5.0, (k[2] - 0.11) * 6.0, (k[3] - 0.67) * 8.0, (k[4] - 0.25) * 8.0, (k[5] - 0.11) * 8.0] }
-    pub fn believed_core(&self) -> V3 { let b = &self.belief; add(self.origin, [b[0] / 6.0 + 0.42, b[1] / 5.0 + 0.45, b[2] / 6.0 + 0.11]) }
+    pub fn believed_core(&self) -> V3 { let b = &self.belief; add(self.origin, [b[0] / 6.0 + 0.42, b[1] / 5.0 + 0.45 - self.origin[1], b[2] / 6.0 + 0.11]) }
     /// The senses: muscles, touch, feet, balance, memory of the last touch, own hand, belief, sight.
     pub fn sense(&self, o: &mut [f32]) {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
@@ -84,7 +84,7 @@ impl Env {
         let b = cut == Cut::Balance; let r = &s.kin.r[CHEST]; put(2.0 * r[1][0], b); put(2.0 * (r[1][1] - 0.8), b); put(2.0 * r[1][2], b); let w = tmv(r, s.kin.vel[CHEST].w); for a in 0..3 { put(0.7 * w[a], b); }
         for (i, x) in self.last.iter().enumerate() { put(if i == 10 { *x } else if i < 3 { 3.0 * (x - [0.42, 0.5, 0.11][i]) * self.last[10] } else { *x }, t); }
         let h = self.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); for i in 0..9 { put(if i < 3 { g[i] } else { h[i] }, cut == Cut::Hand); }
-        put(self.t as f64 / 150.0 - 1.0, false);
+        put(self.t as f64 / 150.0 - 1.0, false); let v = &self.view; let a = Self::scale([v.at[0] - self.origin[0], v.at[1], v.at[2] - self.origin[2], 0.67, 0.25, 0.11]); for i in 0..3 { put(a[i], false); } for i in 0..3 { put(4.0 * (v.o[i] - self.origin[i] * (i != 1) as u8 as f64 - [0.2, 1.35, 0.0][i]), false); }
         for x in self.belief { put(x, false); } for i in 0..3 { put(self.belief[i] - g[i], false); } put(self.belief[3] - (h[1] - 0.67) * 8.0, false); put(self.belief[4] - (h[0] - 0.25) * 8.0, false); put(self.belief[5] - (h[2] - 0.11) * 8.0, false); }
         if o.len() >= NOBS { o[NOWN..NOBS].copy_from_slice(&self.image); }
     }
@@ -106,13 +106,18 @@ pub fn drive(a: &[f32]) -> [f64; NM] {
 /// judges what it holds by the angles of the digits, and lifts or tries another place.
 pub const NS: usize = 21;
 #[derive(Clone, Debug)] pub struct Script { pub p: [f64; NS], pub phase: u8, t: f64, pub est: V3, seen: f64, tries: usize, pub goal: V3, base: V3, sum: V3 }
-/// red level, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
-pub const P0: [f64; NS] = [0.9, 0.3, 0.87, 0.30, 0.25, 0.40, 1.2, -0.35, 0.55, 0.35, 300.0, 60.0, 6.0, 0.6, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
+/// how much redder than its surround, pull of a new sight, height over the bin, speed down, contact level, close time, squeeze, narrowest, widest, lift speed, hand stiffness, hand damping, turning stiffness, opening, retry step x, retry step z, offset x, offset z, look time, usual core height, integral gain
+pub const P0: [f64; NS] = [0.5, 0.3, 0.87, 0.30, 0.25, 0.40, 1.2, -0.35, 0.55, 0.35, 300.0, 60.0, 6.0, 0.6, 0.04, 0.04, 0.0, 0.0, 0.7, 0.42, 400.0];
 impl Script {
     pub fn new(p: [f64; NS]) -> Script { Script { p, phase: 0, t: 0.0, est: [0.44, p[19], 0.11], seen: 0.0, tries: 0, goal: [0.0; 3], base: [0.0; 3], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) { // the detector
-        let p = &self.p; let r = &e.sim.kin.r[HEAD]; let o = e.sim.place(HEAD, EYES); let (mut s, mut w) = ([0.0; 3], 0.0); for f in [1usize, 0] { for n in f * eye::W * eye::H..(f + 1) * eye::W * eye::H { let red = e.image[2 * n + 1] as f64; if red > p[0] { let d = mv(r, mul(add(e.rays[4 * n], e.rays[4 * n + 3]), 0.5)); if d[1] < -0.2 { let x = add(o, mul(d, (p[19] - o[1]) / d[1])); if x[0] > 0.2 && x[0] < 0.75 && x[2] > -0.25 && x[2] < 0.45 { let k = (red - p[0]).min(1.5); s = add(s, mul(x, k)); w += k; } } } } if w > 0.3 { break; } }
+        let p = &self.p; let g = &e.view; let (nc, nr, _) = eye::FIELDS[1]; let at = |x: usize, y: usize| e.image[2 * (eye::WIDE + y * nc + x) + 1] as f64; let (mut s, mut w) = ([0.0; 3], 0.0); let mut best = p[0];
+        let spot = |x: usize, y: usize| { let (mut m, mut n) = (0.0, 0.0); for b in y.saturating_sub(2)..(y + 3).min(nr) { for a in x.saturating_sub(2)..(x + 3).min(nc) { if a.abs_diff(x).max(b.abs_diff(y)) == 2 { m += at(a, b); n += 1.0; } } } at(x, y) - m / n }; // redder than its surround
+        let mut peak = (0, 0); for y in 0..nr { for x in 0..nc { let k = spot(x, y); if k > best { best = k; peak = (x, y); } } }
+        if best > p[0] { for y in peak.1.saturating_sub(1)..(peak.1 + 2).min(nr) { for x in peak.0.saturating_sub(1)..(peak.0 + 2).min(nc) { let k = (spot(x, y) - 0.3 * best).max(0.0); let n = 4 * (eye::WIDE + y * nc + x); let d = mv(&g.r, mul(add(e.rays[n], e.rays[n + 3]), 0.5)); if d[1] < -0.2 { let q = add(g.o, mul(d, (p[19] - g.o[1]) / d[1])); if q[0] > 0.2 && q[0] < 0.75 && q[2] > -0.25 && q[2] < 0.45 { s = add(s, mul(q, k)); w += k; } } } } }
         if w > 0.3 { let x = mul(s, 1.0 / w); let k = if self.seen == 0.0 { 1.0 } else { p[1] }; self.est = add(self.est, mul(sub(x, self.est), k)); self.seen += 1.0; } }
+    /// One control step. The eyes follow the estimate of the script, as they follow the belief of the policy.
+    pub fn go(&mut self, e: &mut Env) -> f64 { let x = self.act(e); let b = sub(self.est, e.origin); e.belief = Env::scale([b[0], b[1] + e.origin[1], b[2], 0.67, 0.25, 0.11]); e.step(&[0.0; NM], &x) }
     pub fn act(&mut self, e: &Env) -> [f64; NJ] {
         let p = self.p; let dt = SUB as f64 * DT; self.t += dt; let s = &e.sim; let g = s.grip(); let hand = e.touch[..7].iter().cloned().fold(0.0, f64::max); let mut close = false; if e.t == 0 { self.goal = g; }
         if self.phase == 0 && e.t % 3 == 0 { self.spot(e); } let toward = |a: V3, b: V3, v: f64| { let d = sub(b, a); let l = len(d); if l > v { add(a, mul(d, v / l)) } else { b } };
