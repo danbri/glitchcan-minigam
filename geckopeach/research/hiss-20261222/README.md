@@ -49,3 +49,5 @@ The gains are found from the levels only (the 100 prompts of section 2), before 
 16:15 UTC, woman, R minus live, 150 sentences: +1.74 +- 0.34 points (clean +0.73 +- 0.38, telephone +2.74 +- 0.50), UTMOS22 -0.109 +- 0.010: **R fails**. U is next.
 
 16:42 UTC, man, R minus live, 150 sentences: +0.68 +- 0.23 points (clean +0.87 +- 0.31, telephone +0.49 +- 0.30), UTMOS22 -0.092 +- 0.006: **R passes, adopted** (`adopted.json`, `src/voice-man.js`).
+
+17:22 UTC, boy, R minus live, 150 sentences: +1.11 +- 0.37 points (clean +0.77 +- 0.61, telephone +1.46 +- 0.45), UTMOS22 -0.145 +- 0.011: **R fails** (by 0.1 points; the rule stands). U is next.
