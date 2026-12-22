@@ -216,7 +216,7 @@ capacity.
 | Error of a joint speed | 1.7 degrees/s | my choice |
 | Error of load and of capacity | 8 % and 10 % | my choice |
 | Delay | 20 ms at dullness 1, 30 ms at 2 (first 40 and 60 ms) | my choice: only the path of the nerve signal. The control step (33 ms) and the rise of the muscle force (about 40 ms) come after it, so the whole reaction is near 100 ms |
-| Growth with age | x 1.76 from 22 to 65 years, a straight line, not above 2.1 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
+| Growth with age | x 1.76 from 22 to 65 years, a straight line; no data for older people, so it stays at 1.76 after 65 | the ratio 4.4 to 2.5 degrees at the knee, Rahlf et al. 2019 |
 
 **Tiredness.** The three-compartment model: active, tired and resting muscle. dMF/dt = F MA - R MF, and the tired part cannot act, so it limits the force in the simulation. F and R for each joint are from
 table 1 of Frey-Law, Looft and Heitsman 2012 (according to PubMed, https://doi.org/10.1016/j.jbiomech.2012.04.018). At rest the recovery is 15 times faster, 30 times for the hand
@@ -226,7 +226,7 @@ the target of a muscle is taken as its present activation. A trial has only 12 s
 **The reflex on the felt body** (`inner3`, files `inner3-1.txt`, `inner3-why.txt`, `inner3-2.txt`, `inner3-3.txt` in `rummage/ana/`). With the old gains and a delay of 40 ms Ana fell in 4 of 6 quiet
 trials of 20 s and in 4 of 6 pushes of 8 N·s. Noise alone gave no fall, the delay alone 1 of 12. With 20 ms she stood, but the old bodies fell. So `reflex3` with `FELT=1` searched new gains (`SOFT` in `felt.rs`): the pelvis and the legs
 became much softer. Then: Ana 0 of 12 quiet, 0 of 12 pushes. Nine of the twelve bodies had no fall. Still falling: Alma (76 years) 3 quiet and 6 pushes, Ian (67) 1 and 0, Finn (78) 2 and 4, each of 12.
-At a dullness of 3 everyone falls. The environment `SOFT=1` selects this reflex; without it the reflexes use the exact state.
+A longer search on CI (run 51116285513, 3 seeds, 25 minutes) did not remove these falls (`inner3-4.txt`), so its gains are not used. I had made the oldest people duller than any data: the growth now stops at 65 years, the mean age of the measured group (`inner3-5.txt`): then nobody falls in quiet standing (0 of 288), and only Alma falls after the push (8 of 24). At a dullness of 3 everyone falls. The environment `SOFT=1` selects this reflex; without it the reflexes use the exact state.
 
 **The delay breaks the present networks; the noise does not** (`inner-why.txt`, Ana with the new eyes, 90 Practice cases, exact reflex): nothing 98.9 % wins, noise only 98.9 %, a delay of 20 ms 86.7 %, 40 ms 26.7 %.
 All twelve bodies at 40 ms (`inner-base2.txt`, 300 cases): the shared network 95.3 % to 9.7 %, the new-eyes network 83.7 % to 12.3 %. Forty minutes of practice on this machine did not repair it (12.3 to 20.3 %, `inner-short2.txt`),

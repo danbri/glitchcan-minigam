@@ -14,11 +14,11 @@ use super::{body::*, world::Case}; use libm::{pow, sqrt};
 #[derive(Clone, Copy, Debug)] pub struct Dim { pub len: f64, pub mass: f64, pub slow: f64, pub hand: f64, pub power: [f64; NJ],
     /// Strength against the load of the own body, for the drives of the network and its sense of muscle load. The same as `power`.
     pub ease: [f64; NJ],
-    /// Dullness of the body sense from age: 1 at 22 years, 1.76 at 65 (Rahlf et al. 2019: mean error at the knee 2.5 against 4.4 degrees), a straight line, not above 2.1.
+    /// Dullness of the body sense from age: 1 at 22 years, 1.76 at 65 (Rahlf et al. 2019: mean error at the knee 2.5 against 4.4 degrees), a straight line; there are no data for older people, so it stays at 1.76 after 65.
     pub dull: f64 }
 pub const SAME: Dim = Dim { len: 1.0, mass: 1.0, slow: 1.0, hand: 1.0, power: [1.0; NJ], ease: [1.0; NJ], dull: 1.159 };
 /// See Dim::dull.
-pub fn dull(age: f64) -> f64 { (1.0 + 0.76 * (age - 22.0) / 43.0).clamp(1.0, 2.1) }
+pub fn dull(age: f64) -> f64 { (1.0 + 0.76 * (age - 22.0) / 43.0).clamp(1.0, 1.76) }
 impl Dim {
     /// Seconds in one unit of body time.
     pub fn time(&self) -> f64 { sqrt(self.len) }
