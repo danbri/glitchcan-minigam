@@ -13,6 +13,11 @@ def swap(text, k, a, b):
     """last letter a of word number k (counted as the engine counts words) replaced by b."""
     w = [m for m in re.finditer(r"[A-Za-z']+", text)][k]; s = w.group(); i = s.lower().rfind(a)
     return None if i < 0 else text[:w.start() + i] + b + text[w.start() + i + 1:]
+if len(sys.argv) > 4:  # llr.py <work> <judge> <out> ipvar
+    for it in json.load(open(W + '/ipvar/items.json')):
+        if (None, it['id'], None) in done: continue
+        v, h = two(f"{W}/ipvar/{it['id']}.wav", *[it['text'].replace(it['word'], w) for w in it['pair'].split('/')]); f.write(json.dumps({'set': 'ipvar', 'j': jn, 'i': it['id'], 'v': it['v'], 'c': it['true'], 'ctx': it['ctx'], 'llr': v, 'hyp': h}) + '\n'); f.flush()
+    print('DONE'); sys.exit()
 tok = json.load(open(W + '/stop/tok.json')); T = {r['id']: r['text'] for r in json.load(open(W + '/stop/items.json'))}
 for it in json.load(open(W + '/pairs/items.json')):
     tp = it['text'].replace(it['word'], it['pair'].split('/')[0]); tt = it['text'].replace(it['word'], it['pair'].split('/')[1])
@@ -24,7 +29,8 @@ for it in json.load(open(W + '/pairs/items.json')):
             if os.path.exists(p): v, h = two(p, tp, tt); f.write(json.dumps({'set': 'pair', 'j': jn, 'i': it['id'][:-2] + '-' + q, 'ctx': it['ctx'], 'c': q, 'llr': v, 'hyp': h}) + '\n')
     f.flush()
 print('pairs', flush=True)
-for z in [z for z in tok if z['p'] in 'PT']:
+# without "Philip" (the word gives the letter away); 26 of the /t/
+for z in [z for z in tok if z['p'] == 'P' and z['w'].lower() != 'philip'] + [z for z in tok if z['p'] == 'T'][:26]:
     a, b = ('p', 't') if z['p'] == 'P' else ('t', 'p'); t = T[z['i']]; ws = re.findall(r"[A-Za-z']+", t)
     if z['wi'] >= len(ws) or ws[z['wi']].lower() != z['w'].lower(): continue
     u = swap(t, z['wi'], a, b)
