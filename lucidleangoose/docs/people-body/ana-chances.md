@@ -17,7 +17,21 @@ Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rum
 - The 95 % range on the page is the Wilson interval for one measured point. The cases are shared, so errors of neighbour points are related:
   a complete map can be a little too high or too low.
 
-## Result now (2026-12-22, network with the new eyes, 533 tries at each setting, CI run 51106845594)
+## Result now (2026-12-22, network that keeps the core, 707 tries at each setting, CI run 51139229962)
+
+The map now counts two things: **lifted** (as before) and **held**: the core is still above the rim 3 s after the lift and she stands. The step reflex is on for both controllers. Exact body sense, no tiredness.
+
+| Rubbish | Practised: lifted, mean (lowest) | held, mean (lowest) | Script: lifted, mean | held, mean |
+|---|---:|---:|---:|---:|
+| 0 | 98.2 % (85 %) | 95.9 % (77 %) | 51.0 % | 40.9 % |
+| 1 | 96.8 % (79 %) | 93.8 % (71 %) | 42.0 % | 33.4 % |
+| 2 | 95.0 % (73 %) | 91.3 % (66 %) | 33.1 % | 26.2 % |
+
+- The weakest place is now 150 % strength with a rim of 0.775 to 0.80 m. Before, it was 50 % strength at 0.80 m.
+- She lifts 1 to 2 points less than the network before, but holds the core far more often. That network was measured for the lift only, on other cases and without the step reflex.
+- The practised network falls in less than 1 % of the tries at each setting.
+
+## Earlier result (2026-12-22, network with the new eyes, 533 tries at each setting, CI run 51106845594)
 
 | Rubbish | Practised: mean | lowest | Script: mean | best |
 |---|---:|---:|---:|---:|
