@@ -12,3 +12,8 @@ Modes 1            peak 0.73 crest 17.2 | S -10.1 SH -8.9 CH -7.2 T -10.1 K -10.
 wQ                 peak 0.73 crest 17.1 | S -10.0 SH -9.0 CH -7.7 T -9.5 K -10.6 | largest step 11.5 dB (W in "We")
 rOpen              peak 0.73 crest 17.1 | S -10.2 SH -9.1 CH -7.6 T -10.2 K -10.6 | largest step 11.4 dB (W in "We")
 rBodyDeg 0.3       peak 0.73 crest 17.1 | S -9.9 SH -9.0 CH -7.8 T -9.5 K -10.0 | largest step 11.4 dB (W in "We")
+l centre modes     peak 0.73 crest 17.1 | S -10.0 SH -9.0 CH -7.7 T -9.3 K -10.6 | largest step 12.9 dB (L in "last")
+co 0.4             peak 0.55 crest 14.8 | S -9.5 SH -8.9 CH -7.7 T -9.8 K -10.2 | largest step 10.9 dB (W in "We")
+space 1.2          peak 0.79 crest 17.6 | S -9.3 SH -8.7 CH -6.3 T -10.1 K -10.5 | largest step 11.9 dB (W in "We")
+space 1.45 1.35    peak 0.63 crest 15.8 | S -9.2 SH -8.7 CH -7.9 T -10.7 K -10.7 | largest step 11.8 dB (W in "We")
+space + co 0.4     peak 0.57 crest 15.5 | S -9.4 SH -8.5 CH -7.2 T -10.4 K -10.6 | largest step 11.3 dB (W in "We")

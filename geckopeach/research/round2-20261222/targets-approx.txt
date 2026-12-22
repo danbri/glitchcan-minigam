@@ -112,3 +112,15 @@ lTipPlace 0.9
    W    317  1173  2413 min@  0.70 half F1     8 F2    16 n18
    Y    257  2314  3075 min@  1.25 half F1    18 F2    23 n4
    V space sd F1   109 F2   432 context F1   5.7% F2   5.2% inside F1  10.5% F2   8.6%
+l centre    
+   L    435  1072  2324 min@  0.30 half F1   -12 F2    -4 n27
+   R    356  1432  1691 min@  0.40 half F1    11 F2    -2 n27
+   W    317  1173  2415 min@  0.70 half F1     8 F2    16 n18
+   Y    257  2314  3075 min@  1.25 half F1    18 F2    23 n4
+   V space sd F1   109 F2   434 context F1   5.8% F2   5.9% inside F1  10.4% F2   8.6%
+l centre modes
+   L    410  1175  2329 min@  0.30 half F1   -12 F2   -13 n27
+   R    356  1432  1691 min@  0.40 half F1    11 F2    -2 n27
+   W    317  1173  2415 min@  0.70 half F1     8 F2    16 n18
+   Y    257  2314  3075 min@  1.25 half F1    18 F2    23 n4
+   V space sd F1   109 F2   434 context F1   5.6% F2   6.0% inside F1  10.3% F2   8.4%
