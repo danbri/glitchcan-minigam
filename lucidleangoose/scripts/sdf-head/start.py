@@ -1,6 +1,6 @@
 """The hand-made first head: python3 scripts/sdf-head/start.py <target folder> <head.json>. Places read from the profile and the front picture of the target."""
 import json, sys, numpy as np
-from common import Target
+from common import Target, opening
 T = Target(sys.argv[1]); I = T.info; p = T.pose('rest'); eye, R = T.eyes[1]
 S = []
 def e(name, side, op, k, c, r, rot=(0, 0, 0), g='head', **q): S.append(dict(n=name, t='e', s=side, o=op, k=k, v=[*map(float, c), *map(float, r), *map(float, rot)], g=g, **q))
@@ -11,7 +11,7 @@ e('temple', 'pair', '+', 25, (-45, 5, 45), (45, 40, 30))
 c('neck', 'mid', '+', 25, (-90, -60, 0), (-100, -230, 0), 46, 56, 'neck')
 e('nape', 'mid', '+', 25, (-115, -30, 0), (45, 45, 50), g='neck')
 c('sternomastoid', 'pair', '+', 14, (-88, -55, 55), (-55, -200, 18), 9, 9, 'neck')
-e('shoulder', 'mid', '+', 30, (-105, -235, 0), (70, 45, 95), g='neck')
+c('trapezius', 'pair', '+', 20, (-125, -110, 22), (-135, -250, 80), 25, 30, 'neck')
 e('throat', 'mid', '+', 20, (-55, -135, 0), (30, 40, 25), g='neck')
 e('face', 'mid', '+', 25, (-30, -45, 0), (52, 60, 62), g='face')
 c('jaw', 'pair', '+', 22, (-62, -72, 50), (-2, -112, 16), 14, 13, 'jaw', j=1)
@@ -36,9 +36,8 @@ e('ear root', 'pair', '+', 8, (-76, -28, 76), (10, 22, 8), g='ear')
 e('lobe', 'pair', '+', 5, (-80, -52, 80), (8, 9, 4), g='ear')
 e('concha', 'pair', '-', 4, (-84, -34, 90), (8, 11, 7), g='ear')
 e('ear fold', 'pair', '-', 3, (-86, -12, 92), (9, 9, 4), g='ear')
-def curve(k, axis):
-    q = p[I[k]]; q = q[q[:, 2] > 0] if q[:, 2].mean() > 0 else q[q[:, 2] < 0] * [1, 1, -1]; o = q - [0, 0, eye[2]]; s = o[:, 2] / np.linalg.norm(o, axis=1); el = np.arctan2(o[:, 1], o[:, 0]); m = (s > -.7) & (s < .93); return [float(v) for v in np.polynomial.polynomial.polyfit(np.r_[s[m], 1.0, -.80], np.r_[el[m], *axis], 6)]
+O = opening(T, 'rest'); poly = lambda x, y: [float(v) for v in np.polynomial.polynomial.polyfit(x, y, 6)]
 Z = lambda ids: [float(v) for v in np.polynomial.polynomial.polyfit((p[ids][:, 2] / 25) ** 2, p[ids][:, 1], 3)]
 head = dict(note='Ana, analytic head. Made by scripts/sdf-head; mm from the middle between the eyes. See docs/people-body/sdf-head.md', eyes=dict(at=float(abs(eye[2])), r=float(R)), hinge=[float(v) for v in T.hinge], shapes=S,
-            lids=dict(up=curve('lashU', (-.45, -.2)), low=curve('lashL', (-.1, -.05)), shell=[.6, 0, .3, 0, 0, 0, 0, 0], crease=[.75, .05, -.3, 0, 0], fold=[.5, .09, .15, .8], k=[3, .8]), mouth=dict(up=Z(I['lipU']), low=Z(I['lipL']), k=.8), bumps=[])
+            lids=dict(up=poly(O[:, 0], O[:, 1]), low=poly(O[:, 0], O[:, 2]), shell=[.6, 0, .3, 0, 0, 0, 0, 0], crease=[.75, .05, -.3, 0, 0], fold=[.5, .09, .15, .8], k=[3, .8]), mouth=dict(up=Z(I['lipU']), low=Z(I['lipL']), k=.8), bumps=[])
 json.dump(head, open(sys.argv[2], 'w')); print(len(S), 'shapes', head['lids'], head['mouth'])

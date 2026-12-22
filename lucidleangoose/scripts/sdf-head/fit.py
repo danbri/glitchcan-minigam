@@ -14,7 +14,7 @@ def cloud(T, pose, count, seed=0):
     """Points on the visible skin: place, normal, weight, region. More points where the weight is greater."""
     p = T.pose(pose); n = normals(p, T.tri); sh = np.fromfile(T.dir + '/shade.u8', 'u1') / 255.; ok = (T.part[T.tri] == 0).all(1); t = T.tri[ok]; area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1)
     g = np.random.default_rng(seed); w = area * WEIGHT[region(p[t].mean(1))]; i = g.choice(len(t), count, p=w / w.sum()); u = g.random((count, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); b = np.c_[1 - u.sum(1), u]
-    P = (p[t[i]] * b[..., None]).sum(1); N = (n[t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); s = (sh[t[i]] * b).sum(1); return P, N, np.clip((s - .04) / .2, 0, 1) * (P[:, 1] > -205), region(P)
+    P = (p[t[i]] * b[..., None]).sum(1); N = (n[t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); s = (sh[t[i]] * b).sum(1); return P, N, np.clip((s - .04) / .2, 0, 1) * np.clip((P[:, 1] + 234) / 8, 0, 1), region(P)
 def rows(T, pose, count, seed):
     """Weights, field places and wanted values of the least squares."""
     P, N, W, r = cloud(T, pose, count, seed); k = W > .02; P, N, W, r = P[k], N[k], W[k], r[k]; g = np.random.default_rng(seed + 1); n = len(P); a = np.cross(N, np.eye(3)[np.argmin(np.abs(N), 1)]); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(N, a); e = .25; Z = np.zeros(n); out = []
@@ -24,12 +24,12 @@ def rows(T, pose, count, seed):
     p, c, y, h = [np.ascontiguousarray(np.concatenate([o[i] for o in out]), float) for i in range(4)]; return p, c, y, h
 def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
     """prior: numbers that the parameters stay near, with strength stay (shares of unit)."""
-    p, c, y, hu = data; n = len(p); H.build(H.x, True); x = H.x.copy(); np_ = len(x); prior = x.copy() if prior is None else prior; U = H.unit; t0 = time.time(); H.build(x); best = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * stay * (((x - prior) / U) ** 2).sum() / np_
+    p, c, y, hu = data; n = len(p); H.build(H.x, True); x = H.x.copy(); np_ = len(x); prior = x.copy() if prior is None else prior; U = H.unit; t0 = time.time(); H.build(x); best = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * (stay * ((x - prior) / U) ** 2).sum() / np_
     for it in range(rounds):
         H.build(x, True); A = np.zeros((np_, np_)); b = np.zeros(np_); res = np.zeros(n); lib().normal(C.byref(H.c), np_, n, 2, at(p), at(c), at(y), at(hu), at(A), at(b), at(res))
         A = A * U[:, None] * U; b = b * U; s = n * stay / np_; A[np.diag_indices(np_)] += s; b += s * (x - prior) / U; live = ~H.dead; good = False
         for _ in range(7):
-            D = A[np.ix_(live, live)].copy(); q = np.diag_indices(len(D)); D[q] += lam * (D[q] + 1e-3 * n / np_); dx = np.zeros(np_); dx[live] = -np.linalg.solve(D, b[live]); dx = np.clip(dx, -6, 6) * U; z = limit(H, x + dx); H.build(z); now = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * stay * (((z - prior) / U) ** 2).sum() / np_
+            D = A[np.ix_(live, live)].copy(); q = np.diag_indices(len(D)); D[q] += lam * (D[q] + 1e-3 * n / np_); dx = np.zeros(np_); dx[live] = -np.linalg.solve(D, b[live]); dx = np.clip(dx, -6, 6) * U; z = limit(H, x + dx); H.build(z); now = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * (stay * ((z - prior) / U) ** 2).sum() / np_
             if now < best: good = True; break
             lam *= 5
         if not good: H.build(x); log(it, 'no better step'); break
@@ -68,5 +68,6 @@ def grow(H, T, count, seed=3):
 if __name__ == '__main__':
     T = Target(sys.argv[1]); H = Field(sys.argv[2]); rounds = int(sys.argv[4]); more = int(sys.argv[5]) if len(sys.argv) > 5 else 0; count = int(sys.argv[6]) if len(sys.argv) > 6 else 12000
     if more: H = grow(H, T, more, len(H.data['bumps']) + 3)
-    solve(H, rows(T, 'rest', count, len(H.data['bumps'])), rounds, stay=3e-4); json.dump(H.write(), open(sys.argv[3], 'w'))
+    stay = np.full(len(H.x), 3e-4); stay[[k[0][0] == 'lids' and k[0][1] in ('up', 'low') for k in H.name]] = 30. # start.py measured the edges of the lids
+    solve(H, rows(T, 'rest', count, len(H.data['bumps'])), rounds, stay=stay); json.dump(H.write(), open(sys.argv[3], 'w'))
     print(len(H.data['shapes']), 'shapes', len(H.data['bumps']), 'bumps', len(H.x) - H.dead.sum(), 'numbers'); [print('%-34s' % k, v) for k, v in report(H, T).items()]

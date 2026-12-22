@@ -59,3 +59,15 @@ def save(path, rows, quality=90):
     from PIL import Image
     im = np.concatenate([np.concatenate(r, 1) for r in rows], 0) if isinstance(rows[0], (list, tuple)) else rows[0]
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(path, quality=quality)
+
+def opening(T, pose):
+    """The opening between the lids as seen from the middle of the right eye: side way s = z / distance, and the angles of the upper and the lower edge about the axis of the lids."""
+    from scipy import ndimage
+    e, R = T.eyes[1]; q = T.pose(pose) - [0, 0, e[2]]; t0 = T.tri; tri = t0[(np.linalg.norm(q[t0], axis=2) < 26).all(1) & (q[t0][:, :, 0] > 0).all(1)]; S, L = np.linspace(-.9, .99, 190), np.linspace(-1.2, 1., 441); cov = np.zeros((190, 441), bool); rho = np.linalg.norm(q, axis=1); s, el = q[:, 2] / rho, np.arctan2(q[:, 1], q[:, 0])
+    for t in tri:
+        x, y = s[t], el[t]; i, j = np.nonzero((S >= x.min()) & (S <= x.max()))[0], np.nonzero((L >= y.min()) & (L <= y.max()))[0]; A = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+        if rho[t].max() < R * .97 or not len(i) or not len(j) or abs(A) < 1e-12: continue
+        X, Y = np.meshgrid(S[i], L[j], indexing='ij'); a = ((x[1] - X) * (y[2] - Y) - (x[2] - X) * (y[1] - Y)) / A; b = ((x[2] - X) * (y[0] - Y) - (x[0] - X) * (y[2] - Y)) / A; c = 1 - a - b; cov[np.ix_(i, j)] |= (a >= -1e-6) & (b >= -1e-6) & (c >= -1e-6) & (a * rho[t[0]] + b * rho[t[1]] + c * rho[t[2]] > R * .985)
+    lb, _ = ndimage.label(~cov); at = lb[np.argmin(abs(S - .1)), np.argmin(abs(L + .05))]
+    if at == 0: return None
+    keep = lb == at; r = [(S[i], L[(o := np.nonzero(keep[i])[0]).max()], L[o.min()]) for i in range(190) if keep[i].any()]; return np.array(r)
