@@ -36,7 +36,7 @@ for (const [i, who] of PEOPLE.entries()) {
     const file = readFileSync(new URL(`../picture-house/heath-human-${who.form}.bin`, dir)), data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), d = new DataView(data), n = d.getUint32(4, true), c = d.getUint32(8, true)
     let bytes = new Uint8Array(data, 16, n * 24), indices = new Uint32Array(data.slice(16 + n * 24, 16 + n * 24 + c * 4)); if (who.look) ({ bytes, indices } = dressSource(data, who.form, who.look, name))
     w.bin_who(i); const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k))), b = shape({ ...who, hair: who.hair ?? [1, 1, 1, 1] }, rest, bytes, indices, { start: Infinity }), neck = 1.383 + who.shape[0] * .001 + .082 + .012, list = []
-    for (const [l, t] of b.lists) if (l < 8) for (let j = 0; j < t.length; j += 3) if ([0, 1, 2].every(k => b.pos[3 * t[j + k] + 1] < neck)) list.push(t[j], t[j + 1], t[j + 2])
+    for (const [l, t] of b.lists) if (l < 8) for (let j = 0; j < t.length; j += 3) if ([0, 1, 2].every(k => b.pos[3 * t[j + k] + 1] < neck || t[j + k] >= (b.sewn ?? 1e9))) list.push(t[j], t[j + 1], t[j + 2])
     const low = []; for (let j = 0; j < tri.length; j += 3) if ([0, 1, 2].every(k => f.rest[3 * tri[j + k] + 1] < m[1] - .07 && !a.part[tri[j + k]])) low.push(tri[j] + b.n, tri[j + 1] + b.n, tri[j + 2] + b.n)
     const pos = new Float32Array(3 * (b.n + f.n)); pos.set(b.pos); pos.set(f.rest, 3 * b.n); out.chest = field(pos, Uint32Array.from([...list, ...low]), [-.17, m[1] - .42, -.23], [.17, m[1] - .08, .23], .012)
   }

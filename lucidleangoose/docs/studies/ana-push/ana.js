@@ -1,9 +1,10 @@
 // Ana in 3D: the physics is rummage/src/d3 as WebAssembly; the picture is her existing dressed mesh, moved by the solved links.
 // Record: docs/people-body/ana-push.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=4'
+import { NB, figure, skin } from '../rummage/figure.js?v=5'
 import { PEOPLE } from '../rummage/people.js?v=3'
-import { bodyFace } from '../faces/body.js?v=9'
+import { personLight } from '../faces/light.js?v=1'
+import { bodyFace } from '../faces/body.js?v=17'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
 import { orbit, buttons } from '../faces/orbit.js?v=1'
@@ -25,9 +26,9 @@ function drawMuscles() {
       m.position.copy(A).addScaledVector(d, .5); m.scale.set(.002 + .011 * u, d.length(), .002 + .011 * u); m.quaternion.setFromUnitVectors(axisY, d.normalize()); m.material.opacity = .35 + .65 * u } })
 }
 function build() {
-  gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping
+  gl = new T.WebGLRenderer({ canvas, antialias: true });
   scene = new T.Scene(); scene.background = new T.Color('#1b383b'); scene.fog = new T.Fog('#1b383b', 6, 16); camera = new T.PerspectiveCamera(34, 1, .05, 40)
-  scene.add(new T.HemisphereLight('#dff3ff', '#54463a', 1.5)); const sun = new T.DirectionalLight('#fff0db', 2.7); sun.position.set(2.2, 4.5, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: .5, far: 10 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; scene.add(sun)
+  personLight(gl, scene)
   const floor = new T.Mesh(new T.CircleGeometry(16, 64), new T.MeshStandardMaterial({ color: '#4d6f6c', roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor); const grid = new T.GridHelper(12, 24, '#a7cfc6', '#7ea59f'); grid.position.y = .001; grid.material.transparent = true; grid.material.opacity = .28; scene.add(grid)
   world = new T.Group(); scene.add(world); muscles = new T.Group(); const rod = new T.CylinderGeometry(1, 1, 1, 8); for (let i = 0; i < NM; i++) { const m = new T.Mesh(rod, new T.MeshBasicMaterial({ color: i % 2 ? '#62b8ff' : '#ff5d4d', transparent: true, depthTest: false })); m.renderOrder = 2; muscles.add(m) } world.add(muscles)
   dots = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: '#ffa53c', depthTest: false, transparent: true, opacity: .85 }), 48); ball = new T.Mesh(new T.SphereGeometry(.11, 24, 16), new T.MeshStandardMaterial({ color: '#c81f14', roughness: .5 })); ball.castShadow = true; ball.visible = false; world.add(ball); dots.frustumCulled = false; dots.renderOrder = 3; world.add(dots)

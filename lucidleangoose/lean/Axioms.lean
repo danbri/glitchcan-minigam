@@ -208,3 +208,6 @@ import VBD
 #print axioms VBD.gastrocnemius_power
 #print axioms VBD.gastrocnemius_torque
 #print axioms VBD.gastrocnemius_path
+#print axioms VBD.paw_friction
+#print axioms VBD.paw_unloaded
+#print axioms VBD.paw_velocity

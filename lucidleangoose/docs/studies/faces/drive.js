@@ -17,7 +17,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), over = (v, a) =>
 export const REST = { arousal: .3, danger: 0, effort: 0, tired: 0, breath: 0, vent: .1, gaze: null, busy: 0, dry: .15, cold: 0, mouth: null }
 
 export class Reflexes {
-  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8; this.heat = 0; this.sweat = 0; this.red = 0 }
+  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.resting = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8; this.heat = 0; this.sweat = 0; this.red = 0 }
   random() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647 }
   /** A sudden push. The size grows with danger (a startle is larger in fear). */
   push(size) { this.shock = { t: 0, size: clamp(size * (.7 + .5 * this.low.danger)) } }
@@ -26,7 +26,7 @@ export class Reflexes {
   get rate() { const a = this.blinks.filter(t => t > this.t - 60).length; return Math.round(a * 60 / Math.min(60, Math.max(10, this.t))) }
   step(dt) {
     const s = this.signal, f = this.face, L = this.low, d = {}; this.t += dt; for (const k in L) L[k] += (s[k] - L[k]) * (1 - Math.exp(-dt / (k === 'tired' ? 1 : .25)))
-    const add = (id, v) => { d[id] = (d[id] ?? 0) + v }, { effort: E, arousal: A, danger: D, tired: W } = L
+    const add = (id, v) => { d[id] = (d[id] ?? 0) + v }, { effort: E, arousal: A, danger: D } = L, W = f.openLook ? L.tired * L.tired : L.tired // a person with the open look stays awake until the tiredness is large
     // Eyelids: the levator holds the lid up while awake; the tired lid hangs, and the brow muscle helps to lift it.
     add('levatorPalpebrae', clamp(.5 + .16 * (A - .3) + .32 * D - .27 * W * (1 - .7 * D), .08, 1))
     // Effort: frown first, then narrow eyes, then the mouth corners go out and the teeth press together.
@@ -52,9 +52,10 @@ export class Reflexes {
     const m = s.mouth; f.jaw.held = m?.jaw ?? null; if (m) { const shut = m.shut ?? 0, open = m.open ?? 0, round = m.round ?? 0; add('orisInner', shut); add('orisOuter', round); add('mentalis', .55 * shut); add('depressorLabii', open); add('levatorLabii', .55 * open) }
     // Blood and sweat are slow. Heat collects with effort; the skin becomes red after some seconds and stays red after the effort; sweat comes later (times are choices).
     const H = clamp(.75 * E + .45 * over(s.vent, .2)); this.heat += (H - this.heat) * (1 - Math.exp(-dt / (H > this.heat ? 14 : 45))); this.red += (clamp(.35 * E + .75 * this.heat) - this.red) * (1 - Math.exp(-dt / 3)); this.sweat += (clamp(1.5 * (this.heat - .3)) - this.sweat) * (1 - Math.exp(-dt / (this.heat > .3 ? 16 : 60)))
-    for (const k in this.extra) { const v = this.extra[k]; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
+    const own = Object.keys(this.extra).length ? this.extra : this.resting, calm = own === this.extra ? 1 : (1 - .8 * D) * (1 - .6 * E) // an expression that is asked for replaces the resting face; danger and effort cover it
+    for (const k in own) { const v = Array.isArray(own[k]) ? own[k].map(x => x * calm) : own[k] * calm; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
     f.drive.fill(0); for (const k in d) Array.isArray(d[k]) ? (f.set(k, d[k][0], 0), f.set(k, d[k][1], 1)) : f.set(k, d[k]); this.drives = d; f.gaze = s.gaze
-    this.pupil += (.115 + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
+    this.pupil += ((this.face.openLook ? .175 : .115) + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
   }
   /** Jump to the state after minutes, for a slider or a still picture. */
   settle() { const s = this.signal; for (const k in this.low) this.low[k] = s[k]; this.heat = clamp(.75 * s.effort + .45 * over(s.vent, .2)); this.red = clamp(.35 * s.effort + .75 * this.heat); this.sweat = clamp(1.5 * (this.heat - .3)) }
