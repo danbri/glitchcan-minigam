@@ -51,3 +51,5 @@ Fifth to seventh message, about 22:35 to 22:50 UTC: "The character named here as
 - Colour (`ZONES` in `faces/head.js`): faint rose on cheeks, nose, ears; no lipstick or blusher look. Rim of the lids wet and pink, pink inner corner, soft window in the eye.
 - Clothes (`DYE` in `faces/skin.js`): ink blue shirt, grey trousers, leather belt; the photographed folds stay. The outfits of `scripts/heath-wardrobe.mjs` look like a cartoon at this distance and are not used.
 - Hair: curtain fringe, layers in front of the ears, root lift, even chestnut colour (in work).
+
+Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet ("Mulletty prison breakout stuff") and is gone. Now: long bob to the shoulder, part 13 mm off centre, open curtain fringe, sides in front of the ears. Picture: `docs/people-body/ana/look-adult.jpg`. Rule for pictures (owner): always show the whole head and all of the hair.

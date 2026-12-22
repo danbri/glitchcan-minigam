@@ -2,9 +2,9 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=2'
-import { Face, unpack } from './face.js?v=7'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=12'
-import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=4'
+import { Face, unpack } from './face.js?v=8'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=13'
+import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=5'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
