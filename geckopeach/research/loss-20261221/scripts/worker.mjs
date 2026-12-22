@@ -1,6 +1,7 @@
 // Render worker for the CTC loss work (docs/geckopeach-loss-20261221.md). One JSON job per stdin line, one JSON answer.
 //   {cmd: 'list'}                                  -> {knobs: {name: {value, range}}} for the man voice (effective values)
 //   {cmd: 'plan', knobs, text, voice, seed}        -> {fp}   fingerprint of everything the render depends on (cheap)
+//   {cmd: 'score', knobs, text, voice}             -> {fp, rfp, events, segments, wordPhones} (wordmap.mjs)
 //   {cmd: 'render', knobs, text, voice, seed, out} -> {fp, n} writes Float32 mono 48 kHz, peak 0.7
 // Knob names: '<TABLE>.<key>' for every *_KNOBS table of tools/knobs.mjs, plus ACOUSTIC.<key>, OMEGA.<art>, PLACE.<place>,
 // DUR.<phone> (ms), VOWEL_MS.<vowel>.<0|1|2> (ms; 0 stressed, 1 unstressed, 2 function word), VOICE.<field> (a field of the
@@ -81,10 +82,13 @@ for await (const line of rl) {
       for (const [k, v] of Object.entries(j.knobs || {})) setKnob(k, v, vn, undo)
       const V = VOICES[vn]
       const seed = j.seed ?? 7
-      const score = plan(textToPhrases(j.text, {}), V, vowelsFor(vowelTable, V), {})
-      const fp = sha(JSON.stringify([seed, score.duration, score.events, RENDER_K.map((k) => tables.CONS_KNOBS[k]), RENDER_V.map((k) => tables.VOICE_KNOBS[k]),
-        tables.SOURCE_KNOBS, V.source || null, tables.ART_KNOBS, tables.LATERAL_KNOBS, ACOUSTIC, OMEGA, num(V)]))
+      const ph = textToPhrases(j.text, {})
+      const score = plan(ph, V, vowelsFor(vowelTable, V), {})
+      const rend = [RENDER_K.map((k) => tables.CONS_KNOBS[k]), RENDER_V.map((k) => tables.VOICE_KNOBS[k]),
+        tables.SOURCE_KNOBS, V.source || null, tables.ART_KNOBS, tables.LATERAL_KNOBS, ACOUSTIC, OMEGA, num(V)]
+      const fp = sha(JSON.stringify([seed, score.duration, score.events, ...rend]))
       ans = { fp, dur: score.duration }
+      if (j.cmd === 'score') Object.assign(ans, { rfp: sha(JSON.stringify(rend)), events: score.events, segments: score.segments, wordPhones: ph.flatMap((p) => p.words.map((w) => w.phones.length)) })
       if (j.cmd === 'render') {
         const a = renderScore(score, V, 48000, { seed, backend: 'tube' })
         let pk = 1e-9

@@ -1,6 +1,6 @@
 """Cached evaluation of knob settings by CTC loss and UTMOS22 (docs/geckopeach-loss-20261221.md).
 Runner(shard, judges).eval(knobs, sentence, measures) -> {measure: value}; measures: '<ctc judge>|<cond>' (loss, nats per
-character; the greedy text is kept too), 'utmos22', and '<asr judge>|<cond>|hyp' for the harness recognisers.
+character; the greedy text is kept too), '<ctc judge>|<cond>|w' (the same plus the best-path cost of each word, nats), 'utmos22', and '<asr judge>|<cond>|hyp' for the harness recognisers.
 A render is keyed by its fingerprint (worker.mjs: score events + every render-time constant), so a knob that leaves a
 sentence unchanged costs one plan() and no judge. Cache: <WORK>/cache-<shard>.jsonl, one line per new value; every shard's
 file is read at the start. One process = one CPU thread (node renders while python waits)."""
@@ -69,6 +69,8 @@ class Runner:
                 if m == 'utmos22': v = round(self.model(m).score(x), 5)
                 elif p[0] in CTC and len(p) == 2:
                     r = self.model(p[0]).loss(x, text, p[1]); v = [round(r['loss'], 6), r['hyp']]
+                elif p[0] in CTC and p[2] == 'w':
+                    r = self.model(p[0]).loss(x, text, p[1], words=True); v = [round(r['loss'], 6), r['hyp'], [round(q, 3) for q in r['words']]]
                 else: v = self.model(p[0]).transcribe(augment.apply(p[1], x, rng=0))
                 self.put(f + '|' + m, v); self.put(h + '|' + m, v)
         return f, {m: self.cache[f + '|' + m] for m in measures}

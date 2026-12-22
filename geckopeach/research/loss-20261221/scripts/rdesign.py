@@ -9,7 +9,7 @@ import json, os, sys, time
 import numpy as np
 import lossrun, sets
 SENT = sets.MAP + sets.VAL[40:] + sets._o[110:]  # 100; the 50 LINE sentences stay out
-MS = ['w2v2-base|clean', 'w2v2-base|tel', 'utmos22']
+MS = ['w2v2-base|clean|w', 'w2v2-base|tel|w', 'utmos22']
 
 DROP = ('RATE_KNOBS.pause',)  # after the last phrase only silence
 
