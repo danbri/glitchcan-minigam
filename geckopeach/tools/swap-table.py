@@ -9,8 +9,8 @@ import argparse, json, os
 import numpy as np
 
 ap = argparse.ArgumentParser(); ap.add_argument('files', nargs='+'); ap.add_argument('--out'); ap.add_argument('--only', action='store_true', help='only conditions with every shown judge')
-ap.add_argument('--show', default='ctc,ctc2,wer:parakeet-tdt,wer:ctc,wer:ctc2,utmos22')
-ap.add_argument('--mean', default='parakeet-tdt,ctc'); ap.add_argument('--name', default='table')
+ap.add_argument('--show', default='wer,wer:parakeet-tdt,wer:ctc,wer:moonshine-base,ctc,utmos22')
+ap.add_argument('--mean', default='parakeet-tdt,ctc,moonshine-base'); ap.add_argument('--name', default='table')
 a = ap.parse_args()
 D = {}
 for f in a.files:
