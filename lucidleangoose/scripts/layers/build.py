@@ -8,7 +8,7 @@ from atlas import *
 mh, bp, dump, work = sys.argv[1:5]; work = Path(work); d = json.load(open(dump)); rest = np.array(d['rest']); frames = json.loads(Path('docs/studies/hands/hand-frames.json').read_text())
 def fitted(weight=0, breast=None):
     p, t, q, W, info = skin.body(mh, rest, weight, breast=breast); return p, t, q, W
-P, T, Q, W, info = skin.body(mh, rest, .2, girth=1.05); inner = skin.body(mh, rest, .2, girth=1.05, breast=.95)[0]
+P, T, Q, W, info = skin.body(mh, rest, .2, girth=1.05, breast=.25); inner = skin.body(mh, rest, .2, girth=1.05, breast=.95)[0]
 A = Atlas(bp); k_hand = (rest[17][1]-rest[18][1])/frames[0]['long'] if len(rest) > 18 else (rest[4][1]-rest[5][1])/.08
 s, t = landmarks(A, rest, frames, info['foot'] | {'heel': None, 'heel_low': None} | (lambda f: {'heel': f[f[:, 0].argmin()]+[.008, .004, 0], 'heel_low': f[(f[:, 0] < -.01)][f[(f[:, 0] < -.01)][:, 1].argmin()]+[0, .010, 0]})(P[(W[:, 9] > .9) & (P[:, 1] < .05)]), k_hand)
 # Trunk and head: middle points of the spine, breast bone, pelvis and skull, against her skin and joints.
@@ -41,4 +41,3 @@ for n in parts.TENDONS+parts.MID_TENDONS: put(n, 1)
 for n in parts.MUSCLES: put(n, 2)
 print(len(LIST), 'parts', sum(len(x['p']) for x in LIST), 'points', sum(len(x['tri']) for x in LIST), 'triangles (one side)')
 pickle.dump(dict(LIST=LIST, P=P, T=T, Q=Q, W=W, inner=inner, H=Hs, rest=rest), open(work/'a.pkl', 'wb'))
-exec(open(Path(__file__).parent/'fit.py').read())

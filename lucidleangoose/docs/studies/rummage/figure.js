@@ -81,6 +81,8 @@ function digits(links, rest) {
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
 }
 const M = new Float32Array((BONES + 2 * PARTS + 1) * 12)
+/** The matrices of the last call of skin(): 12 numbers (3 rows) for each bone of the picture. Used by ../layers. */
+export const bones = () => M
 /** Move the skin. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. */
 export function skin(mesh, links, rest, fingers) {
   const real = mesh.userData.real; if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }

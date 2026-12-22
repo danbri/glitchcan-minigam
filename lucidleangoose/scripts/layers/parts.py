@@ -67,3 +67,10 @@ def bones():
     o += [('@ femur', 'femur'), ('@ patella', 'patella'), ('@ tibia', 'shin'), ('@ fibula', 'shin')]+[(n, 'foot') for n in TARSAL]+[(f'@ {ORD[i]} metatarsal bone', 'foot') for i in range(5)]
     o += [(f'{k} phalanx of @ {t}', 'toes') for t in TOES for k in ('proximal', 'middle', 'distal') if not (t == 'big toe' and k == 'middle')]
     return o
+
+ARM_WORDS = ('biceps brachii', 'brachi', 'triceps', 'anconeus', 'pronator', 'supinator', 'carpi', 'palmaris', 'pollicis', 'digitorum superficialis', 'digitorum profundus', 'extensor digitorum', 'digiti minimi', 'indicis', 'wrist', 'forearm', 'humerus', 'ulna', 'radius', 'finger', 'thumb', 'metacarpal', 'hand')+tuple(CARPAL)
+LEG_WORDS = ('foot', 'toe', 'femor', 'femur', 'glute', 'gemell', 'obturator', 'piriformis', 'fasciae', 'sartorius', 'vastus', 'pectineus', 'adductor', 'gracilis', 'semit', 'semim', 'gastrocnemius', 'soleus', 'popliteus', 'tibia', 'fibula', 'digitorum longus', 'digitorum brevis', 'hallucis', 'accessorius', 'patella', 'calcane', 'iliotibial', 'leg', 'talus', 'cuneiform', 'cuboid', 'navicular', 'metatarsal', 'plantar', 'quadratus femoris')
+def limb(n):
+    """'leg', 'arm' or 'trunk': which bones of the picture may move a part."""
+    if n == 'pronator' or any(w in n for w in LEG_WORDS): return 'leg'
+    return 'arm' if any(w in n for w in ARM_WORDS) else 'trunk'
