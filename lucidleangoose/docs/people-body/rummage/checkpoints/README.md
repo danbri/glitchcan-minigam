@@ -4,7 +4,7 @@
 |---|---|
 | [`policy.bin`](../../../studies/rummage/policy.bin) | flat arm, final policy after 60 minutes of practice (51.6 million control steps) |
 | `flat-60min.vf` | the value network of the same run; necessary to continue that practice, not to play it |
-| `ana-local.pi`, `ana-local.vf`, `ana-local.log`, `ana-local.best` | Ana in 3D: 25 minutes of lessons, then practice on 3 threads in the work container. Last line of the log: 173.0 min it 919 steps 22.59M ; practice wins 0.640 falls 0.001 grip 0.71 lift 0.294 (1660) reward 0.0386 belief error 79 mm ; from rest wins 0.68 falls 0.00 grip 0.72 ; lr 4.3e-5 kl 0.0124 std 0.25 simtime 59% |
+| `ana-local.pi`, `ana-local.vf`, `ana-local.log`, `ana-local.best` | Ana in 3D, body 1 (before the joint-limit change): 25 minutes of lessons, then practice on 3 threads in the work container. Last line of the log: 192.2 min it 1019 steps 25.04M ; practice wins 0.666 falls 0.001 grip 0.73 lift 0.302 (1770) reward 0.0441 belief error 79 mm ; from rest wins 0.63 falls 0.00 grip 0.73 ; lr 4.3e-5 kl 0.0125 std 0.25 simtime 59% |
 | `ana-lesson.pi`, `ana-lesson.vf`, `ana-lesson.log`, `ana-lesson.best` | Ana in 3D: copy of the script after 25 minutes of lessons, before practice. Last line of the log: 24.9 min it 330 steps 3.04M copy error 0.698 belief error 64 mm ; script drives 15/57 ; network drives 57/345 ; share of script 0.15 |
 
 The step reflex and the balance reflex are not networks. Their tuned values are in `rummage/src/d3/step.rs` and `world.rs`.
