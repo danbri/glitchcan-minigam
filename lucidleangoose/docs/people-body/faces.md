@@ -118,6 +118,7 @@ values replace the estimates. Today they come from this:
 
 - Effort: root mean square of the drives of the body muscles. Tiredness: a slow sum of the effort (our choice, minutes).
 - Bin page: the gaze of the eyes of the solver, and the strength of a red pop as attention.
+- Bin page, Ana with the wide retina: the page writes `arousal`, `danger` and `busy` from the state of her body (see [ana-eyes.md](ana-eyes.md)). These values win over the estimate.
 - Push page: the button gives the startle. There is no gaze signal, thus the eyes look forward.
 - A fall: danger 0.6 (our choice).
 
