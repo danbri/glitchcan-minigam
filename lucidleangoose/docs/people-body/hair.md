@@ -129,6 +129,9 @@ were rejected ("Mulletty prison breakout stuff"): never short hair in front with
 
 ## Movement (2026-12-22, third version of `Motion`; pages and app use the same class)
 
+Pictures, 8 times each: [turn](hair/ana-turn.jpg), [bounce](hair/ana-bounce.jpg), [push](hair/ana-pushed.jpg), [forward bend](hair/ana-forward.jpg), [rise from the bend in 0.7 s](hair/ana-rise.jpg). At the bin: [five pictures](hair/ana-bin.jpg).
+Limit: at about 1 picture a second the hair is crumpled for one picture when she rises fast (second picture at the bin). With steps of 1/60 s the rise is clean. Made with SwiftShader and WebGL.
+
 Owner: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." No wave is stored. Each guide has 17 points in the room:
 - inertia: Verlet steps of 1/60 s. The head moves, the points stay behind.
 - the wanted place: the groom from its root on the head, but each piece that hangs keeps hanging along the gravity of the room when the head tilts, and drapes over
