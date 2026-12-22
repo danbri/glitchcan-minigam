@@ -1,6 +1,6 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=12'
+import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=15'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
@@ -33,7 +33,7 @@ fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> 
   return o; }
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
   let tau = .8 - 10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
-  let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (one + base * through * wrap * sinT * .46); }
+  let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (min(one, base + .10) + base * through * wrap * sinT * .46); }
 struct Point { p: vec3f, far: f32 }
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];

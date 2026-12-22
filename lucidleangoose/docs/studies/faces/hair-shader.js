@@ -17,6 +17,7 @@ vec3 lit(vec3 T, vec3 V, vec3 L, vec3 light, float open, vec3 sigma, vec3 base, 
   float tau = .8 - 10. * log(max(open, .003)); vec3 pass = exp(-tau * (.055 + .05 * sqrt(sigma)));
   vec3 one = fibre(T, V, L, sigma, rough, shift, 1.) * exp(-.10 * tau) * 1.35;
   vec3 N = normalize(V - T * dot(V, T)); float wrap = (dot(N, L) + 1.) * .25 + .12, sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L)));
+  one = min(one, base + .10); // light along the fibres never burns out at the crown
   return light * (one + base * pass * wrap * sinT * .46); }
 `
 export const STRAND_GLSL = `

@@ -2,14 +2,14 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=2'
-import { Face, unpack } from './face.js?v=8'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=14'
-import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=5'
+import { Face, unpack } from './face.js?v=10'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=17'
+import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=7'
 const here = new URL('.', import.meta.url), get = async f => { const r = await fetch(new URL(f, here)); if (!r.ok) throw Error(f); return r }
 let shared; const common = () => shared ??= (async () => { const pic = async (f, size) => { const t = new T.Texture(await createImageBitmap(await (await get(f)).blob(), size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {})); t.flipY = false; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t }
   const [b, skin, lines, zones, info] = await Promise.all([get('face.bin?v=2').then(r => r.arrayBuffer()), pic('skin.jpg?v=2'), pic('lines.jpg?v=2'), pic('zones.jpg?v=1'), get('skin.bin?v=1').then(r => r.arrayBuffer())]); return { face: unpack(b), skin, lines, zones, info: unpack(info).a.info, pic } })()
 // Colours of a person: linear red, green, blue. tone: skin; hair; iris. All are choices. The factors in people.js (skin, hair) multiply the base.
-const TONE = [.55, .345, .255], IRIS = { Ana: [.085, .115, .055], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
+const TONE = [.55, .345, .255], IRIS = { Ana: [.090, .112, .060], Anya: [.09, .16, .12], Nell: [.07, .03, .015], Jules: [.13, .10, .05], Ruth: [.09, .04, .02], Alma: [.10, .05, .025], Eli: [.12, .055, .02], Leon: [.08, .13, .19], Omar: [.09, .04, .015], Robin: [.10, .15, .17], Ian: [.13, .19, .22], Finn: [.10, .13, .15] }
 // People who keep the look of the first version (commit e209a340): open lids, the hair as the source has it, no small eye jumps. Nobody now: the owner wants the newest look (2026-12-22).
 const FIRST = new Set(['Ana'])
 // People with the smooth skin and the even face of the first muscle face (the owner's reference picture for Ana, 2026-12-22). 'full' and 'light' give this skin; 'living' gives the detailed skin.
@@ -22,8 +22,9 @@ const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32
 
 /** Even, soft zones of colour: rose on cheeks, tip of the nose and ears, cooler round the eyes and at the temples; folds in the lips. */
 const ZONES = face => { const [a, b] = face.eyes, z = (a.at[2] + b.at[2]) / 2; return `{ vec3 q = (vRest - vec3(${num(a.at[0])}, ${num(a.at[1])}, ${num(z)})) * 1000.; float w = abs(q.z), front = smoothstep(-60., -10., q.x);
-          float rosy = .38 * exp(-dot(vec2(q.y + 36., w - 44.), vec2(q.y + 36., w - 44.)) / 700.) * front + .34 * exp(-(pow(q.y + 34., 2.) + w * w) / 110.) * front + .5 * smoothstep(74., 84., w) * smoothstep(-60., -30., q.y) * (1. - smoothstep(16., 30., q.y)); float cool = exp(-dot(vec2(q.y + 15., w - 30.), vec2(q.y + 15., w - 30.)) / 130.) * front;
-          col *= mix(vec3(1.), vec3(1.05, .80, .76), rosy * (1. - lipMask)) * mix(vec3(1.), vec3(.965, .955, .985), cool); float crease = vn(vec2(q.z * 1.7 + vn(q.zy * .4), q.y * .16)); col *= mix(1., .86 + .24 * crease, lipMask); col = mix(col, vec3(${num(TONE[0] * .93)}, ${num(TONE[1] * .66)}, ${num(TONE[2] * .70)}) * mix(.90, 1.08, crease), lipMask * .72); }` }
+          float rosy = .50 * exp(-dot(vec2(q.y + 36., w - 44.), vec2(q.y + 36., w - 44.)) / 700.) * front + .34 * exp(-(pow(q.y + 34., 2.) + w * w) / 110.) * front + .5 * smoothstep(74., 84., w) * smoothstep(-60., -30., q.y) * (1. - smoothstep(16., 30., q.y)); float cool = exp(-dot(vec2(q.y + 15., w - 30.), vec2(q.y + 15., w - 30.)) / 130.) * front;
+          col *= mix(vec3(1.), vec3(1.05, .80, .76), rosy * (1. - lipMask)) * mix(vec3(1.), vec3(.985, .965, .975), cool); vec2 fc = q.zy * .52, fi = floor(fc); float freck = 0.; for (int m = 0; m < 4; m++) { vec2 c = fi + vec2(m % 2, m / 2) - .5 * step(fract(fc), vec2(.5)) * 2. + .0, r = vec2(h21(c), h21(c + 7.3)); float s = h21(c + 3.1); freck = max(freck, smoothstep(.10 + .16 * s, .03, length(fc - c - r)) * step(.62, h21(c + 11.7)) * (.4 + .6 * s)); } col *= mix(vec3(1.), vec3(.90, .80, .74), freck * exp(-dot(vec2(q.y + 24., w * .42), vec2(q.y + 24., w * .42)) / 330.) * front * (1. - lipMask)); // a few faint freckles over nose and cheeks
+          float crease = vn(vec2(q.z * 1.7 + vn(q.zy * .4), q.y * .16)); col *= mix(1., .86 + .24 * crease, lipMask); col = mix(col, vec3(${num(TONE[0] * .93)}, ${num(TONE[1] * .66)}, ${num(TONE[2] * .70)}) * mix(.92, 1.08, crease), lipMask * .55); }` }
 
 /** The skin of the first versions, for the before and after button. The present skin is in skin.js. */
 function oldSkin(s, who, face, u) {
@@ -34,7 +35,7 @@ function oldSkin(s, who, face, u) {
     c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D lines; uniform float age, wet, flush, tired, pale, gape; varying vec2 vFold; varying vec4 vKind; varying vec3 vRest; ${NOISE}\nvec3 mask, lineMap; vec2 amp; float rim = 0.;`)
       .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\nfloat high(vec2 p){ vec3 a = texture2D(map, p).rgb, b = texture2D(lines, p).rgb; return .55 * a.r - .5 * a.b * .3 - 1.5 * (b.r * amp.x + b.g * amp.y); }`)
       .replace('#include <map_fragment>', `mask = texture2D(map, vMapUv).rgb; lineMap = texture2D(lines, vMapUv).rgb; amp = smoothstep(vec2(.035, .045), vec2(.30, .36), vFold) + age * vec2(.34, .28);
-        vec3 tone = vec3(${tone.map(num)}); float t = 1. + (mask.r - .5) * ${PLAIN.has(who.name) ? '1.0' : '1.9'}; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.); ${PLAIN.has(who.name) ? 'red *= mix(.35, 1., smoothstep(.40, .62, mask.g)); /* even cheeks */' : ''}
+        vec3 tone = vec3(${(PLAIN.has(who.name) ? [tone[0] * 1.06, tone[1] * .985, tone[2] * .90] : tone).map(num)}); float t = 1. + (mask.r - .5) * ${PLAIN.has(who.name) ? '1.0' : '1.9'}; vec3 col = tone * t; float red = clamp(mask.g * (1. + .55 * flush) - .16 + .10 * flush - .10 * pale, 0., 1.); ${PLAIN.has(who.name) ? 'red *= mix(.35, 1., smoothstep(.40, .62, mask.g)); /* even cheeks */' : ''}
         col *= mix(vec3(1.), vec3(1.02, .50, .47), red * .95); col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.05, 1., .95), .18 * pale);
         float lipMask = ${PLAIN.has(who.name) ? 'smoothstep(.34, .84, mask.g)' : 'smoothstep(.45, .75, mask.g)'}; ${PLAIN.has(who.name) ? ZONES(face) : ''} col = mix(col, vec3(dot(col, vec3(.3, .6, .1))) * vec3(1.18, .95, .88), .42 * age * lipMask); col *= 1. - age * (.08 * smoothstep(.55, .8, vn(vMapUv * vec2(90., 45.))) + .12 * smoothstep(.84, .92, vn(vMapUv * vec2(260., 210.) + 7.))) * (1. - lipMask);
         col *= 1. - tired * .32 * smoothstep(.53, .40, mask.r); vec3 hairs = vec3(HAIRCOL); col = mix(col, hairs, mask.b * BROW);
@@ -58,16 +59,16 @@ function eyeMaterial(who, u, eye) {
     c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDir, vFrom; uniform float pupil, sore, age; uniform mat3 turned; uniform vec3 edge; uniform float inner; float hi, lidShade, cornea; ${NOISE}`).replace('#include <map_fragment>', `vec3 e = normalize(vDir), from = normalize(vFrom); const float I = ${num(PLAIN.has(who.name) ? .392 : .372)}; float r0 = acos(clamp(e.x, -1., 1.)); cornea = 1. - smoothstep(I - .05, I + .05, r0);
       vec3 bent = refract(-from, e, 1. / 1.336); float deep = .20 * cornea * (1. - .55 * r0 * r0 / (I * I)); vec3 q = normalize(e + bent * deep / max(.3, -bent.x)); // the ray goes through the clear front to the iris
       float r = mix(r0, acos(clamp(q.x, -1., 1.)), cornea), a = atan(q.y, q.z), aw = atan(e.y, e.z), wide = fwidth(r) + .004;
-      vec3 white = vec3(.47, .405, .355); float vein = pow(vn(vec2(aw * 9. + 3. * vn(vec2(aw * 5., r0 * 6.)), r0 * 5.)), 5.); white = mix(white, vec3(.60, .25, .19), clamp((.10 + sore * .6) * smoothstep(.5, 1.05, r0) + vein * (.12 + sore * .8) * smoothstep(.42, .8, r0), 0., .8));
+      vec3 white = vec3(.58, .515, .465); float vein = pow(vn(vec2(aw * 9. + 3. * vn(vec2(aw * 5., r0 * 6.)), r0 * 5.)), 5.); white = mix(white, vec3(.60, .25, .19), clamp((.10 + sore * .6) * smoothstep(.5, 1.05, r0) + vein * (.12 + sore * .8) * smoothstep(.42, .8, r0), 0., .8));
       float fine = vn(vec2(a * 46., r * 9.)) * .45 + vn(vec2(a * 21., r * 5. + 3.)) * .35 + vn(vec2(a * 7., r * 3.)) * .2, k = r / I; vec3 ir = vec3(${iris}); ir = mix(ir * vec3(1.25, .95, .8), ir, smoothstep(.42, .70, k + .14 * (fine - .5))); // warmer round the pupil
-      ir *= .72 * (.45 + 1.1 * fine) * mix(1., .22, smoothstep(.62, 1., k)) * mix(.55, 1., smoothstep(pupil, pupil + .06, r)); ir *= 1. + .55 * smoothstep(.35, -.75, sin(a)) * smoothstep(.35, .75, k); // light gathers on the side away from the sky
+      ir *= 1.08 * (.45 + 1.1 * fine) * mix(1., .22, smoothstep(.62, 1., k)) * mix(.55, 1., smoothstep(pupil, pupil + .06, r)); ir *= 1. + .95 * smoothstep(.45, -.75, sin(a)) * smoothstep(.35, .75, k); // light gathers on the side away from the sky
       vec3 col = mix(ir, white, smoothstep(I - .06, I + .10, r)); col *= mix(.012, 1., smoothstep(pupil - .012 - wide, pupil + .012 + wide, r));
-      vec3 w = turned * e; hi = atan(w.y, w.x); lidShade = mix(.10, 1., smoothstep(-.02, .46, edge.x - hi)) * mix(.55, 1., smoothstep(-.02, .16, hi - edge.y)) * (1. - .62 * smoothstep(.30, .85, abs(w.z))); float duct = smoothstep(.50, .78, w.z * inner + .10 * smoothstep(.12, .0, hi - edge.y) + .05 * (vn(w.yz * 26.) - .5)); col = mix(col, vec3(.50, .235, .185), duct * .85); // the pink inner corner
+      vec3 w = turned * e; hi = atan(w.y, w.x); lidShade = mix(.16, 1., smoothstep(-.02, .34, edge.x - hi)) * mix(.55, 1., smoothstep(-.02, .16, hi - edge.y)) * (1. - .62 * smoothstep(.30, .85, abs(w.z))); float duct = smoothstep(.50, .78, w.z * inner + .10 * smoothstep(.12, .0, hi - edge.y) + .05 * (vn(w.yz * 26.) - .5)); col = mix(col, vec3(.50, .235, .185), duct * .85); // the pink inner corner
       col *= mix(vec3(1.), vec3(.94, .80, .72), 1. - lidShade) * mix(lidShade, max(lidShade, .62), duct); diffuseColor.rgb = col;`)
       // Light spreads in the white of the eye, so the base does not shade like a ball; the coat keeps the round shape.
       .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\nnormal = normalize(mix(normal, normalize(vViewPosition), .55));')
       .replace('#include <opaque_fragment>', `vec3 cn = clearcoatNormal, mir = reflect(-normalize(vViewPosition), cn); float f = .025 + .975 * pow(1. - clamp(dot(cn, normalize(vViewPosition)), 0., 1.), 5.), show = smoothstep(.0, .20, edge.x - hi); vec2 pane = mir.xy - vec2(.20, .27); /* a tall window, to the side and above */
-        vec2 pq = abs(pane) / vec2(.085, .125); float win = smoothstep(1.7, .15, dot(pq * pq, pq)) * step(0., mir.z); /* soft, round corners */ outgoingLight += show * (win * vec3(.60, .61, .60) + f * mix(vec3(.10, .08, .06), vec3(.75, .78, .80), smoothstep(-.2, .8, mir.y)));
+        vec2 pq = abs(pane) / vec2(.105, .150); float win = smoothstep(1.7, .15, dot(pq * pq, pq)) * step(0., mir.z); /* soft, round corners */ outgoingLight += show * (win * vec3(.85, .86, .84) + f * mix(vec3(.10, .08, .06), vec3(.75, .78, .80), smoothstep(-.2, .8, mir.y)));
         float tear = smoothstep(.0, .025, hi - edge.y) * (1. - smoothstep(.03, .065, hi - edge.y)); outgoingLight += tear * vec3(.16, .145, .13) * (1. - .6 * abs(turned * normalize(vDir)).z);\n#include <opaque_fragment>`) }; m.customProgramCacheKey = () => 'eye3' + who.name; return m
 }
 
