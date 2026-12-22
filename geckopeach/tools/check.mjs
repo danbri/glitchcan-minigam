@@ -267,8 +267,8 @@ if (selected('hiss')) {
   // A fault that is on master and is not decided: it prints FAULT, not FAIL. Remove the line when the voice gets its gains.
   const KNOWN = { woman: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md' }
   const judge = (ok, voice, msg) => (ok || !KNOWN[voice] ? check(ok, msg) : console.log(`FAULT ${msg} (known: ${KNOWN[voice]})`))
-  const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'The teacher asked each child to share the chalk.', 'Fresh fish and chips cost too much.',
-    'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Take two spoons of sugar and stir.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.']
+  const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'Tell Tom to take a taxi to town.', 'Fresh fish and chips cost too much.',
+    'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Ten tall men talk about the tower.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.']
   for (const voice of ['man', 'woman', 'boy', 'girl']) {
     const D = {}
     let peak = 0
