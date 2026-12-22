@@ -21,6 +21,7 @@ export const FOLDS = {
   gRip: 0.002, gRipHz: 12, // cm: ripple of the half gap
   noise: 6, reC: 1200, nLp: 0.07, // flow noise: gain, critical Reynolds number, coefficient of the second low pass
   servo: 0.25, // share of the pitch error corrected in each period
+  lead: 1, boost: 0.5, poK: 0.7, // voice onset: share of the target (not yet smoothed) command, extra pressure until the folds move; share of the mouth pressure
   couple: 1, // 0: the tract does not act on the folds and the flow
   mfdr: 350000, level: 1, // cm3/s2 that equals 1 in the LF source; level match
   subLen: 17, subA: 2.5, subR: -0.8,
@@ -36,7 +37,7 @@ export class Folds {
     this.x1 = this.x2 = 0; this.xb = 0; this.v1 = this.v2 = this.vb = 0; this.U = 0; this.Up = 0; this.s = 1; this.corr = 1; this.pe = 0
     this.sub = new Float64Array(2 * Math.round((q.subLen / C) * fs)); this.si = 0; this.psb = 0
     this.tw = new Rip(q.twitchHz, fs); this.dr = new Rip(q.driftHz, fs); this.pr = new Rip(q.pRipHz, fs); this.gr = new Rip(q.gRipHz, fs)
-    this.n1 = this.n2 = this.n3 = 0; this.since = 0; this.wasOpen = false; this.f = 0; this.log = null; this.Udc = 0; q.dcA = Math.exp((-2 * Math.PI * 15) / fs)
+    this.n1 = this.n2 = this.n3 = 0; this.since = 0; this.n = 0; this.wasOpen = false; this.f = 0; this.log = null; this.Udc = 0; q.dcA = Math.exp((-2 * Math.PI * 15) / fs)
     this.x0 = 0.1; this.p = 0
   }
   // f0: wanted pitch. ps: lung pressure (dyn/cm2). po: static pressure in the mouth. x0: half gap at the back. peb: wave from the tract at the glottis. Ae: area of the first section
@@ -77,8 +78,8 @@ export class Folds {
     this.v1 += (F1 / m1) * dt; this.v2 += (F2 / m2) * dt; this.vb += (FB / M) * dt
     this.x1 += this.v1 * dt; this.x2 += this.v2 * dt; this.xb += this.vb * dt
     // pitch: time between openings of the lower edge
-    this.since++; const open = amin > 0.004
-    if (open && !this.wasOpen && this.since > fs / 500) { const f = fs / this.since; if (f > 0.5 * f0 && f < 2 * f0 && voiced) { this.corr *= (f0 / f) ** q.servo; this.corr = Math.min(1.8, Math.max(0.55, this.corr)) } this.f = f; if (this.log) this.log.push([f, f0, ps / W]); this.since = 0 }
+    this.since++; if (this.since > fs / 30) this.n = 0; const open = amin > 0.004
+    if (open && !this.wasOpen && this.since > fs / 500) { const f = fs / this.since; if (f > 0.5 * f0 && f < 2 * f0 && voiced) { this.corr *= (f0 / f) ** q.servo; this.corr = Math.min(1.8, Math.max(0.55, this.corr)) } this.f = f; if (this.log) this.log.push([f, f0, ps / W]); this.since = 0; this.n++ }
     this.wasOpen = open; this.a1 = a1; this.a2 = a2
     const Ut = U + Un, d = (Ut - this.Up) * fs; this.Up = Ut; this.U = U; return d
   }
@@ -89,16 +90,17 @@ export function withFolds(e, o = {}) {
   const set = core.setControl.bind(core); core.setControl = (x) => { c = x; set(x) }
   const leak = Math.exp((-2 * Math.PI * 15) / e.fs), clamp = (v) => Math.min(1, Math.max(0, v))
   const bp = new g.turbBp.constructor(), lp = new g.turbLp.constructor()
-  const sv = { x: 0, y: 0, k: 0 }
+  let hot = 0; const lead = () => (e.srcT.voicing > 0.1 ? 1 : 0), sv = { x: 0, y: 0, k: 0 }
   g.step = () => {
     if (F.air) return inhale(F, q, sv, e.fs) * q.level // breath in (lungs.mjs)
     const t = g.target, A0 = Math.max(0.2, tr.A[0]), unit = (RHO_C / A0) * q.mfdr
     pint = pint * leak + ((tr.L[0] / tr.sA[0]) * unit) / e.fs // pressure of the wave that comes back to the folds
     if (!c) return 0
-    const lung = Math.max(0, c.lung ?? 1), ab = clamp(c.abduct || 0), v = Math.max(0, c.voicing) * (1 - 0.8 * ab)
-    const ps = W * lung * (q.pMin + (q.p0 - q.pMin) * Math.min(1.6, v ** q.pExp)), off = Math.max(0, 1 - v / 0.12)
+    const lung = Math.max(0, c.lung ?? 1), cmd = q.lead * lead(), abT = clamp(e.srcT.abduct || 0), ab = clamp((c.abduct || 0) + cmd * Math.min(0, abT - (c.abduct || 0))), vT = Math.max(0, e.srcT.voicing) * Math.max(0, e.srcT.effort ?? 1), v = (c.voicing + cmd * Math.max(0, vT - c.voicing)) * (1 - 0.8 * ab)
+    const osc = F.since < e.fs / 40 ? 1 : 0; hot += ((v > 0.15 && !(osc && F.n > 3) ? 1 : 0) - hot) * 0.004 // the folds are not yet in motion
+    const ps = W * lung * (1 + q.boost * hot) * (q.pMin + (q.p0 - q.pMin) * Math.min(1.6, v ** q.pExp)), off = Math.max(0, 1 - v / 0.12)
     const x0 = Math.max(0.002, q.x0 + q.x0Rd * (t.Rd - 0.66)) + q.span * Math.max(ab ** 1.5, 0.5 * off)
-    const f0 = Math.max(40, t.f0), d = F.step(f0, ps, ps * clamp(core.oralPressure / Math.max(0.05, lung)), x0, q.couple * (1 - 0.9 * Math.max(ab, off)) * pint, A0, v > 0.1)
+    const f0 = Math.max(40, t.f0), d = F.step(f0, ps, ps * q.poK * clamp(core.oralPressure / Math.max(0.05, lung)), x0, q.couple * (1 - 0.9 * Math.max(ab, off)) * pint, A0, v > 0.1)
     g.openness = F.a1 > 0.004 && F.a2 > 0.004 ? 1 : 0.25
     // jet noise of the open glottis (/h/, aspiration) as in the engine
     const k = K.aspHz + ',' + K.aspBw + ',' + K.aspLp
@@ -112,6 +114,6 @@ export function withFolds(e, o = {}) {
 // Air inwards through the open folds: the flow is given by the chest; the noise follows the same Reynolds rule as in the flow equation, with the width of the open gap.
 function inhale(F, q, s, fs) {
   const { U, gap, gain } = F.air, A = Math.max(0.05, q.L * gap), v = Math.abs(U) * 1000 / A, d = 2 * gap, Re = (RHO * v * d) / 1.86e-4
-  s.x += 0.35 * (F.rng() - s.x); s.y += 0.04 * (s.x - s.y); s.k += q.nLp * (s.x - s.y - s.k)
-  const Un = Re > q.reC ? gain * q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * s.k : 0, d1 = (Un - (s.p || 0)) * fs; s.p = Un; return d1 / q.mfdr
+  s.x += 0.35 * (F.rng() - s.x); s.y += 0.04 * (s.x - s.y); s.k += q.nLp * (s.x - s.y - s.k); s.d = (s.d || 0) + 0.3 * (s.k - (s.d || 0))
+  const Un = Re > q.reC ? gain * q.noise * 4e-6 * (Re * Re - q.reC * q.reC) * s.d : 0, d1 = (Un - (s.p || 0)) * fs; s.p = Un; return d1 / q.mfdr
 }

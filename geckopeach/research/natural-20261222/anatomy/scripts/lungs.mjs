@@ -1,7 +1,7 @@
 // Prototype B: a chest for a paragraph. Lung volume and pressure through breath groups, and an audible inhalation through the present tract. Research code.
 //   node lungs.mjs <out dir> '<json: {"folds":true,"breath":true}>' [seed]     reads the text of TEXT; writes <tag>.wav and <tag>.body.json (100 Hz)
 // The body state is one record at 100 Hz (lung volume, pressure in the lungs, air flow, glottis, jaw); the voice reads it, and a face can read the same record.
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { textToPhrases } from '../../../../src/g2p.js'
 import { plan } from '../../../../src/planner.js'
 import { VOICES, vowelsFor } from '../../../../src/voices.js'
@@ -18,7 +18,7 @@ export const CHEST = {
   f0P: 3.5, // Hz per cmH2O: passive effect of the lung pressure on pitch
   gapIn: 0.45, // cm: half gap of the folds at the peak of the inhalation
   jaw: { lipAp: 1.6 }, velum: 0.35,
-  gain: 1, // level of the inhalation noise, fitted to readers
+  gain: 0.0003, // level of the inhalation noise, fitted to 39 readers (breath.py)
 }
 // groups: durations of speech, s. Returns the time line {t0,t1: speech; b0,b1: inhalation before it; vol: litres taken}
 export function schedule(durs, q = CHEST) {
@@ -38,14 +38,14 @@ export function body(G, t, q = CHEST) {
 export function paragraph(sentences, o = {}, seed = 1, voice = 'man', fs = 48000) {
   const q = { ...CHEST, ...o.chest }, v = VOICES[voice], sc = sentences.map((s) => plan(textToPhrases(s), v, vowelsFor(VT, v), {})), e = new Engine(fs, v, seed)
   if (o.folds) withFolds(e, o.foldOpts || {})
-  const ev = [], segs = []; let G = null, total
+  const ev = [], segs = [], speech = []; let G = null, total
   // speech span of a sentence score: first to last sounding segment
   const span = sc.map((s) => { const p = s.segments.filter((x) => x.p !== 'sil' && x.p !== '_' && x.p !== 'SIL' && x.p !== 'pau'); return [p[0].t0, p[p.length - 1].t1] })
   if (o.breath) G = schedule(span.map((s) => s[1] - s[0]), q)
   let t = 0
   sc.forEach((s, i) => {
     const off = G ? G[i].t0 - span[i][0] : t
-    for (const x of s.events) ev.push({ ...x, t: x.t + off, i }); for (const x of s.segments) segs.push({ p: x.p, t0: x.t0 + off, t1: x.t1 + off }); t = off + s.duration + (G ? 0 : (o.gap ?? 0.35)) - 0.05
+    speech.push([span[i][0] + off, span[i][1] + off]); for (const x of s.events) ev.push({ ...x, t: x.t + off, i }); for (const x of s.segments) segs.push({ p: x.p, t0: x.t0 + off, t1: x.t1 + off }); t = off + s.duration + (G ? 0 : (o.gap ?? 0.35)) - 0.05
     if (G) { const g = G[i]; ev.push({ t: g.b0 - 0.05, i, a: { q0: 0, q1: 0, q2: 0, q3: 0, tipDeg: 0, bodyDeg: 0, lipAp: q.jaw.lipAp, lipLen: 0, velum: q.velum }, s: { jaw: 0.5, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0 } }) }
   })
   total = t
@@ -61,11 +61,14 @@ export function paragraph(sentences, o = {}, seed = 1, voice = 'man', fs = 48000
       set(c); if (e.folds) e.folds.air = B.inhale > 0 ? { U: B.U, gap: q.gapIn * B.inhale ** 0.5, gain: q.gain } : null
     }
   }
-  const out = new Float32Array(Math.ceil((total + 0.15) * fs)); e.render(out); return { out, segs, G, log, e, spans: span }
+  const out = new Float32Array(Math.ceil((total + 0.15) * fs)); e.render(out); return { out, segs, G, log, e, speech }
 }
 export const TEXT = ['The old harbour was quiet when we arrived, and the last ferry had already gone.', 'A man in a long coat was mending a net beside the wall.', 'He looked up, smiled, and asked us if we had come very far.']
+// node lungs.mjs <out dir> '<options>' [seed] [tag] [file with a list of paragraphs, each a list of sentences]
 if (process.argv[1]?.endsWith('lungs.mjs')) {
-  const [dir, o = '{}', seed = 1, tag = 'par'] = process.argv.slice(2), r = paragraph(TEXT, JSON.parse(o), +seed); mkdirSync(dir, { recursive: true })
-  const m = save(`${dir}/${tag}.wav`, r.out); writeFileSync(`${dir}/${tag}.body.json`, JSON.stringify(r.log.map((b) => Object.fromEntries(Object.entries(b).map(([k, x]) => [k, +x.toFixed(4)])))))
-  console.log(tag, 'peak', m.toFixed(3), 's', (r.out.length / 48000).toFixed(1), JSON.stringify(r.G?.map((g) => Object.fromEntries(Object.entries(g).map(([k, x]) => [k, +x.toFixed(2)])))))
+  const [dir, o = '{}', seed = 1, tag = 'par', file] = process.argv.slice(2), P = file ? JSON.parse(readFileSync(file, 'utf8')) : [TEXT]; mkdirSync(dir, { recursive: true }); const f3 = (g) => Object.fromEntries(Object.entries(g).map(([k, x]) => [k, +x.toFixed(4)]))
+  P.forEach((text, i) => {
+    const r = paragraph(text, JSON.parse(o), +seed + i), n = `${dir}/${tag}${file ? i : ''}`; save(n + '.wav', r.out); writeFileSync(n + '.body.json', JSON.stringify({ speech: r.speech, inhale: r.G?.slice(1).map((g) => [g.b0, g.b1]) || [], body: r.log.map(f3) }))
+    console.log(n, 's', (r.out.length / 48000).toFixed(1))
+  })
 }
