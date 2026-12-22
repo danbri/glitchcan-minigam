@@ -2,6 +2,8 @@
   python3 -I measure.py <dir> <out.json.gz> [planned]        <dir>/ref.json + 16 kHz WAV, made by prep.py align
 "planned": use the planner's phone times (pt0, pt1) of a render, not the aligner's. The output has one row for each vowel, stop, CV and VC
 transition, nasal, fricative, consonant duration and sentence; no audio. table.py makes medians, slopes and errors from it."""
+import os
+os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import gzip, importlib.util, json, os, sys
 import numpy as np
 import parselmouth
