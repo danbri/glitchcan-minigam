@@ -298,6 +298,10 @@ Findings:
    part of the signal costs quality (replacement test), score with recogniser likelihood, measure all knobs together, and
    audit the physics (first suspect: articulator speed). Branches wip/geckopeach-swap, -loss, -physics; records
    docs/geckopeach-swap-20261221.md, -loss-, -physics- when they land.
+   The replacement test is done (nothing in the engine changed): the gap is the spectral envelope under 2.5 kHz, mostly
+   within 30 ms of phone boundaries (all of the word errors, 87 % of the naturalness gap); prosody gives 13 %. Real parts
+   help naturalness only together (real prosody or loudness alone lowers UTMOS22), so change the sonorants as one group.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
 9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
    https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
 

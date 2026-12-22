@@ -1433,6 +1433,29 @@ tract-core.js; `framedist` measures every condition on the same frames).
 - `FreeEngine.control` is a copy of `Engine.control` with a hook; after any change to engine.js run
   `node geckopeach/tools/freearea.mjs same` (must print SAME).
 
+## Replacement test: which part costs what (2026-12-21)
+
+Record: docs/geckopeach-swap-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md); tools `tools/swap.py`,
+`swap-render.mjs`, `swap-table.py`; data `research/swap-20261221/`. Parts of a bdl recording were put into the man voice (at
+bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a vocoder-free filter method.
+- The gap is the envelope, not prosody: the real envelope closes all of the WER gap (12.4 to 1.2 %, three judges) and
+  87 % of the UTMOS22 gap; real timing and f0 give 13 %.
+- INTERACTIONS decide UTMOS22: real prosody costs the engine 0.26 but gives real timbre 0.45; the real loudness contour
+  costs 0.22 on the engine's spectra and gives 0.64 on real spectra; vowels, /l r w y/ and nasals made real one at a time sum
+  to -0.27, together +0.54. So a lone step towards real speech that lowers UTMOS22 is not proof of a wrong direction.
+  Move the sonorants as one group, then judge.
+- Words need only 0-2.5 kHz (102 % closed; above it -2 %). Boundaries +-30 ms close 88 %, centres 34 %; in equal time
+  67 against 34 %. By class: vowels 59 %, stops 40 % (closure 36 %; judges disagree, 18-68 %), /l r w y/ 28 %, nasals 15 %, fricatives 12 %.
+- Local timing alone (engine frames moved at most 60 ms) closes 31 %: the engine's release into a vowel is 9-14 ms late
+  after stops, /l r w y/ and nasals (a second human: 0-1 ms).
+- Too flat and too still: contrast at 500-1000 Hz in vowels 3.7 dB (humans 4.5-4.8), equal to a recording blurred by
+  200 Hz (that blur costs UTMOS22 0.39); nasals and /l r w y/ change under 500 Hz at half the human speed. Scaling
+  the deviations up to the real SD gave nothing: the movement must be the right one.
+- Method lessons: always add a second human (`hum:`) as the donor control. UTMOS22 falls 0.1-0.9 for a mixture of two
+  human voices, so a raw "break" number is mostly the mixture. WORLD alone costs 0.58 on the recording. The CTC loss
+  (HuBERT) was not less noisy than WER; Moonshine base is the quickest (0.4 s a clip) and the most sensitive judge here.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
