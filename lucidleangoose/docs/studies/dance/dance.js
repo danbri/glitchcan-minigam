@@ -3,10 +3,12 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=3'
 import { PEOPLE } from '../rummage/people.js?v=3'
+import { bodyFace } from '../faces/body.js?v=8'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62
 const LIKES = ['bounce', 'sway of the body', 'turn of the hips', 'twist of the chest', 'bend to the side', 'arms', 'head', 'knees and heels']
 let w, who = PEOPLE[0], rest = [], state, was, now_, mesh, world, muscles, ring, gl, scene, camera, code
+let face = null, faceAt = 0
 const view = { yaw: .3, pitch: .1, far: 4 }, seen = {}
 const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }
 const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
@@ -60,9 +62,11 @@ function build() {
   world = new T.Group(); scene.add(world); muscles = new T.Group(); const rod = new T.CylinderGeometry(1, 1, 1, 8); for (let i = 0; i < NM; i++) { const m = new T.Mesh(rod, new T.MeshBasicMaterial({ color: i % 2 ? '#62b8ff' : '#ff5d4d', transparent: true, depthTest: false })); m.renderOrder = 2; muscles.add(m) } world.add(muscles)
   ring = new T.Mesh(new T.RingGeometry(.5, .53, 64), new T.MeshBasicMaterial({ color: '#ffa53c', transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .004; world.add(ring) }
 const aim = new T.Vector3(0, .9, 0)
+// The same face, skin and hair as in the bin page: designed reflexes in ../faces/drive.js, from the drives of her muscles. It hears no music.
+function drawFace() { if (!face) return; const at = performance.now(), dt = Math.min(.1, (at - faceAt) / 1000) * (replay ? .25 : 1); faceAt = at; face.see(!!seen.on); face.live(dt, state.subarray(LINKS, ACT), { act: state.subarray(ACT, ACT + NM), look: null, pop: 0, down: state[1] > 0 }) }
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (canvas.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(LINKS, ACT), rest); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(LINKS, ACT), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
   const beat = state[4] - Math.floor(state[4]), glow = Math.exp(-5 * beat) * state[6]; ring.material.opacity = .1 + .8 * glow; ring.scale.setScalar(1 + .06 * glow)
   const c = place(0, [0, 0, 0]).multiplyScalar(who.len), low = state[1] > 0; aim.lerp(new T.Vector3(c.x * .5, low ? .35 : .84 * who.tall / 1.8, c.z * .5), .05); const l = view.far * Math.max(1, .72 / camera.aspect)
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z - l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); camera.setViewOffset(W, H, 0, H > 300 ? 30 : 0, W, H); gl.render(scene, camera) }
@@ -102,7 +106,7 @@ canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); 
 
 try {
   const [c, net] = await Promise.all([get('dance.wasm?v=2'), get('dance-policy.bin?v=2')]); code = c; w = (await WebAssembly.instantiate(code, {})).instance.exports; build(); { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) } if (!w.d_learned()) throw Error('The network does not fit the body.')
-  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; w.d_who(n); const r = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.d_rest(b, k))), keep = mesh; mesh = null; if (keep) { world.remove(keep); keep.geometry.dispose() } who = next; rest = r; world.scale.setScalar(who.len); w.d_new(seed); fresh(); const m = await figure(who, rest); world.add(m); mesh = m; said = ''; canvas.setAttribute('aria-label', who.name + ' dances on the spot. Drag to turn the view. Pinch to zoom.'); pick.disabled = false }
+  const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; w.d_who(n); const r = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.d_rest(b, k))), keep = mesh; mesh = null; face = null; if (keep) { world.remove(keep); keep.geometry.dispose() } who = next; rest = r; world.scale.setScalar(who.len); w.d_new(seed); fresh(); const m = await figure(who, rest), f = await bodyFace(m, who, rest).catch(e => { console.error(e); return null }); face = f; world.add(m); mesh = m; said = ''; canvas.setAttribute('aria-label', who.name + ' dances on the spot. Drag to turn the view. Pinch to zoom.'); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked)); await be(+pick.value); likes(); newBand(); $('#play').disabled = false
   let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }
   /** For tests: `run` gives seconds of the band to the ears without a loudspeaker, one control step at a time. */
