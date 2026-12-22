@@ -54,13 +54,13 @@ try {
   const worlds = await page
     .locator('#worlds img')
     .evaluateAll((imgs) => imgs.map((img) => ({ id: img.src.split('/').pop().split('.')[0] })))
-  assert.equal(worlds.length, 16)
+  assert.equal(worlds.length, 17)
   assert.equal(new Set(worlds.map((w) => w.id)).size, worlds.length)
   const list = async (vars) => multiversePlaces(worlds, catalog, undefined, vars).places
   const places = await list({})
   const opened = await list({ ready_for_wizards: true, rooftop_stand: true })
   const old = multiversePlaces(
-    worlds.filter((w) => !['thames', 'orchid', 'atlas'].includes(w.id)),
+    worlds.filter((w) => !['orchard'].includes(w.id)),
     catalog,
     undefined,
     {},
@@ -70,7 +70,7 @@ try {
       places.some((q) => q.id === p.id && q.link === p.link),
       p.id,
     )
-  assert.equal(places.length, old.length + 3)
+  assert.equal(places.length, old.length + 1)
   console.log({
     worlds: worlds.length,
     preserved: old.length,

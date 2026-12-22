@@ -1,10 +1,11 @@
 // A retained, view-local lattice. Each texel is a colour + reversed-depth
 // sample. Positions are reconstructed at draw time, never read back to JS.
 // See Planet.lean for the camera convention and raster-centre identities.
+import { worldSamples } from './world-samples.js'
 import { Matrix4 } from 'three'
 import { DEPTH_CLEAR, DEPTH_FORMAT, depthCompare, reverseDepth } from './depth.js'
 
-export const surfaceModes = ['live', 'points', 'depth', 'source']
+export const surfaceModes = ['live', 'points', 'depth', 'source', 'survey', 'trail']
 export function lensOf(projection) {
   const m = projection.elements
   return [m[0], m[5], -m[8], -m[9], -m[10], m[14]]
@@ -98,6 +99,7 @@ export function atlasSurface(device, format) {
     U = GPUBufferUsage
   const module = device.createShaderModule({ label: 'Atlas · retained surface', code: shader })
   const stats = { frames: 0, captures: 0, reused: 0, samples: 0, mode: 'live' }
+  const world = worldSamples(device, format, stats)
   const uniform = device.createBuffer({ size: 96, usage: U.UNIFORM | U.COPY_DST })
   const pipe = (vertex, fragment, discs = false) =>
     device.createRenderPipeline({
@@ -123,6 +125,7 @@ export function atlasSurface(device, format) {
     group,
     prior
   function reset() {
+    world.reset()
     frame = group = prior = depth = null
     points?.destroy()
     points = null
@@ -135,7 +138,7 @@ export function atlasSurface(device, format) {
         label: 'Atlas · colour',
         size: [width, height],
         format,
-        usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING,
+        usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST,
       })
     }
     return image
@@ -144,19 +147,20 @@ export function atlasSurface(device, format) {
     { binding: 1, resource: depth.createView() },
     { binding: 2, resource: { buffer: uniform } },
   ]
-  function resolve(encoder, out, z, camera, lens) {
+  function resolve(encoder, out, z, camera, lens, units = 1) {
     const proj = projectionOf(camera, lens)
-    const pipeline = mode === 'points' ? cloud : live
+    const pipeline = mode === 'points' || mode === 'trail' ? cloud : live
     if (z) {
       if (depth !== z) group = null
       depth = z
       frame = { matrix: camera.matrixWorld.clone(), lens: lensOf(proj) }
+      if (mode === 'survey') world.record(encoder, image, depth, frame, units)
       stats.captures++
     } else stats.reused++
     const { width, height } = image
-    const stride = mode === 'points' ? Math.max(1, Math.ceil(Math.sqrt((width * height) / 530000))) : 1
+    const stride = pipeline === cloud ? Math.max(1, Math.ceil(Math.sqrt((width * height) / 530000))) : 1
     const count = Math.ceil(width / stride) * Math.ceil(height / stride)
-    const relative = proj.multiply(camera.matrixWorldInverse.clone().multiply(frame.matrix))
+    const relative = proj.clone().multiply(camera.matrixWorldInverse.clone().multiply(frame.matrix))
     device.queue.writeBuffer(
       uniform,
       0,
@@ -188,13 +192,17 @@ export function atlasSurface(device, format) {
       }
     }
     const pass = encoder.beginRenderPass(spec)
-    pass.setPipeline(pipeline)
-    pass.setBindGroup(0, group)
-    if (pipeline === cloud) pass.draw(4, count)
-    else pass.draw(3)
+    const replay = mode === 'trail' && stats.slots > 0
+    if (replay) world.draw(pass, camera, proj)
+    else {
+      pass.setPipeline(pipeline)
+      pass.setBindGroup(0, group)
+      if (pipeline === cloud) pass.draw(4, count)
+      else pass.draw(3)
+    }
     pass.end()
     stats.frames++
-    stats.samples = count
+    stats.samples = replay ? stats.worldSamples : count
     stats.mode = mode
   }
   // A pick reads one record on demand. It describes the visible depth
@@ -248,10 +256,12 @@ export function atlasSurface(device, format) {
       return mode
     },
     set mode(value) {
-      if (surfaceModes.includes(value)) mode = value
+      if (!surfaceModes.includes(value) || value === mode) return
+      if (value === 'live' || value === 'survey' || value === 'source' || value === 'depth') world.reset()
+      mode = value
     },
     get held() {
-      return mode === 'points' && !!frame
+      return (mode === 'points' || mode === 'trail') && !!frame
     },
     dispose() {
       reset()

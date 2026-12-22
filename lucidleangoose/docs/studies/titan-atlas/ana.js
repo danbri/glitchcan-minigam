@@ -13,14 +13,17 @@ export function costume(data) {
   return dressSource(data, ana.form, ana.look, ana.id)
 }
 const shape = [0, 4, 8].map((i) => 'vec4f(' + ana.shape.slice(i, i + 4).join(',') + ')').join(',')
-const code =
+// Both scenes consume the same fitted scan, portrait, suit shadow and pose
+// buffers. Only the encounter supplies a moth. The orchard supplies joint
+// state and gaze from the reach controller, in the same right-handed frame.
+const code = (picking) =>
   frameWGSL +
   projectionWGSL +
   `
 struct Fit {female:f32,face:f32,lengths:vec4f,build:vec4f,features:vec4f}
 const lens=Fit(1.,${ana.face},${shape});
-const anchor=vec3f(${mark});
-const heading=-.32;
+const anchor=vec3f(${picking ? [0,soleDrop,0] : mark});
+const heading=${picking ? '0.' : '-.32'};
 struct Thread {xy:u32,zl:u32,n:u32,uv:u32,weights:u32,extra:u32}
 struct Posed {pos:vec4f,n:vec4f}
 struct Record {values:array<vec4f,4>,gap:atomic<u32>,ray:atomic<u32>,blocked:atomic<u32>}
@@ -71,6 +74,21 @@ ${portraitCode('F.eye.w', '0.', 'true')}
  var n=norm.xyz;
  if(p.y>1.46 && layerOf(v)<16){q+=sculpt(p,min(1.,abs(look.x)));}
 
+${picking ? `
+ let shoulder=vec3f(-.021,1.297,side*.23);
+ let elbow=shoulder-vec3f(0.,.2785,0.);
+ let upper=select(-.12+.045*sin(t*1.9),F.previous.x,side>0.);
+ let lower=select(.29+.045*cos(t*1.9),F.previous.y,side>0.);
+ let bearing=select(-.15,F.previous.z,side>0.);
+ // Curl the existing fingertips towards the fruit. The contact centre is
+ // 364 mm below the elbow and 32 mm in from the palm at rest.
+ let curl=F.previous.w*(1.-smoothstep(.615,.715,q.y))*select(0.,1.,side>0.);
+ let finger=vec3f(-.022,.678,.229);
+ let palm=vec3f(q.x,finger.yz+turn(curl*1.65,q.yz-finger.yz));
+ let arm=mix(q,elbow+pitch(palm-elbow,lower),extra.x);
+ q=mix(q,shoulder+yaw(pitch(arm-shoulder,upper),bearing),arms);
+ n=mix(n,yaw(pitch(n,upper+lower*extra.x),bearing),arms);
+` : `
  let shoulder=vec3f(-.009,1.346+lens.lengths.x*.001,side*.221);
  let elbow=shoulder+vec3f(-.012,-.291*lens.lengths.y,0.);
  let lift=1.-smoothstep(1.86,2.43,moth.y);
@@ -79,6 +97,7 @@ ${portraitCode('F.eye.w', '0.', 'true')}
  let arm=mix(q,elbow+pitch(q-elbow,lower),extra.x);
  q=mix(q,shoulder+pitch(arm-shoulder,upper),arms);
  n=mix(n,pitch(n,upper+lower*extra.x),arms);
+`}
 
  // Ease the wool cowl over her flight harness. The folds stay with
  // the chest while her jaw and goggles follow her head.
@@ -95,8 +114,8 @@ ${portraitCode('F.eye.w', '0.', 'true')}
  q=neck+yaw(pitch(q-neck,tilt),swivel);
  n=yaw(pitch(n,tilt),swivel);
  let chest=smoothstep(.84,1.31,p.y)*(1.-legs)+arms*(1.-smoothstep(.84,1.31,p.y));
- let twist=chest*(-.038+.025*sin(t*.86));
- q=yaw(q,twist)+chest*vec3f(.012+.002*breath,.0035*breath,.012);
+ let twist=chest*(${picking ? '(1.-arms)*.024*sin(t*.86)' : '-.038+.025*sin(t*.86)'});
+ q=yaw(q,twist)+chest*${picking?'vec3f(0.,.003*breath*(1.-arms),0.)':'vec3f(.012+.002*breath,.0035*breath,.012)'};
  n=yaw(n,twist);
  // Staggered feet. Keep both tread planes intact.
  q+=legs*(1.-smoothstep(.08,.88,p.y))*side*vec3f(.078,0.,.044);
@@ -149,7 +168,7 @@ struct Fabric {
    color*=1.+(flecks(floor(p*620.))-.5)*.19*detail;
  }
  color=complexion(color,p,f.layer,f.uv,mat==6);
- let key=normalize(moth.xyz-f.world);
+ let key=normalize(${picking?'vec3f(.79,.54,-.62)':'moth.xyz-f.world'});
  let rim=normalize(vec3f(-.54,.56,.72));
  let fill=normalize(vec3f(.43,.37,.76));
  let edge=pow(1.-sat(dot(n,eye)),3.);
@@ -180,7 +199,12 @@ struct Fabric {
  let ambient=mix(.24,1.,smoothstep(0.,.165,f.world.y));
  let shade=ambient*(color*(light+sky+orange)+gold*glint*sun+vec3f(1.,.43,.18)*lamp+
    edge*(orange*.24+sky*.13));
- return vec4f(pow(max(vec3f(0.),shade),vec3f(.4545)),1.);
+${picking?`
+ let leaf=.91+.09*sin(6.*f.world.y+4.*sin(10.*f.world.x+6.*f.world.z));
+ let daylight=leaf*(color*(vec3f(.49,.54,.59)+.24*n.y+sun*sat(dot(n,key))*vec3f(1.31,.96,.46)+
+  .35*sat(dot(n,fill))+vec3f(.49,.31,.15)*sat(dot(n,rim)))+gold*glint*sun);
+ return vec4f(pow(max(vec3f(0.),daylight*ambient),vec3f(.4545)),1.);
+`:'return vec4f(pow(max(vec3f(0.),shade),vec3f(.4545)),1.);'}
 }
 `
 
@@ -239,18 +263,18 @@ fn gap(p:vec3f,a:vec3f,b:vec3f,c:vec3f)->f32{
 }
 `
 
-export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep, url }) {
+export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep, url, picking=false }) {
   const response = await fetch(url ?? '../picture-house/heath-human-F.bin')
   if (!response.ok) throw Error('Could not load Ana’s Heath scan (' + response.status + ').')
   const data = await response.arrayBuffer()
   const { atlas } = await humanTextures(device, data)
-  const { bytes, indices } = costume(data)
+  const { bytes, indices } = picking ? dressSource(data, ana.form, 'denim', ana.id) : costume(data)
   const U = GPUBufferUsage
   const source = asset('Ana · tailored rest mesh', bytes, U.STORAGE)
   const index = asset('Ana · triangles', indices, U.INDEX | U.STORAGE)
   const count = bytes.length / 24
   const dressed = make('Ana · posed vertices', count * 32, U.STORAGE)
-  const module = device.createShaderModule({ code: code + probe, label: 'Orchid Walk · Ana' })
+  const module = device.createShaderModule({ code: code(picking) + probe, label: 'Orchid Walk · Ana' })
   const errors = (await module.getCompilationInfo()).messages.filter((x) => x.type === 'error')
   if (errors.length) throw Error('Ana ' + errors[0].lineNum + ' ' + errors[0].message)
   const compute = (entryPoint) =>
@@ -300,10 +324,14 @@ export async function flightSuit({ device, hdr, asset, make, bind, frames, flame
   )
   return {
     triangles: indices.length / 3,
-    sense(pass) {
+    shadow: depth,
+    pose(pass) {
       pass.setPipeline(pose)
       pass.setBindGroup(0, fit)
       pass.dispatchWorkgroups(Math.ceil(count / 64))
+    },
+    sense(pass) {
+      this.pose(pass)
       pass.setPipeline(check)
       pass.setBindGroup(0, range)
       pass.dispatchWorkgroups(Math.ceil(indices.length / 192))

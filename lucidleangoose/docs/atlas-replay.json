@@ -1,0 +1,1124 @@
+{
+  "source": "e11d3979cb23b35023a620dfa2bedf29105064f2",
+  "date": "2026-12-22",
+  "runs": [
+    {
+      "slug": "thames?view=pier&light=day",
+      "world": "thames",
+      "adapter": "google swiftshader",
+      "unitsPerMetre": 1,
+      "time": 0.9,
+      "timestampQuery": true,
+      "viewport": {
+        "width": 320,
+        "height": 198
+      },
+      "loadMs": 6269,
+      "elapsedMs": 22039,
+      "frames": [
+        {
+          "label": "A",
+          "offsetM": -0.8,
+          "colors": 20343,
+          "stats": {
+            "frames": 1,
+            "captures": 1,
+            "reused": 0,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 1,
+            "worldSamples": 63360,
+            "worldBytes": 1013888
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 1,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 1,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            7665.262692,
+            28.857847
+          ],
+          "gpuMs": 7694.120539,
+          "requestToPresentationMs": 7840.6
+        },
+        {
+          "label": "B",
+          "offsetM": 0,
+          "colors": 20505,
+          "stats": {
+            "frames": 2,
+            "captures": 2,
+            "reused": 0,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 2,
+            "worldSamples": 126720,
+            "worldBytes": 2027776
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 2,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 2,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            908.98067,
+            6.398844
+          ],
+          "gpuMs": 915.379514,
+          "requestToPresentationMs": 920.3
+        },
+        {
+          "label": "C",
+          "offsetM": 0.8,
+          "colors": 20131,
+          "stats": {
+            "frames": 3,
+            "captures": 3,
+            "reused": 0,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            702.511121,
+            5.856951
+          ],
+          "gpuMs": 708.368072,
+          "requestToPresentationMs": 712.7
+        },
+        {
+          "label": "points",
+          "offsetM": -0.6,
+          "colors": 16020,
+          "stats": {
+            "frames": 4,
+            "captures": 3,
+            "reused": 1,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            695.562229
+          ],
+          "gpuMs": 695.562229,
+          "requestToPresentationMs": 700.2
+        },
+        {
+          "label": "pointsRepeat",
+          "offsetM": -0.6,
+          "colors": 16020,
+          "stats": {
+            "frames": 5,
+            "captures": 3,
+            "reused": 2,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            846.486994
+          ],
+          "gpuMs": 846.486994,
+          "requestToPresentationMs": 862.5
+        },
+        {
+          "label": "trail",
+          "offsetM": -0.6,
+          "colors": 19166,
+          "stats": {
+            "frames": 6,
+            "captures": 3,
+            "reused": 3,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            135.706976
+          ],
+          "gpuMs": 135.706976,
+          "requestToPresentationMs": 139.2
+        },
+        {
+          "label": "trailRepeat",
+          "offsetM": -0.6,
+          "colors": 19166,
+          "stats": {
+            "frames": 7,
+            "captures": 3,
+            "reused": 4,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            78.584752
+          ],
+          "gpuMs": 78.584752,
+          "requestToPresentationMs": 81.9
+        },
+        {
+          "label": "source",
+          "offsetM": -0.6,
+          "colors": 19935,
+          "stats": {
+            "frames": 8,
+            "captures": 4,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            728.828105,
+            1.367683
+          ],
+          "gpuMs": 730.195788,
+          "requestToPresentationMs": 735.5
+        },
+        {
+          "label": "sourceRepeat",
+          "offsetM": -0.6,
+          "colors": 19935,
+          "stats": {
+            "frames": 9,
+            "captures": 5,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 3,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            840.162731,
+            1.715938
+          ],
+          "gpuMs": 841.878669,
+          "requestToPresentationMs": 965.8
+        },
+        {
+          "label": "live",
+          "offsetM": -0.6,
+          "colors": 20109,
+          "stats": {
+            "frames": 10,
+            "captures": 6,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": [
+            {
+              "hits": 0,
+              "builds": 4,
+              "bytes": 760320
+            },
+            {
+              "hits": 0,
+              "builds": 4,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            771.489297,
+            4.23105
+          ],
+          "gpuMs": 775.720347,
+          "requestToPresentationMs": 781.2
+        },
+        {
+          "label": "liveRepeat",
+          "offsetM": -0.6,
+          "colors": 20109,
+          "stats": {
+            "frames": 11,
+            "captures": 7,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": [
+            {
+              "hits": 1,
+              "builds": 4,
+              "bytes": 760320
+            },
+            {
+              "hits": 1,
+              "builds": 4,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            411.674831,
+            8.410744
+          ],
+          "gpuMs": 420.085575,
+          "requestToPresentationMs": 442.7
+        },
+        {
+          "label": "depth",
+          "offsetM": -0.6,
+          "colors": 849,
+          "stats": {
+            "frames": 12,
+            "captures": 8,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "depth",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": [
+            {
+              "hits": 2,
+              "builds": 4,
+              "bytes": 760320
+            },
+            {
+              "hits": 2,
+              "builds": 4,
+              "bytes": 333264
+            }
+          ],
+          "gpuSubmissionsMs": [
+            571.708007,
+            2.005432
+          ],
+          "gpuMs": 573.713439,
+          "requestToPresentationMs": 596.2
+        }
+      ],
+      "comparison": {
+        "pixels": 63360,
+        "visible": 53228,
+        "points": {
+          "gaps": 27287,
+          "visibleGaps": 17353,
+          "coveredSkyPixels": 198,
+          "visibleCoverage": 0.673987,
+          "rgbMae": 63.4919,
+          "visibleRgbMae": 38.2502
+        },
+        "trail": {
+          "gaps": 130,
+          "visibleGaps": 130,
+          "coveredSkyPixels": 10132,
+          "visibleCoverage": 0.997558,
+          "rgbMae": 5.0411,
+          "visibleRgbMae": 5.7155
+        },
+        "sourceVsLive": {
+          "changedPixels": 1268,
+          "rgbMae": 0.1011
+        },
+        "sourceVsLiveRepeat": {
+          "changedPixels": 1268,
+          "rgbMae": 0.1011
+        },
+        "sourceVsSourceRepeat": {
+          "changedPixels": 0,
+          "rgbMae": 0
+        },
+        "liveVsLiveRepeat": {
+          "changedPixels": 0,
+          "rgbMae": 0
+        },
+        "filled": 17223,
+        "filledRgbMae": 4.0077,
+        "lost": 0
+      }
+    },
+    {
+      "slug": "titancity?place=market_1",
+      "world": "titancity",
+      "adapter": "google swiftshader",
+      "unitsPerMetre": 0.1,
+      "time": 0,
+      "timestampQuery": true,
+      "viewport": {
+        "width": 320,
+        "height": 198
+      },
+      "loadMs": 1266,
+      "elapsedMs": 56397,
+      "frames": [
+        {
+          "label": "A",
+          "offsetM": -0.8,
+          "colors": 20816,
+          "stats": {
+            "frames": 13,
+            "captures": 9,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 1,
+            "worldSamples": 63360,
+            "worldBytes": 1013888
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            490.48142,
+            13421.633278
+          ],
+          "gpuMs": 13912.114698,
+          "requestToPresentationMs": 19257.4
+        },
+        {
+          "label": "B",
+          "offsetM": 0,
+          "colors": 20742,
+          "stats": {
+            "frames": 14,
+            "captures": 10,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 2,
+            "worldSamples": 126720,
+            "worldBytes": 2027776
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            2105.790145
+          ],
+          "gpuMs": 2105.790145,
+          "requestToPresentationMs": 2128.2
+        },
+        {
+          "label": "C",
+          "offsetM": 0.8,
+          "colors": 20680,
+          "stats": {
+            "frames": 15,
+            "captures": 11,
+            "reused": 4,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            2510.62709
+          ],
+          "gpuMs": 2510.62709,
+          "requestToPresentationMs": 2532.5
+        },
+        {
+          "label": "points",
+          "offsetM": -0.6,
+          "colors": 15024,
+          "stats": {
+            "frames": 16,
+            "captures": 11,
+            "reused": 5,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            724.210159
+          ],
+          "gpuMs": 724.210159,
+          "requestToPresentationMs": 729.4
+        },
+        {
+          "label": "pointsRepeat",
+          "offsetM": -0.6,
+          "colors": 15024,
+          "stats": {
+            "frames": 17,
+            "captures": 11,
+            "reused": 6,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            664.254833
+          ],
+          "gpuMs": 664.254833,
+          "requestToPresentationMs": 670.7
+        },
+        {
+          "label": "trail",
+          "offsetM": -0.6,
+          "colors": 20002,
+          "stats": {
+            "frames": 18,
+            "captures": 11,
+            "reused": 7,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            97.648469
+          ],
+          "gpuMs": 97.648469,
+          "requestToPresentationMs": 110.3
+        },
+        {
+          "label": "trailRepeat",
+          "offsetM": -0.6,
+          "colors": 20002,
+          "stats": {
+            "frames": 19,
+            "captures": 11,
+            "reused": 8,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            119.149725
+          ],
+          "gpuMs": 119.149725,
+          "requestToPresentationMs": 123.9
+        },
+        {
+          "label": "source",
+          "offsetM": -0.6,
+          "colors": 21204,
+          "stats": {
+            "frames": 20,
+            "captures": 12,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            3276.944682
+          ],
+          "gpuMs": 3276.944682,
+          "requestToPresentationMs": 4654.7
+        },
+        {
+          "label": "sourceRepeat",
+          "offsetM": -0.6,
+          "colors": 21184,
+          "stats": {
+            "frames": 21,
+            "captures": 13,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            10150.341849
+          ],
+          "gpuMs": 10150.341849,
+          "requestToPresentationMs": 10174.8
+        },
+        {
+          "label": "live",
+          "offsetM": -0.6,
+          "colors": 21583,
+          "stats": {
+            "frames": 22,
+            "captures": 14,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            4411.158732
+          ],
+          "gpuMs": 4411.158732,
+          "requestToPresentationMs": 4436.6
+        },
+        {
+          "label": "liveRepeat",
+          "offsetM": -0.6,
+          "colors": 21579,
+          "stats": {
+            "frames": 23,
+            "captures": 15,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            4443.935157
+          ],
+          "gpuMs": 4443.935157,
+          "requestToPresentationMs": 4457.1
+        },
+        {
+          "label": "depth",
+          "offsetM": -0.6,
+          "colors": 2424,
+          "stats": {
+            "frames": 24,
+            "captures": 16,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "depth",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": null,
+          "gpuSubmissionsMs": [
+            5130.189854
+          ],
+          "gpuMs": 5130.189854,
+          "requestToPresentationMs": 5140.9
+        }
+      ],
+      "comparison": {
+        "pixels": 63360,
+        "visible": 59951,
+        "points": {
+          "gaps": 15994,
+          "visibleGaps": 12735,
+          "coveredSkyPixels": 150,
+          "visibleCoverage": 0.787577,
+          "rgbMae": 36.7623,
+          "visibleRgbMae": 31.6626
+        },
+        "trail": {
+          "gaps": 340,
+          "visibleGaps": 316,
+          "coveredSkyPixels": 3385,
+          "visibleCoverage": 0.994729,
+          "rgbMae": 10.3414,
+          "visibleRgbMae": 10.5858
+        },
+        "sourceVsLive": {
+          "changedPixels": 13527,
+          "rgbMae": 0.3678
+        },
+        "sourceVsLiveRepeat": {
+          "changedPixels": 13555,
+          "rgbMae": 0.3692
+        },
+        "sourceVsSourceRepeat": {
+          "changedPixels": 10765,
+          "rgbMae": 0.12
+        },
+        "liveVsLiveRepeat": {
+          "changedPixels": 94,
+          "rgbMae": 0.003
+        },
+        "filled": 12422,
+        "filledRgbMae": 13.0987,
+        "lost": 3
+      }
+    },
+    {
+      "slug": "orchard",
+      "world": "orchard",
+      "adapter": "google swiftshader",
+      "unitsPerMetre": 1,
+      "time": 0.9,
+      "timestampQuery": true,
+      "viewport": {
+        "width": 320,
+        "height": 198
+      },
+      "loadMs": 1784,
+      "elapsedMs": 5708,
+      "frames": [
+        {
+          "label": "A",
+          "offsetM": -0.22,
+          "colors": 29330,
+          "stats": {
+            "frames": 25,
+            "captures": 17,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 1,
+            "worldSamples": 63360,
+            "worldBytes": 1013888
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 1,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            291.999503,
+            7.265314
+          ],
+          "gpuMs": 299.264817,
+          "requestToPresentationMs": 334.4
+        },
+        {
+          "label": "B",
+          "offsetM": 0,
+          "colors": 27457,
+          "stats": {
+            "frames": 26,
+            "captures": 18,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 2,
+            "worldSamples": 126720,
+            "worldBytes": 2027776
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 2,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            181.526599,
+            5.97262
+          ],
+          "gpuMs": 187.499219,
+          "requestToPresentationMs": 190.8
+        },
+        {
+          "label": "C",
+          "offsetM": 0.22,
+          "colors": 26084,
+          "stats": {
+            "frames": 27,
+            "captures": 19,
+            "reused": 8,
+            "samples": 63360,
+            "mode": "survey",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            231.11754,
+            7.274798
+          ],
+          "gpuMs": 238.392338,
+          "requestToPresentationMs": 241.2
+        },
+        {
+          "label": "points",
+          "offsetM": -0.165,
+          "colors": 17266,
+          "stats": {
+            "frames": 28,
+            "captures": 19,
+            "reused": 9,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            782.129291
+          ],
+          "gpuMs": 782.129291,
+          "requestToPresentationMs": 785.6
+        },
+        {
+          "label": "pointsRepeat",
+          "offsetM": -0.165,
+          "colors": 17266,
+          "stats": {
+            "frames": 29,
+            "captures": 19,
+            "reused": 10,
+            "samples": 63360,
+            "mode": "points",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            748.254178
+          ],
+          "gpuMs": 748.254178,
+          "requestToPresentationMs": 750.7
+        },
+        {
+          "label": "trail",
+          "offsetM": -0.165,
+          "colors": 25992,
+          "stats": {
+            "frames": 30,
+            "captures": 19,
+            "reused": 11,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            102.133456
+          ],
+          "gpuMs": 102.133456,
+          "requestToPresentationMs": 104.7
+        },
+        {
+          "label": "trailRepeat",
+          "offsetM": -0.165,
+          "colors": 25992,
+          "stats": {
+            "frames": 31,
+            "captures": 19,
+            "reused": 12,
+            "samples": 190080,
+            "mode": "trail",
+            "slots": 3,
+            "worldSamples": 190080,
+            "worldBytes": 3041664
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            174.148183
+          ],
+          "gpuMs": 174.148183,
+          "requestToPresentationMs": 180.5
+        },
+        {
+          "label": "source",
+          "offsetM": -0.165,
+          "colors": 27919,
+          "stats": {
+            "frames": 32,
+            "captures": 20,
+            "reused": 12,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            227.090385,
+            1.58758
+          ],
+          "gpuMs": 228.677965,
+          "requestToPresentationMs": 233.5
+        },
+        {
+          "label": "sourceRepeat",
+          "offsetM": -0.165,
+          "colors": 27919,
+          "stats": {
+            "frames": 33,
+            "captures": 21,
+            "reused": 12,
+            "samples": 63360,
+            "mode": "source",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 3,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            212.603262,
+            2.232895
+          ],
+          "gpuMs": 214.836157,
+          "requestToPresentationMs": 241
+        },
+        {
+          "label": "live",
+          "offsetM": -0.165,
+          "colors": 28998,
+          "stats": {
+            "frames": 34,
+            "captures": 22,
+            "reused": 12,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": {
+            "hits": 0,
+            "builds": 4,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            185.806159,
+            4.91844
+          ],
+          "gpuMs": 190.724599,
+          "requestToPresentationMs": 195.1
+        },
+        {
+          "label": "liveRepeat",
+          "offsetM": -0.165,
+          "colors": 28998,
+          "stats": {
+            "frames": 35,
+            "captures": 23,
+            "reused": 12,
+            "samples": 63360,
+            "mode": "live",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": {
+            "hits": 1,
+            "builds": 4,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            45.382698,
+            4.454994
+          ],
+          "gpuMs": 49.837692,
+          "requestToPresentationMs": 52.4
+        },
+        {
+          "label": "depth",
+          "offsetM": -0.165,
+          "colors": 2936,
+          "stats": {
+            "frames": 36,
+            "captures": 24,
+            "reused": 12,
+            "samples": 63360,
+            "mode": "depth",
+            "slots": 0,
+            "worldSamples": 0,
+            "worldBytes": 0
+          },
+          "layer": {
+            "hits": 2,
+            "builds": 4,
+            "bytes": 506880
+          },
+          "gpuSubmissionsMs": [
+            42.612251,
+            1.245634
+          ],
+          "gpuMs": 43.857885,
+          "requestToPresentationMs": 45.8
+        }
+      ],
+      "comparison": {
+        "pixels": 63360,
+        "visible": 61054,
+        "points": {
+          "gaps": 19931,
+          "visibleGaps": 17848,
+          "coveredSkyPixels": 223,
+          "visibleCoverage": 0.707669,
+          "rgbMae": 35.6231,
+          "visibleRgbMae": 32.0584
+        },
+        "trail": {
+          "gaps": 994,
+          "visibleGaps": 760,
+          "coveredSkyPixels": 2072,
+          "visibleCoverage": 0.987552,
+          "rgbMae": 9.103,
+          "visibleRgbMae": 8.2993
+        },
+        "sourceVsLive": {
+          "changedPixels": 15465,
+          "rgbMae": 0.9078
+        },
+        "sourceVsLiveRepeat": {
+          "changedPixels": 15465,
+          "rgbMae": 0.9078
+        },
+        "sourceVsSourceRepeat": {
+          "changedPixels": 0,
+          "rgbMae": 0
+        },
+        "liveVsLiveRepeat": {
+          "changedPixels": 0,
+          "rgbMae": 0
+        },
+        "filled": 17097,
+        "filledRgbMae": 7.506,
+        "lost": 9
+      }
+    }
+  ]
+}

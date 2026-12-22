@@ -6,6 +6,12 @@ The owner asked: "Could an ana like agent dance to spontaneous unpredictable mus
 
 No dance clip, no keyed curve and no formula from beat to motion is in this work. A small network drives the muscle pairs of a simulated body. The page cannot set a pose.
 
+## State
+
+The page now has an early network: 40 minutes of practice on a shared computer with 4 cores (10 million steps). Longer practice with a better judge runs now, so the source in the repository is one step newer than the WebAssembly file of the page.
+First numbers on practice music (48 dances, not the final test): share of motion in time 0.57 with her own track and 0.18 with another track, own better in 48 of 48 dances, no fall. What is wrong with this network: the knees are almost
+straight, the motion does not follow the strength of the music, she is not still enough in a stop (39 % of the normal speed) or in noise, and different styles look too much alike.
+
 ## What is learned and what is designed
 
 | part | file in `lucidleangoose/rummage/src/d3` | how it was made |

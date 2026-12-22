@@ -7371,7 +7371,8 @@ async function init() {
     }
     // the world's clock runs in every mode: story scenes, trips, space and free flight included
     // a long-press flight runs the city's clock fast (pick.js)
-    { const warp = pickWarp(); clock += dtS * warp; if (!CITYP.on) wclock += dtS * warp; }
+    const freezeScene = CITYP.on || bridge.atlas?.frozen;
+    { const warp = pickWarp(); clock += dtS * warp; if (!freezeScene) wclock += dtS * warp; }
     if (!INTRO.started && frameNo > 4) { INTRO.started = true; if (worldOn()) worldStart(); else if (!globalThis.__noIntro) gateShow(); }
     if (INTRO.on) introCaptions();
     const modeWas = NAV.mode;
@@ -7453,7 +7454,7 @@ async function init() {
     U[40] = halton(j, 2) - 0.5; U[41] = halton(j, 3) - 0.5; U[42] = canvas.width; U[43] = canvas.height;
     const pv = prev || { pos: [U[4], U[5], U[6]], f: cam.f, r: cam.r, up: cam.up };
     U.set(pv.pos, 44); U.set(pv.f, 48); U.set(pv.r, 52); U.set(pv.up, 56);
-    updateWeather(CITYP.on ? 0 : dt);
+    updateWeather(freezeScene ? 0 : dt);
     U[47] = wind.cx; U[51] = wind.cz; U[55] = inSpace || roomNow() ? 0 : WX.rain; U[59] = WX.wet;
     U.set([REG.ox, REG.oz, roomNow() ? 1 : 0, REG.city, REG.cx, REG.cz, 0, 0], 60); // reg.z: in a venue's room (post.wgsl)
     // the lens: on the story's scene when there is one in view, otherwise (0) on the centre of the view
@@ -7471,7 +7472,7 @@ async function init() {
     U[66] = FOCUS.d; U[67] = FOCUS.s;
     device.queue.writeBuffer(ubuf, 0, U);
     if (!inSpace) device.queue.writeBuffer(propBuf, 0, worldProps());
-    if (!inSpace) { stepFlock(CITYP.on ? 0 : dtS); if (!FLOCKS_ON) FLOCK_DATA[0] = 0; device.queue.writeBuffer(flockBuf, 0, FLOCK_DATA); }
+    if (!inSpace) { stepFlock(freezeScene ? 0 : dtS); if (!FLOCKS_ON) FLOCK_DATA[0] = 0; device.queue.writeBuffer(flockBuf, 0, FLOCK_DATA); }
     if (NAV.spaceMix > 0.001 && NAV.cam) {
       if (!NAV.sunT) NAV.sunT = sunTitanFromLocal(tod.sun);
       // near Titan the light keeps the goggles' warm grade; out among the moons it is plain sunlight
@@ -7487,7 +7488,7 @@ async function init() {
       EVN[211] = r ? (globalThis.__bandForce !== undefined ? globalThis.__bandForce : venueBand(r.room, clock)) : -1; } // __bandForce: a test hook // the band's beat for the room's lights and people (venue.js)
     pickSelGPU();
     device.queue.writeBuffer(evBuf, 0, EVN);
-    { const lg = lifeUpdate(CITYP.on ? 0 : dtS); if (lg) device.queue.writeBuffer(evBuf, 1024, lg); }
+    { const lg = lifeUpdate(freezeScene ? 0 : dtS); if (lg) device.queue.writeBuffer(evBuf, 1024, lg); }
     const pyr = !inSpace && ffStep(frameNo < 2 ? 1 : 3);
     // Do not retain the placeholder frame while a room pipeline is loading.
     const rk = EVN[210], room = !inSpace && rk && roomPipe(rk);
@@ -7539,7 +7540,7 @@ async function init() {
       PHYS.u.set([dr[0], dr[1], dr[2], dr[3],
         wind.x * 0.6, 0, wind.z * 0.6, wind.gust,
         U[4], U[6], 38, WX.cover || 0,
-        CITYP.on ? 0 : Math.min(dt, 1 / 30), 2, PHYS.n, WX.rain || 0]);
+        freezeScene ? 0 : Math.min(dt, 1 / 30), 2, PHYS.n, WX.rain || 0]);
       // the drone's body (behind the view when it follows the drone; at the camera otherwise), and its velocity
       const bodyR = NAV.mode === "space" || NAV.mode === "free" ? 0 : 0.42;
       const bv = PHYS.lastBody ? [(st.x - PHYS.lastBody[0]) / Math.max(dt, 1e-3), (st.y - PHYS.lastBody[1]) / Math.max(dt, 1e-3), (st.z - PHYS.lastBody[2]) / Math.max(dt, 1e-3)] : [0, 0, 0];
