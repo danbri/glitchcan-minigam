@@ -149,6 +149,10 @@ export const CONS_KNOBS = {
   // /f/ alone (/v/ keeps fHz and ld*): source corner, peak (Hz, dB) and second corner.
   fCornerHz: 9000, fPk: 6000, fPkDb: 0, fLp: 6000,
   hDur: 1, // duration factor of /h/
+  // Closure duration factors of the stops /p t k b d g/ (VOT not included) and of the nasals (2026-12-21, docs/geckopeach-release3-20261221.md):
+  // with GESTURE_KNOBS.relLead the closures lose the 16-24 ms by which they opened late. 1 = off.
+  stopDur: 1,
+  nasDur: 1,
   shLipLen: 0.1, // lip protrusion (lipLen) of /sh zh ch jh/
   sibExp: 1, // /s z/ source peak (alvPk) scales as fricScale^sibExp (voices.js fricScale: woman 1.15)
   fGain: 1, vGain: 1, sGain: 1, zGain: 1, // gain factors of /f v s z/ (times CONS gain)
@@ -275,7 +279,7 @@ export const CONS_KNOB_RANGES = {
   affrTail: [0, 0.04],
   vStopExpand: [0, 0.9],
   lipJet: [0, 1],
-  fCornerHz: [1000, 14000], fPk: [2000, 9000], fPkDb: [-12, 18], fLp: [2000, 20000], sibExp: [0.5, 3], shLipLen: [0.04, 0.16], hDur: [0.7, 2], fGain: [0.2, 3], vGain: [0.2, 3], sGain: [0.2, 3], zGain: [0.2, 3], alvStopPk: [2500, 9000],
+  fCornerHz: [1000, 14000], fPk: [2000, 9000], fPkDb: [-12, 18], fLp: [2000, 20000], sibExp: [0.5, 3], shLipLen: [0.04, 0.16], hDur: [0.7, 2], stopDur: [0.7, 1.6], nasDur: [0.7, 1.6], fGain: [0.2, 3], vGain: [0.2, 3], sGain: [0.2, 3], zGain: [0.2, 3], alvStopPk: [2500, 9000],
   wallHz: [100, 600],
   wallPoles: [1, 6],
   pGain: [0.1, 2],
