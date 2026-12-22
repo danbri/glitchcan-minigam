@@ -24,6 +24,8 @@ In two copies of this stance, set only the second left calf’s maximum force to
 
 The initial free stance oscillated. Reducing length feedback, increasing joint damping and integrating at up to 1/1440 s per step kept total normal force within 0.1% of 147.15 N through 60, 72 and 90 Hz frame intervals after settling. Rounding tissue mass to 0.1 kg also pinned eight small muscle bellies, including the 29.38 g calf. Sub-100 g values now retain precision. Straight harness straps vanished into the coat, leaving dots. The new bands follow its contour.
 
+The first portrait playback fixated on a perched gull. Both gulls had the same species code, so a distant bird’s position overwrote the near bird’s history every frame. Each actor now has a separate memory. With the distant gull present or absent, the same seven half-second observations give identical targets and angles. Claudio looks from the fox to the viewer and back, keeping all four paws loaded.
+
 [Tests](../tests/claudio-body.test.js) compare both arms with finite differences, check power over 441 angle pairs per side, remove calf force, verify ground contact in both coat resolutions and check attention and camera reuse. [Lean](../lean/VBD.lean) checks the exact rational power, torque sign and endpoint-rate identities under their hypotheses. The numerical path and biological fit still need independent checks.
 
 ```sh
