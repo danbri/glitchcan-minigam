@@ -1,0 +1,195 @@
+run completed
+network start2.pi steps 0
+| Ana | 92 % | 0 % | 56 % | 92 % | 0 % | 56 % |
+network start2.pi steps 1
+| Ana | 91 % | 0 % | 56 % | 91 % | 0 % | 56 % |
+network shared-1.pi steps 0
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network shared-1.pi steps 1
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network shared-2.pi steps 0
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network shared-2.pi steps 1
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network shared-3.pi steps 0
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network shared-3.pi steps 1
+| Ana | 94 % | 0 % | 56 % | 94 % | 0 % | 56 % |
+network start2.pi steps 0
+| Anya | 41 % | 12 % | 36 % | 49 % | 6 % | 28 % |
+network start2.pi steps 1
+| Anya | 42 % | 2 % | 36 % | 50 % | 1 % | 28 % |
+network shared-1.pi steps 0
+| Anya | 89 % | 0 % | 36 % | 90 % | 0 % | 28 % |
+network shared-1.pi steps 1
+| Anya | 89 % | 0 % | 36 % | 90 % | 0 % | 28 % |
+network shared-2.pi steps 0
+| Anya | 91 % | 0 % | 36 % | 87 % | 0 % | 28 % |
+network shared-2.pi steps 1
+| Anya | 91 % | 0 % | 36 % | 87 % | 0 % | 28 % |
+network shared-3.pi steps 0
+| Anya | 90 % | 0 % | 36 % | 88 % | 1 % | 28 % |
+network shared-3.pi steps 1
+| Anya | 90 % | 0 % | 36 % | 88 % | 0 % | 28 % |
+network start2.pi steps 0
+| Nell | 54 % | 0 % | 46 % | 55 % | 0 % | 57 % |
+network start2.pi steps 1
+| Nell | 54 % | 0 % | 46 % | 56 % | 0 % | 57 % |
+network shared-1.pi steps 0
+| Nell | 90 % | 0 % | 46 % | 90 % | 0 % | 57 % |
+network shared-1.pi steps 1
+| Nell | 91 % | 0 % | 46 % | 90 % | 0 % | 57 % |
+network shared-2.pi steps 0
+| Nell | 92 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-2.pi steps 1
+| Nell | 92 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-3.pi steps 0
+| Nell | 94 % | 0 % | 46 % | 92 % | 0 % | 57 % |
+network shared-3.pi steps 1
+| Nell | 94 % | 0 % | 46 % | 93 % | 0 % | 57 % |
+network start2.pi steps 0
+| Jules | 74 % | 0 % | 47 % | 84 % | 0 % | 52 % |
+network start2.pi steps 1
+| Jules | 74 % | 0 % | 47 % | 84 % | 0 % | 52 % |
+network shared-1.pi steps 0
+| Jules | 90 % | 0 % | 47 % | 94 % | 0 % | 52 % |
+network shared-1.pi steps 1
+| Jules | 90 % | 0 % | 47 % | 94 % | 0 % | 52 % |
+network shared-2.pi steps 0
+| Jules | 94 % | 0 % | 47 % | 92 % | 0 % | 52 % |
+network shared-2.pi steps 1
+| Jules | 94 % | 0 % | 47 % | 92 % | 0 % | 52 % |
+network shared-3.pi steps 0
+| Jules | 94 % | 0 % | 47 % | 96 % | 0 % | 52 % |
+network shared-3.pi steps 1
+| Jules | 94 % | 0 % | 47 % | 96 % | 0 % | 52 % |
+network start2.pi steps 0
+| Ruth | 75 % | 0 % | 52 % | 83 % | 0 % | 58 % |
+network start2.pi steps 1
+| Ruth | 75 % | 0 % | 52 % | 83 % | 0 % | 58 % |
+network shared-1.pi steps 0
+| Ruth | 95 % | 0 % | 52 % | 96 % | 0 % | 58 % |
+network shared-1.pi steps 1
+| Ruth | 95 % | 0 % | 52 % | 96 % | 0 % | 58 % |
+network shared-2.pi steps 0
+| Ruth | 92 % | 0 % | 52 % | 97 % | 0 % | 58 % |
+network shared-2.pi steps 1
+| Ruth | 92 % | 0 % | 52 % | 97 % | 0 % | 58 % |
+network shared-3.pi steps 0
+| Ruth | 94 % | 0 % | 52 % | 95 % | 0 % | 58 % |
+network shared-3.pi steps 1
+| Ruth | 94 % | 0 % | 52 % | 94 % | 0 % | 58 % |
+network start2.pi steps 0
+| Alma | 58 % | 0 % | 45 % | 75 % | 0 % | 60 % |
+network start2.pi steps 1
+| Alma | 57 % | 0 % | 45 % | 76 % | 0 % | 60 % |
+network shared-1.pi steps 0
+| Alma | 90 % | 0 % | 45 % | 90 % | 0 % | 60 % |
+network shared-1.pi steps 1
+| Alma | 90 % | 0 % | 45 % | 90 % | 0 % | 60 % |
+network shared-2.pi steps 0
+| Alma | 90 % | 0 % | 45 % | 91 % | 0 % | 60 % |
+network shared-2.pi steps 1
+| Alma | 90 % | 0 % | 45 % | 92 % | 0 % | 60 % |
+network shared-3.pi steps 0
+| Alma | 89 % | 0 % | 45 % | 93 % | 0 % | 60 % |
+network shared-3.pi steps 1
+| Alma | 89 % | 0 % | 45 % | 93 % | 0 % | 60 % |
+network start2.pi steps 0
+| Eli | 88 % | 2 % | 54 % | 90 % | 0 % | 51 % |
+network start2.pi steps 1
+| Eli | 88 % | 0 % | 54 % | 90 % | 0 % | 51 % |
+network shared-1.pi steps 0
+| Eli | 93 % | 0 % | 54 % | 94 % | 0 % | 51 % |
+network shared-1.pi steps 1
+| Eli | 92 % | 0 % | 54 % | 92 % | 0 % | 51 % |
+network shared-2.pi steps 0
+| Eli | 92 % | 0 % | 54 % | 94 % | 0 % | 51 % |
+network shared-2.pi steps 1
+| Eli | 92 % | 0 % | 54 % | 93 % | 0 % | 51 % |
+network shared-3.pi steps 0
+| Eli | 93 % | 0 % | 54 % | 94 % | 0 % | 51 % |
+network shared-3.pi steps 1
+| Eli | 93 % | 0 % | 54 % | 94 % | 0 % | 51 % |
+network start2.pi steps 0
+| Leon | 80 % | 0 % | 54 % | 80 % | 0 % | 54 % |
+network start2.pi steps 1
+| Leon | 80 % | 0 % | 54 % | 80 % | 0 % | 54 % |
+network shared-1.pi steps 0
+| Leon | 94 % | 0 % | 54 % | 94 % | 0 % | 54 % |
+network shared-1.pi steps 1
+| Leon | 94 % | 0 % | 54 % | 94 % | 0 % | 54 % |
+network shared-2.pi steps 0
+| Leon | 97 % | 0 % | 54 % | 97 % | 0 % | 54 % |
+network shared-2.pi steps 1
+| Leon | 97 % | 0 % | 54 % | 97 % | 0 % | 54 % |
+network shared-3.pi steps 0
+| Leon | 94 % | 0 % | 54 % | 94 % | 0 % | 54 % |
+network shared-3.pi steps 1
+| Leon | 94 % | 0 % | 54 % | 94 % | 0 % | 54 % |
+network start2.pi steps 0
+| Omar | 84 % | 0 % | 57 % | 84 % | 0 % | 57 % |
+network start2.pi steps 1
+| Omar | 84 % | 0 % | 57 % | 84 % | 0 % | 57 % |
+network shared-1.pi steps 0
+| Omar | 96 % | 0 % | 57 % | 96 % | 0 % | 57 % |
+network shared-1.pi steps 1
+| Omar | 96 % | 0 % | 57 % | 96 % | 0 % | 57 % |
+network shared-2.pi steps 0
+| Omar | 96 % | 0 % | 57 % | 96 % | 0 % | 57 % |
+network shared-2.pi steps 1
+| Omar | 96 % | 0 % | 57 % | 96 % | 0 % | 57 % |
+network shared-3.pi steps 0
+| Omar | 98 % | 0 % | 57 % | 98 % | 0 % | 57 % |
+network shared-3.pi steps 1
+| Omar | 98 % | 0 % | 57 % | 98 % | 0 % | 57 % |
+network start2.pi steps 0
+| Robin | 52 % | 2 % | 46 % | 60 % | 1 % | 56 % |
+network start2.pi steps 1
+| Robin | 52 % | 0 % | 46 % | 60 % | 0 % | 56 % |
+network shared-1.pi steps 0
+| Robin | 92 % | 0 % | 46 % | 91 % | 0 % | 56 % |
+network shared-1.pi steps 1
+| Robin | 92 % | 0 % | 46 % | 91 % | 0 % | 56 % |
+network shared-2.pi steps 0
+| Robin | 96 % | 0 % | 46 % | 96 % | 0 % | 56 % |
+network shared-2.pi steps 1
+| Robin | 96 % | 0 % | 46 % | 96 % | 0 % | 56 % |
+network shared-3.pi steps 0
+| Robin | 98 % | 0 % | 46 % | 96 % | 0 % | 56 % |
+network shared-3.pi steps 1
+| Robin | 98 % | 0 % | 46 % | 96 % | 0 % | 56 % |
+network start2.pi steps 0
+| Ian | 20 % | 1 % | 38 % | 20 % | 2 % | 42 % |
+network start2.pi steps 1
+| Ian | 22 % | 0 % | 38 % | 22 % | 0 % | 43 % |
+network shared-1.pi steps 0
+| Ian | 89 % | 0 % | 38 % | 88 % | 0 % | 42 % |
+network shared-1.pi steps 1
+| Ian | 87 % | 0 % | 38 % | 88 % | 0 % | 43 % |
+network shared-2.pi steps 0
+| Ian | 90 % | 0 % | 38 % | 90 % | 0 % | 42 % |
+network shared-2.pi steps 1
+| Ian | 90 % | 0 % | 38 % | 90 % | 0 % | 43 % |
+network shared-3.pi steps 0
+| Ian | 91 % | 0 % | 38 % | 90 % | 0 % | 42 % |
+network shared-3.pi steps 1
+| Ian | 92 % | 0 % | 38 % | 90 % | 0 % | 43 % |
+network start2.pi steps 0
+| Finn | 78 % | 0 % | 46 % | 84 % | 0 % | 51 % |
+network start2.pi steps 1
+| Finn | 78 % | 0 % | 46 % | 84 % | 0 % | 51 % |
+network shared-1.pi steps 0
+| Finn | 94 % | 0 % | 46 % | 92 % | 0 % | 51 % |
+network shared-1.pi steps 1
+| Finn | 94 % | 0 % | 46 % | 92 % | 0 % | 51 % |
+network shared-2.pi steps 0
+| Finn | 94 % | 0 % | 46 % | 93 % | 0 % | 51 % |
+network shared-2.pi steps 1
+| Finn | 93 % | 0 % | 46 % | 93 % | 0 % | 51 % |
+network shared-3.pi steps 0
+| Finn | 95 % | 0 % | 46 % | 96 % | 0 % | 51 % |
+network shared-3.pi steps 1
+| Finn | 95 % | 0 % | 46 % | 96 % | 0 % | 51 % |
+
+[exited with code 0]
