@@ -33,3 +33,8 @@
 ## Content & Safety Notes
 - Tone: See `glitchcanary.md` for project ethos. Avoid reserved names/topics for the core arc.
 - AI usage: Optional. Do not commit secrets or private model files. Large-model CI steps are optional.
+
+## Lucid Goose: one platform (owner, 2026-12-22)
+"All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
+- Visible work in `lucidleangoose/` goes into the app (`src/`, `app/#...`), not into a new page under `docs/studies/`. Study pages are frozen: fault corrections only.
+- Owners of the parts, the shared Ana actor and the order of the move: `lucidleangoose/docs/one-platform.md`. Read it before you add a renderer, camera, light, figure or panel.
