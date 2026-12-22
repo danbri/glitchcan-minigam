@@ -80,7 +80,8 @@ impl Trial {
         if t == c.t1 + WIN + LATE as i32 { self.heard[0] = self.err[0]; } if t == self.end() { self.heard[1] = self.err[1]; if t < c.t1 + WIN + LATE as i32 { self.heard[0] = self.err[0]; } }
         // the stop: shut at its place, for 20 to 120 ms, at the correct time, and not shut at another time
         let z = c.c; let d = t - c.tc; if !open { self.run += 1; if self.shut[z] <= CLOSED && d.abs() <= 3 { self.hit = true; } if t < c.tc - 7 || t > c.tc + 7 || (0..3).any(|o| o != z && self.shut[o] <= CLOSED * 0.5) { self.log[3] += 1.0; r -= 0.15; } }
-        if d.abs() <= 3 { let a = self.shut[z].min(3.0); r += 0.10 * (1.0 - (a / 3.0).sqrt()) + if a <= CLOSED { 0.15 } else { 0.0 }; }
+        // The pull towards the closure must reach to the open area of the place (4 to 6 cm2 at the ridge and the soft palate). With 3 cm2 practice learned only /b/.
+        if d >= -6 && d <= 3 { let a = self.shut[z].min(8.0); let k = if d < -3 { 0.3 } else { 1.0 }; r += k * 0.30 * (1.0 - (a / 8.0).sqrt()) + if a <= CLOSED && d >= -3 { 0.15 } else { 0.0 }; }
         if t == c.t2 - WIN - 1 { self.ok[1] = self.hit && self.run >= 2 && self.run <= 12 && self.log[3] == 0.0; }
         let mut work = 0.0; for m in 0..14 { work += s.act[m].0[k] * s.act[m].0[k]; } self.effort += work; r -= 0.012 * work;
         // touch
