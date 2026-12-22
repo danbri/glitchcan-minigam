@@ -48,3 +48,17 @@ Record: `lucidleangoose/docs/people-body/rummage-ana.md`. Programs: `check3` (st
 - **Programs were 2 to 3 times slower without `target-cpu=native`.** It is in `rummage/.cargo/config.toml`. For wasm set `RUSTFLAGS=""`.
 - **Page:** in JavaScript call the wasm function first, then make the typed array. A call can move the memory.
 - Pictures of the page at chosen times: `rummage/ana-bin/shot.cjs`.
+
+## Other bodies (twelve adults)
+
+Record: `docs/people-body/twelve-people.md`. Parameters to model: `rummage/src/d3/people.rs`.
+
+- Do not scale gains for a new body. Run the solver in the units of the body (length unit = size, mass unit = mass / 74 kg, gravity the same, time unit =
+  square root of the size), and convert only the case (bin, objects, pushes) in `Sim::new`. All constants, reflex gains, fall limits and sense scales then hold. All twelve
+  bodies stood and stepped with no new tuning.
+- A state that goes to a page is in body units: multiply lengths by `len` (scale one Three.js group), forces by `mass`, and play time with `sqrt(len)`.
+- `same3 <policy>` prints a fingerprint of Ana's motion. Run it before and after each change that must not touch her (1.5 s).
+- A practised network learns the length of the arm. With an arm 23 mm longer it lost half of its wins; size, mass and width cost little. `people3 why` shows which difference costs the wins.
+- Scale the drives of the network with strength against own load (`Dim::ease`), or a strong body overshoots.
+- The two meshes have different hands: M is curled, with the thumb at the inner side. Each mesh has its own places in `HANDS` (`docs/studies/rummage/figure.js`); with the F places the M thumb tears.
+- `dressSource` mirrors some heads and leaves their triangles the wrong way round. `shape` in `figure.js` turns them, or a two-sided material makes those faces dark.

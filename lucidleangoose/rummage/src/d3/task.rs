@@ -37,7 +37,7 @@ impl Env {
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
-        let c = draw(Set::Wide, rng); let mut s = Sim::new(m.clone(), c); let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
+        let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
@@ -57,16 +57,17 @@ impl Env {
         -2.0 * d + 0.5 * exp(-(d / 0.04) * (d / 0.04)) + 0.15 * down.min(0.9) + if self.gripped() { 0.9 + 4.0 * up } else { 0.15 * (t(THUMB) + (t(FINGER) + t(FINGER2)).min(1.0)) } }
     /// One control step (1/30 s). Returns the reward of the training judge.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> f64 {
+        let dim = self.sim.model.dim; let mut asked = *drive; for m in 0..NM { asked[m] /= dim.ease[m / 2]; } let given = &asked; // the same drive gives the same share of the load of her own body
         let mut tc = [0.0; NT]; let mut sh = [0.0; 6]; let mut ft = [0.0; 8]; let w = 1.0 / (SUB as f64 * DT);
-        for _ in 0..SUB { self.sim.step(drive, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } let f = c.lam[0]; if f <= 0.0 { continue; }
+        for _ in 0..SUB { self.sim.step(given, extra); for c in &self.sim.contacts { if c.b >= NB && c.b != GROUND && c.gap < self.overlap { self.overlap = c.gap; } let f = c.lam[0]; if f <= 0.0 { continue; }
             if c.zone >= 30 { ft[c.zone - 30] += f * w; continue; } if c.a < NB && c.b == STATIC && c.zone >= 7 { self.lean += c.n[1].max(0.0) * f; }
             for (z, sg) in [(c.zone, 1.0), (c.zone_b, -1.0)] { if z < NT && !(sg < 0.0 && c.b >= NB) { tc[z] += f * w; if z < 6 && z % 2 == 1 { let s = add(mul(c.t[0], c.lam[1]), mul(c.t[1], c.lam[2])); let r = &self.sim.kin.r[PALM]; let l = tmv(r, s); sh[z - 1] += sg * l[1] * w; sh[z] += sg * l[0] * w; } } } } }
-        let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z], if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z], 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
+        let sq = |x: f64, k: f64| x / (x.abs() + k); for z in 0..NT { self.touch[z] = 1.5 * sq(tc[z] * dim.mass, if z < 7 { 4.0 } else { 20.0 }); if self.cut == Cut::Touch { self.touch[z] = 0.0; } self.fast[z] += 0.12 * (self.touch[z] - self.fast[z]); self.slow[z] += 0.02 * (self.touch[z] - self.slow[z]); } for z in 0..6 { self.shear[z] = 1.5 * sq(sh[z] * dim.mass, 2.0); } for z in 0..8 { self.feet[z] = ft[z] / 90.0 - 1.0; }
         if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = &self.sim.q; self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
         self.t += 1; if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
         let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
-        if grip && k[1] > c.rim + 0.06 { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
+        if grip && k[1] > c.rim + 0.06 / dim.len { r += 0.15; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         if self.held >= HOLD { self.won = true; self.done = true; r += 5.0; }
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
@@ -83,7 +84,7 @@ impl Env {
     /// The senses: muscles, touch, feet, balance, memory of the last touch, own hand, belief, sight.
     pub fn sense(&self, o: &mut [f32]) {
         let s = &self.sim; let mut n = 0; let cut = self.cut; { let mut put = |x: f64, out: bool| { o[n] = if out { 0.0 } else { x.clamp(-4.0, 4.0) as f32 }; n += 1; };
-        for m in 0..NM { put(3.0 * (s.len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * s.speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * s.force[m], cut == Cut::Load); }
+        for m in 0..NM { put(3.0 * (s.len[m] - 1.0), cut == Cut::Length); } for m in 0..NM { let g = if (2 * HAND..2 * LARM).contains(&m) { 0.25 } else { 0.7 }; put(g * s.speed[m], cut == Cut::Speed); } for m in 0..NM { put(2.0 * s.force[m] * s.model.dim.ease[m / 2], cut == Cut::Load); }
         let t = cut == Cut::Touch; for z in 0..NT { put(self.touch[z], t); } for z in 0..NT { put(2.0 * self.fast[z], t); } for z in 0..NT { put(4.0 * self.slow[z], t); } for x in self.shear { put(x, t); }
         for x in self.feet { put(x, cut == Cut::Feet); }
         let b = cut == Cut::Balance; let r = &s.kin.r[CHEST]; put(2.0 * r[1][0], b); put(2.0 * (r[1][1] - 0.8), b); put(2.0 * r[1][2], b); let w = tmv(r, s.kin.vel[CHEST].w); for a in 0..3 { put(0.7 * w[a], b); }

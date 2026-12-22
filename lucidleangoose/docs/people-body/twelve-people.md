@@ -1,0 +1,164 @@
+# Twelve adults at the bin
+
+Record of 22 December 2026. The owner asked for "5 more female shaped bodies and 6 more male, different ages, heights, body ratios", all to start
+with the best present weights of Ana and to be tuned after that.
+
+Pages: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html (all twelve side by side) and
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html?who=ruth (one person at the bin).
+Code: `rummage/src/d3/people.rs` (parameters to model), `rummage/src/bin/people3.rs` (tests), `docs/studies/rummage/figure.js` (picture).
+
+![The twelve side by side](rummage/people/line-up.jpg)
+
+## 1. The people
+
+They come from `cast` in `scripts/heath-presets.mjs`: 6 F and 6 M with length and girth ratios. They are an invented cast. Ana takes the place of Mira,
+the entry that is nearest to her numbers. `kg` in that file is the mass for the old standing solver and does not agree with the picture (Leon has 110 kg
+and a volume of 91.8 L). Thus the mass here is the volume of the picture x 0.946 kg/L. The factor is that of Ana (74 kg, 78.2 L with clothes, shoes and hair).
+All entries of `cast` have legs of the same length. Thus each person also has a size (0.875 to 1.01) for the whole body. Ages and sizes are choices.
+
+| Person | Form | Age | Height (m) | Mass (kg) | Shoulder / hip width, joints (m) | Arm (m) | Trunk / arms / legs (% of mass) | Leg, arm strength (Ana = 1, N m) | the same against own load | Slower muscles | Hip flexion limit (deg) |
+|---|---|---:|---:|---:|---|---:|---|---|---|---:|---:|
+| Ana | F | 31 | 1.79 | 74.0 | 0.37 / 0.19 | 0.51 | 50 / 10.0 / 32 | 1.00, 1.00 | 1.00, 1.00 | 1.00 | 125 |
+| Anya | F | 24 | 1.61 | 50.9 | 0.29 / 0.17 | 0.45 | 48 / 7.9 / 34 | 0.73, 0.73 | 1.16, 1.16 | 1.00 | 125 |
+| Nell | F | 35 | 1.81 | 80.7 | 0.38 / 0.19 | 0.56 | 52 / 11.0 / 31 | 1.06, 1.06 | 1.01, 1.01 | 1.00 | 125 |
+| Jules | F | 46 | 1.62 | 68.0 | 0.34 / 0.21 | 0.47 | 50 / 7.6 / 36 | 0.91, 0.91 | 1.08, 1.08 | 1.01 | 125 |
+| Ruth | F | 58 | 1.69 | 88.8 | 0.41 / 0.22 | 0.49 | 57 / 7.9 / 30 | 1.00, 1.00 | 0.90, 0.90 | 1.04 | 123 |
+| Alma | F | 76 | 1.62 | 56.6 | 0.31 / 0.18 | 0.48 | 54 / 8.5 / 31 | 0.55, 0.55 | 0.82, 0.82 | 1.13 | 110 |
+| Eli | M | 22 | 1.72 | 63.5 | 0.34 / 0.18 | 0.51 | 50 / 8.6 / 32 | 0.97, 1.08 | 1.17, 1.30 | 1.00 | 125 |
+| Leon | M | 28 | 1.82 | 86.8 | 0.39 / 0.20 | 0.54 | 53 / 9.5 / 30 | 1.39, 1.55 | 1.19, 1.33 | 1.00 | 125 |
+| Omar | M | 41 | 1.80 | 99.0 | 0.47 / 0.20 | 0.53 | 51 / 11.3 / 31 | 1.53, 1.70 | 1.14, 1.27 | 1.01 | 125 |
+| Robin | M | 52 | 1.82 | 117.7 | 0.48 / 0.22 | 0.54 | 59 / 8.9 / 26 | 1.65, 1.84 | 1.06, 1.18 | 1.03 | 125 |
+| Ian | M | 67 | 1.92 | 92.0 | 0.39 / 0.20 | 0.59 | 55 / 8.7 / 29 | 1.21, 1.35 | 0.96, 1.07 | 1.07 | 118 |
+| Finn | M | 78 | 1.64 | 86.2 | 0.43 / 0.21 | 0.47 | 55 / 7.9 / 30 | 0.92, 1.03 | 0.84, 0.94 | 1.13 | 111 |
+
+Strength is the greatest moment of hip and shoulder. "Against own load" is that moment divided by mass and length: 1 is Ana.
+
+## 2. One solver for all sizes
+
+The solver runs in the units of the body: one length unit is the size of the person, one mass unit is mass / 74 kg, gravity stays 9.81 m/s2, thus one time
+unit is the square root of the size (dynamic similarity, Hof 1996). The bin, the objects and the pushes are in metres, kilograms and N s and are
+converted at the start of a trial. Thus all gains, thresholds and sense scales of Ana keep their meaning, and no reflex needed a new value.
+Ana has size 1 and mass 1. The program `same3` makes a fingerprint of ten of her trials and three pushes; it is the same, bit for bit, before and after this work.
+
+A side effect: the control step and the delays of sight are 0.94 to 1.005 of Ana's in seconds.
+
+## 3. Numbers and their sources
+
+According to PubMed, and to the open tables that these papers give:
+
+| What | Values | Source |
+|---|---|---|
+| Mass share, mass centre and inertia of the segments, F and M | table 4; the ratio M / F changes the numbers of Ana | de Leva 1996, https://doi.org/10.1016/0021-9290(95)00178-6 |
+| Strength with age | median grip strength at the age / at 30 years: F 58 y 0.88, F 76 y 0.66, M 52 y 0.93, M 67 y 0.81, M 78 y 0.65 | Dodds 2014, https://doi.org/10.1371/journal.pone.0113637 |
+| Check of that curve on other muscles | 20 to 40 % less moment at 72 y than at 23 y | Thelen 1996, https://doi.org/10.1093/gerona/51a.5.m226 |
+| Strength, M against F of the same mass | arms x 1.42, trunk and legs x 1.28 | derived from muscle mass: Janssen 2000, https://doi.org/10.1152/jappl.2000.89.1.81 |
+| Shoulder and hip flexion range | shoulder -5 (M) and -6 (F) deg, hip -6 (M) and -7 (F) deg for each 10 years after 55 | Stathokostas 2013, https://doi.org/10.1155/2013/743843 |
+| Lower back | bending -12 %, leaning back -31 % above 50 y | Dreischarf 2014, https://doi.org/10.1371/journal.pone.0116186 |
+
+Choices, with no source for the exact number:
+- Strength goes with mass to the power 0.7, as in the earlier Ana.
+- The age curve of grip is used for all muscles.
+- The shoulder number is for abduction; here it lowers all of the upper edge of the reach.
+- Loss of the lower back increases in a line from 30 to 60 years.
+- Muscles become slower with age: rise and fall time x 1.13 at 76 to 78 years. Thelen 1996 gives a slower rise of moment (25 to 36 %), of which most comes
+  from the lower peak here; the rest is this factor.
+- Segment mass follows the girth and length of the picture, then the sum is made equal to the mass.
+- Hand size goes with arm length.
+The body has no illness, no pain and no model of a person who trains. Nothing here is medical advice.
+
+## 4. Picture and contact shapes
+
+The same shape numbers move the mesh and make the solver body. Table: distance from the contact shape to the surface of the dressed mesh, median and 90th
+percentile in mm (plus: the picture is outside). Program: `rummage/ana-bin/surface.mjs`.
+
+| Person | pelvis | chest | upper arms | forearms | thighs | shanks | head | hand joints: wrist, finger tips |
+|---|---|---|---|---|---|---|---|---|
+| Ana | 11, 28 | 21, 57 | 6, 12 | 17, 51 | 11, 28 | 9, 28 | 27, 56 | -2, -5 (x, z); -15 |
+| Anya | 14, 30 | 35, 58 | 22, 32 | 27, 44 | 10, 25 | 9, 21 | 24, 48 | -1, -0 (x, z); -13 |
+| Nell | 5, 26 | 26, 65 | 9, 20 | 18, 47 | 14, 24 | 3, 23 | 20, 46 | -1, -3 (x, z); -18 |
+| Jules | 1, 21 | 14, 43 | 21, 31 | 23, 41 | 11, 30 | 4, 23 | 26, 50 | -1, -1 (x, z); -14 |
+| Ruth | 20, 55 | 28, 76 | 27, 39 | 24, 40 | 14, 34 | 6, 26 | 23, 52 | -1, 0 (x, z); -15 |
+| Alma | 25, 60 | 34, 61 | 32, 44 | 30, 43 | 15, 29 | 12, 27 | 17, 44 | -1, 3 (x, z); -15 |
+| Eli | 11, 33 | 29, 61 | 23, 34 | 35, 52 | 17, 31 | 21, 34 | 2, 44 | -2, 2 (x, z); 1 |
+| Leon | 8, 35 | 40, 70 | 16, 27 | 29, 52 | 15, 32 | 16, 32 | 2, 42 | -2, -2 (x, z); 1 |
+| Omar | 11, 37 | 37, 65 | 25, 38 | 30, 49 | 22, 32 | 19, 40 | 4, 43 | -2, 0 (x, z); 1 |
+| Robin | 5, 33 | 15, 52 | 18, 29 | 27, 49 | 17, 35 | 15, 35 | 3, 43 | -2, -2 (x, z); 1 |
+| Ian | 22, 48 | 54, 88 | 21, 32 | 33, 53 | 17, 35 | 20, 35 | 2, 47 | -0, 0 (x, z); 1 |
+| Finn | 6, 31 | 8, 36 | 16, 27 | 28, 48 | 15, 34 | 15, 32 | 1, 42 | -2, -2 (x, z); 2 |
+
+Clothes make most of the difference; Ana has thin clothes and has the smallest values at the arms. The finger tips of the F mesh are about 15 mm
+lower than the straight simulated finger.
+Mesh M has a curled hand, thus it has its own table of places for thumb and fingers (`HANDS` in `figure.js`).
+
+## 5. Standing and pushes
+
+No new gains. Impulses are scaled with body mass. Body 2 (human joint limits).
+
+| Person | 20 s quiet | mass centre moves (mm) | foot force / weight (N) | least strength that stands 20 s | 8 feet fixed, with steps | 14 feet fixed, with steps | 20 feet fixed, with steps | 30 feet fixed, with steps | 40 feet fixed, with steps | 50 feet fixed, with steps |
+|---|---|---:|---|---:|---|---|---|---|---|---|
+| Ana | stands | 29.5 | 725.9 / 725.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 7 |
+| Anya | stands | 25.2 | 499.3 / 499.3 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+| Nell | stands | 29.1 | 791.7 / 791.7 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Jules | stands | 26.3 | 667.1 / 667.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ruth | stands | 28.5 | 871.1 / 871.1 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Alma | stands | 27.4 | 555.2 / 555.2 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 1 |
+| Eli | stands | 26.4 | 622.9 / 622.9 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 5 |
+| Leon | stands | 28.3 | 851.5 / 851.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Omar | stands | 28.6 | 971.2 / 971.2 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Robin | stands | 28.9 | 1154.6 / 1154.6 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Ian | stands | 30.7 | 902.5 / 902.5 | 70 % | 8, 8 | 7, 8 | 5, 8 | 0, 8 | 0, 8 | 0, 8 |
+| Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
+
+All twelve stand down to 70 % of their own strength, the same limit as Ana. Below that the reflex asks for a moment as if strength were 100 %, and they fall.
+The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. Of the strongest pushes (50 N s for the mass of Ana, with steps) Alma catches 1 of 8, Finn and Anya 4, Eli 5 and Ana 7; the others catch 8.
+
+## 6. The network of Ana in the other bodies (zero-shot)
+
+200 unseen bins for each person, the same for all; the error is about +-7 points. "Same bin": the same bin in metres. "Bin at hip height": the height of the rim is multiplied
+by the size of the person; all other sizes stay. Body 1 is before the joint limits. No person fell in any of these trials.
+
+| Person | body 1: same bin | body 1: bin at hip height | body 2: same bin | body 2: bin at hip height | body 2, drives not scaled: same bin | script, body 2: same bin | script, body 2: bin at hip height |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ana | 75 % | 75 % | 74 % | 74 % | 74 % | 45 % | 45 % |
+| Anya | 44 % | 38 % | 46 % | 39 % | 48 % | 29 % | 21 % |
+| Nell | 4 % | 3 % | 2 % | 2 % | 4 % | 34 % | 48 % |
+| Jules | 50 % | 42 % | 50 % | 40 % | 43 % | 32 % | 42 % |
+| Ruth | 27 % | 24 % | 24 % | 17 % | 27 % | 34 % | 46 % |
+| Alma | 16 % | 16 % | 6 % | 4 % | 12 % | 32 % | 48 % |
+| Eli | 72 % | 71 % | 64 % | 64 % | 45 % | 46 % | 44 % |
+| Leon | 14 % | 14 % | 10 % | 10 % | 6 % | 46 % | 46 % |
+| Omar | 37 % | 37 % | 30 % | 30 % | 10 % | 47 % | 47 % |
+| Robin | 4 % | 4 % | 4 % | 3 % | 2 % | 42 % | 48 % |
+| Ian | 2 % | 1 % | 0 % | 0 % | 0 % | 26 % | 26 % |
+| Finn | 40 % | 38 % | 36 % | 30 % | 34 % | 33 % | 38 % |
+
+"Drives scaled": a drive of the network gives the same share of the load of the own body, thus a strong body does not overshoot. Without this the
+strong bodies lose more, and the weak bodies lose a little less.
+
+Why most of them win less: `people3 why` gives Ana one difference at a time (60 bins).
+
+| Body | from Leon | from Ian |
+|---|---:|---:|
+| Ana with nothing changed | 77 % | 77 % |
+| Ana with the trunk length of the other person | 77 % | 48 % |
+| Ana with the arm length of the other person | 35 % | 0 % |
+| Ana with the shoulder width of the other person | 80 % | 77 % |
+| Ana with the hip of the other person | 77 % | 67 % |
+| Ana with the waist of the other person | 77 % | 78 % |
+| Ana with the ribs of the other person | 73 % | 77 % |
+| Ana with the leg girth of the other person | 73 % | 77 % |
+| Ana with the arm girth of the other person | 75 % | 72 % |
+| size | 77 % | 75 % |
+| mass | 75 % | 72 % |
+| form (and strength) | 77 % | 77 % |
+| age | 80 % | 63 % |
+| the other person without the arm length | 62 % | 28 % |
+| the other person complete | 10 % | 0 % |
+
+The network has learned the length of Ana's arm: an arm that is 23 mm longer (Leon) costs half of the wins, and 71 mm (Ian) costs all of them.
+A longer trunk also costs wins (122 mm, Ian). Size, mass, sex and width cost little; age costs some.
+
+## 7. Practice
+
+Running. Practice on GitHub Actions (`people-tune`: one network for each person, 100 minutes; `people-shared`: one network for all twelve, 330 minutes, two seeds), all from the
+same start. No size input: a network can find the size only from what it sees (its hand, the bin) and feels.

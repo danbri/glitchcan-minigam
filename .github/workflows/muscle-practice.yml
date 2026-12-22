@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, people-win, people-tune, people-shared, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 2 || inputs.job == 'people-win' && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -62,6 +63,11 @@ jobs:
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               ./target/release/chance3 ../docs/studies/rummage/ana-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
+            # The twelve bodies (docs/people-body/twelve-people.md). win: seeds 6, two people for each job, `minutes` is not used. tune: one network for each
+            # person, seed = number of the person. shared: one network for all.
+            people-win)  for n in $((2 * SEED - 2)) $((2 * SEED - 1)); do for net in ../docs/people-body/rummage/people/start.pi ../docs/people-body/rummage/people/shared.pi ../docs/people-body/rummage/people/own-$n.pi; do [ -f "$net" ] || continue; echo "network $(basename $net)"; ./target/release/people3 win "$net" 200 4 $n;  done; done ;;
+            people-tune) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=$((SEED - 1)) ./target/release/train3 "$out/own-$((SEED - 1))" "$MINUTES" "$SEED" 4 start ;;
+            people-shared) cp ../docs/people-body/rummage/people/start.pi start.pi; cp ../docs/people-body/rummage/people/start.vf start.vf 2>/dev/null || true; PEOPLE=all ./target/release/train3 "$out/shared" "$MINUTES" "$SEED" 4 start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;
