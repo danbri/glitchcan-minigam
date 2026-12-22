@@ -15,6 +15,20 @@ the same teacher, seeds 1, 2 and 3. Then `exameyes3` with validation cases.
   (large against small) are in its favour, and one control step takes less than 2 ms on the CI computer.
 - Compare 1056 with 480 first, then 1920 with the winner. If none passes, 480 stays.
 
+### Result: 480 pixels stay
+
+CI run 51098364257, logs in `rummage/ana/eyes-size/`. Score = mean of eight win rates (%), three seeds.
+
+| pixels | scores | mean | against 480 | pairs won | belief error | lesson steps in 25 min | control step on CI |
+|---|---|---|---|---|---|---|---|
+| 480 | 76.1, 75.3, 74.0 | 75.1 | | | 32-34 mm | 2.1-3.5 million | 0.6-1.0 ms |
+| 1056 | 76.8, 76.0, 76.1 | 76.3 | +1.1 | 7 of 9 | 31-32 mm | 1.8-2.1 million | 0.6-1.6 ms |
+| 1920 | 76.9, 77.0, 75.8 | 76.6 | +1.4 | 8 of 9 | 29-34 mm | 0.8-2.4 million | 1.0-1.1 ms |
+
+Neither passes the rule (at least +2 points), so the page and the next practice keep 480. The direction is in favour of more pixels, and the large
+retinas had fewer lesson steps in the same time, so a small gain is possible but not proved. The cores are near and large in these bins: a task with small
+or far things would test detail better. The sizes stay in the code as build options (`--features sharp2`, `sharp4`).
+
 ## Confirmation of the body state: the rule, before the result (2026-12-22)
 
 The numbers of `mood.rs` were chosen by hand on the page bins 1-40, in seven rounds. A result on those bins is therefore no proof.
