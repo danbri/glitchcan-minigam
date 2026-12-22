@@ -90,6 +90,7 @@ import { sexprToScene } from './engine/lucid-sexpr.js'
 import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
 import { sceneSound } from './scene-sound.js'
+import { setupAtlas } from './atlas-controls.js'
 import { sourcesPanel } from './sources-panel.js'
 import { timePlacePanel } from './time-place-panel.js'
 import { flyLink } from './time-place.js'
@@ -154,6 +155,9 @@ const icons = {
 for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(icons[el.dataset.icon]))
 const asset = (path) => window.meridianResource?.(path) ?? path
 const tags = {
+  atlas: [[Orbit, 'Terrain splats']],
+  thames: [[Building2, 'Geodata'], [Feather, 'Wildlife']],
+  orchid: [[Orbit, 'SDF'], [Spline, 'Animation']],
   dragon: [
     [Orbit, 'SDF'],
     [Spline, 'Animation'],
@@ -354,7 +358,9 @@ for (const [i, w] of worlds.entries()) {
 player.onError = report
 // After a WebGPU device loss, Drift City (its own passes on the old device) opens again on the new stage.
 player.onStageReplaced = () => navigate()
+const atlasControls = setupAtlas(player)
 window.lucidGoose = {
+  atlas: atlasControls,
   get titan() {
     return player.world?.expedition?.api
   },
@@ -1135,6 +1141,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
                 }),
     )
     if (!world) return
+    atlasControls.show(world, viewOptions)
     whaleUI.set(world)
     sparUI.set(world)
     rookUI.set(world)

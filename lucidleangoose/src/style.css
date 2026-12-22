@@ -850,3 +850,16 @@ html.page-magnified :is(body, #node-editor:modal) {
 #titan-city { position: fixed; inset: 0; z-index: 30; }
 body:has(#titan-city) :is(#scene-header, #scene-footer, #wash, #frame-hint) { display: none; }
 body:has(#titan-city) #error { z-index: 31; }
+
+#atlas-return {
+  position: fixed;
+  z-index: 32;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(64px + env(safe-area-inset-top));
+  padding: .65rem .95rem;
+  border-radius: 2rem;
+  white-space: nowrap;
+}
+#atlas-river input { min-width: 0; width: 55%; }
+#settingsPanel select[id^="atlas-"] { max-width: 60%; }

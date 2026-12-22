@@ -1,0 +1,75 @@
+const $ = (id) => document.getElementById('atlas-' + id)
+const title = (k) => (k === 'ana' ? 'Ana' : k[0].toUpperCase() + k.slice(1))
+
+export function setupAtlas(player) {
+  function mode(name) {
+    const cache = player.stage?.atlas
+    if (!cache) return
+    cache.mode = name
+    $('mode').value = cache.mode
+    $('return').hidden = cache.mode === 'live'
+    player.stillFrame = null
+  }
+  $('mode').onchange = (e) => mode(e.target.value)
+  $('return').onclick = () => mode('live')
+  function show(world, q) {
+    const route = world.atlas
+    $('tools').hidden = !player.stage?.atlas
+    $('return').hidden = true
+    $('places').hidden = route?.id !== 'atlas'
+    $('views').hidden = !route
+    $('river').hidden = !route?.river
+    const initial = q.get('surface') || new URLSearchParams(location.search).get('surface')
+    mode(initial || 'live')
+    if (!route) return
+    const visit = () => {
+      location.hash = route.id + '?' + q
+    }
+    $('view').replaceChildren(...route.views.map((k) => new Option(title(k), k)))
+    $('view').value = route.view
+    $('view').onchange = (e) => {
+      q.set('view', e.target.value)
+      visit()
+    }
+    if (route.id === 'atlas') {
+      $('site').replaceChildren(...route.sites.map((s) => new Option(s.name, s.id)))
+      $('site').value = route.site.id
+      $('site').onchange = (e) => {
+        for (const k of ['lat', 'lon', 'view']) q.delete(k)
+        q.set('site', e.target.value)
+        visit()
+      }
+    }
+    if (route.river) {
+      const env = route.river
+      for (const [id, key] of [
+        ['hour', 'hour'],
+        ['tide', 'phase'],
+        ['water', 'wind'],
+      ]) {
+        const input = $(id)
+        input.value = env[key]
+        input.oninput = () => {
+          env[key] = +input.value
+          q.set(id, id === 'water' ? input.selectedOptions[0].text.toLowerCase() : input.value)
+          history.replaceState(null, '', '#thames?' + q)
+          mode('live')
+          clock()
+        }
+      }
+      function clock() {
+        $('hour').parentElement.firstChild.textContent =
+          new Date(env.hour * 3600000).toISOString().slice(11, 16) + ' UTC'
+      }
+      clock()
+    }
+  }
+  return {
+    show,
+    mode,
+    probe: (u, v) => player.stage?.atlas?.probe(u, v),
+    get stats() {
+      return player.stage?.atlas?.stats
+    },
+  }
+}

@@ -239,8 +239,8 @@ fn gap(p:vec3f,a:vec3f,b:vec3f,c:vec3f)->f32{
 }
 `
 
-export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep }) {
-  const response = await fetch('../picture-house/heath-human-F.bin')
+export async function flightSuit({ device, hdr, asset, make, bind, frames, flame, measurement, sweep, url }) {
+  const response = await fetch(url ?? '../picture-house/heath-human-F.bin')
   if (!response.ok) throw Error('Could not load Ana’s Heath scan (' + response.status + ').')
   const data = await response.arrayBuffer()
   const { atlas } = await humanTextures(device, data)

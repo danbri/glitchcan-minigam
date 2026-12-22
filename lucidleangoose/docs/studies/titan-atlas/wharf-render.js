@@ -35,15 +35,15 @@ function lightCamera(frame, day) {
     f: 0.094,
   }
 }
-export async function renderer(canvas, fail) {
-  const adapter = await navigator.gpu?.requestAdapter()
+export async function renderer(canvas, fail, host = null) {
+  const adapter = host || await navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('WebGPU unavailable')
-  const device = await adapter.requestDevice()
-  device.addEventListener('uncapturederror', (e) => fail(e.error))
-  device.lost.then((info) => fail(Error(info.message || 'WebGPU device lost')))
-  const context = canvas.getContext('webgpu'),
-    format = navigator.gpu.getPreferredCanvasFormat()
-  context.configure({ device, format, alphaMode: 'opaque' })
+  const device = host?.device ?? await adapter.requestDevice()
+  if (!host) device.addEventListener('uncapturederror', (e) => fail(e.error))
+  if (!host) device.lost.then((info) => fail(Error(info.message || 'WebGPU device lost')))
+  const context = host?.context ?? canvas.getContext('webgpu'),
+    format = host?.format ?? navigator.gpu.getPreferredCanvasFormat()
+  if (!host) context.configure({ device, format, alphaMode: 'opaque' })
   const U = GPUBufferUsage,
     T = GPUTextureUsage,
     hdr = 'rgba16float'
@@ -68,7 +68,7 @@ export async function renderer(canvas, fail) {
   const clock = make(32, U.UNIFORM)
   const measurement = make(96, U.STORAGE | U.COPY_SRC)
   const actors = wildlife()
-  const loads = [district(), company(device, hdr, measurement, actors)]
+  const loads = [district(host?.london), company(device, hdr, measurement, actors)]
   const sample = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
   const cube = device.createTexture({
     size: [256, 256, 6],
@@ -363,6 +363,7 @@ export async function renderer(canvas, fail) {
     device.queue.submit([cmd.finish()])
     stats.frames++
     stats.level = sea
+    return views[0].z.tex
   }
   async function probe() {
     const read = device.createBuffer({ size: 96, usage: U.COPY_DST | U.MAP_READ })
