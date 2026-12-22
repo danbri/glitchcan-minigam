@@ -110,7 +110,7 @@ No new gains. Impulses are scaled with body mass. Body 2 (human joint limits).
 | Finn | stands | 28.4 | 845.6 / 845.6 | 70 % | 8, 8 | 7, 8 | 3, 8 | 0, 8 | 0, 8 | 0, 4 |
 
 All twelve stand down to 70 % of their own strength, the same limit as Ana. Below that the reflex asks for a moment as if strength were 100 %, and they fall.
-The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. The two oldest people catch fewer of the strongest pushes.
+The weakness of age is already in the 100 % of a person, and the reflex knows it, thus it is not the cause of a fall here. Of the strongest pushes (50 N s for the mass of Ana, with steps) Alma catches 1 of 8, Finn and Anya 4, Eli 5 and Ana 7; the others catch 8.
 
 ## 6. The network of Ana in the other bodies (zero-shot)
 
