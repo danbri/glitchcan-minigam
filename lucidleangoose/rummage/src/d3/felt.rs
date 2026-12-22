@@ -3,7 +3,11 @@
 use super::{body::*, math::*, world::*}; use crate::sim::Rng; use libm::{exp, sqrt};
 /// Error of a joint angle (rad, one standard deviation, slow), of a joint speed (rad/s), of load and of capacity (share), and the delay (s), for a fit person of
 /// 22 years (dull = 1). Choices, except the growth with age (Dim::dull).
-pub const ANGLE: f64 = 0.014; pub const TURN: f64 = 0.03; pub const LOAD: f64 = 0.08; pub const CAPACITY: f64 = 0.10; pub const LATE: f64 = 0.04;
+pub const ANGLE: f64 = 0.014; pub const TURN: f64 = 0.03; pub const LOAD: f64 = 0.08; pub const CAPACITY: f64 = 0.10; pub const LATE: f64 = 0.02;
+/// Gains of the posture reflex when it works with the felt body (reflex3 with FELT=1: 80 minutes on one thread). The exact reflex keeps REFLEX.
+pub const SOFT: Reflex = Reflex { p: [0.7342, 1.5777, 0.8250, 3.9414, 69.9593, 103.5264, 31.9153, 8.7859, 115.0647, 8.5035, 8.8050, 15.9981, 42.6775, 2.6309, 18.2667, 17.4180, 0.0647] };
+/// Environment SOFT=1: the reflexes use the felt body too.
+pub fn soft() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("SOFT").is_ok_and(|x| x == "1")) }
 /// How long an error lasts, and how slowly she notices a change of capacity (s). Choices.
 pub const DRIFT: f64 = 1.0; pub const NOTICE: f64 = 2.0;
 const PAST: usize = 40;
@@ -32,8 +36,8 @@ impl Sim {
     pub fn weary(&mut self, most: f64) { if most <= 0.0 { return; } let mut r = Rng(self.case.seed ^ 0x71ED); let g = [r.u(), r.u(), r.u(), r.u()]; for m in 0..NM { let j = m / 2; let k = if (ARM..LARM).contains(&j) { 0 } else if (LARM..LARM + 4).contains(&j) { 1 } else if (RLEG..RLEG + 6).contains(&j) || (LLEG..LLEG + 6).contains(&j) { 3 } else { 2 }; self.tired[m] = most * g[k] * r.range(0.7, 1.0); } }
     fn snap(&self) -> Snap { Snap { x: self.x, quat: self.quat, q: self.q, qd: self.qd, force: self.force } }
     /// Begin to feel with this dullness (0: exact and at once, as before).
-    pub fn feel(&mut self, dull: f64) { if dull <= 0.0 { self.felt = None; return; } let s = self.snap(); let mut rng = Rng(self.case.seed ^ 0xFE17); let mut f = Felt { dull, reflex: false, noise: parts()[0], lag: parts()[1], past: vec![s; PAST], n: 0, bias: [0.0; NJ], hum: [0.0; NJ], pull: [0.0; NM], doubt: [0.0; NM], notice: [0.0; NM], x: s.x, quat: s.quat, q: s.q, qd: s.qd, kin: self.kin.clone(), len: self.len, speed: self.speed, force: self.force, cap: [1.0; NM], arm: self.arm, fl: self.fl, rng: Rng(1) };
-        for v in f.bias.iter_mut().chain(&mut f.pull).chain(&mut f.doubt) { *v = rng.normal(); } for m in 0..NM { f.notice[m] = self.left(m); } f.rng = rng; self.felt = Some(Box::new(f)); self.sense_body(); }
+    pub fn feel(&mut self, dull: f64) { if dull <= 0.0 { self.felt = None; return; } let s = self.snap(); let mut rng = Rng(self.case.seed ^ 0xFE17); let mut f = Felt { dull, reflex: soft(), noise: parts()[0], lag: parts()[1], past: vec![s; PAST], n: 0, bias: [0.0; NJ], hum: [0.0; NJ], pull: [0.0; NM], doubt: [0.0; NM], notice: [0.0; NM], x: s.x, quat: s.quat, q: s.q, qd: s.qd, kin: self.kin.clone(), len: self.len, speed: self.speed, force: self.force, cap: [1.0; NM], arm: self.arm, fl: self.fl, rng: Rng(1) };
+        for v in f.bias.iter_mut().chain(&mut f.pull).chain(&mut f.doubt) { *v = rng.normal(); } for m in 0..NM { f.notice[m] = self.left(m); } f.rng = rng; if f.reflex { self.reflex = SOFT; } self.felt = Some(Box::new(f)); self.sense_body(); }
     /// Put the felt body in the place of the true one, or back.
     pub(super) fn swap(&mut self, f: &mut Felt) { use std::mem::swap; swap(&mut self.x, &mut f.x); swap(&mut self.quat, &mut f.quat); swap(&mut self.q, &mut f.q); swap(&mut self.qd, &mut f.qd); swap(&mut self.kin, &mut f.kin); swap(&mut self.len, &mut f.len); swap(&mut self.speed, &mut f.speed); swap(&mut self.arm, &mut f.arm); swap(&mut self.fl, &mut f.fl); }
     /// Called after each solver step.

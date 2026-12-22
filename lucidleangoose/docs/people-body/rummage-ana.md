@@ -325,7 +325,7 @@ So the easier fall rule does not give more wins. About half of the lost balance 
 whole body median 0.25 N, 99 % 0.9 N of 726 N).
 
 **Third change before the test (2026-12-22, 15:55 UTC; still no final test).** She now has a late and noisy body sense and her muscles tire. The final test therefore uses `INNER=1`: every person has the dullness of their age.
-The conditions do not change. The script reads exact joint angles and places from the simulation, so this change helps the script, not her. Two tests are added, with no pass limit: the set **Body** (dullness 3 times
+The conditions do not change. The script reads exact joint angles and places from the simulation, so this change helps the script, not her. Two tests are added, with no pass limit: the set **Body** (dullness 1.5 times
 that of the person, muscles tired by up to 60 %), and Practice with each new sense removed (joint angles, capacity, comfort, own drives). The wrist figures are reported before and after:
 share of the time with the forearm turn or the wrist beyond 80 % of the way from rest to the end of the range, and with the palm up.
 

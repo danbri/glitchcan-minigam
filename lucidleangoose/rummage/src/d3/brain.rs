@@ -48,7 +48,7 @@ impl Sight {
 }
 /// `old`: the dense layer on the two old images is in use. Input of `main`: own senses, old features (if `old`), new features (if `sight`).
 #[derive(Clone)] pub struct Brain { pub eye: Net, pub main: Net, pub sight: Option<Sight>, pub old: bool }
-#[derive(Default, Clone)] pub struct Trace { pub eye: Tape, pub main: Tape, pub seen: Seen, x: Vec<f32>, y: Vec<f32>, pub flat: bool }
+#[derive(Default, Clone)] pub struct Trace { pub eye: Tape, pub main: Tape, pub seen: Seen, pub x: Vec<f32>, y: Vec<f32>, pub flat: bool }
 impl Trace { pub fn out(&self) -> &[f32] { &self.y } }
 /// A network from before the joint angles and the capacity: it gets these inputs with zero weights, so it does exactly the same.
 pub fn widen(n: &mut Net, want: usize) { if n.n[0] + NINNER == want { let mut w = vec![0f32; NINNER * n.n[1]]; w.append(&mut n.w); n.w = w; n.n[0] = want; } }
