@@ -1,12 +1,12 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { FIGURES, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
 
 /** What each quick view takes away. The rest stays as it is at the start. */
-const WORN = ['coat', 'outer', 'shirt', 'trousers', 'shoes', 'jewellery', 'carried']
+const WORN = ['coat', 'outer', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'carried']
 const FACE = ['eyes', 'mouth', 'facehair', 'hair', 'wounds', 'tattoos']
 const ORGANS = LAYERS.filter((l) => l.group === 'organs').map((l) => l.id)
 export const QUICK = Object.freeze({
@@ -30,7 +30,8 @@ export function personPanel(compositor, { openBoard }) {
   const quick = div('person-quick')
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
-  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => peel(QUICK[k]), k)))
+  // The bare body of Ana is held back: these two views would show it.
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => peel(QUICK[k]), k)))
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Node board', Workflow, () => { close(); openBoard() }), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
@@ -46,7 +47,7 @@ export function personPanel(compositor, { openBoard }) {
   const set = (id, op, values) => run(() => compositor.setPart(figure, id, op, values))
   const start = (id) => (FIGURES[figure].off.includes(id) ? 0 : 1)
   function peel(away) {
-    const data = new Set(compositor.person(figure).filter((l) => l.state !== 'none').map((l) => l.id))
+    const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
     run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, away.includes(l.id) ? 0 : start(l.id)]))))
   }
 
@@ -112,7 +113,7 @@ export function personPanel(compositor, { openBoard }) {
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
     for (const g of groups) {
-      const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => l.state !== 'none'), none = mine.filter((l) => l.state === 'none')
+      const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held'), none = mine.filter((l) => l.state === 'none')
       const shown = groupsOpen.has(g), h = el('button', 'person-group')
       h.type = 'button'
       h.setAttribute('aria-expanded', String(shown))
@@ -121,7 +122,9 @@ export function personPanel(compositor, { openBoard }) {
       out.push(h)
       if (!shown) continue
       for (const l of have) out.push(...line(l))
-      if (none.length) out.push(el('p', 'person-none', 'No data yet: ' + none.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
+      const names = (rows) => rows.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ')
+      if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + names(held) + '.'))
+      if (none.length) out.push(el('p', 'person-none', 'No data yet: ' + names(none) + '.'))
     }
     const at = list.scrollTop
     list.replaceChildren(...out)

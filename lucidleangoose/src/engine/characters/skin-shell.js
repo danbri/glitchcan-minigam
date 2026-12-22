@@ -57,7 +57,7 @@ struct Seen{ @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
  // the values of the skin at this place, from the three corners of the cage triangle
  var f:Face; var place=vec3f(0.); var way=vec3f(0.); f.uv=vec2f(0.); f.kind=vec4f(0.); f.soft=vec4f(0.); f.more=vec2f(0.); f.fold=vec2f(0.);
  for(var k=0u;k<4u;k++){ let id=cage[q[k].x].id; let w=b[k]; let o=12u*id; f.uv+=w*vec2f(fixed[o],fixed[o+1u]); f.kind+=w*kindOf(id); f.soft+=w*softOf(id); f.more+=w*vec2f(fixed[o+10u],fixed[o+11u]); place+=w*three(id); way+=w*threeWay(id); f.fold+=w*vec2f(fold[2u*id],fold[2u*id+1u]); }
- f.pos=i.pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(way+vec3f(1e-9)); var c=faceShade(f,true); c=select(c,heat(steps),cut.more.y>.5); let z=project(p);
+ f.pos=i.pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(way+vec3f(1e-9)); var c=faceShade(f,true).c; c=select(c,heat(steps),cut.more.y>.5); let z=project(p);
  if(!hit||gone(p+F.eye.xyz)){discard;}
  return Seen(c,clamp(z.z/z.w,0.,1.)); }
 `
@@ -117,7 +117,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     const all = device.createPipelineLayout({ bindGroupLayouts: [light.layout, first, layout] })
     return { group, pipes: await Promise.all(pipes.map(([v, f, primitive]) => device.createRenderPipelineAsync({ label: 'Head · ' + f, layout: all, vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: [{ format }] }, primitive, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }))) }
   }
-  const face = person.wgsl(light.wgsl).replace(/@fragment fn faceFragment\(i:Face,@builtin\(front_facing\) front:bool\)->@location\(0\) vec4f/, 'fn faceShade(i:Face,front:bool)->vec4f')
+  const face = person.wgsl(light.wgsl).replace(/@fragment fn faceFragment\(i:Face,@builtin\(front_facing\) front:bool\)->Painted/, 'fn faceShade(i:Face,front:bool)->Painted')
   if (!face.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const skin = await make([...shared, ...own.skin], person.group.layout, face + common + '@group(2) @binding(10) var<storage,read> fold:array<f32>;\n' + skinCode(count), [['shellVertex', 'shellFragment', { cullMode: 'back' }]])

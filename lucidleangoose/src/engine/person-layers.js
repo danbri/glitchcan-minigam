@@ -40,6 +40,7 @@ export const LAYERS = Object.freeze([
   row(32, 'underwear', 'Underwear', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
+  row(39, 'belt', 'Belt', 'worn'),
   row(35, 'outer', 'Outer clothes', 'worn'),
   row(36, 'shoes', 'Shoes', 'worn'),
   row(37, 'coat', 'Coat', 'worn'),
@@ -53,8 +54,8 @@ export const layer = (id) => byId.get(id) ?? null
 export const ALWAYS_WITH_SKIN = 'underwear'
 
 /**
- * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'none' (no data: nothing is drawn, nothing stands in
- * for it). A world can report other states at run time (world.personLayers). off: layers that are not drawn before a
+ * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'held' (there is data, but it is not shown yet),
+ * 'none' (no data: nothing is drawn, nothing stands in for it). A world can report other states at run time (world.personLayers). off: layers that are not drawn before a
  * node asks for them. ops: the operations that the renderer of the figure can do.
  */
 export const FIGURES = Object.freeze({
@@ -62,6 +63,8 @@ export const FIGURES = Object.freeze({
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
+/** Can the figure draw this layer now? */
+export const drawable = (state) => state === 'live' || state === 'part'
 export const FIGURE_IDS = Object.freeze(Object.keys(FIGURES))
 export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? 'none'
 

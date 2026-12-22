@@ -4,6 +4,7 @@ import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { anaLight } from './light.js'
 import { createPerson } from './person.js'
 import { beatRing } from './ring.js'
+import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 
 const tasks = { push: async (...a) => (await import('./push.js')).push(...a), dance: async (...a) => (await import('./dance.js')).dance(...a) }
 /** Name and label of each task. */
@@ -18,8 +19,9 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   person.calm = calm
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
-  let bare = null, loading = null, field = null
-  const open = () => bare && person.shows.clothes < 1
+  let bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}
+  const open = () => bare && (nodes?.body || person.shows.clothes < 1)
+  const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
   // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
   const seen = (eye) => { const s = now.links, d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k])) }
@@ -38,7 +40,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
           person.shows.field = field && +value ? 1 : 0; return
         }
         want[name] = +value
-        if ((BODY.includes(name) || (name === 'clothes' && +value < 1)) && !bare) await (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => { bare = b }))
+        if ((BODY.includes(name) || (name === 'clothes' && +value < 1)) && !bare) await loadBody()
         for (const [k, v] of Object.entries(want)) { if (k in person.shows && k !== 'clothes') person.shows[k] = v; if (bare && (BODY.includes(k) || k === 'clothes')) bare.layers.set(k, v) }
         if (bare) { const s = bare.layers.shows; Object.assign(person.shows, { clothes: s.clothes, hands: s.hands, head: Math.min(s.head, want.head ?? 1) }) } else if ('clothes' in want) person.shows.clothes = want.clothes
       },
@@ -47,6 +49,25 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       look(o) { field?.look(o) },
       get field() { return field },
       get tissue() { return bare?.tissue ?? null },
+    },
+    /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. */
+    nodes: {
+      async prepare({ layout, targets }, body) {
+        const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
+        await (ready.person ??= person.paintWith(own))
+        ring2 ??= beatRing(host.device, targets[0].format, light, host.make, SAMPLES, { out: LEVELS_LAYERED, more: targets.slice(1) })
+        if (body) { await loadBody(); await (ready.body ??= bare.layers.paintWith(own)) }
+      },
+      /** list: resolveFigure(); null: back to the usual picture. The bare skin and the fat of the body are held back (docs/one-platform.md). */
+      show(list, body) {
+        if (!list) { if (nodes) { nodes = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1 }) } return }
+        const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
+        nodes = { on, body }
+        if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
+        Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: 1 })
+      },
+      render(pass, table) { person.renderLayered(pass, nodes.on, nodes.body, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
+      after(pass) { if (now.beat) ring2.draw(pass) },
     },
     /** Physics, reflexes and face. */
     advance(dt) { now.advance(dt); person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
@@ -62,7 +83,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); field?.update(person); if (now.beat) ring.update([0, 0], now.beat) },
+    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); field?.update(person); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
