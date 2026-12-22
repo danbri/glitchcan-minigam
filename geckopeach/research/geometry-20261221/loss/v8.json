@@ -1,0 +1,52 @@
+{
+"base": {},
+"b20": {
+"ACOUSTIC.viscous": 0.002
+},
+"b11": {
+"ACOUSTIC.viscous": 0.0011
+},
+"v20": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.002
+},
+"v15": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.0015
+},
+"v11": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.0011
+},
+"v20rg985": {
+"CAND": "g5h+rg=0.985",
+"ACOUSTIC.viscous": 0.002
+},
+"v15l85": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.0015,
+"ACOUSTIC.loss": 0.9985
+},
+"v20l85": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.002,
+"ACOUSTIC.loss": 0.9985
+},
+"v15rg95": {
+"CAND": "g5h+rg=0.95",
+"ACOUSTIC.viscous": 0.0015
+},
+"v20L2": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.002,
+"CONS_KNOBS.sGain": 0.83,
+"CONS_KNOBS.tGain": 0.76,
+"CONS_KNOBS.dGain": 0.81,
+"CONS_KNOBS.dhGain": 1.7
+},
+"v5l98": {
+"CAND": "g5h",
+"ACOUSTIC.viscous": 0.0005,
+"ACOUSTIC.loss": 0.998
+}
+}

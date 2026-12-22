@@ -1,5 +1,9 @@
 {
  "source": "Hillenbrand, Getty, Clark and Wheeler (1995), JASA 97:3099-3111, steady-state measures as packaged in the R package phonTools (data h95, 1668 tokens, 139 speakers; missing F2/F3 imputed by phonTools). Group means computed by geckopeach, 2026-12-15. Columns: F1, F2, F3, f0 (Hz), duration (ms). Fetched from https://raw.githubusercontent.com/cran/phonTools/master/data/h95.rda",
+ "f4": {
+  "source": "Mean steady-state F4 (Hz) of the same speakers, from vowdata.dat (h95-alldata.zip, github.com/santiagobarreda/hillenbrand_et_al_1995); zeros (not measurable) left out; 32 to 42 of 45 men",
+  "man": {"AA": 3684, "AE": 3642, "AH": 3564, "AO": 3520, "EH": 3699, "ER": 3335, "EY": 3649, "IH": 3628, "IY": 3658, "OW": 3384, "UH": 3401, "UW": 3378}
+ },
  "groups": {
   "boy": {
    "AA": [

@@ -106,7 +106,7 @@ canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointer
 canvas.addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; const old = fingers.get(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) yaw = Math.min(1.1, Math.max(-.3, yaw + (e.clientX - old[0]) * .006)); else if (fingers.size === 2) { const [a, b] = [...fingers.values()], r = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) zoom = Math.min(3, Math.max(.7, zoom * r / spread)); spread = r } })
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { fingers.delete(e.pointerId); spread = 0 })
 try {
-  const get = async f => { const r = await fetch(f); return r.ok ? r.arrayBuffer() : null }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=2'), get('policy.bin?v=2')])
+  const get = async f => { const r = await fetch(f); return r.ok ? r.arrayBuffer() : null }, [code, policy] = await Promise.all([get('tonguegym.wasm?v=3'), get('policy.bin?v=3')])
   w = (await WebAssembly.instantiate(code, {})).instance.exports
   if (policy) { const p = w.alloc(policy.byteLength); new Uint8Array(w.memory.buffer).set(new Uint8Array(policy), p); w.init(p, policy.byteLength) } else { w.init(0, 0); $('[data-mode="0"]').disabled = true; if (!mode) mode = 1; $('[data-mode="0"]').textContent = 'Practised: soon' }
   let p = w.shape(), n = read(p, 1)[0]; wall = read(p, 1 + 5 * n); p = w.strands(); n = read(p, 1)[0]; strands = read(p, 1 + 6 * n)

@@ -1,0 +1,54 @@
+{
+"base": {},
+"m": {
+"VOICE.geometry": "man168"
+},
+"mrg985": {
+"CAND": "g5h+rg=0.985"
+},
+"rp35": {
+"VOICE.geometry": "man168",
+"VOICE_KNOBS.returnPhase": 0.35
+},
+"rp7": {
+"VOICE.geometry": "man168",
+"VOICE_KNOBS.returnPhase": 0.7
+},
+"rd55": {
+"VOICE.geometry": "man168",
+"VOICE.Rd": 0.55
+},
+"rd80": {
+"VOICE.geometry": "man168",
+"VOICE.Rd": 0.8
+},
+"br0": {
+"VOICE.geometry": "man168",
+"VOICE_KNOBS.breathiness": 0
+},
+"wall1": {
+"VOICE.geometry": "man168",
+"ACOUSTIC.viscous": 0.002
+},
+"wall2": {
+"VOICE.geometry": "man168",
+"ACOUSTIC.viscous": 0.004
+},
+"mL1": {
+"VOICE.geometry": "man168",
+"CONS_KNOBS.sGain": 0.83,
+"CONS_KNOBS.tGain": 0.76,
+"CONS_KNOBS.dGain": 0.81
+},
+"mL2": {
+"VOICE.geometry": "man168",
+"CONS_KNOBS.sGain": 0.83,
+"CONS_KNOBS.tGain": 0.76,
+"CONS_KNOBS.dGain": 0.81,
+"CONS_KNOBS.dhGain": 1.7
+},
+"mdh": {
+"VOICE.geometry": "man168",
+"CONS_KNOBS.dhGain": 1.7
+}
+}

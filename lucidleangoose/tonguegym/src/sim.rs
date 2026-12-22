@@ -262,7 +262,7 @@ impl<const L: usize> Sim<L> {
         let genio = self.act[12] * self.strength * (PEAK[12] * N * GENIO);
         for m in TISSUE { self.len[m] = len[m] * (1.0 / (ws[m] * b.l0[m])); self.speed[m] = vel[m] * (1.0 / (ws[m] * b.l0[m])); }
         let gap = self.lip_gap(); let lens = [(self.jaw * ARM[0] + JAW_L[0]) * (1.0 / JAW_L[0]), (-self.jaw * ARM[1] + JAW_L[1]) * (1.0 / JAW_L[1]), (gap * 0.4 - self.lip[2] * 0.6 + LIP_L[0]) * (1.0 / LIP_L[0]), ((self.lip[1] - self.lip[0]) * 0.4 + LIP_L[1]) * (1.0 / LIP_L[1])];
-        let mut tf = [F::O; 4]; let mut kf = [F::O; 4]; let l1 = [JAW_L[0], JAW_L[1], LIP_L[0], LIP_L[1]];
+        let mut soft = [F::<L>::O; 2]; let mut tf = [F::O; 4]; let mut kf = [F::O; 4]; let l1 = [JAW_L[0], JAW_L[1], LIP_L[0], LIP_L[1]];
         for k in 0..4 { let m = 8 + k; let v = (lens[k] - self.len[m]) * ih; self.speed[m] = v; self.len[m] = lens[k]; let (t, g) = force(lens[k], v * (1.0 / VMAX)); let p = self.act[m] * self.strength * (PEAK[m] * N); tf[k] = p * t; kf[k] = p * g * (ih / (l1[k] * VMAX)); }
         // contact planes
         for (k, &i) in b.touch.iter().enumerate() { let mut n = [[0f32; L]; 3]; let mut g = [0f32; L]; for t in 0..L { let p = [self.x[i][0].0[t], self.x[i][1].0[t], self.x[i][2].0[t]]; let w = b.wall(p[0], p[1]); let q = p[2] / w[4]; let nz = -2.0 * w[5] * q / w[4]; let l = (w[1] * w[1] + w[2] * w[2] + nz * nz).sqrt(); n[0][t] = w[1] / l; n[1][t] = w[2] / l; n[2][t] = nz / l; g[t] = (w[0] - w[5] * q * q - self.lump.0[t] * lump(w[3])) / l; }
@@ -320,10 +320,12 @@ impl<const L: usize> Sim<L> {
             for &(i, w, kk) in &b.floor { if w >= 1.0 { continue; } let r = b.rest[i]; let a = turn((r[0], r[1]), s * w, c * w + (1.0 - w)); let q = 1.0 - w; hf[0] += (self.x[i][0] - a.0 - self.hy[0] * q) * (2.0 * kk * q); hf[1] += (self.x[i][1] - a.1 - self.hy[1] * q) * (2.0 * kk * q); for c in 0..2 { hk[c] += F::of(2.0 * kk * q * q); } }
             for (n, st) in b.strands.iter().enumerate() { if let End::Hyoid(_) = st.a { let a = self.end(st.a, s, c); let d = sub(&self.x[st.b], &a); let l = (dot(&d, &d) + 1e-6).sqrt(); let p = (self.t0[n] + self.tk[n] * (l - self.tl[n])).max(0.0) / l; for c in 0..2 { hf[c] += d[c] * p * 2.0; hk[c] += (p + self.tk[n]) * 2.0; } } }
             for c in 0..2 { self.hy[c] += hf[c] / hk[c]; }
-            // lips
-            let g = self.lip_gap(); let lk = film_k * 3.0; let lf = film * 3.0; let tug = self.lip_stuck * (g * lk).max(0.0); let over = tug - lf; let press = (-g).max(0.0) * CONTACT - over.pick(lf, tug); self.lip_push = press; let kp = (-g).pick(F::of(CONTACT), over.pick(F::O, self.lip_stuck * lk)); let close = tf[2]; let open = tf[3]; let far = (self.lip[2] - 1.0).max(0.0) + (self.lip[2] + 0.2).min(0.0);
-            let ff = [press - close * 0.5 + open * 0.5, -press + close * 0.5 - open * 0.5, close * 0.4 - open * 0.15 - far * 4e5]; let kk = [kp, kp, far * far * 1e9]; let vis = kf[2] * 0.2 + kf[3] * 0.2;
-            for c in 0..3 { let q = self.lip[c]; let f = (lip_y[c] - q) * (LIP_M[c] * ih2) - q * LIP_K[c] - (q - lip0[c]) * (vis + LIP_C[c] * ih) + ff[c]; let k = vis + kk[c].min(4e5 + CONTACT) + (LIP_M[c] * ih2 + LIP_K[c] + LIP_C[c] * ih); self.lip[c] += f / k; }
+            // Lips: a free step, then the one push (or pull of the film) between the two lips that is correct at the end of the step, solved exactly.
+            let close = tf[2]; let open = tf[3]; let far = (self.lip[2] - 1.0).max(0.0) + (self.lip[2] + 0.2).min(0.0); let vis = kf[2] * 0.2 + kf[3] * 0.2;
+            let ff = [open * 0.5 - close * 0.5, close * 0.5 - open * 0.5, close * 0.4 - open * 0.15 - far * 4e5]; let kk = [F::O, F::O, (far * far * 1e9).min(4e5 + CONTACT)]; let mut give = F::O;
+            for c in 0..3 { let q = self.lip[c]; let f = (lip_y[c] - q) * (LIP_M[c] * ih2) - q * LIP_K[c] - (q - lip0[c]) * (vis + LIP_C[c] * ih) + ff[c]; let k = vis + kk[c] + (LIP_M[c] * ih2 + LIP_K[c] + LIP_C[c] * ih); self.lip[c] += f / k; if c < 2 { give += F::of(1.0) / k; soft[c] = F::of(1.0) / k; } }
+            let g = self.lip_gap(); let lf = film * 3.0; let press = (-g).max(0.0) / (give + 1.0 / CONTACT); let tug = self.lip_stuck * g.max(0.0) / (give + F::of(1.0) / (film_k * 3.0 + 1e-3)); let tug = (tug - lf).pick(lf, tug); self.lip_push = press - tug;
+            self.lip[0] += self.lip_push * soft[0]; self.lip[1] -= self.lip_push * soft[1];
             if sweep == SWEEPS - 1 { load[8] = fc; load[9] = fo; load[10] = close; load[11] = open; }
         }
         if self.audit { self.check(b, film, film_k, ih2); }

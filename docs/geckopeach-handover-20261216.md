@@ -244,7 +244,7 @@ Findings:
    upper-band noise at bdl's level, openR, Rd with stress, man Rd 0.5 on 50 sentences. UTMOS22 fell for every step
    towards the real aperiodicity; noise cost Parakeet tel. Only lead left: man Rd 0.5 for intelligibility (HuBERT clean
    -2.8 +- 1.3, UTMOS22 -0.024 +- 0.006). Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source2-20261221.md
-5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test.
+5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test (now a voice of its own, `man168`: item 10).
 6. Learned control (the larger step): fit the engine to real recordings (CMU ARCTIC) or to a neural teacher (Kokoro,
    Apache-2.0) frame by frame with the GPU fit, then train a small text-to-control model. The ceiling test showed:
    with a real speaker's timing and the best mouth shape per sound, WER is 47 % against 4 % for the recording, so rules
@@ -310,7 +310,7 @@ Findings:
    The release, tongue-body and velum repairs of the audit are ADOPTED for the man, with the consonant and vowel durations moved in
    the same step (11 knobs): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07, all 16 cells better. Repairs alone or
    timing alone gave nothing. Woman, the same setting without vStress, ADOPTED: -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12.
-   Boy, girl: see the record.
+   Boy (and votCR 1.6), ADOPTED: -7.58 +- 0.84, -5.58 +- 0.94. Girl: see the record.
    Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-release3-20261221.md
 9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
    https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
@@ -318,6 +318,9 @@ Findings:
 10. 2026-12-22: START HERE for new work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md
    (confirmed and refuted findings, the new rule for changes, next steps). The man voice now has the release and tongue repair and a
    joint step of about 350 values: 16.0 to 9.3 % word errors on 100 unused sentences, four judges. Leads 4 and 6 above are out of date.
+   Tract geometry with a correct F4 (16.8 cm, `man168`): built, NOT adopted (old man voice: clean better by 1.1 to 1.5 points,
+   telephone worse, two cells over 2 SE; present man voice: no gain in words, UTMOS22 +0.01 and +0.05 on screen sets); it is the voice
+   "man, longer throat (test)" on the hub and the bench, for a listening test. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md
 
 ## 8. Limits to expect
 

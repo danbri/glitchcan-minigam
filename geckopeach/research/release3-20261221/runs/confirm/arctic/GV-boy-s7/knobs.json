@@ -1,0 +1,34 @@
+{
+ "VOICES.boy.plan": {
+  "VOWEL_KNOBS": {
+   "funcIH": 0.15,
+   "onsetRamp": 0.025,
+   "onsetCreak": 0.6,
+   "onsetWords": "",
+   "aPreDN": 0.55,
+   "aPreC": 0.55,
+   "aPreVL": 0.55,
+   "andDrop": 3
+  },
+  "CONS_KNOBS": {
+   "dhMedVoicing": 1,
+   "dhMedAbduct": 0.2,
+   "nvLead": 0.04,
+   "votShort": 0.014,
+   "closureLead": 0.024,
+   "stopDur": 1.14,
+   "nasDur": 1.1,
+   "fricDur": 1.36,
+   "votCR": 1.6
+  },
+  "GESTURE_KNOBS": {
+   "relLead": 1,
+   "corBody": 0.62,
+   "contactTip": 1
+  },
+  "RATE_KNOBS": {
+   "vStress": 0.91,
+   "vWeak": 1.05
+  }
+ }
+}

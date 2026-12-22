@@ -12,11 +12,12 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, latJunction, latSections } from './tract-core.js'
+import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, viscousOf, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections, sideAreaOf, latJunction, latSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss. lat: port area
-// (cm^2) of the lateral branch (tract-core.js LATERAL_KNOBS; Tract.setAreas latArea); absent or 0 = shut.
+// (cm^2) of the lateral branch (tract-core.js LATERAL_KNOBS; Tract.setAreas latArea); absent or 0 = shut. geom: a voice's
+// tract geometry (articulators.js GEOMETRIES: piriform branch, closed-glottis reflection); absent = the shared one.
 export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: null }
 
 const lipC = new Float64Array(3)
@@ -25,13 +26,15 @@ const shC = new Float64Array(3)
 // |H(f)| for areas at frequency f (Hz).
 export function responseAt(areas, f, fs, o = DEFAULTS) {
   const n = areas.length
+  const geom = o.geom || null
+  const rg = geom?.rg ?? o.glottalReflection
   const th = (2 * Math.PI * f) / (fs * STEPS_PER_SAMPLE)
   const zr = Math.cos(th)
   const zi = Math.sin(th)
   const g = o.loss ?? ACOUSTIC.loss
   // Per-section loss (ACOUSTIC.viscous): gi(i) for section i, as Tract runs it.
-  const per = o.loss == null && ACOUSTIC.viscous > 0
-  const gi = per ? (i) => sectionLoss(areas[i], fs) : () => g
+  const per = o.loss == null && viscousOf(geom) > 0
+  const gi = per ? (i) => sectionLoss(areas[i], fs, geom) : () => g
   // Lip reflection rl (complex): constant, or the radiation filter at z.
   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
   let rli = 0
@@ -49,19 +52,19 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     rli = (ni * dr - nr * di) / dd
   }
   // Side branch reflection seen from its junction: G = (g/z)^(2m), closed end.
-  const sa0 = ACOUSTIC.sideArea
-  const sp = sa0 > 0 ? sideJunction(n) : -1
+  const sa0 = sideAreaOf(geom)
+  const sp = sa0 > 0 ? sideJunction(n, geom) : -1
   let Gr0 = 0
   let Gi0 = 0
   if (sa0 > 0) {
-    const m2 = 2 * sideSections(n)
+    const m2 = 2 * sideSections(n, geom)
     const mag = g ** m2
     Gr0 = mag * Math.cos(m2 * th)
     Gi0 = -mag * Math.sin(m2 * th)
   }
   // Lateral branch (LATERAL_KNOBS): closed uniform tube, flat loss, as the piriform branch.
   const la = o.lat > 0 ? o.lat : 0
-  const lp = la > 0 ? latJunction(n) : -1
+  const lp = la > 0 ? latJunction(n, geom) : -1
   let Lgr = 0
   let Lgi = 0
   if (la > 0) {
@@ -71,7 +74,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     Lgi = -mag * Math.sin(m2 * th)
   }
   // Wall ports (ACOUSTIC.wall): reflection seen from the junction W = G(w) / w, w = z^2 (one sample delay).
-  const wj = wallJunctions(n)
+  const wj = wallJunctions(n, geom)
   const wset = wj.length ? new Set(wj) : null
   let Wr = 0
   let Wi = 0
@@ -141,7 +144,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   }
   const g0 = gi(0)
   // Glottal-end high shelf (ACOUSTIC.hfLoss): rg H(w) L[0], H = k (1 - p/w) / (1 - q/w), w = z^2.
-  let gr = o.glottalReflection
+  let gr = rg
   let gim = 0
   if (glottalShelf(fs, shC)) {
     const [k, p, q] = shC
@@ -152,8 +155,8 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     const dr = 1 - q * wr
     const di = q * wi
     const dd = dr * dr + di * di
-    gr = (o.glottalReflection * k * (nr * dr + ni * di)) / dd
-    gim = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
+    gr = (rg * k * (nr * dr + ni * di)) / dd
+    gim = (rg * k * (ni * dr - nr * di)) / dd
   }
   const Sr = (zr * Rr - zi * Ri) / g0 - (gr * Lr - gim * Li)
   const Si = (zr * Ri + zi * Rr) / g0 - (gr * Li + gim * Lr)
