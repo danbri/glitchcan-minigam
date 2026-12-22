@@ -25,6 +25,9 @@ const NZ: usize = 56; pub const STATIC: usize = 1000; pub const GROUND: usize = 
     pub floor: bool,
     /// Step reflex (step.rs). None in practice: then the feet stay where they are.
     pub stepper: Option<super::step::Stepper>,
+    /// Her own strength as her tendons report it: what the reflex counts on. She starts with the true value (she is used to her body); a sudden
+    /// change is felt with a delay of 0.4 s.
+    pub know: f64,
     /// Protective reaction after the balance is lost (fall.rs). None in practice.
     pub tumble: Option<super::fall::Tumble>,
 }
@@ -60,7 +63,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None };
+        let mut s = Sim { walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52;
         s.ground(); s.fill(); s
@@ -137,9 +140,9 @@ impl Sim {
     }
     /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).
     pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(0.52 - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
-    /// Excitations that give the torques of the reflex plus `extra` for a body of nominal strength, with a little co-contraction.
+    /// Excitations that give the torques of the reflex plus `extra` for the strength that she feels, with a little co-contraction.
     pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
-        let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s])).min(1.0); } } u
+        let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s] * self.know.max(0.3))).min(1.0); } } u
     }
     /// The signed drive (more on one muscle, less on the other) that gives the same net torque as the request `extra`. For teaching.
     pub fn as_drive(&self, extra: &[f64; NJ]) -> [f64; NJ] {
@@ -148,7 +151,7 @@ impl Sim {
     }
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
-        self.plan(); self.fall_on(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+        self.know += (self.case.strength - self.know) * DT / 0.4; self.plan(); self.fall_on(); let mut u = self.excite(extra); for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
@@ -215,20 +218,27 @@ impl Sim {
         std::mem::swap(&mut self.contacts, &mut self.old); self.contacts.clear(); const M: f64 = 0.015; let md = self.model.clone(); let walls = std::mem::take(&mut self.walls); let mu = self.case.mu;
         // World capsules: Ana's first, then the objects.
         let mut ws: [(usize, usize, usize, V3, V3, f64); 40] = [(0, 0, 0, [0.0; 3], [0.0; 3], 0.0); 40]; let mut n = 0;
-        if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } let first = n;
+        if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; }
+            // On the ground her feet can meet the bin too.
+            if self.floor { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
         if body && self.floor {
             for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
+        // The legs of the bin, as the page draws them. They matter only when she is down: a standing person does not reach them.
+        if body && self.floor { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let (k, d) = if zone < 7 { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
             if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
                 if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }
                 let dir = sub(q, p); let ball = dot(dir, dir) < 1e-12; let mut t = 0.0;
                 if !ball { let sl = |t: f64| { let x = add(p, mul(dir, t)); dot(sub(x, clampbox(x, w)), dir) }; if sl(0.0) >= 0.0 { t = 0.0; } else if sl(1.0) <= 0.0 { t = 1.0; } else { let (mut a, mut b) = (0.0, 1.0); for _ in 0..12 { let m = 0.5 * (a + b); if sl(m) > 0.0 { b = m; } else { a = m; } } t = 0.5 * (a + b); } }
                 let put = |s: &mut Sim, t: f64, tag: usize| { let x = add(p, mul(dir, t)); let y = clampbox(x, w); let e = sub(x, y); let l = len(e); if l > m { return; }
-                    let nrm = if l > 1e-6 { mul(e, 1.0 / l) } else { let mut v = [0.0; 3]; let c = add(p, mul(dir, 0.5)); v[w.n] = if c[w.n] >= w.lo[w.n] { 1.0 } else { -1.0 }; v }; s.touch((id, wn, tag), b, STATIC, zone, 0, add(y, mul(nrm, WALL)), nrm, l - r - WALL, f, k, d); };
+                    let nrm = if l > 1e-6 { mul(e, 1.0 / l) } else { let mut v = [0.0; 3]; let c = add(p, mul(dir, 0.5)); v[w.n] = if c[w.n] >= w.lo[w.n] { 1.0 } else { -1.0 }; v }; 
+                    // A wall is thin. If a large part is pressed through it, the wall still pushes it back to the side that it came from.
+                    let mut nrm = nrm; let mut gap = l - r - WALL; if me && zone >= 7 { let key = ((b as u64) << 40) | ((STATIC as u64) << 24) | ((id as u64) << 16) | ((wn as u64) << 8) | tag as u64; if let Some(o) = s.old.iter().find(|o| o.key == key) { if o.gap < 0.0 && dot(o.n, nrm) < -0.3 { nrm = o.n; gap = -l - r - WALL; } } }
+                    s.touch((id, wn, tag), b, STATIC, zone, 0, add(y, mul(nrm, WALL)), nrm, gap, f, k, d); };
                 put(self, t, 0); if !ball && len(dir) > 0.02 { for (e, tag) in [(0.0, 1), (1.0, 2)] { if (e - t).abs() > 0.3 { put(self, e, tag); } } } } }
             if !me && p[1].min(q[1]) < r + M { for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((id, 61, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.5, 3.0e4, 30.0); } if p == q { break; } } }
             for j in (i + 1).max(first)..n { let (b2, id2, z2, p2, q2, r2) = ws[j]; if b2 == b { continue; } if zone >= 9 && zone < 20 { continue; } wake |= me & self.caps((id, id2, 0), b, b2, zone, z2, (p, q, r), (p2, q2, r2), if me { f } else { 0.4 }, if me { 1.0e4 } else { 2.0e4 }, 25.0); }

@@ -1850,8 +1850,12 @@ clips `research/release3-20261221/`.
   Man: fresh set -3.38 +- 0.63 WER points, ARCTIC -3.20 +- 0.61, UTMOS22 +0.07 (then the joint step on top: `voice-man.js`). Woman (no
   `vStress`): -5.53 +- 0.78, -3.70 +- 0.75, UTMOS22 +0.10, +0.12. Boy (and `votCR` 1.6): -7.58 +- 0.84, -5.58 +- 0.94, +0.05, +0.03.
   Girl: -5.93 +- 0.73, -4.60 +- 0.93, +0.03, +0.03. All 64 cells better. It is ONE setting: do not test one part alone.
-- **Repair a fault and move the knobs around it in the same step.** On 105 sentences: repairs alone -13 +- 21 mnat, timing alone -28 +- 18
-  (UTMOS22 -0.028), both -95 +- 25 (UTMOS22 +0.061). A one-knob test rejects each half.
+- **Repair a fault and move the knobs around it in the same step.** On 105 sentences, both CTC judges: repairs alone -22 +- 17
+  mnat (UTMOS22 +0.086), timing alone -43 +- 13 (UTMOS22 -0.028), both -83 +- 21 (+0.061). The halves ADD; the extra gain of the combination is not
+  significant (-18 +- 15). `relLead` alone is worse (+21 +- 12). One part of the repairs is under the noise of a one-knob test (10-15 mnat).
+- **Do not make a claim about an interaction from one judge.** w2v2-base alone said "each half gives nothing"; the second judge refuted it. Compute the
+  difference of differences with its own SE (`scripts/interact.py`).
+- Rate 1.2 costs the old voice +2.4 +- 1.1 WER points, the repaired one +0.2 +- 1.0 (60 sentences, two judges). Rate 1.1 is open for a confirm.
 - What matters around the repairs is DURATION (longer consonants, shorter stressed vowels), not `vot`, `vBurst`, `vRelDur`, `stopRelease`, `burstGain`.
   `vot` is flat from 0.035 to 0.047: the audit's 0.035-0.04 was not confirmed. When a closure becomes honest, give the time back (`stopDur`).
 - Method that worked: an orthogonal two-level design (`scripts/design.py`, 24 and 16 runs, every run moves all knobs) on the CTC loss, then a
@@ -1978,8 +1982,9 @@ Plan and findings: docs/geckopeach-way-forward-20261221.md. Result of the man: r
 - Leave the ACOUSTIC values out of any fit: the fit makes the formants too narrow, UTMOS22 likes that, and the words do not gain.
 - check.mjs compares a rendered vowel with the voice's OWN shape target, and the tuned shapes with the measured vowels (limit 15 %; the man's
   largest move is 12 %, OW F2).
-- **A repair and the knobs tuned around the fault must move together.** The repairs alone gave nothing, the new timing alone gave nothing,
-  both gave -3.4 points. When a physical correction fails, look for the knobs that hide the fault before you reject it.
+- **A repair and the knobs tuned around the fault must move together.** The release repair alone made the words
+  worse; the three repairs gave about half of the gain and the new timing the other half ("Release, locus and velum repairs"). When a physical
+  correction fails, look for the knobs that hide the fault before you reject it.
 - Always run the simple version (few physical values) against the fitted one on the same unused sentences, with the rule written first.
 - One new noise seed can move one judge's word error rate by almost 2 points on 60 sentences.
 

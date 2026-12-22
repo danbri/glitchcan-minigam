@@ -48,7 +48,7 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 <div id="chances" hidden>
 <div class="row" role="group" aria-label="Choose a bin by chance of a win"><button data-goal="1">Easy</button><button data-goal="0.5">Even</button><button data-goal="0.1">Hard</button><button id="play">Play this bin</button></div>
 <p id="legend"><span aria-hidden="true"></span>0% <i></i> 50% <i></i> 100%</p>
-<p>This map was measured on her body before 22 December 09:00 UTC. Since then her joints have human limits. At the start settings she wins as often as before, but the map is not measured again yet.</p>
+<p>This map was measured with an earlier network on her earlier body, before her joints had human limits. It is not measured again yet.</p>
 <p>Tap a map to choose strength, bin height and rubbish. Drag to turn, pinch to zoom. Each white line joins places with equal chance, in steps of 10%; the thick line is 50%.</p>
 <details><summary>Numbers and method</summary><p id="how"></p><div id="tables"></div></details>
 </div>
@@ -58,10 +58,10 @@ select{font:inherit;font-size:16px;min-height:44px;background:#1b383b;color:inhe
 <label>Strength<input id="strength" type="range" min="0.5" max="1.5" step="0.05" value="1"><output></output></label>
 <label>Rubbish<input id="junk" type="range" min="0" max="2" step="1" value="1"><output></output></label>
 <p id="feel"></p>
-<p><strong>Work in progress.</strong> The “Practised” network copied the script for 25 minutes and then practised for 3.2 hours (22 December, 08:33 UTC). At the start settings it wins about 73% of the bins and the script about 50% (569 tries at each of 363 settings: see Ana's chances). Practice continues, and the final test is not done.</p>
+<p><strong>Work in progress.</strong> The “Practised” network copied the script for 40 minutes and then practised for 3.8 hours on a GitHub computer (22 December, 10:00 UTC). It won 447 of 500 bins that it did not see in practice, with no falls; the script wins about half. A push can still make her fall. The final test is not done.</p>
 <p>Twelve adults can stand here. Each has their own lengths, masses, strength and joint range. All of them use the network that only Ana practised with, so most of them win less often. <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/people.html">All twelve side by side</a>.</p>
 <p>The small pictures are exactly what the eyes give: brightness and redness, with noise, 10 times each second, 0.1 s late. The network never gets the place of the bin or the core. The ring of “Show the guess” is where the network thinks the core is.</p>
 <p>The hand in the simulation has two fingers and a thumb. The middle, ring and little finger of the picture move together, and the fingers of the picture are straighter than the simulated ones, so a finger can look up to about 1 cm away from what it touches. The legs of the bin are only a picture.</p>
 <p><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/ana-push/">Push Ana</a> · <a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/">The first flat arm</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/rummage-ana.md">Method, results and limits</a></p>
 </div>
-<script src="ana.js?v=8" type="module"></script>
+<script src="ana.js?v=10" type="module"></script>

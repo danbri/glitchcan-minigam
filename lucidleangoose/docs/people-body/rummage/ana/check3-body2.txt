@@ -1,11 +1,11 @@
 mass 74.000 kg, height of mass centre 1.002 m
 free flight 1 s: momentum error 1.55e-1 N s of 584; angular momentum error 0.031 of 9.44 N m s; mass centre error 1.98e-2 m
-standing 20 s: fallen false at 20.0 s, mass centre moved 29.6 mm, foot moved 2.50 mm, mean ground force 725.9 N (weight 725.9), deepest overlap -0.75 mm
+standing 20 s: fallen false at 20.0 s, mass centre moved 29.5 mm, foot moved 2.51 mm, mean ground force 725.9 N (weight 725.9), deepest overlap -0.75 mm
    objects: ["[0.490, 0.434, 0.120] |v| 0.0e0", "[0.425, 0.443, 0.085] |v| 0.0e0", "[0.366, 0.438, 0.213] |v| 0.0e0"]
 push 5 N s: 33mm 31mm 29mm 29mm 29mm 29mm 29mm 31mm
 push 8 N s: 38mm 35mm 29mm 29mm 29mm 29mm 29mm 35mm
 push 11 N s: 44mm 40mm 33mm 29mm 29mm 29mm 33mm 40mm
-push 14 N s: 54mm 46mm 41mm 33mm FALL 289mm 33mm 41mm 46mm
-push 18 N s: 78mm 58mm 62mm FALL 281mm FALL 288mm FALL 282mm 62mm 58mm
-push 22 N s: 145mm 78mm FALL 388mm FALL 283mm FALL 291mm FALL 282mm FALL 387mm 78mm
-73.6 us for each step, 16 contacts
+push 14 N s: 54mm 46mm 41mm 33mm FALL 290mm 33mm 41mm 46mm
+push 18 N s: 78mm 58mm 62mm FALL 281mm FALL 288mm FALL 281mm 62mm 58mm
+push 22 N s: 145mm 78mm FALL 389mm FALL 283mm FALL 291mm FALL 282mm FALL 387mm 78mm
+95.5 us for each step, 16 contacts
