@@ -24,7 +24,8 @@ def design(A=0.4, C=None):
     X = np.array([rdesign.signs(p['r'], p['i'], len(K)) for p in P], float) * A
     X[:, one] /= 2
     # one-sided at the upper end: the step goes down when the sign is negative; the regressor still grows with the knob
-    L = lambda f: (C[f + '|w2v2-base|clean'][0] + C[f + '|w2v2-base|tel'][0]) / 2
+    c = lambda f, m: (C.get(f + m) or C[f + m + '|w'])[0]
+    L = lambda f: (c(f, '|w2v2-base|clean') + c(f, '|w2v2-base|tel')) / 2
     U = lambda f: C[f + '|utmos22']
     y = np.array([[L(f) for f in p['f']] for p in P]); u = np.array([[U(f) for f in p['f']] for p in P])
     i = np.array([p['i'] for p in P]); w = np.array([len(ctc_text(sets.S150[j])) for j in i], float); w /= w.mean()
