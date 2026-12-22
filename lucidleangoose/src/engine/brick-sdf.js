@@ -45,7 +45,16 @@ export function distanceGrid(points, triangles, { lo, n, h, band }) {
       d[at] = side < 0 ? -g : g
     }
   }
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let s = 1; for (let i = 0; i < nx; i++) { const at = i + nx * (j + ny * k); if (d[at] < 9) s = d[at] < 0 ? -1 : 1; else d[at] = s * band } }
+  // Far from the surface only the sign counts. Six sweeps vote, so that one gap in a surface that is not closed does not fill a whole row.
+  const vote = new Int8Array(d.length), step = [1, nx, nx * ny]
+  for (let a = 0; a < 3; a++) {
+    const [b, c] = [0, 1, 2].filter((k) => k !== a)
+    for (let q = 0; q < n[c]; q++) for (let r = 0; r < n[b]; r++) for (const way of [1, -1]) {
+      let at = q * step[c] + r * step[b] + (way < 0 ? (n[a] - 1) * step[a] : 0), sign = 1
+      for (let i = 0; i < n[a]; i++, at += way * step[a]) if (d[at] < 9) sign = d[at] < 0 ? -1 : 1; else vote[at] += sign
+    }
+  }
+  for (let at = 0; at < d.length; at++) if (d[at] === 9) d[at] = vote[at] < 0 ? -band : band
   return d
 }
 

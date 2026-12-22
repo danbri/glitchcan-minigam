@@ -46,6 +46,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       /** Cut plane and picture of the steps for the distance field, see skin-shell.js. */
       look(o) { field?.look(o) },
       get field() { return field },
+      /** Switch a part of the picture without the body layers (tests). */
+      raw(name, value) { person.shows[name] = value },
       get tissue() { return bare?.tissue ?? null },
     },
     /** Physics, reflexes and face. */

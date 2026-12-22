@@ -45,7 +45,12 @@ for (let v = 18; v <= 24; v++) pieces.push(['v:' + v, boneIndex('v:' + v), both(
 // ---------- the skull of the source belongs to another head: move it in where the skin of this face leaves too little room for soft tissue
 {
   const LEAST = 0.003, outer = []; for (let t = 0; t < tri.length; t += 3) if (![0, 1, 2].some((k) => a.part[tri[t + k]])) outer.push(tri[t], tri[t + 1], tri[t + 2])
-  const far = bakeBricks([{ points: P.slice(0, 3 * n), triangles: outer }], { h: 0.002, band: 0.014 }), E = 0.002, depth = (p) => readBricks(far, p)
+  // Close the openings of the eyes, mouth and nose with fans, so that inside and outside are clear everywhere.
+  const shut = Array.from(P.slice(0, 3 * n)), way = new Set(), go = new Map(); for (let t = 0; t < outer.length; t += 3) for (let k = 0; k < 3; k++) way.add(outer[t + k] * 65536 + outer[t + ((k + 1) % 3)])
+  for (const q of way) { const x = Math.floor(q / 65536), y = q % 65536; if (!way.has(y * 65536 + x)) go.set(y, [...(go.get(y) ?? []), x]) }
+  let holes = 0; for (const start of [...go.keys()]) { const loop = []; let v = start; while (go.get(v)?.length) { loop.push(v); v = go.get(v).pop() } if (loop.length < 3) continue; holes++; const c = shut.length / 3; for (let k = 0; k < 3; k++) shut.push(loop.reduce((q, i) => q + shut[3 * i + k], 0) / loop.length); loop.forEach((v, i) => outer.push(v, loop[(i + 1) % loop.length], c)) }
+  console.log('openings closed for the fit of the skull:', holes)
+  const far = bakeBricks([{ points: Float64Array.from(shut), triangles: outer }], { h: 0.002, band: 0.014 }), E = 0.002, depth = (p) => readBricks(far, p)
   for (const [name, , list] of pieces.slice(0, 2)) {
     const all = list.flatMap(({ points }) => Array.from({ length: points.length / 3 }, (_, i) => [points, 3 * i])), first = list.map(({ points }) => points.slice()), count = () => { let c = 0, w = -9; for (const [q, i] of all) { const d = depth([q[i], q[i + 1], q[i + 2]]); if (d > -LEAST) c++; w = Math.max(w, d) } return ((100 * c) / all.length).toFixed(1) + ' % (worst ' + (1000 * w).toFixed(1) + ' mm)' }, before = count()
     for (let round = 0; round < 24; round++) {

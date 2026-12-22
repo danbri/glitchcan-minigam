@@ -19,6 +19,7 @@ const common = brickWGSL(2, 0, 1, 2) + /* wgsl */ `
 struct Cut{ plane:vec4f, more:vec4f } // plane: the side with dot(n,p)>w is taken away. more: on, steps shown, part of a pixel
 @group(2) @binding(3) var<uniform> cut:Cut;
 @group(2) @binding(4) var<storage,read> bodies:array<Bricks>;
+fn pixel(d:vec3f)->f32{ return 2.*dot(d,F.fw.xyz)*F.fw.w/F.params.y; }
 fn gone(p:vec3f)->bool{ return cut.more.x>.5&&dot(cut.plane.xyz,p)>cut.plane.w; }
 fn heat(n:f32)->vec4f{ let x=n/24.; return vec4f(x,1.-abs(2.*x-1.),1.-x,1.); }
 `
@@ -49,11 +50,12 @@ struct Seen{ @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
 @fragment fn shellFragment(i:Tet)->Seen{
  let B=bodies[0]; let ray=normalize(i.p); let d3=vec3f(dot(i.g1,ray),dot(i.g2,ray),dot(i.g3,ray)); let db=vec4f(-d3.x-d3.y-d3.z,d3); let b0=i.bary;
  var q:array<vec2u,4>; var r=mat4x3f(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k]); }
- let p0=r*b0; let dp=r*db; let fast=max(length(dp),1e-3); var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
+ let p0=r*b0; let dp=r*db; let fast=max(length(dp),1e-3); let px=1.5*pixel(i.p); var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
+ // the middle of a picture point can lie outside a small tetrahedron that covers some of its samples: px lets such a ray through.
  var t=0.; var hit=false; var steps=0.; var d=bricksAt(B,p0);
- if(d<=0.){ hit=i.cap==1u||d>-.00006; } else { for(var s=0u;s<24u;s++){ steps+=1.; t+=max(d,.00002)/fast; if(t>end+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=end+.00001/fast; break; } } }
+ if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ steps+=1.; t+=max(d,.00002)/fast; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
  let b=b0+db*t; let rest=p0+dp*t; let p=i.p+ray*t;
- let g=bricksWay(B,rest,.0009); let gw=g*r; let n=normalize(i.g1*(gw.y-gw.x)+i.g2*(gw.z-gw.x)+i.g3*(gw.w-gw.x)+ray*1e-9);
+ let g=bricksWay(B,rest,.0018); let gw=g*r; let n=normalize(i.g1*(gw.y-gw.x)+i.g2*(gw.z-gw.x)+i.g3*(gw.w-gw.x)+ray*1e-9);
  // the values of the skin at this place, from the three corners of the cage triangle
  var f:Face; var place=vec3f(0.); var way=vec3f(0.); f.uv=vec2f(0.); f.kind=vec4f(0.); f.soft=vec4f(0.); f.more=vec2f(0.); f.fold=vec2f(0.);
  for(var k=0u;k<4u;k++){ let id=cage[q[k].x].id; let w=b[k]; let o=12u*id; f.uv+=w*vec2f(fixed[o],fixed[o+1u]); f.kind+=w*kindOf(id); f.soft+=w*softOf(id); f.more+=w*vec2f(fixed[o+10u],fixed[o+11u]); place+=w*three(id); way+=w*threeWay(id); f.fold+=w*vec2f(fold[2u*id],fold[2u*id+1u]); }
@@ -81,7 +83,7 @@ fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var
   if(id==0u){ let w=B.lo.xyz+(vec3f(c)+select(vec3f(0.),vec3f(1.),s>vec3f(0.)))*cell; let x=(w-o)/s; t=max(t,min(x.x,min(x.y,x.z)))+1e-5; flat=false; continue; }
   let v=bricksAt(B,p); if(v<.00005){ hit=true; break; } flat=false; t+=max(v*.95,.0001); }
  let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0009)*R+ray*1e-9); if(flat){ n=cut.plane.xyz; } let p=ray*t;
- let ivory=vec3f(.80,.71,.55)*(.86+.14*grain(rest*500.)); let inside=vec3f(.72,.60,.44)*(.80+.30*grain(rest*900.)); let c=film(standard(select(ivory,inside,flat),n,-ray,.6,p+F.eye.xyz,i.pos.xy)); let near=p-ray*.0002; let z=project(near);
+ let ivory=vec3f(.80,.71,.55)*(.86+.14*grain(rest*500.)); let inside=vec3f(.92,.86,.68)*(.88+.16*grain(rest*900.)); let c=film(standard(select(ivory,inside,flat),n,-ray,.6,p+F.eye.xyz,i.pos.xy)); let near=p-ray*.0002; let z=project(near);
  if(!hit||gone(p+F.eye.xyz-cut.plane.xyz*.00002)){discard;}
  return Seen(select(vec4f(c,1.),heat(steps*.3),cut.more.y>.5),clamp(z.z/z.w,0.,1.)); }
 // The cut through the head: distance to the skin gives the layers. The map to the rest pose is the one of the skull, so a moved jaw or cheek is not exact here.
@@ -90,7 +92,7 @@ struct Plane{ @builtin(position) pos:vec4f, @location(0) p:vec3f }
  let s=vec2f(f32(i&1u),f32(i>>1u))*2.-1.; let w=at+(u*s.x+v*s.y)*.26-F.eye.xyz; return Plane(project(w),w); }
 @fragment fn cutFragment(i:Plane)->@location(0) vec4f{
  let m=pieces[1]; let R=mat3x3f(m.a.xyz,m.b.xyz,m.c.xyz); let rest=R*(i.p+F.eye.xyz-vec3f(m.a.w,m.b.w,m.c.w))/dot(m.a.xyz,m.a.xyz); let d=bricksAt(bodies[0],rest);
- let c=mix(vec3f(.56,.36,.26),vec3f(.62,.47,.36)*(.88+.2*grain(rest*350.)),smoothstep(.0014,.0018,-d)); let out=film(standard(c,cut.plane.xyz,normalize(-i.p),.8,i.p+F.eye.xyz,i.pos.xy));
+ let c=mix(vec3f(.72,.46,.33),vec3f(.50,.27,.23)*(.92+.12*grain(rest*350.)),smoothstep(.0014,.0018,-d)); let out=film(standard(c,cut.plane.xyz,normalize(-i.p),.8,i.p+F.eye.xyz,i.pos.xy));
  if(d>=0.||cut.more.x<.5||dot(cut.plane.xyz,F.eye.xyz)<cut.plane.w){discard;} return vec4f(out,1.); }
 `
 
@@ -117,13 +119,13 @@ export async function headField({ device, format, asset, light, person, data, sa
     const all = device.createPipelineLayout({ bindGroupLayouts: [light.layout, first, layout] })
     return { group, pipes: await Promise.all(pipes.map(([v, f, primitive]) => device.createRenderPipelineAsync({ label: 'Head · ' + f, layout: all, vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: [{ format }] }, primitive, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }))) }
   }
-  const face = person.wgsl(light.wgsl).replace(new RegExp('@fragment fn ' + person.fragment + '\\(i:Face,@builtin\\(front_facing\\) front:bool\\)->@location\\(0\\) vec4f'), 'fn faceShade(i:Face,front:bool)->vec4f')
+  const face = person.wgsl.replace(new RegExp('@fragment fn ' + person.fragment + '\\(i:Face,@builtin\\(front_facing\\) front:bool\\)->@location\\(0\\) vec4f'), 'fn faceShade(i:Face,front:bool)->vec4f')
   if (!face.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const skin = await make([...shared, ...own.skin], person.group.layout, face + common + '@group(2) @binding(10) var<storage,read> fold:array<f32>;\n' + skinCode(count), [['shellVertex', 'shellFragment', { cullMode: 'back' }]])
   const bone = await make([...shared, ...own.bone], empty, light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + common + boneCode, [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])
   return {
-    bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, tetrahedra: 3 * count, shows: { skin: 1, bone: 1 },
+    bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, tetrahedra: 3 * count, shows: { skin: 1, skull: 1, neck: 1 },
     /** plane: [x, y, z, w] in the world: what lies on the side of the normal is taken away; null: no cut. steps: show the number of steps as a colour. */
     look({ plane = null, steps = false } = {}) { cut.set([...(plane ?? [0, 0, 0, 0]), plane ? 1 : 0, steps ? 1 : 0, 0, 0]); device.queue.writeBuffer(cutBuffer, 0, cut) },
     /** M: 12 numbers for each matrix of layer-rig.js. jaw: 12 numbers, the jaw joint in the frame of the resting head. */
@@ -138,7 +140,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     },
     render(pass) {
       pass.setBindGroup(0, light.bindGroup)
-      if (this.shows.bone) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, bone.group); pass.setPipeline(bone.pipes[0]); pass.draw(36, data.bodies.length - 1, 0, 1) }
+      if (this.shows.skull || this.shows.neck) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, bone.group); pass.setPipeline(bone.pipes[0]); if (this.shows.skull) pass.draw(36, 2, 0, 1); if (this.shows.neck) pass.draw(36, data.bodies.length - 3, 0, 3) }
       if (this.shows.skin) {
         if (cut[4]) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, bone.group); pass.setPipeline(bone.pipes[1]); pass.draw(4) }
         pass.setPipeline(skin.pipes[0]); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, skin.group); pass.draw(36 * count)
