@@ -6,6 +6,7 @@ import { createPyramidPlan } from './expedition/pyramid.js'
 import { DEPTH_CLEAR, DEPTH_FORMAT, REVERSED_Z, depthCompare } from './engine/depth.js'
 import { countDraws, tagTopology } from './engine/draw-count.js'
 import { sharedGovernor } from './engine/governor.js'
+import { atlasCity } from './engine/atlas-city.js'
 const path = './titan/expedition.js'
 export async function prepareCity(world) {
   const mod = await import(
@@ -345,6 +346,7 @@ export function enterCity(world, player, openScenes) {
         return
       if (!surface && document.hidden) return
       channel = surface ? 'headset' : 'page'
+      city.xr = !!surface
       if (!surface && offscreen) surface = offscreen.surface()
       city.surface = surface
       city.draw(ms)
@@ -371,9 +373,11 @@ export function enterCity(world, player, openScenes) {
   const dispose = mountScope(host, shadow, city)
   world.cleanup(() => {
     player.paused = previous
+    city.atlas?.dispose()
     dispose()
     offscreen?.dispose()
   })
+  if (player.stage.atlas) city.atlas = atlasCity(city.device, player.stage.atlas, player.camera)
   city.mod.mount(city)
   // Its titan_* WebMCP tools are registered by main.js through webmcp-world.js (installTitanTools).
 }
