@@ -1,6 +1,6 @@
 """Largest short level at a release: /t d th/ before /r l/ and, for control, /t d/ before a vowel. The same code for recordings and renders.
   python3 -I pulse.py <label=dir[,dir2 ...]> ...      dir: ref.json (phone times) + 16 kHz WAV     prints the median over tokens, and the quartiles
-p1: largest 1 ms mean power at 2 to 7.5 kHz between a quarter of the stop (the middle, after a consonant) and the middle of the next sound, dB re the mean power of the
+p1: largest 1 ms mean power at 2 to 7.5 kHz between a quarter of the stop (the middle, after a consonant) and the middle of the next sound, at most 40 ms after its start, dB re the mean power of the
 sentence's vowels (middle 60 %, 0 to 8 kHz). p30: the same with 30 ms. --json out: all tokens."""
 import json, os, sys
 os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -22,7 +22,7 @@ def tokens(d):
             w = n.get('word') == p.get('word') or p['p'] == 'TH'
             c = p['p'] + n['p'] if n['p'] in ('R', 'L') and w else p['p'] + 'V' if n['p'][0] in 'AEIOU' and w and p['p'] != 'TH' and (i == 0 or ph[i - 1].get('word') != p.get('word')) else None
             if not c: continue
-            cons = i and ph[i - 1]['p'][0] not in 'AEIOU'; a = int((p['t0'] + (.5 if cons else .25) * (p['t1'] - p['t0'])) * FS); b = min(len(x), int((n['t0'] + n['t1']) / 2 * FS))
+            cons = i and ph[i - 1]['p'][0] not in 'AEIOU'; a = int((p['t0'] + (.5 if cons else .25) * (p['t1'] - p['t0'])) * FS); b = min(len(x), int(min((n['t0'] + n['t1']) / 2, n['t0'] + .04) * FS))
             if b - a < 500: continue
             f = lambda k: float(db(((y[a + k:b] - y[a:b - k]) / k).max()) - v)
             o.append(dict(s=r['id'], c=c, st=bool(i and ph[i - 1]['p'] == 'S'), t=round(a / FS, 3), p1=round(f(16), 2), p30=round(f(480), 2)))

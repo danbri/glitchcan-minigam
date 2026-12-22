@@ -1,16 +1,17 @@
 """Vowel spectrum to 16 kHz, H1-H2 and harmonics-to-noise of recordings and renders (the same code).
-  python3 -I vowels.py prep <out> <vctk dir> <speaker> ...      FLAC of one speaker (<id>_mic1.flac, texts.json) -> 48 kHz WAV, 16 kHz WAV and phone times (needs prep.py)
+  python3 -I vowels.py prep <out> <vctk dir> <speaker> ...      FLAC of one speaker (<id>_mic2.flac, texts.json) -> 48 kHz WAV, 16 kHz WAV and phone times (needs prep.py)
   python3 -I vowels.py measure <out.json> <label=dir> ...       dir: ref.json (phone times), 48 kHz WAV in wav48/ or in the folder itself
 Bands: mean power over the vowels (middle 60 %), dB re the same vowel's 0 to 1 kHz; the median over the vowels of a speaker. A band counts only when it is 6 dB or more over
 the speaker's own pauses (quietest 5 % of the frames) in half of the vowels: 'nan' is noise floor. h12: H1-H2; h12c: corrected for F1 and F2 (Iseli and Alwan 2004);
 hnr: 0 to 8 kHz; hnrhf: 2 to 5 kHz (Praat cross-correlation, on the 16 kHz sound), as research/men-20261222/scripts/measure.py."""
-import json, os, sys
+import json, os, sys, warnings
+warnings.filterwarnings('ignore')
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt, resample_poly
 BANDS = [(1000, 2000), (2000, 3500), (3500, 5000), (5000, 6500), (6500, 8000), (8000, 10000), (10000, 12000), (12000, 16000)]
 NAMES = [f'{a / 1000:g}-{b / 1000:g}' for a, b in BANDS]; db = lambda v: 10 * np.log10(v + 1e-16)
-def prep(out, src, spk, mic='mic1'):
+def prep(out, src, spk, mic='mic2'):
     T = json.load(open(f'{src}/{spk}/texts.json')); d = f'{out}/{spk}'; os.makedirs(d + '/wav48', exist_ok=True); it = []
     for i in sorted(T):
         f = f'{src}/{spk}/{i}_{mic}.flac'

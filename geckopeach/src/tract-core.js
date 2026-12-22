@@ -342,6 +342,7 @@ export const SOURCE_KNOBS = {
   hfNoise: 0, // aperiodic voice component: high-passed noise at this level re the pulse, in the open phase (flow-gated)
   hfHz: 2000, // corner of the second-order high-pass on hfNoise
   hfFloor: 0.2, // share of hfNoise in the closed phase
+  hfTop: 0, // second-order low-pass corner of hfNoise, Hz (0 = none: flat to 24 kHz, 5 to 10 dB over real vowels above 8 kHz)
   // Subglottal coupling (2026-12-16, bandwidth work; the geckopeach skill, "Bandwidths"): when the glottal reflection
   // falls below GLOTTAL_REFLECTION (open phase with openR, abducted glottis), the energy it no longer reflects goes
   // into a trachea (a uniform lossy tube, quarter-wave resonances near 470, 1400, 2300 Hz for the man) and part of it
@@ -369,6 +370,7 @@ export const SOURCE_KNOB_RANGES = {
   hfNoise: [0, 1],
   hfHz: [500, 5000],
   hfFloor: [0, 1],
+  hfTop: [0, 12000],
   subglottal: [0, 1],
   subLen: [0.8, 1.5],
   subR: [-0.95, 0],
@@ -411,6 +413,8 @@ export class Glottis {
     this.flow = 0 // flow-pulse gate, 0..1 (aspPulse, openR, hfNoise)
     this.hfHp = new Highpass2()
     this.hfKey = 0
+    this.hfLp = new Lowpass2()
+    this.hfTopKey = 0
   }
   newPeriod() {
     const g = this.target
@@ -507,7 +511,11 @@ export class Glottis {
         this.hfKey = this.sk.hfHz
         this.hfHp.set(this.sk.hfHz, this.fs)
       }
-      const hn = this.hfHp.run(this.rng())
+      let hn = this.hfHp.run(this.rng())
+      if (this.sk.hfTop > 0) {
+        if (this.hfTopKey !== this.sk.hfTop) this.hfLp.set((this.hfTopKey = this.sk.hfTop), this.fs)
+        hn = this.hfLp.run(hn)
+      }
       asp += hn * this.sk.hfNoise * g.voicing * this.periodAmp * (this.sk.hfFloor + (1 - this.sk.hfFloor) * this.flow)
     }
     return v + asp
