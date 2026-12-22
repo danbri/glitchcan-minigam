@@ -27,7 +27,8 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
    +0.116 +- 0.018, all 16 cells better. ADOPTED.
 6. **Boy: the man's setting and `votCR` 1.6:** fresh set **-7.58 +- 0.84**, ARCTIC **-5.58 +- 0.94**, UTMOS22 +0.054 +- 0.018 and +0.027 +- 0.017, all 16 cells
    better. ADOPTED.
-7. Girl: better on the check set (section 8). The confirm step still runs (2026-12-22, 08:20 UTC); her voice is not changed.
+7. **Girl: the man's setting:** fresh set **-5.93 +- 0.73**, ARCTIC **-4.60 +- 0.93**, UTMOS22 +0.029 +- 0.018 and +0.031 +- 0.022, all 16 cells better. ADOPTED.
+8. So all 64 judge-condition cells of the four voices are better. The three higher voices gain more; they started with more errors.
 
 ## 2. The setting (GC)
 
@@ -45,8 +46,8 @@ Skill section "Release, locus and velum repairs": https://github.com/danbri/glit
 | `CONS_KNOBS.closureLead` | 0.04 | 0.024 | start time of the closing gesture before the closure (s; x1.5 for velars) |
 | `GESTURE_KNOBS.contactTip` | 1.3 | 1.0 | factor of the tongue-tip closing lead |
 
-The setting is one unit. Do not turn back one part of it. The candidate of the boy has `CONS_KNOBS.votCR` 1.6 in addition; the
-candidate of the woman has no `vStress` change (section 8).
+The setting is one unit. Do not turn back one part of it. The boy has `CONS_KNOBS.votCR` 1.6 in addition; the
+woman has no `vStress` change (section 8).
 
 The new knobs `stopDur` and `nasDur` are 1 by default. With 1 all four voices are byte-identical to master.
 The total speech time changes by only +1.3 % (fresh set, man: 518.7 to 525.4 s). So the gain is not from slower speech.
@@ -144,7 +145,7 @@ Four judges, WER in points (before -> after), paired bootstrap SE, noise seed 7 
 | **mean of 8** | **-3.38 +- 0.63** | **-3.20 +- 0.61** |
 | UTMOS22 | 3.608 -> 3.677, +0.070 +- 0.011 | 3.507 -> 3.575, +0.068 +- 0.012 |
 
-The man passes the rule by more than 5 SE on each set. The SE is over sentences and does not contain the noise-seed variation.
+Each voice passes the rule by more than 4.5 SE on each set (tables below). The SE is over sentences and does not contain the noise-seed variation.
 The woman (no `vStress`):
 
 | judge, condition | woman, Harvard 21-35 (150) | woman, ARCTIC (100) |
@@ -175,7 +176,24 @@ The boy (with `votCR` 1.6):
 | **mean of 8** | **-7.58 +- 0.84** | **-5.58 +- 0.94** |
 | UTMOS22 | 3.184 -> 3.238, +0.054 +- 0.018 | 3.080 -> 3.107, +0.027 +- 0.017 |
 
-The girl: running.
+The girl:
+
+| judge, condition | girl, Harvard 21-35 (150) | girl, ARCTIC (100) |
+|---|---|---|
+| Whisper clean | 19.5 -> 15.1, -4.4 +- 1.4 | 20.1 -> 18.6, -1.5 +- 1.6 |
+| Whisper telephone | 32.6 -> 26.3, -6.2 +- 1.9 | 38.1 -> 31.0, -7.2 +- 2.4 |
+| Parakeet clean | 13.4 -> 8.9, -4.5 +- 1.2 | 11.1 -> 7.8, -3.3 +- 1.2 |
+| Parakeet telephone | 29.0 -> 18.2, -10.7 +- 1.8 | 18.8 -> 13.6, -5.2 +- 1.4 |
+| Moonshine clean | 30.6 -> 25.8, -4.8 +- 1.6 | 35.0 -> 27.0, -8.0 +- 1.7 |
+| Moonshine telephone | 46.1 -> 38.7, -7.4 +- 2.0 | 47.6 -> 44.1, -3.5 +- 3.0 |
+| HuBERT clean | 29.3 -> 25.1, -4.2 +- 1.2 | 25.6 -> 21.7, -3.9 +- 1.4 |
+| HuBERT telephone | 37.7 -> 32.6, -5.2 +- 1.6 | 31.2 -> 26.9, -4.3 +- 1.5 |
+| **mean of 8** | **-5.93 +- 0.73** | **-4.60 +- 0.93** |
+| UTMOS22 | 3.242 -> 3.271, +0.029 +- 0.018 | 3.104 -> 3.135, +0.031 +- 0.022 |
+
+Each word group is better in each voice (`tables/words.md`, both sets together): content words that start with a stop letter 24.3 -> 20.3 %
+missed (man), 26.8 -> 22.0 (woman), 38.2 -> 28.0 (boy), 38.1 -> 31.3 (girl); the word "a" 14.1 -> 9.8, 18.0 -> 8.8, 19.5 -> 12.9, 20.1 -> 11.5.
+The gain is not only in stops and nasals: words that start with s, f, th, h, l, r, w, y or a vowel gain about the same.
 
 Adoption check: the renders of `voices.js` equal the renders that the judges heard (`adoptcheck.txt`). With the old plans, the
 new code gives the same bytes as master for all four voices (12 sentences each). `node geckopeach/tools/check.mjs`: 0 FAIL.

@@ -1,0 +1,61 @@
+{
+ "girl|whisper-small|clean": [
+  19.48,
+  15.07,
+  -4.41,
+  1.42
+ ],
+ "girl|whisper-small|tel": [
+  32.56,
+  26.31,
+  -6.24,
+  1.9
+ ],
+ "girl|parakeet-tdt|clean": [
+  13.41,
+  8.91,
+  -4.5,
+  1.25
+ ],
+ "girl|parakeet-tdt|tel": [
+  28.98,
+  18.23,
+  -10.74,
+  1.78
+ ],
+ "girl|moonshine-base|clean": [
+  30.64,
+  25.81,
+  -4.83,
+  1.62
+ ],
+ "girl|moonshine-base|tel": [
+  46.13,
+  38.72,
+  -7.41,
+  2.05
+ ],
+ "girl|hubert-large|clean": [
+  29.31,
+  25.15,
+  -4.16,
+  1.24
+ ],
+ "girl|hubert-large|tel": [
+  37.72,
+  32.56,
+  -5.16,
+  1.55
+ ],
+ "girl|utmos22": [
+  3.242,
+  3.271,
+  0.029,
+  0.018
+ ],
+ "girl|mean": [
+  -5.93,
+  0.73,
+  8
+ ]
+}
