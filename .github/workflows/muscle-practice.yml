@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, tongue, tongue-script]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
