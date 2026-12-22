@@ -37,7 +37,7 @@ impl Body {
         b.w = mass.iter().enumerate().map(|(i, &m)| if m > 0.0 && i < n && on[i] == u16::MAX { 1.0 / m } else { 0.0 }).collect(); b.mass = mass;
         for g in groups(&tets, n) { let z = F::<L>::O; let mut c = Cell { i: std::array::from_fn(|k| std::array::from_fn(|_| (n + k) as u32)), inv: [[z; 3]; 3], cs: F::of(1.0), cb: F::of(1.0), off: z, tau: z, f: [z; 3], active: z, tendon: z, muscle: [0; L], vol: z };
             for (a, &t) in g.iter().enumerate() { if t == usize::MAX { continue; } let s = stuff[t];
-                for k in 0..4 { c.i[k][a] = tets[t][k]; } for r in 0..3 { for k in 0..3 { c.inv[r][k].0[a] = dm[t][r][k]; } } c.cs.0[a] = 1.0 / (s.shear * vol[t]); c.cb.0[a] = 1.0 / (s.bulk * vol[t]); c.off.0[a] = 1.0 + s.shear / s.bulk; c.tau.0[a] = s.tau; c.vol.0[a] = vol[t];
+                for k in 0..4 { c.i[k][a] = tets[t][k]; } for r in 0..3 { for k in 0..3 { c.inv[r][k].0[a] = dm[t][r][k]; } } let big = vol[t].max(2e-7); /* a sliver would be too weak to keep its shape */ c.cs.0[a] = 1.0 / (s.shear * big); c.cb.0[a] = 1.0 / (s.bulk * big); c.off.0[a] = 1.0 + s.shear / s.bulk; c.tau.0[a] = s.tau; c.vol.0[a] = vol[t];
                 for k in 0..3 { c.f[k].0[a] = s.dir[k]; } c.active.0[a] = s.fibre; c.tendon.0[a] = s.tendon; c.muscle[a] = s.muscle as u32; }
             b.cells.push(c); }
         let ends: Vec<[u32; 2]> = lines.iter().map(|l| l.0).collect();

@@ -2,37 +2,40 @@
 Layers from the outside: fat (skin to fascia), the fascia sheet wrapped round all muscles, then muscle, bone and the rest. Record: docs/people-body/body-layers.md."""
 import sys, json, pickle, struct; from pathlib import Path
 sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).parent))
-import numpy as np, tetgen, fast_simplification, parts, bind
+import numpy as np, tetgen, parts, bind
 from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter, map_coordinates; from skimage.measure import marching_cubes
 from atlas import solid, signed, smooth, unit
 work = Path(sys.argv[1]); d = pickle.load(open(work/'b.pkl', 'rb')); P, T, W, rest, thick, LIST = (d[k] for k in ('P', 'T', 'W', 'rest', 'thick', 'LIST'))
-TRIS = int(sys.argv[2]) if len(sys.argv) > 2 else 2300; SHEET = .003; flipz = np.array([1, 1, -1.]); rng = np.random.default_rng(3)
+EDGE = float(sys.argv[2]) if len(sys.argv) > 2 else .036; SHEET = .003; flipz = np.array([1, 1, -1.]); rng = np.random.default_rng(3)
 h = .004; lo = np.array([-.20, -.03, -.34]); n = np.ceil((np.array([.24, 1.62, .34])-lo)/h).astype(int)+1
 grid = [lo[k]+h*np.arange(n[k]) for k in range(3)]
 sample = lambda g, p, o=1: map_coordinates(g, ((p-lo)/h).T, order=o, mode='nearest')
 # The part that is soft: the body without head, hands and feet. Those are rigid here.
 sd = signed(solid(P, T, lo, h, n), h, 0); sd = gaussian_filter(sd, .8); Y = grid[1][None, :, None]; Z = abs(grid[2])[None, None, :]
-CUTS = dict(neck=1.47, ankle=.085, wrist=.885)
+CUTS = dict(neck=1.495, ankle=.085, wrist=.885)
 body = np.maximum(sd, np.maximum(Y-CUTS['neck'], CUTS['ankle']-Y)); handy = (Z > .175) & (Y < CUTS['wrist']+.03); body = np.where(handy, np.maximum(body, np.where(Z > .19, CUTS['wrist']-Y, -1)), body)
-p, t, _, _ = marching_cubes(body, 0, spacing=(h,)*3); p = p+lo
+body = np.where(Y < .825, np.maximum(body, .006-Z), body)  # the thighs touch in the rest pose; they are two bodies
+body = gaussian_filter(body, 1.3); p, t, _, _ = marching_cubes(body, 0, spacing=(h,)*3, allow_degenerate=False); p = p+lo
 import trimesh
 m = trimesh.Trimesh(p, t); parts_ = m.split(only_watertight=False); m = max(parts_, key=lambda q: len(q.faces)); trimesh.repair.fix_normals(m); p, t = np.array(m.vertices), np.array(m.faces)
-S0, F = fast_simplification.simplify(p.astype(np.float32), t.astype(np.int64), target_count=TRIS, agg=3); S0 = S0.astype(float); m = trimesh.Trimesh(S0, F, process=True); S0, F = np.array(m.vertices), np.array(m.faces); print('skin', len(S0), len(F), 'closed', m.is_watertight, 'edge mm', 1000*np.median(m.edges_unique_length))
+import pymeshlab as ml
+def crossings(p, f): q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(p, f)); q.compute_selection_by_self_intersections_per_face(); return q.current_mesh().face_selection_array()
+q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(p, t)); print('raw closed', m.is_watertight); q.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), checksurfdist=False, featuredeg=180); S0, F = np.array(q.current_mesh().vertex_matrix()), np.array(q.current_mesh().face_matrix()); m = trimesh.Trimesh(S0, F, process=False); print('handles', (2-m.euler_number)//2, 'skin', len(S0), len(F), 'closed', m.is_watertight, 'edge mm', 1000*np.median(m.edges_unique_length))
 # Move in: along the smoothed inward normal, by the thickness of the fat, not more than 45 % of the way to the middle.
 g = np.stack([sample(np.gradient(body, h, axis=k), S0) for k in range(3)], 1); N = np.array(m.vertex_normals); N = unit(N+unit(g))
 fatT = thick[cKDTree(P).query(S0)[1]]; e = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]
 for k in range(3): fatT = .5*fatT+.5*np.bincount(e[:, 0], fatT[e[:, 1]], len(S0))/np.bincount(e[:, 0], minlength=len(S0)); q = np.stack([np.bincount(e[:, 0], N[e[:, 1], a], len(S0)) for a in range(3)], 1); N = unit(N+.5*unit(q))
 deep = np.zeros(len(S0));
 for a in np.linspace(.004, .06, 15): deep = np.maximum(deep, -sample(body, S0-N*a))
-fatT = np.minimum(fatT, .5*deep); S1 = S0-N*fatT[:, None]; S2 = S1-N*np.minimum(SHEET, .2*deep)[:, None]
+fatT = np.maximum(np.minimum(fatT, .5*deep), .0025); S1 = S0-N*fatT[:, None]; S2 = S1-N*SHEET
 def crossing(p):
     """Triangles that turn over when the surface moves in."""
     a = np.cross(S0[F[:, 1]]-S0[F[:, 0]], S0[F[:, 2]]-S0[F[:, 0]]); b = np.cross(p[F[:, 1]]-p[F[:, 0]], p[F[:, 2]]-p[F[:, 0]]); return np.einsum('ij,ij->i', a, b) <= .15*np.linalg.norm(a, axis=1)*np.linalg.norm(b, axis=1)
 for k in range(60): # where it folds, take less fat and smooth
-    bad = crossing(S2) | crossing(S1)
+    bad = crossing(S2) | crossing(S1) | crossings(S2, F)
     if not bad.any(): break
-    v = np.unique(F[bad]); fatT[v] *= .85; S1 = S0-N*fatT[:, None]; S2 = S1-N*np.minimum(SHEET, .5*fatT)[:, None]
-print('folds left', int(bad.sum()), 'after', k, 'fat mm', np.round(1000*np.percentile(fatT, [0, 10, 50, 90, 100]), 1))
+    v = np.unique(F[bad]); fatT[v] = np.maximum(.002, .85*fatT[v]); N[v] = unit(N[v]+.3*unit(np.stack([np.bincount(e[:, 0], N[e[:, 1], a], len(S0)) for a in range(3)], 1))[v]); S1 = S0-N*fatT[:, None]; S2 = S1-N*SHEET
+print('skin crosses itself', int(crossings(S0, F).sum())); print('folds left', int(bad.sum()), 'after', k, 'fat mm', np.round(1000*np.percentile(fatT, [0, 10, 50, 90, 100]), 1))
 # Solids of bones and of each muscle on the grid.
 boneG = np.zeros(n, bool); boneId = np.full(n, -1, np.int16); musG = np.full(n, -1, np.int16); musclesN = [x for x in LIST if x['kind'] == 2]; link = []
 for x in LIST:
@@ -68,7 +71,7 @@ print('volumes ml: inner %.0f sheet %.0f fat %.0f' % tuple(1e6*vol[kind == k].su
 print('skin holds %.0f ml; the layers together %.0f ml' % (1e6*abs(trimesh.Trimesh(S0, F).volume), 1e6*vol.sum()))
 # What each tetrahedron is made of: 20 points in it.
 bary = rng.dirichlet(np.ones(4), 24); q = np.einsum('kj,tjc->tkc', bary, nodes[tets[:len(E)]]); ix = tuple(np.rint((q.reshape(-1, 3)-lo)/h).astype(int).clip(0, n-1).T); mg = musG[ix].reshape(len(E), -1); bg = boneG[ix].reshape(len(E), -1)
-boneShare = np.r_[bg.mean(1), np.zeros(len(tets)-len(E))]; muscle = np.full(len(tets), 255, int); mshare = np.zeros(len(tets))
+boneShare = np.r_[bg.mean(1), np.zeros(len(tets)-len(E))]; muscle = np.full(len(tets), 65535, int); mshare = np.zeros(len(tets))
 for i in range(len(E)):
     c = np.bincount(mg[i][(mg[i] >= 0) & ~bg[i]], minlength=1)
     if c.max() > 0: muscle[i] = c.argmax(); mshare[i] = (mg[i] >= 0).mean()
