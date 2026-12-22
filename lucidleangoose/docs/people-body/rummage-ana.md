@@ -8,8 +8,8 @@
   18 N·s: 3 of 8 directions. 22 N·s: 5 of 8. She cannot take a step, so a large push always wins.
 - **Reaches and lifts.** The scripted opponent (same muscles, same reflex, same pixels) wins 202 of 400 practice trials from standing, with 20 falls,
   after 40 minutes of tuning with 4 threads.
-- **Learner.** After 25 minutes of lessons (it copies the script through its own senses) the network alone wins about 1 trial in 4. Practice from
-  there raises it slowly and with almost no falls. Long practice runs on GitHub CI, 6 seeds, 270 minutes each.
+- **Learner.** After lessons from the script and 230 minutes of practice on CI, the network wins 89 % of 500 practice cases from standing, with no falls.
+  The script wins about half. The final test on unseen sets is not done.
 - **Sight.** Two fields (8 by 6 and 16 by 12 pixels). The eyes turn to the place where she believes the core is.
 - **Cost.** About 25 µs for each step of 1/240 s on one core at first; this machine became about 2 to 3 times slower after a restart.
 - **Page.** https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/rummage/ana.html (her mesh, the bin, and what her eyes see).
@@ -81,12 +81,41 @@ skin turns little by little along the arm (`docs/studies/rummage/twist.js`).
 
 **What stayed the same.** Standing 20 s: foot moved 2.51 mm (2.50), ground force 725.9 N, equal to her weight. The push table is the same: no fall at
 11 N·s, 1 of 8 directions at 14, 3 at 18, 5 at 22.
-**What became a little worse.** The step reflex: at 50 N·s she stays up in 47 of 60 trials (before: 52), and at 40 N·s she is quiet at the end in 41
-(before: 50). At 30 and below she always stays up (before: 59 of 60 at 30). We did not tune the step reflex again.
 
-**Weak muscles.** With 65 % strength or less the balance reflex alone falls in 60 of 60 trials, also when she only stands. At 70 % and more it never
-falls. The reflex asks for a torque as if she had her usual strength, so weak muscles carry too little. That is a limit of the reflex, not of a weak
-person. (`weak3`, table in `rummage/ana/weak3-body2.txt`.)
+**Step reflex, tuned again on body 2** (`step3`, 22 minutes, 3 threads; 60 new trials for each push, up / quiet at the end):
+
+| Push (N·s) | 20 | 30 | 40 | 50 | 60 | 70 |
+|---|---:|---:|---:|---:|---:|---:|
+| Body 1 | 60 / 59 | 59 / 48 | 60 / 50 | 52 / 31 | 5 / 1 | 0 / 0 |
+| Body 2, old values | 60 / 58 | 60 / 56 | 60 / 44 | 53 / 40 | 4 / 1 | 0 / 0 |
+| Body 2, new values | 60 / 60 | 60 / 60 | 60 / 60 | 57 / 56 | 17 / 13 | 0 / 0 |
+
+**Weak muscles: a fault of the reflex, corrected.** With 65 % strength or less the balance reflex alone fell in 60 of 60 trials, also when she only
+stood. The cause: the reflex asked for torque as if she had her usual strength. Now it counts on the strength that she feels (`Sim::know`: her tendons
+report the force; a sudden change is felt with a delay of 0.4 s). Now the reflex alone does not fall in 60 trials at each strength from 40 % to 150 %. The script
+gets the same correction and now wins 28 to 34 of 60 at every strength. Before the correction: `rummage/ana/weak3-body2.txt`; after:
+`rummage/ana/weak3-know.txt`.
+
+**Falls on the bin.** The coordinator saw her go through the bin after a fall. Now the 4 legs of the bin have shapes (only when she is down), her
+feet touch the bin, and a part that is pressed through a thin wall is pushed back to the side that it came from. In 59 falls forward onto the bin the
+deepest part in the bin was 12 mm (median) and 21 mm (95 %), and later 5 and 9 mm. She hangs on the bin or slides off. The bin itself is fixed: she cannot
+push it over. After a fall the arms are loose, so their weight brings the hands down: hand height 4 to 5 cm (median) 5 s after a fall backward (`fall3`).
+
+## Long practice on CI: 6 seeds (2026-12-22)
+
+Run 50979955253: 40 minutes of lessons, then 230 minutes of practice on body 1, 4 threads for each seed. Then we measured each network on body 2, on
+the same 200 practice cases (falls 0 to 1 %):
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| Million steps | 65 | 41 | 65 | 129 | 65 | 64 |
+| Wins, last network | 86.5 % | 84.0 % | 91.0 % | 81.5 % | 90.5 % | 90.0 % |
+| Wins, network with the best practice exam | 90.5 % | 82.0 % | 87.5 % | 82.0 % | 89.5 % | 88.5 % |
+
+On 500 other practice cases: seed 1 (best) 89.4 %, seed 3 83.4 %, seed 5 89.0 %, seed 6 88.8 %. We chose seed 1. All choices use practice cases
+only. The earlier network of the page won 66 % of 100 such cases. The new one is also much better with weak muscles (25 of 60 at 60 % strength, before 1), but
+it still never wins at 50 % and less. It has a pose fault for 1.5 % of the time (a joint more than 2 degrees over its range), because it learned
+on body 1.
 
 ## Balance reflex
 
@@ -138,7 +167,7 @@ script; practice improves it. Logs (each 8th line): `rummage/ana/from-zero-*.log
 ## The pass rule (written 2026-12-22, before the final test)
 
 **Changes before the test (2026-12-22, 09:10 UTC; no final test was done yet).** (1) She has body 2. (2) From now she practises bin heights 0.55 to
-0.80 m and strengths 65 to 150 %, because the map of her chances showed that she was weak there. So the sets Height and Strength are **practised**
+0.80 m and strengths 50 to 150 %, because the map of her chances showed that she was weak there. So the sets Height and Strength are **practised**
 ranges, not new ones. New to her stay: Place (the core near a wall), Push, and a 7th set, **Shape** (a bin of another width, deeper, nearer or farther).
 "All three" has practised heights and strengths and a new place. The six conditions below do not change; they apply to all 7 sets.
 
