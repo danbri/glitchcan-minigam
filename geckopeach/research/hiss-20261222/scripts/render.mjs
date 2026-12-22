@@ -5,6 +5,7 @@
 // raw.json: for each sentence the raw 48 kHz peak, where it is, and the crest factor (peak over the RMS of the vowels, as tools/check.mjs).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { apply } from './apply.mjs'
 const argv = process.argv.slice(2)
 const opt = (n, d) => (argv.includes(n) ? argv.splice(argv.indexOf(n), 2)[1] : d)
 const seed = +opt('--seed', 7)
@@ -14,16 +15,7 @@ const g = (p) => import(pathToFileURL(repo + '/geckopeach/' + p).href)
 const { renderText } = await g('tools/render.mjs')
 const { writeWav } = await g('tools/analysis.mjs')
 const { VOICES } = await g('src/voices.js')
-if (sfile) {
-  const V = VOICES[voice]
-  V.values = { ...V.values }
-  for (const [k, x] of Object.entries(JSON.parse(readFileSync(sfile, 'utf8'))[sname])) {
-    const [t, f] = k.split('.')
-    if (t === 'VOICE') V[f] = x
-    else if (V.plan?.[t] && f in V.plan[t]) V.plan[t][f] = x
-    else V.values[k] = x
-  }
-}
+if (sfile) apply(VOICES[voice], JSON.parse(readFileSync(sfile, 'utf8'))[sname])
 // 48 -> 16 kHz: windowed sinc, 7.6 kHz corner
 const N = 96
 const h = Float64Array.from({ length: 2 * N + 1 }, (_, i) => {
