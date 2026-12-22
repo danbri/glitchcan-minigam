@@ -14,11 +14,14 @@
 //  4. stability: every phoneme, every voice, in running text: finite, and
 //     the peak within 20 dB of the vowel RMS (catches growing waves).
 //     The same for the formant and hybrid backends (src/formant.js).
+//  4b. hiss: over ten sentences, every voice: the level of /s sh ch/ and of the /t k/ bursts against the vowel stays under the loudest
+//     real speaker + 3 dB (seven men, four women; boy and girl: the women) and over the weakest - 3 dB; raw peak and crest factor stay under what the page's
+//     gain and limiter pass with no clipped sample. Skill: "Hiss level and peaks".
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
 // Options (for the tuning harness, geckopeach/harness/safety.py):
 //   --knobs knobs.json   set engine knobs first ({"CONS_KNOBS.fricGain": 1.2, ...}; tools/knobs.mjs)
-//   --only a,b           run only these checks: tube, vowels, words, stability, speed
+//   --only a,b           run only these checks: tube, vowels, words, stability, hiss, speed
 //   --json               print one JSON line at the end: {ok, fails, crest: {voice: dB}, finite: {voice: bool}}
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -32,6 +35,7 @@ import { Engine } from '../src/engine.js'
 import { VOICES, vowelsFor } from '../src/voices.js'
 import { renderText, vowelTable } from './render.mjs'
 import { applyKnobs } from './knobs.mjs'
+import { levels, median } from './hiss-levels.mjs'
 
 const argv = process.argv.slice(2)
 const opt = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null)
@@ -249,6 +253,42 @@ if (selected('stability')) {
     crests[key] = Number.isFinite(crest) ? +crest.toFixed(2) : null
     finites[key] = finite
     check(finite && crest < 20, `${voice}${backend === 'tube' ? '' : ' (' + backend + ')'}: stable over every phoneme, peak ${crest.toFixed(1)} dB over vowel RMS`)
+  }
+}
+
+// 4b. Hiss level and peaks.
+if (selected('hiss')) {
+  // Weakest and loudest real speaker, dB re the vowel (research/hiss-20261222/real.json).
+  const MEN = { S: [-15.0, -1.5], SH: [-11.9, -2.9], CH: [-10.6, -1.4], T: [-12.9, -7.9], K: [-17.9, -11.8] }
+  const WOMEN = { S: [-13.3, -10.8], SH: [-11.2, -5.6], CH: [-9.4, -5.4], T: [-11.9, -10.6], K: [-18.5, -16.3] }
+  const MARGIN = 3
+  const PEAK = 1.0
+  const CREST = 19
+  const texts = ['She chose the cheap ship to Chelsea.', 'Catch the last train to the coast at six.', 'The teacher asked each child to share the chalk.', 'Fresh fish and chips cost too much.',
+    'Such a short speech should start soon.', 'Keep the black coat in the closet.', 'Take two spoons of sugar and stir.', 'Which watch did Jack fetch from the shop?', 'We try to cross the street at the station.', 'A machine can reach the kitchen shelf.']
+  for (const voice of ['man', 'woman', 'boy', 'girl']) {
+    const D = {}
+    let peak = 0
+    let crest = 0
+    for (const text of texts) {
+      const r = renderText(text, voice, FS, { seed: 7 })
+      for (const t of levels(r.audio, FS, r.score.segments)) (D[t.p] ||= []).push(t.level)
+      let p = 0
+      let e = 0
+      let c = 0
+      for (const x of r.audio) p = Math.max(p, Math.abs(x))
+      for (const s of r.score.segments) if (/^[AEIOU]/.test(s.p)) for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += r.audio[i] ** 2), c++
+      peak = Math.max(peak, p)
+      crest = Math.max(crest, 20 * Math.log10(p / Math.sqrt(e / c)))
+    }
+    const bad = []
+    const l = Object.entries(voice === 'man' ? MEN : WOMEN).map(([p, [lo, hi]]) => {
+      const m = median(D[p])
+      if (!(m < hi + MARGIN && m > lo - MARGIN)) bad.push(`${p} ${m.toFixed(1)} (real ${lo} to ${hi})`)
+      return `${p} ${m.toFixed(1)}`
+    })
+    check(!bad.length, `${voice}: hiss level re the vowel, dB: ${l.join(', ')}${bad.length ? '; out of range: ' + bad.join(', ') : ''}`)
+    check(peak < PEAK && crest < CREST, `${voice}: raw peak ${peak.toFixed(2)} (limit ${PEAK}), crest factor ${crest.toFixed(1)} dB (limit ${CREST}) over ${texts.length} sentences`)
   }
 }
 

@@ -25,13 +25,18 @@ const withSet = (o) => {
   const undo = apply(V, Object.fromEntries(Object.entries(o).map(([s, x]) => [KNOB[s], x])))
   try { return runLev(renderText, voice, S) } finally { undo() }
 }
+for (const s of (process.env.FORCE || '').split(',').filter(Boolean)) loud.push(s), (g0[s] = valueOf(V, T, KNOB[s]))
 const low = withSet(Object.fromEntries(loud.map((s) => [s, g0[s] * 0.3])))
 // A level that does not follow the gain is not noise (voicing inside the burst window of /b g/): no gain can repair it.
 for (const s of loud) if (med(live, s) - med(low, s) < 2) console.log(s, 'does not follow its gain (', med(live, s).toFixed(1), 'to', med(low, s).toFixed(1), 'dB at 0.3 of it ): not changed')
 loud = loud.filter((s) => med(live, s) - med(low, s) >= 2)
+// FORCE=sh: a sound inside the range that still makes a crest factor over 19 dB (README, section 3): R moves it to the mean too.
+const force = (process.env.FORCE || '').split(',').filter(Boolean)
 const settings = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {}
+const all = loud
 for (const [name, key] of [['R', 'mean'], ['U', 'max']]) {
   const g = {}
+  loud = all.filter((s) => name === 'R' || !force.includes(s))
   for (const s of loud) {
     const tok = live[s].map((r, i) => {
       const p1 = 10 ** (r[1] / 10), p2 = 10 ** (low[s][i][1] / 10)
