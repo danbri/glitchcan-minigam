@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { figure, skin } from '../rummage/figure.js?v=3'
 import { FRAMES } from './hand-skin.js?v=2'
-import { PEOPLE } from '../rummage/people.js?v=1'
+import { PEOPLE } from '../rummage/people.js?v=2'
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NB = 49, TOUCH = 588, CORD = 684, ANGLE = 956, THING = 1002, HIT = 1032, LINE = 1193, NT = 34, SIZE = LINE + 68 * 37
 // Links of the right and left hand: forearm, palm, then 4 fingers of 3 bones and the thumb.

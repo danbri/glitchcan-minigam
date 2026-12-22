@@ -98,7 +98,7 @@ With a wrist 55 degrees back the relaxed knuckles are at 69 and the middle joint
 
 ### Picture against simulation
 
-Both source meshes have new hands with finger bones. We measured each skin point that follows one finger bone against the contact shape of that bone: mean 0.6 mm (women) and 0.9 mm (men), largest 4.2 mm (thumb) and 5.4 mm (little finger). The measure is `gaps()` in `hands.js`; it leaves out the joints, the web and the thumb part next to the palm. At the bin (body 2) the picture has the same hands, but that simulation has only two fingers, so a visible finger can be about 8 mm from the simulated one.
+Both source meshes have new hands with finger bones. We measured each skin point that follows one finger bone against the contact shape of that bone: mean 0.6 mm (women) and 0.9 mm (men), largest 4.2 mm (thumb) and 5.4 mm (little finger). The measure is `gaps()` in `hands.js`; it leaves out the joints, the web and the thumb part next to the palm. So these are not the largest distances of all skin: at a bent joint the difference can be larger, and we did not measure it. At the bin (body 2) the picture has the same hands, but that simulation has only two fingers, so a visible finger can be about 8 mm from the simulated one.
 
 ### Cost
 
@@ -106,4 +106,4 @@ Standing, one thread, on a busy machine: body 2 about 6,800 to 9,200 steps each 
 
 ## Tiredness
 
-A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on.
+A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on. Measured for the deep flexor of the index finger at full effort: 95 % of the force is left after 5 s, 75 % after 30 s, 56 % after 60 s, 33 % after 120 s. In the fist pose (5 % activation) it loses 4 % in 120 s.
