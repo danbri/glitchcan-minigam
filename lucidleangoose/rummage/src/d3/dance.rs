@@ -32,7 +32,7 @@ impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) 
     pub fn at(&self, t: f64) -> &Frame { &self.f[((t * RATE) as usize).min(self.f.len() - 1)] } }
 pub fn style(r: &mut Rng) -> Style { let mut s = [0.0; NSTYLE]; for x in &mut s { *x = r.u(); } let k = (r.u() * 8.0) as usize % 8; s[k] = 1.0; s }
 /// Usual size of each motion (m or rad) at one cycle in 0.6 s, and where in the style its weight is, and its liking for faster motion (octaves).
-const SIZE: [f64; NC] = [0.03, 0.05, 0.20, 0.25, 0.14, 0.16, 0.25, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12]; const LIKES: [usize; NC] = [0, 1, 2, 3, 4, 6, 7, 5, 5, 5, 5, 5, 5]; const QUICK: [f64; NC] = [0.7, -0.5, -0.4, -0.2, -0.4, 0.5, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+pub const SIZE: [f64; NC] = [0.03, 0.05, 0.20, 0.25, 0.14, 0.16, 0.25, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12]; const LIKES: [usize; NC] = [0, 1, 2, 3, 4, 6, 7, 5, 5, 5, 5, 5, 5]; const QUICK: [f64; NC] = [0.7, -0.5, -0.4, -0.2, -0.4, 0.5, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 /// The judge: for each motion and each relation with the beat, the size of the part that keeps that relation (in place: turning points on the beats)
 /// and the size of the part that is a quarter cycle off, over the last cycles.
 #[derive(Clone)] pub struct Judge { pub s: [[f64; NR4]; NC], pub q: [[f64; NR4]; NC], pub p: [f64; NC], pub calm: f64 }
