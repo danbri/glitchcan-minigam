@@ -1,0 +1,43 @@
+---
+name: faces
+description: >-
+  Work on the muscle-driven faces of the twelve people of Lucid Goose (lucidleangoose/docs/studies/faces/) - 25 face muscle pairs with bone and skin
+  attachments, a skin layer solved offline (linear finite elements), a jaw with hinge and slide, eyeballs with lids that follow, lip contact, wrinkles,
+  designed reflexes from the body state (arousal, danger, effort, tiredness, breath, gaze, push, dry eyes) and the lip and jaw link to the tongue gym.
+  Use for changing a muscle, a face or a reflex, for feeding a body signal into the face, for putting the head on another figure, or for a fault such as
+  a gap in the lids, teeth through the lip or a slow page. Covers the build from ICT-FaceKit, the checks and the faults already found.
+---
+
+# Faces: muscles, skin and reflexes
+
+Record with sources, numbers and limits: `lucidleangoose/docs/people-body/faces.md`. Page:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
+
+## Where things are
+
+| To change | Edit | Then |
+|---|---|---|
+| A muscle (attachment, force, length) | `docs/studies/faces/muscles.json`; its target movement is `AIM` in `scripts/build-face.py` | Build, then both checks |
+| The shape of a person | `SHAPE` in `scripts/build-face.py` (never fit a person to a picture of a real person) | Build, then `check-faces.mjs` |
+| Skin, eyes, teeth, lashes | `docs/studies/faces/head.js` (shaders), `paint()` in the build | Photograph from several sides |
+| A reflex | `docs/studies/faces/drive.js`. Name it as designed | `check-face-drive.mjs` |
+| The signals of a moving body | `docs/studies/faces/body.js`, or write `mesh.userData.signal` from outside | Open the bin page and the push page |
+
+## Commands
+
+    nice python3 scripts/build-face.py <folder with the ICT-FaceKit light OBJ files> <heads.json> [skin]
+    node scripts/face-heads.mjs <heads.json>
+    nice node scripts/check-faces.mjs [out.json]
+    nice node scripts/check-face-drive.mjs
+
+`skin` also paints the two pictures again. The build takes 1 to 2 minutes and needs numpy, scipy and Pillow.
+
+## Faults already found
+
+- **Lip contact pairs.** A pair with the wrong side gives a negative diagonal, and the mouth inflates when the jaw opens. Pair by normal and by jaw share.
+- **Inside of the mouth.** Give it the jaw share from the jaw-open shape of the source. A distance rule tears it.
+- **Neck.** The share of the chest at the neck must be zero on the chin and on every point that the jaw moves. If not, the lower mouth stays behind when the head nods.
+- **Lids.** Interpolate exactly at the lid rim. A smooth fit leaves a gap of 4 mm.
+- **Dark inner lip.** The baked shade is for a closed mouth. The shader makes the lip lighter when the mouth opens (`gape`).
+- **Speed.** Only points that can move get new normals. `body.js` moves the face 32 times in a second and `follow` turns it in each frame.
+- Look at rest, at a nod, at a turn and at full drive. A picture from the front hides most faults.

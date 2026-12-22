@@ -3,13 +3,15 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=1'
+import { bodyFace } from '../faces/body.js?v=1'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 // The solver works in the units of the body; `world` holds what it moves, and its scale is the size of the person.
 let who = PEOPLE[0], world, w, state, mesh, muscles, dots, scene, camera, gl, rest = []
 const view = { yaw: .75, pitch: .1, far: 3.5 }
-async function human() { const m = await figure(who, rest); if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(mesh) }
+let face = null, faceAt = 0
+async function human() { const m = await figure(who, rest), f = await bodyFace(m, who, rest).catch(e => { console.error(e); return null }); face = f; if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(mesh) }
 const read = p => { state = new Float32Array(w.memory.buffer, p, 512) }
 const place = (b, p) => { const o = 4 + 12 * b; return new T.Vector3(...[0, 1, 2].map(i => state[o + i] + state[o + 3 + 3 * i] * p[0] + state[o + 4 + 3 * i] * p[1] + state[o + 5 + 3 * i] * p[2])) }
 // Joint of each of the 31 pairs (order of `hinge` in body.rs), its segment in the link frame, and where the pair of lines sits.
@@ -29,12 +31,15 @@ function build() {
   world = new T.Group(); scene.add(world); muscles = new T.Group(); const rod = new T.CylinderGeometry(1, 1, 1, 8); for (let i = 0; i < NM; i++) { const m = new T.Mesh(rod, new T.MeshBasicMaterial({ color: i % 2 ? '#62b8ff' : '#ff5d4d', transparent: true, depthTest: false })); m.renderOrder = 2; muscles.add(m) } world.add(muscles)
   dots = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: '#ffa53c', depthTest: false, transparent: true, opacity: .85 }), 48); ball = new T.Mesh(new T.SphereGeometry(.11, 24, 16), new T.MeshStandardMaterial({ color: '#c81f14', roughness: .5 })); ball.castShadow = true; ball.visible = false; world.add(ball); dots.frustumCulled = false; dots.renderOrder = 3; world.add(dots)
 }
+// The face: designed reflexes in ../faces/drive.js, from the drives of the muscles and from the push.
+function drawFace() { if (!face) return; const at = performance.now(), dt = Math.min(.1, (at - faceAt) / 1000) * (seen.slow ? .25 : 1); faceAt = at; face.see(!!seen.on); face.live(dt, state.subarray(4, 4 + 12 * NB), { act: state.subarray(4 + 12 * NB, 4 + 12 * NB + NM), look: null, pop: 0, down: state[1] > 0 }) }
 const aim = new T.Vector3(0, .9, 0), mat = new T.Matrix4()
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (gl.domElement.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); gl.domElement.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(4, 4 + 12 * NB), rest); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(4, 4 + 12 * NB), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
   const n = state[2]; dots.count = n; for (let i = 0; i < n; i++) { const o = 4 + 12 * NB + NM + 4 * i, r = .004 + .0011 * Math.sqrt(state[o + 3]); mat.makeScale(r, r, r).setPosition(state[o], state[o + 1], state[o + 2]); dots.setMatrixAt(i, mat) } dots.instanceMatrix.needsUpdate = true
-  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); aim.lerp(new T.Vector3(c.x, Math.max(.35, c.y * .94), c.z), .08); const fit = Math.max(1, .62 / camera.aspect), l = view.far * fit
+  const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); aim.lerp(new T.Vector3(c.x, Math.max(.35, c.y * .94), c.z), .08); const fit = Math.max(1, .62 / camera.aspect), l = view.far * fit * (seen.near ? .27 : 1)
+  if (seen.near) aim.copy(place(16, [.02, .06, 0]).multiplyScalar(who.len)) // close to the face
   camera.position.set(aim.x + l * Math.cos(view.pitch) * Math.cos(view.yaw), Math.max(.08, aim.y + l * Math.sin(view.pitch)), aim.z + l * Math.cos(view.pitch) * Math.sin(view.yaw)); camera.lookAt(aim); gl.render(scene, camera)
 }
 // Her senses, as `ana_sense` in rummage/ana-page gives them.
@@ -66,10 +71,10 @@ $('#ball').onclick = () => w?.ana_ball()
 let can = true, off = false, hit = 0, held = null
 const tell = () => { const s = !state[3] ? 'The calculation failed' : off ? 'Muscles off' : state[1] ? who.name + ' fell' : w.ana_phase() === 1 ? 'Stepping' : w.ana_phase() > 1 ? 'Getting the feet together' : hit > 0 ? 'Catching the balance' : 'Standing'; const f = Array.from({ length: state[2] }, (_, i) => state[4 + 12 * NB + NM + 4 * i + 3]).reduce((a, b) => a + b, 0); const t = s + '|' + `ground force ${Math.round(f / 10) * 10} N · weight ${Math.round(who.mass * 9.81)} N`; if (t !== held) { held = t; const [a, b] = t.split('|'); says.replaceChildren(a, Object.assign(document.createElement('small'), { textContent: b })) } }
 const stand = () => { off = false; hit = 0; w.ana_stand(+$('#strength').value); w.ana_steps(can ? 1 : 0); read(w.ana_tick(0)) }
-const shove = () => { const s = +$('#size').value; w.ana_push(-Math.cos(view.yaw) * s, -Math.sin(view.yaw) * s); hit = 1.6 }
+const shove = () => { const s = +$('#size').value; w.ana_push(-Math.cos(view.yaw) * s, -Math.sin(view.yaw) * s); hit = 1.6; face?.push(Math.min(1, s / +$('#size').max * 1.2)) }
 $('#push').onclick = shove; $('#again').onclick = stand; $('#limp').onclick = () => { off = true; w.ana_limp(1) }
 $('#steps').onclick = e => { can = !can; e.currentTarget.setAttribute('aria-pressed', can) }
-for (const [id, k] of [['muscles', 'on'], ['slow', 'slow']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
+for (const [id, k] of [['muscles', 'on'], ['slow', 'slow'], ['near', 'near']]) $('#' + id).onclick = e => { seen[k] = !seen[k]; e.currentTarget.setAttribute('aria-pressed', seen[k]) }
 const show = () => { $('#size').nextElementSibling.value = $('#size').value + ' N·s'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%' }
 $('#size').oninput = show; $('#strength').oninput = () => { show(); w?.ana_strength(+$('#strength').value) }; show()
 // One pointer turns, two zoom, a tap on the person pushes.
@@ -86,5 +91,5 @@ try {
   const pick = $('#who'), be = async n => { pick.disabled = true; says.textContent = 'Loading ' + PEOPLE[n].name; w.ana_who(n); who = PEOPLE[n]; stand(); rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.ana_rest(b, k))); world.scale.setScalar(who.len); canvas.setAttribute('aria-label', who.name + ' stands in 3D. Drag to turn the view. Pinch to zoom. Tap the person to push them away from you.'); held = null; await human(); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m, ${p.mass.toFixed(0)} kg`, i))); const asked = new URLSearchParams(location.search).get('who')?.toLowerCase(); pick.value = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === asked))
   await be(+pick.value); let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }
-  window.__ana = { w, view, state: () => state }; requestAnimationFrame(frame)
+  window.__ana = { w, view, state: () => state, face: () => face }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }
