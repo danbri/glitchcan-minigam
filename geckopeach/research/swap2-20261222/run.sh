@@ -23,9 +23,9 @@ for j in moonshine-base parakeet-tdt; do $P judge $W bdl W $j $O/$j.jsonl; done
 $P make $W bdl X
 for j in moonshine-base parakeet-tdt; do $P judge $W bdl X $j $O/$j.jsonl; done
 $P judge $W bdl A ctc $O/ctc.jsonl --conds $H
-$P judge $W bdl O ctc $O/ctc.jsonl --conds $HO
-$P judge $W bdl A utmos22 $O/utmos22.jsonl
-$P judge $W bdl O utmos22 $O/utmos22.jsonl --conds raw:B:old,ERR:old,EEE:old,fix:shp:old,fix:mov:old
+$P judge $W bdl O ctc $O/ctc.jsonl --conds ERR:old,EEE:old,fix:edge15:old,fix:mid30:old,fix:vow:old,fix:shp:old,fix:mov:old
 $P judge $W bdl A whisper-small.en $O/whisper.jsonl --conds ERR,RRR,fix:edge15,fix:mid30,fix:shp,fix:mov,fix:vow,fix:lrwy
-$P judge $W bdl B utmos22 $O/utmos22.jsonl $SUB --conds $(l B 'R..|law.*|brk:(env|b0-2.5k|b2.5-8k|edge15|edge30|mid30|vow|stop|lrwy|nas|fric)|hum:(env|b0-2.5k|b2.5-8k|edge15|edge30|mid30|vow|stop|lrwy|nas|fric|shp|mov)')
+$P judge $W bdl A utmos22 $O/utmos22.jsonl --conds raw:rec,raw:B,raw:Ap,RRR,ERR,EEE,REE,fix:env,fix:b0-2.5k,fix:b2.5-8k,fix:edge15,fix:edge30,fix:mid30,fix:vow,fix:stop,fix:lrwy,fix:nas,fix:fric,fix:shp,fix:mov
+$P judge $W bdl O utmos22 $O/utmos22.jsonl --conds ERR:old,EEE:old,fix:shp:old,fix:mov:old
+$P judge $W bdl B utmos22 $O/utmos22.jsonl $SUB --conds brk:edge15,brk:mid30,brk:vow,brk:lrwy,brk:stop,brk:nas,brk:fric,hum:edge15,hum:mid30,hum:vow,hum:lrwy,hum:stop,hum:nas,hum:fric,hum:shp,hum:mov
 echo ALLDONE
