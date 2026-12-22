@@ -37,7 +37,7 @@ export function personPanel(compositor, { openBoard }) {
   document.body.append(sheet)
 
   let figure = 'ana', open = null, back = null, drawn = ''
-  const groupsOpen = new Set(['worn', 'surface', 'flesh', 'carried'])
+  const groupsOpen = new Set(['worn', 'surface', 'flesh'])
   const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad) }
   function run(fn) {
     try { fn(); say('') } catch (e) { say(String(e?.message || e), true) }
@@ -46,7 +46,8 @@ export function personPanel(compositor, { openBoard }) {
   const set = (id, op, values) => run(() => compositor.setPart(figure, id, op, values))
   const start = (id) => (FIGURES[figure].off.includes(id) ? 0 : 1)
   function peel(away) {
-    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear').map((l) => [l.id, away.includes(l.id) ? 0 : start(l.id)]))))
+    const data = new Set(compositor.person(figure).filter((l) => l.state !== 'none').map((l) => l.id))
+    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, away.includes(l.id) ? 0 : start(l.id)]))))
   }
 
   function slider(id, op, key, p, value) {
@@ -93,6 +94,7 @@ export function personPanel(compositor, { openBoard }) {
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k))) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
+      chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))
       chips.append(chip)
     }
