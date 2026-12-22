@@ -97,6 +97,23 @@ Yes for clear speech. The method had stopped to work, not the engine.
   woman -12.5). The recognisers and UTMOS22 do not see it. So a part of the gains above can come from levels that are not physical. REPAIRED for the man, boy and girl (0.7 to 0.8 points of the gain are
   lost); the woman still has the fault: docs/geckopeach-hiss-20261222.md.
 
+## 6a. CHANGE OF DIRECTION (2026-12-22, 21:35 UTC): naturalness first
+
+The owner heard the live man before and after the hiss repair: "Almost indistinguishable. Both sound like 1970s tech demos ... mostly comprehensible ... but appallingly non-natural, dalek
+foghorn". So the search with small knob changes against recognisers and UTMOS22 stops. The second round of the man (section 6, item 5) is stopped before its fit; its engine code and
+measurements stay on the branches wip/geckopeach-round2 and wip/geckopeach-targets. Only the repair of real faults continues (item 12, wip/geckopeach-pulse).
+New work (2026-12-22, 21:45 UTC; results in geckopeach/research/natural-20261222/, plan in docs/geckopeach-naturalness-20261222.md when it is ready):
+1. A training signal that hears the machine sound (real against ours).
+2. A ladder from a real recording to the engine: which part makes the robot?
+3. A differentiable tract, fitted with gradients to real speech: is the fault in the control or in the physics?
+4. More anatomy and body state, also from lucidleangoose/, in the order of what listeners hear.
+5. Then one plan for a learned controller, its data and its compute.
+
+The independent checks refuted some claims of the records of 2026-12-22. Read them first:
+geckopeach/research/swap2-20261222/independent-check.md and geckopeach/research/hiss-20261222/independent-check.md.
+The most important: the vowel space of the man is inside the range of seven men (not too small); the releases of /t k g/ are too loud (not too weak), only /p/ is too weak; a mouth speed that
+follows the speech rate has no measured gain at a usable rate; WORLD analysis and synthesis makes the raw engine 3.5 +- 1.2 points BETTER in words, reason not known (phase, pulse shape or f0).
+
 ## 6. Next steps, in order
 
 1. DONE: GC in all four voices, and the own joint steps of the woman, boy and girl.
@@ -109,12 +126,19 @@ Yes for clear speech. The method had stopped to work, not the engine.
    STARTED 2026-12-22, 20:50 UTC (branches wip/geckopeach-round2 and wip/geckopeach-targets). Findings of the independent check of the hiss repair (20:50 UTC) that this round must use:
    - The /t/ before /r/ and the /th/ before /r/ make one pulse of about 1 ms. In the man it is about +5 dB against the vowels (real men -9 to -6 dB). Possibly the click where /t/ goes into
      /b/ has the same cause (not tested). The agent of the branch wip/geckopeach-pulse repairs this. For the MAN it gives a knob and a recommended value, and the fit of this round sets it.
+     KNOBS FOR THE MAN (on master, neutral; found from levels, no judge score; `research/pulse-20261222/settings.json`, `man-P`). Neutral value, then recommended value:
+     `CONS_KNOBS.relR` 1, 0.6 (/t/ before /r/); `CONS_KNOBS.relL` 1, 0.25 (/t d/ before /l/); `GESTURE_KNOBS.thrDeg` -1, 0.86 and `CONS_KNOBS.relTHR` 1, 0.9 (/th/ before /r/: a narrow
+     gap, not a closure); `GESTURE_KNOBS.rTipWait` 0, 0.04; `SOURCE_KNOBS.returnRoom` 0, 3 (0.2 % of his periods have Te at 1 or later); `SOURCE_KNOBS.hfTop` 0, 3000 (his `hfNoise` above 8 kHz).
    - The man's vowels have 5 to 11 dB too much energy at 8 to 16 kHz. His `hfNoise` (0.0135) is one cause. The recognisers hear only up to 8 kHz.
    - Hold these inside real limits in each fit: hiss levels of all fricatives, peaks with more than one noise seed (the page uses a random seed), the vowel spectrum up to 16 kHz, and the
      closure instant of the glottal pulse (Te under 1).
 6. DONE (2026-12-22): the replacement test again on the live man voice, with a second human. Result: both. The gap is at the phone boundaries under 2.5 kHz.
-   Next: articulator speed that follows the speech rate; then /l r w y/ (movement and targets together); then vowel targets that depend on the context.
-   Record: docs/geckopeach-swap2-20261222.md, section 7.
+   CORRECTED after the independent check (2026-12-22): do NOT make "articulator speed that follows the speech rate" the next step. It has no measured gain at a usable rate (rate 1.2: -0.6 +- 0.9 points). It
+   helps only at bdl's very fast rate (raw audio +2.6 +- 1.2). Do not make /t k g/ releases stronger, and do not make the vowel space larger.
+   Next: (a) the replacement test at the engine's own times, with two or more base men; (b) one joint fit of movement and targets at the phone edges under 2.5 kHz, vowels first, then /l r w y/;
+   (c) find out why WORLD makes the raw engine 3.5 +- 1.2 points better; (d) flaps (DX for /t d/ before a weak vowel) as a cheap test.
+   Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md, section 7.
+   Check: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
 7. Tract shape and F4: after measurements of two more real men, and then with a new joint step made in that tract.
 8. DONE: output level of the pages (2026-12-22, 13:05 UTC). 40 sentences for each voice through the page's own chain (gain 1.2, limiter at -3 dB) in Chromium:
    no clipped sample in the four voices that were live then, largest output 0.99. With the own joint step of the woman: 5 clipped samples (0.1 ms) in 137 s of

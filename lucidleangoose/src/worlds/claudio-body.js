@@ -7,8 +7,11 @@ import { tetrapodBody, tetrapodChannels, tetrapodField, tetrapodSignals, withAbd
 
 // Sagittal landmarks [height, forward] in metres, from each girdle to
 // the loaded pad centre. The hock stays high and behind the stifle.
-const front = [[0.356, 0.19], [0.236, 0.128], [0.089, 0.174], [0.022, 0.212]]
-const rear = [[0.372, -0.19], [0.235, -0.116], [0.132, -0.26], [0.022, -0.222]]
+// Fit the adult's longer back at both girdles. Preserve the limb links and
+// their moment arms, translating each complete chain including its support.
+const halfBack = 0.206
+const front = [[0.356, halfBack], [0.236, halfBack - 0.062], [0.089, halfBack - 0.016], [0.022, halfBack + 0.022]]
+const rear = [[0.372, -halfBack], [0.235, -halfBack + 0.074], [0.132, -halfBack - 0.070], [0.022, -halfBack - 0.032]]
 function chain(points, joints) {
   let parent = 0
   return joints.map((joint, k) => {
@@ -22,23 +25,38 @@ function chain(points, joints) {
 }
 
 const sides = [['L', 1], ['R', -1]]
+// Photos 4616 and 4635 show the light underside from root to brush when
+// raised. Place it in the local ventral direction perpendicular to the
+// tangent in the sagittal plane. The dark outer edge survives the bend.
 const tip = [
-  [0, 0.047, -0.235], [0, 0.027, -0.318], [-0.01, 0.03, -0.392],
-  [-0.023, 0.067, -0.459], [-0.035, 0.12, -0.51], [-0.041, 0.15, -0.546],
+  [0, .054, -.251], [-.004, .05, -.320], [-.011, .071, -.375],
+  [-.02, .115, -.411], [-.036, .171, -.419], [-.05, .216, -.404],
+  [-.062, .251, -.369], [-.071, .266, -.325],
 ]
-const tailRadii = [0.027, 0.021, 0.017, 0.014, 0.011, 0.006]
-const tail = tip.slice(1).map((b, i) => ({
-  id: 'tail' + i, kind: 'trunk', a: tip[i], b, r: tailRadii.slice(i, i + 2), paint: i === tip.length - 2 ? 'pale' : 'coat',
-}))
+const tailRadii = [.024, .019, .017, .015, .014, .013, .012, .005]
+const underside = tip.map(([x, y, z], i) => {
+  const a = tip[Math.max(0, i - 1)], b = tip[Math.min(tip.length - 1, i + 1)]
+  const dy = b[1] - a[1], dz = b[2] - a[2]
+  const offset = .51 * tailRadii[i] / Math.hypot(dy, dz)
+  return [x, y + dz * offset, z - dy * offset]
+})
+const tail = tip.slice(1).flatMap((b, i) => {
+  const r = tailRadii.slice(i, i + 2), brush = i === tip.length - 2
+  return [
+    { id: 'tail' + i, kind: 'trunk', a: tip[i], b, r, paint: brush ? 'pale' : 'coat' },
+    { id: 'ventral' + i, kind: 'trunk', a: underside[i], b: underside[i + 1],
+      r: r.map(v => .78 * v), paint: brush || !i ? 'pale' : 'cream' },
+  ]
+})
 
 // The shared limb skin supplies the two proximal tapers and one end
 // ellipsoid. Add the long metapodials on segment 2 so the heel remains
 // clear of the floor. Each pale paw represents the toes as one volume.
 const socks = sides.flatMap(([s]) => [
-  { id: 'pastern' + s, kind: 'bone', limb: 'fore' + s, seg: 2, r: [0.017, 0.014], paint: 'tan' },
-  { id: 'instep' + s, kind: 'bone', limb: 'hind' + s, seg: 2, r: [0.018, 0.014], paint: 'tan' },
+  { id: 'pastern' + s, kind: 'bone', limb: 'fore' + s, seg: 2, r: [0.015, 0.012], paint: 'pale' },
+  { id: 'instep' + s, kind: 'bone', limb: 'hind' + s, seg: 2, r: [0.016, 0.012], paint: 'tan' },
 ])
-const pad = y => ({ t: 1, off: [0, 0, 0], radii: [0.027, y, 0.032], paint: 'pale' })
+const pad = y => ({ t: 1, off: [0, 0, 0], radii: [0.023, y, 0.032], paint: 'pale' })
 
 // Straps are visual landmarks in the trunk frame. No lead or harness force.
 // A continuous band around the sloping neck. Straight straps between
@@ -49,19 +67,21 @@ function band(id,paint,r,points) {
   }))
 }
 const gear = [
-  {id:'vest',kind:'trunk',p:[0,.001,.116],radii:[.107,.115,.135],paint:'blue'},
-  {id:'panel',kind:'trunk',p:[0,.044,.147],radii:[.1,.082,.106],paint:'blue'},
-  {id:'buckle',kind:'trunk',p:[0,.124,.112],radii:[.027,.01,.032],paint:'metal'},
-  ...band('collar','red',.011,Array.from({length:15},(_,i)=>{
-    const a=i*Math.PI/7
-    return [.072*Math.sin(a),.116+.048*Math.cos(a),.266-.054*Math.cos(a)]
+  { id: 'vest', kind: 'trunk', p: [0, .03, .137], radii: [.093, .077, .093], paint: 'blue' },
+  { id: 'buckle', kind: 'trunk', p: [0, .108, .118], radii: [.023, .006, .024], paint: 'metal' },
+  ...band('collar', 'red', .008, Array.from({ length: 15 }, (_, i) => {
+    const a = i * Math.PI / 7
+    return [.062 * Math.sin(a), .116 + .044 * Math.cos(a), .279 - .045 * Math.cos(a)]
   })),
-  ...sides.flatMap(([s,x])=>[
-    ...band('girth'+s,'web',.011,Array.from({length:9},(_,i)=>{
-      const a=i*Math.PI/8
-      return [x*.099*Math.sin(a),-.003+.11*Math.cos(a),.071+.015*Math.cos(a)]
+  ...sides.flatMap(([s, x]) => [
+    ...band('girth' + s, 'web', .009, Array.from({ length: 9 }, (_, i) => {
+      const a = i * Math.PI / 8
+      return [x * .089 * Math.sin(a), .103 * Math.cos(a), .088 + .014 * Math.cos(a)]
     })),
-    ...band('strap'+s,'blue',.018,[[x*.1,.019,.119],[x*.1,.015,.184],[x*.085,.007,.23],[x*.051,-.008,.267],[0,-.012,.281]]),
+    ...band('strap' + s, 'blue', .010, [
+      [x*.091,.018,.116], [x*.088,.013,.184], [x*.075,.001,.235],
+      [x*.054,-.013,.263], [0,-.022,.281],
+    ]),
   ]),
 ]
 
@@ -85,16 +105,16 @@ const spec = {
   fore: {
     radius: front[3][0], pad: pad(0.01615),
     segments: chain(front, [
-      { radius: [0.047, 0.028], lo: -1.5, hi: 1.2, lift: 0.25, push: -1 },
-      { radius: [0.025, 0.016], lo: 0.05, hi: 2.2, lift: 0.7, push: -1 },
+      { radius: [0.047, 0.028], coatRadius: [.04,.022], lo: -1.5, hi: 1.2, lift: 0.25, push: -1 },
+      { radius: [0.025, 0.016], coatRadius: [.022,.014], paint: 'tan', lo: 0.05, hi: 2.2, lift: 0.7, push: -1 },
       { radius: [0.017, 0.014], lo: -1.9, hi: 0.65, lift: -0.9 },
     ]),
   },
   hind: {
     radius: rear[3][0], pad: pad(0.01965),
     segments: chain(rear, [
-      { radius: [0.064, 0.038], lo: -0.7, hi: 1.85, lift: 0.3, push: -1 },
-      { radius: [0.031, 0.017], lo: -2.3, hi: -0.2, lift: -0.6, push: 1 },
+      { radius: [0.064, 0.038], coatRadius: [.056,.034], lo: -0.7, hi: 1.85, lift: 0.3, push: -1 },
+      { radius: [0.031, 0.017], coatRadius: [.028,.016], paint: 'tan', lo: -2.3, hi: -0.2, lift: -0.6, push: 1 },
       { radius: [0.018, 0.014], lo: 0.2, hi: 2.25, lift: 0.5, push: -1 },
     ]),
   },
@@ -111,6 +131,7 @@ const spec = {
   palette: {
     coat: { color: [0.017, 0.018, 0.023], finish: 'hair', label: 'Black coat' },
     tan: { color: [0.39, 0.154, 0.062], finish: 'fur', label: 'Russet markings' },
+    cream: { color: [.71,.52,.325], finish: 'fur', label: 'Tail underside' },
     pale: { color: [0.59, 0.555, 0.528], finish: 'hair', label: 'Pale markings' },
     pepper: { color: [0.26, 0.245, 0.23], finish: 'fur', label: 'Grizzled muzzle' },
     nose: { color: [0.013, 0.011, 0.015], finish: 'flesh', label: 'Nose' },
@@ -122,38 +143,38 @@ const spec = {
   },
   skin: {
     muscles: false,
-    blend: { trunk: 0.026, head: 0.009, limb: 0.012 },
+    blend: { trunk: 0.021, head: 0.009, limb: 0.011 },
     trunk: [
-      { id: 'chest', kind: 'trunk', p: [0, -0.006, 0.102], radii: [0.098, 0.11, 0.175] },
-      { id: 'loin', kind: 'trunk', p: [0, 0.018, -0.065], radii: [0.077, 0.077, 0.157] },
-      { id: 'rump', kind: 'trunk', p: [0, 0.002, -0.182], radii: [0.09, 0.093, 0.106] },
-      { id: 'belly', kind: 'fat', paint: 'coat' },
-      { id: 'neck', kind: 'trunk', a: [0, 0.011, 0.167], b: [0, 0.155, 0.301], r: [0.092, 0.061] },
+      { id: 'chest', kind: 'trunk', p: [0, -0.003, 0.116], radii: [0.088, 0.103, 0.176] },
+      { id: 'loin', kind: 'trunk', p: [0, 0.018, -0.065], radii: [0.068, 0.073, 0.172] },
+      { id: 'rump', kind: 'trunk', p: [0, 0.006, -0.198], radii: [0.08, 0.084, 0.101] },
+      { id: 'belly', kind: 'fat', radii: [.059,.04,.098], paint: 'coat' },
+      { id: 'neck', kind: 'trunk', a: [0, 0.011, 0.183], b: [0, 0.155, 0.317], r: [0.079, 0.053] },
     ],
     head: [
-      { id: 'skull', kind: 'head', p: [0, 0.002, 0], radii: [0.071, 0.066, 0.076] },
-      { id: 'muzzle', kind: 'head', a: [0, -0.016, 0.05], b: [0, -0.026, 0.126], r: [0.043, 0.029], paint: 'pale' },
-      { id: 'jaw', kind: 'head', p: [0, -0.047, 0.075], radii: [0.029, 0.017, 0.061], paint: 'pale' },
+      { id: 'skull', kind: 'head', p: [0, 0.002, 0], radii: [0.060, 0.059, 0.073] },
+      { id: 'muzzle', kind: 'head', a: [0, -0.016, 0.05], b: [0, -0.026, 0.126], r: [0.037, 0.025], paint: 'pale' },
+      { id: 'jaw', kind: 'head', p: [0, -0.047, 0.075], radii: [0.025, 0.014, 0.061], paint: 'pale' },
       ...sides.flatMap(([s, x]) => [
-        { id: 'ear' + s, kind: 'head', a: [x * 0.057, 0.04, -0.021], b: [x * 0.078, -0.047, -0.008], r: [0.026, 0.016] },
-        { id: 'cheek' + s, kind: 'head', p: [x * 0.041, -0.022, 0.038], radii: [0.019, 0.019, 0.026], paint: 'tan' },
+        { id: 'ear' + s, kind: 'head', a: [x * 0.048, 0.036, -0.021], b: [x * 0.066, -0.044, -0.008], r: [0.026, 0.016] },
+        { id: 'cheek' + s, kind: 'head', p: [x * 0.036, -0.022, 0.038], radii: [0.019, 0.019, 0.026], paint: 'tan' },
       ]),
     ],
     // Keep the thin straps, tail and markings out of the broad trunk blend.
     face: [
       ...tail, ...socks, ...gear,
-      { id: 'nape', kind: 'trunk', a: [0, 0.176, 0.226], b: [0, 0.212, 0.292], r: [0.019, 0.005], paint: 'pale' },
+      { id: 'nape', kind: 'trunk', a: [0, 0.159, 0.236], b: [0, 0.190, 0.289], r: [0.023, 0.009], paint: 'pale' },
       { id: 'blaze', kind: 'head', a: [0, 0.01, 0.069], b: [0, 0.06, 0.028], r: [0.018, 0.011], paint: 'pale' },
       { id: 'bridge', kind: 'head', a: [0, 0.01, 0.073], b: [0, -0.01, 0.123], r: [0.014, 0.014], paint: 'pepper' },
       { id: 'nose', kind: 'head', p: [0, -0.018, 0.15], radii: [0.024, 0.016, 0.014], paint: 'nose' },
       ...sides.flatMap(([s, x]) => [
-        { id: 'mask'+s,kind:'head',p:[x*.037,.011,.051],radii:[.024,.022,.02],paint:'coat' },
-        { id: 'eye'+s,kind:'head',p:[x*.038,.011,.067],radii:[.011,.008,.007],paint:'eye' },
-        { id: 'pupil'+s,kind:'head',p:[x*.038,.011,.072],radii:[.005,.005,.003],paint:'nose' },
+        { id: 'mask'+s,kind:'head',p:[x*.032,.011,.046],radii:[.021,.021,.019],paint:'coat' },
+        { id: 'eye'+s,kind:'head',p:[x*.033,.011,.063],radii:[.009,.007,.006],paint:'eye' },
+        { id: 'pupil'+s,kind:'head',p:[x*.033,.011,.067],radii:[.005,.005,.003],paint:'nose' },
         { id: 'lip'+s,kind:'head',a:[x*.035,-.035,.062],b:[x*.026,-.042,.128],r:[.003,.0035],paint:'nose' },
-        { id: 'fold'+s,kind:'head',p:[x*.073,.002,-.015],radii:[.012,.057,.037],paint:'coat' },
-        { id: 'flank'+s,kind:'trunk',p:[x*.058,-.024,-.167],radii:[.056,.086,.078],paint:'coat' },
-        { id: 'brow' + s, kind: 'head', p: [x * 0.036, 0.031, 0.051], radii: [0.012, 0.006, 0.006], paint: 'tan' },
+        { id: 'fold'+s,kind:'head',p:[x*.062,.002,-.015],radii:[.011,.05,.031],paint:'coat' },
+        { id: 'flank'+s,kind:'trunk',p:[x*.054,-.021,-.193],radii:[.047,.078,.074],paint:'coat' },
+        { id: 'brow' + s, kind: 'head', p: [x * 0.032, 0.029, 0.048], radii: [0.012, 0.006, 0.006], paint: 'tan' },
       ]),
     ],
   },

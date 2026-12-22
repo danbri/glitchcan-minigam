@@ -716,6 +716,45 @@ theorem gastrocnemius_path (dy dz y₁ z₁ y₂ z₂ L u v h : Rat)
   rw [rate, norm]
   grind
 
+-- A single paw in Claudio's planar model. The cone bounds either
+-- horizontal component. With no normal reaction the paw cannot push.
+theorem paw_friction (n mu fx fz : Rat) (load : 0 ≤ n) (grip : 0 ≤ mu)
+    (cone : fx*fx + fz*fz ≤ (mu*n)*(mu*n)) : -(mu*n) ≤ fx ∧ fx ≤ mu*n := by
+  have radius := Rat.mul_nonneg grip load
+  have side : 0 ≤ fz*fz := by
+    have eq : fz.abs*fz.abs = fz*fz := by
+      unfold Rat.abs
+      grind
+    rw [← eq]
+    exact Rat.mul_nonneg Rat.abs_nonneg Rat.abs_nonneg
+  have upper (x : Rat) (sq : x*x = fx*fx) : x ≤ mu*n := by
+    apply Classical.byContradiction
+    intro bad
+    have diff := Rat.mul_pos (show 0 < x - mu*n by grind) (show 0 < x + mu*n by grind)
+    grind
+  have neg := upper (-fx) (by grind)
+  exact ⟨by grind, upper fx rfl⟩
+
+theorem paw_unloaded (n mu fx fz : Rat) (load : 0 ≤ n) (grip : 0 ≤ mu)
+    (cone : fx*fx + fz*fz ≤ (mu*n)*(mu*n)) (off : n = 0) :
+    fx = 0 ∧ fz = 0 := by
+  have x := paw_friction n mu fx fz load grip cone
+  have z := paw_friction n mu fz fx load grip (by grind)
+  rw [off, Rat.mul_zero] at x z
+  grind
+
+-- This velocity change is only the contribution of this contact.
+theorem paw_velocity (n mu fx fz m h v v' : Rat) (load : 0 ≤ n) (grip : 0 ≤ mu)
+    (cone : fx*fx + fz*fz ≤ (mu*n)*(mu*n)) (mass : 0 < m) (dt : 0 ≤ h)
+    (step : m*(v'-v) = h*fx) : (v'-v).abs ≤ h*(mu*n)/m := by
+  have bounds := paw_friction n mu fx fz load grip cone
+  have lo := Rat.mul_le_mul_of_nonneg_left bounds.1 dt
+  have hi := Rat.mul_le_mul_of_nonneg_left bounds.2 dt
+  apply Rat.le_of_mul_le_mul_right _ mass
+  rw [Rat.div_mul_cancel (Rat.ne_of_gt mass)]
+  unfold Rat.abs
+  split <;> grind
+
 -- The two Gauss-Newton terms contribute a positive semidefinite
 -- pitch block even if a tendon loses all leverage. The omitted path
 -- curvature and tension clipping are outside this algebraic result.
