@@ -19,6 +19,8 @@ pub struct Air<const L: usize> {
     /// need for air (0 = none, 1 = strong), phase of quiet breathing, 1 while a word is due, area of the mouth passage (set by the body each control step)
     pub need: F<L>, pub phase: F<L>, pub speak: F<L>, pub mouth: F<L>,
 }
+/// Pressure across the folds that starts the voice, cmH2O: `moist` 1 = usual.
+pub fn threshold(moist: f32) -> f32 { 2.5 * (1.0 + 0.8 * (1.0 - moist)) }
 impl<const L: usize> Air<L> {
     pub fn new() -> Self { Air { vol: F::of(FRC + 300.0), ps: F::O, po: F::O, ug: F::O, um: F::O, un: F::O, gap: F::of(0.3), gap_v: F::O, tense: F::O, tense_v: F::O, velum: F::of(0.4), velum_v: F::O, need: F::O, phase: F::O, speak: F::O, mouth: F::of(1.0) } }
     pub fn put(&mut self, k: usize, o: &Air<1>) { macro_rules! c { ($($f:ident)*) => { $( self.$f.0[k] = o.$f.0[0]; )* } } c!(vol ps po ug um un gap gap_v tense tense_v velum velum_v need phase speak mouth); }
@@ -47,7 +49,7 @@ impl<const L: usize> Air<L> {
     }
     pub fn muscles(&self, len: &mut [F<L>; NM], speed: &mut [F<L>; NM]) { let v = (self.vol - FRC) * (1.0 / 6000.0); let l = [-v + 1.0, v + 1.0, -self.gap * 0.3 + 1.075, self.gap * 0.3 + 0.925, -self.tense * 0.3 + 1.0, self.tense * 0.3 + 1.0, self.velum * 0.4 + 0.82, -self.velum * 0.4 + 1.18]; for i in 0..8 { speed[14 + i] = (l[i] - len[14 + i]) * (1.0 / H); len[14 + i] = l[i]; } }
     /// Folds together, enough pressure across them.
-    pub fn voiced(&self, k: usize) -> bool { self.gap.0[k] < 0.05 && self.ps.0[k] - self.po.0[k] > 2.5 * W }
+    pub fn voiced(&self, k: usize, moist: f32) -> bool { self.gap.0[k] < 0.05 && self.ps.0[k] - self.po.0[k] > threshold(moist) * W }
     pub fn pitch(&self, k: usize) -> f32 { 118.0 * libm::expf(1.1 * self.tense.0[k]) * (1.0 + 0.02 * (self.ps.0[k] / W - 8.0)).clamp(0.6, 1.6) }
 }
 #[allow(dead_code)] const _: f32 = DT;

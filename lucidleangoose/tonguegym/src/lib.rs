@@ -7,3 +7,4 @@ pub mod net;
 pub mod cma;
 pub mod task;
 pub mod air;
+pub mod play; pub mod postures;
