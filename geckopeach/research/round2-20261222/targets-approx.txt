@@ -1,0 +1,72 @@
+live        
+   L    452  1005  2344 min@  0.70 half F1    10 F2    18 n27
+   R    356  1432  1691 min@  0.40 half F1    11 F2    -2 n27
+   W    317  1173  2413 min@  0.70 half F1     8 F2    16 n18
+   Y    257  2314  3075 min@  1.25 half F1    18 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.7% F2   5.2% inside F1  10.4% F2   8.5%
+Off 0.5     
+   L    452  1013  2344 min@  0.70 half F1    -2 F2     9 n27
+   R    356  1432  1691 min@  0.40 half F1     2 F2     4 n27
+   W    331  1179  2421 min@  0.70 half F1    -5 F2    14 n18
+   Y    257  2314  3075 min@  1.25 half F1    10 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.6% F2   5.1% inside F1  10.1% F2   8.1%
+Off 1       
+   L    452  1017  2344 min@  0.70 half F1   -13 F2     2 n27
+   R    356  1432  1691 min@  0.40 half F1    -5 F2     4 n27
+   W    366  1187  2436 min@  0.70 half F1   -10 F2    10 n18
+   Y    257  2314  3075 min@  1.25 half F1     5 F2    20 n4
+   V space sd F1   109 F2   432 context F1   5.6% F2   5.1% inside F1  10.1% F2   7.9%
+Off 1.5     
+   L    452  1021  2344 min@  0.65 half F1   -25 F2    -4 n27
+   R    359  1432  1694 min@  0.40 half F1   -10 F2     4 n27
+   W    389  1188  2446 min@  0.70 half F1   -10 F2     9 n18
+   Y    286  2315  3089 min@  1.25 half F1     3 F2    18 n4
+   V space sd F1   109 F2   432 context F1   5.5% F2   5.1% inside F1  10.1% F2   7.9%
+BodyOff 0.5 
+   L    452  1016  2344 min@  0.70 half F1     9 F2    11 n27
+   R    356  1432  1691 min@  0.40 half F1    11 F2    -2 n27
+   W    317  1173  2414 min@  0.70 half F1     8 F2    16 n18
+   Y    257  2314  3075 min@  1.25 half F1    10 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.6% F2   5.1% inside F1  10.4% F2   8.2%
+BodyOff 1   
+   L    452  1021  2344 min@  0.65 half F1    10 F2     8 n27
+   R    356  1432  1691 min@  0.40 half F1    11 F2    -2 n27
+   W    317  1173  2415 min@  0.73 half F1    10 F2    17 n18
+   Y    257  2314  3075 min@  1.25 half F1     5 F2    20 n4
+   V space sd F1   109 F2   432 context F1   5.6% F2   5.1% inside F1  10.3% F2   8.1%
+On 0.7      
+   L    460  1073  2341 min@  0.75 half F1     9 F2    19 n27
+   R    356  1443  1757 min@  0.40 half F1    10 F2     0 n27
+   W    337  1228  2412 min@  0.70 half F1     9 F2    23 n18
+   Y    275  2308  3022 min@  1.25 half F1    20 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.7% F2   5.2% inside F1  10.6% F2   8.3%
+On 1.5      
+   L    441   959  2346 min@  0.65 half F1     9 F2    17 n27
+   R    352  1416  1640 min@  0.35 half F1    11 F2    -2 n27
+   W    306  1109  2419 min@  0.70 half F1     6 F2    14 n18
+   Y    240  2321  3117 min@  1.25 half F1    15 F2    25 n4
+   V space sd F1   109 F2   433 context F1   5.8% F2   5.3% inside F1  10.6% F2   9.2%
+BodyOn 0.5  
+   L    433   970  2346 min@  0.65 half F1    10 F2    17 n27
+   R    354  1408  1629 min@  0.40 half F1    11 F2    -2 n27
+   W    319  1124  2417 min@  0.70 half F1     8 F2    16 n18
+   Y    242  2320  3111 min@  1.25 half F1    18 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.7% F2   5.2% inside F1  10.5% F2   8.6%
+BodyOn 1    
+   L    413   946  2347 min@  0.65 half F1     9 F2    17 n27
+   R    351  1397  1609 min@  0.35 half F1    10 F2    -2 n27
+   W    320  1089  2419 min@  0.65 half F1     8 F2    13 n18
+   Y    234  2324  3134 min@  1.25 half F1    18 F2    23 n4
+   V space sd F1   109 F2   432 context F1   5.7% F2   5.2% inside F1  10.8% F2   9.0%
+Modes -0.5  
+   L    452  1005  2344 min@  0.90 half F1     9 F2    22 n27
+   R    356  1432  1691 min@  0.40 half F1    15 F2    18 n27
+   W    317  1172  2413 min@  0.90 half F1     7 F2    30 n18
+   Y    257  2314  3075 min@  0.68 half F1    30 F2    38 n4
+   V space sd F1   106 F2   428 context F1   6.0% F2   5.5% inside F1  11.2% F2   9.8%
+Modes 0.5   
+   L    448  1037  2345 min@  0.55 half F1    13 F2    17 n27
+   R    362  1446  1720 min@  0.40 half F1     9 F2   -11 n27
+   W    317  1182  2412 min@  0.55 half F1    10 F2     6 n18
+   Y    275  2283  3038 min@  1.25 half F1    10 F2    13 n4
+   V space sd F1   109 F2   436 context F1   5.6% F2   5.1% inside F1  10.0% F2   7.9%

@@ -26,7 +26,7 @@ export const VOICES = {
     // Articulation of this voice only (planner.js plan(); skill "Consonants after the plateau"): word-initial /b d g/
     // closures half voiced with a stronger release (CMU ARCTIC bdl), a velarised /l/ (bdl mid-/l/ F2 900-970 Hz).
     plan: {
-      // relOwn 0.012 (2026-12-22, docs: research/round2-20261222/README.md): no click where a stop opens into the next stop ("met by").
+      // relOwn 0.012 (2026-12-22, docs: research/round2-20261222/KNOBS.md): no click where a stop opens into the next stop ("met by").
       // /b d g/ after a nasal (skill "Coda /d/ and /b/ after a nasal", 2026-12-16): the velum port shuts in the closure
       // (it was 0.07-0.36 cm^2 open, the closure was a nasal) and that release is weaker. 150 sentences: WER -0.07, UTMOS22 0.
       // votCR 1.6 (skill "Stop releases", 2026-12-20): aspirated VOT before /r l w y/, the liquid devoiced (bdl /kr/ VOT

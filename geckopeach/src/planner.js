@@ -150,7 +150,7 @@ export const GESTURE_KNOBS = {
   // seconds later. With one command it slid back along the palate nearly closed under full pressure: a pulse of noise. 0 = off (the old rule).
   rTipWait: 0,
 }
-// Movement plan and targets of /l r w y/ (2026-12-22; research/round2-20261222/README.md). Keys: the sound (l, r, w, y) plus
+// Movement plan and targets of /l r w y/ (2026-12-22; research/round2-20261222/KNOBS.md). Keys: the sound (l, r, w, y) plus
 //   On      factor on the lead of the closing gesture before the segment (1 = the rule)
 //   Off     the opening starts this many half-times before its rule time (0 = the rule: at the segment end, /w/ at its ramp).
 //           Half-time: the time in which the articulator does half of its way at the local speed (tip 22, body 35, lips 29 ms), so 1 puts the
@@ -356,7 +356,7 @@ export const VOWEL_KNOBS = {
   v2vAt: 0.6,
   v2vLips: 0,
   v2vMax: 3, // at most this many consonants between the two vowels
-  // Consonant-to-vowel coarticulation by overlap of gestures (2026-12-22; research/round2-20261222/README.md). The tongue body is
+  // Consonant-to-vowel coarticulation by overlap of gestures (2026-12-22; research/round2-20261222/KNOBS.md). The tongue body is
   // shared: next to a consonant the shape modes aim between the vowel and the body position of the consonant, C, with the weight
   // w(x) = co<Place> exp(-x / coTau), x = distance from the boundary (both neighbours; time-varying activation overlap). So a short vowel
   // does not reach its target (undershoot, Lindblom 1963) and a long one does. C per place: coAlv (t d n s z l-less coronals, th dh) IH;
@@ -397,7 +397,7 @@ const VK = VOWEL_KNOBS
 // artSpeed: times every articulator's natural frequency (articulators.js OMEGA, Articulators.speed), sent as a score event
 // at time 0, so a voice plan can set it (render-time knobs are not reached by voices.js plan). artSpeedC: the same for the
 // consonant articulators only (lips, tongue tip and body constrictions, velum), not the vowel modes q0-q3.
-// Articulator speed that follows the phone time (2026-12-22; research/round2-20261222/README.md): speed = artSpeed * f,
+// Articulator speed that follows the phone time (2026-12-22; research/round2-20261222/KNOBS.md): speed = artSpeed * f,
 // ln f = artRateK ln(reference time / phone time) + artLocalK ln(artLocalMs / phone time), smoothed over +-artSmooth s (raised cosine), f limited to
 // artMin .. artMax. Reference time: the rule's own time of this phone in this context at the rate artRefRate (0: the voice's `rate`), so at the
 // own rate f is exactly 1. artLocalK also makes the short phones of the own rate faster than the long ones. The leads of the planner that

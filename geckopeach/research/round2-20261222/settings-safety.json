@@ -1,0 +1,197 @@
+{
+ "live": {},
+ "less relOwn 0": {
+  "CONS_KNOBS.relOwn": 0
+ },
+ "local 0.3": {
+  "RATE_KNOBS.artLocalK": 0.3
+ },
+ "local 0.6": {
+  "RATE_KNOBS.artLocalK": 0.6
+ },
+ "Off 1": {
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.rOff": 1,
+  "APPROX_KNOBS.wOff": 1,
+  "APPROX_KNOBS.yOff": 1
+ },
+ "Off 1.5": {
+  "APPROX_KNOBS.lOff": 1.5,
+  "APPROX_KNOBS.rOff": 1.5,
+  "APPROX_KNOBS.wOff": 1.5,
+  "APPROX_KNOBS.yOff": 1.5
+ },
+ "BodyOff 1": {
+  "APPROX_KNOBS.lBodyOff": 1,
+  "APPROX_KNOBS.rBodyOff": 1,
+  "APPROX_KNOBS.wBodyOff": 1,
+  "APPROX_KNOBS.yBodyOff": 1
+ },
+ "On 0.7": {
+  "APPROX_KNOBS.lOn": 0.7,
+  "APPROX_KNOBS.rOn": 0.7,
+  "APPROX_KNOBS.wOn": 0.7,
+  "APPROX_KNOBS.yOn": 0.7
+ },
+ "On 1.5": {
+  "APPROX_KNOBS.lOn": 1.5,
+  "APPROX_KNOBS.rOn": 1.5,
+  "APPROX_KNOBS.wOn": 1.5,
+  "APPROX_KNOBS.yOn": 1.5
+ },
+ "BodyOn 1": {
+  "APPROX_KNOBS.lBodyOn": 1,
+  "APPROX_KNOBS.rBodyOn": 1,
+  "APPROX_KNOBS.wBodyOn": 1,
+  "APPROX_KNOBS.yBodyOn": 1
+ },
+ "Modes 1": {
+  "APPROX_KNOBS.lModes": 1,
+  "APPROX_KNOBS.rModes": 1,
+  "APPROX_KNOBS.wModes": 1,
+  "APPROX_KNOBS.yModes": 1
+ },
+ "wQ": {
+  "APPROX_KNOBS.wQ0": -0.1,
+  "APPROX_KNOBS.wQ2": 0.08,
+  "APPROX_KNOBS.wQ3": 0.05
+ },
+ "rOpen": {
+  "GESTURE_KNOBS.rDeg": 0.5,
+  "GESTURE_KNOBS.rLipAp": 1,
+  "APPROX_KNOBS.rQ0": -0.15,
+  "APPROX_KNOBS.rQ3": -0.1
+ },
+ "rBodyDeg 0.3": {
+  "APPROX_KNOBS.rBodyDeg": 0.3,
+  "APPROX_KNOBS.rBodyPlace": 0.25
+ },
+ "l centre modes": {
+  "APPROX_KNOBS.lOn": 1.4,
+  "APPROX_KNOBS.lBodyOn": 0.7,
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.lBodyOff": 1,
+  "APPROX_KNOBS.lModes": 0.7
+ },
+ "co 0.4": {
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1
+ },
+ "space 1.2": {
+  "VOWEL_KNOBS.vowelSpaceF1": 1.2,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.2
+ },
+ "space 1.45 1.35": {
+  "VOWEL_KNOBS.vowelSpaceF1": 1.45,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.35
+ },
+ "space + co 0.4": {
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1,
+  "VOWEL_KNOBS.vowelSpaceF1": 1.45,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.35
+ },
+ "less B": {
+  "SOURCE_KNOBS.hfNoise": 0.04,
+  "SOURCE_KNOBS.hfLp": 6000,
+  "SOURCE_KNOBS.hfFloor": 0.15,
+  "SOURCE_KNOBS.drift": 18,
+  "SOURCE_KNOBS.jitCor": 0.036,
+  "SOURCE_KNOBS.shimCor": 0.045,
+  "SOURCE_KNOBS.corRho": 0.6
+ },
+ "less C": {
+  "VOICE_KNOBS.pitchTop": 2.6,
+  "VOICE_KNOBS.declination": 5,
+  "VOICE_KNOBS.declinationRate": 2.2,
+  "VOICE_KNOBS.finalLow": -5,
+  "VOICE_KNOBS.accentAlt": 0.5,
+  "VOICE_KNOBS.accentAltDb": -1.5,
+  "VOICE_KNOBS.effortStart": 2,
+  "VOICE_KNOBS.effortEnd": -3,
+  "VOICE_KNOBS.effortFinal": -1.5,
+  "VOICE_KNOBS.promUnstressed": -4.5,
+  "VOICE_KNOBS.promFunc": -3.5,
+  "VOICE_KNOBS.effortRd": 0.05,
+  "VOICE.rdLoud": 0.3
+ },
+ "less D": {
+  "VOWEL_KNOBS.flapTD": 1,
+  "VOWEL_KNOBS.viscOpen": 0.4,
+  "VOICE_KNOBS.visc": 1.6,
+  "VOICE_KNOBS.viscAt": 0.15,
+  "VOICE_KNOBS.vowelSpeed": 1.6,
+  "VOWEL_KNOBS.v2v": 0.4,
+  "VOWEL_KNOBS.v2vAt": 0.35
+ },
+ "all": {
+  "APPROX_KNOBS.lOn": 1.4,
+  "APPROX_KNOBS.lBodyOn": 0.7,
+  "APPROX_KNOBS.lOff": 1,
+  "APPROX_KNOBS.lBodyOff": 1,
+  "APPROX_KNOBS.lModes": 0.7,
+  "APPROX_KNOBS.rOff": 1,
+  "APPROX_KNOBS.wOff": 1,
+  "APPROX_KNOBS.yOff": 1,
+  "APPROX_KNOBS.wQ0": -0.1,
+  "APPROX_KNOBS.wQ2": 0.08,
+  "APPROX_KNOBS.wQ3": 0.05,
+  "GESTURE_KNOBS.rDeg": 0.5,
+  "GESTURE_KNOBS.rLipAp": 1,
+  "APPROX_KNOBS.rQ0": -0.15,
+  "APPROX_KNOBS.rQ3": -0.1,
+  "VOWEL_KNOBS.coAlv": 0.4,
+  "VOWEL_KNOBS.coPal": 0.4,
+  "VOWEL_KNOBS.coVel": 0.4,
+  "VOWEL_KNOBS.coL": 0.4,
+  "VOWEL_KNOBS.coR": 0.4,
+  "VOWEL_KNOBS.coW": 0.4,
+  "VOWEL_KNOBS.coY": 0.4,
+  "VOWEL_KNOBS.coLab": 0.4,
+  "VOWEL_KNOBS.coLips": 1,
+  "VOWEL_KNOBS.vowelSpaceF1": 1.45,
+  "VOWEL_KNOBS.vowelSpaceF2": 1.35,
+  "RATE_KNOBS.artLocalK": 0.3,
+  "VOWEL_KNOBS.flapTD": 1,
+  "VOWEL_KNOBS.viscOpen": 0.4,
+  "VOICE_KNOBS.visc": 1.6,
+  "VOICE_KNOBS.viscAt": 0.15,
+  "VOICE_KNOBS.vowelSpeed": 1.6,
+  "VOWEL_KNOBS.v2v": 0.4,
+  "VOWEL_KNOBS.v2vAt": 0.35,
+  "SOURCE_KNOBS.hfNoise": 0.04,
+  "SOURCE_KNOBS.hfLp": 6000,
+  "SOURCE_KNOBS.hfFloor": 0.15,
+  "SOURCE_KNOBS.drift": 18,
+  "SOURCE_KNOBS.jitCor": 0.036,
+  "SOURCE_KNOBS.shimCor": 0.045,
+  "SOURCE_KNOBS.corRho": 0.6,
+  "VOICE_KNOBS.pitchTop": 2.6,
+  "VOICE_KNOBS.declination": 5,
+  "VOICE_KNOBS.declinationRate": 2.2,
+  "VOICE_KNOBS.finalLow": -5,
+  "VOICE_KNOBS.accentAlt": 0.5,
+  "VOICE_KNOBS.accentAltDb": -1.5,
+  "VOICE_KNOBS.effortStart": 2,
+  "VOICE_KNOBS.effortEnd": -3,
+  "VOICE_KNOBS.effortFinal": -1.5,
+  "VOICE_KNOBS.promUnstressed": -4.5,
+  "VOICE_KNOBS.promFunc": -3.5,
+  "VOICE_KNOBS.effortRd": 0.05,
+  "VOICE.rdLoud": 0.3
+ }
+}

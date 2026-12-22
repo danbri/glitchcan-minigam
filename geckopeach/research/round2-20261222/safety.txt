@@ -1,0 +1,4 @@
+live               peak 0.73 crest 17.1 | S -10.0 SH -9.0 CH -7.7 T -9.5 K -10.6 | largest step 11.4 dB (W in "We")
+less relOwn 0      peak 0.73 crest 17.1 | S -10.0 SH -9.0 CH -7.7 T -9.5 K -10.6 | largest step 11.4 dB (W in "We")
+local 0.3          peak 0.65 crest 16.1 | S -9.0 SH -8.8 CH -7.8 T -10.0 K -10.1 | largest step 11.2 dB (W in "away")
+local 0.6          peak 0.66 crest 17.4 | S -9.8 SH -8.3 CH -7.8 T -9.3 K -10.9 | largest step 11.1 dB (W in "away")

@@ -19,7 +19,7 @@
 //     gain and limiter pass with no clipped sample. Skill: "Hiss level and peaks".
 //  4c. motion: a stop that opens into the next stop makes no click ("met by", four seeds, the man); the knobs of the articulator speed (artRateK), the
 //     vowel overlap (coAlv), the vowel space and the /l r w y/ plan do what they are for, in the tract itself, and are exactly off at their neutral
-//     values. research/round2-20261222/README.md.
+//     values. research/round2-20261222/KNOBS.md.
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
 // Options (for the tuning harness, geckopeach/harness/safety.py):
