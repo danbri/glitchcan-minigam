@@ -9,6 +9,11 @@
 // (rdLoud) and woman (Rd 2.3, was 0.95; openR 0.2) won UTMOS22 on 30 held-out sentences with no four-judge WER cell
 // worse by 2 SE (2026-12-16; the geckopeach skill, "Voice source"; docs/geckopeach-source-20261216.md). Woman Rd 1.3,
 // openR 0.5 since 2026-12-16 (on 150 sentences Rd 2.3 with openR 0.2 cost HuBERT/Moonshine clean; skill "Voice source").
+// The man's final values come from voice-man.js (tune(), below VOICES): a joint step of about 350 values, fitted to machine judges, on
+// top of the measured repairs in his entry here. 100 unused sentences, four judges, clean and telephone: 16.0 % (2026-12-21) ->
+// 12.5 % (repairs) -> 9.3 % (this voice). Skill: "Per-voice values and the joint step"; research/combo-20261222.
+import { MAN_TUNED } from './voice-man.js'
+
 export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, rdLoud: 0.4, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2,
     // Articulation of this voice only (planner.js plan(); skill "Consonants after the plateau"): word-initial /b d g/
@@ -129,6 +134,16 @@ export const VOICES = {
     // docs/geckopeach-avoiced-20261221.md.
     plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4, accentPeakSyl: 0.25, nuclear: 0.6 }, VOWEL_KNOBS: { durTense: 0.85, funcIH: 0.15, onsetRamp: 0.025, onsetCreak: 0.6, onsetWords: 'a', aPreDN: 0.55, aPreC: 0.55, aPreVL: 0.55, andDrop: 3 }, CONS_KNOBS: { latArea: 0.5 } } }, // andDrop 3 (weaka, 2026-12-21): "and a" right 22 -> 24 of 36 (aa), ARCTIC -0.01 +- 0.01 (judged without aPreC/aPreVL). // aPreDN 0.55 (dh2, 2026-12-21): fresh set -0.17 +- 0.09, no cell worse, UTMOS22 0.000; "a" after /d n/ missed 17 -> 6 of 32 (with the voiced medial /DH/: +0.04 +- 0.24, not adopted). funcIH 0.15 (2026-12-21): 150 sentences -0.61 +- 0.18, UTMOS22 -0.001. onset* (skill "a and the", 2026-12-21): -0.51 +- 0.21, no cell worse, UTMOS22 +0.003 +- 0.003; initial "a" missed 78 -> 23 of 112
 }
+
+// Add tuned data (src/voice-<name>.js) to a voice: its fields, its plan, its vowel shape offsets and table values.
+function tune(v, t) {
+  Object.assign(v, t.voice)
+  if (t.source) v.source = { ...v.source, ...t.source }
+  for (const [k, o] of Object.entries(t.plan || {})) v.plan[k] = { ...v.plan[k], ...o }
+  if (t.shapeOffsets) v.shapeOffsets = t.shapeOffsets
+  if (t.values) v.values = t.values
+}
+tune(VOICES.man, MAN_TUNED)
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
 // object for black-box search (owner, 2026-12-15). The engine reads each one
@@ -254,8 +269,23 @@ export const VOICE_KNOB_RANGES = {
 // retraining of 2026-12-15). Until then the woman used half the man's shapes (shapes: 'man', shapeMix 0.5; geckopeach
 // skill, "Woman voice"): her old fits at 13.6 cm reached the women's formants only with wide lips (lipAp 2.2-2.8 cm).
 const mixed = new WeakMap()
+// voice.shapeOffsets: { vowel: [6 numbers] }, added to the shape weights (p, p20, p80) of the voice's own table.
+const shiftedTables = new WeakMap()
+function shifted(own, off) {
+  if (!off) return own
+  let m = shiftedTables.get(off)
+  if (!m) {
+    m = { ...own }
+    for (const [v, d] of Object.entries(off)) {
+      m[v] = { ...own[v] }
+      for (const key of ['p', 'p20', 'p80']) if (own[v][key]) m[v][key] = own[v][key].map((x, i) => (d[i] ? x + d[i] : x))
+    }
+    shiftedTables.set(off, m)
+  }
+  return m
+}
 export function vowelsFor(vowelTable, voice) {
-  const own = vowelTable.groups[voice.group]
+  const own = shifted(vowelTable.groups[voice.group], voice.shapeOffsets)
   if (!voice.shapes || voice.shapes === voice.group) return own
   let m = mixed.get(vowelTable)
   if (!m) mixed.set(vowelTable, (m = {}))

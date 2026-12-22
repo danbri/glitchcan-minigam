@@ -314,6 +314,10 @@ Findings:
 9. For later: shared control ideas with the muscle-driven bodies in lucidleangoose/. See section 14 of
    https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md
 
+10. 2026-12-22: START HERE for new work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md
+   (confirmed and refuted findings, the new rule for changes, next steps). The man voice now has the release and tongue repair and a
+   joint step of about 350 values: 16.0 to 9.3 % word errors on 100 unused sentences, four judges. Leads 4 and 6 above are out of date.
+
 ## 8. Limits to expect
 
 From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear hitting?"):

@@ -1931,6 +1931,25 @@ tool `tools/ctcloss.py`; scripts, map, settings, cache `research/loss-20261221/`
   sets the plan. The reverse trap: `plan` cannot hold OMEGA, PLACE, DUR, VOWEL_MS, ACOUSTIC, LATERAL or render-time CONS knobs.
 - Trap: UTMOS22 alone as the target goes far outside the map and falls by 0.4 to 0.7. Clip steps, and search along the line.
 
+## Per-voice values and the joint step (2026-12-22)
+
+Plan and findings: docs/geckopeach-way-forward-20261221.md. Result of the man: research/combo-20261222/README.md.
+
+- A voice may have `values: { 'TABLE.key': number }` (src/voice-values.js). They are set in the shared tables only while the voice's own
+  plan() or Engine code runs. So a voice can differ in any table (CONS_KNOBS, DUR, OMEGA, PLACE, VOWEL_MS ...), and the others do not change.
+  Order: table default, then `values`, then the voice's `plan`. `shapeOffsets` moves the vowel shape weights (vowelsFor).
+- The man: src/voice-man.js is GENERATED (research/combo-20261222/bake.mjs from spec.json). Do not edit it. To change one value by hand, add it to
+  spec.json and bake again, or add it after `tune(...)` in voices.js with a reason.
+- **A knob test of the man must reach these values.** tools/knobs.mjs does it. A script that writes only to the global table does nothing for
+  a knob that the voice holds in `values` or `plan` (the old trap, now for about 270 more knobs).
+- Leave the ACOUSTIC values out of any fit: the fit makes the formants too narrow, UTMOS22 likes that, and the words do not gain.
+- check.mjs compares a rendered vowel with the voice's OWN shape target, and the tuned shapes with the measured vowels (limit 15 %; the man's
+  largest move is 12 %, OW F2).
+- **A repair and the knobs tuned around the fault must move together.** The repairs alone gave nothing, the new timing alone gave nothing,
+  both gave -3.4 points. When a physical correction fails, look for the knobs that hide the fault before you reject it.
+- Always run the simple version (few physical values) against the fitted one on the same unused sentences, with the rule written first.
+- One new noise seed can move one judge's word error rate by almost 2 points on 60 sentences.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

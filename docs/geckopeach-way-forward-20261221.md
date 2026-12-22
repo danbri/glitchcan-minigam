@@ -54,11 +54,17 @@ Yes for clear speech. The method had stopped to work, not the engine.
 - No more tests of one global knob with an expected effect under 0.6 points: 150 sentences cannot see it.
 - Physical values come before fitted values. Fitted values must beat them by the same rule.
 
-## 5. Next steps, in order
+## 5. State on 2026-12-22, 05:10 UTC
 
-1. Finish the tests of GC (seeds, ARCTIC, woman, boy, girl). Adopt per voice.
-2. comboP (GC and the joint step without the acoustic part) against GC on Harvard lists 46-55. Rule: research/combo-20261222/README.md.
-   The engine part (per-voice values, src/voice-values.js) is ready on wip/geckopeach-combo.
+- GC is adopted for the man (531835abd): fresh set -3.38 +- 0.63, ARCTIC -3.20 +- 0.61. Woman, boy and girl are in test.
+- comboP beat GC on lists 46-55: 12.5 to 9.3 % (-3.22 +- 0.58; clean -3.24 +- 0.58), UTMOS22 +0.105. It is the man voice now. Against the
+  voice of 2026-12-21: 16.0 to 9.3 %. Record: research/combo-20261222/README.md.
+- Each voice can now have its own values of all shared tables (src/voice-values.js).
+
+## 6. Next steps, in order
+
+1. Finish the tests of GC for the woman, boy and girl. Adopt per voice.
+2. DONE: comboP against GC on Harvard lists 46-55.
 3. A listening test by the owner, short and optional, before more work on naturalness.
 4. Speech rate 1.1 and 1.2 on the repaired voice, four judges, two seeds.
 5. A second joint round from the new voice, only with physical knobs (vowel shapes, places, consonant timing), clean speech weighted at least
@@ -69,7 +75,7 @@ Yes for clear speech. The method had stopped to work, not the engine.
 
 Unused Harvard lists: 56 to 72. Used: 4, 7-20 (screen), 21-35 (GC and earlier), 36-45 (joint step), 46-55 (combined setting).
 
-## 6. Related work
+## 7. Related work
 
 `lucidleangoose/tonguegym` (another session) has a soft tongue with muscles that says /b d g/ between vowels, with sound from this engine. It can
 show how the tongue body moves for /d/. It uses VoiceCore and a copy of the formant calculation: do not change these without a check.
