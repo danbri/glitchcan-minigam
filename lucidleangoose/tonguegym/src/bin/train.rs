@@ -1,7 +1,7 @@
 //! Practice: proximal policy optimisation. train <out-prefix> <minutes> [seed] [resume prefix]
 use std::{io::Write, time::Instant};
 use tonguegym::{lanes::*, net::*, play::*, sim::*, task::*};
-const T: usize = 48; const B: usize = 12; const ENVS: usize = B * LB; const THREADS: usize = 2; const GAMMA: f32 = 0.98; const LAM: f32 = 0.95; const EPOCHS: usize = 3;
+const T: usize = 48; const B: usize = 24; const ENVS: usize = B * LB; const THREADS: usize = tonguegym::play::THREADS; const GAMMA: f32 = 0.98; const LAM: f32 = 0.95; const EPOCHS: usize = 3;
 struct Worker { sims: Vec<Sim<LB>>, tr: Vec<Trial>, home: Vec<usize>, rng: Rng, tape: Tape }
 #[derive(Default)] struct Roll { o: Vec<f32>, a: Vec<f32>, lp: Vec<f32>, adv: Vec<f32>, ret: Vec<f32>, wins: [usize; TRIES], ends: [usize; TRIES], ok: [usize; 3], score: f64, effort: f64 }
 fn logp(a: &[f32], m: &[f32], s: &[f32]) -> f32 { (0..NM).map(|i| { let z = (a[i] - m[i]) / s[i].exp(); -0.5 * z * z - s[i] }).sum() }
