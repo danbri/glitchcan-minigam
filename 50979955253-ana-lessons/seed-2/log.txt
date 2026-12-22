@@ -1,0 +1,152 @@
+job ana-lessons seed 2 minutes 270 commit 353e5b3eba987e3af4a9fc18e9426c9230b54ee5
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+1.0 min it 22 steps 0.20M copy error 0.054 belief error 80 mm | script drives 245/584 | network drives 0/0 | share of script 1.00
+2.1 min it 44 steps 0.41M copy error 0.045 belief error 67 mm | script drives 242/675 | network drives 0/0 | share of script 1.00
+3.1 min it 65 steps 0.60M copy error 0.041 belief error 64 mm | script drives 225/624 | network drives 0/0 | share of script 1.00
+4.1 min it 86 steps 0.79M copy error 0.038 belief error 61 mm | script drives 239/646 | network drives 0/0 | share of script 1.00
+5.1 min it 108 steps 1.00M copy error 0.035 belief error 58 mm | script drives 219/662 | network drives 0/0 | share of script 1.00
+6.1 min it 129 steps 1.19M copy error 0.034 belief error 57 mm | script drives 238/637 | network drives 0/0 | share of script 1.00
+7.2 min it 151 steps 1.39M copy error 0.051 belief error 56 mm | script drives 240/664 | network drives 2/7 | share of script 0.95
+8.2 min it 172 steps 1.59M copy error 0.097 belief error 55 mm | script drives 208/596 | network drives 4/32 | share of script 0.91
+9.2 min it 194 steps 1.79M copy error 0.157 belief error 56 mm | script drives 213/607 | network drives 5/63 | share of script 0.87
+10.3 min it 216 steps 1.99M copy error 0.207 belief error 59 mm | script drives 181/559 | network drives 8/88 | share of script 0.83
+11.3 min it 238 steps 2.19M copy error 0.228 belief error 57 mm | script drives 174/520 | network drives 29/129 | share of script 0.79
+12.3 min it 260 steps 2.40M copy error 0.265 belief error 61 mm | script drives 152/504 | network drives 24/145 | share of script 0.75
+13.3 min it 282 steps 2.60M copy error 0.309 belief error 64 mm | script drives 178/468 | network drives 38/187 | share of script 0.71
+14.4 min it 304 steps 2.80M copy error 0.292 belief error 66 mm | script drives 153/455 | network drives 44/196 | share of script 0.67
+15.4 min it 326 steps 3.00M copy error 0.321 belief error 64 mm | script drives 132/425 | network drives 77/227 | share of script 0.63
+16.4 min it 348 steps 3.21M copy error 0.365 belief error 61 mm | script drives 136/393 | network drives 62/260 | share of script 0.59
+17.5 min it 370 steps 3.41M copy error 0.356 belief error 64 mm | script drives 150/396 | network drives 70/261 | share of script 0.54
+18.5 min it 392 steps 3.61M copy error 0.379 belief error 66 mm | script drives 107/349 | network drives 68/285 | share of script 0.50
+19.5 min it 414 steps 3.82M copy error 0.408 belief error 64 mm | script drives 117/316 | network drives 113/338 | share of script 0.46
+20.6 min it 436 steps 4.02M copy error 0.447 belief error 65 mm | script drives 95/281 | network drives 123/380 | share of script 0.42
+21.6 min it 458 steps 4.22M copy error 0.489 belief error 62 mm | script drives 101/284 | network drives 84/367 | share of script 0.38
+22.6 min it 480 steps 4.42M copy error 0.499 belief error 62 mm | script drives 78/232 | network drives 115/411 | share of script 0.34
+23.6 min it 502 steps 4.63M copy error 0.495 belief error 60 mm | script drives 84/211 | network drives 136/438 | share of script 0.30
+24.7 min it 524 steps 4.83M copy error 0.536 belief error 61 mm | script drives 78/199 | network drives 148/462 | share of script 0.26
+25.7 min it 546 steps 5.03M copy error 0.582 belief error 64 mm | script drives 60/163 | network drives 154/494 | share of script 0.21
+26.7 min it 568 steps 5.23M copy error 0.588 belief error 64 mm | script drives 44/140 | network drives 179/517 | share of script 0.17
+27.8 min it 590 steps 5.44M copy error 0.585 belief error 61 mm | script drives 35/114 | network drives 189/533 | share of script 0.15
+28.8 min it 612 steps 5.64M copy error 0.610 belief error 63 mm | script drives 32/101 | network drives 199/565 | share of script 0.15
+29.8 min it 634 steps 5.84M copy error 0.616 belief error 63 mm | script drives 40/105 | network drives 199/549 | share of script 0.15
+30.9 min it 656 steps 6.05M copy error 0.622 belief error 62 mm | script drives 45/97 | network drives 173/552 | share of script 0.15
+31.9 min it 678 steps 6.25M copy error 0.627 belief error 64 mm | script drives 41/109 | network drives 176/533 | share of script 0.15
+32.9 min it 700 steps 6.45M copy error 0.626 belief error 64 mm | script drives 33/95 | network drives 179/571 | share of script 0.15
+34.0 min it 722 steps 6.65M copy error 0.593 belief error 64 mm | script drives 45/110 | network drives 210/558 | share of script 0.15
+35.0 min it 744 steps 6.86M copy error 0.604 belief error 65 mm | script drives 36/98 | network drives 185/552 | share of script 0.15
+36.0 min it 766 steps 7.06M copy error 0.621 belief error 61 mm | script drives 33/79 | network drives 185/580 | share of script 0.15
+37.1 min it 788 steps 7.26M copy error 0.599 belief error 63 mm | script drives 35/106 | network drives 196/547 | share of script 0.15
+38.1 min it 809 steps 7.46M copy error 0.621 belief error 65 mm | script drives 25/84 | network drives 172/539 | share of script 0.15
+39.1 min it 830 steps 7.65M copy error 0.616 belief error 65 mm | script drives 34/91 | network drives 183/539 | share of script 0.15
+2.1 min it 17 steps 0.42M | practice wins 0.139 falls 0.014 grip 0.30 lift 0.063 (1262) reward -0.0042 belief error 70 mm | from rest wins 0.32 falls 0.00 grip 0.54 | lr 3.6e-5 kl 0.0077 std 0.25 simtime 77%
+4.2 min it 33 steps 0.81M | practice wins 0.186 falls 0.011 grip 0.37 lift 0.082 (1313) reward -0.0031 belief error 69 mm | from rest wins 0.29 falls 0.00 grip 0.47 | lr 4.3e-5 kl 0.0107 std 0.25 simtime 75%
+6.3 min it 49 steps 1.20M | practice wins 0.209 falls 0.009 grip 0.41 lift 0.090 (1368) reward -0.0017 belief error 70 mm | from rest wins 0.25 falls 0.00 grip 0.48 | lr 4.3e-5 kl 0.0125 std 0.25 simtime 74%
+8.4 min it 64 steps 1.57M | practice wins 0.196 falls 0.011 grip 0.37 lift 0.087 (1276) reward -0.0025 belief error 69 mm | from rest wins 0.28 falls 0.00 grip 0.53 | lr 4.3e-5 kl 0.0132 std 0.25 simtime 74%
+10.4 min it 79 steps 1.94M | practice wins 0.192 falls 0.010 grip 0.39 lift 0.086 (1268) reward -0.0025 belief error 69 mm | from rest wins 0.29 falls 0.00 grip 0.48 | lr 4.3e-5 kl 0.0147 std 0.25 simtime 73%
+12.5 min it 94 steps 2.31M | practice wins 0.236 falls 0.013 grip 0.41 lift 0.098 (1307) reward -0.0004 belief error 70 mm | from rest wins 0.34 falls 0.00 grip 0.50 | lr 4.3e-5 kl 0.0114 std 0.25 simtime 73%
+14.5 min it 109 steps 2.68M | practice wins 0.230 falls 0.011 grip 0.41 lift 0.100 (1292) reward -0.0005 belief error 71 mm | from rest wins 0.36 falls 0.00 grip 0.58 | lr 4.3e-5 kl 0.0136 std 0.25 simtime 73%
+16.5 min it 124 steps 3.05M | practice wins 0.234 falls 0.008 grip 0.40 lift 0.096 (1296) reward 0.0002 belief error 71 mm | from rest wins 0.43 falls 0.00 grip 0.61 | lr 4.3e-5 kl 0.0129 std 0.25 simtime 73%
+18.6 min it 139 steps 3.42M | practice wins 0.256 falls 0.004 grip 0.45 lift 0.110 (1318) reward 0.0005 belief error 68 mm | from rest wins 0.36 falls 0.00 grip 0.55 | lr 4.3e-5 kl 0.0163 std 0.25 simtime 73%
+20.6 min it 154 steps 3.78M | practice wins 0.255 falls 0.011 grip 0.44 lift 0.108 (1324) reward 0.0011 belief error 70 mm | from rest wins 0.26 falls 0.00 grip 0.39 | lr 4.3e-5 kl 0.0134 std 0.25 simtime 73%
+22.6 min it 169 steps 4.15M | practice wins 0.254 falls 0.008 grip 0.43 lift 0.105 (1333) reward 0.0011 belief error 71 mm | from rest wins 0.25 falls 0.00 grip 0.39 | lr 4.3e-5 kl 0.0125 std 0.25 simtime 73%
+24.7 min it 184 steps 4.52M | practice wins 0.263 falls 0.022 grip 0.42 lift 0.109 (1338) reward 0.0016 belief error 72 mm | from rest wins 0.24 falls 0.00 grip 0.36 | lr 4.3e-5 kl 0.0129 std 0.25 simtime 73%
+26.7 min it 199 steps 4.89M | practice wins 0.255 falls 0.017 grip 0.45 lift 0.111 (1351) reward 0.0012 belief error 72 mm | from rest wins 0.25 falls 0.00 grip 0.39 | lr 4.3e-5 kl 0.0150 std 0.25 simtime 73%
+28.8 min it 214 steps 5.26M | practice wins 0.287 falls 0.020 grip 0.46 lift 0.119 (1382) reward 0.0024 belief error 73 mm | from rest wins 0.19 falls 0.02 grip 0.38 | lr 4.3e-5 kl 0.0118 std 0.25 simtime 73%
+30.8 min it 229 steps 5.63M | practice wins 0.323 falls 0.014 grip 0.48 lift 0.130 (1405) reward 0.0049 belief error 69 mm | from rest wins 0.21 falls 0.00 grip 0.30 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 73%
+32.8 min it 244 steps 6.00M | practice wins 0.342 falls 0.027 grip 0.50 lift 0.134 (1414) reward 0.0053 belief error 72 mm | from rest wins 0.22 falls 0.01 grip 0.31 | lr 4.3e-5 kl 0.0130 std 0.25 simtime 73%
+34.9 min it 259 steps 6.37M | practice wins 0.313 falls 0.015 grip 0.46 lift 0.122 (1424) reward 0.0048 belief error 73 mm | from rest wins 0.30 falls 0.00 grip 0.38 | lr 4.3e-5 kl 0.0125 std 0.25 simtime 73%
+36.9 min it 274 steps 6.73M | practice wins 0.357 falls 0.016 grip 0.50 lift 0.139 (1440) reward 0.0071 belief error 72 mm | from rest wins 0.22 falls 0.00 grip 0.36 | lr 4.3e-5 kl 0.0142 std 0.25 simtime 73%
+38.9 min it 289 steps 7.10M | practice wins 0.360 falls 0.015 grip 0.51 lift 0.139 (1479) reward 0.0074 belief error 73 mm | from rest wins 0.22 falls 0.01 grip 0.38 | lr 4.3e-5 kl 0.0123 std 0.25 simtime 73%
+40.9 min it 304 steps 7.47M | practice wins 0.365 falls 0.017 grip 0.50 lift 0.140 (1451) reward 0.0073 belief error 70 mm | from rest wins 0.30 falls 0.00 grip 0.38 | lr 4.3e-5 kl 0.0148 std 0.25 simtime 73%
+43.0 min it 319 steps 7.84M | practice wins 0.384 falls 0.015 grip 0.50 lift 0.144 (1506) reward 0.0092 belief error 70 mm | from rest wins 0.31 falls 0.00 grip 0.39 | lr 4.3e-5 kl 0.0134 std 0.25 simtime 73%
+45.0 min it 334 steps 8.21M | practice wins 0.360 falls 0.013 grip 0.50 lift 0.137 (1477) reward 0.0078 belief error 75 mm | from rest wins 0.32 falls 0.01 grip 0.42 | lr 4.3e-5 kl 0.0118 std 0.25 simtime 73%
+47.0 min it 349 steps 8.58M | practice wins 0.381 falls 0.015 grip 0.51 lift 0.145 (1504) reward 0.0093 belief error 73 mm | from rest wins 0.24 falls 0.00 grip 0.40 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 73%
+49.1 min it 364 steps 8.95M | practice wins 0.401 falls 0.011 grip 0.52 lift 0.151 (1512) reward 0.0103 belief error 72 mm | from rest wins 0.26 falls 0.00 grip 0.44 | lr 4.3e-5 kl 0.0150 std 0.25 simtime 73%
+51.1 min it 379 steps 9.31M | practice wins 0.410 falls 0.005 grip 0.54 lift 0.156 (1528) reward 0.0109 belief error 71 mm | from rest wins 0.24 falls 0.00 grip 0.36 | lr 4.3e-5 kl 0.0155 std 0.25 simtime 73%
+53.1 min it 394 steps 9.68M | practice wins 0.391 falls 0.009 grip 0.53 lift 0.153 (1528) reward 0.0103 belief error 70 mm | from rest wins 0.35 falls 0.00 grip 0.47 | lr 4.3e-5 kl 0.0130 std 0.25 simtime 73%
+55.1 min it 409 steps 10.05M | practice wins 0.436 falls 0.008 grip 0.55 lift 0.166 (1592) reward 0.0131 belief error 72 mm | from rest wins 0.35 falls 0.01 grip 0.50 | lr 4.3e-5 kl 0.0127 std 0.25 simtime 73%
+57.1 min it 424 steps 10.42M | practice wins 0.438 falls 0.013 grip 0.56 lift 0.168 (1574) reward 0.0131 belief error 71 mm | from rest wins 0.29 falls 0.00 grip 0.37 | lr 4.3e-5 kl 0.0119 std 0.25 simtime 73%
+59.2 min it 439 steps 10.79M | practice wins 0.425 falls 0.007 grip 0.55 lift 0.165 (1588) reward 0.0127 belief error 73 mm | from rest wins 0.27 falls 0.01 grip 0.36 | lr 4.3e-5 kl 0.0116 std 0.25 simtime 73%
+61.2 min it 454 steps 11.16M | practice wins 0.437 falls 0.008 grip 0.55 lift 0.168 (1610) reward 0.0136 belief error 73 mm | from rest wins 0.32 falls 0.00 grip 0.46 | lr 4.3e-5 kl 0.0140 std 0.25 simtime 73%
+63.2 min it 469 steps 11.53M | practice wins 0.452 falls 0.006 grip 0.58 lift 0.177 (1610) reward 0.0145 belief error 72 mm | from rest wins 0.37 falls 0.00 grip 0.44 | lr 4.3e-5 kl 0.0118 std 0.25 simtime 73%
+65.2 min it 484 steps 11.89M | practice wins 0.438 falls 0.014 grip 0.57 lift 0.169 (1595) reward 0.0132 belief error 74 mm | from rest wins 0.38 falls 0.00 grip 0.48 | lr 4.3e-5 kl 0.0128 std 0.25 simtime 73%
+67.3 min it 499 steps 12.26M | practice wins 0.435 falls 0.016 grip 0.56 lift 0.169 (1612) reward 0.0134 belief error 74 mm | from rest wins 0.35 falls 0.00 grip 0.50 | lr 4.3e-5 kl 0.0120 std 0.25 simtime 73%
+69.3 min it 514 steps 12.63M | practice wins 0.440 falls 0.017 grip 0.57 lift 0.173 (1627) reward 0.0138 belief error 75 mm | from rest wins 0.38 falls 0.00 grip 0.47 | lr 4.3e-5 kl 0.0103 std 0.25 simtime 73%
+71.3 min it 529 steps 13.00M | practice wins 0.469 falls 0.016 grip 0.58 lift 0.182 (1655) reward 0.0157 belief error 75 mm | from rest wins 0.52 falls 0.00 grip 0.60 | lr 4.3e-5 kl 0.0147 std 0.25 simtime 73%
+73.4 min it 544 steps 13.37M | practice wins 0.493 falls 0.015 grip 0.62 lift 0.193 (1703) reward 0.0174 belief error 74 mm | from rest wins 0.45 falls 0.00 grip 0.50 | lr 4.3e-5 kl 0.0125 std 0.25 simtime 73%
+75.4 min it 559 steps 13.74M | practice wins 0.501 falls 0.018 grip 0.62 lift 0.196 (1701) reward 0.0178 belief error 74 mm | from rest wins 0.45 falls 0.00 grip 0.52 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 73%
+77.5 min it 574 steps 14.11M | practice wins 0.496 falls 0.018 grip 0.60 lift 0.194 (1675) reward 0.0169 belief error 75 mm | from rest wins 0.37 falls 0.01 grip 0.54 | lr 4.3e-5 kl 0.0107 std 0.25 simtime 73%
+79.5 min it 589 steps 14.48M | practice wins 0.493 falls 0.015 grip 0.61 lift 0.195 (1721) reward 0.0175 belief error 77 mm | from rest wins 0.48 falls 0.00 grip 0.54 | lr 4.3e-5 kl 0.0129 std 0.25 simtime 73%
+81.6 min it 604 steps 14.84M | practice wins 0.522 falls 0.018 grip 0.64 lift 0.204 (1751) reward 0.0196 belief error 77 mm | from rest wins 0.45 falls 0.01 grip 0.56 | lr 4.3e-5 kl 0.0111 std 0.25 simtime 73%
+83.6 min it 619 steps 15.21M | practice wins 0.549 falls 0.011 grip 0.65 lift 0.213 (1829) reward 0.0224 belief error 75 mm | from rest wins 0.46 falls 0.00 grip 0.53 | lr 4.3e-5 kl 0.0132 std 0.25 simtime 73%
+85.6 min it 634 steps 15.58M | practice wins 0.564 falls 0.009 grip 0.65 lift 0.220 (1833) reward 0.0235 belief error 75 mm | from rest wins 0.49 falls 0.00 grip 0.59 | lr 4.3e-5 kl 0.0126 std 0.25 simtime 73%
+87.7 min it 649 steps 15.95M | practice wins 0.548 falls 0.009 grip 0.66 lift 0.217 (1816) reward 0.0226 belief error 76 mm | from rest wins 0.50 falls 0.00 grip 0.58 | lr 4.3e-5 kl 0.0114 std 0.25 simtime 73%
+89.7 min it 664 steps 16.32M | practice wins 0.545 falls 0.010 grip 0.65 lift 0.216 (1785) reward 0.0217 belief error 75 mm | from rest wins 0.52 falls 0.00 grip 0.60 | lr 4.3e-5 kl 0.0124 std 0.25 simtime 73%
+91.8 min it 679 steps 16.69M | practice wins 0.556 falls 0.010 grip 0.66 lift 0.221 (1817) reward 0.0231 belief error 73 mm | from rest wins 0.50 falls 0.00 grip 0.65 | lr 4.3e-5 kl 0.0104 std 0.25 simtime 73%
+93.8 min it 694 steps 17.06M | practice wins 0.537 falls 0.008 grip 0.65 lift 0.214 (1802) reward 0.0217 belief error 77 mm | from rest wins 0.50 falls 0.00 grip 0.58 | lr 4.3e-5 kl 0.0106 std 0.25 simtime 73%
+95.8 min it 709 steps 17.42M | practice wins 0.556 falls 0.010 grip 0.67 lift 0.221 (1843) reward 0.0233 belief error 75 mm | from rest wins 0.48 falls 0.02 grip 0.60 | lr 4.3e-5 kl 0.0101 std 0.25 simtime 73%
+97.9 min it 724 steps 17.79M | practice wins 0.556 falls 0.011 grip 0.65 lift 0.221 (1844) reward 0.0238 belief error 76 mm | from rest wins 0.56 falls 0.01 grip 0.67 | lr 4.3e-5 kl 0.0114 std 0.25 simtime 74%
+99.9 min it 739 steps 18.16M | practice wins 0.562 falls 0.019 grip 0.66 lift 0.228 (1855) reward 0.0239 belief error 77 mm | from rest wins 0.44 falls 0.02 grip 0.57 | lr 4.3e-5 kl 0.0113 std 0.25 simtime 74%
+102.0 min it 754 steps 18.53M | practice wins 0.564 falls 0.009 grip 0.67 lift 0.230 (1878) reward 0.0245 belief error 76 mm | from rest wins 0.58 falls 0.00 grip 0.67 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 74%
+104.0 min it 769 steps 18.90M | practice wins 0.572 falls 0.014 grip 0.67 lift 0.233 (1883) reward 0.0250 belief error 76 mm | from rest wins 0.63 falls 0.00 grip 0.68 | lr 4.3e-5 kl 0.0128 std 0.25 simtime 74%
+106.1 min it 784 steps 19.27M | practice wins 0.572 falls 0.011 grip 0.69 lift 0.235 (1868) reward 0.0249 belief error 76 mm | from rest wins 0.59 falls 0.01 grip 0.71 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 74%
+108.1 min it 799 steps 19.64M | practice wins 0.549 falls 0.010 grip 0.66 lift 0.225 (1848) reward 0.0232 belief error 77 mm | from rest wins 0.62 falls 0.00 grip 0.67 | lr 4.3e-5 kl 0.0111 std 0.25 simtime 74%
+110.1 min it 814 steps 20.00M | practice wins 0.587 falls 0.009 grip 0.67 lift 0.240 (1950) reward 0.0271 belief error 75 mm | from rest wins 0.61 falls 0.01 grip 0.67 | lr 4.3e-5 kl 0.0105 std 0.25 simtime 74%
+112.1 min it 829 steps 20.37M | practice wins 0.571 falls 0.008 grip 0.67 lift 0.236 (1900) reward 0.0252 belief error 76 mm | from rest wins 0.63 falls 0.00 grip 0.69 | lr 4.3e-5 kl 0.0098 std 0.25 simtime 74%
+114.2 min it 844 steps 20.74M | practice wins 0.572 falls 0.012 grip 0.68 lift 0.238 (1888) reward 0.0251 belief error 79 mm | from rest wins 0.66 falls 0.00 grip 0.71 | lr 4.3e-5 kl 0.0098 std 0.25 simtime 74%
+116.2 min it 859 steps 21.11M | practice wins 0.564 falls 0.016 grip 0.68 lift 0.233 (1894) reward 0.0249 belief error 78 mm | from rest wins 0.62 falls 0.00 grip 0.74 | lr 4.3e-5 kl 0.0123 std 0.25 simtime 74%
+118.3 min it 874 steps 21.48M | practice wins 0.596 falls 0.011 grip 0.71 lift 0.247 (1965) reward 0.0281 belief error 76 mm | from rest wins 0.70 falls 0.00 grip 0.76 | lr 4.3e-5 kl 0.0099 std 0.25 simtime 74%
+120.3 min it 889 steps 21.85M | practice wins 0.627 falls 0.008 grip 0.73 lift 0.257 (2025) reward 0.0310 belief error 76 mm | from rest wins 0.64 falls 0.00 grip 0.75 | lr 4.3e-5 kl 0.0118 std 0.25 simtime 74%
+122.4 min it 904 steps 22.22M | practice wins 0.607 falls 0.005 grip 0.70 lift 0.247 (1979) reward 0.0291 belief error 77 mm | from rest wins 0.66 falls 0.00 grip 0.73 | lr 4.3e-5 kl 0.0116 std 0.25 simtime 74%
+124.4 min it 919 steps 22.59M | practice wins 0.652 falls 0.007 grip 0.75 lift 0.268 (2081) reward 0.0341 belief error 73 mm | from rest wins 0.61 falls 0.00 grip 0.71 | lr 4.3e-5 kl 0.0108 std 0.25 simtime 74%
+126.5 min it 934 steps 22.95M | practice wins 0.619 falls 0.008 grip 0.71 lift 0.254 (2004) reward 0.0305 belief error 76 mm | from rest wins 0.69 falls 0.00 grip 0.78 | lr 4.3e-5 kl 0.0093 std 0.25 simtime 74%
+128.5 min it 949 steps 23.32M | practice wins 0.648 falls 0.005 grip 0.73 lift 0.265 (2134) reward 0.0348 belief error 74 mm | from rest wins 0.67 falls 0.00 grip 0.74 | lr 4.3e-5 kl 0.0113 std 0.25 simtime 74%
+130.6 min it 964 steps 23.69M | practice wins 0.632 falls 0.006 grip 0.73 lift 0.259 (2062) reward 0.0324 belief error 75 mm | from rest wins 0.73 falls 0.01 grip 0.80 | lr 4.3e-5 kl 0.0109 std 0.25 simtime 74%
+132.6 min it 979 steps 24.06M | practice wins 0.641 falls 0.004 grip 0.73 lift 0.265 (2090) reward 0.0339 belief error 76 mm | from rest wins 0.68 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0106 std 0.25 simtime 74%
+134.7 min it 994 steps 24.43M | practice wins 0.654 falls 0.004 grip 0.74 lift 0.273 (2113) reward 0.0350 belief error 77 mm | from rest wins 0.73 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0113 std 0.25 simtime 74%
+136.7 min it 1009 steps 24.80M | practice wins 0.621 falls 0.005 grip 0.71 lift 0.257 (2071) reward 0.0317 belief error 77 mm | from rest wins 0.68 falls 0.00 grip 0.74 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 74%
+138.8 min it 1024 steps 25.17M | practice wins 0.630 falls 0.006 grip 0.71 lift 0.262 (2092) reward 0.0334 belief error 78 mm | from rest wins 0.74 falls 0.01 grip 0.78 | lr 4.3e-5 kl 0.0098 std 0.25 simtime 74%
+140.9 min it 1039 steps 25.53M | practice wins 0.664 falls 0.004 grip 0.75 lift 0.277 (2158) reward 0.0367 belief error 75 mm | from rest wins 0.74 falls 0.00 grip 0.78 | lr 4.3e-5 kl 0.0127 std 0.25 simtime 74%
+143.0 min it 1054 steps 25.90M | practice wins 0.641 falls 0.010 grip 0.72 lift 0.268 (2128) reward 0.0344 belief error 80 mm | from rest wins 0.70 falls 0.01 grip 0.73 | lr 4.3e-5 kl 0.0100 std 0.25 simtime 74%
+145.1 min it 1069 steps 26.27M | practice wins 0.655 falls 0.007 grip 0.74 lift 0.271 (2146) reward 0.0357 belief error 78 mm | from rest wins 0.77 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0097 std 0.25 simtime 74%
+147.2 min it 1084 steps 26.64M | practice wins 0.643 falls 0.006 grip 0.73 lift 0.267 (2136) reward 0.0345 belief error 79 mm | from rest wins 0.80 falls 0.00 grip 0.86 | lr 4.3e-5 kl 0.0122 std 0.25 simtime 74%
+149.2 min it 1099 steps 27.01M | practice wins 0.666 falls 0.005 grip 0.74 lift 0.277 (2169) reward 0.0369 belief error 77 mm | from rest wins 0.77 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0116 std 0.25 simtime 74%
+151.3 min it 1114 steps 27.38M | practice wins 0.658 falls 0.006 grip 0.76 lift 0.276 (2192) reward 0.0368 belief error 76 mm | from rest wins 0.73 falls 0.00 grip 0.82 | lr 4.3e-5 kl 0.0126 std 0.25 simtime 74%
+153.4 min it 1129 steps 27.75M | practice wins 0.673 falls 0.005 grip 0.77 lift 0.283 (2227) reward 0.0387 belief error 78 mm | from rest wins 0.75 falls 0.00 grip 0.82 | lr 4.3e-5 kl 0.0100 std 0.25 simtime 74%
+155.4 min it 1144 steps 28.11M | practice wins 0.681 falls 0.008 grip 0.76 lift 0.282 (2217) reward 0.0386 belief error 79 mm | from rest wins 0.71 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0110 std 0.25 simtime 74%
+157.5 min it 1159 steps 28.48M | practice wins 0.670 falls 0.005 grip 0.76 lift 0.279 (2220) reward 0.0385 belief error 78 mm | from rest wins 0.76 falls 0.00 grip 0.79 | lr 4.3e-5 kl 0.0111 std 0.25 simtime 74%
+159.6 min it 1174 steps 28.85M | practice wins 0.679 falls 0.005 grip 0.77 lift 0.282 (2248) reward 0.0397 belief error 79 mm | from rest wins 0.74 falls 0.00 grip 0.81 | lr 4.3e-5 kl 0.0100 std 0.25 simtime 74%
+161.7 min it 1189 steps 29.22M | practice wins 0.692 falls 0.004 grip 0.77 lift 0.287 (2268) reward 0.0406 belief error 79 mm | from rest wins 0.79 falls 0.01 grip 0.83 | lr 4.3e-5 kl 0.0113 std 0.25 simtime 74%
+163.7 min it 1204 steps 29.59M | practice wins 0.671 falls 0.007 grip 0.76 lift 0.279 (2252) reward 0.0389 belief error 79 mm | from rest wins 0.80 falls 0.01 grip 0.84 | lr 4.3e-5 kl 0.0121 std 0.25 simtime 74%
+165.8 min it 1219 steps 29.96M | practice wins 0.700 falls 0.003 grip 0.77 lift 0.291 (2306) reward 0.0420 belief error 77 mm | from rest wins 0.78 falls 0.00 grip 0.85 | lr 4.3e-5 kl 0.0118 std 0.25 simtime 74%
+167.9 min it 1234 steps 30.33M | practice wins 0.703 falls 0.001 grip 0.78 lift 0.294 (2308) reward 0.0428 belief error 79 mm | from rest wins 0.78 falls 0.00 grip 0.86 | lr 4.3e-5 kl 0.0106 std 0.25 simtime 74%
+170.0 min it 1249 steps 30.70M | practice wins 0.699 falls 0.002 grip 0.77 lift 0.292 (2270) reward 0.0415 belief error 77 mm | from rest wins 0.78 falls 0.02 grip 0.84 | lr 4.3e-5 kl 0.0125 std 0.25 simtime 74%
+172.1 min it 1264 steps 31.06M | practice wins 0.720 falls 0.005 grip 0.79 lift 0.300 (2365) reward 0.0449 belief error 77 mm | from rest wins 0.78 falls 0.00 grip 0.84 | lr 4.3e-5 kl 0.0104 std 0.25 simtime 74%
+174.2 min it 1279 steps 31.43M | practice wins 0.701 falls 0.004 grip 0.78 lift 0.294 (2323) reward 0.0427 belief error 77 mm | from rest wins 0.68 falls 0.00 grip 0.74 | lr 4.3e-5 kl 0.0093 std 0.25 simtime 74%
+176.3 min it 1294 steps 31.80M | practice wins 0.710 falls 0.002 grip 0.78 lift 0.296 (2298) reward 0.0432 belief error 78 mm | from rest wins 0.77 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0108 std 0.25 simtime 74%
+178.3 min it 1309 steps 32.17M | practice wins 0.698 falls 0.004 grip 0.78 lift 0.293 (2311) reward 0.0425 belief error 79 mm | from rest wins 0.77 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0108 std 0.25 simtime 74%
+180.4 min it 1324 steps 32.54M | practice wins 0.697 falls 0.004 grip 0.77 lift 0.292 (2335) reward 0.0428 belief error 76 mm | from rest wins 0.80 falls 0.00 grip 0.85 | lr 4.3e-5 kl 0.0120 std 0.26 simtime 74%
+182.5 min it 1339 steps 32.91M | practice wins 0.700 falls 0.003 grip 0.78 lift 0.297 (2341) reward 0.0435 belief error 79 mm | from rest wins 0.76 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0124 std 0.26 simtime 75%
+184.6 min it 1354 steps 33.28M | practice wins 0.712 falls 0.002 grip 0.79 lift 0.299 (2379) reward 0.0448 belief error 78 mm | from rest wins 0.70 falls 0.00 grip 0.78 | lr 4.3e-5 kl 0.0103 std 0.26 simtime 75%
+186.7 min it 1369 steps 33.64M | practice wins 0.711 falls 0.002 grip 0.79 lift 0.299 (2371) reward 0.0447 belief error 78 mm | from rest wins 0.84 falls 0.00 grip 0.88 | lr 4.3e-5 kl 0.0102 std 0.26 simtime 75%
+188.7 min it 1384 steps 34.01M | practice wins 0.718 falls 0.002 grip 0.80 lift 0.307 (2393) reward 0.0458 belief error 79 mm | from rest wins 0.81 falls 0.00 grip 0.86 | lr 4.3e-5 kl 0.0123 std 0.26 simtime 75%
+190.8 min it 1399 steps 34.38M | practice wins 0.704 falls 0.002 grip 0.79 lift 0.300 (2376) reward 0.0442 belief error 78 mm | from rest wins 0.82 falls 0.00 grip 0.85 | lr 4.3e-5 kl 0.0095 std 0.26 simtime 75%
+192.9 min it 1414 steps 34.75M | practice wins 0.709 falls 0.002 grip 0.80 lift 0.305 (2400) reward 0.0452 belief error 80 mm | from rest wins 0.74 falls 0.00 grip 0.80 | lr 4.3e-5 kl 0.0105 std 0.26 simtime 75%
+195.0 min it 1429 steps 35.12M | practice wins 0.715 falls 0.003 grip 0.79 lift 0.305 (2377) reward 0.0452 belief error 81 mm | from rest wins 0.79 falls 0.00 grip 0.81 | lr 4.3e-5 kl 0.0101 std 0.26 simtime 75%
+197.1 min it 1444 steps 35.49M | practice wins 0.723 falls 0.002 grip 0.80 lift 0.311 (2455) reward 0.0478 belief error 78 mm | from rest wins 0.76 falls 0.01 grip 0.81 | lr 4.3e-5 kl 0.0112 std 0.26 simtime 75%
+199.2 min it 1459 steps 35.86M | practice wins 0.709 falls 0.004 grip 0.80 lift 0.305 (2391) reward 0.0447 belief error 81 mm | from rest wins 0.80 falls 0.00 grip 0.85 | lr 4.3e-5 kl 0.0107 std 0.26 simtime 75%
+201.3 min it 1474 steps 36.23M | practice wins 0.731 falls 0.006 grip 0.80 lift 0.312 (2483) reward 0.0486 belief error 79 mm | from rest wins 0.72 falls 0.02 grip 0.86 | lr 4.3e-5 kl 0.0095 std 0.26 simtime 75%
+203.4 min it 1489 steps 36.59M | practice wins 0.746 falls 0.003 grip 0.83 lift 0.317 (2493) reward 0.0504 belief error 77 mm | from rest wins 0.78 falls 0.01 grip 0.87 | lr 4.3e-5 kl 0.0120 std 0.26 simtime 75%
+205.5 min it 1504 steps 36.96M | practice wins 0.717 falls 0.005 grip 0.80 lift 0.305 (2430) reward 0.0464 belief error 80 mm | from rest wins 0.70 falls 0.00 grip 0.78 | lr 4.3e-5 kl 0.0117 std 0.26 simtime 75%
+207.6 min it 1519 steps 37.33M | practice wins 0.738 falls 0.003 grip 0.81 lift 0.314 (2473) reward 0.0495 belief error 81 mm | from rest wins 0.77 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0107 std 0.26 simtime 75%
+209.7 min it 1534 steps 37.70M | practice wins 0.742 falls 0.002 grip 0.82 lift 0.316 (2534) reward 0.0507 belief error 77 mm | from rest wins 0.80 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0116 std 0.26 simtime 75%
+211.8 min it 1549 steps 38.07M | practice wins 0.730 falls 0.002 grip 0.81 lift 0.313 (2467) reward 0.0484 belief error 78 mm | from rest wins 0.78 falls 0.02 grip 0.83 | lr 4.3e-5 kl 0.0098 std 0.26 simtime 75%
+213.9 min it 1564 steps 38.44M | practice wins 0.752 falls 0.002 grip 0.83 lift 0.322 (2581) reward 0.0528 belief error 79 mm | from rest wins 0.74 falls 0.01 grip 0.82 | lr 4.3e-5 kl 0.0111 std 0.26 simtime 75%
+216.0 min it 1579 steps 38.81M | practice wins 0.746 falls 0.002 grip 0.82 lift 0.320 (2544) reward 0.0514 belief error 79 mm | from rest wins 0.75 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0107 std 0.26 simtime 75%
+218.0 min it 1594 steps 39.17M | practice wins 0.764 falls 0.001 grip 0.83 lift 0.322 (2606) reward 0.0546 belief error 77 mm | from rest wins 0.77 falls 0.00 grip 0.89 | lr 4.3e-5 kl 0.0130 std 0.26 simtime 75%
+220.1 min it 1609 steps 39.54M | practice wins 0.755 falls 0.001 grip 0.83 lift 0.323 (2602) reward 0.0537 belief error 78 mm | from rest wins 0.76 falls 0.01 grip 0.84 | lr 4.3e-5 kl 0.0129 std 0.26 simtime 75%
+222.2 min it 1624 steps 39.91M | practice wins 0.762 falls 0.001 grip 0.84 lift 0.325 (2589) reward 0.0541 belief error 76 mm | from rest wins 0.79 falls 0.00 grip 0.82 | lr 4.3e-5 kl 0.0119 std 0.26 simtime 75%
+224.3 min it 1639 steps 40.28M | practice wins 0.767 falls 0.001 grip 0.84 lift 0.327 (2675) reward 0.0565 belief error 77 mm | from rest wins 0.84 falls 0.00 grip 0.86 | lr 4.3e-5 kl 0.0116 std 0.26 simtime 75%
+226.3 min it 1654 steps 40.65M | practice wins 0.757 falls 0.002 grip 0.82 lift 0.324 (2607) reward 0.0541 belief error 78 mm | from rest wins 0.78 falls 0.00 grip 0.87 | lr 4.3e-5 kl 0.0118 std 0.26 simtime 75%
+228.4 min it 1669 steps 41.02M | practice wins 0.760 falls 0.000 grip 0.83 lift 0.327 (2609) reward 0.0544 belief error 78 mm | from rest wins 0.73 falls 0.00 grip 0.83 | lr 4.3e-5 kl 0.0140 std 0.26 simtime 75%
