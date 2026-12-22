@@ -291,10 +291,14 @@ export class Lowpass2 {
 // Liljencrants-Fant glottal flow derivative, parameterised by Rd (Fant 1995).
 // The closed form for alpha and E0 follows the Pink Trombone implementation
 // (Neil Thapen, MIT licence), which uses the same LF equations.
-export function lfShape(Rd, returnPhase = 1) {
+// room > 0 (SOURCE_KNOBS.returnRoom): a lax pulse (high Rd) with a short return phase closes at Te near or after the end of
+// the period, and the flow then stops with a jump. The return phase Ta gets as long as needed so that room x Ta fits after Te:
+// 1 - Te = room x Ta, solved for Ra (Te is linear in Ra). A pulse that has the room already is not changed.
+export function lfShape(Rd, returnPhase = 1, room = 0) {
   Rd = Math.min(2.7, Math.max(0.3, Rd))
-  const Ra = Math.max(0.002, (-0.01 + 0.048 * Rd) * returnPhase)
   const Rk = 0.224 + 0.118 * Rd
+  let Ra = Math.max(0.002, (-0.01 + 0.048 * Rd) * returnPhase)
+  if (room > 0) Ra = Math.max(Ra, ((0.22 * Rd * (1 + Rk)) / (Rk * (0.5 + 1.2 * Rk)) - 1) / ((2 * (1 + Rk)) / Rk - room))
   const Rg = ((Rk / 4) * (0.5 + 1.2 * Rk)) / (0.11 * Rd - Ra * (0.5 + 1.2 * Rk))
   const Ta = Ra
   const Tp = 1 / (2 * Rg)
@@ -334,6 +338,7 @@ export const SOURCE_KNOBS = {
   jitterLow: 0, // extra jitter at low voicing (soft syllables, offsets): jitter x (1 + jitterLow (1 - voicing))
   creakF0: 0.84, // creak starts below this share of the voice's f0 (only voices with a creak field)
   rdMin: 0.3,
+  returnRoom: 0, // time constants of the LF return phase that must fit between closure and the end of the period (lfShape room; 3 = 95 % closed)
   hfNoise: 0, // aperiodic voice component: high-passed noise at this level re the pulse, in the open phase (flow-gated)
   hfHz: 2000, // corner of the second-order high-pass on hfNoise
   hfFloor: 0.2, // share of hfNoise in the closed phase
@@ -366,6 +371,7 @@ export const SOURCE_KNOB_RANGES = {
   jitterLow: [0, 3],
   creakF0: [0.7, 0.95],
   rdMin: [0.3, 0.6],
+  returnRoom: [0, 4],
   hfNoise: [0, 1],
   hfHz: [500, 5000],
   hfFloor: [0, 1],
@@ -472,7 +478,7 @@ export class Glottis {
       this.periodF0 = Math.max(30, this.f0 * j * pmul * Math.pow(2, (c * this.sk.drift) / 1.732 / 1200))
     } else this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander) * pmul)
     this.periodAmp = Math.max(0.2, 1 + g.shimmer * this.rng() + cs) * amul
-    this.shape = lfShape(Math.max(this.sk.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale)
+    this.shape = lfShape(Math.max(this.sk.rdMin, Rd), VOICE_KNOBS.returnPhase * this.returnScale, this.sk.returnRoom)
     this.shape.Tp = Math.PI / this.shape.omega
   }
   // Returns the source sample; this.openness is the open-phase gate (0..1).

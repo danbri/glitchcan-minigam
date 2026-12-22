@@ -144,6 +144,9 @@ export const GESTURE_KNOBS = {
   // corBody: /t d n s z/ move the tongue body (mode weights) this share towards the IH shape until their release; with a
   // tip bump alone F2 at the release is the vowel's (locus slope 0.97; bdl 0.53): no coronal locus.
   corBody: 0,
+  // /th/ into /r/ (2026-12-22; docs/geckopeach-pulse-20261222.md): the tip first opens where it is and moves back to the /r/ place this many
+  // seconds later. With one command it slid back along the palate nearly closed under full pressure: a pulse of noise. 0 = off (the old rule).
+  rTipWait: 0,
 }
 // Movement plan and targets of /l r w y/ (2026-12-22; docs/geckopeach-round2-20261222.md). Keys: the sound (l, r, w, y) plus
 //   On      factor on the lead of the closing gesture before the segment (1 = the rule)
@@ -194,7 +197,7 @@ export const GESTURE_KNOB_RANGES = {
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelV: [0, 100], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
-  lFit: [0, 1.2], rFit: [0, 1.2], relLead: [0, 1.2], corBody: [0, 0.8],
+  lFit: [0, 1.2], rFit: [0, 1.2], relLead: [0, 1.2], corBody: [0, 0.8], rTipWait: [0, 0.06],
 }
 // Allophone of a liquid segment (LIQUID_KNOBS).
 function liquidAllo(s) {
@@ -869,7 +872,10 @@ function planRules(phrases, voice, table, opts = {}) {
     const plG = c.manner !== 'stop' || c.flap ? 1 : c.place === 'alveolar' ? (c.voiced ? K.dGain : K.tGain) * (coda0 ? K.tdCoda : 1) : s.p === 'K' ? K.kGain : s.p === 'B' ? K.bGain : 1
     // andRel (VOWEL_KNOBS; skill "Weak a"): release noise and transient of the /d/ of "and" before a medial "a".
     const andG = VK.andRel !== 1 && s.p === 'D' && s.word.text.toLowerCase() === 'and' && s.next && s.next.word !== s.word && aMed(s.next, s) ? VK.andRel : 1
-    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG * andG
+    // /t d/ into /r l/ of the same word (relR, relDR, relL): the tip goes to the liquid's place without opening, so the channel stays under 0.1 cm^2 under full
+    // pressure for 20 ms and more; the release gain is fitted to the 5 ms of a release into a vowel. docs/geckopeach-pulse-20261222.md.
+    const liqG = c.manner === 'stop' && c.place === 'alveolar' && !c.flap && s.next && s.next.word === s.word ? (s.next.p === 'R' ? (c.voiced ? K.relDR : K.relR) : s.next.p === 'L' ? K.relL : 1) : 1
+    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG * andG * liqG
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -914,7 +920,7 @@ function planRules(phrases, voice, table, opts = {}) {
       const noiseS = {
         fricGain: c.flap ? 0 : relG,
         ...spec,
-        burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * andG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+        burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * andG * liqG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
       }
       if (own > 0) add(t0 + own, 2, { s: noiseS })
       add(t0, 2, {
@@ -1103,7 +1109,13 @@ function planRules(phrases, voice, table, opts = {}) {
         // After a /t/ with a VOT (votCR) the /r/ tip gesture is that stop's release: it starts at the release, or the
         // /t/ closure held through the VOT and /tr/ kept no aspiration.
         const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
-        close(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), rT)
+        const rAt = vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03)
+        if (GK.rTipWait > 0 && pcl && s.prev.p === 'TH' && s.prev.phrase === s.phrase) {
+          const { tipPlace, tipDeg, ...rest } = rT
+          close(rAt, rest)
+          add(t0, 2, { a: { tipDeg: 0 } })
+          add(t0 + GK.rTipWait, 2, { a: { tipPlace, tipDeg } })
+        } else close(rAt, rT)
         // After /k g/ the tongue root moves when the closure has opened (as the /l/ body).
         if (rBusy) add(t0 + GK.lVelarGap, 2, { a: { bodyPlace: AK.rBodyPlace, bodyDeg: AK.rBodyDeg } })
         open(tOff, rel({ ...relLips, tipDeg: 0, ...(AK.rBodyDeg > 0 ? { bodyDeg: 0 } : {}) }))
