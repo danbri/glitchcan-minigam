@@ -73,8 +73,10 @@ export function stopsFor(site, sample) {
   if (site.mode === 6) {
     stops.land = { eye: [0, 1.22, 9.05], target: [-0.2, 2.39, -1] }
     stops.ground = { eye: [-4.03, 1.53, 5.26], target: [0.39, 2.15, 0.13] }
-    stops.gate = { eye: [-0.24, 1.21, 5.34], target: [0.84, 1.83, 0.25] }
+    stops.gate = { eye: [-0.1, 1.255, 6.36], target: [0.21, 1.79, 0.36] }
     stops.lanterns = { eye: [-1.4, 3.91, 12.84], target: [0, 3.71, 0] }
+    stops.ana = { eye: [0.08, 1.46, 2.78], target: [-0.89, 1.535, 2.76] }
+    stops.flight = { eye: [2.13, 1.35, 4.21], target: [-0.89, 0.72, 2.78] }
     stops.people = { eye: [0.1, 1.47, 0.48], target: [-2.3, 1.35, 1.47] }
   } else if (city) {
     stops.land = { eye: [0, 62, 303], target: [0, 35, 0] }
