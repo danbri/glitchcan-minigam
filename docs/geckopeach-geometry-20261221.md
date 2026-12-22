@@ -18,12 +18,12 @@ Data, scripts, tables, clips: https://github.com/danbri/glitchcan-minigam/tree/m
    +1.17 +- 0.55). The mean of the six cells that were run is -0.59 +- 0.49 (fresh) and +0.04 +- 0.49 (ARCTIC). UTMOS22 does not change (+0.012 +- 0.008, +0.014 +- 0.009).
 3. During this work the man voice changed on master (release repairs and a joint step of about 350 values, 16.0 to 9.3 % word errors). In that voice the new tract gives no words
    (CTC loss -0.021 +- 0.022 and +0.022 +- 0.015 on two screen sets) and a small UTMOS22 gain (+0.007 +- 0.017, +0.046 +- 0.013).
-4. So a correct F4 changes the sound quality; for the words the gain in clean speech of the old voice did not repeat in the present voice. This agrees
+4. So a correct F4 changes the sound quality; for the words, the gain in clean speech of the old voice did not repeat in the present voice (CTC loss, screen sentences). This agrees
    with the replacement test (words need only 0-2.5 kHz).
 5. The other three voices, and the man without the new field, are byte-identical to master.
 
 Caution: "too weak at 3-3.5 kHz" is a comparison with ONE speaker. A second real man has the same level there as the engine
-(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md, section 3). The F4 frequency has better support: the means of 45 men.
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md, section 3). The F4 frequency has better support: means of 32 to 42 men per vowel.
 The sections 2 to 8 are about the man voice of 2026-12-21 (commit 0507a5f53); section 9 is about the present one.
 
 ## 2. The F4 difference: 3.6-3.97 kHz in the closed form, 3.7-4.5 kHz by Burg
@@ -259,8 +259,8 @@ to within 2.9 % (section 4) but not the band levels, so for each voice test this
 - UTMOS22 is one model. No person has listened yet. A listening test is the best next check.
 - The screens used 40 + 40 sentences and 1 or 2 noise seeds; 20 variants were compared, so the best one is selected with some luck.
 - bdl's vowels still have more energy than the engine's at 2.5-4 kHz in back rounded vowels (OW -14 to -25 dB).
-- Not tested: a change of the velum place or of the nose with the longer tract (the nose scales with the tract, 10.6 cm now), and the
-  geometry together with the release and locus repairs (`relLead`, `corBody`) of the audit.
+- Not tested: a change of the velum place or of the nose with the longer tract (the nose scales with the tract, 10.6 cm now), and a
+  joint step of the consonant levels and vowel shapes in the new tract. The new tract with the present man voice was only screened (section 9), not confirmed.
 
 ## 12. How to run again
 

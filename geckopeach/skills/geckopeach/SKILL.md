@@ -1903,9 +1903,9 @@ look worse there and the last ones look better than they are (winner's curse). T
 |---|---|---|
 | Harvard 1-3, 5-6 | `harness/sentences.py` | tuning and 30 held-out (chart); used |
 | Harvard 4, 7-20 (150) | `research/largeset-20261216/sentences.json` | the confirm set to 2026-12-21; now a SCREEN set only |
-| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2) and the release repairs on 2026-12-22 (5 to 8): rotate after about 10 |
+| Harvard 21-35 (150) | `research/freshset-20261221/sentences.json` | the NEW confirm set; used for the check below, then 4 adoption decisions by 2026-12-21 evening (dh2 2, avoiced 2) and the release repairs on 2026-12-22 (5 to 8; and 1 candidate that failed, man168): rotate after about 10 |
 | Harvard 36-72 (370) | not written out (`make-sets.py` reads the 720-sentence parquet) | unused; the next rotation. List 46 #10 repeats an earlier sentence |
-| CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | unused before; harder text (names, quotes); 2 start with "a" |
+| CMU ARCTIC, 100 prompts | `research/freshset-20261221/arctic.json` | used with Harvard 21-35 since 2026-12-21 (last: man168, failed); harder text (names, quotes); 2 start with "a" |
 | CMU ARCTIC, the other ~500 unused | `make-sets.py` | unused |
 
 - Check before you use a set: `scripts/make-sets.py` searches every text file under geckopeach/ and docs/ (and .json.gz)
