@@ -107,7 +107,7 @@ from the listener on purpose, so do not show it on a page.
 ## Retrain when
 
 Any change to: the shape model in articulators.js (and the same change in the WGSL in gpu-fit.js),
-tract lengths (voices.js AND TRACT_CM in tools/train-vowels.mjs), a voice's `pharynx` (and PHARYNX there), reflections or losses in tract-core.js,
+tract lengths (voices.js AND TRACT_CM in tools/train-vowels.mjs), a tract geometry (GEOMETRIES in articulators.js; train-vowels.mjs --geometry), a voice's `pharynx` (and PHARYNX there), reflections or losses in tract-core.js,
 section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minute) and check.mjs.
 
 ## Faults already found (do not reintroduce)
@@ -1831,7 +1831,7 @@ Record: docs/geckopeach-physics-20261221.md
   0.51, 0.53). `GESTURE_KNOBS.corBody` 0.4-0.6 (body towards IH until the release): 0.60-0.45 and 0.61-0.45.
 - **Do not blame the articulator speed.** At bdl's phone times the vowels reach their targets as bdl's do. Minimum jerk with the
   same event times is worse: the planner must send arrival times first.
-- **F4 is not fitted**: 3.7 kHz in front vowels, 4.15-4.5 kHz in the others; bdl 3.26-3.46 kHz in all. 3-3.5 kHz is 13-38 dB weak, by
+- **F4 is not fitted** (done as a test voice: "Tract geometry"): 3.7 kHz in front vowels, 4.15-4.5 kHz in the others; bdl 3.26-3.46 kHz in all. 3-3.5 kHz is 13-38 dB weak, by
   vowel. Closed form: 17.2 cm, larynx tube 2.6-3.0 cm, piriform branch 4-5 sections, 6 modes, F4 in the fit. The piriform
   branch is 6 sections (2.19 cm, zero at 4.0 kHz) by rounding, not 2.05 cm.
 - The velum shuts 124 ms into the next vowel: `CONS_KNOBS.nvLead` (test 0.04). `NASAL_KNOBS.piston` 1: nostril radiation load.
@@ -1856,6 +1856,36 @@ clips `research/release3-20261221/`.
   line search along the fitted direction, then drop the knobs with no effect. About 2 h of one core for the man. Fit with one intercept per sentence.
 - `scripts/run.py`, `table.py` (screen: loss, WER, UTMOS22, cached by render fingerprint), `conf.py` + `confirm.sh` (four judges), `adoptcheck.py`
   (voices.js renders = judged renders). The engine source of the worktree is the base: do not edit voices.js while a run reads it.
+
+## Tract geometry (2026-12-22)
+
+Record: docs/geckopeach-geometry-20261221.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md); scripts, tables, clips
+`research/geometry-20261221/`.
+
+**NOT adopted.** `man168` (16.8 cm, larynx tube 3.0 cm, F4 in the vowel fit) is a test voice in voices.js for listening. It puts F4 right (3.24-3.68 kHz, was
+3.67-4.53) and halves the 3-3.5 kHz fault (-22 to -11 dB re bdl), but the four-judge rule failed on the man of 2026-12-21 (Moonshine telephone +2.50 +- 1.12) and
+on the present man it gives no words (loss -0.021 +- 0.022, +0.022 +- 0.015) and UTMOS22 +0.007 +- 0.017, +0.046 +- 0.013. F4 is sound quality, not words.
+Before more work here: a second real man (one other man has the engine's level at 3-3.5 kHz), and a joint step in the new tract (levels were fitted at 15.6 cm).
+
+- **How.** `GEOMETRIES` in `src/articulators.js`: tract length, larynx tube, piriform branch, mode rows, closed-glottis reflection `rg`,
+  `viscous`, `outGain`. voices.js `geometry: 'man168'` selects one together with the vowel table of the same name in `data/vowels.json`. A voice
+  without the field is byte-identical to before (`same.mjs`). `geometryOf(voice)` is the only reader; pass its result to
+  `sectionsFor`, `shapeDiameters`, `formantsCPU` (`{ ...DEFAULTS, geom }`), `VoiceCore` and the WGSL kernel, or the closed form is of another tube.
+- **More shape modes without a planner change:** the planner sends 4 weights; `modes` maps them to 6 cosines (4 rows = SVD of the 12
+  vowels fitted freely). As good as 6 free weights.
+- **Retrain:** `node geckopeach/tools/train-vowels.mjs --geometry <name>` (target F4 from `data/hillenbrand1995-means.json` `f4`; log-area pull
+  0.002 towards the group's own shapes keeps neighbours as near as before). A new geometry also needs a row in `GEOM_FIT` there.
+- **F4 by Burg is not F4 in back vowels of the old tube.** The real F4 (3.85-3.97 kHz) is 11-35 dB weaker than the larynx-tube resonance
+  at 4.5-4.7 kHz, and Burg takes that one. Look at the closed-form peaks with their levels.
+- **Target each vowel's own mean F4 (Hillenbrand), not one constant.** 3400 Hz everywhere (as bdl) cost 0.05-0.09 UTMOS22, the means 0.02-0.04.
+- **`viscous` belongs to the geometry.** It is a loss per cm in narrow sections, so a longer larynx tube needs less (0.0015 against 0.003).
+  UTMOS22 likes the narrower formants that this gives (B1 66 Hz); real speech may not. Check B1 and B2.
+- `shapeOffsets` of a voice are added to the geometry's table (vowelsFor); the man's carry over within 1.2 % (modes nearly the same).
+- Obstruent places are fractions of the tract, so the cavities scale; /th/ and /dh/ levels moved 5-8 dB towards bdl, the others within 2.5 dB. Setting
+  s, t, d, dh back to the old levels gave nothing.
+- The 3-3.5 kHz band is still 11 dB weak (was 22), OW 21 dB: not an F4 matter any more; look at the source and the lips.
+- Not done: woman (F4 10-20 % high in back vowels), boy and girl (16-50 % high in back vowels, 5-15 % in front ones); record, section 9.
 
 ## Held-out set rotation (2026-12-21)
 

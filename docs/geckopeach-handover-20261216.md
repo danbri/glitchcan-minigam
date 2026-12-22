@@ -244,7 +244,7 @@ Findings:
    upper-band noise at bdl's level, openR, Rd with stress, man Rd 0.5 on 50 sentences. UTMOS22 fell for every step
    towards the real aperiodicity; noise cost Parakeet tel. Only lead left: man Rd 0.5 for intelligibility (HuBERT clean
    -2.8 +- 1.3, UTMOS22 -0.024 +- 0.006). Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source2-20261221.md
-5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test.
+5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test (now a voice of its own, `man168`: item 10).
 6. Learned control (the larger step): fit the engine to real recordings (CMU ARCTIC) or to a neural teacher (Kokoro,
    Apache-2.0) frame by frame with the GPU fit, then train a small text-to-control model. The ceiling test showed:
    with a real speaker's timing and the best mouth shape per sound, WER is 47 % against 4 % for the recording, so rules
@@ -317,6 +317,8 @@ Findings:
 10. 2026-12-22: START HERE for new work: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md
    (confirmed and refuted findings, the new rule for changes, next steps). The man voice now has the release and tongue repair and a
    joint step of about 350 values: 16.0 to 9.3 % word errors on 100 unused sentences, four judges. Leads 4 and 6 above are out of date.
+   Tract geometry with a correct F4 (16.8 cm, `man168`): built, NOT adopted (no gain in words, one cell worse by 2.2 SE); it is the voice
+   "man, longer throat (test)" on the hub and the bench, for a listening test. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md
 
 ## 8. Limits to expect
 

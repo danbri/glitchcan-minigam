@@ -9,7 +9,20 @@ Data, scripts, tables, clips: https://github.com/danbri/glitchcan-minigam/tree/m
 
 ## 1. Short answer
 
-@@SHORT@@
+**Not adopted. The new tract `man168` is a second, selectable voice for a listening test ("man, longer throat (test)" on the pages).**
+
+1. Measured: the longer tract with a real larynx tube moves the energy to the correct place. F4 of the man goes from 3.67-4.53 kHz to 3.24-3.68 kHz (bdl
+   3.26-3.46). The mean difference to bdl at 3-3.5 kHz goes from -22 to -11 dB. So it repairs one half of the band fault, not all of it.
+2. Measured: the confirmation failed. On the 150 fresh sentences Moonshine in the telephone band is worse by 2.50 +- 1.12 points (2.2 SE), and the rule
+   permits no such cell. @@MEAN@@ UTMOS22 does not change (+0.012 +- 0.008, +0.014 +- 0.009).
+3. During this work the man voice changed on master (release repairs and a joint step of about 350 values, 16.0 to 9.3 % word errors). In that voice the new tract gives no words
+   (CTC loss -0.021 +- 0.022 and +0.022 +- 0.015 on two screen sets) and a small UTMOS22 gain (+0.007 +- 0.017, +0.046 +- 0.013).
+4. So F4 is a question of sound quality and not of words. This agrees with the replacement test (words need only 0-2.5 kHz).
+5. The other three voices, and the man without the new field, are byte-identical to master.
+
+Caution: "too weak at 3-3.5 kHz" is a comparison with ONE speaker. A second real man has the same level there as the engine
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md, section 3). The F4 frequency has better support: the means of 45 men.
+The sections 2 to 8 are about the man voice of 2026-12-21 (commit 0507a5f53); section 9 is about the present one.
 
 ## 2. The F4 difference: 3.6-3.97 kHz in the closed form, 3.7-4.5 kHz by Burg
 
@@ -141,9 +154,18 @@ What the screens showed:
   on ARCTIC aa. So the geometry itself is neutral for UTMOS22, and it passes the limit of -0.05 with both values.
 - No gain from Rd, the return phase, breath noise, the piriform area, or a narrower larynx tube (0.4-0.5 cm: UTMOS22 -0.09).
 
-## 7. Confirmation
+## 7. Confirmation (man voice of 2026-12-21 against the same voice in man168)
+
+Fixed before the run: one candidate (`loss/final.json`), Harvard lists 21-35 (150 sentences) and 100 CMU ARCTIC prompts, clean and telephone, **3 noise
+seeds per sentence**. Word error rate, %; change in points +- paired bootstrap SE over sentences. The container restarted during the
+judging; the run continued with the same renders and no clip was judged two times.
 
 @@CONFIRM@@
+
+- **The rule fails** because of Moonshine, telephone, fresh set. With 16 cells, one cell over 2 SE can occur by chance, but the rule was fixed before the run.
+- Moonshine splits: clean is better by 3.2 and 2.6 points, telephone is worse by 2.5 and 1.0. The telephone filter of the test ends near 3.4 kHz, and the new
+  tract puts F4 at that edge. This is a possible cause (an inference; it was not tested).
+- **Whisper small was not run.** It needs about three hours on this shared machine, and it could not change the decision.
 
 ## 8. Obstruents, voice bar, level
 
@@ -167,7 +189,36 @@ The largest moves are /th/ (-8.5 dB, towards bdl), /dh/ (-4.6 dB, now 2 dB under
 "Levels 2" puts /s/, /t/, /d/ and /dh/ back to the levels of the present man. It did not change the loss (difference 0.002) and gave UTMOS22 +0.002 and
 -0.015 on the two sets, so no level knob was changed.
 
-## 9. The other three voices
+## 9. The same tract with the present man voice (2026-12-22)
+
+`VOICES.man168` = the present man (`voice-man.js`) with `geometry: 'man168'`. The joint step also moved the vowel shapes (`shapeOffsets`). These offsets are added to
+the man168 table: the 4 modes are nearly the same, and F1-F3 agree with the present man within 1.2 % RMS (`newman.mjs`; without the offsets 3.9 %).
+
+Screen, 40 + 40 sentences, 2 noise seeds, change against the present man:
+
+| set | loss, present man | w2v2 clean | w2v2 tel | hubert clean | hubert tel | all four | UTMOS22 (present man) |
+|---|---|---|---|---|---|---|---|
+| old 150 | 0.274 | +0.001 +- 0.044 | -0.033 +- 0.036 | -0.026 +- 0.020 | -0.026 +- 0.034 | **-0.021 +- 0.022** | **+0.007 +- 0.017** (3.858) |
+| ARCTIC aa | 0.254 | +0.053 +- 0.019 | +0.023 +- 0.023 | -0.005 +- 0.020 | +0.018 +- 0.020 | **+0.022 +- 0.015** | **+0.046 +- 0.013** (3.748) |
+
+No gain in words, so no confirm set was used for it. The spectrum changes as before: F4 in back and central vowels 3.98-4.50 -> 3.26-3.57 kHz; 3-3.5 kHz re bdl -19.0 -> -8.1 dB
+(`f4-newman.txt`, `f4-newman168.txt`). In man168 /s/ is 2.5 dB and /t/ 2.1 dB louder re the vowel (`obstruents-newman.txt`), and /s/ was already 12 dB louder than
+bdl's. The consonant levels of the present man were fitted in the 15.6 cm tract. So a fair test of this tract needs its own joint step.
+
+Listen, present man against the test voice (same text, same peak level):
+
+| sentence | man | man168 |
+|---|---|---|
+| The birch canoe slid on the smooth planks. | [1 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-1-before.mp3) | [1 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-1-after.mp3) |
+| Four hours of steady work faced us. | [2 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-2-before.mp3) | [2 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-2-after.mp3) |
+| A large size in stockings is hard to sell. | [3 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-3-before.mp3) | [3 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-3-after.mp3) |
+| We are open every Monday evening. | [4 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-4-before.mp3) | [4 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-4-after.mp3) |
+| She called his name many times. | [5 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-5-before.mp3) | [5 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-5-after.mp3) |
+| You must be home by noon, or all the food will be cold. | [6 man](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-6-before.mp3) | [6 man168](https://danbri.github.io/glitchcan-minigam/geckopeach/research/geometry-20261221/clips/new-man/man-6-after.mp3) |
+
+The pairs of the judged voice of 2026-12-21 are in `clips/2026-12-21-man`. Live: choose "man, longer throat (test)" at https://danbri.github.io/glitchcan-minigam/geckopeach/ or https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html .
+
+## 10. The other three voices
 
 Closed form at the trained shapes (`others.mjs`, `others.txt`) against the F4 means of the Hillenbrand groups. Nothing was changed.
 
@@ -186,20 +237,20 @@ inference, not a test). The boy and girl also have the warp `pharynx` 0.906; the
 piriform length is in steps of 0.36 cm, 3 % of the tract. Set `viscous` again for each voice. In the old man's tube, F4 in the fit alone moved F4
 to within 2.9 % (section 4) but not the band levels, so for each voice test this simpler step first and look at the bands, not only at F4.
 
-## 10. Limits
+## 11. Limits
 
 - One reference speaker (bdl) for the spectrum; the F4 means are of 32 to 42 men in h-V-d words.
-- UTMOS22 is one model. The owner has not listened yet. A listening test is the best next check.
+- UTMOS22 is one model. No person has listened yet. A listening test is the best next check.
 - The screens used 40 + 40 sentences and 1 or 2 noise seeds; 20 variants were compared, so the best one is selected with some luck.
 - bdl's vowels still have more energy than the engine's at 2.5-4 kHz in back rounded vowels (OW -14 to -25 dB).
 - Not tested: a change of the velum place or of the nose with the longer tract (the nose scales with the tract, 10.6 cm now), and the
   geometry together with the release and locus repairs (`relLead`, `corBody`) of the audit.
 
-## 11. How to run again
+## 12. How to run again
 
     cd geckopeach/research/geometry-20261221
     node f4settle.mjs <dir>; python3 f4settle.py <dir>                      # section 2
-    node fitgeo.mjs out.json 'g5h|g3h'; node traingeo.mjs g5h                # closed form; candidate -> cand/
+    node newman.mjs; node fitgeo.mjs out.json 'g5h|g3h'; node traingeo.mjs g5h                # closed form; candidate -> cand/
     node ../../tools/train-vowels.mjs --geometry man168; node smooth.mjs man man168; node same.mjs
     node render48.mjs <refdir> <out> g5h; python3 ../physics-20261221/bdlform.py <out> x.json <out>/ref.json; python3 ../physics-20261221/f4.py bdl.json x.json
     cd loss; python3 screen.py run 0 1 v9.json aa 40 2; python3 screen.py report v9.json aa 40 2

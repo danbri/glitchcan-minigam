@@ -10,7 +10,7 @@ start point for the next session. Work that still runs is marked "running" (stat
 | Likelihood score, map of 374 knobs, one joint step | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md |
 | Physics audit of the engine source | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-physics-20261221.md |
 | Release and tongue repair | branch wip/geckopeach-release3 (running) |
-| Tract shape with a correct fourth resonance | branch wip/geckopeach-geometry (running) |
+| Tract shape with a correct fourth resonance: built, not adopted, test voice `man168` | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-geometry-20261221.md |
 | Combined man setting | https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/combo-20261222 (running) |
 
 ## 1. Is the project on track?
