@@ -1,0 +1,8 @@
+job ana-eyes-practice seed 3 minutes 270 commit f35eac3568395d805f79f29fcf23bef98ad9e1b4
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+teacher, two old images: wins 85.0 % (85 of 100) | falls 0.0 % | grip 88.0 % | belief error 59 mm, level error at the rim 35 mm | hand to core 23 mm | descents 1.52
+3.1 min it 88 steps 0.41M attention seed 3 | copy error 0.054 belief error (rms) 67 mm | from rest, wide retina only: wins 86.0 % (86 of 100) | falls 1.0 % | grip 94.0 % | belief error 41 mm, level error at the rim 24 mm | hand to core 26 mm | descents 1.75
+6.3 min it 176 steps 0.81M attention seed 3 | copy error 0.052 belief error (rms) 62 mm | from rest, wide retina only: wins 84.0 % (84 of 100) | falls 1.0 % | grip 89.0 % | belief error 41 mm, level error at the rim 24 mm | hand to core 23 mm | descents 1.74
+9.4 min it 263 steps 1.21M attention seed 3 | copy error 0.043 belief error (rms) 58 mm | from rest, wide retina only: wins 91.0 % (91 of 100) | falls 0.0 % | grip 95.0 % | belief error 34 mm, level error at the rim 19 mm | hand to core 21 mm | descents 1.58
+12.6 min it 351 steps 1.62M attention seed 3 | copy error 0.037 belief error (rms) 53 mm | from rest, wide retina only: wins 91.0 % (91 of 100) | falls 0.0 % | grip 93.0 % | belief error 33 mm, level error at the rim 20 mm | hand to core 19 mm | descents 1.38

@@ -1,0 +1,10 @@
+job ana-eyes-practice seed 6 minutes 270 commit f35eac3568395d805f79f29fcf23bef98ad9e1b4
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+2.0 min it 28 steps 0.69M | practice wins 0.708 falls 0.016 grip 0.79 lift 0.326 (4548) reward 0.0472 belief error 92 mm | from rest wins 0.90 falls 0.00 grip 0.97 | lr 4.3e-5 kl 0.0102 std 0.26 simtime 70%
+4.1 min it 56 steps 1.38M | practice wins 0.693 falls 0.016 grip 0.78 lift 0.319 (4652) reward 0.0470 belief error 92 mm | from rest wins 0.89 falls 0.00 grip 0.92 | lr 4.3e-5 kl 0.0095 std 0.26 simtime 69%
+6.1 min it 84 steps 2.06M | practice wins 0.723 falls 0.014 grip 0.80 lift 0.333 (4901) reward 0.0525 belief error 92 mm | from rest wins 0.90 falls 0.00 grip 0.95 | lr 4.3e-5 kl 0.0096 std 0.26 simtime 69%
+8.2 min it 112 steps 2.75M | practice wins 0.737 falls 0.011 grip 0.82 lift 0.335 (4850) reward 0.0528 belief error 91 mm | from rest wins 0.88 falls 0.00 grip 0.90 | lr 4.3e-5 kl 0.0116 std 0.26 simtime 69%
+10.2 min it 140 steps 3.44M | practice wins 0.735 falls 0.009 grip 0.81 lift 0.333 (4917) reward 0.0537 belief error 93 mm | from rest wins 0.85 falls 0.00 grip 0.93 | lr 4.3e-5 kl 0.0102 std 0.26 simtime 69%
+12.3 min it 168 steps 4.13M | practice wins 0.746 falls 0.005 grip 0.82 lift 0.341 (5010) reward 0.0559 belief error 91 mm | from rest wins 0.92 falls 0.00 grip 0.93 | lr 4.3e-5 kl 0.0109 std 0.26 simtime 69%
+14.3 min it 196 steps 4.82M | practice wins 0.752 falls 0.006 grip 0.83 lift 0.347 (5144) reward 0.0580 belief error 92 mm | from rest wins 0.89 falls 0.00 grip 0.93 | lr 4.3e-5 kl 0.0107 std 0.26 simtime 69%
