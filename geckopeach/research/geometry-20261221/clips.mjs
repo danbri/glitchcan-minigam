@@ -1,4 +1,5 @@
-// Before/after clips of the man voice: 6 sentences, present tract and man168, 48 kHz WAV.  node clips.mjs <dir>; ffmpeg makes the MP3s
+// Before/after clips: 6 sentences, the man in his own tract (15.6 cm) and in man168, 48 kHz WAV.  node clips.mjs <dir>; ffmpeg makes the MP3s.
+// clips/2026-12-21-man was made with the man voice of 2026-12-21 (commit 0507a5f53, the judged pair); clips/new-man with the man voice of 2026-12-22.
 import { renderText } from '../../tools/render.mjs'
 import { writeWav } from '../../tools/analysis.mjs'
 import { VOICES } from '../../src/voices.js'

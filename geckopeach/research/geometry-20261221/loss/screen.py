@@ -36,7 +36,8 @@ else:
             try: r = json.loads(l)
             except ValueError: continue
             C[r['k']] = r['v']
-    for f in glob.glob(os.path.join(lossrun.WORK, 'fp-*.json')): FP.update(json.load(open(f)))
+    own = 'fp-%s-' % os.path.basename(vf)[:-5]  # the renders of this variant file win (the engine base can differ between files)
+    for f in sorted(glob.glob(os.path.join(lossrun.WORK, 'fp-*.json')), key=lambda f: os.path.basename(f).startswith(own)): FP.update(json.load(open(f)))
     V = json.load(open(vf))
     for s in ss:
         T = texts(s, n); I = [q for q in range(len(T)) if all('%s|%s|%d|%d' % (v, s, q, e) in FP for v in V for e in range(sd))]
