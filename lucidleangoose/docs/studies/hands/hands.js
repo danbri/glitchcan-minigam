@@ -4,7 +4,12 @@ import { figure, skin } from '../rummage/figure.js?v=4'
 import { FRAMES } from './hand-skin.js?v=2'
 import { PEOPLE } from '../rummage/people.js?v=3'
 import { orbit } from '../faces/orbit.js?v=1'
-let cam, drawn = 0
+import { personLight } from '../faces/light.js?v=1'
+import { bodyFace } from '../faces/body.js?v=10'
+import { Fibres } from '../faces/fibres.js?v=2'
+import { STARTS } from '../faces/expressions.js?v=1'
+let cam, drawn = 0, face = null, fibres = null, mood = 'Rest'
+const QUIET = new Float32Array(80)
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NB = 49, TOUCH = 588, CORD = 684, ANGLE = 956, THING = 1002, HIT = 1032, LINE = 1193, NT = 34, SIZE = LINE + 68 * 37
 // Links of the right and left hand: forearm, palm, then 4 fingers of 3 bones and the thumb.
@@ -20,9 +25,9 @@ const v3 = (a, o) => new T.Vector3(a[o], a[o + 1], a[o + 2]), M4 = (s, b) => { c
 const fingers = s => LINKS.map(l => [l[1], ...l.slice(2)].map(b => M4(s, b)))
 
 function build() {
-  gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.toneMapping = T.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap
+  gl = new T.WebGLRenderer({ canvas, antialias: true });
   scene = new T.Scene(); scene.background = new T.Color('#1b383b'); camera = new T.PerspectiveCamera(34, 1, .02, 20)
-  scene.add(new T.HemisphereLight('#f6f3f0', '#b8957f', 1.9)); const sun = new T.DirectionalLight('#ffe9d2', 3); sun.position.set(1.6, 2.6, 1.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -.45, right: .45, top: .45, bottom: -.45, near: .5, far: 5 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .003; sun.target.position.set(.35, 1.1, 0); scene.add(sun, sun.target)
+  personLight(gl, scene)
   const floor = new T.Mesh(new T.CircleGeometry(16, 64), new T.MeshStandardMaterial({ color: '#4d6f6c', roughness: .95 })); floor.rotation.x = -Math.PI / 2; scene.add(floor); world = new T.Group(); scene.add(world)
   const many = (g, m, n, order) => { const x = new T.InstancedMesh(g, m, n); x.frustumCulled = false; x.renderOrder = order; x.setColorAt(0, new T.Color()); world.add(x); return x }
   cords = many(new T.CylinderGeometry(1, 1, 1, 7), new T.MeshStandardMaterial({ roughness: .5 }), 68 * 11, 1); for (const m of [cords.material]) { m.depthWrite = true }
@@ -42,6 +47,7 @@ function draw() {
   const W = stage.clientWidth, H = stage.clientHeight, size = W + 'x' + H + plain; if (canvas.dataset.size !== size) { gl.setPixelRatio([Math.min(2, devicePixelRatio), 1, .7][plain]); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = size }
   const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; skin(mesh, s.subarray(0, 12 * NB), rest, h)
   const see = view.kind !== 'skin'; for (const m of mesh.material) { if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true } m.opacity = see ? view.kind === 'bones' ? .28 : .34 : 1; m.userData.cut ??= m.alphaTest; m.alphaTest = m.userData.cut * m.opacity; m.depthWrite = !see } mesh.castShadow = !see
+  if (face) { const { skin: hide, lash, hair, hard } = face.head, m = hide.material, red = view.kind === 'muscles'; if (hide.userData.see !== view.kind) { hide.userData.see = view.kind; Object.assign(m, { transparent: see, opacity: see ? .34 : 1, side: see ? T.FrontSide : T.DoubleSide, needsUpdate: true }); hide.renderOrder = see ? 3 : 0; lash.visible = !see; hard.visible = true; if (hair) hair.mesh.visible = hair.short.visible = !see; fibres.group.visible = red } }
   cords.visible = view.kind === 'muscles'; bones.visible = see
   if (cords.visible) { let n = 0; const c = new T.Color(); for (let i = 0; i < 68; i++) { const o = LINE + 37 * i, m = s[o], act = s[CORD + 4 * i]; c.lerpColors(CALM, HOT, Math.min(1, Math.sqrt(act))); const belly = m > 1 && s[CORD + 4 * i + 1] >= 0; for (let j = 0; j + 1 < m; j++) rod(cords, n++, v3(s, o + 1 + 3 * j), v3(s, o + 4 + 3 * j), (j === 0 && belly ? 3.4 : 1.15) * .001 * (1 + .5 * act), c) } cords.count = n; cords.instanceMatrix.needsUpdate = cords.instanceColor.needsUpdate = true }
   if (bones.visible) { let n = 0; for (const t of [0, 1]) { const [fore, palm] = LINKS[t], F = M4(s, fore), P = h[t][0], at = (m, x, y, z) => new T.Vector3(x, y, t ? -z : z).applyMatrix4(m), wr = rest[palm], el = rest[fore], y1 = wr[1] - el[1]
@@ -53,7 +59,7 @@ function draw() {
     bones.count = n; bones.instanceMatrix.needsUpdate = true }
   let n = 0; for (; n < s[HIT]; n++) { const o = HIT + 1 + 4 * n, r = Math.min(.007, .0016 + .0011 * Math.sqrt(s[o + 3])); dots.setMatrixAt(n, new T.Matrix4().makeScale(r, r, r).setPosition(s[o], s[o + 1], s[o + 2])) } dots.count = view.kind === 'skin' ? 0 : n; dots.instanceMatrix.needsUpdate = true
   things.forEach((g, i) => { const o = THING + 15 * i, kind = s[o]; g.visible = kind > 0; if (!kind) return; const [b, c] = g.children, r = s[o + 13], l = s[o + 14]; b.visible = kind === 5; c.visible = kind === 6; b.scale.setScalar(r); if (c.visible && c.userData.r !== r) { c.userData.r = r; c.geometry.dispose(); c.geometry = cup(r, l) } g.matrix.set(s[o + 4], s[o + 5], s[o + 6], s[o + 1], s[o + 7], s[o + 8], s[o + 9], s[o + 2], s[o + 10], s[o + 11], s[o + 12], s[o + 3], 0, 0, 0, 1); g.matrixWorldNeedsUpdate = true })
-  const at = performance.now(); cam.draw(Math.min(.1, (at - drawn) / 1000), W, H); drawn = at; gl.render(scene, camera)
+  const at = performance.now(); const dt = Math.min(.1, (at - drawn) / 1000); cam.draw(dt, W, H); drawn = at; if (face) { face.live(dt * (view.slow ? .2 : 1), s.subarray(0, 12 * NB), { act: QUIET, look: null, pop: 0, down: false }); if (fibres.group.visible) fibres.update(null) } gl.render(scene, camera)
 }
 // Touch map: the pad side and the back of one hand.
 const ink = $('#map').getContext('2d'), heat = f => f < .1 ? '#ffffff1c' : `hsl(${Math.max(0, 48 - 16 * Math.log2(1 + f))} 95% ${Math.min(62, 40 + 6 * Math.log2(1 + f))}%)`
@@ -88,9 +94,12 @@ const press = (list, on) => list.forEach(b => b.setAttribute('aria-pressed', on(
 function take(p) { for (const t of sides()) { pose[t] = p; w.hand_pose(t, p) } all('#wrist input').forEach(e => { delete e.dataset.mine }); marks() }
 const marks = () => { const s = sides(); press(all('[data-pose]'), b => s.every(t => pose[t] === +b.dataset.pose)); press(all('[data-hand]'), b => +b.dataset.hand === hand); press(all('[data-view]'), b => b.dataset.view === view.kind) }
 function person(n) { w.hand_who(n); who = PEOPLE[n]; rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.hand_rest(b, k))); now = read() }
-async function dress() { const m = await figure(who, rest, true); if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(m); world.scale.setScalar(who.len) }
+/** The muscle-driven face of ../faces/ on this body. An expression only sets muscle activation; the reflexes (lids, breath, gaze) go on. */
+function feel(name) { mood = name; if (face) face.reflex.extra = { ...STARTS[name] }; press(all('[data-mood]'), b => b.dataset.mood === name) }
+async function dress() { const m = await figure(who, rest, true), f = await bodyFace(m, who, rest).catch(e => { console.error(e); return null }); face = f; fibres = f && new Fibres(f.head); feel(mood); if (mesh) { world.remove(mesh); mesh.geometry.dispose() } mesh = m; world.add(m); world.scale.setScalar(who.len) }
 
 $('#poses').append(...[0, 7, 1, 2, 3, 4, 5, 6].map(i => { const b = Object.assign(document.createElement('button'), { textContent: POSES[i], onclick: () => take(i) }); b.dataset.pose = i; return b }))
+$('#moods').append(...Object.keys(STARTS).map(k => { const b = Object.assign(document.createElement('button'), { textContent: k, onclick: () => feel(k) }); b.dataset.mood = k; return b })); $('#see').onclick = () => { cam.show('face'); Object.assign(cam.view, { yaw: .35, pitch: .06 }) }
 const slider = (name, lo, hi, step, value) => { const l = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'range', min: lo, max: hi, step, value }); l.append(name, i, document.createElement('output')); return [l, i] }
 WRIST.forEach(([name, lo, hi], k) => { const [l, i] = slider(name, lo, hi, 1, 0); i.oninput = () => { i.dataset.mine = 1; for (const t of sides()) w.hand_wrist(t, k, +i.value) }; $('#wrist').append(l) })
 GROUPS.forEach(([name, is]) => { const [l, i] = slider(name, 0, 100, 1, 0), show = () => { i.nextElementSibling.value = i.value + ' %' }; show(); i.oninput = () => { show(); names.forEach((n, m) => { if (is(n)) for (const t of sides()) w.hand_drive(t, m, i.value / 100) }) }; $('#groups').append(l) })
@@ -104,10 +113,10 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); busy = tr
 function gaps() { const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, u = mesh.userData, P = mesh.geometry.attributes.position.array, o = { out: 0, in: 0, n: 0, mean: 0 }, inv = h.map(l => l.map(m => m.clone().invert())), v = new T.Vector3()
   for (let i = 0; i < u.n; i++) { for (let j = 0; j < 6; j++) { const b = u.bone[6 * i + j] - 45; if (b < 0 || b > 63 || u.wt[6 * i + j] < .9) continue; const t = b >> 5, q = b & 31; if (q < 1 || q > 15 || q === 13) continue; const f = FRAMES[q - 1]; let d = 1e9; for (const [m, g] of [[q, f]]) { v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv[t][m]); const y = Math.min(0, Math.max(-(g.long - (q % 3 === 0 ? g.thick : 0)) * k, v.y)); d = Math.hypot(v.x, v.y - y, v.z) - g.thick * k } d *= 1000 * who.len; o.n++; o.mean += Math.abs(d); if (d > o.out) { o.out = d; o.at = q } if (d < o.in) { o.in = d; o.atIn = q } } } o.mean /= o.n; return o }
 try {
-  build(); cam = orbit(T, canvas, camera, { yaw: .25, pitch: .42, far: .44, near: .1, face: .9, headSize: .13, fit: a => (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / a), pick: () => [mesh], head: () => new T.Vector3(.02, .06, 0).applyMatrix4(M4(now, 16)).multiplyScalar(who.len), body: () => { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, h = fingers(now), p = new T.Vector3(); for (const t of sides()) p.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); return p.multiplyScalar(who.len / sides().length) } }); $('#whole').onclick = () => cam.show('all'); const r = await fetch('hands.wasm?v=2'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+  build(); cam = orbit(T, canvas, camera, { yaw: .25, pitch: .42, far: .44, near: .1, face: .52, headSize: .13, fit: a => (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / a), pick: () => [mesh], head: () => new T.Vector3(.02, .06, 0).applyMatrix4(M4(now, 16)).multiplyScalar(who.len), body: () => { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, h = fingers(now), p = new T.Vector3(); for (const t of sides()) p.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); return p.multiplyScalar(who.len / sides().length) } }); $('#whole').onclick = () => cam.show('all'); const r = await fetch('hands.wasm?v=2'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
   const ask = new URLSearchParams(location.search), first = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === ask.get('who'))); person(first); $('#who').value = first
   { const p = w.hand_names(), n = w.hand_names_len(); names = new TextDecoder().decode(new Uint8Array(w.memory.buffer, p, n)).split('\n') } await dress()
   $('#who').onchange = async e => { const n = +e.target.value; e.target.disabled = true; says.textContent = 'Loading ' + PEOPLE[n].name; delete says.dataset.t; const keep = [...pose]; const old = who; try { const next = PEOPLE[n]; busy = true; person(n); await dress(); busy = false; keep.forEach((p, t) => w.hand_pose(t, p)); w.hand_tire(tire); zero() } catch (x) { console.warn(x); person(PEOPLE.indexOf(old)); await dress().catch(() => {}); e.target.value = PEOPLE.indexOf(old); w.hand_tire(tire); zero(); keep.forEach((p, t) => w.hand_pose(t, p)) } finally { busy = false; e.target.disabled = false } }
-  if (ask.get('view')) view.kind = ask.get('view'); if (ask.get('hand')) hand = { right: 0, left: 1 }[ask.get('hand')] ?? 2; const p = +ask.get('pose'); if (p) take(p); marks()
-  window.__hands = { cam, again, get plain() { return plain }, w, view, gaps, state: () => now, take, names }; requestAnimationFrame(frame)
+  if (ask.get('view')) view.kind = ask.get('view'); if (ask.get('hand')) hand = { right: 0, left: 1 }[ask.get('hand')] ?? 2; const p = +ask.get('pose'); if (p) take(p); if (STARTS[ask.get('face')]) feel(ask.get('face')); marks()
+  window.__hands = { get face() { return face }, feel, draw, cam, again, get plain() { return plain }, w, view, gaps, state: () => now, take, names }; requestAnimationFrame(frame)
 } catch (e) { console.error(e); says.textContent = 'This page could not start. It needs WebGL and WebAssembly.' }
