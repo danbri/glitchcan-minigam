@@ -4,13 +4,14 @@ import { unpack } from './face.js?v=5'
 import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=3'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=2'
 export { LEVELS }
-const here = new URL('.', import.meta.url)
+import { at } from './where.js'
+const here = import.meta.url
 const ribbon = n => { const p = [], I = []; for (let i = 0; i <= n; i++) { p.push(-1, i / n, 1, i / n); if (i < n) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3) } return [new T.Float32BufferAttribute(p, 2), I] }
 const float = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RGBAFormat, T.FloatType); t.needsUpdate = true; return t }
 function cube(d, n) { const t = new T.Data3DTexture(d, ...n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; return t }
 // lookup of a grid point i lies at texel i + 0.5
 const box = (lo, n, h) => [new T.Vector3(...lo.map(v => v - h / 2)), new T.Vector3(...n.map(v => v * h))]
-export const fields = async name => { const r = await fetch(new URL(name + '.hair.bin?v=2', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
+export const fields = async name => { const r = await fetch(at(name + '.hair.bin?v=2', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
 
 export async function makeHair(who, face, { level = 'near', most = level === 'near' ? 2 * FULL : FULL } = {}) {
   const t0 = performance.now(), f = await fields(who.name.toLowerCase()), t1 = performance.now(), g = (heal(face), groom(who, face, f, most)), S = g.S, t2 = performance.now(), motion = new Motion(g), volume = new Volume(g); volume.fill(g.rest); volume.light([[.6, .7, .3], [-.5, .4, -.7]])

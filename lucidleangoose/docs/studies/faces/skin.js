@@ -213,7 +213,7 @@ void skIndirect2(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in
   if (skIs > .5) { vec3 dx = dFdx(vFlesh.xyz), dy = dFdy(vFlesh.xyz), side = abs(cross(dx, dy)); vec2 q = side.x > side.y && side.x > side.z ? vFlesh.zy : side.z > side.y ? vFlesh.xy : vFlesh.xz, qx = dFdx(q), qy = dFdy(q); vec4 t = texture2D(tiny, q / 20. + self); vec2 g = (t.xy * 2. - 1.) * (.45 + .4 * age) * show.y * smoothstep(1.2, .2, length(fwidth(q)) * .5);
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; skN1 = skNs = normal = normalize(abs(det) * normal - sign(det) * (dot(g, qx) * r1 + dot(g, qy) * r2) * .001); skCav = mix(1., t.a, .4); }`)
         .replace('#include <lights_fragment_begin>', lights()) }
-    m.customProgramCacheKey = () => 'body' + light + !!m.map; m.needsUpdate = true })
+    m.userData.mean = mean.value; m.customProgramCacheKey = () => 'body' + light + !!m.map; m.needsUpdate = true })
 }
 /** Middle colour (linear) of a picture at the bare skin of the hands. */
 function middle(image, a, list) {
