@@ -1,0 +1,5 @@
+set 0:  12: 60 up 60 quiet  20: 60 up 37 quiet  30: 53 up 19 quiet  40: 38 up 10 quiet  50: 3 up 0 quiet  60: 1 up 0 quiet  70: 0 up 0 quiet
+set 1:  12: 60 up 60 quiet  20: 60 up 46 quiet  30: 59 up 37 quiet  40: 57 up 33 quiet  50: 48 up 25 quiet  60: 32 up 11 quiet  70: 6 up 0 quiet
+set 2:  12: 60 up 60 quiet  20: 59 up 59 quiet  30: 59 up 47 quiet  40: 58 up 49 quiet  50: 47 up 32 quiet  60: 12 up 5 quiet  70: 0 up 0 quiet
+set 3:  12: 60 up 60 quiet  20: 60 up 59 quiet  30: 59 up 48 quiet  40: 60 up 50 quiet  50: 52 up 30 quiet  60: 5 up 1 quiet  70: 0 up 0 quiet
+set 4:  12: 60 up 60 quiet  20: 60 up 60 quiet  30: 60 up 46 quiet  40: 59 up 46 quiet  50: 49 up 30 quiet  60: 8 up 2 quiet  70: 1 up 0 quiet

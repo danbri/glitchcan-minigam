@@ -1893,6 +1893,25 @@ the parent of db697b41, the first adoption of the day; "the parent of 4df6126e" 
   garbage at the old offset (harmless here, a syntax error). Judge cost per 4-voice run of 150 sentences, two conditions,
   two threads: Parakeet 10 min, Moonshine 5, HuBERT 15-20, Whisper small 36.
 
+## CTC loss, map of all knobs, joint step (2026-12-21)
+
+Record: docs/geckopeach-loss-20261221.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-loss-20261221.md);
+tool `tools/ctcloss.py`; scripts, map, settings, cache `research/loss-20261221/`. No default changed.
+
+- Score: -log P(correct text) per character from the logits of w2v2-base / hubert-large. On 10 known changes the sign is
+  right for 9 (WER of the same judges: 7), sum of z 20 against 12. Use w2v2-base (0.6 s of CPU per clip, a ninth of the four judges)
+  WITH UTMOS22: the loss does not see `hfNoise` or `accentPeakSyl`.
+- Map: move ALL knobs in each render (random signs, +- pairs) and regress, not one knob at a time: 374 slopes from 2000 renders. For
+  the loss the map explains 0.1 % of new variance (UTMOS22: 23 %), so NEVER adopt one knob from its rank: the first (UW shape, z 5.7)
+  did not repeat. Its shrunk joint direction does repeat.
+- Joint step (359 knobs, 0.3 step each on average), one test on Harvard 36-45 (now used): four judges -3.0 +- 0.6 points (the three
+  judges outside the loss -2.3 +- 0.7), UTMOS22 +0.146 +- 0.012, no cell worse. So the man was not at an optimum.
+- The word gain is in vowel shapes and consonants. The ACOUSTIC part gives no words and narrows B1 90 -> 56 Hz (UTMOS22 likes
+  that, real speech does not have it): leave it out (`settings-parts.json`, UTMOS22 +0.113 without it; screen sentences only).
+- Trap: a voice's `plan` overrides the global table for the knobs it holds, so knobs.mjs has no effect on them; `scripts/worker.mjs`
+  sets the plan. The reverse trap: `plan` cannot hold OMEGA, PLACE, DUR, VOWEL_MS, ACOUSTIC, LATERAL or render-time CONS knobs.
+- Trap: UTMOS22 alone as the target goes far outside the map and falls by 0.4 to 0.7. Clip steps, and search along the line.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

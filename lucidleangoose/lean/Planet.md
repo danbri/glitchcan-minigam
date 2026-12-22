@@ -16,7 +16,19 @@ inputs need separate checks.
 From the project root, `npm run verify:lean` built the proofs with Lean 4.36.0
 and matched all seven generated artifacts byte for byte. Running
 `lake env lean Axioms.lean` in this directory listed only `propext`,
-`Classical.choice` and `Quot.sound` for the 14 Planet theorems.
+`Classical.choice` and `Quot.sound` for the 20 Planet theorems.
+
+## Terrain cache
+
+For a base exponent of at least −7, level `i` uses slot
+`(i + baseExponent + 7) % 16`. Levels 0 through 15 have disjoint address
+ranges. If the base increases by one, the old level `i + 1` and the new
+level `i` share a slot. The same equality applies in reverse.
+
+Each slot holds a 99 × 99 grid. For x and z from 1 through 96, the slope
+reads at offsets ±1 and ±99 reach the intended neighbours in the same slot.
+These integer proofs cover the layout. The runtime still needs to check
+that the cached origin and sample spacing match before reusing data.
 
 ## Isolated compute check
 
@@ -49,3 +61,14 @@ const expected = rows.flatMap(([a,b,c,d]) => [
   solidGap(a,b,c,d), travelLimit(a,b), cover(c,d), Number(excludes(a,Math.abs(b),c,Math.abs(d)))
 ])
 ```
+
+## Pebble cuts
+
+`Planet.clip_plane` relates one interval clip in `bodyFS` to the plane
+inequality in `shape`. Substitute the current lower and upper ray parameters
+for lo and hi at each of the three cuts. The zero-slope case keeps the
+whole chord or rejects it. The theorem concerns the closed interval.
+The fragment shader deliberately discards zero-length tangencies. The
+ellipsoid intersection, choice of normals, texture, finite precision and
+the range march are outside this theorem. The browser test probes the
+Aster ground ray and measures the residual at the returned hit.

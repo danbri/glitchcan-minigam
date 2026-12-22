@@ -185,7 +185,8 @@ impl Sim {
         #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ]) -> f64 { let mut s = [0.0; 8]; for k in 0..NZ / 8 { for i in 0..8 { s[i] += a[8 * k + i] * b[8 * k + i]; } } s.iter().sum() }
         #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64) { for i in 0..NZ { v[i] += z[i] * s; } }
         for _ in 0..self.iters { for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
-            let (soft, bias) = if c.gap > 0.0 { (0.0, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.gap * c.k / e) };
+            // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
+            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.gap * c.k / e) };
             let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }

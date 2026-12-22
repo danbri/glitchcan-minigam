@@ -26,17 +26,39 @@ label{display:grid;grid-template-columns:84px 1fr 76px;align-items:center;gap:8p
 input{accent-color:var(--mint);width:100%}output{text-align:right;font-variant-numeric:tabular-nums}
 p{margin:6px 0;font-size:13px;color:#c4d6d2}a{color:var(--mint)}
 @media(min-width:900px){body{flex-direction:row}#panel{width:340px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+#tabs{position:sticky;top:-8px;background:var(--panel);padding:4px 0;z-index:1}#tabs button{flex:1}
+h2{font-size:14px;margin:12px 0 2px}#feel canvas{position:static;width:100%;height:auto;display:block;cursor:auto;border-radius:6px}#sight{image-rendering:pixelated;background:#000}
+.none{color:#ffcf9d}[hidden]{display:none!important}
 </style>
 <body>
 <div id="stage"><canvas aria-label="Ana stands on her own feet in 3D. Drag to turn the view. Pinch to zoom. Tap her to push her away from you."></canvas><p id="says" role="status">Loading</p></div>
 <div id="panel">
+<div class="row" id="tabs"><button id="tab-act" aria-pressed="true">Controls</button><button id="tab-feel" aria-pressed="false">Her senses</button></div>
+<div id="act">
 <div class="row"><button id="push">Push her away from me</button><button id="again">Stand up</button></div>
-<label>Push<input id="size" type="range" min="4" max="60" step="1" value="12"><output></output></label>
+<label>Push<input id="size" type="range" min="4" max="70" step="1" value="30"><output></output></label>
 <label>Strength<input id="strength" type="range" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
-<div class="row"><button id="muscles" aria-pressed="false">Show muscles</button><button id="slow" aria-pressed="false">Slow</button><button id="limp">Switch muscles off</button></div>
+<div class="row"><button id="steps" aria-pressed="true">Can step</button><button id="muscles" aria-pressed="false">Show muscles</button><button id="slow" aria-pressed="false">Slow</button><button id="limp">Switch muscles off</button></div>
 <p>Drag to turn the view. Pinch to zoom. Tap Ana to push her away from you.</p>
-<p>Nothing holds her up except her feet and 31 pairs of muscles. A reflex drives them. It is not a practised skill, and she cannot take a step yet, so a strong push makes her fall. After a fall the muscles relax. Press Stand up to start again. Her parts can pass through each other, and her fingers do not move.</p>
+<p>Nothing holds her up except her feet and 31 pairs of muscles. A reflex drives them. When a push is too strong for her feet, she steps to the place where she can stop, then brings her feet together again. Switch off Can step to compare. The reflex is designed and tuned, not a practised skill. A very strong push still makes her fall. After a fall the muscles relax. Press Stand up to start again. Her parts can pass through each other, and her fingers do not move.</p>
 <p>Show muscles: each pair is a red and a blue line at its joint; a thicker line works harder. The lines show drive, not anatomy. Orange dots are ground forces.</p>
 <p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/ana-push.md">Method, checks and limits</a></p>
 </div>
-<script src="ana.js?v=1" type="module"></script>
+<div id="feel" hidden>
+<div class="row"><button id="ball">Roll a ball past her</button></div>
+<h2>Sight</h2>
+<canvas id="sight" width="25" height="9" aria-label="Her two small pictures: a wide view on the left and a narrow view on the right"></canvas>
+<p>Two pictures of 12 by 9 pixels, wide and narrow, 10 each second, with noise and 0.1 s late. Each pixel carries only brightness and redness. She looks down, at the ground in front of her.</p>
+<h2>Feet and balance</h2>
+<canvas id="feet" aria-label="Pressure at four points under each foot, and the lean of her trunk"></canvas><p id="feet-says"></p>
+<h2>Skin</h2><p id="skin-says"></p>
+<h2>Muscles</h2>
+<p>Red and blue are the two muscles of each pair. A long bar is a high load. The white mark is the stretch: right of the line means longer than its best length.</p>
+<canvas id="pull" aria-label="Load and stretch of 31 muscle pairs"></canvas>
+<h2>Not built yet</h2>
+<p class="none">Hearing. Words. Breath, heartbeat and tiredness. Pain. Smell.</p>
+<h2>What uses these senses</h2>
+<p>The reflex that keeps her up reads her joints and her balance directly from the simulation, without noise or delay. It does not use sight or skin. The practice with the bin, which is still in progress, uses the senses above.</p>
+</div>
+</div>
+<script src="ana.js?v=3" type="module"></script>

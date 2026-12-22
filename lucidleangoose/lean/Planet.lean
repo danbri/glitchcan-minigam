@@ -2,8 +2,9 @@ import Js
 import March
 
 /-!
-Scalar terrain kernels shared by JavaScript and WGSL. Proofs use exact
-rational arithmetic. Both printers are trusted. The caller supplies distance,
+The JavaScript and WGSL terrain kernels use the same scalar expressions.
+Proofs use exact rationals for those expressions and integers for cache
+addresses. Both printers are trusted. The caller supplies distance,
 Lipschitz and error bounds, including a margin for floating-point error.
 -/
 namespace Planet
@@ -113,6 +114,92 @@ theorem cube_zero_free {f : Point → Rat} {sampleValue lip radius errorBound : 
   have inside : maxDistance center p ≤ radius := by unfold maxDistance; grind
   have := excludes_sign field nonneg error discard inside
   grind
+
+/-! Terrain cache. The base exponent starts at −7, with up to 16 consecutive levels. -/
+def terrainSlot (baseExponent : Int) (level : Nat) : Int :=
+  (level + baseExponent + 7) % 16
+
+theorem terrainSlot_range (baseExponent : Int) (level : Nat) (base : -7 ≤ baseExponent) :
+    0 ≤ level + baseExponent + 7 ∧
+    0 ≤ terrainSlot baseExponent level ∧ terrainSlot baseExponent level < 16 := by
+  unfold terrainSlot
+  omega
+
+theorem terrainSlot_injective (baseExponent : Int) (i j : Nat) (hi : i < 16) (hj : j < 16) :
+    terrainSlot baseExponent i = terrainSlot baseExponent j ↔ i = j := by
+  unfold terrainSlot
+  omega
+
+/-- A shared exponent keeps its slot when the window moves one level either way. -/
+theorem terrainSlot_shift (baseExponent : Int) (level : Nat) :
+    terrainSlot (baseExponent + 1) level = terrainSlot baseExponent (level + 1) := by
+  unfold terrainSlot
+  omega
+
+def terrainAddress (slot x z : Int) : Int := slot * (99 * 99) + z * 99 + x
+
+def inTerrainSlot (slot address : Int) : Prop :=
+  0 ≤ slot * (99 * 99) ∧ slot * (99 * 99) ≤ address ∧
+  address < (slot + 1) * (99 * 99) ∧ (slot + 1) * (99 * 99) ≤ 16 * (99 * 99)
+
+/-- Distinct active levels cannot address the same sample, even across the wrap. -/
+theorem terrainSlot_disjoint (baseExponent address : Int) (i j : Nat)
+    (hi : i < 16) (hj : j < 16) (distinct : i ≠ j)
+    (inside : inTerrainSlot (terrainSlot baseExponent i) address) :
+    ¬ inTerrainSlot (terrainSlot baseExponent j) address := by
+  intro overlap
+  apply distinct
+  apply (terrainSlot_injective baseExponent i j hi hj).mp
+  unfold inTerrainSlot at *
+  omega
+
+/-- All writes to the padded grid stay inside the physical slot. -/
+theorem terrainAddress_range (slot x z : Int) (hs : 0 ≤ slot ∧ slot < 16)
+    (hx : 0 ≤ x ∧ x < 99) (hz : 0 ≤ z ∧ z < 99) :
+    inTerrainSlot slot (terrainAddress slot x z) := by
+  unfold inTerrainSlot terrainAddress
+  omega
+
+/-- Each slope read at offset ±1 or ±99 reaches its intended neighbour in this slot. -/
+theorem terrainAddress_neighbour (slot x z dx dz : Int) (hs : 0 ≤ slot ∧ slot < 16)
+    (hx : 1 ≤ x ∧ x ≤ 96) (hz : 1 ≤ z ∧ z ≤ 96)
+    (hdx : -1 ≤ dx ∧ dx ≤ 1) (hdz : -1 ≤ dz ∧ dz ≤ 1) :
+    let a := terrainAddress slot x z + dx + dz * 99
+    a = terrainAddress slot (x + dx) (z + dz) ∧ inTerrainSlot slot a := by
+  have shift : terrainAddress slot x z + dx + dz * 99 =
+      terrainAddress slot (x + dx) (z + dz) := by unfold terrainAddress; omega
+  exact ⟨shift, shift.symm ▸ terrainAddress_range slot (x + dx) (z + dz) hs (by omega) (by omega)⟩
+
+/-- The rock visibility shader clips its ellipsoid chord to three half spaces.
+    For any existing interval, one clipping step keeps precisely the points
+    accepted by the corresponding plane of the signed proximity field.
+    f is the remaining plane offset and g the ray slope in unit rock space. -/
+theorem clip_plane (lo hi t f g : Rat) :
+    (if g < 0 then max lo (f/g) ≤ t ∧ t ≤ hi
+     else if 0 < g then lo ≤ t ∧ t ≤ min hi (f/g)
+     else lo ≤ t ∧ t ≤ hi ∧ 0 ≤ f) ↔
+    lo ≤ t ∧ t ≤ hi ∧ t*g ≤ f := by
+  by_cases neg : g < 0
+  · have cancel : f / g * g = f := by
+      rw [Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel g (by grind), Rat.mul_one]
+    have flip : f/g ≤ t ↔ t*g ≤ f := by
+      constructor
+      · intro h
+        have z := Rat.mul_le_mul_of_nonneg_right h (show 0 ≤ -g by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel] at z
+        grind
+      · intro h
+        apply Rat.le_of_mul_le_mul_right (c := -g) _ (by grind)
+        rw [Rat.mul_neg, Rat.mul_neg, cancel]
+        grind
+    grind
+  · by_cases pos : 0 < g
+    · have keep : t ≤ f/g ↔ t*g ≤ f := by
+        rw [← Rat.not_lt, Rat.div_lt_iff pos, Rat.not_lt]
+      grind
+    · have : g = 0 := by grind
+      subst g
+      simp [Rat.mul_zero]
 
 /-! The same expression trees feed both printers. -/
 def gapExpr : Js.E :=

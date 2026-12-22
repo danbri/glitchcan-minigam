@@ -1,7 +1,9 @@
-import {basis} from './planet-field.js'
-import {GRID,SIDE} from './planet-cache.js'
+import { basis } from './planet-field.js'
+import { GRID, SIDE } from './planet-cache.js'
 
-export const optics=basis+`
+export const optics =
+  basis +
+  `
 const amber=vec3f(1.,.68,.33);
 fn skyTone(ray:vec3f)->vec3f{
   let sun=pow(sat(dot(ray,F.sun.xyz)),5.);
@@ -56,7 +58,8 @@ fn saturn(d:vec3f,bg:vec3f,air:f32)->vec3f{
   let d=view(s.uv);
   let o=F.eye.xyz/R+vec3f(0,1,0);
   let b=dot(o,d);let edge=length(cross(o,d));
-  let air=1.-smoothstep(4500.,140000.,F.eye.y);
+  let radial=(length(o)-1.)*R;
+  let air=1.-smoothstep(4500.,140000.,radial);
   let sdir=dot(F.sun.xyz,d);
   let star=rand(h3(vec3i(floor(d*590.))));
   var bg=vec3f(.009,.018,.048)+vec3f(.063,.062,.075)*clouds(d*3.);
@@ -80,7 +83,7 @@ fn saturn(d:vec3f,bg:vec3f,air:f32)->vec3f{
     let orange=mix(vec3f(.85,.505,.19),vec3f(.325,.176,.095),water);
     let land=orange*(.66+.55*q+.24*noise3(u*378.)+.09*noise3(u*1590.));
     let smog=vec3f(.968,.606,.246)*(.72+.37*swirls+.16*q);
-    var disk=mix(land,smog,.05+.64*smoothstep(28000.,700000.,F.eye.y));
+    var disk=mix(land,smog,.05+.64*smoothstep(28000.,700000.,radial));
     disk*=vec3f(.085,.094,.132)+sunlight*vec3f(1.14,1.05,.92);
     disk=mix(disk,vec3f(1.,.68,.33)*(.23+.87*sunlight),.71*exp(-abs(edge-1.)*9.));
     let blue=vec3f(.33,.56,.89)*(.2+.97*sunlight);
@@ -93,7 +96,9 @@ fn saturn(d:vec3f,bg:vec3f,air:f32)->vec3f{
 }
 `
 
-export const surfaces=optics+`
+export const surfaces =
+  optics +
+  `
 @group(0) @binding(1) var<storage,read> levels:array<vec4f>;
 @group(0) @binding(2) var<storage,read> grid:array<vec4f>;
 struct Sample {p:vec4f,n:vec4f}
@@ -107,17 +112,17 @@ struct Disc {
 }
 fn emptyDisc()->Disc{return Disc(vec4f(0,0,-1,1),vec2f(0),vec3f(0),vec3f(0,1,0),vec3f(0));}
 @vertex fn plain(@builtin(vertex_index) i:u32,@builtin(instance_index) j:u32)->Disc{
-  let z=j/${GRID*GRID}u;
+  let z=j/${GRID * GRID}u;
   let layer=levels[z];
-  let k=j%${GRID*GRID}u;
+  let k=j%${GRID * GRID}u;
   let uv=vec2u(k%${GRID}u,k/${GRID}u);
   let q=layer.xy+vec2f(uv)*layer.z;
   if(z>0u){
     let prev=levels[z-1u];
     let pd=(q-prev.xy)/prev.z;
-    if(all(pd>vec2f(2.5))&&all(pd<vec2f(${GRID-3}.))){return emptyDisc();}
+    if(all(pd>vec2f(2.5))&&all(pd<vec2f(${GRID - 3}.))){return emptyDisc();}
   }
-  let a=z*${SIDE*SIDE}u+(uv.y+1u)*${SIDE}u+uv.x+1u;
+  let a=(u32(abs(layer.w))-1u)*${SIDE * SIDE}u+(uv.y+1u)*${SIDE}u+uv.x+1u;
   let s=grid[a];
   let p=vec3f(q.x,s.x,q.y);
   let w=p-F.eye.xyz;

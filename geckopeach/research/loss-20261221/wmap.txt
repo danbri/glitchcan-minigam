@@ -1,0 +1,67 @@
+8213 word rows, 1046 pairs, 100 sentences, 374 knobs; pairs for UTMOS22 1366
+loss: mean z^2 1.63; |z| > 2: 37, > 3: 10 of 374 (chance about 17, 1); split-half r 0.14, whole 0.25
+UTMOS22: mean z^2 2.74; |z| > 2: 51, > 3: 15 of 374 (chance about 17, 1); split-half r 0.23, whole 0.38
+| rank | knob | now | one step | words touched | loss slope x 1000 | z | UTMOS22 slope x 1000 | z |
+|---|---|---|---|---|---|---|---|---|
+| 1 | SHAPE.UW.3 | 0 | 0.149 | 14 % | +23.4 +- 4.1 | +5.7 | +2.9 +- 7.5 | +0.4 |
+| 2 | VOWEL_MS.EH.2 | 60 | 4.8 | 1 % | +2.4 +- 0.6 | +4.0 | -49.6 +- 24.9 | -2.0 |
+| 3 | SHAPE.IH.4 | 0 | 0.274 | 24 % | -28.0 +- 7.5 | -3.7 | +12.3 +- 8.7 | +1.4 |
+| 4 | SHAPE.AE.4 | 0 | 0.384 | 8 % | -16.2 +- 4.5 | -3.6 | +1.4 +- 9.1 | +0.1 |
+| 5 | SHAPE.EH.4 | 0 | 0.332 | 8 % | -20.5 +- 6.0 | -3.4 | +29.2 +- 8.6 | +3.4 |
+| 6 | CONS_KNOBS.codaNoise | 0.025 | 0.00923 | 8 % | -14.0 +- 4.1 | -3.4 | -11.9 +- 7.8 | -1.5 |
+| 7 | GESTURE_KNOBS.contactShare | 0.6 | 0.168 | 3 % | -5.4 +- 1.7 | -3.2 | -27.5 +- 11.3 | -2.4 |
+| 8 | CONS_KNOBS.dtPkDb | 12 | 5.33 | 20 % | +11.3 +- 3.6 | +3.2 | -1.2 +- 7.6 | -0.2 |
+| 9 | VOWEL_KNOBS.durScale | 2 | 0.12 | 100 % | +43.7 +- 14.2 | +3.1 | -1.7 +- 7.6 | -0.2 |
+| 10 | VOWEL_KNOBS.glideRamp | 0.7 | 0.141 | 9 % | -14.6 +- 4.8 | -3.0 | +20.5 +- 9.1 | +2.2 |
+| 11 | SHAPE.AH.0 | 0 | 0.15 | 47 % | -26.9 +- 9.2 | -2.9 | +1.3 +- 7.2 | +0.2 |
+| 12 | SHAPE.OW.3 | 0 | 0.081 | 9 % | +18.6 +- 6.5 | +2.9 | -17.8 +- 9.8 | -1.8 |
+| 13 | PLACE.postalveolar | 0.81 | 0.0105 | 5 % | -12.4 +- 4.3 | -2.9 | +63.2 +- 15.4 | +4.1 |
+| 14 | GESTURE_KNOBS.lBodyDeg | 0.8 | 0.072 | 14 % | +14.7 +- 5.3 | +2.8 | -17.5 +- 8.2 | -2.1 |
+| 15 | SHAPE.AE.3 | 0 | 0.15 | 7 % | +8.4 +- 3.1 | +2.7 | -15.0 +- 10.9 | -1.4 |
+| 16 | VOWEL_MS.OY.0 | 190 | 15.2 | 2 % | +4.0 +- 1.5 | +2.6 | -43.4 +- 24.3 | -1.8 |
+| 17 | OMEGA.tipDeg | 70 | 8.29 | 62 % | -25.9 +- 10.2 | -2.5 | +5.8 +- 7.0 | +0.8 |
+| 18 | VOWEL_MS.UH.0 | 60 | 4.8 | 3 % | +5.3 +- 2.1 | +2.5 | +7.4 +- 18.6 | +0.4 |
+| 19 | SHAPE.OW.0 | 0 | 0.117 | 9 % | -16.1 +- 6.6 | -2.4 | -1.5 +- 11.2 | -0.1 |
+| 20 | SHAPE.ER.4 | 0 | 0.199 | 7 % | -9.1 +- 3.7 | -2.4 | +12.8 +- 13.1 | +1.0 |
+| 21 | GESTURE_KNOBS.velarRelax | 0.6 | 0.108 | 9 % | -9.6 +- 4.0 | -2.4 | +8.0 +- 9.8 | +0.8 |
+| 22 | SHAPE.OW.2 | 0 | 0.0793 | 9 % | +15.6 +- 6.6 | +2.4 | +12.3 +- 9.1 | +1.3 |
+| 23 | VOWEL_KNOBS.aPreDN | 0.55 | 0.048 | 4 % | +4.7 +- 2.0 | +2.4 | -57.8 +- 22.1 | -2.6 |
+| 24 | SHAPE.IH.3 | 0 | 0.15 | 24 % | -17.2 +- 7.5 | -2.3 | -1.0 +- 6.3 | -0.2 |
+| 25 | SHAPE.AE.2 | 0 | 0.123 | 7 % | -7.2 +- 3.2 | -2.3 | -12.9 +- 10.1 | -1.3 |
+| 26 | CONS_KNOBS.paPkDb | -10 | 5.71 | 5 % | -7.8 +- 3.4 | -2.3 | -5.9 +- 13.4 | -0.4 |
+| 27 | SHAPE.AH.1 | 0 | 0.15 | 47 % | +17.9 +- 7.9 | +2.3 | -12.5 +- 5.9 | -2.1 |
+| 28 | VOWEL_MS.AA.0 | 120 | 9.6 | 20 % | +15.0 +- 6.7 | +2.2 | +7.2 +- 9.4 | +0.8 |
+| 29 | CONS_KNOBS.dentalDeg | 1 | 0.0223 | 19 % | -10.0 +- 4.5 | -2.2 | -8.5 +- 7.4 | -1.1 |
+| 30 | CONS_KNOBS.vot | 0.047 | 0.0056 | 52 % | -22.2 +- 10.1 | -2.2 | +7.4 +- 6.0 | +1.2 |
+
+by UTMOS22
+  ACOUSTIC.loss                    now 0.999 step 0.00096 UTMOS22 +94.0 (z +13.6)  loss -13.2 (z -0.9)
+  ACOUSTIC.viscous                 now 0.003 step 0.00144 UTMOS22 -57.8 (z -8.0)  loss -9.6 (z -0.6)
+  VOICE_KNOBS.effortEnd            now 0 step 2.65 UTMOS22 -47.8 (z -7.8)  loss +11.8 (z +1.0)
+  VOICE.tractCm                    now 15.8 step 0.378 UTMOS22 -34.9 (z -5.1)  loss +17.8 (z +1.3)
+  VOICE_KNOBS.accentPeakSyl        now 0.25 step 0.1 UTMOS22 -34.4 (z -5.0)  loss -10.9 (z -0.9)
+  VOICE_KNOBS.effortStart          now 0 step 1.89 UTMOS22 +29.2 (z +4.9)  loss -1.7 (z -0.1)
+  SOURCE_KNOBS.hfNoise             now 0 step 0.0703 UTMOS22 +58.1 (z +4.8)  loss +3.3 (z +0.1)
+  ACOUSTIC.wallMass                now 1.5 step 0.408 UTMOS22 +29.1 (z +4.5)  loss -16.0 (z -1.2)
+  PLACE.postalveolar               now 0.81 step 0.0105 UTMOS22 +63.2 (z +4.1)  loss -12.4 (z -2.9)
+  VOICE_KNOBS.finalLow             now -3 step 0.662 UTMOS22 -23.6 (z -4.1)  loss -4.4 (z -0.8)
+  ACOUSTIC.radScale                now 1 step 0.24 UTMOS22 -23.7 (z -3.9)  loss +4.2 (z +0.3)
+  CONS_KNOBS.dhMedDeg              now 1 step 0.0153 UTMOS22 -31.6 (z -3.5)  loss -4.9 (z -1.2)
+  SHAPE.EH.4                       now 0 step 0.332 UTMOS22 +29.2 (z +3.4)  loss -20.5 (z -3.4)
+  VOICE_KNOBS.effortFinal          now 0 step 1.7 UTMOS22 -22.2 (z -3.3)  loss -9.4 (z -2.0)
+  CONS_KNOBS.teethArea             now 0.6 step 0.288 UTMOS22 +22.8 (z +3.2)  loss -9.2 (z -0.8)
+  VOWEL_KNOBS.onsetCreakT          now 0.04 step 0.0129 UTMOS22 -55.5 (z -3.0)  loss +2.3 (z +1.5)
+  SHAPE.EY.4                       now 0 step 0.282 UTMOS22 +29.3 (z +2.9)  loss -4.7 (z -1.2)
+  PLACE.dental                     now 0.93 step 0.00513 UTMOS22 +19.9 (z +2.8)  loss -0.7 (z -0.2)
+  SHAPE.AH.3                       now 0 step 0.137 UTMOS22 -21.1 (z -2.7)  loss +15.1 (z +1.3)
+  CONS_KNOBS.fricGain              now 0.7 step 0.268 UTMOS22 +18.1 (z +2.7)  loss -12.2 (z -1.1)
+  CONS_KNOBS.burstGain             now 0.59 step 0.252 UTMOS22 -17.2 (z -2.7)  loss +6.0 (z +0.5)
+  VOWEL_KNOBS.aPreDN               now 0.55 step 0.048 UTMOS22 -57.8 (z -2.6)  loss +4.7 (z +2.4)
+  CONS_KNOBS.fCornerHz             now 9000 step 3.12e+03 UTMOS22 -25.0 (z -2.6)  loss +0.4 (z +0.1)
+  VOWEL_KNOBS.aaBack               now 0.3 step 0.236 UTMOS22 -18.0 (z -2.6)  loss +4.4 (z +0.7)
+  VOWEL_MS.UW.0                    now 120 step 9.6 UTMOS22 +37.0 (z +2.5)  loss -4.1 (z -1.0)
+  VOICE_KNOBS.promFunc             now -1.8 step 1.16 UTMOS22 +16.0 (z +2.5)  loss +6.2 (z +0.7)
+  CONS_KNOBS.vOnsetVoicing         now 0.5 step 0.24 UTMOS22 +22.4 (z +2.5)  loss +6.0 (z +1.5)
+  VOWEL_MS.AH.0                    now 70 step 5.6 UTMOS22 +25.1 (z +2.4)  loss -1.2 (z -0.2)
+  GESTURE_KNOBS.velarBack          now 0.67 step 0.00998 UTMOS22 +20.5 (z +2.4)  loss -4.7 (z -0.9)
+  GESTURE_KNOBS.contactShare       now 0.6 step 0.168 UTMOS22 -27.5 (z -2.4)  loss -5.4 (z -3.2)

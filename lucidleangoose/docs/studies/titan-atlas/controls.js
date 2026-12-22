@@ -1,13 +1,6 @@
 // The study is also served on its own. Keep the gesture guards local to this document.
 function protectGestures() {
-  for (const type of [
-    'touchstart',
-    'touchmove',
-    'gesturestart',
-    'gesturechange',
-    'gestureend',
-    'wheel',
-  ]) {
+  for (const type of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'gestureend', 'wheel']) {
     document.addEventListener(
       type,
       (event) => {
@@ -36,7 +29,7 @@ function height(h) {
   return h.toFixed(h < 10 ? 1 : 0) + ' m'
 }
 
-export function bind({ title, sites, jump, tour, takeover, turn, move }) {
+export function bind({ title, sites, jump, tour, takeover, turn, move, pick }) {
   protectGestures()
   const $ = (s) => document.querySelector(s)
   const canvas = $('canvas'),
@@ -47,6 +40,7 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
   const altitudeText = $('#height'),
     sensor = $('#sense'),
     hint = $('#hint')
+  const flightHint = hint.textContent
   const keys = new Set(),
     pointers = new Map(),
     lifts = new Map()
@@ -177,7 +171,9 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
     if (dx || dy) turn(dx * 0.004, dy * 0.004)
   }
   canvas.onpointerup = (e) => {
-    if (pointers.delete(e.pointerId) && !drag && mode !== 'free') takeover()
+    if (!pointers.delete(e.pointerId) || drag) return
+    if (mode !== 'free') takeover()
+    else if (view === 'orbit') pick?.(e.clientX, e.clientY)
   }
   canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId)
   canvas.addEventListener(
@@ -214,6 +210,15 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
   const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
 
   return {
+    destination(site) {
+      $('#name').textContent = site.name
+      document.title = site.name + ' · Titan Atlas'
+      for (const a of $('#sites').querySelectorAll('a')) {
+        if (a.textContent === site.name) a.setAttribute('aria-current', 'location')
+        else a.removeAttribute('aria-current')
+      }
+      for (const key of ['lat', 'lon']) $('form').elements[key].value = site[key].toFixed(8)
+    },
     poll(dt) {
       if (failed || panel) return
       const forward = axis('w', 's') + padY
@@ -235,12 +240,10 @@ export function bind({ title, sites, jump, tour, takeover, turn, move }) {
       mode = state.mode
       view = state.view
       for (const button of views) button.setAttribute('aria-pressed', button.dataset.view === view)
-      $('#tour span').textContent =
-        mode === 'tour' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Fly descent'
-      $('#tour path').setAttribute(
-        'd',
-        mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z',
-      )
+      $('#tour span').textContent = mode === 'tour' ? 'Pause' : mode === 'paused' ? 'Resume' : 'Fly descent'
+      $('#tour path').setAttribute('d', mode === 'tour' ? 'M3 1H7V15H3ZM10 1H14V15H10Z' : 'M2 1L15 8 2 15Z')
+      hint.toggleAttribute('data-orbit', view === 'orbit')
+      hint.textContent = view === 'orbit' ? 'Drag to rotate · Tap to land' : flightHint
       hint.hidden = !view || mode !== 'free'
     },
     fail(message) {
