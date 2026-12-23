@@ -77,7 +77,9 @@ impl Song {
         let one = |r: &mut Rng, v: &[Patch]| v[pick(r, v.len())]; let two = |r: &mut Rng, n: usize| { let a = pick(r, n); [a, if n > 1 { (a + 1 + pick(r, n - 1)) % n } else { a }] };
         let first = melody(r, bk, p.minor, key, p.a, None); let second = melody(r, bk, p.minor, key, p.b, Some(&first));
         let patch = [PLAIN, one(r, bk.basses), one(r, bk.comps), one(r, bk.pads), one(r, bk.leads), one(r, bk.answers), one(r, bk.arps)];
-        Song { style, key, bpm: libm::round(r.range(bk.bpm[0], bk.bpm[1])), swing: r.range(bk.swing[0], bk.swing[1]), minor: p.minor, kit: bk.kits[pick(r, bk.kits.len())], groove: two(r, bk.grooves.len()), prog, voic: [voices(p.a, key), voices(p.b, key)], bass: two(r, bk.bass.len()), comp: two(r, bk.comp.len()), arp: pick(r, bk.arp.len()), form: bk.forms[pick(r, bk.forms.len())], tune: [first, second], patch, turn: r.u() }
+        // The kick is in tune: tonic or fifth, near 49 Hz.
+        let mut kit = bk.kits[pick(r, bk.kits.len())]; let low = (28..=35).filter(|m| [0, 7].contains(&(m - key).rem_euclid(12))).min_by_key(|m| (m - 31i32).abs()); if let Some(m) = low { kit.kick[0] = hertz(m as f32); }
+        Song { style, key, bpm: libm::round(r.range(bk.bpm[0], bk.bpm[1])), swing: r.range(bk.swing[0], bk.swing[1]), minor: p.minor, kit, groove: two(r, bk.grooves.len()), prog, voic: [voices(p.a, key), voices(p.b, key)], bass: two(r, bk.bass.len()), comp: two(r, bk.comp.len()), arp: pick(r, bk.arp.len()), form: bk.forms[pick(r, bk.forms.len())], tune: [first, second], patch, turn: r.u() }
     }
     fn book(&self) -> &'static Book { STYLES[self.style] }
     fn chords(&self, b: bool) -> &'static [Chord] { let p = &self.book().progs[self.prog]; if b { p.b } else { p.a } }
@@ -166,8 +168,8 @@ impl Tune {
         if lay & ARP != 0 { let c = chars(bk.arp[self.song.arp]); let k = c.len() / steps; let off = (b % k) * steps; for s in 0..steps { let x = c[off + s]; if !x.is_ascii_digit() { continue; } let v = vo[at_chord(b, s)]; let i = (x - b'0') as usize; let m = v[i % 4] + 12 * (i as i32 / 4) + if v[0] < 60 { 12 } else { 0 }; let g = if s % (2 * e) == 0 { 0.85 } else { 0.62 }; self.note(when(s), 5, RIFF, m, g, 0.9 / per, if s % 2 == 0 { -0.45 } else { 0.45 }); } }
         // ---- melody
         if mel != No { let t = self.song.tune[sec.b as usize].clone(); let bar = b % 8;
-            if mel == Bits { let m: Vec<Note> = t.iter().filter(|n| n.at < 2 * steps).take(3).copied().collect(); let gap = if b * 2 < sec.bars { 2 * e } else { e }; let up = 12 * (b * 2 >= sec.bars) as i32; for s in (0..steps).step_by(gap) { let n = m[(s / gap) % m.len()]; let c = pr[at_chord(b, s)]; self.note(when(s), 6, LEAD, snap(n.midi, key, c) + up - 12 * (up > 0 && n.midi > 80) as i32, 0.55 + 0.3 * b as f32 / sec.bars as f32, 0.6 * gap as f64 / per, 0.0); } }
-            else { for (i, n) in t.iter().enumerate() { if n.at / steps != bar { continue; } let s = n.at % steps; let reply = n.who == REPLY; if mel == Call && reply { continue; } let who = if matches!(mel, Full | High) { LEAD } else { n.who }; let mut m = n.midi; if mel == High && !reply && m < 78 { m += 12; }
+            if mel == Bits { let m: Vec<Note> = t.iter().filter(|n| n.at < 2 * steps).take(3).copied().collect(); let top = m.iter().map(|n| n.midi).max().unwrap_or(99); let gap = if b * 2 < sec.bars { 2 * e } else { e }; let up = 12 * (b * 2 >= sec.bars && top <= 80) as i32; for s in (0..steps).step_by(gap) { let n = m[(s / gap) % m.len()]; let c = pr[at_chord(b, s)]; self.note(when(s), 6, LEAD, snap(n.midi, key, c) + up, 0.55 + 0.3 * b as f32 / sec.bars as f32, 0.6 * gap as f64 / per, 0.0); } }
+            else { let top = t.iter().map(|n| n.midi).max().unwrap_or(99); for (i, n) in t.iter().enumerate() { if n.at / steps != bar { continue; } let s = n.at % steps; let reply = n.who == REPLY; if mel == Call && reply { continue; } let who = if matches!(mel, Full | High) { LEAD } else { n.who }; let mut m = n.midi; if mel == High && top <= 79 { m += 12; }
                 let beats = (n.len as f64 - 0.2) / per; let v = n.vel; let pan = if who == LEAD { 0.06 } else { -0.3 };
                 // from the second time on, small changes: a grace note, a note that is left out
                 let r = self.rng.u(); if self.bars > 24 && r < 0.10 && i > 0 && n.len < 3 && s % (2 * e) != 0 { continue; } if self.bars > 16 && r > 0.88 && n.len > 2 { self.note(when(s) - 0.5 / per, 6, who, base_below(m, key, self.song.minor), v * 0.55, 0.4 / per, pan); }
@@ -195,7 +197,7 @@ impl Tune {
         let mut o = [ZERO; 2]; let mut wet = [ZERO; 2]; { let (a, b) = wet.split_at_mut(1); self.chorus.run(&s.cho, &mut a[0], &mut b[0], fs); let beat = 60.0 * fs / self.bpm as f32; let mut back = [ZERO; 2]; { let (c, d) = back.split_at_mut(1); self.echo.run(&s.dly, 0.75 * beat, &mut c[0], &mut d[0]); } for n in 0..BLOCK { a[0][n] += back[0][n]; b[0][n] += back[1][n]; s.rev[n] += 0.10 * (back[0][n] + back[1][n]); } self.room.run(&s.rev, &mut a[0], &mut b[0]); }
         // the whole chord bus opens and closes with the form
         let c = (900.0 * libm::exp2f(4.2 * (bright - 0.25))).min(17000.0); for k in 0..2 { self.lp[k][0].set(c, 0.75, fs); }
-        for k in 0..2 { for n in 0..BLOCK { let g = g0 + dg * n as f32; let soft = 0.5 + 0.5 * g; let y = self.lp[k][0].go(s.bus[2][k][n]).0; let drums = warm(1.15 * s.bus[0][k][n]) / 1.08; o[k][n] = drums + g * s.bus[1][k][n] + g * y + soft * s.bus[3][k][n] + soft * wet[k][n]; } }
+        for k in 0..2 { for n in 0..BLOCK { let g = g0 + dg * n as f32; let soft = 0.5 + 0.5 * g; let y = self.lp[k][0].go(s.bus[2][k][n]).0; let drums = warm(1.15 * s.bus[0][k][n]) / 1.08; o[k][n] = drums + g * g * s.bus[1][k][n] + g * y + soft * s.bus[3][k][n] + soft * wet[k][n]; } }
         let gain = 0.95 * self.level * self.song.book().gain; for n in 0..BLOCK { let (a, b) = (self.clean[0].go(o[0][n]).2, self.clean[1].go(o[1][n]).2); let m = 0.5 * (a + b); let d = self.side.go(0.5 * (a - b)).2; o[0][n] = gain * (m + d); o[1][n] = gain * (m - d); }
         self.buf = self.limit.run(o, fs); self.n = 0; self.on = self.plays;
     }

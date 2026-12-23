@@ -29,16 +29,18 @@ pub struct Book {
 }
 
 // ---------- sounds ----------
-const SUBBASS: Patch = Patch { osc: Osc::Saw, sub: 0.75, a: 0.003, d: 0.5, s: 0.55, r: 0.05, cut: 420.0, track: 0.5, env: 2.5, fd: 0.13, q: 1.2, steep: true, drive: 1.6, amp: 0.60, wide: 0.0, rev: 0.0, ..PLAIN };
-const ORGANBASS: Patch = Patch { osc: Osc::Add([(1.0, 1.0, 0.7), (2.0, 0.6, 0.30), (3.0, 0.38, 0.16), (4.0, 0.22, 0.10), (6.0, 0.1, 0.05)]), a: 0.002, d: 0.6, s: 0.35, r: 0.05, drive: 1.4, amp: 0.62, wide: 0.0, rev: 0.0, ..PLAIN };
+const SUBBASS: Patch = Patch { osc: Osc::Saw, sub: 0.6, a: 0.004, d: 0.5, s: 0.55, r: 0.05, cut: 560.0, track: 0.5, env: 2.5, fd: 0.15, q: 1.2, steep: true, drive: 2.4, amp: 0.76, wide: 0.0, rev: 0.0, ..PLAIN };
+const ORGANBASS: Patch = Patch { osc: Osc::Add([(1.0, 1.0, 0.7), (2.0, 0.8, 0.40), (3.0, 0.6, 0.24), (4.0, 0.42, 0.16), (6.0, 0.22, 0.09)]), a: 0.003, d: 0.6, s: 0.35, r: 0.05, drive: 2.2, amp: 0.88, wide: 0.0, rev: 0.0, ..PLAIN };
 const EP: Patch = Patch { osc: Osc::Fm(2.2, 0.6, 14.0, 0.22, 0.05), a: 0.002, d: 1.3, s: 0.0, r: 0.14, drive: 0.4, hp: 120.0, amp: 0.30, wide: 0.5, rev: 0.16, dly: 0.06, cho: 0.55, ..PLAIN };
-const STAB: Patch = Patch { osc: Osc::Saw, many: 3, det: 9.0, a: 0.003, d: 0.24, s: 0.12, r: 0.12, cut: 1300.0, track: 0.3, env: 2.1, fd: 0.16, q: 0.9, steep: true, hp: 170.0, amp: 0.26, wide: 0.5, rev: 0.24, dly: 0.20, cho: 0.4, ..PLAIN };
+const STAB: Patch = Patch { osc: Osc::Saw, many: 3, det: 9.0, a: 0.003, d: 0.24, s: 0.12, r: 0.12, cut: 1300.0, track: 0.3, env: 2.1, fd: 0.16, q: 0.9, steep: true, hp: 170.0, amp: 0.21, wide: 0.5, rev: 0.24, dly: 0.20, cho: 0.4, ..PLAIN };
 const ORGAN: Patch = Patch { osc: Osc::Add([(1.0, 0.7, 0.0), (2.0, 0.55, 0.0), (3.0, 0.4, 0.10), (4.0, 0.25, 0.0), (6.0, 0.12, 0.06)]), a: 0.003, d: 0.5, s: 0.7, r: 0.05, drive: 0.6, hp: 150.0, amp: 0.20, wide: 0.4, rev: 0.18, dly: 0.05, cho: 0.5, ..PLAIN };
-const PAD1: Patch = Patch { osc: Osc::Saw, many: 3, det: 13.0, a: 0.45, d: 2.0, s: 0.8, r: 0.8, cut: 1600.0, track: 0.3, env: 0.0, q: 0.6, steep: true, hp: 220.0, amp: 0.075, wide: 0.8, rev: 0.40, cho: 0.8, ..PLAIN };
+const PAD1: Patch = Patch { osc: Osc::Saw, many: 3, det: 13.0, a: 0.45, d: 2.0, s: 0.8, r: 0.8, cut: 1600.0, track: 0.3, env: 0.0, q: 0.6, steep: true, hp: 220.0, amp: 0.06, wide: 0.8, rev: 0.40, cho: 0.8, ..PLAIN };
 const FLUTE: Patch = Patch { osc: Osc::Add([(1.0, 1.0, 0.0), (2.0, 0.28, 0.0), (3.0, 0.14, 0.0), (4.0, 0.05, 0.0), (5.0, 0.03, 0.0)]), noise: 0.035, a: 0.028, d: 0.6, s: 0.75, r: 0.14, vib: 9.0, hp: 250.0, amp: 0.17, wide: 0.0, rev: 0.32, dly: 0.24, cho: 0.15, ..PLAIN };
 const SOFTLEAD: Patch = Patch { osc: Osc::Pulse(0.32), many: 2, det: 7.0, a: 0.006, d: 0.5, s: 0.55, r: 0.12, cut: 2300.0, track: 0.6, env: 1.3, fd: 0.22, q: 0.9, vib: 8.0, glide: 0.018, hp: 220.0, amp: 0.125, wide: 0.0, rev: 0.24, dly: 0.28, cho: 0.25, ..PLAIN };
 const BELL: Patch = Patch { osc: Osc::Fm(1.1, 0.30, 4.0, 0.22, 0.09), a: 0.002, d: 0.75, s: 0.0, r: 0.25, hp: 250.0, amp: 0.27, wide: 0.2, rev: 0.30, dly: 0.30, cho: 0.2, ..PLAIN };
-const PLUCK: Patch = Patch { osc: Osc::Saw, many: 2, det: 8.0, a: 0.002, d: 0.20, s: 0.0, r: 0.10, cut: 1000.0, track: 0.5, env: 2.6, fd: 0.09, q: 1.2, steep: true, hp: 200.0, amp: 0.22, wide: 0.7, rev: 0.16, dly: 0.30, cho: 0.2, ..PLAIN };
+const PLUCK: Patch = Patch { osc: Osc::Saw, many: 2, det: 8.0, a: 0.002, d: 0.20, s: 0.0, r: 0.10, cut: 1000.0, track: 0.5, env: 2.6, fd: 0.09, q: 1.2, steep: true, hp: 200.0, amp: 0.19, wide: 0.7, rev: 0.16, dly: 0.30, cho: 0.2, ..PLAIN };
+
+const CHIME: Patch = Patch { amp: 0.46, d: 0.45, wide: 0.7, ..BELL };
 
 // ---------- house ----------
 pub use Kind::*; pub use Mel::*; use K::*;
@@ -65,6 +67,6 @@ static HOUSE: Book = Book {
         &[sec(Intro, 8, KICK | HATS | COMP | PERC, [0.18, 0.75], false, No), sec(Groove, 8, G | BASS | COMP | PERC, [0.7, 0.9], false, No), sec(Groove, 8, G | BASS | COMP | PERC | TOP, [0.9, 1.0], false, Call), sec(Lift, 8, G | BASS | COMP | PERC | ARP | TOP, [1.0, 1.0], true, Both), sec(Break, 8, COMP | PAD | ARP, [1.0, 0.7], false, Call), sec(Build, 4, KICK | BACK | COMP | PAD | ARP, [0.35, 1.5], true, Bits), sec(Drop, 8, G | BASS | COMP | PERC | TOP | PAD, [1.2, 1.2], false, Full), sec(Drop, 8, G | BASS | COMP | PERC | TOP | ARP, [1.2, 1.3], false, High), sec(Bridge, 8, KICK | HATS | PERC | BASS | ARP, [0.8, 1.0], true, No), sec(Drop, 8, G | BASS | COMP | PERC | TOP | PAD, [1.2, 1.2], false, Both), sec(Drop, 8, G | BASS | COMP | PERC | TOP | ARP | PAD, [1.2, 1.3], true, High), sec(Outro, 8, KICK | BACK | HATS | PERC | BASS, [0.8, 0.3], false, No)],
         &[sec(Intro, 4, KICK | COMP | PERC, [0.25, 0.6], false, No), sec(Intro, 4, KICK | HATS | COMP | PERC | BASS, [0.6, 0.9], false, No), sec(Groove, 8, G | BASS | COMP | PERC, [0.9, 1.0], false, Call), sec(Groove, 8, G | BASS | PERC | ARP | TOP, [1.0, 1.0], false, No), sec(Lift, 8, G | BASS | COMP | PERC | TOP | PAD, [1.0, 1.2], true, Full), sec(Bridge, 8, KICK | HATS | PERC | BASS, [0.7, 0.7], false, Call), sec(Build, 8, KICK | BACK | COMP | ARP | PAD, [0.3, 1.5], true, Bits), sec(Drop, 8, G | BASS | COMP | PERC | TOP | ARP, [1.2, 1.2], false, Full), sec(Drop, 8, G | BASS | COMP | PERC | TOP | PAD, [1.2, 1.3], true, High), sec(Break, 8, PAD | COMP | HATS, [0.8, 0.6], false, Both), sec(Build, 4, KICK | BACK | COMP | PAD, [0.35, 1.5], true, Bits), sec(Drop, 8, G | BASS | COMP | PERC | TOP | ARP | PAD, [1.3, 1.3], false, High), sec(Outro, 8, KICK | BACK | HATS | PERC | BASS, [0.8, 0.3], false, No)],
     ],
-    basses: &[SUBBASS, ORGANBASS], comps: &[EP, STAB, ORGAN], pads: &[PAD1], leads: &[SOFTLEAD, FLUTE], answers: &[BELL, EP], arps: &[PLUCK, BELL],
+    basses: &[SUBBASS, ORGANBASS], comps: &[EP, STAB, ORGAN], pads: &[PAD1], leads: &[SOFTLEAD, FLUTE], answers: &[BELL, EP], arps: &[PLUCK, CHIME],
 };
 pub static STYLES: &[&Book] = &[&HOUSE];
