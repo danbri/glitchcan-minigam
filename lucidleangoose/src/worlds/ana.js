@@ -103,8 +103,16 @@ export async function anaWorld(canvas, host, q, route, world) {
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
   const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
   const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
-  const showBones = new URLSearchParams(globalThis.location?.search ?? '').get('dev') === 'bones' // the bones of the head are not approved for people yet
-  world.personLayers = () => ({ ana: { ...states, ...(showBones && !inside && ana.layers.shows.field && ana.layers.field?.bones ? { bones: 'part' } : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  const headBones = !inside && !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
+  const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
+  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
+  let ownField = false
+  const headField = async (list) => {
+    const at = (id) => list?.find((l) => l.id === id), need = headBones && at('bones')?.clear > 0 && (at('skin').clear < 1 || !!at('skin').ops.cut)
+    if (bodyBones && need && !ana.layers.bodyBones) await ana.layers.bones()
+    if (need && !ana.layers.shows.field) { await ana.layers.set('field', 1); ownField = true } else if (!need && ownField) { ownField = false; await ana.layers.set('field', 0) }
+  }
   let asked = null, held = false, finished = null, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
@@ -114,11 +122,12 @@ export async function anaWorld(canvas, host, q, route, world) {
     if ((parts === asked && held === ana.nodes.carries && linear === finished) || loading) return list
     asked = parts; finished = linear; held = ana.nodes.carries
     const next = (parts || linear) && resolveFigure('ana', parts ?? {}, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
-    if (!next || !(linear || changesPicture(next))) { list = null; ana.nodes.show(null); return null }
+    if (!next || !(linear || changesPicture(next))) { list = null; ana.nodes.show(null); headField(null); return null }
     const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
     person ??= personPasses(device, encodeWGSL)
     loading = (async () => {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
+      await headField(next)
       await ana.nodes.prepare({ layout: person.layout, targets }, body, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh')
       person.set(next, !start); ana.nodes.show(next, body); list = next
     })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again

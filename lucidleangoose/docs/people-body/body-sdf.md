@@ -77,7 +77,8 @@ Data: 2.75 MB packed, 5.0 MB open.
 - A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
 
 ## Bones of the head and neck
-**Not shown to people yet.** The list says "no data" for the bones. A developer can see them with `?dev=bones` and the skin field on.
+**Shown to people** since the picture was approved (2026-12-23): "Show from: Bones" in the list of layers, or clear skin. The list says that this is a general anatomy model and not her own bones, with the credit. The world puts the field of the head on when the bones can be seen, and off again after it.
+While bone is seen through clear skin, the gums are away and the eyes are as clear as the skin (`resolveFigure`). Clear skin ends softly above the collar, because the field stops there.
 
 The source file has no names, but each part has its own range of points (`scripts/layers/source-parts.mjs`: 622 parts). The bake uses 21 parts of the skull, the jaw, 28 teeth (only to fit) and 7 neck bones, told by place and shape. Steps in `head-bones.mjs`:
 1. Holes are closed and parts that are inside out are turned.
@@ -93,7 +94,9 @@ Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and l
 Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
 
 Measured: the finished skull comes to 1.0 mm from the skin at one place (tip of the nose bone); 0.01 % of it is nearer than 2 mm. The jaw is at least 5.2 mm deep.
-Faults: when the mouth opens wide the head of the jaw moves forward out of its hollow more than in a plate. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
+Jaw: at the greatest opening (32 degrees) the head of the jaw moves 10.8 mm forward and 3.6 to 4.4 mm down (calculated). `face.js` now limits the forward part to 15 mm, also with the thrust of the pterygoid muscles.
+The nose bones are shorter and rounder than in the source (up to 7.5 mm up and 5.5 mm back at their end).
+Faults: a few red points stay below the collar when the skin is clear. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
 The walls of the eye sockets are rough and have openings that are too large. No discs, so the neck bones stand apart. The shape is a fit to her skin, not the anatomy of her face.
 **No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. The source has parts between the neck bones and at the throat that look like discs, hyoid bone and larynx; they are not used yet.
 
@@ -108,3 +111,26 @@ The walls of the eye sockets are rough and have openings that are too large. No 
 Bones: BodyParts3D 4.0, © The Database Center for Life Science, recorded as CC BY 4.0 in `heath.md`. I could not open the licence page of the publisher from here (host blocked), so this is our record, not a new check. Note: `public/characters/ana-head-bones-LICENCE.txt`; the credit is in the Sources panel of `#ana`.
 Skin: the face of `docs/studies/faces/`, made from ICT-FaceKit light, MIT licence (`faces.md`; `public/characters/ana-head-skin-LICENCE.txt`).
 Sign of the distance: angle weighted normals (Baerentzen and Aanaes 2005).
+
+## Bones of the whole body (2026-12-23)
+
+Status: approved from a picture (`body-bones.jpg` is the same view of the present file), then in the app: Layers of Ana, Bones.
+Source, licence and changes: `public/characters/ana-body-bones-LICENCE.txt`. Bake: `scripts/layers/body-bones.mjs` (3.5 minutes, one thread).
+Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.test.js`.
+
+- 64 bodies, 88 drawn at a time (left limbs are the mirror of the right), 11,670 bricks, file 4.0 MB, loaded only when the bones can be seen (skin clear or cut).
+- Size at rest with 3 mm of skin on each side, against `adult-measurements.md`, in standard deviations: pelvis -0.3, hip -0.3, shoulders 0.0,
+  chest width -0.5, chest depth +0.7, elbows +1.0, wrists -0.2, knees -1.1, ankles -0.4.
+- The source was made shorter: trunk 0.85, upper arm 0.94, forearm 0.91, palm 0.89. Femur 1.00, shin 1.01. It is a general model, not her own bones.
+- Joints in motion, 12 poses for each task (bin reach, dance, hands): the largest gap is 3.9 mm (humerus and radius; 3.3 mm at rest),
+  the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
+
+Faults, not corrected:
+- Bones go into each other. Breast bone or first ribs and collar bone 1.1 mm right, 0.7 mm left at rest, 2.9 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+  Shoulder blade and collar bone 3.5 mm, shoulder blade and ribs 3.1 mm, only in the bin reach.
+- Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
+- At rest the pelvis crest is 5 mm, and the breast bone 2 mm, outside the form of the clothes. The shoulder part was not checked against that form.
+- The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
+  because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
+  and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
+- The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
