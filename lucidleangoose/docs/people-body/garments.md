@@ -215,6 +215,37 @@ In a fall the legs come together with up to 5 m/s. There an edge can stop within
 **Still to do when build E is live:** `scripts/garments/hem-browser.mjs` (pictures with and without the swing, shadow, rest; also with `CALM=1`) and `scripts/compare-builds.mjs` (limit 1.02). The first script is written and was never run.
 **Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
 
+## Orchard outfit
+State: 23 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. The navy shirt, belt, brown trousers and black shoes stay, and they stay the start choice.
+
+**Choose it.** In the settings of Ana there is one list for the shirt, one for the trousers and one for the shoes, and each garment goes with each other one. In an address: `#ana?do=push&wear=orchard` for all three, or single garments with points between them: `wear=linen.jeans`. `src/engine/ana/wardrobe.js` is the list. The files load only when a garment of the outfit is chosen. Each garment stays its own layer in the compositor.
+
+**How it is made** (`scripts/garments/outfit/`):
+1. `patterns.py`: the flat pieces and their seams. Shirt: fronts, back with a pleat, yoke, collar stand and leaf, sleeves, turned cuffs. Jeans: fronts, backs, waistband. The sizes are choices from usual pattern drafting with the girths of the stored form.
+2. `ways.mjs`, `forms.py`: the stored form in rest and in the movements, as grids of distance.
+3. `drape.py`, `cloth.py`: a cloth solver (position based, threads along and across, shear, bending, friction, second layer) sews the pieces together on the form and lets them hang. The jeans fall on the boots, and the shirt falls on the jeans.
+4. `boots.py`: the boots from the foot.
+5. `weights.py`: bone weights by least squares, so that the bones come as near to the drapes as they can, and the shapes below.
+6. `finish.py`, `file.mjs`: buttons, belt loops, turned lips, shade in the folds, and the data file `public/characters/ana-orchard.bin`.
+7. `check.py`: how much cloth is inside the body and inside other cloth in the poses of the app.
+
+**Folds.** They come from the solver, not from a drawn pattern. Bones alone cannot make them, so each point has three stored shapes. Near the armhole they are for an arm forward at 90 degrees, up at 160 degrees and to the side at 90 degrees; at the elbow for 60 and 120 degrees; at the hips and in the tail of the shirt for hips at 45 and 90 degrees and knees at 90 degrees. Raised arms also pull the loose shirt up, 50 mm at 90 degrees and 85 mm at 160 degrees. The straight sleeve keeps 35 % of the fold of the bent elbow, because washed linen keeps its creases; that number is a choice. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule (`raised()` in `skin.js`, `drives()` in `outfit.js`).
+
+| Mean distance from the drape, mm | Bones only | With shapes |
+|---|---|---|
+| Arm forward 90 degrees | 12.9 | 6.0 |
+| Arm up 160 degrees | 18.8 | 10.3 |
+| Elbow 60 degrees | 7.2 | 2.7 |
+| Elbow 120 degrees | 8.6 | 3.6 |
+| Jeans, hip 90 degrees | 38.8 | 4.1 |
+| Jeans, knee 90 degrees | 14.2 | 1.9 |
+
+**Seams, stitches and wear** are drawn in the flat pattern in millimetres (`outfit-wgsl.js`): placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
+
+**Colours** on screen: oat linen near #D8C8A6, dark indigo near #26324C with paler thighs near #3E5273, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
+
+**Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
+
 ## Underwear as a garment: what it needs
 A note for a later release; no work was done and nothing here is measured. The plain suit goes away in build E, so the underwear is a garment in the list like the others. Now it is a second surface 1.8 mm over her skin (`UNDERWEAR` and `covered()` in `suit-body.js`), cut at fixed lines of the rest pose.
 1. **Edge.** The hem is only shading: a soft line and one seam 9 mm from the edge. It needs a real thickness that also shows in the outline and gives a thin shadow on the skin.

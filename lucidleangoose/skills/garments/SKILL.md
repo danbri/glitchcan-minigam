@@ -1,6 +1,6 @@
 ---
 name: garments
-description: Fit clothes to a body by script in Lucid Goose (lucidleangoose/scripts/garments) - Ana's shirt, trousers, belt and flat shoes on the SDF body. Covers the smooth movement field, which pieces stay stiff, room (ease) by region, shoes made from the foot, the checks in poses, girths and pictures, and the ways that failed (fit in many poses at once, free vertical slip, contact between the thighs). Use it before you fit a garment to a changed or new body, add a garment, or look for skin through cloth, a torn collar or a bulge. For cloth that moves, use ana-cloth.
+description: Fit clothes to a body by script in Lucid Goose (lucidleangoose/scripts/garments) - Ana's shirt, trousers, belt and flat shoes on the SDF body. Covers the smooth movement field, which pieces stay stiff, room (ease) by region, shoes made from the foot, the checks in poses, girths and pictures, and the ways that failed (fit in many poses at once, free vertical slip, contact between the thighs). Also sewing new clothes from flat patterns (the orchard outfit). Use it before you fit a garment to a changed or new body, add a garment, or look for skin through cloth, a torn collar or a bulge. For cloth that moves, use ana-cloth.
 ---
 # Garments
 
@@ -39,3 +39,11 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 25. **Collect all limits, then apply them.** When the limit of one hand is applied before the next one is known, it pushes the cloth into the other hand.
 26. **Read what she says.** A recorded task gives `says`. "Waits for sound" is not a dance.
 27. Do not write a minus sign before a number that can be negative in shader text: `p.x-${A}.` gives `p.x--15.`, and `--` is one token in WGSL. Write `p.x-(${A}.)`.
+28. **Sew new clothes, do not reshape old ones.** Flat pieces in millimetres, sewn on the form by the cloth solver, give a collar, a yoke and folds that no fit of an old mesh gave (`scripts/garments/outfit/`). Seams, stitches and pockets are then drawn in the flat pattern, and they sit where they are sewn.
+29. **A collar leaf that stands up like a cone is bent the wrong way in the pattern.** Its outer edge must be longer than its fold.
+30. **Move the form slower than the speed limit of the cloth** (`SLOW` in drape.py). Cloth that stays behind comes out on the wrong side of the leg, and the result looks like a bad material.
+31. **Bones cannot make folds; a few stored shapes can.** Take the shapes from the drapes and drive them with joint angles. Also give each shape its change of the normals, or the fold moves but nobody sees it. The normals can be worked out at load and need no bytes.
+32. **Correct one garment against the other as the page draws them**, not against the drape: the garment under it moves with bones too. Go to the outer side of the nearest cloth point. A grid of distance has no inner side, and points between the two layers go the wrong way and make lumps.
+33. **A height map in the shader must not have a step at the limit of an `if`.** The relief draws the step as a dark line across the garment.
+34. **Warm light and the film make cloth brighter, yellower and stronger in colour.** Measure the colour in a picture of the app and correct the number; do not trust the hex value.
+35. **To make a data file small**: steps from point to point, low and high bytes apart, triangles sorted by their first point, and no normals where they follow from the triangles. That took the outfit from 325 to 241 kB. A clever order of the points made it larger.
