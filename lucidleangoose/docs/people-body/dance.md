@@ -447,6 +447,20 @@ In a stop she is as still as the live network after 3 s, but she needs longer to
 
 **What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
 
+### Stage 9, seed 1, in pictures
+
+Made with `rummage/dance-page/scenes.cjs`: each moment from the front and from the side. Files: `dance/steps/pictures/stage9-1-*.jpg`.
+
+Good: the trunk is upright in both views, the head is up, the feet leave the floor and do not go through each other, no tremble is visible, and she stands still with straight legs about 2 s after the music stops. After a push of 14 N s she makes one or two steps and dances on.
+
+Not good:
+
+- **The knees stay bent.** Mean 35 to 41 degrees, and never under about 20. The live network has 9 to 13. From the side she looks like a person who rides or skis. Causes: the leg may be only 0.855 m long in a step (28 degrees at the knee), and the teacher adds a constant bend.
+- **The trunk is one block.** The chest turns against the hips by 1.3 to 2.1 degrees (standard deviation). The live network has 3.8 to 5.7.
+- **Both arms do the same in the step touch.** The heights of the two hands go together (correlation 0.5 to 0.9), so she looks like a bird that lifts its wings. In the other styles the arms alternate.
+- **Slides.** In 5 tracks of 90 s, 3 stances have a slide of more than 2 cm. The largest (2.9 cm) is a turn on the ball of the foot. The usual one is a slip at the landing.
+- The steps are small and the feet stay near each other.
+
 ### Second final test: pass rule
 
 Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
