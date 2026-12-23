@@ -19,6 +19,9 @@ struct Painted { @location(0) c:vec4f }
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
+fn hairThere()->f32{ return 1.; }
+fn away(layer:u32)->bool{ return false; }
+fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
 const change = `
@@ -39,6 +42,10 @@ struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_m
 ${change}
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
+fn away(layer:u32)->bool{ return K[layer][0].x<1.||any(K[layer][2].xyz!=vec3f(0.)); }
+// The colour of the hair on the skin at the parting.
+fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
+fn hairTone(c:vec3f)->vec3f{ return changed(K[${N.hair}],c,vec3f(0.,0.,1.),vec3f(0.,0.,1.)); }
 // The layers under the clothes and the skin of the face stand 25 mm back in depth only: these were fitted apart, and points of the inside come through.
 fn behind(p:vec4f)->vec4f{ return vec4f(p.xy,p.z*(1.-min(.5,.025/max(p.w,.05))),p.w); }
 `
