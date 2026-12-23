@@ -99,3 +99,10 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 4. Time: 8.5 ms for 1/60 s with two rounds on a server processor (one run, present contact), goal less than 8. Not measured on a phone, a headset or the GPU. Fewer cells for phones.
 5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
 6. The owner decides about the held files.
+
+## Join of muscles and skin form (2026-12-23)
+- Muscles and skin form must be of the same body. Check the form first: muscles outside the skin at rest mean two different forms, not a fault of the join.
+- Measure a rule with numbers, then run the shader on the same corners and measure again (`join-gpu.mjs`). The first shader moved head and feet by 20 mm, and no picture of the trunk showed it.
+- Look at the corners that fly off before you change a rule. The cause was five corners with a wrong bone, not the rule.
+- In software WebGPU the tissue worker needs seconds for a step, so a picture taken right after a quick movement shows an old shape. Judge tissue in motion with the solver in Node (`muscles-posed.mjs`, `APP=<file>`).
+- Many call sites of a long distance function make a shader slow to compile (36 s against 11 s in software). Put the call in a loop.

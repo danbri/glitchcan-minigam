@@ -17,10 +17,13 @@ const tissue = await createTissue({ file: v, wasm: readFileSync(process.env.WASM
 const rest = [1, -1].map((s) => { const p = new Float32Array(3 * nc), [side, low, high] = lean ?? [0, 0, 1]; for (let i = 0; i < nc; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p })
 const boneOf = [0, 1].map((l) => Uint8Array.from({ length: 4 * nc }, (_, i) => bone[8 * (i >> 2) + 4 * l + (i & 3)])), bound = rest.map((p, l) => carrier.bind(p, boneOf[l], share))
 const matrices = (pose) => { const M = Float32Array.from(matricesOf(pose)); for (let i = 0; i < 28; i++) { const s = 12 * [2, 8, 3, 9][Math.floor(i / 7)]; M.copyWithin(12 * (17 + i), s, s + 12) } M.copyWithin(12 * 16, 12, 24); return rig(M).slice() }
+// APP=<file>: { M: the matrices of the figure in the app } in place of the poses; the way there from the rest pose is a straight mix.
+const app = process.env.APP && JSON.parse(readFileSync(process.env.APP)).M; if (app) { for (const k of Object.keys(POSES)) delete POSES[k]; POSES.app = {} }
+const straight = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], mixed = (u) => { const M = Float32Array.from(app, (v, i) => straight[i % 12] * (1 - u) + v * u); for (let i = 0; i < 28; i++) { const s = 12 * [2, 8, 3, 9][Math.floor(i / 7)]; M.copyWithin(12 * (17 + i), s, s + 12) } M.copyWithin(12 * 16, 12, 24); return rig(M).slice() }
 const part = (a, u) => (Array.isArray(a) ? a.map((q) => q * u) : a)
 for (const [name, pose] of Object.entries(POSES)) {
   if (process.env.ONLY && !process.env.ONLY.split(' ').includes(name)) continue
-  let M; tissue.reset(); for (let i = 1; i <= 60; i++) { const u = Math.min(1, i / 45); M = matrices(Object.fromEntries(Object.entries(pose).map(([k, a]) => [k, part(a, u)]))); tissue.step(1 / 60, M, null, { rounds: 4 }) }
+  let M; tissue.reset(); for (let i = 1; i <= 60; i++) { const u = Math.min(1, i / 45); M = app ? mixed(u) : matrices(Object.fromEntries(Object.entries(pose).map(([k, a]) => [k, part(a, u)]))); tissue.step(1 / 60, M, null, { rounds: 4 }) }
   const x = tissue.places(), b = tissue.plain(); carrier.take(process.env.PLAIN ? null : Float32Array.from(x, (q, i) => q - b[i])); carrier.follow(M)
   const list = {}
   for (const l of [0, 1]) {
@@ -29,5 +32,5 @@ for (const [name, pose] of Object.entries(POSES)) {
     if (process.env.CORNERS) { writeFileSync(`${out}/${name}-corners${l}.f32`, at); if (l) continue; const at8 = [], u8 = [], who = []; groups.forEach((g, i) => { for (let q = g.first; q < g.first + g.count; q++) for (let n = 0; n < 729; n += 2) if (Math.abs(bricks[729 * q + n]) * band / 127 <= 0.0007) { at8.push(...cell.subarray(8 * q, 8 * q + 8)); u8.push(n % 9, Math.floor(n / 9) % 9, Math.floor(n / 81)); who.push(i) } }); for (const [k, v] of [['cells', Uint32Array.from(at8)], ['places', Float32Array.from(u8)], ['who', Uint8Array.from(who)], ['rest0', rest[0]], ['rest1', rest[1]]]) writeFileSync(`${out}/${k}.raw`, v); writeFileSync(out + '/groups.json', JSON.stringify(groups.map((g) => g.name))); continue }
     for (const g of groups) { const o = (list[g.name + (l ? '/1' : '')] = []); for (let q = g.first; q < g.first + g.count; q++) for (let n = 0; n < 729; n += 2) { const d = bricks[729 * q + n]; if (Math.abs(d) * band / 127 > 0.0007) continue; const u = [n % 9, Math.floor(n / 9) % 9, Math.floor(n / 81)].map((w) => w / 8), a = [0, 0, 0], r = [0, 0, 0]; for (let k = 0; k < 8; k++) { const w = (k & 1 ? u[0] : 1 - u[0]) * (k & 2 ? u[1] : 1 - u[1]) * (k & 4 ? u[2] : 1 - u[2]), c = cell[8 * q + k]; for (let e = 0; e < 3; e++) { a[e] += w * at[4 * c + e]; r[e] += w * rest[l][3 * c + e] } } o.push(...a.map((w) => +(1000 * w).toFixed(1)), ...r.map((w) => Math.round(1000 * w))) } }
   }
-  if (!process.env.CORNERS) writeFileSync(`${out}/${name}-points.json`, JSON.stringify(list)); writeFileSync(`${out}/${name}.json`, JSON.stringify(shapesIn(pose))); console.log(name, JSON.stringify(tissue.check()))
+  if (!process.env.CORNERS) writeFileSync(`${out}/${name}-points.json`, JSON.stringify(list)); if (!app) writeFileSync(`${out}/${name}.json`, JSON.stringify(shapesIn(pose))); console.log(name, JSON.stringify(tissue.check()))
 }

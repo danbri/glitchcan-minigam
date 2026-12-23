@@ -210,15 +210,29 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
 - Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
 
-## Join of tissue and skin form (2026-12-23, branch wip/body-layers; measured, not in the app)
-Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the skin form, two rounds, at most 30 mm, and fades with the depth at rest (whole at 20 mm, zero at 70 mm). Fat keeps its thickness that way. Check with numbers only: `join-check.py`, on skin form 190fd857 and the third muscle file.
+## Join of tissue and skin form (2026-12-23, branch wip/body-layers; in the app only with `?dev=join`)
+Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the form, two rounds, whole for parts at most 20 mm deep at rest, nothing from 70 mm. Then the middle of each cell and of its faces must stay 2 mm inside; the worst of them pushes the whole cell. The greatest move is 30 mm. So the fat keeps its thickness.
+On the GPU: `skin-join.js`, before the passes of a picture. With numbers only: `join-check.py`. The shader against the rule: `join-gpu.mjs`, then `GPU=1 join-check.py`.
 
-| Pose | Deepest out before | After | Cells turned over, before and after (of 7,530) |
+Deepest muscle point out of the skin, skin form 190fd857, worse side, before and after (the shader gives the same numbers):
+
+| Pose | Before | After | Cells turned over, before and after (of 7,530) |
 |---|---|---|---|
-| Arm at 150° (raised side) | 7.4 mm | 7.4 mm (17 points, broad back) | 97, 104 |
-| Arm at 160° (raised side) | 15.2 mm | 4.8 mm (15 points, broad back) | 116, 112 |
-| Knee and hip at 90° | 25.2 mm | 0.5 mm (8 points) | 69, 75 |
-| Sitting | 14.1 mm | 7.5 mm (92 points, back of the upper arm) | 58, 78 |
-| Trunk bend | 12.9 mm | 9.8 mm (106 points, back of the upper arm) | 14, 22 |
+| Rest | none | none (moves 0.2 mm or less for 95 %) | 0, 0 |
+| Arm to the side, 90°, 120° | 3.1, 1.6 mm | none | 35 to 37, 60 to 61 |
+| Arm to the side, 150° | 5.4 mm | none | 97, 103 |
+| Arm to the side, 160° | 15.2 mm | none | 116, 110 |
+| Knee and hip at 90° | 25.2 mm | 0.5 mm | 68, 92 |
+| Sitting | 14.1 mm | 1.5 mm | 53, 93 |
+| Trunk bend | 12.9 mm | none | 9, 25 |
+| Both arms up | 10.3 mm | none | 121, 128 |
 
-The hip, thigh and belly are solved by it. The armpit is not: there the nearest skin can be that of the other part. Cells turn over before the join too: a fault of the carrying at the armpit, open.
+What was wrong at the armpit: (1) five corners between waist and arm hung half on the arm, and the raised arm took them 30 cm along. Below the armpit the muscles of the trunk no longer follow the arm (`offArm`). (2) At the back of the upper arm the skin form has a narrow valley that ran through the middle of a cell; so the middles count too. A first idea, to choose tissue cells by limb, made sitting and bending worse and was taken out.
+
+**Late tissue.** The solver runs beside the page. When it is slow, the shape of an old pose was added to the new one: after a quick rise from the bin the belly and the thigh stood 25 mm out. Now the shape of the tissue fades when it is more than 0.12 s late, and is gone at 0.4 s (`lateTrust`). With the bones alone that pose has 3.1 mm.
+
+**It needs the skin form that the muscles were fitted to** (190fd857, wip/ana-body). The app has an older, slimmer form. With that form the muscles are up to 27 mm outside at rest, and the join makes spikes. So the join comes into use together with that form.
+
+**Open:** cells that turn over show as small dark holes, most of them at the shoulder of a raised arm, and they were there before the join. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
+
+**Brain in the skull** (`brain-check.py`, on the two files of the app, step 1 mm): no point of the surface of the brain lies in bone, none outside the room of the skull; the nearest bone is 4.1 mm away.

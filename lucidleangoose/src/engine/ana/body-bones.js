@@ -7,7 +7,7 @@ import { muscleBodies } from '../characters/muscle-bodies.js'
 import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
 import TissueWorker from '../characters/tissue-worker.js?worker'
 import { workOf } from '../characters/tissue.js'
-import { tissueCarrier } from '../characters/tissue-bind.js'
+import { lateTrust, tissueCarrier } from '../characters/tissue-bind.js'
 import { COUNT, boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
@@ -45,12 +45,12 @@ export async function createBodyMuscles(host, { muscles = true } = {}) {
 /** The tissue volume beside the page: it moves muscles, and later fat and skin. Record: docs/people-body/body-sdf.md, "The tissue volume". */
 async function createTissueRun() {
   const [file, wasm] = await Promise.all([ANA_FILES['ana-tissue.bin'], tissueCode].map(async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The tissue did not load.'); return r.arrayBuffer() })), worker = new TissueWorker(), read = await readHeadSdf(file.slice(0)), carrier = tissueCarrier(read)
-  let busy = true, owed = 0, stats = null, broken = null
+  let busy = true, owed = 0, clock = 0, sent = 0, shown = 0, trust = 1, stats = null, broken = null
   worker.onerror = (e) => { broken = Error('Tissue: ' + e.message) }
-  worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; carrier.take(data.shift); stats = { ...stats, ...(data.check ?? {}), ms: data.ms, steps: data.steps } }
+  worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; carrier.take(data.shift); shown = sent; stats = { ...stats, ...(data.check ?? {}), ms: data.ms, steps: data.steps } }
   worker.postMessage({ file, wasm, matrices: COUNT }, [file])
   return {
-    carrier, get stats() { return broken ? { error: broken.message } : stats },
-    update(M, activation, dt) { owed = Math.min(0.1, owed + dt); carrier.follow(M); if (busy || broken || owed <= 0) return; busy = true; const t = owed; owed = 0; worker.postMessage({ dt: t, palette: M.slice(), work: workOf(read.volume.groups, activation) }) },
+    carrier, get stats() { return broken ? { error: broken.message } : stats && { ...stats, trust } },
+    update(M, activation, dt) { owed = Math.min(0.1, owed + dt); clock += dt; trust = lateTrust(clock - shown, trust, dt); carrier.follow(M, trust); if (busy || broken || owed <= 0) return; busy = true; sent = clock; const t = owed; owed = 0; worker.postMessage({ dt: t, palette: M.slice(), work: workOf(read.volume.groups, activation) }) },
   }
 }
