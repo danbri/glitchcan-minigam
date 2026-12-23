@@ -1,0 +1,52 @@
+job dance-check seed 2 minutes 20 commit 8c0827d260983b8890248982d6cc5c9b6569e0e2
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+== rise 0.022,0, knees 0.4, teacher 0.966,0.487,0,0.3,0.35,0.4,1.1,5.3,2.9,0.8,0.6,0,0,1.2
+../docs/people-body/dance/steps/v5.pi | 84 dances of 60 s, app music
+  trunk to the side, 4 s means: middle 0.8, 95 % 3.3, worst 8.9 deg; over 5 deg in 1 % | beyond 8 deg 2.5 %, beyond 15 deg 0.2 % of the time | to her right 36 %, left 22 % of the time (over 2 deg)
+  mean: spine +0.7 deg to her right (bend of the spine joint +0.8, roll of the pelvis -0.1), pelvis -0.9 cm from the middle of the feet, forward -4.7 deg, head +0.7 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.4, left 3.0 (lower ones 0.3, reflex steps 1.2) | clearance 5.9 cm, length 14 cm | out, in, forward, back, turn left, turn right: [1.3, 1.2, 1.2, 1.2, 0.9, 0.6] | full transfers of the weight in 16 beats 6.6 | ankles moved on the floor 32.5 cm, soles slid 7.9 cm in 16 beats | turned 68 deg | farthest from the middle 64 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 3.9, left 3.6 | foot lands +5 ms from the nearest beat, spread 121 ms, 53 % within 0.15 beat of it (chance 30 %)
+  in time 0.101 | speed 1.38, in a stop 117 % (1.62, live network 0.11) | falls 12 of 84 | load off balance over 4 s 0.09
+  soles slid under more than 60 N: 3.1 cm in 16 beats | distance between the feet: 95 % under 0.57 m, widest 1.32 m (shoulders 0.37 m)
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.101 / 0.073 / 0.063, bounce 0.24 / 0.23 / 0.07, steps within 0.15 beat 53 / 15 / 29 %
+  shape: knees, mean and 5 to 95 % (deg): low groove 34 (23 to 51), step touch 34 (15 to 53), chest and shoulders 34 (23 to 50), tall and easy 34 (23 to 49) | chest turns against the hips by 2.7 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.25, step touch -0.75, chest and shoulders -0.68, tall and easy -0.91
+  in time by motion: bounce 0.24, sway 0.07, hips turn 0.05, chest turn 0.11, chest side 0.08, nod 0.08, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 78 %, mean difference 1.05; from the phrase 8 beats before 87 %, 1.12
+  fell: dance 0, family 30, 57.2 s: balance lost at 56.3 s, own step 1.0 s before, style change 1.1 s before, kind chest and shoulders, beat on, 122 beats a minute
+  fell: dance 40, family 35, 27.7 s: balance lost at 25.7 s, own step 1.0 s before, style change 1.1 s before, kind step touch, beat on, 114 beats a minute
+  fell: dance 1, family 31, 41.1 s: balance lost at 40.9 s, own step 1.5 s before, style change 3.2 s before, kind chest and shoulders, beat on, 106 beats a minute
+  fell: dance 65, family 32, 56.6 s: balance lost at 55.7 s, own step 0.9 s before, style change 1.0 s before, kind step touch, beat on, 119 beats a minute
+  fell: dance 73, family 33, 41.6 s: balance lost at 39.7 s, own step 1.9 s before, style change 2.0 s before, kind chest and shoulders, beat on, 96 beats a minute
+  fell: dance 2, family 32, 37.1 s: balance lost at 36.3 s, own step 0.9 s before, style change 1.1 s before, kind tall and easy, beat on, 135 beats a minute
+  fell: dance 6, family 36, 54.3 s: balance lost at 52.2 s, own step 1.0 s before, style change 1.5 s before, kind step touch, beat on, 172 beats a minute
+  fell: dance 70, family 30, 56.4 s: balance lost at 53.3 s, own step 1.3 s before, style change 3.2 s before, kind chest and shoulders, beat on, 124 beats a minute
+  fell: dance 7, family 30, 55.8 s: balance lost at 55.2 s, own step 0.7 s before, style change 1.4 s before, kind step touch, beat on, 133 beats a minute
+  fell: dance 11, family 34, 49.6 s: balance lost at 47.2 s, own step 0.9 s before, style change 10.6 s before, kind low groove, beat on, 86 beats a minute
+  fell: dance 47, family 35, 11.0 s: balance lost at 9.9 s, own step 1.2 s before, style change 5.5 s before, kind low groove, beat on, 114 beats a minute
+  fell: dance 63, family 30, 44.9 s: balance lost at 44.1 s, own step 0.8 s before, style change 1.0 s before, kind chest and shoulders, beat on, 123 beats a minute
+  range in 2 s: pelvis height 3.6 cm, knees 31 29 deg, hands up and down right 44 left 43 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/14/16/20, gaze 12/14/17/20, hips 10/12/15/18, hip circle 30/46/63/77, right wrist 53/61/72/80, left wrist 54/63/74/80, weight 90/99/100/99, steps 13/25/42/64, pelvis height 56/62/68/75, elbows 55/64/78/89, arms alike or opposite 46/54/68/80, chest against hips 28/34/41/49
+../docs/people-body/dance/steps/v5.pi | 84 dances of 60 s, practice music
+  trunk to the side, 4 s means: middle 0.6, 95 % 2.3, worst 10.9 deg; over 5 deg in 0 % | beyond 8 deg 1.7 %, beyond 15 deg 0.1 % of the time | to her right 33 %, left 24 % of the time (over 2 deg)
+  mean: spine +0.5 deg to her right (bend of the spine joint +0.4, roll of the pelvis +0.1), pelvis -0.5 cm from the middle of the feet, forward -3.1 deg, head +0.4 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.0, left 2.6 (lower ones 0.2, reflex steps 0.8) | clearance 5.6 cm, length 12 cm | out, in, forward, back, turn left, turn right: [1.1, 1.0, 1.1, 1.2, 0.6, 0.5] | full transfers of the weight in 16 beats 7.7 | ankles moved on the floor 27.9 cm, soles slid 7.3 cm in 16 beats | turned 60 deg | farthest from the middle 39 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 4.4, left 4.3 | foot lands +25 ms from the nearest beat, spread 119 ms, 58 % within 0.15 beat of it (chance 30 %)
+  in time 0.103 | speed 1.34, in a stop 30 % (0.41, live network 0.11) | falls 8 of 84 | load off balance over 4 s 0.08
+  soles slid under more than 60 N: 2.4 cm in 16 beats | distance between the feet: 95 % under 0.47 m, widest 1.20 m (shoulders 0.37 m)
+  tremble of the arms: 0.14 in music (live network 0.19), 0.02 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.103 / 0.062 / 0.060, bounce 0.24 / 0.24 / 0.06, steps within 0.15 beat 58 / 10 / 30 %
+  shape: knees, mean and 5 to 95 % (deg): low groove 34 (24 to 48), step touch 34 (21 to 50), chest and shoulders 34 (23 to 49), tall and easy 34 (24 to 48) | chest turns against the hips by 2.6 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.23, step touch -0.70, chest and shoulders -0.34, tall and easy -0.82
+  in time by motion: bounce 0.24, sway 0.05, hips turn 0.05, chest turn 0.09, chest side 0.09, nod 0.09, feet 0.04
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 78 %, mean difference 1.03; from the phrase 8 beats before 87 %, 1.16
+  fell: dance 4, family 4, 51.7 s: balance lost at 48.8 s, own step 1.0 s before, style change 3.1 s before, kind chest and shoulders, beat off, 98 beats a minute
+  fell: dance 16, family 3, 55.9 s: balance lost at 53.1 s, own step 0.8 s before, style change 3.5 s before, kind low groove, beat on, 101 beats a minute
+  fell: dance 17, family 4, 27.5 s: balance lost at 25.0 s, own step 1.0 s before, style change 3.0 s before, kind step touch, beat on, 122 beats a minute
+  fell: dance 33, family 7, 36.4 s: balance lost at 34.0 s, own step 0.6 s before, style change 2.4 s before, kind step touch, beat on, 104 beats a minute
+  fell: dance 73, family 8, 30.0 s: balance lost at 27.5 s, own step 1.0 s before, style change 2.6 s before, kind chest and shoulders, beat on, 144 beats a minute
+  fell: dance 27, family 1, 39.1 s: balance lost at 38.0 s, own step 1.2 s before, style change 5.3 s before, kind low groove, beat on, 75 beats a minute
+  fell: dance 59, family 7, 59.4 s: balance lost at 57.3 s, own step 2.1 s before, style change 5.1 s before, kind low groove, beat off, 84 beats a minute
+  fell: dance 75, family 10, 51.4 s: balance lost at 50.6 s, own step 0.8 s before, style change 1.4 s before, kind chest and shoulders, beat on, 154 beats a minute
+  range in 2 s: pelvis height 3.0 cm, knees 28 28 deg, hands up and down right 43 left 42 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 11/13/15/18, gaze 11/13/15/19, hips 10/11/13/16, hip circle 28/42/56/69, right wrist 50/60/71/79, left wrist 51/62/72/80, weight 89/97/100/100, steps 10/19/33/51, pelvis height 52/56/61/65, elbows 54/65/77/90, arms alike or opposite 45/55/67/81, chest against hips 26/31/36/44
