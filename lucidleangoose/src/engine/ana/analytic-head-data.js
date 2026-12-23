@@ -14,7 +14,7 @@ export const NUMBERS = (d) => d.shapes.reduce((s, x) => s + 1 + (x.s === 'mid' ?
 
 export function pack(data) {
   const n = data.shapes.length, bumps = data.bumps.flatMap((b) => (b.s === 'pair' ? [[b, 0], [b, 1]] : [[b, 0]])), m = bumps.length
-  if (n > 32 || m > 160) throw Error('Too many parts for the lists of the cells')
+  if (n > 64 || m > 192) throw Error('Too many parts for the lists of the cells')
   const at = { shapes: 0, ops: 32 * n, bumps: 36 * n, lids: 36 * n + 16 * m }, values = new Float32Array(at.lids + 4 * Math.ceil((33 * 2 + 15 + 2) / 4))
   const ellipsoid = (o, v, w) => { const R = turn(v.slice(6)), r = v.slice(3, 6).map((x) => Math.max(0.4, Math.abs(x))); values.set([v[0], v[1], v[2], r[0], R[0], R[1], R[2], r[1], R[3], R[4], R[5], r[2], R[6], R[7], R[8], w], o) }
   const write = (d) => {

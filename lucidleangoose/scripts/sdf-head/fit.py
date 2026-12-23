@@ -22,6 +22,7 @@ def rows(T, pose, count, seed):
     for t in (a, b): out.append((np.stack([P + e * t, P - e * t], 1), np.c_[W, -W] * 3.5 / (2 * e), Z, np.full(n, .8)))
     d = np.where(g.random(n) < .6, g.uniform(-5, 6, n), g.uniform(-10, 14, n)); q = P + d[:, None] * N; near, _ = cKDTree(P).query(q); v = np.sign(d) * near; ok = np.abs(near) > .8 * np.abs(d); w = .25 * W * ok / (1 + np.abs(d) * .4); out.append((q[:, None].repeat(2, 1), np.c_[w, Z], w * v, np.full(n, .3)))
     free = np.c_[g.uniform(-185, 70, n), g.uniform(-240, 125, n), g.uniform(-110, 110, n)]; near, i = cKDTree(P).query(free); ok = (near > 3) & (((free - P[i]) * N[i]).sum(1) > .5 * near) & (free[:, 1] > -225); out.append((free[ok][:, None].repeat(2, 1), np.c_[np.full(ok.sum(), .3), Z[ok]], .3 * .6 * near[ok], np.full(ok.sum(), -.6))) # nothing may stand in the air
+    near, i = cKDTree(P).query(free); ok = (near > 2) & (((free - P[i]) * N[i]).sum(1) < -.7 * near) & (free[:, 1] > -225) & ((free[:, 0] < -25) | (np.abs(free[:, 2]) > 60)); out.append((free[ok][:, None].repeat(2, 1), np.c_[np.full(ok.sum(), -.3), Z[ok]], .3 * .6 * near[ok], np.full(ok.sum(), -.6))) # and there is no hole
     p, c, y, h = [np.ascontiguousarray(np.concatenate([o[i] for o in out]), float) for i in range(4)]; return p, c, y, h
 def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
     """prior: numbers that the parameters stay near, with strength stay (shares of unit)."""
@@ -46,7 +47,7 @@ def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
 def limit(H, x):
     x = x.copy(); o = 0
     for (key, i) in H.name:
-        if key[0] == 'shapes' and key[2] == 'k': x[o] = np.clip(x[o], .3, 45)
+        if key[0] == 'shapes' and key[2] == 'k': x[o] = np.clip(x[o], .3, 7 if H.data['shapes'][key[1]].get('g') == 'ear' else 45)
         elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'e' and 3 <= i < 6: x[o] = max(1.2, abs(x[o]))
         elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'c' and i > 5: x[o] = max(1.2, abs(x[o]))
         elif key[0] == 'bumps' and 3 <= i < 6: x[o] = np.clip(abs(x[o]), 1.6, 40)
@@ -61,7 +62,7 @@ def report(H, T, pose='rest', count=24000):
     return out
 def grow(H, T, count, seed=3):
     """New bumps at the greatest errors, each as large as the patch of equal sign round it."""
-    P, N, W, r = cloud(T, 'rest', 14000, seed); m = (P[:, 2] >= -.5) & (W > .1); P, N, W = P[m], N[m], W[m]; left = H(P); d = H.write(); k = cKDTree(P); rng = np.random.default_rng(seed)
+    P, N, W, r = cloud(T, 'rest', 14000, seed); m = ((P[:, 2] >= -.5) | (r == 8)) & (W > .1); P, N, W, r = P[m], N[m], W[m], r[m]; left = H(P); d = H.write(); k = cKDTree(P); rng = np.random.default_rng(seed)
     for _ in range(count):
         best = None
         for s in (2.5, 4., 7., 12., 20.):
@@ -69,7 +70,7 @@ def grow(H, T, count, seed=3):
             for c, near in zip(i, k.query_ball_point(P[i], 1.8 * s)):
                 g = np.exp(-((P[near] - P[c]) ** 2).sum(1) / s ** 2); wt = W[near] ** 2; a = (wt * g * left[near]).sum() / (wt * g * g).sum(); gain = a * a * (wt * g * g).sum()
                 if best is None or gain > best[0]: best = (gain, c, s, a)
-        _, c, s, a = best; side = 'mid' if P[c, 2] < .4 * s else 'pair'; z = P[c].copy()
+        _, c, s, a = best; side = 'one' if r[c] == 8 else 'mid' if P[c, 2] < .4 * s else 'pair'; z = P[c].copy()
         if side == 'mid': z[2] = 0
         d['bumps'].append(dict(s=side, v=[*map(float, z), s, s, s, .01, .01, .01], a=float(-a * .7))); left -= .7 * a * np.exp(-((P - z) ** 2).sum(1) / s ** 2)
     return Field(d)

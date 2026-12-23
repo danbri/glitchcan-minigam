@@ -3,6 +3,7 @@
 Lengths in mm from the middle between the eyes: x forward, y up, z to the person's right. Parts in this order:
   shapes   ellipsoid 'e' (middle 3, radii 3, turn 3) or round cone 'c' (end 3, end 3, radius, radius), joined '+' or cut '-' with a soft edge k.
            'mid' stands on the middle plane, 'pair' has a mirror image; the two halves of a pair are joined to each other first.
+           'one' has no mirror image (the neck of the target is not the same on the two sides).
   lids     a shell round each eye ball, the crease above it, and the opening between two curves: angle about the axis of the lids against the side way.
   bumps    soft hills and hollows, amplitude * exp(-q2), added to the distance.
   after    shapes joined or cut after the bumps (nostrils).
@@ -54,20 +55,20 @@ class Field:
             if cone: v[6:8] = np.maximum(np.abs(v[6:8]), .4); v[8] = 0
             else: v[3:6] = np.maximum(np.abs(v[3:6]), .4); q.M[:] = matrix(v[6:9]).ravel()
             q.v[:] = v; q.reach = (3.4 * v[3:6].max()) ** 2; q.idx[:] = idx; q.sgn[:] = sgn; return q
-        def two(n, pair, cone, bump, out):
+        def two(n, pair, cone, bump, out, mid=True):
             nonlocal o
             flip, mask = (FC, MC) if cone else (FE, ME); v = np.zeros(9); v[:n] = x[o:o + n]; idx = np.full(9, -1); idx[:n] = np.arange(o, o + n); first = len(out)
-            if not pair: v = v * mask; idx = np.where(mask > 0, idx, -1); dead[o:o + n] = mask[:n] == 0
+            if not pair and mid: v = v * mask; idx = np.where(mask > 0, idx, -1); dead[o:o + n] = mask[:n] == 0
             out.append(prim(v, idx, np.ones(9), bump, cone)); o += n; return first, v, idx, flip
         for s in d['shapes']:
-            cone = s['t'] == 'c'; n = 8 if cone else 9; pair = s['s'] == 'pair'; a, v, idx, flip = two(n, pair, cone, False, prims); k = o; o += 1; b = -1
+            cone = s['t'] == 'c'; n = 8 if cone else 9; pair = s['s'] == 'pair'; a, v, idx, flip = two(n, pair, cone, False, prims, s['s'] == 'mid'); k = o; o += 1; b = -1
             if pair:
                 b = len(prims)
                 if self.uneven: v = np.zeros(9); v[:n] = x[o:o + n]; idx = np.full(9, -1); idx[:n] = np.arange(o, o + n); o += n
                 prims.append(prim(v * flip, idx, flip, False, cone))
             ops.append(Op(int(cone), int(s['o'] == '-'), int(bool(s.get('after'))), a, b, k, max(.05, x[k])))
         for s in d['bumps']:
-            pair = s['s'] == 'pair'; a, v, idx, flip = two(9, pair, False, True, bumps); amp.append(x[o]); ampidx.append(o); o += 1
+            pair = s['s'] == 'pair'; a, v, idx, flip = two(9, pair, False, True, bumps, s['s'] == 'mid'); amp.append(x[o]); ampidx.append(o); o += 1
             if pair:
                 if self.uneven: v = x[o:o + 9].copy(); idx = np.arange(o, o + 9); o += 9; amp.append(x[o]); ampidx.append(o); o += 1
                 else: amp.append(amp[-1]); ampidx.append(ampidx[-1])

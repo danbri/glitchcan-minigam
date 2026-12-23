@@ -6,7 +6,7 @@ const vec = (v) => 'vec3f(' + v.map((x) => x.toFixed(6)).join(',') + ')'
 const fieldWGSL = ({ at, n, m }) => `
 const LO=${vec(GRID.lo)}; const CELL=${GRID.h.toFixed(1)}; const SIZE=vec3u(${GRID.size.join('u,')}u);
 const REACH=${(GRID.h * 0.866 * 1.15).toFixed(3)}; // most that the distance changes from the middle of a cell to its corner
-var<private> M:array<u32,7>; // parts that can be felt here: right shapes, left shapes, bumps
+var<private> M:array<u32,10>; // parts that can be felt here: right shapes 0-31, 32-63, left shapes, bumps
 fn num(i:u32)->f32{ return parts[${at.lids / 4}u+(i>>2u)][i&3u]; }
 fn smin(a:f32,b:f32,k:f32)->f32{ let h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
 fn smax(a:f32,b:f32,k:f32)->f32{ return -smin(-a,-b,k); }
@@ -24,43 +24,44 @@ fn lid(side:u32,p:vec3f,f:vec2f)->vec2f{
  let q=vec3f(p.xy,select(p.z,-p.z,side==1u)-num(81u)); let rho=sqrt(dot(q,q)+1e-3); if(rho>40.){ return f; } let o=33u*side; let R=num(82u); let t=q.z/rho; let el=atan2(q.y,max(q.x,.5)); let w=(1.-t*t)*(1.-t*t);
  let ball=max(rho-(R+poly5(o+14u,t)+w*(el*(num(o+19u)+num(o+20u)*t)+el*el*num(o+21u))),4.-q.x); var d=smin(f.x,ball,num(o+31u));
  let e=(el-poly5(o+22u,t))/num(o+28u); var s=(t-num(o+29u))/num(o+30u); s*=s; let r=(rho-R-2.)/6.; let hill=f.y+num(o+27u)*exp(-min(e*e+s*s+r*r,60.));
- let gap=min(smin(poly7(o,t)-el,el-poly7(o+7u,t),.06)*R,min(q.x,4.*R*min(t+.71,.95-t))); return vec2f(smax(d,gap,num(o+32u)),hill); }
+ let gap=min(smin(poly7(o,t)-el,el-poly7(o+7u,t),.06)*R,min(q.x,4.*R*min(t+.71,.95-t)))-.4*max(0.,rho-R-1.6); return vec2f(smax(d,gap,num(o+32u)),hill); }
 fn mouthCut(p:vec3f)->f32{ let z=clamp(p.z/25.,-1.6,1.6); return min(smin(poly7(66u,z)-p.y,p.y-poly7(73u,z),.6),p.x-8.); }
 fn bump(i:u32,p:vec3f)->f32{ let o=${at.bumps / 4}u+4u*i; let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let d=parts[o+3u]; let q=p-a.xyz; let u=vec3f(dot(b.xyz,q)/a.w,dot(c.xyz,q)/b.w,dot(d.xyz,q)/c.w); let s=dot(u,u); if(s>10.){ return 0.; } return d.w*exp(-s); }
 fn field(p:vec3f)->f32{
- var f=vec2f(1e6,0.); var bits=M[0]|M[1];
- loop{ if(bits==0u){break;} let i=firstTrailingBit(bits); bits&=bits-1u; let o=parts[${at.ops / 4}u+i]; var d=1e6; if(((M[0]>>i)&1u)==1u){ d=shape(i,0u,o.x>.5,p); } if(((M[1]>>i)&1u)==1u){ d=smin(d,shape(i,1u,o.x>.5,p),o.w); }
-  if(o.y>.5){ f.x=smax(f.x,-d,o.w); } else { f.x=smin(f.x,d,o.w); } }
+ var f=vec2f(1e6,0.);
+ for(var w=0u;w<2u;w++){ var bits=M[w]|M[w+2u];
+  loop{ if(bits==0u){break;} let j=firstTrailingBit(bits); bits&=bits-1u; let i=32u*w+j; let o=parts[${at.ops / 4}u+i]; var d=1e6; if(((M[w]>>j)&1u)==1u){ d=shape(i,0u,o.x>.5,p); } if(((M[w+2u]>>j)&1u)==1u){ d=smin(d,shape(i,1u,o.x>.5,p),o.w); }
+   if(o.y>.5){ f.x=smax(f.x,-d,o.w); } else { f.x=smin(f.x,d,o.w); } } }
  if(p.x>-34.&&abs(p.y)<40.){ f=lid(0u,p,f); f=lid(1u,p,f); }
- for(var w=0u;w<${Math.ceil(m / 32)}u;w++){ bits=M[2u+w]; loop{ if(bits==0u){break;} let i=firstTrailingBit(bits); bits&=bits-1u; f.y+=bump(32u*w+i,p); } }
+ for(var w=0u;w<${Math.ceil(m / 32)}u;w++){ var bits=M[4u+w]; loop{ if(bits==0u){break;} let i=firstTrailingBit(bits); bits&=bits-1u; f.y+=bump(32u*w+i,p); } }
  var d=f.x+f.y; if(p.x>0.&&abs(p.y+73.)<45.&&abs(p.z)<40.){ d=smax(d,mouthCut(p),num(80u)); } return d; }
 `
 
 /** Which parts can be felt in each cell. A cell far from the skin has an empty list and keeps only the distance at its middle. */
 export const sortWGSL = (parts) => `
 @group(0) @binding(0) var<storage,read> parts:array<vec4f>;
-@group(0) @binding(1) var<storage,read_write> cells:array<array<u32,8>>;
+@group(0) @binding(1) var<storage,read_write> cells:array<array<u32,11>>;
 ${fieldWGSL(parts)}
 @compute @workgroup_size(4,4,4) fn sort(@builtin(global_invocation_id) id:vec3u){
- if(any(id>=SIZE)){ return; } let p=LO+(vec3f(id)+.5)*CELL; let at=id.x+SIZE.x*(id.y+SIZE.y*id.z); var L=array<u32,7>(); var f=1e6; let wide=2.*REACH;
+ if(any(id>=SIZE)){ return; } let p=LO+(vec3f(id)+.5)*CELL; let at=id.x+SIZE.x*(id.y+SIZE.y*id.z); var L=array<u32,10>(); var f=1e6; let wide=2.*REACH;
  for(var i=0u;i<${parts.n}u;i++){ let o=parts[${parts.at.ops / 4}u+i]; let a=shape(i,0u,o.x>.5,p); var b=1e6; if(o.z>.5){ b=shape(i,1u,o.x>.5,p); } let d=smin(a,b,o.w); let near=select((d-f)<(o.w+wide),(f+d)<(o.w+wide),(o.y>.5));
-  if(near){ if(a<b+o.w+wide){ L[0]|=1u<<i; } if(b<a+o.w+wide){ L[1]|=1u<<i; } } if(o.y>.5){ f=smax(f,-d,o.w); } else { f=smin(f,d,o.w); } }
+  if(near){ if(a<b+o.w+wide){ L[i/32u]|=1u<<(i%32u); } if(b<a+o.w+wide){ L[2u+i/32u]|=1u<<(i%32u); } } if(o.y>.5){ f=smax(f,-d,o.w); } else { f=smin(f,d,o.w); } }
  for(var i=0u;i<${parts.m}u;i++){ let o=${parts.at.bumps / 4}u+4u*i; let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let d=parts[o+3u]; let q=p-a.xyz; let u=vec3f(dot(b.xyz,q)/a.w,dot(c.xyz,q)/b.w,dot(d.xyz,q)/c.w); let least=min(a.w,min(b.w,c.w)); let most=max(a.w,max(b.w,c.w));
-  let far=sqrt(max(1.5,log(max(abs(d.w),.001)/.003))); if(length(u)-CELL*.866/least<far&&length(q)-CELL*.866<far*most){ L[2u+i/32u]|=1u<<(i%32u); } }
- M=L; let v=field(p); if(abs(v)>REACH+1.){ L=array<u32,7>(); }
- cells[at]=array<u32,8>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],bitcast<u32>(v)); }
+  let far=sqrt(max(1.5,log(max(abs(d.w),.001)/.003))); if(length(u)-CELL*.866/least<far&&length(q)-CELL*.866<far*most){ L[4u+i/32u]|=1u<<(i%32u); } }
+ M=L; let v=field(p); if(abs(v)>REACH+1.){ L=array<u32,10>(); }
+ cells[at]=array<u32,11>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],bitcast<u32>(v)); }
 `
 
 /** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. */
 export const headWGSL = (face, origin, parts) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->@location(0) vec4f', 'fn smoothShade(i:Face,front:bool)->vec4f') + `
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
-@group(2) @binding(1) var<storage,read> cells:array<array<u32,8>>;
+@group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
 struct Look { steps:vec4f, more:vec4f }
 @group(2) @binding(2) var<uniform> look:Look;
 ${fieldWGSL(parts)}
 const MIDDLE=${vec(origin)};
 /** Loads the list of the cell. Returns the distance at the middle of the cell when the list is empty, else -1e6. */
-fn open(p:vec3f)->f32{ let c=vec3u(clamp((p-LO)/CELL,vec3f(0.),vec3f(SIZE)-1.)); let i=c.x+SIZE.x*(c.y+SIZE.y*c.z); var any=0u; for(var k=0u;k<7u;k++){ let v=cells[i][k]; M[k]=v; any|=v; } return select(-1e6,bitcast<f32>(cells[i][7]),any==0u); }
+fn open(p:vec3f)->f32{ let c=vec3u(clamp((p-LO)/CELL,vec3f(0.),vec3f(SIZE)-1.)); let i=c.x+SIZE.x*(c.y+SIZE.y*c.z); var any=0u; for(var k=0u;k<10u;k++){ let v=cells[i][k]; M[k]=v; any|=v; } return select(-1e6,bitcast<f32>(cells[i][10]),any==0u); }
 fn around(p:vec3f)->f32{ let v=open(p); if(v>-1e5){ return v; } return field(p); }
 struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{

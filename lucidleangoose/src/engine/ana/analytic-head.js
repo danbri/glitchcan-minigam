@@ -16,7 +16,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const r = await fetch(file); if (!r.ok) throw Error('The numbers of the head did not load.')
   const data = await r.json(), [map, hair] = await Promise.all([picture(colour), picture(roots)]), U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S, COMPUTE: C } = GPUShaderStage
   const parts = pack(data), cells = GRID.size[0] * GRID.size[1] * GRID.size[2]
-  const store = make('Head · parts', parts.values.byteLength, U.STORAGE), list = make('Head · cells', cells * 32, U.STORAGE), view = make('Head · view', 32, U.UNIFORM)
+  const store = make('Head · parts', parts.values.byteLength, U.STORAGE), list = make('Head · cells', cells * 44, U.STORAGE), view = make('Head · view', 32, U.UNIFORM)
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
   const [eyeL, eyeR] = face.eyes, origin = [0, 1, 2].map((k) => (eyeL.at[k] + eyeR.at[k]) / 2)
   // ---------- colours: the same skin shader as the mesh, with masks on a cylinder in place of the places in the picture
@@ -36,7 +36,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const shown = new Float32Array(8), last = new Float32Array(parts.values.length)
   let stale = true
   const head = {
-    data, parts, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 32,
+    data, parts, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
     /** steps: the number of field values of each ray as a colour (blue 0, red 64 and more). */
     look({ steps = false } = {}) { shown[0] = steps ? 1 : 0; device.queue.writeBuffer(view, 0, shown) },
     /** Before the passes: new numbers when the face moved. */
