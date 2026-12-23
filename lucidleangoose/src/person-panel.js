@@ -62,7 +62,7 @@ export function personPanel(compositor, { openBoard }) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
     // A quick view also ends the views of the group SDF and the cut of the fat.
     for (const [id, op] of [['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
-    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
+    run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => (l.id !== 'underwear' || !DRESSED) && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
   }
 
   function slider(id, op, key, p, value) {
