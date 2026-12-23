@@ -63,6 +63,7 @@ One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wi
 
 `node scripts/measure-gaze.mjs` gives the angle of each eye for four distances and the white above and below the iris in mm.
 - **Startled look:** white below the iris at rest. The lower lid must touch or cover the iris edge (now 0.2 to 0.35 mm of cover), the upper lid 1.1 to 1.3 mm. The lower lid must rise when the eye looks up; it had the wrong sign.
+- **Sleepy look, two causes that no angle showed.** (1) `body.js` draws the skin again only when a value of its list changes; the lids were not in the list, so after a blink they stayed partly shut in the picture. Each part that eases must be in the list. (2) The place of the viewer was taken only when a picture was drawn, so on a slow device she looked at an old place, or 7 degrees down. Compare the picture with the numbers: opening of the lids against the width of the iris (11.7 mm).
 - **Side glance:** past 25 degrees people turn the head. `src/engine/ana/head-turn.js` turns the drawn head after the eyes (`ownHead` or a look of the task turns it off).
 - **Camera in tests:** `heading` is the head without this turn. A camera that follows the turned head never meets her eyes.
 - **Dotted lid edge:** shade the white near the lid with a wide soft curve, then one thin wet line.
