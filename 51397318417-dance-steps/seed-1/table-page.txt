@@ -1,0 +1,15 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.6, 95 % 1.8, worst 3.6 deg; over 5 deg in 0 % | beyond 8 deg 1.4 %, beyond 15 deg 0.0 % of the time | to her right 31 %, left 25 % of the time (over 2 deg)
+  mean: spine +0.3 deg to her right (bend of the spine joint -0.7, roll of the pelvis +1.2), pelvis +0.1 cm from the middle of the feet, forward +0.4 deg, head +0.1 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.2, left 4.0 (lower ones 1.2, reflex steps 0.6) | clearance 6.4 cm, length 9 cm | out, in, forward, back, turn left, turn right: [1.5, 0.7, 2.4, 2.0, 0.9, 0.8] | full transfers of the weight in 16 beats 8.9 | ankles moved on the floor 33.6 cm, soles slid 7.0 cm in 16 beats | turned 34 deg | farthest from the middle 27 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.9, left 5.6 | foot lands -20 ms from the nearest beat, spread 124 ms, 64 % within 0.15 beat of it (chance 30 %)
+  in time 0.237 | speed 2.17, in a stop 0 % (0.00, live network 0.11) | falls 2 of 40 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 2.7 cm in 16 beats | distance between the feet: 95 % under 0.26 m, widest 1.66 m (shoulders 0.37 m)
+  tremble of the arms: 0.14 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.237 / 0.188 / 0.058, bounce 0.46 / 0.42 / 0.06, steps within 0.15 beat 64 / 15 / 29 %
+  in time by motion: bounce 0.46, sway 0.10, hips turn 0.04, chest turn 0.19, chest side 0.09, nod 0.34, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 65 %, mean difference 0.89; from the phrase 8 beats before 77 %, 0.98
+  fell: dance 38, family 12, 11.4 s: balance lost at 10.4 s, own step 1.1 s before, style change 5.5 s before, kind low groove, beat on, 81 beats a minute
+  fell: dance 27, family 6, 59.1 s: balance lost at 56.4 s, own step 1.2 s before, style change 5.6 s before, kind step touch, beat on, 85 beats a minute
+  range in 2 s: pelvis height 7.1 cm, knees 43 40 deg, hands up and down right 50 left 51 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 11/12/13/15, gaze 10/12/14/16, hips 10/10/12/13, hip circle 34/49/64/74, right wrist 54/64/75/80, left wrist 54/64/74/79, weight 92/100/100/98, steps 15/28/45/64, pelvis height 70/78/85/88, elbows 59/70/84/92, arms alike or opposite 38/48/63/75, chest against hips 31/34/37/38
