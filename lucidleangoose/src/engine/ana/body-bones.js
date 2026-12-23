@@ -4,7 +4,11 @@ import { ANA_FILES } from './files.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
-import { boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
+import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
+import TissueWorker from '../characters/tissue-worker.js?worker'
+import { workOf } from '../characters/tissue.js'
+import { tissueCarrier } from '../characters/tissue-bind.js'
+import { COUNT, boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. joints: the rest joints. */
@@ -18,9 +22,31 @@ export async function createBodyBones(host, joints) {
   })
 }
 
+/** Brain, lungs, heart, liver, stomach and bowel: simple closed shapes of our own (scripts/layers/organs.py). */
+export const HAS_ORGANS = !!ANA_FILES['ana-organs.bin']
 export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 /** Muscles, tendons and fascia; they follow the matrices that update() of the bones gives. */
 export async function createBodyMuscles(host) {
-  const r = await fetch(ANA_FILES['ana-body-muscles.bin']); if (!r.ok) throw Error('The muscles did not load.')
-  return muscleBodies({ ...host, data: await readHeadSdf(await r.arrayBuffer()) })
+  const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, data: await readHeadSdf(await r.arrayBuffer()) }) }
+  const bodies = await load('ana-body-muscles.bin'), organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = organs ? [bodies, organs] : [bodies]
+  return {
+    ...bodies, organs, tissue, place: bodies.update,
+    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. */
+    update(M, activation, dt) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier) },
+    async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
+    renderLayered(pass, on, table) { for (const b of all) b.renderLayered(pass, on, table) },
+    shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
+  }
+}
+/** The tissue volume beside the page: it moves muscles, and later fat and skin. Record: docs/people-body/body-sdf.md, "The tissue volume". */
+async function createTissueRun() {
+  const [file, wasm] = await Promise.all([ANA_FILES['ana-tissue.bin'], tissueCode].map(async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The tissue did not load.'); return r.arrayBuffer() })), worker = new TissueWorker(), read = await readHeadSdf(file.slice(0)), carrier = tissueCarrier(read)
+  let busy = true, owed = 0, stats = null, broken = null
+  worker.onerror = (e) => { broken = Error('Tissue: ' + e.message) }
+  worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; carrier.take(data.shift); stats = { ...stats, ...(data.check ?? {}), ms: data.ms, steps: data.steps } }
+  worker.postMessage({ file, wasm, matrices: COUNT }, [file])
+  return {
+    carrier, get stats() { return broken ? { error: broken.message } : stats },
+    update(M, activation, dt) { owed = Math.min(0.1, owed + dt); carrier.follow(M); if (busy || broken || owed <= 0) return; busy = true; const t = owed; owed = 0; worker.postMessage({ dt: t, palette: M.slice(), work: workOf(read.volume.groups, activation) }) },
+  }
 }

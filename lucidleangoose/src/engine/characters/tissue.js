@@ -11,6 +11,14 @@ export const TISSUE = Object.freeze({
   hold: 40000, // N/m: a node in a bone to its place
 })
 
+/** Which of the 62 muscles of the solver work for a group: right side; + 20 for the left arm, + 12 for the left leg. The solver has pairs on joints, so this is by function. */
+const DRIVES = { neck: [58, 59], shoulder: [6, 7, 8, 11], chest: [9, 10], 'upper back': [7, 8], 'broad back': [7, 9], abdomen: [0], 'upper arm front': [12], 'upper arm back': [13], seat: [35, 36], 'thigh front': [41], 'thigh inner': [37], 'thigh back': [35, 40], calf: [43], shin: [42], foot: [43], forearm: [16, 17] }
+/** Work of each group, 0 to 1, right and left one after the other. The left forearm has no muscles in the solver. */
+export function workOf(groups, activation, out = new Float32Array(2 * groups.length)) {
+  groups.forEach((g, i) => { for (const left of [0, 1]) { const l = (DRIVES[g] ?? []).map((k) => activation[!left || k < 6 || k > 57 ? k : k > 33 ? k + 12 : k + 20]); out[2 * i + left] = l.length && !(left && g === 'forearm') ? Math.min(1, Math.max(0, l.reduce((s, v) => s + Math.max(0, v), 0) / l.length)) : 0 } })
+  return out
+}
+
 /** Axis and angle of the turn in a 3 x 4 matrix; and the turn again as 9 numbers. */
 function turnOf(m, o) {
   const a = [m[o + 9] - m[o + 6], m[o + 2] - m[o + 8], m[o + 4] - m[o + 1]], s = Math.hypot(...a), c = m[o] + m[o + 5] + m[o + 10] - 1, angle = Math.atan2(s, c)

@@ -4,7 +4,8 @@
 import { brickAtlas } from '../brick-sdf.js'
 import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
-import { LAYER_PARTS } from '../person-layers.js'
+import { LAYER_PARTS, layer } from '../person-layers.js'
+import { boneIndex } from './layer-rig.js'
 import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
 
@@ -39,15 +40,19 @@ fn march(id:u32,p:vec3f,exit:vec3f,ray:vec3f)->Hit{
  if(any(u<vec3f(-.03))||any(u>vec3f(1.03))){ hit=false; }
  let g=slope(id,u,.14); let I=inverseAt(u); return Hit(hit,back,u,normalize(I*g-ray*1e-9)); }
 `
+/** Matt colours of a school book, linear. */
+const ORGANS = { brain: [0.62, 0.45, 0.4], lungs: [0.6, 0.36, 0.35], heart: [0.42, 0.13, 0.12], liver: [0.31, 0.13, 0.095], stomach: [0.66, 0.4, 0.27], smallbowel: [0.68, 0.45, 0.33], largebowel: [0.55, 0.31, 0.21] }
+/** The file of scripts/layers/organs.py in the form of the muscles: one side only, bones by the names of the tissue volume; 255 is the head. */
+function organData({ muscles, a }) { const bones = muscles.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = new Uint8Array(2 * a.bone.length); for (let i = 0; i < a.bone.length; i++) bone[8 * (i >> 2) + (i & 3)] = bone[8 * (i >> 2) + 4 + (i & 3)] = a.bone[i] === 255 ? 16 : bones[a.bone[i]]; return { muscles, a: { ...a, bone } } }
 /** The layer number of each group, by the number of its first brick. */
-const pictureCode = (sinew, numbers) => /* wgsl */ `
+const pictureCode = (sinew, numbers, colours = []) => /* wgsl */ `
 @vertex fn cellVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); let w=v.xyz-F.eye.xyz; return Cell(project(w),w,unitOf(u32(v.w)),id); }
 @fragment fn cellFragment(i:Cell)->Seen{
  let ray=normalize(i.p); let h=march(i.id,i.p+F.eye.xyz,i.u,ray); if(!h.hit){ discard; } let p=i.p-ray*h.back; let b=i.id%BRICKS;
  let r0=still[cells[8u*b]].xyz; let rest=r0+(still[cells[8u*b+7u]].xyz-r0)*h.u; let cord=b>=${sinew}u; var layerOf=${N.sinew}; ${numbers.map(([end, n]) => `if(b<${end}u){layerOf=${n};}`).join(' ')}
  // Teaching colours, dry and matt. Hollows are darker (the distance a little outside the surface).
  let out=normalize(slope(i.id,h.u,.14)+vec3f(1e-9)); let hollow=clamp(distanceAt(i.id,h.u+out*.16)/.0024,0.,1.);
- let tone=select(vec3f(.54,.235,.19),vec3f(.70,.67,.58),cord)*(.94+.06*grain(rest*420.))*(.62+.38*hollow);
+ var tone=select(vec3f(.54,.235,.19),vec3f(.70,.67,.58),cord); ${colours.map(([end, c]) => `if(b<${end}u){tone=vec3f(${c});}`).join(' ')} tone*=(.94+.06*grain(rest*420.))*(.62+.38*hollow);
  let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy),layerOf,p,h.way,rest,i.pos.xy); let z=project(p); return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 `
 const shadowCode = /* wgsl */ `
@@ -55,8 +60,9 @@ const shadowCode = /* wgsl */ `
 @fragment fn castFragment(i:Cell)->@builtin(frag_depth) f32{ let ray=normalize(L.sz.xyz); let h=march(i.id,i.p,i.u,ray); if(!h.hit){discard;} return shadowPoint(i.p-ray*h.back).z; }
 `
 
-/** data: readHeadSdf() of ana-body-muscles.bin. light: ../ana/light.js. */
+/** data: readHeadSdf() of ana-body-muscles.bin, or of the organs. light: ../ana/light.js. */
 export async function muscleBodies({ device, asset, light, data, samples = 4 }) {
+  const single = !!data.muscles.single; if (single) data = organData(data)
   const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, { groups, band } = data.muscles, { corner, cell, bricks } = data.a, count = cell.length / 8, corners = corner.length / 3
   const atlas = brickAtlas([{ kept: Array.from({ length: count }, (_, i) => bricks.subarray(729 * i, 729 * i + 729)) }])
   if (Math.max(...atlas.size) > device.limits.maxTextureDimension3D) throw Error('The muscles do not fit in this GPU')
@@ -69,21 +75,22 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
   const check = async (code) => { const module = device.createShaderModule({ label: 'Muscles · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Muscles ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
   const pipe = async (code, [v, f], first, more, o) => { const module = await check(code); return device.createRenderPipelineAsync({ label: 'Muscles · ' + f, layout: device.createPipelineLayout({ bindGroupLayouts: [first, empty, layout, ...more] }), vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: o.targets }, primitive: { cullMode: 'front' }, multisample: { count: o.count }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: o.compare } }) }
   const shared = common(count, corners, band, atlas.row), sinew = groups.find((g) => g.kind === 'sinew')?.first ?? count, cast = await pipe(light.shadowWgsl + shared + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
-  const shapes = muscleShapes({ groups, lean: data.muscles.lean, a: data.a }), muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
-  if (muscles.length !== LAYER_PARTS.length) throw Error('The groups of muscles and the parts of the layer are not the same')
-  let painted = null; const shown = new Set(groups.map((g) => g.name))
-  const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); pass.draw(36, g.count, 0, g.first + count) } }
+  const shapes = muscleShapes({ groups, lean: data.muscles.lean, a: data.a }), muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : single ? g.name : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
+  if (!single && muscles.length !== LAYER_PARTS.length) throw Error('The groups of muscles and the parts of the layer are not the same')
+  let painted = null, bound = null; const shown = new Set(groups.map((g) => g.name))
+  const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
-    /** M: 12 numbers for each matrix (layer-rig.js). */
-    update(M) {
-      shapes.place(M, placed)
+    /** M: 12 numbers for each matrix (layer-rig.js). carrier: tissueCarrier() that has followed M; without it the muscles follow the bones and keep their volume by width. */
+    update(M, carrier = null) {
+      shapes.place(M, placed, !carrier)
+      if (carrier) { bound ??= (single ? [1] : [1, -1]).map((s) => { const p = new Float32Array(3 * corners), [side, low, high] = data.muscles.lean ?? [0, 0, 1]; for (let i = 0; i < corners; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return carrier.bind(p, Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)]), data.a.share) }); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
       device.queue.writeBuffer(places, 0, placed)
     },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
-    async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, LAYER_PARTS[i].n + 'u']).reverse()), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
+    async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: clearOf() of person-layers.js. table: the bind group of the numbers. */
     renderLayered(pass, on, table) { if (!painted) return; pass.setPipeline(painted); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, on) },
     /** In the shadow pass of light.js. */

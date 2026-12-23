@@ -1,6 +1,6 @@
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
-import { LAYER_PARTS, clearOf } from '../person-layers.js'
+import { LAYER_PARTS, ORGANS, clearOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { anaLight } from './light.js'
 import { createPerson } from './person.js'
@@ -25,7 +25,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
-  let view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null
+  let passed = 0, view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
@@ -84,7 +84,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         if (!list) { if (nodes) { nodes = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
         const on = clearOf(list)
         // When no layer of the inside shows, a plain form fills the place of clothes that are away: when she has skin, not for a picture of one layer.
-        const inside = inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
+        const inside = inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
         nodes = { on, body, inside, form: !(inside && on.skin < 1) && !(body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0) && on.form > 0 && on.skin > 0 && list.some((l) => ['shirt', 'trousers'].includes(l.id) && (l.clear < 1 || l.ops.cut)) }
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
@@ -93,7 +93,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
+    advance(dt) { passed += dt; now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
     get state() { return now },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { person.live.reflex.extra = { ...set } },
@@ -107,7 +107,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { view = [width, height]; seen(frame.eye); if (!met) { met = true; for (let i = 0; i < 12; i++) person.live.live(0.05, now.links, now.signals) } const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (nodes?.inside) { const all = inner.update(person.matrices, !!now.real, nodes.on.shoes > 0); flesh?.update(all) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    pose(frame, width, height) { view = [width, height]; seen(frame.eye); if (!met) { met = true; for (let i = 0; i < 12; i++) person.live.live(0.05, now.links, now.signals) } const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (nodes?.inside) { const all = inner.update(person.matrices, !!now.real, nodes.on.shoes > 0); flesh?.update(all, now.muscles, passed); passed = 0 } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd, table = null) { const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table, nodes.form); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 0.6) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 0.6 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */

@@ -69,6 +69,8 @@ export const LAYER_PARTS = Object.freeze([
   part(57, 'musclefoot', 'Foot muscles', 'muscles'),
 ])
 export const LAYER_COUNT = 58
+/** The organs that ana-organs.bin has (scripts/layers/organs.py). */
+export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'liver', 'stomach', 'smallbowel', 'largebowel'])
 /** Every id that a part node can have: the layers, then the parts of layers. */
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
