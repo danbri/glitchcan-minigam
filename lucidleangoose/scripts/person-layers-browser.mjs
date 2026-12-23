@@ -48,7 +48,24 @@ const bones = sheet.getByRole('button', { name: 'Show from: Bones' })
 if (['live', 'part'].includes(l.bones.state)) {
   await bones.tap()
   l = await layers()
-  check('quick view Bones leaves the bones', l.bones.clear === 1 && l.muscles.clear === 0 && l.skin.clear === 0, { bones: l.bones.clear, skin: l.skin.clear })
+  // A layer with no data draws nothing, and the quick view does not change its number.
+  check('quick view Bones leaves the bones', l.bones.clear === 1 && (l.muscles.clear === 0 || l.muscles.state === 'none') && l.skin.clear === 0, { bones: l.bones.clear, skin: l.skin.clear, muscles: l.muscles })
+  if (real) {
+    // The world takes the layers from the compositor when a picture is drawn, and this check has stopped the loop.
+    const draw = () => page.evaluate(async () => { for (let i = 0; i < 4; i++) { player.last = null; player.stillFrame = null; player.frame(performance.now()); await new Promise((r) => setTimeout(r, 800)); await player.world.atlas.layersReady(); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 100)) } })
+    await draw()
+    const field = await page.evaluate(() => { const a = player.world.atlas.ana.layers; return { on: a.shows.field, bones: !!a.field?.bones } })
+    check('the bones of the head are loaded and drawn', field.on === 1 && field.bones, field)
+    const note = sheet.getByText('not her own bones')
+    await note.scrollIntoViewIfNeeded()
+    check('the list says whose bones they are, with the credit', /BodyParts3D/.test(await note.textContent()) && (await note.locator('a').count()) === 2, await note.textContent())
+    w = await wide()
+    check('nothing is wider than 390 with the note', w.page <= 390 && w.sheet <= 0, w)
+    await page.screenshot({ path: resolve(out, 'person-bones.png') })
+    await sheet.getByRole('button', { name: 'As at the start' }).tap()
+    await draw()
+    check('as at the start: the mesh of the head is back', (await page.evaluate(() => player.world.atlas.ana.layers.shows.field)) === 0)
+  }
 } else check('a quick view with no data is not offered', !(await bones.isVisible()))
 await sheet.getByRole('button', { name: 'Node board' }).tap()
 await page.waitForTimeout(300)
