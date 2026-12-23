@@ -95,6 +95,9 @@ static mut BODY: Option<Body> = None;
 #[no_mangle] pub extern "C" fn tissue_base() -> *const V { body().base.as_ptr() }
 /// Back to the rest pose. The next steps must move the bones from there, not jump.
 #[no_mangle] pub extern "C" fn tissue_reset() { let b = body(); b.reset = true; b.was = still(b.m.len() / 12); b.base = b.rest.clone(); for v in &mut b.v { *v = [0.0; 3]; } }
+/// Turn and move everything by the first matrix of the list (tissue_matrices), and stand still.
+#[no_mangle] pub extern "C" fn tissue_turn() { let b = body(); let r: [f32; 12] = std::array::from_fn(|i| b.m[i]); let go = |p: &V| -> V { std::array::from_fn(|c| r[4 * c] * p[0] + r[4 * c + 1] * p[1] + r[4 * c + 2] * p[2] + r[4 * c + 3]) };
+    for p in b.x.iter_mut().chain(b.base.iter_mut()) { *p = go(p); } for m in b.was.chunks_mut(12) { let o: Vec<f32> = m.to_vec(); for c in 0..3 { for k in 0..4 { m[4 * c + k] = r[4 * c] * o[k] + r[4 * c + 1] * o[4 + k] + r[4 * c + 2] * o[8 + k] + if k == 3 { r[4 * c + 3] } else { 0.0 }; } } } for v in &mut b.v { *v = [0.0; 3]; } }
 #[no_mangle] pub extern "C" fn tissue_step(time: f32, sub: usize, rounds: usize) { body().step(time, sub, rounds) }
 /// Least volume ratio, share turned over, volume over rest; then the same three for plain skinning; greatest distance of a held node from its place, number of first guesses that were refused.
 #[no_mangle] pub extern "C" fn tissue_check() -> *const f32 { let b = body(); let mut out = [9.0, 0.0, 0.0, 9.0, 0.0, 0.0, 0.0, 0.0];

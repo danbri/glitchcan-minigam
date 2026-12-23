@@ -6,7 +6,7 @@ import { COUNT } from '../../src/engine/characters/layer-rig.js'
 import { createTissue } from '../../src/engine/characters/tissue.js'
 import { POSES, poser, restOf } from './body-poses.mjs'
 const root = new URL('../../public/characters/', import.meta.url), read = (f) => { const b = readFileSync(f); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
-const [, , path, joints, rounds = 3, sub = 1, folder] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT })
+const [, , path, joints, rounds = 6, sub = 1, folder] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT })
 const f = (v, n = 3) => v.toFixed(n)
 if (folder) writeFileSync(folder + '/index.json', JSON.stringify({ nodes: body.nodes, matrices: COUNT, index: body.index, rest: restOf(joints) }))
 console.log('nodes', body.nodes, 'tetrahedra', body.tets, 'rounds', rounds, 'sub', sub)
