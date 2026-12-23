@@ -1,0 +1,1 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | app | falls 0 of 168 | ankles nearer than 8 cm to the side 0.24 % of the time, crossed 0.01 %

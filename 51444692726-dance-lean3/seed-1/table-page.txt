@@ -1,0 +1,16 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 42 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 1.0, 95 % 2.4, worst 4.1 deg; over 5 deg in 0 % | beyond 8 deg 4.5 %, beyond 15 deg 0.0 % of the time | to her right 24 %, left 39 % of the time (over 2 deg)
+  mean: spine -0.9 deg to her right (bend of the spine joint -2.5, roll of the pelvis +1.6), pelvis +0.2 cm from the middle of the feet, forward +1.9 deg, head -0.9 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.9, left 2.9 (lower ones 1.1, reflex steps 0.3) | clearance 6.6 cm, length 8 cm | out, in, forward, back, turn left, turn right: [1.1, 0.6, 1.1, 1.4, 2.7, 0.8] | full transfers of the weight in 16 beats 8.8 | ankles moved on the floor 31.6 cm, soles slid 7.3 cm in 16 beats | turned 38 deg | farthest from the middle 16 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.1, left 4.9 | foot lands -19 ms from the nearest beat, spread 121 ms, 72 % within 0.15 beat of it (chance 30 %)
+  in time 0.253 | speed 2.44, in a stop 0 % (0.00, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 2.8 cm in 16 beats | distance between the feet: 95 % under 0.25 m, widest 0.71 m (shoulders 0.37 m)
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.253 / 0.214 / 0.056, bounce 0.44 / 0.41 / 0.06, steps within 0.15 beat 72 / 13 / 30 %
+  backwards, dances without a fall (deg): chest leans back, mean -1.9, 95 % +4.7, greatest +13.6, greatest mean over 4 s +2.9; over 5 deg in 4.4 %, over 10 deg in 0.2 % of the time | back arched, chest against pelvis, mean -5.3, 95 % +2.3, greatest +10.1
+  knees: mean 28.0 deg | both go under 12 deg at least once in 86 % of the 4-beat parts, right 88 %, left 97 % | hips before the middle of the feet (cm): mean -1.2, 5 % -4.9, 95 % +2.7
+  shape: knees, mean and 5 to 95 % (deg): low groove 31 (8 to 54), step touch 26 (4 to 50), chest and shoulders 27 (5 to 50), tall and easy 27 (5 to 51) | chest turns against the hips by 3.5 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.33, step touch -0.77, chest and shoulders -0.64, tall and easy -0.89
+  in time by motion: bounce 0.44, sway 0.11, hips turn 0.05, chest turn 0.04, chest side 0.09, nod 0.35, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 52 %, mean difference 0.82; from the phrase 8 beats before 66 %, 0.88
+  range in 2 s: pelvis height 6.4 cm, knees 51 49 deg, hands up and down right 52 left 50 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/17, gaze 15/18/22/26, hips 10/11/12/14, hip circle 29/48/67/81, right wrist 55/66/76/82, left wrist 55/65/75/82, weight 90/99/100/100, steps 14/26/41/60, pelvis height 64/71/77/80, elbows 57/67/80/91, arms alike or opposite 38/51/65/83, chest against hips 34/39/46/53
