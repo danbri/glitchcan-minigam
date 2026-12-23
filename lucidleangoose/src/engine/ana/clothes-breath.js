@@ -1,5 +1,5 @@
 // The breath in the clothes: for each point of the clothes mesh its way at the amount 1, by the rule of her skin (breathWay in suit-body.js), so that cloth and skin go together. The vertex shader adds way * amount to the
-// rest place (skin.js). The normals stay. Limbs, hands, the skin of this mesh, shoes and watch do not move. Record: docs/people-body/garments.md, "Breath".
+// rest place (skin.js). The normals stay. Limbs, hands, the skin of this mesh, shoes and watch do not move. The fourth byte is the share of the swing (hem-swing.js); person.js sets it. Record: docs/people-body/garments.md, "Breath".
 import { breathWay } from './suit-body.js'
 import { BELT } from './belt-bone.js'
 import { REACH } from './breath-reach.js'

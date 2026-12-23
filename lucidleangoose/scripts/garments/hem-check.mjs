@@ -40,7 +40,7 @@ export function through(p, q, triangles, P, normals) {
     if (Math.abs(P[3 * i] - p[0]) > 0.08 || Math.abs(P[3 * i + 1] - p[1]) > 0.08 || Math.abs(P[3 * i + 2] - p[2]) > 0.08) continue
     const e = [0, 1, 2].map((r) => P[3 * j + r] - P[3 * i + r]), f = [0, 1, 2].map((r) => P[3 * k + r] - P[3 * i + r]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], out = [0, 1, 2].reduce((s, r) => s + n[r] * (normals[3 * i + r] + normals[3 * j + r] + normals[3 * k + r]), 0) < 0 ? -1 : 1, down = -(n[0] * d[0] + n[1] * d[1] + n[2] * d[2]); if (down * out <= 0) continue // it goes out here, or beside it
     const a = [0, 1, 2].map((r) => p[r] - P[3 * i + r]), t = (n[0] * a[0] + n[1] * a[1] + n[2] * a[2]) / down; if (t < 0 || t > 1) continue
-    const g = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]], v = -(f[0] * g[0] + f[1] * g[1] + f[2] * g[2]) / down, w = (e[0] * g[0] + e[1] * g[1] + e[2] * g[2]) / down; if (Math.min(v, w, 1 - v - w) < 0 && Math.min(-v, -w, 1 + v + w) < 0) continue
+    const g = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]], v = (f[0] * g[0] + f[1] * g[1] + f[2] * g[2]) / down, w = -(e[0] * g[0] + e[1] * g[1] + e[2] * g[2]) / down; if (Math.min(v, w, 1 - v - w) < 0) continue
     most = Math.max(most, (1 - t) * long)
   }
   return most

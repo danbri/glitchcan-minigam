@@ -12,7 +12,12 @@ export const HOLD = 0.0015, DAMPING = 0.6
 /** The air under the cloth slows a quick lift: the way follows with this delay, s (choice: three pictures of 1/60 s). */
 export const AIR = 0.05
 /** An edge swings only while it hangs. The share of its way against the height part of its own up direction: all of it down to 41 degrees of lean, none from 63 degrees. In the falls the tail met arm and hand only beyond this. */
-export const hangs = (up) => { const t = Math.min(1, Math.max(0, (up - 0.45) / 0.3)); return t * t * (3 - 2 * t) }
+const fade = (none, all, v) => { const t = Math.min(1, Math.max(0, (v - none) / (all - none))); return t * t * (3 - 2 * t) }
+export const hangs = (up) => fade(0.45, 0.75, up)
+/** The front of the tail lies on the thighs when they go forward: all of its way up to 30 degrees at the hip, none from 45 degrees. At the bin it went into the trousers from 48 degrees. */
+const THIGHS = [10, 13], free = (M) => Math.min(...THIGHS.map((b) => { const o = 12 * b, dot = (c) => M[c] * M[o + 1] + M[c + 4] * M[o + 5] + M[c + 8] * M[o + 9]; return fade(45, 30, (Math.atan2(-dot(0), dot(1)) * 180) / Math.PI) }))
+/** The part of the swing that the posture leaves to an edge. */
+export const loose = (bone, M) => hangs(M[12 * bone + 5]) * (bone ? 1 : free(M))
 /** With reduced motion the edge follows its body faster, by the same factor as the strands of the hair (Motion.tick in docs/studies/faces/hair.js: 4.8 and 4.8 + 9). */
 export const CALM = (4.8 + 9) / 4.8
 
@@ -25,7 +30,9 @@ export function swingShares({ pos, part, bone, wt, n }) {
   const line = (l, t) => { const c = t - 0.5, i = Math.floor(c), f = c - i, at = (k) => { const q = [-1, 0, 1].map((d) => l[(i + k + d + 2 * N) % N]).filter((v) => v < 9); return q.reduce((s, v) => s + v, 0) / q.length }; return at(0) * (1 - f) + at(1) * f }
   for (const i of tail) { const t = turn(i), under = line(top, t) - 0.004, long = under - line(low, t), down = Math.min(1, Math.max(0, (under - pos[3 * i + 1]) / long)); out[i] = Math.round(127 * down * down * Math.min(1, Math.max(0, long) / EDGES[0].long)) }
   // A ledge of the trousers closes the gap under the edge of the tail. Its outer edge goes with the tail and its inner edge stays, so the ledge gets wider and no gap opens.
-  const moving = tail.filter((i) => out[i]); for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] > 0.9) { let best = 9, k = 0; for (const j of moving) { const l = Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); if (l < best) { best = l; k = j } } out[i] = Math.round(out[k] * Math.min(1, Math.max(0, 2 - best / 0.0015))) }
+  const NEAR = 0.003, cell = (i, d) => [0, 1, 2].map((k) => Math.floor(pos[3 * i + k] / NEAR) + d[k]).join(), moving = new Map(), round = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])))
+  for (const i of tail) if (out[i]) { const k = cell(i, [0, 0, 0]); moving.has(k) ? moving.get(k).push(i) : moving.set(k, [i]) }
+  for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] > 0.9) { let best = NEAR, k = -1; for (const d of round) for (const j of moving.get(cell(i, d)) ?? []) { const l = Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); if (l < best) { best = l; k = j } } if (k >= 0) out[i] = Math.round(out[k] * Math.min(1, 2 - (2 * best) / NEAR)) }
   for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] < LEGS) { const down = Math.min(1, (LEGS - pos[3 * i + 1]) / EDGES[1].long); out[i] = -Math.round(127 * down * down) }
   return out
 }
@@ -74,7 +81,7 @@ export function hemSwing(rest, mesh = null) {
     /** The way of each edge now, m in the rest frame (x, z). */
     get ways() { return edges.map((_, i) => { const l = Math.hypot(out[4 * i], out[4 * i + 1]); return [out[4 * i] * l, out[4 * i + 1] * l] }) },
     /** For the check: the part of a root that the contact leaves. */
-    hold: (i, root, M) => { const r = root.map((v) => v * Math.sqrt(hangs(M[12 * edges[i].bone + 5]))); return patches ? hold(r, edges[i], patches[i], M) : r },
+    hold: (i, root, M) => { const r = root.map((v) => v * Math.sqrt(loose(edges[i].bone, M))); return patches ? hold(r, edges[i], patches[i], M) : r },
     /** M: the matrices of figure.js (three rows for each bone, from rest to the world). dt: time since the last call, s. calm: reduced motion. */
     step(dt, M, calm = false) {
       if (!(dt > 0)) return out
@@ -88,7 +95,7 @@ export function hemSwing(rest, mesh = null) {
         const x = m(0, 0) * e.x[0] + m(1, 0) * e.x[1] + m(2, 0) * e.x[2], z = m(0, 2) * e.x[0] + m(1, 2) * e.x[1] + m(2, 2) * e.x[2], l = Math.hypot(x, z), k = l > HOLD ? (e.most * Math.tanh((l - HOLD) / e.most)) / l : 0
         // The delay, again exact: the goal goes in a straight line between two calls.
         const h = Math.exp(-dt / AIR); [x * k, z * k].forEach((goal, r) => { const late = ((goal - e.goal[r]) / dt) * AIR; e.way[r] = goal - late + (e.way[r] - e.goal[r] + late) * h; e.goal[r] = goal; if (Math.abs(e.way[r]) < 1e-6) e.way[r] = 0 })
-        const long = Math.hypot(...e.way), k2 = long && Math.sqrt(hangs(m(1, 1)) / long), r = [e.way[0] * k2, e.way[1] * k2]; if (patches && r[0] ** 2 + r[1] ** 2 > 1e-5) hold(r, e, patches[i], M); out[4 * i] = r[0]; out[4 * i + 1] = r[1]
+        const long = Math.hypot(...e.way), k2 = long && Math.sqrt(loose(e.bone, M) / long), r = [e.way[0] * k2, e.way[1] * k2]; if (patches && r[0] ** 2 + r[1] ** 2 > 1e-5) hold(r, e, patches[i], M); out[4 * i] = r[0]; out[4 * i + 1] = r[1]
       })
       return out
     },
