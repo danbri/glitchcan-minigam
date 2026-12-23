@@ -7,7 +7,7 @@ let p = 2; const take = (k) => d.subarray(p, (p += k))
 const A = take(T * n), velum = take(T), lat = take(T), place = take(T), src = take(L), nt = take(L), no = take(L)
 const tr = new Tract(n, 48000, {})
 const y = new Float32Array(L)
-const t0 = process.hrtime.bigint()
+const t0 = process.cpuUsage()
 for (let k = 0; k < T; k++) {
   tr.setAreas(A.subarray(k * n, k * n + n), velum[k] < 1e-4 ? 0 : velum[k], lat[k])
   for (let i = 0; i < 240; i++) {
@@ -16,6 +16,6 @@ for (let k = 0; k < T; k++) {
     y[s] = 0.6 * (0.5 * (tr.step(src[s], nt[s], place[k]) + tr.step(src[s], 0, 0)) + no[s])
   }
 }
-const ms = Number(process.hrtime.bigint() - t0) / 1e6
+const u = process.cpuUsage(t0), ms = (u.user + u.system) / 1000
 writeFileSync(process.argv[3], y)
-console.log(`${n} sections, ${(L / 48000).toFixed(2)} s of sound in ${ms.toFixed(0)} ms, ${(L / 48 / ms).toFixed(1)} x real time (one core)`)
+console.log(`${n} sections, ${(L / 48000).toFixed(2)} s of sound in ${ms.toFixed(0)} ms of CPU time, ${(L / 48 / ms).toFixed(1)} x real time (one core)`)
