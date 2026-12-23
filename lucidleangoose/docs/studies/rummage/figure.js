@@ -106,7 +106,7 @@ function digits(links, rest) {
   const right = two(k, bend(5), bend(6), at(7, [0, 0, 0]), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k)).map(m => m.premultiply(palm))
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
 }
-const M = new Float32Array((BONES + 2 * PARTS + 3) * 12)
+const M = new Float32Array((BONES + 2 * PARTS + 4) * 12)
 /** The matrices of the skin: 17 links, 28 bones of the arms (twist.js), 2 x 32 of the hands, the left palm, 2 elbows; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. The same array each time. */
 export function matrices(links, rest, fingers, real) {
   if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
