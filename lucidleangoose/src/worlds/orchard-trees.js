@@ -67,7 +67,7 @@ export function mesh(corners = 4096) {
 // ---------- wood
 const SIDES = [(r) => (r > 0.09 ? 17 : r > 0.05 ? 11 : r > 0.028 ? 7 : r > 0.015 ? 5 : r > 0.008 ? 4 : 3), (r) => (r > 0.09 ? 8 : r > 0.04 ? 6 : r > 0.02 ? 4 : 3), (r) => (r > 0.07 ? 5 : r > 0.045 ? 4 : 3), (r) => (r > 0.07 ? 4 : 3)]
 const APART = [(r) => (r > 0.05 ? 0 : r > 0.006 ? 0.1 : 0.3), (r) => (r > 0.05 ? 0.12 : r > 0.015 ? 0.19 : 0.3), (r) => (r > 0.05 ? 0.32 : 0.6), (r) => (r > 0.05 ? 0.45 : 0.9)] // m between rings
-const LEAST = [0, 0.006, 0.013, 0.021] // axes that are thinner than this at their start are left out
+const LEAST = [0, 0.0072, 0.013, 0.021] // axes that are thinner than this at their start are left out
 // "Young" of the wood: below 0.8 bark that becomes smooth and red-brown; 0.9 a face cut by the saw; 1 the dark inside of a hollow.
 const CUT = 0.9, HOLLOW = 1
 /** Tubes along all axes of the tree, the roots, the cuts of the saw and the spurs. to(near): the mesh for the near part or for the rest. */
@@ -207,7 +207,7 @@ function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
 export function addLeaves(tree, level, to, facts, options = {}) {
   const { near } = facts, R = random(tree.seed + 77), total = countLeaves(tree); let count = 0
   if (level) {
-    const most = [0, options.next ?? 3400, options.away ?? 900, options.last ?? 400][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share, level === 1 ? 1.7 : 1)
+    const most = [0, options.next ?? 3300, options.away ?? 870, options.last ?? 400][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share, level === 1 ? 1.7 : 1)
     for (let k = 0; k < leaves.count; k++) { const inside = tree.wood.lit[leaves.data[k * ROW + 11]] < INSIDE; addLeaf(out, leaves.data, k * ROW, larger * (inside ? 1.3 : 0.95) * R.range(0.85, 1.15), inside || level > 2 ? 4 : 3, facts) }
     return leaves.count
   }
@@ -216,7 +216,7 @@ export function addLeaves(tree, level, to, facts, options = {}) {
   for (let k = 0; k < n; k++) { const o = k * ROW; far[k] = hypot(d[o] - fx, (d[o + 1] - fy) * 0.8, d[o + 2] - fz); own[k] = near[d[o + 11]] }
   const edge = min(1.1, limit(0, options.detail ?? 400)), fine = limit(1, options.fine ?? 420), next = limit(1, 1100); let fixed = 0
   for (let k = 0; k < n; k++) if (own[k] || far[k] <= edge) fixed++
-  const share = clamp(((options.most ?? 18000) - fixed) / (n - fixed || 1), 0.2, 1), larger = min(1.25, share ** -0.5)
+  const share = clamp(((options.most ?? 17700) - fixed) / (n - fixed || 1), 0.2, 1), larger = min(1.25, share ** -0.5)
   for (let k = 0; k < n; k++) {
     const o = k * ROW, free = !own[k] && far[k] > edge; if (free && R.u() >= share) continue
     addLeaf(to(!!own[k]), d, o, free ? larger * (far[k] > 1.2 && tree.wood.lit[d[o + 11]] < INSIDE ? 1.25 : 1) : 1, own[k] ? (far[k] < fine ? 0 : far[k] < next ? 1 : 3) : !free ? 0 : far[k] < 2 || tree.wood.lit[d[o + 11]] > 0.8 ? 2 : 3, facts); count++
@@ -270,7 +270,7 @@ const fromLine = (p, a, b) => { const d = b.map((v, k) => v - a[k]), e = p.map((
 /** Free line from the camera to the person, in the direction (0.73, 0.68). */
 export const VIEW = [{ a: [0.05, 1.6, 0], b: [1.25, 1.5, 1.15], r: 0.2 }, { a: [1.05, 1.0, 1.0], b: [2.9, 1.15, 2.75], r: 0.7 }]
 // Seeds that were looked at: different heights and numbers of limbs, no thin ones. The near trees take the first ones, which have finer wood.
-const FORMS = [[27, 1.25], [40, 1.25], [36, 1.25], [26, 1.6], [30, 1.6], [38, 1.6]]
+const FORMS = [[36, 1.25], [37, 1.25], [35, 1.25], [30, 1.6], [38, 1.6], [36, 1.6]]
 /**
  * All trees. list: [x, z, near, tall]; the first one carries the wished fruit. wishes: [{ at: [x, y, z], r, stalk }]. spaces: capsules without wood and leaves. sun: direction to the sun.
  * wished: 'solver': the wished apples are in the frame of the fruit and nearValues places them; 'tree': they hang still; 'none': only their boughs.
@@ -289,7 +289,7 @@ export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON
     const mark = () => still.triangles + near.triangles
     still.frame(tree.frame); addWood(tree, level, to, facts); stats.wood[level] += mark() - before; stats.leaves += addLeaves(tree, level, to, facts, leaves)
     const leafy = mark()
-    for (const a of tree.apples) if (!a.missed && !(a.wish >= 0 && wished === 'none') && (!level || r.u() < [1, 0.55, 0.25, 0.1][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, a.wish >= 0 || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 0.45) ? 0 : level ? min(3, level + 1) : own || fromLine(a.centre, [0.6, 1.5, 0], [2.6, 1.5, 2.4]) < 1.1 ? 1 : 2, facts, r, a.wish >= 0 && wished === 'solver'); stats.apples++ }
+    for (const a of tree.apples) if (!a.missed && !(a.wish >= 0 && wished === 'none') && (!level || r.u() < [1, 0.42, 0.25, 0.1][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, a.wish >= 0 || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 0.45) ? 0 : level ? min(3, level + 1) : own || fromLine(a.centre, [0.6, 1.5, 0], [2.6, 1.5, 2.4]) < 1.1 || 0.73 * (a.centre[0] - x) + 0.68 * (a.centre[2] - z) > 1.5 ? 1 : 2, facts, r, a.wish >= 0 && wished === 'solver'); stats.apples++ }
     if (close) { const { wood } = tree, f = tree.frame; for (let i = 1; i < wood.count; i++) if (wood.radius[i] > 0.014 && wood.kind[i]) { if (!f) limbs.push([wood.x[i], wood.y[i], wood.z[i], wood.radius[i]]); else { const c = cos(f.turn), s = sin(f.turn), q = wood.z[i] * (f.mirror ? -1 : 1); limbs.push([f.at[0] + f.size * (c * wood.x[i] + s * q), f.size * wood.y[i], f.at[2] + f.size * (c * q - s * wood.x[i]), f.size * wood.radius[i]]) } } }
     stats.fruit[level] += mark() - leafy; stats.level[level] += still.triangles + near.triangles - before; trees.push(tree); if (!k) still.first = 3 * still.triangles
   })
@@ -369,7 +369,7 @@ fn barkOf(i:Tree,s:Step,v:vec3f)->Surface{
  let spots=treeNoise(i.p*16.)*.62+treeNoise(i.p*61.)*.38; let lichen=smoothstep(.61,.72,spots+.12*shade+.10*flat.y+.05*(h-.5))*step(young,.7);
  c=mix(c,mix(vec3f(.21,.25,.155),vec3f(.31,.33,.25),treeNoise(i.p*210.)),lichen*.82); c=mix(c,vec3f(.36,.27,.07),smoothstep(.74,.82,treeNoise(i.p*41.+31.)*.6+treeNoise(i.p*130.)*.4+.05*shade)*.6*step(young,.7));
  var open=i.light.y; if(young>.86){ let ring=treeNoise(vec3f(length(at.xy)*420.,0.,2.)); if(young>.96){ c=vec3f(.010,.007,.005); open*=.3; } else { c=mix(vec3f(.30,.20,.105),vec3f(.20,.15,.10),ring); } }
- return Surface(c,n,vec3f(0.),mix(.85,.5,smoothstep(.2,.7,young)*step(young,.85)),mix(.5,1.,step(.3,young)),open*(.55+.45*h));
+ return Surface(c,n,vec3f(0.),mix(.85,.5,smoothstep(.2,.7,young)*step(young,.85)),mix(.5,.35,step(.3,young)),open*(.55+.45*h));
 }
 fn leafWide(t:f32)->f32{ let u=pow(max(t,1e-4),.88); return pow(max(4.*u*(1.-u),0.),.62)*(1.-.35*smoothstep(.75,1.,t)); }
 /** Fine teeth and the true oval, for the four samples of a point: only for the near part, because a shader that leaves points out costs the early depth test. */
@@ -379,7 +379,7 @@ fn leafMask(i:Tree,s:Step)->u32{
 fn leafOf(i:Tree,s:Step,v:vec3f)->Surface{
  var n=normalize(i.n); let top=dot(n,v)>0.; if(!top){ n=-n; } let u=abs(i.q.x)*1.25; let t=i.q.y; let foot=max(length(s.px),length(s.py))/max(i.q.w*.5,.01); // size of a point against the leaf
  let clear=1.-smoothstep(.02,.07,foot); let mid=smoothstep(.045+foot,.012,u)*step(1e-5,t); let w=(t-.30*u*(1.-.3*u))*8.5; let side=smoothstep(.13,.02,abs(fract(w)-.5))*smoothstep(1.,.2,u)*step(.03,t);
- let vein=clear*max(mid,side*.26); let patchy=.88+.24*treeNoise(vec3f(i.q.x*3.,t*5.,i.q.z*90.)); let raised=sin((fract(w)-.5)*6.2832)*clear*.05*(1.-u); n=normalize(n+cross(n,normalize(s.px+1e-6))*raised);
+ let vein=clear*max(mid,side*.20); let patchy=.88+.24*treeNoise(vec3f(i.q.x*3.,t*5.,i.q.z*90.)); let raised=sin((fract(w)-.5)*6.2832)*clear*.024*(1.-u); n=normalize(n+cross(n,normalize(s.px+1e-6))*raised);
  var c=i.c*patchy; var thin=vec3f(.30,.44,.055)*mix(1.,.55,vein)*patchy; if(i.light.z>.5){ thin=vec3f(.50,.37,.05); }
  if(top){ c=mix(c,c*1.7+vec3f(.02,.025,.008),vein*.75); return Surface(c,n,thin*.62,.40,1.,i.light.y); }
  c=mix(c,vec3f(.185,.225,.135),.68); c=mix(c,c*1.25,vein); return Surface(c,n,thin*.62,.8,.35,i.light.y); // pale, matt and with fine hair below

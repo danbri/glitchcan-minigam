@@ -36,7 +36,7 @@ Thirteen cycles of about two years each. A grower has left a clean trunk of 0.8 
 5. **Weight.** Wood and fruit bend each piece: turn = moment × length / (E × I), with E = 6 GPa for green wood. A part of the bend stays. The end of the shoot then turns up to the light. After some cycles this gives the arch.
 6. **Winter.** The pruner keeps the middle open, the crown above 0.8 to 1.05 m and below its height, and the base of the limbs clean. Small wood in deep shade dies. Each cut of a thicker limb leaves a scar.
 
-Then spurs on wood of two years and more, rosettes of 5 to 9 leaves on the spurs, leaves at each 2.5 cm of the new shoots, and one or two apples on a part of the spurs, more where the sun comes in. Each tree carries one sort of apple.
+Then spurs on wood of two years and more, rosettes of 5 to 9 leaves on the spurs, leaves at each 2.5 cm of the new shoots, and apples on a part of the spurs: one (52 %), two (34 %) or three (14 %) in a place, 55 to 80 mm across, more where the sun comes in, none on steep thin shoots. Each branch has its own share of the crop, so that some are full and some are empty. Each tree carries one sort of apple. The leaves of a spur with fruit hang more, so that they cover a part of the apple.
 
 ### Fruit at a wished place
 
@@ -47,9 +47,10 @@ The result gives for each wished apple what the learned picking needs: `at` (end
 ## Corners and shading
 
 - Wood: tubes with 3 to 18 sides. The number of sides follows the radius, and rings with different numbers are joined. The trunk is oval, with flutes that turn slowly round, burrs, a swollen graft at 0.17 m and feet of the roots. A limb starts low inside the trunk and comes out of it at a small angle.
-- Leaves: 14 triangles near the person (with a stalk and a lower midrib), 4 to 1.6 m, else 2. No alpha test and no `discard`. Folded along the midrib, the point bends down, dark above, pale and matt below, light through the blade against the sun.
-- Fruit: `applePoint` of [apple.js](../src/engine/apple.js), a little rounder and with deeper hollows. Red on the side of the sun, streaks, small pale spots, brown in the hollow of the stalk.
-- Bark: plates and cracks from noise, lichen on the upper side and on the side away from the sun, red-brown and smooth on young wood. All in WGSL, no picture files.
+- Leaves: 14 triangles near the person (with a stalk and a lower midrib), then 6, 4 and 3, and 2 for the leaves inside the crown and for the trees behind 15 m. The blade is an oval, 5 to 9 cm long, widest a little below the middle, with a short point. The corners lie outside of the oval, and in the near part the shader cuts the true edge with its fine teeth (`leafMask`). The two halves are folded along the midrib, the point bends down, dark above, pale and matt below, light through the blade against the sun.
+- Inside the crown (less than 0.64 of the light) the leaves are drawn 1.3 times as long, so that the crown is dense with fewer triangles.
+- Fruit: `applePoint` of [apple.js](../src/engine/apple.js), a little rounder and with deeper hollows. Red on the side of the sun and green to yellow in the shade, soft streaks, small pale spots, a matt bloom in places, brown in the hollow of the stalk, and the dry flower below.
+- Bark: small flat plates at different heights with soft shade in the gaps, lichen on the upper side and on the side away from the sun, red-brown and smooth on young wood. All in WGSL, no picture files.
 - The share of the sun and of the open sky comes from the shade grid of the growth, so that a tree outside of the shadow map also has a light side and a dark middle.
 - Wind: four numbers for each corner. How far it goes with its bough and with its shoot, and the phase of each. Each starts at zero where the bough or the shoot starts. A leaf also flutters.
 - Pull: a hand that moves an apple moves its branch, with the bent line of a beam that is held at its thick end.
@@ -57,9 +58,10 @@ The result gives for each wished apple what the learned picking needs: `at` (end
 ## Use in a scene
 
 ```js
-import { orchardTrees, nearValues, plain, CORNER, treesWGSL, nearWGSL, castWGSL, nearCastWGSL } from './orchard-trees.js'
+import { orchardTrees, orchardTreesAway, nearValues, plain, CORNER, treesWGSL, nearWGSL, castWGSL, nearCastWGSL } from './orchard-trees.js'
 const trees = orchardTrees([[x, z, near, tall], ...], { sun })   // the first tree carries the wished fruit
-trees.still   // { vertices, indices, count, triangles }: all that can go into a stored picture. Corners in 36 bytes, layout CORNER
+// or: await orchardTreesAway(list, options), the same in a worker
+trees.still   // { vertices, indices, count, triangles }: all that can go into a stored picture. Corners in 36 bytes, layout CORNER. still.first: indices of the first tree, which come first
 trees.near    // the wished boughs with their leaves and fruit, for each picture. 30,000 triangles or fewer
 trees.limbs   // [[x, y, z, radius], ...] of thick wood of the near trees
 trees.fruit   // the wished apples: at, centre, r, stalk, root, stiff
@@ -82,10 +84,13 @@ NUMBERS
 - **Lichen like paint.** Bright orange spots everywhere. Now fewer, and not bright.
 - **Fruit like drums.** Six sides and three rows with a flat top. The top is now one point.
 - **An apple with a branch through it.** The check looked at the ends of the pieces of wood only. Now it looks at the whole piece.
+- **Leaves like kites.** Four corners with straight lines between them read as shards from 2 to 6 m. Now the outline follows an oval, and simple leaves are only inside the crown and far away.
+- **Apples like beads on a stick.** The spurs of the steep young shoots carried fruit too. Fruit now needs wood of two years and more that is not a steep thin shoot.
+- **Bark like a comic.** Each gap between the plates was one dark line of one width. Now the gap is soft, its width changes, and the plates differ in height.
 - **Slow.** Small lists for each leaf cost most of the time (2.7 s for all trees on a busy machine). One flat table of numbers for the leaves gave 0.8 s.
 
 ## Not done
 
-- The trees are not in the app yet. The agent that makes the place `orchard` joins them.
+- The place `orchard` of the app takes these trees on the branch `wip/orchard-place`. This record does not cover the app.
 - No hollow trunk, no prop under a heavy bough.
 - No check on a phone or on a real GPU.
