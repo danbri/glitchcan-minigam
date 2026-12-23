@@ -573,6 +573,16 @@
 .ne-slot:has(.ne-values input:nth-child(3)) .ne-port-name {
   max-width: 55px;
 }
+/* Five characters of a number, such as -39.8, are never cut. */
+#node-editor .ne-values:has(> input:nth-child(3)) > input[type='number'] {
+  flex: none;
+  width: 52px;
+  padding: 0;
+}
+.ne-slot > .ne-values:has(> input:nth-child(3)) {
+  flex: none;
+  margin-left: auto;
+}
 .ne-values {
   gap: 3px;
   justify-content: flex-end;

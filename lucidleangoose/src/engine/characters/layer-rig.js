@@ -3,6 +3,8 @@
 // know them. Plain numbers, no renderer. Lengths in metres, x forward, y up, z to her right.
 // Rules and faults: docs/people-body/body-layers.md.
 
+import { shoulderGirdle } from './shoulder-blade.js'
+
 /** Matrices of the figure (docs/studies/rummage/figure.js, bones()): 17 links, twist bones, hands. */
 export const NM = 110
 export const SPINE = 24
@@ -142,15 +144,12 @@ export function layerRig(info, rest) {
     put(number.neck, slerp(chest, rotation(out, HEAD), .5), throat, mix(carry(out, CHEST, throat), carry(out, HEAD, throat), .5))
     for (const left of [0, 1]) {
       const { upper, fore, thigh } = left ? LEFT : RIGHT, shin = thigh + 1, sign = left ? -1 : 1
-      // Shoulder blade: a part of the lift of the arm after the first 25 degrees. A real blade does about one third; the solver
-      // keeps the joint on the chest, so the blade turns about the joint and one third would push it out of the body.
-      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), lift = acos(clamp(-arm[1], -1, 1))
-      const turn = .2 * max(0, lift - .43) * smooth(.3, .8, lift)
-      const blade = mul(chest, about(unit([-sign, 0, .4]), turn))
-      put(number['scapula/' + left], blade, rest[upper], carry(out, upper, rest[upper]))
-      const a = mirror(info.sc, left), b = mirror(info.ac, left), A = carry(out, CHEST, a)
-      const now = unit(sub(carry(out, number['scapula/' + left], b), A)), was = spin(chest, unit(sub(b, a)))
-      put(number['clavicle/' + left], mul(between(was, now), chest), a, A)
+      // Shoulder blade and collar bone: one rule for bones, muscles and skin (shoulder-blade.js).
+      const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), girdle = shoulderGirdle(arm, left, { joint: rest[RIGHT.upper], sc: info.sc, ac: info.ac })
+      for (const [name, m] of [['scapula/', girdle.blade], ['clavicle/', girdle.collar]]) {
+        const to = 12 * number[name + left], C = 12 * CHEST
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[to + 4 * r + c] = out[C + 4 * r] * m[c] + out[C + 4 * r + 1] * m[4 + c] + out[C + 4 * r + 2] * m[8 + c] + (c === 3 ? out[C + 4 * r + 3] : 0)
+      }
       // The ulna bends with the elbow and does not turn. The radius turns about the line from its own head to the lower
       // end of the ulna.
       const ulna = LINKS + STEPS * (2 + left), qu = rotation(out, ulna)

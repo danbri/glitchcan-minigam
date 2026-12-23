@@ -1,3 +1,4 @@
+// SUPERSEDED by ../../tract/controls.py and live.mjs (the mouth comes 5 ms late here; docs/geckopeach-tract-20261223.md).
 // The fitted shapes and sources through the engine's own time-domain Tract (src/tract-core.js).  node td_render.mjs <in.bin> <out.f32>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Tract, ACOUSTIC } from '../../../../src/tract-core.js'

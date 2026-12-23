@@ -4,34 +4,75 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 
 export function setupAna(player, { live, setView }) {
   const $ = (id) => document.getElementById('ana-' + id)
-  let route = null, task = null, buttons = [], notice = null
+  let route = null, task = null, buttons = [], fields = [], notice = null
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
+  // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
+  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers', '#live-panel', '#anat-panel']
+  // Said only when it takes a while: most changes are there in the next picture.
+  let slow = 0
+  const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
+  let looked = 0
+  // The list of layers lies over the picture, is not clear, and on a phone goes from side to side down to the end: nothing under it needs to be drawn. 2 % and its round corners stay.
+  const sheet = () => document.getElementById('person-layers')
+  let covered = 1
+  function cover() {
+    const r = sheet()?.getBoundingClientRect(), c = player.canvas.getBoundingClientRect()
+    covered = r?.height && c.height && r.left <= c.left + 1 && r.right >= c.right - 1 && r.bottom >= c.bottom - 1 ? Math.min(1, (r.top - c.top) / c.height + Math.max(0.02, 18 / c.height)) : 1
+    player.stillFrame = null // a still picture is drawn again
+  }
+  const watch = globalThis.ResizeObserver && new ResizeObserver(cover); let watched = null
+  // The browser shows the picture without its lower part until the first whole one is ready. So the closed list stays in sight until then (.leaving in person-panel.css).
+  let leaving = 0
+  const gone = () => { clearTimeout(leaving); leaving = 0; watched?.classList.remove('leaving') }
+  const closes = globalThis.MutationObserver && new MutationObserver(() => {
+    if (!watched.hidden) return gone()
+    if (covered < 1 && player.canvas.isConnected) { player.stillFrame = null; watched.classList.add('leaving'); clearTimeout(leaving); leaving = setTimeout(gone, 700) }
+  })
+  let asked = 0
+  const whole = () => { if (!leaving || asked === leaving) return 1; const mine = (asked = leaving); setTimeout(() => player.stage.device.queue.onSubmittedWorkDone().catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === leaving && gone())))); return 1 }
+  function measure() {
+    const now = performance.now(); if (now - looked < 200 || player.immersive || document.querySelector('#node-editor[open]')) return // the picture is in the editor
+    looked = now
+    const { left, top, width, height } = player.canvas.getBoundingClientRect(); if (!height) return
+    const middle = (q) => { const e = document.querySelector(q), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.height && r.left < left + width * 0.58 && r.right > left + width * 0.42 ? r : null }
+    const ends = (list, side) => list.map(middle).filter(Boolean).map((r) => (r[side] - top) / height)
+    const free = { top: Math.max(0, ...ends(ABOVE, 'bottom')), bottom: Math.min(1, ...ends(BELOW, 'top')) }, old = route.free
+    if (free.bottom - free.top < 0.2 || (old && Math.abs(old.top - free.top) + Math.abs(old.bottom - free.bottom) < 0.01)) return
+    const seen = route.seen
+    route.refit(free, player.camera.position, player.controls.target)
+    if (route.seen !== seen) player.resize()
+  }
   function refresh() {
     for (const [b, a] of buttons) {
       const text = a.label()
       if (b.textContent !== text) b.textContent = text
       if (a.on) b.setAttribute('aria-pressed', String(!!a.on()))
     }
+    // a task can change a value itself, for example the tempo with a new song
+    for (const [input, s] of fields) if (input !== document.activeElement && !(performance.now() - input.touched < 2000) && input.value !== String(s.get())) input.value = s.get()
   }
   function setting(s, ana) {
     if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
-    const label = make('label', {}, s.label)
+    const label = make('label', {}, make('span', { textContent: s.label }))
     let input
     if (s.choices) {
       input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
       input.value = s.get(); input.onchange = () => { s.set(input.value); refresh() }
     } else if (s.file) { input = make('input', { type: 'file', accept: s.file }); input.onchange = () => input.files[0] && s.set(input.files[0]) }
-    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => s.set(+input.value) }
+    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => { input.touched = performance.now(); s.set(+input.value) } }
     else { input = make('input', { type: 'checkbox', checked: s.get() }); input.onchange = () => s.set(input.checked) }
+    if (s.choices || s.range) fields.push([input, s])
     input.id = 'ana-' + s.id; label.append(input); return label
   }
   function build() {
     const { ana } = route
-    task = ana.state
+    task = ana.state; fields = []
     $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
-    buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
+    // The list of her layers (person-panel.js).
+    const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('comp-open').click() }
+    buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
     $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
@@ -44,9 +85,15 @@ export function setupAna(player, { live, setView }) {
     route = next?.ana ? next : null
     $('actions').hidden = $('settings').hidden = !route
     for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
-    buttons = []; notice = null
+    buttons = []; fields = []; notice = null
+    busy(false)
     if (!route) return
     build()
+    route.onLoading = busy
+    if (watch && watched !== sheet()) { watched = sheet(); if (watched) { watch.observe(watched); watch.observe(player.canvas); closes?.disconnect(); closes?.observe(watched, { attributeFilter: ['hidden'] }) } }
+    // The share of the height, from the top, that must be drawn. All of it for a picture that somebody keeps, in a headset, in the editor and for another size than that of the page.
+    route.cover = (w, h) => (covered >= 1 || route.whole || player.immersive || !watched || watched.hidden || w !== player.canvas.width || h !== player.canvas.height || !player.canvas.isConnected || document.querySelector('#node-editor[open]') ? whole() : covered)
+    route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
     route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }
@@ -59,6 +106,7 @@ export function setupAna(player, { live, setView }) {
       const text = notice?.text ?? state.says
       if (place.textContent !== text) { place.textContent = text; refresh() }
       state.strip?.($('strip'))
+      measure()
     }
   }
 }

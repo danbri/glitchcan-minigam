@@ -19,7 +19,8 @@
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
-import { FIGURES, FIGURE_IDS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { SHIPPED } from './shipped.js'
 
 export { FINISH_TIERS }
 export const COMPOSITOR_VERSION = 3
@@ -475,10 +476,10 @@ export function setPart(graph, figure, layer, op = null, values = {}) {
   return normalise(g)
 }
 /** Every layer of a person as a node, so that the graph shows them all. */
-export function withAllParts(graph, figure) {
+export function withAllParts(graph, figure, ids = LAYERS.map((l) => l.id)) {
   const g = structuredClone(normalise(graph))
   delete g.preset
-  for (const id of LAYER_IDS) addPart(g, figure, id)
+  for (const id of ids) addPart(g, figure, id)
   return normalise(g)
 }
 
@@ -923,7 +924,7 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
           if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
-          if (figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
+          if (SHIPPED && figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
       if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')

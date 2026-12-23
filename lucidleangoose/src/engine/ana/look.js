@@ -3,10 +3,11 @@
 //   DIRECT   the display colour goes to the target. For the usual picture: no table, no second target.
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
-import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person-layers.js'
+import { LOOKS } from '../looks.js'
+import { LAYERS, LAYER_COUNT, LAYER_PARTS, ROW_FLOATS, drawable, numbersOf, packFigure, startClear } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
-export const N = Object.fromEntries(LAYERS.map((l) => [l.id, l.n + 'u']))
+export const N = Object.fromEntries([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l.n + 'u']))
 export const LIGHT = 'rgba16float', LAYER = 'r8uint', FAR = 'r16float', SAMPLES = 4
 
 // Light in the four samples of a pixel is pressed below 1, so that one very bright sample does not make a white point; spread() undoes it.
@@ -14,14 +15,35 @@ export const PRESS = `
 fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
 fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
 `
-export const DIRECT = `
+// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette. dressed(): the part after the curve.
+const DRESSED = `
+fn dressed(a:vec3f,p:vec2f,size:vec2f,tone:vec4f)->vec3f{
+ var d=mix(a,a*a*(3.-2.*a),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
+ let q=p/size; d*=1.-tone.w+tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
+ return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
+`
+const GRADE = DRESSED + `
+fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f)->vec3f{ return dressed(film(l*tone.x*gain),p,size,tone); }
+`
+const CURVE = `
+fn toCurve(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
+`
+// The usual picture with the colours of the portrait look, without its layers and its last pass. shot: width, height, 1 for this tone or 0 for the old one.
+const { exposure, scurve, sat, vignette, gain } = LOOKS.portrait
+const TONE = `
+const PORTRAIT=vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))});
+`
+const LIGHT_LOOK = GRADE + TONE + `
+fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,PORTRAIT,vec3f(${gain.map((v) => v.toFixed(4))})); }
+`
+export const DIRECT = LIGHT_LOOK + `
 struct Painted { @location(0) c:vec4f }
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(tinted(c,frag,F.params),1.)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
 fn litBy(o:Painted,e:f32)->Painted{ return o; }
-fn wetness()->f32{ return 0.; }
-fn through()->f32{ return 0.; }
+fn wetness()->f32{ return F.params.z; }
+fn through()->f32{ return F.params.z; }
 fn hairThere()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
 fn clearOf(layer:u32)->f32{ return 1.; }
@@ -69,13 +91,22 @@ fn unfilm(d:vec3f)->vec3f{ let e=clamp(d,vec3f(0.),vec3f(1.)); var c=mix(e/12.92
  if(top>.76){ let t=min(top,.985); c*=(.0576/(1.-t)+.52)/top; } let m=min(c.r,min(c.g,c.b)); return c+select(.04,sqrt(max(m,0.)/6.25)-m,m<.04); }
 `
 /** The end of a shader that has display colours and no layer (floor, ring). */
-export const LEVELS = `
+export const LEVELS = LIGHT_LOOK + UNFILM + `
 struct Level { @location(0) c:vec4f }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(d,a)); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ if(F.params.z<.5){return Level(vec4f(d,a));} return Level(vec4f(tinted(unfilm(d),frag,F.params),a)); }
 `
+/** The strands of the usual picture with the tone of the start look (GpuHair.tintWith): one curve, no way back to light. Group 1: the frame uniform of the world. */
+export const STRANDS = `
+struct Shot { rows:array<vec4f,12> }
+@group(1) @binding(0) var<uniform> SHOT:Shot;
+fn placed(p:vec4f)->vec2f{ return (p.xy/p.w*vec2f(.5,-.5)+.5)*SHOT.rows[11].xy; }
+fn finish(l:vec3f,p:vec2f)->vec3f{
+ let low=min(l.r,min(l.g,l.b)); let k=vec3f(${gain.map((g) => (g * exposure).toFixed(5))}); let c=max((l+select(.04,sqrt(max(low,0.)/6.25)-low,low<.04))*k,vec3f(0.)); let x=min(c.r,min(c.g,c.b));
+ return dressed(toCurve(clamp(c-select(.04,x-6.25*x*x,x<.08),vec3f(0.),vec3f(1.))),p,SHOT.rows[11].xy,PORTRAIT); }
+` + CURVE + DRESSED + TONE
 export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
 `
 const start = PRESS + `
 @group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
@@ -87,7 +118,7 @@ struct Settings { size:vec2f, most:f32, linearOut:f32 }
 @group(0) @binding(0) var<uniform> S:Settings;
 `
 // One pass after the scene: light under the skin, shade where one layer lies on another, outlines, and the tone. In view space x is right, y up, z away.
-export const composeCode = (film) => start + film + `
+export const composeCode = (film) => start + film + GRADE + `
 struct Look { size:vec2f, most:f32, real:f32, tone:vec4f, gain:vec3f, show:f32, sun:vec3f, tan:f32, aspect:f32, steps:f32, taps:f32, open:f32 }
 @group(0) @binding(0) var<uniform> W:Look;
 @group(0) @binding(3) var number:texture_multisampled_2d<u32>;
@@ -119,11 +150,7 @@ fn covered(p:vec2f,me:u32,d:f32)->f32{
    let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
   c=mix(c,vec3f(tone*tone),ink); }
  if(W.show<.5){return vec4f(c,1.);} return vec4f(shown(c,pos.xy),1.); }
-// The start look (looks.js), in the order of gpu-finish.js.
-fn shown(l:vec3f,p:vec2f)->vec3f{
- var d=film(l*W.tone.x*W.gain); d=mix(d,d*d*(3.-2.*d),W.tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,W.tone.z),vec3f(0.));
- let q=p/W.size; d*=1.-W.tone.w+W.tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
- return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
+fn shown(l:vec3f,p:vec2f)->vec3f{ return graded(l,p,W.size,W.tone,W.gain); }
 `
 // One layer alone at half size: colour with cover, and its distance (reversed depth, times cover).
 const softCode = passes + `
@@ -152,15 +179,16 @@ const outputCode = passes + `
 @fragment fn output(@builtin(position) pos:vec4f)->@location(0) vec4f{ return vec4f(textureLoad(light,vec2i(pos.xy),0).rgb,1.); }
 `
 
-/** Does a figure (resolveFigure) need the layered picture? */
-export const changesPicture = (list) => list.some((l) => drawable(l.state) && (l.clear < 1 || Object.keys(l.ops).length))
+/** Does a figure (resolveFigure) need the layered picture? No when each layer is as at the start; organs are off then. */
+export const changesPicture = (list, figure = 'ana') => list.some((l) => drawable(l.state) && (l.clear !== startClear(figure, l) || Object.keys(l.ops).length))
 
+const BEHIND = [0.1059, 0.2196, 0.2314, 1] // the colour of the wall, where nothing is drawn
 /**
  * The passes after the scene. filmWGSL: the functions encode() and film() of light.js.
  *   set(list, plain)      the figure (resolveFigure); false when nothing changes. plain: without the start look
  *   layout, group         the table for the shaders of the person
  *   targets(w, h)         { light, number, depth } for the scene pass, four samples
- *   finish(cmd, out, z, { linear, draw, view, sun, tone, phone })   z: one-sample depth. tone: the start look (looks.js) or null. draw(pass, group): draw the person again for a layer with its own picture
+ *   finish(cmd, out, z, { linear, draw, view, sun, tone, phone, rows })   rows: only these rows from the top, the rest is behind a sheet; not with layers that have a picture of their own. z: one-sample depth. tone: the start look (looks.js) or null. draw(pass, group): draw the person again for a layer with its own picture
  */
 export function personPasses(device, filmWGSL) {
   const T = GPUTextureUsage, U = GPUBufferUsage, F = GPUShaderStage.FRAGMENT, V = GPUShaderStage.VERTEX, bytes = 4 * ROW_FLOATS * LAYER_COUNT
@@ -172,8 +200,9 @@ export function personPasses(device, filmWGSL) {
   let list = [], size = [0, 0], tex = {}
   const texture = (label, format, usage, sampleCount = 1, scale = 1) => device.createTexture({ label: 'Person · ' + label, size: size.map((v) => Math.max(1, Math.ceil(v * scale))), format, sampleCount, usage })
   const free = (o) => { for (const t of Object.values(o)) t.destroy?.() }
-  const draw = (cmd, p, entries, views, load = 'clear') => {
-    const pass = cmd.beginRenderPass({ colorAttachments: views.map((view) => ({ view, loadOp: load, storeOp: 'store', clearValue: [0, 0, 0, 0] })) })
+  const draw = (cmd, p, entries, views, load = 'clear', rows = 0) => {
+    const pass = cmd.beginRenderPass({ colorAttachments: views.map((view) => ({ view, loadOp: load, storeOp: 'store', clearValue: rows ? BEHIND : [0, 0, 0, 0] })) })
+    if (rows) pass.setScissorRect(0, 0, size[0], rows)
     pass.setPipeline(p); pass.setBindGroup(0, device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: entries.map(([binding, r]) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r instanceof GPUTexture ? r.createView() : r })) })); pass.draw(3); pass.end()
   }
   const pictures = () => list.filter((l) => drawable(l.state) && l.clear > 0 && (l.ops.blur || l.ops.glow))
@@ -182,11 +211,11 @@ export function personPasses(device, filmWGSL) {
     set(next, plain = false) {
       list = next; packFigure(list, rows); if (plain) rows[14] = 0 // see wetness()
       // A blurred layer is not in the first picture: it comes back from its own.
-      const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) base[ROW_FLOATS * l.n] = 0
+      const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) for (const n of numbersOf(l, list)) base[ROW_FLOATS * n] = 0
       device.queue.writeBuffer(table, 0, base)
       pictures().forEach((l, i) => {
         own[i] ??= (() => { const b = uniform(bytes); return { table: b, group: device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: b } }] }), ways: [uniform(32), uniform(32), uniform(32), uniform(32)] } })()
-        const only = rows.slice(); for (let n = 0; n < LAYER_COUNT; n++) if (n !== l.n) only[ROW_FLOATS * n] = 0
+        const only = rows.slice(), mine = numbersOf(l, list); for (let n = 0; n < LAYER_COUNT; n++) if (!mine.includes(n)) only[ROW_FLOATS * n] = 0
         device.queue.writeBuffer(own[i].table, 0, only)
       })
       while (own.length > pictures().length) { const o = own.pop(); free(o.tex ?? {}); o.table.destroy(); o.ways.forEach((b) => b.destroy()) }
@@ -201,14 +230,14 @@ export function personPasses(device, filmWGSL) {
     },
     /** The passes that this figure costs, for the statistics. */
     get passes() { return 1 + pictures().length * 3 + (pictures().length ? 1 : 0) },
-    finish(cmd, out, z, { linear = false, draw: person, view = null, sun = [0, 1, 0], tone = null, phone = false } = {}) {
+    finish(cmd, out, z, { linear = false, draw: person, view = null, sun = [0, 1, 0], tone = null, phone = false, rows: some = 0 } = {}) {
       const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width)), more = pictures().length > 0
       // To the light and a little up, in the axes of the view: a high lamp and the sky make the shade under lids, hair and collar.
       const to = [sun[0], sun[1] + 0.7, sun[2]], l = Math.hypot(...to), into = (a) => (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) / l
       const w = (show) => new Float32Array([...size, most, +!!(view && tone), tone?.exposure ?? 1, tone?.scurve ?? 0, tone?.sat ?? 1, tone?.vignette ?? 0, ...(tone?.gain ?? [1, 1, 1]), +show, ...(view ? [view.rt, view.up, view.fw].map(into) : [0, 1, 0]), view?.f ?? 1, size[0] / size[1], phone ? 6 : 12, phone ? 14 : 32, 0])
       device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear])); device.queue.writeBuffer(look, 0, w(!linear && !more))
       const composed = more ? tex.flat : out
-      draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()])
+      draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()], 'clear', more ? 0 : some)
       if (!more) return
       pictures().forEach((l, i) => {
         const o = own[i], R = T.RENDER_ATTACHMENT, B = T.TEXTURE_BINDING

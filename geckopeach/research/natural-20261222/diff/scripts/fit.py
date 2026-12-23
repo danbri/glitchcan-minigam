@@ -18,6 +18,7 @@ ap.add_argument('--free', action='store_true', help='with --plan: only the start
 ap.add_argument('--targets', help='<ref.json>:<id>: the articulators, velum and lateral port have ONE target for each phone, with a fitted time (a planner with the best targets); the sources stay free')
 ap.add_argument('--per', type=int, default=1, help='with --targets: targets for each phone')
 ap.add_argument('--srctargets', type=int, default=0, help='with --targets: the noise tracks, Rd and the pulse level also have this number of targets for each phone; no fitted shift of single pulses')
+ap.add_argument('--fixlen', action='store_true', help='do not fit the tract length: <js.json> is then the tract of this speaker with a whole number of sections (tract/consts.mjs), so the live engine can make the same tube')
 a = ap.parse_args()
 S.SM = a.sm
 
@@ -31,6 +32,7 @@ def load16(p):
 
 
 c = M.Const(a.js)
+S.COM['place'] = tuple((v + .5) / 43 * c.n - .5 for v in S.COM['place'])  # places of the hiss are sections of the 43-section tract
 x = load16(a.wav)
 gci, vo, f0, _ = E.epochs(x)
 T, N, dur = a.frames, 560, len(x)
@@ -108,6 +110,7 @@ def step(P, st, key):
     (_, (l, r)), gr = jax.value_and_grad(loss, has_aux=True)(P, key)
     if a.live:
         gr = {**gr, 'g': jax.tree.map(jnp.zeros_like, gr['g'])}
+    if a.fixlen: gr = {**gr, 'g': {**gr['g'], 'length': jnp.zeros_like(gr['g']['length'])}}
     if FIX:
         gr = {**gr, 't': {k: jax.tree.map(jnp.zeros_like, v) if k in FIX else v for k, v in gr['t'].items()}}
     if a.srctargets: gr['p']['dt'] = jnp.zeros_like(gr['p']['dt'])

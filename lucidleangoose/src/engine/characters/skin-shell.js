@@ -10,7 +10,7 @@ import { projectionWGSL } from '../planet-light.js'
 export const seenWGSL = (layers) => layers
   ? 'struct Seen{ @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,a.layer,a.mask&m,d); }\n'
   : 'struct Seen{ @location(0) c:vec4f, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,m,d); }\n'
-const TYPES = { Uint16Array, Int8Array, Float32Array }
+const TYPES = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Float32Array }
 /** bytes: ana-head-skin.bin (or a file of bones in the same format), packed with gzip (scripts/layers/head-sdf.mjs). */
 export async function readHeadSdf(bytes) {
   const b = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), view = new DataView(b)
@@ -125,7 +125,7 @@ export function withSteps(text) {
   const step = (name, at) => (name === 'tiny' ? (at === 'mm/20.' ? ['gx*size/20.', 'gy*size/20.'] : ['R*(gx*size)/27.4', 'R*(gy*size)/27.4']) : at.startsWith('vec2f(p.x*2.') ? ['gx*vec2f(2.,1.)', 'gy*vec2f(2.,1.)'] : ['gx', 'gy'])
   let out = '', i = 0; const start = /textureSample\((picture|lines|own|zones|tiny),(edge|wrap),/g
   for (let m; (m = start.exec(text)); ) { let k = start.lastIndex, deep = 1; while (deep) { const c = text[k++]; deep += c === '(' ? 1 : c === ')' ? -1 : 0 } const at = text.slice(start.lastIndex, k - 1); out += text.slice(i, m.index) + `textureSampleGrad(${m[1]},${m[2]},${at},${step(m[1], at)})`; i = k; start.lastIndex = k }
-  return 'var<private> gx:vec2f; var<private> gy:vec2f; var<private> wx:vec3f; var<private> wy:vec3f;\n' + (out + text.slice(i)).replace(/dpdx\(uv\)/g, 'gx').replace(/dpdy\(uv\)/g, 'gy').replace(/dpdx\(p\)/g, 'wx').replace(/dpdy\(p\)/g, 'wy')
+  return 'var<private> gx:vec2f; var<private> gy:vec2f; var<private> wx:vec3f; var<private> wy:vec3f;\n' + (out + text.slice(i)).replace(/dpdx\(uv\)/g, 'gx').replace(/dpdy\(uv\)/g, 'gy').replace(/dpdx\(p\)/g, 'wx').replace(/dpdy\(p\)/g, 'wy').replace(/fwidth\(body\)/g, '((abs(wx)+abs(wy))*P.e.z*1000.)').replace(/dpdx\(body\)/g, '(wx*P.e.z*1000.)').replace(/dpdy\(body\)/g, '(wy*P.e.z*1000.)').replace(/fwidth\(mm\)/g, '((abs(gx)+abs(gy))*size)')
 }
 export const grainWGSL = `fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var s=0.; for(var k=0u;k<8u;k++){ let o=vec3f(f32(k&1u),f32((k>>1u)&1u),f32(k>>2u)); let q=fract((i+o)*.3183099+.1)*17.; let w=mix(1.-u,u,o); s+=w.x*w.y*w.z*fract(q.x*q.y*q.z*(q.x+q.y+q.z)); } return s; }
 `

@@ -16,6 +16,7 @@ const models = [
   ['sparring', 'Rivals · Red fox'],
   ['sparringSilver', 'Rivals · Silver fox'],
   ['gull', 'Herring gull'],
+  ['ana', 'Ana · head'],
   ...catalog.map((entry) => ['lucid/' + entry.slug, entry.title]),
 ].map(([id, name]) => ({ id, name }))
 

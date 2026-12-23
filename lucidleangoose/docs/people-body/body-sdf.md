@@ -1,10 +1,20 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
+State of the head part: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
+
+## Where each part is (2026-12-23, after build C)
+| Part | Where |
+|---|---|
+| Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
+| Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
+| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Coat and boots, breathing, veins, nerves | not made |
 
 ## What exists
 | Part | File |
 |---|---|
+| Settings of her face for the bakes (age, eye width), the same as in `docs/studies/faces/head.js` | `scripts/layers/ana-face.mjs` |
 | Bake: skin and its cage | `scripts/layers/head-sdf.mjs`, `scripts/layers/shell.py` |
 | Bricks: make, read in Node, read in WGSL | `src/engine/brick-sdf.js` |
 | Data: skin, from the mesh of Ana's face only | `public/characters/ana-head-skin.bin` |
@@ -126,13 +136,120 @@ Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.t
   the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
 
 Faults, not corrected:
-- Bones go into each other. Breast bone or first ribs and collar bone 1.0 mm at rest, 2.4 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
-  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 1.6 and 3.7 mm.
+- Bones go into each other. Breast bone or first ribs and collar bone: 0.9 mm apart at rest, 0.4 mm into each other in the bin reach (narrower ribs, below). Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 0.8 mm apart at rest and 1.9 mm into each other in the reach.
 - Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
 - Against the skin of her new body (`ana-suit.bin`, branch wip/sdf-head, f86a0165) at rest, bone outside the skin: outer ankle 11 mm, little toe side
   of the foot 8 mm, first rib 2.7 mm, collar bone 1.6 mm. Less than 2 mm of skin: pelvis crest, knee cap, shoulder blade. The head of the arm bone has 3 mm.
   The rib cage was moved back 13 mm and made less deep after the first comparison with that skin.
+- Second change (23 December): the skin had to be 311 mm wide at the chest and 78 mm at the ankle (both +2.5 sd) to cover these bones. The ribs are now 240 mm
+  wide (256 before), the ankle knobs 58 mm (63 before; shin and foot together, so the joint fits as before). The knobs of the shin are narrower only from 170 mm down.
 - The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
 - The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
+
+## Muscles and tendons (2026-12-23)
+Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded as CC BY 4.0 in `heath.md`; no new check of the licence). The file has no names: the groups are our reading of place and shape. Ours, because the source has no part or a hole: the broad back muscle with its tendon sheet, and the small tendon plate between the shoulder blades.
+
+- **Bake:** `SUIT=<skin.bin> node scripts/layers/body-muscles-bake.mjs [out.bin]`, 15 to 40 minutes on the shared machine. It fits each part between bone and skin (`muscle-shape.mjs`, fat thickness by region), and stores 20 groups in blocks of 8 cells of 2 mm. Right side only, the left side is its mirror.
+- **Drawing:** `muscle-bodies.js`. Each block follows the tissue volume; rays go through the stored distance. Slopes are read across the faces of the blocks (`brick-slope.js`): without that, oval lines showed on the surface.
+- **Numbers** on the skin c0fad563: 22.1 l = 23.4 kg, 32.5 % of 72 kg (goal about 30 %). At rest each muscle group on trunk, arms and legs is at least 4.7 mm under the skin (goal 4). Check: `muscles-check.mjs`.
+- **From flesh to tendon:** a level cut looked like a sock. Now each part of the thigh ends at its own height, with a slope and short teeth (`fleshEnd`). The heights are ours, set from the general form of these muscles.
+- **Lower belly:** the wall hung like a bag. More fat below the navel (up to 12 mm) corrected it.
+- **Again on skin form 190fd857 with the second muscle file (2026-12-23):** deepest point out of the skin: arm 150 degrees 5.4 mm, arm 160 degrees 15.1, knee and hip bent 25.9, sitting 14.7, trunk bend 12.5. Not solved: at the bent hip the back of the thigh is too thick, at the raised arm the shoulder.
+- **Under the skin in poses** (`muscles-posed.mjs`, then `muscles-posed.py`; skin form 271d45ff): with the left arm at 150 and 160 degrees the front of the shoulder muscle comes out of the skin by 8 and 17 mm. At the bent hip 21 mm (sitting) and 26 mm (knee and hip at 90 degrees), in the trunk bend 12 mm, with both arms up 11 mm. At the hip a large part comes from the tissue: with the bones alone it is 6 mm in sitting. Skin form and tissue do not agree there yet.
+- **Third muscle file (2026-12-23, the one in the app):** 21.9 l = 23.2 kg, 32.2 % of 72 kg; each muscle group at least 4.7 mm under the skin at rest. Seat and thigh are rounded before the bake (`round-mesh.mjs`), so the flat faces are gone. The hollow between the shoulder blades has its tendon plate, a long oval; the plate before lay under the muscle and only its tips showed. The broad back muscle had a dotted edge, because its sheet was thinner than one cell; it is thicker now. Picture from behind in the normal light of the app: `ana/muscles-back-close.jpg`. The back is readable, still darker than the front; muscles get a weak light from the viewer (0.2 of their colour).
+- **Under a covering:** a muscle is not drawn where a covering that is whole and not cut lies over it (`coverCode` in `muscle-bodies.js`). Under a covering that is partly clear, muscles can still come through it.
+- **Wrong or missing:** tendons of the foot have the shape for a shoe and come up to 11 mm out of the bare foot; tendons of the wrist come out up to 16 mm; tendons of the hand are thin (all open); a small light slot stays at the low tip of the hood muscle; the fibres of the thigh end in short steps above the knee; dotted short edges at the back of the shoulder; the end of the long tendon band at the side of the thigh is wavy and flat; the back is darker than the front.
+
+## The tissue volume (2026-12-23; in the app it moves organs and muscles)
+One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
+all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
+
+- **Body:** the frozen skin of 72 kg (commit c0fad563, `scripts/layers/skin-grid.py`). 22,913 tetrahedra, 4,965 nodes, 64.0 l, 344 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
+- **Muscles in it:** 22.1 l, 23.4 kg, 32.5 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
+- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell turns over in the solver. The swing is added after it, for the drawing: its last correction had no check, and one cell turned over on the way down to a deep knee bend (−0.048). Now each pass has a check, and the last one is without swing. Smallest cell now 0.015.
+- **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
+- **A muscle that is too long resists:** its pull grows in a straight line from the rest length: 45 kPa at 1.6 times that length, as much as its full active pull at the rest length. **This is a designed value and its form is too simple.** According to PubMed, whole rabbit muscles resist along a strongly bent curve (a straight line fits badly, r² 0.3 to 0.6), they are 10 to 100 times as stiff as single fibres, and each muscle has its own curve (Ward 2020, https://doi.org/10.3389/fphys.2020.00211). One general curve for all muscles did not predict the measured resistance well (Winters 2011, https://doi.org/10.1016/j.jbiomech.2010.08.033). Both papers give the curves as figures, for three leg muscles of rabbits, so we took no numbers from them. Next: a bent curve, still marked as designed.
+- **Wobble:** a step has two rounds, which find the shape but not the swing. So each soft node has a spring and a damper to that shape, 10.5 Hz, decay of the power 60.7 1/s. According to PubMed these are the means of the calf of 32 runners (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). We use them for all regions. After a stop from 1 m/s: 6.6 mm, a tenth left after 83 ms (`volume-wobble.mjs`). That it agrees is no test, because the values were put in.
+- **Skin against skin:** a skin node near or in other skin gets a plane half way to the nearest place on its faces. The two sides of one limb never touch; only the bend side of its upper and lower half can. Without that rule a raised arm blew up by 58 mm, and no volume check showed it.
+  The count of the solver was not honest: it sees only what it searches for. `volume-touch.mjs` measures apart from it, with the winding number of the whole skin. Nodes more than 2 mm in other skin, before and now: deep knee bend 129 and 79 (deepest 36 and 29 mm), twist 11 and 11 (13 mm, armpit), sitting 20 and 19 (21 mm, groin), arm at 150 degrees 2 and 2 (9 mm). **The deep knee bend is better, not solved.** Six times more rounds change little (72 nodes).
+  **That pose was wrong** (found later on 2026-12-23): its sign turned the knees inward, with 46 mm between the middles of the knee joints, so the bones overlapped. No tissue can solve that. It stays as a hard test, `knees pressed together` (79 nodes, 29 mm). In a knee bend that a person can do: 16 nodes, deepest 26 mm; with the knees out 21 nodes, 30 mm. They lie in one row at the bottom of the hip crease and in the hollow of the knee, where the mesh has only one node across the fold. **Open.** What we tried, all measured with `volume-touch.mjs` in that knee bend (16 or 17 nodes before):
+  - shorter edges in the two folds, 0.6 and 0.45 of the normal length: 56 and 50 nodes; held nodes up to 118 mm from their bones in the second case. Not kept;
+  - contact with the nearest face in 60 mm in place of the faces round the nearest node: 25 nodes, arm at 150° 8 in place of 2, and 2 to 4 ms more. Not kept;
+  - push 5 times as strong: 19; six times the rounds: 23.
+  The nodes cross at about two thirds of the way down, when their cells still have a sixth to two thirds of their volume. So cells pressed flat are not the first cause. The place is inside a closed fold.
+- **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. Shoulder blade and collar bone: `shoulder-blade.js`, the same rule for bones, muscles and skin.
+
+Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s movement, 1 s still); cut views: `volume-look.py`.
+
+| Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone node away from its place, most |
+|---|---|---|---|---|
+| Arm to the side, 150° | 0.998 / 0.999 | 0 / 0.17 % | 0.024 / −1.3 | 12.1 mm |
+| Deep knee bend | 0.971 / 0.879 | 0 / 1.36 % | 0.015 / −3.8 | 11.6 mm |
+| Trunk bend | 0.997 / 0.979 | 0 / 0.03 % | 0.084 / −1.1 | 2.9 mm |
+| Trunk twist | 0.999 / 0.989 | 0 / 0.00 % | 0.083 / 0.26 | 1.2 mm |
+| Sitting | 0.991 / 0.925 | 0 / 0.25 % | 0.024 / −2.7 | 7.5 mm |
+
+- **The knee fault and its cause.** Bone nodes were up to 32 mm away. The centre of the joint is right (2 mm from the centre of the curve of the thigh bone) and the bones alone keep a gap of 1 to 7 mm up to 130°. The cause was one kind of cell: it tied a skin point to the thigh bone and to the shin bone. `volume.py` now takes out each cell that joins two parts, except those that carry a triangle of the skin. More rounds, looser bone ends and bone nodes with more weight in the first guess did not help; the last one made it much worse (400 mm).
+- **Upper arm back** with the arm at 150°: 1.27 long (first volume: 1.45). A fold of the armpit in the mesh and the resistance of a long muscle helped; sliding along the bone did not, so it was taken out again.
+- Measured on the mesh before (976cab69), not again: shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
+- **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). That was before the present contact. With the present contact and mesh (one run, https://github.com/danbri/glitchcan-minigam/actions/runs/51331447479): one round 6.8, two rounds 8.5, three rounds 9.3, six rounds 15.2 ms. So the goal of 8 ms was not met. **Now it is met on these processors:** the first guess of a step took most of the time, because each of its passes looked at all cells. It looks at four cells at once now, and after the first pass only at cells that changed; the places are the same to the last digit in seven poses. The same movement, https://github.com/danbri/glitchcan-minigam/actions/runs/51360096491: two rounds 6.3 ms on the EPYC 7763 (before: 8.5), 5.2 ms on an EPYC 9V74, 5.1 to 5.6 ms on a Xeon 6973P-C. Before the contact: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
+
+## The quiet shape (2026-12-23, branch wip/body-layers; not connected to the skin yet)
+Rule for the skin: the analytic skin form gives the shape for the pose; the tissue adds only how far it is from its own quiet state in the same pose (muscles work, body stops). The quiet state came from no second solution, because the time for one is already at the limit. It is a table.
+
+- Made: `quiet-sample.mjs` (605 poses, 15 minutes, one thread), `quiet-fit.py <folder> public/characters/ana-quiet.bin` (248 KB). Read: `quietTable()` in `src/engine/characters/tissue-pose.js`. Squares of the turns of the joints near each skin node, nothing else.
+- Error for poses kept out of the fit: 3.8 mm (root mean square), 95 % within 7 mm. With the bones alone: 14.5 mm and 32 mm. A larger table (717,000 numbers) reached only 3.6 mm.
+- By pose, with that larger table: arm at 150° 1.0 mm, trunk bend 1.3, twist 1.2, sitting 4.6 (most 41), **deep knee bend 18.3 (most 102): not usable there**, because skin touches skin.
+- What is left stays as a wrong shift while she stands still. So the join must let a still difference fade to zero, or the skin of a person who sits still is some mm wrong.
+
+## Organs (2026-12-23)
+Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. **The wanted sizes are not checked against a source that we have read.** The page must say: simple shapes made by us, sizes not checked.
+
+| Organ | Volume | Wanted, unchecked |
+|---|---|---|
+| Brain | 1,209 ml | 1,250 |
+| Lungs | 1,622 ml | 2,600 |
+| Heart | 469 ml | 480 |
+| Liver | 1,390 ml | 1,400 |
+| Stomach | 332 ml | 350 |
+| Kidneys, both | 266 ml | 280 |
+| Small bowel | 495 ml | 850 |
+| Large bowel | 643 ml | 650 |
+| Diaphragm | 141 ml | none |
+
+- The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
+- The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
+- Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
+
+## Join of tissue and skin form (2026-12-23, branch wip/body-layers; in the app only with `?dev=join`)
+Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the form, two rounds, whole for parts at most 20 mm deep at rest, nothing from 70 mm. Then the middle of each cell and of its faces must stay 2 mm inside; the worst of them pushes the whole cell. The greatest move is 30 mm. So the fat keeps its thickness.
+On the GPU: `skin-join.js`, before the passes of a picture. With numbers only: `join-check.py`. The shader against the rule: `join-gpu.mjs`, then `GPU=1 join-check.py`.
+
+Deepest muscle point out of the skin, skin form 190fd857, worse side, before and after (the shader gives the same numbers):
+
+| Pose | Out before | Out after the join and the repair of cells | Cells turned over: before the join, after the join, after the repair (of 7,530) |
+|---|---|---|---|
+| Arm to the side, 90° | 3.1 mm | none | 25, 28, 1 |
+| Arm to the side, 150° | 3.3 mm | none | 80, 86, 8 |
+| Arm to the side, 160° | 12.4 mm | none | 91, 94, 23 |
+| Knee and hip at 90° | 25.2 mm | none | 72, 77, 4 |
+| Sitting | 14.4 mm | none | 49, 55, 1 |
+| Trunk bend | 16.5 mm | 0.8 mm | 3, 12, 1 |
+| Both arms up | 7.1 mm | none | 127, 131, 32 |
+
+What was wrong at the armpit: (1) five corners between waist and arm hung half on the arm, and the raised arm took them 30 cm along. Below the armpit the muscles of the trunk no longer follow the arm (`offArm`). (2) At the back of the upper arm the skin form has a narrow valley that ran through the middle of a cell; so the middles count too. A first idea, to choose tissue cells by limb, made sitting and bending worse and was taken out.
+
+**Late tissue.** The solver runs beside the page. When it is slow, the shape of an old pose was added to the new one: after a quick rise from the bin the belly and the thigh stood 25 mm out. Now the shape of the tissue fades when it is more than 0.12 s late, and is gone at 0.4 s (`lateTrust`). With the bones alone that pose has 3.1 mm.
+
+**It needs the skin form that the muscles were fitted to** (190fd857, wip/ana-body). The app has an older, slimmer form. With that form the muscles are up to 27 mm outside at rest, and the join makes spikes. So the join comes into use together with that form.
+
+**Cells that turn over** showed as small dark holes. Two causes, both corrected:
+1. Wrong bone. With the arm down the ribs are the nearest bone to the inner side of the arm, so arm muscles hung 98 % on the ribs. Between the thighs some points hung half on the other thigh. The rule `ownLimb` gives each point to its own limb. A point also takes a tissue cell of its own limb first; where there is none it follows the bones (`tissue-bind.js`). Points that flew off by up to 197 mm: at knee, sitting and bending none are left.
+2. Real pressing at the shoulder and the hip. `cell-mend.js` puts a pressed cell right on the GPU: eight rounds, each bad cell pulls its corners half the way to its shape at rest. Good cells are not touched. It does not need the skin form, so it always runs. Check: `mend-check.py`, with the shader beside the script. A goal with the full shape at rest was worse than half the way.
+
+**Open:** 23 to 32 cells stay turned over at the shoulder with the arms far up; the broad back is stretched most there. That muscle must cross from the trunk to the arm in three cells; it needs a longer way down the back, so a new shape. Not seen in the app now: in 30 s of the dance the elbow never goes above its height at rest. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
+
+**Brain in the skull** (`brain-check.py`, on the two files of the app, step 1 mm): no point of the surface of the brain lies in bone, none outside the room of the skull; the nearest bone is 4.1 mm away.

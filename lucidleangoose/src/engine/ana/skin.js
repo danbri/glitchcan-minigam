@@ -2,12 +2,14 @@
 // (underHair). The functions sk_* and the tables are the ones of skin.js. Method: docs/people-body/skin.md. Group 0: light.js. Group 1: person.js.
 import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
 import { LAYER_COUNT } from '../person-layers.js'
+import { there } from './light.js'
 import { DIRECT, N } from './look.js'
+import { skinMaterialWGSL } from './skin-material.js'
 
 /** Order of the uniform P: name and number of vec4f. */
 export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8]]
 export const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
-@group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size
+@group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size, how far the wrist lies under that of the usual body (mm)
 fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),dot(P.head[1],q),dot(P.head[2],q)); }
 fn headWay(n:vec3f)->vec3f{ return vec3f(dot(P.head[0].xyz,n),dot(P.head[1].xyz,n),dot(P.head[2].xyz,n)); }
 fn chestPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.chest[0],q),dot(P.chest[1],q),dot(P.chest[2],q)); }
@@ -23,25 +25,27 @@ fn blend(b0:vec4u,b1:vec4u,w0:vec4f,w1:vec2f)->mat3x4f{
 fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2],p)); }
 `
 const clothWGSL = `
-// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes.
-fn partLayer(part:u32)->u32{ return array<u32,6>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes})[min(part,5u)]; }
+// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes, 6 watch (watch.js).
+fn partLayer(part:u32)->u32{ return array<u32,7>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes},${N.jewellery})[min(part,6u)]; }
 `
 export const castWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + `
 @vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))); }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 `
 /** The shadow of the body with the layers that the compositor takes away left out. */
-export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + clothWGSL + `
+export const castLayersWGSL = (shadow) => shadow + there + personWGSL + bonesWGSL(1, 1) + clothWGSL + `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((k[0].x<.6&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
+@fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
-/** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck; then the hands and arms of the clothes picture, so that both have one colour in one light. */
-const LIGHT_SKIN = [0.947, 1.085, 1.182], HAND_SKIN = [0.72, 0.66, 0.635]
+/** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck. */
+const LIGHT_SKIN = [0.947, 1.085, 1.182]
 const lit = `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(3) var edge:sampler;
@@ -66,7 +70,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
 /** look: tone, lash, brow (numbers of head.js), eyes: [x, y, middle z, half distance] in metres. */
-export const faceWGSL = (light, { tone, lash, brow, eyes, own }, out = DIRECT) => light + out + personWGSL + lit + `
+export const faceWGSL = (light, { tone, lash, brow, eyes, own, part }, out = DIRECT) => light + out + personWGSL + lit + skinMaterialWGSL({ tone }) + `
 @group(1) @binding(7) var picture:texture_2d<f32>;
 @group(1) @binding(8) var lines:texture_2d<f32>;
 @group(1) @binding(9) var own:texture_2d<f32>;
@@ -116,11 +120,15 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
  return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
+// The parting: a line of skin 1 to 3 mm wide that wanders, with one kink and with strands across it. 1 in its middle.
+fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-${part[0].toFixed(5)})*1e3+3.4*(sk_noise(vec2f(q.x*50.,3.))-.5)+1.7*(smoothstep(${(part[1] + 6 * part[2]).toFixed(4)},${(part[1] + 6.5 * part[2]).toFixed(4)},q.x)-.5);
+ let half=.5+sk_noise(vec2f(q.x*140.,7.)); let across=smoothstep(.28,.78,.6*sk_noise(vec2f(q.x*1900.+q.z*620.,q.z*80.))+.4*sk_noise(vec2f(q.x*730.-q.z*410.,q.z*60.+3.)));
+ return .74*(1.-smoothstep(max(half-1.,0.),half+1.3,abs(w)))*mix(.12,1.,across)*smoothstep(${(part[1] + 2 * part[2]).toFixed(4)},${(part[1] + 7 * part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
 // The shade of the strands on forehead, ears and neck.
 fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- let roots=smoothstep(.5,1.,i.more.y); let o=c*mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
- return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*.6),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
+ let line=parting(i.rest); let hairy=smoothstep(.5,1.,i.more.y)*max(P.lips.w,0.); let roots=hairy*(1.-line); let o=c*(1.-.55*line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*(.32+.62*sk_noise(vec2f(i.rest.x*2100.,i.rest.z*90.)))),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
@@ -132,20 +140,27 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
 @fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
  let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
- var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.20,hairOn); let lineMap=textureSample(lines,edge,uv).rgb; let amp=smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28);
+ var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.36,hairOn); let lineMap=textureSample(lines,edge,uv).rgb;
+ // no crease under the eye at rest; a smile brings it back
+ let bag=vec2f((i.rest.y-EYES.y)*1000.+19.,(abs(i.rest.z-EYES.z)-EYES.w)*1000.); let calm=.9*exp(-bag.x*bag.x/90.-bag.y*bag.y/420.)*(1.-smoothstep(.16,.32,max(i.fold.x,i.fold.y)));
+ let amp=(smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28))*(1.-calm);
  var red=clamp(mask.g*(1.+.55*flush)-.16+.10*flush-.10*pale,0.,1.); red*=mix(.35,1.,smoothstep(.40,.62,mask.g));
  var c=TONE*(1.+(mask.r-.5))*mix(vec3f(1.),vec3f(1.02,.50,.47),red*.95); c=mix(c,vec3f(dot(c,grey))*vec3f(1.05,1.,.95),.18*pale);
  let lips=smoothstep(.34,.84,mask.g);
  // even, soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
  let q=(i.rest-vec3f(EYES.xyz))*1000.; let w=abs(q.z); let ahead=smoothstep(-60.,-10.,q.x); let cheek=vec2f(q.y+36.,w-44.); let hollow=vec2f(q.y+15.,w-30.);
- let rosy=.50*exp(-dot(cheek,cheek)/700.)*ahead+.34*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.5*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
+ let rosy=.15*exp(-dot(cheek,cheek)/700.)*ahead+.09*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
  let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.84,.60,.67)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.62);
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
- c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow});
- var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); c=mix(c,hairs*vec3f(.62,.66,.74)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.88);
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*.4); /* the strands make the brow; the paint is only the shade below them */
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
+ c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90);
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
- else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); sky=max(sky,rim*.78); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
+ else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); sky=max(sky,rim*.92); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
+ let body=i.rest*P.e.z*1000.; let bodyX=dpdx(body); let bodyY=dpdy(body); let bodyNear=min(length(abs(bodyX)+abs(bodyY)),8.); if(skin&&body.y<1500.){ c*=skinGround(body,bodyNear).tint/SKIN_TONE; } // the neck goes over into the skin of the body
+ // the hollows of the eye: less red above the lid, lighter below it, so that she looks rested
+ let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*vec3f(1.22,.95,.80),.40*socket)*(1.+.16*below+.10*socket); }
  // forehead, nose and chin shine a little, the cheeks are matt
  var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.8); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
  var rough=mix(.5,mix(.55,.30,wet),smoothstep(.45,.85,mask.g))+(.05-.15*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=select(.25,mix(rough,.24,rim),skin);
@@ -153,14 +168,14 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  var dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0))*1.1;
  // pores: 20 mm of skin that repeats, turned and laid over itself
  let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8); let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
- let pore=(.35+.75*oily)*(1.-lips)*(1.-rim); dh+=vec2f(dot(g,px*size),dot(g,py*size))*pore; if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; } let n1=select(n,slope(n,i.p,dh),skin);
- let p=i.p+F.eye.xyz; let s0=sunlit(p,n,i.pos.xy); var o=plain(c,n1,v,rough,.0248,s0);
+ let pore=(.35+.75*oily)*(1.-lips)*(1.-rim); dh+=vec2f(dot(g,px*size),dot(g,py*size))*pore; if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; } if(skin&&body.y<1512.){ let g=skinRelief(body,bodyNear)*.5*(1.-smoothstep(1488.,1512.,body.y)); let wave=neckNoise(body); let neck=neckForm(body,wave); dh+=vec2f(neckForm(body+bodyX,wave),neckForm(body+bodyY,wave))-neck+vec2f(dot(g,bodyX),dot(g,bodyY)); } let n1=select(n,slope(n,i.p,dh),skin);
+ let p=i.p+F.eye.xyz; let s0=sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE); var o=plain(c,n1,v,rough,.0248,s0);
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
- let nl=dot(n1,L.sunTo.xyz); let reach=vec3f(.42,.17,.09); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); o+=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips);
- o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through());
+ let nl=dot(n1,L.sunTo.xyz); let reach=mix(vec3f(.42,.17,.09),vec3f(.15,.14,.12),socket); /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips);
+ o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*socket);
  // Light on the smooth form for the picture pass (look.js); 0: no light goes in or out here.
  let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb;
- let fall=select(fallen(n,s0)+dot(soft,vec3f(.3333)),0.,lips>.45||!skin||rim>.5);
+ let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
  return litBy(give(underHair(o,i),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*dot(underHair(vec3f(1.),i),vec3f(.3333))); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
@@ -176,16 +191,16 @@ fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz
  let fine=sk_noise(vec2f(a*46.,r*9.))*.45+sk_noise(vec2f(a*21.,r*5.+3.))*.35+sk_noise(vec2f(a*7.,r*3.))*.2; let k=r/I; var ir=mix(P.iris.rgb*vec3f(1.25,.95,.8),P.iris.rgb,smoothstep(.42,.70,k+.14*(fine-.5)));
  ir*=1.08*(.45+1.1*fine)*mix(1.,.22,smoothstep(.62,1.,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.95*(1.-smoothstep(-.75,.45,sin(a)))*smoothstep(.35,.75,k); ir=mix(ir,vec3f(dot(ir,vec3f(.3,.6,.1))),.17*min(real,1.))*(1.+.22*min(real,1.));
  var col=mix(ir,white,smoothstep(I-.06,I+.10,r))*mix(.012,1.,smoothstep(pupil-.012-wide,pupil+.012+wide,r));
- let w=turned(i.id,e); let hi=atan2(w.y,w.x); let on=min(real,1.); let shade=mix(.16,1.,smoothstep(-.02+.10*on,mix(.34,.74,on),lid.x-hi))*mix(.55,1.,smoothstep(-.02,.16,hi-lid.y))*(1.-.62*smoothstep(.30,.85,abs(w.z))); let duct=smoothstep(.50,.78,w.z*lid.z+.10*(1.-smoothstep(0.,.12,hi-lid.y))+.05*(sk_noise(w.yz*26.)-.5)); col=mix(col,vec3f(.50,.235,.185),duct*.85);
+ let w=turned(i.id,e); let hi=atan2(w.y,w.x); let on=min(real,1.); let across0=atan2(w.z,w.x)*sign(lid.z); let brim=hi-lid.y-on*(.094+.11*across0+.10*across0*across0); /* height over the lower lid edge that a viewer sees (scripts/measure-gaze.mjs) */ let shade=mix(.16,1.,smoothstep(-.02+.10*on,mix(.34,.74,on),lid.x-hi))*mix(mix(.55,.58,on),1.,smoothstep(-.02,.16-.01*on,brim))*(1.-.62*smoothstep(.30,.85,abs(w.z))); let duct=smoothstep(.50,.78,w.z*lid.z+.10*(1.-smoothstep(0.,.12,hi-lid.y))+.05*(sk_noise(w.yz*26.)-.5)); col=mix(col,vec3f(.50,.235,.185),duct*.85);
  col*=mix(vec3f(1.),vec3f(.94,.80,.72),1.-shade)*mix(shade,max(shade,.62),duct);
  let cn=normalize(i.n); let n=normalize(mix(cn,v,.55)); let p=i.p+F.eye.xyz; let s=sunlit(p,cn,i.pos.xy); let edge5=pow(1.-clamp(dot(cn,v),0.,1.),5.);
  var c=plain(col,n,v,.75,.006,s)*(.96-.96*edge5)+L.sunColour.rgb*s*ggx(cn,v,L.sunTo.xyz,.09,.04)*(1.-min(real,1.))+L.fillColour.rgb*ggx(cn,v,L.fillTo.xyz,.09,.04)*(1.-on);
  let m=reflect(-v,cn); let mir=vec3f(dot(m,F.rt.xyz),dot(m,F.up.xyz),-dot(m,F.fw.xyz)); let pane=abs(mir.xy-vec2f(.20,.27))/vec2f(.105,.150); var win=(1.-smoothstep(.15,1.7,dot(pane*pane,pane)))*step(0.,mir.z);
- // the reflection is the lamp that lights the skin: a window on its side, low enough to stay under the lid
- let flat=length(L.sunTo.xz); let to=normalize(vec3f(L.sunTo.x,min(L.sunTo.y,.42*flat),L.sunTo.z)); let across=normalize(cross(vec3f(0.,1.,0.),to)); let up=cross(to,across); let front=dot(m,to); let at=vec2f(dot(m,across),dot(m,up))/max(front,.05); let glass=length(pow(abs(at)/vec2f(.095,.125),vec2f(1.5)));
- let lamp=(1.-smoothstep(.40,1.25,glass))*step(.05,front)*mix(.35,1.,s); win=mix(win,1.5*lamp,min(real,1.));
+ // the reflection is a window on the side of the light, at most 35 degrees from the viewer and low enough to stay under the lid: both eyes always have it
+ let ahead=normalize(vec3f(v.x,1e-4,v.z)); let beside=vec3f(ahead.z,0.,-ahead.x); let to=normalize(ahead+beside*clamp(dot(L.sunTo.xyz,beside)/max(dot(L.sunTo.xyz,ahead),.25),-.7,.7)+vec3f(0.,.34+v.y,0.)); let across=normalize(cross(vec3f(0.,1.,0.),to)); let up=cross(to,across); let front=dot(m,to); let at=vec2f(dot(m,across),dot(m,up))/max(front,.05); let glass=length(pow(abs(at)/vec2f(.095,.125),vec2f(1.5)));
+ let lamp=(1.-smoothstep(.40,1.25,glass))*step(.05,front)*mix(.65,1.,s); win=mix(win,1.5*lamp,min(real,1.));
  c+=smoothstep(0.,.20,lid.x-hi)*(win*vec3f(.85,.86,.84)+(.025+.975*edge5)*mix(vec3f(.10,.08,.06),vec3f(.75,.78,.80),smoothstep(-.2,.8,mir.y)));
- let line=hi-lid.y-.06*on; c+=smoothstep(0.,.025,line)*(1.-smoothstep(.03,.065,line))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z))*(1.+real*(.5+2.*s*pow(max(0.,dot(normalize(v+to),normalize(cn+vec3f(0.,.35,0.)))),24.))); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
+ let line=brim; c+=smoothstep(-.004,.012,line)*(1.-smoothstep(mix(.03,.012,on),mix(.065,.04,on),line))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z))*(1.+real*(.5+2.*s*pow(max(0.,dot(normalize(v+to),normalize(cn+vec3f(0.,.35,0.)))),24.))); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
 
 struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f, @location(3) @interpolate(flat) bare:u32 }
 // Instance 1: teeth beside bare bone, in the layer of the bones and without the darkness of the mouth.
@@ -197,7 +212,7 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 @fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }
 `
 /** dye: { shirt, trousers } (DYE of docs/studies/faces/skin.js) or nothing. */
-export const bodyWGSL = (light, dye, out = DIRECT) => light + out + personWGSL + bonesWGSL(1, 1) + lit + clothWGSL + `
+export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false) => light + out + personWGSL + bonesWGSL(1, 1) + lit + clothWGSL + skinMaterialWGSL({ tone }) + `
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec3f, @location(4) flesh:vec4f, @location(5) @interpolate(flat) layer:u32, @location(6) @interpolate(flat) part:u32, @location(7) hem:f32 }
 @vertex fn bodyVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Body{
@@ -219,19 +234,26 @@ fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32)->vec2f{
  if(part==2u&&hem<40.){ let line=exp(-pow((hem-7.)/.7,2.)); let dash=smoothstep(-.3,.1,sin(6.2832*along/2.6)); h-=.25*line*mix(1.,dash,fine); s*=1.-.25*line*mix(.6,dash,fine); }
  return vec2f(h,s); }
 fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cross(b,n); let v=cross(n,a); let d=dot(a,u); return normalize(abs(d)*n-sign(d)*(dpdx(h)*u+dpdy(h)*v)*.001); }
-@fragment fn bodyFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
- let layer=i.layer; let mapped=layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(layer,7u)); let pic=select(vec3f(1.),sample.rgb,mapped); let wash=max(pic.r,max(pic.g,pic.b));
- let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p);
- // the watch in the picture is metal; where the mesh does not know, the picture decides what is skin
- let metal=mapped&&(pic.r-pic.b)/max(wash,.01)<.34&&i.flesh.w>.75; let bare=select(i.flesh.w>.75,i.part==1u,i.part>0u)&&!metal&&P.d.w>.5;
- let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
+// One fragment stage for each material, each with its own triangles (person.js): cloth does no work for skin, and skin none for cloth.
+struct Point { pic:vec4f, mapped:bool, n:vec3f, v:vec3f, p:vec3f }
+fn pointOf(i:Body,front:bool)->Point{ let mapped=i.layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); return Point(select(vec4f(1.),sample,mapped),mapped,normalize(i.n)*select(-1.,1.,front),normalize(-i.p),i.p+F.eye.xyz); }
+@fragment fn clothFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
+ let at=pointOf(i,front); let pic=at.pic.rgb; let wash=max(pic.r,max(pic.g,pic.b)); let near=fwidth(i.flesh.xyz); let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(near))); let bent=bumped(at.n,i.p,weave.x);
+ let c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),at.mapped)*weave.y,select(at.n,bent,i.part==2u||i.part==3u),at.v,.78,at.p,i.pos.xy); return give(c,partLayer(i.part),i.p,at.n,i.flesh.xyz*.001,i.pos.xy); }
+@fragment fn watchFragment(i:Body,@builtin(front_facing) front:bool)->Painted{ // leather, dial, steel
+ let n=normalize(i.n)*select(-1.,1.,front); let c=plain(i.tint*select(1.,.35,i.hem>15.),n,normalize(-i.p),select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(i.p+F.eye.xyz,n,i.pos.xy,CLOTH_EDGE)); return give(c,partLayer(6u),i.p,n,i.flesh.xyz*.001,i.pos.xy); }
+@fragment fn skinFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
+ let at=pointOf(i,front); let pic=at.pic.rgb; let mapped=at.mapped; let n=at.n; let v=at.v; let p=at.p; var c:vec3f; ${living ? `// the skin of the first people (skin.js, living)
+ let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
- if(mapped&&sample.a<.4){discard;}
- let p=i.p+F.eye.xyz; var c:vec3f; let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(dx)+length(dy))); let nc=bumped(n,i.p,weave.x);
- if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
-  var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
-  k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
- else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y*select(vec3f(1.),vec3f(${HAND_SKIN.map((v) => v.toFixed(3))}),i.part==1u&&!metal),select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
- if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
- let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(i.part==1u&&!metal){return hand(litBy(o,0.));} if(bare||i.part==1u){return litBy(o,0.);} return o; }
+ let rel=clamp(pic/P.means[min(i.layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
+ var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
+  k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); if(clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js)
+ return hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),0.)); }` : `// the skin of the whole body; the picture gives the nails and the folds of the joints
+ let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let by=skinNear(i.flesh.xyz,i.p); let limb=i.flesh.xyz+vec3f(0.,P.e.w,0.); let nail=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,limb.y)); let nx=dpdx(nail); let ny=dpdy(nail);
+  var rel=clamp(pic/max(P.means[min(i.layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); let end=smoothstep(.0,.25,(nx*dx.y+ny*dy.y)/max(dx.y*dx.y+dy.y*dy.y,1e-6)); let rim=4.*nail*(1.-nail); rel=mix(rel,mix(vec3f(1.07,.93,.96),vec3f(1.10,1.14,1.16),rim*end),nail)*(1.-.22*rim*(1.-end));
+  // above: a pink nail with a pale free edge and a fold round it
+  rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
+  let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.));
+ return hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),f.fall)); }`}
 `

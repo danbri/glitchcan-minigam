@@ -999,7 +999,7 @@ body.clear-view #scene-footer {
   }
 }
 
-/* #ana: tasks above the buttons of the present task; what she hears above both */
+/* #ana: tasks above the buttons of the present task; what she hears beside her head */
 #ana-actions:not([hidden]) {
   display: flex;
   flex-direction: column;
@@ -1008,6 +1008,19 @@ body.clear-view #scene-footer {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+#ana-loading:not([hidden]) {
+  position: fixed;
+  z-index: 31;
+  top: calc(env(safe-area-inset-top) + 84px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #0d1c2ae0;
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
 }
 #ana-tasks {
   display: flex;
@@ -1029,10 +1042,36 @@ body.clear-view #scene-footer {
   background: #dbe9e6;
   color: #14282f;
 }
+/* The places left and right of her head are free in each view: what she hears goes left, the offer of Lite right. */
 #ana-strip:not([hidden]) {
-  width: min(230px, 56vw);
-  height: 44px;
+  inset: calc(max(env(safe-area-inset-top), clamp(20px, 3.65vh, 44px)) + 60px) auto auto calc(env(safe-area-inset-left) + 14px);
+  width: min(230px, 29vw);
+  height: 40px;
   pointer-events: none;
+}
+body:has(#ana-actions:not([hidden])) #lite-prompt {
+  right: calc(env(safe-area-inset-right) + 12px);
+  left: auto;
+  transform: none;
+}
+@media (max-width: 900px) {
+  body:has(#ana-actions:not([hidden])) #lite-prompt {
+    gap: 0;
+    width: auto;
+    padding: 3px;
+    border-radius: 24px;
+  }
+  body:has(#ana-actions:not([hidden])) #lite-prompt > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body:has(#ana-actions:not([hidden])) #lite-accept {
+    padding: 0 10px;
+    font-size: 13px;
+  }
 }
 #ana-buttons label {
   display: flex;
@@ -1063,5 +1102,25 @@ body:has(#ana-actions:not([hidden])) #place {
   #ana-tasks button {
     padding: 0 9px;
     font-size: 13px;
+  }
+  body:has(#ana-actions:not([hidden])) .scene-heading h1 {
+    overflow: visible;
+    font-size: 21px;
+  }
+  /* The tab above says it already; the words stay for a screen reader. */
+  #ana-buttons label {
+    padding: 0 5px;
+  }
+  #ana-buttons label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 380px) {
+  #ana-buttons label select {
+    max-width: 104px;
   }
 }

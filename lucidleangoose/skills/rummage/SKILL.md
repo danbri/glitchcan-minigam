@@ -122,6 +122,18 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **Check that a liking changes the pay.** With pay `w * size / (w * wanted)` the liking `w` cancels out. After the correction the styles still looked alike (0.58, rule above 1), in runs that began from the network before.
 - **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
+### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
+- `band.rs` is the practice and test music: do not change it. The music that people hear is `tune.rs`, with its own `tune.wasm`, so `dance.wasm` and the exam stay bit-identical. Record: `docs/people-body/dance-music.md`.
+- Low bass notes only between the kicks turn her beat by half a beat. Start the bass line with the kick, put the notes between the kicks one octave higher, and duck the bass. This also makes the groove clearer.
+- Loud chords one sixteenth before the beat pull her by a quarter of a beat. Test with parts switched off (`SOLO=<mask> TRACE=<seed> tune3 beat 1 60 <style>`) before you blame an instrument.
+- Balance instruments with `tune3 sounds`: level above 300 Hz is what a phone plays. Levels set by guess were 15 dB apart in one style.
+- To stop sound, stop the blocks that already wait in the audio clock. `ctx.suspend()` alone keeps them, and the next start plays them on top of the new music.
+- If her beat looks wrong on the page, first replay the song without a browser: `tune-page/heard.cjs` with the song number of the log. Then test the clocks with `clock.mjs`. Then compare the page with the replay, block by block. Do not blame the busy machine before that: here it only made a fault of the page visible.
+- Read the state after each block of sound (`fetchState`), not the state after the last body step. A simulation that reads the state itself cannot show this fault.
+- Give her ears the samples that the page makes. The messages of the tap come late by a time that changes.
+- Sound that is made ahead must grow with the time between two pictures. A fixed number of blocks for each picture starves a slow page.
+- A test in real time must compare times on the audio clock. On a busy machine the drawn state is late and shows errors that are not there.
+
 ## Hands with all joints (body 3)
 
 Record: `docs/people-body/hands.md`. Build with `--features hands`; without it the code is body 2.

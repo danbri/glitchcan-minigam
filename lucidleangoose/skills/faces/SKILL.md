@@ -46,6 +46,31 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
 - **Speed.** Only points that can move get new normals. `body.js` moves the face 32 times in a second and `follow` turns it in each frame.
 - Look at rest, at a nod, at a turn and at full drive. A picture from the front hides most faults.
 
+## Clay view
+
+`node scripts/clay-head.mjs out.ppm 640 docs/studies/faces/face.js:.99:.1` draws the face without hair from the front, three-quarter and side in a few seconds, without a graphics chip. Give two copies of `face.js` for a before and after sheet.
+Judge each change of the form here first. Hair and skin colour hide faults: the ears stood 18 mm off the head for days below the hair.
+
+## Ana at 33 (direction of the owner, 23 December 2026)
+
+One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wide: .99, soft: 1, uneven: 0 }`. All of it is in `soften()` of `face.js`, in mm from the middle between the eyes. A tool that uses other values tests another face.
+- **What makes a face young:** large eyes, full cheeks, a short lower third, a narrow chin, a high forehead, ears that stand out. Change these, not the skin.
+- **What was done:** eyes 5 % smaller, less volume below the cheekbone, a corner and an edge on the jaw, a broader front of the chin, a lower third 2 mm longer, less full lips, a shallow fold beside the nose, ears at half of their distance from the skull.
+- **What makes it severe:** hollows below the eyes, a hard line round the mouth, deep temples. A hand-made head with these did not look like Ana.
+- **Ears:** measure from the surface of the skull at that height. One fixed width presses a dent into the skull above the ear.
+
+## Eyes and gaze
+
+`node scripts/measure-gaze.mjs` gives the angle of each eye for four distances and the white above and below the iris in mm.
+- **Startled look:** white below the iris at rest. The lower lid must touch or cover the iris edge (now 0.2 to 0.35 mm of cover), the upper lid 1.1 to 1.3 mm. The lower lid must rise when the eye looks up; it had the wrong sign.
+- **Sleepy look, two causes that no angle showed.** (1) `body.js` draws the skin again only when a value of its list changes; the lids were not in the list, so after a blink they stayed partly shut in the picture. Each part that eases must be in the list. (2) The place of the viewer was taken only when a picture was drawn, so on a slow device she looked at an old place, or 7 degrees down. Compare the picture with the numbers: opening of the lids against the width of the iris (11.7 mm).
+- **Side glance:** past 25 degrees people turn the head. `src/engine/ana/head-turn.js` turns the drawn head after the eyes (`ownHead` or a look of the task turns it off).
+- **Camera in tests:** `heading` is the head without this turn. A camera that follows the turned head never meets her eyes.
+- **Lashes above the lid.** The edge that a viewer sees lies 0.6 to 2.6 mm below the ridge that `lashU` follows.
+- **Eye shadow that nobody asked for.** Red light below the skin makes the hollow above the lid orange. `socket` in `skin.js` limits it there.
+- **Square brows.** Few and flatter hairs at the inner end, and only a faint paint below them.
+- **Dotted lid edge:** shade the white near the lid with a wide soft curve, then one thin wet line.
+
 ## Hair
 
 Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a style: `hair-styles.js`. After a change of a head or of clothes run `nice node scripts/build-hair.mjs ana`.
@@ -60,6 +85,14 @@ Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a st
 - **Hard dark lines on the forehead** are long single hairs at the thin edge of the hair line. Make hairs there short (`small` in `grow`).
 - **Bald part.** The scalp under dense roots must have the colour of the hair (`underHair`).
 - **Wrinkles after a change of the rest points.** `Face.L0` holds the rest lengths; compute it again.
+- **Hair over the face.** `node scripts/check-hair-front.mjs` counts the strands in front of the face with the formula of the shader. Guides alone do not show the fault: a strand has its own root and the wave moves it 10 mm.
+- **A lock that flies to the side.** The stored field ends 32 mm from the head, and outside it the direction to the head reads as "up". `grow()` pulls such a strand back to the axis of the head. The checks missed it, because they used another face than the app.
+- **Hair in the nose when she lies on her side.** At the end of `pull()` contact goes before length, and the lost length goes to the next piece.
+- **White points at the tips.** With alpha to coverage, the cover must not go into the alpha of the picture (`writeMask: 7`).
+- **Ends that turn out.** The groom wanted the same distance (2 cm) from the shoulder as from the head, so the ends slid out along the shoulder. Near the body the wanted distance is a fifth, and some locks stop there (`land`). Do not stop all of them: that gives a blunt bob.
+- **One hair like a wire.** `company()` leaves out strands with few neighbours on a part of their way, and strands over the face (`lone`: the limit).
+- **Crown that burns out.** Look at her from behind too: the light through the thin hair was orange and white. The strand shader has a soft limit.
+- After a change of the ears the stored field of the head is out of date (`build-hair.mjs`).
 - `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
 
 ## Skin
@@ -80,3 +113,24 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - Ana's default look is the owner's "best face": awake lids, warm skin, amber eyes. Make the reference view (yaw -0.55, 0.56 m, eyes to the camera) after each
   change of colour, light, lids or hair, and look also at the dance page at whole-body distance. Whole persons use `personLight()` of `light.js`; do not set
   other lights or tone mapping on a page. Record: `docs/people-body/skin.md`.
+
+## Skin of the whole body (23 December)
+
+- One function gives colour, relief and light for face, neck, body, forearms, hands and feet: `src/engine/ana/skin-material.js`. Input: the place in the rest pose (mm, x forward, y up, z side), normal, view, place in the world, openness, thickness, bend. No pictures and no bindings, so that a mesh and a distance function can both call it.
+- Colour comes from the same tone as the face, times small factors: redder at elbows, knees, heels, balls of the feet, toes, knuckles and finger tips; paler on the inner arm and the trunk; browner on the outer forearm, the shoulders and the top of the chest. Two or three sizes of noise, each of a few per cent: more looks like blotches.
+- The joint places come from `ANA_BODY.joints` (skin-shapes.js), so another body moves the regions with it.
+- The factor on brown must not take much more blue than red away, or the forearm looks yellow beside the hand.
+- `skinNear()` takes the screen derivatives. Call it outside an `if` (WGSL refuses derivatives there), then give its result to `skinLight()`.
+- The old picture of the hands gives only the folds of the fingers and the place of the nails (blue against red, not brightness). The shader paints the nail: pink, a pale edge where the mask rises with the height in the rest pose, a darker fold at the other side. The picture ends before the wrist, because it has a watch and a seam there. The height of the wrist differs between the bodies of the tasks: `P.d..e` carries the difference.
+- Relief from noise on the axes of the body looks like cloth. Turn the noise by a fixed matrix, bend it, and let the direction of the lines change from place to place.
+- The neck needs three things: the muscle from behind the ear to the breast bone (2.6 mm) with the hollow in front of it, two broken lines across the throat that wander by about 1 cm, and the fine relief. A straight line of constant depth looks like a cut.
+- The head field shades after a branch, so the face shader has no free differences between pixels: `withSteps()` of `skin-shell.js` must know each one (`tests/ana-skin-steps.test.js`). Before a landing open the quick views "Organs" and "Bones" once.
+
+## Hair: outline, floor, head down (23 December)
+
+- `slim` (cm) limits the half width of the side hair under the temple. Without it each strand goes on in the direction that it has over the widest place of the skull, and the outline has its widest point at the ears.
+- `dome` makes the top low; `crowd` in the shader takes light away where much hair is behind (no orange crown); `land` ends the strands near the shoulder; `cut.layer` and `cut.rag` make the lower edge uneven.
+- Floor: `Motion.floor` is the height of a level floor. Three places know it: the goal (a lock that would go through the floor lies flat and goes away from the head), the guides, and each strand in `strand()`. With only the last one the hair is pressed to a thin sheet under the head. Check: `scripts/check-hair-floor.mjs`.
+- Head 50 degrees down in a quarter of a second: the hair falls forward as a whole and rests after about 1 s. The swollen hair in older pictures of the apple task comes from an older version of the hair.
+- Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
+- Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.

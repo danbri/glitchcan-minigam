@@ -82,7 +82,8 @@ function save(doc, format) {
 
 export function openNodeEditor(
   doc,
-  { apply, onClose, startOnInstinct = false, startOnMap = false, economy = false },
+  // stage: the live world draws the preview (ana-stage.js); without it the editor has its own small scene.
+  { apply, onClose, startOnInstinct = false, startOnMap = false, economy = false, note = '', stage = null },
 ) {
   const editor = createNodeEditor(doc)
   const dialog = el('dialog')
@@ -131,6 +132,7 @@ export function openNodeEditor(
   world.append(wires)
   board.append(world)
   const tools = div('ne-tools ne-tray')
+  const fixed = !editor.palette.length // only the numbers of this tree can change (field-dialects.js)
   const add = button('Add node', Plus, () => picker(true), 'Add node', 'add')
   const find = button('Find node', Search, () => picker(false), null, 'find')
   const instincts = doc.meridianWorld === 'dragon'
@@ -143,6 +145,7 @@ export function openNodeEditor(
     hasModes ? 'Anatomy' : 'Output',
     'root',
   )
+  add.hidden = fixed
   tools.append(add, find, div('ne-divider'), button('Auto arrange', Network, arrange, null, 'arrange'))
   const instinct = button('Show instinct', Activity, showInstincts, 'Instinct', 'instinct')
   const guide = div('ne-instinct-guide')
@@ -174,6 +177,7 @@ export function openNodeEditor(
     'Parameters',
     'parameters',
   )
+  parameters.hidden = fixed
   const context = div('ne-context')
   const pager = div('ne-pages')
   const overview = nodeMap(editor, style, focus)
@@ -235,7 +239,7 @@ export function openNodeEditor(
     rate.textContent = fps === 0 ? 'Static' : fps > 0 ? fps.toFixed(fps < 10 ? 1 : 0) + ' FPS' : ''
   }
   const inspector = div('ne-inspector')
-  side.append(previewTitle, previewBox, rate, inspector)
+  side.append(previewTitle, previewBox, rate, ...(note ? [div('ne-note', note)] : []), inspector)
   workspace.append(pane, side)
   dialog.append(header, workspace, status, pop)
   document.body.append(dialog)
@@ -364,6 +368,10 @@ export function openNodeEditor(
     try {
       const next = JSON.stringify({ ...scene, meridianLayout: undefined })
       if (next === signature) return
+      if (!preview && stage) {
+        preview = stage(previewBox, reveal)
+        preview.select(selected)
+      }
       preview ??= nodePreview(previewBox, publish, message, onRate, economy)
       preview.update(scene)
       signature = next
@@ -371,15 +379,22 @@ export function openNodeEditor(
       message(e)
     }
   }
+  // A tap on the live picture chose this node: show it in the view that is open.
+  function reveal(id) {
+    if (!editor.nodes.has(id)) return
+    if (overview.view.hidden && source.box.hidden) return focus(id)
+    select(id)
+    if (!overview.view.hidden) overview.refresh(id)
+  }
   function togglePreview(show) {
     side.hidden = !show
     updateGuide()
     previewToggle.setAttribute('aria-pressed', String(show))
     if (!show) {
       preview?.dispose()
+      preview = signature = null
       previewBox.replaceChildren()
       onRate()
-      preview = signature = null
     }
     refresh()
   }
@@ -873,6 +888,7 @@ export function openNodeEditor(
     cards.get(id)?.classList.add('ne-selected')
     for (const { path, edge } of links)
       path.classList.toggle('ne-active', edge.to === id || edge.from === id)
+    preview?.select?.(id)
     const n = editor.nodes.get(id)
     inspector.replaceChildren()
     inspector.scrollTop = 0
@@ -1269,7 +1285,9 @@ export function openNodeEditor(
     draft.removeAttribute('d')
     board.classList.remove('ne-linking')
     board.querySelectorAll('.ne-match').forEach((pin) => pin.classList.remove('ne-match'))
-    hint.textContent = scoped
+    hint.textContent = fixed
+      ? 'Tap the head or a node · Drag numbers to change them'
+      : scoped
       ? 'Use › to explore · Drag sockets to connect · Scroll to zoom'
       : 'Drag sockets to connect · Scroll to zoom · Shift A to add'
   }
@@ -1412,7 +1430,7 @@ export function openNodeEditor(
     if (card) {
       select(card.dataset.node)
       menu(card.querySelector('.ne-head button'), actions(nodes.get(selected)))
-    } else picker(true, graph(local(e)))
+    } else if (!fixed) picker(true, graph(local(e)))
   }
   dialog.onkeydown = (e) => {
     e.stopPropagation()
@@ -1449,7 +1467,7 @@ export function openNodeEditor(
       mod = e.metaKey || e.ctrlKey
     if (mod && key === 'z') history(e.shiftKey)
     else if (mod && key === 'y') history(true)
-    else if (key === 'a' && e.shiftKey) picker(true)
+    else if (key === 'a' && e.shiftKey && !fixed) picker(true)
     else if (mod && key === 'f') picker(false)
     else if (key === 'f') focus(selected)
     else if (key === 'home') fit()

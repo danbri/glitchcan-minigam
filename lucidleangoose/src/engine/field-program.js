@@ -1,6 +1,7 @@
 // Compile a Lucid assembly into a live set of bounded implicit functions.
 // Ref calls bind expressions once, including values passed on to other refs.
 // Animation mutates numeric records only. No expansion into surface triangles.
+import { dialectOf } from './field-dialects.js'
 import { Vector3 as V, Matrix4, Quaternion, Euler, Box3 } from 'three'
 import { inflation, sweepBounds } from './field-plan.js'
 import { validateDocument } from './lucid-flow.js'
@@ -701,5 +702,7 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
   return program
 }
 export function validateField(doc) {
-  compileField(doc)
+  const dialect = dialectOf(doc)
+  if (dialect) dialect.validate(doc)
+  else compileField(doc)
 }

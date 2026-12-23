@@ -1,39 +1,10 @@
 // Geckopeach text front end: text -> phrases -> words -> ARPAbet phones.
 // Words come from the CMU Pronouncing Dictionary (data/cmudict.txt, built by
 // tools/build-lexicon.mjs); a word not in it goes through letter-to-sound
-// rules below. Numbers become words. Punctuation ends phrases.
+// rules below. Numbers become words (numbers.js). Punctuation ends phrases.
 
-const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
-const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
-
-export function numberWords(s) {
-  let n = parseInt(s, 10)
-  if (!Number.isFinite(n) || s.length > 9) return s.split('').map((d) => ONES[+d] || '').join(' ')
-  if (n < 20) return ONES[n]
-  const parts = []
-  const say = (x) => {
-    const w = []
-    if (x >= 100) {
-      w.push(ONES[Math.floor(x / 100)], 'hundred')
-      x %= 100
-      if (x) w.push('and')
-    }
-    if (x >= 20) {
-      w.push(TENS[Math.floor(x / 10)])
-      x %= 10
-      if (x) w.push(ONES[x])
-    } else if (x || !w.length) w.push(ONES[x])
-    return w.join(' ')
-  }
-  for (const [v, name] of [[1e6, 'million'], [1e3, 'thousand']]) {
-    if (n >= v) {
-      parts.push(say(Math.floor(n / v)), name)
-      n %= v
-    }
-  }
-  if (n) parts.push(say(n))
-  return parts.join(' ')
-}
+import { numberWords, sayNumbers } from './numbers.js'
+export { numberWords }
 
 // Function words do not take a pitch accent.
 export const FUNCTION_WORDS = new Set(
@@ -223,7 +194,7 @@ const HOMOGRAPH = {
 
 function chooseHomograph(word, ctx) {
   const w = word.toLowerCase()
-  if (HOMOGRAPH[w]) {
+  if (Object.hasOwn(HOMOGRAPH, w)) { // not "constructor"
     const r = HOMOGRAPH[w](ctx)
     return r ? parsePhones(r) : null
   }
@@ -343,7 +314,7 @@ function applyContext(words, opts) {
 // opts: { homographs: false } turns the homograph rules off; { weakForms: true|false } overrides FRONT_KNOBS.weakForms;
 // { lang } picks the WEAK_FORMS table (default FRONT_KNOBS.lang).
 export function textToPhrases(text, opts = {}) {
-  const t = text.replace(/\d+/g, (d) => ' ' + numberWords(d) + ' ').replace(/[‘’]/g, "'")
+  const t = sayNumbers(text.replace(/[‘’]/g, "'"))
   const phrases = []
   let words = []
   const tokens = t.match(/[A-Za-z']+|[.,;:!?]|\S/g) || []
