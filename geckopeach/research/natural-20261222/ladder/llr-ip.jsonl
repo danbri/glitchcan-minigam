@@ -1,0 +1,140 @@
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v0", "v": 0, "c": "p", "ctx": "to", "llr": 7.317102888850716, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v1", "v": 1, "c": "p", "ctx": "to", "llr": 7.350856505074569, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v2", "v": 2, "c": "p", "ctx": "to", "llr": 5.279444370941372, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v3", "v": 3, "c": "p", "ctx": "to", "llr": 6.194951710447183, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v4", "v": 4, "c": "p", "ctx": "to", "llr": 7.94645831540821, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v5", "v": 5, "c": "p", "ctx": "to", "llr": 7.363766193366319, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-p-v6", "v": 6, "c": "p", "ctx": "to", "llr": 10.34747189171745, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v0", "v": 0, "c": "t", "ctx": "to", "llr": 1.2409071617828653, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v1", "v": 1, "c": "t", "ctx": "to", "llr": 3.0880276412511263, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v2", "v": 2, "c": "t", "ctx": "to", "llr": -1.3342139850102726, "hyp": "SHE CHOSE THE SHIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v3", "v": 3, "c": "t", "ctx": "to", "llr": 1.5001239330590588, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v4", "v": 4, "c": "t", "ctx": "to", "llr": 1.2409071617828653, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v5", "v": 5, "c": "t", "ctx": "to", "llr": 1.3023351232244051, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-to-t-v6", "v": 6, "c": "t", "ctx": "to", "llr": 1.5001239330590588, "hyp": "SHE CHOSE THE SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v0", "v": 0, "c": "p", "ctx": "should", "llr": -4.633399483586943, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v1", "v": 1, "c": "p", "ctx": "should", "llr": -4.726014957043598, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v2", "v": 2, "c": "p", "ctx": "should", "llr": -2.0094610185905233, "hyp": "THE SHEET SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v3", "v": 3, "c": "p", "ctx": "should", "llr": -1.0090290636626356, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v4", "v": 4, "c": "p", "ctx": "should", "llr": 1.9563760564377244, "hyp": "THE SHEP SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v5", "v": 5, "c": "p", "ctx": "should", "llr": -2.846980502471337, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-p-v6", "v": 6, "c": "p", "ctx": "should", "llr": 3.190470647961247, "hyp": "THE SHIP SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v0", "v": 0, "c": "t", "ctx": "should", "llr": -5.236603016992891, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v1", "v": 1, "c": "t", "ctx": "should", "llr": -5.611613383536888, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v2", "v": 2, "c": "t", "ctx": "should", "llr": -5.84051132775616, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v3", "v": 3, "c": "t", "ctx": "should", "llr": -6.1264878656687785, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v4", "v": 4, "c": "t", "ctx": "should", "llr": -5.236603016992891, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v5", "v": 5, "c": "t", "ctx": "should", "llr": -5.081314605465126, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-should-t-v6", "v": 6, "c": "t", "ctx": "should", "llr": -6.1264878656687785, "hyp": "THE SHIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v0", "v": 0, "c": "p", "ctx": "for", "llr": 3.3254355764562655, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v1", "v": 1, "c": "p", "ctx": "for", "llr": 3.8420361870872535, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v2", "v": 2, "c": "p", "ctx": "for", "llr": 2.301362713537185, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v3", "v": 3, "c": "p", "ctx": "for", "llr": 3.6371390799094887, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v4", "v": 4, "c": "p", "ctx": "for", "llr": 3.3254355764562655, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v5", "v": 5, "c": "p", "ctx": "for", "llr": 2.0771725240130126, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-p-v6", "v": 6, "c": "p", "ctx": "for", "llr": 3.6371390799094887, "hyp": "HE SHOWED THE SHIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v0", "v": 0, "c": "t", "ctx": "for", "llr": -4.92398172293243, "hyp": "HE SHOWED THE SHEET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v1", "v": 1, "c": "t", "ctx": "for", "llr": -4.63637656932999, "hyp": "HE SHOWED THE SHET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v2", "v": 2, "c": "t", "ctx": "for", "llr": -4.970196802965117, "hyp": "HE SHOWED THE SHEET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v3", "v": 3, "c": "t", "ctx": "for", "llr": -4.794517448293508, "hyp": "HE SHOWED THE SHIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v4", "v": 4, "c": "t", "ctx": "for", "llr": -4.92398172293243, "hyp": "HE SHOWED THE SHEET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v5", "v": 5, "c": "t", "ctx": "for", "llr": -5.17461499801473, "hyp": "HE SHOWED THE SHEET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "ship_shit-for-t-v6", "v": 6, "c": "t", "ctx": "for", "llr": -4.794517448293508, "hyp": "HE SHOWED THE SHIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v0", "v": 0, "c": "p", "ctx": "to", "llr": -6.83964352106983, "hyp": "SHE CHOSE THE LIT TO TRELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v1", "v": 1, "c": "p", "ctx": "to", "llr": -4.555197233202287, "hyp": "SHE CHOSE THE LET TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v2", "v": 2, "c": "p", "ctx": "to", "llr": -6.944541897870138, "hyp": "SHE CHOSE THE LITTLE CRHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v3", "v": 3, "c": "p", "ctx": "to", "llr": -0.17363676469423694, "hyp": "SHE CHOSE THE LIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v4", "v": 4, "c": "p", "ctx": "to", "llr": -1.3418284232848379, "hyp": "SHE CHOSE THE LIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v5", "v": 5, "c": "p", "ctx": "to", "llr": -6.652950951906218, "hyp": "SHE CHOSE THE LITTO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-p-v6", "v": 6, "c": "p", "ctx": "to", "llr": 2.437741301064765, "hyp": "SHE CHOSE THE LIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v0", "v": 0, "c": "t", "ctx": "to", "llr": -7.963034032613886, "hyp": "SHE CHOSE THE LIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v1", "v": 1, "c": "t", "ctx": "to", "llr": -8.951260744176993, "hyp": "SHE CHOSE THE LETTE TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v2", "v": 2, "c": "t", "ctx": "to", "llr": -8.123571481364209, "hyp": "SHE CHOSE THE LITTO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v3", "v": 3, "c": "t", "ctx": "to", "llr": -7.994295663927511, "hyp": "SHE CHOSE THE LET TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v4", "v": 4, "c": "t", "ctx": "to", "llr": -7.963034032613886, "hyp": "SHE CHOSE THE LIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v5", "v": 5, "c": "t", "ctx": "to", "llr": -7.864363221397014, "hyp": "SHE CHOSE THE LIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-to-t-v6", "v": 6, "c": "t", "ctx": "to", "llr": -7.994295663927511, "hyp": "SHE CHOSE THE LET TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v0", "v": 0, "c": "p", "ctx": "should", "llr": -5.863920509589685, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v1", "v": 1, "c": "p", "ctx": "should", "llr": -2.9138477710035984, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v2", "v": 2, "c": "p", "ctx": "should", "llr": -6.0363771767421435, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v3", "v": 3, "c": "p", "ctx": "should", "llr": -2.594653366734835, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v4", "v": 4, "c": "p", "ctx": "should", "llr": -4.782193897305888, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v5", "v": 5, "c": "p", "ctx": "should", "llr": -5.952305971649862, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-p-v6", "v": 6, "c": "p", "ctx": "should", "llr": -0.6994535528782697, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v0", "v": 0, "c": "t", "ctx": "should", "llr": -7.891472018940128, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v1", "v": 1, "c": "t", "ctx": "should", "llr": -7.82919469421412, "hyp": "THE LET SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v2", "v": 2, "c": "t", "ctx": "should", "llr": -7.6297914426318885, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v3", "v": 3, "c": "t", "ctx": "should", "llr": -8.895447238421609, "hyp": "THE LET SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v4", "v": 4, "c": "t", "ctx": "should", "llr": -7.891472018940128, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v5", "v": 5, "c": "t", "ctx": "should", "llr": -7.33649779125268, "hyp": "THE LIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-should-t-v6", "v": 6, "c": "t", "ctx": "should", "llr": -8.895447238421609, "hyp": "THE LET SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v0", "v": 0, "c": "p", "ctx": "for", "llr": -3.710534691774537, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v1", "v": 1, "c": "p", "ctx": "for", "llr": 3.9741219631451257, "hyp": "HE SHOWED THE LIP FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v2", "v": 2, "c": "p", "ctx": "for", "llr": -4.607231563419635, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v3", "v": 3, "c": "p", "ctx": "for", "llr": 1.1501840608843743, "hyp": "HE SHOWED THE LIK FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v4", "v": 4, "c": "p", "ctx": "for", "llr": -3.710534691774537, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v5", "v": 5, "c": "p", "ctx": "for", "llr": -5.704846443578038, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-p-v6", "v": 6, "c": "p", "ctx": "for", "llr": 1.1501840608843743, "hyp": "HE SHOWED THE LIK FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v0", "v": 0, "c": "t", "ctx": "for", "llr": -8.323180351974864, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v1", "v": 1, "c": "t", "ctx": "for", "llr": -8.61475292971527, "hyp": "HE SHOWED THE LETT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v2", "v": 2, "c": "t", "ctx": "for", "llr": -7.903854954175019, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v3", "v": 3, "c": "t", "ctx": "for", "llr": -7.358102871353511, "hyp": "HE SHOWED THE LET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v4", "v": 4, "c": "t", "ctx": "for", "llr": -8.323180351974864, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v5", "v": 5, "c": "t", "ctx": "for", "llr": -8.354986500952748, "hyp": "HE SHOWED THE LIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "lip_lit-for-t-v6", "v": 6, "c": "t", "ctx": "for", "llr": -7.358102871353511, "hyp": "HE SHOWED THE LET FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v0", "v": 0, "c": "p", "ctx": "to", "llr": -6.691981049690875, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v1", "v": 1, "c": "p", "ctx": "to", "llr": -6.6672330269811795, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v2", "v": 2, "c": "p", "ctx": "to", "llr": -6.290375303767205, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v3", "v": 3, "c": "p", "ctx": "to", "llr": -6.37835761606966, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v4", "v": 4, "c": "p", "ctx": "to", "llr": -5.158835223000594, "hyp": "SHE CHOSE THE SIT TO TRELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v5", "v": 5, "c": "p", "ctx": "to", "llr": -6.671043434811778, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-p-v6", "v": 6, "c": "p", "ctx": "to", "llr": -4.860580730125466, "hyp": "SHE CHOSE THE SIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v0", "v": 0, "c": "t", "ctx": "to", "llr": -8.150611548887891, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v1", "v": 1, "c": "t", "ctx": "to", "llr": -8.038856429413126, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v2", "v": 2, "c": "t", "ctx": "to", "llr": -8.302089827839126, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v3", "v": 3, "c": "t", "ctx": "to", "llr": -8.893398722892798, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v4", "v": 4, "c": "t", "ctx": "to", "llr": -8.150611548887891, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v5", "v": 5, "c": "t", "ctx": "to", "llr": -8.096392199127035, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-to-t-v6", "v": 6, "c": "t", "ctx": "to", "llr": -8.893398722892798, "hyp": "SHE CHOSE THE SIT TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v0", "v": 0, "c": "p", "ctx": "should", "llr": -5.95686703234042, "hyp": "THE SITH SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v1", "v": 1, "c": "p", "ctx": "should", "llr": -5.544021667805919, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v2", "v": 2, "c": "p", "ctx": "should", "llr": -7.019582988124235, "hyp": "THE SITH SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v3", "v": 3, "c": "p", "ctx": "should", "llr": -6.535150329203725, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v4", "v": 4, "c": "p", "ctx": "should", "llr": -4.499566278291692, "hyp": "THE SITH SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v5", "v": 5, "c": "p", "ctx": "should", "llr": -5.165858994263622, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-p-v6", "v": 6, "c": "p", "ctx": "should", "llr": -3.9845174162654313, "hyp": "THE SIX SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v0", "v": 0, "c": "t", "ctx": "should", "llr": -8.060690201083686, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v1", "v": 1, "c": "t", "ctx": "should", "llr": -8.139484167301978, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v2", "v": 2, "c": "t", "ctx": "should", "llr": -7.999096240876779, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v3", "v": 3, "c": "t", "ctx": "should", "llr": -8.04503768964814, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v4", "v": 4, "c": "t", "ctx": "should", "llr": -8.060690201083686, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v5", "v": 5, "c": "t", "ctx": "should", "llr": -7.949316875683763, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-should-t-v6", "v": 6, "c": "t", "ctx": "should", "llr": -8.04503768964814, "hyp": "THE SIT SHOULD BE IN THE GARDEN"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v0", "v": 0, "c": "p", "ctx": "for", "llr": -3.591445035073984, "hyp": "HE SHOWED THE SIK FOR A WEAG"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v1", "v": 1, "c": "p", "ctx": "for", "llr": -3.2656392686296014, "hyp": "HE SHOWED THE SICK FOR A WEAG"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v2", "v": 2, "c": "p", "ctx": "for", "llr": -1.6731504522198684, "hyp": "HE SHOWED THE SICK FOR A WEAK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v3", "v": 3, "c": "p", "ctx": "for", "llr": -1.7244172735301824, "hyp": "HE SHOWED THE SICK FOR A WEAK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v4", "v": 4, "c": "p", "ctx": "for", "llr": -3.591445035073984, "hyp": "HE SHOWED THE SIK FOR A WEAG"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v5", "v": 5, "c": "p", "ctx": "for", "llr": -4.418748271321446, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-p-v6", "v": 6, "c": "p", "ctx": "for", "llr": -1.7244172735301824, "hyp": "HE SHOWED THE SICK FOR A WEAK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v0", "v": 0, "c": "t", "ctx": "for", "llr": -7.353854055245615, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v1", "v": 1, "c": "t", "ctx": "for", "llr": -7.262517725482812, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v2", "v": 2, "c": "t", "ctx": "for", "llr": -6.637476918863836, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v3", "v": 3, "c": "t", "ctx": "for", "llr": -6.616104858022153, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v4", "v": 4, "c": "t", "ctx": "for", "llr": -7.353854055245615, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v5", "v": 5, "c": "t", "ctx": "for", "llr": -7.312361680530396, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "sip_sit-for-t-v6", "v": 6, "c": "t", "ctx": "for", "llr": -6.616104858022153, "hyp": "HE SHOWED THE SIT FOR A WEEK"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v0", "v": 0, "c": "p", "ctx": "to", "llr": 8.952726704664641, "hyp": "SHE CHOSE THE CHIEF SHIP TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v1", "v": 1, "c": "p", "ctx": "to", "llr": 9.540899764625813, "hyp": "SHE CHOSE THE CHIEF SHIP TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v2", "v": 2, "c": "p", "ctx": "to", "llr": 6.428820851592176, "hyp": "SHE CHOSE THE CHIEF SHIP TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v3", "v": 3, "c": "p", "ctx": "to", "llr": 8.07360673602679, "hyp": "SHE CHOSE THE CHIEF SHIP TO THELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v4", "v": 4, "c": "p", "ctx": "to", "llr": 8.131771474366523, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v5", "v": 5, "c": "p", "ctx": "to", "llr": 8.874993115563122, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-p-v6", "v": 6, "c": "p", "ctx": "to", "llr": 10.562796820880898, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v0", "v": 0, "c": "t", "ctx": "to", "llr": 0.5765917205051476, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v1", "v": 1, "c": "t", "ctx": "to", "llr": 2.191823215845332, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v2", "v": 2, "c": "t", "ctx": "to", "llr": -1.6897018168532512, "hyp": "SHE CHOSE THE CHIEF SHIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v3", "v": 3, "c": "t", "ctx": "to", "llr": -0.15393225219622053, "hyp": "SHE CHOSE THE CHIEF SHIT TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v4", "v": 4, "c": "t", "ctx": "to", "llr": 0.5765917205051476, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v5", "v": 5, "c": "t", "ctx": "to", "llr": 0.3221858679431602, "hyp": "SHE CHOSE THE CHIEF SHIP TO CHELSEY"}
+{"set": "ipvar", "j": "hubert-large", "i": "chelsea-to-t-v6", "v": 6, "c": "t", "ctx": "to", "llr": -0.15393225219622053, "hyp": "SHE CHOSE THE CHIEF SHIT TO CHELSEY"}
