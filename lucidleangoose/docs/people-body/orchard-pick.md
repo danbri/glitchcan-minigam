@@ -356,3 +356,18 @@ What the pictures show: the reach and the way down look natural. In the hold the
 the labels that lower the arm came after this run.
 
 **Running now.** [51306463369](https://github.com/danbri/glitchcan-minigam/actions/runs/51306463369): lessons whose phase follows the grip, 3 seeds, 60 minutes. [51307095512](https://github.com/danbri/glitchcan-minigam/actions/runs/51307095512): practice goes on from seeds 3, 4 and 1, 5 seeds, 150 minutes, all costs in full and a deep press costs double.
+
+## Lessons whose phase follows the grip: better (23 December 2026)
+
+Run [51306463369](https://github.com/danbri/glitchcan-minigam/actions/runs/51306463369), 60 minutes, same start, time and test cases as the longer lessons with the clock phase. Wins in %, no falls:
+
+| Phase of the teacher | Seed | Practice | High | Low | Far | Strong | Push | Stalk broken, Practice |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| by the clock | 5 | 51 | 26 | 50 | 51 | 47 | 53 | 90 |
+| by the clock | 6 | 42 | 31 | 53 | 38 | 44 | 50 | 84 |
+| follows the grip | 1 | 64 | 56 | 58 | 48 | 60 | 62 | 99 |
+| follows the grip | 2 | 64 | 52 | 58 | 46 | 47 | 50 | 100 |
+| follows the grip | 3 | 62 | 48 | 70 | 53 | 56 | 63 | 99 |
+
+All three new seeds are better than both old ones in Practice, High and Low. Far is not better. The copy error falls from 0.08 to 0.05. She now takes the apple off in almost all cases but still loses about a third of them.
+Next: practice with points from these three networks, 90 minutes (`practice3` in `stage.sh`).
