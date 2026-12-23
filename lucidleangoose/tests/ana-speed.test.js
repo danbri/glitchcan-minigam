@@ -6,7 +6,7 @@ import { ANA_FACE } from '../scripts/layers/ana-face.mjs'
 import { changedPoints, skinWatch, spareTime } from '../src/engine/ana/face-buffers.js'
 import { changesPicture } from '../src/engine/ana/look.js'
 import { SMALL_TIERS, TIERS } from '../src/engine/governor.js'
-import { LAYERS, ORGANS, changedFigures, resolveFigure, sameAsStart } from '../src/engine/person-layers.js'
+import { LAYERS, ORGANS, changedFigures, planOf, resolveFigure, sameAsStart } from '../src/engine/person-layers.js'
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
 const live = { ...Object.fromEntries(LAYERS.map((l) => [l.id, 'none'])), ...Object.fromEntries(['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'form', 'bones', ...ORGANS].map((k) => [k, 'live'])), skin: 'part', muscles: 'part' }
 const all = (clear) => Object.fromEntries(Object.entries(clear).map(([k, v]) => [k, { show: { clear: v } }]))
@@ -38,8 +38,22 @@ test('the list opens without building anything; the suit waits for a garment', (
   const panel = src('person-panel.js'), show = panel.slice(panel.indexOf('function show()'), panel.indexOf('function close()'))
   assert.ok(!show.includes('warmPerson')); assert.match(panel, /pointerdown[^\n]*warmPerson/)
   const person = src('engine/ana/person.js'), paint = person.slice(person.indexOf('async paintWith('), person.indexOf('shadowLayered('))
-  assert.ok(!paint.includes('createSuitBody(')); assert.match(src('engine/ana/actor.js'), /const p = seenOf\(list, body\); await Promise\.all\([^\n]*person\.bodyForm\(kind, own\)/)
+  assert.ok(!paint.includes('createSuitBody(')); assert.match(src('engine/ana/actor.js'), /const p = plan\(list, body\); await Promise\.all\([^\n]*person\.bodyForm\(kind, own\)/)
   assert.ok(!/createRenderPipeline\(/.test(src('engine/ana/ring.js')))
+})
+
+test('dressed: no form of her body loads, runs or gives a shadow', () => {
+  const live = Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin', 'underwear', 'form', 'shirt', 'trousers', 'belt', 'shoes', ...ORGANS].map((k) => [k, 'live'])), away = (...ids) => Object.fromEntries(ids.map((id) => [id, { show: { clear: 0 } }])), all = { bones: true, muscles: true }
+  const forms = (parts, loaded = all) => { const p = planOf(resolveFigure('ana', parts, { live }), loaded); return ['under', 'skin', 'fat', 'linen', 'shade', 'inside'].filter((k) => p[k]).map((k) => (k === 'shade' ? 'shade ' + p.shade : k)).join() }
+  for (const loaded of [{}, { bones: true }, all]) for (const parts of [{}, { shirt: { grade: { bright: 1.5 } } }, { hair: { show: { clear: 0 } } }, { heart: { show: { clear: 1 } } }, { skin: { grade: { warm: 0.2 } } }, { bones: { outline: {} } }]) assert.equal(forms(parts, loaded), '', JSON.stringify(parts))
+  // And each form comes only with the garment or the skin that is away.
+  const clothes = ['shirt', 'trousers', 'shoes']
+  assert.equal(forms(away(...clothes, 'form')), 'skin,linen,shade skin')
+  assert.ok(!forms(away(...clothes, 'form')).includes('fat'), 'fat only where the skin is open')
+  assert.ok(forms({ ...away(...clothes, 'form'), skin: { cut: {} } }).includes('fat'))
+  assert.ok(!forms({ ...away(...clothes, 'form', 'fat'), skin: { cut: {} } }).includes('fat'))
+  assert.equal(forms(away(...clothes, 'form', 'skin', 'fat', 'muscles', 'sinew', 'hair')), 'inside')
+  assert.match(src('engine/ana/suit-body.js'), /if \(!need && !shade\) return/)
 })
 
 test('spare time: not at once, not after a slow picture', () => {

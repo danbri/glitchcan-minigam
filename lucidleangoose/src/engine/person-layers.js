@@ -248,3 +248,22 @@ export function opFromShort(text) {
   if (values.length > keys.length) throw Error('Layer operation ' + text + ' has too many numbers.')
   return [op, { ...opDefaults(op), ...Object.fromEntries(values.map((v, i) => [keys[i], v / params[keys[i]].scale])) }]
 }
+
+/**
+ * What the renderer draws of her body for a list of resolveFigure(). bones, muscles: these files are loaded; body: the older layers under the clothes are asked for.
+ * -> { on: clearOf(list), inside: a layer of the inside shows; under, skin, fat, linen: where the plain suit, her skin, her fat, her underwear are drawn, or null; shade: the stored form that gives the shadow, or null }.
+ * Dressed: all of them are null, so no form loads and nothing runs for one (tests/ana-speed.test.js).
+ */
+export function planOf(list, { bones = false, muscles = false, body = false } = {}) {
+  const on = clearOf(list), at = (id) => list.find((l) => l.id === id), open = (id) => at(id).clear < 1 || !!at(id).ops.cut
+  const inside = bones && (on.bones > 0 || on.joints > 0 || (muscles && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut)
+  // Under a shoe the shader cuts the leg along one level; the last triangles alone would end in points.
+  const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('form').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
+  // The fat lies under the skin: it is drawn only where the skin is open.
+  const fat = drawable(at('fat').state) && on.fat > 0 && open('skin')
+  // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm). Her own skin and her underwear are where no garment and no whole suit covers it.
+  const under = needsForm(list, ((inside || fat) && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && gaps ? need : null, whole = under && !open('form'), bare = gaps && !whole
+  return { on, inside, under, skin: bare && on.skin > 0 ? need : null, fat: bare && fat ? need : null, linen: bare && on.underwear > 0 ? need : null,
+    // A part of what she wears has the shadow of the whole body.
+    shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes, under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null }
+}
