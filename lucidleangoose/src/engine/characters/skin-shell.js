@@ -54,13 +54,15 @@ struct Seen{ @location(0) colour:vec4f, @builtin(frag_depth) depth:f32 }
  // the middle of a picture point can lie outside a small tetrahedron that covers some of its samples: px lets such a ray through.
  var t=0.; var hit=false; var steps=0.; var d=bricksAt(B,p0);
  if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ steps+=1.; t+=max(d,.00002)/fast; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
- let b=b0+db*t; let rest=p0+dp*t; let p=i.p+ray*t;
+ let b=b0+db*t; let rest=p0+dp*t; let p=i.p+ray*t; let z=project(p); var c=vec4f(0.);
+ // Shade only where the ray hits: more than ten tetrahedra can lie on one ray. A neighbour in the group of 2 x 2 points that misses here can disturb the mip level.
+ if(hit&&!gone(p+F.eye.xyz)){
  let g=bricksWay(B,rest,.0018); let gw=g*r; let n=normalize(i.g1*(gw.y-gw.x)+i.g2*(gw.z-gw.x)+i.g3*(gw.w-gw.x)+ray*1e-9);
  // the values of the skin at this place, from the three corners of the cage triangle
  var f:Face; var place=vec3f(0.); var way=vec3f(0.); f.uv=vec2f(0.); f.kind=vec4f(0.); f.soft=vec4f(0.); f.more=vec2f(0.); f.fold=vec2f(0.);
  for(var k=0u;k<4u;k++){ let id=cage[q[k].x].id; let w=b[k]; let o=12u*id; f.uv+=w*vec2f(fixed[o],fixed[o+1u]); f.kind+=w*kindOf(id); f.soft+=w*softOf(id); f.more+=w*vec2f(fixed[o+10u],fixed[o+11u]); place+=w*three(id); way+=w*threeWay(id); f.fold+=w*vec2f(fold[2u*id],fold[2u*id+1u]); }
- f.pos=i.pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(way+vec3f(1e-9)); var c=faceShade(f,true); c=select(c,heat(steps),cut.more.y>.5); let z=project(p);
- if(!hit||gone(p+F.eye.xyz)){discard;}
+ f.pos=i.pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(way+vec3f(1e-9)); c=faceShade(f,true); c=select(c,heat(steps),cut.more.y>.5);
+ } else { discard; }
  return Seen(c,clamp(z.z/z.w,0.,1.)); }
 `
 const boneCode = /* wgsl */ `
@@ -122,7 +124,7 @@ export async function headField({ device, format, asset, light, person, data, sa
   const face = person.wgsl.replace(new RegExp('@fragment fn ' + person.fragment + '\\(i:Face,@builtin\\(front_facing\\) front:bool\\)->@location\\(0\\) vec4f'), 'fn faceShade(i:Face,front:bool)->vec4f')
   if (!face.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
-  const skin = await make([...shared, ...own.skin], person.group.layout, face + common + '@group(2) @binding(10) var<storage,read> fold:array<f32>;\n' + skinCode(count), [['shellVertex', 'shellFragment', { cullMode: 'back' }]])
+  const skin = await make([...shared, ...own.skin], person.group.layout, 'diagnostic(off,derivative_uniformity);\n' + face + common + '@group(2) @binding(10) var<storage,read> fold:array<f32>;\n' + skinCode(count), [['shellVertex', 'shellFragment', { cullMode: 'back' }]])
   const bone = await make([...shared, ...own.bone], empty, light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + common + boneCode, [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])
   return {
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, tetrahedra: 3 * count, shows: { skin: 1, skull: 1, neck: 1 },

@@ -12,3 +12,8 @@ Bones, discs, tendons and muscles
 Skin and underwear
   MakeHuman base mesh and targets, http://www.makehumancommunity.org/ , CC0 1.0
   Changes: fitted to the joints of Ana, detail removed, underwear shell added.
+
+Other files from the same sources
+  ana-flesh.bin (tetrahedra for the soft tissue; scripts/layers/tissue.py) and ana-head-sdf.bin (distance field of the head and neck;
+  scripts/layers/head-sdf.mjs; the bones were also moved to fit her face) contain data made from BodyParts3D.
+  They have the same licence as a whole: CC BY-SA 2.1 Japan.
