@@ -4,6 +4,18 @@ Work: branch `wip/geckopeach-netvoice`. Tools: `geckopeach/research/natural-2026
 The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mouth AND source of the physical engine from phones. This record is about the port to plain JavaScript, the stream and the trial voice on the page.
 `ear` x 100: 0 = real speech, 100 = our live voices, lower is better. No person has listened, if the text does not say so.
 
+## Answer
+
+1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 6.5e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **323 KB** (287 KB with gzip). [measured]
+2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. [measured]
+3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. @@T20TEXT@@
+4. **Stream:** the first sound comes about 0.1 s after the press, 0.45 s on a new page with the files in the cache, 0.9 to 1.3 s with nothing in the cache (local server, busy machine). No gap in 36 s of speech. The audio thread needs 15 to 19 % of real time. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
+5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
+6. **A fault in the network, for the controller work:** 4 of its 22 outputs do not move at all. See "Dead outputs".
+
+No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
+`geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
+
 ## Rules (written 2026-12-23 09:32 UTC, before any result)
 
 1. **Same tracks.** JavaScript and Python get the same phones, times, closure instants and planner tracks of T20. The largest difference of each of the 22 tracks, as a part of its range, must be under 0.001 (weights as 32-bit numbers).
@@ -14,3 +26,80 @@ The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mout
 6. Choices that only the live voice needs (silence before and after a sentence, jitter of the period) use physics, the training data, or V. T20 with the live pitch and times is scored once, at the end, for the report.
 7. (09:39 UTC, before any score of the voice from text) **Speech rate of the trial voice.** Our rules speak the 20 texts of V in 84 s; the man of the recordings needs 49 s, and the network learned his short phones. Candidates: rate 1, 1.3 and 1.6 of the present rules, texts of V. A rate other than 1 is used
    only if `ear` is better than at rate 1 by more than 3 points and more than 2 paired SE, and the words wrong (Whisper small.en) are not more than 2 points worse. The live man is scored at the same rates, for comparison. Then T20 texts once with the chosen rate.
+
+## Results
+
+### Weights (09:33 UTC) [measured on V, n = 20, paired, same noise]
+
+| weights | file | gzip | largest difference of a track | `ear` | against 32 bit |
+|---|---|---|---|---|---|
+| 32 bit | 1,213 KB | 1,123 KB | 0.00000065 | 83.2 | |
+| 16 bit | 624 KB | 603 KB | 0.00007 | not scored on V | |
+| **8 bit** | **323 KB** | **287 KB** | 0.014 | 83.2 | **0.0 +- 0.1** |
+
+The difference is a part of the range of the track, on T20. Rule 2 accepts 8 bit. On T20, 8 bit against 16 bit: +0.1 +- 0.3. Each output of a layer has its own scale.
+
+### The sound against the Python render (09:37 UTC) [measured, n = 20 each, paired]
+
+| sentences | live (JavaScript, 48 kHz) | Python | near6 | near9 | fault7 | utmos | `ear` |
+|---|---|---|---|---|---|---|---|
+| T20 (rule 3), 8 bit | 83.9 | 81.0 | +0.9 +- 0.9 | +2.3 +- 0.8 | +6.3 +- 2.4 | +2.0 +- 2.7 | **+2.9 +- 1.2** |
+| V, 32 bit | 83.2 | 85.4 | +0.7 +- 0.7 | +0.9 +- 1.0 | -2.0 +- 2.4 | -8.3 +- 3.1 | -2.2 +- 1.2 |
+
+Words wrong on T20 (Whisper small.en): @@WORDS@@
+The two sets have different signs. Thus the live sound has about the same `ear` as the copy, and the difference depends on the sentence. The noise samples also differ (inferred to be a part of it; not separated here).
+
+### Rate (09:52 UTC) [measured on V, n = 20, from text only]
+
+| voice, rate of our rules | `ear` | against man 2 at rate 1 | words wrong (Whisper small.en) |
+|---|---|---|---|
+| man 2, 1 | 94.8 | | 1.1 % |
+| **man 2, 1.3** | **79.0** | **-15.8 +- 2.2** | 2.6 % (+1.6 +- 1.4) |
+| man 2, 1.6 | 79.3 | -15.5 +- 3.7 | 4.8 % (+3.7 +- 1.8) |
+| live man, 1 (as on the page) | 111.7 | | 4.8 % |
+| live man, 1.3 | 102.9 | | 9.5 % |
+| live man, 1.6 | - (103) | | 19.6 % |
+
+Rule 7: man 2 speaks at 1.3 times the rate of our rules. The slider on the page multiplies this. The rate of the live man did not change.
+
+### T20 from text, one time, with everything fixed
+
+@@TEXTTABLE@@
+
+### Dead outputs [measured on T20; the cause is inferred]
+
+In all 5,242 steps of T20, `asp`, `hf` and `fr` stay at their lower limit (-9 = no sound) and `place` stays at its upper limit (42 = the lips). `fc` is over 11,900 Hz in 96 % of the steps. So the network has **no breath at the glottis and no hiss inside the mouth**.
+All its noise (/s/, /f/, /h/, the breath after /p t k/) is the simple noise source outside the lips, which no mouth shape colours. The likely cause: early in the training these outputs went into the flat part of their sigmoid, and there the gradient is almost zero.
+This is a fault of the training, not of the port. It is a clear candidate for the high fault7 value (66 to 84, recording -44). The repair belongs to the controller work (for example a cost on raw values far from zero, or a start with the outputs in the middle). I did not test the effect.
+
+### Stream [measured, headless Chromium 1243, 390 x 844 with touch, 4 shared cores with a load of 12 to 16]
+
+| | time from the press to the first sound (without the 42 ms of this machine's sound output) |
+|---|---|
+| new page, nothing in the cache (dictionary 3.3 MB, network, modules) | 911 and 1,348 ms (2 runs) |
+| new page, files in the cache | 446 ms (1 run) |
+| next presses | 82 to 155 ms (n = 12) |
+
+- Gaps in 36 s of speech: 0. The network runs on the page's thread in pieces of 0.1 s of speech (about 7 ms of work each), at most 4 s ahead of the sound. It is 13 to 24 times faster than real time on one busy core.
+- Audio thread: 17 to 18 % of one core (from the system), 15 to 19 % by its own clock.
+- Memory: the page's script memory grows from 1 to 13 MB, most of it the dictionary. The whole page process: 156 MB before; 330 MB after 20 s with man 2; 321 MB with the present man.
+@@THROTTLE@@
+- **Not tested:** iPhone, iPad, Safari, Android, a real network, a phone that locks its screen. If a phone is too slow, the voice waits (silence) and does not break; it counts these gaps.
+
+### Page
+
+Headless test `tools/net-page-check.mjs`: passed. Text typed, Speak by touch and by key, Stop, change to the present man and back, link `?voice=man2`, no console error, sound not silent (rms 0.09), screenshot at 390 x 844 looked at.
+Buttons are native and have names. A long press on a control or on the drawing selects nothing (style read by the test; a real long press on iOS is not tested). For man 2, "Sing" and "Sound" are off.
+
+## How it works
+
+- `src/net-player.js`: text, our planner, the network in pieces. `src/net-voice.js`: the network, its features and the control format. `src/net-worklet.js`: the audio thread with `src/control-voice.js`. `data/net-man2.bin`: the weights.
+- **A better network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`. No code changes. Then run the two proofs (skill, "The network voice in the browser").
+- **Other times and pitch (the timing agent):** `NetScore` takes phones with times and closure instants. `planSentences` is the only place that uses our rules.
+- Each sentence is one utterance for the network, with 50 ms of silence before and 80 ms after, as in the training data (median 48 and 58 ms).
+
+## What to do next
+
+1. Train again without the dead outputs (controller work), export, run the proofs.
+2. Connect the timing model.
+3. The owner listens on an iPhone: does it start, are there gaps, and does it sound better than "man"?
