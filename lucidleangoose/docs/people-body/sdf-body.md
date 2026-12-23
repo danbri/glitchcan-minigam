@@ -92,18 +92,18 @@ calf width                       110
 ankle girth                      228    219    13   +0.7
 ankle depth                       77 
 ankle width                       73     68     4   +1.2
-upper arm girth                  298    284    24   +0.6
+upper arm girth                  297    284    24   +0.5
 forearm girth                    251    243    15   +0.5
-wrist girth                      160    155     8   +0.6
-shoulder girth                  1102   1037    57   +1.1
-shoulder width, bone to bone     374    382    15   -0.5
-foot length                      262 
+wrist girth                      159    155     8   +0.5
+shoulder girth                  1106   1037    57   +1.2
+shoulder width, bone to bone     385    382    15   +0.2
+foot length                      260 
 shoulder width                   488 
 stature                         1762 
 head height (chin to crown)      236
 ```
 - Pelvis width (+2.0 sd), chest width (+2.1 sd) and knee width (+2.1 sd) are above the aim of +1.5 sd. The table presses a caliper on the bone, ours is on the skin. Her pelvis bone is 277 mm wide (-0.6 sd), so 57 mm are soft parts. The adult check refuses more than +2.6 sd there (348 mm: bone at the mean of the table with the same soft parts).
-- Bones, with hands and toes, are inside the skin in all 13 poses. Least depth: foot 0.2 mm at the base of toe 4, shin 0.7 mm above the outer ankle, humerus 1.1 mm, collar bone 1.2 mm. Many places have less than 2 mm of skin over the bone.
+- Bones, with hands and toes, are inside the skin in all 13 poses. Least depth: foot 0.3 mm at the base of the toes, shin 0.7 mm above the outer ankle, humerus 1.1 mm, collar bone 1.2 mm. Many places have less than 2 mm of skin over the bone.
 - Sizes changed after 976cab69 by 3 mm or less: neck 354 (was 356), hip 1060 (1059), ankle 228 (226). All other frozen girths are the same.
 
 ### The gliding shoulder blade
@@ -116,10 +116,22 @@ The skin over the collar bone rose with the full shoulder, and the bone did not.
 - The palm is one outline. Fingers taper; creases, webs, nails and the ball of the thumb are separate shapes. Hand poses for the test (straight, relaxed, open, fist) are in `scripts/sdf-body/poses.mjs`.
 - The wrist girth was right only because the base of the hand was measured with it. 40 mm higher the forearm was 38 x 27 mm. It is now 57 x 42 mm.
 - The turn of a hill or nail in `turnOf` wants the three axes one after the other. The old nails had them in columns, so they were turned wrongly.
-- Still weak: nails are only 0.7 mm high and will read by colour, not by form; a fine line shows where the toes start; the fist has a gap at the thumb. A few dark points show at the back in the reach pose.
+- Later round of 23 December: the fingers are free from the web, 97 to 100 mm below the wrist joint. Pads and joints are hills, because two round cones on one axis with a soft join bulge on all sides and show as a ring. Creases are only on the palm side. The wrist is oval, with the head of the ulna and two tendons. A fold goes from the thumb to the index finger; it closes the gap in the fist.
+- Toes start with a soft root at the ball of the foot. The big toe has a radius of 12.6 mm at its joint, the others 8 to 8.6 mm.
+- Still weak: thin lines at the finger joints, a slightly thick joint at the base of the thumb, wrist details that read weakly, nails that will read by colour and not by form.
 - The second pose `stand` (weight on one leg) uses the joints of the solver, but it is set by hand, not solved.
 - Nails are thin plates; toes have none. The head is a stand-in until the head form at 33 comes from the owner of the face.
 - **Adult check:** `src/engine/characters/adult-check.js`. It needs age 25 or more and the measured proportions of the finished skin (`ana-measures.json`, with a mark of the body numbers): twelve widths and girths from the table, not more than 2 sd below or 4 sd above the mean, and a stature of 7 to 8.3 heads. The limits in sd and the limits in heads are designed: no survey with head heights was opened. It has no table for men yet, so it refuses them. It does not check the thirds of the face.
+
+### Raised arm and shoulder
+- The skin form gives the shape for the pose. The tissue adds only its difference from its own quiet state in the same pose, so the fold of the armpit is made once (agreed with the owner of the tissue).
+- The front and back shoulder muscles start 75 % with the arm. Two long folds (chest and latissimus) grow from inside the chest (`raised`) as the shoulder lifts. The upper end of the arm outline gets up to 46 % thinner above the level of the shoulder.
+- The ring round the shoulder at rest came from the mound over the shoulder point: 14 mm high, so it ended suddenly. It is now 22 mm high and less wide. To find such a line, take the second difference of the outline and remove one part at a time.
+- Still to see with the arms straight up: a soft bend of the outline below the shoulder.
+- Shoulder width is now the width of the bones (385 mm; table 382, sd 15). Before, it was read from the outer end of the mound (374), which was not a measure of bone.
+
+### The shader and the reference
+`body()` in `suit-body.js` has the soft join between the legs. Against `body.c`, at 18,000 to 20,000 points in each of five poses (software WebGPU): mean 0.0002 mm, worst 0.008 mm near the skin. The comparison found an older fault: the box of the trunk ended above its lowest shape, up to 4.4 mm of error between the legs. The text of the corner shader grew from 7,546 to about 7,700 characters; the list of numbers has the same length. The suit file is not baked again yet, so one test in `suit-body.test.js` fails on this branch. Picture time is not measured yet.
 
 ## Volume in poses
 `scripts/sdf-body/volume.py`, against the rest pose (61.4 l): whole body from 0.8 % less (trunk bent 45 degrees) to 1.9 % more (both arms up); trunk alone 2.2 % less when bent; knee at 90 degrees 1.3 % more; hip from 1.4 % less to 2.1 % more.

@@ -24,8 +24,8 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 ## Ana's numbers
 - Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
-- Frozen girths (branch `wip/ana-body`, first set at 976cab69; now c0fad563, each within 3 mm), mm: neck 354, chest 955, waist 775, navel 910, hip 1060, thigh 642, knee 380, calf 381, ankle 228, upper arm 298, forearm 251, wrist 160; foot 262 long; 71.7 l. Table with the spread: `docs/people-body/sdf-body.md` on that branch.
-- State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. The later round (hands, shoulder line, knees, calves, toes) waits for a judgement. The head form at 33 comes from the owner of the face.
+- Frozen girths (branch `wip/ana-body`, first set at 976cab69; each later form within 3 mm), mm: neck 354, chest 955, waist 775, navel 910, hip 1060, thigh 642, knee 380, calf 381, ankle 228, upper arm 297, forearm 251, wrist 159; foot 260 long; shoulder bones 385 wide; 71.7 l. Table with the spread: `docs/people-body/sdf-body.md` on that branch.
+- State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. Passed later: trunk, hips, legs, knees, calves, shoulder blade, collar bone, slope of the neck. Hands, toes, raised arm and the shoulder line at rest wait for a judgement. The head form at 33 comes from the owner of the face.
 - Bones, with hands and toes, are inside the skin in 13 test poses. The blade and the collar bone follow one rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js` on that branch.
 - Pelvis width is +2.0 sd because the table presses on the bone and we measure on the skin. The adult check refuses more than +2.6 sd there.
 - The app still shows the first, thinner skin (61 l) under the plain suit.
