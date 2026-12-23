@@ -37,6 +37,11 @@ fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::
 /// Size of the extra cost of a knock deeper than 1.5 mm, in practice (environment KNOCK, usual 0).
 /// Practice only (GROW=1 in train3): share of the costs for pose, effort, knocks and a drop after the win. Usual 1. With full costs from the start a beginner learns not to try: her first lifts are dropped, and a lift with a drop paid 2 - 4 (run 51228908490).
 pub static TOLL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0x3ff0_0000_0000_0000);
+/// Practice only (NEAR=1 in train3): 1 = nearly all part-way starts are with the open hand at the core, 0 = the usual mix.
+pub static CLOSE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+fn close(z: f64) -> f64 { let c = f64::from_bits(CLOSE.load(std::sync::atomic::Ordering::Relaxed)); if c > 0.0 { z * (1.0 - 0.8 * c) } else { z } }
+/// Practice only (FAIR=1): a drop after the win costs at most what the lift paid (2), so a try is never worth less than no try.
+fn drop_cost() -> f64 { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("FAIR").is_ok()) { 2.0 } else { 4.0 } }
 pub fn toll() -> f64 { f64::from_bits(TOLL.load(std::sync::atomic::Ordering::Relaxed)) }
 fn knock_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("KNOCK").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
@@ -81,7 +86,7 @@ impl Env {
     /// The step in which the trial was won, when it goes on after the win.
     pub fn just_won(&self) -> bool { self.won && self.since == 0 && self.after > 0 && !self.done }
     fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { if super::orchard::on() { return Env::orchard(m, rays, rng, part); }
-        let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
+        let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = close(z / part); let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
             else if z < 0.65 { ([k[0] + 0.03 * rng.normal(), fl + rng.range(0.09, 0.17), k[2] + 0.03 * rng.normal()], rng.range(0.2, 0.8), rng.range(-0.4, 0.4)) }
@@ -91,7 +96,7 @@ impl Env {
     }
     /// Practice at the tree. Some trials start with the open hand at the apple or on its way. She remembers what she was doing.
     fn orchard(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
-        use super::orchard::*; let late = inner(Set::Wide); let mut s = grow(m.clone(), plant(Crop::Wide, rng, late, late)); let z = rng.u(); let k = s.objs[0].x; if z >= part || k[1] > 2.0 { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone();
+        use super::orchard::*; let late = inner(Set::Wide); let mut s = grow(m.clone(), plant(Crop::Wide, rng, late, late)); let z = rng.u(); let k = s.objs[0].x; if z >= part || k[1] > 2.0 { return Env::from(s, rays, Cut::None); } let z = close(z / part); let keep = s.clone();
         let mid = s.mid_feet(); let dir = unit(sub(k, [mid[0] - 0.02, 1.2, mid[2] + 0.2])); let side = unit(sub([0.0, 0.0, 1.0], mul(dir, dir[2]))); let back = mul(dir, -1.0); let front = cross(back, side); let near = if z < 0.45 { rng.range(-0.01, 0.03) } else { rng.range(0.06, 0.20) }; let j = if z < 0.45 { 0.008 } else { 0.03 };
         let goal = add(sub(k, mul(dir, near)), [j * rng.normal(), j * rng.normal(), j * rng.normal()]); let e = s.reach_with(goal, rng.range(0.6, 0.8), back, front); // The free left arm can end inside the thigh: move its shoulder away from the body until it is free.
         for d in [0.0, 0.15, 0.3, 0.45, -0.15, -0.3, -0.45] { let mut t = s.clone(); t.q[LARM + 1] += d; t.q[LARM + 3] += 0.5 * d.abs(); t.kin(); t.brace(); let mut p = t.clone(); p.asleep = false; p.step(&[0.0; NM], &[0.0; NJ]); if p.worst_gap() > -0.002 { s = t; break; } }
@@ -156,7 +161,7 @@ impl Env {
         if let Some(m) = &self.mood { r -= toll * 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
         if self.mood.is_some() { self.rouse(300.0 * knock.max(jab).max(0.0), shove); }
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
-        if self.won { self.since += 1; if if tree { k[1] < 0.55 } else { k[1] < c.rim } { self.dropped = true; self.done = true; r -= 4.0 * toll; } if self.since >= self.after { self.done = true; if grip { r += 3.0; } } }
+        if self.won { self.since += 1; if if tree { k[1] < 0.55 } else { k[1] < c.rim } { self.dropped = true; self.done = true; r -= drop_cost() * toll; } if self.since >= self.after { self.done = true; if grip { r += 3.0; } } }
         else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 2.0; } // the other 3 points come when she still holds it at the end
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
