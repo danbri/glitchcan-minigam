@@ -37,6 +37,7 @@ export async function dancer({ policy = new URL('docs/studies/dance/dance-policy
   const hear = (make) => { const n = 1600, y = make(n), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(y); w.d_hear(n); w.d_step(0); return look() }, many = (secs, f) => Array.from({ length: Math.round(secs * RATE) }, f)
   const play = (n) => { const p = m.t_play(n), x = new Float32Array(m.memory.buffer, p, 2 * n); return Float32Array.from({ length: n }, (_, i) => (x[i] + x[n + i]) / 2) }
   return {
+    rest: Array.from({ length: 17 }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))),
     song(number, style = -1, wild = 0) { m.t_new(48000, style, number); m.t_set(2, wild) }, push(x, z) { w.d_push(x, z) }, tempo: () => m.t_truth(1), style: () => m.t_truth(5),
     dance: (secs) => many(secs, () => hear(play)), silence: (secs) => many(secs, () => hear((n) => new Float32Array(n))), stand: (secs) => many(secs, () => { w.d_step(0); return look() }), // silence: sound of level 0; stand: no sound comes
   }

@@ -1,9 +1,10 @@
 // Task 'dance': Ana dances to sound that she hears. Ears, sense of the beat, network and body are rummage/dance-page as WebAssembly (the code of the
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
+import { dancingHands } from './dance-hands.js'
 import { networks, solvers } from './files.js'
 import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
+const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460
 
 export async function dance(who) {
   const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
@@ -15,15 +16,18 @@ export async function dance(who) {
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
+  const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))), hands = dancingHands(rest)
   const sound = dancerSound(w, fetchState, m) // the state now, not the one after her last step: on a slow page many blocks of sound come between two steps
   const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
   const blend = (a, b, t) => { shown = b.slice(); for (let i = LINKS; i < HITS; i++) shown[i] = a[i] + (b[i] - a[i]) * t }
   const again = () => { if (replay) sound.awake(true); fresh() }
   return {
     name: 'dance', sound,
-    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))),
+    rest,
     get links() { return shown.subarray(LINKS, ACT) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },
+    /** Relaxed hand forms for the picture (dance-hands.js). */
+    get fingers() { return hands.fingers(this.links) },
     get contacts() { return Array.from({ length: last[2] }, (_, i) => Array.from(last.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
     get fallen() { return shown[1] > 0 },
     /** The beat that she feels: place in the beat 0 to 1, beats a second, how sure. */
@@ -46,6 +50,7 @@ export async function dance(who) {
     },
     get mood() { return { busy: 0.55 * heed + 0.1 * glad } },
     advance(dt) {
+      hands.settle(replay ? dt / 4 : dt, shown.subarray(STYLE, SIZE))
       const heard = (sound.on || this.fed) && !replay && !last[1], sure = heard ? Math.min(1, Math.max(0, (last[6] - 0.35) / 0.45)) : 0
       glad += (sure * (0.55 + 0.45 * Math.min(1, last[7])) - glad) * (1 - Math.exp(-dt / 1.2)); heed += ((heard && last[7] > 0.12 ? 1 - sure : 0) - heed) * (1 - Math.exp(-dt / 0.6))
       const now = performance.now(); sound.longest = Math.max((sound.longest ?? 0) * 0.98, at ? Math.min(1, (now - at) / 1000) : 0); at = now // a slow page makes its music further ahead
