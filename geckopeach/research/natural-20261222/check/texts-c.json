@@ -1,0 +1,22 @@
+{
+"a1": {"text": "I left my umbrella on the bus again."},
+"a2": {"text": "Turn the oven down and let the bread cool for an hour."},
+"a3": {"text": "Nobody told us the shop was shut on Sundays."},
+"a4": {"text": "The judge asked both lawyers to approach the bench."},
+"a5": {"text": "Yellow leaves were blowing across the empty playground."},
+"b1": {"text": "Is there any milk left in the fridge?"},
+"b2": {"text": "Who broke the big blue vase?"},
+"b3": {"text": "Do you think she will change her mind?"},
+"b4": {"text": "How much sugar goes in this recipe?"},
+"c1": {"text": "Yes, of course you can."},
+"c2": {"text": "Thank you very much, that is very kind."},
+"c3": {"text": "Sorry, I thought it was yours!"},
+"c4": {"text": "No."},
+"d1": {"text": "The zoo has 17 giraffes and 4 zebras.", "say": "the zoo has seventeen giraffes and four zebras"},
+"d2": {"text": "Our office is at 38 Church Street, on the 5th floor.", "say": "our office is at thirty eight church street on the fifth floor"},
+"d3": {"text": "The population grew by 2.5 million in 2019.", "say": "the population grew by two point five million in twenty nineteen"},
+"e1": {"text": "Physicists measure tiny vibrations with lasers, mirrors, and extremely quiet amplifiers."},
+"e2": {"text": "Although the judge had pushed the schedule back twice, the youth orchestra still arrived early, unpacked their violins, and played for the staff in the hallway."},
+"e3": {"text": "My grandmother kept a vegetable garden behind the house. She grew beans, onions, and huge orange pumpkins. Every autumn we would carry them to the village show."},
+"e4": {"text": "Choose the fresh fish, squeeze a little lemon over it, and serve it with rice, green beans, and a spoonful of thick yoghurt."}
+}
