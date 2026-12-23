@@ -16,7 +16,7 @@ const shader = /* wgsl */ `
 struct F {
   res: vec4f,       // width, height, 1 / width, 1 / height
   cam: vec4f,       // near, far, metres a world unit, input is linear (1) or display (0)
-  tone: vec4f,      // exposure, curve (0 neutral, 1 aces, 2 agx, 3 drift), S curve, saturation
+  tone: vec4f,      // exposure, curve (0 neutral, 1 aces, 2 agx, 3 drift, 4 person), S curve, saturation
   gain: vec4f,      // white balance (linear), time s
   shadowMul: vec4f, // split toning: shadows multiply, amount
   shadowAdd: vec4f, // shadows add; w: a second curve (the Earth -1 glitch easing out, looks.js blendFinish)
@@ -137,6 +137,8 @@ fn curveOf(c: vec3f, k: i32) -> vec3f {
   if (k == 2) { return encode(agxCurve(c)); }
   // Drift City: ACES of 1.05 x, then a 2.2 gamma (post.wgsl comp)
   if (k == 3) { return pow(acesCurve(c * 1.05), vec3f(1.0 / 2.2)); }
+  // the neutral curve with its toe
+  if (k == 4) { let x = min(c.r, min(c.g, c.b)); return encode(neutralCurve(max(c - select(0.04, x - 6.25 * x * x, x < 0.08), vec3f(0.0)))); }
   return encode(neutralCurve(c));
 }
 

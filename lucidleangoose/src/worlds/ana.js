@@ -122,7 +122,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     return list
   }
   /** The finish node can take over the tone: near and far of the depth, m. */
-  route.finishes = { near: 0.018, far: 1e6 }
+  route.finishes = { near: 0.018, far: 1e6, looks: { day: 'portrait', morning: 'portrait', dusk: 'portrait-dusk' } }
   /** Build the shaders of the layers before the first change (the list of layers calls it). */
   world.warmLayers = () => { const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); return ana.nodes.prepare({ layout: person.layout, targets }, false) }
   /** Resolves when the picture shows the layers that the compositor asks for. */

@@ -51,6 +51,6 @@ export function two(k, index, second, base, tip, shift) {
   o.push(bone(root, away, V([.7, .4, -.5])), bone(m, dir, back), bone(j, t.sub(j), back)); for (const x of o) { x.elements[12] += shift.x; x.elements[13] += shift.y; x.elements[14] += shift.z } return o
 }
 /** A relaxed hand in the palm frame (right hand): for the left hand of body 2, which has no joints. Angles near the relaxed angles of the real hand (hands.md). */
-export function relaxed(k) { const o = [new T.Matrix4()]; for (let f = 0; f < 4; f++) o.push(...finger(f, k, [24 + 5 * f, 31 + 3 * f, 11 + f].map(a => a * D))); return [...o, ...finger(4, k, [10, 13, 16].map(a => a * D))] }
+export function relaxed(k) { const o = [new T.Matrix4()]; for (let f = 0; f < 4; f++) o.push(...finger(f, k, [24 + 5 * f, 31 + 3 * f, 11 + f].map(a => a * D))); return [...o, ...finger(4, k, [18, 8, 10].map(a => a * D))] }
 /** The mirror image of right-hand bones, for the left hand. */
 export const mirror = o => o.map(m => m.clone().premultiply(flip).multiply(flip))
