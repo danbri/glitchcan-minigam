@@ -48,8 +48,8 @@ fn drop_cost() -> f64 { static S: std::sync::OnceLock<bool> = std::sync::OnceLoc
 fn lean_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("LEAN").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (WING=6, at the tree): how much an upper arm that stands away from the body makes the pay for holding smaller, for each radian over 15 degrees.
 fn wing_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("WING").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
-/// Practice only (AFTER=1, at the tree): the trial goes on for 2 s after the lost apple is on the ground, and a raised right arm costs. Without this she never practised that moment and kept the arm up (after3).
-fn aftermath() -> usize { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("AFTER").is_ok_and(|x| x == "1")) { 60 } else { 0 } }
+/// Practice only (AFTER=1, at the tree): the trial goes on for 3 s after the lost apple is on the ground, and a raised right arm costs. Without this she never practised that moment and kept the arm up (after3).
+fn aftermath() -> usize { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("AFTER").is_ok_and(|x| x == "1")) { 90 } else { 0 } }
 /// The line about the trunk for every table of poses. The first number has a limit for a new network: worst under 10 degrees, median under 6 (docs/people-body/orchard-pick.md).
 pub fn stance_line(v: &[[f64; 5]]) -> String { let q = |k: usize, s: f64, p: f64| { let mut x: Vec<f64> = v.iter().map(|a| s * a[k]).collect(); x.sort_by(f64::total_cmp); if x.is_empty() { f64::NAN } else { x[((x.len() - 1) as f64 * p) as usize] } };
     format!("Trunk against quiet standing: most back in the first 1.5 s, median {:.1}, worst {:.1} degrees; in the whole trial back {:.1}, {:.1}, forward {:.1}, {:.1}. First 1.5 s, bend backward: low back {:.1}, {:.1} (limit 20), neck {:.1}, {:.1} (limit 45)", q(0, -1.0, 0.5), q(0, -1.0, 1.0), q(1, -1.0, 0.5), q(1, -1.0, 1.0), q(2, 1.0, 0.5), q(2, 1.0, 1.0), q(3, -1.0, 0.5), q(3, -1.0, 1.0), q(4, -1.0, 0.5), q(4, -1.0, 1.0)) }
@@ -183,7 +183,7 @@ impl Env {
         else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 2.0; } // the other 3 points come when she still holds it at the end
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
-        if self.gone > 0 { self.won = false; self.held = 0; if self.done { return -4.0; } self.gone += 1; self.done = self.gone > aftermath(); return -0.01 * (4.0 * (ARM..HAND).map(|j| far[j] * far[j]).sum::<f64>()).min(2.0) - 0.004 * work; }
+        if self.gone > 0 { self.won = false; self.held = 0; if self.done { return -4.0; } self.gone += 1; self.done = self.gone > aftermath(); return -0.03 * (4.0 * (ARM..HAND).map(|j| far[j] * far[j]).sum::<f64>()).min(2.0) - 0.004 * work; }
         if tree && k[1] < 0.15 && !self.done && aftermath() > 0 { self.gone = 1; return r - 2.0; }
         if if tree { k[1] < 0.15 } else { k[1] < c.rim - c.depth - 0.03 } { self.done = true; r -= 2.0; } if self.t >= LIMIT && !self.won { self.done = true; } r
     }

@@ -496,3 +496,22 @@ Between accepted networks: the elbow nearer to the body wins if the wins are wit
 
 The tables of poses of both tasks now show the trunk angle for every set (`exampick3`, `exam3`; `Env::stance`), also for falling well and standing up later.
 Later work: take the push of the hips out of the teacher itself, because the next skills start from the same lessons.
+
+## Third practice stage: the elbow is at her side (23 December 2026)
+
+Run [51353631076](https://github.com/danbri/glitchcan-minigam/actions/runs/51353631076), `practice4`, 5 seeds, 90 minutes, with `WING=6` and 2 s of practice after a loss. Wins in %, 100 cases for each set (7.7e9), no falls:
+
+| Seed (start) | Practice | High | Low | Far | Strong | Push | Upper arm in the hold, median | Lean back, median | worst |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 (4) | 91 | 84 | 85 | 85 | 87 | 87 | 10° | 10.5° | 14.6° |
+| 2 (5) | 86 | 85 | 78 | 89 | 83 | 81 | 10° | 13.5° | 18.1° |
+| 3 (1) | 90 | 74 | 87 | 96 | 88 | 85 | 7° | 13.0° | 16.5° |
+| 4 (4) | 84 | 84 | 83 | 89 | 89 | 87 | 13° | 11.7° | 15.3° |
+| 5 (5) | 92 | 85 | 72 | 87 | 89 | 88 | 8° | 13.9° | 17.7° |
+
+- The elbow: from 33 - 48° to 7 - 13°. An arm at her side is under 15°.
+- At least 98.8 % of the wins are under 3 mm in every set.
+- After a loss the wrist is 0 to 12 cm under the elbow after 2 s (an arm that hangs: 23). Better than before (-10 to 5), but only half way. Few cases: 3 to 11 losses for each seed.
+- The lean has not changed; nothing in this stage priced it.
+
+Next: `practice5`, 60 minutes, 6 seeds from seeds 1, 3, 4, 5, 1, 5, with the price for lean. After a loss it now goes on for 3 s, and a raised arm costs three times as much.
