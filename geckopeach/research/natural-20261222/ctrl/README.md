@@ -172,9 +172,20 @@ To hear: `clips/new-sentences-3.mp3`, `clips/from-text-only-2.mp3` (older listen
 | 5,000 more steps, no other change (`n400` to `c400`) | -1 +- 1 |
 | the voice constants (`x400` against `c400`, same steps) | **-10 +- 3** (by the rule: they help) |
 | 8,000 more steps and the long sentences (`x400` to `y574`) | -8 +- 2 |
-| the wide form (`x400` to `z400`, 5,000 steps more) | -9 (against `y574` 0 +- 1) |
+| the wide form (`x400` to `z400`, 5,000 steps more) | -8 +- 1 |
 | wide form and long sentences (`y574` to `w574`) | -5 +- 1 |
 
 ### The next run: rule, written 11:55 UTC, before the result
 
 `v574` = `w574` + 12,000 steps (higher rate at the start, other seed). It replaces `w574` only if its `ear` on V is lower by more than 2 paired SE. Then T20 once.
+
+### Data curve again, with the best form: rule, written 12:02 UTC, before the results
+
+The first curve used the form with few constants, and that form was a limit; so "more speech gives nothing" can be wrong for the better form. Two runs FROM ZERO, the same in all other things (wide, voice constants, 12,000 steps, seed 0): `s192` (192 short sentences, 8.5 min) and `s574` (574 sentences, 27.8 min).
+Score on V and T20, paired. If `s574` is better by more than 2 SE on T20, more speech helps this form, and the size of the step (3.3 times the speech) tells how much; else the limit is again the form.
+
+### Half tests with slow corrections only (12:10 UTC) [measured, first 10 of T20, paired against the network]
+
+Corrections with steps of 40 and 160 ms only: source fitted +30 +- 3, mouth fitted +21 +- 4. That is worse than the fits with fast corrections (+7 +- 2 and +4 +- 2 more).
+**So my explanation "the fitted tracks are too rough" is WRONG by the rule.** What stays: a fit to one recording comes 1.2 dB nearer to it and the judge likes it less, in all 10 sentences, fast or slow. The cause is not known. A possible cause (not tested): one sentence can pull the voice to values that no sentence needs in the mean, and only many sentences together hold it back.
+So the half tests do not say which half is the first problem.
