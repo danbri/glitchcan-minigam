@@ -131,7 +131,7 @@ ${part ? PART_WGSL : ''}
 fn parting(q:vec3f)->f32{ ${part ? `let l=partLine((q.x-(${part[1].toFixed(5)}))/${part[2].toFixed(6)}); let x=abs(((${part[0].toFixed(5)})-q.z)/${part[2].toFixed(6)}-l.x); let w=max(.09,fwidth(q.z)/${part[2].toFixed(6)});
  return clamp((l.y+.5*w-x)/w,0.,1.)*min(1.,2.*l.y/w)*(.25+.75*sk_noise(vec2f(q.x*900.,q.z*300.)));` : 'return 0.;'} }
 // How much hair grows here. At the nape and the ears the edge is uneven, in lines as fine as hairs; the forehead has its own soft edge.
-fn grown(i:Face)->f32{ ${part ? `let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*1300.,i.rest.y*220.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*420.+5.,i.rest.y*150.)); return smoothstep(.5+.12*back,1.,i.more.y+back*.62*(f-.5)*(1.-smoothstep(.85,1.,i.more.y)));` : 'return smoothstep(.5,1.,i.more.y);'} }
+fn grown(i:Face)->f32{ ${part ? `let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*2900.,i.rest.y*420.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*900.+5.,i.rest.y*260.)); return smoothstep(.5,1.+.12*back,i.more.y+back*(.12*smoothstep(.8,1.,i.more.y)+.38*(f-.5)*(1.-smoothstep(.85,1.,i.more.y))));` : 'return smoothstep(.5,1.,i.more.y);'} }
 // The shade of the strands on forehead, ears and neck.
 const SCALP=vec3f(.36,.235,.185); // darker and redder than the forehead; no shine
 fn underHair(c:vec3f,i:Face)->vec3f{
