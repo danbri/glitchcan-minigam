@@ -64,9 +64,10 @@ fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.)
  let even=(X[V+at(q,i-1,j)].xyz+X[V+at(q,i+1,j)].xyz+X[V+at(q,i,j-1)].xyz+X[V+at(q,i,j+1)].xyz)*.25;
  var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-smoothstep(.3,.9,X[V+id].w)),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
 /** Force and stiffness on one point, from a thread to another point. Pushed together, cloth makes folds smaller than the grid, so there it has the stiffness of a strip of one square that buckles (Euler: load pi² B/L²
- * for each width, half of it for each strain), not that of the thread (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624). */
+ * for each width, half of it for each strain), not that of the thread (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624).
+ * A thread that is nearly taut counts as stiff in the size of the step, but not in the force: else a point steps past the end of the slack and is kicked back, and the cloth never rests. */
 var<private> force:vec3f; var<private> hard:mat3x3f;
-fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); force+=n*(s*(l-L)); let side=max(0.,s*(1.-L/l)); let o=(s-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
+fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); force+=n*(s*(l-L)); let side=max(0.,s*(1.-L/l)); let o=(select(s,k,l>.985*L)-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
 /** One colour of points: a fifth of each grid. Colour (i + 3 j) mod 5: no two of them are on one thread or in one bend. */
 @compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(5u*g.x>=N){return;} let q=gridOf(5u*g.x); let m=g.x-q.at/5u; let uj=m%q.rows; let ui=5u*(m/q.rows)+(Z.colour+2u*uj)%5u; let id=q.at+ui*q.rows+uj; let x=X[id]; if(x.w==0.){return;} let p=x.xyz; let i=i32(ui); let j=i32(uj); let r=i32(q.rows);
  let inertia=1./(x.w*Z.h*Z.h); force=inertia*(X[Y+id].xyz-p); hard=mat3x3f(inertia,0.,0.,0.,inertia,0.,0.,0.,inertia); let own=12u*id;
@@ -80,7 +81,7 @@ fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(lengt
   var c=4.*R[own+1u].z+R[12u*a+1u].z+R[12u*b+1u].z; if(j>0&&j+1<r){ c+=4.*R[own+1u].w; } if(j>1){ c+=R[own-11u].w; } if(j+2<r){ c+=R[own+13u].w; } hard+=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); }
  // Contact: a stiff push out of each plane, and friction. Between two parts of the body that press: no friction, flesh gives way.
  let step=X[T1+id].xyz-X[T0+id].xyz; let left=(1.-Z.share)*step; let slip=p-X[Q+id].xyz-step*Z.h/Z.whole; var most=0.; var out2=vec3f(0.);
- for(var k=0u;k<3u;k++){ let m=X[array<u32,3>(PT,PF,PG)[k]+id]; if(m.w==-1.){continue;} let deep=m.w-dot(m.xyz,p+left); if(deep<=0.){continue;} const C=${f(cloth.touch)}; force+=C*deep*m.xyz; hard+=mat3x3f(C*m.x*m.xyz,C*m.y*m.xyz,C*m.z*m.xyz); if(C*deep>most){ most=C*deep; out2=m.xyz; } }
+ for(var k=0u;k<3u;k++){ let m=X[array<u32,3>(PT,PF,PG)[k]+id]; if(m.w==-1.){continue;} let deep=m.w-dot(m.xyz,p+left); if(deep<=-3e-5){continue;} const C=${f(cloth.touch)}; force+=C*max(deep,0.)*m.xyz; hard+=mat3x3f(C*m.x*m.xyz,C*m.y*m.xyz,C*m.z*m.xyz); if(C*deep>most){ most=C*deep; out2=m.xyz; } }
  let a=cross(hard[1],hard[2]); let det=dot(hard[0],a); var go=vec3f(dot(a,force),dot(cross(hard[2],hard[0]),force),dot(cross(hard[0],hard[1]),force))/det;
  // Friction, exact for this point: it goes where it would without friction, then back along the body by what the friction force can hold, at most to where it stuck.
  if(most>0.&&X[PG+id].w==-1.){ var t=slip+go; t-=out2*dot(t,out2); let l=length(t); if(l>1e-9){ t/=l; go-=t*min(l,${f(cloth.friction)}*most/dot(t,hard*t)); } }
