@@ -106,6 +106,17 @@ head height (chin to crown)      236
 - Bones, with hands and toes, are inside the skin in all 13 poses. Least depth: foot 0.3 mm at the base of the toes, shin 0.7 mm above the outer ankle, humerus 1.1 mm, collar bone 1.2 mm. Many places have less than 2 mm of skin over the bone.
 - Sizes changed after 976cab69 by 3 mm or less: neck 354 (was 356), hip 1060 (1059), ankle 228 (226). All other frozen girths are the same.
 
+### Form and skin after build E (branch `wip/body-real`, 23 December 2026)
+The owner asked for a complete and normal adult body at the standard of a medical text or a life drawing class, and named two faults of the form: a ridge across the shoulders and too much volume under the arms. The owner also found that the new skin made her face look grey and tired beside it.
+
+- **Shoulders, back and armpits.** The ridge came from two hills that lay over each other. The slope from neck to shoulder is one line now, and the fold in front of the armpit starts lower. Measures: chest 946 mm, waist 779 mm, shoulders 1110 mm, volume 71.6 l. All stay inside the adult check.
+- **Small forms.** Nipple, areola and glands of the areola are exact functions (`tippedWGSL` in `suit-body.js`), because cells of 4 mm lose them. Sizes: areola 39 mm, nipple 12.4 mm wide and 6 mm high. According to PubMed, the mean of 300 adult women is 40 mm for the areola, and 13 mm wide and 9 mm high for the nipple ([doi:10.1007/s00266-008-9194-y](https://doi.org/10.1007/s00266-008-9194-y)). Edge and colour are uneven, and a little darker than the skin round them. The two sides are not equal.
+- **Fat layer.** A cut through the breast shows lobes, ducts, fatty tissue, the chest muscle and the chest wall, as a section in a textbook does.
+- **Skin.** Uneven colour, moles of 3 to 6 mm, healed spots, three small scars, stretch marks at the hip, pores (`skin-material.js`). Each is a named entry in a list, so that another person gets another set.
+- **Ankles.** The hollows behind both ankle bones lie farther back. Before, the end of the fibula came 4.6 mm out of the skin.
+- **Not made:** body hair. The app has no such layer.
+- **Test of holes.** A single sample at an edge is not a hole. The test counts the whole legs now, with a limit of 8 pixels; build E has 13 in the same five views.
+
 ### The gliding shoulder blade
 One rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js`. The head of the upper arm bone stays at the joint of the solver. The blade turns about that joint (at most 0.25 rad), glides round the ribs (at most 12 degrees) and tilts back when the arm is high (at most 9 degrees). The collar bone follows it and rolls back (at most 32 degrees). The angles are set so that the bones stay in the skin; they are not from a source.
 The skin over the collar bone rose with the full shoulder, and the bone did not. It now rises 0.35 of that. With the arm at 160 degrees the blade was 2.7 mm and the collar bone 0.3 mm outside; both are now more than 1 mm inside. Limit: the outer end of the collar bone and the blade overlap by up to 8.5 mm with the arm high, because the joint cannot rise.
