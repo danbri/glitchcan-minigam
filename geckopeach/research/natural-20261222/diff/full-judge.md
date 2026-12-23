@@ -119,7 +119,7 @@ Question: does more speech bring NEW sentences under the live voice? Same networ
 Reading, fixed before the first score (mean of the four): under 109 (live) = more speech helps enough to go on to the long training; 130 or more = the form of the network or of the loss must change first; between = add the 400-sentence run.
 Four sentences are few (SE about 10). Sentences: the first 620 of the corpus that align (483 are short enough); 8 did not align. The final test of milestone 1 must use sentences after bdl-b0148.
 
-### joint-net192 and joint-net192d: result (07:56 UTC)
+### joint-net192 and joint-net192d: result (07:54 UTC)
 
 `ear` x 100, mean +- SE. The four new sentences are the same as before; the sources of the test sentences are fitted (750 steps), the mouth comes from the network. The best held-out pass was 73 of 75 in both.
 
