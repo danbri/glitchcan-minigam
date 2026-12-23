@@ -40,7 +40,7 @@ impl Tree {
 pub fn on() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("TREE").is_ok()) }
 /// A case and its tree. The case holds what the tree does not: strength, friction, push, light, seed.
 pub fn plant(set: Crop, r: &mut Rng, late: bool, tired: bool) -> (Case, Tree) {
-    let wide = set == Crop::Wide; let u = r.u(); let like = if !wide { set } else if u < 0.4 { Crop::Practice } else if u < 0.6 { Crop::High } else if u < 0.8 { Crop::Low } else if u < 0.95 { Crop::Far } else { Crop::Never };
+    let wide = set == Crop::Wide; let u = r.u(); let like = if !wide { set } else if u < 0.33 { Crop::Practice } else if u < 0.51 { Crop::High } else if u < 0.83 { Crop::Low } else if u < 0.96 { Crop::Far } else { Crop::Never };
     let (y, x, z) = match like { Crop::High => (r.range(1.70, 1.90), r.range(0.35, 0.50), r.range(0.05, 0.30)), Crop::Low => (r.range(0.60, 1.00), r.range(0.40, 0.60), r.range(0.0, 0.35)), Crop::Far => (r.range(1.00, 1.60), r.range(0.55, 0.70), r.range(0.0, 0.35)), Crop::Never => (r.range(2.25, 2.50), r.range(0.35, 0.55), r.range(0.0, 0.30)), _ => (r.range(1.00, 1.70), r.range(0.35, 0.55), r.range(0.0, 0.35)) };
     let f = if like == Crop::Strong { r.range(28.0, 38.0) } else { pick(&PULL, r.u()) }; let k = pick(&STIFF, r.u()); let mass = r.range(0.10, 0.20);
     let rad = libm::cbrt(mass / DENSITY * 0.75 / std::f64::consts::PI); let l = r.range(0.020, 0.030); let i = 0.4 * mass * rad * rad;

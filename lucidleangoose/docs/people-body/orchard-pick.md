@@ -12,6 +12,12 @@ Written 2026-12-23, before the first practice. Results come below the pass rule,
 - False forces with the tuned script, 20 cases: wins 10; apple, force minus momentum change (N): median 0.00000, 99 % 0.0000, max 0.000; body (weight 726 N): median 0.02, 99 % 0.3, max 1; load at the break: least 1.000, most 1.122 of the limit, 15 breaks
 - Lessons: a first script won 52 %, but it squeezed the apple with 50 to 100 N and the soft contact gave way by 5 to 10 mm. Her own hand is red too, so the script leaves out the part of the picture where her body sense says that her arm is. One noisy pixel must not turn her gaze.
 
+### Practice, first run
+
+Two seeds on CI, job `orchard-practice`, body 2, from the bin networks `ana-long1` and `ana-long3`. Nothing comes from the script. From the start: a cost for a press deeper than 1.5 mm, body senses late and noisy
+in different amounts, tired muscles in half of the trials, danger state in three of four. Apples: 33 % as Practice, 18 % High, 32 % Low, 13 % Far, 4 % No reach. About 70 % of the part-way starts succeed. Body 3 (five fingers) comes only
+when its bin practice is above 50 % on new cases.
+
 ### The tuned script
 
 | Set | Wins | Held after 3 s | Stalk broken | Gripped | Falls | Left | Median time (s) | Wins under 3 mm |
