@@ -293,7 +293,9 @@ export function growAppleTree(options = {}) {
     }
   }
   // ---- apples: the stalk hangs from a spur, one or two in a place, more where the sun comes in
-  const apples = [], reachWood = (q, more) => { for (let i = 1; i < count; i++) if (abs(wood.y[i] - q[1]) < 0.08 && hypot(wood.x[i] - q[0], wood.y[i] - q[1], wood.z[i] - q[2]) < more + wood.radius[i]) return true; return false }
+  const apples = [], layers = Array.from({ length: 80 }, () => []), layer = (v) => clamp(floor((v - at[1]) * 12), 1, 78)
+  for (let i = 1; i < count; i++) layers[layer(wood.y[i])].push(i)
+  const reachWood = (q, more) => { for (let k = layer(q[1]) - 1, e = k + 3; k < e; k++) for (const i of layers[k]) if (abs(wood.x[i] - q[0]) < 0.12 && hypot(wood.x[i] - q[0], wood.y[i] - q[1], wood.z[i] - q[2]) < more + wood.radius[i]) return true; return false }
   for (const w of fruit) {
     if (w.node < 0) { apples.push({ wish: w.id, missed: true, at: w.hang, centre: w.at, r: w.r, stalk: w.stalk, node: -1 }); continue }
     // The bough back from the stalk, and its stiffness as a beam: 1 / k = sum of s^2 ds / (E I).

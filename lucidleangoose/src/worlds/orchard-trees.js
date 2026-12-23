@@ -66,7 +66,7 @@ export function mesh(corners = 4096) {
 
 // ---------- wood
 const SIDES = [(r) => (r > 0.09 ? 18 : r > 0.05 ? 12 : r > 0.028 ? 9 : r > 0.013 ? 6 : r > 0.0055 ? 4 : 3), (r) => (r > 0.09 ? 9 : r > 0.04 ? 7 : r > 0.015 ? 5 : 3), (r) => (r > 0.07 ? 5 : r > 0.03 ? 4 : 3)]
-const APART = [(r) => (r > 0.05 ? 0 : r > 0.006 ? 0.07 : 0.13), (r) => (r > 0.05 ? 0.11 : r > 0.015 ? 0.17 : 0.26), (r) => (r > 0.05 ? 0.3 : 0.5)] // m between rings
+const APART = [(r) => (r > 0.05 ? 0 : r > 0.006 ? 0.08 : 0.16), (r) => (r > 0.05 ? 0.11 : r > 0.015 ? 0.17 : 0.26), (r) => (r > 0.05 ? 0.3 : 0.5)] // m between rings
 const LEAST = [0, 0.0034, 0.0095] // axes that are thinner than this at their start are left out
 // "Young" of the wood: below 0.8 bark that becomes smooth and red-brown; 0.9 a face cut by the saw; 1 the dark inside of a hollow.
 const CUT = 0.9, HOLLOW = 1
@@ -154,6 +154,7 @@ export function addWood(tree, level, to, facts, focus = [0.45, 1.4, 0.15]) {
   }
   if (level === 0) for (const s of spurs) { // two bent pieces near the person, a cone elsewhere
     const i = s.node, tip = s.at.map((v, k) => v + s.way[k] * s.length), close = near[i] || hypot(s.at[0] - focus[0], s.at[1] - focus[1], s.at[2] - focus[2]) < 0.9, d = s.way, u = perp(d), root = s.at.map((v, k) => v - d[k] * 0.003)
+    if (!close && i % 5 > 1) continue // the leaves hide them
     out = to(near[i]); const a = ring(root, d, u, 0.0036, 0, i, 3, false)
     if (close && s.length > 0.012) { const b = ring(root.map((v, k) => v + d[k] * s.length * 0.55 + u[k] * 0.003), d, u, 0.0031, 0.02, i, 4, false), c = ring(tip, d, u, 0.0044, 0.04, i, 4, false); join(a, b); join(b, c); cap(c, tip.map((v, k) => v + d[k] * 0.005), d, i, 0.05, 0.004) } else cap(a, tip, d, i, 0.03, 0.003)
   }
@@ -196,26 +197,34 @@ export function addLeaves(tree, level, to, facts, options = {}) {
 const countLeaves = (tree) => tree.spurs.length * 6.8 + tree.wood.age.reduce((s, a, i) => s + (!a && tree.wood.kind[i] ? 2.9 * (tree.grain ?? 1) : 0), 0)
 
 // ---------- fruit
-const SHAPES = [[20, 14], [9, 7], [5, 4]]
-/** An apple with its stalk. unit: corners in the frame of the fruit with radius 1, for an apple that a solver moves (vertex function nearPlace). */
-function addApple(out, a, level, facts, R, unit = false) {
-  const [cols, rows] = SHAPES[level], { wind, pull } = facts, i = max(0, a.node), group = unit ? a.wish + 1 : pull.group[i], weight = unit ? 1 : pull.weight[i], hue = R.u(), first = out.count
-  const hang = norm([a.at[0] - a.centre[0], a.at[1] - a.centre[1], a.at[2] - a.centre[2]]), tilt = R.vary(0.3), up = unit ? [0, 1, 0] : norm([hang[0] + tilt, hang[1], hang[2] + tilt * 0.6]), u = norm(cross(up, abs(up[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(u, up), spin = R.range(0, 6.3), r = unit ? 1 : a.r, c = unit ? [0, 0, 0] : a.centre
-  const put = (q) => [0, 1, 2].map((k) => u[k] * q[0] + up[k] * q[1] + w[k] * q[2]), corner = (p, n, kind, col, q, age) => out.corner(p[0], p[1], p[2], n[0], n[1], n[2], weight, kind + 8 * group, ...col, ...q, a.sun ?? 1, a.lit ?? 1, age, wind.bough[i], wind.a[i], wind.shoot[i], wind.b[i])
-  const point = (g, t) => applePoint(g + spin, cos(t), sin(t))
+/** An apple with radius 1: place, normal and triangles. */
+const appleShape = (cols, rows) => {
+  const at = [], n = [], index = [], point = (g, t) => applePoint(g, cos(t), sin(t))
   for (let j = 0; j <= rows; j++) for (let k = 0; k < cols; k++) {
-    const t = clamp((PI * j) / rows, 0.03, PI - 0.03), g = (2 * PI * k) / cols, e = 1e-3, p = point(g, t), q = point(g + e, t).map((v, m) => v - p[m]), s = point(g, t + e).map((v, m) => v - p[m]), m = norm(cross(q, s))
-    corner(put(p).map((v, x) => c[x] + v * r), put(m), APPLE, [0.7, 0.2, 0.12], [p[0] * 0.8, p[1] * 0.8, p[2] * 0.8, hue], 0)
-    if (!j) continue
-    const A = first + (j - 1) * cols + k, B = first + (j - 1) * cols + ((k + 1) % cols); if (j > 1 || level < 2) out.tri(A, B, A + cols); if (j < rows || level < 2) out.tri(B, B + cols, A + cols)
+    const t = clamp((PI * j) / rows, 0.03, PI - 0.03), g = (2 * PI * k) / cols, e = 1e-3, p = point(g, t), q = point(g + e, t).map((v, m) => v - p[m]), s = point(g, t + e).map((v, m) => v - p[m]); at.push(p); n.push(norm(cross(q, s)))
+    if (j) { const A = (j - 1) * cols + k, B = (j - 1) * cols + ((k + 1) % cols); if (j > 1 || rows > 9) index.push(A, B, A + cols); if (j < rows || rows > 9) index.push(B, B + cols, A + cols) }
   }
-  if (level > 1) return
+  return { at, n, index }
+}
+const SHAPES = [[16, 11], [7, 5], [6, 4], [4, 2]].map((v) => appleShape(...v))
+/** detail 0 to 3. unit: corners in the frame of the fruit with radius 1, for an apple that a solver moves (vertex function nearPlace). */
+function addApple(out, a, detail, facts, R, unit = false) {
+  const { wind, pull } = facts, i = max(0, a.node), code = 8 * (unit ? a.wish + 1 : pull.group[i]), weight = unit ? 1 : pull.weight[i], hue = R.u(), first = out.count, shape = SHAPES[detail], sun = a.sun ?? 1, sky = a.lit ?? 1, r = unit ? 1 : a.r, [cx, cy, cz] = unit ? [0, 0, 0] : a.centre
+  const lean = R.vary(0.3), h = norm([a.at[0] - a.centre[0], a.at[1] - a.centre[1], a.at[2] - a.centre[2]]), up = unit ? [0, 1, 0] : norm([h[0] + lean, h[1], h[2] + lean * 0.6]), g = R.range(0, 6.3), u0 = norm(cross(up, [0, 0, 1])), w0 = cross(u0, up), u = u0.map((v, k) => v * cos(g) + w0[k] * sin(g)), w = cross(u, up)
+  const corner = (x, y, z, m, kind, red, green, blue, q0, q1, q2, q3, age) => out.corner(x, y, z, m[0], m[1], m[2], weight, kind + code, red, green, blue, q0, q1, q2, q3, sun, sky, age, wind.bough[i], wind.a[i], wind.shoot[i], wind.b[i])
+  const m = [0, 0, 0]
+  for (let k = 0; k < shape.at.length; k++) {
+    const p = shape.at[k], n = shape.n[k]; for (let j = 0; j < 3; j++) m[j] = u[j] * n[0] + up[j] * n[1] + w[j] * n[2]
+    corner(cx + r * (u[0] * p[0] + up[0] * p[1] + w[0] * p[2]), cy + r * (u[1] * p[0] + up[1] * p[1] + w[1] * p[2]), cz + r * (u[2] * p[0] + up[2] * p[1] + w[2] * p[2]), m, APPLE, 0.7, 0.2, 0.12, p[0] * 0.8, p[1] * 0.8, p[2] * 0.8, hue, 0)
+  }
+  for (let k = 0; k < shape.index.length; k += 3) out.tri(first + shape.index[k], first + shape.index[k + 1], first + shape.index[k + 2])
+  if (detail > 1) return
   // The stalk: from the hollow at the top to the wood, with a small bend. In the near part the vertex function sets both ends.
-  const n = level ? 1 : 4, from = c.map((v, k) => v + up[k] * r * 0.55), v0 = u, v1 = w
-  for (let s = 0; s <= n; s++) for (let k = 0; k < 4; k++) {
-    const t = s / n, g = (PI * k) / 2, e = v0.map((v, m) => v * cos(g) + v1[m] * sin(g)), bend = 0.0025 * sin(PI * t), thick = 0.0013 + 0.0011 * t ** 3
-    corner(unit ? [cos(g), t, sin(g)] : from.map((v, m) => v + (a.at[m] - v) * t + e[m] * thick + v0[m] * bend), unit ? [cos(g), 0, sin(g)] : e, unit ? STALK : BARK, [0.42, 0.33, 0.17], [0, 0, t * 0.01, 0.004], 0.7)
-    if (s) { const o = out.count - 1, A = o - 4, B = k < 3 ? o - 3 : o - 7, C = k < 3 ? o + 1 : o - 3; if (k < 3) { out.tri(A, o, B); out.tri(B, o, C) } else { out.tri(A, o, B); out.tri(B, o, C) } }
+  const n = detail ? 1 : 4, sides = detail ? 3 : 4, from = [cx + up[0] * r * 0.55, cy + up[1] * r * 0.55, cz + up[2] * r * 0.55], base = out.count
+  for (let s = 0; s <= n; s++) for (let k = 0; k < sides; k++) {
+    const t = s / n, c = cos((2 * PI * k) / sides), d = sin((2 * PI * k) / sides), e = u.map((v, j) => v * c + w[j] * d), bend = 0.0025 * sin(PI * t), thick = 0.0013 + 0.0011 * t ** 3, p = unit ? [c, t, d] : from.map((v, j) => v + (a.at[j] - v) * t + e[j] * thick + u[j] * bend)
+    corner(p[0], p[1], p[2], unit ? [c, 0, d] : e, unit ? STALK : BARK, 0.42, 0.33, 0.17, 0, 0, t * 0.01, 0.004, 0.7)
+    if (s) { const o = base + s * sides + k, q = base + s * sides + ((k + 1) % sides); out.tri(o - sides, o, q - sides); out.tri(q - sides, o, q) }
   }
 }
 
@@ -237,7 +246,7 @@ export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON
     }
     const facts = { wind: windOf(tree, true), pull: pullsOf(tree), near: nearOf(tree) }, to = (own) => (own ? near : still), r = random(tree.seed + 5)
     still.frame(tree.frame); addWood(tree, level, to, facts); stats.leaves += addLeaves(tree, level, to, facts, leaves)
-    for (const a of tree.apples) if (!a.missed && (level < 2 || r.u() < 0.6)) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, own || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 1.2) ? 0 : max(1, level), facts, r, a.wish >= 0); stats.apples++ }
+    for (const a of tree.apples) if (!a.missed && (level < 2 || r.u() < 0.4)) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, own || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 1) ? 0 : level + 1, facts, r, a.wish >= 0); stats.apples++ }
     if (close) { const { wood } = tree, f = tree.frame; for (let i = 1; i < wood.count; i++) if (wood.radius[i] > 0.014 && wood.kind[i]) { if (!f) limbs.push([wood.x[i], wood.y[i], wood.z[i], wood.radius[i]]); else { const c = cos(f.turn), s = sin(f.turn), q = wood.z[i] * (f.mirror ? -1 : 1); limbs.push([f.at[0] + f.size * (c * wood.x[i] + s * q), f.size * wood.y[i], f.at[2] + f.size * (c * q - s * wood.x[i]), f.size * wood.radius[i]]) } } }
     stats.level[level] += still.triangles + near.triangles - before; trees.push(tree)
   })
@@ -250,3 +259,116 @@ export function plain(m) {
   for (let i = 0; i < n; i++) { const o = 36 * i, k = 12 * i; for (let c = 0; c < 3; c++) { out[k + c] = f[9 * i + c]; out[k + 3 + c] = i8[o + 12 + c] / 127; out[k + 6 + c] = v[o + 16 + c] / 255 } out[k + 9] = v[o + 19] & 7; out[k + 10] = v[o + 29] / 255; out[k + 11] = v[o + 28] / 255 }
   return { vertices: out, indices: m.indices.slice() }
 }
+
+// ---------- the near part: wind, the pull of a hand, and the fruit that a solver moves
+export const MOST_FRUIT = 8
+/** Values of the uniform `Near` in nearWGSL: wind (time, strength, direction), for each wished apple the pull at the end of its branch, its place and turn, and the end of its stalk. */
+export function nearValues(orchard) {
+  const data = new Float32Array(4 + 16 * MOST_FRUIT), tree = orchard.trees[0], { bough, shoot, a, b } = windOf(tree, true), fruit = orchard.fruit
+  const values = {
+    data, time: 0, wind: 0.6, way: [0.8, 0.6],
+    /** The way that the wind moves a node: the same sum as treeWind in WGSL. */
+    sway(i) {
+      const [x, z] = values.way, t = values.time, p = a[i] * 6.2832, q = b[i] * 6.2832, s = (sin(1.7 * t + p) + 0.5 * sin(2.9 * t + 1.7 * p)) * 0.5, g = (sin(5.3 * t + q) + 0.6 * sin(8.1 * t + 2.3 * q)) * 0.5, B = bough[i] * SWAY.bough * values.wind, C = shoot[i] * SWAY.shoot * values.wind
+      return [B * x * (0.4 + s) + C * (x * g - z * 0.5 * s), -B * 0.35 * abs(s) + C * 0.3 * g, B * z * (0.4 + s) + C * (z * g + x * 0.5 * s)]
+    },
+    /** An apple on the tree hangs from the end of its branch; pull: how far a hand has moved that end (m). */
+    hang(k, pull = [0, 0, 0]) {
+      const f = fruit[k], w = values.sway(max(0, f.node)), o = 4 + 16 * k, h = f.at.map((v, m) => v + w[m] + pull[m])
+      data.set([...pull, 0], o); data.set([h[0], h[1] - f.r - f.stalk, h[2], f.r], o + 4); data.set([0, 0, 0, 1], o + 8); data.set([...h, 1], o + 12)
+    },
+    /** An apple that a solver moves: centre, turn (x, y, z, w), end of the stalk on the wood, or null when it is picked; then the branch springs back by `pull`. */
+    place(k, centre, turn, end = null, pull = [0, 0, 0]) { const o = 4 + 16 * k; data.set([...pull, 0], o); data.set([...centre, fruit[k].r], o + 4); data.set(turn, o + 8); data.set(end ? [...end, 1] : [0, 0, 0, 0], o + 12) },
+    at(time) { values.time = time; data.set([time, values.wind, ...values.way], 0); return values },
+  }
+  values.at(0); fruit.forEach((f, k) => values.hang(k)); return values
+}
+
+/** Put it after the WGSL of src/engine/ana/light.js: it uses F, L, PI, sat, skyAt and ggx from there. All results are linear light. */
+export const treesWGSL = `
+struct Tree { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) c:vec3f, @location(3) q:vec4f, @location(4) light:vec4f, @location(5) @interpolate(flat) kind:u32 }
+struct TreeCorner { @location(0) at:vec3f, @location(1) n:vec4f, @location(2) c:vec4f, @location(3) q:vec4f, @location(4) light:vec4f, @location(5) wind:vec4f }
+fn treeOut(i:TreeCorner,p:vec3f,n:vec3f)->Tree{ return Tree(project(p-F.eye.xyz),p,n,pow(i.c.rgb,vec3f(2.2)),i.q,i.light,u32(round(i.c.a*255.))&7u); }
+fn treeHash(p:vec3f)->f32{ let a=fract(p*vec3f(.1031,.103,.0973)); let b=a+dot(a,a.yxz+33.33); return fract((b.x+b.y)*b.z); }
+fn treeNoise(q:vec3f)->f32{ let f=fract(q); let t=f*f*(3.-2.*f); let p=floor(q); let x=vec3f(1,0,0); let y=x.zxy; let z=x.yzx;
+ return mix(mix(mix(treeHash(p),treeHash(p+x),t.x),mix(treeHash(p+y),treeHash(p+y+x),t.x),t.y),mix(mix(treeHash(p+z),treeHash(p+x+z),t.x),mix(treeHash(p+y+z),treeHash(p+y+x+z),t.x),t.y),t.z); }
+/** What the light needs to know: colour, normal to the eye, light that comes through, roughness, strength of the shine, share of open sky. */
+struct Surface { albedo:vec3f, n:vec3f, through:vec3f, rough:f32, gloss:f32, open:f32 }
+// Old bark: plates with cracks between them, longer along the wood. Smooth on young wood. Height 0 to 1; at in metres.
+fn barkHeight(at:vec3f,r:f32)->f32{
+ let q=at*vec3f(1.,1.,.42); let warp=treeNoise(q*38.)*.55; let a=treeNoise(q*62.+warp); let b=treeNoise(q*150.+7.);
+ let crack=smoothstep(.02,.34,abs(a-.5)*2.); return (crack*.72+.28*b)*smoothstep(.004,.03,r)+.22*b;
+}
+struct Step { px:vec3f, py:vec3f, qx:vec4f, qy:vec4f }
+/** Call it at the start of the fragment function, where all points go the same way. */
+fn treeStep(i:Tree)->Step{ return Step(dpdx(i.p),dpdy(i.p),dpdx(i.q),dpdy(i.q)); }
+fn barkOf(i:Tree,s:Step,v:vec3f)->Surface{
+ let size=vec3f(${WIDE},${WIDE},${LONG}); let at=i.q.xyz*size; let r=i.q.w*${WIDE}; let young=i.light.z; var n=normalize(i.n); let foot=max(length(s.px),length(s.py)); let clear=1.-smoothstep(.002,.012,foot);
+ let h=barkHeight(at,r);
+ if(clear>0.){ // the slope of the bark turns the normal: heights one point to the right and one down
+  let deep=clear*(.0006+.0042*smoothstep(.004,.06,r)); let hx=(barkHeight(at+s.qx.xyz*size,r)-h)*deep; let hy=(barkHeight(at+s.qy.xyz*size,r)-h)*deep;
+  let a=cross(s.py,n); let b=cross(n,s.px); let d=dot(s.px,a); n=normalize(abs(d)*n-sign(d)*(hx*a+hy*b)+n*1e-12);
+ }
+ let old=smoothstep(.55,.1,young); var c=i.c*mix(1.,.38+.85*mix(.62,h,clear),old); c*=.86+.28*treeNoise(i.p*5.);
+ let flat=normalize(i.n); let shade=.5-.5*dot(normalize(flat.xz+1e-4),normalize(L.sunTo.xz)); // lichen likes the side away from the sun and the upper side
+ let patch=treeNoise(i.p*16.)*.62+treeNoise(i.p*61.)*.38; let lichen=smoothstep(.60,.70,patch+.13*shade+.10*flat.y)*step(young,.7);
+ c=mix(c,mix(vec3f(.21,.25,.155),vec3f(.31,.33,.25),treeNoise(i.p*210.)),lichen*.82); c=mix(c,vec3f(.42,.27,.035),smoothstep(.70,.76,treeNoise(i.p*37.+31.)*.6+treeNoise(i.p*120.)*.4)*.75*step(young,.7));
+ var open=i.light.y; if(young>.86){ let ring=treeNoise(vec3f(length(at.xy)*420.,0.,2.)); if(young>.96){ c=vec3f(.010,.007,.005); open*=.3; } else { c=mix(vec3f(.30,.20,.105),vec3f(.20,.15,.10),ring); } }
+ return Surface(c,n,vec3f(0.),mix(.85,.5,smoothstep(.2,.7,young)*step(young,.85)),mix(.5,1.,step(.3,young)),open*(.55+.45*h));
+}
+fn leafOf(i:Tree,s:Step,v:vec3f)->Surface{
+ var n=normalize(i.n); let top=dot(n,v)>0.; if(!top){ n=-n; } let u=abs(i.q.x); let t=i.q.y; let foot=max(length(s.px),length(s.py))/max(i.q.w*.5,.01); // size of a point against the leaf
+ let clear=1.-smoothstep(.02,.07,foot); let mid=smoothstep(.045+foot,.012,u)*step(1e-5,t); let w=(t-.30*u*(1.-.3*u))*8.5; let side=smoothstep(.13,.02,abs(fract(w)-.5))*smoothstep(1.,.2,u)*step(.03,t);
+ let vein=clear*max(mid,side*.45); let patchy=.88+.24*treeNoise(vec3f(i.q.x*3.,t*5.,i.q.z*90.)); let raised=sin((fract(w)-.5)*6.2832)*clear*.10*(1.-u); n=normalize(n+cross(n,normalize(s.px+1e-6))*raised);
+ var c=i.c*patchy; var thin=vec3f(.33,.47,.055)*mix(1.,.55,vein)*patchy; if(i.light.z>.5){ thin=vec3f(.62,.42,.05); }
+ if(top){ c=mix(c,c*1.7+vec3f(.02,.025,.008),vein*.75); return Surface(c,n,thin*.62,.40,1.,i.light.y); }
+ c=mix(c,vec3f(.185,.225,.135),.68); c=mix(c,c*1.25,vein); return Surface(c,n,thin*.62,.8,.35,i.light.y); // pale, matt and with fine hair below
+}
+fn appleOf(i:Tree,s:Step,v:vec3f)->Surface{
+ let n=normalize(i.n); let o=i.q.xyz*1.25; let hue=i.q.w; let around=atan2(o.z,o.x); let wide=length(o.xz); let foot=max(length(s.qx.xyz),length(s.qy.xyz))*1.25; let clear=1.-smoothstep(.02,.07,foot);
+ let stripe=treeNoise(vec3f(cos(around)*7.,sin(around)*7.,o.y*1.1+hue*50.))*.6+treeNoise(vec3f(cos(around)*19.,sin(around)*19.,o.y*2.+9.))*.4; let cheek=dot(n,L.sunTo.xyz)*.30+.13*o.y+(hue-.38)*.75+(treeNoise(o*1.3+hue*70.)-.5)*.7;
+ let red=smoothstep(-.22,.42,cheek+(stripe-.5)*.95); let ground=mix(vec3f(.47,.47,.075),vec3f(.62,.44,.065),smoothstep(.2,.8,treeNoise(o*2.+hue*30.)));
+ var c=mix(ground,mix(vec3f(.50,.085,.030),vec3f(.27,.014,.014),smoothstep(.35,.8,stripe)),red);
+ let dots=treeNoise(o*27.); c=mix(c,vec3f(.62,.50,.24),smoothstep(.80,.88,dots)*.55*clear); // small pale spots
+ let top=smoothstep(.42,.12,wide)*step(0.,o.y); c=mix(c,vec3f(.21,.17,.045),top*.75); let low=smoothstep(.20,.07,wide)*step(o.y,0.); c=mix(c,vec3f(.035,.022,.012),low);
+ return Surface(c,n,vec3f(0.),.27+.06*dots,1.,i.light.y*(1.-.55*top-.4*low));
+}
+fn treeSurface(i:Tree,s:Step,v:vec3f)->Surface{ if(i.kind==${LEAF}u){ return leafOf(i,s,v); } if(i.kind==${APPLE}u){ return appleOf(i,s,v); } return barkOf(i,s,v); }
+struct Both { bright:vec3f, soft:vec3f }
+/** Light of the sun (bright) and of the sky (soft) apart, so that a shadow can still take the first one away. sun: colour of the sun times its share. */
+fn treeLight(s:Surface,v:vec3f,sun:vec3f)->Both{
+ let to=L.sunTo.xyz; let nl=dot(s.n,to); let nv=sat(dot(s.n,v)); let edge=.04+.96*pow(1.-nv,5.);
+ let bright=(s.albedo*sat(nl)+s.through*sat(-nl))/PI*sun+s.gloss*ggx(s.n,v,to,s.rough,.04)*sun;
+ let soft=((s.albedo*(skyAt(s.n)+L.fillColour.rgb*sat(dot(s.n,L.fillTo.xyz))*.6)+s.through*skyAt(-s.n)*.6)/PI+s.gloss*edge*(1.-s.rough)*.5*skyAt(reflect(-v,s.n)))*(.12+.88*s.open); return Both(bright,soft);
+}
+/** Share of the sun outside of the light map: what the growth counted for this place. */
+fn treeSun(i:Tree)->f32{ return smoothstep(.05,.75,i.light.x); }
+@vertex fn treeStill(i:TreeCorner)->Tree{ return treeOut(i,i.at,i.n.xyz); }
+`
+const moveWGSL = (group, binding) => `
+struct Held { pull:vec4f, place:vec4f, turn:vec4f, end:vec4f }
+struct Near { wind:vec4f, fruit:array<Held,${MOST_FRUIT}> }
+@group(${group}) @binding(${binding}) var<uniform> N:Near;
+fn treeWind(w:vec4f)->vec3f{ let t=N.wind.x; let d=N.wind.zw; let p=w.y*6.2832; let q=w.w*6.2832; let s=(sin(1.7*t+p)+.5*sin(2.9*t+1.7*p))*.5; let g=(sin(5.3*t+q)+.6*sin(8.1*t+2.3*q))*.5; let b=w.x*${SWAY.bough}*N.wind.y; let c=w.z*${SWAY.shoot}*N.wind.y;
+ return vec3f(b*d.x*(.4+s)+c*(d.x*g-d.y*.5*s),-b*.35*abs(s)+c*.3*g,b*d.y*(.4+s)+c*(d.y*g+d.x*.5*s)); }
+fn held(q:vec4f,v:vec3f)->vec3f{ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
+struct Moved { p:vec3f, n:vec3f }
+fn treeMoved(at:vec3f,n:vec4f,code:u32,q:vec4f,wind:vec4f)->Moved{
+ let kind=code&7u; let group=code>>3u; let h=N.fruit[max(group,1u)-1u];
+ if(group>0u&&kind==${APPLE}u&&n.w>.99){ return Moved(h.place.xyz+held(h.turn,at*h.place.w),held(h.turn,n.xyz)); }
+ if(kind==${STALK}u){ let low=h.place.xyz+held(h.turn,vec3f(0.,.55*h.place.w,0.)); let high=mix(low+held(h.turn,vec3f(.004,.024,.002)),h.end.xyz,h.end.w); let y=at.y; let thick=.0013+.0011*y*y*y; return Moved(mix(low,high,y)+(at*vec3f(1.,0.,1.))*thick+vec3f(.0025*sin(PI*y),0.,0.),n.xyz); }
+ var p=at+treeWind(wind); if(group>0u){ p+=h.pull.xyz*n.w; }
+ if(kind==${LEAF}u){ let t=N.wind.x; let k=q.z*40.; p+=n.xyz*(q.y*q.w*.5)*N.wind.y*(.10*sin(7.3*t+k*3.)+.07*sin(11.9*t+k*5.)+.05*q.x*sin(9.1*t+k)); }
+ return Moved(p,n.xyz);
+}
+fn treeCode(c:vec4f)->u32{ return u32(round(c.a*255.)); }
+`
+/** The near part, after treesWGSL: the uniform `Near` (nearValues) and the vertex function treeNear. */
+export const nearWGSL = (group = 1, binding = 0) => moveWGSL(group, binding) + `
+@vertex fn treeNear(i:TreeCorner)->Tree{ let m=treeMoved(i.at,i.n,treeCode(i.c),i.q,i.wind); return treeOut(i,m.p,m.n); }
+`
+/** For the light map, after the WGSL of the shadow pass of light.js: the still part, and the near part. */
+export const castWGSL = `
+@vertex fn treeThrown(@location(0) at:vec3f)->@builtin(position) vec4f{ let p=shadowPoint(at); return vec4f(p.xy,max(p.z,.0002),1.); }`
+export const nearCastWGSL = (group = 1, binding = 0) => moveWGSL(group, binding) + `
+@vertex fn treeNearThrown(@location(0) at:vec3f,@location(1) n:vec4f,@location(2) c:vec4f,@location(3) q:vec4f,@location(5) wind:vec4f)->@builtin(position) vec4f{ let p=shadowPoint(treeMoved(at,n,treeCode(c),q,wind).p); return vec4f(p.xy,max(p.z,.0002),1.); }`
