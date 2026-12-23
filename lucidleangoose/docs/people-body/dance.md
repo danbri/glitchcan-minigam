@@ -447,7 +447,20 @@ In a stop she is as still as the live network after 3 s, but she needs longer to
 
 **Correction, 23 December, 20:00 UTC: these fall rates hold only for the practice music and for the band of the study page.** With the music of the app (`tune.wasm`, surprises as in the app) seed 1 fell in 4 of 60 songs of 60 s (songs 5, 6, 9 and 28; three of them are drum and bass near 170 beats a minute). The live network fell in 0 of the first 24. The release of seed 1 was stopped for this reason. No table before this time has the music of the app; from now on each table has it (`dancefeat3 ... app`, `rummage/dance-page/songs.sh`).
 
-Half tempo is not a clear remedy for seed 1: with half tempo above 150 beats a minute it still fell in the same three fast songs (5, 9 and 28), and danced the other seven. The full test runs on GitHub Actions.
+Half tempo is no remedy. She hears drum and bass of 168 to 173 beats a minute at half tempo already (84 to 86), so a limit at 150 is never reached: all numbers with and without the limit are the same.
+
+The same 60 songs of 60 s for each network (songs 1 to 60, one push of 14 N s after each song):
+
+| network | falls | of these in the 12 songs near 170 | after the stop | after the push | steps in 10 s | worst side bend over 4 s (deg) |
+|---|---|---|---|---|---|---|
+| live | 0 | 0 | 0 | 0 | 0 | 12.3 |
+| stage 9, seed 1 | 4 | 3 | 0 | 0 | 12.3 | 5.2 |
+| stage 9, seed 2 | 3 | 1 | 1 | 1 | 11.7 | 3.6 |
+| stage 9, seed 5 | 1 | 1 | 1 | 0 | 12.2 | 3.2 |
+| stage 9, seed 6 | 1 | 0 | 1 | 1 | 12.5 | 4.0 |
+| stage 7, seed 6 | 0 | 0 | 0 | 0 | 11.9 | 3.2 |
+
+The falls are not only in fast songs: songs of 84 to 90 beats a minute have them too.
 
 **What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
 

@@ -13,8 +13,9 @@ case $1 in
   1|2|3|4|5|6) # the songs of the app (dance-page/songs.sh): the same 60 for each network of stage 9 and the live one, with and without half tempo above 150 beats a minute
      l=("final:0 steps/z1:0 steps/z1:150" "steps/z2:0 steps/z2:150" "steps/z5:0 steps/z5:150" "steps/z6:0 steps/z6:150" "steps/x6:0 steps/x6:150" "final:150")
      for x in ${l[$(($1 - 1))]}; do bash dance-page/songs.sh $P/${x%:*}.pi 1 60 ${x#*:}; done ;;
-  41|42|43|44|45|46) # the same for stage 10
-     for top in 0 150; do bash dance-page/songs.sh $P/steps/a$(($1 - 40)).pi 1 60 $top; done ;;
+  41|42|43|44|45|46) # choice: songs 1 to 240 of the app for the best of stages 7, 9 and 10 (songs.sh; watch.mjs takes a new seed of her noise for each process)
+     l=(a1 a2 a6 x6 z5 z6); n=${l[$(($1 - 41))]}; bash dance-page/songs.sh $P/steps/$n.pi 1 60; bash dance-page/songs.sh $P/steps/$n.pi 61 180
+     case $1 in 41) bash dance-page/songs.sh $P/steps/a3.pi 1 60;; 42) bash dance-page/songs.sh $P/steps/a4.pi 1 60;; esac ;;
   31|32|33) # why she falls with the music of the app: the last 1.7 s of each fall
      l=(steps/z1 steps/z2 steps/z6); cargo build --release --example falls 2>&1 | tail -2; ./target/release/examples/falls $P/${l[$(($1 - 31))]}.pi 420 4 app ;;
 esac
