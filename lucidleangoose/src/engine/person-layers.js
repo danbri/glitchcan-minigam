@@ -13,6 +13,7 @@ export const LAYERS = Object.freeze([
   row(4, 'brain', 'Brain', 'organs'),
   row(5, 'heart', 'Heart', 'organs'),
   row(6, 'lungs', 'Lungs', 'organs'),
+  row(58, 'diaphragm', 'Diaphragm', 'organs'),
   row(7, 'airway', 'Windpipe and larynx', 'organs'),
   row(8, 'liver', 'Liver', 'organs'),
   row(9, 'gallbladder', 'Gall bladder', 'organs'),
@@ -69,7 +70,9 @@ export const LAYER_PARTS = Object.freeze([
   part(56, 'muscleshin', 'Shin muscles', 'muscles'),
   part(57, 'musclefoot', 'Foot muscles', 'muscles'),
 ])
-export const LAYER_COUNT = 58
+export const LAYER_COUNT = 59
+/** The organs that ana-organs.bin has (scripts/layers/organs.py). */
+export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'diaphragm', 'liver', 'stomach', 'kidneys', 'smallbowel', 'largebowel'])
 /** Every id that a part node can have: the layers, then the parts of layers. */
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
@@ -84,7 +87,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })

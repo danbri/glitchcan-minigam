@@ -1,0 +1,15 @@
+{
+ "skin": "<results>/skin72.bin",
+ "field": "suit",
+ "bones": "public/characters/ana-body-bones.bin",
+ "muscles": "<results>/mus72.bin",
+ "cut": {
+  "neck": 1.47,
+  "wrist": 0.885,
+  "hand": 0.17,
+  "crotch": 0.8
+ },
+ "out": "<results>/ana72-volume.bin",
+ "skull": "public/characters/ana-head-bones.bin",
+ "joints": "scripts/layers/ana-poses.json"
+}
