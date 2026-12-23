@@ -131,7 +131,7 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
 - **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
-- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. This is the likely cause; the test of each correction alone is run 51251168363.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first.
 - `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
 
 ## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)

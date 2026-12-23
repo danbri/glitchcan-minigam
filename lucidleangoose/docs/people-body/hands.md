@@ -248,3 +248,24 @@ The script of body 2 cannot be the teacher here. It does not grip with this body
 ### Next test
 
 Job `hands-try`: 20 minutes, two seeds for each change, each change alone. As before; costs that grow with her success (GROW); a drop costs at most what the lift paid (FAIR); starts at the core first (NEAR); a pull to the start network that fades (TEACH); the meeting point 5 cm nearer to the wrist; the four practice changes together.
+
+## Seven variants of the practice (23 December 2026): none works
+
+20 minutes each, 2 seeds each, start `ana-eyes`, 120 practice cases after it. Run: https://github.com/danbri/glitchcan-minigam/actions/runs/51251168363. Files: `rummage/ana/hands-try/`.
+
+| Variant | Wins, two seeds | Core still up after 3 s, of the wins |
+|---|---|---|
+| As before | 0.8 %, 14.2 % | 0, 47 % |
+| Costs grow with success | 8.3 %, 5.0 % | 40, 50 % |
+| A drop costs at most the lift pay | 3.3 %, 8.3 % | 0, 20 % |
+| Starts at the core first | 2.5 %, 6.7 % | 67, 0 % |
+| Pull to the start network | 11.7 %, 8.3 % | 29, 10 % |
+| Meeting point 5 cm nearer to the wrist | 7.5 %, 11.7 % | 22, 14 % |
+| The four changes of the practice together | 11.7 %, 13.3 % | 64, 44 % |
+
+- The rule asks for 50 %. The start network itself wins about 22 %. So no variant is better than its start, and in all of them no win is under 3 mm.
+- The two seeds of "as before" differ by 13 points, so the differences between the variants can be chance. With the four changes together the wins did not fall during the 20 minutes; they also did not rise.
+- She takes the core in 65 to 80 % of the test trials during practice, but the lift fails. The hand can hold (`grasp3`). So the way from the first touch to a grip is missing, and the start network does not have it.
+
+**Next step, not started:** the way that worked for the apple. Write a teacher for this hand that is told the place of the core, with a slanted hand, the thumb last, and a grip that is judged and
+controlled by force. Prove it alone first. Then lessons, then practice. This waits until the orchard and falling well are done.
