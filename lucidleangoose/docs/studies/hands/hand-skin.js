@@ -12,7 +12,7 @@ const get = async f => { const r = await fetch(place(f, base)); if (!r.ok) throw
 export const frames = async () => { FRAMES ??= await (await get('hand-frames.json?v=1')).json() }
 export const hands = form => files[form] ??= (async () => {
   await frames()
-  const b = await (await get(`hand-${form}.bin?v=2`)).arrayBuffer(), d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true)
+  const b = await (await get(`hand-${form}.bin?v=3`)).arrayBuffer(), d = new DataView(b), n = d.getUint32(4, true), m = d.getUint32(8, true)
   return { n, raw: new Uint8Array(b, 12, 40 * n), tri: new Uint32Array(b.slice(12 + 40 * n, 12 + 40 * n + 4 * m)) } })()
 /** Take the old hands out of a body mesh (LGH1 bytes, 24 for each vertex) and put the new ones in. More: straight hand, share, bones and weights of each vertex from `start`. */
 export function swap(bytes, indices, h) {
@@ -39,20 +39,35 @@ export function pose(M, o, bones, side, at, k) {
 }
 const D = Math.PI / 180, turnX = (m, a) => m.multiply(new T.Matrix4().makeRotationX(a)), I = new T.Matrix4()
 const frame = (i, k) => { const { at, r } = FRAMES[i]; return new T.Matrix4().set(r[0], r[1], r[2], at[0] * k, r[3], r[4], r[5], at[1] * k, r[6], r[7], r[8], at[2] * k, 0, 0, 0, 1) }
-/** One finger in the palm frame of a right hand, bent by the angles (rad) of knuckle, middle and end joint: three bones. */
-function finger(f, k, a) { const o = []; let m = I; for (let i = 0; i < 3; i++) { const z = frame(3 * f + i, k); m = m.clone().multiply(i ? new T.Matrix4().makeTranslation(0, -FRAMES[3 * f + i - 1].long * k, 0) : z); turnX(m, a[i]); o.push(m) } return o }
+/** One finger in the palm frame of a right hand, bent by the angles (rad) of knuckle, middle and end joint: three bones. side: turn of the first joint to the side. */
+function finger(f, k, a, side = 0) { const o = []; let m = I; for (let i = 0; i < 3; i++) { const z = frame(3 * f + i, k); m = m.clone().multiply(i ? new T.Matrix4().makeTranslation(0, -FRAMES[3 * f + i - 1].long * k, 0) : z); if (!i && side) m.multiply(new T.Matrix4().makeRotationZ(side)); turnX(m, a[i]); o.push(m) } return o }
 /** Angles of a finger whose line from knuckle to tip is bent by t (rad). The three joints share the bend (a choice). */
 export const share = t => { const p = 26 * D + .3 * Math.max(0, t - 17.5 * D), d = .6 * p; return [t - .495 * p - .2 * d, p, d] }
-const bone = (p, dir, back) => { const y = dir.clone().normalize().negate(), z = back.clone().addScaledVector(y, -back.dot(y)).normalize(), x = new T.Vector3().crossVectors(y, z); return new T.Matrix4().makeBasis(x, y, z).setPosition(p) }
-/** The 16 bones of a hand of the present body (body 2), in its palm frame, right hand: bend of the two digits (rad), base and tip of its thumb. The digits of that body stand for index, and middle with ring and little finger. */
-export function two(k, index, second, base, tip, shift) {
-  const o = [new T.Matrix4()]; for (let f = 0; f < 4; f++) o.push(...finger(f, k, share(f ? second : index)))
-  // Thumb: the near bone points at the base of the simulated thumb, and the two others bend so that the tip is at its tip.
-  const root = V(FRAMES[12].at).multiplyScalar(k), b = V(base).sub(shift), t = V(tip).sub(shift), away = b.clone().sub(root).normalize(), m = root.clone().addScaledVector(away, FRAMES[12].long * k), u = t.clone().sub(m), l = u.length(), p = FRAMES[13].long * k, e = FRAMES[14].long * k
-  const back = V([.25, .3, -1]); back.addScaledVector(u, -back.dot(u) / (l * l)).normalize(); u.normalize(); const c = clamp((p * p + l * l - e * e) / (2 * p * l), -1, 1), dir = u.clone().multiplyScalar(c).addScaledVector(back, Math.sqrt(1 - c * c)), j = m.clone().addScaledVector(dir, p)
-  o.push(bone(root, away, V([.7, .4, -.5])), bone(m, dir, back), bone(j, t.sub(j), back)); for (const x of o) { x.elements[12] += shift.x; x.elements[13] += shift.y; x.elements[14] += shift.z } return o
+/** Relaxed angles, near those of the real hand (hands.md), degrees: knuckle, middle and end joint from the index to the little finger, then the thumb. */
+const REST = [0, 1, 2, 3].map(f => [24 + 5 * f, 31 + 3 * f, 11 + f].map(a => a * D)), THUMB = [18, 8, 10].map(a => a * D)
+/** Room for the thumb of the present body: root forward, root to the side, bend (rad). */
+const LOW = [-25, -40, -8].map(a => a * D), HIGH = [60, 40, 75].map(a => a * D)
+const thumb = (k, [bow, side, bend]) => finger(4, k, [bow, THUMB[1] + .7 * bend, THUMB[2] + bend], side), end = (m, l) => new T.Vector3(0, -l, 0).applyMatrix4(m)
+/** The tip of the thumb stays on the palm side of the palm and the fingers: the digits of the present body are two, and its thumb goes between them. p: tip (m), moved in place. */
+function before(p, o, k) {
+  const lines = [0, 1, 2, 3].flatMap(f => [{ a: V(FRAMES[3 * f].at).multiplyScalar(.1 * k), b: V(FRAMES[3 * f].at).multiplyScalar(k), n: new T.Vector3(0, 0, -1), x: new T.Vector3(1, 0, 0), r: .012 * k }, ...[1, 2, 3].map(i => { const m = o[3 * f + i], fr = FRAMES[3 * f + i - 1]; return { a: end(m, 0), b: end(m, fr.long * k), n: new T.Vector3(0, 0, -1).transformDirection(m), x: new T.Vector3(1, 0, 0).transformDirection(m), r: fr.thick * k } })])
+  for (let turn = 0; turn < 3; turn++) { let least = 1e9, best = null; for (const l of lines) { const u = l.b.clone().sub(l.a), t = clamp(p.clone().sub(l.a).dot(u) / u.lengthSq()), w = p.clone().sub(l.a).addScaledVector(u, -t), far = w.length() - l.r; if (far < least && Math.abs(w.dot(l.x)) < l.r + .012 * k) { least = far; best = { l, w } } }
+    if (!best) break; const need = best.l.r + FRAMES[14].thick * k - best.w.dot(best.l.n); if (need <= 0) break; p.addScaledVector(best.l.n, need) }
+  return p
 }
-/** A relaxed hand in the palm frame (right hand): for the left hand of body 2, which has no joints. Angles near the relaxed angles of the real hand (hands.md). */
-export function relaxed(k) { const o = [new T.Matrix4()]; for (let f = 0; f < 4; f++) o.push(...finger(f, k, [24 + 5 * f, 31 + 3 * f, 11 + f].map(a => a * D))); return [...o, ...finger(4, k, [18, 8, 10].map(a => a * D))] }
+/** Bow, side and bend of the thumb so that its tip is at p (m), as near to the relaxed thumb as its room lets it: damped least squares. */
+function reach(p, k) {
+  const q = [THUMB[0], 0, 0], tip = v => end(thumb(k, v)[2], FRAMES[14].long * k)
+  for (let n = 0; n < 7; n++) { const at = tip(q), e = p.clone().sub(at); if (e.lengthSq() < 1e-8) break
+    const J = [0, 1, 2].map(i => { const v = [...q]; v[i] += .02; return tip(v).sub(at).multiplyScalar(50) }), damp = 1e-5 * k * k, A = new T.Matrix3().set(...J.flatMap((a, i) => J.map((b, j) => a.dot(b) + (i === j ? damp : 0)))), d = V(J.map(a => a.dot(e))).applyMatrix3(A.invert())
+    q.forEach((v, i) => { q[i] = clamp(v + clamp(d.getComponent(i), -.6, .6), LOW[i], HIGH[i]) }) }
+  return q }
+/** The 16 bones of a hand of the present body (body 2), in its palm frame, right hand: bend of the two digits (rad) and the tip of its thumb. The digits of that body stand for index, and middle with ring and little finger. use: 0, no hand is in use and it rests as relaxed() does; 1, it lies on the simulated digits. */
+export function two(k, index, second, tip, shift, use = 1) {
+  const mix = (a, b) => a + (b - a) * use, o = [new T.Matrix4()], held = [new T.Matrix4()]; for (let f = 0; f < 4; f++) { const a = share(f ? second : index); o.push(...finger(f, k, REST[f].map((v, i) => mix(v, a[i])))); held.push(...finger(f, k, a)) }
+  o.push(...thumb(k, use > 0 ? reach(before(V(tip).sub(shift), held, k), k).map((v, i) => mix(i ? 0 : THUMB[0], v)) : [THUMB[0], 0, 0])); for (const x of o) { x.elements[12] += use * shift.x; x.elements[13] += use * shift.y; x.elements[14] += use * shift.z } return o
+}
+/** A relaxed hand in the palm frame (right hand), also for the left hand of body 2, which has no joints. more: the knuckles bend so much more (rad); two hands of a person never rest quite the same. */
+export const relaxed = (k, more = 0) => [new T.Matrix4(), ...REST.flatMap((a, f) => finger(f, k, [a[0] + more, a[1], a[2]])), ...thumb(k, [THUMB[0] + more, 0, 0])]
 /** The mirror image of right-hand bones, for the left hand. */
 export const mirror = o => o.map(m => m.clone().premultiply(flip).multiply(flip))
