@@ -17,6 +17,7 @@ ap.add_argument('--plan', help='<tracks-B.json>:<id>: the articulators and the v
 ap.add_argument('--free', action='store_true', help='with --plan: only the start')
 ap.add_argument('--targets', help='<ref.json>:<id>: the articulators, velum and lateral port have ONE target for each phone, with a fitted time (a planner with the best targets); the sources stay free')
 ap.add_argument('--per', type=int, default=1, help='with --targets: targets for each phone')
+ap.add_argument('--srctargets', type=int, default=0, help='with --targets: the noise tracks, Rd and the pulse level also have this number of targets for each phone; no fitted shift of single pulses')
 a = ap.parse_args()
 S.SM = a.sm
 
@@ -71,10 +72,17 @@ if a.targets:
         if p_['t0'] > t_ + .03: e.append(p_['t0'])
         e.append(p_['t1']); t_ = p_['t1']
     if e[-1] < dur / 16000 - .03: e.append(dur / 16000)
-    m_ = np.concatenate([x0 + (np.arange(a.per) + .5) / a.per * (x1 - x0) for x0, x1 in zip(e[:-1], e[1:])]); NK = 60 * a.per; assert len(m_) <= NK
-    print('targets', len(m_), 'for each articulator'); m_ = np.append(m_, m_[-1] + .1 * np.arange(1, NK - len(m_) + 1)).astype(np.float32); K = T // 2 + 2
-    for k in list(S.ART) + ['velum', 'lat']:
-        r_ = np.asarray(S.up(jax.tree.map(jnp.asarray, P['t'][k]), K)); P['t'][k] = dict(ph=np.interp(m_, np.arange(K) * .01, r_).astype(np.float32), sh=np.zeros(NK, np.float32), m=m_)
+    K = T // 2 + 2; tk = np.arange(K) * .01
+    def knots(n):
+        m = np.concatenate([x0 + (np.arange(n) + .5) / n * (x1 - x0) for x0, x1 in zip(e[:-1], e[1:])]); NK = 60 * n; assert len(m) <= NK
+        return np.append(m, m[-1] + .1 * np.arange(1, NK - len(m) + 1)).astype(np.float32)
+    def put(t, v, m): return dict(ph=np.interp(m, t, v).astype(np.float32), sh=np.zeros(len(m), np.float32), m=m)
+    art = list(S.ART) + ['velum', 'lat']; print('targets for each articulator:', len(e) - 1, 'x', a.per)
+    for k in list(P['t']):
+        n = a.per if k in art else a.srctargets
+        if n: P['t'][k] = put(tk, np.asarray(S.up(jax.tree.map(jnp.asarray, P['t'][k]), K)), knots(n))
+    if a.srctargets:
+        for k in ('Rd', 'logA'): P['p'][k] = put(gci, P['p'][k], knots(a.srctargets))
 P = jax.tree.map(jnp.asarray, P)
 tgt = S.logmels(jnp.asarray(x, jnp.float32), floor=0.)
 FL = 1e-10 * 0 + float(10 ** ((max(float(t.max()) for t in tgt) - 62) / 10))
@@ -85,7 +93,7 @@ def loss(P, key):
     y, X, G = S.synth(c, a.cond, P, g, T, key)
     ms = S.logmels(y, floor=FL)
     l = sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1)) for u, v in zip(ms, tgt)) / len(ms)
-    p = P['p']
+    p = S.pulse(P['p'], g)
     reg = S.smooth_cost(X, a.cond) + .05 * jnp.mean((p['Rd'][1:] - p['Rd'][:-1]) ** 2) + .02 * jnp.mean(p['dt'] ** 2) + .02 * jnp.mean((p['logA'][1:] - p['logA'][:-1]) ** 2)
     return l + reg, (l, reg)
 
@@ -102,6 +110,7 @@ def step(P, st, key):
         gr = {**gr, 'g': jax.tree.map(jnp.zeros_like, gr['g'])}
     if FIX:
         gr = {**gr, 't': {k: jax.tree.map(jnp.zeros_like, v) if k in FIX else v for k, v in gr['t'].items()}}
+    if a.srctargets: gr['p']['dt'] = jnp.zeros_like(gr['p']['dt'])
     ok = jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), gr, True)
     gr = jax.tree.map(lambda v: jnp.where(ok, v, 0), gr)
     u, st = opt.update(gr, st)

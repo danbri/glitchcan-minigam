@@ -27,13 +27,22 @@ def inv(v, lo, hi):
     return np.log(p / (1 - p)).astype(np.float32)
 
 
+def at(x, t):
+    """Targets x['ph'] at the times x['m'] + shift (at most 40 % of the distance to the next one), cosine between them, at the times t (s)."""
+    m = jax.lax.stop_gradient(x['m']); g = jnp.minimum(jnp.diff(m, prepend=m[0] - .1), jnp.diff(m, append=m[-1] + .1)); m = m + .4 * g * jnp.tanh(x['sh'])
+    j = jnp.clip(jnp.searchsorted(jax.lax.stop_gradient(m), t) - 1, 0, m.shape[0] - 2)
+    u = .5 - .5 * jnp.cos(np.pi * jnp.clip((t - m[j]) / (m[j + 1] - m[j]), 0, 1))
+    return x['ph'][j] * (1 - u) + x['ph'][j + 1] * u
+
+
+def pulse(p, gci):
+    """Values per pulse; Rd and logA can be targets (one or more for each phone)."""
+    return {k: at(v, gci) if isinstance(v, dict) else v for k, v in p.items()}
+
+
 def up(x, K):
-    """Tracks at several rates -> one track of K knots at 10 ms. With 'ph': one target for each phone at the time m + shift (at most 40 % of the distance to the next one), cosine between."""
-    if 'ph' in x:
-        m = jax.lax.stop_gradient(x['m']); g = jnp.minimum(jnp.diff(m, prepend=m[0] - .1), jnp.diff(m, append=m[-1] + .1)); m = m + .4 * g * jnp.tanh(x['sh'])
-        t = jnp.arange(K) * .01; j = jnp.clip(jnp.searchsorted(jax.lax.stop_gradient(m), t) - 1, 0, m.shape[0] - 2)
-        u = .5 - .5 * jnp.cos(np.pi * jnp.clip((t - m[j]) / (m[j + 1] - m[j]), 0, 1))
-        return x['ph'][j] * (1 - u) + x['ph'][j + 1] * u
+    """Tracks at several rates -> one track of K knots at 10 ms, or targets (at)."""
+    if 'ph' in x: return at(x, jnp.arange(K) * .01)
     y = 0.
     for s, v in x.items():
         s = int(s[1:])
@@ -162,7 +171,7 @@ def synth(c, cond, P, gci, T, key):
     A, fr = areas(c, cond, X, T)
     ext = extras(c, X, fr, G) if cond in 'cd' else None
     lam = G['length'] * jnp.ones(T) * (1 + (fr['lam'] if cond in 'cd' else 0))
-    p = P['p']
+    p = pulse(P['p'], gci)
     v, flow = M.pulses(gci, .0012 * jnp.tanh(p['dt']), .3 + 2.4 * jax.nn.sigmoid(p['Rd']), jnp.clip(p['logA'], -12, 3), G['rp'], L)
     k1, k2, k3, k4 = jax.random.split(key, 4)
     n1, n2, n3 = (jax.random.uniform(k, (L,), minval=-1, maxval=1) for k in (k1, k2, k3))
