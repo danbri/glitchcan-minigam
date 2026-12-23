@@ -63,3 +63,10 @@ To hear: `clips/new-sentences-1.mp3` (the first four sentences of T20, no select
 ### First try of a critic (09:03 UTC) [measured on V, n = 20]
 
 A small critic (real or ours, log-mel patches), weight 1, started from the network at step 6,500. After 1,000 steps: `ear` 94 +- 6 on V, against 85 +- 6 for `n400`. The critic separates the two too easily (its loss falls to 0.11). Stopped.
+
+### More constants of the voice: 66 (09:47 UTC) [measured; chosen on V, then T20]
+
+Network `x400` = `n400` + 5,000 more steps with more CONSTANTS (one set for the voice, no new tracks): equaliser with 24 terms in place of 6, spectra of breath, hiss and floor (8 terms each), and a pulse that is LF plus 1 + 4 stored shapes; the weights of the shapes are a fixed function of Rd, level and pitch (about 320 numbers together).
+V: 74 +- 6 against 85 +- 6. **T20: 66 +- 4** (near6 43, near9 57, fault7 53, utmos 112; loss 4.50). Paired: planner of the T20 scorer **-51 +- 4**, live man -39 +- 5, WORLD copy +21 +- 4.
+Gate of the measure agent: near6 and near9 pass; fault7 +97 +- 5 (limit 86) and UTMOS22 +145 +- 8 (limit 136) are still a little over.
+Not separated: how much comes from the constants and how much from 5,000 more steps. File: `nets/x400.pkl`.

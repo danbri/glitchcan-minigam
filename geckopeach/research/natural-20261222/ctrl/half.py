@@ -10,7 +10,7 @@ def loss(d, r, x, gci, ok, k):
 opt = optax.chain(optax.clip_by_global_norm(5.), optax.adam(optax.join_schedules([optax.linear_schedule(.004, .04, 20), optax.cosine_decay_schedule(.04, it - 20, .03)], [20]), b2=.98))
 @jax.jit
 def step(d, st, r, x, gci, ok, k): l, gr = jax.value_and_grad(loss)(d, r, x, gci, ok, k); f = jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), gr, True); gr = jax.tree.map(lambda v: jnp.where(f, v, 0), gr); u, st = opt.update(gr, st); return optax.apply_updates(d, u), st, l
-ren = jax.jit(lambda d, r, gci: engine(c, r + up(d) * free, g, gci, jax.random.PRNGKey(99))[0])
+ren = jax.jit(lambda d, r, gci: engine_any(c, r + up(d) * free, g, gci, jax.random.PRNGKey(99))[0])
 for i in ids.split(','):
     s = D[i]; n = len(s['idx']); j = np.minimum(np.arange(T), n - 1); r = base(s['idx'][j][None], s['flt'][j][None], s['pr'][j][None]); x = np.zeros(T * 160, np.float32); x[:len(s['x'])] = s['x']; e = s['gci']; e = e[e > .001]; e = jnp.asarray(np.append(e, e[-1] + .008 * np.arange(1, 900 - len(e) + 1)), jnp.float32); ok = jnp.asarray((np.arange(T) < n - 2).astype(np.float32)); d = {str(z): jnp.zeros((T // z + 2, 22)) for z in (1, 4, 16)}; st = opt.init(d); key = jax.random.PRNGKey(0)
     for k_ in range(it): key, k = jax.random.split(key); d, st, l = step(d, st, r, jnp.asarray(x), e, ok, k)

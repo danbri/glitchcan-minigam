@@ -81,13 +81,25 @@ def smoothcost(X, B, K, sm=.15):
         vm = 250. if k in ('asp', 'hf', 'fr', 'fout') else S.VMAX[k]; v = X[k][:B * K]; dv = (v[1:] - v[:-1]) / .01 / vm; o = jnp.maximum(jnp.abs(dv) - 1, 0); s = s + jnp.sum(o * o * e) / e.sum() * 3 + jnp.sum((dv[1:] - dv[:-1]) ** 2 * e2) / e2.sum() * sm
     return s
 _NZ = jnp.asarray(np.random.default_rng(5).uniform(-1, 1, 1 << 21), jnp.float32)
-def fast(c, raw, g, gci, key):
-    """engine() for the training: the tract responses at 100 Hz, linear between them, and noise from a table. Two times faster; the same sound but for the noise samples."""
-    K = raw.shape[0]; T = 2 * K; L = T * M.HOP; P = params(raw, g); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
-    X, G = S.decode(c, 'a', P, T); fk = {k: v[:K] for k, v in X.items()}; A = M.shape_a(c, fk) + 2.5e-5; fr = {k: S.at_frames(X[k], T) for k in X}; logA = at(21)
-    v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(at(20)), jnp.clip(logA, -12, 3), G['rp'], L); off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(3))
+MQ = lambda n: jnp.asarray(np.stack([np.cos(np.pi * k * S._x) for k in range(n)]), jnp.float32)
+HARM = jnp.asarray(np.concatenate([np.stack([np.cos(2 * np.pi * k * np.arange(257) / 256) for k in range(1, 25)]), np.stack([np.sin(2 * np.pi * k * np.arange(257) / 256) for k in range(1, 25)])]) / np.sqrt(np.r_[1:25, 1:25])[:, None], jnp.float32)
+def extras(rng, g):
+    """More constants of the voice: a finer equaliser (24 terms), the spectra of the breath, of the hiss and of the floor (8 terms each), and a pulse shape that is LF plus 1 + 4 stored shapes whose weights follow Rd, level and pitch."""
+    n = lambda *s: jnp.asarray(rng.normal(size=s) * .02, jnp.float32); return {**g, 'eq2': jnp.zeros(18), 'ea': jnp.zeros(8), 'ef': jnp.zeros(8), 'el': jnp.zeros(8), 'w0': jnp.zeros(48), 'wb': n(4, 48), 'ws': n(9, 4)}
+def fast(c, raw, g, gci, key, half=True):
+    """engine() for the training: the tract responses at 100 Hz (half), linear between them, and noise from a table. Faster; the same sound but for the noise samples. Also the constants of extras()."""
+    K = raw.shape[0]; T = 2 * K; L = T * M.HOP; x = 'w0' in g; P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
+    X, G = S.decode(c, 'a', P, T); fr = {k: S.at_frames(X[k], T) for k in X}; fk = {k: v[:K] for k, v in X.items()} if half else fr; A = M.shape_a(c, fk) + 2.5e-5; logA = at(21); rRd = at(20)
+    v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(rRd), jnp.clip(logA, -12, 3), G['rp'], L); off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(3))
+    if x:
+        ts = jnp.arange(L) / M.FS; q = jnp.clip(jnp.searchsorted(gci, ts, side='right') - 1, 0, gci.shape[0] - 2); ph = jnp.clip((ts - gci[q]) / (gci[q + 1] - gci[q]), 0, .9999) * 256; j0 = ph.astype(int); u = ph - j0
+        lp = jnp.log(jnp.maximum(jnp.diff(gci, append=gci[-1] + .008), .002) / .008); a1, a2, a3 = rRd, jnp.clip(logA, -6, 1) + 2.5, 3 * jnp.clip(lp, -1, 1); st = jnp.stack([a1, a2, a3, a1 * a1, a2 * a2, a3 * a3, a1 * a2, a1 * a3, a2 * a3], 1)
+        W = jnp.concatenate([jnp.ones((len(gci), 1)), st @ g['ws']], 1); tab = jnp.concatenate([g['w0'][None], g['wb']]) @ HARM; amp = jnp.exp(jnp.clip(logA, -12, 3))[:, None] * W; w = amp[q] * (1 - ph / 256)[:, None] + amp[q + 1] * (ph / 256)[:, None]; v = v + jnp.sum(w * (tab[:, j0] * (1 - u) + tab[:, j0 + 1] * u).T, 1)
+    ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(8), -3, 3)) if x else 1.
     lv = jax.lax.stop_gradient(jnp.interp(jnp.arange(L) / M.FS, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); j = jnp.arange(M.NOISE0, c.n); w = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
-    H, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(K), w); up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1); H, Hn = up(H), up(Hn)
-    V, N1, N2 = M.spec(v, T), M.spec(n1 * gate, T), M.spec(n2 * gate, T); asp = c.aspH * N1 * jnp.exp(fr['asp'])[:, None] + c.hfH * N2 * jnp.exp(fr['hf'])[:, None]; Nf = M.spec(n3 * (1 - .25 * lv * (1 - flow)), T) * M.fric_colour(c, fr['fc'], fr['pk'], fr['db'])
-    Y = H * (V + asp) * c.ACOUSTIC['outGain'] * .33 + Hn * Nf * (jnp.exp(fr['fr'])[:, None] * .33 * c.ACOUSTIC['outGain'] * .5) + Nf * jnp.exp(fr['fout'])[:, None] + V * c.bar * jnp.exp(G['bar'])
-    Y = Y * .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB, -2.5, 2.5)) + M.spec(jax.lax.dynamic_slice(_NZ, (off[3],), (L,)), T) * c.floorH * jnp.exp(G['floor']); return M.ola(Y), X
+    H, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(len(A)), w)
+    if half: up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1); H, Hn = up(H), up(Hn)
+    V, N1, N2 = M.spec(v, T), M.spec(n1 * gate, T), M.spec(n2 * gate, T); asp = (c.aspH * N1 * jnp.exp(fr['asp'])[:, None] + c.hfH * N2 * jnp.exp(fr['hf'])[:, None]) * ex('ea'); Nf = M.spec(n3 * (1 - .25 * lv * (1 - flow)), T) * M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * ex('ef')
+    Y = H * (V + asp) * c.ACOUSTIC['outGain'] * .33 + Hn * Nf * (jnp.exp(fr['fr'])[:, None] * .33 * c.ACOUSTIC['outGain'] * .5) + Nf * jnp.exp(fr['fout'])[:, None] + V * c.bar * jnp.exp(G['bar']); E = g['eq'] @ S.EQB + (g['eq2'] @ MQ(25)[7:] if x else 0.)
+    Y = Y * .6 * jnp.exp(jnp.clip(E, -3, 3)) + M.spec(jax.lax.dynamic_slice(_NZ, (off[3],), (L,)), T) * c.floorH * jnp.exp(G['floor']) * ex('el'); return M.ola(Y), X
+def engine_any(c, raw, g, gci, key): return fast(c, raw, g, gci, key, False) if 'w0' in g else engine(c, raw, g, gci, key)
