@@ -7,11 +7,11 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/../r3net',
 from net3 import *
 from load import load
 import optax
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--set', choices=('old', 'all')); ap.add_argument('--steps', type=int, default=12000); ap.add_argument('--stop', type=int); ap.add_argument('--seed', type=int, default=0); ap.add_argument('--lr', type=float, default=.002); ap.add_argument('--glr', type=float, default=.01); ap.add_argument('--every', type=int, default=1000); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--set', choices=('old', 'all')); ap.add_argument('--steps', type=int, default=12000); ap.add_argument('--stop', type=int); ap.add_argument('--seed', type=int, default=0); ap.add_argument('--lr', type=float, default=.002); ap.add_argument('--glr', type=float, default=.01); ap.add_argument('--start', help='go on from this network (rule M6)'); ap.add_argument('--every', type=int, default=1000); a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True); c = const(43); D, tr, va, te = load(['bdl']); va, te = va['bdl'], te['bdl']; new = [i for i in tr if i > 'bdl-b0148' and i[4] == 'b']; tr = [i for i in tr if a.set == 'all' or i not in set(new)]
 assert not set(tr) & set(va + te) and max(D) <= 'bdl-b0450' and len(tr) == dict(old=574, all=826)[a.set], len(tr); trw = [i for i in tr for _ in range(round(len(D[i]['idx']) / 100))]; print(len(tr), 'train, %.1f min' % (sum(D[i]['dur'] for i in tr) / 60), len(va), 'val', vars(a), flush=True)
 rng = np.random.default_rng(a.seed); B, K = 4, 120; SM, DROP = .15, .12
-G0 = dict(rp=jnp.float32(S.inv(.45, .2, 1.3)), length=jnp.float32(0.), bar=jnp.float32(0.), floor=jnp.float32(-1.), eq=jnp.zeros(6)); SH = dict(net=init(rng, 256), g=G0); SH['g'] = extras(rng, SH['g']); SH['net'] = widen(SH['net'], rng); EM = SH
+G0 = dict(rp=jnp.float32(S.inv(.45, .2, 1.3)), length=jnp.float32(0.), bar=jnp.float32(0.), floor=jnp.float32(-1.), eq=jnp.zeros(6)); SH = dict(net=init(rng, 256), g=G0); SH['g'] = extras(rng, SH['g']); SH['net'] = widen(SH['net'], rng); SH = jax.tree.map(jnp.asarray, pickle.load(open(a.start, 'rb'))['SH']) if a.start else SH; EM = SH
 mk = [jnp.asarray(m) for m in masks(B, K)]; trb = Batch(D, trw, B, K, rng); vab = Batch(D, va, B, K, rng); trb.N = vab.N = 1400; vab = vab.all()
 def loss(SH, b, key, train):
     k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, DROP)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train); fl = melfloor(b['x'], B); l = specloss_(lms(b['x'], fl), lms(y[0], fl), mk, b['ok'], K); return l.mean() + smoothcost(X, B, K, SM), l
