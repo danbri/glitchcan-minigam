@@ -4,11 +4,11 @@ Status: 23 December 2026. The hands work on a bench and on a public page. Ana at
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).
-- Only Ana is in use now. Owner, 22 December 2026: "Suspend all characters except Ana as they are lower quality". The data and results of the other eleven stay in the repository; no new tests of them.
+- Only Ana is in use now. The others are suspended since 22 December 2026. The data and results of the other eleven stay in the repository; no new tests of them.
 - Picture: `docs/studies/hands/hand-skin.js`, `scripts/build-hand-skin.py`, `docs/studies/rummage/figure.js`.
 - The wrist of body 2, measured: [hands/wrist-body2.md](hands/wrist-body2.md).
 
-Owner, 22 December 2026: "I think also sensors on each finger, and a signal for when their limbs aren't in normal restong position. Maybe muscles tire? We need to get away from them having weird upside down wrist/hand poses. How accurate are they in terms of bones/muscles/joints? Fingers should be perfect."
+Requirements, 22 December 2026: touch senses on each finger; a signal when a limb is far from its natural resting position; muscles that can tire; no unnatural wrist or hand poses; correct bones, muscles and joints, with the fingers first.
 
 ## What the model has
 
