@@ -21,9 +21,9 @@ static inline R poly(const R *c, int n, R x) { R v = 0; for (int i = n - 1; i >=
 /** One lid: joins the shell to f, adds the crease to hill, cuts the opening. */
 static R lidOf(const Head *h, const R *l, int s, const R *p, R f, R *hill) {
   R x = p[0], y = p[1], z = (s ? -p[2] : p[2]) - h->eye, rho = sqrt(x * x + y * y + z * z + 1e-3); if (rho > 40.) return f; R t = z / rho, el = atan2(y, fmax(x, .5)); const R *sh = l + SHELL;
-  R ball = rho - (h->rad + poly(sh, 5, t) + el * (sh[5] + sh[6] * t) + el * el * sh[7]); ball = fmax(ball, 4. - x); f = smin(f, ball, l[LIDK]);
+  R ball = rho - (h->rad + poly(sh, 5, t) + (1 - t * t) * (1 - t * t) * (el * (sh[5] + sh[6] * t) + el * el * sh[7])); ball = fmax(ball, 4. - x); f = smin(f, ball, l[LIDK]);
   R e = (el - poly(l + CREASE, 5, t)) / l[FOLD + 1], w = (t - l[FOLD + 2]) / l[FOLD + 3], q = (rho - h->rad - 2.) / 6.; w *= w; *hill += l[FOLD] * exp(-e * e - w * w - q * q);
-  R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 1.5 * h->rad * fmin(t + .72, .955 - t))); return smax(f, g, l[LIDK + 1]); }
+  R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 4. * h->rad * fmin(t + .71, .95 - t))); return smax(f, g, l[LIDK + 1]); }
 static inline R mouthCut(const R *m, const R *p) { R z = p[2] / 25.; return fmin(smin(poly(m, 7, z) - p[1], p[1] - poly(m + 7, 7, z), .6), p[0] - 8.); }
 R field(const Head *h, const R *p) {
   R f = 1e9, hill = 0;
@@ -56,13 +56,13 @@ static R sweep(const Head *h, const R *p, R w, R *g, int *on, int *non, char *se
     for (int i = n - 1; i >= 0; i--) { const Op *o = h->op + i; if (o->after != after) continue; R d = W * dD[i]; if (fabs(d) > 1e-6) for (int side = 0; side < 2; side++) { int q = side ? o->b : o->a; R u = d * (side ? dB[i] : dA[i]); if (q < 0 || fabs(u) < 1e-6) continue; const Prim *m = h->prim + q; for (int j = 0; j < SLOT; j++) if (m->idx[j] >= 0) { const Prim *e = h->primD + 2 * (SLOT * q + j); ADD(m->idx[j], u * m->sgn[j] * (shape(o->type, e + 1, p) - shape(o->type, e, p)) / (e[1].v[j] - e[0].v[j])); } }
       if (o->kidx >= 0) ADD(o->kidx, W * dK[i] + d * dP[i]); W *= dF[i]; } }
   return out; }
-/** Normal equations. Each of the n rows is the sum of m field values with weights c, less the wanted value y. Returns the sum of squares; huber: width in weighted units. */
+/** Normal equations. Each of the n rows is the sum of m field values with weights c, less the wanted value y. Returns the sum of squares; huber: width in weighted units; less than 0: the row counts only while the value is too small. */
 R normal(const Head *h, int np, int n, int m, const R *p, const R *c, const R *y, const R *huber, R *A, R *b, R *res) {
   static R g[8192]; static int on[8192]; static char seen[8192]; R cost = 0;
-  for (int i = 0; i < n; i++) { int non = 0; R r = -y[i]; for (int k = 0; k < m; k++) { R w = c[m * i + k]; if (w) r += w * sweep(h, p + 3 * (m * i + k), w, g, on, &non, seen); } res[i] = r; R a = fabs(r), q = a > huber[i] ? huber[i] / a : 1; cost += a > huber[i] ? huber[i] * (2 * a - huber[i]) : r * r;
+  for (int i = 0; i < n; i++) { int non = 0; R r = -y[i]; for (int k = 0; k < m; k++) { R w = c[m * i + k]; if (w) r += w * sweep(h, p + 3 * (m * i + k), w, g, on, &non, seen); } res[i] = r; R hu = fabs(huber[i]), a = huber[i] < 0 && r > 0 ? 0 : fabs(r), q = huber[i] < 0 && r > 0 ? 0 : a > hu ? hu / a : 1; cost += a > hu ? hu * (2 * a - hu) : a * a;
     for (int s = 0; s < non; s++) { R u = q * g[on[s]]; b[on[s]] += u * r; R *row = A + (long)np * on[s]; for (int t = 0; t < non; t++) row[on[t]] += u * g[on[t]]; } for (int s = 0; s < non; s++) { g[on[s]] = 0; seen[on[s]] = 0; } }
   return cost; }
-R cost(const Head *h, int n, int m, const R *p, const R *c, const R *y, const R *huber) { R s = 0; for (int i = 0; i < n; i++) { R r = -y[i]; for (int k = 0; k < m; k++) if (c[m * i + k]) r += c[m * i + k] * field(h, p + 3 * (m * i + k)); R a = fabs(r); s += a > huber[i] ? huber[i] * (2 * a - huber[i]) : r * r; } return s; }
+R cost(const Head *h, int n, int m, const R *p, const R *c, const R *y, const R *huber) { R s = 0; for (int i = 0; i < n; i++) { R r = -y[i]; for (int k = 0; k < m; k++) if (c[m * i + k]) r += c[m * i + k] * field(h, p + 3 * (m * i + k)); R hu = fabs(huber[i]), a = huber[i] < 0 && r > 0 ? 0 : fabs(r); s += a > hu ? hu * (2 * a - hu) : a * a; } return s; }
 void fields(const Head *h, const R *p, int n, R *out) { for (int i = 0; i < n; i++) out[i] = field(h, p + 3 * i); }
 void slopes(const Head *h, const R *p, int n, R *out) { const R e = .02; static const R K[4][3] = {{1, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, 1, 1}};
   for (int i = 0; i < n; i++) { R g[3] = {0, 0, 0}; for (int k = 0; k < 4; k++) { R q[3]; for (int c = 0; c < 3; c++) q[c] = p[3 * i + c] + e * K[k][c]; R v = field(h, q); for (int c = 0; c < 3; c++) g[c] += v * K[k][c]; } for (int c = 0; c < 3; c++) out[3 * i + c] = g[c] / (4 * e); } }

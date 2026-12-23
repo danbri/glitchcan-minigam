@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree
 from common import Target, normals
 from field import Field, lib, at
 REGIONS = ['eyes', 'nose', 'mouth', 'cheeks', 'jaw', 'brow', 'ears', 'scalp', 'neck']
-WEIGHT = np.array([4, 4, 4, 1.6, 1.4, 1.4, .5, .5, .4])
+WEIGHT = np.array([4, 4, 4, 1.6, 1.4, 1.4, .8, .5, .5])
 def region(p):
     x, y, w = p[:, 0], p[:, 1], np.abs(p[:, 2]); r = np.full(len(p), 7)
     r[(y < -100) & (x < -20)] = 8; r[(x < -100) & (y < -60)] = 8; r[(x > -60) & (y > 14) & (y < 45)] = 5; r[(x > -60) & (y <= 14) & (y > -95)] = 3; r[(y <= -80) & (x > -75) & ~((y < -128) | ((y < -100) & (x < -25)))] = 4
@@ -19,8 +19,9 @@ def rows(T, pose, count, seed):
     """Weights, field places and wanted values of the least squares."""
     P, N, W, r = cloud(T, pose, count, seed); k = W > .02; P, N, W, r = P[k], N[k], W[k], r[k]; g = np.random.default_rng(seed + 1); n = len(P); a = np.cross(N, np.eye(3)[np.argmin(np.abs(N), 1)]); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(N, a); e = .25; Z = np.zeros(n); out = []
     out.append((P[:, None].repeat(2, 1), np.c_[W, Z], Z, np.full(n, 1.0)))
-    for t in (a, b): out.append((np.stack([P + e * t, P - e * t], 1), np.c_[W, -W] * 2.5 / (2 * e), Z, np.full(n, .8)))
+    for t in (a, b): out.append((np.stack([P + e * t, P - e * t], 1), np.c_[W, -W] * 3.5 / (2 * e), Z, np.full(n, .8)))
     d = np.where(g.random(n) < .6, g.uniform(-5, 6, n), g.uniform(-10, 14, n)); q = P + d[:, None] * N; near, _ = cKDTree(P).query(q); v = np.sign(d) * near; ok = np.abs(near) > .8 * np.abs(d); w = .25 * W * ok / (1 + np.abs(d) * .4); out.append((q[:, None].repeat(2, 1), np.c_[w, Z], w * v, np.full(n, .3)))
+    free = np.c_[g.uniform(-185, 70, n), g.uniform(-240, 125, n), g.uniform(-110, 110, n)]; near, i = cKDTree(P).query(free); ok = (near > 3) & (((free - P[i]) * N[i]).sum(1) > .5 * near) & (free[:, 1] > -225); out.append((free[ok][:, None].repeat(2, 1), np.c_[np.full(ok.sum(), .3), Z[ok]], .3 * .6 * near[ok], np.full(ok.sum(), -.6))) # nothing may stand in the air
     p, c, y, h = [np.ascontiguousarray(np.concatenate([o[i] for o in out]), float) for i in range(4)]; return p, c, y, h
 def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
     """prior: numbers that the parameters stay near, with strength stay (shares of unit)."""
@@ -29,11 +30,17 @@ def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
         H.build(x, True); A = np.zeros((np_, np_)); b = np.zeros(np_); res = np.zeros(n); lib().normal(C.byref(H.c), np_, n, 2, at(p), at(c), at(y), at(hu), at(A), at(b), at(res))
         A = A * U[:, None] * U; b = b * U; s = n * stay / np_; A[np.diag_indices(np_)] += s; b += s * (x - prior) / U; live = ~H.dead; good = False
         for _ in range(7):
-            D = A[np.ix_(live, live)].copy(); q = np.diag_indices(len(D)); D[q] += lam * (D[q] + 1e-3 * n / np_); dx = np.zeros(np_); dx[live] = -np.linalg.solve(D, b[live]); dx = np.clip(dx, -6, 6) * U; z = limit(H, x + dx); H.build(z); now = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * (stay * ((z - prior) / U) ** 2).sum() / np_
+            on = live.copy(); z = x.copy()
+            for _ in range(3): # a number that wants to go over its limit goes to the limit, and the others are solved again
+                D = A[np.ix_(on, on)].copy(); q = np.diag_indices(len(D)); D[q] += lam * (D[q] + 1e-3 * n / np_); dx = np.zeros(np_); dx[on] = -np.linalg.solve(D, b[on]); want = x + np.clip(dx, -6, 6) * U; z = limit(H, want); over = np.abs(z - want) > 1e-9
+                if not (over & on).any(): break
+                on &= ~over
+            H.build(z); now = lib().cost(C.byref(H.c), n, 2, at(p), at(c), at(y), at(hu)) + n * (stay * ((z - prior) / U) ** 2).sum() / np_
             if now < best: good = True; break
             lam *= 5
-        if not good: H.build(x); log(it, 'no better step'); break
-        gain = 1 - now / best; x = z; best = now; lam = max(lam / 4, 1e-6); log(it, round(time.time() - t0), 's cost %.4f lam %.0e mean distance %.3f' % (now / n, lam, np.abs(res[:n // 4]).mean()), flush=True) if log is print else None
+        if not good:
+            H.build(x); log(it, 'no better step'); break
+        gain = 1 - now / best; x = z; best = now; lam = max(lam / 4, 1e-6); log(it, round(time.time() - t0), 's cost %.4f lam %.0e mean distance %.3f' % (now / n, lam, np.abs(res[:n // 5]).mean()), flush=True) if log is print else None
         if gain < 2e-4: break
     H.build(x); return best / n
 def limit(H, x):
@@ -41,9 +48,10 @@ def limit(H, x):
     for (key, i) in H.name:
         if key[0] == 'shapes' and key[2] == 'k': x[o] = np.clip(x[o], .3, 45)
         elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'e' and 3 <= i < 6: x[o] = max(1.2, abs(x[o]))
-        elif key[0] == 'bumps' and 3 <= i < 6: x[o] = np.clip(abs(x[o]), 1.3, 40)
+        elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'c' and i > 5: x[o] = max(1.2, abs(x[o]))
+        elif key[0] == 'bumps' and 3 <= i < 6: x[o] = np.clip(abs(x[o]), 1.6, 40)
         elif key[0] == 'bumps' and i == 9: r = min(x[o - 6:o - 3]); x[o] = np.clip(x[o], -.6 * r, .6 * r)
-        elif key[0].startswith('lids'): x[o] = max(.03, x[o]) if key[1] == 'fold' and i in (1, 3) else max(.15, x[o]) if key[1] == 'k' else x[o]
+        elif key[0].startswith('lids'): x[o] = max(.03, x[o]) if key[1] == 'fold' and i in (1, 3) else np.clip(x[o], .3, .8 if i else 6.) if key[1] == 'k' else x[o]
         elif key[0] == 'mouth' and i == 14: x[o] = max(.15, x[o])
         o += 1
     return x
@@ -69,5 +77,5 @@ if __name__ == '__main__':
     T = Target(sys.argv[1]); H = Field(sys.argv[2]); rounds = int(sys.argv[4]); more = int(sys.argv[5]) if len(sys.argv) > 5 else 0; count = int(sys.argv[6]) if len(sys.argv) > 6 else 12000
     if more: H = grow(H, T, more, len(H.data['bumps']) + 3)
     stay = np.full(len(H.x), 3e-4); stay[[k[0][0] == 'lids' and k[0][1] in ('up', 'low') for k in H.name]] = 30. # start.py measured the edges of the lids
-    solve(H, rows(T, 'rest', count, len(H.data['bumps'])), rounds, stay=stay); json.dump(H.write(), open(sys.argv[3], 'w'))
-    print(len(H.data['shapes']), 'shapes', len(H.data['bumps']), 'bumps', len(H.x) - H.dead.sum(), 'numbers'); [print('%-34s' % k, v) for k, v in report(H, T).items()]
+    H.x = limit(H, H.x); solve(H, rows(T, 'rest', count, len(H.data['bumps'])), rounds, stay=stay); json.dump(H.write(), open(sys.argv[3], 'w'))
+    print(len(H.data['shapes']), 'shapes', len(H.data['bumps']), 'bumps', len(H.x) - H.dead.sum(), 'numbers'); [print('%-34s' % k, *['%s %6.2f' % q for q in v.items()]) for k, v in report(H, T).items()]
