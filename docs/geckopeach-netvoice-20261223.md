@@ -11,7 +11,7 @@ The voice on the page is `x400`, the better network of the controller work (09:4
 1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 8.3e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **327 KB** (289 KB with gzip), largest difference 1.8 %, `ear` -0.2 +- 0.1 against 32 bit on V. [measured]
 2. **The sound is the same within the limit.** T20, `src/control-voice.js` minus the Python render, paired: **+1.1 +- 1.6** (67.2 and 66.1; limit 3.0). V: -4.4 +- 1.7. Words wrong on T20: 5.4 % and 4.0 % (+1.5 +- 1.3). [measured] This needed one repair (rule 10): before it, rule 3 failed with +4.1 +- 1.2. So T20 was scored two times for `x400`; the repair was chosen on V.
 3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **60 +- 3**, the live man of today 105 +- 4 (paired **-44.7 +- 3.4**, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 %. [measured, no value from a recording]
-4. **Stream:** @@STREAM@@ **iPhone, Safari, Android and a slow connection: not tested.**
+4. **Stream:** the first sound comes about 0.1 s after the press, 0.25 s on a new page with the files in the cache, 0.3 to 0.4 s with nothing in the cache (local server). No gap in 29 s of speech. The audio thread needs 20 to 24 % of one core. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
 5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
 6. **A fault in the networks, for the controller work:** 4 of the 22 outputs do not move at all, in `n400` and in `x400`. See "Dead outputs".
 
@@ -130,18 +130,21 @@ All its noise (/s/, /f/, /h/, the breath after /p t k/) is the simple noise sour
 This is a fault of the training, not of the port. It is a clear candidate for the high fault7 value (66 to 84, recording -44). The repair belongs to the controller work (for example a cost on raw values far from zero, or a start with the outputs in the middle). I did not test the effect.
 `x400` has the same fault: `asp`, `hf`, `fr` at -9 and `place` at 42 in all steps of T20, `fc` over 11,350 Hz. [measured]
 
-### Stream [measured, headless Chromium 1243, 390 x 844 with touch, 4 shared cores with a load of 12 to 16]
+### Stream (11:00 to 11:15 UTC) [measured, `x400`, headless Chromium 1243, 390 x 844 with touch, 4 shared cores with a load of 11]
 
-| | time from the press to the first sound (without the 42 ms of this machine's sound output) |
-|---|---|
-| new page, nothing in the cache (dictionary 3.3 MB, network, modules) | 567 to 1,348 ms (3 runs) |
-| new page, files in the cache | 426 and 446 ms (2 runs) |
-| next presses | 82 to 155 ms (n = 18) |
+Time from the press to the first sound (without the 42 ms of this machine's sound output):
 
-- Gaps in 29 s and 36 s of speech: 0. The network runs on the page's thread in pieces of 0.1 s of speech (about 7 ms of work each), at most 4 s ahead of the sound. It is 13 to 24 times faster than real time on one busy core.
-- Audio thread: 15 to 18 % of one core (from the system), 13 to 19 % by its own clock.
-- Memory: the page's script memory grows from 1 to 13 MB, most of it the dictionary. The whole page process: 156 MB before; 330 MB after 20 s with man 2; 321 MB with the present man.
-- Page thread made 4 times slower (`--throttle 4`; this does not slow the audio thread): passed, no gap in 29 s; first sound 134 to 223 ms, 872 ms on a new page with the cache. So the 0.5 s of rule 4 is not kept on such a slow page thread.
+| | normal, 2 runs | page thread made 4 times slower, 3 runs |
+|---|---|---|
+| new page, nothing in the cache (dictionary 3.3 MB, network, modules; the load starts when the voice is chosen) | 311 and 404 ms | 928 to 1,330 ms |
+| new page, files in the cache | 230 and 260 ms | 573 to 896 ms |
+| next presses | 90 to 162 ms (n = 10) | 210 to 600 ms (n = 15) |
+| gaps, in all presses and in 29 s of speech | 0 | 0 |
+
+- The network runs on the page's thread in pieces of 0.1 s of speech, at most 4 s ahead of the sound.
+- **A fault that the slow test found:** with the first version, 5 of 6 slow runs had gaps at a short or first text. Now the page measures its own speed and computes more speech before the start (20 pieces of spare time). After this: 0 of 3 runs with gaps. The price is a later start on a slow page thread, so the 0.5 s of rule 4 is not always kept there.
+- Audio thread: 23 to 24 % of one core (from the system), 20 to 21 % by its own clock. `n400` needed 15 to 18 %; the longer filters of `x400` cost the rest. The slow test does **not** slow the audio thread.
+- Memory: the page's script memory grows from 1 to 13 MB, most of it the dictionary. The whole page process after 20 s of speech: 330 MB with man 2, 324 MB with the present man, 156 MB with no voice.
 - **Not tested:** iPhone, iPad, Safari, Android, a real network, a phone that locks its screen. If a phone is too slow, the voice waits (silence) and does not break; it counts these gaps.
 
 ### Page
