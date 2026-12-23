@@ -235,3 +235,9 @@ In the first 4 ms after the release the recording has a click that is 4 to 12 dB
 Test as for `k8`: from text, four renders, compared with `k8`: taken if lower by more than 2 paired SE (or by R2) and words not over 2 points more. The better of `k8` and `k10` is the choice; then T20 one time.
 
 Test of the live click before its result was used: clicks made loud on purpose, page engine and Python agree within about 3 dB in 4 bands from -4 to +30 ms round the releases [measured, V].
+
+## 15. `k10`: clicks and 5,000 more steps: no gain (17:37 UTC) [measured, V, n = 20, mean of four renders]
+From text 37 +- 5, **+1.0 +- 1.4** against `k8` (10 of 20 lower; near6 -5, near9 -2, fault7 +1, utmos +10); against `y574` -4.6 +- 1.3. Recorded times +0 +- 2. Words wrong 1.3 % (`k8` 1.1, `y574` 0.5).
+R1 not clear, R2 not lower: **not taken.** The clicks learned only 1 to 3 dB of the 4 to 12 dB that are missing: a loss in dB with a random hiss of 3 ms prefers too little (the same fault as in §2). The code stays for a later round (it does nothing without `clicks` in the network file).
+
+**Choice of this round by V: `k8`** (17:37 UTC). Now T20, one time: from text by the page's code (mean of four renders, seeds 0 to 3, against `y574` the same) and with recorded times (gate). No choice follows from it.
