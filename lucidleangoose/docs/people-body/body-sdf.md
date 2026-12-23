@@ -136,3 +136,16 @@ Faults, not corrected:
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
 - The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
+
+## Muscles and tendons: first fit (2026-12-23, only on wip/body-layers, not in the app)
+
+Picture: `body-muscles-fit.jpg` (quick viewer, flat triangles). Script: `scripts/layers/body-muscles.mjs`. Same source as the bones; groups are told from place and shape.
+
+- 155 parts for the right side: 62 leg, 42 trunk and neck, 51 arm. The left side is the mirror. Each point follows the maps of the bones near it (weight 1/(d + 12 mm)^4).
+- Volume of one side: leg 6.0 l (source 6.9), trunk 1.8 l (2.4), arm 1.5 l (1.8).
+- Under the skin of `ana-suit.bin` (f86a0165) it FAILS: 75 of 91 tested parts of the right side come out, 27 of them by 16 mm or more (the limit of that field).
+  The source is a more muscular person. Muscles of the hand and lower forearm count too, but that skin has no hand.
+- Missing in the source file: the broad muscle of the lower back (latissimus), so ribs show there. Red sheets in front of the ankle come from closing open tendon ends with a fan.
+
+Next: 1. make the muscles thinner between bone and skin, all layers in proportion, at least 4 mm under the skin. 2. bake each group as its own field,
+right side only. 3. carry the fields with tetrahedra that follow the bones, as the head skin does. 4. one part node for each group, pale matt colours.
