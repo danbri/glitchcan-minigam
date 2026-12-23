@@ -50,3 +50,4 @@ Stopped at 20:46 UTC. Both second halves now have the rate 0.0004 (constants 0.0
 J1 after the second half: loss 4.481 (first state 4.469), 0.49 dB for each dB, error 1.47 dB. No gain, so **the first state (6,000 steps) is used**, and J0 has the same.
 The limit of 0.7 was a bad idea: the network makes a part of the level from the phones alone, so also a perfect follower has less than 1 here. The better number is the error of the level: 60 training sentences, 2.03 dB with input 0, **0.85 dB** with factor 1 (the network of `vary`: 2.63 and 1.57).
 Factor of the calibration (training sentences only): least error at **1.14** (`vary`: 1.45) (21:31 UTC).
+**The page's code and Python agree for J1 with the level input** (21:39 UTC) [measured, V, 20 sentences, 4,945 steps; `port/dump.py`, `port/same-tracks.mjs`]: largest difference 1.2e-6 of the range with 32-bit weights, 0.04 (ln level of one pulse) with 8 bits: the same as for `k8`.
