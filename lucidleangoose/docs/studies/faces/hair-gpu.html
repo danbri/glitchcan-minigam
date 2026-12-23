@@ -5,8 +5,8 @@
 <canvas id="c" aria-label="The hair of Ana, drawn with WebGPU"></canvas><p id="says" role="status">Loading…</p>
 <script type="module">
 import { Face, unpack } from './face.js?v=13'
-import { Field } from './hair.js?v=17'
-import { GpuHair } from './hair-gpu.js?v=13'
+import { Field } from './hair.js?v=18'
+import { GpuHair } from './hair-gpu.js?v=14'
 // A check page: the strands of hair-gpu.js on a plain head. ?level=near|middle|far|phone  ?samples=1 (hashed alpha)  ?yaw=  ?wind=
 const q = new URLSearchParams(location.search), says = document.querySelector('#says'), canvas = document.querySelector('#c'), get = async f => (await fetch(f)).arrayBuffer(), n = (k, d) => +(q.get(k) ?? d)
 try {
