@@ -208,7 +208,7 @@ The 3 mm rule did not change. A finger pad that gives way under force can be a l
 
 ## Lessons from the old teacher (run 51251521576, 40 minutes, 2 seeds)
 
-The copy is weak in the hard sets. Corrected later on the same day: the first text said "the copy works", from a mean over six sets, and that mean hid the weak sets (see "Why the copy of the new teacher was weak"). Practice wins, 100 cases: 30 and 21 %, the script with its own eyes 54 %. Mean over the six sets: seed 1 is 1.5 points under the script (95 % interval -7.5 to +4.5), seed 2 is 17.8 points under it. No falls.
+The copy is weak. Corrected later on the same day: the first text said "the copy works", from a mean over six sets, and that mean hid the weak sets (see "Why the copy of the new teacher was weak"). Practice wins, 100 cases: 30 and 21 %, the script with its own eyes 54 %. Mean over the six sets: seed 1 is 1.5 points under the script (95 % interval -7.5 to +4.5), seed 2 is 17.8 points under it. No falls.
 She copied the bad wrist too: in the hold, forearm or wrist beyond 80 % for 97 and 87 % of the time. So these networks are not the start of the practice.
 
 Lessons from the new teacher: run 51262521535.
