@@ -17,6 +17,7 @@ import { linPhase, minPhase, noiseBands } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
+const NOISES = new Set('asp hf fr fout n0 n1 n2 n3 n4'.split(' '))
 const TAPS = { eq: 512, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
 const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
@@ -292,8 +293,17 @@ export class Utterance {
   }
 }
 
+// The effort of the voice at time t of a sentence: ln of the pulse strength over what the network gives. Straight lines through the knots.
+function effort({ t: T, v }, t) {
+  if (t <= T[0]) return v[0]
+  for (let i = 1; i < T.length; i++) if (t < T[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (t - T[i - 1])) / (T[i] - T[i - 1])
+  return v[T.length - 1]
+}
+
 // Sentences on one time line -> the control format of src/control-voice.js, in pieces.
 // sentences: [{ at, gci, ...the inputs of Utterance }], at = start on the time line in whole steps, gci on the time line.
+// Optional: level: { t, v, rd, noise } = the effort of the voice (more lung pressure): times (s, in the sentence), ln strength; for each unit of it the raw Rd of the pulse
+// moves by rd (a stronger pulse closes faster: a flatter spectrum) and the ln gain of the noises by noise. Record: research/natural-20261222/vary/README.md.
 export class NetScore {
   constructor(model, sentences, total, gci, fs = 48000) {
     this.model = model
@@ -342,10 +352,16 @@ export class NetScore {
       const r = this.prev && (k < 0 || k >= this.u.n) ? this.prev : this.u.raw(clip(k, 0, this.u.n - 1))
       this.at.forEach((j, a) => (tracks[a * count + c] = j === j16 ? (model.value(j, r[j]) + 0.5) / model.head.voice.sections : model.value(j, r[j])))
       const p = this.prev || r
+      const L = this.S[this.s].level
+      if (L) {
+        const d = L.noise * effort(L, k * STEP)
+        this.names.forEach((n, a) => { if (NOISES.has(n)) tracks[a * count + c] += d })
+      }
       while (this.pulse < this.gci.length && (this.gci[this.pulse] <= i * STEP || i === this.total - 1)) {
         const f = clip(this.gci[this.pulse] / STEP - (i - 1), 0, 1)
-        const rd = p[20] + f * (r[20] - p[20])
-        const la = p[21] + f * (r[21] - p[21])
+        const e = L ? effort(L, this.gci[this.pulse] - this.S[this.s].at * STEP) : 0
+        const rd = p[20] + f * (r[20] - p[20]) + (L ? L.rd * e : 0)
+        const la = p[21] + f * (r[21] - p[21]) + e
         Rd.push(model.value(20, rd))
         logA.push(la)
         const g = this.gci

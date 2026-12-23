@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-vary` (from `wip/geckopeach-r3-melody` with master merged). Voice "man 2 (trial)", network `y574`. No person has listened, if the text does not say so.
 Reason: `../../controller-20261223/measure2/README.md` section 7: vowel levels 2.9 dB (person 4.9), phone lengths 0.33 (0.39), pitch speed 18.6 semitones/s (22.1), period change 0.52 % (0.69).
 
-## Rules, written before any result (15:50 UTC)
+## Rules, written before any result (15:44 UTC)
 
 1. **Sentences.** Models: `bdl` sentences with `split` = train (a0001 to b0450, 826 sentences). Tests of the models: 5 folds by sentence, so each number is for sentences not seen. Choices: V (20) and M (`../melody/texts-m.json`, 50 texts). T20 one time at the end. b0451 to b0539 and `join/texts-e.json` are not used.
 2. **Question of part A.** For level, length and pitch: how much of the variance (a) is the phone itself, (b) can be predicted from the text, in steps (stress; word class; place in the phrase; neighbours; all), (c) is a slow movement over the phrase that the text does not give, (d) is not predictable.
