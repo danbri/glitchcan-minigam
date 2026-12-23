@@ -20,5 +20,5 @@ export const HANDS = {
   straight: { index: [0, 0, 0, 0], middle: [0, 0, 0, 0], ring: [0, 0, 0, 0], little: [0, 0, 0, 0], thumb: [0, 0, 0, 0] },
   relaxed: { index: [3, 20, 26, 12], middle: [0, 25, 30, 14], ring: [-4, 29, 32, 15], little: [-10, 32, 32, 16], thumb: [-14, 6, 12, 16] },
   open: { index: [9, 0, 4, 2], middle: [1, 0, 4, 2], ring: [-7, 2, 4, 2], little: [-17, 4, 5, 2], thumb: [6, -4, 2, 0] },
-  fist: { index: [0, 78, 92, 52], middle: [0, 82, 95, 54], ring: [-1, 84, 95, 54], little: [-3, 84, 92, 52], thumb: [36, 1, 60, 37] },
+  fist: { index: [0, 80, 102, 62], middle: [0, 84, 102, 62], ring: [-1, 86, 102, 60], little: [-3, 86, 98, 58], thumb: [23, 8, 33, 75] },
 }
