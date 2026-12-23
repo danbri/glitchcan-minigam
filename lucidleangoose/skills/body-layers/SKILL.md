@@ -6,19 +6,21 @@ description: Work on the inside of Ana, and of a new body, in Lucid Goose (lucid
 
 Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, muscles, tissue volume, quiet shape, organs) and `docs/one-platform.md` (who owns what). Rules for whole bodies and garments: the skill `person-bodies`.
 
-## Where each part is (2026-12-23, after build C)
+## Where each part is (2026-12-23, before build E)
 | Part | Where |
 |---|---|
 | Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
 | Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
-| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
-| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, breathing, veins, nerves | not made |
+| Skin and underwear of the body, fat (`suit-body.js`, `scripts/sdf-body/fat.mjs`), one breath for all layers (`breathing.js`), join of muscles and skin (`skin-join.js`, `join-*`, `mend-check.py`) | **branch** `wip/ana-skin-e`, for build E |
+| Table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Arteries, veins, nerves | plan only: [vessels-nerves.md](../../docs/people-body/vessels-nerves.md) |
+| Coat and boots | not made |
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
-- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (gate in `person-bodies`). Bones, muscle, sinew, and the head and neck are free.
-- In the normal app plain underwear is drawn wherever skin or fat of the body shows. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
+- In a shipped app (`SHIPPED=1`) plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`). In development, also on the site, it is a garment as any other (owner's decision, 23 December 2026). In a shipped app no operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in a shipped app"). Without it the body is shown at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -67,7 +69,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
 - The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
 - Muscles are in the app since build C. A new part of the inside goes in only after its picture is approved.
-- A half-and-half view uses the plain suit. The old shirt and trousers are too small for this body.
+- A half-and-half view uses her skin with the underwear. The old shirt and trousers are too small for this body.
 
 ## Bake of head and bones
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face, also after a change of age or eye width: copy these from `docs/studies/faces/head.js` into `scripts/layers/ana-face.mjs` first. The app stops with a message when the bake is old (more than 0.5 mm away), and then bones and organs do not open. Only a run of the app shows it; the bake itself says all is well. After it: the bones, then `organs.py` (the brain fits in the skull). The line "edges of the cage that jump in the texture" must say 0.
@@ -89,10 +91,18 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 | A mask that frightens people | brows, eyes and gums beside bare bone | brows go with the skin; eyes and gums only with their own layer |
 | Holes in the shoulder blade | the bone is thinner than a cell | cell 1 mm and `thin: 0.0012` in `bone-field.mjs` |
 | Foot bones through the shoe | the ankle of the solver is 82 mm above the floor, too low for a shoe with a heel | a second form of the foot (`shod`), drawn while the shoes are on |
-| Muscles through the trousers | old clothes are too small for the body of 72 kg | plain suit, or clothes fitted by script |
+| Muscles through the trousers | old clothes are too small for the body of 72 kg | clothes fitted by script |
 | Bones and organs do not open | the face changed, the bake did not; or the bake had its own old settings | `ana-face.mjs`, bake again, open the layer in the app |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
+
+- **Two surfaces at a join.** A fade with a pattern of points between two surfaces shows points, never a soft change. Give each place one owner, end one surface at a clean line, put its last points on the other surface, and let the same bones carry both there. Then compare the material of both sides in numbers.
+- **A hole is not always a missing piece.** Dump the placed corners from the GPU and compare them with the rest: turned normals and turned tetrahedra show at once. For holes at the outline, write down every prism on one ray, with the distance at its start and end: the prism where the sign changes and nothing is hit names the cause.
+- **Tests in Node do not start the built app.** An import circle in which a module reads a constant before it is made stopped the built app while 1,767 tests passed. Shared constants live in modules that import nothing (`breath-reach.js`, `body-joins.js`); `tests/ana-imports.test.js` and `scripts/start-built.mjs` check it.
+
+- **A lock on one switch is no lock.** Each operation of a layer, on it and on its neighbours, is another way to take it away. Put the rule where all routes pass, and let the test read the table of operations.
+- **Signs in shader text.** A negative number after a minus gives `x--15.`. Chromium accepts it, another browser can refuse the whole shader. Write `x-(${N})`; `tests/ana-shader-text.test.js` looks at the finished texts (`scripts/ana-shaders.mjs`).
+- **Look at the view that a person gets.** All pictures of the skin were made with one layer off by hand (a grey suit that is out of the app since 23 December 2026, the owner's decision), so nobody saw that the button "Skin" showed that layer. Check the state after a tap on each quick view.
 
 ## Test
 - A frame time means nothing on this machine: the player skips pictures while it is busy. Read the CPU time of the browser's GPU process (`/proc/<pid>/stat`) round one submitted picture, three rounds, and compare with the mesh in the same run.
@@ -106,8 +116,24 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
 3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
 4. Time: two rounds take 6.3 ms for 1/60 s on the server processor that needed 8.5 before (goal: less than 8). Not measured on a phone, a headset or the GPU. Fewer cells for phones.
-5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
+5. A second body with the same script. Coat and boots. Then arteries, veins and nerves, as planned.
 6. The owner decides about the held files.
+
+## A new layer of the body
+- `prepare()` makes shaders and loads files, only for the layers of this list. `show()` changes what is drawn. In the other order the page stops.
+- A layer that is not seen costs nothing: no pass, no compute, no upload. Test it with the list that a person starts with.
+- `planOf()` in `src/engine/person-layers.js` is the one place that says which stored form (skin, fat, underwear) loads, is drawn and gives the shadow. A new form gets an entry there and a line in the test "dressed: no form of her body loads, runs or gives a shadow" (`tests/ana-speed.test.js`).
+- Shaders of the usual, dressed picture get nothing for a new layer: no `discard` (it stops the early depth test of a phone) and no more noise. Write such a line only for the layered pipeline (`out === DIRECT ? '' : ...` in `ana/skin.js`), or behind `P.whole.x`, which is 1 only when her body skin shows.
+- In a brick without numbers `bricksAt()` gives the whole band, but the surface can be one cell away. A march must step one cell there, not the band. `scripts/sdf-body/march-check.mjs` counts the rays that are lost.
+- Look first if a layer can use the data of its neighbour. The fat is the cage and the bricks of the skin with one more number for each point; its cut side needs no mesh.
+- In one tetrahedron of the cage the way from the world to the rest pose is linear. So a plane in the rest pose cuts exactly there, and the ray needs one division to find it.
+- Take the flat ends of a layer (neck line, forearm) as planes of the same kind as a cut. Then the ends are closed.
+- A garment over cut flesh must be cut in the same plane, or it hangs in the air.
+
+## Breath (2026-12-23)
+- One clock and one amount for all layers. Two clocks drift, and the skin goes through the shirt.
+- Set the size by the volume that the skin gains, because tissue keeps its volume. A movement that looked right on bones gave three times too much air at the skin.
+- Add the breath last, after a form is found again from distance functions, or the search takes it back.
 
 ## Join of muscles and skin form (2026-12-23)
 - Muscles and skin form must be of the same body. Check the form first: muscles outside the skin at rest mean two different forms, not a fault of the join.
@@ -116,6 +142,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - In software WebGPU the tissue worker needs seconds for a step, so a picture taken right after a quick movement shows an old shape. Judge tissue in motion with the solver in Node (`muscles-posed.mjs`, `APP=<file>`).
 - Many call sites of a long distance function make a shader slow to compile (36 s against 11 s in software). Put the call in a loop.
 - The nearest bone is not always the bone that carries a muscle (`ownLimb` in `body-muscles.mjs`). List the points that a repair moves by more than 40 mm: they show a wrong bone, and a repair hides it.
+- A broad muscle from the trunk to a limb must not follow the nearest bone: all the stretch goes into the cells at the joint. Give each corner its share of the way of the far end, and corners of its own (`broad-back.js`, check `back-check.mjs`). Name the muscle of each bad cell before you blame one: the cells that stayed turned over were in the shoulder, not in the broad back.
 - `move` is a reserved word in WGSL.
 - With 4 samples for each point, give the ray of a small cell its start with `@interpolate(perspective,centroid)`. From the middle of the point it misses, and the cell borders show as dark dashes when the figure is small. Look at every new layer at 150 points high, as on a phone.
 - Check that a test pose is possible (distance of the joints) before you work on its faults. A finer mesh in a fold made the contact worse, not better.
