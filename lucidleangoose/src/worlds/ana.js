@@ -119,13 +119,14 @@ export async function anaWorld(canvas, host, q, route, world) {
   const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
   // Muscles, tendons and fascia below the head: only with ?dev=muscles in the address until the pictures are approved.
   const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin'] && new URLSearchParams(location.search).get('dev') === 'muscles'
-  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part', ...(ANA_FILES['ana-organs.bin'] ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}) } : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  const bodyOrgans = bodyBones && !!ANA_FILES['ana-organs.bin'] // simple shapes of our own, scripts/layers/organs.py
+  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part' } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {
-    const at = (id) => list?.find((l) => l.id === id), flesh = bodyMuscles && list && ['sinew', 'muscles', ...ORGANS, ...LAYER_PARTS.map((p) => p.id)].some((id) => clearOf(list)[id] > 0), need = headBones && (at('bones')?.clear > 0 || flesh) && (at('skin').clear < 1 || !!at('skin').ops.cut)
+    const at = (id) => list?.find((l) => l.id === id), flesh = list && [...(bodyMuscles ? ['sinew', 'muscles', ...LAYER_PARTS.map((p) => p.id)] : []), ...(bodyOrgans ? ORGANS : [])].some((id) => clearOf(list)[id] > 0), need = headBones && (at('bones')?.clear > 0 || flesh) && (at('skin').clear < 1 || !!at('skin').ops.cut)
     if (bodyBones && need && !ana.layers.bodyBones) await ana.layers.bones()
-    if (need && flesh && !ana.layers.bodyMuscles) await ana.layers.muscles()
+    if (need && flesh && !ana.layers.bodyMuscles) await ana.layers.muscles({ muscles: bodyMuscles })
     if (need && !ana.layers.shows.field) { await ana.layers.set('field', 1); ownField = true } else if (!need && ownField) { ownField = false; await ana.layers.set('field', 0) }
   }
   // On phones and headsets the start look is only a tone in the usual picture. With changed layers it stays that tone, so that nothing jumps; light through and contact shade need the whole look.

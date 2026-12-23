@@ -62,7 +62,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, now.rest) },
       get bodyBones() { return inner },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles() { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, what) },
       get bodyMuscles() { return flesh },
       get tissue() { return bare?.tissue ?? null },
     },
