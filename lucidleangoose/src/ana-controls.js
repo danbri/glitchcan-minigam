@@ -13,6 +13,15 @@ export function setupAna(player, { live, setView }) {
   let slow = 0
   const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
   let looked = 0
+  // The list of layers lies over the picture, is not clear, and on a phone goes from side to side down to the end: nothing under it needs to be drawn. 2 % and its round corners stay.
+  const sheet = () => document.getElementById('person-layers')
+  let covered = 1
+  function cover() {
+    const r = sheet()?.getBoundingClientRect(), c = player.canvas.getBoundingClientRect()
+    covered = r?.height && c.height && r.left <= c.left + 1 && r.right >= c.right - 1 && r.bottom >= c.bottom - 1 ? Math.min(1, (r.top - c.top) / c.height + Math.max(0.02, 18 / c.height)) : 1
+    player.stillFrame = null // a still picture is drawn again
+  }
+  const watch = globalThis.ResizeObserver && new ResizeObserver(cover); let watched = null
   function measure() {
     const now = performance.now(); if (now - looked < 200 || player.immersive || document.querySelector('#node-editor[open]')) return // the picture is in the editor
     looked = now
@@ -72,6 +81,9 @@ export function setupAna(player, { live, setView }) {
     if (!route) return
     build()
     route.onLoading = busy
+    if (watch && watched !== sheet()) { watched = sheet(); if (watched) { watch.observe(watched); watch.observe(player.canvas) } }
+    // The share of the height, from the top, that must be drawn. All of it for a picture that somebody keeps, in a headset, in the editor and for another size than that of the page.
+    route.cover = (w, h) => (covered >= 1 || route.whole || player.immersive || !watched || watched.hidden || w !== player.canvas.width || h !== player.canvas.height || !player.canvas.isConnected || document.querySelector('#node-editor[open]') ? 1 : covered)
     route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
