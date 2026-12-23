@@ -1,7 +1,7 @@
 """Train the three small networks (pause, length, pitch) and make the bank of real deviations.   python3 train.py [--cv] <out.pkl>     (in the scratch folder)
 T20 and V are not in the training. The deviations of the bank come from networks that did not see the sentence (8 folds), so they are not too small."""
 import os; os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
-import sys, json, pickle, argparse, time, numpy as np, jax, jax.numpy as jnp, optax
+import base64, sys, json, pickle, argparse, time, numpy as np, jax, jax.numpy as jnp, optax
 def init(rng, n, h, m): return dict(a=jnp.asarray(rng.normal(size=(n, h)) / n ** .5, jnp.float32), ab=jnp.zeros(h), b=jnp.asarray(rng.normal(size=(h, h)) / h ** .5, jnp.float32), bb=jnp.zeros(h), o=jnp.zeros((h, m)), l=jnp.zeros((n, m)), ob=jnp.zeros(m))
 def fwd(w, x, key=None, p=0.):
     d = lambda v, k, q: v if key is None else v * jax.random.bernoulli(k, 1 - q, v.shape) / (1 - q)
@@ -32,7 +32,7 @@ def tables(F, P, I):
         j = np.where(p['pause'][:-1] > 0)[0]
         if len(j): D['plen'][0].append(np.array(f['pause'], np.float32)[j]); D['plen'][1].append(np.log(p['pause'][j] / .1)[:, None]); D['plen'][2].append(np.ones((len(j), 1))); D['plen'][3].append(np.full(len(j), n))
     return {k: [np.concatenate(v) for v in d] for k, d in D.items()}
-HP = dict(dur=dict(h=48, ep=40, wd=.05, p=.3), f0=dict(h=32, ep=40, wd=.1, p=.3), pause=dict(h=16, ep=40, wd=.1, p=.3, kind='bce'), plen=dict(h=8, ep=60, wd=.3, p=.3))
+HP = dict(dur=dict(h=48, ep=40, wd=.05, p=.2, lr=.008), f0=dict(h=32, ep=80, wd=.05, p=.3), pause=dict(h=16, ep=40, wd=1., p=.5, kind='bce'), plen=dict(h=8, ep=60, wd=.3, p=.3))
 def oof(T, hp, folds=8, seeds=1):
     X, Y, W, G = T; o = np.zeros_like(Y, dtype=float)
     for k in range(folds):
@@ -44,9 +44,28 @@ def report(k, T, q):
     if k == 'pause':
         pr = 1 / (1 + np.exp(-q)); ll = -np.mean(np.log(np.where(Y > 0, pr, 1 - pr))); b = Y.mean(); return 'log loss %.4f (constant %.4f)  at 0.5: said %d, true %d, both %d' % (ll, -(b * np.log(b) + (1 - b) * np.log(1 - b)), (pr > .5).sum(), Y.sum(), ((pr > .5) & (Y > 0)).sum())
     m = (Y * W).sum(0) / W.sum(0); return 'R2 %s  RMS %.3f' % (np.round(1 - ((Y - q) ** 2 * W).sum(0) / ((Y - m) ** 2 * W).sum(0), 3), np.sqrt(((Y - q) ** 2 * W).sum() / W.sum()))
+def b64(a): return base64.b64encode(np.asarray(a, np.int8).tobytes()).decode()
+def quant(w): s = np.maximum(np.abs(w).max(0), 1e-6) / 127; return dict(n=w.shape[0], m=w.shape[1], s=[float('%.5g' % v) for v in s], d=b64(np.round(w / s)))
+def unquant(q): return (np.frombuffer(base64.b64decode(q['d']), np.int8).reshape(q['n'], q['m']) * np.array(q['s'])).astype(np.float32)
+def pack(nets): return [{k: quant(w[k]) if w[k].ndim == 2 else [float('%.5g' % v) for v in w[k]] for k in w} for w in nets]
+def run(q, x): return np.mean([np.asarray(fwd({k: jnp.asarray(unquant(v) if isinstance(v, dict) else v, jnp.float32) for k, v in w.items()}, jnp.asarray(x, jnp.float32))) for w in q], 0)
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--cv', action='store_true'); a = a.parse_args(); F, P, I, va = load(); T = tables(F, P, I); print({k: v[0].shape for k, v in T.items()}, flush=True)
+    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--cv', action='store_true'); a = a.parse_args(); a_out = a.out; F, P, I, va = load(); T = tables(F, P, I); print({k: v[0].shape for k, v in T.items()}, flush=True)
     if a.cv:
         from itertools import product
         for k, g in dict(dur=[dict(h=h, ep=e, wd=w, p=p) for h, e, w, p in ((32, 20, .05, .3), (48, 40, .05, .3), (64, 40, .3, .4), (32, 40, 1., .3), (64, 20, 1., .5))], f0=[dict(h=h, ep=e, wd=w, p=p) for h, e, w, p in ((24, 20, .1, .3), (32, 40, .1, .3), (32, 40, 1., .5), (24, 20, 1., .5), (16, 60, 3., .5))], pause=[dict(h=h, ep=e, wd=w, p=p, kind='bce') for h, e, w, p in ((16, 20, .1, .3), (16, 40, 1., .5), (8, 20, 3., .5))], plen=[dict(h=8, ep=e, wd=w, p=p) for e, w, p in ((60, .3, .3), (100, 3., .5), (30, 1., .5))]).items():
             for hp in g: t = time.time(); print(k, hp, report(k, T[k], oof(T[k], hp, 5)), '%.0f s' % (time.time() - t), flush=True)
+        sys.exit()
+    Q = {k: oof(T[k], HP[k]) for k in ('dur', 'f0')}; [print(k, report(k, T[k], Q[k]), flush=True) for k in Q]; pickle.dump(Q, open('oof.pkl', 'wb'))
+    nets = {k: pack([fit(*T[k][:3], seed=100 + s, **HP[k]) for s in range(2 if k in ('dur', 'f0') else 3)]) for k in HP}; print('trained', flush=True)
+    # the bank: for each real syllable the mean deviation of the length before, in and after the vowel, and of the four pitch values
+    R = []; ed = (T['dur'][1] - Q['dur'])[:, 0]; ef = T['f0'][1] - Q['f0']; a = b = 0; S = json.load(open('sig.json')); G = []; L = []
+    for i in I:
+        f = F[i]; role = np.array([p['role'] for p in f['ph']]); e = ed[a:a + len(role)]; a += len(role); n = len(f['syl']); L.append(n); G += S[i]
+        for k, s in enumerate(f['syl']): j = np.array(s['ph']); R.append([e[j[role[j] == r]].mean() if (role[j] == r).any() else 0. for r in range(3)] + list(ef[b + k]))
+        b += n
+    R = np.clip(np.array(R), [-2.5] * 3 + [-2.2] * 4, [2.5] * 3 + [2.2] * 4); G = np.array(G); s = np.abs(R).max(0) / 127; print('bank', R.shape, G.shape, 'sd', R.std(0).round(3), 'mean', R.mean(0).round(3))
+    q = T['plen']; pl = float((q[1][:, 0] - oof(q, HP['plen'])[:, 0]).std())
+    out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(G)), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[1., 1.]))
+    json.dump(out, open(a_out, 'w')); print(os.path.getsize(a_out), 'bytes')
+    i = I[0]; json.dump({k: dict(x=T[k][0][:12].tolist(), y=run(nets[k], T[k][0][:12]).tolist()) for k in nets}, open(a_out.replace('.json', '-test.json'), 'w'))

@@ -116,3 +116,116 @@ export function pauseFeatures(words) {
   }
   return o
 }
+
+// ---------- small numeric parts ----------
+const b64 = (s) => { const b = atob(s), a = new Int8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a }
+// a matrix [n rows, m columns] as one signed byte for each value, one scale for each column
+function mat(q) { const d = b64(q.d), w = new Float64Array(d.length); for (let i = 0; i < d.length; i++) w[i] = d[i] * q.s[i % q.m]; return { n: q.n, m: q.m, w } }
+function mul(x, M, o) { for (let i = 0; i < M.n; i++) { const v = x[i]; if (v) for (let j = 0, k = i * M.m; j < M.m; j++, k++) o[j] += v * M.w[k] } return o }
+export class Net {
+  constructor(q) { this.w = q.map((w) => ({ a: mat(w.a), b: mat(w.b), o: mat(w.o), l: mat(w.l), ab: w.ab, bb: w.bb, ob: w.ob })) }
+  run(x) {
+    const y = new Float64Array(this.w[0].ob.length)
+    for (const w of this.w) {
+      const h = mul(x, w.a, Float64Array.from(w.ab)).map(Math.tanh), g = mul(h, w.b, Float64Array.from(w.bb)).map(Math.tanh)
+      for (let i = 0; i < h.length; i++) h[i] += g[i]
+      const o = mul(x, w.l, mul(h, w.o, Float64Array.from(w.ob)))
+      for (let i = 0; i < y.length; i++) y[i] += o[i] / this.w.length
+    }
+    return y
+  }
+}
+export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
+export const RIME = [0.04, 0.35, 0.65, 0.96]
+const LEAD = 0.0475, TAIL = 0.0575, GAP = 0.45
+
+// What must agree between a syllable of the text and a real syllable of the bank.
+export function signature(A) {
+  const { syl, ph, words } = A
+  return syl.map((s, i) => {
+    const [a, b] = s.pp, v = s.v >= 0 ? ph[s.v].p : ''
+    return [s.acc, +(s.stress === 1), words[s.w].func, s.brk, Math.min(3, i - a), Math.min(3, b - i), +(i === syl.length - 1), +(s.k === s.S - 1), +GROUPS[0].has(v), +s.ph.some((j) => ph[j].role === 0), +s.ph.some((j) => ph[j].role === 2), +(a === 0)]
+  })
+}
+const COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
+
+export class Prosody {
+  constructor(q) {
+    this.q = q
+    for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
+    const B = q.bank, r = b64(B.r), g = b64(B.g)
+    this.n = B.len.reduce((a, b) => a + b, 0)
+    this.R = (j, c) => (r[j * 7 + c] * B.s[c])
+    this.G = (j, c) => g[j * COST.length + c]
+    this.sent = []
+    B.len.forEach((n, i) => { for (let k = 0; k < n; k++) this.sent.push(i) })
+  }
+  // The real syllables whose deviations are used: the cheapest path through the bank (whole phrases where they fit).
+  donors(sig, rand) {
+    const n = sig.length, m = this.n, pr = this.q.choice, noise = this.q.bank.len.map(() => rand() * pr.noise), back = []
+    let C = null
+    for (let i = 0; i < n; i++) {
+      const c = new Float64Array(m), bk = new Int32Array(m).fill(-1)
+      let best = 0
+      if (C) { for (let j = 1; j < m; j++) if (C[j] < C[best]) best = j }
+      for (let j = 0; j < m; j++) {
+        let t = noise[this.sent[j]]
+        for (let k = 0; k < COST.length; k++) t += COST[k] * Math.abs(sig[i][k] - this.G(j, k)) * (k === 4 || k === 5 ? 1 : 1)
+        if (C) {
+          // go on in the same sentence, or jump (a jump inside a phrase costs more, and pays for the step of the pitch)
+          const go = j > 0 && this.sent[j - 1] === this.sent[j] ? C[j - 1] : Infinity, start = sig[i][4] === 0
+          const jump = C[best] + (start ? 0.5 : pr.jump) + pr.step * Math.abs(this.R(best, 6) - this.R(j, 3))
+          if (go <= jump) { c[j] = t + go; bk[j] = j - 1 } else { c[j] = t + jump; bk[j] = best }
+        } else c[j] = t
+      }
+      C = c; back.push(bk)
+    }
+    let j = 0
+    for (let k = 1; k < m; k++) if (C[k] < C[j]) j = k
+    const o = new Array(n)
+    for (let i = n - 1; i >= 0; i--) { o[i] = j; j = back[i][j] }
+    return o
+  }
+  breaks(words) {
+    const X = pauseFeatures(words), o = words.map(() => 0)
+    X.forEach((x, i) => { if (this.pause.run(x)[0] > this.q.choice.pause) o[i] = 1 })
+    return o
+  }
+  // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch]), breaks
+  one(words, opts = {}) {
+    const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf] = opts.spread || q.choice.spread
+    const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
+    const don = this.donors(signature(A), rand)
+    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    let t = LEAD
+    const phones = ph.map((p, i) => {
+      const o = { p: p.p, t0: t, t1: (t += Math.max(0.02, len[i])) }
+      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(0.05, 0.1 * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
+      return o
+    })
+    const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
+    const knots = []
+    pitchFeatures(A, sdur).forEach((x, k) => {
+      const s = syl[k], y = this.f0.run(x), v = s.v >= 0 ? s.v : s.ph[0]
+      let e = v
+      while (e + 1 <= s.ph[s.ph.length - 1] && SON.has(ph[e + 1].p)) e++
+      const a = phones[v].t0, b = phones[e].t1
+      RIME.forEach((f, j) => knots.push([a + (b - a) * f, 3 * (y[j] + sf * this.R(don[k], 3 + j))]))
+    })
+    return { phones, dur, breaks: br, knots, donors: don, rand, ...this.pulses(phones, knots, dur, rand, opts) }
+  }
+  say(words, opts = {}) {
+    const out = { phones: [], pulses: [], breaks: [], dur: 0 }
+    let from = 0, at = 0
+    words.forEach((w, i) => {
+      if (!/[.?!]/.test(w.end) && i < words.length - 1) return
+      const r = this.one(words.slice(from, i + 1), opts), last = out.pulses[out.pulses.length - 1] ?? -1
+      for (const p of r.phones) out.phones.push({ p: p.p, t0: p.t0 + at, t1: p.t1 + at })
+      for (const g of r.pulses) if (g + at > last + 0.004) out.pulses.push(g + at)
+      out.breaks.push(...r.breaks.slice(0, -1), 1)
+      out.dur = at + r.dur; at = out.dur + GAP - LEAD - TAIL; from = i + 1
+    })
+    return out
+  }
+}
