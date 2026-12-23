@@ -155,7 +155,8 @@ impl Sim {
         for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
         let c = &k.r[CHEST]; let hang = (0.6 * libm::atan2(c[0][1], c[1][1])).clamp(0.0, 0.9); // the free arm hangs when the trunk bends
         const DAMP: [f64; 10] = [6.0, 6.0, 2.0, 3.0, 0.4, 0.3, 0.3, 0.012, 0.012, 0.015]; for j in 0..10 { t[ARM + j] -= p[13] * DAMP[j] * self.qd[6 + ARM + j]; if j < 4 { t[LARM + j] -= p[13] * DAMP[j] * self.qd[6 + LARM + j] + 8.0 * (self.q[LARM + j] - [hang, 0.05, 0.0, 0.25][j]); } }
-        let look = self.neck_aim(); for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - look[j]) - 1.5 * self.qd[6 + NECK + j]; }
+        // At the tree the reflex bends the neck at most to 65 % of its range; the eyes do the rest.
+        let mut look = self.neck_aim(); if self.tree.is_some() { for j in 0..2 { let (lo, hi) = range(md, &self.q, NECK + j); look[j] = look[j].clamp(0.65 * lo, 0.65 * hi); } } for j in 0..2 { t[NECK + j] += -p[14] * (self.q[NECK + j] - look[j]) - 1.5 * self.qd[6 + NECK + j]; }
         t
     }
     /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).

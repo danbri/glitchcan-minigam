@@ -1,12 +1,13 @@
 #!/bin/bash
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
-set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=lessons
+set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=practice
 exam() { INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
   lessons) # Side by side, on the body with soft ends: seeds 1-3 the teacher with its integral, 4-6 the teacher without memory of its force (LEVEL), 7-8 also half of her trials from a hand-over just before the reach or later.
     export BODY=soft WRIST=5 ROLL=1; if (( seed > 3 )); then export LEVEL=10; fi; if (( seed > 6 )); then export HANDOVER=0.5; fi
     INNER=1 ./target/release/lessons3 "$c/ana-clean" "$out/policy" "$min" 4 "$(( (seed - 1) % 3 + 1 ))" 1; export LEVEL=10; exam "$out/policy" 7800000000 ;;
-  practice) les="$c/orchard-lessons-$seed"; export FAIR=1 TEACH=0.3 KNOCK=1 STRIKE=2 TEACHER="$les"; if (( seed % 2 )); then export GROW=1 NEAR=1; fi
-    STATE=1 ./target/release/train3 "$out/policy" "$min" "$seed" 4 "$c/orchard-now-$seed"; exam "$out/policy" 7700000000 ;;
+  practice) # From the lessons of the teacher without memory of its force (run 51283683150, seed 4), on the body with soft ends (it is in the file). Seeds 1-4: practice with points. Seeds 5-6: longer lessons with the same labels.
+    export ROLL=1 WRIST=5 LEVEL=10; if (( seed > 4 )); then INNER=1 ./target/release/lessons3 "$c/orchard-lessons" "$out/policy" "$min" 4 "$seed" 1; else
+      export FAIR=1 TEACH=0.3 KNOCK=1 STRIKE=2 TEACHER="$c/orchard-lessons"; if (( seed % 2 )); then export GROW=1 NEAR=1; fi; STATE=1 ./target/release/train3 "$out/policy" "$min" "$seed" 4 "$c/orchard-lessons"; fi; exam "$out/policy" 7700000000 ;;
 esac
