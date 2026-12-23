@@ -5,7 +5,7 @@ import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
 import { DIRECT, N } from './look.js'
 import { skinMaterialWGSL } from './skin-material.js'
-import { NECK, WRISTWARD } from './body-joins.js'
+import { WRISTWARD, joinsWGSL } from './body-joins.js'
 import { REACH } from './breath-reach.js'
 
 /** Order of the uniform P: name and number of vec4f. */
@@ -75,7 +75,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
 /** look: tone, lash, brow (numbers of head.js), eyes: [x, y, middle z, half distance] in metres. */
-export const faceWGSL = (light, { tone, lash, brow, eyes, own, part }, out = DIRECT) => light + out + personWGSL + lit + skinMaterialWGSL({ tone }) + `
+export const faceWGSL = (light, { tone, lash, brow, eyes, own, part }, out = DIRECT) => light + out + personWGSL + lit + joinsWGSL + skinMaterialWGSL({ tone }) + `
 @group(1) @binding(7) var picture:texture_2d<f32>;
 @group(1) @binding(8) var lines:texture_2d<f32>;
 @group(1) @binding(9) var own:texture_2d<f32>;
@@ -86,7 +86,7 @@ struct Face { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
  let m=headWay(mix(n,chestWay(n),kind.y)); let w=lifted(facePlace(p,kind,soft),m,${N.skin}); return Face(project(w-F.eye.xyz),w-F.eye.xyz,m,uv,fold,kind,soft,p,p+.010*n,more); }
 fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; let o=textureSample(own,edge,vec2f(p.x*2.,p.y)).b; return -(b.r*amp.x+b.g*amp.y)*.9+select(0.,(o-.5)*P.show.y,p.x<.5); }
 @fragment fn faceFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
-${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&(i.rest.y+.32*i.rest.x)*P.e.z*1000.<${NECK}.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let cold=P.c.x; let sweat=P.c.y; let dry=P.c.z; let self2=P.d.xy; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv;
+${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*1000.)<0.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let cold=P.c.x; let sweat=P.c.y; let dry=P.c.z; let self2=P.d.xy; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv;
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p);
  let skin=step(i.kind.x,.5); let ahead=step(uv.x,.5); let breakup=sk_noise(uv*vec2f(150.,75.)+self2*9.);
  let lp=uv+(vec2f(sk_noise(uv*vec2f(44.,22.)+self2*31.),sk_noise(uv*vec2f(44.,22.)+self2*57.+9.))-.5)*vec2f(.010,.020)*smoothstep(0.,.03,abs(uv.x-.5));
@@ -143,7 +143,7 @@ fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); re
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
 fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b-1.5*(b.r*amp.x+b.g*amp.y); }
 @fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
-${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&(i.rest.y+.32*i.rest.x)*P.e.z*1000.<${NECK}.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
+${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*1000.)<0.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
  var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.36,hairOn); let lineMap=textureSample(lines,edge,uv).rgb;
  // no crease under the eye at rest; a smile brings it back
