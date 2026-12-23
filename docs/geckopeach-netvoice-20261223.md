@@ -32,6 +32,26 @@ J5. **The test on N is passed** if: wrong words (mean of the two judges) are not
 J6. A fault that a listener would hear at once is repaired on D, with a reason that is not only a score. After the test on N no repair is counted with N again.
 J7. T20 texts are scored one time with the final code, for comparison with the earlier tables.
 
+### Results of part 2 before the test (11:46 UTC) [measured, n = 20 texts each, paired]
+
+| rule | result |
+|---|---|
+| J1, V texts, new timing | `y574` 42.9, `x400` 46.6 (-3.7 +- 1.4): `y574` is used |
+| J2, inputs against the Python tool, 20 texts | closure instants 5e-7 s; the rest under 0.001 in 17 texts. In 2 texts the Python tool used another phrasing (a pause at another place changes weak words there); in 1 text the velum of the planner differs by 0.08 in 7 steps |
+| J3, V texts, `y574`: new timing minus old rules at rate 1.3 | `ear` 42.9 and 59.2: **-16.3 +- 2.4**. Words wrong small.en 2 and 4, base.en 5 and 7 of 189: accepted |
+
+Faults found on D and repaired:
+
+| fault | repair |
+|---|---|
+| **Crash** at "and a ...": the planner makes a flap (DX) there and the timing model does not | phones are matched by place. The network never saw DX (0 of 20,000 phones in its data), so it gets D |
+| Numbers, money, times, dates, "Dr.", "Mr.", "p.m.": "Dr." ended the sentence, "%" and "$" were not said, "1984" was a count | new `src/spoken.js` (only for this voice), 16 tests |
+| A "?" had **no effect**: the training texts have no question mark, so the weights for it were never trained | rule: a yes/no question rises from its last accented syllable (low, then +5 semitones over the mean); a question with a question word falls. This is a rule from the literature (L* H-H%), not from the man: he reads his 5 yes/no questions with a fall. It costs `ear` +9 to +17 in the two texts where the end rises: the network never saw such an end |
+| Long sentences ran on with no pause (24 syllables or more): the man read only short sentences | a stretch over 18 syllables (his 95 % point) gets a pause at a mark; over 24 with no mark, before a conjunction or preposition. After a long stretch in a long sentence the pause is 0.28 s or more (his short sentences have 0.15 s) |
+
+D, first complete form: `ear` 46 +- 3, live man 108 +- 3. Words wrong (mean of two judges) 0.6 %, live man 4.3 % (2.8 % when he gets the spoken words). `tools/net-text-test.mjs`: 223 runs of odd, long and Harvard texts, 0 failed.
+The code is frozen here, before the test on N.
+
 # Part 1: the port
 
 ## Rules (written 2026-12-23 09:26 UTC, before any result)
