@@ -48,10 +48,12 @@ const link = await page.evaluate(() => location.hash)
 check('the link carries the layers', /P\.ana\./.test(decodeURIComponent(link)), link)
 const bones = sheet.getByRole('button', { name: 'Show from: Bones' })
 if (['live', 'part'].includes(l.bones.state)) {
+  if (real) check('the bones are not loaded before a person asks', (await page.evaluate(() => { const a = player.world.atlas.ana.layers; return !a.bodyBones && !a.field })))
   await bones.tap()
   l = await layers()
   // A layer with no data draws nothing, and the quick view does not change its number.
   check('quick view Bones leaves the bones', l.bones.clear === 1 && (l.muscles.clear === 0 || l.muscles.state === 'none') && l.skin.clear === 0, { name: (await bones.textContent()).trim(), bones: l.bones.clear, skin: l.skin.clear, muscles: l.muscles })
+  if (l.bones.state === 'live') check('all the bones: the clothes are away', ['shirt', 'trousers', 'shoes', 'belt'].every((k) => l[k].clear === 0) && !/of the head/.test(await bones.textContent()))
   if (l.bones.state === 'part') check('only the head has bones: the clothes stay on', ['trousers', 'shoes', 'belt'].every((k) => l[k].clear === 1) && /of the head/.test(await bones.textContent()))
   if (real) {
     // The world takes the layers from the compositor when a picture is drawn, and this check has stopped the loop.
@@ -59,6 +61,7 @@ if (['live', 'part'].includes(l.bones.state)) {
     await draw()
     const field = await page.evaluate(() => { const a = player.world.atlas.ana.layers; return { on: a.shows.field, bones: !!a.field?.bones, error: player.world.atlas.stats?.layersError ?? null } })
     check('the bones of the head are loaded and drawn', field.on === 1 && field.bones && !field.error, field)
+    if (l.bones.state === 'live') check('the bones of the body are loaded and drawn', await page.evaluate(() => !!player.world.atlas.ana.layers.bodyBones?.painted))
     const note = sheet.getByText('not her own bones')
     await note.scrollIntoViewIfNeeded()
     check('the list says whose bones they are, with the credit', /BodyParts3D/.test(await note.textContent()) && (await note.locator('a').count()) === 2, await note.textContent())

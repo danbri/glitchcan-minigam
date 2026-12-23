@@ -28,9 +28,10 @@ function shell(raw, { lo, h, n }, { centre, thick, spread }) {
 }
 /**
  * parts: [{ points, triangles }]. h: cell, m. band: m, of the bricks. join: radius of the soft union, m. soft: small smoothing, m. dome: { centre, thick, weight(p), spread }: where weight is 1, the bone is a shell with a smooth outside (shell()).
+ * thin: m, a sheet of bone that is thinner than the cells keeps this much on each side of its surface.
  * add(p, d): last change of the distance (for example sockets round the teeth). seams: also return the bricks of the seams between the parts (difference of the two nearest parts, m).
  */
-export function boneField(parts, { h = 0.001, band = 0.003, join = 0.003, soft = 0.001, dome = null, add = null, seams = false } = {}) {
+export function boneField(parts, { h = 0.001, band = 0.003, join = 0.003, soft = 0.001, dome = null, add = null, seams = false, thin = 0 } = {}) {
   const wide = 0.008, lo = [9, 9, 9], hi = [-9, -9, -9], list = parts.map((p) => rounded(p)), boxes = list.map((p) => box(p.points))
   for (const b of boxes) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], b.lo[k]); hi[k] = max(hi[k], b.hi[k]) }
   for (let k = 0; k < 3; k++) lo[k] = (floor(lo[k] / h / 8) - 1) * h * 8
@@ -49,6 +50,7 @@ export function boneField(parts, { h = 0.001, band = 0.003, join = 0.003, soft =
   const fine = gauss(raw, n, soft / h), [c0, v0] = keep(fine, () => true), report = { volume: (v0 * h ** 3 * 1e6).toFixed(0), out: [(1000 * c0).toFixed(2)] }
   d = fine.map((v) => v - c0)
   if (dome) { const g = shell(raw, { lo, h, n }, dome); for (let i = 0; i < all; i++) { const p = place(i), w = dome.weight(p); if (w > 0) { const v = g(p); d[i] += w * (max(-wide, min(wide, v)) - d[i]) } } }
+  if (thin) for (let i = 0; i < all; i++) d[i] = min(d[i], abs(raw[i]) - thin)
   if (add) for (let i = 0; i < all; i++) if (d[i] < wide) d[i] = add(place(i), d[i])
   const body = packBricks(d, { lo, h, band, size }); body.report = report
   if (seams) { const s = new Float32Array(all); for (let i = 0; i < all; i++) s[i] = abs(d[i]) < 0.0025 ? max(0, two[i] - one[i]) : band; const g = gauss(s, n, 0.7); body.seams = packBricks(g, { lo, h, band, size }, (low) => low < 0.0012) }
