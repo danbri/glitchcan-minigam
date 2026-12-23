@@ -502,9 +502,28 @@ With 2 falls in 240 the true rate can be between about 0.1 and 3 %. On new music
 
 **What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
 
+### Stage 10, seed 2, in pictures
+
+Files: `dance/steps/pictures/stage10-2-{touch,low,tall,fast}.jpg`. Rows from the top: front, live network; front, seed 2; side, live network; side, seed 2. Eight moments over 16 beats of the same song, drawn in software on GitHub Actions (`dance-check.sh 51`).
+
+Good: from the front she is upright, her feet leave the floor, her arms take different places. The live network stands on one spot and only moves its arms a little.
+
+**Not good: from the side she looks half seated.** The knees never get straight and the hips are behind the feet. This is easy to see and is the largest fault of this network. The chest also leans back more than before:
+
+| 42 dances of 60 s, without falls | live: page band / practice / app | seed 2: page band / practice / app |
+|---|---|---|
+| chest leans back, greatest (deg) | 8.9 / 10.3 / 7.5 | 17.8 / 17.9 / 15.7 |
+| chest leans back over 5 deg (% of the time) | 2.9 / 2.4 / 0.5 | 18.7 / 16.1 / 21.8 |
+| greatest mean over 4 s (deg) | 4.6 / 5.2 / 4.1 | 6.3 / 6.5 / 7.0 |
+| back arched, chest against pelvis, 95 % (deg) | 7.2 / 7.2 / 5.4 | 3.8 / 3.7 / 4.2 |
+| knees, mean (deg) | 11 / 11 / 11 | 38 / 36 / 39 |
+| chest against hips (standard deviation, deg) | 5.4 / 5.2 / 5.3 | 2.5 / 2.5 / 2.4 |
+
+The whole trunk leans, the back itself does not arch. A longer leg only in the middle of a step does not repair the knees: with the teacher it lowered the mean by 1 to 9 degrees and made 4 to 20 falls in 168 dances (without it 4). So stage 11 changes the practice: a price for knees that never get straight, and a leg that gets longer slowly.
+
 ### Stage 9, seed 1, in pictures
 
-Made with `rummage/dance-page/scenes.cjs`: each moment from the front and from the side. Files: `dance/steps/pictures/stage9-1-*.jpg`.
+Made with `rummage/dance-page/scenes.cjs`: each moment from the front and from the side. Files: `dance/steps/pictures/stage9-1-*.jpg` (only on branch wip/dance).
 
 Good: the trunk is upright in both views, the head is up, the feet leave the floor and do not go through each other, no tremble is visible, and she stands still with straight legs about 2 s after the music stops. After a push of 14 N s she makes one or two steps and dances on.
 
