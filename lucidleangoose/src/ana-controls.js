@@ -27,7 +27,7 @@ export function setupAna(player, { live, setView }) {
       if (a.on) b.setAttribute('aria-pressed', String(!!a.on()))
     }
     // a task can change a value itself, for example the tempo with a new song
-    for (const [input, s] of fields) if (input !== document.activeElement && input.value !== String(s.get())) input.value = s.get()
+    for (const [input, s] of fields) if (input !== document.activeElement && !(performance.now() - input.touched < 2000) && input.value !== String(s.get())) input.value = s.get()
   }
   function setting(s, ana) {
     if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
@@ -37,7 +37,7 @@ export function setupAna(player, { live, setView }) {
       input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
       input.value = s.get(); input.onchange = () => { s.set(input.value); refresh() }
     } else if (s.file) { input = make('input', { type: 'file', accept: s.file }); input.onchange = () => input.files[0] && s.set(input.files[0]) }
-    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => s.set(+input.value) }
+    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => { input.touched = performance.now(); s.set(+input.value) } }
     else { input = make('input', { type: 'checkbox', checked: s.get() }); input.onchange = () => s.set(input.checked) }
     if (s.choices || s.range) fields.push([input, s])
     input.id = 'ana-' + s.id; label.append(input); return label

@@ -12,6 +12,7 @@ export const SOURCES = [['tune', 'Music'], ['band', 'Test band'], ['mic', 'Micro
 export function dancerSound(w, state, m) {
   let ctx, tap, gain, on = false, busy = false, blocks = [], source, stream, song, made = 0, truth = [], music = 1, style = -1, wild = 0.2, late = 0, lag = 0, speaker = 0, volume = 0.6
   const drums = [], first = Math.floor(Math.random() * 1e6)
+  const ahead = new Set() // blocks that wait or play
   let songs = 0, asked = null // the tempo of the slider, for this song only
   /** The two sources that are made here have the same truth: beats so far, beats a minute, -, it plays. */
   const ours = () => s.from === 'tune' || s.from === 'band', truly = (k) => (s.from === 'tune' ? m.t_truth(k) : w.b_truth(k))
@@ -22,7 +23,7 @@ export function dancerSound(w, state, m) {
     stop() {
       on = false
       try { source?.stop?.() } catch { /* it did not start */ }
-      source?.disconnect(); source = null; stream?.getTracks().forEach((t) => t.stop()); stream = null; blocks = []; truth = []; made = 0; s.note = ''
+      source?.disconnect(); source = null; for (const b of ahead) { b.stop(); b.disconnect() } ahead.clear(); stream?.getTracks().forEach((t) => t.stop()); stream = null; blocks = []; truth = []; made = 0; s.note = ''
       if (ctx?.state === 'running') ctx.suspend()
     },
     close() { s.stop(); ctx?.close(); ctx = null },
@@ -57,7 +58,7 @@ export function dancerSound(w, state, m) {
       if (end) { lag += (Math.max(-0.02, a + room - end) - lag) * 0.03; w.d_late(lag + late) }
     },
     /** The page is hidden: no sound. true: go on. */
-    awake(yes) { if (!on) return; if (!yes) { if (s.from === 'mic') s.stop(); else ctx.suspend() } else { blocks = []; made = 0; truth = []; ctx.resume() } },
+    awake(yes) { if (!on) return; if (!yes) { if (s.from === 'mic') s.stop(); else ctx.suspend() } else ctx.resume() },
   }
   /** The time (audio clock) of the sound that leaves the loudspeaker now. */
   function audible() {
@@ -74,13 +75,13 @@ export function dancerSound(w, state, m) {
   }
   // the music is already near full level, so its gain stays under 1
   const loud = () => gain?.gain.setTargetAtTime(s.from === 'mic' ? 0 : s.from === 'tune' ? volume : volume * volume * 1.6, ctx.currentTime, 0.02)
-  function play(buffer, at) { const b = ctx.createBufferSource(); b.buffer = buffer; b.connect(tap); b.start(at); b.onended = () => b.disconnect() }
+  function play(buffer, at) { const b = ctx.createBufferSource(); b.buffer = buffer; b.connect(tap); b.start(at); ahead.add(b); b.onended = () => { b.disconnect(); ahead.delete(b) } }
   function schedule() {
     if (!ours()) return
     made = Math.max(made, Math.ceil((ctx.currentTime + 0.05) * ctx.sampleRate) / ctx.sampleRate) // blocks start on whole samples, or their joints can click
     while (made < ctx.currentTime + Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0)))) {
-      const n = 2048, t = { at: made, beat: truly(0), bps: truly(1) / 60, on: truly(3) }, sides = s.make(n), b = ctx.createBuffer(sides.length, n, ctx.sampleRate)
-      sides.forEach((x, c) => b.copyToChannel(x, c)); play(b, made); truth.push(t); made += n / ctx.sampleRate
+      const n = 2048, t = { at: made, beat: truly(0), bps: truly(1) / 60, on: truly(3), to: 0 }, sides = s.make(n), b = ctx.createBuffer(sides.length, n, ctx.sampleRate)
+      sides.forEach((x, c) => b.copyToChannel(x, c)); play(b, made); t.to = t.beat + (t.bps * n) / ctx.sampleRate; truth.push(t); made += n / ctx.sampleRate
     }
     s.tempo = Math.round(truly(1)) // a new song or a surprise can change it
     if (truth.length > 200) truth.splice(0, 100)
@@ -121,6 +122,6 @@ export function strip(canvas, s) {
   for (let i = 1; i < hist.length; i++) { const p = hist[i - 1], h = hist[i]; if (Math.floor(h[5]) > Math.floor(p[5]) && h[7] > 0.15 && x(h[0]) > 0) mark(h[0], h[7]) }
   const l = hist.at(-1); if (l[7] > 0.15 && l[6] > 0.2) for (let n = Math.floor(l[5]) + 1; ; n++) { const t = l[0] + (n - l[5]) / l[6]; if (t > a + 1) break; mark(t, l[7]) }
   g.globalAlpha = 1; g.fillStyle = '#fff'
-  if (s.from === 'band' || s.from === 'tune') for (const t of s.truth) if (t.on) for (let n = Math.ceil(t.beat); n < t.beat + (t.bps * 2048) / 48000; n++) { const X = x(t.at + (n - t.beat) / t.bps); if (X > 0 && X < W) { g.beginPath(); g.arc(X, 4 * r, 3 * r, 0, 7); g.fill() } }
+  if (s.from === 'band' || s.from === 'tune') for (const t of s.truth) if (t.on) for (let n = Math.ceil(t.beat); n < t.to; n++) { const X = x(t.at + (n - t.beat) / t.bps); if (X > 0 && X < W) { g.beginPath(); g.arc(X, 4 * r, 3 * r, 0, 7); g.fill() } }
   g.fillRect(x(a) - r / 2, 0, r, H)
 }

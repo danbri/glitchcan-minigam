@@ -8,13 +8,19 @@ The first question of the owner was if she can dance to spontaneous, unpredictab
 ## State
 | Part | State |
 |---|---|
-| House | first style, tuned with numbers, two clips |
-| Funk, disco, dembow, hip-hop, twelve-eight, drum and bass | grooves, harmony and forms are written; levels and sounds are not tuned |
-| App | the new music is the default sound of `#ana?do=dance`, the old band is "Test band" (on branch `wip/ana-music`) |
-| Practice | not changed; `band.rs`, the ears and the pulse are bit-identical |
+| House, funk, twelve-eight | sounds tuned with numbers, clips below |
+| Disco, dembow, hip-hop, drum and bass | grooves, harmony and forms are written; levels are even; the sounds have their first settings |
+| App | the new music is the default sound of `#ana?do=dance`; the old band is "Test band" in the settings |
+| Practice | not changed; `band.rs`, the ears, the pulse and `dance.wasm` are the same files |
 
-Clips: [house](https://raw.githubusercontent.com/danbri/glitchcan-minigam/wip/ana-music/lucidleangoose/docs/people-body/dance/music/house.mp3) (first version, groove, build, return),
-[house with the break](https://raw.githubusercontent.com/danbri/glitchcan-minigam/wip/ana-music/lucidleangoose/docs/people-body/dance/music/house-break.mp3) (second version of the bass; full part, break, build, return).
+Clips, all with the present sounds (the first house clips had an older piano and older drums):
+
+| Clip | Content | Loudness, true peak (MP3) |
+|---|---|---|
+| [house](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/dance/music/house.mp3), 68 s | groove, build, return | -13.0 LUFS, -2.1 dB |
+| [house-break](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/dance/music/house-break.mp3), 62 s | full part, break at 16 s, build, return at 40 s | -13.3 LUFS, -2.1 dB |
+| [funk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/dance/music/funk.mp3), 62 s | groove, break at 9 s, build, return at 38 s | -13.9 LUFS, -1.9 dB |
+| [twelve-eight](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/people-body/dance/music/twelve-eight.mp3), 63 s | groove, break at 9 s, build, return at 35 s | -13.4 LUFS, -1.6 dB |
 
 ## How it is made
 | Part | File in `lucidleangoose/rummage/src/d3` | Content |
@@ -31,20 +37,36 @@ Clips: [house](https://raw.githubusercontent.com/danbri/glitchcan-minigam/wip/an
 - **Surprises.** At the start of four bars, by chance: silence for two or four beats, few parts, drums alone, backbeat at half speed, another tempo, a higher key.
 - **Truth.** `beat`, `bpm` and `on` go to the display and to tests, never to the dancer.
 
-## Measurements of house
-Tools: `tune3` (in `rummage/src/bin`), ffmpeg `ebur128` for loudness and true peak.
-
-| Number | Clip `house` | Clip `house-break` |
+### Instruments that all styles share
+A comment about one of these is repaired in one place.
+| Instrument | Place | What it does |
 |---|---|---|
-| Loudness, true peak (MP3) | -12.6 LUFS, -2.0 dB | -13.1 LUFS, -1.6 dB |
-| Loudness range | 2.1 LU | 4.1 LU |
-| Spectrum, 63 Hz to 8 kHz | -2.6 dB for each octave | -2.4 dB for each octave |
-| DC | under 0.0001 | under 0.0001 |
-| Places that the jump test marks | 1 | 0 |
-| Break against the bars before it | not in the clip | 5 to 6 dB quieter |
+| Electric piano | `EP` in `book.rs`, `Osc::Tine` in `synth.rs` | two bars 2 cents apart; two bell partials (6.3 and 17.6 times the tone) that fall in 0.11 and 0.02 s, the body in 1.5 s; a harder stroke gives more growl, bell and even partials |
+| Snare | `Hit::Snare` | two tuned modes (1 : 1.59) with their own fall, wires that start about 1 ms later, a stick; a harder stroke is longer and brighter |
+| Hand drums, toms | `Hit::Conga`, `Slap`, `Tom` | three modes of a round skin (1 : 1.59 : 2.30), short noise of the hand |
+| Bell | `Hit::Bell` | six partials that are not in tune with each other; the high ones fall first |
+| Room of the drums | `Kit::room` | funk 0.3, all others 1 |
 
-A pink sound is flat in the spectrum row, so the music is darker than pink. Above 300 Hz, which is about what a phone speaker gives, the bass is as strong as the chords (-24 and -24 dB, song 4). This is a calculation, not a phone test.
-The one marked place in `house` is probably the wave of the bass; this is not proved.
+Each hit and each note differs a little from the last one: fall, balance of the modes, colour of the noise, start of the hat wave. The strength of the kick does not vary by design.
+Funk has its own bass: a string struck with the thumb (`Osc::Thumb`).
+
+## Measurements
+Tools: `tune3` (in `rummage/src/bin`), ffmpeg `ebur128` for loudness and true peak. The numbers are from the WAV of each clip.
+
+| Number | house | house-break | funk | twelve-eight |
+|---|---|---|---|---|
+| Loudness, LUFS | -11.7 | -12.0 | -12.5 | -12.0 |
+| True peak, dB | -1.6 | -1.5 | -1.2 | -1.5 |
+| Loudness range, LU | 1.8 | 4.2 | 2.9 | 4.3 |
+| Spectrum 63 Hz to 8 kHz, dB for each octave | -2.7 | -2.5 | -2.4 | -2.4 |
+| Tone in the scale of the key | 85 % | 87 % | 84 % | 86 % |
+| Marks of the jump test | 6 at one place | 0 | 8 at three places | 0 |
+
+- DC is under 0.0003 in all four. A pink sound is flat in the spectrum row, so the music is darker than pink.
+- The tone in the scale includes the drums and the blue notes of the chords (for example the major sixth in funk), so 100 % is not possible.
+- The marks in funk come from the bass string alone (test with single parts): each turn of a string has a sharp corner. The marks in house are probably the wave of the bass too; this is not proved.
+- Levels between styles, 40 s from second 40, two songs each: -11.1 to -13.3 LUFS before the last trim, dembow -10.6. Dembow, disco and drum and bass then got a trim of -1.3, +0.4 and -0.5 dB. LOUD_AFTER
+- Above 300 Hz, which is about what a phone speaker gives, the bass of funk is at -27 dB and its chords at -25 dB. This is a calculation, not a phone test.
 
 ### The bass and her sense of the beat
 In the first clip version she lost the place of the beat in one song of six: she put the beat between the kicks. The test with single parts showed the cause: the bass, not the chords or the drums. A bass line with all its low notes between the kicks sounds to her like the kick.
@@ -58,31 +80,64 @@ The repair is in the arrangement: the line starts each half bar with the kick, t
 | New bass line, the first six songs | 6 of 60 s | 92 % | 69 % |
 | Old band, house | 6 of 60 s | 90 % | 39 % |
 
-The rows use different numbers of songs, so compare the first and the last two rows, which use the same length and number.
+Compare only rows with the same number and length of songs.
+
+### Loud chords just before the beat
+In funk with the better piano she was on the beat only 78 % of the time. With drums alone it was 99 %, with drums and bass 98 %, with drums and chords 79 %. Chords one sixteenth before the beat pulled her by a quarter of a beat.
+The chord rhythms now have fewer of these strokes, and the chords are quieter. **This made the funk chords a little less syncopated than they were first written.** In funk and twelve-eight the bass also starts with the kick, and the kick plays on beat 3.
 
 ### All styles against the old band
-Six songs of 60 s for each row. "Right tempo" is within 5 % of the tempo, its half or its double. Only house is tuned.
+Beat test: six songs of 60 s for each row. "Right tempo" is within 5 % of the tempo, its half or its double. Dance test: the live network, six dances of 30 s. The number is the share of her motion that is in time; "other place" is the same motion against another place of the song.
+All rows were made before the last level trim.
 
-The table comes with the next commit (the runs are not complete).
+| Music | Right tempo | On the beat, 70 ms | Worst song | Motion in time | Other place |
+|---|---|---|---|---|---|
+| House | 98 % | 93 % | 66 % | 0.56 | 0.09 |
+| Funk | 100 % | 85 % | 57 % | 0.39 | 0.05 |
+| Disco | 100 % | 93 % | 69 % | 0.50 | 0.06 |
+| Dembow | 97 % | 88 % | 71 % | 0.35 | 0.10 |
+| Hip-hop | 100 % | 83 % | 38 % | 0.36 | 0.05 |
+| Twelve-eight | 100 % | 88 % | 64 % | TW | |
+| Drum and bass | 100 %, all at half speed | 92 % | 83 % | DB | |
+| Old band, house | 100 % | 90 % | 39 % | 0.50 | 0.11 |
+| Old band, rock | 99 % | 99 % | 96 % | 0.50 | 0.15 |
+| Old band, hip-hop | 92 % | 92 % | 61 % | 0.28 | 0.05 |
+| Old band, dembow | 100 % | 100 % | 98 % | 0.48 | 0.15 |
+| Old band, arpeggio | 100 % | 100 % | 100 % | 0.49 | 0.15 |
+| Old band, breaks | 94 % | 90 % | 69 % | 0.39 | 0.15 |
+| Old band, funk | 98 % | 93 % | 74 % | 0.45 | 0.16 |
+| Old band, swing | 100 % | 100 % | 100 % | 0.51 | 0.10 |
+
+No falls and no steps in any row. All styles are over the limit of 80 % on the beat that was set for the default rotation, so all seven are in it. Hip-hop (83 %) and funk (85 %) are the nearest to the limit.
 
 ### Cost
-WebAssembly in Node, blocks of 2048 samples, CPU time of the process, 60 s for each style: 2.8 to 3.8 % of one core of this machine. The longest block took 11 ms for 43 ms of sound. The file has 235 kB. Not measured on a phone.
-The sound path of the app was tested in headless Chromium for about 30 s (`tune-page/page.cjs`): no breaks in the schedule, and she expected 122 at 122 and 110 at 110 beats a minute after a change of the slider.
+COST
+Not measured on a phone.
+
+### The whole app
+`scripts/ana-music-browser.mjs` runs the built app in headless Chromium in real time, with taps, without drawing the 3D picture. APP
+
+This work also repaired an older fault: after Stop, up to two seconds of sound stayed in the queue of the audio clock and played on top of the next start.
 
 ## Weak points
-1. No ear has checked the sounds. The electric piano and the drums are the least certain.
+1. No ear has checked the sounds.
 2. House: the level of groove and return differs by about 1 dB only. The contrast comes from the break and the build.
-3. In the other styles she finds the beat less often than in the old band, most of all in funk and in twelve-eight. See the table. They are not tuned.
+3. In dembow, funk and hip-hop she finds the beat less often than in the old band with the same name.
 4. Practice had no music like this. The network was not trained again.
+5. Disco, dembow, hip-hop and drum and bass have first sounds.
+6. Surprises and the change from song to song have no test of their own, except that the sound goes on without breaks.
+7. Six songs and six dances for each style are few; differences of a few points say little.
 
 ## Run it
 ```sh
 cd lucidleangoose/rummage
 cargo run --release --bin tune3 -- wav 0 2 60 out.wav      # style, number of the song, seconds
 cargo run --release --bin tune3 -- score 0 2               # chords, bass and melody as text
+cargo run --release --bin tune3 -- sounds                  # level of each instrument, all and above 300 Hz
 cargo run --release --bin tune3 -- beat 6 60               # her sense of the beat, new music and old band
 cargo run --release --bin tune3 -- dance ../docs/studies/dance/dance-policy.bin 6 30
 RUSTFLAGS="" cargo build --release --manifest-path tune-page/Cargo.toml --target wasm32-unknown-unknown --target-dir target/web
 cp target/web/wasm32-unknown-unknown/release/tune_page.wasm ../src/engine/ana/tune.wasm
 node tune-page/cost.cjs && node tune-page/page.cjs         # cost, and the sound path in a browser
+cd .. && npx vite build && node scripts/ana-music-browser.mjs   # the whole app
 ```
