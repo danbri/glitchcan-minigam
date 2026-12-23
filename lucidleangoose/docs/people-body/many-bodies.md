@@ -2,7 +2,7 @@
 
 2026-12-23. State: agreed, not started. It starts after the SDF body of Ana works.
 
-The owner: "We are going to generate 1000sxof models including all kinds of primates and mammals". Then, on the proposal below: "yes, start with those six animals after Ana's SDF body".
+Owner direction: thousands of models will follow, with all kinds of primates and other mammals. The six animals below start after Ana's SDF body (approved by the owner).
 
 ## Start condition
 Ana's whole body is an SDF in `#ana` (skin at least, carried by her pose), with error against her shape and time for each picture written down. See [one-platform.md](../one-platform.md), "Ana becomes a signed distance field".
@@ -22,7 +22,7 @@ Human (Ana), chimpanzee, slow loris, dog, horse, mouse. They differ in size (abo
 One generator, no code for a single species outside its table. Each animal stands for 10 s, takes a push that is scaled to its mass, and walks 10 body lengths without a fall. A person looks at each animal from near and far.
 
 ## Quality: life drawing grade, and no ragdolls
-The owner, 23 December: "Ok but life drawing class -grade, plus biomechanics to keep from ragdoll indignities." This holds for every species, and both parts must pass.
+Owner condition, 23 December: life drawing quality, and biomechanics that prevent limp, undignified falls. This holds for every species, and both parts must pass.
 
 **Form.** In plain clay, from 8 sides and in 5 poses (stand, sit or rest, reach, bend, walk), a person who draws from life finds the weight, the balance line, the bony points, the soft masses and the folds in the right places. Flesh flattens where it rests on something. No candy-wrapper joints, no equal left and right.
 
@@ -45,6 +45,6 @@ The owner, 23 December: "Ok but life drawing class -grade, plus biomechanics to 
 
 ## Order of work (23 December)
 1. Ana picks an apple in the orchard (`orchard-pick.md`, branch `wip/orchard-pick`).
-2. Ana learns to fall well (`fall-well.md`, branch `wip/fall-well`). The owner: "yes, teach Ana to fall well after the orchard". The button "Muscles off" becomes "Faint", with low tone.
+2. Ana learns to fall well (`fall-well.md`, branch `wip/fall-well`). Approved by the owner, after the orchard. The button "Muscles off" becomes "Faint", with low tone.
 3. Ana's whole SDF body (branch `wip/sdf-head`, in parallel with 1 and 2).
 4. The six animals.
