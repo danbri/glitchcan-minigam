@@ -65,7 +65,7 @@ axis = np.array([.42, -.50, -.76]); axis /= np.linalg.norm(axis); c = np.array([
 heart = flat(fit(lambda s: np.maximum.reduce([smax(cone(c-.42*s*axis, c+.95*s*axis, .74*s, .30*s), room+.001), .004-border]), VOLUME['heart'], .03, .09, H))
 v = heart < 0; print('heart: share left of the middle', round(float((v & (Z < 0)).sum()/v.sum()), 2))
 notch = np.linalg.norm((P-np.array([breast-.012, c[1]-.006, -.030]))/np.array([.055, .042, .036]), axis=-1)-1
-lungs = smax(smax(smax(np.maximum(calm, room), .006-border, .003), .004-heart), smax(.016-abs(Z+.003), -.03*notch), .005); lungs = np.maximum(lungs, Y-T['T1'][1]+.004)
+lungs = smax(smax(smax(np.maximum(gaussian_filter(opened(.009), 1.), room), .006-border, .003), .004-heart), smax(.016-abs(Z+.003), -.03*notch), .005); lungs = np.maximum(lungs, Y-T['T1'][1]+.004)
 slant = (Y-T['T4'][1]-.004)+1.35*(X-T['T4'][0]-.01) # the long fissure: high at the back, low at the front
 level = np.where((Z > 0) & (slant > 0), abs(Y-T['T7'][1]-.004), 9.); lungs = whole(gaussian_filter(lungs, 1.2), 2); lungs = lungs+.0065*np.exp(-(np.minimum(abs(slant)/1.68, level)/.0035)**2) # grooves, not cuts, so that nobody sees through them
 kidneys = []
@@ -84,17 +84,17 @@ stomach = flat(fit(bag, VOLUME['stomach'], .01, .07, H))
 colon = curve([spot(.66, T['L5'][1]-.012, .60), spot(.66, T['L4'][1], .72), spot(.64, T['L3'][1]+.012, .74), spot(.84, T['L2'][1]-.012, .52), spot(.94, T['L3'][1]+.010, .0), spot(.84, T['L2'][1]+.000, -.5), spot(.60, T['L2'][1]+.012, -.76), spot(.60, T['L3'][1], -.78), spot(.62, T['L5'][1], -.70), spot(.66, T['L5'][1]-.036, -.34), spot(.5, T['L5'][1]-.052, .1), spot(.22, T['L5'][1]-.062, .0), spot(.15, T['L5'][1]-.09, .0)], 6)
 beads = np.cumsum([0]+[np.linalg.norm(np.array(b)-a) for a, b in zip(colon[:-1], colon[1:])]); near = cKDTree(np.array(colon)).query(P.reshape(-1, 3))[1].reshape(n); fold = .002*np.cos(2*np.pi*beads[near]/.028); line = tube(colon, 0)
 largebowel = gaussian_filter(fit(lambda s: np.maximum.reduce([smax(line-s-fold, room+.001), .003-liver, .003-stomach, .003-kidneys]), VOLUME['largebowel'], .008, .03, H), .6)
-# small bowel: one tube that goes to and fro in three layers, inside the frame of the large bowel
+# small bowel: one tube that goes to and fro in two layers, inside the frame of the large bowel
 loops = []; high_, low_ = T['L3'][1]-.014, T['L5'][1]-.050
-for layer, x in enumerate((.36, .64, .90)):
-    rows = 6
+for layer, x in enumerate((.45, .84)):
+    rows = 5
     for i in range(rows):
-        k = i if layer % 2 == 0 else rows-1-i; y = high_+(low_-high_)*k/(rows-1); span = .50-.10*abs(2*k/(rows-1)-1); zz = np.linspace(span, -span, 7)*(1 if (i+layer) % 2 else -1)
+        k = i if layer % 2 == 0 else rows-1-i; y = high_+(low_-high_)*k/(rows-1); span = .47-.10*abs(2*k/(rows-1)-1); zz = np.linspace(span, -span, 7)*(1 if (i+layer) % 2 else -1)
         loops += [spot(x+.05*np.sin(2.1*q+i), y+.008*np.sin(1.9*q+1.7*i+layer), z) for q, z in enumerate(zz)]
 strand = np.array(curve(loops, 5)); way = np.cumsum(np.r_[0, np.linalg.norm(np.diff(strand, axis=0), axis=1)]); line = tube(strand, 0); wall_ = np.full(n, -9., 'f4'); close = np.argwhere(line < .022)
 for part_ in np.array_split(close, 40): # half way to the next coil the tube has its wall, so that the coils stay apart
-    d = np.linalg.norm((low+H*part_)[:, None]-strand[None], axis=-1); a = d.argmin(1); other = np.where(abs(way[None]-way[a][:, None]) > .045, d, 9.).min(1); wall_[tuple(part_.T)] = .0024-.5*(other-d.min(1))
-smallbowel = fit(lambda s: np.maximum.reduce([smax(line-s, room+.001, .002), wall_, .003-largebowel, .003-liver, .003-stomach, .003-kidneys]), VOLUME['smallbowel'], .004, .0145, H); smallbowel = whole(gaussian_filter(smallbowel, .5), 1)
+    d = np.linalg.norm((low+H*part_)[:, None]-strand[None], axis=-1); a = d.argmin(1); other = np.where(abs(way[None]-way[a][:, None]) > .045, d, 9.).min(1); wall_[tuple(part_.T)] = .0017-.5*(other-d.min(1))
+smallbowel = fit(lambda s: np.maximum.reduce([smax(line-s, room+.001, .002), wall_, .003-largebowel, .003-liver, .003-stomach, .003-kidneys]), VOLUME['smallbowel'], .004, .017, H); l_, _ = label(smallbowel < 0); v_ = np.bincount(l_.ravel())*H**3*1e6; print('small bowel: pieces, ml', np.round(np.sort(v_[1:])[::-1][:8])); smallbowel = whole(gaussian_filter(smallbowel, .4), max(1, int((v_[1:] > 12).sum())))
 for k, f in dict(diaphragm=diaphragm, lungs=lungs, heart=heart, liver=liver, stomach=stomach, kidneys=kidneys, smallbowel=smallbowel, largebowel=largebowel).items(): out.append((k, f, low, H, False))
 # ---- head: the room in the skull, without the holes in its floor
 if job.get('skull'):

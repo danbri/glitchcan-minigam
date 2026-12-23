@@ -11,7 +11,7 @@ type Near = Vec<(Q, V3)>;
 /// One tetrahedron: gradients of the four corners, volume, shear, bulk, viscous time, stiffness of the fibres, their direction, muscle (255: none).
 #[derive(Clone, Copy)] #[repr(C)] pub struct Stuff { shear: f32, bulk: f32, tau: f32, fibre: f32, density: f32, muscle: f32, dir: V }
 #[derive(Clone, Copy)] struct Cell { i: [u32; 4], g: [V; 4], vol: f32, s: Stuff }
-struct Body { x: Vec<V>, y: Vec<N4>, last: Vec<N4>, fours: Vec<Four>, v: Vec<V>, base: Vec<V>, from: Vec<V>, rest: Vec<V>, bone: Vec<[u8; 4]>, share: Vec<[f32; 4]>, hold: Vec<f32>, way: Vec<N4>, turned: Vec<N4>, mass: Vec<f32>, used: Vec<bool>, down: Vec<V>, cells: Vec<Cell>, start: Vec<u32>, m: Vec<f32>, was: Vec<f32>, act: Vec<f32>, slack: f32, reset: bool, out: [f32; 8] }
+struct Body { x: Vec<V>, y: Vec<N4>, last: Vec<N4>, fours: Vec<Four>, v: Vec<V>, base: Vec<V>, from: Vec<V>, rest: Vec<V>, bone: Vec<[u8; 4]>, share: Vec<[f32; 4]>, hold: Vec<f32>, way: Vec<N4>, turned: Vec<N4>, mass: Vec<f32>, used: Vec<bool>, down: Vec<V>, cells: Vec<Cell>, start: Vec<u32>, m: Vec<f32>, was: Vec<f32>, act: Vec<f32>, slack: f32, far: Vec<f32>, off: Vec<V>, run: Vec<V>, went: Vec<V>, show: Vec<V>, beat: [f32; 3], reset: bool, out: [f32; 8] }
 /// The smallest volume of a tetrahedron against rest that a move may leave.
 const LEAST: f32 = 0.08;
 fn sb(a: V, b: V) -> V { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
@@ -49,7 +49,18 @@ impl Body {
             self.guess(s as f32 / sub as f32, u); for i in 0..n { let p = self.x[i]; self.y[i] = [p[0], p[1], p[2], 0.0]; }
             for pass in 0..rounds { for q in 0..n { let i = if pass & 1 == 0 { q } else { n - 1 - q }; self.node(i, h, &goal, &mut near); } }
             for i in 0..n { for r in 0..3 { self.x[i][r] = self.y[i][r]; self.v[i][r] = (self.x[i][r] - self.last[i][r]) / h; } } }
-        self.was.copy_from_slice(&self.m);
+        self.was.copy_from_slice(&self.m); self.wobble(time);
+    }
+    /// The few rounds of a step find the shape at rest, but not the swing after a stop. So each node away from the bones has a spring and a damper to the place that the step found,
+    /// with one frequency and one damping for all regions (beat: angular frequency, half of the decay of the power, most metres). A change in the speed of the bones drives it.
+    fn wobble(&mut self, time: f32) {
+        let [w, c, most] = self.beat; let h = time / 4.0; self.show.copy_from_slice(&self.x); if w == 0.0 { return; }
+        for i in 0..self.x.len() { let now = sb(self.base[i], self.from[i]).map(|d| d / time); let (mut o, mut u) = (self.off[i], self.run[i]); for r in 0..3 { u[r] += self.went[i][r] - now[r]; for _ in 0..4 { u[r] = (u[r] - h * w * w * o[r]) / (1.0 + 2.0 * c * h + h * h * w * w); o[r] += h * u[r]; } }
+            let l = dt(o, o).sqrt(); if l > most { for r in 0..3 { o[r] *= most / l; u[r] *= most / l; } } self.off[i] = o; self.run[i] = u; self.went[i] = now; }
+        let mut part = self.far.clone(); let was: Vec<f32> = self.cells.iter().map(|c| self.ratio(c)).collect(); let place = std::mem::take(&mut self.x); self.x = place.clone();
+        for pass in 0..6 { for i in 0..place.len() { for r in 0..3 { self.x[i][r] = place[i][r] + part[i] * self.off[i][r]; } } if pass == 5 { break; }
+            let mut bad = false; for (t, c) in self.cells.iter().enumerate() { if self.ratio(c) < 0.6 * was[t] { bad = true; for &i in &c.i { part[i as usize] *= if pass > 2 { 0.0 } else { 0.4 }; } } } if !bad { break; } }
+        std::mem::swap(&mut self.show, &mut self.x); self.x = place;
     }
     #[inline(always)] fn node(&mut self, i: usize, h: f32, goal: &[V], near: &mut Near) {
         let m = self.mass[i] / (h * h); let (x, l) = (self.y[i], self.last[i]); let mut f: V = std::array::from_fn(|r| m * (l[r] + h * self.v[i][r] + h * h * self.down[i][r] - x[r]) + self.hold[i] * (goal[i][r] - x[r])); let d = m + self.hold[i]; near.clear();
@@ -89,21 +100,25 @@ static mut BODY: Option<Body> = None;
     for (i, r) in round.iter().enumerate() { count[i] = fours.len() as u32; for part in r.chunks(4) { let mut o = Four { i: [[n as u32; 4]; 3], g: [[z; 3]; 3], own: [z; 3], soft: z, press: z, goal: z, tau: z, fibre: z, along: z, dir: [z; 3], muscle: [0; 4], pulls: false };
         for (l, &(t, k)) in part.iter().enumerate() { let c = &cells[t]; let s = c.s; for q in 0..3 { let e = (k + 1 + q) % 4; o.i[q][l] = c.i[e]; for r in 0..3 { o.g[q][r][l] = c.g[e][r]; } } for r in 0..3 { o.own[r][l] = c.g[k][r]; o.dir[r][l] = s.dir[r]; } o.soft[l] = c.vol * s.shear; o.press[l] = c.vol * s.bulk; o.goal[l] = 1.0 + s.shear / s.bulk; o.tau[l] = s.tau; o.fibre[l] = c.vol * s.fibre / 0.3; o.along[l] = dt(c.g[k], s.dir); o.muscle[l] = s.muscle as u32; o.pulls |= s.fibre > 0.0; }
         fours.push(o); } } count[n] = fours.len() as u32;
-    BODY = Some(Body { x: rest.clone(), y: wide(&rest), last: wide(&rest), fours, v: vec![[0.0; 3]; n], base: rest.clone(), from: rest.clone(), bone: s(bone, n).to_vec(), share: s(share, n).to_vec(), hold: s(hold, n).to_vec(), way: s(way, n).to_vec(), turned: s(way, n).to_vec(), mass, used: (0..matrices).map(|b| s(bone, n).iter().any(|q| q.contains(&(b as u8)))).collect(), down: vec![[0.0; 3]; n], cells, start: count, m: still(matrices), was: still(matrices), act: vec![0.0; muscles], slack: 0.0, reset: false, rest, out: [0.0; 8] }); }
+    let held: Vec<V> = (0..n).filter(|&i| s(hold, n)[i] > 0.0).map(|i| rest[i]).collect(); let far = (0..n).map(|i| { let d = held.iter().map(|&q| { let e = sb(rest[i], q); dt(e, e) }).fold(1.0, f32::min).sqrt(); let u = (d / 0.05).min(1.0); u * u * (3.0 - 2.0 * u) }).collect();
+    BODY = Some(Body { x: rest.clone(), y: wide(&rest), last: wide(&rest), fours, v: vec![[0.0; 3]; n], base: rest.clone(), from: rest.clone(), bone: s(bone, n).to_vec(), share: s(share, n).to_vec(), hold: s(hold, n).to_vec(), way: s(way, n).to_vec(), turned: s(way, n).to_vec(), mass, used: (0..matrices).map(|b| s(bone, n).iter().any(|q| q.contains(&(b as u8)))).collect(), down: vec![[0.0; 3]; n], cells, start: count, m: still(matrices), was: still(matrices), act: vec![0.0; muscles], slack: 0.0, far, off: vec![[0.0; 3]; n], run: vec![[0.0; 3]; n], went: vec![[0.0; 3]; n], show: rest.clone(), beat: [0.0; 3], reset: false, rest, out: [0.0; 8] }); }
 #[no_mangle] pub extern "C" fn tissue_matrices() -> *mut f32 { body().m.as_mut_ptr() }
 #[no_mangle] pub extern "C" fn tissue_work() -> *mut f32 { body().act.as_mut_ptr() }
 /// Pull of a muscle at rest that is longer than in the rest shape, as a part of its pull at full work.
 #[no_mangle] pub extern "C" fn tissue_slack(part: f32) { body().slack = part }
-#[no_mangle] pub extern "C" fn tissue_places() -> *mut V { body().x.as_mut_ptr() }
+#[no_mangle] pub extern "C" fn tissue_places() -> *mut V { body().show.as_mut_ptr() }
+/// Wobble: Hz, decay of the power (1/s), most metres. 0 Hz: none.
+#[no_mangle] pub extern "C" fn tissue_wobble(hz: f32, decay: f32, most: f32) { body().beat = [6.283185 * hz, decay / 2.0, most]; tissue_calm() }
+fn tissue_calm() { let b = body(); for i in 0..b.x.len() { b.off[i] = [0.0; 3]; b.run[i] = [0.0; 3]; b.went[i] = [0.0; 3]; } b.show.copy_from_slice(&b.x); }
 /// Where the bones alone would put each node (plain skinning).
 #[no_mangle] pub extern "C" fn tissue_base() -> *const V { body().base.as_ptr() }
 /// Back to the rest pose. The next steps must move the bones from there, not jump.
-#[no_mangle] pub extern "C" fn tissue_reset() { let b = body(); b.reset = true; b.was = still(b.m.len() / 12); b.base = b.rest.clone(); for v in &mut b.v { *v = [0.0; 3]; } }
+#[no_mangle] pub extern "C" fn tissue_reset() { let b = body(); b.reset = true; b.was = still(b.m.len() / 12); b.base = b.rest.clone(); for v in &mut b.v { *v = [0.0; 3]; } tissue_calm() }
 /// Turn and move everything by the first matrix of the list (tissue_matrices), and stand still.
 #[no_mangle] pub extern "C" fn tissue_turn() { let b = body(); let r: [f32; 12] = std::array::from_fn(|i| b.m[i]); let go = |p: &V| -> V { std::array::from_fn(|c| r[4 * c] * p[0] + r[4 * c + 1] * p[1] + r[4 * c + 2] * p[2] + r[4 * c + 3]) };
-    for p in b.x.iter_mut().chain(b.base.iter_mut()) { *p = go(p); } for m in b.was.chunks_mut(12) { let o: Vec<f32> = m.to_vec(); for c in 0..3 { for k in 0..4 { m[4 * c + k] = r[4 * c] * o[k] + r[4 * c + 1] * o[4 + k] + r[4 * c + 2] * o[8 + k] + if k == 3 { r[4 * c + 3] } else { 0.0 }; } } } for v in &mut b.v { *v = [0.0; 3]; } }
+    for p in b.x.iter_mut().chain(b.base.iter_mut()) { *p = go(p); } for m in b.was.chunks_mut(12) { let o: Vec<f32> = m.to_vec(); for c in 0..3 { for k in 0..4 { m[4 * c + k] = r[4 * c] * o[k] + r[4 * c + 1] * o[4 + k] + r[4 * c + 2] * o[8 + k] + if k == 3 { r[4 * c + 3] } else { 0.0 }; } } } for v in &mut b.v { *v = [0.0; 3]; } tissue_calm() }
 #[no_mangle] pub extern "C" fn tissue_step(time: f32, sub: usize, rounds: usize) { body().step(time, sub, rounds) }
 /// Least volume ratio, share turned over, volume over rest; then the same three for plain skinning; greatest distance of a held node from its place, number of first guesses that were refused.
 #[no_mangle] pub extern "C" fn tissue_check() -> *const f32 { let b = body(); let mut out = [9.0, 0.0, 0.0, 9.0, 0.0, 0.0, 0.0, 0.0];
-    for plain in 0..2 { let keep = if plain == 1 { Some(std::mem::replace(&mut b.x, b.base.clone())) } else { None }; let (mut a, mut c, mut bad) = (0f64, 0f64, 0); for q in &b.cells { let j = b.ratio(q); out[3 * plain] = f32::min(out[3 * plain], j); if j <= 0.0 { bad += 1; } a += (j * q.vol) as f64; c += q.vol as f64; } out[3 * plain + 1] = bad as f32 / b.cells.len() as f32; out[3 * plain + 2] = (a / c) as f32; if let Some(k) = keep { b.x = k; } }
+    for plain in 0..2 { let keep = Some(std::mem::replace(&mut b.x, if plain == 1 { b.base.clone() } else { b.show.clone() })); let (mut a, mut c, mut bad) = (0f64, 0f64, 0); for q in &b.cells { let j = b.ratio(q); out[3 * plain] = f32::min(out[3 * plain], j); if j <= 0.0 { bad += 1; } a += (j * q.vol) as f64; c += q.vol as f64; } out[3 * plain + 1] = bad as f32 / b.cells.len() as f32; out[3 * plain + 2] = (a / c) as f32; if let Some(k) = keep { b.x = k; } }
     for i in 0..b.x.len() { if b.hold[i] > 0.0 { let d = sb(b.x[i], b.base[i]); out[6] = f32::max(out[6], dt(d, d).sqrt()); } } out[7] = b.out[7]; b.out = out; b.out.as_ptr() }

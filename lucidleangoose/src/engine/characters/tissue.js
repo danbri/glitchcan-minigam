@@ -9,6 +9,8 @@ export const TISSUE = Object.freeze({
   other: { shear: 1500, bulk: 1.5e5, tau: 0.02, density: 940 },
   pull: 150000, // fibres of a muscle that works, at full work
   passive: .5, // of that, for each part of its length that a muscle at rest is too long
+  // Calf of runners, Behling 2021, https://doi.org/10.1371/journal.pone.0256296: 10.5 Hz, decay of the power 60.7 1/s. Here for every region.
+  wobble: { hz: 10.5, decay: 60.7, most: 0.012 },
   hold: 40000, // N/m: a node in a bone to its place
 })
 
@@ -40,7 +42,7 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
   x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
-  x.tissue_slack(tissue.passive)
+  x.tissue_slack(tissue.passive); x.tissue_wobble(tissue.wobble.hz, tissue.wobble.decay, tissue.wobble.most)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }
@@ -48,7 +50,7 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   return {
     nodes: n, tets: nt, index, groups: volume.groups,
     /** palette: 12 numbers for each matrix. The solver works at the size of the rest pose: places are in the world divided by the size of the person. work: 0 to 1 for each group and side (2 x group + left). */
-    step(time, palette, work = null, { sub = 1, rounds = 6 } = {}) { unit(palette, far(x.tissue_matrices(), 12 * matrices)); if (work) far(x.tissue_work(), work.length).set(work); x.tissue_step(time, sub, rounds) },
+    step(time, palette, work = null, { sub = 1, rounds = 2 } = {}) { unit(palette, far(x.tissue_matrices(), 12 * matrices)); if (work) far(x.tissue_work(), work.length).set(work); x.tissue_step(time, sub, rounds) },
     /** Begin in any pose: from rest in small steps, seen from the pelvis, then to the place of the person. No tetrahedron turns over on the way. */
     start(palette, steps = 60) {
       x.tissue_reset(); far(x.tissue_work(), work).fill(0)
