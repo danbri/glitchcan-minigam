@@ -18,8 +18,8 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
     pub leg: usize, pub from: V3, pub to: V3, pub time: f64, pub steps: usize, pub tidy: bool, pub up: bool, /// wanted hip height; it rises slowly (m)
     pub tall: f64, calm: f64, /** she dances with steps of her own: after a reflex step she is free at once, and does not wait or put her feet back to the usual width */ pub free: bool, /** she decided this step herself (turn.rs): landing against home (forward, outward), turn */ pub led: bool, pub ask: [f64; 3], /** wanted yaw of the foot, and its yaw at the start */ pub yaw: f64, pub yaw0: f64 }
 impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
-/// Length of the standing leg in a step of her own (m): nearly straight, so that the bend is hers.
-const LONG: f64 = 0.822;
+/// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
+const LONG: f64 = 0.855;
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
 const FIRM: [f64; 2] = [7000.0, 900.0];
 const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; const SIDE: [f64; 2] = [1.0, -1.0];
