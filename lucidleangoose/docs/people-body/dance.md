@@ -462,6 +462,26 @@ The same 60 songs of 60 s for each network (songs 1 to 60, one push of 14 N s af
 
 The falls are not only in fast songs: songs of 84 to 90 beats a minute have them too.
 
+### Stage 10: fewer falls
+
+Six seeds, 50 minutes of practice from stage 9, with a higher price for sliding soles, for falls and for motion in a stop. One seed (5) was lost: its machine stopped. 40 dances of 60 s for the table; falls also on 160 dances for each kind of music.
+
+| | live | seed 1 | seed 2 | seed 3 | seed 4 | seed 6 |
+|---|---|---|---|---|---|---|
+| start | | stage 9, 1 | stage 9, 1 | stage 9, 2 | stage 9, 2 | stage 9, 1 |
+| steps in 16 beats, page band / practice | 0 / 0 | 11.1 / 10.4 | 10.8 / 10.4 | 11.6 / 11.2 | 12.4 / 12.1 | 11.1 / 10.6 |
+| steps within 0.15 beat (%) | - | 73 / 68 | 73 / 69 | 66 / 62 | 57 / 55 | 72 / 67 |
+| the same, half a beat later (%) | - | 11 / 14 | 11 / 15 | 15 / 17 | 19 / 21 | 10 / 14 |
+| bounce in time | .41 / .39 | .45 / .39 | .46 / .40 | .47 / .39 | .45 / .40 | .47 / .42 |
+| slide under load in 16 beats (cm) | 0.6 | 2.7 / 2.8 | 2.4 / 2.3 | 3.2 / 2.3 | 2.7 / 2.5 | 1.8 / 1.8 |
+| falls, page band and practice, of 320 | not measured | 4 | 3 | 10 | 32 | 3 |
+| falls, songs 1 to 60 of the app | 0 | 0 | 1 | 1 | 4 | 1 |
+| falls, songs 61 to 240 of the app | not measured | 1 | 0 | not measured | not measured | 2 |
+
+For comparison, falls in songs 1 to 240: stage 7 seed 6: 3; stage 9 seed 5: 9; stage 9 seed 6: 9.
+
+**Choice and rule, written before the test (23 December, 21:07 UTC).** Seed 2 is the choice: seeds 1 and 2 both fell once in 240 songs, and seed 2 has fewer falls on the bands and slides less. Many networks were compared on these songs, so this number is too good. The test is on songs 1001 to 1240, which no choice has used, beside the live network. Seed 2 passes when it falls at most 2 times in songs 1001 to 1120, and at most 4 times in all 240.
+
 **What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
 
 ### Stage 9, seed 1, in pictures
