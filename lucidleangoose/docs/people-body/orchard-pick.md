@@ -147,3 +147,19 @@ The practice now goes in short stages of about 40 minutes (`rummage/stage.sh`, j
 
 - Stage 1, lessons, 2 seeds: https://github.com/danbri/glitchcan-minigam/actions/runs/51251521576
 - Next stages, practice: both seeds with the fair drop cost and a pull to the lessons that fades with success. Seed 1 also with growing costs and near starts.
+
+## The teacher with a natural wrist (23 December 2026)
+
+The script turned the hand with the wrist until the wrist was at the end of its range. Now a torque toward the end fades to zero at 70 % of the range, and from 60 % on a small torque (5 N m for a full range) pulls back. Shoulder and elbow do the rest. 40 practice cases for each set, late body sense, no falls:
+
+| Set | Old: wins | wrist or forearm beyond 80 % | New: wins | wrist or forearm beyond 80 % | shoulder or elbow beyond 80 %, old / new |
+|---|---:|---:|---:|---:|---:|
+| Practice | 32 | 40 % of the time | 34 | 0 % | 2 / 1 % |
+| Low | 31 | 19 % | 37 | 0 % | 0 / 0 % |
+| High | 40 | 41 % | 40 | 0 % | 16 / 17 % |
+
+Stronger pulls (20 and 60 N m) win 34 / 33 / 40 and 35 / 32 / 39. The use of the shoulder in the high set is not corrected. She takes no side step for the wrist.
+
+Palm up is not counted as odd here: a person also takes an apple from below. The test counts forearm, wrist, shoulder and elbow.
+
+**Strike.** In practice the speed of the hand at the first touch now has a price (`STRIKE=2`: 2 points for each m/s over 0.35 m/s). The script comes with about 0.3 m/s. The lessons have no reward, so this starts with the practice.
