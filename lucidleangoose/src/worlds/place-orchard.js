@@ -4,7 +4,7 @@
 import { PRESS, SAMPLES } from '../engine/ana/look.js'
 import { glow, lamp } from '../engine/ana/light.js'
 import { WAY, ground } from './orchard-ground.js'
-import { CORNER, castWGSL, nearCastWGSL, nearOf, nearValues, nearWGSL, orchardTrees, treesWGSL } from './orchard-trees.js'
+import { CORNER, castWGSL, nearCastWGSL, nearValues, nearWGSL, orchardTreesAway, treesWGSL } from './orchard-trees.js'
 
 // A late summer afternoon: a warm sun from her right, a clear blue sky, dry grass that throws warm light back.
 export const light = Object.freeze({ sun: lamp([0.42, 0.6, 0.68], '#ffeacf', 6.6), fill: lamp([0.9, 0.35, -0.45], '#ffeeda', 1.0), sky: glow('#eaf0f7', 2.3), ground: glow('#cdb78c', 1.8) })
@@ -56,9 +56,9 @@ struct Shown { @builtin(frag_depth) z:f32, @location(0) c:vec4f ${more ? ', @loc
 `
 /** The boughs near her move in the wind, so they are drawn for each picture. */
 const boughs = (more) => treesWGSL + nearWGSL(1, 0) + `
-struct Bough { @location(0) c:vec4f ${more ? ', @location(1) layer:u32' : ''} }
-@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let v=normalize(F.eye.xyz-i.p); let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz;
- let l=b.bright*mix(treeSun(i),sunlitFrom(i.p+L.sunTo.xyz*select(.006,.014,i.kind==2u),L.sunTo.xyz,i.pos.xy,2.),smoothstep(1.,.9,max(abs(q.x),abs(q.y))))+b.soft; return Bough(${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,i.pos.xy,F.params),1.)'}); }
+struct Bough { @location(0) c:vec4f ${more ? ', @location(1) layer:u32' : ''}, @builtin(sample_mask) mask:u32 }
+@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let mask=leafMask(i,s); let v=normalize(F.eye.xyz-i.p); let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz;
+ let l=b.bright*mix(treeSun(i),sunlitFrom(i.p+L.sunTo.xyz*select(.006,.014,i.kind==2u),L.sunTo.xyz,i.pos.xy,2.),smoothstep(1.,.9,max(abs(q.x),abs(q.y))))+b.soft; return Bough(${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,i.pos.xy,F.params),1.)'},mask); }
 `
 const single = `
 @group(0) @binding(0) var many:texture_depth_multisampled_2d;
@@ -78,8 +78,8 @@ export function packed(list) {
 
 export async function build({ device, asset }, ana) {
   const U = GPUBufferUsage, T = GPUTextureUsage, F = GPUShaderStage.FRAGMENT, { light: lit } = ana
-  // The solver brings the apple that she picks and its branch: the wished places of the trees stay without fruit. That branch hangs from a limb that stands still.
-  const trees = orchardTrees(TREES, { sun: light.sun.to, wished: 'none' }), first = trees.trees[0].wood, own = nearOf(trees.trees[0]), sways = new Set([...own.keys()].filter((i) => own[i]).map((i) => [first.x[i], first.y[i], first.z[i]].join())), limbs = trees.limbs.filter((l) => !sways.has(l.slice(0, 3).join()))
+  // The solver brings the apple that she picks and its branch: the wished places of the trees stay without fruit.
+  const trees = await orchardTreesAway(TREES, { sun: light.sun.to, wished: 'none' })
   const land = packed([ground(BASKET, TREES)]), mesh = (label, vertices, indices, corner) => ({ vertices: asset('Orchard · ' + label, vertices, U.VERTEX), indices: asset('Orchard · ' + label + ', triangles', indices, U.INDEX), count: indices.length, corner })
   const wind = nearValues(trees), windBuffer = asset('Orchard · wind', wind.data, U.UNIFORM)
   const compile = async (label, code) => { const m = device.createShaderModule({ label, code }), wrong = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (wrong) throw Error(label + ' ' + wrong.lineNum + ' ' + wrong.message); return m }
@@ -110,7 +110,7 @@ export async function build({ device, asset }, ana) {
     key = ''; stats.bytes = width * height * 40
   }
   return {
-    limbs, stats,
+    limbs: trees.limbs, stats,
     /** The camera rests while the middle of the view is within this distance, m. */
     still: { body: 0.12, trunk: 0.05, hands: 0.09, face: 0.012 },
     clear() { key = '' },
@@ -123,7 +123,7 @@ export async function build({ device, asset }, ana) {
       return { whole, bough }
     },
     /** The time of the world, s, before her shadow is drawn. */
-    at(time, calm) { wind.wind = calm ? 0 : 0.5; device.queue.writeBuffer(windBuffer, 0, wind.at(time).data) },
+    at(time, calm) { wind.wind = calm ? 0 : 0.6; device.queue.writeBuffer(windBuffer, 0, wind.at(time).data) },
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
       sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
       const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
