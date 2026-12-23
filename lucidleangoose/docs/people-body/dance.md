@@ -292,6 +292,34 @@ The first network passed seven of eight rules, but all its styles were one groov
 - **Wrists.** The drive of the wrist and the forearm outwards fades from 70 % of the range. A soft pull goes back from 60 %. This is a designed rule. It is the rule of the orchard practice, written again in `dance.rs`, because the shared
   code does not have it yet.
 
+**Result (run 51255293106, 40 minutes, six seeds): it fails.** A test names the kinds from the motion alone with 98 to 99 %. In the pictures only the low groove looks different, and no foot leaves the floor. The network satisfied the
+second network with small held poses. A high number of this test is not enough; the pictures decide.
+
+## She steps and does not arc over, 23 December
+
+The owner, 23 December: "Body "dancing" always arcs over. Try points for steps and % of the 360 degree directions (from above) touched by head angle, gaze, hip angle that are covered in arbitrary slices of the time series. And for weight
+being equally born by one or other leg, for wrists being in various height bsnds etc. Essentially can you engineer some features?"
+
+**The measurement of the live network** (`dancefeat3`, 40 dances of 60 s, page band). The mean side bend of the chest over 4 s is over 5 degrees in 53 % of the slices, worst 14.9 degrees. She leans to her left for 67 % of the time and to her right for 15 %.
+She never steps. Cause: the spine joint holds a mean bend of 5 degrees. The points paid for a bend to the side and had no price on its mean. The pelvis does not cause it (roll 0.8 degrees, 0.5 cm to the side). The older test measured only
+the lean forward.
+
+**Features** (`cells.rs`, six tests, one code for the points, the exam and the page). Each feature is a small set of cells: 12 directions of the head, 12 of the hips, 12 of the gaze (4 directions at 3 heights; the dancer cannot move her eyes, so the gaze is the direction of the head),
+12 of the pelvis around the middle of the feet, 6 height bands for each wrist, weight on the right or the left leg, 12 kinds of step, 4 heights of the pelvis, 8 bands of the elbows. A cell counts only on a beat or a half beat, with a controlled
+speed and with the joints inside 70 % of the range. Each cell leaves a trace that fades in 6 s, and a feature gives full points at a certain sum of traces, so that no window has a fixed start. She feels the traces. The exam uses slices with
+a random start and a length of 2, 4, 8 and 16 s. Two features are never paid and she does not feel them: arms alike or opposite, and chest against hips.
+
+**Steps** (`turn.rs`). DESIGNED: the way of the foot through the air and the balance on one leg are the step reflex that was there for pushes. LEARNED: when she steps, where the foot lands and how far it turns. The foot with less load goes. The
+reflexes know only one forward direction, so the map of the simulation turns with her feet. Nothing moves in the room because of this.
+
+**The rule for the first milestone** (coordinator, 23 December), at least 40 dances of 60 s on practice music and on the page band: the mean side bend over any 4 s under 5 degrees; beyond 15 degrees for under 5 % of the time; left and right alike;
+forward lean as good as now; at least 8 steps in 16 beats, both feet, 3 cm clearance or more, full transfer of the weight, no sliding; falls at most 1 %; still when the music stops; in time at least as well as the live network.
+
+| stage | what was new | result |
+|---|---|---|
+| 1, run 51268728263, from nothing | features, own steps, price on the mean bend | The arc is gone in all six seeds (worst 4 s mean 2.8 degrees). Steps: 3.8, 2.5 and four times almost 0 in 16 beats. In time 0.10 to 0.19 (live 0.36). Trick: rocking the weight without a lift got the points for the weight |
+| 2, run 51278215853 | a step pays when it lands in time; price on sliding; soft joint ends | runs |
+
 ### Second final test: pass rule
 
 Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
