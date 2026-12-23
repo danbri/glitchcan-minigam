@@ -57,14 +57,16 @@ export function organWays(field, muscles, a, amount = 0) {
 /** What each breath more adds to the ways of the organs. */
 export function organBend(field, muscles, a) { const one = organWays(field, muscles, a, 1), none = organWays(field, muscles, a); return one.map((v, i) => v - none[i]) }
 const TRUNK = new Set(['pelvis', 'chest', ...Array.from({ length: 17 }, (_, i) => 'v:' + (i + 1))].map((b) => boneIndex(b)))
-/** The same for muscles: with the ribs, and the wall of the belly forward. points: rest pose; bones, shares: 4 for each. Only what hangs on the trunk moves. */
+const CHEST = boneIndex('chest'), GIRDLE = new Set(['scapula', 'clavicle', 'humerus'].flatMap((b) => [boneIndex(b), boneIndex(b, 1)]))
+/** The same for muscles: with the ribs, and the wall of the belly forward. points: rest pose; bones, shares: 4 for each. A muscle that lies on the ribs goes with them, also where the arm carries it. -> { ways, bones }: the movement turns with the trunk, not with the arm. */
 export function wallWays(field, points, bones, shares) {
-  const out = new Float32Array(points.length)
+  const ways = new Float32Array(points.length), turn = Uint8Array.from(bones, (b) => (TRUNK.has(b) ? b : CHEST))
   for (let i = 0; i < points.length / 3; i++) {
-    let own = 0, all = 0; for (let k = 0; k < 4; k++) { const s = shares[4 * i + k]; all += s; if (TRUNK.has(bones[4 * i + k])) own += s }
-    if (!own) continue; const p = [points[3 * i], points[3 * i + 1], points[3 * i + 2]], r = field.ribs(p), w = field.belly(p); out.set([r[0] + w[0], r[1], r[2]].map((v) => (v * own) / all), 3 * i)
+    let own = 0, arm = 0, all = 0; for (let k = 0; k < 4; k++) { const s = shares[4 * i + k], b = bones[4 * i + k]; all += s; if (TRUNK.has(b)) own += s; else if (GIRDLE.has(b)) arm += s }
+    const p = [points[3 * i], points[3 * i + 1], points[3 * i + 2]], on = (own + arm * (1 - step(0.125, 0.165, Math.abs(p[2])))) / all; if (!on) continue
+    const r = field.ribs(p), w = field.belly(p); ways.set([r[0] + w[0], r[1], r[2]].map((v) => v * on), 3 * i)
   }
-  return out
+  return { ways, bones: turn }
 }
 /** Add `amount` breaths of the ways (bend: organBend()), turned by the bones, to the placed points (4 numbers each, from number `from`). */
 export function breathe({ ways, bend }, amount, M, bones, shares, placed, from = 0) {

@@ -9,7 +9,8 @@ State of the head part: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "An
 | Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
 | Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
 | Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, breathing, veins, nerves | not made |
+| Breathing; larger lungs and small bowel (`breathing.js`, `breath-*.mjs`) | **branch** `wip/body-layers` |
+| Coat and boots, veins, nerves | not made |
 
 ## What exists
 | Part | File |
@@ -210,19 +211,44 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 
 | Organ | Volume | Wanted, unchecked |
 |---|---|---|
-| Brain | 1,209 ml | 1,250 |
-| Lungs | 1,622 ml | 2,600 |
-| Heart | 469 ml | 480 |
-| Liver | 1,390 ml | 1,400 |
-| Stomach | 332 ml | 350 |
-| Kidneys, both | 266 ml | 280 |
-| Small bowel | 495 ml | 850 |
-| Large bowel | 643 ml | 650 |
+| Brain | 1,190 ml | 1,250 |
+| Lungs, end of a quiet breath out | 1,804 ml (before: 1,622) | 2,600 |
+| Heart | 467 ml | 480 |
+| Liver | 1,350 ml | 1,400 |
+| Stomach | 321 ml | 350 |
+| Kidneys, both | 255 ml | 280 |
+| Small bowel | 769 ml (before: 478) | 850 |
+| Large bowel | 631 ml | 650 |
 | Diaphragm | 141 ml | none |
 
-- The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
+- The heart rests on the diaphragm, 67 % of it left of the middle.
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
-- Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
+- The small bowel is one tube in two or three layers that goes to and fro inside the frame of the large bowel and into the room of the pelvis. Where coils press on each other it comes apart into some pieces; the pieces do not show from outside.
+- Lungs, diaphragm, liver and stomach no longer lie in each other (before: up to 2 mm at the diaphragm).
+- **Lungs still too small.** The room in this rib cage above the diaphragm is 4,562 ml with the ribs in it; after the bones, the heart, the muscles between the ribs and the middle room, about 1,900 ml stay. The rib cage of this body is narrow. More lung needs a wider rib cage or a lower diaphragm.
+- No windpipe, gullet, pancreas, spleen or bladder.
+
+## Breathing (2026-12-23, branch wip/body-layers)
+Picture: `ana/breath.jpg` (bones and organs, end of a breath out and of a quiet breath in).
+Rule: `src/engine/characters/breathing.js`, one movement of the rest pose for ribs, collar bones, diaphragm, organs and muscles. The rest pose is the end of a quiet breath out.
+The ribs turn about their joints with the spine; the breast bone goes up and forward, the sides go up and outward. The diaphragm goes down; the room below it gets as much deeper to the front as it gets shorter, so the belly loses no volume. The bones of the chest are bent in the shader (`bone-bodies.js`), all other parts move with their corners.
+
+| One quiet breath | Forward, up, out (mm) |
+|---|---|
+| Breast bone, middle | 3.7, 5.3, 0 |
+| Breast bone, lower end | 5.3, 7.6, 0 |
+| Rib 7, side | 4.2, 9.1, 4.4 |
+| Dome of the diaphragm | 0, −15, 0 |
+| Wall of the belly at the navel | 11.4 forward |
+
+- **Published values.** According to PubMed: the lower limit of the way of the diaphragm in quiet breathing is close to 9 mm for women, and in deep breathing 37 mm (Boussuges 2009, https://doi.org/10.1378/chest.08-1541, abstract read); a mean of 23 mm lying down, for men and women together (Kabil 2022, https://doi.org/10.4081/mrm.2022.842, abstract read). In women the belly has a smaller share of a breath than in men (Romei 2010, https://doi.org/10.1016/j.resp.2010.05.018, abstract read). The turns of the ribs (3.8 and 4.6 degrees at most) are our own values; no source found yet.
+- **Rate:** 14 breaths a minute at rest, own value inside the wanted 12 to 16. The solver gives no use of oxygen. The mean square of the 62 activations stands for the work (standing 0.001, dance 0.005, bin 0.009); it raises the rate to 34 at most and the depth to 2.2 quiet breaths, up in 25 s and down in 45 s. The dance gives about 18 a minute. These limits are our own.
+- **Volume** (`breath-check.mjs`): each organ but the lungs and the diaphragm keeps its volume within 0.1 % at 0 to 2.2 breaths. The lungs take 198 ml in a quiet breath and 451 ml in the deepest. **That is low:** about 450 ml is usual for a quiet breath (textbook value, no source read). Cause: the small lungs. The movement was not made larger to hide it. The diaphragm gets 9 % thicker in volume (19 % in the deepest breath): it takes the whole movement. A fault.
+- **Organs in bone, standing:** no point at 0, 0.5, 1, 1.3, 1.6, 1.8, 2 and 2.2 breaths; the nearest is about 1 mm away. The bake keeps the way of each organ past the ribs free, in steps smaller than a rib.
+- **In poses** (`breath-poses.mjs`, bones alone carry the organs): none in sitting, deep knee bend and with the arm at 150°. Trunk bend at 45°, breath out: 0.07 to 0.17 % of the surface points of kidneys and bowel, up to 1.6 mm deep. Trunk twist: kidneys 0.07 %, 1.0 mm. Open.
+- The skin, the suit and the clothes do not breathe yet. The tissue solver does not know of the breath: the movement is added after it.
+- Not measured: the time on a GPU. The bent bones need shorter steps of the ray.
+- Pictures showed two faults that no number showed: chest muscles that hang on the arm stayed behind and the ribs came through (now a muscle on the ribs goes with them), and the page gave the organs a breath of zero (`Object.assign` copies the number of a getter).
 
 ## Join of tissue and skin form (2026-12-23, branch wip/body-layers; in the app only with `?dev=join`)
 Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the form, two rounds, whole for parts at most 20 mm deep at rest, nothing from 70 mm. Then the middle of each cell and of its faces must stay 2 mm inside; the worst of them pushes the whole cell. The greatest move is 30 mm. So the fat keeps its thickness.

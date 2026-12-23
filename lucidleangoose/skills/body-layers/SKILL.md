@@ -13,7 +13,8 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 | Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
 | Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
 | Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, breathing, veins, nerves | not made |
+| Breathing; larger lungs and small bowel (`breathing.js`, `breath-*.mjs`) | **branch** `wip/body-layers` |
+| Coat and boots, veins, nerves | not made |
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
@@ -104,7 +105,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 ## Open
 1. Skin in skin in the deep knee bend; hip between tissue and skin form; front of the shoulder muscle under a raised arm.
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
-3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
+3. Head, hands and feet in the volume. Tendons for the bare foot.
 4. Time: two rounds take 6.3 ms for 1/60 s on the server processor that needed 8.5 before (goal: less than 8). Not measured on a phone, a headset or the GPU. Fewer cells for phones.
 5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
 6. The owner decides about the held files.
@@ -119,3 +120,9 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - `move` is a reserved word in WGSL.
 - With 4 samples for each point, give the ray of a small cell its start with `@interpolate(perspective,centroid)`. From the middle of the point it misses, and the cell borders show as dark dashes when the figure is small. Look at every new layer at 150 points high, as on a phone.
 - Check that a test pose is possible (distance of the joints) before you work on its faults. A finer mesh in a fold made the contact worse, not better.
+
+## Breathing
+- One rule for all parts (`src/engine/characters/breathing.js`), added to the rest pose. A new part inside the trunk takes its movement from there: hollow parts with air take all of it, every other organ takes the best turn and shear without change of volume (`firm`).
+- After a change of the rule or of the bones: `organs.py` again (3 to 5 minutes; it asks the rule through `breath-grid.mjs`), then `breath-check.mjs 0,0.5,1,1.3,1.6,1.8,2,2.2` and `breath-poses.mjs`. Test between the ends of a breath: an organ that is free at the ends can still hit a rib on the way.
+- `ana.layers.bodyBones.hold(1)` holds a breath for a picture, `hold(null)` lets her breathe. Compare each part in the two pictures, not only the ribs.
+- Whole blocks inside an organ are not in its file. A volume from the blocks alone is too small (lungs: 16 %).

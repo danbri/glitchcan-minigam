@@ -17,9 +17,10 @@ export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 export async function createBodyBones(host, joints) {
   const r = await fetch(ANA_FILES['ana-body-bones.bin']); if (!r.ok) throw Error('The bones did not load.')
   const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath }), move = layerRig(file.rest, joints), clock = breathClock(); let air = 0, held = null
+  Object.defineProperty(bones, 'air', { get: () => air }) // Object.assign would copy the number of now
   return Object.assign(bones, {
     place: bones.update,
-    breath, clock, get air() { return air },
+    breath, clock,
     /** For checks: hold the breath at this amount; null: breathe. */
     hold(amount) { held = amount },
     /** M: the matrices of the figure. dt: s since the last picture. work: of her muscles, 0 quiet standing to 1 hard work. real: she has the real hands. -> the matrices of all bones. */
