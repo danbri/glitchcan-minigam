@@ -1,0 +1,12 @@
+ana-body-bones.bin: bones, discs and rib cartilage of the body of Ana below the neck, as distance fields. Ana is a figure, not a real person.
+Made by scripts/layers/body-bones.mjs from docs/studies/picture-house/heath-body.bin.
+
+Credit: BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Source: release 4.0, https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html , as recorded in docs/people-body/heath.md.
+The licence page of the publisher could not be opened when this file was made (2026-12-23, host blocked). The licence is the one of that record.
+
+Changes: selected pieces, holes closed, moved, turned and scaled between the joints of the figure, trunk made shorter and narrower, forearm and hand
+turned so that the thumb is to the front, shoulder blade made at least 2.4 mm thick, triangles rounded, sampled as distances, left limbs made as the
+mirror of the right limbs. This shape is a teaching model. It is not the anatomy of a person and not for medical use.
+Record: docs/people-body/body-sdf.md

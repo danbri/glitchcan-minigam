@@ -109,6 +109,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** What the task shows on the floor; call it after the floor. */
     after(pass) { if (now.beat) ring.draw(pass); things.after(pass) },
     measure: () => person.measure(),
+    /** The matrices of the figure, for checks. */
+    get personMatrices() { return person.matrices },
     get strands() { return person.hair.count2 },
   }
   ana.advance(0)

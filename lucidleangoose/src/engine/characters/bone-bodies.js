@@ -31,8 +31,8 @@ struct Box{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @in
  let ray=normalize(i.p); let h=march(i.id,F.eye.xyz,ray,0.,.00005); let B=bodies[pieces[i.id].who.x]; let p=ray*h.t;
  // Bone is matt and slightly warm, cartilage is cooler and smoother. Hollows are darker (the distance a little outside the surface).
  let gristle=pieces[i.id].who.y==1u; let hollow=clamp(bricksAt(B,h.rest+normalize(bricksWay(B,h.rest,B.lo.w)+vec3f(1e-9))*.0028)/.0026,0.,1.);
- let tone=select(vec3f(.78,.72,.62)*(.95+.05*grain(h.rest*350.)),vec3f(.60,.68,.70),gristle)*(.55+.45*hollow);
- let c=give(standard(tone,h.way,-ray,select(.92,.6,gristle),p+F.eye.xyz,i.pos.xy),select(${N.bones},${N.joints},gristle),p,h.way,h.rest,i.pos.xy); let z=project(p-ray*.0002);
+ let tone=select(vec3f(.78,.72,.62)*(.95+.05*grain(h.rest*350.)),vec3f(.47,.54,.55),gristle)*(.55+.45*hollow);
+ let c=give(standard(tone,h.way,-ray,select(.92,.85,gristle),p+F.eye.xyz,i.pos.xy),select(${N.bones},${N.joints},gristle),p,h.way,h.rest,i.pos.xy); let z=project(p-ray*.0002);
  if(!h.hit){discard;} return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 `
 const shadowCode = /* wgsl */ `

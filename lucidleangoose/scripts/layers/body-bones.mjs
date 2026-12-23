@@ -45,17 +45,17 @@ const trunk = (p) => {
 }
 put('pelvis', pick(372, 513, 619).map((p) => moved(p, pelvis)))
 const SPINE = [388, 385, 382, 379, 377, 376, 375, 374, 395, 394, 393, 391, 389, 386, 383, 380, 378] // lowest first
-SPINE.forEach((n, i) => put('v:' + (i + 1), [moved(all[n], trunk)]))
+SPINE.forEach((n, i) => put('v:' + (i + 1), [moved(all[n], trunk)], { h: 0.00125 }))
 const DISCS = [[438], [437], [436], [435], [432], [431], [430], [429], [428], [427], [426], [425], [424], [423], [449], [448], [446], [444]]
-DISCS.forEach((n, i) => put('d:' + (i + 1), pick(...n).map((p) => moved(p, i ? trunk : (q) => mix(trunk(q), pelvis(q), 0.3))), { kind: 'cartilage' }))
+DISCS.forEach((n, i) => put('d:' + (i + 1), pick(...n).map((p) => moved(p, i ? trunk : (q) => mix(trunk(q), pelvis(q), 0.3))), { kind: 'cartilage', h: 0.00125 }))
 const ribs = pick(450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 556, 557, 558, 560, 562, 564, 566, 568, 570, 572, 573, 574)
 put('chest', [...ribs, ...pick(398, 515)].map((p) => moved(p, trunk)), { h: 0.0015 })
 put('chest', pick(463, 466, 469, 472, 475, 478, 479, 559, 561, 563, 565, 567, 569, 571).map((p) => moved(p, trunk)), { kind: 'cartilage', h: 0.0015 })
 
 // ---------- shoulder: the blade goes with the ball of the arm to the joint of the solver; the collar bone joins it to the breast bone
 const ball = [-0.0029, 1.5016, 0.1713], ARM = 0.93, blade = (p) => solver[UPPER].map((v, k) => v + (k === 2 ? 1 : ARM) * (p[k] - ball[k]))
-put('scapula', [moved(all[610], blade)], { pair: true, h: 0.0015 })
-{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = trunk(a), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.88))], { pair: true, h: 0.0015 }) }
+put('scapula', [moved(all[610], blade)], { pair: true, h: 0.001, thin: 0.0012 })
+{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = add(trunk(a), [0, 0.002, 0.0045]), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.88))], { pair: true, h: 0.0015 }) }
 
 // ---------- arm
 const elbow = (() => { const q = list(all[594]).filter((v) => v[1] < 1.122 + FLOOR), c = mean(q); return [c[0], 1.1235 + FLOOR, 0.224] })()
@@ -119,7 +119,7 @@ const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)] }
 const arrays = {}, blob = []; let size = 0, bricks = 0
 const store = (k, v) => { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength), gap = (8 - (b.length % 8)) % 8; arrays[k] = [size, v.length, v.constructor.name]; blob.push(b, Buffer.alloc(gap)); size += b.length + gap }
 const made = bodies.map((b, i) => {
-  const f = boneField(b.parts, { h: b.h, band: 3 * b.h, join: b.name === 'pelvis' ? 0.002 : 0.0003, soft: 0.8 * b.h }); bricks += f.kept.length
+  const f = boneField(b.parts, { h: b.h, band: 3 * b.h, join: b.name === 'pelvis' ? 0.002 : 0.0003, soft: 0.8 * b.h, thin: b.thin }); bricks += f.kept.length
   store('map' + i, f.map); const v = new Int8Array(f.kept.length * 729); f.kept.forEach((k, j) => v.set(k, 729 * j)); store('bricks' + i, v)
   console.log(b.name.padEnd(10), b.kind.padEnd(9), 'cell', 1000 * b.h, 'mm, bricks', f.kept.length, 'volume', f.report.volume, 'ml, moved out', f.report.out.join(' '), 'mm')
   return { name: b.name, pair: b.pair, kind: b.kind, lo: f.lo, h: f.h, band: f.band, size: f.size, count: f.kept.length }
