@@ -8,8 +8,8 @@ This plan uses four studies of 2026-12-22 and 23 and the tests after them. It re
 
 ## 1. The answer in short
 
-1. **The largest fault is that rules send wrong values to the mouth and the voice. The tube is not the largest fault.** The same tube with values fitted to a real man goes from 110 +- 5 to 56 +- 8 (ten sentences) [M].
-2. **The second fault is the shape of the voice pulse.** With a pulse that can change its shape, the copy goes from 82 +- 8 to 36 +- 7 with equal fitting time (paired -46 +- 4) [M]. A real recording through the WORLD vocoder has 36 +- 6.
+1. **The largest fault is that rules send wrong values to the mouth and the voice. The tube is not the largest fault.** The same tube with values fitted to a real man goes from 110 +- 5 to 56 +- 8 (ten sentences) [M]. The times and the pitch of the recording are not the reason: our rules at the recorded times have 113 +- 6.
+2. **The second fault is the shape of the voice pulse.** With a pulse that is not only LF, and whose shape follows effort, tension and pitch, the copy goes from 82 +- 8 to 46 +- 7 with equal fitting time (paired -36 +- 5) [M]. A real recording through the WORLD vocoder has 36 +- 6.
 3. **So: train a small neural network that turns text into the controls, with gradients through the physical engine, on recordings of real people. Give the engine a better voice pulse. Keep the tube.**
 4. **Not solved yet: new sentences.** A first network for the mouth copies the sentences of its training (63 +- 9 with 12 sentences, 64 to 75 with 48), but on four NEW sentences it has 168 +- 11 and **143 +- 9**. That is not better than a simple table (146)
    or our rules (143), and worse than the live man (109). The voice part was copied from the recording in all these tests [M]. It learned by heart: 48 sentences are about 2.4 minutes of speech, and nothing stopped the training in time.
@@ -18,7 +18,7 @@ This plan uses four studies of 2026-12-22 and 23 and the tests after them. It re
 6. **Money: zero for the first two milestones.** After that, about 10 to 50 US dollars of rented GPU time (estimate).
 
 **To hear now (33 s):** https://danbri.github.io/glitchcan-minigam/geckopeach/research/natural-20261222/design/clips/what-a-better-source-can-do.mp3
-Two sentences. For each: (1) our live man; (2) our tube and present pulse with fitted values; (3) our tube with the new pulse, fitted; (4) the recording. Versions 2 and 3 are copies of one recording; they cannot speak new text.
+Two sentences. For each: (1) our live man; (2) our tube and present pulse with fitted values; (3) our tube with the new pulse, its shape made by the rule of section 3, fitted; (4) the recording. Versions 2 and 3 are copies of one recording; they cannot speak new text.
 **Question to the owner: is version 3 still a "dalek"?** If yes, `ear` is wrong and we must open the physics again before we train. This is the cheapest stop sign that we have.
 
 ## 2. First milestone: "a new sentence" (4 to 6 days, no money)
@@ -42,7 +42,7 @@ From the two points that we have (168 with 12, 143 with 48) a straight line on a
 
 | work | gate |
 |---|---|
-| Give the network the source as an output: values at 100 Hz, not one value for a phone. Constant pulse shape first (section 3). Align the 1,132 ARCTIC sentences of `bdl` (about 0.9 hours); put 40 aside for the test and 40 for choices | the 12-sentence test again, now with NO value copied from the recording: 75 or less |
+| Give the network the source as an output: values at 100 Hz, not one value for a phone. The pulse shape of section 3 is in the engine copy, with one set of constants for the voice. Align the 1,132 ARCTIC sentences of `bdl` (about 0.9 hours); put 40 aside for the test and 40 for choices | the 12-sentence test again, now with NO value copied from the recording: 75 or less |
 | Train on 1,050 sentences, two settings. A step on one sentence takes about 0.25 s [M], so 60,000 steps are 4 to 5 hours for one run | the loss on the 40 choice sentences still falls |
 | Render through the time-domain tract of the live engine, not only through the copy. Today this step costs +16 +- 2 [M]. Find the cause of the 13 dB fault at /s/ | cost of the step under 10 |
 | Test once on the 40 sentences; make the file | see below |
@@ -60,7 +60,7 @@ From the two points that we have (168 with 12, 143 with 48) a straight line on a
 
 | # | change | evidence (`ear` x 100) | decision |
 |---|---|---|---|
-| 1 | **Pulse shape that is not only LF** | copy 82 to 36, paired -46 +- 4, n = 10; one constant shape gives -26 +- 4 of this [M] | do it now, constant shape first |
+| 1 | **Pulse shape that is not only LF** | copy 82 to 46 with one mean shape and weights that follow the source state; paired -36 +- 5, n = 10 [M] | do it now |
 | 2 | Close the difference between the training copy and the live tract | costs +16 +- 2 (one target per phone) and +24 +- 3 (free tracks), n = 10 [M] | do it now. GOLF has the same problem: training in frames does not carry over to sample-by-sample rendering [L: arXiv 2406.05128] |
 | 3 | Free noise bands that follow the pulse | -12 +- 3, n = 10 [M] | later, with 4 to 6 bands |
 | 4 | More freedom of the area over 2.5 kHz | -11 +- 4, n = 10 [M] | after milestone 1: two more shape modes |
@@ -70,10 +70,10 @@ From the two points that we have (168 with 12, 143 with 48) a straight line on a
 | - | A free smooth filter on the output | -33 +- 6 [M] | refused: it is not physical, and the pulse gives more |
 
 **How the pulse stays physical.** Today each period has one LF shape with one number (Rd). New: LF plus a small set of measured shapes.
-- One mean shape for each voice and at most 4 shapes that all voices share: 24 harmonics each, up to about 3 kHz. The numbers are learned from ARCTIC speakers. They are stored in the voice file (240 numbers).
+- One mean shape for each voice and at most 4 shapes that all voices share: 24 harmonics each, up to about 3 kHz. The numbers are learned from ARCTIC speakers. They are stored in the voice file (about 280 numbers with the rule for the weights).
 - In the browser this is one table look-up for each period and a weighted sum. It adds almost nothing to the CPU load [I].
-- Limits: no negative air flow, a closed phase, no DC, and the weights can change only at the speed of muscles (under about 10 Hz), not from one period to the next.
-- **Open question:** weights that change in time can also do work of the mouth. The control tests below measure how much.
+- Limits: no negative air flow, a closed phase, no DC, and these limits are not built yet.
+- The weights are not free controls. They follow Rd, level and pitch, as muscles and lung pressure set the shape of a real pulse. The control tests below are the reason.
 - Later the table can come from the simulated folds (prototype A), when their pulses fit real speech. Until then we call the shapes "measured", not "simulated".
 
 **Control tests of the pulse** (ten sentences, 250 steps; https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/design/source-tests.md):
@@ -82,10 +82,12 @@ From the two points that we have (168 with 12, 143 with 48) a straight line on a
 |---|---|---|
 | present LF pulse | 82 +- 8 | |
 | LF + ONE constant shape for the sentence | 56 +- 6 | -26 +- 4 |
-| LF + shapes whose weights follow Rd, level and pitch (no new tracks) | WVS_PENDING | |
+| **LF + shapes whose weights are a fixed function of Rd, level and pitch (no new tracks)** | **46 +- 7** | **-36 +- 5** |
 | LF + four shapes with free tracks | 36 +- 7 | -46 +- 4 |
 
 - **More than half of the gain needs no control at all**: one constant shape. The ten shapes are alike (78 % of the energy is common), so one shape for each voice is probable.
+- **Most of the rest is source state.** With no new control track the pulse gets 36 of the 46 points. So this can be a rule in the engine: the pulse level, its Rd and the pitch select the shape. Free tracks add only 10 +- 2, and that part can be work of the mouth. **Decision: use the rule, not the free tracks.**
+  Not tested: ONE set of constants for all sentences of a voice (here each sentence had its own 276 constants).
 - **It is not a quick repair.** We put the mean shape into the live man, from text, without new training: 110 +- 5 became 130 +- 5, worse (+20 +- 2). The pulse and the mouth must be learned together.
 
 ## 4. The training signal and the method
@@ -103,7 +105,7 @@ Both have a FREE filter and not a tube. So the method is proved, but not for our
 **The network.**
 - In: phones, two or more neighbours on each side, stress, place in the word and phrase, durations, a speaker code.
 - Out, mouth: one target and one time for each phone and articulator (this form is as good as free tracks: 0 +- 4 [M]).
-- Out, voice: 10 to 14 values at 100 Hz (level, Rd, pulse weights, breath, hiss level, place and colour). One target for each phone is not enough here (95 against 56 to 60, four sentences [M]).
+- Out, voice: about 10 values at 100 Hz (level, Rd, breath, hiss level, place and colour). The pulse shape follows from level, Rd and pitch. One target for each phone is not enough here (95 against 56 to 60, four sentences [M]).
 - Size: 0.1 million values now (2 x 256). That is already enough to learn 48 sentences by heart, so size is not the limit; speech and protection against learning by heart are. I expect 0.3 to 1 million at the end, only with hours of speech [I].
 - One reason for the failure on new sentences can be that many mouth shapes give one sound. Then each sentence gets its own private solution. The start from the planner, a cost on fast movement and several speakers all push the network to ONE solution [I].
 - The jitter of the pulses is random with a learned size. It is not copied.
@@ -188,7 +190,7 @@ The times are estimates for sessions like this one, not promises.
 | real recordings | -7 to 7 | [M] |
 | Kokoro, four voices | -19 to 4 | [M] |
 | recording through WORLD | 36 +- 6 | [M] |
-| our tube with the new pulse, **copy** of a recording | 36 +- 7 | [M] |
+| our tube with the new pulse, **copy** of a recording: free weights / weights by rule | 36 +- 7 / 46 +- 7 | [M] |
 | our tube today, copy | 56 +- 8 | [M] |
 | **our tube, from text, if milestones 1 to 3 succeed** | **50 to 85** | [I], wide |
 | our live voices | 96 and 103 | [M] |
@@ -199,7 +201,7 @@ The times are estimates for sessions like this one, not promises.
 - **What we have that Kokoro does not:** a very small size, singing, full control of body and mouth, and a face that moves with the cause of the sound.
 
 **Stop signs:**
-1. The owner hears a dalek in version 3 of the first file: stop the training plan, repair the measure and the physics.
+1. The owner hears a dalek in version 3 of the first file: stop the training plan before it starts, repair the measure and the physics.
 2. Step A of milestone 1 shows no gain from more speech, or milestone 1 is 95 or more after one repair.
 3. Milestone 2 from text is not under 85, or the owner does not prefer it to the live voice.
 4. The gain comes only from parts that are not physical.
@@ -209,7 +211,7 @@ If 2 or 3 occurs, the honest product is Kokoro for speech, and Geckopeach for si
 
 - Searches with knobs against recognisers and UTMOS22, and the second round of the man (`wip/geckopeach-round2`, `wip/geckopeach-targets`).
 - Single rules for single phones, if the learned controller can take the case. Exception: a real fault in the live page (clipping).
-- More anatomy in the sound loop. New listening of tables of targets, copied tracks, or equalisers.
+- More anatomy in the sound loop. More tests of tables of targets, copied tracks, or equalisers.
 - UTMOS22 as a target. It is a guard only.
 
 ## 13. Decisions for the owner

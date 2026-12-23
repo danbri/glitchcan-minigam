@@ -17,10 +17,19 @@ For comparison, same sentences: present source with 750 steps 56; free area func
 `ear` x 100 on the same ten sentences: **56 +- 6**. Against the present source: **-26 +- 4** (paired). The four shapes that change in time (`wv`) are better by a further 20 +- 3.
 
 - So more than half of the gain (26 of 46) comes from a constant pulse shape: 48 numbers and no control. A constant shape cannot follow the movements of the mouth. It can still correct a mean error of the spectrum below about 3 kHz.
-- The rest (20) needs a shape that changes in time. It can be source state or work of the mouth. Test `wvs`: the weights of the four shapes are a fixed function of Rd, pulse level and pitch (`scripts/patch-state.py`).
+- The rest (20) needs a shape that changes in time. It can be source state or work of the mouth. See `wvs` below (`scripts/patch-state.py`).
 - Parts: the constant shape changes mostly UTMOS22 (-89 +- 12); `fault7` stays (-4 +- 5). The changing shapes lower `fault7` (-35 +- 4).
 - The ten shapes are alike: 78 % of their energy is in their mean; median correlation between two sentences 0.77 for 24 harmonics, 0.91 for the first 8. So one shape for the voice is probable (not tested by a fit).
 - Fault in the control: a comment in the patch removed the factor 1 / sqrt(harmonic). The possible sounds are the same; only the step size of the optimiser for the high harmonics is different.
+
+## Is it a source? The weights as a function of the source state (`wvs`, scored 06:08 UTC)
+
+The four shapes stay, but their weights have no tracks. They are one second-order function of Rd, pulse level and pitch (36 constants). `ear` x 100, same ten sentences, 250 steps: **46 +- 7**.
+Paired: against the present source **-36 +- 5**; against one constant shape -10 +- 2; free tracks (`wv`) are better by 10 +- 2.
+
+- So 36 of the 46 points need no new control track. This part can be a rule of the engine: a pulse whose shape follows effort, tension and pitch.
+- The last 10 points need free tracks. They can be work of the mouth. The plan leaves them out.
+- Limit: each sentence has its own constants (48 + 192 + 36). One set for the whole voice is not tested.
 
 ## The constant shape put into the live voice, without new training (05:48 UTC)
 
