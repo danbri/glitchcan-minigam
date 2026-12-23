@@ -164,3 +164,15 @@ Each cause alone (one render):
 
 Limits (a): man 0.24 / 0.31 / 0.25, woman 0.26 / 0.33 / 0.24. Limit (b) is again not met by any voice (section 6). Only two men met (a) with the margin; their tube (53) is 2 sections longer than the longest that the network learned (51).
 These six get `ear` and words on V now. S4 is against the better training voice of the same sex with the network that is taken.
+
+## 11. The two men of the second round fail S4; a second rule (23:56 UTC)
+
+[measured, V, n = 20, four renders] `m3` is taken as the network: bdl -0.4 +- 0.9 against `m2`. H5 has EAR 75 +- 4 and J4 65 +- 4; bdl of `m3` has 32 +- 5. Their tube (53) is 11 sections longer than the mean of their mix, and longer than all that the network learned.
+So for the man the strict limit (a) and S4 pull against each other.
+
+**Second rule, written now, after the likeness of all mixes was known but before any `ear` of the voices in the next table.** If no voice of a sex meets S3 (a) and S4 together:
+1. The voice must meet S4 (ear and words) against the better training voice of its sex.
+2. Its likeness to the recordings of every training speaker must be under the HIGHEST likeness of two different ARCTIC speakers of the same sex, in all three recognisers (man 0.42 / 0.49 / 0.38, woman 0.53 / 0.52 / 0.45). This is a weaker reading of the task's rule "no nearer than two different ARCTIC speakers are to each other": some two real speakers are that near.
+3. Among those, the one with the smallest excess over the strict limit (a) is taken. The report says that S3 (a) is not met, and by how much.
+
+To find it: EAR with one render for voices along the way (scaled persons, their mixes, four-speaker mixes at 48 to 52 sections); then four renders and words for at most three.
