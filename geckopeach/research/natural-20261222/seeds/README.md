@@ -44,3 +44,10 @@ The rules S1 to S5 stay as they are. Added, before any score:
 - **One more pair, seed 3** (`v3`, `c3`), after `c0`.
 - **S6.** All four pairs (0 to 3), the same statistic as S1; and the same WITHOUT each pair that has such an accident. Accident = in the last held-out test, one of the seven bands of `irr` is more than 5 dB away from the start `k2`. The same limit for V-nets and C-nets.
 - The final word of this record: REAL only if S1 is REAL **and** S6 without the accidents is under -2 SE. If only one of the two holds: NOT SURE. `v3` and `c3` are candidates in S5 too.
+
+### The accident is not rare in the control (written 23:36 UTC, still before any score of `ear`)
+
+`c0` does the same as `c1`, also between steps 500 and 1,500 of the second half. `outs.py` shows the outputs: the noise bands of the glottis n3 and n4 (over 2.5 kHz) go up by 1 to 2 ln; in the nets with a valve they do not move [measured]. So 2 of 3 controls and 0 of 3 V-nets (`k8`, `v1`, `v2`) have it.
+Without them S6 has too few pairs. So, before any score:
+- **S7, a second try for the control.** Each C-net with an accident gets its second 3,000 steps one more time from its own first half, with the seed + 10 (`c0b`, `c1b`, ...). One try only. If this has an accident too, the pair is out.
+- "S6 without the accidents" now uses these second tries in the pairs. This is in favour of the control, so it is the strict test. The final word uses S1 and this S6, as written above. The numbers with the first tries are given too: an accident is a part of what a new training without the valve gives.
