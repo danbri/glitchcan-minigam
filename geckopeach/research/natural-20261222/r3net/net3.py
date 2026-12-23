@@ -30,7 +30,7 @@ def engine3(c, raw, g, gci, keys, half=True, rel=None):
         gated = lambda n: H_ * og * (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') * M.spec(n * gate, T) + (Z_[:, :3] @ NBH[:3]) * M.spec(jnp.roll(n, 24001) * gg[0], T) + (Z_[:, 3:] @ NBH[3:]) * M.spec(jnp.roll(n, 48007) * gg[1], T))
     for key in keys:
         off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); m = (D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E; fl = M.spec(n4, T) * FL
-        o.append(M.ola(m + fl) if va is None else M.ola(m) * va + M.ola(BAR * E + fl))
+        o.append(M.ola(m + fl) if va is None else M.ola(m) * va + M.ola(BAR * E + fl + (clicks(key, ts, rel, g['gb'], T, L) * E if 'gb' in g else 0)))
     return o, X
 def edist(mx, m1, m2, mk, ok, lam=1.):
     """[4]: for each resolution the mean of rho(y - x) - lam / 2 rho(y - y'), rho(d) = sqrt(d^2 + 1) - 1 dB"""
@@ -102,17 +102,31 @@ def withgates(g):
 # ---- the valve: before the release of a stop the mouth is closed, and it opens in 1.5 ms. All sound of the mouth goes through it, but not the voice bar and the floor. Same in src/control-voice.js.
 VBACK, VFADE, VDEC = .04, .008, .004
 def valve(t, rel, vb):
-    """t (L); rel (R, 5): closed from, release, end of the crop, voiced, depth dB; vb [2]: ln of the extra size at the release (no voice, voice), it goes away with 4 ms"""
+    """t (L); rel (R, 6): closed from, release, end of the crop, voiced, depth dB, stop (STOP8); vb [2]: ln of the extra size at the release (no voice, voice), it goes away with 4 ms"""
     def one(q):
         r = q[1] - .00125; a = jnp.maximum(q[0], r - VBACK); f = jnp.minimum(VFADE, .5 * (r - a)); dn = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - a) / f, 0, 1)); up = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - r + .00075) / .0015, 0, 1)); return jnp.where(t < q[2], jnp.where(t < r + .00075, 1 - (1 - 10 ** (-q[4] / 20)) * dn * (1 - up), 0) + jnp.where(t >= r + .00075, 1 + (jnp.exp(jnp.clip(vb[0] * (1 - q[3]) + vb[1] * q[3], -2, 2)) - 1) * jnp.exp(-jnp.maximum(t - r, 0) / VDEC), 0), 1.)
     return jnp.prod(jax.lax.map(one, rel), 0)
 NR = 40
-def relpad(r): r = np.asarray(r, np.float32).reshape(-1, 5)[:NR]; return np.r_[r, np.tile(np.array([[1e3, 1e3 + 1, -1., 0., 0.]], np.float32), (NR - len(r), 1))]
+def relpad(r): r = np.asarray(r, np.float32).reshape(-1, 6)[:NR]; return np.r_[r, np.tile(np.array([[1e3, 1e3 + 1, -1., 0., 0., 0.]], np.float32), (NR - len(r), 1))]
 class BatchR(BatchI):
     """BatchI with rel: the releases of the four crops on the time line of the batch"""
     def crop(s, i, k0):
-        t = k0 * .01; K = s.K * .01; return (*BatchI.crop(s, i, k0), [[max(a - t, 0.), r - t, K, v, h] for a, r, v, h in s.D[i]['rel'] if .012 < r - t < K + .03 and a - t < K - .01])
-    def make(s, cr): b = BatchI.make(s, [c[:8] for c in cr]); K = s.K * .01; b['rel'] = relpad([[a + j * K, r + j * K, e + j * K, v, h] for j, c in enumerate(cr) for a, r, e, v, h in c[8]]); return b
+        t = k0 * .01; K = s.K * .01; return (*BatchI.crop(s, i, k0), [[max(a - t, 0.), r - t, K, v, h, stopof(s.D[i], a)] for a, r, v, h in s.D[i]['rel'] if .012 < r - t < K + .03 and a - t < K - .01])
+    def make(s, cr): b = BatchI.make(s, [c[:8] for c in cr]); K = s.K * .01; b['rel'] = relpad([[a + j * K, r + j * K, e + j * K, v, h, p] for j, c in enumerate(cr) for a, r, e, v, h, p in c[8]]); return b
 def withvalve(SH):
     """three more features (releases.py release()) with zero weights, after the 23 old ones"""
     w = dict(SH['net']); a = w['a']; return dict(net={**w, 'a': jnp.concatenate([a[:103], jnp.zeros((3, a.shape[1])), a[103:]])}, g={**SH['g'], 'vb': jnp.zeros(2)})
+
+# ---- the click of a release: a hiss of 3 ms with a spectrum for each stop (5 mel bands), outside the valve. Same in src/control-voice.js.
+STOP8 = {'P': 0, 'T': 1, 'K': 2, 'B': 3, 'D': 4, 'DX': 4, 'G': 5, 'CH': 6, 'JH': 7}; CDEC = .003
+def stopof(d, a): return next(float(STOP8[p]) for p, t, _ in d['al'] if abs(t[0] - a) < 1e-6)
+def clicks(key, ts, rel, gb, T, L):
+    """spectra (T, 257) of the clicks; gb (8, 5): ln levels"""
+    r = rel[:, 1] - .00125; i0 = jnp.clip(((r - .001) * M.FS).astype(int), 0, L - 1); n = 960; j = i0[:, None] + jnp.arange(n); t = j / M.FS - r[:, None]; e = jnp.where((j < L) & (rel[:, :1] < 900) & (j / M.FS < rel[:, 2:3]), (.5 - .5 * jnp.cos(jnp.pi * jnp.clip((t + .00075) / .0015, 0, 1))) * jnp.exp(-jnp.maximum(t, 0) / CDEC), 0.) * jax.random.choice(jax.random.fold_in(key, 7), _NZ, (rel.shape[0], n))
+    lv = .5 * jnp.exp(jnp.clip(gb, -9, 3))[rel[:, 5].astype(int)]; jj = jnp.clip(j, 0, L - 1); return sum(NBH[b] * M.spec(jnp.zeros(L).at[jj].add(e * lv[:, b:b + 1]), T) for b in range(5))
+def withclicks(g): return {**g, 'gb': jnp.full((8, 5), -3.)}
+_BK = np.arange(65) * 125.; _CE = 700 * (10 ** (np.linspace(2595 * np.log10(1 + 150 / 700), 2595 * np.log10(1 + 7500 / 700), 14) / 2595) - 1); BK12 = jnp.asarray(np.stack([np.maximum(0, np.minimum((_BK - a) / (b - a), (c_ - _BK) / (c_ - b))) + 1e-9 for a, b, c_ in zip(_CE[:-2], _CE[1:-1], _CE[2:])]).T, jnp.float32)
+def relloss(y, x, rel):
+    """4 ms windows, each 1 ms from -6 to +14 ms round each release, 12 bands, dB"""
+    w = jnp.asarray(np.hanning(66)[1:-1], jnp.float32); j = (rel[:, 1:2] * 16000).astype(int) + jnp.arange(-6, 15) * 16 - 32; ok = ((rel[:, 1] > .012) & (rel[:, 1] < x.shape[0] / 16000 - .02) & (rel[:, 1] + .018 < rel[:, 2])).astype(jnp.float32); f = lambda s: 10 * jnp.log10(jnp.abs(jnp.fft.rfft(s[jnp.clip(j[..., None] + jnp.arange(64), 0, len(s) - 1)] * w, 128)) ** 2 @ BK12 + 1e-5)
+    return jnp.sum(jnp.mean(jnp.sqrt((f(y) - f(x)) ** 2 + 1) - 1, (1, 2)) * ok) / (ok.sum() + 1)

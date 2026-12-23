@@ -141,6 +141,7 @@ function plannerRaw(model, x, s, o) {
 // -> [depth of the closure in dB, a, b]; release = a + b x length after the start of the phone. W: word data of each phone.
 const STOPS = new Set(['P', 'T', 'K', 'B', 'D', 'G', 'CH', 'JH', 'DX'])
 const CLASS = Object.fromEntries([['_', '_'], ['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH'], ['S', [...STOPS].join(' ')]].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
+const STOP8 = { P: 0, T: 1, K: 2, B: 3, D: 4, DX: 4, G: 5, CH: 6, JH: 7 }
 const phoneClass = (p) => CLASS[p] || 'V'
 export function releases(al, W, table) {
   const o = []
@@ -152,7 +153,7 @@ export function releases(al, W, table) {
     const q = row[(/^[RWY]$/.test(before) ? 'V' : phoneClass(before)) + after + W[k].st + W[k].ini] || row[after]
     if (q[0] < 6) return
     const d = (k + 1 < al.length ? al[k + 1][1] : t1) - t0
-    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p), depth: q[0] })
+    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p), depth: q[0], stop: STOP8[p] })
   })
   return o
 }
@@ -355,7 +356,7 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
-    if (model.head.release) this.voice.valve = { burst: v.burst, at: sentences.flatMap((q) => (q.rel || releases(q.al, wordsOf(q.al, q.words), model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
+    if (model.head.release) this.voice.valve = { burst: v.burst, clicks: v.clicks || null, at: sentences.flatMap((q) => (q.rel || releases(q.al, wordsOf(q.al, q.words), model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
     this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null

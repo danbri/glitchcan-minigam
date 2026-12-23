@@ -19,7 +19,8 @@
 //   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
 //   filters.bands: [5][256]              symmetric filters of the five noise bands (noiseBands)
 //   gates: [2][12]                       size of the noise bands n0..n2 and n3 n4 over one period, closure to closure (else they follow the flow)
-//   valve: { burst: [2], at: [{ from, open, voiced, depth }] }   releases of the stops (s): the mouth is closed (by depth, dB) before `open` and opens in 1.5 ms
+//   valve: { burst: [2], clicks: [8][5] or null, at: [{ from, open, voiced, depth, stop }] }   releases of the stops (s): the mouth is closed (by depth, dB) before `open` and opens in 1.5 ms;
+//                                        clicks: ln levels over the mel scale of the hiss of 3 ms at the release of each stop
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -116,6 +117,7 @@ export class ControlVoice {
     this.pos = 0
     this.k = 0 // period
     this.kv = 0 // release
+    this.kc = 0 // next click
     this.kk = -1 // period of the present pulse
     this.asp = new Bandpass()
     this.asp.set(2500, 3000, fs)
@@ -146,6 +148,8 @@ export class ControlVoice {
       this.gates = c.gates || null
       this.fHigh = this.gates && new Fir(new Float64Array(this.bands[0].length))
     }
+    this.clicks = !!(c.valve && c.valve.clicks)
+    this.clickRng = makeRng(seed + 101)
     this.arts = c.tracks.q4 ? [...ARTS, 'q4', 'q5'] : ARTS
     this.g = {}
     this.end = Math.min(...Object.values(c.tracks).map((x) => x.length - 1)) * c.hop
@@ -236,6 +240,30 @@ export class ControlVoice {
     }
     return y
   }
+  // The click of a release: a hiss of 3 ms with a spectrum for each stop (r3net/net3.py clicks). It starts early enough to
+  // fill the filter, whose delay does not move it, because its size comes after the filter.
+  click() {
+    const { at, clicks } = this.c.valve
+    const t = this.pos / this.fs
+    while (this.kc < at.length && t > at[this.kc].open + 0.017) {
+      this.kc++
+      this.fClick = null
+    }
+    if (this.kc >= at.length) return 0
+    const r = at[this.kc].open - 0.00125
+    if (t < r - 0.007) return 0
+    if (!this.fClick) {
+      const bands = this.bands || (this.bands = noiseBands(this.fs))
+      const h = new Float64Array(bands[0].length)
+      bands.forEach((b, k) => {
+        const a = 0.5 * Math.exp(Math.max(-9, Math.min(3, clicks[at[this.kc].stop][k])))
+        for (let i = 0; i < b.length; i++) h[i] += a * b[i]
+      })
+      this.fClick = new Fir(h)
+    }
+    const x = this.fClick.run(this.clickRng())
+    return t < r - 0.00075 ? 0 : x * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (t - r + 0.00075) / 0.0015))) * Math.exp(-Math.max(t - r, 0) / 0.003)
+  }
   // Size of the low (0) or high (1) noise bands at the present place in the period.
   size(b) {
     const g = this.gates[b]
@@ -281,7 +309,7 @@ export class ControlVoice {
       y += tr.step(src, 0, 0)
       let q = v
       for (let j = 0; j < this.wall.length; j++) q = this.wall[j] += (q - this.wall[j]) * this.wallK
-      y = 0.6 * ((y * 0.5 + d * g.fout) * (this.c.valve ? this.valve() : 1) + q * this.barGain)
+      y = 0.6 * ((y * 0.5 + d * g.fout) * (this.c.valve ? this.valve() : 1) + (this.clicks ? this.click() : 0) + q * this.barGain)
       this.fl += (this.rng() - this.fl) * 0.15
       out[offset + s] = eq.run(y) + (fFloor ? fFloor.run(this.fl) : this.fl) * this.floorGain
       this.pos++

@@ -223,3 +223,15 @@ Test: from text, four renders with other random numbers, compared with `k8`: GOO
 
 ### The page's code and Python agree for `k8` (16:22 UTC) [measured, V, 20 sentences, 4,945 steps]
 Tracks (`port/dump.py`, `port/same-tracks.mjs`): largest difference 1.2e-6 of the range with 32-bit weights, 0.04 (ln level of one pulse) with 8 bits. Sound (`tract/live.mjs`, `same-sound.py`): mean difference in six bands -1.0 to +0.2 dB, median 0.3 to 1.6 dB for each frame (noise is by chance in both).
+
+## 13. `k9`: chance for each phone: BAD (16:59 UTC) [measured, V, n = 20, mean of four renders]
+From text `ear` 122, **+85 +- 3** against `k8` (lower on 0 of 20); recorded times 133. Rejected.
+The energy distance fell much (3.35 -> 2.53), so the training did what the loss asked. Inferred cause: this loss compares each band and frame ALONE. It is content when each band has the correct spread, also when the bands together make no possible mouth. Chance needs a loss that sees the bands together (a trained judge, or a distance over whole spectra). Not tested here.
+
+## 14. What a release still lacks (`relspec.py`) [measured, `k8`, V, recorded times, n = 88 releases]
+In the first 4 ms after the release the recording has a click that is 4 to 12 dB stronger than ours, with a spectrum of its own for each stop: K at 1 to 4.5 kHz (-6 to -9 dB), B over 1 kHz (-6 to -12), P over 1 kHz (-3 to -9), G at 1 to 2.5 kHz (-11 to -16, n = 3), D at 2.5 to 4.5 kHz (-4 to -6). After 10 ms the levels agree within 3 dB. Full table: `relspec-k8.txt`.
+
+**Next, rule written 16:59 UTC, before its result: `k10`, the last training of this round.** `k8` + (a) a click at each release: a hiss of 3 ms with 5 levels over the mel scale for each of 8 stops (40 constants of the voice, learned), (b) a part of the loss that hears 4 ms windows each 1 ms from -6 to +14 ms round the releases, 12 bands, weight 0.3, (c) 5,000 more steps.
+Test as for `k8`: from text, four renders, compared with `k8`: taken if lower by more than 2 paired SE (or by R2) and words not over 2 points more. The better of `k8` and `k10` is the choice; then T20 one time.
+
+Test of the live click before its result was used: clicks made loud on purpose, page engine and Python agree within about 3 dB in 4 bands from -4 to +30 ms round the releases [measured, V].
