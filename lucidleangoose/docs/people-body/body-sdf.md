@@ -1,6 +1,15 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
+State of the head part: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
+
+## Where each part is (2026-12-23, after build C)
+| Part | Where |
+|---|---|
+| Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
+| Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
+| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Coat and boots, breathing, veins, nerves | not made |
 
 ## What exists
 | Part | File |
@@ -154,7 +163,7 @@ Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded a
 - **Under a covering:** a muscle is not drawn where a covering that is whole and not cut lies over it (`coverCode` in `muscle-bodies.js`). Under a covering that is partly clear, muscles can still come through it.
 - **Wrong or missing:** tendons of the foot have the shape for a shoe and come up to 11 mm out of the bare foot; tendons of the wrist come out up to 16 mm; tendons of the hand are thin (all open); a small light slot stays at the low tip of the hood muscle; the fibres of the thigh end in short steps above the knee; dotted short edges at the back of the shoulder; the end of the long tendon band at the side of the thigh is wavy and flat; the back is darker than the front.
 
-## The tissue volume (2026-12-23; in the app it moves the organs; muscles only with `?dev=muscles` on wip/body-layers)
+## The tissue volume (2026-12-23; in the app it moves organs and muscles)
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
 all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
 

@@ -6,6 +6,15 @@ description: Work on the inside of Ana, and of a new body, in Lucid Goose (lucid
 
 Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, muscles, tissue volume, quiet shape, organs) and `docs/one-platform.md` (who owns what). Rules for whole bodies and garments: the skill `person-bodies`.
 
+## Where each part is (2026-12-23, after build C)
+| Part | Where |
+|---|---|
+| Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
+| Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
+| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Coat and boots, breathing, veins, nerves | not made |
+
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
 - No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (gate in `person-bodies`). Bones, muscle, sinew, and the head and neck are free.
@@ -42,7 +51,7 @@ Input: a folder with the analytic skin (`scripts/sdf-body`, `scripts/sdf-head`, 
 | Swing added after the solver without a last check | one cell turned over in the drawn shape on the way down to a deep knee bend; each pass now has a check |
 | Contact with the nearest node only | missed deep contact |
 | Contact with the nearest face, for all pairs | a raised arm blew up by 58 mm: front and back of one limb pushed each other. Volume, turned cells and the count of the solver all looked good |
-| Contact with faces, the two sides of one limb excluded | present state; the deep knee bend still has skin in skin |
+| Contact with faces round the nearest node, the two sides of one limb excluded | present state; the deep knee bend still has skin in skin |
 | A second solution for the quiet state | no time for it; a table gives it to 3.8 mm |
 
 **Lesson:** a check that uses the same search as the solver cannot see what the solver does not see. Measure with another method, and against the skin form.
@@ -57,7 +66,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - No level cut from flesh to tendon: own height for each part, a slope, short teeth.
 - Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
 - The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
-- Muscles stay behind `?dev=muscles` until the coordinator has judged the sheet.
+- Muscles are in the app since build C. A new part of the inside goes in only after its picture is approved.
 - A half-and-half view uses the plain suit. The old shirt and trousers are too small for this body.
 
 ## Bake of head and bones
@@ -96,7 +105,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 1. Skin in skin in the deep knee bend; hip between tissue and skin form; front of the shoulder muscle under a raised arm.
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
 3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
-4. Time: 8.5 ms for 1/60 s with two rounds on a server processor (one run, present contact), goal less than 8. Not measured on a phone, a headset or the GPU. Fewer cells for phones.
+4. Time: two rounds take 6.3 ms for 1/60 s on the server processor that needed 8.5 before (goal: less than 8). Not measured on a phone, a headset or the GPU. Fewer cells for phones.
 5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
 6. The owner decides about the held files.
 
