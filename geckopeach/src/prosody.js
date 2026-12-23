@@ -148,6 +148,7 @@ export function signature(A) {
     return [s.acc, +(s.stress === 1), words[s.w].func, s.brk, Math.min(3, i - a), Math.min(3, b - i), +(i === syl.length - 1), +(s.k === s.S - 1), +GROUPS[0].has(v), +s.ph.some((j) => ph[j].role === 0), +s.ph.some((j) => ph[j].role === 2), +(a === 0)]
   })
 }
+const BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
 
 export class Prosody {
@@ -156,8 +157,12 @@ export class Prosody {
     for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
     const B = q.bank, r = b64(B.r), g = b64(B.g)
     this.n = B.len.reduce((a, b) => a + b, 0)
-    this.R = (j, c) => (r[j * 7 + c] * B.s[c])
-    this.G = (j, c) => g[j * COST.length + c]
+    // r: for each real syllable the deviations [length before, in, after the vowel,] pitch x 4; g: its signature in 14 bits
+    const W = B.s.length, off = 7 - W
+    this.R = (j, c) => (c < off ? 0 : r[j * W + c - off] * B.s[c - off])
+    this.g = new Uint8Array(this.n * COST.length)
+    for (let j = 0; j < this.n; j++) for (let c = 0, v = g[2 * j] | (g[2 * j + 1] << 7); c < COST.length; c++) { const k = BITS[c]; this.g[j * COST.length + c] = v & ((1 << k) - 1); v >>= k }
+    this.G = (j, c) => this.g[j * COST.length + c]
     this.sent = []
     B.len.forEach((n, i) => { for (let k = 0; k < n; k++) this.sent.push(i) })
   }
@@ -171,7 +176,7 @@ export class Prosody {
       if (C) { for (let j = 1; j < m; j++) if (C[j] < C[best]) best = j }
       for (let j = 0; j < m; j++) {
         let t = noise[this.sent[j]]
-        for (let k = 0; k < COST.length; k++) t += COST[k] * Math.abs(sig[i][k] - this.G(j, k)) * (k === 4 || k === 5 ? 1 : 1)
+        for (let k = 0; k < COST.length; k++) t += COST[k] * Math.abs(sig[i][k] - this.G(j, k))
         if (C) {
           // go on in the same sentence, or jump (a jump inside a phrase costs more, and pays for the step of the pitch)
           const go = j > 0 && this.sent[j - 1] === this.sent[j] ? C[j - 1] : Infinity, start = sig[i][4] === 0
@@ -234,13 +239,13 @@ export class Prosody {
       return o
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
-    const knots = []
-    pitchFeatures(A, sdur).forEach((x, k) => {
-      const s = syl[k], y = this.f0.run(x), v = s.v >= 0 ? s.v : s.ph[0]
+    const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = pitchFeatures(A, sdur).map((x) => this.f0.run(x)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
+    Y.forEach((y, k) => {
+      const s = syl[k], v = s.v >= 0 ? s.v : s.ph[0]
       let e = v
       while (e + 1 <= s.ph[s.ph.length - 1] && SON.has(ph[e + 1].p)) e++
       const a = phones[v].t0, b = phones[e].t1
-      RIME.forEach((f, j) => knots.push([a + (b - a) * f, 3 * (y[j] + sf * this.R(don[k], 3 + j))]))
+      RIME.forEach((f, j) => knots.push([a + (b - a) * f, 3 * (mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
     })
     return { phones, dur, breaks: br, knots, donors: don, rand, ...this.pulses(phones, knots, dur, rand, opts) }
   }

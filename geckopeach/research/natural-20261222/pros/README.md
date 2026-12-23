@@ -30,3 +30,42 @@ One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices,
 
 **Note to rule 4 (10:06 UTC, before any score of the new model on T20).** The pitch movement is measured in the SOUND (YIN of `epochs.py`), the same for recordings and for our voice (`pitchsd.py`).
 The closure instants of `epochs.py` are not a fair measure: in the recordings 16 % of the steps from one period to the next are over 10 % because of picking errors (section 3), and this makes the SD too large.
+
+**Rule for the choice on V (10:19 UTC; `ear` of the first variants was known, their word errors and pitch movement were not):** among the variants with SD AND range of the pitch in the sound inside the strict range (SD 2.33 to 2.57, range 7.03 to 7.87 semitones: 200 training recordings),
+take the one with the lowest `ear` on V whose word errors are not higher than those of the present rules by more than 2 SE. If two are within 1 paired SE, take the one with more of the real deviations.
+
+### 2. First variants on V (10:19 UTC) [measured, n = 20; V chooses, so these numbers are a little too good]
+
+The model gives the usual length and pitch; the real deviations of the bank are added with a scale: `[length, pitch]`.
+
+| times and pitch | `ear` | near6 | near9 | fault7 | utmos |
+|---|---|---|---|---|---|
+| present rules | 92 +- 4 | 64 | 90 | 96 | 118 |
+| of the recording | 85 +- 6 | 51 | 69 | 76 | 145 |
+| model, no deviations [0, 0] | **68 +- 6** | 42 | 58 | 71 | 101 |
+| [0, 1] | 71 +- 6 | 45 | 60 | 78 | 102 |
+| [0, 1.4] | 74 +- 6 | 47 | 61 | 80 | 107 |
+| [1, 0] | 79 +- 5 | 47 | 70 | 74 | 125 |
+| [1, 1], two seeds | 81 +- 6, 86 +- 5 | 51 | 73 | 79 | 122 |
+| [1, 1], 1.2 x slower | 87 +- 6 | 53 | 76 | 90 | 130 |
+
+- The average pitch is too flat (SD 1.7 semitones; recordings 2.45), as expected. Real pitch deviations cost only 3 points.
+- Real deviations of the LENGTHS cost 11 points, and the recorded times themselves are worse than the usual times. Probable reason (inferred): when the man made a phone very short he also said it carelessly, and the network does this too.
+- Slower speech does not help.
+
+### 3. The voice periods (10:05 UTC) [measured]
+
+**a. The closure instants of the recordings had errors.** `epochs.py` picks a peak for each period. In V 16 % of the steps between neighbouring periods are over 10 %, but the period measured by cross-correlation of the sound (resolution better than one sample; correlation 0.98 with the true periods on 20 sounds with known instants) shows that this is mostly picking error.
+`jitter.py refine()` moves the instants so that they agree with the measured periods: 9 % of the steps are then over 10 %, the median step falls from 2.2 % to 1.6 %. With them the same network voice improves on V: UTMOS22 -4.7 +- 1.9, `ear` -1.1 +- 0.6 (n = 20, paired).
+**The controller training uses the unrefined instants.** `refine()` can clean them (not tested in a training).
+
+**b. The real irregularity is a wander, not white noise.** 144 training sentences, 23,512 periods, rest after a local parabola over 11 periods:
+
+| | median size | 90 % | autocorrelation at 1, 2, 3, 4, 5 periods | first period of a voiced part | last |
+|---|---|---|---|---|---|
+| recordings | 0.42 % | 1.66 % | 0.02 -0.26 -0.33 -0.12 0.15 | 1.80 % | 1.08 % |
+| present rules (white jitter) | 0.22 % | 0.55 % | -0.02 -0.19 -0.25 -0.16 0.05 | 0.26 % | 0.26 % |
+| **new pulse times** | 0.51 % | 1.76 % | 0.02 -0.33 -0.33 -0.10 0.16 | 0.83 % | 1.07 % |
+
+A pure random walk gives 0.06 -0.36 -0.39 -0.14 0.18; pure white noise gives -0.29 -0.21 -0.14. So the model is a wander with a step for each period (1.1 %, it keeps 74 % from period to period), a little white noise (0.15 %), more at the start and at the end of a voiced part, and a different size in each voiced part.
+Fitted by `irrfit.py` with the same measure on both sides. Rest: the first period of a voiced part is still too regular (0.83 % against 1.80 %).

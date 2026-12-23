@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { Prosody } from '../../../src/prosody.js'
 const [mod, front, ids, out, o] = process.argv.slice(2), Q = JSON.parse(readFileSync(mod)), F = JSON.parse(readFileSync(front)), opt = JSON.parse(o || '{}'), R = {}
 Object.assign(Q.choice, opt.choice || {}); Object.assign(Q.irr, opt.irr || {})
+delete opt.irr
 const P = new Prosody(Q), r4 = (v) => +v.toFixed(5)
 for (const id of readFileSync(ids, 'utf8').split(/\s+/).filter(Boolean)) {
   const w = F[id].w, r = P.one(w, opt)

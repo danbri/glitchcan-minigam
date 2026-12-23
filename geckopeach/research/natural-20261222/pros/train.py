@@ -47,6 +47,8 @@ def report(k, T, q):
 def b64(a): return base64.b64encode(np.asarray(a, np.int8).tobytes()).decode()
 def quant(w): s = np.maximum(np.abs(w).max(0), 1e-6) / 127; return dict(n=w.shape[0], m=w.shape[1], s=[float('%.5g' % v) for v in s], d=b64(np.round(w / s)))
 def unquant(q): return (np.frombuffer(base64.b64decode(q['d']), np.int8).reshape(q['n'], q['m']) * np.array(q['s'])).astype(np.float32)
+BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
+def packsig(G): v = (G * (1 << np.cumsum([0] + BITS[:-1]))).sum(1); return np.stack([v & 127, v >> 7], 1)
 def pack(nets): return [{k: quant(w[k]) if w[k].ndim == 2 else [float('%.5g' % v) for v in w[k]] for k in w} for w in nets]
 def run(q, x): return np.mean([np.asarray(fwd({k: jnp.asarray(unquant(v) if isinstance(v, dict) else v, jnp.float32) for k, v in w.items()}, jnp.asarray(x, jnp.float32))) for w in q], 0)
 if __name__ == '__main__':
@@ -66,6 +68,6 @@ if __name__ == '__main__':
         b += n
     R = np.clip(np.array(R), [-2.5] * 3 + [-2.2] * 4, [2.5] * 3 + [2.2] * 4); G = np.array(G); s = np.abs(R).max(0) / 127; print('bank', R.shape, G.shape, 'sd', R.std(0).round(3), 'mean', R.mean(0).round(3))
     q = T['plen']; pl = float((q[1][:, 0] - oof(q, HP['plen'])[:, 0]).std())
-    out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(G)), irr=json.load(open('irr.json')), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[1., 1.]))
+    out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(packsig(G))), irr=json.load(open('irr.json')), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[1., 1.]))
     json.dump(out, open(a_out, 'w')); print(os.path.getsize(a_out), 'bytes')
     i = I[0]; json.dump({k: dict(x=T[k][0][:12].tolist(), y=run(nets[k], T[k][0][:12]).tolist()) for k in nets}, open(a_out.replace('.json', '-test.json'), 'w'))
