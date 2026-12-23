@@ -114,8 +114,8 @@ jobs:
             dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
             # dance-teach: numbers of the teacher for steps with a bounce (d3/teach.rs), found by search with the points of the practice. Lessons only.
             dance-teach) nice ./target/release/teach3 "$out/teach.txt" ../docs/people-body/dance/steps/v5.pi "$MINUTES" "$SEED" 4 | tee "$out/log.txt" ;;
-            # dance-steps: steps on top of the groove, on the soft joint ends. Seeds 1 to 5 from steps/u4 (groove, no arc, no steps), 6 from steps/u5 (steps). A helper asks for steps in the first 60 % of the time; its share fades to zero.
-            dance-steps) d=../docs/people-body/dance/steps; s=$d/u4; export HELP=0.7 STRIDE=32 RESTEP=-0.1 BODY=soft KIND=0 CAP=-1.2,-2.1; case $SEED in 2) HELP=0.4;; 3) STRIDE=55;; 4) STRIDE=55 HELP=0.9 CAP=-1.0,-2.1;; 5) HELP=0;; 6) s=$d/u5 HELP=0; unset RESTEP;; esac; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            # dance-steps: first lessons from the teacher without memory (d3/teach.rs, numbers in steps/teacher.txt) for LEARN minutes, then MINUTES of practice without it. Start: the groove steps/v5.
+            dance-steps) d=../docs/people-body/dance/steps; export LESSON=$d/teacher.txt LEARN=20 STRIDE=32 BODY=soft KIND=0 CAP=-1.2,-2.1; case $SEED in 2) LEARN=35;; 3) STRIDE=55;; 4) CAP=-1.5,-2.3;; 5) STRIDE=55 CAP=-1.5,-2.3;; 6) STRIDE=20;; esac; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $d/v5 ;;
             # dance-kinds: four kinds of dance, each seed from nothing. Seeds 1 2: usual; 3 4: more points for kinds that can be told apart; 5 6: more noise.
             dance-kinds) case $(((SEED - 1) / 2 % 3)) in 0) k=0.8; c=-1.2,-2.1;; 1) k=2; c=-1.2,-2.1;; *) k=0.8; c=-0.9,-2.0;; esac; KIND=$k CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;
