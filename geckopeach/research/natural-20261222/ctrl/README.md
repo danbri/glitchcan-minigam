@@ -28,3 +28,16 @@ Network `n48a` (192 hidden values, 48 training sentences, stopped at the best he
 So: (a) our engine is not the limit for this kind of training: with 48 sentences it has almost the same loss as a free filter (5.14 and 5.11);
 (b) more speech gives only a small gain of the loss (5.11 to 4.80), because one phone sequence has many correct sounds and the network answers with their mean;
 (c) a mean sound gets a very bad UTMOS22. So the loss must change, not only the quantity of speech.
+
+### The cheap test, first form (08:54 UTC) [measured, the first 10 sentences of T20]
+
+The voice constants are those of `joint-net48` for all rows. The source model is a small network (96 hidden values, dropout 0.2, early stop) that copies the source tracks fitted to 48 other sentences.
+
+| mouth | source | `ear` | near6 | near9 | fault7 | utmos |
+|---|---|---|---|---|---|---|
+| fitted to the sentence | fitted | 84 +- 5 | 52 | 58 | 52 | 175 |
+| fitted | the same, read at 100 Hz, no shift of single pulses | 87 +- 5 | 53 | 60 | 60 | 177 |
+| fitted | **from phones** | **156 +- 4** | 90 | 105 | 122 | 309 |
+
+By the rule (over 95) the source from phones is the first problem. But the reason is the METHOD (copy the fitted tracks), not the source itself: the 48-sentence network that learns mouth and source together through the engine has 108 with NOTHING fitted, 48 better than this mix with a fitted mouth.
+100 Hz is enough for the source (+3). A copy of the sentence itself has 84 in this measure, so the limit of 85 for new sentences is as good as a copy.
