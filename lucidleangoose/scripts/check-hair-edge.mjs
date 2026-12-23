@@ -1,8 +1,11 @@
-// The edge of Ana's hair, in three numbers. No browser and no GPU.
+// The edge of Ana's hair, in four numbers. No browser and no GPU.
 // 1. Light: a lone hair in front of bare skin is not black: its light lies between the hair in full light and the skin, and it is never darker than the dark hairs in the mass.
 // 2. Bend: the largest angle between two neighbouring pieces of a drawn strand in its first 5 cm, over all strands, in the poses of the other hair checks.
 // 3. Forehead: the front hair stays in its groom when she stands.
-// node scripts/check-hair-edge.mjs [folder of another lucidleangoose, to compare]   (about 25 seconds). Lessons: skill faces, "The edge of the hair".
+// 4. Lone hairs show skin only where skin is behind them (hair-edge-picture.mjs counts).
+// node scripts/check-hair-edge.mjs [folder of another lucidleangoose, to compare]   (about 50 seconds). Lessons: skill faces, "The edge of the hair".
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { add, dot, hairModel, unit } from './hair-model.mjs'
 const hair = await hairModel(process.argv[2]), { g, seg } = hair, up = [0, 1, 0]
 const lum = (c) => 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2], of = (l, x) => { l = Float32Array.from(l).sort(); return l.length ? l[Math.floor(x * (l.length - 1))] : NaN }, part = (l, ok) => (100 * l.filter(ok).length) / (l.length || 1)
@@ -29,4 +32,7 @@ for (const name of hair.POSES.slice(1)) { const pose = hair.posed(name), all = [
 // 3. the forehead at rest: hair that moves away from its groom there opens gaps, and the skin in them looks like light lines
 { const { rest } = hair.posed('stand'), P = hair.P, moved = []; for (let i = 0; i < g.G; i++) { const o = 3 * i * P, at = (l, k) => [l[o + 3 * k], l[o + 3 * k + 1], l[o + 3 * k + 2]], r = g.frame.cm(at(g.rest, 0)); if (r[1] > 6 && r[2] > 5) for (let k = 1; k < 9; k++) moved.push(1000 * Math.hypot(...add(at(rest, k), at(g.rest, k), -1))) }
   console.log('forehead at rest, the move of the guides from their groom, mm: median', of(moved, 0.5).toFixed(1), ' 90 %', of(moved, 0.9).toFixed(1), ' most', of(moved, 1).toFixed(1), need(moved.length > 0 && of(moved, 1) < 1)) }
+// 4. a lone hair may show skin only where skin is behind it: with dark hair there, it is a light line. In parts of a million of the picture.
+for (const view of ['p4', 'up', 'l4', 'ends', 'top']) { const [veiled, wrong, all] = execFileSync(process.execPath, [fileURLToPath(new URL('hair-edge-picture.mjs', import.meta.url)), '-', process.argv[2] ?? '.', view, '1000'], { encoding: 'utf8' }).match(/veiled (\d+) of these wrong (\d+) of (\d+)/).slice(1).map(Number), part = (1e6 * wrong) / all
+  console.log(view.padEnd(6), 'hairs that show skin', String(veiled).padStart(6), ' in front of dark hair or scalp', String(wrong).padStart(5), ` = ${part.toFixed(0)} of a million`, need(part < 1500)) }
 console.log(bad ? 'FAIL' : 'all checks pass'); process.exitCode = bad ? 1 : 0
