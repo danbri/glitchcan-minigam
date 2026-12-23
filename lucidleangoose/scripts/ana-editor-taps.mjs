@@ -9,7 +9,7 @@ import { chromium } from 'playwright'
 const site = resolve(process.argv[2] ?? 'app'), KIND = { js: 'text/javascript', html: 'text/html', css: 'text/css', wasm: 'application/wasm', json: 'application/json', jpg: 'image/jpeg', svg: 'image/svg+xml' }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0; const check = (name, ok, seen = '') => { console.log((ok ? 'ok  ' : 'FAIL'), name, seen); bad += !ok }
-for (const tier of (process.env.TIERS ?? 'phone,desktop').split(',')) for (const [before, tap] of [['Dressed', 'Edit the distance functions of the head'], ['Suit body: distance field', 'Show: Head: distance functions'], ['rows', '']].filter(([k]) => !process.env.ONLY || (k === 'rows') === (process.env.ONLY === 'rows'))) {
+for (const tier of (process.env.TIERS ?? 'phone,desktop').split(',')) for (const [before, tap] of [['Dressed', 'Edit the distance functions of the head'], ['Body: distance field', 'Show: Head: distance functions'], ['rows', '']].filter(([k]) => !process.env.ONLY || (k === 'rows') === (process.env.ONLY === 'rows'))) {
 console.log('--- ' + tier + ': ' + (tap ? before + ', then ' + tap : 'every row in order'))
 const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), wrong = []
 page.setDefaultTimeout(240000); page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) wrong.push(m.text().slice(0, 300)) })
@@ -39,7 +39,7 @@ if (!tap) {
   }
   check('every tap gives a picture', count > 20 && !faults.length, count + ' taps ' + faults.join(' | ')); check('dressed at the end', !(await settled())); check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue
 }
-for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Suit') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
+for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Body') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
 await page.getByRole('button', { name: tap }).tap()
 const during = await frames(20000); check('pictures go on while the head changes', !during.fail && !during.stopped && during.n > 1, JSON.stringify(during))
 check('the shaders were really slow in this run', (await page.evaluate(() => window.slow)) > 0)

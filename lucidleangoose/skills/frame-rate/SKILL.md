@@ -66,6 +66,11 @@ picture: 13 of 304,200 points differ by more than 12 of 255, all in the hair.
 - So a result from here is a direction, not a frame rate. The frame rate comes from a real device: the owner's phone,
   or a computer attached to the session.
 
+When the machine is not free for a browser: `node scripts/shader-cost.mjs <folder of the live source> <new folder>`
+gives a static cost for each vertex and fragment entry point (worst branch, no GPU, 20 seconds). It compares two versions
+of one shader. It does not know how many picture points a shader covers, and it cannot count a loop whose end is not a
+constant (it takes 8). So it is the first gate, and `compare-builds.mjs` is the second.
+
 ## 5. Order of work when a view is janky
 
 1. Did the size change work? Simulate it: `tests/resolution.test.js`, function `run`.
