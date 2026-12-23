@@ -38,6 +38,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
   const seen = (eye) => { const s = links(), d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k]), !now.ownHead) }
   let analytic = null
+  const functions = async () => (analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face, () => person.surface.chest))
   // The middle of both hands.
   const hold = () => { if (now.focus) return now.focus.map((v) => v * who.len); const l = place(4, [0, -0.05, 0]), r = place(9, [0, -0.32, 0]); return l.map((v, i) => (v + r[i]) / 2) }
   const ana = {
@@ -49,9 +50,10 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)
-      if (name === 'analytic') analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face, () => person.surface.chest)
-      person.skinForm = name === 'analytic' ? analytic : null
+      person.skinForm = name === 'analytic' ? await functions() : null
     },
+    /** Load the head from distance functions and give it back; the picture does not change. */
+    functions,
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {
@@ -84,7 +86,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async prepare({ layout, targets }, body, form = 'mesh') {
         const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
-        await ana.skinFrom(form); await person.skinForm?.paintWith({ ...own, wgsl: layered(3) })
+        // Pictures go on while this waits: the head changes its form in show(), when all shaders are there.
+        if (form === 'analytic') await (await functions()).paintWith({ ...own, wgsl: layered(3) })
         ring2 ??= beatRing(host.device, targets[0].format, light, host.make, SAMPLES, { out: LEVELS_LAYERED, more: targets.slice(1) })
         painted = { wgsl: layered(3), layout, targets }
         if (person.shows.field) await (ready.field ??= field.paintWith(painted))
@@ -101,6 +104,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const inside = inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
         // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm).
         nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), /* under a shoe the shader cuts the leg along one level; the last triangles alone would end in points */ under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: list.find((x) => x.id === 'form').ops.slice ?? null }
+        person.skinForm = list.find((l) => l.id === 'skin').ops.form ? analytic : null
         analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
         person.under = needsForm(list, (inside && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && (need.top || need.legs || need.feet) ? need : null
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: person.under ? 0 : on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
