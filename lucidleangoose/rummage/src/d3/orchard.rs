@@ -78,6 +78,8 @@ pub fn holding(s: &Sim, n: V3) -> V3 { const K: usize = HAND - ARM; let g = s.gr
     let mut b = [[0.0; 4]; 3]; for i in 0..3 { for c in 0..4 { b[i][c] = (0..K).map(|k| col[k][i] * a[k][K + c]).sum(); } b[i][i] += 0.02; } gauss(&mut b); [b[0][3], b[1][3], b[2][3]] }
 fn gauss<const N: usize, const W: usize>(a: &mut [[f64; W]; N]) { for p in 0..N { let d = a[p][p]; for q in p..W { a[p][q] /= d; } for k in 0..N { if k != p { let f = a[k][p]; for q in p..W { a[k][q] -= f * a[p][q]; } } } } }
 impl Picker {
+    /// The teacher takes over at the moment when the apple is off and in the hand: it only carries.
+    pub fn takes(&mut self, e: &Env) { let s = &e.sim; let r = &s.palm_two(); self.phase = 3; self.t = 0.6; self.turn = 9.0; self.off = true; self.sum = [0.0; 3]; self.goal = s.grip(); self.want = [[-r[0][1], -r[1][1], -r[2][1]], [r[0][2], r[1][2], r[2][2]]]; self.pull = s.push(THUMB, CORE).max(s.push(FINGER, CORE) + s.push(FINGER2, CORE)).max(12.0); self.level = 0.0; }
     /// Direction of the reach.
     pub fn way(&self) -> V3 { self.dir }
     /// The same teacher, started again at this moment: it keeps the phase, its clock and the number of tries, but no integral, and its goal is the hand.

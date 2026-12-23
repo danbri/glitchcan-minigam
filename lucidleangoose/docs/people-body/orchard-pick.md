@@ -110,6 +110,8 @@ The skill passes when all are true:
 1. This page. 2. A script with the same muscles, reflexes and senses, to prove that the task is possible. 3. Checks for false forces. 4. Practice on CI. 5. The task `orchard` for `#ana`.
 
 After this skill passes or is clearly blocked: falling well (`fall-well.md`, branch `wip/fall-well`), as the owner agreed on 2026-12-23. It does not start before.
+Later, after falling well: standing up again by her own muscles after any fall, and falls against furniture (first an armchair of simple solids with soft surfaces). Tests: `many-bodies.md`, "Order of work". So the contacts for the practice of
+falling must allow boxes and rounded solids that can move and give way, touched by all body parts, and each fall must end in a pose from which she can get up.
 
 ## First practice, without lessons: failed (23 December 2026)
 
