@@ -135,6 +135,7 @@ def main():
         lev = np.ones((T, 65), np.uint8)
         for v, nme in ((2, 'inferred'), (3, 'guess')):
             for r in fx.get(nme, {}).get(person, []): lev[max(r[2] - k0, 0):max(r[3] - k0 + 1, 0), r[0]:r[1] + 1] = v
+        edge = (cl[..., 0] < 4) | (cl[..., 0] > 636) | (cl[..., 1] < 4) | (cl[..., 1] > 474); lev[edge] = 3      # outside the picture: the model invents these
         lev[flag == 0] = 0
         n = np.arange(k0, k1 + 1)
         np.savez_compressed(f'{a.clip}/pose2d/{a.shot}_{person}.npz', picture=n.astype(np.int16), video_frame=np.array([P[k] for k in n], np.int16),

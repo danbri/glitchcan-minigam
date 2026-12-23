@@ -78,6 +78,7 @@ def solve(uv, w, mb, f, cc, H0, plane, contact, X0=None, L0=None, iters=25, pull
         from scipy.ndimage import median_filter, gaussian_filter1d
         s3 = gaussian_filter1d(median_filter(s3, 15, mode='nearest'), 5, mode='nearest'); Z = f / s3
         X = np.zeros((T, N, 3)); c = np.nanmean(np.where(ok[..., None], uv, np.nan), 1)
+        for k in (0, 1): q = np.isfinite(c[:, k]); c[:, k] = np.interp(np.arange(T), np.where(q)[0], c[q, k])      # pictures with no data at all
         for t in range(T):
             for j in range(N):
                 d = mb[t, j, 2] / s3[t] if np.isfinite(mb[t, j, 2]) else (X[t, 10 + (j in (16, 18)), 2] - Z[t] if j > 14 else 0)
@@ -185,10 +186,10 @@ def main():
                 A = np.c_[pt[:, 0] * 0, pt[:, 2], np.ones(len(pt))][:, 1:]; so = np.linalg.lstsq(A * W[:, None], pt[:, 1] * W, rcond=None)[0]; e = pt[:, 1] - A @ so; W = 1 / np.sqrt(1 + (e / .04) ** 2)
             nn = np.array([0, -1, so[0]]) / np.hypot(1, so[0])
         h = -np.median(pt @ nn) + .075; return (nn, h), pt
-    # MotionBERT assumes the camera height and tilt of its training rooms, so its bodies lean as a whole. One pitch
-    # angle for each person and shot removes the mean lean of the pictures in which that person stands tall.
+    # MotionBERT leans every body 12 to 16 degrees toward the camera (its training cameras looked down). One pitch
+    # angle for each person and shot, measured on the tall pictures of its own output, removes that lean.
     def lean(q, nn):
-        X = q['X']; v = (X[:, 0] + X[:, 1] - X[:, 10] - X[:, 11]) / 2; tall = v @ nn > .88 * np.percentile(v @ nn, 95)
+        X = q['mb0']; v = (X[:, 0] + X[:, 1] - X[:, 10] - X[:, 11]) / 2; tall = -v[:, 1] > .9 * np.percentile(-v[:, 1], 95)
         fw = np.array([0, 0, 1.]) - nn * nn[2]; fw /= np.linalg.norm(fw); return np.degrees(np.arctan2(np.median((v @ fw)[tall]), np.median((v @ nn)[tall])))
     def pitch(m, deg): c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg)); o = m.copy(); o[..., 2] = c * m[..., 2] + s * m[..., 1]; return o
     plane = None
@@ -196,7 +197,7 @@ def main():
         cs = [contacts(q, plane) for q in people.values()]; plane, pt = ground(cs)
         cs = [contacts(q, plane) for q in people.values()]
         for q in people.values():
-            l = lean(q, plane[0]); q['pitch'] = q.get('pitch', 0.) + l; q['mb'] = pitch(q['mb0'], q['pitch'])
+            q['pitch'] = lean(q, plane[0]); q['mb'] = pitch(q['mb0'], q['pitch'])
         print('lean removed, degrees', [round(float(q['pitch']), 1) for q in people.values()])
         for q, c in zip(people.values(), cs): q['X'], q['L'] = solve(q['uv'], q['w'], q['mb'], f, cc, q['H0'], plane, c, q['X'], q['L'], 12); q['c'] = c
         print('round', rnd, 'tilt %.2f deg, camera height %.2f m' % (np.degrees(np.arctan2(-plane[0][2], -plane[0][1])), plane[1]), 'contact spread cm %.1f' % (100 * np.std(pt @ plane[0])), flush=True)
