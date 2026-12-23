@@ -56,3 +56,19 @@ So the judge does not hear "less near to this recording" in the fits. It hears s
 - Test on V as before (L2, L3). It passes with the same limits as the texture: L2 better than the spectral loss by more than 2 SE for `ear` and UTMOS22, and both fits farther than `w574` in the mean. Also reported: `near` (distance to the nearest frame of these recordings; no training).
 - If it passes, a critic that looks at the layers of HuBERT is the reason for a training (the two critics of `../ctrl/` looked at log-mel patches). It must learn during the training, because a fixed detector is easy to cheat.
 - **Independent of this result the frame distance of section 2 (input to layer 3) is trained, because it passed its rule.**
+
+**Result of the detector (21:36 UTC): rejected** [measured, `detect.py`, `order-detect.txt`]. On sentences that it did not learn it separates recordings from our sounds in 99 to 100 % of the cases, in EVERY layer, and the recordings of V have -6 to -12, our networks +7 to +10. But the order among our own sounds is wrong (20 to 76 % as `ear`; the spectral loss 84), and the fits count as MORE real than `w574` in all layers (18 to 20 of 20 pairs).
+- So a critic on HuBERT would have an easy life and a useless direction: it finds what all our sounds have in common (an easy mark of our engine), and not what makes one better than another. This explains the two critics of `../ctrl/` that won at once and gave no gain [inferred].
+- `near` (nearest real frame): sees the fits as a little worse in layer 2 (19 of 20 pairs), but orders our networks worse than the spectral loss (77 against 84 %).
+
+**Sum of the cheap tests:** of 20 layers x 6 forms of distance nothing hears what the judge hears in the fits. Only the frame distance in the input and the layers 1 to 3 passes its written rule, with a small advantage. So my forecast for the training is small: **-1 +- 2** [inferred].
+
+## 4. The training: rules, written 21:36 UTC, before any result
+
+- **Layer: the input of the transformer** (after the 7 convolutions and the long convolution for the place). Rule of section 2: input, layer 1, 2 and 3 differ by under 1 SE for UTMOS22 (81, 81, 80, 80), so the cheapest.
+- **Weight: the size of the gradient of the new part in the network at `k8` is equal to that of the spectral loss** (median of 12 batches, `train5.py --weigh`). The spectral loss keeps its weight 1. No other weight is tried on V.
+- Runs: `h0`, `h1` (with the new part), `a0`, `a1` (control), seeds 0 and 1. Start `k8`, 3,000 steps, the data, rates and order of the speech of `k8`; the pair of one seed has the same crops. The speech model hears 2 of the 4 crops of a step. Result = mean of the last weights, no choice by loss.
+- **D1 (main).** V + M, 70 texts, from text by the page's code (8 bit), mean of four renders. `h` minus `a`, mean over the two seeds; SE as in `../seeds/stats.py` (texts and seeds; the seed part is the larger of the two estimates). **GOOD** if the mean is under -2 SE and both seeds are negative, fault7 and UTMOS22 are each not higher by more than 2 SE, and the words wrong (two recognisers, render 0) are not over +1 point. **BAD** if over +2 SE. Else **NOT SHOWN**.
+- **D2.** Reported, no rule: near6 and near9 apart (they are relatives of the new loss), DNSMOS, `score2.py`, recorded times, held-out spectral loss and HuBERT distance, the largest raw values of the outputs.
+- **D3.** Only if GOOD: the better `h` network must be lower than `k8` by more than 2 paired SE on V + M. Then T20 one time.
+- Weight measured (21:37 UTC): size of the gradient 10.1 (spectral) and 1.78 (speech model), so **w = 5.7**. The two directions are not the same: cosine 0.3 in one step, 0.2 for the mean of 12.

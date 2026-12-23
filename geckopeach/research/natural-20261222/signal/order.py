@@ -1,6 +1,6 @@
 """Which layer puts known sounds in the correct order?  python3 order.py <dist.json>     rules L1 to L3 of README.md. Needs score.json (gate/score.py) in the folders of our sounds."""
 import sys, json, os, itertools, numpy as np
-J = json.load(open(sys.argv[1])); nm = {p.split('/')[-1]: p for p in J}; I = sorted(J[nm['rec']]); N = ['conv%d' % (k + 1) for k in range(7)] + ['in'] + ['L%d' % k for k in range(1, 13)]
+J = json.load(open(sys.argv[1] if sys.argv[1].endswith('.json') else os.path.dirname(os.path.abspath(__file__)) + '/dist.json')); nm = {p.split('/')[-1]: p for p in J}; I = sorted(J[nm['rec']]); N = ['conv%d' % (k + 1) for k in range(7)] + ['in'] + ['L%d' % k for k in range(1, 13)]
 LAD = [['rec', 'noise40', 'noise25', 'noise15'], ['world', 'freq40', 'freq20', 'freq10'], ['world', 'time40', 'time80', 'time160'], ['rec', 'ring2', 'ring5', 'ring10']]
 OUR = [k for k in ('k8', 'k2', 'y574', 'w574', 'k4', 'k6', 'k9', 'k12', 'n400', 's192', 'x400', 'fit-src', 'fit-mouth') if k in nm]
 E = {k: {i: np.r_[np.mean(v['v'][0]), v['v'][0]] * 100 for i, v in json.load(open(nm[k] + '/score.json')).items()} for k in OUR}
