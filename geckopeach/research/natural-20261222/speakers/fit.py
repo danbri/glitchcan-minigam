@@ -21,5 +21,6 @@ ev = jax.jit(lambda g, b: loss(g, b, jax.random.PRNGKey(1), False)[1]); L = lamb
 for n in range(a.steps + 1):
     if n % a.every == 0: Hs.append(dict(step=n, V=round(float(np.mean([np.asarray(ev(g, b)) for b in vab])), 4), train=round(float(np.mean(ls)), 4) if ls else None, length=round(L(g), 4), rp=round(float(.2 + 1.1 * jax.nn.sigmoid(g['rp'])), 3), bar=round(float(g['bar']), 2), floor=round(float(g['floor']), 2), s=round(time.time() - t0), bad=bad)); print(json.dumps(Hs[-1]), flush=True); ls = []
     if n < a.steps: key, k = jax.random.split(key); g, st, l, ok = step(g, st, trb.next(), k); ls.append(float(l)); bad += not bool(ok)
-f = L(g); g = {k: np.asarray(v) for k, v in g.items()}; lo, hi = .88, 1.24; g['length'] = np.float32(S.inv(np.clip(f, lo + 1e-3, hi - 1e-3), lo, hi)); os.makedirs(S_ + a.spk, exist_ok=True)
-pickle.dump(dict(g=g, length=f, hist=Hs, args=vars(a), pitch_shift=sh), open(S_ + f'{a.spk}/{a.out}.pkl', 'wb')); print(json.dumps(dict(spk=a.spk, length=round(f, 4), cm=round(f * c.n * M.C / (2 * M.FS), 2), length_for_46_sections=round(f * c.n / 46, 4), V=Hs[-1]['V'], V_start=Hs[0]['V'])))
+f = L(g); g = {k: np.asarray(v) for k, v in g.items()}; g.pop('length'); raw = {'0.88-1.24': float(S.inv(f, .88, 1.24)) if .885 < f < 1.235 else None, '0.70-1.30': float(S.inv(f, *LB))}  # not in g: the limits of synth.py (0.88) cut the women, the user must choose the limits
+os.makedirs(S_ + a.spk, exist_ok=True)
+pickle.dump(dict(g=g, length=f, length_raw=raw, hist=Hs, args=vars(a), pitch_shift=sh), open(S_ + f'{a.spk}/{a.out}.pkl', 'wb')); print(json.dumps(dict(spk=a.spk, length=round(f, 4), cm=round(f * c.n * M.C / (2 * M.FS), 2), length_for_46_sections=round(f * c.n / 46, 4), V=Hs[-1]['V'], V_start=Hs[0]['V'])))
