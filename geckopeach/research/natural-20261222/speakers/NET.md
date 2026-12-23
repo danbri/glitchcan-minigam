@@ -144,3 +144,23 @@ Each cause alone (one render):
 **`m3`** (rule written now, before its result): from `m2`, 5,000 steps, 4 of 10 persons in each step: the four speakers and six scaled persons, each with his own vector, constants and tube: b50 (bdl with 50 sections, 113 Hz), r51 (rms, 91 Hz), r44 (rms, 105 Hz), s33 (slt, 193 Hz), s39 (slt, 164 Hz), c35 (clb, 200 Hz).
 - `m3` is taken for the four speakers' network only if bdl is not worse than with `m2` by more than 2 paired SE (V, four renders), and words not over 2 points more.
 - Second round of candidates: each voice is a mix of at least two persons that come from at least two different speakers; its tube and its pitch are the means of its mix (tube: weighted mean; pitch: weighted geometric mean, both within 3 %). So nothing is outside what the network learned. S3 (a) and S4 stay the same; at most four of each sex get `ear`. This is a second choice on V; T20 confirms after the choice.
+
+## 10. `m3` and the second round of candidates (23:39 UTC) [likeness measured, 12 texts; no `ear` of a mix read]
+
+`m3`: 5,000 steps, 85 minutes, `nets/m3.pkl`. Loss on V, `m2` then `m3`: bdl 4.62 4.62, rms 4.53 4.47, slt 3.99 3.95, clb 3.63 3.60, b50 5.09 4.55, r51 4.67 4.45, r44 4.75 4.50, s33 4.49 4.04, s39 4.07 3.81, c35 3.86 3.66. A scaled person is learned as well as his speaker.
+
+69 mixes in four rounds (`tables/mix-m3-e.json` to `-h.json`):
+- Mixes of two or three scaled persons of one sex: none meets (a). TitaNet follows the timbre more than the length: half b50 and half r51 is 0.34 to bdl and 0.42 to rms (limit 0.31).
+- So a voice needs all four speakers in nearly equal parts. Then the length: **the direction of length** = (b50 - bdl) + (r51 - r44) + (s39 - s33) + (clb - c35), 21 sections together, learned for four speakers. A voice "> 34" is a mix moved along it to 34 sections. Tube and pitch still follow from the mix (`persons.py`).
+
+| voice | mix | tube | Hz | highest likeness to a training speaker, ResNet34 / TitaNet / ERes2Net |
+|---|---|---|---|---|
+| H5 | bdl:.3,rms:.3,slt:.4 >53 | 53 | 103 | 0.08 / 0.30 / 0.22 |
+| J4 | bdl:.28,rms:.28,slt:.22,clb:.22 >53 | 53 | 105 | 0.07 / 0.30 / 0.19 |
+| G1 | bdl:.25,rms:.25,slt:.25,clb:.25 >34 | 34 | 169 | 0.17 / 0.24 / 0.20 |
+| G3 | bdl:.2,rms:.2,slt:.4,clb:.2 >34 | 34 | 172 | 0.18 / 0.26 / 0.22 |
+| G5 | bdl:.3,rms:.3,slt:.2,clb:.2 >35 | 35 | 161 | 0.17 / 0.26 / 0.17 |
+| G7 | bdl:.3,rms:.3,slt:.4 >34 | 34 | 162 | 0.15 / 0.23 / 0.19 |
+
+Limits (a): man 0.24 / 0.31 / 0.25, woman 0.26 / 0.33 / 0.24. Limit (b) is again not met by any voice (section 6). Only two men met (a) with the margin; their tube (53) is 2 sections longer than the longest that the network learned (51).
+These six get `ear` and words on V now. S4 is against the better training voice of the same sex with the network that is taken.
