@@ -20,6 +20,8 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
 impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
 /// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
 const LONG: f64 = 0.855;
+/// LEG=<m>: another longest leg, for tests.
+fn long() -> f64 { static L: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *L.get_or_init(|| std::env::var("LEG").map_or(LONG, |x| x.parse().unwrap())) }
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
 const FIRM: [f64; 2] = [7000.0, 900.0];
 /// Share of her own step in which the foot only goes up.
@@ -76,7 +78,7 @@ impl Sim {
                 let w = 0.5 * st.ask[2] + yaw; let d = super::turn::spin([st.ask[0], 0.0, SIDE[n] * (0.23 + st.ask[1])], w); st.to = [s[0] + d[0], FLOOR, s[2] + d[2]]; } else if st.t > 0.5 { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; let wait = if st.t > 0.7 { 0.110 } else { 0.045 }; if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.004 && inner < wait { lift(self, &mut st, n, true, 0.32); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
-        let on = if st.phase == Phase::Swing || st.phase == Phase::Shift { [st.leg == 1, st.leg == 0] } else { [true, true] }; let high = self.tall(on, if st.led || st.free { LONG } else { g.p[20] }); let rate = if st.tidy || st.phase == Phase::Shift { 0.12 } else { 0.8 }; st.tall = high.min(if st.led || st.free { st.tall + 2.0 * DT } else { st.tall.min(self.x[1] + 0.03) + rate * DT });
+        let on = if st.phase == Phase::Swing || st.phase == Phase::Shift { [st.leg == 1, st.leg == 0] } else { [true, true] }; let high = self.tall(on, if st.led || st.free { long() } else { g.p[20] }); let rate = if st.tidy || st.phase == Phase::Shift { 0.12 } else { 0.8 }; st.tall = high.min(if st.led || st.free { st.tall + 2.0 * DT } else { st.tall.min(self.x[1] + 0.03) + rate * DT });
         self.stepper = Some(st);
     }
     fn tall(&self, on: [bool; 2], leg: f64) -> f64 { let mut high = HIP_Y - 0.012; for n in 0..2 { if on[n] { let (hip, f) = (self.kin.p[RTHIGH + 3 * n], self.ankle(n)); let d = (hip[0] - f[0]).powi(2) + (hip[2] - f[2]).powi(2); high = high.min(f[1] + sqrt((leg * leg - d).max(0.36))); } } high }

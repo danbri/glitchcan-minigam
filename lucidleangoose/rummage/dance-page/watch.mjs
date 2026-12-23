@@ -1,5 +1,5 @@
 // Measures the dance of the page and the app without a browser: steps, side bend of the trunk, falls, a stop of the music and a push.
-//   node watch.mjs [songs, 12] [seconds, 60] [style of the music, -1] [surprises, 0.2]      POLICY=<file> WASM=<file> for others than the published ones
+//   node watch.mjs [songs, 12] [seconds, 60] [style of the music, -1] [surprises, 0.2]      FROM=<first song>, TOP=<beats a minute above which she feels each second beat>, POLICY=<file> WASM=<file> for others than the published ones
 //   SECOND=1 node watch.mjs 102 10 0 0.2   one song, a line for each second (the same moments as scripts/ana-dance-check.mjs reads in the app)
 // The music is that of the app (src/engine/ana/tune.wasm). Record: docs/people-body/dance.md.
 import { readFileSync } from 'node:fs'
@@ -28,16 +28,16 @@ export function measure(moments) {
 }
 
 /** Ana with the files of the page (or others) and the music of the app. */
-export async function dancer({ policy = new URL('docs/studies/dance/dance-policy.bin', root), wasm = new URL('docs/studies/dance/dance.wasm', root), seed = 1 } = {}) {
+export async function dancer({ top = +(process.env.TOP ?? 0), policy = new URL('docs/studies/dance/dance-policy.bin', root), wasm = new URL('docs/studies/dance/dance.wasm', root), seed = 1 } = {}) {
   const load = async (f) => (await WebAssembly.instantiate(readFileSync(f), {})).instance.exports, w = await load(wasm), m = await load(new URL('src/engine/ana/tune.wasm', root)), net = readFileSync(policy)
   { const at = w.d_room(net.length); new Uint8Array(w.memory.buffer, at, net.length).set(net) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
-  w.d_who(0); w.d_new(seed); w.d_new(seed) // as src/engine/ana/dance.js does
+  w.d_top?.(top); w.d_who(0); w.d_new(seed); w.d_new(seed) // as src/engine/ana/dance.js does
   const look = () => { const s = new Float32Array(w.memory.buffer, w.d_state(), 460).slice(); return { links: s.subarray(24, 228), hits: Array.from({ length: s[2] }, (_, i) => Array.from(s.subarray(290 + 4 * i, 294 + 4 * i))), fell: s[1] > 0, finite: s[3] > 0, hears: 60 * s[5], sure: s[6] } }
   const hear = (make) => { const n = 1600, y = make(n), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(y); w.d_hear(n); w.d_step(0); return look() }, many = (secs, f) => Array.from({ length: Math.round(secs * RATE) }, f)
   const play = (n) => { const p = m.t_play(n), x = new Float32Array(m.memory.buffer, p, 2 * n); return Float32Array.from({ length: n }, (_, i) => (x[i] + x[n + i]) / 2) }
   return {
-    song(number, style = -1, wild = 0) { m.t_new(48000, style, number); m.t_set(2, wild) }, push(x, z) { w.d_push(x, z) }, tempo: () => m.t_truth(1),
+    song(number, style = -1, wild = 0) { m.t_new(48000, style, number); m.t_set(2, wild) }, push(x, z) { w.d_push(x, z) }, tempo: () => m.t_truth(1), style: () => m.t_truth(5),
     dance: (secs) => many(secs, () => hear(play)), silence: (secs) => many(secs, () => hear((n) => new Float32Array(n))), stand: (secs) => many(secs, () => { w.d_step(0); return look() }), // silence: sound of level 0; stand: no sound comes
   }
 }
@@ -49,9 +49,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const say = (t, ms) => { const { links: l, hits, fell, hears, sure } = ms.at(-1), h = [0, 1, 2].map((k) => l[12 * HEAD + k] - l[k]); console.log(`${t}: song ${d.tempo().toFixed(0)}, hears ${hears.toFixed(0)}, sure ${sure.toFixed(2)}, lean ${(Math.atan2(Math.hypot(h[0], h[2]), h[1]) * DEG).toFixed(1)} deg, hips ${[0, 1, 2].map((k) => l[k].toFixed(2))}, contacts ${hits.length}, load ${hits.reduce((s, x) => s + x[3], 0).toFixed(0)} N${fell ? ', FELL' : ''}`); return ms }
     const all = []; for (let t = 1; t <= secs; t++) all.push(...say(t + ' s', d.dance(1))); console.log(measure(all)); console.log(measure(say('5 s after the stop', d.silence(5)))); d.dance(3); d.push(14, 14 * 0.3); console.log(measure(say('4 s after a push', d.dance(4)))); process.exit()
   }
-  for (let n = 1; n <= songs; n++) {
-    const d = await dancer({ ...files, seed: n }); d.stand(1); d.song(n, style, wild); const a = measure(d.dance(secs)), b = a.fell ? null : measure(d.stand(4)), c = await dancer({ ...files, seed: n }); c.song(n, style, wild); c.dance(9 + (n % 5) / 5); const w = 2.4 * n; c.push(14 * Math.cos(w), 14 * Math.sin(w)); const p = measure(c.dance(4))
-    console.log(`song ${n}, ${d.tempo().toFixed(0)} bpm: ${a.fell ? 'FELL' : 'no fall'} | steps in 10 s, right ${((10 * a.steps[0]) / secs).toFixed(1)}, left ${((10 * a.steps[1]) / secs).toFixed(1)} | worst side bend over 4 s ${a.sideBend.toFixed(1)} deg, over 15 deg ${a.over15.toFixed(1)} % | knees ${a.knees.toFixed(0)} deg | speed ${a.speed.toFixed(0)} cm/s, 3.5 to 4 s after the stop ${b ? b.lastSpeed.toFixed(1) + (b.fell ? ' FELL' : '') : '-'} | push: ${p.fell ? 'FELL' : 'stands'}`)
+  const from = +(process.env.FROM ?? 1); for (let n = from; n < from + songs; n++) {
+    const d = await dancer({ ...files, seed: n }); d.stand(1); d.song(n, style, wild); const [style0, bpm0] = [d.style(), d.tempo().toFixed(0)], moments = d.dance(secs), down = moments.findIndex((x) => x.fell), a = measure(moments), b = a.fell ? null : measure(d.stand(4)), c = await dancer({ ...files, seed: n }); c.song(n, style, wild); c.dance(9 + (n % 5) / 5); const w = 2.4 * n; c.push(14 * Math.cos(w), 14 * Math.sin(w)); const p = measure(c.dance(4))
+    console.log(`song ${n}, style ${style0}, ${bpm0} bpm: ${a.fell ? 'FELL at ' + (down / RATE).toFixed(0) + ' s' : 'no fall'} | steps in 10 s, right ${((10 * a.steps[0]) / secs).toFixed(1)}, left ${((10 * a.steps[1]) / secs).toFixed(1)} | worst side bend over 4 s ${a.sideBend.toFixed(1)} deg, over 15 deg ${a.over15.toFixed(1)} % | knees ${a.knees.toFixed(0)} deg | speed ${a.speed.toFixed(0)} cm/s, 3.5 to 4 s after the stop ${b ? b.lastSpeed.toFixed(1) + (b.fell ? ' FELL' : '') : '-'} | push: ${p.fell ? 'FELL' : 'stands'}`)
     sum.steps += (10 * (a.steps[0] + a.steps[1])) / secs / songs; sum.bend = Math.max(sum.bend, a.sideBend); sum.falls += a.fell; sum.stopFalls += b?.fell ?? 0; sum.pushFalls += p.fell; sum.still += (b?.lastSpeed ?? 0) / songs; sum.knees += a.knees / songs
   }
   console.log(`all ${songs}: falls ${sum.falls}, in the stop ${sum.stopFalls}, after the push ${sum.pushFalls} | ${sum.steps.toFixed(1)} steps in 10 s | worst side bend ${sum.bend.toFixed(1)} deg | knees ${sum.knees.toFixed(0)} deg | speed after the stop ${sum.still.toFixed(1)} cm/s`)

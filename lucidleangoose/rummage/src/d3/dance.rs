@@ -1,7 +1,7 @@
 //! Dancing on the spot to sound. The policy drives muscle pairs; the posture, balance and step reflexes of `world.rs` and `step.rs` hold the body up.
 //! Nothing here gives a movement or a curve. The policy hears only what `ears.rs` and `pulse.rs` give. The judge knows the true beat and pays
 //! for motion that keeps a relation with it; it does not say which relation, which phase sign, or how the joints move. Record: docs/people-body/dance.md
-use super::{band::*, body::*, cells::*, ears::*, math::*, pulse::Pulse, step::*, world::*};
+use super::{band::*, body::*, cells::*, ears::*, math::*, pulse::Pulse, step::*, tune::{Tune, Turn}, world::*};
 use crate::sim::Rng;
 use libm::{cos, exp, log2, sin, sqrt};
 use std::sync::Arc;
@@ -58,12 +58,20 @@ impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Lis
     pub fn now(&self) -> (Heard, [f32; NFEEL]) { let mut e = self.last[0]; for h in &self.last { for k in 3..6 { e[k] = e[k].max(h[k]); } } (e, self.feel) }
     pub fn hear(&mut self, h: Heard) -> (Heard, [f32; NFEEL]) { let h = self.nerve.carry(h, &mut self.rng); self.pulse.hear(&h); let mut f = [0f32; NFEEL]; if !self.cut { for (a, b) in f.iter_mut().zip(self.pulse.feel()) { *a = b as f32; } } self.slow[0] += (power(&h) - self.slow[0]) * SLOW; self.slow[1] += (((h[3] + h[4] + h[5]) as f64) - self.slow[1]) * SLOW; f[10] = ((self.slow[0] - 0.15) / 0.225 - 1.0) as f32; f[11] = (4.0 * self.slow[1] - 1.0) as f32; let x = each(&h); for k in 0..3 { self.bands[k] += (x[k] - self.bands[k]) * SLOW; } for (k, s) in share(&self.bands).into_iter().enumerate() { f[12 + k] = (1.5 * (s - 1.0)) as f32; } self.last.rotate_right(1); self.last[0] = h; self.feel = f; self.now() } }
 #[derive(Clone)] pub struct Track { pub f: Vec<Frame>, pub family: u8 }
+/// Families from here on are the seven styles of the music of the app (tune.rs), at 48000 samples a second as there.
+pub const SONG: u8 = 30; pub const SONGS: [u8; 7] = [30, 31, 32, 33, 34, 35, 36];
+/// SONGS=<share>: this part of the practice music is the music of the app.
+fn songs() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("SONGS").map_or(0.0, |x| x.parse().unwrap())) }
+enum Maker { Band(Box<Band>), Song(Box<Tune>) }
+impl Maker { fn next(&mut self) -> f32 { match self { Maker::Band(b) => b.next(), Maker::Song(t) => t.next() } } fn time(&self) -> f64 { match self { Maker::Band(b) => b.time, Maker::Song(t) => t.time } } fn stop(&mut self) { match self { Maker::Band(b) => b.event(Event::Stop), Maker::Song(t) => t.event(Turn::Stop) } }
+    /// It plays, strength, beats so far, beats a minute.
+    fn truth(&self) -> (bool, f64, f64, f64) { match self { Maker::Band(b) => (b.on, b.drive, b.beat, b.bpm), Maker::Song(t) => (t.on, t.drive, t.beat, t.bpm) } } }
 impl Track { pub fn new(family: u8, seed: u64, secs: f64, wild: f64, cut: bool) -> Track { Track::with(family, seed, secs, wild, cut, f64::INFINITY) }
     /// The same with a stop of the music at a given time (s): practice has more stops than the test, so that she learns to be still.
-    pub fn with(family: u8, seed: u64, secs: f64, wild: f64, cut: bool, mut stop: f64) -> Track { let mut b = Band::new(FS, family, seed); b.wild = wild; let mut e = Ears::new(FS); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1); let mut slow = 0.0; let mut parts = [0.0; 3];
+    pub fn with(family: u8, seed: u64, secs: f64, wild: f64, cut: bool, mut stop: f64) -> Track { let song = family >= SONG; let fs = if song { 48000.0 } else { FS }; let mut b = if song { let mut t = Tune::new(fs, (family - SONG) as usize, seed); t.wild = wild; Maker::Song(Box::new(t)) } else { let mut b = Band::new(FS, family, seed); b.wild = wild; Maker::Band(Box::new(b)) }; let mut time = 0.0; let mut e = Ears::new(fs); let mut r = Rng(seed ^ 77); let mut l = Listener::new(5 + (r.next() % 6) as usize, 0.03, seed, cut); let mut f = Vec::with_capacity((secs * RATE) as usize + 1); let mut slow = 0.0; let mut parts = [0.0; 3];
         // She has heard some of it before she starts to dance.
-        for _ in 0..((secs + 3.0) * FS) as usize { if b.time > stop + 3.0 { stop = f64::INFINITY; b.event(Event::Stop); } let x = b.next(); if e.take(x) { let (ear, feel) = l.hear(e.now); slow += (power(&e.now) - slow) * SLOW; let x = each(&e.now); for k in 0..3 { parts[k] += (x[k] - parts[k]) * SLOW; } let drive = if b.on && b.drive > 0.0 { ((slow - 0.15) / 0.45).clamp(0.1, 1.0) } else { 0.0 }; f.push(Frame { ear, feel, beat: b.beat, bps: b.bpm / 60.0, drive, bands: share(&parts).map(|s| s * drive) }); } } f.drain(..300); Track { f, family } }
-    pub fn draw(r: &mut Rng, fams: &[u8], secs: f64, wild: f64, cut: bool) -> Track { let f = if fams.len() > 1 && r.u() < 0.11 { NOISE } else { fams[(r.u() * fams.len() as f64) as usize % fams.len()] }; let stop = if r.u() < 0.35 { r.range(2.0, secs - 3.0) } else { f64::INFINITY }; Track::with(f, r.next(), secs, wild, cut, stop) }
+        for _ in 0..((secs + 3.0) * fs) as usize { if time > stop + 3.0 { stop = f64::INFINITY; b.stop(); } let x = b.next(); time = b.time(); if e.take(x) { let (on, strong, beat, bpm) = b.truth(); let (ear, feel) = l.hear(e.now); slow += (power(&e.now) - slow) * SLOW; let x = each(&e.now); for k in 0..3 { parts[k] += (x[k] - parts[k]) * SLOW; } let drive = if on && strong > 0.0 { ((slow - 0.15) / 0.45).clamp(0.1, 1.0) } else { 0.0 }; f.push(Frame { ear, feel, beat, bps: bpm / 60.0, drive, bands: share(&parts).map(|s| s * drive) }); } } f.drain(..300); Track { f, family } }
+    pub fn draw(r: &mut Rng, fams: &[u8], secs: f64, wild: f64, cut: bool) -> Track { let f = if songs() > 0.0 && r.u() < songs() { SONG + (r.u() * 7.0) as u8 % 7 } else if fams.len() > 1 && r.u() < 0.11 { NOISE } else { fams[(r.u() * fams.len() as f64) as usize % fams.len()] }; let stop = if r.u() < 0.35 { r.range(2.0, secs - 3.0) } else { f64::INFINITY }; Track::with(f, r.next(), secs, wild, cut, stop) }
     pub fn at(&self, t: f64) -> &Frame { &self.f[((t * RATE) as usize).min(self.f.len() - 1)] } }
 pub fn style(r: &mut Rng) -> Style { let k = (r.u() * NKIND as f64) as usize % NKIND; like(r, k) }
 /// One of the four kinds, a little different each time.

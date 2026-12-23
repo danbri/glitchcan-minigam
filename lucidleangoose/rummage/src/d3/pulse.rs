@@ -13,14 +13,16 @@ pub const GAINS: [f64; NG] = [0.8604, 0.7229, 0.7023, 1.3426, 0.2290, 0.7899, 0.
 #[derive(Clone)] pub struct Pulse { g: [f64; NG], b: Vec<f32>, at: [usize; NP], first: [usize; NP], kern: Vec<[f32; 2 * REACH + 1]>, prior: [f32; NP], hist: Vec<f32>, end: usize, mean: f32, echo: Vec<f32>, scale: f32, add: f32, tick: usize, likely: [f32; NP], /// beats so far (a real number that only grows) and beats for each second
     pub beat: f64, pub speed: f64, /// 0 no beat is heard, 1 sure
     pub sure: f64, pub loud: f64, tap: f64, /// how far to look ahead (s): the delay of the ears, and on the page the delay of the microphone
-    pub ahead: f64 }
+    pub ahead: f64, /// above this speed (beats a second) she feels each second beat only, as people do with fast music; endless: never. TOP=<beats a minute> for practice and tests; the page sets it for a network that steps
+    pub top: f64, half: bool }
+fn top() -> f64 { static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *T.get_or_init(|| std::env::var("TOP").map_or(f64::INFINITY, |x| x.parse::<f64>().unwrap() / 60.0)) }
 impl Default for Pulse { fn default() -> Self { Pulse::new(GAINS) } }
 impl Pulse {
     pub fn new(g: [f64; NG]) -> Pulse { let mut first = [0; NP]; let mut n = 0; for k in 0..NP { first[k] = n; n += LO + k; }
         let mut prior = [0f32; NP]; let mut s = 0.0; for k in 0..NP { let f = RATE / (LO + k) as f64; let z = libm::log2(f / g[10]) / g[11]; let p = libm::exp(-0.5 * z * z) / (LO + k) as f64; prior[k] = p as f32; s += p; } for (k, p) in prior.iter_mut().enumerate() { *p /= s as f32 * (LO + k) as f32; }
         let kern = (0..NP).map(|k| { let mut w = [0f32; 2 * REACH + 1]; let mut s = 0.0; for (i, w) in w.iter_mut().enumerate() { let to = k as i64 + i as i64 - REACH as i64; if to >= 0 && to < NP as i64 { *w = libm::exp(-g[8] * ((LO as f64 + to as f64) / (LO + k) as f64 - 1.0).abs()) as f32; s += *w; } } for w in w.iter_mut() { *w /= s; } w }).collect();
         let mut b = vec![0f32; n]; for k in 0..NP { for x in &mut b[first[k]..first[k] + LO + k] { *x = prior[k]; } }
-        Pulse { g, b, at: [0; NP], first, kern, prior, hist: vec![0.0; NHIST], end: NLAG, mean: 0.0, echo: vec![0.0; NLAG], scale: 1.0, add: 0.0, tick: 0, likely: [1.0; NP], beat: 0.0, speed: g[10], sure: 0.0, loud: 0.0, tap: 0.0, ahead: LATE } }
+        Pulse { g, b, at: [0; NP], first, kern, prior, hist: vec![0.0; NHIST], end: NLAG, mean: 0.0, echo: vec![0.0; NLAG], scale: 1.0, add: 0.0, tick: 0, likely: [1.0; NP], beat: 0.0, speed: g[10], sure: 0.0, loud: 0.0, tap: 0.0, ahead: LATE, top: top(), half: false } }
     /// One hop of hearing (10 ms).
     pub fn hear(&mut self, h: &Heard) {
         let g = self.g; let o = g[0] * h[3] as f64 + g[1] * h[4] as f64 + g[2] * h[5] as f64; let o = o.min(1.5); let dt = 1.0 / RATE; let level = h[0].max(h[1]).max(h[2]) as f64; self.loud += (level - self.loud) * dt / 0.25; self.tap = (self.tap - dt / 0.9).max(((o - 0.4) * 1.5).clamp(0.0, 1.0)); let there = ((self.loud - 0.12) * 5.0).max(3.0 * self.tap).clamp(0.0, 1.0); // sound, or separate hits not long ago
@@ -43,8 +45,8 @@ impl Pulse {
         let r = libm::sqrt(c * c + s * s); let sure = r * there; self.sure += (sure - self.sure) * dt / if sure > self.sure { 0.4 } else { 0.8 };
         // The inner pulse.
         let want = RATE * w / per; let phase = libm::atan2(s, c) / TAU + (self.ahead + g[14]) * want; let mut e = phase - self.beat; e -= libm::round(e); let pull = (r * 1.5).min(1.0) * there;
-        self.speed += (want - self.speed) * (g[13] * pull * dt).min(1.0) * 3.0; self.beat += self.speed * dt + (g[12] * pull * e * dt).clamp(-0.6 * self.speed * dt, 1.2 * self.speed * dt);
+        self.speed += (want - self.speed) * (g[13] * pull * dt).min(1.0) * 3.0; self.beat += self.speed * dt + (g[12] * pull * e * dt).clamp(-0.6 * self.speed * dt, 1.2 * self.speed * dt); self.half = self.speed > if self.half { 0.93 * self.top } else { self.top };
     }
     /// What the dancer feels: the inner pulse as places on circles (one beat, two beats, four beats, half a beat), its speed, and how sure she is.
-    pub fn feel(&self) -> [f64; 10] { let c = |k: f64| { let a = TAU * (self.beat * k - libm::floor(self.beat * k)); (libm::cos(a), libm::sin(a)) }; let (a, b, d, e) = (c(1.0), c(0.5), c(0.25), c(2.0)); let s = self.sure; [a.0 * s, a.1 * s, b.0 * s, b.1 * s, d.0 * s, d.1 * s, e.0 * s, e.1 * s, self.speed - 2.0, 2.0 * s - 1.0] }
+    pub fn feel(&self) -> [f64; 10] { let h = if self.half { 0.5 } else { 1.0 }; let (beat, speed) = (h * self.beat, h * self.speed); let c = |k: f64| { let a = TAU * (beat * k - libm::floor(beat * k)); (libm::cos(a), libm::sin(a)) }; let (a, b, d, e) = (c(1.0), c(0.5), c(0.25), c(2.0)); let s = self.sure; [a.0 * s, a.1 * s, b.0 * s, b.1 * s, d.0 * s, d.1 * s, e.0 * s, e.1 * s, speed - 2.0, 2.0 * s - 1.0] }
 }
