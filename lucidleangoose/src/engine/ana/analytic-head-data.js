@@ -63,7 +63,7 @@ export function pack(data) {
     const t = data.turn; if (t && eyes) for (const side of [0, 1]) { const e = eyes[1 - side], o = F.lids + 33 * side; for (let i = 0; i < 14; i++) x[o + i] += (e.up - t.rest[0]) * t.up[i] + (e.low - t.rest[1]) * t.low[i] }
     // Whole expressions that the sum of the muscles does not meet: a correction that fades with the distance from that expression.
     for (const c of data.poses ?? []) { let d = ((open - c.open) / 0.45) ** 2, s = (c.open / 0.45) ** 2; for (const m in data.full) for (const i of [0, 1]) { const a = data.full[m] ? (q[m]?.[i] ?? 0) / data.full[m] : 0, b = c.at[m]?.[i] ?? 0; d += (a - b) ** 2; s += b * b }
-      const w = Math.exp((-2 * d) / s); if (w > 0.01) for (const [i, v] of c.moves) x[i] += w * v }
+      const w = Math.max(0, 1 - d / s) ** 3; if (w > 0) for (const [i, v] of c.moves) x[i] += w * v }
     seal(x, F.mouth); write(chest)
   }
   write(null)

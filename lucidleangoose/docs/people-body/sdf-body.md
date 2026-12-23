@@ -1,8 +1,8 @@
 # The whole body from distance functions
 
-2026-12-23. State: first shape in clay, rest pose only, branch `wip/sdf-head`. Not in `#ana` yet. No bare figure: every picture has plain underwear until the proportions are approved.
+2026-12-23. State: first shape, branch `wip/sdf-head`. Not in `#ana`. The proportions are NOT approved: no pictures here until they are.
 
-One closed skin from head to feet: `src/engine/characters/skin-shapes.js` makes a list of ellipsoids and round cones from body numbers, and the analytic head ([sdf-head.md](sdf-head.md)) joins it at the neck with a soft edge. Picture: [sdf-body-1-clay.jpg](ana/sdf-body-1-clay.jpg).
+One closed skin from head to feet: `src/engine/characters/skin-shapes.js` makes a list of ellipsoids and round cones from body numbers, and the analytic head ([sdf-head.md](sdf-head.md)) joins it at the neck with a soft edge.
 
 ## How it is built
 - **Body numbers** (`ANA_BODY`): rest joints of her solver, factors for the width and depth of chest, waist and hips, a factor for muscle, and the thickness of fat for nine regions in mm.

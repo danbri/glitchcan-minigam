@@ -59,15 +59,15 @@ def posed(H, x0, data, pose, jaw=True):
         e = pose['eyes'][side]; o = at[((l, 'up'), 0)]; x[o:o + 14] += (e['up'] - t['rest'][0]) * np.array(t['up']) + (e['low'] - t['rest'][1]) * np.array(t['low'])
     for c in data.get('poses', []):
         w = near(c, pose, data['full'])
-        if w > .01:
+        if w > 0:
             for i, v in c['moves']: x[i] += w * v
     return seal(x, at[(('mouth',), 0)])
 def near(c, pose, full):
-    """How near a pose is to the expression of a correction: 1 there, .14 at rest."""
+    """How near a pose is to the expression of a correction: 1 there, 0 at rest."""
     d, s = ((pose['open'] - c['open']) / .45) ** 2, (c['open'] / .45) ** 2
     for m, f in full.items():
         for i in (0, 1): a = pose['q'].get(m, [0, 0])[i] / f if f else 0; b = c['at'].get(m, [0, 0])[i]; d += (a - b) ** 2; s += b * b
-    return np.exp(-2 * d / s)
+    return max(0, 1 - d / s) ** 3
 def seal(x, m):
     """Closed lips: the same rule as seal in analytic-head-data.js."""
     z = np.arange(-9, 10) / 12; P = np.polynomial.polynomial.polyval; gap = (P(z, x[m:m + 7]) - P(z, x[m + 7:m + 14])).max(); s = np.clip((gap + 1.5) / 2, 0, 1); more = (1 - s * s * (3 - 2 * s)) * max(0, gap + 9) / 2; x[m] -= more; x[m + 7] += more; return x
