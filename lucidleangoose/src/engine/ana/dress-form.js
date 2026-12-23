@@ -46,10 +46,10 @@ fn trunk(w:vec3f)->f32{ let q=restOf(w); let u=(clamp(q.y,${f(data.low)},${f(dat
 fn cone(p:vec3f,a:vec4f,b:vec4f)->f32{ let ba=b.xyz-a.xyz; let l2=dot(ba,ba); let rr=a.w-b.w; let a2=l2-rr*rr; let il=1./l2; let pa=p-a.xyz; let y=dot(pa,ba); let z=y-l2; let w=pa*l2-ba*y; let x2=dot(w,w); let y2=y*y*l2; let z2=z*z*l2;
  let k=sign(rr)*rr*rr*x2; if(sign(z)*a2*z2>k){ return sqrt(x2+z2)*il-b.w; } if(sign(y)*a2*y2<k){ return sqrt(x2+y2)*il-a.w; } return (sqrt(x2*a2*il)+y*rr)*il-a.w; }
 fn boxOf(p:vec3f,i:u32)->f32{ return length(max(max(S[i].xyz-p,p-S[i+1u].xyz),vec3f(0.))); }
-fn form(p:vec3f)->f32{
- var t=boxOf(p,6u); if(t<.08){ t=trunk(p);
-  ${core.map((l) => `{ var d=1e3; ${chain(l)} t=soft(t,d,${f(l.c.k * MM)}); }`).join('\n  ')} }
- var r=t; ${limbs.map((l, i) => `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}&&b<r){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
+/** The form without the limbs. */
+fn torso(p:vec3f)->f32{ var t=boxOf(p,6u); if(t<.08){ t=trunk(p);
+  ${core.map((l) => `{ var d=1e3; ${chain(l)} t=soft(t,d,${f(l.c.k * MM)}); }`).join('\n  ')} } return t; }
+fn form(p:vec3f)->f32{ let t=torso(p); var r=t; ${limbs.map((l, i) => `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}&&b<r){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
  return r; }
 /** True for the part under the trousers: the legs, and the trunk below the waist line. */
 fn low(p:vec3f)->bool{ let t=trunk(p); var leg=1e3; var arm=1e3; ${limbs.map((l) => `{ var d=1e3; ${chain(l)} ${l.c.n}=min(${l.c.n},d); }`).join(' ')} return leg<min(t,arm)||(t<=arm&&restOf(p).y<${f(WAIST)}); }

@@ -66,10 +66,10 @@ export function garment(a, index, groups, rest) {
       else { top = belt(t) - 0.002; low = top - 0.02; while (low > 0.9 && first(low - 0.001).h) low -= 0.001 }
       P.push({ t, top, low, first })
     }
-    if (!sleeve) { const l = P.map((p) => p.low); P.forEach((p, i) => { p.low = Math.max(l[i], (l[(i + cols - 1) % cols] + 2 * l[i] + l[(i + 1) % cols]) / 4) }) }
+    for (let k = 0; !sleeve && k < 6; k++) { const l = P.map((p) => p.low); P.forEach((p, i) => { p.low = (l[(i + cols - 1) % cols] + 2 * l[i] + l[(i + 1) % cols]) / 4 }) }
     // The radius at each point; places without a triangle take the value of the row above.
     const R = new Float32Array(cols * rows), way = [], yOf = (p, j) => p.top + ((p.low - p.top) * j) / (rows - 1)
-    P.forEach((p, i) => { const all = Array.from({ length: rows }, (_, j) => p.first(yOf(p, j))); let last = all.find((f) => f.h).h; for (let j = 0; j < rows; j++) { const f = all[j]; if (f.h && !(sleeve && yOf(p, j) < E[1] - 0.045)) last = f.h; else { f.h = last; missed.push([g.name, i, j]) } way[i * rows + j] = f; R[i * rows + j] = sleeve ? f.h[0] + (0.0435 - f.h[0]) * Math.min(1, Math.max(0, (E[1] - 0.02 - yOf(p, j)) / 0.02)) : f.h[0] } })
+    P.forEach((p, i) => { const all = Array.from({ length: rows }, (_, j) => p.first(yOf(p, j))); let last = all.find((f) => f.h).h; for (let j = 0; j < rows; j++) { const f = all[j]; if (f.h && !(sleeve && yOf(p, j) < E[1] - 0.045)) last = f.h; else { if (!f.h) missed.push([g.name, i, j]); f.h = last } way[i * rows + j] = f; R[i * rows + j] = sleeve ? f.h[0] + (0.0435 - f.h[0]) * Math.min(1, Math.max(0, (E[1] - 0.02 - yOf(p, j)) / 0.02)) : f.h[0] } })
     for (let pass = 0; pass < 3; pass++) { const r = R.slice(); for (let i = 0; i < cols; i++) for (let j = 1; j < rows - (sleeve ? 1 : 0); j++) { const m = (u, v) => r[((u + cols) % cols) * rows + Math.min(rows - 1, v)]; R[i * rows + j] = 0.5 * r[i * rows + j] + 0.125 * (m(i - 1, j) + m(i + 1, j) + m(i, j - 1) + m(i, j + 1)) } }
     P.forEach((p, i) => {
       for (let j = 0; j < rows; j++) {
@@ -77,7 +77,7 @@ export function garment(a, index, groups, rest) {
         let r = R[i * rows + j]
         if (!sleeve) { // the trousers under the tail: their place and the way out, carried by the same bones as the trousers
           const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
-          pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 1; floored[o] = 1
+          pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 0.6; floored[o] = 1
         } else { const u = y < E[1] - 0.06 && below(c, p.t)[0]; if (u) { sample(a, u[1], u[2], floor, o); floored[o] = 1 }
           pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) } plain[o] = Math.min(1, j / 6) }
         out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
@@ -109,6 +109,14 @@ export function garment(a, index, groups, rest) {
       }
     }
     lists.push(list)
+  }
+  // The skin of the arm stops 10 mm inside the cuff. A cuff that slides up would show a hollow arm, so the edge goes on as a tube up to the elbow, stiff with the forearm.
+  for (const side of [1, -1]) {
+    const name = (i) => [0, 1, 2].map((k) => Math.round(1e4 * a.pos[3 * i + k])).join(), seen = new Map(), up = [E[0] - H[0], E[1] - H[1], side * (E[2] - H[2])], made = new Map()
+    for (const t of tris.skin[side]) for (let k = 0; k < 3; k++) { const i = t[k], j = t[(k + 1) % 3], key = [name(i), name(j)].sort().join('/'); seen.set(key, seen.has(key) ? null : [i, j]) }
+    const grown = (i) => { if (!made.has(i)) { made.set(i, n + extra.length); extra.push([i, i, 0, up.map((v) => (v * (E[1] - a.pos[3 * i + 1])) / (E[1] - H[1]))]) } return made.get(i) }
+    const list = lists[groups.findIndex(({ start, count }) => { const f = index.indexOf(tris.skin[side][0][0]); return f >= start && f < start + count })]
+    for (const e of seen.values()) if (e && a.pos[3 * e[0] + 1] > E[1] - 0.14 && a.pos[3 * e[1] + 1] > E[1] - 0.14) list.push(e[1], e[0], grown(e[0]), e[1], grown(e[0]), grown(e[1]))
   }
   let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
   return { n: total, missed, ...out, floor, floored, pin, hold, loose, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }

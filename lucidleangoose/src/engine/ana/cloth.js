@@ -1,21 +1,21 @@
 // Real moving cloth for Ana on the GPU: the grids of garment.js, small steps of position-based dynamics with compliance (XPBD, Macklin and others 2016 and 2019,
 // https://doi.org/10.1145/2994258.2994272 and https://doi.org/10.1145/3309486.3340247), and contact with distance functions: the dressmaker's form (dress-form.js) and,
 // under the tail, the surface of the trousers as one plane for each point. No triangle contact and no contact of cloth with cloth.
-// Time: a picture is divided into groups of about 1/120 s with 8 small steps each, so the cloth does not depend on the picture rate. Record: docs/people-body/cloth.md.
+// Time: a picture is divided into groups of about 1/240 s with 4 small steps each, so the cloth does not depend on the picture rate. Record: docs/people-body/cloth.md.
 import { COUNT, field, limbs, poseForm } from './dress-form.js'
 import { OWN } from './bones.js'
 
 /** Cloth values, SI. Bend and shear: inside the range that Alam and Majumdar measured on 15 plain-woven fabrics (Indian Journal of Fibre & Textile Research 44, 2019, 9-15): 0.018 to 0.119 gf·cm²/cm and
  *  0.31 to 4.15 gf/(cm·degree). Weight, stretch and friction are choices: see the record. */
 export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 15000, friction: 0.35, drag: 5, inner: 0.2, press: 10, half: 0.0015 }
-export const SUBSTEPS = 8, GROUP = 1 / 120, MOST = 8, MARGIN = 0.0015
+export const SUBSTEPS = 4, GROUP = 1 / 240, MOST = 16, MARGIN = 0.0015
 const ROOM = OWN + 2, FORM_ROOM = Math.ceil((16 * COUNT) / 256) * 256, STEP_ROOM = 256
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x))
 // Links of the grid, in their order. First over SPAN points, only against stretch (cloth cannot be longer than its threads): they carry the weight over a long way.
 // Then the threads along the garment and round it, and the two diagonals (shear).
 export const LINKS = ['along, far', 'round, far', 'along', 'round', 'diagonal', 'other diagonal'], SPAN = 4
 
-// The arm for the cloth, as two limbs: upper arm and forearm, the cones of the form. In a bend of more than 90 degrees the two press on each other. The form is stiff but flesh gives way, so there each
+// The arm for the cloth, as two limbs: upper arm and forearm, the cones of the form. In a bend of more than 90 degrees the two press on each other, and so do arm and trunk under the armpit. The form is stiff but flesh gives way, so there each
 // side keeps the cloth only up to the middle between the two: the cloth is held between them, as in a real elbow. coneWay: xyz: way out, w: distance.
 const limb = (s, fore) => { const l = limbs.filter((l) => l.s === s).at(-1), P = l.c.points, joint = P.findIndex((p) => p.bone === 'fore'); return P.slice(1).map((_, i) => ((i >= joint) === fore ? `d=nearer(d,coneWay(p,S[${l.o + i}],S[${l.o + i + 1}]));` : '')).join(' ') }
 export const armWGSL = `fn coneWay(p:vec3f,a:vec4f,b:vec4f)->vec4f{ let ba=b.xyz-a.xyz; let l2=dot(ba,ba); let rr=a.w-b.w; let g=sqrt(max(l2-rr*rr,0.)/l2); let pa=p-a.xyz; let y=dot(pa,ba)/l2; let w=pa-ba*y; let x=max(length(w),1e-9);
@@ -23,6 +23,9 @@ export const armWGSL = `fn coneWay(p:vec3f,a:vec4f,b:vec4f)->vec4f{ let ba=b.xyz
 fn nearer(a:vec4f,b:vec4f)->vec4f{ return select(b,a,a.w<=b.w); }
 fn upperArm(p:vec3f,left:bool)->vec4f{ var d=vec4f(0.,1.,0.,1e3); if(left){ ${limb(1, false)} } else { ${limb(0, false)} } return d; }
 fn foreArm(p:vec3f,left:bool)->vec4f{ var d=vec4f(0.,1.,0.,1e3); if(left){ ${limb(1, true)} } else { ${limb(0, true)} } return d; }
+/** Two parts of the body with the cloth of a sleeve between them: upper arm and forearm, or arm and trunk. The two ways out, and x: 1 where this counts, y: how far out of each the cloth must be (below 0: into the flesh, up to the middle). */
+fn pressed(p:vec3f,left:bool)->mat3x4f{ let a=upperArm(p,left); let b=foreArm(p,left); let t=torso(p); var m=a; var o=b; let near=nearer(a,b); if(near.w<.03&&t<max(a.w,b.w)&&t<.03){ let s=.002; let k=vec2f(1.,-1.); m=near; o=vec4f(normalize(k.xyy*torso(p+k.xyy*s)+k.yyx*torso(p+k.yyx*s)+k.yxy*torso(p+k.yxy*s)+k.xxx*torso(p+k.xxx*s)+vec3f(0.,1e-9,0.)),t); }
+ let facing=smoothstep(0.,.5,-dot(m.xyz,o.xyz)); let arms=t>=max(a.w,b.w); let on=max(m.w,o.w)<.03&&(arms||facing>0.); return mat3x4f(m,o,vec4f(select(0.,1.,on),mix(${f(MARGIN)},min(${f(MARGIN)},.5*(m.w+o.w)),facing),facing,0.)); }
 `
 
 export const clothWGSL = (grids, n, all, cloth = POPLIN) => field + armWGSL + `struct Step { pose:u32, share:f32, h:f32, link:u32, colour:u32, first:u32, whole:f32, spare:f32 }
@@ -38,12 +41,11 @@ fn blend(o:u32,p:vec4f)->vec3f{ let b=bitcast<vec4u>(R[o+2u]); let w0=R[o+3u]; l
  for(var i=0u;i<6u;i++){ let w=select(w1[(i-4u)&1u],w0[i&3u],i<4u); if(w==0.){continue;} let k=base+3u*((b[i/2u]>>(16u*(i&1u)))&0xffffu); a+=w*bones[k]; c+=w*bones[k+1u]; d+=w*bones[k+2u]; } return vec3f(dot(a,p),dot(c,p),dot(d,p)); }
 /** The clothes as the bones carry them (the present way), and the trousers under the tail. */
 @compute @workgroup_size(64) fn aim(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let o=12u*i; X[T0+i]=X[T1+i]; X[T1+i]=vec4f(blend(o,vec4f(R[o].xyz,1.)),0.);
- let q=blend(o+5u,vec4f(R[o+5u].xyz,1.)); let m=normalize(blend(o+5u,vec4f(R[o+6u].xyz,0.))); X[PT+i]=select(vec4f(0.,0.,0.,-1.),vec4f(m,dot(m,q)+${f(cloth.half)}),R[o+5u].w>0.);
+ let q=blend(o+5u,vec4f(R[o+5u].xyz,1.)); let m=normalize(blend(o+5u,vec4f(R[o+6u].xyz,0.))); X[PT+i]=select(vec4f(0.,0.,0.,-1.),vec4f(m,dot(m,q)+select(${f(cloth.half)},.004,gridOf(i).tail==1u)),R[o+5u].w>0.);
  if(Z.first==1u){ X[T0+i]=X[T1+i]; X[i]=vec4f(X[T1+i].xyz,R[o].w); X[V+i]=vec4f(0.); X[Q+i]=X[i]; } }
 /** One look at the form for each group: the plane that touches it next to the point. */
 @compute @workgroup_size(64) fn touch(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i].xyz+X[T1+i].xyz-X[T0+i].xyz; let q=gridOf(i); let d=form(p); X[PG+i]=vec4f(0.,0.,0.,-1.);
- if(q.tail==0u){ let a=upperArm(p,q.at>0u); let b=foreArm(p,q.at>0u); if(min(a.w,b.w)<=d+.0005&&max(a.w,b.w)<.03){ let facing=smoothstep(0.,.5,-dot(a.xyz,b.xyz)); let give=mix(${f(MARGIN)},min(${f(MARGIN)},.5*(a.w+b.w)),facing);
-  X[PF+i]=vec4f(a.xyz,dot(a.xyz,p)-a.w+give); X[PG+i]=vec4f(b.xyz,dot(b.xyz,p)-b.w+give); if(give<0.||distance(p,X[T1+i].xyz)>.015){ X[PT+i]=vec4f(0.,0.,0.,-1.); } return; } }
+ if(q.tail==0u){ let left=q.at>0u; let w=pressed(p,left); if(w[2].x>0.){ X[PF+i]=vec4f(w[0].xyz,dot(w[0].xyz,p)-w[0].w+w[2].y); X[PG+i]=vec4f(w[1].xyz,dot(w[1].xyz,p)-w[1].w+w[2].y); if(w[2].y<0.||distance(p,X[T1+i].xyz)>.015){ X[PT+i]=vec4f(0.,0.,0.,-1.); } return; } }
  if(d>.03){ X[PF+i]=vec4f(0.,0.,0.,-1.); return; }
  let s=.002; let k=vec2f(1.,-1.); let m=normalize(k.xyy*form(p+k.xyy*s)+k.yyx*form(p+k.yyx*s)+k.yxy*form(p+k.yxy*s)+k.xxx*form(p+k.xxx*s)+vec3f(0.,1e-9,0.)); X[PF+i]=vec4f(m,dot(m,p)-d+${f(MARGIN)}); }
 fn at(q:Grid,i:i32,j:i32)->u32{ let c=i32(q.cols); return q.at+u32((i+c)%c)*q.rows+u32(clamp(j,0,i32(q.rows)-1)); }
