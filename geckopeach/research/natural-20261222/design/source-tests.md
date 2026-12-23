@@ -12,5 +12,5 @@ Space a of the differentiable model (four shape modes), fitted to ten ARCTIC sen
 
 For comparison, same sentences: present source with 750 steps 56; free area function with 750 steps 45; WORLD 36; recording -10.
 
-Not proved: `wv` changes 24 harmonics (up to about 3 kHz) in time, so it can also do work of the mouth. Control `wv0` (one constant shape for the whole sentence, no tracks) started at 05:35 UTC.
+Not proved: `wv` changes 24 harmonics (up to about 3 kHz) in time, so it can also do work of the mouth. Control `wv0` (one constant shape for the whole sentence, no tracks) started at 05:31 UTC.
 All these fits copy a recording. A controller must still learn the tracks from text.

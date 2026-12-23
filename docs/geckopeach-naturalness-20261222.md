@@ -1,0 +1,203 @@
+# Geckopeach: the plan for a natural voice (2026-12-23)
+
+The owner, 2026-12-22, after he heard the newest man: "Both sound like 1970s tech demos ... mostly comprehensible ... but appallingly non-natural, dalek foghorn."
+This plan uses four studies of 2026-12-22 and 23 and the tests after them. It replaces the search with small knob changes.
+
+**Numbers.** `ear` = the new measure `ear.py`, given here x 100: 0 = real recordings, 100 = our voices of today, +- 1 SE over sentences. [M] = measured here. [I] = inferred. [L] = literature.
+**No person has listened to the new sounds yet.** `ear` agrees with the owner's words about the old versions; this does not prove that it agrees about the new ones.
+
+## 1. The answer in short
+
+1. **The largest fault is that rules send wrong values to the mouth and the voice. The tube is not the largest fault.** The same tube with values fitted to a real man goes from 110 +- 5 to 56 +- 8 (ten sentences) [M].
+2. **The second fault is the shape of the voice pulse.** With a pulse that can change its shape, the copy goes from 82 +- 8 to 36 +- 7 with equal fitting time (paired -46 +- 4) [M]. A real recording through the WORLD vocoder has 36 +- 6.
+3. **So: train a small neural network that turns text into the controls, with gradients through the physical engine, on recordings of real people. Give the engine a better voice pulse. Keep the tube.**
+4. **Not shown yet:** that a network does this for a NEW sentence. On the 12 sentences of its training it reaches 63 +- 9 for the mouth; the voice part was still copied from the recording [M].
+5. **RL: we use none, and it is not the missing part.** We can calculate the gradient through the physics, and that is more direct (section 4).
+6. **Money: zero for the first two milestones.** After that, about 10 to 50 US dollars of rented GPU time (estimate).
+
+**To hear now (33 s):** https://danbri.github.io/glitchcan-minigam/geckopeach/research/natural-20261222/design/clips/what-a-better-source-can-do.mp3
+Two sentences. For each: (1) our live man; (2) our tube and present pulse with fitted values; (3) our tube with the new pulse, fitted; (4) the recording. Versions 2 and 3 are copies of one recording; they cannot speak new text.
+**Question to the owner: is version 3 still a "dalek"?** If yes, `ear` is wrong and we must open the physics again before we train. This is the cheapest stop sign that we have.
+
+## 2. First milestone: "a new sentence" (3 to 5 days, no money)
+
+**What the owner gets:** one file of 40 s at most. Four sentences that the network never saw. For each: the live man, the new man, the recording.
+
+**What makes the sound:** the network gives the mouth AND the voice (pulse level, pulse shape, breath, hiss) from the phones. Only the pitch and the phone times come from the recording. The file must say this.
+
+| day | work | gate |
+|---|---|---|
+| 1 | Decide the pulse (section 3). Give the network the source as an output: values at 100 Hz, not one value for a phone. Align the 1,132 ARCTIC sentences of `bdl` (about 0.9 hours). Put 40 aside for the test and 40 for choices | the 12-sentence test again, now with NO value copied from the recording: 75 or less |
+| 2 and 3 | Train on 1,050 sentences, two network sizes. About 0.25 s of CPU time for a step on one sentence [M], so 60,000 steps are about 4 to 5 hours for one run | the loss on the 40 choice sentences still falls |
+| 4 | Render through the time-domain tract of the live engine, not only through the copy. Today this step costs +16 +- 2 [M]. Find the cause of the 13 dB fault at /s/ | cost of the step under 10 |
+| 5 | Test once on the 40 sentences; make the file | see below |
+
+**The number** (mean `ear` x 100 on 40 unseen sentences, SE about 4; the live man is 110, the planner at recorded times 113):
+
+- **GO: 70 or less**, and the word errors of the four recognisers are not more than 1 point over the live man.
+- **STOP: 95 or more** after one repair. Then this form of controller does not work with one hour of speech. We do not make it larger without a new reason.
+- Between 70 and 95: one change only (more speakers, or the loss of section 4, step 2), then the same test on new sentences.
+- **The owner's ear is over the number.** If he hears the same dalek at 70, we stop and repair the measure.
+
+My expectation is 55 to 85 [I]. The tables of targets failed (146 to 165) and a network on 12 sentences passed (63), so the result for new sentences is open.
+
+## 3. Changes of the engine, in the order of the effect that we measured
+
+| # | change | evidence (`ear` x 100) | decision |
+|---|---|---|---|
+| 1 | **Pulse shape that is not only LF** | copy 82 to 36, paired -46 +- 4, n = 10 [M] | do it now |
+| 2 | Close the difference between the training copy and the live tract | costs +16 +- 2 (one target per phone) and +24 +- 3 (free tracks), n = 10 [M] | do it now. GOLF has the same problem: training in frames does not carry over to sample-by-sample rendering [L: arXiv 2406.05128] |
+| 3 | Free noise bands that follow the pulse | -12 +- 3, n = 10 [M] | later, with 4 to 6 bands |
+| 4 | More freedom of the area over 2.5 kHz | -11 +- 4, n = 10 [M] | after milestone 1: two more shape modes |
+| 5 | Lung pressure and breath in | UTMOS22 -0.03 +- 0.03; near to 39 readers after a fit [M] | with paragraphs (milestone 3) |
+| 6 | Folds that oscillate by themselves | the source measures come nearer, but UTMOS22 -1.01 +- 0.02 [M] | research only |
+| - | Sinuses, trachea, moving length | no gain: +4 +- 1 [M]; a listener test found less natural or no preference [L: Birkholz and Drechsel 2021] | stop |
+| - | A free smooth filter on the output | -33 +- 6 [M] | refused: it is not physical, and the pulse gives more |
+
+**How the pulse stays physical.** Today each period has one LF shape with one number (Rd). New: LF plus a small set of measured shapes.
+- One mean shape for each voice and at most 4 shapes that all voices share: 24 harmonics each, up to about 3 kHz. The numbers are learned from ARCTIC speakers. They are stored in the voice file (240 numbers).
+- In the browser this is one table look-up for each period and a weighted sum. It adds almost nothing to the CPU load [I].
+- Limits: no negative air flow, a closed phase, no DC, and the weights can change only at the speed of muscles (under about 10 Hz), not from one period to the next.
+- **Open question:** the weights can also do the work of the mouth, because they change in time. Two controls decide this; see "Control tests" below.
+- Later the table can come from the simulated folds (prototype A), when their pulses fit real speech. Until then we call the shapes "measured", not "simulated".
+
+**Control tests of the pulse** (ten sentences, 250 steps):
+
+RESULTS_PENDING
+
+## 4. The training signal and the method
+
+**Step 1, now: gradients through the engine.** Loss: log-mel spectra at four resolutions against the recording of the SAME sentence. Never train on tracks that were read out of a fit: this lost everything (56 to 143 or 212) [M].
+
+**Step 2, after milestone 1: a loss that does not reward the average.** A mean spectral error makes flat, average controls. We saw it: with one value for each phone in the source, the envelope parts stay good (29 to 31), but the fault detector goes to 116 [M].
+- First, matching of features: the WavLM layers 6 and 9 of our sound against those of the SAME recorded sentence. This is stricter than `near6`, which accepts any near frame and can be cheated.
+- Then a small discriminator (real or ours) on periods of the wave and on spectra. It can act only through the controls of the engine, so it cannot add free sound.
+- `ear.py` stays the judge and is not the loss. UTMOS22 and the word errors are guards.
+
+**Precedent [L]:** a source-filter synthesiser with a jointly trained controller reports MOS 4.36 and "quality comparable to neural vocoders" at 15 MFLOPS (arXiv 2401.10460). Another with 0.4 million values, driven by measured tongue movements, has MOS 3.74 (arXiv 2409.02451).
+Both have a FREE filter and not a tube. So the method is proved, but not for our physics. diffTLM (arXiv 2609.36737) proves the gradient through a tube, from speech to speech and not from text.
+
+**The network.**
+- In: phones, two or more neighbours on each side, stress, place in the word and phrase, durations, a speaker code.
+- Out, mouth: one target and one time for each phone and articulator (this form is as good as free tracks: 0 +- 4 [M]).
+- Out, voice: 10 to 14 values at 100 Hz (level, Rd, pulse weights, breath, hiss level, place and colour). One target for each phone is not enough here (95 against 56 to 60, four sentences [M]).
+- Size: 0.1 million values now (2 x 256). I expect 0.3 to 1 million at the end [I].
+- The jitter of the pulses is random with a learned size. It is not copied.
+- The network sees the next phone and the word end. So it can learn a /t/ without release, a flap, or a late tongue in "cheap ship". Rules for each case are then not necessary [I]. Today we release almost every final /t d/ and two real speakers mostly do not [M].
+
+**Pitch and times (milestone 2).** A second small network predicts them from text. It is necessary: vowel share 46 % (real men 35 to 39), 8.7 phones per second (10.3 to 12.8), pitch fall 1.4 semitones (2.5 to 3.9) [M].
+The old test with the timing of a teacher failed because our rule gestures did not fit fast speech. A controller that learned from real times removes that reason [I].
+
+**Reinforcement learning, honestly.** RL is for a result without a gradient. The arm and the tongue in Lucid Goose need it because of contacts and long plans. Our sound has a gradient, and RL would only estimate the same direction with more noise and more CPU time.
+RL, or simpler preference learning, can add three things, all at the END and only with a few values:
+1. the words that a recogniser writes down (its loss also has a gradient, so try that first);
+2. choices that are yes or no: a pause, a release or no release, a weak or full vowel;
+3. the owner's choices between A and B. This is the best use. One study needed a few hundred pairs of human choices for each round. It also found that a word-error reward made the speech monotone [L: arXiv 2509.18531].
+
+## 5. Data
+
+| use | corpus | size | licence | note |
+|---|---|---|---|---|
+| milestone 1 | CMU ARCTIC `bdl` | 1,132 sentences, about 0.9 h (from the mean of 70 sentences) | card of the copy: MIT; CMU: free licence | 16 kHz, recorded to make synthetic voices |
+| milestone 2 | the 7 or more ARCTIC speakers, one network with a speaker code | about 6 h or more | the same | men and women; the same sentences |
+| pitch and times | Hi-Fi TTS, reader 9017 (58.0 h) and 6097 (33.5 h); LJ Speech (about 24 h, woman) | 24 to 58 h | CC BY 4.0; public domain | use only times and pitch relative to the reader |
+| breath | LibriSpeech dev-clean | 212 breaths already measured | CC BY 4.0 | done |
+
+- **Whose voice is it?** A network that learns from one man sounds like him. The ARCTIC speakers recorded for speech synthesis. The LibriVox readers did not, so we do not copy their sound. The published voice gets its own tract length, pitch and a speaker code between the speakers. **The owner must agree with this rule.**
+- ARCTIC ends at 8 kHz. Over 8 kHz the engine keeps its own values, inside the limits of real speakers.
+
+## 6. Compute
+
+| where | what it can do | cost | who must act |
+|---|---|---|---|
+| **These 4 cores** | 20 to 31 s of speech for each second with two processes [M]. Milestone 1: one night for each pair of runs. 6 hours of speech x 100 passes: about 1 day with the spectral loss; about 3 to 4 days if WavLM is in every step (about 0.5 CPU s for each second of sound [M]) | 0 | nobody |
+| **20 GitHub runners** | 4 cores, 16 GB, 14 GB disk, 6 hours for each job; 20 jobs at once on the Free plan; free for public repositories [source: GitHub docs, `limits.md` and `supported-github-runners.md`]. Together 480 core hours in 6 hours. Good for many separate jobs: copy fits, seeds, tests. Not good for ONE training, because the runners cannot share gradients quickly | 0 | the owner adds the workflow file and accepts the risk: the terms allow work for the software project of the repository, and say that excessive use can limit the account |
+| **Rented RTX 4090** | estimate 1,000 to 6,000 s of speech for each second for the engine alone, and 100 to 300 with WavLM and a discriminator. One full training (6 h x 100 passes): 2 to 6 h. With ten tries: 20 to 60 h | 0.34 to 0.69 US dollars for an hour (RunPod, web search of 2026-12-23; one page says 0.89; check before use). So 7 to 41; ask for a limit of 50 | the owner pays and opens the account. The corpora are public, so no private data goes out |
+
+- For scale: Kokoro used 1,000 hours of an A100 and about 1,000 dollars for a few hundred hours of audio [L: its model card]. We need much less, because the engine already knows how a mouth makes sound. This is an advantage only if the engine is correct.
+- **Do not buy anything before milestone 1 says GO.**
+- Our C kernel does not run on a GPU. `model_xla.py` does the same work in pure JAX and is the start for that; its GPU speed is not measured.
+
+## 7. In the browser
+
+- **Size:** 0.1 to 1 million values = 0.1 to 1 MB with 8 bits. Kokoro has 82 million. The dictionary stays larger than the network.
+- **Speed:** the tract runs 9 to 10.7 times faster than real time on one core in Node [M]. The network must run about 12 times (mouth) and 100 times (voice) in a second. With 1 million values this is about 0.1 thousand million multiplications per second: a few percent of a core with WebAssembly [I].
+- **Place:** the network runs in a worker, one phrase ahead, and writes a score. The audio worklet reads the score as now. The first sound can start in well under 0.1 s [I].
+- **WebGPU:** not necessary to speak. A tract is a loop from sample to sample, and a GPU does not help one voice.
+- Not measured: Safari, a phone, a worklet with the network. This is part of milestone 2.
+
+## 8. What stays physical and what does not
+
+| physical | not physical |
+|---|---|
+| the tube from folds to lips, nose, side branch, yielding walls, radiation | the network that decides where the articulators go (a brain, not a body) |
+| the places where noise starts, and the flow that makes it | the measured pulse shapes, until folds can make them |
+| speed limits of tongue, lips, jaw and velum | one fixed equaliser of 6 terms (the microphone) |
+| lung pressure, pitch and level of the pulse | the values of phone times and pitch, learned from readers |
+
+No free filter in time and no neural vocoder after the tube. If only such a filter gives a natural sound, we say so, and the project has a different name.
+**Caution:** the fitted tongue moves 2 to 3 times faster than in our planner, and many shapes give one sound [M]. The sound can be right with a wrong mouth. Do not show it as anatomy before milestone 3.
+
+## 9. Lucid Goose
+
+- **It has no better sound model for us.** It has no acoustics of sinuses, chest or neck, no vibrating folds and no heartbeat. More anatomy did not improve the copy.
+- **After milestone 1:** the face reads jaw, lips and breath from the voice, 100 times in a second, through one body record. A first test in Node worked. The page must correct the audio delay.
+- **With milestone 3:** effort, arousal and tiredness set lung pressure, tension and breath, for the voice and the face together. This needs emotional speech with a free licence. We have not searched for it.
+- **Later:** the soft tongue (tonguegym) can supply a limit for possible movements in the training. Today it knows only /b d g/ between vowels, so the voice does not wait for it.
+- The heartbeat is only for the eye.
+
+## 10. Milestones
+
+| # | result that the owner hears | go | time |
+|---|---|---|---|
+| 0 | the 33 s file above | version 3 is not a dalek for the owner | today |
+| 1 | new sentences; pitch and times from a recording | 70 or less | 3 to 5 days |
+| 2 | **any text**, in the page, man and woman: own pitch and times | 70 or less from text; words not worse than the live voices | 2 to 3 weeks after 1 |
+| 3 | paragraphs with breath, and the loss of section 4 step 2; first GPU | 50 or less, and the owner prefers it to the live voice in 9 of 10 pairs | about 1 month after 2 |
+
+The times are estimates for sessions like this one, not promises.
+
+## 11. How natural can it get? What makes us stop?
+
+| system | `ear` x 100 | |
+|---|---|---|
+| real recordings | -7 to 7 | [M] |
+| Kokoro, four voices | -19 to 4 | [M] |
+| recording through WORLD | 36 +- 6 | [M] |
+| our tube with the new pulse, **copy** of a recording | 36 +- 7 | [M] |
+| our tube today, copy | 56 +- 8 | [M] |
+| **our tube, from text, after milestone 2 or 3** | **50 to 80** | [I], wide |
+| our live voices | 96 and 103 | [M] |
+| eSpeak NG | 172 and 200 | [M] |
+
+- **I do not expect that it becomes as natural as Kokoro.** I expect a voice that is clearly a person type of sound and clearly synthetic, like a good vocoder voice. A copy is the upper limit of what a controller can reach with the same engine and the same loss.
+- **Against other physical models:** the authors of VocalTractLab found it equal to non-commercial systems and clearly worse than commercial ones (Krug, Stone and Birkholz 2021 [L], read only in a search summary). We made no test against it. A learned controller through a tube from text would be new, as far as our short search shows.
+- **What we have that Kokoro does not:** a very small size, singing, full control of body and mouth, and a face that moves with the cause of the sound.
+
+**Stop signs:**
+1. The owner hears a dalek in version 3 of the first file: stop the training plan, repair the measure and the physics.
+2. Milestone 1 is 95 or more after one repair.
+3. Milestone 2 from text is not under 85, or the owner does not prefer it to the live voice.
+4. The gain comes only from parts that are not physical.
+If 2 or 3 occurs, the honest product is Kokoro for speech, and Geckopeach for singing, effects and teaching.
+
+## 12. What stops now
+
+- Searches with knobs against recognisers and UTMOS22, and the second round of the man (`wip/geckopeach-round2`, `wip/geckopeach-targets`).
+- Single rules for single phones, if the learned controller can take the case. Exception: a real fault in the live page (clipping).
+- More anatomy in the sound loop. New listening of tables of targets, copied tracks, or equalisers.
+- UTMOS22 as a target. It is a guard only.
+
+## 13. Decisions for the owner
+
+1. Listen to the 33 s file. Is version 3 still a dalek? (one minute)
+2. Is the rule for the speakers correct: sound only from ARCTIC speakers, and a published voice that is none of them?
+3. Not now: a limit of 50 dollars for a GPU, and a workflow file for GitHub runners. Both only after milestone 1 says GO.
+
+## 14. Sources and limits
+
+- Reports, in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/natural-20261222 : `ear`, `ladder`, `diff`, `anatomy`, `design`. Records: `docs/geckopeach-ear-20261222.md`, `docs/geckopeach-diff-20261222.md`.
+- I calculated again from the files: all `ear` values of the copy tests, the paired differences and the ranked list. They agree with the reports. I did not calculate the ladder, the anatomy numbers or the word errors again.
+- All copy tests have one man, ten sentences, 16 kHz, recorded pitch and times. The ear measure was selected after its authors saw results; it does not check words.
+- `ear` values under about 40 can be a difference of the recording and not of the voice (LibriSpeech has 40). So the scale is weak near the goal.
+- Papers were read as abstracts, but for diffTLM (read by the diff study).
