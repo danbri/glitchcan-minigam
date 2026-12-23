@@ -25,8 +25,8 @@ fn blend(b0:vec4u,b1:vec4u,w0:vec4f,w1:vec2f)->mat3x4f{
 fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2],p)); }
 `
 const clothWGSL = `
-// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes.
-fn partLayer(part:u32)->u32{ return array<u32,6>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes})[min(part,5u)]; }
+// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes, 6 watch (watch.js).
+fn partLayer(part:u32)->u32{ return array<u32,7>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes},${N.jewellery})[min(part,6u)]; }
 `
 export const castWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + `
 @vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))); }
@@ -237,8 +237,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
 @fragment fn bodyFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
  let layer=i.layer; let mapped=layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(layer,7u)); let pic=select(vec3f(1.),sample.rgb,mapped); let wash=max(pic.r,max(pic.g,pic.b));
  let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p);
- // the watch in the picture is metal; where the mesh does not know, the picture decides what is skin
- let metal=mapped&&(pic.r-pic.b)/max(wash,.01)<.34&&i.flesh.w>.75; let bare=select(i.flesh.w>.75,i.part==1u,i.part>0u)&&!metal&&P.d.w>.5;
+ let bare=select(i.flesh.w>.75,i.part==1u,i.part>0u)&&P.d.w>.5;
  let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
  if(mapped&&sample.a<.4){discard;}
@@ -246,10 +245,11 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
- else if(i.part==1u&&!metal){ // hands and forearms: the skin of the whole body; the picture gives the nails and the folds of the joints
-  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(mix(rel,vec3f(shade)*vec3f(1.,.97,.96),smoothstep(1.,1.2,shade)*.8)*min(1.,1.06/shade),vec3f(1.),smoothstep(800.,830.,i.flesh.y)); // from the wrist up the picture has a watch
-  let thin=mix(12.,6.,1.-smoothstep(700.,790.,i.flesh.y)); let f=skinLight(i.flesh.xyz,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),mix(vec3f(1.),rel,.75),mapped),by); c=f.c; fall=f.fall; }
- else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
+ else if(i.part==1u){ // hands and forearms: the skin of the whole body; the picture gives the nails and the folds of the joints
+  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); let nail=smoothstep(1.02,1.18,rel.b/max(rel.r,.1))*smoothstep(1.,1.12,shade); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); rel=mix(rel,mix(vec3f(1.05,.90,.90),vec3f(1.05,1.05,1.05),smoothstep(1.26,1.3,shade)),nail); rel=mix(rel,vec3f(1.),smoothstep(740.,830.,i.flesh.y)); // from the wrist up the picture has a watch
+  let thin=mix(12.,8.,1.-smoothstep(700.,790.,i.flesh.y)); let f=skinLight(i.flesh.xyz,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),mix(vec3f(1.),rel,.75),mapped),by); c=f.c; fall=f.fall; }
+ else if(i.part==6u){ c=plain(i.tint*select(1.,.35,i.hem>15.),n,v,select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE)); } // watch: leather, dial, steel
+ else { c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
- let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(i.part==1u&&!metal){return hand(litBy(o,fall));} if(bare||i.part==1u){return litBy(o,0.);} return o; }
+ let o=give(c,select(partLayer(i.part),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(i.part==1u){return hand(litBy(o,fall));} if(bare||i.part==1u){return litBy(o,0.);} return o; }
 `

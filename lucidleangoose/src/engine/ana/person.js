@@ -14,6 +14,7 @@ import { createSuitBody } from './suit-body.js'
 import suitFile from '../../../public/characters/ana-suit.bin?url&no-inline'
 import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
+import { WATCH_PART, watch } from './watch.js'
 
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones of the clothes are 254 and 255
 export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
@@ -25,18 +26,21 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
   const bones = make('Ana · bones', BONES * 48, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
-  const packed = new ArrayBuffer(a.n * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
+  const order = mesh.geometry.index.array, worn = () => (a.part ? watch({ ...a, index: order }, who.len, rest[4]) : { count: 0, points: [], index: [] }); let extra = worn()
+  const packed = new ArrayBuffer((a.n + extra.count) * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
   const pack = () => { for (let i = 0; i < a.n; i++) {
     const o = 20 * i
     f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]; b8[STRIDE * i + 78] = a.part?.[i] ?? 0; b8[STRIDE * i + 79] = Math.min(255, 5 * (a.hem?.[i] ?? 51)) // the number of the garment and the distance to the hem of the shirt, 0.2 mm (docs/studies/rummage/parts.js)
     f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k] < OWN ? a.bone[6 * i + k] : a.bone[6 * i + k] - OWN + ELBOW
-  } }
+  }
+  extra.points.forEach(({ p, n, tint: c, kind, from }, j) => { const i = a.n + j, o = 20 * i; f.set([...p, ...n, 0, 0, ...c, 0], o); b8.copyWithin(STRIDE * i + 48, STRIDE * from + 48, STRIDE * from + 78); b8[STRIDE * i + 78] = WATCH_PART; b8[STRIDE * i + 79] = kind }) }
   pack()
-  const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', mesh.geometry.index.array, U.INDEX)
+  const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', Uint32Array.from([...order, ...extra.index.map((i) => i + a.n)]), U.INDEX)
   const parts = mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, layer: a.lists[materialIndex][0] < 0 ? 15 : a.lists[materialIndex][0] % 8, mean: mesh.material[materialIndex].userData.mean })).filter((p) => p.count)
+  if (extra.count) parts.push({ start: order.length, count: extra.index.length, layer: 15 })
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
-  const handTri = [], handParts = [], order = mesh.geometry.index.array
+  const handTri = [], handParts = []
   for (const p of parts) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, start, count: handTri.length - start }) }
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
@@ -98,7 +102,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : (await figure(who, joints, real)).userData
-      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; pack(); device.queue.writeBuffer(body, 0, packed) }
+      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
     },
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,

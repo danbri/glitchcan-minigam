@@ -13,8 +13,8 @@ export const WORN = [
   { n: 'heel', at: [-62, 22, ankle[2]], r: 42, red: 0.6, rough: 0.9 },
   { n: 'ball of the foot', at: [120, 0, ankle[2] + 12], r: 46, red: 0.5, rough: 0.6 },
   { n: 'toes', at: [185, 18, ankle[2] + 10], r: 36, red: 0.5, rough: 0.2 },
-  { n: 'knuckles', at: [wrist[0] + 4, wrist[1] - 92, wrist[2] + 14], r: 28, red: 0.45, rough: 0.5 },
-  { n: 'finger tips', at: [wrist[0] + 14, wrist[1] - 178, wrist[2] - 8], r: 40, red: 0.45, rough: 0 },
+  { n: 'knuckles', at: [wrist[0] + 4, wrist[1] - 92, wrist[2] + 14], r: 26, red: 0.28, rough: 0.5 },
+  { n: 'finger tips', at: [wrist[0] + 14, wrist[1] - 178, wrist[2] - 8], r: 36, red: 0.22, rough: 0 },
 ]
 const axis = (q, a, b) => `mix(${v3(a, 1)},${v3(b, 1)},clamp((${q}.y-${a[1].toFixed(1)})/${(b[1] - a[1]).toFixed(1)},0.,1.))`
 
@@ -47,15 +47,17 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
 ${WORN.map(({ n, at, r, red, rough }) => ` { let g=sm_at(q,${v3(at, 1)},${r.toFixed(1)}); red+=${red.toFixed(2)}*g; worn+=${rough.toFixed(2)}*g; } // ${n}`).join('\n')}
  let wideNoise=sm_noise(rest/64.); let middle=sm_noise(rest/23.+17.); let near=sm_noise(rest/7.+5.);
  red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.05*(sm_noise(rest/90.+31.).w-.5);
- var c=SKIN_TONE*mix(vec3f(1.),exp(-vec3f(.02,.42,.46)*red)*exp(-vec3f(.6,1.,1.15)*brown),below);
+ var c=SKIN_TONE*mix(vec3f(1.),exp(-vec3f(.03,.42,.38)*red)*exp(-vec3f(.6,1.,1.15)*brown),below);
  // veins, faint and cool, on the inner side of the wrist and on the back of the hand
  let vein=armed*(1.-smoothstep(900.,1010.,q.y))*smoothstep(700.,790.,q.y); if(vein>.01){ let w=q.z-bone.z+(q.x-bone.x)+16.*(sm_noise(vec3f(rest.y/34.,rest.z/80.,3.)).w-.5)+.10*(q.y-860.); let line=exp(-pow((abs(w-2.)-11.)/2.2,2.)); c*=mix(vec3f(1.),vec3f(.925,.965,.985),vein*line*max(inner,.5)); }
  // freckles where the sun comes, and a few small moles
  let spots=sm_marks(rest,7.5,.03+.24*sun,vec2f(.35,1.05),3,px); c*=mix(vec3f(1.),vec3f(.86,.74,.66),spots*below*(.45+.55*sun)); let mole=sm_marks(rest,74.,.30,vec2f(.7,1.5),40,px); c*=mix(vec3f(1.),vec3f(.50,.36,.30),mole*below*.85);
  worn=min(worn,1.); return Ground(c,.50+.07*worn*below+.05*leg*below+.04*(near.w-.5),(.55+.75*worn+.25*leg)*below); }
 /** Slope of the fine relief for each mm: small fields between fine lines, longer lines where the skin folds. It goes away before a picture point is wider than a field. */
-fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); let a=1.-smoothstep(.16,.5,px); if(a>0.){ let w=rest+.8*sm_noise(rest/3.1).xyz; let f=sm_noise(w/.92); g+=a*.085*f.xyz*(1.-2.*abs(f.w-.5)); g+=a*.03*sm_noise(rest.zxy/.47+9.).xyz; }
- let b=1.-smoothstep(.8,2.6,px); if(b>0.){ g+=b*.035*sm_noise(rest*vec3f(1.,1.6,1.)/3.4+3.).xyz; } return g; }
+const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lies along an axis of the body
+fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); if(px>1.6){return g;} let q=sm_turn*rest; let bend=sm_noise(q/5.3).xyz; let part=sm_noise(q/19.+7.); let way=normalize(part.xyz+bend*.35+1e-4); // the lines change their direction from place to place
+ let a=1.-smoothstep(.16,.5,px); if(a>0.){ let w=q+.5*bend; let f=sm_noise(w/.62); g+=(a*.075*f.xyz*(1.-2.*abs(f.w-.5)))*sm_turn; g+=(a*.03*sm_noise(q.zxy/.37+9.).yzx)*sm_turn; }
+ let b=1.-smoothstep(.5,1.6,px); if(b>0.){ g+=(b*.022*sm_noise((q+1.1*bend)/1.7+3.).xyz)*sm_turn; let l=sm_noise((q+2.2*bend+way*dot(q,way)*-.62)/2.3+41.); g+=(b*.026*(l.xyz-way*.62*dot(l.xyz,way)))*sm_turn; } return g; }
 /** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm. colour: factor on the ground, for a picture that adds detail. */
 fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f,colour:vec3f,by:Near)->Flesh{
  let rx=by.rx; let ry=by.ry; let px=by.px; let k=skinGround(rest,min(px,8.)); let g=skinRelief(rest,px)*k.relief;
