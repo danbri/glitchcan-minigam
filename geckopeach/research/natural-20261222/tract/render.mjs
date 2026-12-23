@@ -39,7 +39,7 @@ function run(m, opt) {
   }
   const u = process.cpuUsage(c0); return { y, ms: (u.user + u.system) / 1000 }
 }
-if (js) {
+if (js && process.argv[1].endsWith("render.mjs")) {
   const V = JSON.parse(js), all = readdirSync(dir).filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)).filter((i) => !ids || ids.split(',').includes(i))
   for (const v in V) { mkdirSync(`${out}/${v}`, { recursive: true }); let ms = 0, sec = 0
     for (const i of all) { const m = load(dir, i), r = render(m, V[v]); ms += r.ms; sec += m.T / 200; writeFileSync(`${out}/${v}/${i}.f32`, r.y); writeFileSync(`${out}/${v}/${i}.opt`, JSON.stringify({ ...OLD, ...V[v] })) }
