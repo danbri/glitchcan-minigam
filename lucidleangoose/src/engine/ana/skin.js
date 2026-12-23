@@ -209,7 +209,7 @@ ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if
  // The form under the clothes: plain clay with the shape of the underwear in a darker tone. Only where a piece of clothing is away or cut.
  if(i.layer>63u){ let worn=wornLayer(i.flesh,pic,wash,mapped); if(bare||metal||!(worn==${N.shirt}||worn==${N.trousers})||!away(worn)){discard;}
   // a cool grey, like the form of a tailor, with one darker piece from the chest to the hips
-  let at=i.flesh.xyz; let side=abs(at.z); let e=fwidth(at.y)+1.5; let top=1365.+.9*max(side-70.,0.)-60.*exp(-side*side/4900.); let leg=835.+.75*max(side-15.,0.);
+  let at=i.flesh.xyz; let side=abs(at.z); let e=abs(dx.y)+abs(dy.y)+1.5; let top=1365.+.9*max(side-70.,0.)-60.*exp(-side*side/4900.); let leg=835.+.75*max(side-15.,0.);
   let piece1=smoothstep(leg-e,leg+e,at.y)*(1.-smoothstep(top-e,top+e,at.y))*(1.-smoothstep(172.-e,172.+e,side));
   return give(standard(mix(vec3f(.27,.285,.29),vec3f(.12,.135,.145),piece1),n,v,.9,i.p+F.eye.xyz,i.pos.xy),${N.form},i.p,n,at*.001,i.pos.xy); }
  let p=i.p+F.eye.xyz; var c:vec3f;
