@@ -18,6 +18,8 @@ export const QUICK = Object.freeze({
   Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
   Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
+/** While a figure has only the bones of the head, the clothes stay on. */
+const HEAD_BONES = ['skin', ...FACE]
 const ORDER = [...LAYERS].reverse()
 
 export function personPanel(compositor, { openBoard }) {
@@ -32,7 +34,8 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones') groupsOpen.add('inside'); peel(QUICK[k]) }, k)))
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones') groupsOpen.add('inside'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k]) }, k), { value: k }))
+  const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Node board', Workflow, () => { close(); openBoard() }), button('Close the layers', X, close))
@@ -116,7 +119,7 @@ export function personPanel(compositor, { openBoard }) {
     if (!people.includes(figure)) figure = people[0]
     title.textContent = FIGURES[figure].label + ': layers'
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
-    for (const b of quick.children) { const need = quickNeeds[b.getAttribute('aria-label').replace('Show from: ', '')]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)) }
+    for (const b of quick.children) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
     const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
     for (const g of groups) {
       const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held'), none = mine.filter((l) => l.state === 'none')
