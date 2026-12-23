@@ -86,6 +86,14 @@ for w in W:
     far.append(np.abs(e))
     for k in range(3): np.maximum.at(thick[:, 0], t[:, k], np.maximum(-0*e, -e)); np.maximum.at(thick[:, 1], t[:, k], np.maximum(0, e))
 far = np.concatenate(far); thick = np.minimum(1.5 * thick + .8, 12)
+# The nipples are drawn exactly by the shader (tipped() in suit-body.js), because the cells of 4 mm are too coarse for them. Here: the place that stands out most, forward and a little outward and down, its way out, and room in the prisms round it.
+fine = []
+if WEAR and WEAR['kind'] == 'skin':
+    for s_ in (1, -1):
+        k = (v[:, 2] * s_ > 40) & (v[:, 2] * s_ < 118) & (v[:, 1] > 1190) & (v[:, 1] < 1290) & (v[:, 0] > 60); q = np.nonzero((skin[:, 2] * s_ > 40) & (skin[:, 2] * s_ < 118) & (skin[:, 1] > 1190) & (skin[:, 1] < 1290) & (skin[:, 0] > 60))[0]
+        w_ = np.array([1, -.10, .26 * s_]); w_ /= np.linalg.norm(w_); c_ = skin[q[(skin[q] @ w_).argmax()]][None]; c_ = c_ - sway(c_) * cloth(c_)[:, None]; n_ = sway(c_, 8.)[0]; n_ = n_ * .7 + w_ * .3; n_ /= np.linalg.norm(n_)
+        fine.append([c_[0].tolist(), n_.tolist()]); d_ = np.linalg.norm(v - c_, axis=1); thick[:, 0] = np.maximum(thick[:, 0], 13 * (1 - step(26, 48, d_)))
+    print('nipples, place and way', np.round(np.array(fine), 2).tolist())
 # Which points the bones alone place well in all test poses: they need no field in the picture (the same bend as bent() in suit-body.js).
 def bent(arc, q):
     A = np.array(arc); y = A[:, 1]; i = np.clip(np.searchsorted(y, q[:, 1]) - 1, 0, len(A) - 2); u = np.clip((q[:, 1] - y[i]) / (y[i + 1] - y[i]), 0, 1)
@@ -113,4 +121,4 @@ E_ = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); E_ = np.concate
 for _ in range(3): m_ = np.zeros(len(v)); c_ = np.zeros(len(v)); np.add.at(m_, E_[:, 0], into[E_[:, 1]]); np.add.at(c_, E_[:, 0], 1); into = np.maximum(into, .5 * into + .5 * m_ / np.maximum(c_, 1))
 into = np.minimum(into, most); print('way in under the cloth, mm: mean %.1f, greatest %.1f' % (into.mean(), into.max()))
 G = far.reshape(len(W), -1).max(0); print('triangles farther than a prism is thick:', (G > 12).sum(), np.hstack([v[t].mean(1).round(), G[:, None].round()])[G > 12].astype(int).tolist()); print('points', len(v), 'triangles', len(t), 'edge', EDGE, 'surface from the cage, mm: 95 %% %.2f, greatest %.2f' % (np.percentile(far, 95), far.max()), 'grid', n.tolist())
-json.dump(dict(lo=lo.tolist(), size=size.tolist(), h=H, band=BAND, rest=v.ravel().tolist(), normal=N.ravel().tolist(), out=thick[:, 0].tolist(), into=thick[:, 1].tolist(), limb=[names[i] for i in nearest], share=share.tolist(), sure=sure.tolist(), level=level.tolist(), inside=into.tolist(), cage=t.ravel().tolist()), open(out + '/cage.json', 'w'))
+json.dump(dict(lo=lo.tolist(), size=size.tolist(), h=H, band=BAND, rest=v.ravel().tolist(), normal=N.ravel().tolist(), out=thick[:, 0].tolist(), into=thick[:, 1].tolist(), limb=[names[i] for i in nearest], share=share.tolist(), sure=sure.tolist(), level=level.tolist(), inside=into.tolist(), fine=fine, cage=t.ravel().tolist()), open(out + '/cage.json', 'w'))

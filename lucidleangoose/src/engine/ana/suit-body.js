@@ -159,7 +159,7 @@ const cage = (group) => brickWGSL(group, 0, 1, 2) + `
 @group(${group}) @binding(4) var<storage,read> still:array<vec4f>;  // rest place (mm) and thickness outside, normal and thickness inside
 @group(${group}) @binding(5) var<storage,read> placed:array<vec4f>;
 @group(${group}) @binding(6) var<storage,read> corners:array<u32>;  // point, and in the high half the kind: 0 trunk, 1 arm, 2 leg
-struct Suit{ bricks:Bricks, size:vec4f, plane:vec4f } // plane: way and place (m) of the plane of the slice; the side that it points to is away
+struct Suit{ bricks:Bricks, size:vec4f, plane:vec4f, fine:array<vec4f,4> } // fine: place of the right nipple (mm, rest pose) and radius of its areola, its way out; then the left one; radius 0: none. plane: way and place (m) of the plane of the slice; the side that it points to is away
 struct Tet{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) bary:vec4f, // centroid: the ray starts inside the tetrahedron also at its edge, so no pixel is lost
   @location(2) @interpolate(flat) tet:u32, @location(3) @interpolate(flat) cap:u32, @location(4) @interpolate(flat) wide:u32 } // wide: 1 for the prisms of the slice, 14 mm to each side, as far as the bricks keep the distance
 fn cornerOf(tet:u32,k:u32)->vec2u{ let T=array<u32,12>(0u,1u,2u,5u, 0u,1u,4u,5u, 0u,3u,4u,5u); let v=T[4u*(tet%3u)+k]; return vec2u(corners[3u*(tet/3u)+v%3u]&65535u,v/3u); }
@@ -183,7 +183,7 @@ const ROW = { skin: N.skin, underwear: N.underwear }, FINISH = {
 /** The stored forms of the app, one file and one shader for each. The bake tools have a third, 'suit': the smooth form that the muscles are fitted under (scripts/sdf-body/). It is not drawn. */
 export const KINDS = Object.freeze(Object.keys(FINISH))
 /** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
-export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + (kind === 'skin' ? skinFinish(tone) : '') + `
+export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + (kind === 'skin' ? skinFinish(tone) + tippedWGSL : 'fn formAt(q:vec3f)->f32{ return bricksAt(suit.bricks,q*.001)*1000.; }') + `
 ${VERTEX}/** Colours of a distance, mm: blue in the body, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
 fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
 @fragment fn suitFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
@@ -191,12 +191,12 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  let deep=max(.1,select(3.,1.,covers==15u)*px*1000.); // a tetrahedron that covers a pixel in part starts the ray beside the middle of the pixel, up to 2 pixels deeper than its neighbour ends it
  // An empty brick gives the whole band, but the surface can be one cell away (packBricks): there the step is one cell.
  // The stored distance is up to 1.2 times too long (garments.md, "Faults"): a step that goes a little past the end is read again at the end.
- let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
+ let B=suit.bricks; var t=0.; var d=formAt(p0)-lift; let from0=d; var hit=false;
  let slice=any(suit.plane.xyz!=vec3f(0.)); let inside=slice&&dot(placed[2u*q[0].x+1u].xyz,ray)>.25; // the far side, seen from the inside of the suit
  // The slice: what lies between the plane and the viewer is away, skin and garment; on the plane stands the stored distance of the skin.
- let way=dot(suit.plane.xyz,i.p+F.eye.xyz)-suit.plane.w; let cut=way>0.; if(cut!=(i.wide==1u)${kind === 'underwear' ? '||cut||inside' : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); } if(cut){ t=-way/dot(suit.plane.xyz,ray); if(!(t>0.&&t<=end)){ discard; return Seen(vec4f(0.),0u,0.,0u); } d=bricksAt(B,(p0+dp*t)*.001)*1000.; hit=d>-14.&&d<9.; }
- else if(d<=0.){ hit=i.cap==1u||inside||d>-deep; } else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } }
-  if(!hit&&d>=.05&&t<end){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t+=(end-t)*d/(d-e); hit=true; } } } // a ray at a low angle uses up its steps before it is there: the end of the prism says if the surface lies between
+ let way=dot(suit.plane.xyz,i.p+F.eye.xyz)-suit.plane.w; let cut=way>0.; if(cut!=(i.wide==1u)${kind === 'underwear' ? '||cut||inside' : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); } if(cut){ t=-way/dot(suit.plane.xyz,ray); if(!(t>0.&&t<=end)){ discard; return Seen(vec4f(0.),0u,0.,0u); } d=formAt(p0+dp*t); hit=d>-14.&&d<9.; }
+ else if(d<=0.){ hit=i.cap==1u||inside||d>-deep; } else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=formAt(p0+dp*end)-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=formAt(p0+dp*t)-lift; if(d<.05){ hit=true; break; } }
+  if(!hit&&d>=.05&&t<end){ let e=formAt(p0+dp*end)-lift; if(e<.05){ t+=(end-t)*d/(d-e); hit=true; } } } // a ray at a low angle uses up its steps before it is there: the end of the prism says if the surface lies between
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
@@ -204,7 +204,7 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  let behind=${kind === 'skin' ? `select(select(overNeck(rest),-1.,leg),${WRISTWARD}.-rest.y,arm)` : '-1.'}; // mm behind the edge of the mesh that owns the place (body-joins.js)
  if((arm&&rest.y<${WRISTWARD - BEHIND}.)||${{ skin: `behind>${BEHIND}.`, underwear: 'false' }[kind]}||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(!cut&&!inside&&((K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))||(leg&&${ownedWGSL(N.skin)})))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
- var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
+ var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(${kind === 'skin' ? 'select(bricksWay(B,rest*.001,.003),formWay(rest),tipOf(rest).z>0.)' : 'bricksWay(B,rest*.001,.003)'}+vec3f(1e-9))-normalize(n0); more*=min(1.,${kind === 'skin' ? 'select(.5,1.7,tipOf(rest).z>0.)' : '.5'}/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
  if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${ROW[kind]},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${ROW[kind]},clamp(z.z/z.w,0.,1.),o.mask); }
  ${FINISH[kind]()} let z=project(p+ray*select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
@@ -212,6 +212,9 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
 /** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */
 export const fatWGSL = (light, group = 2) => light + layered(group) + cage(1) + COVERED + VERTEX + `
 fn cells(p:vec3f)->f32{ let q=p*.21+.35*sin(p.yzx*.33); let g=sin(q)*cos(q.yzx*1.13); return g.x+g.y+g.z; } // soft lobes of about 10 mm
+/** The mammary gland in the fat, as in a section of an anatomy book: lobes in a cone behind the nipple, ducts that run together at it. x: gland, y: duct, 0 to 1. */
+fn gland(q:vec3f)->vec2f{ let i=select(0u,2u,q.z<0.); let c=suit.fine[i]; let o=q-c.xyz; if(c.w<=0.||dot(o,o)>4900.){ return vec2f(0.); } let w=suit.fine[i+1u].xyz; let s=-dot(o,w); let e=o+s*w; let a=length(e); if(s<1.){ return vec2f(0.); }
+ let lobes=cells(q*1.9); let cone=min(5.+.85*s,34.)*(1.-smoothstep(34.,56.,s)); let f=e/(s+4.); let u=vec2f(dot(f,normalize(cross(w,vec3f(0.,1.,0.)))),f.y)/.21; let duct=(1.-smoothstep(.10,.22,length(fract(u)-.5)))*(1.-smoothstep(20.,30.,s)); return vec2f(smoothstep(-2.,1.,cone-a+3.2*lobes)*smoothstep(9.,18.,s),duct*step(a,cone+4.)); }
 @fragment fn fatFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
 ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
@@ -233,7 +236,8 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  if(side==0u){ let more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); let gw=more*min(1.,.5/max(length(more),1e-6))*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } n=normalize(normalize(n1)+turn); }
  n=normalize(n-ray*max(0.,.04-dot(n,-ray)));
  // Matt teaching colours: pale yellow with soft lobes, a little lighter where it is cut, darker on the inner side.
- let tone=select(select(vec3f(.76,.57,.24),vec3f(.82,.65,.32),side==1u),vec3f(.60,.43,.18),side==2u)*(1.+.07*clamp(cells(rest),-1.,1.)*(1.-smoothstep(1.,4.,px*1000.)));
+ var tone=select(select(vec3f(.76,.57,.24),vec3f(.82,.65,.32),side==1u),vec3f(.60,.43,.18),side==2u)*(1.+.07*clamp(cells(rest),-1.,1.)*(1.-smoothstep(1.,4.,px*1000.)));
+ if(side==1u){ let m=gland(rest); tone=mix(mix(tone,vec3f(.66,.36,.31)*(1.+.10*clamp(cells(rest*1.9),-1.,1.)),m.x),vec3f(.86,.70,.52),m.y); }
  let made=give(standard(tone,n,-ray,.95,p+F.eye.xyz,i.pos.xy),${N.fat},p,n,(rest-select(vec3f(0.),face,side==1u))*.001,i.pos.xy); if(made.mask==0u){discard;}
  let z=project(p+ray*select(0.,.03,side==0u&&(K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)))); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
@@ -258,8 +262,23 @@ fn bared(p:vec3f)->bool{ return (K[${N.skin}][0].x>0.||K[${N.fat}][0].x>0.)&&!st
 const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
- let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,skinForm(rest)),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
+ let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,skinForm(rest)),tipTint(rest),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
  return o; }
+`
+/** Nipple and areola as exact forms on the stored skin. Sizes: means of 300 adult women, areola 40 mm wide, nipple 13 mm wide and 9 mm high (Sanuki and others 2009, https://doi.org/10.1007/s00266-008-9194-y); here at rest, so a little lower. Record: sdf-body.md, "Small forms of the skin". */
+export const TIP = Object.freeze({ areola: 19.5, radius: 6.2, high: 6.4, round: 2.7 })
+const tippedWGSL = `
+/** x: mm from the middle line of the nipple, y: height over the skin, z: radius of the areola, 0 when the place is not near. */
+fn tipOf(q:vec3f)->vec3f{ let i=select(0u,2u,q.z<0.); let c=suit.fine[i]; let o=q-c.xyz; if(c.w<=0.||dot(o,o)>900.){ return vec3f(1e3,0.,0.); } let h=dot(o,suit.fine[i+1u].xyz); return vec3f(length(o-h*suit.fine[i+1u].xyz),h,c.w); }
+fn areolaOf(q:vec3f,a:f32,r:f32)->f32{ return 1.-smoothstep(r-4.,r+2.5,a+5.*(sm_noise(q/7.+31.).w-.5)+2.*(sm_noise(q/2.3).w-.5)); }
+/** The stored skin with these forms, mm: a flat raised disc with fine folds and small glands, and a short round nipple with an uneven top, joined softly. */
+fn formAt(q:vec3f)->f32{ var d=bricksAt(suit.bricks,q*.001)*1000.; let t=tipOf(q); if(t.z==0.){ return d; }
+ let disc=1.-smoothstep(t.z-7.,t.z+2.,t.x); d-=.9*disc+disc*(.34*(sm_noise(q/1.9+3.).w-.5)+.5*smoothstep(.72,.86,sm_noise(q/3.1+11.).w)*smoothstep(8.,11.,t.x));
+ let e=vec2f(t.x-${(TIP.radius - TIP.round).toFixed(2)}+.05*t.y,abs(t.y-.5)-${(TIP.high - 0.5 - TIP.round).toFixed(2)}); let n=min(max(e.x,e.y),0.)+length(max(e,vec2f(0.)))-${TIP.round.toFixed(2)}+.55*exp(-t.x*t.x/3.)+.5*(sm_noise(q/1.7+7.).w-.5);
+ let k=max(3.2-abs(d-n),0.)/3.2; return min(d,n)-k*k*.8; }
+fn formWay(q:vec3f)->vec3f{ let k=vec2f(1.,-1.); let e=.55; return k.xyy*formAt(q+k.xyy*e)+k.yyx*formAt(q+k.yyx*e)+k.yxy*formAt(q+k.yxy*e)+k.xxx*formAt(q+k.xxx*e); }
+/** Factor on the colour: a little darker and redder than the skin, with an uneven soft edge. */
+fn tipTint(q:vec3f)->vec3f{ let t=tipOf(q); if(t.z==0.){ return vec3f(1.); } return mix(vec3f(1.),vec3f(.86,.66,.61),.85*areolaOf(q,t.x,t.z))*mix(vec3f(1.),vec3f(.93,.79,.80),1.-smoothstep(5.5,8.,t.x)); }
 `
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. kind skin: whole, it holds together the shadows of all that she wears. */
 export const suitShadowWGSL = (shadow, kind = 'underwear') => shadow + there + cage(1) + `
@@ -291,7 +310,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   const filled = (label, d, usage) => { const q = make(label, d.byteLength, usage); device.queue.writeBuffer(q, 0, d); return q }, code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
   const atlas = brickAtlas([b]), texture = device.createTexture({ label: 'Ana · suit, distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
   device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
-  const map = new Uint16Array(b.map.length + (b.map.length & 1)), head = new ArrayBuffer(80), at = new Float32Array(8 * count); map.set(b.map); new Float32Array(head, 0, 4).set([...b.lo, b.h]); new Uint32Array(head, 16, 4).set([...b.size, 0]); new Float32Array(head, 32, 4).set([b.band, 0, atlas.row, 0])
+  const map = new Uint16Array(b.map.length + (b.map.length & 1)), head = new ArrayBuffer(144), at = new Float32Array(8 * count); map.set(b.map); new Float32Array(head, 0, 4).set([...b.lo, b.h]); new Uint32Array(head, 16, 4).set([...b.size, 0]); new Float32Array(head, 32, 4).set([b.band, 0, atlas.row, 0]); (data.fine ?? []).forEach(([p, n], i) => new Float32Array(head, 80 + 32 * i, 8).set([...p, TIP.areola * (i ? 1.03 : 1), ...n, 0]))
   for (let i = 0; i < count; i++) { at.set(a.points.subarray(12 * i, 12 * i + 3), 8 * i); at.set(a.points.subarray(12 * i + 4, 12 * i + 7), 8 * i + 4); at[8 * i + 3] = a.thick[2 * i]; at[8 * i + 7] = a.thick[2 * i + 1] }
   const shapesNow = make('Ana · suit, shapes', values.byteLength, U.STORAGE), numbers = filled('Ana · suit, numbers', new Float32Array(head), U.UNIFORM), placed = make('Ana · suit, corners', 32 * count, U.STORAGE)
   const own = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), filled('Ana · suit, map', map, U.STORAGE), numbers, filled('Ana · suit, rest', at, U.STORAGE), placed, filled('Ana · suit, cage', Uint32Array.from(a.cage, (p, i) => p | (a.kind[Math.floor(i / 3)] << 16)), U.STORAGE)]
