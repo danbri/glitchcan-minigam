@@ -19,6 +19,7 @@ const FACE = { Ana: [.965, .942, 1.045], Anya: [.96, .94, 1.04], Nell: [1.01, .9
 // Complexion, hair dye and hair contrast: `complexion` in scripts/heath-faces.mjs. Leon keeps the colours of the source.
 const SKIN = { Robin: [1.16, 1.01, .93], Ruth: [.66, .4, .31], Eli: [.81, .6, .47], Anya: [1.21, 1.1, .99], Nell: [.39, .22, .16], Omar: [.53, .37, .28], Jules: [1.02, .84, .73], Ian: [1.28, 1.16, 1.12], Alma: [.52, .31, .22], Finn: [1.16, .95, .88] }
 const HAIR = { Robin: [.86, .61, .48, .82], Ruth: [.89, .85, .88, .59], Eli: [.48, .38, .35, 1.2], Anya: [1.85, .9, .57, .85], Nell: [.28, .30, .36, 1.16], Omar: [.38, .30, .24, 1.21], Jules: [.62, .46, .42, 1], Ian: [1.62, 1.42, 1.22, .6], Alma: [1.23, 1.13, 1.05, .59], Finn: [1.68, 1.59, 1.55, .57] }
+ALL[0].skinAge = ALL[0].age; ALL[0].age = 28 // Ana is 28 (the owner: 25 to 30). skinAge, and the age in people.rs, only feed the skin, the blinks and the strength; they stay, so that she looks and moves as before.
 for (const p of ALL) { p.look = LOOK[p.name]; p.skin = SKIN[p.name]; p.hair = HAIR[p.name]; p.shape = [...p.shape, ...FACE[p.name]] }
 // Only Ana is shown (owner, 2026-12-22: "Suspend all characters except Ana as they are lower quality"). To show others again, add their names. Ana must stay the first: the index is also the index of the body in the simulation.
 const SHOWN = ['Ana']
