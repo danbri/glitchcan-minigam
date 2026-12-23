@@ -47,7 +47,7 @@ R1. **Main test: from text, by the page's own code** (`join/say.mjs`, the timing
 R2. Second test: recorded (repaired) instants and phone times, Python engine. It is reported and does not decide, except when R1 is not clear (under 2 SE): then a change goes on if the mean of both tests is lower and none is BAD.
 R3. The final network has all changes that are taken, and more steps. It replaces `y574` only if, from text on V, `ear` is lower by more than 2 paired SE and the words wrong are not over 2 points more. Then T20 one time (from text, and with recorded times against the gate).
 R4. `texts-e.json` is not opened. No sentence after b0148 is used.
-    Change at 13:32 UTC, before any result: the controller work now has the control that `k0` was made for (`v574`: 12,000 more steps with no change, `ear` -2 +- 1 at recorded times). So `k0` is not run; the control is the last state of `v574`. The machine is very full, so `k1` gets 4,000 steps and `k2` and `k3` 2,500 each.
+    Change at 13:27 UTC, before any result: the controller work now has the control that `k0` was made for (`v574`: 12,000 more steps with no change, `ear` -2 +- 1 at recorded times). So `k0` is not run; the control is the last state of `v574`. The machine is very full, so `k1` gets 4,000 steps and `k2` and `k3` 2,500 each.
 R5. More ideas get their own rule here before their result.
 
 ## 4. Where fault7 comes from (13:23 UTC) [measured, `fault.py`, `w574`, recorded times, first 12 sentences of V]
@@ -75,3 +75,20 @@ Exchange of one part of our sound for the same part of the recording, in the WOR
 - **The largest part is under 1.5 kHz in the voiced sounds:** first formant, the voice source at its lowest harmonics, nasal and voice bar. It is not the microphone colour, not the level, and not the high bands.
 - The WORLD vocoder itself adds +70 +- 3 to the recording. So 70 of the scale is a loss that also a perfect spectrum has when the source is only pulse + noise. Our sound, not through WORLD, is 34 better than its WORLD copy. The remaining distance is thus in the fine structure of the source (what the recording has between and inside the pulses), and in the low band.
 - Test of movement: our fast movements x 1.3: utmos -14 +- 2, fault7 +11 +- 2; x 0.7: utmos +62 +- 6. Our sound is a little too smooth in time for UTMOS22, but this does not repair fault7.
+
+## 5. Our voice is too regular: the errors of the instants hid it (13:29 UTC) [measured, `voicing.py`, `w574`, V, n = 20, vowels, L R W Y and nasals]
+
+Each voice period is stretched to one length; five neighbours give a regular part (their mean) and an irregular part (noise and change from period to period).
+
+| Hz | 70-180 | 180-350 | 350-700 | 700-1500 | 1500-2500 | 2500-4000 | 4000-7000 |
+|---|---|---|---|---|---|---|---|
+| regular over irregular, recording, dB | 29.4 | 30.0 | 21.7 | 9.5 | 3.9 | **3.0** | -2.5 |
+| ours, instants of the training (with picking errors) | 23.4 | 27.5 | 20.8 | 10.0 | 3.4 | 2.5 | -2.6 |
+| **ours, repaired instants** | 29.5 | 33.6 | 25.6 | 14.8 | 9.3 | **10.5** | 1.2 |
+| irregular part, ours (repaired) minus recording | 0.0 | -2.6 | -3.8 | -4.9 | -4.0 | **-5.3** | -4.2 |
+
+(+- 0.2 to 0.5 dB each.) **The picking errors of the training instants shake our pulses. The network was trained with this false noise, so it learned to make 4 to 5 dB too little real noise.** With clean pulse times, as on the page, the voice is then too much like a machine from 180 Hz to 7 kHz.
+So the repair of the instants and the repair of the noise are one problem: the noise can come back only when the false noise goes. The page adds its own small wander of the periods, so there the error is a little smaller (not measured yet).
+
+New run, rule written 13:30 UTC, before its result: **`k12`** = `k1` + `k2` (4,000 steps), first in the queue. `k1`, `k2`, `k3` then get 2,500 steps each, to separate the parts. The rules R1 and R2 are the same for `k12`.
+The irregular part of `voicing.py` is a check, not a rule: it must come nearer to the recording.
