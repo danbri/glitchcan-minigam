@@ -136,6 +136,13 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - `hands/` stays a page: the app does not yet have its touch map, muscle and bone views, sliders for groups of muscles and joint angles. `dance/` stays a page: muscle colours and the learned style list are not in the app.
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
 
+### Start look, screen fit and frame cost (2026-12-23)
+- **Address:** `do=` follows the task. An unknown task opens Balance and says so.
+- **Start look:** desktops start with the whole portrait look (layers, a pass after the scene, light through the skin). Phones and headsets start with *portrait light*: the same colours, drawn on the direct path (`route.simple`, `F.params.z` in the frame uniform). `plain` is the old picture, for comparison only. When a layer changes on a phone the layer path starts with the same colours: the lit cheek changes by 0.02 %.
+- **Screen fit:** `ana-controls.js` measures what lies over the middle of the screen (button bar, task buttons, open layer list). `route.refit` in `src/worlds/ana.js` keeps the whole body in the free part. Face and hands move only for an open sheet. The beat display is below the bar at the left, the Lite notice below the bar at the right.
+- **Hair:** the outer 30 % of the strands and all short strands have light at each pixel and a soft edge. The inner ones are opaque with light at the vertices. Hair is about 58 % of the frame in the face view and 25 to 33 % in the whole view. Sorting the strands gave no gain. Phones and headsets have no hair shadow.
+- **Frame cost, software WebGPU at 390 x 780, face view, 20 rounds in turn (lowest / first quarter / middle, ms):** portrait with the old hair 6375 / 9279 / 10972; portrait with the new hair 5421 / 7518 / 8658; portrait light with the new hair 4446 / 6113 / 7220; plain with the old hair 6517 / 7620 / 9851. The machine was busy. A real phone or headset is not measured.
+
 ### Two ways to the field (22 December, 23:30 UTC)
 The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
 - **Analytic head** (branch `wip/sdf-head`): a list of parameters, fitted to the present face. Few bytes, sharp at each distance, and the muscles move the parameters. Method only: the code of complete Shadertoy scenes is not free to copy.
