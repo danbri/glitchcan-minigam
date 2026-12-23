@@ -12,5 +12,19 @@ Space a of the differentiable model (four shape modes), fitted to ten ARCTIC sen
 
 For comparison, same sentences: present source with 750 steps 56; free area function with 750 steps 45; WORLD 36; recording -10.
 
-Not proved: `wv` changes 24 harmonics (up to about 3 kHz) in time, so it can also do work of the mouth. Control `wv0` (one constant shape for the whole sentence, no tracks) started at 05:31 UTC.
-All these fits copy a recording. A controller must still learn the tracks from text.
+## Control: ONE constant shape for the whole sentence (`wv0`, scored 05:46 UTC)
+
+`ear` x 100 on the same ten sentences: **56 +- 6**. Against the present source: **-26 +- 4** (paired). The four shapes that change in time (`wv`) are better by a further 20 +- 3.
+
+- So more than half of the gain (26 of 46) comes from a constant pulse shape: 48 numbers and no control. A constant shape cannot do the work of the mouth.
+- The rest (20) needs a shape that changes in time. It can be source state or work of the mouth. Test `wvs`: the weights of the four shapes are a fixed function of Rd, pulse level and pitch (`scripts/patch-state.py`).
+- Parts: the constant shape changes mostly UTMOS22 (-89 +- 12); `fault7` stays (-4 +- 5). The changing shapes lower `fault7` (-35 +- 4).
+- The ten shapes are alike: 78 % of their energy is in their mean; median correlation between two sentences 0.77 for 24 harmonics, 0.91 for the first 8. So one shape for the voice is probable (not tested by a fit).
+- Fault in the control: a comment in the patch removed the factor 1 / sqrt(harmonic). The possible sounds are the same; only the step size of the optimiser for the high harmonics is different.
+
+## The constant shape put into the live voice, without new training (05:48 UTC)
+
+The mean shape (`scores/shape-mean.json`) was added to the pulse of the live man, from text, same ten sentences, in a copy of the engine. `ear` x 100: live 110 +- 5; half of the shape 125 +- 5 (paired +15 +- 2); full shape 130 +- 5 (+20 +- 2).
+**So it makes the live voice worse.** The shape helps only when the other values of the source, the equaliser and the mouth are fitted together with it. There is no quick repair of the live page here.
+
+All fits copy a recording. A controller must still learn the tracks from text.
