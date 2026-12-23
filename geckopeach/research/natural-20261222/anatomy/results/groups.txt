@@ -1,0 +1,14 @@
+lf 36 groups  level fall 2.43 +- 0.34 dB  pitch fall 1.25 +- 0.20 st  length 4.3 s | inhalations 0 
+b 36 groups  level fall 3.60 +- 0.44 dB  pitch fall 1.92 +- 0.28 st  length 4.3 s | inhalations 24 [-26.1   0.3 -20.8  -8.1 -15.9  -4.8  -6.2  -8.9 -10.9 -17.9]
+12 files 177 s 24 breaths 34 pauses
+lev -28.18 (-30.32 to -26.40)
+peak -24.67 (-26.72 to -23.01)
+floor -51.84 (-52.09 to -51.58)
+pause 0.52 (0.48 to 0.57)
+before 0.12 (0.12 to 0.13)
+after 0.13 (0.11 to 0.17)
+dur 0.26 (0.23 to 0.28)
+spectrum dB [-20.7  -7.9 -15.8  -4.8  -6.   -8.9 -10.9 -17.9]
+group dur 4.49 (3.61 to 5.10)
+group fall 3.66 (0.33 to 5.52)
+group f0fall 2.28 (1.13 to 3.00)
