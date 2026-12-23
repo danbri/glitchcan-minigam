@@ -30,11 +30,13 @@ export class NetVoice {
   // Loads the network, the vowel table and the dictionary before the first press (no audio context needed).
   static preload(weights = WEIGHTS) {
     if (loaded && loaded.weights === weights) return loaded
+    const made = {}
     const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f + ': ' + r.status))))
     const o = {
       weights,
-      model: get(weights, 'arrayBuffer').then((b) => {
-        const m = new NetModel(b)
+      // The model of a voice, made one time; all voices are in one file.
+      model: get(weights, 'arrayBuffer').then((b) => (name) => {
+        const m = (made[name || ''] ||= new NetModel(b, name))
         m.parts(RATE)
         return m
       }),
@@ -46,7 +48,7 @@ export class NetVoice {
     for (const p of [o.model, o.vowels, o.prosody, o.lexicon]) p.catch(fail)
     return (loaded = o)
   }
-  async init({ context, destination, voice = 'man', weights = WEIGHTS, gain = 1.2 } = {}) {
+  async init({ context, destination, voice, weights = WEIGHTS, gain = 1.2 } = {}) {
     let ctx = context
     if (!ctx) {
       try {
@@ -56,7 +58,7 @@ export class NetVoice {
       }
     }
     this.ctx = ctx
-    this.voice = VOICES[voice]
+    this.voice = VOICES.man // its planner and tables: the network of all voices learned with them
     this.onstate = null
     this.load = 0
     this.gaps = 0
@@ -64,7 +66,8 @@ export class NetVoice {
     const files = NetVoice.preload(weights)
     this.lexiconReady = files.lexicon
     const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
-    this.model = model
+    this.models = model
+    this.setVoice(voice)
     this.prosody = prosody
     this.vowels = vowelsFor(table, this.voice)
     this.node = new AudioWorkletNode(ctx, 'geckopeach-net', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: { values: this.voice.values } } })
@@ -79,6 +82,10 @@ export class NetVoice {
     this.node.connect(this.output).connect(limiter).connect(destination || ctx.destination)
     this.node.port.onmessage = ({ data: m }) => this.message(m)
     return this
+  }
+  // 'man' or 'woman' (the names in the network file). The next text uses it.
+  setVoice(name) {
+    this.model = this.models(name)
   }
   message(m) {
     const p = this.playing
@@ -111,7 +118,7 @@ export class NetVoice {
   score(text, opts = {}) {
     const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
     if (!phrases.length) return { segments: [], duration: 0 }
-    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, opts)
+    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading(opts))
     return { segments: net.segments, duration: net.duration, net }
   }
   async play(score) {

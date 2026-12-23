@@ -1,5 +1,5 @@
 // The trial voice from text, offline, by the page's own code: src/spoken.js, g2p.js, net-timing.js, net-voice.js, control-voice.js.
-//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, say=1 (speak the field `say`), wander (1 = as on the page), src=<other src folder>
+//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, voice=<name in the weights file>, say=1 (speak the field `say`), wander (1 = as on the page), src=<other src folder>
 //   Writes <id>.wav (48 kHz) and info.json: {id: {spoken, unknown, phones [[p, t0, t1]], breaks, words, gci, dur}}
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { writeWav } from '../../../tools/analysis.mjs'
@@ -8,11 +8,11 @@ const { loadLexicon, textToPhrases, wordVariants } = await import(new URL('g2p.j
 // the man's own values of the shared tables (as ../tract/values.mjs), in the modules of `src`
 const { withValues } = await import(new URL('voice-values.js', src)), K = await import(new URL('tract-core.js', src)), { CONS_KNOBS } = await import(new URL('phonemes.js', src)), { OMEGA, PLACE } = await import(new URL('articulators.js', src)), { VOICE_KNOBS } = await import(new URL('voices.js', src))
 const withVoice = (fn) => withValues(VOICES.man, { CONS_KNOBS, VOICE_KNOBS, SOURCE_KNOBS: K.SOURCE_KNOBS, ACOUSTIC: K.ACOUSTIC, LATERAL_KNOBS: K.LATERAL_KNOBS, OMEGA, PLACE }, fn)
-loadLexicon(rd('cmudict.txt').toString()); const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); mkdirSync(out, { recursive: true })
+loadLexicon(rd('cmudict.txt').toString()); const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), opt.voice); mkdirSync(out, { recursive: true })
 if (opt.wander != null) { const q = P.q.irr; P.q.irr = { ...q, walk: q.walk * opt.wander, white: q.white * opt.wander } } // size of the irregularity of the periods, 1 = data/prosody-man.json
 const info = {}, r4 = (v) => +v.toFixed(4); let sec = 0, plan = 0
 for (const [id, q] of Object.entries(JSON.parse(readFileSync(texts)))) {
-  const text = spoken((opt.say && q.say) || q.text || q, (w) => wordVariants(w).length > 0), ph = textToPhrases(text), t = performance.now(), s = timedSentences(P, ph, V, T, opt); plan += performance.now() - t
+  const text = spoken((opt.say && q.say) || q.text || q, (w) => wordVariants(w).length > 0), ph = textToPhrases(text), t = performance.now(), s = timedSentences(P, ph, V, T, M.reading ? M.reading(opt) : opt); plan += performance.now() - t
   const S = new NetScore(M, s.sentences, s.total, s.gci, 48000), c = S.empty(); let k; while ((k = S.next(50))) fill(c, S.names, k)
   const y = withVoice(() => { const v = new ControlVoice(48000, c), y = new Float32Array(Math.floor(v.end * 48000)); v.render(y); return y })
   for (const x of y) if (!Number.isFinite(x)) throw new Error('not finite ' + id)

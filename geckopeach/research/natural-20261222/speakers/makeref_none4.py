@@ -1,14 +1,14 @@
-"""Reference and scale of ear.py WITHOUT the four training speakers bdl rms slt clb: only aew ljm lnh -> <work>/ear-ref-none4.npz, ear-scale-none4.json (also copied here).   python3 -I makeref_none4.py <dir with ARCTIC parquet files of aew ljm lnh ahw eey jmk>
+"""Reference and scale of ear.py WITHOUT the four training speakers bdl rms slt clb: only aew ljm lnh -> <work>/ear-ref-none4.npz, ear-scale-none4.json (also copied here).   python3 -I makeref_none4.py <dir with <speaker>/<id>.wav of the ARCTIC speakers aew ljm lnh ahw eey jmk (the 60 sentences of ../ear/sentences.json)>
 The method of ../ear/scripts/makeref_nobdl.py (its features of aew ljm lnh are kept in gate/ref/feat). The detector of fault7 learns from the faults of aew, ljm and lnh."""
-import glob, io, json, os, sys, zlib
+import json, os, sys, zlib
 os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
-import numpy as np, pyarrow.parquet as pq, soundfile as sf
+import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); E = '/home/user/wt-gate/geckopeach/research/natural-20261222/ear'; G = '/home/user/wt-diff-dl/gate/ref'; W = '/home/user/wt-diff-dl/r3spk/ref4'; sys.path[:0] = [E + '/scripts', E]
 import ear, faults as F, jax
 from norm import norm
 PQ = sys.argv[1]; S = [s['id'] for s in json.load(open(E + '/sentences.json'))]; HALF = sorted(S[1::5] + S[3::5])[:24][::2]; SP = 'aew ljm lnh'.split(); FT = [f for f in F.FAULTS if f not in ('noise20', 'slow')]
 os.makedirs(W, exist_ok=True); P, Z = ear.models(); run = jax.jit(lambda y: ear.wavlm.apply(P, y, 9)); V = {l: (np.asarray(Z[f'm{l}']), np.asarray(Z[f'V{l}'])) for l in (6, 9)}
-def rows(s, ids): return {i: sf.read(io.BytesIO(r['audio']['bytes'])) for r in pq.read_table(f'{PQ}/{s}.parquet').to_pylist() for i in [r['file'][:-4].split('-')[-1]] if i in ids}
+def rows(s, ids): return {i: sf.read(f'{PQ}/{s}/{i}.wav') for i in sorted(ids) if os.path.exists(f'{PQ}/{s}/{i}.wav')}
 def p7(x, fs, seed): y, m = ear.pad(norm(x, fs, seed)); h = np.asarray(run(y))[7][m > 0]; return np.concatenate([h.mean(0), h.std(0)])
 D = {s: dict(np.load(f'{G}/feat/{s}.npz')) for s in SP}; bad = []
 for s in SP:

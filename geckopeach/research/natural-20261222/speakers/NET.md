@@ -18,10 +18,22 @@ Pitch input: relative to the median of the speaker. Releases of the stops: measu
 
 - **S1, the man is as good as before:** `bdl` of the new network against `k8`, same times and pitch: passes if `ear` is not higher by more than 2 paired SE and the words wrong are not over 2 points more. If it fails, the man of the page stays `k8`, and the mixed man must be compared with `k8` too.
 - **S2, the woman:** `slt` and `clb` of the new network against the live woman of the page (from text). Better = lower by more than 2 paired SE, words not over 2 points more.
-- **S3, a new voice is nobody:** a speaker recogniser gives one vector for a clip; a speaker = the mean vector of 20 clips; likeness = cosine. Two recognisers of two families; both must pass.
-  - (a) against the RECORDINGS: the likeness of the new voice to each training speaker is not over the MEDIAN likeness of two different ARCTIC speakers of the same sex (recordings, 12 US and other speakers).
-  - (b) against OUR OWN copies of the training speakers (because the engine itself can make all our voices alike): the same limit with our copies: not over the likeness of our `bdl` and our `rms` for a man, of our `slt` and our `clb` for a woman.
-  - Control: our `bdl` must be nearer to the recordings of bdl than this limit, and so for each speaker. If not, the recogniser cannot hear our copies, test (a) says nothing, and (b) alone decides.
+- **S3, a new voice is nobody:** a speaker recogniser gives one vector for a clip; a speaker = the mean vector of 20 clips; likeness = cosine. THREE recognisers of three families (`likeness.py`: ResNet34, TitaNet, ERes2Net); all must pass.
+  - (a) against the RECORDINGS of each training speaker: not over the MEDIAN likeness of two different ARCTIC speakers of the same sex (recordings; men bdl rms aew ahw jmk, women slt clb ljm lnh eey; 10 pairs each).
+  - (b) against OUR OWN copy of each training speaker: not over the HIGHEST likeness of two different ARCTIC speakers of the same sex.
+    (Changed at 18:10 UTC, before any mixed voice or trained network existed. The first form asked for the likeness of our own bdl and rms: a mix lies between them by its form, so no mix could pass. Our engine also gives all our voices a common sound.)
+  - Control: our copy of a speaker must be nearer to his recordings than the limit of (a). If not, the recogniser does not hear our copies and (a) says nothing.
 - **S4, a new voice is good:** `ear` on V from text not higher by more than 2 paired SE than the better one of the training voices of the same sex (man: also `k8`), words not over 2 points more.
 - **Choice of the mix:** by S3 first; of the mixes that pass S3, the one with the lowest `ear` on V. The list of mixes is fixed before their `ear` is measured.
 - T20 one time after the choice. `texts-e.json` is not opened.
+
+## 3. The recognisers hear our copies (18:10 UTC) [measured, `k8` and `y574` on V, recordings: 20 sentences of each speaker]
+
+| likeness | ResNet34 | TitaNet | ERes2Net |
+|---|---|---|---|
+| **`k8` to the recordings of bdl** | **0.56** | **0.74** | **0.61** |
+| `k8` to the other nine speakers, highest | 0.25 (aew) | 0.37 (aew) | 0.30 (aew) |
+| two different men: median / highest = limits (a) / (b) | 0.24 / 0.42 | 0.31 / 0.49 | 0.25 / 0.38 |
+| two different women: median / highest = limits (a) / (b) | 0.26 / 0.53 | 0.33 / 0.52 | 0.24 / 0.45 |
+
+So the present trial voice IS the voice of one training speaker for a machine: the reason for this work is measured now.
