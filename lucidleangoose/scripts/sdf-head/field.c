@@ -24,7 +24,7 @@ static R lidOf(const Head *h, const R *l, int s, const R *p, R f, R *hill) {
   R ball = rho - (h->rad + poly(sh, 5, t) + (1 - t * t) * (1 - t * t) * (el * (sh[5] + sh[6] * t) + el * el * sh[7])); ball = fmax(ball, -5. - x); f = smin(f, ball, l[LIDK]);
   R e = (el - poly(l + CREASE, 5, t)) / l[FOLD + 1], w = (t - l[FOLD + 2]) / l[FOLD + 3], q = (rho - h->rad - 2.) / 6.; w *= w; *hill += l[FOLD] * exp(-e * e - w * w - q * q);
   R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 4. * h->rad * fmin(t + .7, .94 - t))) - .55 * fmax(0., rho - h->rad - 1.6); return smax(f, g, l[LIDK + 1]); }
-static inline R mouthCut(const R *m, const R *p) { R z = p[2] / 25.; return fmin(smin(poly(m, 7, z) - p[1], p[1] - poly(m + 7, 7, z), .6) - 2. * fmax(fabs(p[2]) - 28.5, 0.), p[0] - 8.); }
+static inline R mouthCut(const R *m, const R *p) { R z = fmin(fmax(p[2] / 25., -1.14), 1.14); return fmin(smin(poly(m, 7, z) - p[1], p[1] - poly(m + 7, 7, z), .6) - 2. * fmax(fabs(p[2]) - 28.5, 0.), p[0] - 8.); }
 R field(const Head *h, const R *p) {
   R f = 1e9, hill = 0, tube = 1e9;
   for (int after = 0; after < 2; after++) {
