@@ -126,7 +126,7 @@ Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.t
   the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
 
 Faults, not corrected:
-- Bones go into each other. Breast bone or first ribs and collar bone 1.1 mm right, 0.7 mm left, at rest. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+- Bones go into each other. Breast bone or first ribs and collar bone 1.1 mm right, 0.7 mm left at rest, 2.9 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
   Shoulder blade and collar bone 3.5 mm, shoulder blade and ribs 3.1 mm, only in the bin reach.
 - Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
 - At rest the pelvis crest is 5 mm, and the breast bone 2 mm, outside the form of the clothes. The shoulder part was not checked against that form.
