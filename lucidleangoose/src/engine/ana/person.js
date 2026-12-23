@@ -64,7 +64,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const wide = (t) => (t.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
   // ---------- pictures
   const image = (t) => t.image, { colour, scatter } = optics(), half = DataUtils.toHalfFloat, maps = [], byLayer = mesh.material.map((m, k) => [a.lists[k][0], m.map]); for (const [l, m] of byLayer) if (l >= 0) maps[l % 8] = image(m)
-  const layers = Array.from({ length: Math.max(2, maps.length) }, (_, i) => maps[i] ?? maps.find(Boolean))
+  const layers = Array.from({ length: Math.max(1, maps.length) }, (_, i) => maps[i] ?? maps.find(Boolean))
   const wrap = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 }), edge = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 })
   const shared = [[2, wrap], [3, edge], [4, bytes(device, micro(), 'Ana · pores')], [5, table(device, colour, half, 'Ana · colours of skin')], [6, table(device, scatter, half, 'Ana · light under the skin')]]
   const forFace = [...shared, [7, pictures(device, [image(head.skin.material.map)], { label: 'Ana · face' })], [8, pictures(device, [image(val('lines'))], { label: 'Ana · lines' })], [9, pictures(device, [image(val('own'))], { label: 'Ana · marks' })], [10, pictures(device, [image(val('zones'))], { label: 'Ana · zones' })], [11, hair.light3.createView()]]
