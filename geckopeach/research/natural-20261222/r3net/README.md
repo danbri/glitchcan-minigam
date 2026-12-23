@@ -195,3 +195,10 @@ Which release costs (`relalone.mjs`, each release away in turn)? In b0138 one re
 
 **Next, rule written 15:45 UTC, before its result: `k8`.** The valve is as deep as the closure in the recording: each stop has its own depth = its rise in dB (training), and from text the median rise of its class (phone, next phone); under 6 dB there is no valve. One feature gives the depth to the network. Start from `k6`, 3,000 steps.
 Test: from text, compared with `k2`, each sentence = the mean of four renders (seeds 0 to 3) to have less noise from chance; then R1 and R2 as before.
+
+### The dead outputs after the repair (15:48 UTC) [measured, `k6`, V, median values]
+After 3,000 steps with a new start in the middle and the cost on raw values: **`hf` is alive** (-4.2 in vowels, -5.6 in S Z, -6.3 in silence). `asp` (-8.7) and `fr` (-8.7) go down again, but now only to raw -3.5, where the slope is 0.03 and they can return; `place` has no use without `fr`.
+So they are now OFF BY CHOICE and not dead: the five noise bands do the work of `asp`, and the hiss outside the lips (`fout`, -0.6 in S Z, -5.8 in silence) does the work of `fr`. The earlier idea "the loss does not hear them" is true for noise between pulses only. For the hiss the network has two outputs for one sound and keeps the easier one.
+
+### Depth and place of the closures from text
+`releases.py` now sorts each stop by the phone before, the phone after, the stress of its syllable, and first phone of a word (207 classes, shrunk to the wider class when there are few). D between vowels: 15.6 dB without stress, 38.8 dB at the start of a stressed word. Error on the training sentences: place median 5 ms (80 % under 11 ms), depth median 5 dB.
