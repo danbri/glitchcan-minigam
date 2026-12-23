@@ -151,3 +151,44 @@ Picture: `body-muscles-fit.jpg` (quick viewer, flat triangles). Script: `scripts
 
 Next: 1. make the muscles thinner between bone and skin, all layers in proportion, at least 4 mm under the skin. 2. bake each group as its own field,
 right side only. 3. carry the fields with tetrahedra that follow the bones, as the head skin does. 4. one part node for each group, pale matt colours.
+
+## The tissue volume (2026-12-23, only on wip/body-layers, dev switch `?dev=muscles`)
+One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
+`python3 scripts/layers/volume.py <body.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
+
+- **Size on the body e06ad6e2 (not the final skin):** 22,953 tetrahedra, 4,885 nodes, 61.9 l, 338 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
+- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume. The first guess of a step (all nodes go with the bones) may go down to 0.024. So no cell can turn over; a check, not a correction after the step.
+- **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. These are our own values for a calm result, not measured ones. Nodes in bones are held by springs; near joints the springs are loose.
+- **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. No contact of skin with skin. No sliding between muscle and bone.
+
+Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 6 1 <folder>` (1 s movement, 1 s still); cut views: `volume-look.py`.
+
+| Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone outside the skin, most: tissue / plain |
+|---|---|---|---|---|
+| Arm to the side, 150° | 0.998 / 1.002 | 0 / 0.24 % | 0.024 / −3.5 | 1.0 / 1.4 mm |
+| Deep knee bend | 0.983 / 0.890 | 0 / 1.63 % | 0.024 / −5.5 | 1.9 / 2.7 mm |
+| Trunk bend | 0.998 / 0.978 | 0 / 0.03 % | 0.093 / −0.58 | 1.0 / 1.0 mm |
+| Trunk twist | 0.999 / 0.986 | 0 / 0.01 % | 0.65 / −0.68 | 0.9 / 1.0 mm |
+| Sitting | 0.994 / 0.931 | 0 / 0.43 % | 0.066 / −2.7 | 0.8 / 0.8 mm |
+
+- Part of the bone outside the skin is there at rest (ulna about 0.6 to 1 mm): a fault of the skin that is to be corrected there.
+- Bone nodes are up to 33 mm from their place in the deep knee bend and 29 mm with the arm up, only at the ends of joints, where the springs are loose on purpose. The knee and the shoulder are the weak places.
+- Muscles: elbow at 100°, biceps length 0.96 without work and 0.86 with full work, width 1.06, volume 0.98. Deep knee bend: calf 0.92 long and 1.02 wide. Wrong: the back of the upper arm gets 1.45 long with the arm up, because it cannot slide on the bone.
+- Stop from 1 m/s: median 0.4 mm late, 99 % within 1.0 mm, down to 0.1 and 0.4 mm after 0.25 s. No wobble: the step damps more than a living body does.
+- Recorded dance and bin movements: 0 turned, volume 0.993 to 1.0001.
+- Time for 1/60 s, 6 rounds, one thread of this container at machine load 35: 35 to 72 ms. With 2 rounds about 8 ms at load 16 to 40. Not measured on a free machine, a phone or a headset.
+
+## Organs (2026-12-23, only on wip/body-layers, not approved for selection)
+Brain, lungs, heart, liver, stomach, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. The wanted volumes are near the reference woman of ICRP publication 89, from memory: check them against the source before we state them as sourced.
+
+| Organ | Volume | Wanted |
+|---|---|---|
+| Brain | 1,186 ml | 1,250 |
+| Lungs | 2,228 ml | 2,600 |
+| Heart | 560 ml | 560 |
+| Liver | 1,400 ml | 1,400 |
+| Stomach | 343 ml | 350 |
+| Small bowel | 837 ml | 850 |
+| Large bowel | 637 ml | 650 |
+
+Wrong: the ribs leave no room for the wanted lungs; the liver goes down to the hip bone on her right side; the brain is about 14 mm from the skull (in life a few mm). No windpipe, gullet, pancreas, spleen, kidneys or bladder.
