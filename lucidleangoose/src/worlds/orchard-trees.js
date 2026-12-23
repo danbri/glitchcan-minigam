@@ -4,7 +4,7 @@
 //   Corners have 36 bytes (CORNER, for a vertex buffer); plain(mesh) gives the twelve numbers of orchard-ground.js.
 import { applePoint } from '../engine/apple.js'
 import { KIND, PERSON, PLACES, ROW, growAppleTree, leafTable, random, relight } from '../engine/apple-tree.js'
-const { PI, cos, sin, hypot, min, max, abs, floor, round, exp } = Math
+const { PI, cos, sin, sqrt, min, max, abs, floor, round, exp } = Math, hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c)
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
 const norm = (d) => { const l = hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l] }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -186,7 +186,7 @@ function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
   const h = hue * 97.31, h1 = h - floor(h), h2 = h * 7.7 - floor(h * 7.7), h3 = h * 3.3 - floor(h * 3.3), h4 = h * 5.1 - floor(h * 5.1), fold = 0.14 + 0.4 * h1, curl = 0.05 + 0.3 * h2 * h2, wide = size * (0.26 + 0.05 * h3), cf = cos(fold), sf = sin(fold), flat = detail > 1
   const old = hue > 0.992 ? 1 : 0, r = old ? 0.56 : 0.24 + 0.085 * h4, g = old ? 0.5 : 0.36 + 0.075 * h4, b = old ? 0.17 : 0.14 + 0.03 * h2, weight = pull.weight[i], kind = LEAF + 8 * pull.group[i], sun = wood.sun[i], lit = wood.lit[i], w0 = wind.bough[i], w1 = wind.a[i], w2 = wind.shoot[i], w3 = wind.b[i], span = size / 0.5
   const corner = (across, t, side) => {
-    const u = across * wide, e = u * cf * side, y = (flat ? 0.2 : 1) * u * sf - curl * size * t * t, l = size * t, c = 2 * curl * t, tilt = flat && !across ? 0 : side * sf; let mx = nx * cf - bx * tilt + ax * c, my = ny * cf - by * tilt + ay * c, mz = nz * cf - bz * tilt + az * c; const q = 1 / Math.sqrt(mx * mx + my * my + mz * mz)
+    const u = across * wide, e = u * cf * side, y = (flat ? 0.2 : 1) * u * sf - curl * size * t * t, l = size * t, c = 2 * curl * t, tilt = flat && !across ? 0 : side * sf; let mx = nx * cf - bx * tilt + ax * c, my = ny * cf - by * tilt + ay * c, mz = nz * cf - bz * tilt + az * c; const q = 1 / sqrt(mx * mx + my * my + mz * mz)
     return out.corner(px + ax * l + bx * e + nx * y, py + ay * l + by * e + ny * y, pz + az * l + bz * e + nz * y, mx * q, my * q, mz * q, weight, kind, r, g, b, side * across * 0.8, t, hue, span, sun, lit, old, w0, w1, w2, w3)
   }
   const edge = EDGE[detail]
