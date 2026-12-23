@@ -2,7 +2,7 @@
 // Pure data and rules: no DOM and no GPU. The nodes are in compositor.js (part, the operations, join); the picture is
 // src/engine/ana/look.js. Record: docs/one-platform.md, "Every layer of a person is a compositor node".
 
-import { SHIPPED } from './shipped.js'
+import { DRESSED } from './shipped.js'
 
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
@@ -141,7 +141,7 @@ export function isIdle(op, v) {
  * The rules of the owner are here: dressed at the start, underwear stays when skin or fat can be seen in a shipped app, and a layer
  * with no data is reported and not drawn.
  */
-export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = SHIPPED } = {}) {
+export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = DRESSED } = {}) {
   const f = FIGURES[figure]
   if (!f) throw Error('Unknown figure ' + figure + '. Figures: ' + FIGURE_IDS.join(', ') + '.')
   let pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
@@ -164,7 +164,9 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     if (gone('skin') && !alone('hair')) at('hair').clear = 0 // on a skull it looks like a wig; brows and lashes go below
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
-  if (shipped && figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  const flesh = ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')
+  if (figure !== 'character' && shipped && flesh) at(ALWAYS_WITH_SKIN).clear = 1
+  if (figure !== 'character' && !flesh && !(parts[ALWAYS_WITH_SKIN]?.show?.clear > 0)) at(ALWAYS_WITH_SKIN).clear = 0 // it does not lie over bones, unless a person asks for it alone
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }
