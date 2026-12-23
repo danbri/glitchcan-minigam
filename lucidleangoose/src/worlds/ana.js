@@ -62,8 +62,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 0.8 * Math.max(1, 0.82 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.4, -0.02], hands: [ana.heading + 0.25, 0.42], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.4, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -78,7 +78,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, face: 0.12, hands: 0.3 }
@@ -101,15 +101,16 @@ export async function anaWorld(canvas, host, q, route, world) {
   const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
   const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   world.personLayers = () => ({ ana: { ...states, carried: ana.nodes.carries ? 'live' : 'none' } })
-  let asked = null, held = false, list = null, person = null, floor2 = null, loading = null
+  let asked = null, held = false, finished = false, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
   function layers() {
     const parts = world.personLook?.ana ?? null
-    if ((parts === asked && held === ana.nodes.carries) || loading) return list
-    asked = parts; held = ana.nodes.carries
-    const next = parts && resolveFigure('ana', parts, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
-    if (!next || !changesPicture(next)) { list = null; ana.nodes.show(null); return null }
+    const linear = !!route.light
+    if ((parts === asked && held === ana.nodes.carries && linear === finished) || loading) return list
+    asked = parts; finished = linear; held = ana.nodes.carries
+    const next = (parts || route.light) && resolveFigure('ana', parts ?? {}, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
+    if (!next || !(route.light || changesPicture(next))) { list = null; ana.nodes.show(null); return null }
     const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
     person ??= personPasses(device, encodeWGSL)
     loading = (async () => {
@@ -120,6 +121,10 @@ export async function anaWorld(canvas, host, q, route, world) {
       stats.passes = list ? person.passes : 0 })
     return list
   }
+  /** The finish node can take over the tone: near and far of the depth, m. */
+  route.finishes = { near: 0.018, far: 1e6 }
+  /** Build the shaders of the layers before the first change (the list of layers calls it). */
+  world.warmLayers = () => { const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); return ana.nodes.prepare({ layout: person.layout, targets }, false) }
   /** Resolves when the picture shows the layers that the compositor asks for. */
   route.layersReady = async () => { for (layers(); loading; layers()) await loading }
 
@@ -138,7 +143,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     const shown = layers()
     const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, 0, 0], 44)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
-    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd)
+    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd, shown && person.group)
     if (shown) {
       const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
       const pass = cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
@@ -149,8 +154,9 @@ export async function anaWorld(canvas, host, q, route, world) {
     }
     const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
-    if (shown) person.finish(cmd, output, z, { draw: (pass, table) => ana.nodes.render(pass, table) })
+    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, draw: (pass, table) => ana.nodes.render(pass, table) })
     device.queue.submit([cmd.finish()])
+    route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })
     route.onState?.(ana.state)
     return z

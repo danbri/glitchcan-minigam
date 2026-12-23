@@ -43,7 +43,8 @@ Measured with `scripts/arm-check.mjs` from 12 cm below the shoulder joint to the
 | Elbow 90 | 78 % | 99 % |
 | Elbow 130 | 72 % | 99 % |
 | Elbow 90, palm turned | 77 % | 98 % |
-| Dance | 93 % | 97 % |
+| Dance | 93 % | 98 % |
+| Arm up | not measured | 94 % |
 
 - Largest area at the elbow: 143 % at 90 degrees and 181 % at 130 degrees. The plane of the measurement cuts the bend at an angle there, so a larger area is correct for a tube (1.4 times at 90 degrees).
 - The two dance poses are not the same: the learned dance changed between the measurements.
@@ -59,7 +60,14 @@ From a review that the owner sent. `clothes.js` (geometry), `../faces/skin.js` a
 - Trousers: they are longer by 12 cm and end in a turned-up hem. The black ankle straps are hidden in the leg.
 - Shoes: the sandals are now plain closed shoes. The heel stays, because it is a part of the mesh; the simulated foot is flat.
 - Collar: the edge is a fold with thickness, the fold line is round, and the new cloth at the back goes smoothly into the old shirt.
-- Still wrong: a small fold line on her left shoulder beside the collar; the front collar points are those of the source mesh; the tip of the belt end shows a small dark mark. The clothes are one mesh with the body, not cloth that moves.
+
+Second pass, 2026-12-23. [Pictures](arm/after-clothes-2.jpg).
+- Numbers for each garment: `rummage/parts.js` cuts the mesh along the real line of the shirt hem and gives each triangle a number (1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes; `userData.part`, one for each point; no point belongs to two garments). Colour no longer decides what is shirt or trousers, on the study pages and in the app. The shirt tail lies 4 mm on the trousers and has a folded edge and a line of stitches.
+- Collar: a stand close to the neck and a fallen leaf of 2 mm, in place of a thick tube.
+- Line on the left shoulder: gone. Cause: the smoothing of the seam behind the neck took the first 416 new points, but in each column 13 points of shoulder cloth are followed by 16 of the collar. So only the right half was smooth.
+- Shoes: cut level under the old ankle strap, with a smooth shaft of 25 mm inside the trouser hem.
+- Cloth: a fine weave (only near), side seams on shirt and trousers, small folds at elbow, waist, hip and knee. They are in the shader, so they do not change the outline, and they do not move with the joints.
+- Still wrong: the front collar points are those of the source mesh; a small dark mark at the tip of the belt end; the lower point of the shirt opening is rough; the clothes are one mesh with the body, not cloth that moves.
 
 ## Ana: the target look (owner, 2026-12-22, about 22:00 UTC). This replaces earlier notes about her.
 "make her look like this one (photo is distorted with a vertical stretch but orherwise this a screenshot of first good muscle face). Add real hair hands and dance skills and orchard/rummage skills. The hair should be shoulder length with bangs/fringe. Slightly reddish brown. Green eyes. Resting puzzled face."
