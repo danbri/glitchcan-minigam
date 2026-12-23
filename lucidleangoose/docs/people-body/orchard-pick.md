@@ -428,3 +428,29 @@ Run [51307095512](https://github.com/danbri/glitchcan-minigam/actions/runs/51307
 Pictures of 6 cases, five moments each: `rummage/orchard/practice2/strip-seed4.jpg` and `strip-seed5.jpg`. All 12 are wins.
 
 Next: `practice4`, 90 minutes from seeds 4, 5 and 1, with practice after a loss. The waiting run from the lessons (51330804923) was cancelled: it would start far below these networks.
+
+## The twig and the head (23 December 2026)
+
+In the first pictures the twig seems to go through her head. It does not. The branch is in the simulation: a rod that bends, and that touches every part of her body. The leaves are only drawn.
+`branch3` measures the least distance to the surface of her head, 40 cases of each of the 7 sets, network seed 5, with the 3 s after a win:
+
+- Branch or leaf in the head: 0 of 280 cases. Nearer than 3 cm (the hair): 0 of 280.
+- Least distance: 20.4 cm for the branch and 20.9 cm for a leaf (set Practice).
+
+The branch always grows away from her. The camera looked along it, so it was before her face in the picture. The strips now look from her right front (`YAW=.9` in `tree.cjs`). The task did not change, so no test must be repeated for this.
+An app page needs the same care: do not start with the camera at the far end of the branch. The state text of the strips now says "apple".
+
+## The elbow in the hold (23 December 2026)
+
+`elbow3`, 40 cases of Practice, 0.5 to 3 s after each win:
+
+| Seed of the second stage | Wins | Upper arm from straight down, median | Elbow out to the side, median | Height of the hand |
+|---|---:|---:|---:|---:|
+| 1 | 33 | 40° | 18 cm | 0.98 m |
+| 2 | 31 | 43° | 19 cm | 1.05 m |
+| 3 | 31 | 44° | 18 cm | 1.04 m |
+| 4 | 30 | 48° | 21 cm | 0.96 m |
+| 5 | 34 | 33° | 14 cm | 1.07 m |
+
+An arm at her side is under 15°. All seeds hold the elbow out; seed 5 the least. The pay for the hold hardly counted this, because these angles are in the middle of the range of the shoulder.
+So `practice4` has a new term (`WING=6`): the pay for holding falls with each degree over 15. Run 51351657359 was stopped after some minutes and started again with it.
