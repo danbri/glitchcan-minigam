@@ -58,18 +58,14 @@ const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lie
 fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); if(px>1.6){return g;} let q=sm_turn*rest; let bend=sm_noise(q/5.3).xyz; let part=sm_noise(q/19.+7.); let way=normalize(part.xyz+bend*.35+1e-4); // the lines change their direction from place to place
  let a=1.-smoothstep(.16,.5,px); if(a>0.){ let w=q+.5*bend; let f=sm_noise(w/.62); g+=(a*.075*f.xyz*(1.-2.*abs(f.w-.5)))*sm_turn; g+=(a*.03*sm_noise(q.zxy/.37+9.).yzx)*sm_turn; }
  let b=1.-smoothstep(.5,1.6,px); if(b>0.){ g+=(b*.022*sm_noise((q+1.1*bend)/1.7+3.).xyz)*sm_turn; let l=sm_noise((q+2.2*bend+way*dot(q,way)*-.62)/2.3+41.); g+=(b*.026*(l.xyz-way*.62*dot(l.xyz,way)))*sm_turn; } return g; }
-/** Form of the neck that the mesh does not have, mm: the muscle from behind the ear to the breast bone with the hollow in front of it, and two faint lines across the throat. */
-fn neckForm(rest:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
- let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let w=sm_noise(rest/17.+3.); let up=rest.y-.32*(41.-rest.x)+3.*(w.w-.5)+13.*(sm_noise(rest/48.+23.).w-.5);
- let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,sm_noise(rest/26.+11.).w); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
-/** Thickness of the flesh for light that goes through (mm) and bend of the form (1/mm), from the place alone: so two pictures of the same limb, mesh and stored form, agree where they join. */
-fn skinForm(rest:vec3f)->vec2f{ let z=abs(rest.z); let y=rest.y; let arm=smoothstep(150.,190.,z); let leg=1.-smoothstep(${(hip[1] - 60).toFixed(1)},${(hip[1] + 40).toFixed(1)},y);
- let limb=mix(vec2f(mix(8.,12.,smoothstep(700.,790.,y)),.05),vec2f(16.,.018),smoothstep(${(elbow[1] - 90).toFixed(1)},${(shoulder[1] - 40).toFixed(1)},y));
- let low=mix(mix(vec2f(7.,.06),vec2f(10.,.03),1.-smoothstep(120.,165.,rest.x)),mix(vec2f(12.,.02),vec2f(18.,.013),smoothstep(300.,620.,y)),smoothstep(60.,130.,y));
- let trunk=mix(vec2f(18.,.010),vec2f(14.,.018),smoothstep(1400.,1450.,y)); return mix(mix(trunk,low,leg),limb,arm*(1.-leg*step(z,170.))); }
-/** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm; with 0 for both the place gives them (skinForm). colour: factor on the ground, for a picture that adds detail. */
-fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,given:vec4f,colour:vec3f,by:Near)->Flesh{
- var more=given; if(more.w<=0.){ let form=skinForm(rest); more.z=form.x; more.w=form.y; }
+fn neckNoise(rest:vec3f)->vec3f{ return vec3f(sm_noise(rest/17.+3.).w,sm_noise(rest/48.+23.).w,sm_noise(rest/26.+11.).w); }
+/** Form of the neck that the mesh does not have, mm: the muscle from behind the ear to the breast bone with the hollow in front of it, and two faint lines across the throat.
+ * w: neckNoise(rest). It changes slowly: once for a point, not again for the two steps beside it. */
+fn neckForm(rest:vec3f,w:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
+ let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let up=rest.y-.32*(41.-rest.x)+3.*(w.x-.5)+13.*(w.y-.5);
+ let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,w.z); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
+/** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm. colour: factor on the ground, for a picture that adds detail. */
+fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f,colour:vec3f,by:Near)->Flesh{
  let rx=by.rx; let ry=by.ry; let px=by.px; let k=skinGround(rest,min(px,8.)); let g=skinRelief(rest,px)*k.relief;
  let sx=by.sx; let sy=by.sy; let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); var dh=vec2f(dot(g,rx),dot(g,ry)); dh*=step(px,6.); let bent=abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001; let n1=select(n,normalize(bent),dot(bent,n)>.3*length(bent)&&abs(det)>1e-14);
  let c=k.tint*colour; let sky=mix(.35,1.,clamp(more.y,0.,1.)); let s=sunlitFrom(p,n,frag,CLOTH_EDGE); var o=plain(c,n1,v,k.rough,.0248,s)*mix(vec3f(sky),vec3f(1.),.35);

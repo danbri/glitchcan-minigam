@@ -62,6 +62,83 @@ head height (chin to crown)      236
 ```
 Chest depth and width: the table was taken with a caliper on the chest; ours is a level cut at 1290 mm that includes the breast. Hip, knee and ankle width: ours is on the skin, the table presses on the bone. The upper arm of the table was bent and tense.
 
+## The body at 33 (branch `wip/ana-skin-e`, build E)
+2026-12-23. The table above is for the first skin. The body at 33 has 71.7 l, about 72 kg, in the same rest frame and with the same joints. The outer girths are frozen at commit 976cab69. All sizes are named numbers in `ANA_BODY`; `seed` and `uneven` give the difference between the sides.
+
+```
+stature / head height 7.48
+                                body  table    sd  apart, in sd
+neck girth, level cut            377 
+neck girth                       354 
+neck depth                       114 
+neck width                       106 
+chest girth                      955    883    55   +1.3
+chest depth                      198    181    19   +0.9
+chest width                      304    269    17   +2.1
+waist girth                      775    718    67   +0.9
+waist depth                      203 
+waist width                      269 
+navel girth                      910    874    81   +0.4
+pelvis width                     334    291    22   +2.0
+hip girth                       1060    990    60   +1.2
+hip depth                        274 
+hip width                        353    326    18   +1.5
+thigh girth                      642    587    46   +1.2
+knee girth                       380    367    21   +0.6
+knee width                       105     94     6   +2.1
+calf girth                       381    361    24   +0.8
+calf depth                       121 
+calf width                       110 
+ankle girth                      228    219    13   +0.7
+ankle depth                       77 
+ankle width                       73     68     4   +1.2
+upper arm girth                  297    284    24   +0.5
+forearm girth                    251    243    15   +0.5
+wrist girth                      159    155     8   +0.5
+shoulder girth                  1106   1037    57   +1.2
+shoulder width, bone to bone     385    382    15   +0.2
+foot length                      260 
+shoulder width                   488 
+stature                         1762 
+head height (chin to crown)      236
+```
+- Pelvis width (+2.0 sd), chest width (+2.1 sd) and knee width (+2.1 sd) are above the aim of +1.5 sd. The table presses a caliper on the bone, ours is on the skin. Her pelvis bone is 277 mm wide (-0.6 sd), so 57 mm are soft parts. The adult check refuses more than +2.6 sd there (348 mm: bone at the mean of the table with the same soft parts).
+- Bones, with hands and toes, are inside the skin in all 13 poses. Least depth: foot 0.3 mm at the base of the toes, shin 0.7 mm above the outer ankle, humerus 1.1 mm, collar bone 1.2 mm. Many places have less than 2 mm of skin over the bone.
+- Sizes changed after 976cab69 by 3 mm or less: neck 354 (was 356), hip 1060 (1059), ankle 228 (226). All other frozen girths are the same.
+
+### The gliding shoulder blade
+One rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js`. The head of the upper arm bone stays at the joint of the solver. The blade turns about that joint (at most 0.25 rad), glides round the ribs (at most 12 degrees) and tilts back when the arm is high (at most 9 degrees). The collar bone follows it and rolls back (at most 32 degrees). The angles are set so that the bones stay in the skin; they are not from a source.
+The skin over the collar bone rose with the full shoulder, and the bone did not. It now rises 0.35 of that. With the arm at 160 degrees the blade was 2.7 mm and the collar bone 0.3 mm outside; both are now more than 1 mm inside. Limit: the outer end of the collar bone and the blade overlap by up to 8.5 mm with the arm high, because the joint cannot rise.
+
+### Hands and feet
+- The hand is straight at rest, as the bones of the solver, and the pose bends it. Before, the skin was made with bent fingers.
+- Joints and lengths: `docs/studies/hands/hand-frames.json`. Radii and the palm were compared with `hand-F.bin`. Middle finger 99 mm, palm 82 mm from wrist to knuckle, hand about 181 mm.
+- The palm is one outline. Fingers taper; creases, webs, nails and the ball of the thumb are separate shapes. Hand poses for the test (straight, relaxed, open, fist) are in `scripts/sdf-body/poses.mjs`.
+- The wrist girth was right only because the base of the hand was measured with it. 40 mm higher the forearm was 38 x 27 mm. It is now 57 x 42 mm.
+- The turn of a hill or nail in `turnOf` wants the three axes one after the other. The old nails had them in columns, so they were turned wrongly.
+- Later round of 23 December: the fingers are free from the web, 97 to 100 mm below the wrist joint. Pads and joints are hills, because two round cones on one axis with a soft join bulge on all sides and show as a ring. Creases are only on the palm side. The wrist is oval, with the head of the ulna and two tendons. A fold goes from the thumb to the index finger; it closes most of the gap in the fist (a slit of about 1 mm stays beside the index finger).
+- Toes start with a soft root at the ball of the foot. The big toe has a radius of 12.6 mm at its joint, the others 8 to 8.6 mm.
+- Still weak: thin lines at the finger joints, a slightly thick joint at the base of the thumb, wrist details that read weakly, nails that will read by colour and not by form.
+- The second pose `stand` (weight on one leg) uses the joints of the solver, but it is set by hand, not solved.
+- Nails are thin plates; toes have none. The head is a stand-in until the head form at 33 comes from the owner of the face.
+- **Adult check:** `src/engine/characters/adult-check.js`. It needs age 25 or more and the measured proportions of the finished skin (`ana-measures.json`, with a mark of the body numbers): twelve widths and girths from the table, not more than 2 sd below or 4 sd above the mean, and a stature of 7 to 8.3 heads. The limits in sd and the limits in heads are designed: no survey with head heights was opened. It has no table for men yet, so it refuses them. It does not check the thirds of the face.
+
+### Raised arm and shoulder
+- The skin form gives the shape for the pose. The tissue adds only its difference from its own quiet state in the same pose, so the fold of the armpit is made once (agreed with the owner of the tissue).
+- The front and back shoulder muscles start 75 % with the arm. Two long folds (chest and latissimus) grow from inside the chest (`raised`) as the shoulder lifts. The upper end of the arm outline gets up to 46 % thinner above the level of the shoulder.
+- The ring round the shoulder at rest came from the mound over the shoulder point: 14 mm high, so it ended suddenly. It is now 22 mm high and less wide. To find such a line, take the second difference of the outline and remove one part at a time.
+- Still to see with the arms straight up: a soft bend of the outline below the shoulder.
+- Shoulder width is now the width of the bones (385 mm; table 382, sd 15). Before, it was read from the outer end of the mound (374), which was not a measure of bone.
+
+### The shader and the reference
+`body()` in `suit-body.js` has the soft join between the legs. Against `body.c`, at 18,000 to 20,000 points in each of five poses (software WebGPU): mean 0.0002 mm, worst 0.008 mm near the skin. The comparison found an older fault: the box of the trunk ended above its lowest shape, up to 4.4 mm of error between the legs. The text of the corner shader grew from 7,546 to about 7,700 characters; the list of numbers has the same length. The suit, the skin and the underwear are baked again from this form. Picture time is not measured yet.
+
+### Her skin and underwear in the app
+- **Three stored forms on the same shapes** (`KINDS` in `suit-body.js`): suit, skin, underwear. The skin goes from the neck line to the toes and the lower forearms, complete below every garment. Head and hands stay meshes with their own skin. Each form has its own file and shader and loads when it is drawn for the first time.
+- **Joins at rest**, stored skin against the live meshes: neck at most 0.4 mm down to the join line, 1.0 mm at 10 mm below it. Forearm at most 1.0 mm at heights 880 to 910 mm; at 920 mm median 0.4 and at most 2.5; at 930 mm median 1.7 and at most 6 mm. The ankle has no join. Not measured yet: joins in movement, colour across the joins.
+- **Underwear:** a plain top and shorts, 1.8 mm over the skin, its own layer. In every built page it is on with skin and fat (`DRESSED` in `shipped.js`), because the site is public. Only the local server and the tests can take it away. Where skin and fat are both cut away, the garment is cut in the same plane.
+- **Source of the form:** designed by hand (outlines, ellipsoids, cones); no scan. The sizes were chosen near the totals of a published table and are checked against them (`adult-measurements.md`; the paper itself was not opened). Joins: her head (ICT-FaceKit, MIT) and the forearm of her mesh (Free 018 Kana Walk by ddd, CC BY 4.0). Licence note: `public/characters/ana-skin-LICENCE.txt`.
+
 ## Volume in poses
 `scripts/sdf-body/volume.py`, against the rest pose (61.4 l): whole body from 0.8 % less (trunk bent 45 degrees) to 1.9 % more (both arms up); trunk alone 2.2 % less when bent; knee at 90 degrees 1.3 % more; hip from 1.4 % less to 2.1 % more.
 A ball of 130 mm round the raised shoulder holds 16 to 18 % more, because the skin lifts there.

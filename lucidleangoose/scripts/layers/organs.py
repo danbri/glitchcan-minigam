@@ -110,29 +110,47 @@ stomach = flat(fit(bag, VOLUME['stomach'], .01, .07, H))
 colon = curve([spot(.66, T['L5'][1]-.012, .60), spot(.66, T['L4'][1], .72), spot(.64, T['L3'][1]+.012, .74), spot(.84, T['L2'][1]-.012, .52), spot(.94, T['L3'][1]+.010, .0), spot(.84, T['L2'][1]+.000, -.5), spot(.60, T['L2'][1]+.012, -.76), spot(.60, T['L3'][1], -.78), spot(.62, T['L5'][1], -.70), spot(.66, T['L5'][1]-.036, -.34), spot(.5, T['L5'][1]-.052, .1), spot(.22, T['L5'][1]-.062, .0), spot(.15, T['L5'][1]-.09, .0)], 6)
 beads = np.cumsum([0]+[np.linalg.norm(np.array(b)-a) for a, b in zip(colon[:-1], colon[1:])]); near = cKDTree(np.array(colon)).query(P.reshape(-1, 3))[1].reshape(n); fold = .002*np.cos(2*np.pi*beads[near]/.028); line = tube(colon, 0)
 largebowel = gaussian_filter(fit(lambda s: np.maximum.reduce([smax(line-s-fold, room+.001), .003-liver, .003-stomach, .003-kidneys]), VOLUME['largebowel'], .008, .03, H), .6); largebowel = whole(largebowel, 1) # no loose end behind the tail bone
-# small bowel: one tube that goes to and fro in two or three layers, inside the frame of the large bowel and down to the room of the pelvis
-taken = np.minimum.reduce([liver, stomach, kidneys, largebowel]); spine = np.interp(Y, [T[f'L{l}'][1] for l in range(5, 0, -1)], [T[f'L{l}'][0] for l in range(5, 0, -1)]); hollow_ = (room < 0) & (X > np.where(Y > T['L5'][1]-.02, spine+.016, -.055)) & (taken > .002); l_, _ = label(hollow_); hollow_ = l_ == np.bincount(l_.ravel())[1:].argmax()+1
-loops = []; high_, low_ = T['L3'][1]-.010, T['L5'][1]-.098; rows = 7
-for layer in range(3):
+# small bowel: one tube with uneven coils, inside the frame of the large bowel and down to the room of the pelvis
+def moved(kind, steps): # the distance to these bones, also after a small way back and down (+) or up (-), in cells: what a trunk bend does to the bowel
+    d = edt(~np.isin(bone, [i for i, k in enumerate(names) if k.startswith(kind)]))*H; o = [d]
+    for i, j in steps: q = np.pad(d, ((i, 0), (max(j, 0), max(-j, 0)), (0, 0)), mode='edge'); o.append(q[:n[0], max(-j, 0):max(-j, 0)+n[1]])
+    return np.minimum.reduce(o)
+rim = np.minimum(moved('pelvis', ((2, 0), (4, 1), (6, 1))), moved(('v:', 'd:'), ((2, -2), (4, -3))))
+taken = np.minimum.reduce([liver, stomach, kidneys, largebowel]); spine = np.interp(Y, [T[f'L{l}'][1] for l in range(5, 0, -1)], [T[f'L{l}'][0] for l in range(5, 0, -1)]); hollow_ = (room < 0) & (X > np.where(Y > T['L5'][1]-.02, spine+.021, -.053)) & (taken > .002) & (rim > .0035); l_, _ = label(hollow_); hollow_ = l_ == np.bincount(l_.ravel())[1:].argmax()+1
+def coils(seed=5, step=.008, apart=.0245, bend=.0148, keep=.0115, length=2.15):
+    """The small bowel as one long flexible tube in its room: it starts as rows, takes uneven bends from a smooth random field and then finds room: each part keeps its distance to the others and to the wall."""
+    rnd = np.random.default_rng(seed); away = edt(hollow_)*H; pull = np.stack(np.gradient(gaussian_filter(away-edt(~hollow_)*H, 1.), H), -1); deep = gaussian_filter(away, .5)-edt(~hollow_)*H
+    at_ = lambda f, p: map_coordinates(f, ((p-low)/H).T, order=1, mode='nearest')
+    top_, end_ = T['L3'][1]-.010, T['L5'][1]-.098; good = np.argwhere(deep > keep)*H+low; good = good[(good[:, 1] < top_+.02)]
+    # a start: places of the room, sorted along rows that lean and change their height
+    path = []; rows = 9
     for i in range(rows):
-        k = i if layer % 2 == 0 else rows-1-i; y = high_+(low_-high_)*k/(rows-1); line_ = []
-        for q, u in enumerate(np.linspace(-1, 1, 9)):
-            j = int(round((y+.007*np.sin(1.9*q+1.7*i+layer)-low[1])/H)); zs = np.where(hollow_[:, j].sum(0) > 6)[0]
-            if not len(zs): continue
-            z = low[2]+H*((zs[0]+zs[-1])/2+u*max(0, (zs[-1]-zs[0])/2-4)); xs = np.where(hollow_[:, j, int(round((z-low[2])/H))])[0]
-            if len(xs) < 6: continue
-            a_, b_ = low[0]+H*xs[0]+.012, low[0]+H*xs[-1]-.012; deep_ = b_-a_; share_ = (1, 0, .5)[layer]
-            if (layer == 1 and deep_ < .024) or (layer == 2 and deep_ < .052): continue
-            line_.append(np.array([a_+share_*deep_, low[1]+H*j, z]))
-        loops += line_ if (i+layer) % 2 else line_[::-1]
-strand = np.array(curve(loops, 5)); way = np.cumsum(np.r_[0, np.linalg.norm(np.diff(strand, axis=0), axis=1)]); line = tube(strand, 0); wall_ = np.full(n, -9., 'f4'); close = np.argwhere(line < .022)
+        y = top_+(end_-top_)*i/(rows-1); q = good[abs(good[:, 1]-y) < .012]
+        if len(q) < 20: continue
+        a, b = q[:, 2].min(), q[:, 2].max()
+        for u in np.linspace(0, 1, 9)[::1 if i % 2 else -1]:
+            w = q[np.argsort(abs(q[:, 2]-(a+(b-a)*u)))[:60]]; path.append(w[rnd.integers(len(w))])
+    path = np.array(path); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; m = int(length/step); p = np.stack([np.interp(np.linspace(0, s[-1], m), s, path[:, k]) for k in range(3)], -1)
+    noise = [np.stack([gaussian_filter(rnd.standard_normal(hollow_.shape), r) for _ in range(3)], -1) for r in (7,)]; noise = noise[0]/noise[0].std(); i_ = np.arange(m)
+    for t in range(1400):
+        heat = max(0., 1-t/900); p = p+heat*.0012*np.stack([at_(noise[..., k], p+.03*np.sin(t/150+k)) for k in range(3)], -1)
+        for _ in range(3):
+            e = p[1:]-p[:-1]; l = np.linalg.norm(e, axis=1)[:, None]+1e-9; c = .5*(1-step/l)*e; p[:-1] += c; p[1:] -= c
+            e = p[2:]-p[:-2]; l = np.linalg.norm(e, axis=1)[:, None]+1e-9; c = .25*np.minimum(0, 1-bend/l)*e; p[:-2] += c; p[2:] -= c
+        pair = cKDTree(p).query_pairs(apart, output_type='ndarray'); pair = pair[pair[:, 1]-pair[:, 0] > 4]
+        if len(pair):
+            e = p[pair[:, 1]]-p[pair[:, 0]]; l = np.linalg.norm(e, axis=1)[:, None]+1e-9; c = .3*(1-apart/l)*e; move = np.zeros_like(p); np.add.at(move, pair[:, 0], c); np.add.at(move, pair[:, 1], -c); many = np.bincount(pair.ravel(), minlength=m)[:, None]; p += move/np.maximum(1, many*.5)
+        d = at_(deep, p); g = np.stack([at_(pull[..., k], p) for k in range(3)], -1); g /= np.linalg.norm(g, axis=1)[:, None]+1e-9; p += (np.maximum(0, keep-d)*.6)[:, None]*g+(np.maximum(0, p[:, 1]-top_-.005)*-.3)[:, None]*np.array([0, 1, 0])
+    pair = cKDTree(p).query_pairs(.03, output_type='ndarray'); pair = pair[pair[:, 1]-pair[:, 0] > 5]; near = np.full(m, 9.); l = np.linalg.norm(p[pair[:, 1]]-p[pair[:, 0]], axis=1); np.minimum.at(near, pair[:, 0], l); np.minimum.at(near, pair[:, 1], l)
+    print('coils: nearest other coil, mm', np.round(1000*np.percentile(near[near < 9], [0, 5, 50]), 1), 'to the wall', np.round(1000*np.percentile(at_(deep, p), [0, 5, 50]), 1), 'step', np.round(1000*np.percentile(np.linalg.norm(np.diff(p, axis=0), axis=1), [0, 50, 100]), 1)); return p
+strand = coils(); way = np.cumsum(np.r_[0, np.linalg.norm(np.diff(strand, axis=0), axis=1)]); line = tube(strand, 0); wall_ = np.full(n, -9., 'f4'); close = np.argwhere(line < .022)
 for part_ in np.array_split(close, 40): # half way to the next coil the tube has its wall, so that the coils stay apart
     d = np.linalg.norm((low+H*part_)[:, None]-strand[None], axis=-1); a = d.argmin(1); other = np.where(abs(way[None]-way[a][:, None]) > .045, d, 9.).min(1); wall_[tuple(part_.T)] = .0017-.5*(other-d.min(1))
-smallbowel = fit(lambda s: np.maximum.reduce([smax(line-s, room+.001, .002), wall_, .003-largebowel, .003-liver, .003-stomach, .003-kidneys]), VOLUME['smallbowel'], .004, .024, H); l_, _ = label(smallbowel < 0); v_ = np.bincount(l_.ravel())*H**3*1e6; print('small bowel: pieces, ml', np.round(np.sort(v_[1:])[::-1][:8])); core = edt(smallbowel < 0)*H > .004; smallbowel = np.maximum(smallbowel, edt(~core)*H-.0055) # no thin crumbs
+smallbowel = fit(lambda s: np.maximum.reduce([smax(line-s, room+.001, .002), wall_, .003-largebowel, .003-liver, .003-stomach, .003-kidneys, .003-rim]), VOLUME['smallbowel'], .004, .024, H); l_, _ = label(smallbowel < 0); v_ = np.bincount(l_.ravel())*H**3*1e6; print('small bowel: pieces, ml', np.round(np.sort(v_[1:])[::-1][:8])); core = edt(smallbowel < 0)*H > .004; smallbowel = np.maximum(smallbowel, edt(~core)*H-.0055) # no thin crumbs
 smallbowel = whole(gaussian_filter(smallbowel, .4), max(1, int((v_[1:] > 12).sum())))
 for k, f in dict(diaphragm=diaphragm, lungs=lungs, heart=heart, liver=liver, stomach=stomach, kidneys=kidneys, smallbowel=smallbowel, largebowel=largebowel).items(): out.append((k, f, low, H, False))
 for i_, (k_, f_, *r_) in enumerate(out):
-    out[i_] = (k_, np.maximum(f_, .0008-air) if k_ in ('lungs', 'diaphragm') else free_of_bone(f_, dict(kidneys=.0028, largebowel=.0034, smallbowel=.0026).get(k_, .0016)), *r_) # these lie at bones that move against them when the trunk bends
+    out[i_] = (k_, np.maximum(f_, .0008-air) if k_ in ('lungs', 'diaphragm') else free_of_bone(f_, dict(kidneys=.0028, largebowel=.0034, smallbowel=.0040).get(k_, .0016)), *r_) # these lie at bones that move against them when the trunk bends
 # ---- head: the room in the skull, without the holes in its floor
 if job.get('skull'):
     h, a = load(job['skull']); b = h['bodies'][0]; s = np.array(b['size']); g = np.full(8*s+1, b['band'], 'f4'); m = a['map0'].reshape(s[::-1]).transpose(2, 1, 0); br = a['bricks0'].reshape(-1, 9, 9, 9).transpose(0, 3, 2, 1)

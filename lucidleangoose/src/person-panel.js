@@ -14,16 +14,20 @@ const ORGANS = LAYERS.filter((l) => l.group === 'organs').map((l) => l.id)
 export const QUICK = Object.freeze({
   Dressed: [],
   Skin: WORN,
-  Fat: [...WORN, ...FACE, 'skin'],
+  Fat: [...WORN, ...FACE, 'skin'], // with the cut below
   Muscles: [...WORN, ...FACE, 'skin', 'fat'],
   Organs: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew'],
   Bones: [...WORN, ...FACE, 'skin', 'fat', 'muscles', 'sinew', 'arteries', 'veins', 'nerves', ...ORGANS],
 })
 /** What a quick view shows that is away or whole at the start. */
 const QUICK_SHOWS = { Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
+/** The view of the fat takes it away on her right side, so that its thickness shows and the muscles beside it. */
+const FAT_CUT = { axis: 'side', at: 0, keep: 'below' }
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
-const ORDER = [...LAYERS].reverse()
+/** The list goes from the outside in: her skin, the fat, the muscles, the bones, the organs; then what is on the face. */
+const FIRST = ['skin', 'fat', 'muscles', 'sinew', 'bones', 'joints'], place = (l) => (FIRST.includes(l.id) ? FIRST.indexOf(l.id) : l.group === 'organs' ? 10 : l.group === 'inside' ? 11 : 12)
+export const ORDER = [...LAYERS].reverse().sort((a, b) => (GROUPS.body.holds.includes(a.group) && GROUPS.body.holds.includes(b.group) ? place(a) - place(b) : 0))
 
 export function personPanel(compositor, { openBoard }) {
   const sheet = el('section', 'person-sheet')
@@ -36,11 +40,10 @@ export function personPanel(compositor, { openBoard }) {
   const quick = div('person-quick')
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
-  // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones' || k === 'Organs' || k === 'Muscles') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
+  for (const k of Object.keys(QUICK)) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k !== 'Dressed') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); if (k === 'Fat') set('fat', 'cut', FAT_CUT); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
   quick.append(button('Node board: the layers as nodes', null, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
-  const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
+  const quickNeeds = { Skin: ['underwear'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
@@ -57,8 +60,8 @@ export function personPanel(compositor, { openBoard }) {
   const start = (id) => (FIGURES[figure].off.includes(id) ? 0 : 1)
   function peel(away, shows = {}) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
-    // A quick view also ends the views of the group SDF.
-    for (const [id, op] of [['form', 'slice'], ['skin', 'form']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
+    // A quick view also ends the views of the group SDF and the cut of the fat.
+    for (const [id, op] of [['form', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
     run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
   }
 
@@ -174,7 +177,6 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
-    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     lift()
@@ -187,6 +189,8 @@ export function personPanel(compositor, { openBoard }) {
     document.documentElement.classList.remove('person-open')
     back?.focus?.({ preventScroll: true })
   }
+  // Shaders for the layers: when a finger goes down on something that changes a layer, not when the list opens.
+  sheet.addEventListener('pointerdown', (e) => { if (e.target.closest?.('.person-row :is(button, input), .person-quick [value]')) compositor.warmPerson?.() })
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } })
   compositor.onChange(() => { if (!sheet.hidden && compositor.key() !== drawn && !sheet.contains(document.activeElement)) draw() })
   return { open: show, close, get shown() { return !sheet.hidden }, element: sheet }

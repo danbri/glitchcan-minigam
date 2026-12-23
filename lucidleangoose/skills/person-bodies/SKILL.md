@@ -28,7 +28,9 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 - State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. The later round (hands, shoulder line, knees, calves, toes) waits for a judgement. The head form at 33 comes from the owner of the face.
 - Bones, with hands and toes, are inside the skin in 13 test poses. The blade and the collar bone follow one rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js` on that branch.
 - Pelvis width is +2.0 sd because the table presses on the bone and we measure on the skin. The adult check refuses more than +2.6 sd there.
-- The app still shows the first, thinner skin (61 l) under the plain suit.
+- Build E brings this form to the app as skin, underwear and suit (branch `wip/ana-skin-e`). Until it is live the app shows the first, thinner form (61 l) in the plain suit.
+- Fat under the skin, below the neck and without the hands: 13.5 l, 12.4 kg, measured from the skin to the first muscle or bone (`scripts/sdf-body/fat.mjs`). Thickness by region: `docs/people-body/body-sdf.md`, "Fat". Another body needs only this script again.
+- A quiet breath: the skin gains 0.5 l (usual value, source open).
 - Check for an adult: `src/engine/characters/adult-check.js` on that branch reads the measures of the finished skin, not the numbers that a parent or a parameter names.
 - A skin that is right by eye can be wrong by weight. The first skin held only about 63 kg. Calculate the volume.
 - The old clothes do not fit the fuller body (26 % of the shirt points and 47 % of the trouser points are inside it). That is the cost of clothes that are not fitted by script.

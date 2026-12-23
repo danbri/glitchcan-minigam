@@ -6,7 +6,8 @@ import { ANA_FILES } from '../engine/ana/files.js'
 import { SUN, encodeWGSL } from '../engine/ana/light.js'
 import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
-import { sharedGovernor } from '../engine/governor.js'
+import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
+import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 
 const floorCode = (light, out = LEVELS) => light + out + `
@@ -47,7 +48,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const frame = make('Ana · view', 192, U.UNIFORM), media = (s) => !!globalThis.matchMedia?.(s).matches
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   // One more draw of half of the strands: not on a phone or a headset.
-  const small = media('(pointer: coarse)') || ['phone', 'ios-phone', 'phone-low', 'quest'].includes(sharedGovernor().stats().tier)
+  const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
   const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)'), hairShadow: !small })
   async function floorPipe(out, targets) {
     const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl, out) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
@@ -127,9 +128,9 @@ export async function anaWorld(canvas, host, q, route, world) {
   // Muscles, tendons and fascia below the head.
   const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin']
   const bodyOrgans = bodyBones && !!ANA_FILES['ana-organs.bin'] // simple shapes of our own, scripts/layers/organs.py
-  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part' } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part', ...(ANA_FILES['ana-skin.bin'] ? { fat: 'part' } : {}) } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
   /** How each layer is made, in a few words for the list. */
-  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', form: STORED, underwear: STORED, bones: STORED, joints: STORED, muscles: STORED, sinew: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
+  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', form: STORED, underwear: STORED, fat: STORED, bones: STORED, joints: STORED, muscles: STORED, sinew: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
   world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Body: distance field. Hands: mesh' : ana.layers.shows.field ? 'Head and body: distance field. Hands: mesh' : 'Head and hands: mesh. Body: distance field' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
@@ -167,8 +168,9 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.finishes = { near: 0.018, far: 1e6, looks: { day: 'portrait', morning: 'portrait', dusk: 'portrait-dusk' } }
   /** The list of layers asks for a view that shows what it changed (ana-controls.js). */
   world.viewLayers = (view) => route.onAsk?.(view, parts[view] === route.part && (view === 'above') === (route.view === 'above'))
-  /** Build the shaders of the layers before the first change (the list of layers calls it). */
-  world.warmLayers = () => { const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); return ana.nodes.prepare({ layout: person.layout, targets }, false) }
+  /** Build the shaders of the layers before the first change: the list calls it when a finger goes down on a row. Not while pictures are slow or the page is new; the change itself builds them then. */
+  const spare = spareTime()
+  world.warmLayers = async (now = spare.now) => { if (!now) return; const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); await ana.nodes.prepare({ layout: person.layout, targets }, false) }
   /** Resolves when the picture shows the layers that the compositor asks for. */
   route.layersReady = async () => { for (layers(); loading; layers()) await loading }
 
@@ -183,22 +185,25 @@ export async function anaWorld(canvas, host, q, route, world) {
       z = device.createTexture({ label: 'Ana · one depth', size, format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST })
       one = device.createBindGroup({ layout: single.getBindGroupLayout(0), entries: [{ binding: 0, resource: many.createView() }] })
     }
-    eye = view.eye
+    eye = view.eye; spare.picture()
     const shown = layers()
+    // The rows of the picture that an open sheet leaves free (ana-controls.js); 0: all. A layer with a picture of its own can reach over the edge.
+    const free = shown && person.passes > 1 ? 1 : route.cover?.(width, height) ?? 1, rows = free < 1 ? Math.max(1, Math.ceil(free * height)) : 0
+    const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
     const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, +!route.plain, 0], 44)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
     const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd, shown && person.group)
     if (shown) {
       const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
-      const pass = cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+      const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
       ana.nodes.render(pass, person.group); pass.setPipeline(floor2.floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.setPipeline(floor2.wall); pass.draw(3); ana.nodes.after(pass, person.group); pass.end()
     } else {
-    const pass = cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+    const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
     ana.render(pass, !route.plain); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.setPipeline(wall); pass.draw(3); ana.after(pass); pass.end()
     }
-    const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+    const flat = only(cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
-    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: SUN.to, tone: route.plain ? null : LOOKS.portrait, phone: ['phone', 'ios-phone', 'phone-low', 'quest'].includes(sharedGovernor().stats().tier), draw: (pass, table) => ana.nodes.render(pass, table) })
+    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: SUN.to, tone: route.plain ? null : LOOKS.portrait, phone: SMALL_TIERS.includes(sharedGovernor().stats().tier), rows, draw: (pass, table) => ana.nodes.render(pass, table) })
     device.queue.submit([cmd.finish()])
     route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })

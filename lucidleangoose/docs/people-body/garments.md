@@ -5,8 +5,8 @@ Body: the form saved on `wip/ana-body` at 71218718. The master still has an olde
 
 ## Method
 The present clothes stay on the bones. A script moves their points one time, in the rest pose, and the app adds the movement when it loads.
-1. `node scripts/garments/mesh.mjs . <work>/mesh.json` writes the dressed mesh. `node scripts/sdf-body/shapes.mjs <work>/rest.json rest` writes the body.
-2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz`, then `bake.py <repo>/public/characters/ana-clothes-fit.bin`.
+1. `node scripts/garments/mesh.mjs <work>/mesh.json` writes the dressed mesh (Node, no browser). `node scripts/sdf-body/shapes.mjs <work>/rest.json rest` writes the body.
+2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz` (needs `pymeshlab`), then `bake.py <repo>/public/characters/ana-clothes-fit.bin`. Last, in the repository: `node scripts/garments/mesh-file.mjs`, which writes the finished mesh that the app loads (`clothes-mesh.md`).
 3. Checks: `node scripts/garments/pose.mjs . mesh.json rest,sit,...`, then `check.py rest,sit,...` and `girth.py`. Pictures: `scripts/clothes-sheet.mjs`. Cost: `scripts/clothes-cost.mjs`.
 
 One smooth movement field covers each garment. The belt has a bone of its own (`src/engine/ana/belt-bone.js`): one stiff piece half-way between pelvis and chest, which slides 17 mm forward and 4 mm up and tilts 3 degrees at a bend of 45 degrees. No weights of the two old bones could keep it outside. Sewn pieces (cuffs, belt, hems, loops, collar) move almost as stiff pieces. The weave comes from the place in the rest pose, so the pattern keeps its size.
@@ -48,7 +48,18 @@ The aim for the trousers was 40 to 50 mm at hip and thigh, a normal straight cut
 
 ## Shoes
 Plain low boots replace the shoes with a heel. They are made from the foot of the body: a firm toe, a sole edge of 20 mm, a heel step of 12 mm, a groove where the upper meets the sole, the top at 124 mm.
-**Height error:** in the solver the bare foot stands on the floor. The sole is drawn from 0 to 20 mm over the floor, in the place of the foot. A real boot would lift her by about that height. The upper is at least 2.9 mm outside the foot.
+**Height error:** in the solver the bare foot stands on the floor. The sole is drawn from 0 to 20 mm over the floor, in the place of the foot. A real boot would lift her by about that height. The upper of the full boot is at least 2.9 mm outside the foot.
+
+**Few triangles.** The script makes a full boot (4,096 triangles) and then a light one (1,052; `lighter.py`), and only the light one is in the file. The upper goes through a quadric edge collapse. That made the wall of the sole uneven and the toe angular, so the sole keeps its rings and loses columns: 36 of 64, chosen so that the outline moves least. Each point keeps the normal of the full boot, so the light falls as before.
+| Light boot against full boot | Value |
+|---|---|
+| Surface of the upper, most | 0.70 mm |
+| Outline of the sole, rms | 0.37 mm |
+| Outline at the whole view (2.2 mm a pixel), six directions | 10 to 18 of 2,667 to 5,272 pixels differ |
+| Outline from near (0.8 mm a pixel) | 101 to 222 of 20,248 to 40,000 pixels differ |
+| Shade at the whole view, mean of 0 to 255 | 1.4 to 1.9 |
+| Upper to foot, least, above the groove, also inside the triangles | 1.6 mm |
+These pictures are from a small drawing program in Python with a boot in lighter leather, not from the app.
 
 ## Collar
 The tear came from an old inner piece (the neck of the first mesh in the colour of the shirt) that did not move with the collar. To take out the whole piece opened holes at the sides and showed a narrow turned strip, seen as a pale stub.
@@ -59,6 +70,33 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 - Boots: the leg of the suit cut through the edge of the opening. The opening is now 7 mm wider on all sides.
 - **Belt without the shirt: it stands about 35 mm from the suit at the back** (about 5 mm before; read from pictures). It is made to lie over the shirt on the fuller body. This gets smaller when the new body form comes in.
 - Also in the app before this work: the ragged top edge of the trousers without the shirt, faint lines round the suit, and small holes in the suit at the knees.
+  **The holes at the knees: the likely cause.** They belong to the suit, not to the clothes. The suit is stored in bricks of 8 cells of 4 mm. `packBricks` keeps no numbers for a brick when the surface is one cell or more away from it, and `bricksAt` then gives the whole band, 16 mm. The march of the shader took this number as a safe step. So a ray that starts in an empty brick could step 16 mm and jump over a surface that is only 4 to 16 mm away. The next prism starts below the surface and refuses the ray: a hole.
+  **The cure** (`suitFragment` in `src/engine/ana/suit-body.js`): in an empty brick the step is one cell. `scripts/sdf-body/march-check.mjs` does the march of the shader in Node, at rest:
+
+  | Rays | Lost before | Lost with the cure | Readings of the bricks for each ray, before and with the cure |
+  |---|---|---|---|
+  | Left leg from the side, knee | 6 of 25,052 | 0 | 13.34, 13.38 |
+  | Left leg from the side, below the knee | 0 of 20,027 | 0 | 13.12, 13.15 |
+  | Whole suit, up to 60 degrees from the normal | 3 of 18,208 | 0 | 10.83, 10.83 |
+  | Only prisms that begin in an empty brick, up to 80 degrees | 3 of 1,042 | 0 | 13.88, 14.12 |
+
+  In this file 22 of the 2,449 outer corners of the cage are in an empty brick. The surface is 5.25 to 16 mm from them, always nearer than the old step and farther than the new one. In the file of build E (23 of 2,671 corners, nearest 4.25 mm) rays at flat angles show a second, rarer loss: with 4,066 rays up to 80 degrees from the normal, 3 used all 28 steps, with and without the cure.
+  Not checked: the shader on a GPU, a picture, and a bent knee. So it is not proved that these are the holes that were seen.
+  **Other bodies from bricks.** Bones (`bone-bodies.js`, and the skull in `skin-shell.js`): the march goes to the edge of an empty brick and not farther; 0 of 567 crossings lost. Skin of the head (`findFragment` in `skin-shell.js`): it takes the band as a step in the same way, but its prisms are at most 2.5 mm thick on each side and none begins in an empty brick, so nothing is lost by it. There 13 of 5,630 rays are lost for another reason, all of the 8 places looked at within 7 mm of the border where the mesh of the face takes over; not looked at further. Muscles (`muscle-bodies.js`) keep numbers in each brick that is drawn (read in the code only).
+
+## Breath
+State: 23 December 2026, branch `wip/clothes-breath-split` (build D, the speed release and build E together, with the finished mesh of `clothes-mesh.md`). It takes the place of `wip/clothes-breath`. Node tests pass and a parser reads the shaders without a syntax error. The shaders are not compiled on a GPU and there is no picture yet.
+`src/engine/ana/clothes-breath.js` gives each point of the shirt, trousers and belt its way at the amount 1, by the rule of the skin (`breathWay` in `suit-body.js`) times its share of the trunk. It is 4 more bytes a point (108 kB). The cloth has a vertex stage of its own (`clothVertex` in `skin.js`), which adds the way times the breath (`P.whole.y`); both shadows do the same. The skin and the watch of this mesh keep `bodyVertex`, which does not read the way. There is no compute pass. At load it takes 3 to 18 ms in Node.
+
+Points of the clothes that go from outside to inside of the skin, rest pose, against the nearest corner of the skin:
+
+| Garment | Quiet breath, clothes still | Quiet, with breath | Hardest breath, clothes still | Hardest, with breath |
+|---|---|---|---|---|
+| Shirt (6,438 points) | 0 | 1 | 55 | 6 |
+| Belt (1,277) | 0 | 0 | 55 | 0 |
+| Trousers (3,133) | 0 | 0 | 0 | 0 |
+
+The most room that a point of the shirt loses is 4.5 mm at the hardest breath (at the back under the arm). Other poses and the normals of the cloth are not looked at.
 
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.
@@ -68,7 +106,18 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 ## Checks
 - GPU against CPU places, tasks push and hands (body 3): largest difference 0.0002 mm. Before the weights were sorted it was 179 mm: `skin()` in figure.js stops at the first weight of zero.
 - 33 tests of the person pass; all shaders of Ana compile.
+- `tests/clothes-fit.test.js` makes the mesh in Node and compares the stored normals with those of the triangles: most 0.36 degrees. It fails when a normal in the file is wrong by 16 degrees. It also checks that body 3 gets the same clothes.
+- **After the light boots and the stored normals, no picture and no GPU check was made yet.** Places, weights, bones, colours and triangles of the shirt, trousers and belt are the same numbers as before.
 
 ## Cost
 Processor time of a picture in software, six counted rounds in turn on a busy machine: least 2870 ms before and 2835 ms after (-1 %), middle 3105 and 3210 ms (+3 %). The difference is inside the noise. Not measured on a real graphics card or a phone.
-Triangles: 81,696 before, 87,526 after (+7 %). Data file: 223 kB, 67 kB compressed.
+That measurement is from before the light boots.
+| | Before the fit | Fitted, full boots | Fitted, light boots |
+|---|---|---|---|
+| Triangles of the body mesh | 36,970 | 42,740 | 36,652 |
+| Points of the body mesh | 22,602 | 26,954 | 23,854 |
+| Data file | none | 223 kB | 93 kB, compressed (237 kB inside) |
+| `fitClothes()` in Node on a shared machine, first and later calls | none | 152, then 91 to 143 ms | 55, then 21 to 45 ms |
+
+The app computes no normals: `bake.py` stores them, three bytes each.
+`figure()` before the fit took 0.8 to 1.5 s. Now a data file holds the finished mesh with the fit in it: `clothes-mesh.md`.

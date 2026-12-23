@@ -89,7 +89,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to Ana, not her own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'From her skin in to the first muscle or bone, below the neck and without the hands. The thickness is ours, not measured on a person.' }, bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to Ana, not her own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -185,14 +185,17 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   }
   return out
 }
+/** How solid an entry of resolveFigure() is before a node changes it. */
+export const startClear = (figure, l) => (FIGURES[figure].off.includes(l.parent ?? l.id) ? 0 : 1)
+/** True when the nodes of a figure give the same picture as no nodes, for example after "Dressed". */
+export const sameAsStart = (figure, parts) => resolveFigure(figure, parts).every((l) => l.clear === startClear(figure, l) && !l.dropped && !Object.keys(l.ops).length)
+/** The figures that look different from the start, for the worlds. */
+export const changedFigures = (figures) => Object.fromEntries(Object.entries(figures ?? {}).filter(([k, parts]) => FIGURES[k] && !sameAsStart(k, parts)))
 const pictured = (l) => !!(l.ops.blur || l.ops.glow)
 /** The numbers of the rows that are in the picture of l: its own, and those of its parts that have no picture of their own. */
 export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.parent === l.id && !list.some((x) => x.id === p.id && pictured(x))).map((p) => p.n)]
 /** { id: clear } of a resolved figure for all layers and all parts. */
 export const clearOf = (list) => { const on = Object.fromEntries(list.map((l) => [l.id, l.clear])); for (const p of LAYER_PARTS) on[p.id] ??= on[p.parent]; return on }
-
-/** The muscles were fitted to a wider skin form than the one of the app: in it they lie up to 27 mm outside. So they show only when no covering is there, not even a clear or a cut one. on: clearOf(). */
-export const musclesShow = (on) => !['skin', 'shirt', 'trousers', 'belt', 'shoes', 'coat', 'outer'].some((k) => on[k] > 0)
 
 export const ROW_FLOATS = 16
 const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
@@ -244,4 +247,23 @@ export function opFromShort(text) {
   const values = text.slice(1).split('_').map(Number), keys = Object.keys(params)
   if (values.length > keys.length) throw Error('Layer operation ' + text + ' has too many numbers.')
   return [op, { ...opDefaults(op), ...Object.fromEntries(values.map((v, i) => [keys[i], v / params[keys[i]].scale])) }]
+}
+
+/**
+ * What the renderer draws of her body for a list of resolveFigure(). bones, muscles: these files are loaded; body: the older layers under the clothes are asked for.
+ * -> { on: clearOf(list), inside: a layer of the inside shows; under, skin, fat, linen: where the plain suit, her skin, her fat, her underwear are drawn, or null; shade: the stored form that gives the shadow, or null }.
+ * Dressed: all of them are null, so no form loads and nothing runs for one (tests/ana-speed.test.js).
+ */
+export function planOf(list, { bones = false, muscles = false, body = false } = {}) {
+  const on = clearOf(list), at = (id) => list.find((l) => l.id === id), open = (id) => at(id).clear < 1 || !!at(id).ops.cut
+  const inside = bones && (on.bones > 0 || on.joints > 0 || (muscles && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut)
+  // Under a shoe the shader cuts the leg along one level; the last triangles alone would end in points.
+  const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('form').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
+  // The fat lies under the skin: it is drawn only where the skin is open.
+  const fat = drawable(at('fat').state) && on.fat > 0 && open('skin')
+  // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm). Her own skin and her underwear are where no garment and no whole suit covers it.
+  const under = needsForm(list, ((inside || fat) && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && gaps ? need : null, whole = under && !open('form'), bare = gaps && !whole
+  return { on, inside, under, skin: bare && on.skin > 0 ? need : null, fat: bare && fat ? need : null, linen: bare && on.underwear > 0 ? need : null,
+    // A part of what she wears has the shadow of the whole body.
+    shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes, under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null }
 }
