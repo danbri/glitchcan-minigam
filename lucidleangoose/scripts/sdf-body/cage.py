@@ -7,14 +7,17 @@ from skimage.measure import marching_cubes
 from scipy.spatial import cKDTree
 from look import Body
 WEAR = json.loads(sys.argv.pop()) if sys.argv[-1].startswith('{') else None
-def load(f):
+def load(f, toes=True):
     D = json.load(open(f))
-    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' and not WEAR else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
+    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p.get('bake') and not WEAR else p for p in l['parts'] if own(p) and (toes or not p.get('bake'))] # the suit goes over the toes; the shader has no toes (footParts in foot-form.js)
     return D
 own = lambda p: not any(b.startswith(('palm', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
 D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3])
 B = Body(D, None, 0); T = Body({**D, 'limbs': []}, None, 0); Ls = [Body({**D, 'trunk': [], 'limbs': [l]}, None, 0) for l in D['limbs']]
 f = lambda p: B(p)[0]
+def flat(p, d): # a floor under it: heel, ball and edge are flat, as in a person who stands (onFloor in foot-form.js)
+    c = .6 - p[:, 1]; h = np.maximum(5 - np.abs(d - c), 0) / 5; return np.where(p[:, 1] < 12, np.maximum(d, c) + h * h * 5 / 4, d)
+f0, f = f, lambda p: flat(np.asarray(p, float).reshape(-1, 3), f0(p))
 def way(p, e=1.): g = np.stack([f(p + e * a) - f(p - e * a) for a in np.eye(3)], 1); return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 lo = np.floor((np.array([-150., -8, -300]) - BAND) / (8 * H)) * 8 * H; size = np.ceil((np.array([225., 1545, 300]) + BAND - lo) / (8 * H)).astype(int); n = size * 8 + 1
 g = np.stack(np.meshgrid(*[lo[i] + H * np.arange(n[i]) for i in range(3)], indexing='ij'), -1); F = np.concatenate([f(s.reshape(-1, 3)) for s in np.array_split(g, 12)]).reshape(n)
@@ -70,7 +73,7 @@ def onto(v):
 KEEP = '(x>15 && y<95) || y<62 || (y>1190 && y<1335 && abs(z)>100 && abs(z)<190)'
 m.compute_selection_by_condition_per_vertex(condselect='(%s) ? 0 : 1' % KEEP); m.compute_selection_transfer_vertex_to_face(inclusive=True); m.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), adaptive=False, selectedonly=True)
 v, t = onto(m.current_mesh().vertex_matrix()), m.current_mesh().face_matrix()
-N = sway(v); level = f(v); c = v[t]; fn = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
+N = sway(v); level = Body(load(sys.argv[1], False), None, 0)(v)[0]; c = v[t]; fn = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
 if (fn * N[t].mean(1)).sum(1).mean() < 0: t = t[:, ::-1]
 # limb: 0 legs, 1 arms. share: how much the point goes with the limb
 trunk = T(v)[0]; limb = np.stack([L(v)[0] for L in Ls], 1); names = [l['n'] for l in D['limbs']]
@@ -94,7 +97,7 @@ def withfoot(Q, n_, s_, q, p): # the foot turns about the ankle: it goes with it
 Q_ANKLE = D['cuffs'][0] - 18
 off = np.zeros(len(v)); left = v[:, 2] < 0
 for file in sys.argv[4:]:
-    Q = load(file); go = np.zeros_like(v)
+    Q = load(file, False); go = np.zeros_like(v)
     for n_ in range(len(names)):
         for s_ in (0, 1): k = (nearest == n_) & (left == bool(s_)); go[k] = withfoot(Q, n_, s_, v[k], bent(Q['limbs'][n_]['arcs'][s_], v[k]))
     p = bent(Q['arc'], v) * (1 - share[:, None]) + go * share[:, None]; off = np.maximum(off, np.abs(Body(Q, None, 0)(p)[0] - level))

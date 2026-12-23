@@ -16,6 +16,7 @@ import { FILL, GROUND, SKY, SUN } from './light.js'
 import { STRANDS } from './look.js'
 import { createSuitBody } from './suit-body.js'
 import skinFile from '../../../public/characters/ana-skin.bin?url&no-inline'
+import feetFile from '../../../public/characters/ana-feet.bin?url&no-inline'
 import underwearFile from '../../../public/characters/ana-underwear.bin?url&no-inline'
 import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
@@ -142,7 +143,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Before the passes: the corners of the stored forms of her body. */
     placeSuit(cmd) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
     /** Load a stored form of her body when a picture first needs it: kind of KINDS in suit-body.js. */
-    async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone).catch((e) => { forms[kind] = null; throw e })) },
+    async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone, kind === 'skin' ? feetFile : null).catch((e) => { forms[kind] = null; throw e })) },
     /** Where her skin, fat and underwear fill the place of clothes that are away: { top, legs, feet }, or null (suit-body.js). */
     body: null, fat: null, linen: null,
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */

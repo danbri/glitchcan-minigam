@@ -26,7 +26,7 @@ const inHem = ([x, y, z0]) => {
 }
 for (const what of ['suit', ...KINDS]) test('the stored ' + what + ' is made from the body numbers of today, and its cage lies on it', async () => {
   const raw = readFileSync(new URL((what === 'suit' ? '../scripts/sdf-body/' : '../public/characters/') + `ana-${what}.bin`, import.meta.url)), d = await readHeadSdf(raw), { points, cage, kind } = d.a
-  assert.equal(d.mark, markOf(what)); assert.equal(cage.length, 3 * d.ends[3]); assert.equal(kind.length, d.ends[3])
+  assert.equal(d.mark, markOf(what)); assert.equal(cage.length, 3 * d.ends.at(-1)); assert.equal(kind.length, d.ends.at(-1))
   // The underwear is cloth only inside its hem: more than 12 mm inside it a corner lies on the cloth.
   let most = 0, many = 0; for (let i = 0; i < points.length; i += 12) { const p = [0, 1, 2].map((k) => points[i + k]); if (what === 'underwear' && inHem(p) < 12) continue; many++; most = Math.max(most, Math.abs(readBricks(d.bodies[0], p.map((v) => v / 1000)))) }
   assert.ok(many > 300, many + ' corners')
