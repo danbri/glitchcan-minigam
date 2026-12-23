@@ -59,7 +59,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  * node asks for them. ops: the operations that the renderer of the figure can do.
  */
 export const FIGURES = Object.freeze({
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -78,6 +78,9 @@ export const PART_OPS = Object.freeze({
   cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
+  scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Contact shade') } },
+  wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -94,6 +97,7 @@ export function isIdle(op, v) {
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
   if (op === 'blur') return v.radius === 0
+  if (op === 'scatter' || op === 'contact' || op === 'wet') return v.amount === 1
   return false
 }
 
@@ -111,7 +115,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show') continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v) || !f.ops.includes(op)) continue
+      if (isIdle(op, v) || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(l.id))) continue
       if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
     }
@@ -125,12 +129,12 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
 export const ROW_FLOATS = 16
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
-  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ROW_FLOATS * n)
+  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1], ROW_FLOATS * n)
   for (const l of list) {
-    const { grade: g, light, outline, cut, push, glow, blur } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
+    const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, glow?.amount ?? 0, blur?.radius ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, (scatter ?? wet)?.amount ?? 1, contact?.amount ?? 1], ROW_FLOATS * l.n)
   }
   return out
 }

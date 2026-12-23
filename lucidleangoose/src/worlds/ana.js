@@ -3,7 +3,8 @@ import { BufferGeometry, Mesh, MeshBasicMaterial } from 'three'
 import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
 import { ANA_FILES } from '../engine/ana/files.js'
-import { encodeWGSL } from '../engine/ana/light.js'
+import { SUN, encodeWGSL } from '../engine/ana/light.js'
+import { LOOKS } from '../engine/looks.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { resolveFigure } from '../engine/person-layers.js'
 
@@ -101,22 +102,22 @@ export async function anaWorld(canvas, host, q, route, world) {
   const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
   const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   world.personLayers = () => ({ ana: { ...states, carried: ana.nodes.carries ? 'live' : 'none' } })
-  let asked = null, held = false, finished = false, list = null, person = null, floor2 = null, loading = null
+  let asked = null, held = false, finished = null, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
   function layers() {
     const parts = world.personLook?.ana ?? null
-    const linear = !!route.light
+    const start = !route.plain, linear = (route.light ? 2 : 0) + start // the start look needs the layers; plain without a change is the picture without them
     if ((parts === asked && held === ana.nodes.carries && linear === finished) || loading) return list
     asked = parts; finished = linear; held = ana.nodes.carries
-    const next = (parts || route.light) && resolveFigure('ana', parts ?? {}, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
-    if (!next || !(route.light || changesPicture(next))) { list = null; ana.nodes.show(null); return null }
+    const next = (parts || linear) && resolveFigure('ana', parts ?? {}, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
+    if (!next || !(linear || changesPicture(next))) { list = null; ana.nodes.show(null); return null }
     const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
     person ??= personPasses(device, encodeWGSL)
     loading = (async () => {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
       await ana.nodes.prepare({ layout: person.layout, targets }, body)
-      person.set(next); ana.nodes.show(next, body); list = next
+      person.set(next, !start); ana.nodes.show(next, body); list = next
     })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })
     return list
@@ -154,7 +155,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     }
     const flat = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
-    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, draw: (pass, table) => ana.nodes.render(pass, table) })
+    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view, sun: SUN.to, tone: route.plain ? null : LOOKS.portrait, phone: ['phone', 'ios-phone', 'phone-low', 'quest'].includes(sharedGovernor().stats().tier), draw: (pass, table) => ana.nodes.render(pass, table) })
     device.queue.submit([cmd.finish()])
     route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })
