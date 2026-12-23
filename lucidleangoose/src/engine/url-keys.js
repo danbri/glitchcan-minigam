@@ -47,7 +47,7 @@ export const URL_KEYS = Object.freeze([
   K('live', 'link', 'hash', '*', 'main.js', 'open Live edit (live=source: on the source)'),
   K('nodes', 'link', 'hash', '*', 'main.js', 'open the node studio (nodes=instinct, nodes=map)'),
   K('flow', 'link', 'hash', ['lucid'], 'main.js', "open an artwork's flow view"),
-  K('panel', 'link', 'hash', '*', 'main.js, anatomy-panel.js', 'panel=anatomy: open the Anatomy panel'),
+  K('panel', 'link', 'hash', '*', 'main.js, anatomy-panel.js', 'panel=anatomy: open the Anatomy panel; panel=person: open the list of layers of the person'),
   K('senses', 'link', 'hash', '*', 'main.js', "open the agent's senses in Settings"),
   K('layers', 'link', 'hash', '*', 'main.js', 'open the Layers panel'),
   K('clear', 'link', 'hash', '*', 'main.js', 'the clear view (no panels)'),
