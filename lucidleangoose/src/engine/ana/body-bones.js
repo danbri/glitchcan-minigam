@@ -29,10 +29,13 @@ export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 export async function createBodyMuscles(host, { muscles = true } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, data: await readHeadSdf(await r.arrayBuffer()) }) }
   const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = [bodies, organs].filter(Boolean)
+  await bodies?.joinSkin()
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
-    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. */
-    update(M, activation, dt) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier) },
+    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the skin form. */
+    update(M, activation, dt, figure) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier); bodies?.figure(figure) },
+    /** Before the passes: the muscles go under the skin form. */
+    settle(cmd) { bodies?.settle(cmd) },
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
     renderLayered(pass, on, table) { for (const b of all) b.renderLayered(pass, on, table) },
     shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
