@@ -22,7 +22,7 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 | **Hiss source: the wave that goes back skipped the junction behind it** | +4.1 +- 0.9 | +3.9 +- 1.1 | `src/tract-core.js` | **copy.** This is the "13 dB at /s/" |
 | Whole number of sections (tube length in steps of 0.36 cm; nose and side tubes scale with it) | +2.6 +- 0.6 | +3.3 +- 1.3 | engine: a real limit of this type of tract | both are possible tubes. Train with the whole number |
 
-3. **Not causes** (0.5 points or less): losses, lip radiation, side branches, sample rate, voice pulse, noise floor, resampling, the jump of the area between blocks, one or three sections for the hiss, the hiss out of the nose, the frame method of the copy.
+3. **Not causes** (0.5 points or less): losses, lip radiation, side branches, sample rate, voice pulse, noise floor, resampling, one or three sections for the hiss, the hiss out of the nose, the frame method of the copy.
 4. **The live voices of today did not change** (same bytes, five voices, two sentences each) and `tools/check.mjs` passes. The switch `TRACT_KNOBS.noiseExact` is off. On for the live man it changes nothing that `ear` can see (+0.7 +- 0.4, 25 sentences): his /s/ source is in a wide place, where the fault is small.
 5. **It runs in real time in a real AudioWorklet** (headless Chromium, busy machine): 4.2 to 6.8 times real time, the same samples as in Node.
 
@@ -46,6 +46,10 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 - Band levels against the copy: within 0.25 dB in all four bands.
 - CPU (Node, one core, busy machine, median of 15): whole voice 10.0 x real time; the live man of today 4.5 x.
 - Tract alone, before to after: three measurements 11.8 to 9.2, 8.8 to 7.8, 9.7 to 9.0 x real time; best runs 13.7 to 12.3, 13.5 to 12.5, 13.6 to 12.4. So +8 to +28 % cost (best runs +8 to +11 %). My limit was 20 %; one of three measurements is over it. The exact hiss costs nothing that we can measure; the shape each 32 samples makes the difference, and the live engine does this already.
+
+## To hear (29 s)
+
+`geckopeach/research/natural-20261222/tract/clips/old-live-copy-recording.mp3`. Two sentences (a0007, a0009). For each: (1) the old live tract, (2) the new live voice, (3) the training copy, (4) the recording. Versions 1 to 3 copy one recording and cannot speak new text. Recording: CMU ARCTIC, speaker bdl.
 
 ## What the training must do
 
