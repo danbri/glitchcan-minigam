@@ -41,7 +41,7 @@ struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) 
 `
 // Light on living skin from the sun, the second light and the sky.
 /** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck; then the hands and arms of the clothes picture, so that both have one colour in one light. */
-const LIGHT_SKIN = [0.947, 1.085, 1.182], HAND_SKIN = [0.72, 0.685, 0.665]
+const LIGHT_SKIN = [0.947, 1.085, 1.182], HAND_SKIN = [0.72, 0.66, 0.635]
 const lit = `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(3) var edge:sampler;
