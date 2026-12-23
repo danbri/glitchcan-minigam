@@ -3,10 +3,10 @@
 import { dressed, moves, rest } from './figure-node.mjs'
 import { frames, matrices } from '../../docs/studies/rummage/figure.js'
 import { beltBone } from '../../src/engine/ana/belt-bone.js'
-import { hemSwing, swingShares, swungAt } from '../../src/engine/ana/hem-swing.js'
+import { EDGES, hemSwing, swingShares, swungAt } from '../../src/engine/ana/hem-swing.js'
 
 await frames()
-export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 70, [-1, 0]]]], bin: ['bin', 9] }
+export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 70, [-1, 0]]]], 'fall to the side': ['push', 6, [[1, 70, [0, 1]]]], bin: ['bin', 9] }
 const mm = (v) => (1000 * v).toFixed(2)
 /** The ways of the edges for each picture. each: take only every so many states of the record. */
 export function swing({ links, rest }, rate, each = 1, calm = false) {
@@ -55,17 +55,42 @@ export function near(a, index, share, middle) {
 }
 export function turnedNormals({ nor, bone, wt, n }, M) { const out = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let j = 6 * i; j < 6 * i + 6; j++) if (wt[j]) for (let k = 0, m = 12 * bone[j]; k < 3; k++, m += 4) out[3 * i + k] += wt[j] * (M[m] * nor[3 * i] + M[m + 1] * nor[3 * i + 1] + M[m + 2] * nor[3 * i + 2]); return out }
 
+const BOX = 0.04
+/** The triangles near each place, so that not every pair is looked at. P: places of the points. */
+export function grid(triangles, P) {
+  const m = new Map(), at = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512
+  for (const t of triangles) { const [lo, hi] = [Math.min, Math.max].map((f, s) => [0, 1, 2].map((r) => Math.floor((f(...t.map((i) => P[3 * i + r])) + (s ? 0.02 : -0.02)) / BOX))); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = at(x, y, z); m.has(k) ? m.get(k).push(t) : m.set(k, [t]) } }
+  return (p) => m.get(at(...[0, 1, 2].map((r) => Math.floor(p[r] / BOX)))) ?? []
+}
+/** All that the contact check needs. index: the drawn triangles. */
+export async function stage() {
+  const mesh = await dressed(), a = mesh.userData, index = mesh.geometry.index.array, joints = await rest(), share = swingShares(a), middle = { right: [joints[12][0], joints[12][2]], left: [joints[15][0], joints[15][2]] }
+  return { a, index, share, joints, near: near(a, index, share, middle), free: hemSwing(joints), held: hemSwing(joints, { a, index, share }) }
+}
+/** The longest way of all edges in one posture, in a direction (radians): what goes in where. M: matrices with the belt bone. hem: free or held of stage(). -> { 'tail to trousers': [points, longest, m], ... , left: part of the ways that the contact leaves } */
+export function worst({ a, share, near: all }, hem, M, turn, before = posed(a, share, M, null), normals = turnedNormals(a, M), grids = new Map()) {
+  const values = hem.values.slice(), out = { left: [0, 0, 0] }; EDGES.forEach((e, i) => { const l = Math.sqrt(e.most), r = hem.hold(i, [l * Math.cos(turn), l * Math.sin(turn)], M); values[4 * i] = r[0]; values[4 * i + 1] = r[1]; out.left[i] = (r[0] ** 2 + r[1] ** 2) / e.most })
+  const after = posed(a, share, M, values)
+  for (const [edge, own] of [['tail', (i) => share[i] > 0], ['right', (i) => share[i] < 0 && a.pos[3 * i + 2] > 0], ['left', (i) => share[i] < 0 && a.pos[3 * i + 2] < 0]]) for (const [what, tris] of Object.entries(all[edge])) {
+    if (!grids.has(tris)) grids.set(tris, grid(tris, before)); const at = grids.get(tris); let points = 0, most = 0
+    for (let k = 0; k < a.n; k++) { if (!own(k)) continue; const p = before.subarray(3 * k, 3 * k + 3), q = after.subarray(3 * k, 3 * k + 3); if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-4) continue; const list = at(p); if (!list.length) continue; const d = through(p, q, list, before, normals); if (d > 0) { points++; most = Math.max(most, d) } }
+    out[edge + ' to ' + what] = [points, most]
+  }
+  return out
+}
+/** Postures for the contact check: { name: [M, ...] }, rate a second. */
+export async function postures(rate) {
+  const list = { step: ['push', 4, [[1, 30, [1, 0]]]], 'step to the side': ['push', 4, [[1, 30, [0, 1]]]], 'step back': ['push', 4, [[1, 30, [-1, 0]]]], 'fall to the front': ['push', 3, [[1, 70, [1, 0]]]], 'fall to the back': ['push', 3, [[1, 70, [-1, 0]]]], 'fall to the right': ['push', 3, [[1, 70, [0, 1]]]], 'fall to the left': ['push', 3, [[1, 70, [0, -1]]]], dance: ['dance', 8], bin: ['bin', 9] }, out = {}
+  for (const [name, [task, s, at]] of Object.entries(list)) { const r = await moves(task, s, rate, at); out[name] = r.links.map((l) => beltBone(matrices(l, r.rest, null, false).slice())) }
+  const { bonesIn } = await import('./pose.mjs'), joints = await rest(); for (const name of ['arm', 'overhead', 'side', 'reach', 'bend', 'twist', 'sit', 'squat']) out[name] = [beltBone((await bonesIn(name, joints)).slice())]
+  return out
+}
 if (own && process.argv[2] === 'contact') {
-  const mesh = await dressed(), a = mesh.userData, share = swingShares(a), joints = await rest(), all = near(a, mesh.geometry.index.array, share, { right: [joints[12][0], joints[12][2]], left: [joints[15][0], joints[15][2]] }), P = a.pos; console.log('points that swing: tail', share.filter((v) => v > 0).length, 'legs', share.filter((v) => v < 0).length)
-  const edges = [['tail', (i) => share[i] > 0], ['right', (i) => share[i] < 0 && P[3 * i + 2] > 0], ['left', (i) => share[i] < 0 && P[3 * i + 2] < 0]]
-  for (const [name, [task, s, at]] of Object.entries(SCENES)) { if (name === 'stand') continue
-    const r = await moves(task, s, 60, at), hem = hemSwing(r.rest), list = []; r.links.forEach((l, i) => { hem.step(1 / 60, matrices(l, r.rest, null, false)); list.push({ i, values: hem.values.slice(), size: Math.max(...hem.ways.map((e) => Math.hypot(...e))) }) })
-    // the states with the longest ways, at least 0.1 s apart
-    const chosen = []; for (const q of [...list].sort((x, y) => y.size - x.size)) { if (chosen.length < 8 && chosen.every((c) => Math.abs(c.i - q.i) > 6)) chosen.push(q) }
-    const seen = {}
-    for (const { i, values } of chosen) { const M = beltBone(matrices(r.links[i], r.rest, null, false)), before = posed(a, share, M, null), after = posed(a, share, M, values), N = turnedNormals(a, M)
-      for (const [edge, own] of edges) for (let k = 0; k < a.n; k++) { if (!own(k)) continue; const p = before.subarray(3 * k, 3 * k + 3), q = after.subarray(3 * k, 3 * k + 3); if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-4) continue
-        for (const [what, tris] of Object.entries(all[edge])) { const d = through(p, q, tris, before, N), c = (seen[edge + ' to ' + what] ??= { moved: 0, 'go in': 0, 'most, mm': 0 }); c.moved++; if (d > 0) { c['go in']++; c['most, mm'] = Math.max(c['most, mm'], 1000 * d) } } } }
-    console.log(name); for (const [k, c] of Object.entries(seen)) console.log('  ' + k.padEnd(24) + Object.entries(c).map(([n, v]) => n + ' ' + (Number.isInteger(v) ? v : v.toFixed(2))).join(', '))
+  const s = await stage(), all = await postures(+(process.argv[3] ?? 3)), turns = Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4); console.log('points that swing: tail', s.share.filter((v) => v > 0).length, 'legs', s.share.filter((v) => v < 0).length)
+  for (const [name, list] of Object.entries(all)) {
+    const sum = { free: {}, held: {} }, left = [0, 0, 0]; let n = 0
+    for (const M of list) { const before = posed(s.a, s.share, M, null), normals = turnedNormals(s.a, M), grids = new Map(); for (const turn of turns) { n++; for (const how of ['free', 'held']) { const r = worst(s, s[how], M, turn, before, normals, grids); for (const [k, v] of Object.entries(r)) if (k === 'left') { if (how === 'held') v.forEach((x, i) => (left[i] += x)) } else { const c = (sum[how][k] ??= [0, 0]); c[0] = Math.max(c[0], v[0]); c[1] = Math.max(c[1], v[1]) } } } }
+    const say = (q) => Object.entries(q).filter(([, v]) => v[0]).map(([k, v]) => `${k} ${v[0]} points ${mm(v[1])} mm`).join('; ') || 'nothing goes in'
+    console.log(`${name}, ${list.length} states: ways that stay ${left.map((v) => Math.round((100 * v) / n) + ' %').join(', ')}\n  no limit: ${say(sum.free)}\n  limit:    ${say(sum.held)}`)
   }
 }

@@ -1,5 +1,5 @@
 // The free edges of Ana's clothes swing a little behind her body: the tail of the shirt below the belt, and the lower part of each trouser leg. Three damped springs on the processor and one rule in the vertex stage; no
-// pass, no texture, no new buffer. The cloth only goes away from the body, never in. No imports, so that skin.js and the check scripts can read it. Record: docs/people-body/garments.md, "Hem and turn-ups".
+// pass, no texture, no new buffer. The cloth only goes away from the body, never in, and stops before a hand or the other leg. No imports, so that skin.js and the check scripts can read it. Record: docs/people-body/garments.md, "Hem and turn-ups".
 
 const LEGS = 0.36, TURNUP = 0.098, ARMS = new Set([2, 3, 4, 5, 6, 7, 8, 9]), TWIST = [17, 45] // m above the floor at rest: where the free part of a trouser leg starts and ends (HEM in docs/studies/rummage/clothes.js); bones of arms and hands
 /**
@@ -11,6 +11,8 @@ export const EDGES = [{ bone: 0, swings: 1.76, most: 0.018, long: 0.12 }, { bone
 export const HOLD = 0.0015, DAMPING = 0.6
 /** The air under the cloth slows a quick lift: the way follows with this delay, s (choice: three pictures of 1/60 s). */
 export const AIR = 0.05
+/** An edge swings only while it hangs. The share of its way against the height part of its own up direction: all of it down to 41 degrees of lean, none from 63 degrees. In the falls the tail met arm and hand only beyond this. */
+export const hangs = (up) => { const t = Math.min(1, Math.max(0, (up - 0.45) / 0.3)); return t * t * (3 - 2 * t) }
 /** With reduced motion the edge follows its body faster, by the same factor as the strands of the hair (Motion.tick in docs/studies/faces/hair.js: 4.8 and 4.8 + 9). */
 export const CALM = (4.8 + 9) / 4.8
 
@@ -28,15 +30,51 @@ export function swingShares({ pos, part, bone, wt, n }) {
   return out
 }
 
-/** rest: the joints of the solver. */
-export function hemSwing(rest) {
-  const places = [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])], edges = EDGES.map((e, i) => ({ ...e, at: places[i], x: [0, 0, 0], v: [0, 0, 0], was: null, speed: [0, 0, 0], goal: [0, 0], way: [0, 0] }))
+/** Side of the small patches that stand for a surface, m, and the space that stays free, m (choices). */
+const PATCH = 0.025, GAP = 0.003
+/** For the contact: the moving edges and what they can meet, as small patches. index: the drawn triangles; middle: of each edge (x, z). -> for each edge { bins: its own patches by direction, others: [bone, patches of the arms or of the other leg] } */
+export function swingPatches({ pos, part, bone, wt, n }, index, share, middle) {
+  const drawn = new Uint8Array(n); for (const i of index) if (i < n) drawn[i] = 1
+  const main = new Uint8Array(n); for (let i = 0; i < n; i++) { let k = 6 * i; for (let j = k + 1; j < 6 * i + 6; j++) if (wt[j] > wt[k]) k = j; main[i] = bone[k] }
+  const patches = (test, one) => { const m = new Map(); for (let i = 0; i < n; i++) if (drawn[i] && test(i)) { const p = [0, 1, 2].map((k) => pos[3 * i + k]), key = [one ? 0 : main[i], ...p.map((v) => Math.floor(v / PATCH))].join(); m.has(key) ? m.get(key).push(i) : m.set(key, [i]) } return [...m.values()].map((l) => { const c = [0, 1, 2].map((k) => l.reduce((s, i) => s + pos[3 * i + k], 0) / l.length); return { bone: main[l[0]], c, wide: Math.max(0.01, ...l.map((i) => Math.hypot(pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]))), share: Math.max(...l.map((i) => Math.abs(share[i]))) / 127 } }) }
+  const arm = (i) => (part[i] === 1 || part[i] === 2) && ((ARMS.has(main[i]) && main[i] !== 2 && main[i] !== 3) || (main[i] >= TWIST[0] && main[i] < 110)), side = (i) => (pos[3 * i + 2] < 0 ? 2 : 1), low = (i) => part[i] === 5 || (part[i] === 3 && pos[3 * i + 1] < LEGS)
+  return EDGES.map((e, k) => {
+    const [mx, mz] = middle[k], own = patches((i) => (k ? share[i] < 0 && side(i) === k : share[i] > 0), true).filter((q) => q.share > 0.02), N = k ? 12 : 24, bins = Array.from({ length: N }, () => []), by = new Map()
+    for (const q of own) { const x = q.c[0] - mx, z = q.c[2] - mz, l = Math.hypot(x, z) || 1; bins[Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N) % N].push([x, q.c[1], z, x / l, z / l, q.share, q.wide ** 2]) }
+    for (const q of patches(k ? (i) => low(i) && side(i) !== k : arm)) by.has(q.bone) ? by.get(q.bone).push(...q.c, q.wide ** 2) : by.set(q.bone, [...q.c, q.wide ** 2])
+    const all = bins.flat(); return { bins, others: [...by].map(([b, l]) => [b, Float32Array.from(l)]), low: Math.min(...all.map((q) => q[1])) - 0.05, high: Math.max(...all.map((q) => q[1])) + 0.05, wide: Math.max(...all.map((q) => Math.hypot(q[0], q[2]))) + 0.05 }
+  })
+}
+/** Takes from root (direction times the root of the way, x and z) what goes nearer to an arm or to the other leg than there is room. Only patches near the edge count. */
+function hold(root, e, patches, M) {
+  const { bins, others, low, high, wide } = patches, N = bins.length, o = 12 * e.bone, room = e.bone ? 0.5 : 1 // both legs move
+  for (const [bone, l] of others) {
+    const b = 12 * bone, d = [M[b + 3] - M[o + 3], M[b + 7] - M[o + 7], M[b + 11] - M[o + 11]], T = []; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) T.push(M[o + r] * M[b + c] + M[o + 4 + r] * M[b + 4 + c] + M[o + 8 + r] * M[b + 8 + c]); T.push(M[o + r] * d[0] + M[o + 4 + r] * d[1] + M[o + 8 + r] * d[2]) }
+    for (let i = 0; i < l.length; i += 4) {
+      const y = T[4] * l[i] + T[5] * l[i + 1] + T[6] * l[i + 2] + T[7]; if (y < low || y > high) continue
+      const x = T[0] * l[i] + T[1] * l[i + 1] + T[2] * l[i + 2] + T[3] - e.at[0], z = T[8] * l[i] + T[9] * l[i + 1] + T[10] * l[i + 2] + T[11] - e.at[2]; if (x * x + z * z > wide * wide) continue
+      const t = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N)
+      for (let k = -1; k < 2; k++) for (const q of bins[(t + k + N) % N]) {
+        const go = root[0] * q[3] + root[1] * q[4]; if (go <= 0) continue
+        const far = (x - q[0]) ** 2 + (y - q[1]) ** 2 + (z - q[2]) ** 2 - l[i + 3] - q[6], free = room * Math.max(0, Math.sqrt(Math.max(0, far)) - GAP); if (go * go * q[5] <= free) continue
+        const less = go - Math.sqrt(free / q[5]); root[0] -= q[3] * less; root[1] -= q[4] * less
+      }
+    }
+  }
+  return root
+}
+
+/** rest: the joints of the solver. mesh: { a, index, share } for the contact with arms and the other leg. */
+export function hemSwing(rest, mesh = null) {
+  const places = [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])], patches = mesh && swingPatches(mesh.a, mesh.index, mesh.share, places.map((p) => [p[0], p[2]])), edges = EDGES.map((e, i) => ({ ...e, at: places[i], x: [0, 0, 0], v: [0, 0, 0], was: null, speed: [0, 0, 0], goal: [0, 0], way: [0, 0] }))
   const out = new Float32Array(12); edges.forEach((e, i) => { out[4 * i + 2] = e.at[0]; out[4 * i + 3] = e.at[2] })
   return {
     /** For the shader, for each edge: direction in the rest frame times the root of the way (m), and the middle of the edge. */
     values: out,
     /** The way of each edge now, m in the rest frame (x, z). */
-    get ways() { return edges.map((e) => [...e.way]) },
+    get ways() { return edges.map((_, i) => { const l = Math.hypot(out[4 * i], out[4 * i + 1]); return [out[4 * i] * l, out[4 * i + 1] * l] }) },
+    /** For the check: the part of a root that the contact leaves. */
+    hold: (i, root, M) => { const r = root.map((v) => v * Math.sqrt(hangs(M[12 * edges[i].bone + 5]))); return patches ? hold(r, edges[i], patches[i], M) : r },
     /** M: the matrices of figure.js (three rows for each bone, from rest to the world). dt: time since the last call, s. calm: reduced motion. */
     step(dt, M, calm = false) {
       if (!(dt > 0)) return out
@@ -50,7 +88,7 @@ export function hemSwing(rest) {
         const x = m(0, 0) * e.x[0] + m(1, 0) * e.x[1] + m(2, 0) * e.x[2], z = m(0, 2) * e.x[0] + m(1, 2) * e.x[1] + m(2, 2) * e.x[2], l = Math.hypot(x, z), k = l > HOLD ? (e.most * Math.tanh((l - HOLD) / e.most)) / l : 0
         // The delay, again exact: the goal goes in a straight line between two calls.
         const h = Math.exp(-dt / AIR); [x * k, z * k].forEach((goal, r) => { const late = ((goal - e.goal[r]) / dt) * AIR; e.way[r] = goal - late + (e.way[r] - e.goal[r] + late) * h; e.goal[r] = goal; if (Math.abs(e.way[r]) < 1e-6) e.way[r] = 0 })
-        const root = Math.sqrt(Math.hypot(...e.way)); out[4 * i] = root && e.way[0] / root; out[4 * i + 1] = root && e.way[1] / root
+        const long = Math.hypot(...e.way), k2 = long && Math.sqrt(hangs(m(1, 1)) / long), r = [e.way[0] * k2, e.way[1] * k2]; if (patches && r[0] ** 2 + r[1] ** 2 > 1e-5) hold(r, e, patches[i], M); out[4 * i] = r[0]; out[4 * i + 1] = r[1]
       })
       return out
     },
