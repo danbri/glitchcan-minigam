@@ -1,4 +1,4 @@
-// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage and fitClothes() of the app. Used by mesh.mjs, mesh-file.mjs, tests/clothes-fit.test.js and tests/clothes-mesh.test.js.
+// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage and fitClothes() of the app. Used by mesh.mjs, mesh-file.mjs, hem-check.mjs and the tests of the clothes. moves(): her links in a task of the app.
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -6,8 +6,9 @@ import { pathToFileURL } from 'node:url'
 
 export const root = new URL('../../', import.meta.url)
 const file = (name) => (process.env.FIT && /fit/.test(name) ? pathToFileURL(resolve(process.env.FIT)) : new URL('public/characters/' + name, root)) // FIT: another fit, to try it
+const study = (table) => Object.fromEntries(Object.entries(table).map(([k, f]) => [k, new URL('docs/studies/' + f, root).href]))
 // files.js holds the table of the bundler; here the addresses are enough.
-registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = ${JSON.stringify(Object.fromEntries(['ana-clothes-mesh.bin', 'ana-clothes-fit.bin'].map((name) => [name, file(name).href])))}`, shortCircuit: true } : next(url, context)) })
+registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = ${JSON.stringify(Object.fromEntries(['ana-clothes-mesh.bin', 'ana-clothes-fit.bin'].map((name) => [name, file(name).href])))}, solvers = ${JSON.stringify(study({ push: 'ana-push/ana.wasm', bin: 'rummage/ana.wasm' }))}, networks = ${JSON.stringify(study({ bin: 'rummage/people-policy.bin' }))}`, shortCircuit: true } : next(url, context)) })
 const web = globalThis.fetch
 globalThis.fetch = async (url, ...more) => (String(url).startsWith('file:') ? (existsSync(new URL(url)) ? new Response(readFileSync(new URL(url))) : new Response('', { status: 404 })) : web(url, ...more))
 // The shirt patches take their colour from the picture of the clothes. Playwright, which the tests need anyway, brings a JPEG decoder.
@@ -32,3 +33,9 @@ export async function rest(real = false) {
 /** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
 export const dressed = async (real = false) => { const mesh = await plain(real); await fitClothes(mesh); return mesh }
+/** The links of a task, one state for each picture: 'push' or 'bin'. pushes: [[time, N s, [x, z]], ...]. */
+export async function moves(name, seconds, rate, pushes = []) {
+  const task = await (await import(new URL('src/engine/ana/' + name + '.js', root)))[name](who, {}), out = [Float32Array.from(task.links)], todo = [...pushes]
+  for (let i = 1; i <= seconds * rate; i++) { if (todo.length && (i - 1) / rate >= todo[0][0] - 1e-9) { const [, size, way] = todo.shift(); task.push(size, way) } task.advance(1 / rate); out.push(Float32Array.from(task.links)) }
+  return { links: out, rest: task.rest, says: task.says }
+}
