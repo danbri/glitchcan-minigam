@@ -40,7 +40,7 @@ export function swingShares({ pos, part, bone, wt, n }) {
 }
 
 /** Side of the small patches that stand for a surface, the space that stays free, and the way that each point keeps, m (choices). */
-const PATCH = 0.025, GAP = 0.003, LEAST = 0.0002
+const PATCH = 0.035, GAP = 0.003, LEAST = 0.0002
 const STEP = 20000, ROW = 7 // whole numbers of 0.05 mm; numbers for each patch
 /** The middle of each edge at rest, m. rest: the joints of the solver. */
 const middles = (rest) => [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])]
