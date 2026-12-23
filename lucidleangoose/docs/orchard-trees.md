@@ -4,14 +4,16 @@ The owner said on 23 December 2026 that the design of the trees in Ana's orchard
 
 - Growth: [src/engine/apple-tree.js](../src/engine/apple-tree.js). Plain JavaScript, no DOM, the same tree for the same seed.
 - Corners, levels of detail, WGSL, wind: [src/worlds/orchard-trees.js](../src/worlds/orchard-trees.js).
-- Tests: `node --test tests/apple-tree.test.js`. Pictures: `node scripts/orchard-trees-pictures.mjs <folder> four,bough,row`.
+- Tests: `node --test tests/apple-tree.test.js`. Pictures: `CUT=1 node scripts/orchard-trees-pictures.mjs <folder> tree,four,bough,leaf,row`.
 - How to change the habit: [skills/apple-trees/SKILL.md](../skills/apple-trees/SKILL.md).
 
-![One tree from 4 m](img/orchard-trees/four.jpg)
+![One tree from 4 m](img/orchard-trees/tree.jpg)
+![The limbs from 4 m, long lens](img/orchard-trees/four.jpg)
 ![A bough from 1 m](img/orchard-trees/bough.jpg)
+![Leaves and fruit from 0.5 m](img/orchard-trees/leaf.jpg)
 ![The rows from 30 m](img/orchard-trees/row.jpg)
 
-The pictures come from the script, in software WebGPU, with a plain ground and a plain sky. They are not pictures of the app.
+The pictures come from the script, in software WebGPU, with a plain ground and a plain sky. They are not pictures of the app. In them the shader cuts the edge of all leaves (`CUT=1`).
 
 ## Sources
 
@@ -46,13 +48,13 @@ The result gives for each wished apple what the learned picking needs: `at` (end
 
 ## Corners and shading
 
-- Wood: tubes with 3 to 18 sides. The number of sides follows the radius, and rings with different numbers are joined. The trunk is oval, with flutes that turn slowly round, burrs, a swollen graft at 0.17 m and feet of the roots. A limb starts low inside the trunk and comes out of it at a small angle.
+- Wood: tubes with 3 to 17 sides. The number of sides follows the radius, and rings with different numbers are joined. The trunk is oval, with flutes that turn slowly round, burrs, a swollen graft at 0.17 m and feet of the roots. A limb starts low inside the trunk and comes out of it at a small angle.
 - Leaves: 14 triangles near the person (with a stalk and a lower midrib), then 6, 4 and 3, and 2 for the leaves inside the crown and for the trees behind 15 m. The blade is an oval, 5 to 9 cm long, widest a little below the middle, with a short point. The corners lie outside of the oval, and in the near part the shader cuts the true edge with its fine teeth (`leafMask`). The two halves are folded along the midrib, the point bends down, dark above, pale and matt below, light through the blade against the sun.
 - Inside the crown (less than 0.64 of the light) the leaves are drawn 1.3 times as long, so that the crown is dense with fewer triangles.
 - Fruit: `applePoint` of [apple.js](../src/engine/apple.js), a little rounder and with deeper hollows. Red on the side of the sun and green to yellow in the shade, soft streaks, small pale spots, a matt bloom in places, brown in the hollow of the stalk, and the dry flower below.
 - Bark: small flat plates at different heights with soft shade in the gaps, lichen on the upper side and on the side away from the sun, red-brown and smooth on young wood. All in WGSL, no picture files.
 - The share of the sun and of the open sky comes from the shade grid of the growth, so that a tree outside of the shadow map also has a light side and a dark middle.
-- Wind: four numbers for each corner. How far it goes with its bough and with its shoot, and the phase of each. Each starts at zero where the bough or the shoot starts. A leaf also flutters.
+- Wind: four numbers for each corner. How far it goes with its bough and with its shoot, and the phase of each. Each starts at zero where the bough or the shoot starts. A leaf also flutters. Two pictures at different times differ in the near part only.
 - Pull: a hand that moves an apple moves its branch, with the bent line of a beam that is held at its thick end.
 
 ## Use in a scene
@@ -71,7 +73,41 @@ trees.fruit   // the wished apples: at, centre, r, stalk, root, stiff
 - With the shader of this module: put `treesWGSL` after the WGSL of [light.js](../src/engine/ana/light.js). In the fragment function call `treeStep(i)` first, then `treeSurface(i, step, v)` and `treeLight(surface, v, sunColour)`. It gives the light of the sun and of the sky apart, so that a shadow can still take the first one away. `treeSun(i)` is the share of the sun outside of the shadow map.
 - `nearValues(trees)` fills the uniform of the near part: `at(time)`, `hang(k, pull)` for an apple on its branch, `place(k, centre, turn, stalkEnd, pull)` for an apple that a solver moves.
 
-NUMBERS
+## Numbers
+
+All with the list of 27 trees of the place `orchard`, seed 4, at 23 December 2026.
+
+| Part | Triangles |
+|---|---|
+| Her tree (level 0), with the near part | 115,891 |
+| 3 trees within 7 m (level 1) | 53,236 |
+| 9 trees within 15 m (level 2) | 38,221 |
+| 14 trees behind (level 3) | 17,814 |
+| Together | 225,162: still 205,419, near 19,743 |
+| The trees before (`orchard-grove.js`), measured in the same way | 227,896 |
+
+- Leaves 40,731, apples 1,510. Corners 288,676. Buffers for corners and triangles 13.1 MB.
+- Seeds 1 to 8 stay at or below 227,400 together and 27,600 near.
+- Source: `apple-tree.js` 35.2 kB (12.6 kB with gzip), `orchard-trees.js` 47.7 kB (17.8 kB with gzip). No picture files, no data files.
+
+**Time**, Node on one of 4 cores of a machine that other work used too (load 8 to 12):
+
+| | First call | After some calls, least of 12 |
+|---|---|---|
+| Growth of the 7 different trees | 441 to 521 ms | 69 ms |
+| Growth and corners of the 27 trees | 1,081 to 1,380 ms | 319 ms |
+
+The first call is over the wanted 300 ms on this machine, because the code is not yet compiled well by the engine. So the page uses `orchardTreesAway`: a worker does all the work, and the page stays free. The other way was a file with the grown trees (places in 0.5 mm, radii, light, spurs, fruit): 491 kB, 327 kB with gzip, 283 kB with brotli. It takes away the growth only, not the corners, and it must be loaded. The worker is better.
+
+**Leaf outline.** The question was if a card of two triangles that the shader cuts is cheaper than an outline of corners. Software WebGPU, 640 × 480 with four samples, her tree from 4 m, 2 × 8 pictures, CPU time of all browser processes for one picture:
+
+| Leaves | Triangles in all | CPU time for a picture |
+|---|---|---|
+| Outline of corners, cut in the near part only | 225,162 | 5.95 and 5.87 s |
+| The same, cut in all leaves | 225,162 | 5.95 and 5.92 s |
+| Cards of two triangles, cut in all leaves | 173,225 | 6.24 and 6.23 s |
+
+A card covers 1.41 times the area of the oval, the outlines 0.75 to 1.02 times. So the card pays for points that it throws away, and it is 5 to 6 % slower here in spite of fewer triangles. This is software on a CPU. It says nothing sure about a Quest or a phone, where a cut in the shader can also cost the early depth test. Decision: outlines of corners for all leaves, the cut for the near part, and for the first tree only where a stored picture rests.
 
 ## What failed
 
@@ -87,7 +123,7 @@ NUMBERS
 - **Leaves like kites.** Four corners with straight lines between them read as shards from 2 to 6 m. Now the outline follows an oval, and simple leaves are only inside the crown and far away.
 - **Apples like beads on a stick.** The spurs of the steep young shoots carried fruit too. Fruit now needs wood of two years and more that is not a steep thin shoot.
 - **Bark like a comic.** Each gap between the plates was one dark line of one width. Now the gap is soft, its width changes, and the plates differ in height.
-- **Slow.** Small lists for each leaf cost most of the time (2.7 s for all trees on a busy machine). One flat table of numbers for the leaves gave 0.8 s.
+- **Slow.** Small lists for each leaf cost most of the time (2.7 s for all trees on a busy machine). One flat table of numbers for the leaves and no `Math.hypot` in the loops helped most.
 
 ## Not done
 
