@@ -61,7 +61,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - A half-and-half view uses the plain suit. The old shirt and trousers are too small for this body.
 
 ## Bake of head and bones
-- Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face; the app stops with a message when the bake is old. The line "edges of the cage that jump in the texture" must say 0.
+- Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face, also after a change of age or eye width: copy these from `docs/studies/faces/head.js` into `scripts/layers/ana-face.mjs` first. The app stops with a message when the bake is old (more than 0.5 mm away), and then bones and organs do not open. Only a run of the app shows it; the bake itself says all is well. After it: the bones, then `organs.py` (the brain fits in the skull). The line "edges of the cage that jump in the texture" must say 0.
 - Bones: `node scripts/layers/head-bones.mjs` (four minutes). A new part of the inside is shown to people only after its picture is approved (skull and body bones are).
 - Body bones: `node scripts/layers/body-bones.mjs` (four minutes; `--look <folder>` fits and prints the size check in seconds). Joints in motion: `scripts/layers/bones-check.mjs`. Drawing: `src/engine/characters/bone-bodies.js`. Movement rules: `layer-rig.js`.
 - For pictures without the held files, move them out of `public/characters/` first: they draw their own older skull into the new one.
@@ -81,6 +81,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 | Holes in the shoulder blade | the bone is thinner than a cell | cell 1 mm and `thin: 0.0012` in `bone-field.mjs` |
 | Foot bones through the shoe | the ankle of the solver is 82 mm above the floor, too low for a shoe with a heel | a second form of the foot (`shod`), drawn while the shoes are on |
 | Muscles through the trousers | old clothes are too small for the body of 72 kg | plain suit, or clothes fitted by script |
+| Bones and organs do not open | the face changed, the bake did not; or the bake had its own old settings | `ana-face.mjs`, bake again, open the layer in the app |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
 
@@ -95,6 +96,6 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 1. Skin in skin in the deep knee bend; hip between tissue and skin form; front of the shoulder muscle under a raised arm.
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
 3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
-4. Time: 7.5 to 8.7 ms for 1/60 s on a server processor, goal less than 8. Not measured on a phone, a headset or the GPU. Fewer cells for phones.
+4. Time: 8.5 ms for 1/60 s with two rounds on a server processor (one run, present contact), goal less than 8. Not measured on a phone, a headset or the GPU. Fewer cells for phones.
 5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
 6. The owner decides about the held files.
