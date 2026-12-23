@@ -1,10 +1,10 @@
-// fast p1 in process: node jsp1.mjs <voices> <n> <seeds> <settings.json> name name ...   ('-' = live)
+// Levels of scripts/pulse.py on renders, in process (75 prompts of ../level-prompts.json): node levels.mjs <voices> <n> "<seeds>" <settings.json> name name ...   ('-' = the live voice)
 import { readFileSync } from 'node:fs'
-import { renderText } from '/home/user/wt-pulse/geckopeach/tools/render.mjs'
-import { VOICES } from '/home/user/wt-pulse/geckopeach/src/voices.js'
-import { apply } from '/home/user/wt-pulse/geckopeach/research/hiss-20261222/scripts/apply.mjs'
-import { to16k, median } from '/home/user/wt-pulse/geckopeach/tools/hiss-levels.mjs'
-const [vs,n,seeds,f,...names]=process.argv.slice(2); const S=JSON.parse(readFileSync('ac.json')).slice(0,+n), J=JSON.parse(readFileSync(f))
+import { renderText } from '../../../tools/render.mjs'
+import { VOICES } from '../../../src/voices.js'
+import { apply } from '../../../research/hiss-20261222/scripts/apply.mjs'
+import { to16k, median } from '../../../tools/hiss-levels.mjs'
+const [vs,n,seeds,f,...names]=process.argv.slice(2); const S=JSON.parse(readFileSync(new URL('../level-prompts.json', import.meta.url))).slice(0,+n), J=JSON.parse(readFileSync(f))
 const HP=(x)=>{let y=x;for(const q of [.5412,1.3066]){const o=new Float64Array(x.length);const w=2*Math.PI*2000/16000,al=Math.sin(w)/2/q,c=Math.cos(w),a0=1+al;let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=((1+c)/2*(y[i]-2*x1+x2)+2*c*y1-(1-al)*y2)/a0;x2=x1;x1=y[i];y2=y1;y1=v;o[i]=v}y=o}return y}
 const isV=p=>/^[AEIOU][A-Z]$/.test(p)
 for(const v of vs.split(','))for(const nm of names){const undo=nm==='-'?()=>0:apply(VOICES[v],J[nm]);const C={};

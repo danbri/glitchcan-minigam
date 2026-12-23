@@ -20,6 +20,28 @@ The joint steps of 2026-12-22 made the hiss sounds of all four voices louder tha
 - UTMOS22 falls by about 0.1 in all voices: it gives a higher value to these voices with the loud hiss. (Inferred: this is a fault of the measure, because the new levels are those of
   real speakers.) So UTMOS22 cannot find this fault. No person listened to the new voices.
 
+**UPDATE 2026-12-23: the woman is repaired too.** Her glottal pulse was repaired first; then setting U passed the rule on 240 new sentences and is on master. Record: docs/geckopeach-pulse-20261222.md. What this
+file says about the woman is the state before that.
+
+**Corrections after the independent check** (20:50 UTC; the full text: `research/hiss-20261222/independent-check.md`; repair: docs/geckopeach-pulse-20261222.md):
+
+1. The /t/ burst is in the real range only as a MEDIAN over all contexts. /t/ before /r/ and /l/ made one pulse of about 1 ms that was 9 to 20 dB too loud, in all four voices.
+2. "Largest raw peak 0.90, 0 clipped" (section 5) is for noise seed 7 only. The page uses a random seed for each sentence, so another play can clip.
+3. The man has a second click, at /th/ before /r/ ("through"): over a raw peak of 0.957 in 1 of 20 seeds. Before the repair it was 5 of 20, before the joint step 18 of 20.
+4. 47 of the 150 test sentences were texts of real recordings that earlier work used as acoustic references. No judge score was made on them before. Without them no verdict changes.
+5. The woman's test of R and U was made on top of a cut glottal pulse (47 % of her voiced periods).
+6. `tools/check.mjs` did not see the man's old /th/ gain (16 dB too loud) or his old /z/ gain. It does now.
+
+The numbers of the checker (own code, other sentences), +- paired SE:
+
+| what | this record | checker |
+|---|---|---|
+| man R, girl R, boy U, points | +0.68, +0.83, +0.71 | +0.69 +- 0.23, +0.81 +- 0.33, +0.73 +- 0.35 |
+| boy R, woman R, woman U, points | +1.11, +1.74, +1.11 | +1.12 +- 0.38, +1.69 +- 0.34, +1.07 +- 0.29 |
+| the same three without the 47 sentences | | +1.04 +- 0.47, +1.68 +- 0.37, +1.12 +- 0.35 |
+| /t/ before /r l/, largest 1 ms re the vowels, dB: man, boy, girl | not measured | +5.0, +1.8, +1.1 (real men -9.3 to -6.1, real women -12.1 to -7.8) |
+| clipped sentences of 70, random seed: man, boy, girl, woman | 0, 0, 0, 9 (seed 7) | 0, 0, 0, 7 |
+
 ## 2. The fault
 
 The recognisers get sound with equal peaks. They do not lose words when /s/ is too loud, so the fits increased it. No check measured the level.
@@ -43,7 +65,7 @@ Levels, dB against the vowel (all sounds with SE: `levels/table.md`). "New" is R
 | jh | -4.5 (-7.0 to 0.1) | -0.2, 0.1 | -3.1 (-4.4 to -1.3) | 1.6, -1.2 | -1.3, -1.1 | -4.4, -3.9 |
 | f | -21.1 (-29.0 to -16.9) | -21.4, -21.4 | -26.4 (-27.5 to -24.8) | -20.9, -25.0 | -27.4, -27.2 | -26.1, -26.3 |
 | th | -22.1 (-26.4 to -17.0) | -5.9, -22.1 | -25.0 (-28.1 to -23.8) | -24.6, -24.6 | -33.7, -32.5 | -35.5, -35.4 |
-| t burst | -10.5 (-12.9 to -7.9) | -8.3, -8.6 | -11.5 (-11.9 to -10.6) | -4.8, -10.6 | -8.3, -10.8 | -9.4, -11.7 |
+| t burst (median of all contexts) | -10.5 (-12.9 to -7.9) | -8.3, -8.6 | -11.5 (-11.9 to -10.6) | -4.8, -10.6 | -8.3, -10.8 | -9.4, -11.7 |
 | k burst | -14.8 (-17.9 to -11.8) | -12.7, -12.5 | -17.3 (-18.5 to -16.3) | -10.8, -16.1 | -13.4, -16.3 | -15.5, -17.1 |
 
 - Real men: bdl, rms, aew (CMU ARCTIC), p311, p334, p345, p360 (VCTK, other sentences). Real women: slt, clb, lnh, ljm (CMU ARCTIC, the same prompts as the voices).
@@ -111,6 +133,8 @@ themselves.) The losses do not go away, so they do not come from the peak normal
 
 ## 5. Peaks and clipping
 
+All numbers of this section are for noise seed 7. The page uses a random seed (correction 2).
+
 The page's own chain in Chromium (gain 1.2, limiter at -3 dB), the 70 sentences of `research/voices-20261222/sentences.json`. Safari was not tested.
 
 | voice | live before: largest raw peak, clipped sentences | new: largest raw peak, clipped sentences | crest factor over 19 dB, of 100 other prompts: before, new |
@@ -137,7 +161,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/research/hiss-20261222/cli
 
 ## 7. Open
 
-1. **The woman.** Setting U needs a decision: it costs 1.1 +- 0.3 points and removes all clipping and the loud hiss. To use it, put `U` of `set-woman.json` into `adopted.json` as `woman`, run
+1. **The woman.** DONE on 2026-12-23 (docs/geckopeach-pulse-20261222.md). The text of 2026-12-22: Setting U needs a decision: it costs 1.1 +- 0.3 points and removes all clipping and the loud hiss. To use it, put `U` of `set-woman.json` into `adopted.json` as `woman`, run
    `bake.sh`, and remove `woman` from KNOWN in `check.mjs`. The other way: fit her other consonant values again with the hiss levels fixed. Any new test needs new sentences
    (476 of the 626 prompts are still free).
 2. Too weak and not changed: /v/ and /p/ in all voices (2 to 10 dB under the range), /dh/ of the woman, boy and girl, /th/ of the boy and girl.
