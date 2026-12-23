@@ -15,6 +15,16 @@ function read(data) {
 
 const SIZE = { pos: 3, nor: 3, uv: 2, tint: 3, flesh: 1, bone: 6, wt: 6, part: 1, hem: 1, dye: 1 }, SHOES = 5, LEGS = [11, 14], LEATHER = [[0.03, 0.017, 0.012], [0.013, 0.01, 0.009]]
 
+/** Turn the triangles that are wound against all three neighbours: the shader takes such a triangle for the back of the cloth and turns its normal inward. Points at one place count as one. -> how many. */
+export function turnWrong(index, pos) {
+  const names = new Map(), id = Array.from(index, (i) => { const k = [0, 1, 2].map((c) => Math.round(5000 * pos[3 * i + c])).join(); return names.get(k) ?? names.set(k, names.size).get(k) }), edges = new Map(), edge = (x, y) => edges.get(x * 65536 + y) ?? 0
+  const each = (t, f) => { for (let k = 0; k < 3; k++) f(id[t + k], id[t + ((k + 1) % 3)]) }, wrong = []
+  for (let t = 0; t < id.length; t += 3) each(t, (x, y) => edges.set(x * 65536 + y, edge(x, y) + 1))
+  for (let t = 0; t < id.length; t += 3) { let against = 0; each(t, (x, y) => { against += x !== y && edge(x, y) > 1 && !edge(y, x) }); if (against === 3) wrong.push(t) }
+  for (const t of wrong) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]]
+  return wrong.length
+}
+
 /** mesh: the result of figure(). Changes places and normals, and puts plain low boots in place of those with a heel. */
 export async function fitClothes(mesh) {
   const a = mesh.userData, g = mesh.geometry, index = g.index.array, { n, points, move, at, kind, tri, share, nor, shoeNor } = read(await load()); if (n !== a.n) throw Error('The clothes fit belongs to another mesh: run scripts/garments/fit.py')
@@ -41,6 +51,6 @@ export async function fitClothes(mesh) {
   // ---------- triangles: without the old shoes; the new ones go to the group of plain colours
   const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES && !(share[index[j]] === OUT && share[index[j + 1]] === OUT && share[index[j + 2]] === OUT)) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
-  g.setIndex(new Attribute(order, 1)); a.n = m
+  turnWrong(order, a.pos); g.setIndex(new Attribute(order, 1)); a.n = m
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }

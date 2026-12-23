@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dressed, plain } from '../scripts/garments/figure-node.mjs'
+import { turnWrong } from '../src/engine/ana/clothes-fit.js'
 
 const SHOES = 5, clothes = (p) => p >= 2 && p <= 4, [before, after, hands, handsBefore] = [await plain(), await dressed(), await dressed(true), await plain(true)]
 const n = before.userData.n, a = after.userData, index = after.geometry.index.array, first = n, points = (a.n - n) / 2
@@ -49,4 +50,12 @@ test('the boots: about 1,000 triangles each, mirror images, with normals that po
 
 test('each point has its largest weight first, and the weights make one', () => {
   for (let i = 0; i < a.n; i++) { const w = a.wt.subarray(6 * i, 6 * i + 6); for (let k = 1; k < 6; k++) assert.ok(w[k] <= w[k - 1]); assert.ok(Math.abs(w.reduce((s, v) => s + v, 0) - 1) < 1e-4) }
+})
+
+test('no triangle of the clothes is wound against all its neighbours', () => {
+  // Such a triangle was a dark blue hole in the trousers in a wide step (24887, at the crotch).
+  const { pos } = after.userData, source = before.geometry.index.array.slice(), now = index.slice(); assert.ok(turnWrong(source, before.userData.pos) > 0, 'the source mesh has some, so this test can fail')
+  const t = Array.from({ length: now.length / 3 }, (_, i) => 3 * i).find((i) => [[61, 818, 9], [87, 843, 17], [75, 839, 20]].every((p) => [0, 1, 2].some((k) => p.every((v, c) => Math.abs(1000 * pos[3 * now[i + k] + c] - v) < 1)))); assert.ok(t >= 0)
+  const [p, q, r] = [0, 1, 2].map((k) => at(pos, now[t + k])), u = q.map((v, k) => v - p[k]), v = r.map((x, k) => x - p[k]), way = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; assert.ok(way[2] < 0, 'the inner side of the left thigh looks to the right leg')
+  assert.equal(turnWrong(now, pos), 0)
 })
