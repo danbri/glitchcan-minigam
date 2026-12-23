@@ -24,7 +24,7 @@ export const COUNT = NM + EXTRA.length
 export function boneIndex(name, left = 0) {
   const s = left ? LEFT : RIGHT
   const fixed = { pelvis: PELVIS, chest: CHEST, head: HEAD, humerus: s.upper, femur: s.thigh, shin: s.thigh + 1,
-    foot: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
+    foot: s.thigh + 2, shod: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
   if (name in fixed) return fixed[name]
   if (name.startsWith('finger:')) return BONES + left * PARTS + Number(name.slice(7))
   const own = EXTRA.indexOf(name), i = own < 0 ? EXTRA.indexOf(name + '/' + left) : own
@@ -162,4 +162,22 @@ export function layerRig(info, rest) {
     }
     return out
   }
+}
+
+const SHIFT = .008, KNUCKLE = .0815
+/**
+ * Without the real hands (body 3) the right hand of the picture stands 8 mm behind the wrist (SHIFT in figure.js), so that the skin lies on the two
+ * digits of the solver. The bones of the fingers go with it, and the palm turns a little about the wrist to meet them. KNUCKLE: wrist to middle
+ * knuckle, m (hand-frames.json). all: what layerRig gives; changed in place.
+ */
+export function handShift(all, joints) {
+  const wrist = joints[4], c = cos(SHIFT / KNUCKLE), s = -sin(SHIFT / KNUCKLE)
+  for (let q = 0; q < 3; q++) {
+    for (let f = 1; f < 16; f++) { const o = 12 * (BONES + f) + 4 * q; all[o + 3] -= SHIFT * all[o] }
+    const o = 12 * BONES + 4 * q, a = all[o], b = all[o + 1]
+    all[o] = a * c + b * s
+    all[o + 1] = b * c - a * s
+    all[o + 3] += (a - all[o]) * wrist[0] + (b - all[o + 1]) * wrist[1]
+  }
+  return all
 }
