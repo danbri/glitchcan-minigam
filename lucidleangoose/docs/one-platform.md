@@ -154,9 +154,20 @@ The owner, about the sentence "Spheres and smooth unions cannot give this face":
 The owner: "Not doing equivalent of life drawing class is a problem. Agree re smut of course." Earlier: "full realism in a non-exploitative and reapectful manner. Think still life art classes".
 - **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear then applies to the normal views, not to the figure study.
 - **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
-- **First condition:** face, hair and body must read as an adult of 25 to 30 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. The owner has said that she can look like a "schoolkid", so this is a real gate and not a form.
+- **First condition (the age is 33 since the note below):** face, hair and body must read as an adult of 33 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. The owner has said that she can look like a "schoolkid", so this is a real gate and not a form.
 - **Place:** a named study that a person opens on purpose. The normal app starts dressed.
 - **Source:** our own SDF body, fitted and shaped in this repository.
+
+### Ana is 33, and her body is complete without clothes (23 December, 08:15 UTC)
+The owner: "I am concerned she should look older so there is zero ambiguity when you implement life drawing / painting full length nudity. Set target age to 33 and ensure hair/clothing always late 20s to mid-30s." And: "We will make several such models and combine/mutate them so it is critical that baked-on clothes are not part of the basic look, and that the rest of the form is defined. Consider again the strategy eg used in Houdini21 where a tet mesh is "shrinkwrapped" around body (bones, joints, sinew, fat, muscle, viscera, brain etc.). [...] This is simply undeployable with current coy "disembodied head" approach."
+
+- **Age:** 33 in face, hair, body, posture, clothes and text. This replaces "25 to 30" and "28" everywhere.
+- **The body is the base.** One continuous skin from the scalp to the soles, toes and hands included. No garment is part of its shape, its colour or its data. The plain suit is a garment like the others: an offset of the body, smoothed as cloth.
+- **Order from inside to outside:** bones and joints; tendons and ligaments; muscles; organs and brain as simple closed volumes; one tetrahedral tissue volume wrapped round all of these; fat as a thickness in that volume; skin as its outer surface, with light scattered below the surface; hair; then garments.
+- **What the tetrahedra must do:** hold the tissue together, keep its volume, carry the movement of bones and muscles to the skin, and let the skin slide. They do not have to be drawn.
+- **Limits, unchanged:** a life class or a classical sculpture. Neutral poses, even light, no explicit genital detail, nothing sexual in pose, camera, text or motion. A study that a person opens on purpose; the normal app starts dressed.
+- **Combining and changing bodies:** a body is a set of named measurements plus a seed. The generator refuses an unclothed human body unless the age is 25 or more AND the measured proportions (head to height, face thirds, shoulder, pelvis) lie in the adult range. The test is on the result, not only on the parents.
+- **Gate:** the clay figure at 33 is judged first, then the skin.
 
 ### For Codex: one orchard check is older than Ana's eyes (2026-12-23)
 `scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad
