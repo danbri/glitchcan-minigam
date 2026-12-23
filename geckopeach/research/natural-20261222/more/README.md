@@ -65,3 +65,11 @@ There were two readers. `man 2` (network voice) used `src/spoken.js`, which knew
 | `tract/same.mjs`, `port/same-song.mjs` against `007b70b31` | all voices the same by the bit |
 | `tools/check.mjs` | passes (the known note about the girl stays) |
 | `tools/net-text-test.mjs` | 223 runs, 0 failed |
+| `man 2`, 8 sentences of V, sound with the code of `master` against the code here (each with its own `say.mjs`) | the same by the byte |
+| `tools/net-page-check.mjs` (page in headless Chromium) | all passed |
+
+Two recognisers (Whisper small.en, Parakeet 0.6b) heard 12 number sentences of the present `man`, n = 12, read by me, because the automatic count takes "3.5" and "three point five" as different:
+**before: in 7 of 12 sentences at least one number, or a word of it, was lost or wrong for one or both** ("three, five pounds", "60 of the water", "21 street floor", "five degrees" for -5, "thread lesson" for 3rd, 7:30 as "7, 30", $5.50 as "550"). **Now: all numbers in 12 of 12 are correct for both** (one other word is wrong: "they" for "we").
+Automatic count: 11.1 % before, 6.0 % now, -5.1 +- 2.4. No person listened.
+
+A first check of `man 2` was not valid: `join/say.mjs` names a key `src=` in its header but does not read it, so both sounds came from the new code. The line above is the repeated check with the old code tree.
