@@ -40,7 +40,7 @@ export async function dance(who) {
     },
     /** The face at rest: a small smile while the beat is sure, attention while there is sound and no beat yet. Designed by hand, not learned (docs/studies/dance/dance.js). */
     get resting() {
-      const own = RESTING[who.name] ?? {}, more = { zygomaticusMajor: 0.62 * glad, oculiOrbital: 0.1 * glad, levatorLabii: 0.08 * glad, frontalisInner: 0.16 * heed, frontalisOuter: 0.12 * heed }, sum = { ...own }
+      const own = RESTING[who.name] ?? {}, more = { zygomaticusMajor: 0.4 * glad, oculiOrbital: 0.1 * glad, levatorLabii: 0.08 * glad, frontalisInner: 0.16 * heed, frontalisOuter: 0.12 * heed }, sum = { ...own }
       for (const k in more) sum[k] = Array.isArray(own[k]) ? own[k].map((v) => v + more[k]) : (own[k] ?? 0) + more[k]
       return sum
     },

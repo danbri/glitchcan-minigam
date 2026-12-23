@@ -21,6 +21,15 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 - **Check in the generator:** an unclothed human body needs age 25 or more AND measured proportions of the RESULT in the adult range (head to height, thirds of the face, shoulders, pelvis). Two adult parents do not prove an adult result. Children and teenagers are always clothed, in every view, with no switch.
 - Animals: natural form as in a field guide. Limp falls are a fault for every species: muscles always have resting tone.
 
+### What a complete normal body needs (23 December 2026)
+- Compare with a reviewed source (medical text, measured survey) and write the source with the size. Take the plain style of an encyclopedia: name the part, give the size, make it.
+- The largest faults are in the large forms, not in the small parts. Look first at the line from neck to shoulder, the armpit, the ankle and the hand.
+- Forms smaller than two cells of the stored skin are exact functions on top of it, or bricks of 1 mm of their own (nipples, toes).
+- Skin without marks reads as a doll. Give each person a list of moles, scars and uneven colour. Do not make the two sides equal.
+- Fat is a normal layer of a healthy body. Show it in the cut and in the layer list, and give the next bodies clearly different amounts.
+- After a change of the body skin, look at the face beside it (`faces.md`, "The rest face of Ana"): both have to be of the same person on the same day.
+- Judge the form with numbers, sections, single parts and the grey suit. No picture of the bare body goes into the repository.
+
 ## Ana's numbers
 - Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.

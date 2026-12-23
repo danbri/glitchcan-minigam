@@ -1,7 +1,7 @@
 // Ana in 3D: the physics is rummage/src/d3 as WebAssembly; the picture is her existing dressed mesh, moved by the solved links.
 // Record: docs/people-body/ana-push.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=9'
+import { NB, figure, skin } from '../rummage/figure.js?v=10'
 import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=34'
@@ -38,7 +38,7 @@ function drawFace() { if (!face) return; const at = performance.now(), dt = Math
 const mat = new T.Matrix4()
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (gl.domElement.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); gl.domElement.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(4, 4 + 12 * NB), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(4, 4 + 12 * NB), rest, undefined, 0); drawFace(); drawMuscles(); for (const m of mesh.material) { m.transparent = !!seen.on; m.opacity = seen.on ? .45 : 1 }
   const n = state[2]; dots.count = n; for (let i = 0; i < n; i++) { const o = 4 + 12 * NB + NM + 4 * i, r = .004 + .0011 * Math.sqrt(state[o + 3]); mat.makeScale(r, r, r).setPosition(state[o], state[o + 1], state[o + 2]); dots.setMatrixAt(i, mat) } dots.instanceMatrix.needsUpdate = true
   const at = performance.now(); cam.draw(Math.min(.1, (at - seenAt) / 1000), W, H); seenAt = at; gl.render(scene, camera)
 }
