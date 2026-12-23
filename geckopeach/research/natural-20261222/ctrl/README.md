@@ -81,3 +81,45 @@ Not separated: how much comes from the constants and how much from 5,000 more st
 
 **From 192 to 400 sentences there is almost no gain.** So more speech of this man is not the next step, and a teacher voice is not necessary now (not tested). `x400`, with the same 400 sentences and more voice constants, has 66: the sound source and the constants were the limit.
 Note: 192 and 400 sentences had the same number of steps, so the 400 sentences had fewer passes (their loss still fell a little at the end).
+
+### From text only (10:21 UTC) [measured, the texts of T20, n = 20]
+
+No rule was written for this test before. `textplan.mjs` + `fromtext.py`: phone times and pitch of our own planner (the same as the live man), mouth and source from `x400`. NOTHING comes from a recording.
+
+| | `ear` | near6 | near9 | fault7 | utmos | words wrong (base / small) |
+|---|---|---|---|---|---|---|
+| live man | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 % / 5.9 % |
+| **`x400` from text only** | **73 +- 3** | 56 | 79 | 71 | 88 | 3.0 % / 1.5 % |
+| `x400` at the recorded pitch and times | 66 +- 4 | 43 | 57 | 53 | 112 | 4.5 % / 4.0 % |
+
+Paired against the live man with the SAME pitch and times: **-32 +- 4**. So the gain is only from the mouth and the source. The speech is still slow, and the pitch is still the rule pitch: the measure does not see this well.
+To hear: `clips/from-text-only-1.mp3` and `clips/new-sentences-2.mp3` (order in `clips/README.txt`).
+
+### Longer training and the long sentences too: 58 (10:45 UTC) [measured; chosen on V, then T20]
+
+Network `y574` = `x400` + 8,000 steps on 574 sentences (27.8 min; also the sentences over 3.4 s). V: 66 +- 6 (x400: 74 +- 6). **T20: 58 +- 4** (near6 39, near9 54, fault7 43, utmos 98; loss 4.44). Paired: planner of the T20 scorer -59 +- 4, our planner at the same phone times -62 +- 4 (all 20 better), live man -47 +- 5, WORLD copy +14 +- 4.
+Gate: near6, near9 ok; fault7 +87 +- 5 (limit 86, over); utmos +131 +- 9 (limit 136, not sure). So the milestone gate is NOT passed.
+From text only: **66 +- 3** (live man 105; paired -39 +- 3).
+Not separated: how much is from more steps and how much from more speech. The equal test above (192 against 400) says that more speech alone gives little at 22 controls and 6 equaliser terms.
+
+### Why it fails, T20, by class (network x400) [measured with `why.py`]
+
+| class | error, x400 | error, planner | error, WORLD | level, x400 | movement | spread |
+|---|---|---|---|---|---|---|
+| vowels | 3.7 dB | 6.5 | 1.1 | +1.2 dB | 0.91 | 0.90 |
+| fricatives | 3.6 | 6.1 | 1.8 | 0.0 | 0.94 | 0.95 |
+| stops | 3.2 | 5.5 | 1.6 | -0.7 | 0.88 | 0.92 |
+| nasals | 3.0 | 5.1 | 1.0 | +0.7 | 1.01 | 0.94 |
+| L / glides / R | 3.5 / 3.0 / 3.1 | 6.3 / 5.8 / 5.4 | 1.1 / 0.9 / 1.0 | +1.1 | 0.88 to 0.92 | 0.90 to 0.93 |
+
+(movement and spread: 1 = as in the recording.) The errors are in all classes at about the same size; no one class is the cause. Worst phones: SH 4.6, AY 4.4, Z 4.1, AH 3.9, S 3.9.
+The movement and the spread are 5 to 12 % too small: the usual average of a network that learns a mean. By sentence: b0048 is the worst (106), then b0109 (87), b0019 (83), b0107 (82); best b0006 (21), b0070 (27).
+The WORLD copy is also bad on the two worst sentences (93 and 82), so a part of this is the sentence and not the network.
+
+### Half tests with the good network: rules, written 10:48 UTC, before the results
+
+The last network is `y574`. For the first 10 sentences of T20: `src` = mouth from the network, source fitted to the recording (this is the reverse test of the task); `mouth` = source from the network, mouth fitted. Both are COPIES in one half, so they are not results for new sentences; they only show where the remaining distance is.
+- If one fitted half takes away more than 2 paired SE more of the ear than the other, that half is the first thing to improve.
+- If the difference is under 2 paired SE, the test does not say which.
+- Wide form (`z400`: 5 more noise bands, 2 more shape modes; 5,000 steps from `x400` on 400 sentences): V 66 +- 6, equal to `y574` (66 +- 6). The two were not given the same training, so this does not say if the wide form helps.
+- Next network: wide and the long sentences together (`w574`, from `z400`). It replaces `y574` only if its `ear` on V is lower. T20 is then scored once.
