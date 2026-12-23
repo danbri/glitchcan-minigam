@@ -10,7 +10,7 @@ export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 48, rows: 42 }, { n
 const EXTRA = 1
 /** The rolled cuff is not fixed: it is a part of the sleeve. A soft hold (1/s², our choice) stands for its tight fit on the arm: the weight pulls it down 4 mm, and a bent elbow can pull it up. */
 /** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. */
-const LOOSE = { round: 0.16, cuff: 0.08, along: 0.09 }
+export const ROOM = { round: 0.16, cuff: 0.08, along: 0.09, elbow: 0 }
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
@@ -43,7 +43,7 @@ function rays(a, tris) {
 }
 
 /** a: userData of figure() (docs/studies/rummage/figure.js). index: its triangles, groups: its groups [{ start, count }]. rest: the joints. */
-export function garment(a, index, groups, rest) {
+export function garment(a, index, groups, rest, LOOSE = ROOM) {
   const old = a.sewn ?? a.n, S = rest[UPPER], E = rest[FORE], H = rest[PALM], hem = [], n = a.n
   const axis = (y, s) => { const t = Math.min(1, Math.max(0, (S[1] - y) / (S[1] - E[1]))), q = Math.min(1, Math.max(0, (E[1] - y) / (E[1] - H[1]))); return [S[0] + (E[0] - S[0]) * t + (H[0] - E[0]) * q, y, s * (S[2] + (E[2] - S[2]) * t + (H[2] - E[2]) * q)] }
   const onArm = (t) => t.filter((i) => a.arm[i] > 0.5).length > 1
@@ -85,7 +85,7 @@ export function garment(a, index, groups, rest) {
           const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
           pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 0.6; floored[o] = 1
         } else { const u = y < E[1] - 0.06 && below(c, p.t)[0]; if (u) { sample(a, u[1], u[2], floor, o); floored[o] = 1 }
-          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) } plain[o] = Math.min(1, j / 6) }
+          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) + LOOSE.elbow * (1 - low) * t * Math.max(0, -Math.cos(p.t)) } plain[o] = Math.min(1, j / 6) }
         out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
       }
       const q = start + cols * rows + i, from = start + i * rows + (sleeve ? 0 : rows - 1); for (const k of ['pos', 'nor']) out[k].set(out[k].subarray(3 * from, 3 * from + 3), 3 * q); for (const k of ['bone', 'wt']) out[k].set(out[k].subarray(6 * from, 6 * from + 6), 6 * q); out.uv.set(out.uv.subarray(2 * from, 2 * from + 2), 2 * q)
