@@ -15,7 +15,6 @@ import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
 import { FILL, GROUND, SKY, SUN } from './light.js'
 import { STRANDS } from './look.js'
 import { createSuitBody } from './suit-body.js'
-import suitFile from '../../../public/characters/ana-suit.bin?url&no-inline'
 import skinFile from '../../../public/characters/ana-skin.bin?url&no-inline'
 import underwearFile from '../../../public/characters/ana-underwear.bin?url&no-inline'
 import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
@@ -140,21 +139,19 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     surface: { values: person, uniform: person, shape, textures: forFace, moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: (out) => faceWGSL(light.wgsl, shape, out), fragment: look.plain ? 'smoothFragment' : 'faceFragment', dup, points: face.n, get jaw() { return val('jaw') }, head: { get rows() { return H.elements }, size }, get chest() { return val('chest').elements } },
     /** Another form of the skin of head and neck in place of the mesh: { update(cmd), render(pass, painted) } (analytic-head.js). */
     skinForm: null,
-    /** Before the passes: the corners of the plain suit and of her body. */
-    placeSuit(cmd) { if (person2.under || person2.shade === 'suit') painted.suit?.place(cmd); if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
+    /** Before the passes: the corners of the stored forms of her body. */
+    placeSuit(cmd) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
     /** Load a stored form of her body when a picture first needs it: kind of KINDS in suit-body.js. */
-    async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { suit: suitFile, skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone).catch((e) => { forms[kind] = null; throw e })) },
-    /** What the body in a plain suit fills under clothes that are away: { top, legs, feet }, or null (suit-body.js). */
-    under: null,
-    /** The same for her skin, and for her underwear. */
+    async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone).catch((e) => { forms[kind] = null; throw e })) },
+    /** Where her skin, fat and underwear fill the place of clothes that are away: { top, legs, feet }, or null (suit-body.js). */
     body: null, fat: null, linen: null,
-    /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin', 'suit' or null. */
+    /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */
     shade: null,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
     move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
-      const M = beltBone(matrices(links, rest, fingers, a.real)); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.suit?.update(out, person2.under, eye, person2.shade === 'suit', air); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const M = beltBone(matrices(links, rest, fingers, a.real)); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       const whole = !!person2.body?.top && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
@@ -196,7 +193,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); drawBody(pass, bodyPipes, parts) }
       pass.setBindGroup(1, G.face.group)
-      if (person2.under || person2.body || person2.fat || person2.linen) { if (person2.under) painted.suit?.render(pass, table); if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth) && !field && person2.skinForm) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       else if (on.skin || on.mouth) drawFace(pass, facePipe, field)

@@ -1,6 +1,6 @@
 // A sheet of Ana's clothes in the built app (#ana), in chosen poses: npx vite build --outDir <dist>; node scripts/clothes-sheet.mjs <dist> <folder> [rest:front,rest:side,rest:back,reach:three,sit:three,...]
 // MESH=<file>: another ana-clothes-mesh.bin without a new build (FIT=<fit.bin> node scripts/garments/mesh-file.mjs <file> makes one). DUMP=1: also the bones and the camera of each picture.
-// A fifth part of an item takes garments away: rest:three:1.0:0.92:shirt+belt. The plain suit of the app is under them.
+// A fifth part of an item takes garments away: rest:three:1.0:0.92:shirt+belt. Her skin with the underwear is under them.
 // The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles.
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'

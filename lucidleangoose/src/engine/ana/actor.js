@@ -39,7 +39,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const place = (b, p) => { const o = 12 * b, s = links(); return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
   // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
   const seen = (eye) => { const s = links(), d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k]), !now.ownHead) }
-  let analytic = null, garment = true
+  let analytic = null, garment = true, bodied = true
   const functions = async () => (analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face, () => person.surface.chest))
   // The middle of both hands.
   const hold = () => { if (now.focus) return now.focus.map((v) => v * who.len); const l = place(4, [0, -0.05, 0]), r = place(9, [0, -0.32, 0]); return l.map((v, i) => (v + r[i]) / 2) }
@@ -83,7 +83,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       get bodyMuscles() { return flesh },
       get tissue() { return bare?.tissue ?? null },
     },
-    /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. slice: also the plane of the suit. form: the source of the skin of the head, 'mesh' or 'analytic'. */
+    /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. form: the source of the skin of the head, 'mesh' or 'analytic'. */
     nodes: {
       async prepare({ layout, targets }, body, form = 'mesh', list = null) {
         const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
@@ -97,21 +97,21 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         if (flesh) await (ready.flesh ??= flesh.paintWith(painted))
         if (body) { await loadBody(); await (ready.body ??= bare.layers.paintWith(own)) }
         // The stored forms of her body load with the first picture that needs them. After the inside, because that decides which ones.
-        if (list) { const p = plan(list, body); await Promise.all([(p.under || p.shade === 'suit') && 'suit', (p.skin || p.shade === 'skin') && 'skin', p.fat && 'fat', p.linen && 'underwear'].filter(Boolean).map((kind) => person.bodyForm(kind, own).catch((e) => { if (kind === 'underwear') garment = false; throw e }))) }
+        if (list) { const p = plan(list, body); await Promise.all([(p.skin || p.shade === 'skin') && 'skin', p.fat && 'fat', p.linen && 'underwear'].filter(Boolean).map((kind) => person.bodyForm(kind, own).catch((e) => { if (kind === 'underwear') garment = false; else if (kind === 'skin') bodied = false; throw e }))) }
       },
-      /** False when the file of the underwear did not load: then the world says that this layer has no data, and the plain suit is drawn in place of skin and fat. */
-      get garment() { return garment },
+      /** False when the file of the underwear, or that of her skin, did not load: then the world says so, and her clothes stay on (resolveFigure). */
+      get garment() { return garment }, get bodied() { return bodied },
       /** What of her body is in the picture now. */
-      get drawn() { return { suit: !!person.under, skin: !!person.body, fat: !!person.fat, underwear: !!person.linen } },
+      get drawn() { return { skin: !!person.body, fat: !!person.fat, underwear: !!person.linen } },
       /** True when she holds something: then the layer of carried items has data. */
       get carries() { return things.carried },
       /** list: resolveFigure(), the same as for prepare(); null: back to the usual picture. The bare skin and the fat of the body are held back (docs/one-platform.md). */
       show(list, body) {
-        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.under = person.body = person.fat = person.linen = person.shade = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
+        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.body = person.fat = person.linen = person.shade = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
         const p = plan(list, body), { on } = p; nodes = { on, body, inside: p.inside }
         person.skinForm = list.find((l) => l.id === 'skin').ops.form ? analytic : null
         analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
-        person.under = p.under; person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade
+        person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: 0, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
