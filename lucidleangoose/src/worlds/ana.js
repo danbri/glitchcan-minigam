@@ -121,6 +121,9 @@ export async function anaWorld(canvas, host, q, route, world) {
   const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin'] && new URLSearchParams(location.search).get('dev') === 'muscles'
   const bodyOrgans = bodyBones && !!ANA_FILES['ana-organs.bin'] // simple shapes of our own, scripts/layers/organs.py
   world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part' } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  /** How each layer is made, in a few words for the list. */
+  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', form: STORED, bones: STORED, joints: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
+  world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Hands: mesh' : ana.layers.shows.field ? 'Head: distance field. Hands: mesh' : 'Mesh' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {
@@ -143,12 +146,13 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (!next || !(linear || changesPicture(next))) { list = null; ana.nodes.show(null); headField(null); return null }
     const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
     person ??= personPasses(device, encodeWGSL)
+    route.onLoading?.(true)
     loading = (async () => {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
       await headField(next)
       await ana.nodes.prepare({ layout: person.layout, targets }, body, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh')
       person.set(next, !start); ana.nodes.show(next, body); list = next
-    })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again
+    })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; route.onLoading?.(false); world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })
     return list
   }
