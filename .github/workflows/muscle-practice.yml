@@ -67,9 +67,8 @@ jobs:
               ./target/release/pick3 tune "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
             orchard-teacher) # tune the told teacher: wins under 3 mm of overlap with a natural wrist (docs/people-body/orchard-pick.md)
               TREE=1 STEPS=1 INNER=1 ./target/release/tuneteach3 "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
-            soft-end) # the soft end of the range as a property of the body, on networks that learned without it. Seed 1 without, 2 forearm and wrist, 3 both arms (docs/people-body/soft-end.md). Practice cases only
-              case "$SEED" in 2) export SOFTEND=wrist ;; 3) export SOFTEND=arm ;; esac; c=../docs/people-body/rummage/checkpoints; for n in ana-long3 ana-clean; do for x in 0 1; do echo "## $n INNER=$x"; STEPS=1 SOFT=0 INNER=$x ./target/release/exam3 $c/$n.pi 4 300 7650000000 one; done; done | tee "$out/bin.txt"
-              ./target/release/danceexam3 ../docs/studies/dance/dance-policy.bin 120 4 practised | tee "$out/dance.txt" ;;
+            soft-end) # the soft end of the range as a property of the body, on the bin networks, that learned without it. Seed 1 without, 2 forearm and wrist, 3 both arms (docs/people-body/soft-end.md). Practice cases only
+              case "$SEED" in 2) export SOFTEND=wrist ;; 3) export SOFTEND=arm ;; esac; c=../docs/people-body/rummage/checkpoints; for n in ana-long3 ana-clean; do for x in 0 1; do echo "## $n INNER=$x"; STEPS=1 SOFT=0 INNER=$x ./target/release/exam3 $c/$n.pi 4 300 7650000000 one; done; done | tee "$out/bin.txt" ;;
             orchard-stage) # one short stage, so that its table and checkpoint are on ml/results within the hour. What it does is in stage.sh
               bash stage.sh "$out" "$MINUTES" "$SEED" ;;
             orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
