@@ -59,7 +59,7 @@ Rules:
 2. Every pixel knows its layer (a layer number beside colour and depth). Changes of colour, clearness, cut and outline then cost no extra pass. A layer gets its own colour and depth picture only when a node needs its neighbours (blur, glow), and only inside the pass budget of the device.
 3. The normal picture uses the same nodes. This is where the doll look is repaired: soft light through skin, contact shadow of hair and lids on skin, wet edges of the eyes, soft hair edges, skin and cloth with different glow and grain.
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
-5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
+5. A person is dressed by default. In a shipped app, underwear stays when skin is shown (see "Shipped or in development"). Presentation as in an anatomy atlas or a life class.
 
 ### State of the layers in `#ana` (23 December, 02:30 UTC)
 Tested in software WebGPU only. No time was measured on a real GPU or a phone.
@@ -164,7 +164,7 @@ The owner corrected the sentence "Spheres and smooth unions cannot give this fac
 
 ### The body without clothes: a life drawing standard (23 December)
 Owner direction: a complete body at the level of a life drawing class is necessary; anything sexual is out; the work must be realistic and respectful.
-- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear then applies to the normal views, not to the figure study.
+- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear applies only to a shipped app.
 - **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
 - **First condition:** face, hair and body must read as an adult of 33 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. An earlier version looked too young, so this is a real gate and not a form.
 - **Place:** a named study that a person opens on purpose. The normal app starts dressed.
@@ -179,3 +179,11 @@ The rules, the order of the layers, the earlier attempts with tetrahedra and the
 `scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad
 outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
 about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
+
+### Shipped or in development (23 December)
+Owner direction, 2026-12-23: the rule that underwear is always drawn with skin is for a shipped app. A shipped app is a site for users: production, early access, alpha or beta. Until then the app has one user, the owner, who develops it, and fixed underwear slows the work on the body.
+- **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). `scripts/offline.mjs` reads the same `vite.config.js`, so set it for that command too. Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
+- **Code:** `src/engine/shipped.js` exports `SHIPPED`. Every rule that is only for users asks this file.
+- **Uses now:** underwear with skin or fat (`person-layers.js`), the locked row in the layer list (`person-panel.js`), the warning on the node board (`compositor.js`).
+- **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
+- **Note:** the development build on GitHub Pages has a public address. Before anybody is invited to it as a user, build it with `SHIPPED=1`.

@@ -60,6 +60,7 @@ export class Player {
       software: this.stage?.software,
       character: this.world?.atlas ? null : this.world?.character,
       minScale: this.view?.minScale,
+      seen: this.world?.atlas?.seen,
     })
     const width = Math.max(1, Math.floor(w * ratio)),
       height = Math.max(1, Math.floor(h * ratio))

@@ -69,7 +69,7 @@
     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
   </div>
 
-  <p id="trial" class="muted" hidden>Man 2 is a trial. A small neural network (0.3 million values, trained on recordings of one man, CMU ARCTIC "bdl") moves the mouth and the voice source of the same physical model; no recording is played. Its timing and its pitch are learned from the same man; only the rise of a yes/no question is a rule. It also reads numbers, money, times, dates and usual abbreviations. It speaks only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
+  <p id="trial" class="muted" hidden>Man 2 is a trial. A small neural network (0.3 million values, trained on recordings of one man, CMU ARCTIC "bdl") moves the mouth and the voice source of the same physical model; no recording is played. Its timing and its pitch are learned from the same man (the pitch also uses movements that were measured in his sentences); only the rise of a yes/no question is a rule. It also reads numbers, money, times, dates and usual abbreviations. It speaks only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
 
   <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
   <div id="phones" aria-live="off"></div>
@@ -269,23 +269,39 @@
 </main>
 <script type="module">
 import { GeckoPeach } from './src/geckopeach.js'
-import { NetVoice } from './src/net-player.js'
 
 const $ = (id) => document.getElementById(id)
 let gp = null
 let lastState = null
 let score = null
 let started = 0
+let press = 0 // a new press or Stop cancels a press that still waits for a load
 
 // "man 2 (trial)": the network voice (src/net-player.js), an engine of its own beside GeckoPeach.
+// Its code loads only when it is chosen: a fault there (or an old browser that cannot read it) does not stop the other voices.
 let net = null
 let netP = null
+let netCtx = null
+let codeP = null
+const netCode = () => (codeP ||= import('./src/net-player.js').then((m) => m.NetVoice, (e) => {
+  codeP = null
+  throw e
+}))
 const trial = () => $('voice').value === 'man2'
 const engine = () => (trial() ? net : gp)
 function readyNet() {
   if (net) return net
   $('status').textContent = 'Loading the trial voice (0.5 MB)...'
-  netP ||= NetVoice.create().then((v) => {
+  // iOS wants the audio context made and started in the press itself, not after the load. 48 kHz: see net-player.js.
+  if (!netCtx) {
+    try {
+      netCtx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 })
+    } catch {
+      netCtx = new AudioContext({ latencyHint: 'interactive' })
+    }
+    netCtx.resume()
+  }
+  netP ||= netCode().then((N) => N.create({ context: netCtx })).then((v) => {
     net = v
     v.onstate = (s) => (lastState = s)
     return v
@@ -301,7 +317,7 @@ function voiceChanged() {
   $('sing').disabled = $('backend').disabled = trial()
   if (trial()) {
     if (gp) gp.stop()
-    NetVoice.preload() // so the first press speaks sooner
+    netCode().then((N) => N.preload(), () => {}) // so the first press speaks sooner
   } else {
     if (net) net.stop()
     if (gp) gp.setVoice($('voice').value)
@@ -322,18 +338,22 @@ function showPhones(sc) {
 }
 
 $('speak').onclick = async () => {
+  const mine = ++press
   const g = await (trial() ? readyNet() : ready())
   await g.lexiconReady
   if (g !== engine()) return // another voice was chosen while this one loaded
   if (g === net) $('status').textContent = 'Ready. Trial voice.'
+  if (mine !== press) return
   score = g.score($('text').value, { rate: +$('rate').value, pitch: +$('pitch').value })
   showPhones(score)
   started = g.ctx.currentTime
   await g.play(score)
 }
 $('sing').onclick = async () => {
+  const mine = ++press
   const g = await ready()
   await g.lexiconReady
+  if (mine !== press) return
   const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
   const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
   const shift = { man: -12, man168: -12 }[$('voice').value] || 0
@@ -342,6 +362,7 @@ $('sing').onclick = async () => {
   await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
 }
 $('stop').onclick = () => {
+  press++
   gp && gp.stop()
   net && net.stop()
   speechSynthesis.cancel()

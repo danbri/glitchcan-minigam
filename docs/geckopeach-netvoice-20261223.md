@@ -4,13 +4,14 @@ Work: branch `wip/geckopeach-netvoice`. Tools: `geckopeach/research/natural-2026
 The network (`research/natural-20261222/ctrl/`; now `nets/y574.pkl`) makes mouth AND source of the physical engine from phones. This record is about the port to plain JavaScript, the stream and the trial voice on the page.
 `ear` x 100: 0 = real speech, 100 = our live voices, lower is better. No person has listened, if the text does not say so.
 
-## Answer (12:01 UTC, both parts)
+## Answer (12:13 UTC, both parts)
 
-1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man; nothing comes from a recording while it speaks. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
+1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man. No sound of a recording is played and nothing is taken from a recording of the text that it speaks; but the pitch uses a stored bank of 7,522 pitch movements measured in 574 of his training sentences. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
 2. On the T20 texts: `ear` 42 +- 4 (live man 105, WORLD copy of the recordings 45, real speech 0). The milestone gate still says FAIL: fault7 is +0.88, the limit is 0.86. [measured]
 3. Network on the page: `y574`, 327 KB, 8 bit. Timing data 136 KB. It reads numbers, money, times, dates and usual abbreviations.
 4. Weakest point: the end of yes/no questions (a rule, because the training speech has no rise). Also not known: a person's opinion, iPhone, Safari.
-5. The present voices have the same source files as before. [measured]
+5. The present voices give the same bytes as on master: five voices, speech and song (12:13 UTC). `tools/check.mjs` and the page test pass. [measured]
+6. A newer network, `w574` (11:55 UTC), also runs in the page's code. From text it is not better on V (-0.6 +- 1.3), so by the rule it does not replace `y574`.
 
 No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (this version only when the branch is on master), or the file in part 2.
 
@@ -100,6 +101,27 @@ To hear (31 s; no selection: the first text of the first four kinds of N; each t
 4. The four dead outputs of the network (part 1) are also dead in `y574`: `asp`, `hf`, `fr` at -9 and `place` at 42 in all 5,242 steps of T20 [measured]. So there is still no breath at the glottis and no hiss inside the mouth. This is a repair for the training.
 5. N is used now. The next test needs new texts.
 6. A word that is not in the dictionary still goes through simple letter rules (none in D and N).
+
+### A better network came during the work: `w574` (rule J8, written 12:03 UTC, before any score of its port)
+
+The controller work published `w574` at 11:55 UTC (V 62, `y574` -5 +- 1 by its rule). It has 29 outputs: also 5 bands of noise from the glottis (so there is breath now) and 2 more shape modes of the tube. This needs new code in `src/net-voice.js`, `src/control-voice.js` and the export tool.
+J8. The code is accepted if the tracks agree with Python (0.001 of the range with 32 bit) and the sound of `x400`/`y574` does not change by one bit. `w574` replaces `y574` on the page if, on the texts of V with the new timing, `ear` is better by more than 2 paired SE and words wrong are not more than 2 points worse.
+    The set N is used. The final voice then gets one test on a third set, `texts-e.json` (20 new texts of the same kinds, written now), with the conditions of J5. T20 one time for the table.
+
+**Result (12:13 UTC) [measured, V, n = 20, paired]: `y574` stays on the page; `w574` is ready but not in use.**
+
+| | result |
+|---|---|
+| tracks of `w574`, page code against Python, T20, 5,242 steps | largest difference 1.1e-6 (32 bit), 0.033 (8 bit, `n3`) |
+| sound of `w574`, page code minus Python, same times and pitch | `ear` +0.9 +- 1.9 (near6 +3.8 +- 1.0) |
+| **from text, new timing: `w574` minus `y574`** | `ear` 42.3 and 42.9: **-0.6 +- 1.3: not better by 2 SE** |
+| words wrong of 189, `w574` and `y574` | small.en 1 and 0, Parakeet 3 and 2 |
+| `y574` with the new code | same bytes (3 texts of N) |
+
+With the recorded times `w574` was better in the controller work (-5 +- 1). With the usual times of our timing model that gain is not there. The cause is not known.
+`w574` has breath at the glottis: its bands `n0`, `n2` and `n3` move by 4 to 6 in ln. The old outputs `asp`, `hf`, `fr` and `place` are still dead. The measure may not hear a small breath: a person must compare the two.
+To use it: `python3 geckopeach/tools/export-net.py geckopeach/research/natural-20261222/ctrl/nets/w574.pkl geckopeach/data/net-man2.bin --bits 8`. Its noise bands were not tested in the page itself (only in Node with the same classes).
+Because the page keeps the network that passed on N, the third set `texts-e.json` was NOT used. It is fresh for the next network.
 
 # Part 1: the port
 

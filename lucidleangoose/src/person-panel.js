@@ -2,6 +2,7 @@
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
 import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { SHIPPED } from './engine/shipped.js'
 import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
@@ -84,7 +85,7 @@ export function personPanel(compositor, { openBoard }) {
   }
 
   function line(l) {
-    const on = l.clear > 0, fixed = l.id === 'underwear' && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id
+    const on = l.clear > 0, fixed = SHIPPED && l.id === 'underwear' && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id
     const spec = LAYERS.find((x) => x.id === l.id)
     const eye = button((on ? 'Take away: ' : 'Show: ') + spec.label, on ? Eye : EyeOff, () => set(l.id, 'show', { clear: on ? 0 : 1 }))
     eye.setAttribute('aria-pressed', String(on))
@@ -150,7 +151,10 @@ export function personPanel(compositor, { openBoard }) {
       const mine = ORDER.filter((l) => holds.includes(l.group)).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held') // a layer without data has no row
       if (!have.length && !held.length) continue
       if (!group(g, label, have.length)) continue
-      for (const l of have) out.push(...line(l))
+      for (const l of have) {
+        out.push(...line(l))
+        if (l.id === 'form' && l.clear < 1 && layers.get('skin').clear === 1 && layers.get('skin').state === 'part') out.push(el('p', 'person-none', 'The skin of the body is not made yet.'))
+      }
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + held.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
     }
     const at = list.scrollTop
@@ -158,12 +162,21 @@ export function personPanel(compositor, { openBoard }) {
     list.scrollTop = at
     drawn = compositor.key()
   }
+  /** Some browsers lay their bar over the page: keep that part of the sheet empty. */
+  function lift() {
+    const v = window.visualViewport
+    if (sheet.hidden || !v || v.scale > 1.01) return
+    sheet.style.setProperty('--covered', '0px')
+    sheet.style.setProperty('--covered', Math.max(0, Math.round(sheet.getBoundingClientRect().bottom - v.offsetTop - v.height)) + 'px')
+  }
+  window.visualViewport?.addEventListener('resize', lift)
   function show() {
     back = document.activeElement
     sheet.hidden = false
     compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
+    lift()
     say('')
     head.querySelector('button:last-child').focus({ preventScroll: true })
   }

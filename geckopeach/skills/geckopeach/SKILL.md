@@ -1521,7 +1521,7 @@ Record and rules: docs/geckopeach-netvoice-20261223.md
   `src/net-voice.js` has the network, its 125 features and the score by pieces; no library. The voice on the page is "man 2 (trial)", link `?voice=man2`.
 - **Another network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`, then the two
   proofs: `port/dump.py` + `port/same-tracks.mjs` (tracks against Python) and `gate/score.py --sets` (sound against the Python render).
-  The number of hidden values, the filters and the scales are in the file. A change of the features or of the 22 outputs needs new code in net-voice.js.
+  The number of hidden values, the filters and the scales are in the file. A change of the features or of the outputs (22, or 29 = `--wide`: also 5 bands of breath and 2 shape modes) needs new code in net-voice.js. A gain that a network has with the recorded times can be gone with our own times (`w574`: -5 +- 1, then -0.6 +- 1.3): always score it from text on V too.
 - **Other times or another pitch:** give `Utterance`/`NetScore` your own `al` (phones with times, no gaps, `_` = silence) and `gci` (closure instants). `timedSentences` (net-timing.js) is the
   voice of the page; `planSentences` is the old form with our rules (only `port/say.mjs` uses it).
 - **Test any text:** `node geckopeach/tools/net-text-test.mjs` (crash, unknown phones, NaN, order of times), `tools/spoken-test.mjs`, `tools/prosody-test.mjs`. Sound and scores: `research/natural-20261222/join/`

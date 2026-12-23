@@ -4,6 +4,7 @@
 // The source file has no names: the parts are told by place and shape (source-parts.mjs). Licence note: public/characters/ana-head-bones-LICENCE.txt.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
+import { ANA_FACE } from './ana-face.mjs'
 import { gzipSync } from 'node:zlib'
 import { sourceParts } from './source-parts.mjs'
 registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') ? 'module' : c.format }) })
@@ -20,7 +21,7 @@ const teeth = parts.slice(0, 28), upper = teeth.filter((p) => mean(p.points)[1] 
 if (parts.length !== 622 || upper.length !== 14 || lower.length !== 14 || jaw[0].triangles.length !== 1116 || pieces.some((p) => p.material)) throw Error('The source is not the file that this script knows')
 
 // ---------- Ana's skin, with the openings of eyes, mouth and nose closed, as a coarse distance
-const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: (31 - 28) / 50, wide: 1.045, soft: 1 }), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n])
+const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), ANA_FACE), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n])
 heal(face); face.pose()
 const outer = []; for (let t = 0; t < a.tri.length; t += 3) { const q = XYZ.map((k) => id(a.tri[t + k])); if (!q.some((i) => a.part[i])) outer.push(...q) }
 const shut = Array.from(P.slice(0, 3 * n)), way = new Set(), go = new Map(); for (let t = 0; t < outer.length; t += 3) for (const k of XYZ) way.add(outer[t + k] * 65536 + outer[t + ((k + 1) % 3)])
