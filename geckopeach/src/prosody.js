@@ -138,7 +138,7 @@ export class Net {
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 export const RIME = [0.04, 0.35, 0.65, 0.96]
-const LEAD = 0.0475, TAIL = 0.0575, GAP = 0.45, LONGEST = 18, LONGEST_PLAIN = 24
+const LEAD = 0.0475, TAIL = 0.0575, GAP = 0.45, LONGEST = 18, LONGEST_PLAIN = 24, BREATH = 0.28
 
 // What must agree between a syllable of the text and a real syllable of the bank.
 export function signature(A) {
@@ -275,10 +275,13 @@ export class Prosody {
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
     const len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    // In a sentence longer than all of the training a pause after a long stretch is a breath, not only the short stop of the short sentences.
+    const breath = syl.length > 28, since = []
+    for (let i = 0, k = 0, j = 0; i < words.length; i++) { while (j < syl.length && syl[j].w === i) { j++; k++ } since.push(k); if (br[i]) k = 0 }
     let t = LEAD
     const phones = ph.map((p, i) => {
       const o = { p: p.p, t0: t, t1: (t += Math.max(0.02, len[i])) }
-      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(0.05, 0.1 * rate * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
+      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(breath && since[p.w] > 10 ? BREATH * rate : 0.05, 0.1 * rate * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
       return o
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)

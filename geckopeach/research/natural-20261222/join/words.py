@@ -1,5 +1,5 @@
 """Words wrong of folders of <id>.wav with two judges of two families (Whisper small.en, Parakeet-TDT 0.6b).
-  python3 words.py <texts.json {id: text or {text, say}}> <folder> [...]     writes <folder>/words2.json; prints each folder and its paired difference to the first one
+  python3 words.py <texts.json {id: text or {text, say}}> <folder> [...]     writes <folder>/words2.json (--again: count the kept transcripts again); prints each folder and its paired difference to the first one
 Digits of a judge are read in each usual way ("7:45", "1984", "0172"), the best reading counts. Words with the same pronunciation in CMUdict (or one of its variants) are equal. The same rules for all voices."""
 import itertools, json, os, re, sys
 import numpy as np, soundfile as sf
@@ -29,7 +29,7 @@ def ways(t):
     return o
 AB = dict(mr='mister', mrs='missus', dr='doctor', ok='okay', st='saint', ms='miz')
 def tokens(s):
-    s = s.lower().replace('’', "'").replace("'", ''); s = re.sub(r'(\d),(\d{3})', r'\1\2', s); s = re.sub(r'[$£](\d+(?:\.\d+)?)', r'\1 dollars', s); s = s.replace('%', ' percent '); s = re.sub(r'(\d):(\d\d)', r'\1\2', s); s = re.sub(r'[^a-z0-9 ]+', ' ', s); return [AB.get(w, w) for w in s.split()]
+    s = s.lower().replace('’', "'").replace("'", ''); s = re.sub(r'(\d),(\d{3})', r'\1\2', s); s = re.sub(r'[$£](\d+(?:\.\d+)?)', r' \1 dollars ', s); s = s.replace('%', ' percent '); s = re.sub(r'(\d):(\d\d)', r'\1\2', s); s = re.sub(r'[^a-z0-9 ]+', ' ', s); return [AB.get(w, w) for w in s.split()]
 def readings(s, cap=600):
     q = [ways(w) if w[0].isdigit() else [[w]] for w in tokens(s)]; o = []
     for c in itertools.islice(itertools.product(*q), cap):
@@ -49,9 +49,9 @@ def score(ref, hyp):
 def load(p):
     x, fs = sf.read(p); return resample_poly(x, 1, fs // 16000).astype(np.float32) if fs != 16000 else x.astype(np.float32)
 def main():
-    T = {k: (v if isinstance(v, str) else v.get('say', v['text'])) for k, v in json.load(open(sys.argv[1])).items()}; J = {n: judges.get(n, threads=1) for n in ('whisper-small.en', 'parakeet-tdt')}; base = None
-    for d in sys.argv[2:]:
-        o = {n: {i: j.transcribe(load(f'{d}/{i}.wav')) for i in T} for n, j in J.items()}; S = {n: {i: score(T[i], h[i]) for i in T} for n, h in o.items()}; json.dump(dict(text=o, wrong={n: {i: s[0] for i, s in v.items()} for n, v in S.items()}, words={i: s[1] for i, s in S['parakeet-tdt'].items()}), open(d + '/words2.json', 'w'), indent=0)
+    T = {k: (v if isinstance(v, str) else v.get('say', v['text'])) for k, v in json.load(open(sys.argv[1])).items()}; F = [d for d in sys.argv[2:] if d != '--again']; again = '--again' in sys.argv; J = {n: again or judges.get(n, threads=1) for n in ('whisper-small.en', 'parakeet-tdt')}; base = None
+    for d in F:
+        o = json.load(open(d + '/words2.json'))['text'] if again else {n: {i: j.transcribe(load(f'{d}/{i}.wav')) for i in T} for n, j in J.items()}; S = {n: {i: score(T[i], h[i]) for i in T} for n, h in o.items()}; json.dump(dict(text=o, wrong={n: {i: s[0] for i, s in v.items()} for n, v in S.items()}, words={i: s[1] for i, s in S['parakeet-tdt'].items()}), open(d + '/words2.json', 'w'), indent=0)
         N = sum(s[1] for s in S['parakeet-tdt'].values()); e = np.array([[S[n][i][0] for n in S] for i in T], float); r = e.mean(1) / (N / len(T)) * 100; base = r if base is None else base; D = r - base
         print(f'{"/".join(d.split("/")[-2:]):24s} wrong of {N}: ' + ', '.join(f'{n} {int(v)} ({100 * v / N:.1f} %)' for n, v in zip(S, e.sum(0))) + f'; mean {r.mean():.1f} %, minus the first {D.mean():+.1f} +- {D.std(ddof=1) / len(D) ** .5:.1f}', flush=True)
         for i in T:
