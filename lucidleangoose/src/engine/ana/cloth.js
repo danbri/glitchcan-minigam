@@ -7,7 +7,7 @@ import { OWN } from './bones.js'
 
 /** Cloth values, SI. Bend and shear: inside the range that Alam and Majumdar measured on 15 plain-woven fabrics (Indian Journal of Fibre & Textile Research 44, 2019, 9-15): 0.018 to 0.119 gf·cm²/cm and
  *  0.31 to 4.15 gf/(cm·degree). Weight, stretch and friction are choices: see the record. */
-export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.6, press: 1, half: 0.0015, touch: 5000, dry: 0.02 }
+export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.6, press: 1, half: 0.0015, touch: 5000, dry: 0.02, pinch: 0, stick: 0.002 }
 export const ROUNDS = 2, STEP = 1 / 480, MOST = 32, MARGIN = 0.0015
 const ROOM = OWN + 2, FORM_ROOM = Math.ceil((16 * COUNT) / 256) * 256, STEP_ROOM = 256
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x))
@@ -48,11 +48,11 @@ fn blend(o:u32,p:vec4f)->vec3f{ let b=bitcast<vec4u>(R[o+2u]); let w0=R[o+3u]; l
 @compute @workgroup_size(64) fn aim(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let o=12u*i; X[T0+i]=X[T1+i]; X[T1+i]=vec4f(blend(o,vec4f(R[o].xyz,1.)),0.);
  let q=blend(o+5u,vec4f(R[o+5u].xyz,1.)); let m=normalize(blend(o+5u,vec4f(R[o+6u].xyz,0.))); X[PT+i]=select(vec4f(0.,0.,0.,-1.),vec4f(m,dot(m,q)+select(${f(cloth.half)},.004,gridOf(i).tail==1u)),R[o+5u].w>0.);
  if(Z.first==1u){ X[T0+i]=X[T1+i]; X[i]=vec4f(X[T1+i].xyz,R[o].w); X[V+i]=vec4f(0.); X[Q+i]=X[i]; } }
-/** One look at the form for each group: the plane that touches it next to the point. */
+/** One look at the form for each group: the plane that touches it next to the point. X[T1].w: how much the elbow pinches the point (0 to 1). There it goes with the bones, or a bundle forms in the fold and pulls the sleeve when the arm opens. */
 @compute @workgroup_size(64) fn touch(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i].xyz+X[T1+i].xyz-X[T0+i].xyz; let q=gridOf(i); let d=form(p); X[PG+i]=vec4f(0.,0.,0.,-1.);
  if(q.tail==0u){ let left=q.at>0u; let w=pressed(p,left); if(w[2].x>0.){ // The two planes push across the gap only: with their own ways out they press the cloth sideways out of the wedge, and one link takes all of it.
    let c=normalize(w[0].xyz-w[1].xyz+vec3f(0.,1e-9,0.)); let u=normalize(mix(w[0].xyz,c,w[2].z)); let v=normalize(mix(w[1].xyz,-c,w[2].z));
-   X[PF+i]=vec4f(u,dot(u,p)+(w[2].y-w[0].w)/max(dot(u,w[0].xyz),.3)); X[PG+i]=vec4f(v,dot(v,p)+(w[2].y-w[1].w)/max(dot(v,w[1].xyz),.3)); if(w[2].y<0.||distance(p,X[T1+i].xyz)>.015){ X[PT+i]=vec4f(0.,0.,0.,-1.); } if(w[2].w>0.&&w[2].z>0.){ let e=foldOf(p,left); X[PT+i]=vec4f(e.xyz,dot(e.xyz,p)-e.w); } return; } }
+   X[PF+i]=vec4f(u,dot(u,p)+(w[2].y-w[0].w)/max(dot(u,w[0].xyz),.3)); X[PG+i]=vec4f(v,dot(v,p)+(w[2].y-w[1].w)/max(dot(v,w[1].xyz),.3)); if(w[2].y<0.||distance(p,X[T1+i].xyz)>.015){ X[PT+i]=vec4f(0.,0.,0.,-1.); } if(w[2].w>0.&&w[2].z>0.){ let e=foldOf(p,left); X[PT+i]=vec4f(e.xyz,dot(e.xyz,p)-e.w); X[T1+i].w=w[2].z; } return; } }
  if(d>.03){ X[PF+i]=vec4f(0.,0.,0.,-1.); return; }
  let s=.002; let k=vec2f(1.,-1.); let m=normalize(k.xyy*form(p+k.xyy*s)+k.yyx*form(p+k.yyx*s)+k.yxy*form(p+k.yxy*s)+k.xxx*form(p+k.xxx*s)+vec3f(0.,1e-9,0.)); X[PF+i]=vec4f(m,dot(m,p)-d+${f(MARGIN)}); }
 fn at(q:Grid,i:i32,j:i32)->u32{ let c=i32(q.cols); return q.at+u32((i+c)%c)*q.rows+u32(clamp(j,0,i32(q.rows)-1)); }
@@ -71,7 +71,7 @@ var<private> force:vec3f; var<private> hard:mat3x3f;
 fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=.985*L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); if(!far||l>L){ force+=n*(s*(l-L)); } let side=max(0.,s*(1.-L/l)); let o=(select(s,k,l>.985*L)-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
 /** One colour of points: a fifth of each grid. Colour (i + 3 j) mod 5: no two of them are on one thread or in one bend. */
 @compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(5u*g.x>=N){return;} let q=gridOf(5u*g.x); let m=g.x-q.at/5u; let uj=m%q.rows; let ui=5u*(m/q.rows)+(Z.colour+2u*uj)%5u; let id=q.at+ui*q.rows+uj; let x=X[id]; if(x.w==0.){return;} let p=x.xyz; let i=i32(ui); let j=i32(uj); let r=i32(q.rows);
- let own=12u*id; let inertia=1./(x.w*Z.h*Z.h); let hold=R[own+1u].x/x.w; force=inertia*(X[Y+id].xyz-p)+hold*(X[T1+id].xyz-p); { let c=inertia+hold; hard=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); }
+ let own=12u*id; let inertia=1./(x.w*Z.h*Z.h); let hold=(R[own+1u].x+X[T1+id].w*${f(cloth.pinch)})/x.w; force=inertia*(X[Y+id].xyz-p)+hold*(X[T1+id].xyz-p); { let c=inertia+hold; hard=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); }
  if(j+1<r){ thread(p,id+1u,R[own+10u].x,1./R[own+11u].z,false); } if(j>0){ thread(p,id-1u,R[own-2u].x,1./R[own-1u].z,false); }
  { let b=at(q,i+1,j); thread(p,b,R[own+10u].y,1./R[own+11u].w,false); let a=at(q,i-1,j); thread(p,a,R[12u*a+10u].y,1./R[12u*a+11u].w,false); }
  { const S=${f(cloth.shear)}; if(j+1<r){ thread(p,at(q,i+1,j+1),R[own+10u].z,S,false); let a=at(q,i-1,j+1); thread(p,a,R[12u*a+10u].w,S,false); } if(j>0){ thread(p,at(q,i+1,j-1),R[own+10u].w,S,false); let a=at(q,i-1,j-1); thread(p,a,R[12u*a+10u].z,S,false); } }
@@ -87,7 +87,8 @@ fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(lengt
  // Friction, exact for this point: it goes where it would without friction, then back along the body by what the friction force can hold, at most to where it stuck.
  if(most>0.&&X[PG+id].w==-1.){ var t=slip+go; t-=out2*dot(t,out2); let l=length(t); if(l>1e-9){ t/=l; go-=t*min(l,${f(cloth.friction)}*most/dot(t,hard*t)); } }
  X[id]=vec4f(p+go,x.w); }
-@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i]; if(p.w!=0.){ let v=(p.xyz-X[Q+i].xyz)/Z.h; X[V+i]=vec4f(v,mix(X[V+i].w,clamp(dot(v-X[V+i].xyz,G)/(dot(G,G)*Z.h),0.,1.),.15)); } X[Q+i]=p; }
+@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} var p=X[i]; if(p.w!=0.){ { let base=X[Q+i].xyz+(X[T1+i].xyz-X[T0+i].xyz)*Z.h/Z.whole; let own=p.xyz-base; p=vec4f(base+own*max(0.,1.-${f(cloth.stick)}*Z.h/max(length(own),1e-9)),p.w); X[i]=p; } // slower than stick (m/s) on the body: it stays
+ let v=(p.xyz-X[Q+i].xyz)/Z.h; X[V+i]=vec4f(v,mix(X[V+i].w,clamp(dot(v-X[V+i].xyz,G)/(dot(G,G)*Z.h),0.,1.),.15)); } X[Q+i]=p; }
 /** Points that go with the grid: the rolled cuffs. B: place on the grid, way from there and way out in the axes of the grid. */
 @group(0) @binding(5) var<storage,read> B:array<vec4f>;
 fn frame(q:Grid,i:i32,j:i32)->mat3x3f{ let e=out[2u*(at(q,i+1,j)-q.at+q.out)].xyz-out[2u*(at(q,i-1,j)-q.at+q.out)].xyz; let n=out[2u*(at(q,i,j)-q.at+q.out)+1u].xyz; let u=normalize(e-n*dot(e,n)+vec3f(1e-9,0.,0.)); return mat3x3f(u,cross(n,u),n); }
