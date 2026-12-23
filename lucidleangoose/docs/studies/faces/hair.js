@@ -212,11 +212,14 @@ export class Motion {
     const tilt = H[5] < .985 // then the mean over near guides can lie far from each of them
     // head to chest
     const R = [0, 1, 2].flatMap(c => [0, 1, 2].map(r => C[4 * r] * H[4 * c] + C[4 * r + 1] * H[4 * c + 1] + C[4 * r + 2] * H[4 * c + 2])), t = [0, 1, 2].map(r => C[4 * r] * (H[12] - C[12]) + C[4 * r + 1] * (H[13] - C[13]) + C[4 * r + 2] * (H[14] - C[14]))
-    for (let i = 0; i < G; i++) for (let k = 0; k < P; k++) { const o = 3 * (i * P + k); let a = rest[o] + B[o], b = rest[o + 1] + B[o + 1], c = rest[o + 2] + B[o + 2]
-      if (k > 1) for (let z = 0; z < 4; z++) { const px = out[o - 3], py = out[o - 2], pz = out[o - 1], s = link[o / 3] / (Math.sqrt((a - px) ** 2 + (b - py) ** 2 + (c - pz) ** 2) || 1); a = px + (a - px) * s; b = py + (b - py) * s; c = pz + (c - pz) * s; if (z > 2) break; let hit = 0
+    for (let i = 0; i < G; i++) for (let k = 0, owed = 0, want = 0; k < P; k++) { const o = 3 * (i * P + k); want = k > 1 ? link[o / 3] + clamp(owed, -.3 * link[o / 3], .3 * link[o / 3]) : 0; let a = rest[o] + B[o], b = rest[o + 1] + B[o + 1], c = rest[o + 2] + B[o + 2]
+      if (k > 1) for (let z = 0; z < 4; z++) { const px = out[o - 3], py = out[o - 2], pz = out[o - 1], s = want / (Math.sqrt((a - px) ** 2 + (b - py) ** 2 + (c - pz) ** 2) || 1); a = px + (a - px) * s; b = py + (b - py) * s; c = pz + (c - pz) * s; if (z > 2) break; let hit = 0
         const own = Math.min(this.keep[o / 3], .004), n = 4 * o / 3; let d = wait[n] && !tilt ? 0 : own - head.at(a, b, c, q); if (d > 0) { hit = 1; a += d * q[0]; b += d * q[1]; c += d * q[2] }
         if (chest && (tilt || !wait[n + 1])) { d = own - chest.at(R[0] * a + R[3] * b + R[6] * c + t[0], R[1] * a + R[4] * b + R[7] * c + t[1], R[2] * a + R[5] * b + R[8] * c + t[2], q); if (d > 0) { hit = 1; d = Math.min(d, .02); a += d * (R[0] * q[0] + R[1] * q[1] + R[2] * q[2]); b += d * (R[3] * q[0] + R[4] * q[1] + R[5] * q[2]); c += d * (R[6] * q[0] + R[7] * q[1] + R[8] * q[2]) } } if (!hit) break }
-      out[o] = a; out[o + 1] = b; out[o + 2] = c } }
+      if (k > 1) for (let z = 0; z < 8; z++) { const d = -.0045 - head.at(a, b, c, q); if (d <= 0) break; a += d * q[0]; b += d * q[1]; c += d * q[2] // no point stays deep in the head: this goes before length
+        if (z < 6) { const px = out[o - 3], py = out[o - 2], pz = out[o - 1], s = want / (Math.sqrt((a - px) ** 2 + (b - py) ** 2 + (c - pz) ** 2) || 1); a = px + (a - px) * s; b = py + (b - py) * s; c = pz + (c - pz) * s } }
+      if (chest && k > 1) { const d = -.005 - chest.at(R[0] * a + R[3] * b + R[6] * c + t[0], R[1] * a + R[4] * b + R[7] * c + t[1], R[2] * a + R[5] * b + R[8] * c + t[2], q); if (d > 0) { a += d * (R[0] * q[0] + R[1] * q[1] + R[2] * q[2]); b += d * (R[3] * q[0] + R[4] * q[1] + R[5] * q[2]); c += d * (R[6] * q[0] + R[7] * q[1] + R[8] * q[2]) } }
+      out[o] = a; out[o + 1] = b; out[o + 2] = c; if (k > 1) owed += link[o / 3] - Math.sqrt((a - out[o - 3]) ** 2 + (b - out[o - 2]) ** 2 + (c - out[o - 1]) ** 2) } } // a length that contact took goes to the next piece
 }
 
 /** How much light reaches each place in and near the hair: a small volume in the frame of the head. Red: first light, green: second light, blue: sky, alpha: hair density. */
