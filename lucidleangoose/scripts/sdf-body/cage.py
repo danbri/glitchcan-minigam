@@ -16,6 +16,7 @@ lo = np.floor((np.array([-150., -8, -300]) - BAND) / (8 * H)) * 8 * H; size = np
 g = np.stack(np.meshgrid(*[lo[i] + H * np.arange(n[i]) for i in range(3)], indexing='ij'), -1); F = np.concatenate([f(s.reshape(-1, 3)) for s in np.array_split(g, 12)]).reshape(n)
 F.astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
 v, t, _, _ = marching_cubes(F, 0., spacing=(H,) * 3); v += lo; m = ml.MeshSet(verbose=False); m.add_mesh(ml.Mesh(v, t)); m.meshing_remove_connected_component_by_face_number(mincomponentsize=20000); m.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), adaptive=True) # the filter before takes away hollows inside the body, which nobody sees
+m.compute_selection_by_condition_per_vertex(condselect='y<95 && x>20'); m.compute_selection_transfer_vertex_to_face(inclusive=False); m.meshing_isotropic_explicit_remeshing(iterations=8, targetlen=ml.PureValue(15), adaptive=False, selectedonly=True) # the front of the foot is small: finer there
 v, t = m.current_mesh().vertex_matrix(), m.current_mesh().face_matrix()
 for _ in range(4): v -= way(v) * np.clip(f(v), -6, 6)[:, None]
 N = way(v); c = v[t]; fn = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
