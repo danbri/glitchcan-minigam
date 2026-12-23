@@ -1,5 +1,5 @@
 #!/bin/sh
-# Skin, muscles, tissue volume and organs of a body, one after the other (one thread).
+# Skin, muscles, tissue volume and organs of a body, one after the other (one thread, more than 20 minutes on a busy machine).
 # sh scripts/layers/tissue-build.sh <folder with the body: scripts/sdf-body, src> <folder for the results>     Record: docs/people-body/body-sdf.md, "The tissue volume"
 set -e
 [ $# = 2 ] || { sed -n 2,3p "$0"; exit 1; }
