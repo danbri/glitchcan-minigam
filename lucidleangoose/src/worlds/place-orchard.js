@@ -24,7 +24,7 @@ fn hash(p:vec3f)->f32{ let a=fract(p*vec3f(.1031,.103,.0973)); let b=a+dot(a,a.y
 fn grain(q:vec3f)->f32{ let f=fract(q); let t=f*f*(3.-2.*f); let p=floor(q); let x=vec3f(1,0,0); let y=x.zxy; let z=x.yzx;
  return mix(mix(mix(hash(p),hash(p+x),t.x),mix(hash(p+y),hash(p+y+x),t.x),t.y),mix(mix(hash(p+z),hash(p+x+z),t.x),mix(hash(p+y+z),hash(p+y+x+z),t.x),t.y),t.z); }
 fn stored(l:vec3f,share:f32,frag:vec2f)->vec4f{ let g=(fract(52.9829*fract(dot(floor(frag),vec2f(.06711,.00584))))-.5)/255.; return vec4f(sqrt(press(max(l,vec3f(0.))))+g,share); }
-fn haze(d:vec3f)->vec3f{ let near=sat(dot(d,L.sunTo.xyz)); return mix(vec3f(.92,.98,.94),vec3f(1.5,1.22,.80),near*near); }
+fn haze(d:vec3f)->vec3f{ let near=sat(dot(d,L.sunTo.xyz)); return mix(vec3f(.56,.66,.50),vec3f(1.12,.94,.56),near*near); }
 fn air(ray:vec3f)->vec3f{
  let h=max(.0,ray.y); var c=mix(vec3f(1.38,1.32,1.14),mix(vec3f(.50,.82,1.22),vec3f(.13,.33,.80),smoothstep(.16,.75,h)),smoothstep(-.01,.24,h)); c+=vec3f(1.5,1.,.5)*pow(sat(dot(L.sunTo.xyz,ray)),18.)*.6;
  let q=ray*vec3f(.8,1.,1.1)/max(h,.05); let big=grain(q*1.1+3.); let cloud=.60*big+.28*grain(q*2.9)+.12*grain(q*8.3); let puff=smoothstep(.60,.80,cloud)*smoothstep(.03,.14,h); c=mix(c,mix(vec3f(1.05,1.10,1.18),vec3f(1.9,1.78,1.58),smoothstep(.60,.86,cloud)),puff*.85);
@@ -46,7 +46,7 @@ fn along(frag:vec2f)->vec3f{ let q=(frag/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.
  else if(i.kind==3u){ open=.7+.3*n.y; shine=vec3f(ggx(n,v,to,.22,.045)); }
  else { c*=.72+.42*grain(p*vec3f(109.,34.,10.)); open=.72+.28*n.y; }
  let bright=(c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun; let soft=c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6);
- let fog=(1.-exp(-.013*max(0.,d-5.)))*.8; let l=(bright+soft)*(1.-fog); let grey=vec3f(.2126,.7152,.0722); let all=l+haze(-v)*fog; return stored(all,sat(dot(bright*(1.-fog),grey)/max(dot(all,grey),1e-4)),i.pos.xy); }
+ let fog=(1.-exp(-.010*max(0.,d-8.)))*.72; let l=(bright+soft)*(1.-fog); let grey=vec3f(.2126,.7152,.0722); let all=l+haze(-v)*fog; return stored(all,sat(dot(bright*(1.-fog),grey)/max(dot(all,grey),1e-4)),i.pos.xy); }
 `
 const cast = `
 @vertex fn thrown(@location(0) at:vec3f)->@builtin(position) vec4f{ let p=shadowPoint(at); return vec4f(p.xy,max(p.z,.0002),1.); } // a crown above the near side of the map lies on it

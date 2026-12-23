@@ -58,6 +58,8 @@ export async function pick(who, { limbs = null } = {}) {
       const held = !whole && now[3] > 0
       return [apple(a, held), { ...stalk, held }, along('limb', end, knee, [0.0075 * u, 0.0058 * u], BARK), along('limb', knee, tip, [0.0058 * u, 0.0032 * u], BARK), ...Array.from({ length: wood[19] }, (_, i) => leaf(mix(20 + 4 * i), i + 40, 2.5 * wood[23 + 4 * i])), ...branch, ...lying.map((s) => apple(s))]
     },
+    /** For the view of the whole body: half of the height that must be seen, and its middle over the pivot, m. A high apple hangs at 1.95 m. */
+    tall: [1.12, 0.30],
     /** The view stands between her and the branch, m. */
     beside: [0.2, 0.06, 0.05],
     get focus() { const h = state.subarray(LINKS + 48, LINKS + 51); return [h[0], h[1] - 0.24 / size, h[2]] },

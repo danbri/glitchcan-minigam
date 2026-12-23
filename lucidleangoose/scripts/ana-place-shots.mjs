@@ -1,4 +1,4 @@
-// Pictures of Ana in a place, with a fixed clock: node scripts/ana-place-shots.mjs <app folder> <out folder> <width x height @ dpr> '<name>|<hash>|<seconds>' ...
+// Pictures of Ana in a place, with a fixed clock: node scripts/ana-place-shots.mjs <app folder> <out folder> <width x height @ dpr> '<name>|<hash>|<seconds>|<yaw,pitch>' ...
 // Software WebGPU: the picture is that of the app, the time is not. One browser at a time on a shared computer.
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -7,7 +7,7 @@ const [folder, out, size, ...shots] = process.argv.slice(2), root = resolve(fold
 const browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 try {
   for (const shot of shots) {
-    const [name, hash, until = '1'] = shot.split('|'), page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 }), errors = []
+    const [name, hash, until = '1', turn = ''] = shot.split('|'), page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 }), errors = []
     page.setDefaultTimeout(300000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)))
     await page.route('**/*', (r) => { const u = new URL(r.request().url()), p = resolve(root, decodeURIComponent(u.pathname.slice(1))); return p.startsWith(root + sep) && existsSync(p) ? r.fulfill({ path: p }) : (errors.push('no file ' + u.pathname), r.abort()) })
     await page.addInitScript(() => { let c; Object.defineProperty(window, 'player', { get: () => c, set(p) { c = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
@@ -18,6 +18,8 @@ try {
     let at = 0; await draw(1 / 60)
     for (const [i, t] of until.split(',').map(Number).entries()) {
       await page.evaluate((n) => { for (let i = 0; i < n; i++) player.world.step(1 / 30) }, Math.max(0, Math.round((t - at) * 30))); at = t; await draw(1 / 60); await draw(1 / 60)
+      // The camera round her: yaw 0 is in front of her, 1.57 at her right side (rad).
+      if (turn) { await page.evaluate(([yaw, pitch = 0.08]) => { const c = player.camera.position, t = player.controls.target, r = c.distanceTo(t); c.set(t.x + r * Math.cos(pitch) * Math.cos(yaw), t.y + r * Math.sin(pitch), t.z + r * Math.cos(pitch) * Math.sin(yaw)); player.controls.update?.() }, turn.split(',').map(Number)); await draw(1 / 60) }
       await page.screenshot({ path: `${out}/${name}${until.includes(',') ? '-' + i : ''}.png` })
     }
     console.log(name, await page.evaluate(() => JSON.stringify([document.querySelector('#error').textContent, document.querySelector('#place')?.textContent, player.world.atlas?.stats])), errors.slice(0, 5).join(' | ')); await page.close()
